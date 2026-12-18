@@ -1430,6 +1430,97 @@ def test_a_line_azure_wont_record_in_several_voices_is_read_whole_by_the_narrato
     assert narrator.calls[0][1] == "voice-a"
 
 
+class Planner:
+    """A season planner (season_plan.py) that answers with `plan`, or fails, and keeps what it
+    was asked."""
+
+    def __init__(self, plan: str = "", fail: bool = False) -> None:
+        self.plan, self.fail = plan, fail
+        self.asked: list[tuple[int, str, str]] = []
+
+    async def __call__(self, story: Any, language: str, genre: str) -> tuple[str, Usage]:
+        from franki_reader.season_plan import PlanFailed
+
+        self.asked.append((story.episode, language, genre))
+        used = Usage(1000, 1000, model="claude-fable-5-2")
+        if self.fail:
+            raise PlanFailed("No plan (refused)", used)
+        return self.plan, used
+
+
+def _text_cost(e: Engine, story_id: int) -> float:
+    row = e.conn.execute(
+        "SELECT SUM(cost_usd) FROM texts WHERE story_id = ?", (story_id,)
+    ).fetchone()
+    return float(row[0] or 0)
+
+
+def test_a_new_story_s_season_is_planned_before_its_first_episode_and_counts_in_its_cost() -> None:
+    first = {**IN_RANGE, "series": "Noi's stall", "cast": "Noi.", "recap": "x", "plan": "Kept."}
+    model = ScriptedModel(first, {**IN_RANGE, "recap": "y", "plan": "Later."})
+    e = engine(model)
+    planner = Planner("Question: Will Noi keep the stall?")
+    e.write_plan = planner
+
+    async def start() -> int:
+        story = e.start_story("a noodle stall")
+        await settle(e)
+        return story.id
+
+    story_id = run(start)
+    assert planner.asked == [(1, "th", "any")]
+    asked = model.messages_seen[0][0]["content"]
+    assert "The season's plan:\nQuestion: Will Noi keep the stall?\n" in asked
+    # The plan the episode returned replaces the planner's, as every episode's does.
+    story = store.get_story(e.conn, story_id)
+    assert story is not None and story.plan == "Kept."
+    planning = Usage(1000, 1000, model="claude-fable-5-2").cost_usd()
+    assert _text_cost(e, story_id) == pytest.approx(Usage(100, 500, 2000, 0).cost_usd() + planning)
+
+    episode = store.waiting_episode(e.conn, story_id)
+    assert episode is not None
+    e.record_reading(episode.id, reading(None))
+    run(e.top_up)
+    # Episode 2 is mid-season: no plan is written for it.
+    assert planner.asked == [(1, "th", "any")]
+
+
+def test_a_season_plan_that_fails_leaves_the_episode_to_plan_it_and_still_counts() -> None:
+    model = ScriptedModel(
+        {**IN_RANGE, "series": "Noi's stall", "cast": "Noi.", "recap": "x", "plan": "y"}
+    )
+    e = engine(model)
+    e.write_plan = Planner(fail=True)
+
+    async def start() -> int:
+        story = e.start_story("a noodle stall")
+        await settle(e)
+        return story.id
+
+    story_id = run(start)
+    asked = model.messages_seen[0][0]["content"]
+    assert "Invent two to four characters" in asked and "The season's plan:" not in asked
+    planning = Usage(1000, 1000, model="claude-fable-5-2").cost_usd()
+    assert _text_cost(e, story_id) == pytest.approx(Usage(100, 500, 2000, 0).cost_usd() + planning)
+
+
+def test_a_season_plan_is_written_once_for_an_episode_written_again() -> None:
+    from franki_reader.generator import StoryContext
+
+    e = engine(ScriptedModel(IN_RANGE))
+    planner = Planner("The plan.")
+    e.write_plan = planner
+    story = store.start_story(e.conn, "th", "a noodle stall", NOW)
+
+    async def plan() -> list[tuple[StoryContext, Usage]]:
+        return [await e._plan_season(story, StoryContext(1, "a noodle stall"), "th") for _ in "ab"]
+
+    (first, paid), (again, free) = run(plan)
+    assert first.planned and again.planned and first.plan == again.plan == "The plan."
+    assert paid != Usage() and free == Usage()
+    assert len(planner.asked) == 1
+
+
 def test_a_story_episode_is_written_at_the_story_effort_and_a_plain_text_is_not() -> None:
     from franki_reader.generator import STORY_EFFORT
 

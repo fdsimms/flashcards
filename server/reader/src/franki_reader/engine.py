@@ -45,6 +45,7 @@ from franki_reader import (
     podcast,
     podcast_store,
     rotation,
+    season_plan,
     store,
     video,
     video_store,
@@ -215,6 +216,7 @@ class Engine:
         read_wanikani: ReadWaniKani | None = None,
         write_questions: comprehension.WriteQuestions | None = None,
         check_questions: comprehension.CheckQuestions | None = None,
+        write_plan: season_plan.WritePlan | None = None,
         write_forms: forms.WriteForms | None = None,
         write_ipa: ai_ipa.WriteIpa | None = None,
         synthesize_parts: SynthesizeParts | None = None,
@@ -251,6 +253,11 @@ class Engine:
         self._meanings_lock = asyncio.Lock()
         self.write_questions = write_questions
         self.check_questions = check_questions
+        # Plans a story's season before its first episode (season_plan.py); without it the episode
+        # plans the season itself. A plan made for an episode that was then dropped is kept here by
+        # (story, episode), so writing it again doesn't pay for another.
+        self.write_plan = write_plan
+        self._season_plans: dict[tuple[int, int], str] = {}
         self.write_forms = write_forms
         # IPA Claude wrote for words Wiktionary's tables have none for (ai_ipa.py): the pass's
         # lock and last failure, as for meanings, and what's kept, read once per language and added
@@ -517,6 +524,9 @@ class Engine:
             entries = self.entries(language)
             difficulty = store.load_difficulty(self.conn, language)
             context = self._story_context(story) if story else None
+            planning = Usage()
+            if story and context:
+                context, planning = await self._plan_season(story, context, language)
             request = self._request(
                 (story.about or "an ongoing story") if story else topic.name,
                 entries,
@@ -547,6 +557,7 @@ class Engine:
                     request,
                 )
             except GenerationFailed as e:
+                e.usage += planning
                 if e.usage != Usage():
                     # The first attempt got an answer but nothing usable (a refusal, a cut-off,
                     # invalid JSON): stored as dropped with no text, never served, so what it
@@ -569,6 +580,8 @@ class Engine:
                         **extra,  # type: ignore[arg-type]
                     )
                 raise
+            # The season's plan was written for this episode, so it counts in what the episode cost.
+            result = replace(result, usage=result.usage + planning)
             words = list(result.stretch)
             if not result.passed:
                 # Stored as dropped, never served, so its cost is still on record.
@@ -1835,6 +1848,25 @@ class Engine:
         story = store.start_story(self.conn, language, about, self.clock(), genre)
         self._start(Job(story.topic_id, language, reason="story", story_id=story.id))
         return story
+
+    async def _plan_season(
+        self, story: Story, context: StoryContext, language: Code
+    ) -> tuple[StoryContext, Usage]:
+        """`context` with the season's plan written for it when it opens a season, and what writing
+        the plan cost. A plan that fails is logged and leaves the episode to plan the season, as it
+        did before the planner; what it cost still counts."""
+        if self.write_plan is None or context.season_episode != 1:
+            return context, Usage()
+        key = (story.id, context.episode)
+        if key in self._season_plans:
+            return replace(context, plan=self._season_plans[key], planned=True), Usage()
+        try:
+            plan, used = await self.write_plan(context, language, story.genre)
+        except season_plan.PlanFailed as e:
+            log.warning("Couldn't plan season %d of story %d: %s", context.season, story.id, e)
+            return context, e.usage
+        self._season_plans[key] = plan
+        return replace(context, plan=plan, planned=True), used
 
     def _story_context(self, story: Story) -> StoryContext:
         told = store.episodes(self.conn, story.id)
