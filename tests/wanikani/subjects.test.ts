@@ -12,7 +12,7 @@ describe('reading subjects', () => {
     expect(s).toMatchObject({ id: 2467, type: 'vocabulary', level: 3, characters: '大人', srsId: 1, hidden: false });
     expect(primaryMeaning(s)).toBe('Adult');
     expect(otherMeanings(s)).toEqual(['Grown Up']);
-    expect(otherMeaningsLine(s)).toBe('Also accepted: Grown Up');
+    expect(otherMeaningsLine(s)).toBe('Also accepted: grown up');
     expect(otherMeaningsLine(parseSubject(radicalResource)!)).toBe('');
     expect(primaryReading(s)).toBe('おとな');
     expect(s.auxiliaryMeanings).toEqual([{ meaning: 'Big Person', type: 'blacklist' }, { meaning: 'Mature Person', type: 'whitelist' }]);
@@ -149,19 +149,19 @@ describe('what a subject is made of', () => {
   it('builds the row in WaniKani\'s order, with each part\'s characters or picture and its meaning', () => {
     const map = new Map<number, Subject>([big, person, power, gun, nameOnly].map((s) => [s.id, s]));
     expect(madeOf(vocab, map)).toEqual([
-      { id: 453, type: 'kanji', characters: '大', meaning: 'Big' },
-      { id: 440, type: 'kanji', characters: '人', meaning: 'Person' },
+      { id: 453, type: 'kanji', characters: '大', meaning: 'big' },
+      { id: 440, type: 'kanji', characters: '人', meaning: 'person' },
     ]);
     const drawn = { ...kanji, componentIds: [8762, 77, 12] };
     expect(madeOf(drawn, map)).toEqual([
-      { id: 8762, type: 'radical', characters: null, image: { url: 'https://files.wanikani.com/gun.svg', svg: true }, meaning: 'Gun' },
-      { id: 77, type: 'radical', characters: null, meaning: 'Stick' },
-      { id: 12, type: 'radical', characters: '力', meaning: 'Power' },
+      { id: 8762, type: 'radical', characters: null, image: { url: 'https://files.wanikani.com/gun.svg', svg: true }, meaning: 'gun' },
+      { id: 77, type: 'radical', characters: null, meaning: 'stick' },
+      { id: 12, type: 'radical', characters: '力', meaning: 'power' },
     ]);
   });
 
   it('leaves out a part that was not read, and has nothing for a radical', () => {
-    expect(madeOf(vocab, new Map([[440, person]]))).toEqual([{ id: 440, type: 'kanji', characters: '人', meaning: 'Person' }]);
+    expect(madeOf(vocab, new Map([[440, person]]))).toEqual([{ id: 440, type: 'kanji', characters: '人', meaning: 'person' }]);
     expect(madeOf(gun, new Map())).toEqual([]);
   });
 });
