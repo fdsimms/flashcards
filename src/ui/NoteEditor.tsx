@@ -1,6 +1,6 @@
 import { Stack, usePreventRemove } from 'expo-router';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, ScrollView, View, type TextInputInstance } from 'react-native';
+import { Alert, Keyboard, ScrollView, View, type TextInputInstance } from 'react-native';
 import { cardsFor, setCardStates, type NoteStore } from '../anki/noteService';
 import { deleteNotesRecorded, saveNoteRecorded, type RecordedChange } from '../anki/changeUndo';
 import { steadyBuild, type SteadyCache } from '../core/steady';
@@ -11,7 +11,7 @@ import { untiered } from '../core/deckTree';
 import { failureText, NOT_IN_ANKI } from '../core/failure';
 import type { AnkiLink } from '../db/ankiLink';
 import { isOmnilanguage } from '../core/cards';
-import { clearFormatting, hasFormatting, toggleMark, type Mark, type Selection } from '../core/formatting';
+import { clearFormatting, hasFormatting, toggleMark, type Selection } from '../core/formatting';
 import { applyTagSuggestion, canAddAnother, clozeChoices, nextNoteFields, typedTag, wrapCloze } from '../core/noteDrafting';
 import { suggestTags, tagCounts } from '../core/priority';
 import { addDraftChanged, asEdited, checksDuplicate, deleteNoteWarning, duplicateOf, editTextToField, fieldToEditText, notesStillThere, parseTags, startNoteFor } from '../core/noteEditing';
@@ -29,12 +29,13 @@ import { afterSave, RecordAudio, useVoiceSettings } from './RecordAudio';
 import { radius, smooth, space, type, useTheme, readable } from './theme';
 import { useHeaderInset } from './useHeaderInset';
 import { useKeyboardScroll } from './useKeyboardScroll';
+import { FORMAT_BAR_HEIGHT, FormatBar } from './FormatBar';
 import { cramsNow, loadCrams } from './useCrams';
 import { WordChoiceCard } from './WordChoice';
 import { CardStates, Preview, type CardRow } from './NoteEditorParts';
 
 const OMNI_CARD_NAMES: Record<string, string> = { forward: 'Front', reverse: 'Reverse', audio: 'Audio' };
-const MARK_LABELS: Record<Mark, string> = { b: 'Bold', i: 'Italic', u: 'Underline' };
+
 const TAG_SUGGESTIONS = 6;
 
 /**
@@ -66,8 +67,7 @@ export function NoteEditor(props: {
   /** A new note's background recording, to fold into its add on Undo once it's done (`UndoState.amend`). */
   onAmend?: (change: RecordedChange, work: Promise<unknown>) => void;
 }) {
-  const { scrollProps, bottomPadding } = useKeyboardScroll();
-  const c = useTheme();
+    const c = useTheme();
   const [notes, setNotes] = useState<Note[]>([]);
   const [filteredDecks, setFilteredDecks] = useState<Set<string>>(new Set());
   const [noteTypes, setNoteTypes] = useState<Map<string, NoteType>>(new Map());
@@ -94,7 +94,10 @@ export function NoteEditor(props: {
   const [flagLabels, setFlagLabels] = useState<Record<string, string>>();
   const editing = 'noteId' in props.target;
   // The field being typed in, its selection, and each field's input, for the formatting buttons.
-  const [focused, setFocused] = useState<string | null>(null);
+    const [focused, setFocused] = useState<string | null>(null);
+  // The formatting bar covers the strip above the keyboard while a field is focused, so a field scrolls clear of it too.
+  const { scrollProps, bottomPadding } = useKeyboardScroll(focused ? FORMAT_BAR_HEIGHT : 0);
+
   const selections = useRef(new Map<string, Selection>());
   const inputs = useRef(new Map<string, TextInputInstance | null>());
   const voiceSettings = useVoiceSettings(props.repo);
@@ -335,7 +338,7 @@ export function NoteEditor(props: {
         </ScrollView>
       ) : (
         <View ref={header.ref} onLayout={header.onLayout} style={{ flex: 1 }}>
-        <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingBottom: space.l + bottomPadding, gap: space.m }} keyboardShouldPersistTaps="handled" {...scrollProps}>
+        <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingBottom: space.l + bottomPadding + (focused ? FORMAT_BAR_HEIGHT : 0), gap: space.m }} keyboardShouldPersistTaps="handled" {...scrollProps}>
           {error ? <ErrorNote message={error} /> : null}
           {added ? <Help>Added {added === 1 ? '1 note' : `${added} notes`} to {untiered(deck)}.</Help> : null}
           {'choice' in props.target && props.target.choice ? (
@@ -386,28 +389,13 @@ export function NoteEditor(props: {
                   label={name}
                   value={fields[name] ?? ''}
                   onChangeText={(v) => { setFields((f) => ({ ...f, [name]: v })); setError(undefined); }}
-                  onFocus={() => { setFocused(name); setTagsFocused(false); }}
+                                    onFocus={() => { setFocused(name); setTagsFocused(false); }}
+                  onBlur={() => setFocused((f) => (f === name ? null : f))}
                   onSelectionChange={(e) => selections.current.set(name, e.nativeEvent.selection)}
                   multiline
                   autoCorrect={false}
                 />
-                {focused === name ? (
-                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
-                    {(['b', 'i', 'u'] as Mark[]).map((m) => (
-                      <Chip key={m} label={MARK_LABELS[m]} selected={false} onPress={() => format(name, (t, sel) => toggleMark(t, sel, m))} />
-                    ))}
-                    <Chip label="Plain text" selected={false} onPress={() => format(name, clearFormatting)} />
-                    {isCloze ? <Chip label={`Cloze ${cloze.next}`} selected={false} onPress={() => format(name, (t, sel) => wrapCloze(t, sel, cloze.next))} /> : null}
-                    {isCloze && cloze.same ? <Chip label={`Cloze ${cloze.same} again`} selected={false} onPress={() => format(name, (t, sel) => wrapCloze(t, sel, cloze.same!))} /> : null}
-                    {addAnother ? (
-                      <Chip
-                        label="Keep for next note"
-                        selected={kept.has(name)}
-                        onPress={() => setKept((k) => { const out = new Set(k); if (!out.delete(name)) out.add(name); return out; })}
-                      />
-                    ) : null}
-                  </View>
-                ) : kept.has(name) ? <Text style={{ ...type.footnote, color: c.textSecondary }}>Kept for the next note.</Text> : null}
+                                {focused !== name && kept.has(name) ? <Text style={{ ...type.footnote, color: c.textSecondary }}>Kept for the next note.</Text> : null}
                 {hasFormatting(fields[name] ?? '') ? <Preview text={fields[name] ?? ''} /> : null}
                 {'fieldNotes' in props.target && props.target.fieldNotes?.[name] && fields[name] ? (
                   <Text style={{ ...type.footnote, color: c.warning }}>{props.target.fieldNotes[name]}</Text>
@@ -462,12 +450,10 @@ export function NoteEditor(props: {
               {untiered(duplicate.deck)} already has a note with this {fieldNames[0]}, so this note can't be saved.
             </Text>
           ) : null}
-          <Help>
+                    <Help>
             {cardNames.length
               ? `Makes ${cardNames.length === 1 ? '1 card' : `${cardNames.length} cards`}: ${cardNames.join(', ')}.`
               : 'No cards yet. Fill in the fields shown on the front.'}
-            {' '}Select text in a field to make it bold, italic or underlined, {isCloze ? 'take its formatting away, or make it a cloze' : 'or take its formatting away'}. A formatted
-            field shows a preview below it.
           </Help>
           {addAnother ? <Button label="Save and add another" variant="secondary" onPress={() => save(true)} disabled={busy} /> : null}
           {editing ? (
@@ -492,7 +478,17 @@ export function NoteEditor(props: {
             />
           ) : null}
           {editing ? <Button label="Delete note" variant="destructive" onPress={remove} disabled={busy} /> : null}
-        </ScrollView>
+                </ScrollView>
+        {focused ? (
+          <FormatBar
+            onMark={(m) => format(focused, (t, sel) => toggleMark(t, sel, m))}
+            onPlain={() => format(focused, clearFormatting)}
+            cloze={isCloze ? cloze : undefined}
+            onCloze={(n) => format(focused, (t, sel) => wrapCloze(t, sel, n))}
+            keep={addAnother ? { on: kept.has(focused), toggle: () => setKept((k) => { const out = new Set(k); if (!out.delete(focused)) out.add(focused); return out; }) } : undefined}
+            onDone={() => { Keyboard.dismiss(); setFocused(null); }}
+          />
+        ) : null}
         </View>
       )}
     </Screen>
