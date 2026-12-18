@@ -6,6 +6,7 @@ import asyncio
 import json
 import random
 from datetime import datetime, timedelta
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -18,16 +19,22 @@ from franki_reader.app import create_app
 from franki_reader.comprehension import (
     QUESTIONS,
     Answer,
+    Checked,
     Question,
     QuestionsFailed,
     check,
+    check_message,
+    claude_check,
     claude_questions,
+    confirmed,
     keep,
+    read_answers,
     request_message,
+    shuffled,
 )
 from franki_reader.coverage import check as coverage_of
 from franki_reader.engine import Engine
-from franki_reader.generator import Generated, Line, Usage
+from franki_reader.generator import CHEAP_MODEL, Generated, Line, Usage
 from franki_reader.lexicon import Entry, lexicon_from
 from franki_reader.reader import render
 
@@ -51,7 +58,7 @@ def raw(**changes: Any) -> dict[str, Any]:
             {"text": "Kaffe", "english": "Coffee"},
             {"text": "Vann", "english": "Water"},
             {"text": "Mat", "english": "Food"},
-            {"text": "Te", "english": "Tea"},
+            {"text": "Varm mat", "english": "Warm food"},
         ],
         "answer": 0,
     }
@@ -68,7 +75,7 @@ def test_a_question_the_code_agrees_with_is_kept_with_its_line_counted_from_0() 
             Answer("Kaffe", "Coffee"),
             Answer("Vann", "Water"),
             Answer("Mat", "Food"),
-            Answer("Te", "Tea"),
+            Answer("Varm mat", "Warm food"),
         ),
         0,
     )
@@ -90,7 +97,13 @@ def test_a_question_the_code_agrees_with_is_kept_with_its_line_counted_from_0() 
         {"choices": [*raw()["choices"][:3], {"text": "kaffe", "english": "Beer"}]},
         {"choices": [*raw()["choices"][:3], {"text": "Øl", "english": "coffee"}]},
         # Words neither known nor in the text.
-        {"question": "Hva vil Kari ha i frokostblandingskålen hennes?"},
+        {"question": "Hva vil Kari ha i frokostblandingskålen og tekoppen?"},
+        # A wrong answer the text doesn't have: it gives the right one away.
+        {"choices": [*raw()["choices"][:3], {"text": "Te", "english": "Tea"}]},
+        # A right answer with no word of its line (water is line 1's).
+        {"answer": 1},
+        # A wrong answer made only of the question's words says nothing about the text.
+        {"choices": [*raw()["choices"][:3], {"text": "Vil ha", "english": "Wants"}]},
     ],
 )
 def test_a_question_the_code_disagrees_with_is_dropped(changes: dict[str, Any]) -> None:
@@ -100,19 +113,25 @@ def test_a_question_the_code_disagrees_with_is_dropped(changes: dict[str, Any]) 
 def test_a_name_and_a_word_from_the_text_count_as_known() -> None:
     # Kari is a name the text marks; neither is in the deck or the common words.
     lexicon = lexicon_from(DECK, "nb", 0)
-    lines = (Line("A", "~Kari~|har|mat.", "Kari has food."),)
-    choices = [{"text": w, "english": w} for w in ("Mat", "Har mat", "Kari", "Kari har")]
-    assert check(raw(line=1, question="Kari har mat?", choices=choices), lines, lexicon) is not None
+    lines = (Line("A", "~Kari~|har|mat|og|vann.", "Kari has food and water."),)
+    choices = [{"text": w, "english": w} for w in ("Mat", "Vann", "Mat og vann", "Kari har vann")]
+    assert check(raw(line=1, question="Kari har?", choices=choices), lines, lexicon) is not None
     # One word from outside is allowed, two aren't.
-    assert check(raw(line=1, question="Kari har mat nå?", choices=choices), lines, lexicon)
-    assert (
-        check(raw(line=1, question="Kari har mat nå her?", choices=choices), lines, lexicon) is None
-    )
+    assert check(raw(line=1, question="Kari har nå?", choices=choices), lines, lexicon)
+    assert check(raw(line=1, question="Kari har nå her?", choices=choices), lines, lexicon) is None
+
+
+def about(line: int) -> dict[str, Any]:
+    """`raw()` asked about another line, its right answer a word of that line."""
+    right = {1: "Varm mat", 2: "Kaffe", 3: "Godt"}[line]
+    others = [w for w in ("Vann", "Mat", "Kaffe", "Varm mat") if w != right][:3]
+    choices = [{"text": w, "english": w} for w in (right, *others)]
+    return raw(line=line, choices=choices)
 
 
 def test_at_most_three_are_kept_each_on_its_own_line() -> None:
-    about_line_1 = raw(line=1)
-    kept = keep([raw(), raw(), {"junk": 1}, about_line_1, raw(line=3), raw(line=2)], LINES, LEXICON)
+    about_line_1 = about(1)
+    kept = keep([raw(), raw(), {"junk": 1}, about_line_1, about(3), raw(line=2)], LINES, LEXICON)
     assert [q.line for q in kept] == [1, 0, 2]
     assert len(kept) == QUESTIONS
 
@@ -121,6 +140,9 @@ def test_the_request_numbers_the_lines_from_1_in_plain_text() -> None:
     message = request_message("nb", LINES)
     assert "1 | Hei! Vi har varm mat og vann. | Hi! We have warm food and water." in message
     assert "2 | Kari vil ha kaffe." in message
+    # A "why" only for a reason the line gives, and wrong answers taken from the story.
+    assert "Two things said side by side are not a reason" in message
+    assert "Never a person or thing the text doesn't have" in message
 
 
 # ==== Kept on the text ====
@@ -130,7 +152,7 @@ class Writer:
     def __init__(
         self, answer: list[Any] | None = None, fail: QuestionsFailed | None = None
     ) -> None:
-        self.answer = answer if answer is not None else [raw(), raw(line=1)]
+        self.answer = answer if answer is not None else [raw(), about(1)]
         self.fail = fail
         self.calls = 0
 
@@ -151,10 +173,18 @@ def stored_text(conn: Any) -> store.StoredText:
     return text
 
 
-def engine_with(writer: Writer) -> Engine:
+def engine_with(writer: Writer, checker: Any = None) -> Engine:
     conn = store.connect(":memory:")
     store.save_snapshot(conn, DECK, NOW, "nb")
-    return Engine(conn, None, None, lambda: NOW, random.Random(1), write_questions=writer)
+    return Engine(
+        conn,
+        None,
+        None,
+        lambda: NOW,
+        random.Random(1),
+        write_questions=writer,
+        check_questions=checker,
+    )
 
 
 def test_questions_are_kept_on_the_text_served_with_it_and_paid_for() -> None:
@@ -189,6 +219,120 @@ def test_a_failed_call_leaves_the_text_without_questions_and_keeps_its_cost() ->
     again = store.get_text(engine.conn, text.id)
     assert again is not None and again.questions == ()
     assert store.question_spending(engine.conn, NOW - timedelta(days=1)) == {"nb": (1, 2.0)}
+
+
+# ==== Checked by answering them ====
+
+
+class Checker:
+    """Answers each question as `read` and `unread` say, by question index; the rest as marked
+    with the text and not at all without it."""
+
+    def __init__(
+        self,
+        read: dict[int, int | None] | None = None,
+        unread: dict[int, int | None] | None = None,
+        fail: QuestionsFailed | None = None,
+    ) -> None:
+        self.read, self.unread, self.fail = read or {}, unread or {}, fail
+        self.asked: list[tuple[Question, ...]] = []
+
+    async def __call__(
+        self, language: str, lines: tuple[Line, ...], questions: tuple[Question, ...]
+    ) -> Any:
+        self.asked.append(questions)
+        if self.fail:
+            raise self.fail
+        return [
+            Checked(self.read.get(i, q.answer), self.unread.get(i)) for i, q in enumerate(questions)
+        ], Usage(500_000, 0, 0, 0)  # $1
+
+
+def test_only_questions_the_check_answers_as_marked_and_not_blind_are_kept() -> None:
+    writer = Writer([raw(), about(1), about(3)])
+    # The first is answered otherwise with the text, the second without it; the third stands.
+    checker = Checker(read={0: 2}, unread={1: 0})
+    engine = engine_with(writer, checker)
+    text = stored_text(engine.conn)
+    asyncio.run(engine.fill_questions(text))
+    again = store.get_text(engine.conn, text.id)
+    assert again is not None and [q.line for q in again.questions] == [2]
+    assert [q.line for q in checker.asked[0]] == [1, 0, 2]  # every one the code passed
+    # One figure for the text: the writing and the check.
+    assert store.question_spending(engine.conn, NOW - timedelta(days=1)) == {"nb": (1, 3.0)}
+
+
+def test_a_failed_check_keeps_the_questions_the_code_passed_and_its_cost() -> None:
+    failed = QuestionsFailed("cut off", Usage(500_000, 0, 0, 0))
+    engine = engine_with(Writer([raw(), about(1), about(3), about(1)]), Checker(fail=failed))
+    text = stored_text(engine.conn)
+    asyncio.run(engine.fill_questions(text))
+    again = store.get_text(engine.conn, text.id)
+    assert again is not None and [q.line for q in again.questions] == [1, 0, 2]
+    assert store.question_spending(engine.conn, NOW - timedelta(days=1)) == {"nb": (1, 3.0)}
+
+
+def test_confirmed_keeps_at_most_three() -> None:
+    qs = tuple(q for q in (check(x, LINES, LEXICON) for x in [raw(), about(1), about(3)]) if q)
+    four = (*qs, qs[0])
+    assert len(confirmed(four, [Checked(q.answer, None) for q in four])) == QUESTIONS
+    # An answer missing from the check's reply drops its question.
+    assert confirmed(qs, [Checked(qs[0].answer, None)]) == qs[:1]
+
+
+def test_the_check_sees_the_choices_shuffled_and_its_answers_are_read_back() -> None:
+    q = check(raw(), LINES, LEXICON)
+    assert q is not None
+    order = shuffled(q)
+    assert sorted(order) == [0, 1, 2, 3] and order == shuffled(q)
+    message = check_message((q,))
+    assert f"  1. {q.choices[order[0]].text} ({q.choices[order[0]].english})" in message
+    # The model's "choice 2" is the question's own order[1]; 0 is no answer.
+    right = order.index(q.answer) + 1
+    assert read_answers({"answers": [{"question": 1, "choice": right}]}, (q,)) == [q.answer]
+    assert read_answers({"answers": [{"question": 1, "choice": 0}]}, (q,)) == [None]
+    assert read_answers({"answers": [{"question": 2, "choice": 1}]}, (q,)) == [None]
+    assert read_answers("nope", (q,)) == [None]
+
+
+class TwoAnswers:
+    """A client whose reply depends on whether the text was given."""
+
+    def __init__(self, read: str, unread: str) -> None:
+        self.replies = {True: read, False: unread}
+        self.calls: list[dict[str, Any]] = []
+        self.beta = SimpleNamespace(messages=SimpleNamespace(create=self.create))
+
+    async def create(self, **kwargs: Any) -> Any:
+        self.calls.append(kwargs)
+        given = "You have not read" not in kwargs["messages"][0]["content"]
+        return response("end_turn", self.replies[given])
+
+
+def test_haiku_answers_once_with_the_text_and_once_without() -> None:
+    q = check(raw(), LINES, LEXICON)
+    assert q is not None
+    right = shuffled(q).index(q.answer) + 1
+    client = TwoAnswers(
+        json.dumps({"answers": [{"question": 1, "choice": right}]}),
+        json.dumps({"answers": [{"question": 1, "choice": 0}]}),
+    )
+    answers, used = finish(claude_check(client)("nb", LINES, (q,)))  # type: ignore[arg-type]
+    assert answers == [Checked(q.answer, None)]
+    assert len(client.calls) == 2 and {c["model"] for c in client.calls} == {CHEAP_MODEL}
+    read, unread = sorted(
+        client.calls, key=lambda c: "You have not read" in c["messages"][0]["content"]
+    )
+    assert "Kaffe er godt. | Coffee is good." in read["messages"][0]["content"]
+    assert "Kaffe er godt" not in unread["messages"][0]["content"]
+    assert used.input_tokens == 240
+
+
+def test_a_check_haiku_cant_answer_fails() -> None:
+    q = check(raw(), LINES, LEXICON)
+    assert q is not None
+    with pytest.raises(QuestionsFailed):
+        finish(claude_check(TwoAnswers("not json", "{}"))("nb", LINES, (q,)))  # type: ignore[arg-type]
 
 
 def test_a_text_written_before_questions_has_none() -> None:

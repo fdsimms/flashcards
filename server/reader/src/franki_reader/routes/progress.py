@@ -308,8 +308,8 @@ def router(ctx: AppContext) -> APIRouter:
                     for code, (n, c) in hinted.items()
                 ],
             },
-            # Questions for the check after reading, one call per text (comprehension.py), failed
-            # calls included.
+            # Questions for the check after reading, counted once per text with the calls that
+            # check them (comprehension.py), failed calls included.
             "questions": {
                 "asked": sum(n for n, _ in questioned.values()),
                 "cost_usd": round(sum(c for _, c in questioned.values()), 4),

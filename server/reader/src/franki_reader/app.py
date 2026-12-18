@@ -126,7 +126,8 @@ marked words, ideas) is in the current language, the `language` setting.
                                       (lines and phrases) cost;
                                       `drills`, `meanings` (glossing common words), `vocab_checks`
                                       and `note_queue`; `mnemonics`, memory hints; `questions`,
-                                      the check after reading's questions (comprehension.py);
+                                      the check after reading's questions (comprehension.py),
+                                      checking them included;
                                       `forms`, the grammatical form picked for a text's inflected
                                       words (forms.py); and
                                       `recordings`, the cards recorded through /api/speech, as
@@ -790,6 +791,7 @@ def production_app() -> FastAPI:
     write_notes: note_queue.WriteNotes | None = None
     write_meanings: meanings.WriteMeanings | None = None
     write_questions: comprehension.WriteQuestions | None = None
+    check_questions: comprehension.CheckQuestions | None = None
     write_forms: forms.WriteForms | None = None
     write_lesson: WritePlan | None = None
     write_given_lesson: WriteGiven | None = None
@@ -831,6 +833,7 @@ def production_app() -> FastAPI:
         look_up_words = word_lookup.claude_word_lookup(client)
         write_meanings = meanings.claude_meanings(client)
         write_questions = comprehension.claude_questions(client)
+        check_questions = comprehension.claude_check(client)
         write_forms = forms.claude_forms(client)
         write_lesson = lesson_writer.claude_plan(client)
         write_given_lesson = lesson_writer.claude_given_plan(client)
@@ -902,6 +905,7 @@ def production_app() -> FastAPI:
         rollover=lambda: anki.rollover if anki else DEFAULT_ROLLOVER,
         write_meanings=write_meanings,
         write_questions=write_questions,
+        check_questions=check_questions,
         write_forms=write_forms,
         write_ipa=write_ipa,
         read_wanikani=wanikani_reader(wanikani_token) if wanikani_token else None,
