@@ -760,7 +760,15 @@ def request_message(request: TextRequest) -> str:
             "use natural words outside the list where the topic calls for them, and gloss each one."
         )
     listed = "\n".join(f"- {e.text} ({e.meaning})" for e in request.stretch)
-    if request.choose is not None:
+    if request.choose is not None and request.story is not None:
+        parts.append(
+            f"Stretch words: pick {_story_stretch(request)} of these and use each once or twice, "
+            "wrapped in asterisks: twice for a word with several forms or senses or a longer phrase, "
+            "once for a simple one. Leave the rest out. A story episode can go wherever its words "
+            "need it to, so let the ones you pick shape what happens in it, rather than picking "
+            "only the one that fits the scene you had in mind:\n" + listed
+        )
+    elif request.choose is not None:
         how_many = "1" if request.choose == 1 else f"1 to {request.choose}"
         parts.append(
             f"Stretch words: pick {how_many} of these that fit the topic naturally, and use each "
@@ -1548,6 +1556,12 @@ def name_problems(coverage: Coverage, spaced: bool) -> list[str]:
     return problems
 
 
+def _story_stretch(request: TextRequest) -> int:
+    """How many of the offered stretch words a story episode must use: all it may, as many as were
+    offered. Asked for "1 to N that fit", a story's episodes used one, the food of a dinner scene."""
+    return min(request.choose or 0, len(request.stretch))
+
+
 def _stretch_used(
     coverage: Coverage, request: TextRequest, lexicon: Checker
 ) -> tuple[list[Entry], dict[str, int], list[str]]:
@@ -1561,7 +1575,13 @@ def _stretch_used(
         marked = {lexicon.entry_of(w) or w for w in coverage.stretch_words}
         used = [e for e in request.stretch if e.text in marked]
     problems = []
-    if request.choose is not None and not used:
+    if request.choose is not None and request.story is not None:
+        if len(used) < (wanted := _story_stretch(request)):
+            problems.append(
+                f"Use {wanted} stretch words from the list, each wrapped in asterisks; this draft "
+                + (f"uses only {', '.join(e.text for e in used)}." if used else "uses none.")
+            )
+    elif request.choose is not None and not used:
         problems.append(
             "No stretch word from the list was used. Pick at least one and wrap it in asterisks."
         )

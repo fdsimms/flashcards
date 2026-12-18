@@ -327,6 +327,30 @@ def test_a_chosen_word_used_once_is_enough() -> None:
     assert result.stretch == ("ข้าวเหนียวมะม่วง",)
 
 
+def test_a_story_episode_uses_every_practice_word_it_may() -> None:
+    # Told "1 to N that fit", a story's dinner-scene episodes used one practice word each.
+    from franki_reader.generator import StoryContext
+
+    story = StoryContext(2, "", "Noi's stall")
+    asked = request_message(TextRequest("a stall", (MANGO, ORDER), choose=2, story=story))
+    assert "pick 2 of these" in asked and "1 to 2" not in asked
+    assert "let the ones you pick shape what happens" in asked
+    # As many as were offered, when fewer were.
+    assert "pick 1 of these" in request_message(
+        TextRequest("a stall", (MANGO,), choose=2, story=story)
+    )
+
+    both = draft("*ข้าวเหนียวมะม่วง*|*รับอะไรดี*|ครับ", "*ข้าวเหนียวมะม่วง*|*รับอะไรดี*|ครับ")
+    model = ScriptedModel(GOOD, both)
+    result = run(model, TextRequest("a stall", (MANGO, ORDER), choose=2, story=story))
+    assert result.attempts == 2
+    assert (
+        "Use 2 stretch words from the list, each wrapped in asterisks; this draft uses only "
+        "ข้าวเหนียวมะม่วง." in model.sent[1][2]["content"]
+    )
+    assert set(result.stretch) == {"ข้าวเหนียวมะม่วง", "รับอะไรดี"}
+
+
 def test_choosing_has_the_same_limits() -> None:
     with pytest.raises(ValueError):
         TextRequest("food", tuple(ENTRIES[:6]), choose=5)

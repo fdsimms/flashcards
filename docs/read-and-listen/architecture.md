@@ -1968,13 +1968,21 @@ Added on 26 October 2026 at the owner's request: grammar to practice or avoid, f
   stored on the server so background writes follow it, and like the text difficulty it applies from
   the next text written. It's separate from difficulty on purpose: the text difficulty decides how
   much coverage (the practice word count is separate); this decides only which words.
+  **A story episode uses the whole count** (`_story_stretch`; as many as were offered when fewer
+  were), picked from the same 15, and is told to let them shape what happens (the owner's choice,
+  18 December 2026). Asked for "1 to N that fit", a story's episodes kept to one word, the food of
+  yet another dinner scene; a story can go wherever its words need it to, where a typed topic can't.
 - **Names.** The model wraps a person's, pet's or place's name in tildes (`~Kasia~|mieszka`). A
   name is left out of the coverage count, for and against, so it never sends a draft back for an
   unknown word. The server limits it so the mark can't be used to get past the floor: at most
   `MAX_NAMES` (4) different names, and in a spaced language each must start with a capital letter
   (`name_problems`). Thai has no capitals, so the limit is all it has. `segment_line` finds a marked
   name's pieces by position, so jasmine written as a word elsewhere in the line isn't a name, and
-  joins them into one piece. The app gets that word with status `"name"` and shades it with its own
+  joins them into one piece. The model forgets the tildes on some, most often a name inside a
+  quotation (แม่ถาม «เจมส์หิวไหมคะ»), so a word it wrote on its own (between `|`) spelled exactly like a
+  name the text marks anywhere (`text_names`) counts as that name too, unless the deck has it as a
+  known word (มะลิ beside a girl named มะลิ). Every reader of a text's lines passes its names to
+  `segment_line`, which reads them at render, so texts written before this show it too. The app gets that word with status `"name"` and shades it with its own
   color (the Name switch in the reader's key hides the shading; the name still isn't counted).
   Nothing is migrated: a text written before this has no marks and shows as it did.
 
