@@ -31,8 +31,7 @@ const WARN_OPTIONS = WARN_ABOVE_CHOICES.map((c) => ({ ...c, value: c.value ?? WA
 const SPEED_OPTIONS = [{ value: AUTO_SPEED, label: 'Auto', accessibilityLabel: 'Automatic speed' }, ...VOICE_RATES.map((r) => ({ value: r, label: `${r.toFixed(1)}×`, accessibilityLabel: `Speed ${r}` }))];
 
 const DOWNLOAD_HELP =
-  'To download more iPhone voices, open Settings, Accessibility, Spoken Content, Voices. ' +
-  "Enhanced and Premium voices sound the most natural. Other apps can't use Siri's voices.";
+  'More iPhone voices: Settings, Accessibility, Spoken Content, Voices.';
 
 /**
  * What both voice screens show: the decks' languages, the phone's voices and the choices saved.
@@ -128,7 +127,7 @@ export function Voices({ repo, setting, onLanguage }: {
         <SettingFocus value={focus.found}>
         <SettingAnchor id="muteInSilentMode">
         <Section
-          footer={<Help>When your iPhone is in Silent Mode, cards and play buttons make no sound, including the iPhone voice. Read & Listen still plays. To set listening cards aside too, turn on Quiet mode in Review.</Help>}
+          footer={<Help>Cards and play buttons follow the Silent Mode switch. Read & Listen still plays.</Help>}
         >
           <Group>
             <SwitchRow first label="Mute in Silent Mode" value={sound.muteInSilentMode} onValueChange={(on) => saveSoundPrefs({ muteInSilentMode: on })} />
@@ -138,7 +137,7 @@ export function Voices({ repo, setting, onLanguage }: {
         <SettingAnchor id="volumeWarning">
         <Section
           title="Warn when the volume is above"
-          footer={<Help>When a card is about to play through the iPhone's speaker louder than this, Review says so and waits to play it until you turn the volume down or close the warning. Not with headphones.</Help>}
+          footer={<Help>Review waits for you to turn the volume down before it plays a card through the speaker. Not with headphones.</Help>}
         >
           <Segments<number> options={WARN_OPTIONS} value={sound.warnAbove ?? WARN_OFF} onChange={(v) => saveSoundPrefs({ warnAbove: v === WARN_OFF ? null : v })} />
         </Section>
@@ -146,7 +145,7 @@ export function Voices({ repo, setting, onLanguage }: {
         {languages?.length ? (
           <Section
             title="Speed"
-            footer={<Help>The iPhone voice reads cards without a recording at this speed. A language with its own speed keeps it. Auto reads Omnilanguage cards at 0.9× and the rest at 1.0×.</Help>}
+            footer={<Help>For cards without a recording. A language with its own speed keeps it. Auto is 0.9× for Omnilanguage cards and 1.0× for the rest.</Help>}
           >
             <Segments<number> options={SPEED_OPTIONS} value={settings[ALL_LANGUAGES]?.rate ?? AUTO_SPEED} onChange={(r) => void choose(ALL_LANGUAGES, { rate: r === AUTO_SPEED ? undefined : r })} />
           </Section>
@@ -156,8 +155,7 @@ export function Voices({ repo, setting, onLanguage }: {
           footer={(
             <>
               <Help>
-                Each language has an Azure voice and an iPhone voice. Cards with a recording play it. Cards without one
-                are read by the iPhone voice, and new notes are recorded with the Azure voice.
+                A card plays its recording, or the iPhone voice reads it. New notes are recorded with the Azure voice.
               </Help>
               <Help>{DOWNLOAD_HELP}</Help>
             </>
@@ -245,7 +243,7 @@ export function VoiceLanguage({ repo, api, languageKey }: { repo: VoicesRepo; ap
               {sample.error ? <ErrorNote message={sample.error} /> : null}
               <AzureVoiceTerms voices={azure.voices} />
               <Help>
-                {`New ${lang.name} notes are recorded in this voice. To record existing ones, use Record audio in the note editor or the deck's options. Only Omnilanguage notes are recorded.`}
+                {`New Omnilanguage notes in ${lang.name} are recorded in this voice. Record audio, in the note editor or Deck options, records ones you already have.`}
               </Help>
             </>
           )}

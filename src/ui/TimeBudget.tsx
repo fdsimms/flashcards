@@ -89,7 +89,7 @@ export function TimeBudget({ repo, decks, onChanged }: { repo: Repo & AnkiLink; 
               <SwitchRow
                 first
                 label="Keep to a daily time budget"
-                hint="Franki sets how many new cards each deck below shows so that all of them together take about this long a day for the next 30 days. Reviews come first and are never held back. What is left over goes to new cards, shared by the weights below."
+                hint="For the decks below together. Reviews come first, and the time left goes to new cards, shared by the weights."
                 value={!!budget}
                 onValueChange={(on) => run(() => (on ? turnBudgetOn(repo, DEFAULT_BUDGET_MINUTES) : turnBudgetOff(repo)))}
               />
@@ -114,8 +114,8 @@ export function TimeBudget({ repo, decks, onChanged }: { repo: Repo & AnkiLink; 
                 <View style={{ paddingHorizontal: space.l }}>
                   <Help>
                     {budget.fit === 'average'
-                      ? 'Franki shows the most new cards that keep the average of the next 30 days at the total. Some days will take longer than the total.'
-                      : 'Franki shows the most new cards that keep every one of the next 30 days at or under the total. One busy day can hold new cards back.'}
+                      ? 'The next 30 days average out at the total. Some days take longer.'
+                      : 'None of the next 30 days goes over the total. One busy day can hold new cards back.'}
                   </Help>
                 </View>
                 {busy ? <WorkingLine text="Working out today's values" />
@@ -134,7 +134,7 @@ export function TimeBudget({ repo, decks, onChanged }: { repo: Repo & AnkiLink; 
             ) : null}
           </Section>
           {budget && budget.decks.size > 0 ? (
-            <Section title="Decks in the budget" footer={<Help>A weight is a share of the time for new cards, so a deck whose cards take longer gets fewer of them at the same weight.</Help>}>
+            <Section title="Decks in the budget" footer={<Help>A deck whose cards take longer gets fewer of them at the same weight.</Help>}>
               <Group>
                 {[...budget.decks].map(([deck, weight], i) => {
                   const t = settings.get(deck)?.goalTuned;
@@ -161,7 +161,7 @@ export function TimeBudget({ repo, decks, onChanged }: { repo: Repo & AnkiLink; 
             </Section>
           ) : null}
           {budget ? (
-            <Section footer={<Help>A deck in the budget has no daily goal of its own, and its new card limit is the one the budget sets. Taking it out puts back the limit it had before.</Help>}>
+            <Section footer={<Help>A deck in the budget has no daily goal of its own. Taking it out puts back the new card limit it had before.</Help>}>
               <Group>
                 <TextButton label={adding ? 'Hide the decks' : 'Add a deck'} chevron={adding ? 'up' : 'down'} onPress={() => setAdding((a) => !a)} disabled={candidates.length === 0 && !adding} style={{ paddingHorizontal: space.l }} />
                 {adding ? candidates.map((deck, i) => (

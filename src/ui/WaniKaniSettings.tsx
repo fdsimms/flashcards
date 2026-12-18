@@ -212,7 +212,7 @@ export function WaniKaniSettings({ wanikani, decks }: {
             <SwitchRow
               first
               label="Hand off words at Guru"
-              hint="When a word reaches Guru, Claude fills in a note for it in the note queue, with WaniKani's reading and recording. Once you save the note and study its first card, Franki schedules the word and it stops coming up in WaniKani reviews. Answering it in Franki also answers its WaniKani review. Radicals stop coming up once they reach Guru."
+              hint="When a word reaches Guru, Claude makes a note for it in the note queue. Once you study its first card, Franki schedules it instead of WaniKani."
               value={prefs.production}
               onValueChange={(production) => setPrefs({ production })}
             />

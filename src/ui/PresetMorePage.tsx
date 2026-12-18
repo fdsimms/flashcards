@@ -8,7 +8,7 @@ import {
   moreChanges, moreTexts, parseMoreTexts, REVIEW_ORDERS, SORT_ORDERS, WEEKDAYS,
   type Choices, type MoreTexts, type PresetGroup, type PresetMore,
 } from '../core/presetMore';
-import { presetIntro } from '../core/presetOptions';
+
 import type { AnkiLink } from '../db/ankiLink';
 import type { Repo } from '../db/repo';
 import { HoldStrip } from './HoldUndo';
@@ -156,9 +156,8 @@ export function PresetMorePage({ repo, undo, deck, group, title, named }: { repo
     <Screen title={title} floating={undo.offer ? <HoldStrip offer={undo.offer} onUndo={undo.onOffer} /> : undefined} footer={preset && draft && texts ? <Button label="Save" onPress={save} disabled={!changed} busy={busy} /> : undefined}>
       {!preset || !draft || !texts ? <Loading error={loadError} onRetry={retry} /> : (
         <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingBottom: space.l + bottomPadding, gap: SECTION_GAP }} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive" {...scrollProps}>
-          <Help>{presetIntro(preset.presetName)}</Help>
+          <Help>{`Preset "${preset.presetName}". ${appliesTo(preset.decks)}`}</Help>
           {page()}
-          <Help>{appliesTo(preset.decks)}</Help>
         </ScrollView>
       )}
     </Screen>

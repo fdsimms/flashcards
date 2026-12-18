@@ -41,9 +41,9 @@ export function useConfirmDiscard(active: boolean) {
   });
 }
 
-/** "Applies to 3 decks: A, B and C.", under a preset's page. */
+/** "Changes apply to 3 decks: A, B and C.", for a preset's page. */
 export function appliesTo(decks: { name: string }[]): string {
   const names = decks.map((d) => d.name);
   const list = names.length <= 1 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
-  return `Applies to ${names.length === 1 ? '1 deck' : `${names.length} decks`}${names.length ? `: ${list}` : ''}.`;
+  return `Changes apply to ${names.length === 1 ? '1 deck' : `${names.length} decks`}${names.length ? `: ${list}` : ''}.`;
 }

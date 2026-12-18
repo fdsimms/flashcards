@@ -94,8 +94,7 @@ export function ReadDailyTasks({ api, onSettings }: {
               title="Each language"
               footer={(
                 <Help>
-                  Languages set to Every day get a task on each day a text is waiting. Languages set to Rotate take turns,
-                  starting with the one you read least recently. Reading one yourself counts as its turn.
+                  Every day: a task each day a text is waiting. Rotate: languages take turns, least recently read first, and reading one yourself counts as its turn.
                 </Help>
               )}
             >

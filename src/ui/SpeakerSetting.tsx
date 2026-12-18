@@ -26,8 +26,8 @@ export function SpeakerSetting() {
         title="Speaking about yourself"
         footer={(
           <Help>
-            {'Sentences about yourself use these forms: zrobiłem or zrobiłam in Polish, cansado or cansada in Spanish. Thai phrases made for you end with the polite word that matches: ครับ or ค่ะ. That includes drills, audio lessons, Situations, crams, new cards\' example sentences, and Claude\'s checks of what you write.'}
-            {speaker === null ? " Until you choose, sentences made for you leave out words that change with it, and Thai uses ครับ." : ''}
+            {'Sentences Franki makes about you use your forms (zrobiłem or zrobiłam, cansado or cansada), and Thai phrases end with ครับ or ค่ะ to match.'}
+            {speaker === null ? " Until you choose, they leave out words that change with it, and Thai uses ครับ." : ''}
           </Help>
         )}
       >

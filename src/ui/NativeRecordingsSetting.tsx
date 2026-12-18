@@ -48,7 +48,7 @@ export function NativeRecordingsSetting({ repo, languages }: { repo: NativeRepo;
       footer={(
         <>
           <Help>
-            {"A word's Audio becomes a native speaker's recording from Wikimedia Commons (Lingua Libre, then Wiktionary) where one exists, and stays Azure's where none does. Read & Listen's server looks each word up. Each recording's credit (speaker, license and where it's from) goes in the note's AudioCredit field."}
+            {"A word's Audio becomes a native speaker's recording from Wikimedia Commons where there is one. Read & Listen's server looks each word up, and each recording's credit goes in the note's AudioCredit field."}
           </Help>
           {!reader.api ? <Help>Uses Read & Listen. Turn it on in Settings, Read & Listen.</Help> : null}
           {hasField === false ? (

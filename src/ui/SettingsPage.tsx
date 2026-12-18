@@ -64,7 +64,7 @@ function PracticeRows() {
   return (
     <Group>
       <SettingAnchor id="strokeOrder" row>
-        <SwitchRow first label="Stroke order (Japanese)" hint="Writing by hand shows the order a kana or kanji is written in. Each character's strokes are downloaded from jsDelivr the first time it comes up." value={strokes} onValueChange={setStrokes} />
+        <SwitchRow first label="Stroke order (Japanese)" hint="Writing by hand shows the order of a character's strokes, downloaded from jsDelivr the first time it comes up." value={strokes} onValueChange={setStrokes} />
       </SettingAnchor>
     </Group>
   );

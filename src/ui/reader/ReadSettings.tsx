@@ -64,14 +64,13 @@ export function ReadSettings({ syncServer, signedIn, notice, onSignedIn, onSignO
       <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingBottom: space.l + bottomPadding, gap: SECTION_GAP }} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive" {...scrollProps}>
         <Card>
           <Help>
-            Short dialogues and stories written from the words in your language decks, mostly words you already know,
-            with audio, and you can tap any word to see its meaning. Reading doesn't change your cards' schedule or add cards.
+            Short dialogues and stories written from the words in your language decks, with audio. Tap any word for its meaning. Reading never changes your cards.
           </Help>
           <Help>
             Texts are written on your Anki sync server, which sends the words in those decks to Claude and the lines to
             Azure for audio. Nothing goes anywhere until you turn this on.
           </Help>
-          <Help>Pronunciations (IPA) come from Wiktionary, under the Creative Commons BY-SA 4.0 license. A Thai word Wiktionary doesn't list is built from its parts' entries when they match the word's romanization. Where neither works, Claude writes it and the app labels it as written by AI.</Help>
+          <Help>Where Wiktionary has no pronunciation (IPA), Claude writes one, labeled as written by AI. Wiktionary's are under the Creative Commons BY-SA 4.0 license.</Help>
         </Card>
         {notice ? <Text style={{ ...type.subhead, color: c.warning }}>{notice}</Text> : null}
         {!address ? (
@@ -109,9 +108,7 @@ export function ReadSettings({ syncServer, signedIn, notice, onSignedIn, onSignO
               title="dundundun"
               footer={(
                 <Help>
-                  Sends how many cards are due and how many new cards are left today, as the deck list shows them, to your
-                  server after each sync, and each cram's name, date, and when you last practiced it. dundundun's Franki
-                  tasks read them there. Nothing else is sent.
+                  After each sync, sends your server the due and new counts the deck list shows, and each cram's name, date and last practice, for dundundun's Franki tasks. Nothing else is sent.
                 </Help>
               )}
             >

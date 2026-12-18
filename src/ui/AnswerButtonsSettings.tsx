@@ -29,13 +29,11 @@ export function AnswerButtonsSettings({ repo }: { repo: Repo }) {
           footer={(
             <>
               <Help>
-                Applies to every deck. The schedule mostly cares whether you pressed Again. On a card you've studied before,
-                Hard and Easy move the next review a little closer or further out. On a new card, Easy skips the steps that bring
-                it back the same day, and the next review is days away.
+                Applies to every deck. Press Again for any card you didn't remember, even one you nearly had: it's the answer the
+                schedule cares about most.
               </Help>
               <Help>
-                Always press Again for a card you didn't remember, even one you nearly had. If you change how you use the
-                buttons, run Optimize for each deck (Deck options, Anki options, Scheduling) once you've used them the new way for a few weeks.
+                After a change, run Optimize on each deck once you've used the new buttons for a few weeks.
               </Help>
             </>
           )}

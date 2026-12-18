@@ -59,7 +59,7 @@ export function SpeakingSettings({ repo, setting }: {
             <SwitchRow
               first
               label="Answer by speaking"
-              hint="A microphone beside Type it, Sentences and Situations. What you say is turned into text and compared, like typing. On a card with a recording, it also keeps your voice to play back next to it."
+              hint="A microphone beside Type it, Sentences and Situations. On a card with a recording, you can play yours back beside it."
               value={!!on}
               onValueChange={(v) => void choose(v)}
             />
@@ -69,7 +69,7 @@ export function SpeakingSettings({ repo, setting }: {
         <SettingAnchor id="pitchLine">
         <Section
           title="Record yourself"
-          footer={<Help>The pitch line shows in Thai, Japanese and Norwegian, where a word's pitch tells it from another. It's worked out on this iPhone, and your recording never leaves it.</Help>}
+          footer={<Help>In Thai, Japanese and Norwegian. It's worked out on this iPhone, and your recording never leaves it.</Help>}
         >
           <Group>
             <SwitchRow
@@ -86,7 +86,7 @@ export function SpeakingSettings({ repo, setting }: {
         <SettingAnchor id="norwegianTones">
         <Section
           title="Norwegian tones"
-          footer={<Help>{`Shows a Norwegian word's tone on a card's back, on a word you tap in Read & Listen, and in the word tone check. These are East Norwegian's tones, as the recordings speak them. About 645,000 words, in the app, so it works offline. ${NORWEGIAN_TONES_CREDIT}`}</Help>}
+          footer={<Help>{`Shows a Norwegian word's East Norwegian tone on a card's back, on a word you tap in Read & Listen, and in the word tone check. Works offline. ${NORWEGIAN_TONES_CREDIT}`}</Help>}
         >
           <Group>
             <ValueRow first label="Tone dictionary">
@@ -99,7 +99,7 @@ export function SpeakingSettings({ repo, setting }: {
           title="On this iPhone"
           footer={(
             <Help>
-              {"Languages iOS can't recognize have no microphone. Ones that need Apple's servers have none while you're offline. Adding the language in the iPhone's Settings, General, Keyboard, Dictation may let this iPhone recognize it offline."}
+              {"Languages iOS can't recognize have no microphone, and ones that need Apple's servers have none offline. Adding the language in Settings, General, Keyboard, Dictation may fix that."}
             </Help>
           )}
         >

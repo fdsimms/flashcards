@@ -169,8 +169,8 @@ export function ReadLanguage({ api, deckNames, setting, onSettings, onVoices, on
                 {failure('stretch')}
                 <Help>
                   {settings.stretch_words === 'topic'
-                    ? 'Picked from your newer cards and the ones you reviewed today, to fit each text. A card due today is used only after you review it.'
-                    : "Any of your newer cards and the ones you reviewed today, even ones that don't fit the text. A card due today is used only after you review it. Applies to texts written from now on."}
+                    ? 'From your newer cards and today\'s reviews, picked to fit each text. A card due today is used only after you review it.'
+                    : "Any of your newer cards and today's reviews, even ones that don't fit the text. A card due today is used only after you review it."}
                 </Help>
               </View>
               {settings.leech_words ? (
@@ -195,7 +195,7 @@ export function ReadLanguage({ api, deckNames, setting, onSettings, onVoices, on
                 <>
                   {failure('register')}
                   <Help>
-                    {`${REGISTER_LEVELS.find((l) => l.value === (settings.register ?? DEFAULT_REGISTER))!.help} Applies to the texts, lessons, talking points and scenes Claude writes from now on. A cram or a scene can choose its own.`}
+                    {`${REGISTER_LEVELS.find((l) => l.value === (settings.register ?? DEFAULT_REGISTER))!.help} For what Claude writes from now on. A cram or a scene can choose its own.`}
                   </Help>
                 </>
               )}

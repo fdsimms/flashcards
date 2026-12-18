@@ -29,7 +29,7 @@ export function TodayPlanSettings() {
   return (
     <Screen title="Today's plan">
       <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingBottom: space.xl, gap: SECTION_GAP }}>
-        <Section footer={<Help>A few things for the day at the top of Today, ticked off as you do them wherever you do them. With it off, a cram you're preparing for shows its own card on Today.</Help>}>
+        <Section footer={<Help>A few things for the day at the top of Today, checked off wherever you do them. With it off, a cram you're preparing for gets its own card on Today.</Help>}>
           <Group>
             <SwitchRow first label="Show today's plan" value={prefs.on} onValueChange={(on) => void plan.savePrefs({ ...prefs, on })} />
           </Group>
@@ -54,7 +54,7 @@ export function TodayPlanSettings() {
             />
           </Card>
         </Section>
-        <Section title="What it can pick" footer={<Help>One thing to take in and one to produce, taking turns from day to day. A cram's step and grammar points due are added whenever there are some, even when reviews fill the time.</Help>}>
+        <Section title="What it can pick" footer={<Help>One thing to take in and one to produce, taking turns by day. A cram's step and grammar points that are due are always added.</Help>}>
           <Group>
             {CHOICE_KINDS.map((k, i) => (
               <SwitchRow key={k} first={i === 0} label={KIND_LABELS[k]} value={prefs.kinds[k]} onValueChange={(on) => void plan.savePrefs({ ...prefs, kinds: { ...prefs.kinds, [k]: on } })} />
