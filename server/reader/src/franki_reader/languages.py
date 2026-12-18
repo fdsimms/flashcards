@@ -272,8 +272,9 @@ LANGUAGES: dict[Code, Language] = {
         },
         example="明日|は|*劇団*|の|公演|を|見|に|行く|よ。",
         writing=(
-            "put | between words and never a space, since Japanese is written without them, and "
-            "keep punctuation on its word"
+            "put | between words and never a space, since Japanese is written without them, "
+            "keep punctuation on its word, and use the full-width marks 。、！？ and 「」, never "
+            "the ASCII ! and ?"
         ),
         common=2000,
         variety=(
