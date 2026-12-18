@@ -62,7 +62,7 @@ export function Settings({ repo, backupText, wanikaniOn, onAnki, onBackup, onWan
               {/* Tile colors are picked so white reads on them in light and dark, and none is a rating color, which would read as a warning. */}
               <NavRow first icon={{ name: 'arrow.triangle.2.circlepath', color: c.easy }} label="Anki" detail="Sync, or send your collection to and from Anki by file" onPress={onAnki} />
               <NavRow icon={{ name: 'externaldrive.fill', color: c.teal }} label="Backup" detail={backupText ?? 'Save or restore everything in Franki'} onPress={onBackup} />
-              <NavRow icon={{ name: 'character.ja', color: c.violet }} label="WaniKani" detail={wanikaniOn ? 'On' : 'Off. Study your WaniKani reviews and lessons as a deck'} onPress={onWaniKani} />
+              <NavRow icon={{ name: 'character.ja', color: c.violet }} label="WaniKani" value={wanikaniOn ? 'On' : 'Off'} onPress={onWaniKani} />
             </Group>
             <Section title="By page">
               <Group>
@@ -76,9 +76,9 @@ export function Settings({ repo, backupText, wanikaniOn, onAnki, onBackup, onWan
             </Section>
             <Section title="Everywhere">
               <Group>
-                <NavRow first label="Font" detail={fontSettings.random ? 'A different one each time the app opens' : fontOption(shownFont).label} onPress={onFont} />
+                <NavRow first label="Font" value={fontSettings.random ? 'Random' : fontOption(shownFont).label} onPress={onFont} />
                 <NavRow label="Voices" detail="Which voice reads and records each language" onPress={onVoices} />
-                <NavRow label="Speaking" loading={speaking === undefined} detail={speaking === undefined ? undefined : speaking ? 'On. Answer by speaking' : 'Off. Answer by speaking instead of typing'} onPress={onSpeaking} />
+                <NavRow label="Speaking" value={speaking === undefined ? undefined : speaking ? 'On' : 'Off'} onPress={onSpeaking} />
               </Group>
             </Section>
           </>

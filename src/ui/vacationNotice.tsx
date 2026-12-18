@@ -12,12 +12,11 @@ export function vacationDate(key: string): string {
   return new Date(y, m - 1, d).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
 }
 
-/** What Settings says under Vacation mode. */
-export function vacationDetail(prefs: VacationPrefs, today: string): string {
+/** What Settings shows for Vacation mode: the mode at the row's right, and when it ends under its name while it's on. */
+export function vacationRow(prefs: VacationPrefs, today: string): { value: string; detail?: string } {
   const mode = activeMode(prefs, today);
-  if (mode === 'off') return "Off. A lighter load while you're away";
-  const name = mode === 'light' ? 'Light' : 'Paused';
-  return prefs.until ? `${name} until ${vacationDate(prefs.until)}` : `${name}, with no end date`;
+  if (mode === 'off') return { value: 'Off' };
+  return { value: mode === 'light' ? 'Light' : 'Paused', detail: prefs.until ? `Until ${vacationDate(prefs.until)}` : 'No end date' };
 }
 
 /** What Today says about the vacation, or undefined. */

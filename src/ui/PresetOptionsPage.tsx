@@ -8,9 +8,10 @@ import { parsePresetForm, presetForm, presetIntro, rescheduleQuestion, RETENTION
 import type { AnkiLink } from '../db/ankiLink';
 import type { Repo } from '../db/repo';
 import { HoldStrip } from './HoldUndo';
-import { Button, Card, Help, Loading, Screen, SECTION_GAP } from './kit';
+import { Button, Card, Group, Help, Loading, Screen, SECTION_GAP } from './kit';
 import { FsrsSection } from './FsrsSection';
 import { OptionField } from './OptionField';
+import { NumberRow } from './SettingRows';
 import { readable, space } from './theme';
 import { useKeyboardScroll } from './useKeyboardScroll';
 import { appliesTo, useConfirmDiscard, usePresetView } from './usePresetView';
@@ -87,6 +88,10 @@ export function PresetOptionsPage({ repo, undo, deck, group, title }: { repo: Re
     ], { cancelable: false });
   };
 
+  // A number is typed at the right of its own row; the steps are text, so they keep a field.
+  const row = (key: keyof PresetForm, label: string, opts: { keyboard?: 'decimal-pad'; hint?: string; first?: boolean } = {}) => (
+    <NumberRow first={opts.first} label={label} value={form![key]} onChangeText={edit(key)} error={errors[key]} hint={opts.hint} keyboard={opts.keyboard} editable={!busy} />
+  );
   const field = (key: keyof PresetForm, label: string, opts: { keyboard?: 'number-pad' | 'decimal-pad' | 'default'; hint?: string; placeholder?: string } = {}) => (
     <OptionField label={label} value={form![key]} onChangeText={edit(key)} error={errors[key]} hint={opts.hint} keyboard={opts.keyboard ?? 'number-pad'} placeholder={opts.placeholder} editable={!busy} />
   );
@@ -96,27 +101,25 @@ export function PresetOptionsPage({ repo, undo, deck, group, title }: { repo: Re
       {!preset || !form ? <Loading error={loadError} onRetry={retry} /> : (
         <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingBottom: space.l + bottomPadding, gap: SECTION_GAP }} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive" {...scrollProps}>
           <Help>{presetIntro(preset.presetName)}</Help>
-          <Card>
-            {group === 'limits' ? (
-              <>
-                {field('newPerDay', 'New cards per day')}
-                {field('reviewsPerDay', 'Maximum reviews per day')}
-              </>
-            ) : group === 'steps' ? (
-              <>
-                {field('learnSteps', 'Learning steps', { keyboard: 'default', placeholder: 'e.g. 1m 10m' })}
-                {field('relearnSteps', 'Relearning steps', { keyboard: 'default', placeholder: 'e.g. 10m', hint: 'Use s, m, h or d after each number. Leave empty for no steps.' })}
-              </>
-            ) : (
-              <>
-                {field('maxInterval', 'Maximum interval (days)')}
-                {field('desiredRetention', 'Desired retention', {
-                  keyboard: 'decimal-pad',
-                  hint: `Between ${RETENTION_MIN.toFixed(2)} and ${RETENTION_MAX.toFixed(2)}. Saving a new one asks whether to move the due dates of cards already scheduled.`,
-                })}
-              </>
-            )}
-          </Card>
+          {group === 'limits' ? (
+            <Group>
+              {row('newPerDay', 'New cards per day', { first: true })}
+              {row('reviewsPerDay', 'Maximum reviews per day')}
+            </Group>
+          ) : group === 'steps' ? (
+            <Card>
+              {field('learnSteps', 'Learning steps', { keyboard: 'default', placeholder: 'e.g. 1m 10m' })}
+              {field('relearnSteps', 'Relearning steps', { keyboard: 'default', placeholder: 'e.g. 10m', hint: 'Use s, m, h or d after each number. Leave empty for no steps.' })}
+            </Card>
+          ) : (
+            <Group>
+              {row('maxInterval', 'Maximum interval (days)', { first: true })}
+              {row('desiredRetention', 'Desired retention', {
+                keyboard: 'decimal-pad',
+                hint: `Between ${RETENTION_MIN.toFixed(2)} and ${RETENTION_MAX.toFixed(2)}. Saving a new one asks whether to move the due dates of cards already scheduled.`,
+              })}
+            </Group>
+          )}
           <Help>{appliesTo(preset.decks)}{group === 'limits' ? ' A deck with limits of its own (This deck only) keeps them.' : ''}</Help>
           {group === 'scheduling' ? <FsrsSection repo={repo} deck={deck} presetId={preset.presetId} presetName={preset.presetName} weights={preset.weights} reviews={preset.reviews} decks={preset.decks.length} /> : null}
         </ScrollView>

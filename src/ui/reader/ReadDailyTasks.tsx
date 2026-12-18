@@ -1,42 +1,18 @@
-import { Host, Picker, Text as SwiftText } from '@expo/ui/swift-ui';
-import { pickerStyle, tag } from '@expo/ui/swift-ui/modifiers';
 import { useFocusEffect } from 'expo-router';
 import React, { useCallback, useRef, useState } from 'react';
-import { ScrollView, useColorScheme, View } from 'react-native';
+import { ScrollView } from 'react-native';
 import { ApiError, type Api, type DailyTaskMode, type GlossLanguage, type Settings, type SettingsChange } from '../../reader/api';
 import { clampRotateCount, DAILY_MODES, dailyModeOf, ROTATE_COUNT_RANGE } from '../../reader/dailyTasks';
 import { flaggedName, TEXT_LANGUAGE_ORDER } from '../../reader/languages';
-import { haptic } from '../haptics';
-import { Divider, ErrorNote, Group, Help, Icon, Loading, Screen, Section, SECTION_GAP, Tappable, Text } from '../kit';
-import { MIN_TAP, radius, readable, smooth, space, type, useTheme } from '../theme';
+import { ErrorNote, Group, Help, Loading, Screen, Section, SECTION_GAP } from '../kit';
+import { PickerRow, StepperRow } from '../SettingRows';
+import { readable, space } from '../theme';
 
 /** The all-languages menu's value while the languages are on different modes. */
 const MIXED = 'mixed';
 
-/** One row: a name and a menu to pick its mode. `mixed` shows "Mixed" for the all-languages row while the languages differ. */
-function ModeRow({ first, label, selection, mixed, onChange }: { first?: boolean; label: string; selection: DailyTaskMode | typeof MIXED; mixed?: boolean; onChange: (mode: DailyTaskMode) => void }) {
-  const c = useTheme();
-  const dark = useColorScheme() === 'dark';
-  return (
-    <View style={{ minHeight: MIN_TAP + space.m, flexDirection: 'row', alignItems: 'center', gap: space.m, paddingHorizontal: space.l }}>
-      {first ? null : <Divider inset={space.l} />}
-      <Text style={{ ...type.body, color: c.text, flex: 1 }}>{label}</Text>
-      <Host matchContents colorScheme={dark ? 'dark' : 'light'} seedColor={c.accent}>
-        <Picker
-          label={label}
-          modifiers={[pickerStyle('menu')]}
-          selection={selection}
-          onSelectionChange={(mode: DailyTaskMode | typeof MIXED) => { if (mode === MIXED) return; haptic.select(); onChange(mode); }}
-        >
-          {mixed ? <SwiftText modifiers={[tag(MIXED)]}>Mixed</SwiftText> : null}
-          {DAILY_MODES.map((m) => (
-            <SwiftText key={m.value} modifiers={[tag(m.value)]}>{m.label}</SwiftText>
-          ))}
-        </Picker>
-      </Host>
-    </View>
-  );
-}
+/** Each language's choices; the all-languages row adds Mixed while they differ, which does nothing when picked. */
+const MODE_OPTIONS = DAILY_MODES.map((m) => ({ value: m.value as DailyTaskMode | typeof MIXED, label: m.label }));
 
 /**
  * The daily reading tasks: which languages dundundun adds a Read & Listen task for each day. Each
@@ -48,8 +24,6 @@ export function ReadDailyTasks({ api, onSettings }: {
   /** The settings as the server has them, each time they load or change. */
   onSettings: (settings: Settings) => void;
 }) {
-  const c = useTheme();
-  const dark = useColorScheme() === 'dark';
   const [settings, setSettings] = useState<Settings | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
@@ -99,7 +73,6 @@ export function ReadDailyTasks({ api, onSettings }: {
   const setCount = (next: number) => {
     const clamped = clampRotateCount(next);
     if (clamped === count) return;
-    haptic.select();
     change({ daily_rotate_count: clamped });
   };
 
@@ -127,19 +100,20 @@ export function ReadDailyTasks({ api, onSettings }: {
               )}
             >
               <Group>
-                <ModeRow
+                <PickerRow
                   first
                   label="All languages"
-                  selection={sharedMode ?? MIXED}
-                  mixed={sharedMode === null}
-                  onChange={(mode) => change({ daily_tasks: Object.fromEntries(TEXT_LANGUAGE_ORDER.map((l) => [l, mode])) })}
+                  options={sharedMode === null ? [{ value: MIXED, label: 'Mixed' }, ...MODE_OPTIONS] : MODE_OPTIONS}
+                  value={sharedMode ?? MIXED}
+                  onChange={(mode) => { if (mode !== MIXED) change({ daily_tasks: Object.fromEntries(TEXT_LANGUAGE_ORDER.map((l) => [l, mode])) }); }}
                 />
                 {TEXT_LANGUAGE_ORDER.map((language: GlossLanguage) => (
-                  <ModeRow
+                  <PickerRow
                     key={language}
                     label={flaggedName(language)}
-                    selection={dailyModeOf(settings, language)}
-                    onChange={(mode) => change({ daily_tasks: { [language]: mode } })}
+                    options={MODE_OPTIONS}
+                    value={dailyModeOf(settings, language)}
+                    onChange={(mode) => { if (mode !== MIXED) change({ daily_tasks: { [language]: mode } }); }}
                   />
                 ))}
               </Group>
@@ -152,30 +126,15 @@ export function ReadDailyTasks({ api, onSettings }: {
               )}
             >
               <Group>
-                <View style={{ minHeight: MIN_TAP + space.m, flexDirection: 'row', alignItems: 'center', gap: space.m, paddingHorizontal: space.l }}>
-                  <Text style={{ ...type.body, color: c.text, flex: 1 }}>Rotating languages a day</Text>
-                  <Tappable
-                    onPress={() => setCount(count - 1)}
-                    disabled={count <= ROTATE_COUNT_RANGE.min}
-                    accessibilityRole="button"
-                    accessibilityLabel="One fewer rotating language a day"
-                    hitSlop={space.xs}
-                    style={{ width: 36, height: 36, borderRadius: radius.s, ...smooth, backgroundColor: c.fill, alignItems: 'center', justifyContent: 'center', opacity: count <= ROTATE_COUNT_RANGE.min ? 0.4 : 1 }}
-                  >
-                    <Icon name="minus" size={16} color={c.text} weight="semibold" />
-                  </Tappable>
-                  <Text accessibilityLabel={`${count} rotating ${count === 1 ? 'language' : 'languages'} a day`} style={{ ...type.body, color: c.text, minWidth: 20, textAlign: 'center' }}>{count}</Text>
-                  <Tappable
-                    onPress={() => setCount(count + 1)}
-                    disabled={count >= ROTATE_COUNT_RANGE.max}
-                    accessibilityRole="button"
-                    accessibilityLabel="One more rotating language a day"
-                    hitSlop={space.xs}
-                    style={{ width: 36, height: 36, borderRadius: radius.s, ...smooth, backgroundColor: c.fill, alignItems: 'center', justifyContent: 'center', opacity: count >= ROTATE_COUNT_RANGE.max ? 0.4 : 1 }}
-                  >
-                    <Icon name="plus" size={16} color={c.text} weight="semibold" />
-                  </Tappable>
-                </View>
+                <StepperRow
+                  first
+                  label="Rotating languages a day"
+                  value={count}
+                  min={ROTATE_COUNT_RANGE.min}
+                  max={ROTATE_COUNT_RANGE.max}
+                  onChange={setCount}
+                  spoken={`${count} rotating ${count === 1 ? 'language' : 'languages'} a day`}
+                />
               </Group>
             </Section>
             {failed ? <ErrorNote message={failed} /> : null}

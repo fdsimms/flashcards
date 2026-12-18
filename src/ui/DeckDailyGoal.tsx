@@ -7,7 +7,8 @@ import { hasGoal, inBudget, type TimeBudget } from '../core/timeBudget';
 import type { DeckSettings } from '../core/types';
 import { Bars } from './StatsBars';
 import { DeckBudgetShare, type BudgetShare } from './DeckBudgetShare';
-import { Card, ErrorNote, Field, Group, Help, Section, Segments, SwitchRow, Text } from './kit';
+import { Card, ErrorNote, Group, Help, Section, Segments, SwitchRow, Text } from './kit';
+import { NumberRow } from './SettingRows';
 import { WorkingLine } from './WorkingMark';
 import { radius, space, type, useTheme } from './theme';
 
@@ -131,7 +132,7 @@ export function DeckDailyGoal({ settings, target, onChange, retune, turnOff, bud
         />
       </Group>
       {on ? (
-        <Card>
+        <>
           <Segments<Mode>
             options={[{ value: 'cards', label: 'Cards' }, { value: 'minutes', label: 'Minutes' }, ...(share ? [{ value: 'shared' as const, label: 'Shared' }] : [])]}
             value={mode}
@@ -139,32 +140,34 @@ export function DeckDailyGoal({ settings, target, onChange, retune, turnOff, bud
           />
           {mode === 'shared' && share ? <DeckBudgetShare settings={settings} budget={budget} tuned={tuned} share={share} /> : (
             <>
-              <Field
-                label={unit === 'minutes' ? 'Minutes a day' : 'Cards a day'}
-                value={text}
-                onChangeText={(v) => { setText(v); setError(undefined); }}
-                onEndEditing={commit}
-                keyboardType="number-pad"
-                returnKeyType="done"
-                error={!!shownError}
-              />
-              {shownError ? <Text style={{ ...type.subhead, color: c.danger }}>{shownError}</Text> : null}
+              <Group>
+                <NumberRow
+                  first
+                  label={unit === 'minutes' ? 'Minutes a day' : 'Cards a day'}
+                  value={text}
+                  onChangeText={(v) => { setText(v); setError(undefined); }}
+                  onEndEditing={commit}
+                  error={shownError}
+                />
+              </Group>
               <Segments<GoalFit>
                 options={[{ value: 'ceiling', label: 'Every day' }, { value: 'average', label: 'On average' }]}
                 value={fit}
                 onChange={changeFit}
               />
-              <Text style={{ ...type.footnote, color: c.textSecondary }}>
-                {fit === 'average'
-                  ? `Franki shows the most new cards that keep the average of the next ${GOAL_DAYS} days at the goal. Some days will take longer than the goal.`
-                  : `Franki shows the most new cards that keep every one of the next ${GOAL_DAYS} days at or under the goal. One busy day can hold new cards back.`}
-              </Text>
+              <View style={{ paddingHorizontal: space.l }}>
+                <Help>
+                  {fit === 'average'
+                    ? `Franki shows the most new cards that keep the average of the next ${GOAL_DAYS} days at the goal. Some days will take longer than the goal.`
+                    : `Franki shows the most new cards that keep every one of the next ${GOAL_DAYS} days at or under the goal. One busy day can hold new cards back.`}
+                </Help>
+              </View>
               {busy ? <WorkingLine text="Working out today's value" />
                 : problem ? <ErrorNote message={problem} />
-                : tuned ? <Outcome result={tuned} /> : null}
+                : tuned ? <Card><Outcome result={tuned} /></Card> : null}
             </>
           )}
-        </Card>
+        </>
       ) : null}
     </Section>
   );

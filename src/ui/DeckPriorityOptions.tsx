@@ -1,7 +1,8 @@
 import React, { useMemo, useState } from 'react';
 import { DEFAULT_PRIORITY_DAYS, DEFAULT_PRIORITY_PERCENT, MAX_PRIORITY_DAYS, parsePriorityNumber, priorityMatchCount, prioritySettings, tagCounts } from '../core/priority';
 import type { DeckSettings, Note } from '../core/types';
-import { Card, Field, Group, Help, Section, SwitchRow, Text } from './kit';
+import { Card, Group, Help, Section, SwitchRow, Text } from './kit';
+import { NumberRow } from './SettingRows';
 import { TagTokenField } from './TagTokenField';
 import { type, useTheme } from './theme';
 
@@ -55,11 +56,13 @@ export function DeckPriorityOptions({ deck, all, notes, onChange }: {
                 : matched ? `${matched} ${matched === 1 ? 'note' : 'notes'} in this deck ${matched === 1 ? 'has' : 'have'} ${p.tags.length === 1 ? 'this tag' : 'these tags'}.`
                 : `No notes in this deck have ${p.tags.length === 1 ? 'this tag' : 'these tags'}. Nothing comes first until some do.`}
             </Text>
-            <Field label="First for (days)" value={days} onChangeText={(v) => number('days', v, 1, MAX_PRIORITY_DAYS)} keyboardType="number-pad" error={!!errors.days} placeholder={String(DEFAULT_PRIORITY_DAYS)} />
-            {errors.days ? <Text style={{ ...type.subhead, color: c.danger }}>{errors.days}</Text> : null}
-            <Field label="At most (% of new cards)" value={percent} onChangeText={(v) => number('percent', v, 1, 100)} keyboardType="number-pad" error={!!errors.percent} placeholder={String(DEFAULT_PRIORITY_PERCENT)} />
-            {errors.percent ? <Text style={{ ...type.subhead, color: c.danger }}>{errors.percent}</Text> : null}
           </Card>
+        ) : null}
+        {p.on ? (
+          <Group>
+            <NumberRow first label="First for (days)" value={days} onChangeText={(v) => number('days', v, 1, MAX_PRIORITY_DAYS)} error={errors.days} placeholder={String(DEFAULT_PRIORITY_DAYS)} />
+            <NumberRow label="At most (% of new cards)" value={percent} onChangeText={(v) => number('percent', v, 1, 100)} error={errors.percent} placeholder={String(DEFAULT_PRIORITY_PERCENT)} />
+          </Group>
         ) : null}
       </Section>
     </>

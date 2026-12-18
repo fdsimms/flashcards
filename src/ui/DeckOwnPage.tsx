@@ -11,8 +11,8 @@ import { rescheduleQuestion, RETENTION_MAX, RETENTION_MIN } from '../core/preset
 import type { AnkiLink } from '../db/ankiLink';
 import type { Repo } from '../db/repo';
 import { HoldStrip } from './HoldUndo';
-import { Button, Card, Help, Loading, Screen, Section, SECTION_GAP } from './kit';
-import { OptionField } from './OptionField';
+import { Button, Group, Help, Loading, Screen, Section, SECTION_GAP } from './kit';
+import { NumberRow } from './SettingRows';
 import { readable, space } from './theme';
 import { useKeyboardScroll } from './useKeyboardScroll';
 import { useConfirmDiscard, usePresetView } from './usePresetView';
@@ -90,8 +90,8 @@ export function DeckOwnPage({ repo, undo, deck, title }: { repo: Repo & AnkiLink
     ], { cancelable: false });
   };
 
-  const field = (key: keyof OwnForm, label: string, opts: { placeholder?: string; hint?: string; editable?: boolean; keyboard?: 'decimal-pad' } = {}) => (
-    <OptionField label={label} value={form![key]} onChangeText={edit(key)} error={errors[key]} hint={opts.hint} placeholder={opts.placeholder} keyboard={opts.keyboard} editable={!busy && opts.editable !== false} />
+  const field = (key: keyof OwnForm, label: string, opts: { placeholder?: string; hint?: string; editable?: boolean; keyboard?: 'decimal-pad'; first?: boolean } = {}) => (
+    <NumberRow first={opts.first} label={label} value={form![key]} onChangeText={edit(key)} error={errors[key]} hint={opts.hint} placeholder={opts.placeholder} keyboard={opts.keyboard} editable={!busy && opts.editable !== false} />
   );
 
   return (
@@ -100,23 +100,23 @@ export function DeckOwnPage({ repo, undo, deck, title }: { repo: Repo & AnkiLink
         <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingBottom: space.l + bottomPadding, gap: SECTION_GAP }} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive" {...scrollProps}>
           <Help>{`These are ${deck}'s own and win over the preset's. The other decks on "${preset.presetName}" keep theirs.`}</Help>
           <Section title={deck} footer={<Help>Leave a field empty to use the preset's.</Help>}>
-            <Card>
+            <Group>
               {field('newLimit', 'New cards per day', newByGoal
-                ? { editable: false, hint: 'Set by your daily goal. Turn the goal off in Deck options to set it yourself.' }
-                : { placeholder: `Preset's: ${preset.options.newPerDay}` })}
+                ? { first: true, editable: false, hint: 'Set by your daily goal. Turn the goal off in Deck options to set it yourself.' }
+                : { first: true, placeholder: `Preset's: ${preset.options.newPerDay}` })}
               {field('reviewLimit', 'Maximum reviews per day', { placeholder: `Preset's: ${preset.options.reviewsPerDay}` })}
               {field('desiredRetention', 'Desired retention', {
                 keyboard: 'decimal-pad',
                 placeholder: `Preset's: ${preset.options.desiredRetention.toFixed(2)}`,
                 hint: `Between ${RETENTION_MIN.toFixed(2)} and ${RETENTION_MAX.toFixed(2)}, for this deck's cards and not its subdecks'. Changing it asks whether to move the due dates of cards already scheduled.`,
               })}
-            </Card>
+            </Group>
           </Section>
           <Section title="Today only" footer={<Help>From tomorrow the limits above apply again. Custom Study's extra cards are set here too.</Help>}>
-            <Card>
-              {field('newToday', 'New cards today', { placeholder: 'None' })}
+            <Group>
+              {field('newToday', 'New cards today', { first: true, placeholder: 'None' })}
               {field('reviewToday', 'Reviews today', { placeholder: 'None' })}
-            </Card>
+            </Group>
           </Section>
         </ScrollView>
       )}

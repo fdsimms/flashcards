@@ -1,7 +1,7 @@
 import React from 'react';
 import { SLOW_ANSWER_CHOICES, slowAnswerRule } from '../core/slowAnswer';
 import type { DeckSettings } from '../core/types';
-import { Group, Help, Section, Segments } from './kit';
+import { Help, Section, Segments } from './kit';
 
 /**
  * Deck options for a time limit on answering (`DeckSettings.slowAnswerSecs`): past it, Review outlines
@@ -32,13 +32,11 @@ export function DeckSlowAnswerOptions({ deck, all, onChange }: {
         onChange={(n) => onChange({ slowAnswerSecs: n })}
       />
       {rule ? (
-        <Group>
-          <Segments<number>
-            options={[{ value: 1, label: 'Suggest Again' }, { value: 2, label: 'Suggest Hard' }]}
-            value={rule.rating}
-            onChange={(n) => onChange({ slowAnswerRating: n === 2 ? 2 : 1 })}
-          />
-        </Group>
+        <Segments<number>
+          options={[{ value: 1, label: 'Suggest Again' }, { value: 2, label: 'Suggest Hard' }]}
+          value={rule.rating}
+          onChange={(n) => onChange({ slowAnswerRating: n === 2 ? 2 : 1 })}
+        />
       ) : null}
     </Section>
   );

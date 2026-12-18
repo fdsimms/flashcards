@@ -6,6 +6,7 @@ import { failureText } from '../core/failure';
 import { THAI_TEXT_CHOICES, type ThaiTextSize } from '../core/script';
 import type { FuriganaMode } from '../core/furigana';
 import { DECK_OPTIONS_LIST, settingsPage, type SettingsPageId } from '../core/settingsPages';
+import type { AnkiLink } from '../db/ankiLink';
 import type { Repo } from '../db/repo';
 import { Group, Help, NavRow, Screen, SECTION_GAP, Section, SwitchRow } from './kit';
 import type { PlanPrefs } from '../tools/plan';
@@ -16,7 +17,7 @@ import { StudyScreenRows } from './StudyScreenRows';
 import { SettingAnchor, SettingFocus, useSettingFocus } from './settingFocus';
 import { reminderTime, useReminderPrefs } from './studyReminder';
 import { useStudyToday, useVacationPrefs } from './vacationPrefs';
-import { vacationDetail } from './vacationNotice';
+import { vacationRow } from './vacationNotice';
 import { space, readable } from './theme';
 
 /**
@@ -29,7 +30,7 @@ export function SettingsPage({ page, setting, repo, readerOn, dailySummary, less
   page: SettingsPageId;
   /** The setting Settings' search opened the page for (a `SettingsEntry.id`): the page scrolls to its row. */
   setting?: string;
-  repo: Repo;
+  repo: Repo & AnkiLink;
   /** Whether Read & Listen is turned on. */
   readerOn: boolean;
   /** What the Daily reading tasks row says (`dailyTasksSummary`), null from a server older than the setting. */
@@ -87,27 +88,17 @@ function TodayRows({ onOpen }: { onOpen: (route: string) => void }) {
   const reminder = useReminderPrefs();
   const vacation = useVacationPrefs();
   const { today } = useStudyToday();
+  const away = vacation ? vacationRow(vacation, today) : undefined;
   return (
     <Group>
-      <NavRow
-        first
-        label="Today's plan"
-        loading={!plan}
-        detail={!plan ? undefined : plan.on ? `${plan.minutes} minutes a day` : 'Off. A few things for the day at the top of Today'}
-        onPress={() => onOpen('/today-plan')}
-      />
-      <NavRow
-        label="Study reminder"
-        loading={!reminder}
-        detail={!reminder ? undefined : reminder.on ? `Every day at ${reminderTime(reminder)}` : 'Off. A notification each day with how many cards are waiting'}
-        onPress={() => onOpen('/reminder')}
-      />
-      <NavRow label="Vacation mode" loading={!vacation} detail={vacation ? vacationDetail(vacation, today) : undefined} onPress={() => onOpen('/vacation')} />
+      <NavRow first label="Today's plan" value={!plan ? undefined : plan.on ? `${plan.minutes} min` : 'Off'} onPress={() => onOpen('/today-plan')} />
+      <NavRow label="Study reminder" value={!reminder ? undefined : reminder.on ? reminderTime(reminder) : 'Off'} onPress={() => onOpen('/reminder')} />
+      <NavRow label="Vacation mode" value={away?.value} detail={away?.detail} onPress={() => onOpen('/vacation')} />
     </Group>
   );
 }
 
-function DeckRows({ repo, onOpen }: { repo: Repo; onOpen: (route: string) => void }) {
+function DeckRows({ repo, onOpen }: { repo: Repo & AnkiLink; onOpen: (route: string) => void }) {
   const [buttons, setButtons] = useState<AnswerButtons>();
   const [hints, setHints] = useState<boolean>();
   const [hook, setHook] = useState<boolean>();
@@ -116,8 +107,11 @@ function DeckRows({ repo, onOpen }: { repo: Repo; onOpen: (route: string) => voi
   const [thaiSize, setThaiSize] = useState<ThaiTextSize>();
   const [timing, setTiming] = useState(answerTimingOn);
   const [furigana, setFurigana] = useState<FuriganaMode>();
+  // The budget's total, or null while it's off; undefined until read.
+  const [budget, setBudget] = useState<number | null>();
   // Read each time the page shows: they're changed on screens over this one.
   useFocusEffect(useCallback(() => {
+    repo.ankiTimeBudget().then((b) => setBudget(b ? b.minutes : null), () => undefined);
     repo.answerButtons().then(setButtons).catch(() => undefined);
     repo.thaiTextSize().then(setThaiSize).catch(() => undefined);
     repo.furiganaMode().then(setFurigana).catch(() => undefined);
@@ -136,7 +130,7 @@ function DeckRows({ repo, onOpen }: { repo: Repo; onOpen: (route: string) => voi
   return (
     <>
       <Group>
-        <NavRow first label="Answer buttons" loading={buttons === undefined} detail={ANSWER_BUTTON_CHOICES.find((x) => x.value === buttons)?.label} onPress={() => onOpen('/answer-buttons')} />
+        <NavRow first label="Answer buttons" value={ANSWER_BUTTON_CHOICES.find((x) => x.value === buttons)?.count} onPress={() => onOpen('/answer-buttons')} />
         {/* Swipe to answer and the tap areas, for every card, so they sit with the answer buttons rather than the Omnilanguage section. */}
         <NavRow label="Taps and swipes" detail="Swipe to answer, and what a tap or swipe does" onPress={() => onOpen('/gestures')} />
       </Group>
@@ -175,14 +169,14 @@ function DeckRows({ repo, onOpen }: { repo: Repo; onOpen: (route: string) => voi
               onValueChange={(on) => save(() => repo.saveShowGenderCue(on), () => setGenderCue(on))}
             />
           </SettingAnchor>
-          <NavRow label="Thai text size" loading={thaiSize === undefined} detail={THAI_TEXT_CHOICES.find((x) => x.value === thaiSize)?.label} onPress={() => onOpen('/thai-text-size')} />
-          <NavRow label="Furigana" loading={furigana === undefined} detail={furigana === 'off' ? 'Off' : furigana === 'all' ? 'Every kanji' : furigana ? 'Not learned' : undefined} onPress={() => onOpen('/furigana')} />
+          <NavRow label="Thai text size" value={THAI_TEXT_CHOICES.find((x) => x.value === thaiSize)?.label} onPress={() => onOpen('/thai-text-size')} />
+          <NavRow label="Furigana" value={furigana === 'off' ? 'Off' : furigana === 'all' ? 'Every kanji' : furigana ? 'Not learned' : undefined} onPress={() => onOpen('/furigana')} />
         </Group>
       </Section>
       <StudyScreenRows onOpen={onOpen} />
       <Group>
         <NavRow first label="Scheduling" detail="When the next day starts, learn ahead, time limit, daily limits, load balancer" onPress={() => onOpen('/scheduling')} />
-        <NavRow label="Daily time budget" detail="Keep several decks to one total of minutes a day" onPress={() => onOpen('/time-budget')} />
+        <NavRow label="Daily time budget" value={budget === undefined ? undefined : budget === null ? 'Off' : `${budget} min`} onPress={() => onOpen('/time-budget')} />
         <NavRow label="Note types" detail="How each note type's cards look: templates and styling" onPress={() => onOpen('/note-types')} />
         <NavRow label="Deck options" detail="Skill cards, cards in progress, new cards, fonts and more, for each deck" onPress={() => onOpen(DECK_OPTIONS_LIST)} />
       </Group>
@@ -207,7 +201,7 @@ function DeckRows({ repo, onOpen }: { repo: Repo; onOpen: (route: string) => voi
 function ReadRows({ readerOn, dailySummary, onOpen }: { readerOn: boolean; dailySummary: string | null; onOpen: (route: string) => void }) {
   return (
     <Group>
-      <NavRow first label="Server" detail={readerOn ? 'On. Turn off, or share counts and crams with dundundun' : 'Off. Texts to read and listen to, written from your decks'} onPress={() => onOpen('/read-settings')} />
+      <NavRow first label="Server" value={readerOn ? 'On' : 'Off'} onPress={() => onOpen('/read-settings')} />
       {readerOn ? (
         <>
           <NavRow label="Reading and listening" detail="Voices, highlighting, slow speed, meanings, word forms" onPress={() => onOpen('/read-listening')} />

@@ -5,6 +5,7 @@ import { problemText, WaniKaniError } from '../wanikani/api';
 import { APPRENTICE_LIMIT_CHOICES, NEW_PER_DAY_CHOICES, parseLimit } from '../wanikani/prefs';
 import { PRODUCTION_BATCH } from '../wanikani/productionService';
 import { Button, Card, CheckRow, ErrorNote, Field, Group, Help, NavRow, Screen, Section, SECTION_GAP, SwitchRow, Text } from './kit';
+import { NumberRow, PickerRow } from './SettingRows';
 import type { WaniKaniState } from './useWaniKani';
 import { space, type, useTheme, readable } from './theme';
 import { useKeyboardScroll } from './useKeyboardScroll';
@@ -25,6 +26,9 @@ export function WaniKaniSettings({ wanikani, decks }: {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const { prefs, setPrefs } = wanikani;
+  // Custom chosen and its number not yet entered, so no preset shows a check meanwhile.
+  const [lessonsOpen, setLessonsOpen] = useState(false);
+  const [apprenticeOpen, setApprenticeOpen] = useState(false);
 
   const signIn = async () => {
     if (!value.trim() || busy) return;
@@ -40,29 +44,6 @@ export function WaniKaniSettings({ wanikani, decks }: {
     }
   };
 
-  // A number typed for a limit the choices don't cover; refused with the reason if it isn't a whole number of 1 or more.
-  const askLimit = (title: string, message: string, current: number | null, set: (n: number) => void) => {
-    Alert.prompt(
-      title,
-      message,
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Set', isPreferred: true,
-          onPress: (text?: string) => {
-            const n = parseLimit(text ?? '');
-            if (n === null) Alert.alert("That isn't a limit", 'Enter a whole number of 1 or more (e.g. 80).');
-            else set(n);
-          },
-        },
-      ],
-      'plain-text', current !== null ? String(current) : '', 'number-pad',
-    );
-  };
-  const customLimit = () => askLimit('Apprentice limit', 'Stop offering lessons once this many items are at Apprentice.', prefs.maxApprentice, (maxApprentice) => setPrefs({ maxApprentice }));
-  const customLessons = () => askLimit('Lessons per day', 'The most lessons to offer in a study day.', prefs.newPerDay, (newPerDay) => setPrefs({ newPerDay }));
-  const customLessonsOn = !NEW_PER_DAY_CHOICES.includes(prefs.newPerDay);
-
   const turnOff = () => {
     const n = wanikani.unsent;
     const unsentLine = n
@@ -76,13 +57,6 @@ export function WaniKaniSettings({ wanikani, decks }: {
         { text: 'Turn off', style: 'destructive', onPress: wanikani.signOut },
       ],
     );
-  };
-
-  const chooseDeck = () => {
-    const options = [...decks, 'Cancel'];
-    showActionSheet({ title: 'Deck for handed-off words', options, cancelButtonIndex: decks.length }, (i) => {
-      if (i < decks.length) setPrefs({ productionDeck: decks[i] });
-    });
   };
 
   const bringBack = (subjectId: number, name: string) => {
@@ -180,9 +154,9 @@ export function WaniKaniSettings({ wanikani, decks }: {
         >
           <Group accessibilityRole="radiogroup">
             {NEW_PER_DAY_CHOICES.map((n, i) => (
-              <CheckRow key={n} first={i === 0} label={n ? String(n) : 'None'} selected={prefs.newPerDay === n} onPress={() => setPrefs({ newPerDay: n })} />
+              <CheckRow key={n} first={i === 0} label={n ? String(n) : 'None'} selected={!lessonsOpen && prefs.newPerDay === n} onPress={() => { setLessonsOpen(false); setPrefs({ newPerDay: n }); }} />
             ))}
-            <CheckRow label={customLessonsOn ? `Custom: ${prefs.newPerDay}` : 'Custom'} hint="Enter any number." selected={customLessonsOn} onPress={customLessons} />
+            <CustomLimit label="Lessons per day" value={prefs.newPerDay} custom={!NEW_PER_DAY_CHOICES.includes(prefs.newPerDay)} open={lessonsOpen} setOpen={setLessonsOpen} onSet={(newPerDay) => setPrefs({ newPerDay })} />
           </Group>
         </Section>
 
@@ -196,14 +170,9 @@ export function WaniKaniSettings({ wanikani, decks }: {
         >
           <Group accessibilityRole="radiogroup">
             {APPRENTICE_LIMIT_CHOICES.map((n, i) => (
-              <CheckRow key={n ?? 'none'} first={i === 0} label={n === null ? 'No limit' : String(n)} selected={prefs.maxApprentice === n} onPress={() => setPrefs({ maxApprentice: n })} />
+              <CheckRow key={n ?? 'none'} first={i === 0} label={n === null ? 'No limit' : String(n)} selected={!apprenticeOpen && prefs.maxApprentice === n} onPress={() => { setApprenticeOpen(false); setPrefs({ maxApprentice: n }); }} />
             ))}
-            <CheckRow
-              label={prefs.maxApprentice !== null && !APPRENTICE_LIMIT_CHOICES.includes(prefs.maxApprentice) ? `Custom: ${prefs.maxApprentice}` : 'Custom'}
-              hint="Enter any number."
-              selected={prefs.maxApprentice !== null && !APPRENTICE_LIMIT_CHOICES.includes(prefs.maxApprentice)}
-              onPress={customLimit}
-            />
+            <CustomLimit label="Apprentice limit" value={prefs.maxApprentice} custom={!APPRENTICE_LIMIT_CHOICES.includes(prefs.maxApprentice)} open={apprenticeOpen} setOpen={setApprenticeOpen} onSet={(maxApprentice) => setPrefs({ maxApprentice })} />
           </Group>
         </Section>
 
@@ -248,12 +217,73 @@ export function WaniKaniSettings({ wanikani, decks }: {
               onValueChange={(production) => setPrefs({ production })}
             />
             {prefs.production ? (
-              <NavRow label="Deck" detail={wanikani.productionDeck ?? 'Choose a deck'} onPress={chooseDeck} />
+              <PickerRow
+                label="Deck"
+                options={deckOptions(decks, wanikani.productionDeck)}
+                value={wanikani.productionDeck ?? ''}
+                onChange={(productionDeck) => { if (productionDeck) setPrefs({ productionDeck }); }}
+              />
             ) : null}
           </Group>
           {prefs.production && wanikani.production.refused ? <ErrorNote message={`Couldn't hand off words at Guru. ${wanikani.production.refused}`} /> : null}
         </Section>
       </ScrollView>
     </Screen>
+  );
+}
+
+/** The decks to hand words off to, with the one set kept even if it's gone, and None until one is. */
+function deckOptions(decks: string[], current: string | undefined) {
+  const names = current && !decks.includes(current) ? [current, ...decks] : decks;
+  return [...(current ? [] : [{ value: '', label: 'None' }]), ...names.map((d) => ({ value: d, label: d }))];
+}
+
+/**
+ * The Custom choice under a limit's presets. Choosing it shows a row to type the number in, which
+ * is saved when the field is left, or refused under its name when it isn't a whole number of 1 or
+ * more. Left empty, the choice goes back to what was set. `open` is the parent's, so a preset
+ * tapped meanwhile can close it.
+ */
+function CustomLimit({ label, value, custom, open, setOpen, onSet }: {
+  label: string;
+  value: number | null;
+  /** Whether the saved value is one the presets don't cover. */
+  custom: boolean;
+  open: boolean;
+  setOpen: (open: boolean) => void;
+  onSet: (n: number) => void;
+}) {
+  const [text, setText] = useState('');
+  const [error, setError] = useState<string>();
+  const [typed, setTyped] = useState(false);
+  const shown = custom || open;
+  const leave = () => {
+    if (!typed) return;
+    if (!text.trim()) { setTyped(false); setError(undefined); setOpen(false); return; }
+    const n = parseLimit(text);
+    if (n === null) { setError('Enter a whole number of 1 or more (e.g. 80).'); return; }
+    setTyped(false);
+    setError(undefined);
+    setOpen(false);
+    onSet(n);
+  };
+  return (
+    <>
+      <CheckRow
+        label="Custom"
+        selected={shown}
+        onPress={() => { if (shown) return; setText(''); setTyped(false); setError(undefined); setOpen(true); }}
+      />
+      {shown ? (
+        <NumberRow
+          label={label}
+          value={typed ? text : custom && !open ? String(value) : ''}
+          onChangeText={(t) => { setTyped(true); setText(t); setError(undefined); }}
+          onEndEditing={leave}
+          error={error}
+          autoFocus={open}
+        />
+      ) : null}
+    </>
   );
 }

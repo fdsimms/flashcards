@@ -420,8 +420,10 @@ export function Divider({ inset }: { inset: number }) {
 /** The side of a row's artwork (NavRow's `artwork`), the same 56 as an episode's row in a show's list. */
 const ARTWORK_TILE = 56;
 
-export function NavRow({ label, detail, badge, facts, loading, making, working, onPress, onLongPress, first, icon, artwork, disabled, action, indent = 0 }: {
+export function NavRow({ label, value, detail, badge, facts, loading, making, working, onPress, onLongPress, first, icon, artwork, disabled, action, indent = 0 }: {
   label: string;
+  /** The setting's current value ("Off", "30 min"), short, at the right before the chevron, as iOS Settings shows one. */
+  value?: string;
   detail?: string;
   /** A colored `Tag` at the start of the line under the name, before `detail` (a grammar point's state), or several in a row (an episode's % known and its place). */
   badge?: TagProps | readonly TagProps[];
@@ -459,7 +461,7 @@ export function NavRow({ label, detail, badge, facts, loading, making, working, 
       disabled={disabled}
       accessibilityRole="button"
       accessibilityState={{ disabled: !!disabled }}
-      accessibilityLabel={[label, ...tags.map((t) => t.accessibilityLabel ?? t.text), ...(facts ? facts.map((f) => `${f.label}: ${f.value}`) : making ? [makingSpoken(making)] : detail ? [detail] : [])].join('. ')}
+      accessibilityLabel={[label, ...(value ? [value] : []), ...tags.map((t) => t.accessibilityLabel ?? t.text), ...(facts ? facts.map((f) => `${f.label}: ${f.value}`) : making ? [makingSpoken(making)] : detail ? [detail] : [])].join('. ')}
       style={({ pressed }) => ({
         minHeight: MIN_TAP + space.m, flexDirection: 'row', alignItems: 'center', gap: space.m,
         paddingVertical: space.m, paddingLeft: start, paddingRight: space.l, backgroundColor: pressed ? c.fill : 'transparent',
@@ -490,6 +492,7 @@ export function NavRow({ label, detail, badge, facts, loading, making, working, 
           </View>
         ) : making ? <MakingProgress steps={making} /> : detail ? <Text style={{ ...type.footnote, color: c.textSecondary }}>{detail}</Text> : loading ? <Text style={type.footnote}>{'\u00a0'}</Text> : null}
       </View>
+      {value ? <Text numberOfLines={1} style={{ ...type.body, color: c.textSecondary, flexShrink: 1, maxWidth: '55%', textAlign: 'right' }}>{value}</Text> : null}
       {action ? (
         <Tappable
           onPress={() => { haptic.tap(); action.onPress(); }}
