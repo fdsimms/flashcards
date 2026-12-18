@@ -1088,7 +1088,7 @@ export function Count({ value, label, color, current }: { value: number; label: 
   );
 }
 
-/** What an import or a backup just did, newest first. */
+/** What the last import, backup or move did: its result, then any warnings under it. */
 export function MessageList({ lines }: { lines: string[] }) {
   const c = useTheme();
   if (!lines.length) return null;

@@ -12,7 +12,8 @@ import type { Api, Language } from '../../reader/api';
 import { LANGUAGES } from '../../reader/languages';
 import type { AppRepo } from '../AppContext';
 import { haptic } from '../haptics';
-import { Button, Card as Box, ErrorNote, Group, Help, Loading, NavRow, PageTitle, Screen, SectionTitle, Text } from '../kit';
+import { Button, Card as Box, ErrorNote, Group, Help, NavRow, PageTitle, Screen, SectionTitle, Text } from '../kit';
+import { LoadingRows } from '../Skeleton';
 import { leaveScreen } from '../leaveScreen';
 import { PRACTICE_PATH } from '../tabPaths';
 import { readable, space, type, useTheme } from '../theme';
@@ -86,7 +87,7 @@ export function CramPage(props: {
       (e) => setTagProblem(failureText(e, { what: "Couldn't add the words of your lines to the cram.", next: 'Sync, then open the cram again.' })),
     );
   }, [repo, toTagKey]); // eslint-disable-line react-hooks/exhaustive-deps
-  if (!cram || !collection.loaded) return <Screen><Loading /></Screen>;
+  if (!cram || !collection.loaded) return <Screen><LoadingRows /></Screen>;
 
   const api = props.readerApi;
   const language = cramLanguageOf(cram, collection.notes);

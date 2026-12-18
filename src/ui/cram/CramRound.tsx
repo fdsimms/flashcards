@@ -22,7 +22,8 @@ import { LANGUAGES } from '../../reader/languages';
 import { usePhoneSpeech } from '../usePhoneSpeech';
 import { Side } from '../CardSide';
 import { haptic } from '../haptics';
-import { Button, Card as Box, ErrorNote, Field, Help, Loading, Screen, Text } from '../kit';
+import { Button, Card as Box, ErrorNote, Field, Help, Screen, Text } from '../kit';
+import { LoadingRows } from '../Skeleton';
 import { PlayButton } from '../tools/ToolScreen';
 import { RoundProgress } from '../RoundProgress';
 import { RoundScore } from '../RoundScore';
@@ -178,7 +179,7 @@ export function CramRound({ repo, id, onDone }: { repo: NoteStore; id: string; o
     setRound(answerWord(round, got));
   };
 
-  if (!cram || !round) return <Screen title="Practice" largeTitle={false}><Loading /></Screen>;
+  if (!cram || !round) return <Screen title="Practice" largeTitle={false}><LoadingRows /></Screen>;
   if (empty) {
     return (
       <Screen title="Practice" largeTitle={false} footer={<Button label="Done" onPress={onDone} />}>

@@ -22,7 +22,8 @@ import { parsePicture } from '../core/noteIcon';
 import { reviewWrites } from '../core/writeQueue';
 import type { NoteEditorResult } from './AppContext';
 import type { RecordDeps, Recording } from '../anki/recordService';
-import { Button, Card, Chip, ErrorNote, Field, Group, Help, Loading, Screen, SectionTitle, Select, SwitchRow, Text } from './kit';
+import { Button, Card, Chip, ErrorNote, Field, Group, Help, Screen, SectionTitle, Select, SwitchRow, Text } from './kit';
+import { LoadingRows } from './Skeleton';
 import { NoteIcon } from './NoteIcon';
 import { NativeAudioActions } from './NativeAudioActions';
 import { afterSave, RecordAudio, useVoiceSettings } from './RecordAudio';
@@ -332,7 +333,7 @@ export function NoteEditor(props: {
       lockGesture={changed}
       toolbar={toolbar}
     >
-      {!loaded ? <Loading error={loadError} onRetry={() => setAttempt((n) => n + 1)} /> : missing ? (
+      {!loaded ? <LoadingRows error={loadError} onRetry={() => setAttempt((n) => n + 1)} /> : missing ? (
         <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, padding: space.l }}>
           <Help>Couldn't find this note. It may have been deleted, here or in Anki.</Help>
         </ScrollView>

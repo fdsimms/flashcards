@@ -10,7 +10,8 @@ import type { Api, Language } from '../../reader/api';
 import { LANGUAGES } from '../../reader/languages';
 import { loadParticle } from '../speakerPref';
 import { haptic } from '../haptics';
-import { Button, CheckboxRow, ErrorNote, Field, Group, Help, Loading, Screen, SectionTitle, Segments, Text, TextButton } from '../kit';
+import { Button, CheckboxRow, ErrorNote, Field, Group, Help, Screen, SectionTitle, Segments, Text, TextButton } from '../kit';
+import { SkeletonList } from '../Skeleton';
 import { readable, space, type, useTheme } from '../theme';
 import { capCramCards, cramsNow, saveCram, setCramTag, useCollection, useCramClock, useCrams } from '../useCrams';
 import { WorkingLine } from '../WorkingMark';
@@ -210,7 +211,7 @@ export function CramSuggest({ repo, api, cramId, initialMode, queue, onDone }: {
       ) : undefined}
     >
       <ScrollView contentInsetAdjustmentBehavior="automatic" keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" contentContainerStyle={{ ...readable, padding: space.l, paddingBottom: space.l + bottomPadding, gap: space.m }} {...scrollProps}>
-        {!cram || !collection.loaded ? <Loading /> : null}
+        {!cram || !collection.loaded ? <SkeletonList /> : null}
         {cram && collection.loaded && !language ? <Help>Choose the cram's language first (Edit, on its page).</Help> : null}
         {cram && language ? (
           <>

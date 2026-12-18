@@ -12,7 +12,7 @@ import { autoBackupPath, makeAutoBackup } from './autoBackup';
 import { AutoBackups } from './AutoBackups';
 import { saveBackupReminder, useBackupReminderOn } from './backupReminder';
 import { haptic } from './haptics';
-import { Button, Card, Group, Help, Icon, MessageList, ProgressBar, Screen, SECTION_GAP, SwitchRow, Text } from './kit';
+import { Button, Card, Group, Help, Icon, MessageList, NavRow, ProgressBar, Screen, Section, SECTION_GAP, SwitchRow, Text } from './kit';
 import { notificationsAllowed } from './studyReminder';
 import { radius, readable, smooth, space, type, useTheme } from './theme';
 
@@ -40,7 +40,8 @@ export function Backup({ store, syncOn, onBackedUp }: {
   const [busy, setBusy] = useState<'backup' | 'restore' | null>(null);
   // A second tap while a backup or restore is running would start another one over the first.
   const running = useRef(false);
-  const say = (line: string) => setLog((l) => [line, ...l]);
+  // Each action's result replaces the last one's: the screen says what just happened, not a running log.
+  const say = (line: string) => setLog([line]);
 
   const run = async (which: 'backup' | 'restore', work: () => Promise<void>) => {
     if (running.current) return;
@@ -172,29 +173,29 @@ export function Backup({ store, syncOn, onBackedUp }: {
   return (
     <Screen title="Backup">
       <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingBottom: space.l, gap: SECTION_GAP }}>
-        <Card>
-          <Text style={{ ...type.headline, color: c.text }}>Back up</Text>
+        <Section footer={(
+          <Help>
+            {syncOn ? '' : 'Your decks and cards are only on this iPhone. '}A backup is one file with your decks, cards, review history, and the images and sounds imported from Anki. Choose "Save to Files" to keep it in iCloud Drive.
+          </Help>
+        )}>
           {progress ? (
-            <View style={{ gap: space.s }}>
+            <Card style={{ gap: space.s }}>
               <ProgressBar value={progress.fraction} label="Progress of the backup" />
-              <Text style={{ ...type.body, color: c.textSecondary }}>{progress.text}</Text>
-            </View>
+              <Text style={{ ...type.subhead, color: c.textSecondary }}>{progress.text}</Text>
+            </Card>
           ) : last && (
-            <View style={{ flexDirection: 'row', gap: space.m, alignItems: 'flex-start' }}>
+            <Card style={{ flexDirection: 'row', gap: space.m, alignItems: 'center' }}>
               <View style={{ width: 36, height: 36, borderRadius: radius.s + 2, ...smooth, alignItems: 'center', justifyContent: 'center', backgroundColor: last.overdue ? c.warningFill : c.goodFill }}>
                 <Icon name={last.overdue ? 'exclamationmark.triangle.fill' : 'checkmark.circle.fill'} color={last.overdue ? c.warningInk : c.goodInk} />
               </View>
               <View style={{ flex: 1 }}>
                 <Text style={{ ...type.headline, color: last.overdue ? c.warningInk : c.text }}>{last.title}</Text>
-                {last.detail ? <Text style={{ ...type.body, color: c.textSecondary }}>{last.detail}</Text> : null}
+                {last.detail ? <Text style={{ ...type.subhead, color: c.textSecondary }}>{last.detail}</Text> : null}
               </View>
-            </View>
+            </Card>
           )}
-          <Help>
-            {syncOn ? '' : 'Your decks and cards are only on this iPhone. '}A backup is one file with your decks, cards, review history, and the images and sounds imported from Anki. Choose "Save to Files" to keep it in iCloud Drive.
-          </Help>
-          <Button label={busy === 'backup' ? 'Backing up…' : 'Back up now'} onPress={backUp} disabled={busy !== null} />
-        </Card>
+          <Button label="Back up now" onPress={backUp} busy={busy === 'backup'} busyLabel="Backing up" disabled={busy !== null} />
+        </Section>
         <Group>
           <SwitchRow
             first
@@ -205,11 +206,11 @@ export function Backup({ store, syncOn, onBackedUp }: {
           />
         </Group>
         <AutoBackups dayStartsAtHour={dayStartsAtHour} onRestore={restoreAutomatic} disabled={busy !== null} />
-        <Card>
-          <Text style={{ ...type.headline, color: c.text }}>Restore</Text>
-          <Help>Replace everything on this iPhone with a backup, e.g. after reinstalling the app or on a new phone.</Help>
-          <Button label="Restore from a backup" variant="secondary" onPress={restore} busy={busy === 'restore'} disabled={busy === 'backup'} />
-        </Card>
+        <Section title="Restore" footer={<Help>E.g. after reinstalling the app, or on a new phone.</Help>}>
+          <Group>
+            <NavRow first label="Restore from a backup" detail="Replaces everything on this iPhone" onPress={restore} working={busy === 'restore'} disabled={busy !== null} />
+          </Group>
+        </Section>
         <MessageList lines={log} />
       </ScrollView>
     </Screen>

@@ -8,7 +8,7 @@ import type { AnkiLink } from '../db/ankiLink';
 import type { Repo } from '../db/repo';
 import { listMedia, removeMedia } from '../media/mediaFiles';
 import { HoldStrip } from './HoldUndo';
-import { Button, Card, Help, Loading, Screen, Section, SECTION_GAP, Text } from './kit';
+import { Button, EmptyState, Group, Help, Loading, Screen, Section, SECTION_GAP, Text, ValueRow } from './kit';
 import { readable, space, type, useTheme } from './theme';
 import type { UndoState } from './useUndo';
 
@@ -76,29 +76,38 @@ export function CheckMedia({ repo, undo, sync }: { repo: Repo & AnkiLink; undo: 
     }
   };
 
-  const names = (list: string[]) => `${list.slice(0, SHOWN).join('\n')}${list.length > SHOWN ? `\nand ${(list.length - SHOWN).toLocaleString('en-US')} more` : ''}`;
+  /** Each name its own row, the first `SHOWN` of them; the rest are counted. */
+  const rows = (list: { name: string; value?: string }[]) => (
+    <Group accessibilityRole="list">
+      {list.slice(0, SHOWN).map((f, i) => (
+        <ValueRow key={f.name} first={i === 0} label={f.name}>
+          {f.value ? <Text style={{ ...type.subhead, color: c.textSecondary }}>{f.value}</Text> : null}
+        </ValueRow>
+      ))}
+      {list.length > SHOWN ? <ValueRow label={`and ${(list.length - SHOWN).toLocaleString('en-US')} more`} /> : null}
+    </Group>
+  );
 
   return (
     <Screen title="Check media" floating={undo.offer ? <HoldStrip offer={undo.offer} onUndo={undo.onOffer} /> : undefined}>
       {!result ? <Loading error={error} onRetry={() => void check()} /> : (
         <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, padding: space.l, gap: SECTION_GAP }}>
-          <Help>The phone's images and sounds against every note, as Anki's Check Media compares them. Franki syncs first, so files from your other devices are here.</Help>
-          <Section title={`Unused files: ${result.unused.length}`} footer={<Help>No note uses these. Files starting with _ are left alone, as Anki leaves them.</Help>}>
-            {result.unused.length ? (
-              <Card>
-                <Text style={{ ...type.body, color: c.text }}>{names(result.unused)}</Text>
-                <Button label={`Delete ${result.unused.length} unused ${result.unused.length === 1 ? 'file' : 'files'}`} variant="destructive" onPress={deleteUnused} busy={busy} />
-              </Card>
-            ) : <Help>None.</Help>}
-          </Section>
-          <Section title={`Missing files: ${result.missing.length}`} footer={<Help>Notes use these, but they aren't on this iPhone. One added on another device that hasn't synced its media yet shows here too.</Help>}>
-            {result.missing.length ? (
-              <Card>
-                <Text style={{ ...type.body, color: c.text }}>{names(result.missing.map((m) => `${m.name} (${m.noteIds.length === 1 ? '1 note' : `${m.noteIds.length} notes`})`))}</Text>
-                <Button label="Tag their notes missing-media" variant="secondary" onPress={() => void tagMissing()} busy={busy} />
-              </Card>
-            ) : <Help>None.</Help>}
-          </Section>
+          <Help>Compares the images and sounds on this iPhone with every note, as Anki's Check Media does. Franki syncs first, so files from your other devices are here.</Help>
+          {!result.unused.length && !result.missing.length ? (
+            <EmptyState icon="checkmark.circle" title="No problems found" body="Every file is used by a note, and every file a note uses is on this iPhone." />
+          ) : null}
+          {result.unused.length ? (
+            <Section title={`Unused files (${result.unused.length.toLocaleString('en-US')})`} footer={<Help>No note uses these. Files starting with _ are left alone, as Anki leaves them.</Help>}>
+              {rows(result.unused.map((name) => ({ name })))}
+              <Button label={`Delete ${result.unused.length} unused ${result.unused.length === 1 ? 'file' : 'files'}`} variant="destructive" onPress={deleteUnused} busy={busy} />
+            </Section>
+          ) : null}
+          {result.missing.length ? (
+            <Section title={`Missing files (${result.missing.length.toLocaleString('en-US')})`} footer={<Help>Notes use these, but they aren't on this iPhone. One added on another device that hasn't synced its media yet shows here too.</Help>}>
+              {rows(result.missing.map((m) => ({ name: m.name, value: m.noteIds.length === 1 ? '1 note' : `${m.noteIds.length} notes` })))}
+              <Button label="Tag their notes missing-media" variant="secondary" onPress={() => void tagMissing()} busy={busy} />
+            </Section>
+          ) : null}
         </ScrollView>
       )}
     </Screen>

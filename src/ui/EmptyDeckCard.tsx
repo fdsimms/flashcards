@@ -12,7 +12,7 @@ import { openFirstWords, startFromZero } from './fromZeroActions';
 import { setFromZeroNewPerDay } from './fromZeroDeck';
 import { useFromZero } from './fromZeroStorage';
 import { haptic } from './haptics';
-import { Button, EmptyState, Help } from './kit';
+import { Button, EmptyState } from './kit';
 import { importWordList, wordListCount, wordListSummary } from '../anki/wordListService';
 import { refreshFromKeptCollection } from '../anki/transfer';
 
@@ -102,20 +102,13 @@ export function EmptyDeckCard({ deck }: { deck: string }) {
   };
 
   return (
-    <EmptyState icon="plus.rectangle.on.rectangle" title="Add your first words" body={`${deck} has no cards yet. Type a few words with their meanings, e.g. hola - hello. Each one becomes a card to study today.`}>
-      {api && language ? (
-        <>
-          {started
-            ? <Button label="Pick your first words" onPress={() => openFirstWords(router, deck, language)} />
-            : <Button label="Start from zero" onPress={confirmStart} busy={starting} />}
-          <Help>{started
-            ? "They're added once you've checked them in Words to add."
-            : `Franki picks the most common ${LANGUAGES[language].name} words, starts you on how it sounds, and makes your first lessons.`}</Help>
-        </>
+    <EmptyState icon="plus.rectangle.on.rectangle" title="Add your first words" body={`${deck} has no cards yet. Each word you add with its meaning becomes a card to study today.`}>
+      {api && language ? (started
+        ? <Button label="Pick your first words" hint="Added once you've checked them in Words to add" onPress={() => openFirstWords(router, deck, language)} />
+        : <Button label="Start from zero" hint={`The most common ${LANGUAGES[language].name} words, a few a day`} onPress={confirmStart} busy={starting} />
       ) : null}
       <Button variant={api && language ? 'secondary' : 'primary'} label="Add words" onPress={() => router.push({ pathname: '/quick-add', params: { deck } })} />
-      <Button variant="secondary" label="Import a word list" onPress={() => void importList()} busy={busy} />
-      <Help>A word list is a .csv or .txt file with a word and its meaning on each line.</Help>
+      <Button variant="secondary" label="Import a word list" hint="A .csv or .txt file, a word and its meaning on each line" onPress={() => void importList()} busy={busy} />
     </EmptyState>
   );
 }

@@ -3,7 +3,8 @@ import { ScrollView } from 'react-native';
 import { cramLanguageOf, withTalkLine, type CramLine } from '../../core/cram';
 import type { Api } from '../../reader/api';
 import type { AppRepo } from '../AppContext';
-import { Help, Loading, Screen } from '../kit';
+import { Help, Screen } from '../kit';
+import { LoadingRows } from '../Skeleton';
 import { readable, space } from '../theme';
 import { cramsNow, saveCram, useCollection, useCrams } from '../useCrams';
 import { LineEditor } from './LineEditor';
@@ -23,7 +24,7 @@ export function CramLineEdit({ repo, api, id, title, index, onDone }: { repo: Ap
   const cram = crams.find((x) => x.id === id);
   const line = cram?.themes?.find((t) => t.title === title)?.says?.[index];
   const language = cram && collection.loaded ? cramLanguageOf(cram, collection.notes) : undefined;
-  if (!loaded || !collection.loaded) return <Screen title={title} largeTitle={false}><Loading /></Screen>;
+  if (!loaded || !collection.loaded) return <Screen title={title} largeTitle={false}><LoadingRows /></Screen>;
   if (!cram || !line || !language) {
     return (
       <Screen title={title} largeTitle={false}>

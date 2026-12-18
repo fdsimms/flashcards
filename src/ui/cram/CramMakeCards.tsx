@@ -8,7 +8,8 @@ import { noCandidatesText, type LessonWordCandidate } from '../../core/lessonWor
 import type { Language } from '../../reader/api';
 import { LANGUAGES } from '../../reader/languages';
 import { haptic } from '../haptics';
-import { Button, Card, ErrorNote, Help, Icon, Loading, Screen, Tappable, Text } from '../kit';
+import { Button, Card, ErrorNote, Help, Icon, Screen, Tappable, Text } from '../kit';
+import { LoadingRows } from '../Skeleton';
 import { CandidateChips } from './CramBits';
 import { radius, smooth, readable, space, type, useTheme } from '../theme';
 import { cramsNow, saveCram, useCollection, useCrams } from '../useCrams';
@@ -72,7 +73,7 @@ export function CramMakeCards({ repo, id, deckFor, findWords, queue }: {
     return () => { live = false; };
   }, [words, language]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (!cram || !words || !collection.loaded) return <Screen title="Make cards" largeTitle={false}><Loading /></Screen>;
+  if (!cram || !words || !collection.loaded) return <Screen title="Make cards" largeTitle={false}><LoadingRows /></Screen>;
   if (!language) {
     return (
       <Screen title="Make cards" largeTitle={false}>

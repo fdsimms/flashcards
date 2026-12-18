@@ -20,6 +20,7 @@ import type { Card, Note } from '../core/types';
 import { reviewWrites } from '../core/writeQueue';
 import type { NoteEditorResult, NoteEditorTarget } from './AppContext';
 import { Chip, Divider, EmptyState, ErrorNote, Icon, Loading, Screen, SwipeAction, SwipeToReveal, Text } from './kit';
+import { SkeletonList } from './Skeleton';
 import { haptic } from './haptics';
 import { SelectBar } from './SelectBar';
 import { useSelection } from './useSelection';
@@ -239,7 +240,7 @@ export function Browse({ repo, undo, onEditNote, onCardInfo, initialDeck, initia
             ) : null}
           </View>
         }
-        ListEmptyComponent={!notes ? <Loading error={error} onRetry={load} /> : searchProblem ? (
+        ListEmptyComponent={!notes ? (error ? <Loading error={error} onRetry={load} /> : <View style={{ paddingTop: space.m }}><SkeletonList rows={5} /></View>) : searchProblem ? (
           <View style={{ paddingTop: space.xl }}><ErrorNote message={`Couldn't read the search. ${searchProblem}`} /></View>
         ) : query.trim() || filter ? (
           <Text style={{ ...type.subhead, color: c.textSecondary, textAlign: 'center', paddingTop: space.xl }}>

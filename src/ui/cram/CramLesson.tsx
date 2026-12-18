@@ -8,7 +8,8 @@ import { headword } from '../../core/forms';
 import { talkTextStyle } from '../../reader/fonts';
 import { LANGUAGES } from '../../reader/languages';
 import { haptic } from '../haptics';
-import { Button, Card, CheckboxRow, ErrorNote, Field, Group, Help, Icon, Loading, RemovableChip, Screen, SectionTitle, Tappable, Text } from '../kit';
+import { Button, Card, CheckboxRow, ErrorNote, Field, Group, Help, Icon, RemovableChip, Screen, SectionTitle, Tappable, Text } from '../kit';
+import { LoadingRows } from '../Skeleton';
 import { radius, readable, smooth, space, type, useTheme } from '../theme';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useKeyboardScroll } from '../useKeyboardScroll';
@@ -58,7 +59,7 @@ export function CramLesson({ repo, id, onDone }: { repo: NoteStore; id: string; 
 
   const [size, chooseSize] = useTalkSize();
   const lessonText = useTextFont(cram && collection.loaded ? cramLanguageOf(cram, collection.notes) : undefined);
-  if (!cram || !collection.loaded) return <Screen title="Lesson"><Loading /></Screen>;
+  if (!cram || !collection.loaded) return <Screen title="Lesson"><LoadingRows /></Screen>;
   const notes = cramNotes(cram, collection.notes);
   const language = cramLanguageOf(cram, collection.notes);
   const questions = cram.questions ?? [];
