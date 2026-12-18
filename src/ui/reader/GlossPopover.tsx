@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { ipaGuideFor } from '../../tools/ipaGuide';
 import { Modal, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -42,7 +42,7 @@ const POPOVER_WIDTH = 290;
 // Space between the tap and the popover's edge, enough to clear the tapped word.
 const POPOVER_GAP = 28;
 
-export function GlossPopover({ tapped, docked, characters, onXray, language, meaningLookup, grammar, api, grammarChosen, onGrammarChosen, flagged, onToggleFlag, onAsk, onReveal, onQuizAnswer, onPlay, onAddToDeck, noDeckFor, onClose }: {
+export function GlossPopover({ tapped, docked, characters, onXray, language, meaningLookup, grammar, api, grammarChosen, onGrammarChosen, flagged, onToggleFlag, onAsk, onReveal, onQuizAnswer, onPlay, onAddToDeck, noDeckFor, about, onClose }: {
   tapped: Tapped | null;
   /**
    * On a window wide enough (`sidePanelFits`), the same content stays in a panel at the screen's right edge
@@ -79,6 +79,8 @@ export function GlossPopover({ tapped, docked, characters, onXray, language, mea
   /** The name of the text's language when Read & Listen names no deck for it: the popover says why there's no Add to deck. Left out where Add isn't offered on purpose. */
   noDeckFor?: string;
   /** How many more words can be added to the deck today. */
+  /** Lines the screen adds about the word, under what it means (Watch's HeardWordNote). */
+  about?: ReactNode;
   onClose: () => void;
 }) {
   const c = useTheme();
@@ -209,6 +211,7 @@ export function GlossPopover({ tapped, docked, characters, onXray, language, mea
           </View>
           <WordPlayButton onPress={onPlay} />
         </View>
+        {about}
         {grammar && !trying ? <ReadGrammarNote grammar={grammar} api={api} chosen={grammarChosen[grammar.id]} onChosen={onGrammarChosen} /> : null}
         {actions.length > 0 ? (
           <WordActionGroup>

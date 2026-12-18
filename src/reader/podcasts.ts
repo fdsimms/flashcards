@@ -148,3 +148,20 @@ export function readAlongAsk(e: ListedEpisode | undefined): { label: string; hel
   }
   return { label: 'Read along', help: "This episode has no transcript, so it can't be read along.", disabled: true, watch: null };
 }
+
+/** Episodes scored in one request (the server's `MAX_KNOWN` is 10), a few at a time so the first tags come quickly. */
+export const KNOWN_BATCH = 5;
+/** The most episodes of one show scored while its list is open: the newest, since a long feed's old episodes are rarely picked. */
+export const KNOWN_MOST = 60;
+
+/**
+ * The episodes to score for their "% known" tag (docs/read-and-listen/architecture.md, "How much you'd know"), in
+ * batches of `KNOWN_BATCH`: those with a transcript, in the feed's order (newest first), up to `KNOWN_MOST`, less any
+ * already scored.
+ */
+export function knownBatches(episodes: readonly { guid: string; transcript: boolean }[], scored: ReadonlySet<string>): string[][] {
+  const todo = episodes.filter((e) => e.transcript).slice(0, KNOWN_MOST).map((e) => e.guid).filter((g) => !scored.has(g));
+  const out: string[][] = [];
+  for (let i = 0; i < todo.length; i += KNOWN_BATCH) out.push(todo.slice(i, i + KNOWN_BATCH));
+  return out;
+}

@@ -555,8 +555,19 @@ def test_a_story_episode_is_told_not_to_retell_and_where_the_season_is_going() -
     assert "Where it fits the story, let more than one thing happen" in mid
     # The decision is the choices' job; the text ends on a moment, not on "she must decide".
     assert "never on a line saying a character must decide" in mid
-    assert "season's plan so far: Noi finds out who Ton's uncle is." in mid
+    assert "season's plan so far:\nNoi finds out who Ton's uncle is." in mid
     assert '"plan"' in mid
+    # The plan has a shape: the question kept open, each character's want, a line an episode and
+    # the threads still open, and the episode is told which line is its own.
+    for part in ("Question:", "Wants:", "Episodes:", "Open threads:"):
+        assert part in first and part in mid
+    assert "stays open until the finale" in mid
+    assert 'Write this episode as the plan\'s line "4:" describes it.' in mid
+    assert "don't open one again once it's closed" in mid
+    # The main characters solve their own problems, and news doesn't come by phone.
+    assert "never simply hands them the answer" in mid
+    assert "at most one call or message an episode" in mid
+    assert "Don't end on a phone ringing" in mid
     assert "decide how it ends" in ask(4)
     assert "next episode is the finale" in ask(SEASON_EPISODES - 1)
     finale = ask(SEASON_EPISODES)
@@ -564,6 +575,34 @@ def test_a_story_episode_is_told_not_to_retell_and_where_the_season_is_going() -
     opener = ask(SEASON_EPISODES + 1, "The old season's plan.")
     assert "first episode of season 2" in opener and "open a new problem" in opener
     assert "The old season's plan." not in opener
+
+
+def test_a_story_episode_follows_the_readers_choice_over_the_plans_line() -> None:
+    from franki_reader.generator import StoryContext
+
+    msg = request_message(
+        TextRequest(
+            "a stall",
+            story=StoryContext(3, "", "Noi's stall", plan="Episodes: ...", chosen="Noi runs."),
+        )
+    )
+    assert "plan's line \"3:\" describes it, unless the reader's choice changes it." in msg
+    assert "where this episode or the reader's choice changes it" in msg
+
+
+def test_story_request_lists_how_the_latest_episodes_ended() -> None:
+    from franki_reader.generator import StoryContext
+
+    msg = request_message(
+        TextRequest(
+            "a stall",
+            story=StoryContext(4, "", "Noi's stall", endings=("Her phone rang.", "Mom called.")),
+        )
+    )
+    assert "each one's last line (English):\n- Her phone rang.\n- Mom called.\n" in msg
+    assert "different kind of moment from every one of these" in msg
+    none = request_message(TextRequest("a stall", story=StoryContext(4, "", "Noi's stall")))
+    assert "How the latest episodes ended" not in none
 
 
 def test_a_story_episodes_plan_is_kept() -> None:

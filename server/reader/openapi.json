@@ -7936,6 +7936,63 @@
         }
       }
     },
+    "/api/podcasts/known": {
+      "post": {
+        "summary": "Known Share",
+        "description": "How much of each episode the deck knows, as its preview says, for a show's list to tag\nand sort by (docs/read-and-listen/architecture.md, \"How much you'd know\"). Reads the\ntranscripts and pays for nothing. Kept until the deck's snapshot changes.",
+        "operationId": "known_share_api_podcasts_known_post",
+        "parameters": [
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KnownIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KnownListOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/podcasts/search": {
       "get": {
         "summary": "Search",
@@ -11993,6 +12050,92 @@
           "reading"
         ],
         "title": "KanaReadingIn"
+      },
+      "KnownIn": {
+        "properties": {
+          "language": {
+            "type": "string",
+            "enum": [
+              "th",
+              "es",
+              "de",
+              "fr",
+              "ru",
+              "el",
+              "pl",
+              "nb",
+              "ja",
+              "en",
+              "tok"
+            ],
+            "title": "Language"
+          },
+          "feed": {
+            "type": "string",
+            "maxLength": 1000,
+            "minLength": 1,
+            "title": "Feed"
+          },
+          "guids": {
+            "items": {
+              "type": "string",
+              "maxLength": 1000,
+              "minLength": 1
+            },
+            "type": "array",
+            "maxItems": 10,
+            "minItems": 1,
+            "title": "Guids"
+          }
+        },
+        "type": "object",
+        "required": [
+          "language",
+          "feed",
+          "guids"
+        ],
+        "title": "KnownIn"
+      },
+      "KnownListOut": {
+        "properties": {
+          "episodes": {
+            "items": {
+              "$ref": "#/components/schemas/KnownOut"
+            },
+            "type": "array",
+            "title": "Episodes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "episodes"
+        ],
+        "title": "KnownListOut"
+      },
+      "KnownOut": {
+        "properties": {
+          "guid": {
+            "type": "string",
+            "title": "Guid"
+          },
+          "coverage": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Coverage"
+          }
+        },
+        "type": "object",
+        "required": [
+          "guid",
+          "coverage"
+        ],
+        "title": "KnownOut"
       },
       "LessonIn": {
         "properties": {

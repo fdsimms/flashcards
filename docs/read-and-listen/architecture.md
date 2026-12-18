@@ -2348,8 +2348,8 @@ header menu; the full set of filters; archive kept on the phone; each show remem
 
 - **A show's list has Sort and Filter** (`EpisodeViewBar.tsx`, the rules in `src/reader/episodeView.ts`),
   each opening the system's sheet of choices, beside Select several. Sort is Newest first (the
-  default), Oldest first, Shortest first or Longest first; an episode with no date or length goes last
-  either way. Filter is All episodes, Not played (anything not played to its end, so one in progress
+  default), Oldest first, Easiest first (by how much you'd know, below), Shortest first or Longest
+  first; an episode with no date, length or score goes last either way. Filter is All episodes, Not played (anything not played to its end, so one in progress
   is still there), In progress, Played, Downloaded, On Listen (prepared) or Archived. A filter that's
   on is filled, and "23 of 31 episodes" says the list is short. Select several picks from what the
   view shows, and its controls are hidden while selecting.
@@ -2391,6 +2391,45 @@ header menu; the full set of filters; archive kept on the phone; each show remem
 - **Kept on the phone only** (`episode-list-view.json`, `useEpisodeView.ts`): each show's, playlist's and
   channel's sort, filter and Hide watched, and up to 1,000 archived episodes or videos per list (the oldest archived go
   first), for up to 100 lists. A list's choice is remembered the next time it opens.
+
+## How much you'd know
+
+Decided 18 December 2026, the owner picking the tag (option A) from a mock of a tag and a bar under
+each row.
+
+- **A show's episode rows say how much of each you'd know** ("96% known"), worked out on the server
+  as an episode's preview is (`engine.timed_preview`'s coverage, the same count a prepared text is
+  checked by), so the tag and the preview can't disagree. The tag is green at the reader's floor or
+  above (95%, `FLOOR`), amber below the written texts' 90%, and plain between (`knownTag`,
+  `src/reader/ownText.ts`). An episode with no transcript, or longer than a prepared one may be, has no tag.
+- **Scored as the list opens** (`useEpisodeKnown.ts`, `knownBatches` in `src/reader/podcasts.ts`): the
+  newest 60 episodes with a transcript, five a request, to `POST /api/podcasts/known`, which reads the
+  feed once and each transcript it hasn't scored. The server keeps each score until the deck's snapshot
+  or its common-word setting changes (`deck_stamp`), for up to 2,000 episodes, so a list opened again
+  costs nothing and a word learned since moves the number. It reads transcripts only: no Claude, no cost.
+- **Easiest first** sorts by that score, the most known first, unscored episodes last (`viewEpisodes`).
+- **Playlists' and channels' videos have no tag**: scoring one means reading its subtitles from YouTube
+  first.
+
+## Heard in the wild
+
+Decided 18 December 2026, from the same mock: the words you started lately, met in a real video or
+episode.
+
+- **A word is new when its note's first card was first answered in the last 14 days** (`RECENT_DAYS`,
+  as Your words counts it) and none of its studied cards was started earlier (`startedNotes`,
+  `src/reader/heardWords.ts`). It's matched on the phone, so a word answered a minute ago counts: a
+  word in the text whose spelling or dictionary form is the note's word or a form it lists
+  (`heardWords`, over `lineWordIndex`). Names are skipped.
+- **In Watch** (videos and episodes alike), those words have a gold underline (`WordView`'s `heard`,
+  in theater too), and a card above the lines says "5 of your new words are in this episode" with a
+  chip for each, its first time beside it; a tap plays from there (`HeardWordsCard`). A tapped one's
+  popup adds "New in your deck. You started it 3 days ago." and the other times it comes up, each a tap
+  away (`HeardWordNote`). The card is hidden with the text and while searching.
+- **After Finished**, when any came up, a sheet lists them with their pronunciation, meaning and where
+  they came up, and a button that plays the line where each first did (`HeardWordsSheet`). Done or
+  Close leaves Watch, as Finished does without the sheet; with none, Finished leaves at once.
+- **Hearing a word is never a rating**: nothing here schedules or writes a card, and the sheet says so.
 
 ## Downloading episodes
 
@@ -2662,8 +2701,9 @@ next episode is the top of the shelf.
 - **Seasons** (added 14 November 2026). Episodes of one story kept replaying the last one (the same
   characters doing the same thing with a new stranger), because the request only said "something new
   happens". A story now runs in seasons of `SEASON_EPISODES` (8) episodes, worked out from the episode
-  number, so a season needs nothing stored but its plan. Every episode returns `plan` (two or three
-  sentences on where the season is heading and how its finale ends), kept on the story
+  number, so a season needs nothing stored but its plan. Every episode returns `plan` (in its
+  shape since 18 December 2026, below; before that two or three sentences on where the season was
+  heading and how its finale ends), kept on the story
   (`stories.plan`, replaced each episode, an episode that gives none leaves the last) and sent with
   the next request. The request says which episode of the season this is, that the next one is the
   finale, or that this one is the finale (resolve the main question, no cliffhanger, the choices
@@ -2703,6 +2743,27 @@ next episode is the top of the shelf.
   ("Mali (written มะลิ)"). A series saved before this has none, so once a run `Engine.fill_spellings`
   asks Claude (the cheap model, `xray_spellings.py`, `call_costs` feature `xray_spellings`) which
   name the lines mark is which character, and keeps an answer only if it is a name the lines mark.
+- **A plan with a step for each episode, and characters who solve their own problems** (18 December
+  2026, the owner, after an audit of the Thai series รักที่กรุงเทพ). Rewritten as two or three
+  sentences each episode, the plan drifted: the season's question ("will James stay?") was answered
+  in episode 5 and again in 7 and 8, money ran out in four episodes with nothing changing, and a debt
+  and a mother's doubt were started and never heard of again. Ploy's mother handed James the job,
+  the room and the meals. The plan (`_plan_ask`) now has four labeled parts: **Question** (the
+  season's, open until the finale), **Wants** (each main character's want this season and what
+  stands in the way), **Episodes** (a line for each of the season's 8, the told ones kept as they
+  happened, later ones changed only by what happened or was chosen) and **Open threads**. A
+  mid-season episode is told to write what its own line says (unless the reader chose otherwise),
+  to move or close an open thread, and not to reopen a closed one. Every episode is also told that
+  the main characters solve their problems by what they do or at a cost, never by being handed the
+  answer, and that news comes in a scene rather than by phone (one call or message at most,
+  `_STORY_RULES`). A story already running keeps its old plan until its next episode rewrites it in
+  the new shape. Nothing stored changed: `stories.plan` holds the longer text.
+- **No phone-call endings** (18 December 2026, the same audit). Eight of that series' first eleven
+  episodes ended on a phone ringing, the easiest "something heard" for a small vocabulary, and the
+  request showed only how the one before ended. It now lists the last line of each of the latest
+  `STORY_ENDINGS` (5) episodes (`StoryContext.endings`, `_earlier_endings`) and asks for a different
+  kind of moment, and the choices' ask no longer offers "something heard" or "someone arriving" and
+  rules out a phone ringing, a call or message, or an arrival.
 - **Not the container plot** (added 14 November 2026). With a small vocabulary nearly every text was
   someone opening a box or drawer, finding something, and a stranger arriving to explain it. Every
   request, dialogues included, now says that plot is overused unless the topic is about it, and to
