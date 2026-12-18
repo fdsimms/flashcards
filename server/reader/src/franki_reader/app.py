@@ -947,7 +947,9 @@ def production_app() -> FastAPI:
         commons=Commons(user_agent="franki-reader-native/1.0"),
         # Podcasts ask Apple's directory and a show's feed only when the learner searches or opens a
         # show, and the app's own setting (off until turned on) decides whether anything is asked.
-        podcasts=podcast.Podcasts(httpx.AsyncClient(), "franki-reader-podcasts/1.0"),
+        podcasts=podcast.Podcasts(
+            httpx.AsyncClient(), "franki-reader-podcasts/1.0", podcast.browser_get
+        ),
         # Transcribing an episode with no transcript goes to Azure, only when the learner taps
         # Transcribe and agrees to its price (podcast.py).
         transcribe=transcribe,

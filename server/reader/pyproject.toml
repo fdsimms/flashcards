@@ -29,6 +29,9 @@ dependencies = [
     "pymorphy3-dicts-ru>=2.4",
     "morfeusz2>=1.99; platform_machine == 'x86_64' or sys_platform != 'linux'",
     "defusedxml>=0.7",
+    # A feed from a Cloudflare-fronted host (Patreon) that refuses Python's TLS handshake is read
+    # with Chrome's (podcast.py, browser_get). Prebuilt wheels for x86 and ARM Linux.
+    "curl-cffi>=0.17.1",
 ]
 
 [tool.uv.sources]

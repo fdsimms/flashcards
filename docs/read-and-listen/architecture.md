@@ -2246,6 +2246,11 @@ video (`EpisodePane.tsx` in place of `VideoPane.tsx`).
 - **Feeds are untrusted.** Read with defusedxml (no entity expansion), size-capped (15 MB a feed, 5 MB
   a transcript), and only from a public web address, redirects included (`public_url`), so a feed
   can't be pointed at the server's own network.
+- **A feed that answers 403 is asked again with Chrome's TLS handshake** (`browser_get`, curl_cffi),
+  once per address. Patreon's feeds sit behind Cloudflare, which refuses Python's handshake from a
+  server's address whatever the headers while `curl` and a phone get through (18 December 2026).
+  Only a 403 triggers it, so every other request stays plain httpx, and its redirects are checked
+  by `public_url` as any other's.
 - **It's an own text** as a video's is (`Engine.add_podcast`, sharing `_add_timed` and
   `timed_preview` with videos): cues joined into lines with their times (`video.lines_of`), kept in
   `podcast_texts`, translated and glossed, not recorded (`_make_own_part` skips a text with a video or

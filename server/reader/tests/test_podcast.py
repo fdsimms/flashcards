@@ -526,3 +526,44 @@ def test_known_scores_episodes_as_the_preview_does_and_keeps_them_until_the_deck
         assert sum(1 for u in web.asked if u.endswith(".vtt")) == read + 1
         too_many = body | {"guids": [str(i) for i in range(11)]}
         assert c.post("/api/podcasts/known", json=too_many, headers=AUTH).status_code == 422
+
+
+PATREON = "https://www.patreon.com/rss/show?auth=secret"
+
+
+def refusing(url: str, browser: podcast.BrowserGet | None) -> Podcasts:
+    """A site that answers 403 to a plain request, as Cloudflare does to Python's handshake."""
+
+    def web(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(403)
+
+    return Podcasts(httpx.AsyncClient(transport=httpx.MockTransport(web)), "test", browser)
+
+
+def test_a_site_that_refuses_a_plain_request_is_asked_again_as_a_browser() -> None:
+    asked: list[str] = []
+
+    async def browser(url: str, most: int) -> podcast.Answer:
+        asked.append(url)
+        return 200, None, FEED_BODY
+
+    feed = asyncio.run(refusing(PATREON, browser).feed(PATREON))
+    assert feed.title == "Polski z Anią" and asked == [PATREON]
+
+
+def test_a_browser_request_that_is_refused_too_says_what_the_site_answered() -> None:
+    async def browser(url: str, most: int) -> podcast.Answer:
+        return 403, None, b""
+
+    with pytest.raises(PodcastRefused, match="answered 403"):
+        asyncio.run(refusing(PATREON, browser).feed(PATREON))
+    with pytest.raises(PodcastRefused, match="answered 403"):
+        asyncio.run(refusing(PATREON, None).feed(PATREON))
+
+
+def test_a_browser_requests_redirect_to_the_servers_own_network_is_refused() -> None:
+    async def browser(url: str, most: int) -> podcast.Answer:
+        return 302, "http://10.0.0.5/feed", b""
+
+    with pytest.raises(PodcastRefused, match="public internet"):
+        asyncio.run(refusing(PATREON, browser).feed(PATREON))

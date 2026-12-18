@@ -26,6 +26,7 @@ from typing import Any
 from urllib.parse import parse_qs, urlparse
 
 import httpx
+from curl_cffi.requests import AsyncSession, RequestsError
 from defusedxml import ElementTree
 from franki_speech.transcribe import Transcription
 
@@ -369,42 +370,91 @@ def parse_json(raw: str) -> list[Cue]:
     return sorted(cues, key=lambda c: c.start_ms)
 
 
-async def _read(client: httpx.AsyncClient, url: str, user_agent: str, most: int) -> bytes:
-    """`url`'s body, up to `most` bytes, following redirects only to public addresses."""
-    target = public_url(url)
-    for _ in range(5):
-        async with client.stream(
-            "GET", target, headers={"User-Agent": user_agent}, timeout=TIMEOUT
-        ) as r:
-            if r.is_redirect and "location" in r.headers:
-                target = public_url(str(r.url.join(r.headers["location"])))
-                continue
+# One request's status, where it redirects to (if it does) and its body (only for a 200).
+Answer = tuple[int, str | None, bytes]
+# A request made the way a browser makes one: (address, most bytes) to an `Answer`.
+BrowserGet = Callable[[str, int], Awaitable[Answer]]
+
+
+async def browser_get(url: str, most: int) -> Answer:
+    """One request with Chrome's TLS handshake. Cloudflare-fronted hosts (Patreon's feeds) answer
+    403 to Python's handshake from a server's address, whatever the headers, and 200 to this."""
+    try:
+        async with AsyncSession() as session:
+            r = await session.get(
+                url, impersonate="chrome", timeout=TIMEOUT, allow_redirects=False, stream=True
+            )
+            location = r.headers.get("location")
+            if 300 <= r.status_code < 400 and location:
+                return r.status_code, str(httpx.URL(url).join(location)), b""
             if r.status_code != 200:
-                raise PodcastRefused(
-                    f"The podcast's site answered {r.status_code}. Try again later."
-                )
+                return r.status_code, None, b""
             chunks: list[bytes] = []
             size = 0
-            async for chunk in r.aiter_bytes():
+            async for chunk in r.aiter_content():
                 size += len(chunk)
                 if size > most:
                     raise PodcastRefused("The podcast's feed or transcript is too large to read.")
                 chunks.append(chunk)
-            return b"".join(chunks)
+            return 200, None, b"".join(chunks)
+    except RequestsError as e:
+        raise PodcastRefused("Couldn't reach the podcast's site. Try again later.") from e
+
+
+async def _once(client: httpx.AsyncClient, url: str, user_agent: str, most: int) -> Answer:
+    """`url` asked once, plainly."""
+    async with client.stream("GET", url, headers={"User-Agent": user_agent}, timeout=TIMEOUT) as r:
+        if r.is_redirect and "location" in r.headers:
+            return r.status_code, str(r.url.join(r.headers["location"])), b""
+        if r.status_code != 200:
+            return r.status_code, None, b""
+        chunks: list[bytes] = []
+        size = 0
+        async for chunk in r.aiter_bytes():
+            size += len(chunk)
+            if size > most:
+                raise PodcastRefused("The podcast's feed or transcript is too large to read.")
+            chunks.append(chunk)
+        return 200, None, b"".join(chunks)
+
+
+async def _read(
+    client: httpx.AsyncClient,
+    url: str,
+    user_agent: str,
+    most: int,
+    browser: BrowserGet | None = None,
+) -> bytes:
+    """`url`'s body, up to `most` bytes, following redirects only to public addresses. A site that
+    answers 403 is asked again as a browser (`browser`), once per address."""
+    target = public_url(url)
+    for _ in range(5):
+        status, location, body = await _once(client, target, user_agent, most)
+        if status == 403 and browser is not None:
+            status, location, body = await browser(target, most)
+        if location:
+            target = public_url(location)
+            continue
+        if status != 200:
+            raise PodcastRefused(f"The podcast's site answered {status}. Try again later.")
+        return body
     raise PodcastRefused("The podcast's address redirects too many times.")
 
 
 class Podcasts:
     """Apple's directory, feeds and transcripts, with feeds kept `FEED_KEEP_SECONDS`."""
 
-    def __init__(self, client: httpx.AsyncClient, user_agent: str) -> None:
+    def __init__(
+        self, client: httpx.AsyncClient, user_agent: str, browser: BrowserGet | None = None
+    ) -> None:
         self.client = client
         self.user_agent = user_agent
+        self.browser = browser
         self._feeds: dict[str, tuple[float, Feed]] = {}
 
     async def _get(self, url: str, most: int) -> bytes:
         try:
-            return await _read(self.client, url, self.user_agent, most)
+            return await _read(self.client, url, self.user_agent, most, self.browser)
         except httpx.HTTPError as e:
             raise PodcastRefused("Couldn't reach the podcast's site. Try again later.") from e
 
