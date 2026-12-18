@@ -10,17 +10,21 @@ import { space } from './theme';
  *
  * Spread `scrollProps` on the ScrollView and add `bottomPadding` to its content's paddingBottom.
  * The padding is the keyboard's height while it is up; the focused field is then scrolled only as
- * far as it takes to clear the keyboard, never when it already does. A field focused by code
+  * far as it takes to clear the keyboard (and `above`, anything drawn on top of it), never when it already does. A field focused by code
  * (`.focus()`) while the keyboard is already up isn't followed.
  */
-export function useKeyboardScroll() {
+export function useKeyboardScroll(above = 0) {
   const ref = useRef<ScrollViewInstance>(null);
   const offset = useRef(0);
   const height = useRef(0);
   const [keyboard, setKeyboard] = useState(0);
   // The field the scroll last followed: a touch that leaves the focus where it was (a scroll, say)
   // must not scroll back to it, or the page can't be pulled up to what's above the field.
-  const followed = useRef<unknown>(null);
+    const followed = useRef<unknown>(null);
+  // What the screen draws over the keyboard's top edge (the note editor's formatting bar), which a field must clear too.
+  const aboveRef = useRef(above);
+  aboveRef.current = above;
+
 
   const reveal = useCallback(() => {
     const input = TextInput.State.currentlyFocusedInput();
@@ -29,7 +33,7 @@ export function useKeyboardScroll() {
     // The field clears the keyboard, or the scroll view's own bottom edge when that's higher: a
     // screen that shrinks above the keyboard puts its footer between the two.
     ref.current.measureInWindow((_sx, sy, _sw, sh) => {
-      const visibleBottom = Math.min(sy + sh, Dimensions.get('window').height - height.current);
+      const visibleBottom = Math.min(sy + sh, Dimensions.get('window').height - height.current) - aboveRef.current;
       input.measureInWindow((_x, y, _w, h) => {
         const overlap = y + h + space.m - visibleBottom;
         if (overlap > 0) ref.current?.scrollTo({ y: offset.current + overlap, animated: true });
