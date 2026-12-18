@@ -8,7 +8,7 @@ import { LANGUAGES } from '../../reader/languages';
 import { mixupQuestion, mixupSet, nextMixup, SIMILAR_MODES, similarModeIn, type MixupQuestion, type MixupSet, type MixupWord, type SimilarMode } from '../../tools/mixups';
 import { haptic } from '../haptics';
 import { AnswerChoice } from '../AnswerChoice';
-import { type AnswerState, Button, Card, ErrorNote, Help, Loading, Text } from '../kit';
+import { type AnswerState, Button, EmptyState, ErrorNote, Help, Loading, Text } from '../kit';
 import type { CardMotion } from '../SwipeCard';
 import { space, type, useTheme } from '../theme';
 import { useLanguageFont } from '../AppFont';
@@ -23,7 +23,7 @@ import { useRetries } from './useRetries';
 const MODES: { value: SimilarMode; label: string }[] = [{ value: 'meaning', label: 'By meaning' }, { value: 'ear', label: 'By ear' }, { value: 'pairs', label: 'Your pairs' }, { value: 'sentence', label: 'In a sentence' }];
 
 /** A word's romanization (or reading) and meaning as one string, for the spoken label; shown on separate lines. */
-const detail = (w: MixupWord) => [w.roman, w.meaning].filter(Boolean).join(' · ');
+const detail = (w: MixupWord) => [w.roman, w.meaning].filter(Boolean).join(', ');
 
 /**
  * Similar words (src/tools/mixups.ts), as Review's card (PracticeCard.tsx): the question is the card,
@@ -181,15 +181,13 @@ export function MixupsTool({ tool, repo, params }: ToolScreenProps) {
     >
       {error ? <View style={{ padding: space.l }}><ErrorNote message={error} onRetry={() => setLoads((n) => n + 1)} /></View> : !set ? <View style={{ flex: 1, padding: space.l }}><Loading /></View> : !question ? (
         <View style={{ padding: space.l }}>
-          <Card>
-            <Help>
-              {mode === 'ear'
-                ? `None of the ${LANGUAGES[language].name} words you're studying sound like another one in your deck.`
-                : mode === 'pairs'
-                  ? `You haven't linked any ${LANGUAGES[language].name} words you're studying yet. When you mix two up in Review, touch and hold Again and choose Mixed up with another word, or Link a confusing word in the ⋯ menu.`
-                  : `None of the ${LANGUAGES[language].name} words you're studying look like another one with a different meaning.`}
-            </Help>
-          </Card>
+                    {mode === 'ear' ? (
+            <EmptyState icon="ear" title="No sound-alikes" body={`None of the ${LANGUAGES[language].name} words you're studying sound like another one in your deck.`} />
+          ) : mode === 'pairs' ? (
+            <EmptyState icon="arrow.left.arrow.right" title="No pairs yet" body="When you mix up two words in Review, touch and hold Again and choose Mixed up with another word." />
+          ) : (
+            <EmptyState icon="eye" title="No look-alikes" body={`None of the ${LANGUAGES[language].name} words you're studying look like another one with a different meaning.`} />
+          )}
         </View>
       ) : (
         <PracticeCard

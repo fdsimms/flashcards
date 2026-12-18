@@ -107,7 +107,6 @@ export function UnitCheck({ language, unitId, only }: { language: Language; unit
           <Help>{`Each part is ${PART_QUESTIONS} questions, and ${PASS_AT} right passes it.`}</Help>
           {which.length > 1 ? <Help>About 5 minutes.</Help> : null}
           {needsReader ? <Help>Listening and Reading use Read & Listen. Turn it on in Settings, Read & Listen, to take them.</Help> : null}
-          <Help>{"This check doesn't change any card's schedule."}</Help>
         </ScrollView>
       </Screen>
     );
@@ -368,7 +367,6 @@ function CheckResults({ title, unit, language, outcomes, misses, onDone, onAgain
             <Text style={{ ...type.footnote, color: c.textSecondary }}>{partHelp(p, unit)}</Text>
           </View>
         ))}
-        <Help>{"This check doesn't change any card's schedule."}</Help>
       </ScrollView>
     </Screen>
   );

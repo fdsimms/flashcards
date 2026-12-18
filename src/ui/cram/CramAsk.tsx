@@ -172,7 +172,7 @@ export function CramAsk({ text, language, findWords, listed, ask, add, queued, a
                 </View>
                 <View style={{ flex: 1, gap: space.xs }}>
                   <Text style={{ ...type.title, color: c.text }}>{cand.text}</Text>
-                  <Text style={{ ...type.subhead, color: c.textSecondary }}>{[cand.reading, cand.english].filter(Boolean).join(' · ')}</Text>
+                  <Text style={{ ...type.subhead, color: c.textSecondary }}>{[cand.reading, cand.english].filter(Boolean).join('\n')}</Text>
                   <CandidateChips word={cand} />
                 </View>
               </Tappable>

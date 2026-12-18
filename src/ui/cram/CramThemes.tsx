@@ -197,7 +197,7 @@ export function CramThemes({ repo, api, cramId, onOpen, onUse, onSkip }: {
                 {themeChips(theme, shown.wordsOf[i] ?? []).map((chip) => { const tint = chipColors(c)[chip.key]; return <Tag key={chip.key} text={chip.label} color={tint.ink} fill={tint.fill} />; })}
               </View>
               <Text style={{ ...type.footnote, color: c.textSecondary }}>
-                {`${(shown.wordsOf[i] ?? []).length} of your ${plural((shown.wordsOf[i] ?? []).length, 'word', 'words')}${theme.new_words.length ? ` · ${theme.new_words.length} new` : ''} · ${talkSummary(theme)}`}
+                {[`${(shown.wordsOf[i] ?? []).length} of your ${plural((shown.wordsOf[i] ?? []).length, 'word', 'words')}`, theme.new_words.length ? `${theme.new_words.length} new` : '', talkSummary(theme)].filter(Boolean).join('\n')}
               </Text>
             </Card>
           </Tappable>

@@ -696,7 +696,7 @@ export function cramTextTopic(cram: Pick<Cram, 'name' | 'untitled' | 'themes'>):
 export function talkSummary(talk: { questions: unknown[]; expects?: unknown[] | null; says?: unknown[] | null }): string {
   const says = talk.says?.length ?? 0;
   const expects = talk.expects?.length ?? 0;
-  return [...(says ? [`${says} to say`] : []), ...(expects ? [`${expects} they may ask`] : []), `${talk.questions.length} to ask`].join(' · ');
+  return [...(says ? [`${says} to say`] : []), ...(expects ? [`${expects} they may ask`] : []), `${talk.questions.length} to ask`].join('\n');
 }
 
 /** The talking points as labeled lines for a rehearsal's partner to steer by (`rehearsalParams`'s `prepared`). */
@@ -1282,10 +1282,10 @@ export function cramStepText(step: CramStep, cram: Cram, noteIds: string[], lang
         help: byLine
           ? cram.rounds.length
             ? `${practiceSummary(cram, noteIds, clock)} Lines you missed come first.`
-            : "Say your lines, answer what they may ask, and ask your questions. A line is ready after you get it right first try in two rounds in a row. Practicing here doesn't change your cards."
+            : "Say your lines, answer what they may ask, and ask your questions. A line is ready after you get it right first try in two rounds in a row."
           : noteIds.length && cram.rounds.length
             ? `${practiceSummary(cram, noteIds, clock)} Words you missed come first.`
-            : "Words you miss come first. A word is ready after you get it right first try in two rounds in a row. Practicing here doesn't change your cards.",
+            : "Words you miss come first. A word is ready after you get it right first try in two rounds in a row.",
         action: 'Practice',
       };
     case 'listen':

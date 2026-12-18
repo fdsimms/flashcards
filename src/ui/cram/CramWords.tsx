@@ -199,7 +199,7 @@ export function CramWords({ repo, id, initial, card, findWords, queue, queued, a
               <CheckboxRow
                 first={index === 0}
                 label={headword(item) || 'Untitled'}
-                detail={[meaning, item.deck.split('::').pop()].filter(Boolean).join(' · ')}
+                detail={[meaning, item.deck.split('::').pop()].filter(Boolean).join('\n')}
                 checked={on}
                 onPress={() => void toggle(item)}
                 trailing={noteHasTag(item, tag) !== on ? <Text style={{ ...type.caption, color: c.textSecondary }}>Saving</Text> : undefined}

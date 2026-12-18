@@ -169,7 +169,7 @@ export function CramMakeCards({ repo, id, deckFor, findWords, queue }: {
                     >
                       <View style={{ flex: 1, gap: space.xs }}>
                         <Text style={{ ...type.title, color: c.text }}>{cand.text}</Text>
-                        <Text style={{ ...type.subhead, color: c.textSecondary }}>{[cand.reading, cand.english].filter(Boolean).join(' · ')}</Text>
+                        <Text style={{ ...type.subhead, color: c.textSecondary }}>{[cand.reading, cand.english].filter(Boolean).join('\n')}</Text>
                         {there ? <Text style={{ ...type.footnote, color: c.textSecondary }}>In your deck</Text> : <CandidateChips word={cand} />}
                       </View>
                       {on ? <Icon name="checkmark.circle.fill" size={20} color={c.accent} /> : null}

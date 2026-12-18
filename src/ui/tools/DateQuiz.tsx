@@ -221,7 +221,7 @@ export function TypeBack({ quiz, saying, rule, onPlay }: { quiz: DateQuiz; sayin
           <Block title="Correct"><Marked speech={LANGUAGES[quiz.language].speech} segments={checked.correct} color={c.countDue} /></Block>
         )}
         {checked.expected.roman || checked.expected.note ? (
-          <Text style={{ ...type.subhead, color: c.textSecondary, textAlign: 'center' }}>{[checked.expected.roman, checked.expected.note].filter(Boolean).join(' · ')}</Text>
+          <Text style={{ ...type.subhead, color: c.textSecondary, textAlign: 'center' }}>{[checked.expected.roman, checked.expected.note].filter(Boolean).join('\n')}</Text>
         ) : null}
       </View>
       {checked.verdict !== 'exact' && rule ? <RuleLine rule={rule} /> : null}

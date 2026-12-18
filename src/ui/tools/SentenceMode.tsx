@@ -10,7 +10,7 @@ import { tenseVerbOf } from '../../tools/tenseCards';
 import { contrastKey, contrastSetsFor, contrastTitle, inScope, nextContrast, setsKnown, showSentence, type ContrastQuestion, type ContrastSet } from '../../tools/contrasts';
 import type { Retries } from '../../tools/retry';
 import { haptic } from '../haptics';
-import { Button, Card, Chip, ErrorNote, Help, Loading, Text } from '../kit';
+import { Button, Chip, EmptyState, ErrorNote, Loading, Text } from '../kit';
 import type { CardMotion } from '../SwipeCard';
 import { space, type, useTheme } from '../theme';
 import type { ToolScreenProps } from './index';
@@ -155,15 +155,11 @@ export function SentenceMode({ tool, repo, language, onLanguage, menu }: Pick<To
     >
       {!contrastSetsFor(language).length ? (
         <View style={{ padding: space.l }}>
-          <Card>
-            <Help>{`There are no ${LANGUAGES[language].name} sentences yet. Choose By meaning, By ear or Your pairs in the menu.`}</Help>
-          </Card>
+                    <EmptyState icon="text.bubble" title={`No ${LANGUAGES[language].name} sentences yet`} body="Choose By meaning, By ear or Your pairs in the menu." />
         </View>
       ) : error ? <View style={{ padding: space.l }}><ErrorNote message={error} onRetry={() => setLoads((n) => n + 1)} /></View> : !sets ? <View style={{ flex: 1, padding: space.l }}><Loading /></View> : !sets.length ? (
         <View style={{ padding: space.l }}>
-          <Card>
-            <Help>{`A set comes up here once you've studied all of its words. None of the ${LANGUAGES[language].name} sets are ready yet: ${contrastSetsFor(language).map(contrastTitle).join(', ')}.`}</Help>
-          </Card>
+                    <EmptyState icon="text.bubble" title="No sets ready yet" body={`A set comes up here once you've studied all of its words: ${contrastSetsFor(language).map(contrastTitle).join(', ')}.`} />
         </View>
       ) : (
         <View style={{ flex: 1 }}>
@@ -179,7 +175,12 @@ export function SentenceMode({ tool, repo, language, onLanguage, menu }: Pick<To
               onMark={() => {}}
               front={(
                 <View style={{ gap: space.l, alignItems: 'center' }}>
-                  {tally.right + tally.missed ? <Text style={{ ...type.footnote, color: c.textSecondary, fontVariant: ['tabular-nums'] }}>{`${tally.right} right · ${tally.missed} missed`}</Text> : null}
+                  {tally.right + tally.missed ? (
+                    <View style={{ flexDirection: 'row', gap: space.m }}>
+                      <Text style={{ ...type.footnote, color: c.textSecondary, fontVariant: ['tabular-nums'] }}>{`${tally.right} right`}</Text>
+                      <Text style={{ ...type.footnote, color: c.textSecondary, fontVariant: ['tabular-nums'] }}>{`${tally.missed} missed`}</Text>
+                    </View>
+                  ) : null}
                   <ContrastSentenceView
                     key={contrastKey(question)}
                     shown={shown}

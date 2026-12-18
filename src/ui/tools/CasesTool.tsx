@@ -135,7 +135,8 @@ export function CasesTool({ tool, repo, params }: ToolScreenProps) {
                 {`${g.word} `}
                 {step === 'done' ? <Text style={{ color: c.accent }}>{form}</Text> : <Text style={{ color: c.accent }}>_____</Text>}
               </Text>
-              <Text style={{ ...type.subhead, color: c.textSecondary }}><Text accessibilityLanguage={LANGUAGES[language].speech} >{noun.headword}</Text>{` · ${noun.meaning}`}</Text>
+              <Text accessibilityLanguage={LANGUAGES[language].speech} style={{ ...type.subhead, color: c.textSecondary }}>{noun.headword}</Text>
+              <Text style={{ ...type.subhead, color: c.textSecondary }}>{noun.meaning}</Text>
             </View>
             <Field
               key={governorId(g)}

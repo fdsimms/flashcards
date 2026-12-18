@@ -131,7 +131,7 @@ export function GrammarDrill({ api, repo, points, count = DRILL_QUESTIONS, onDon
               </Text>
             ))}
           </Card>
-          <Help>These answers don't change your cards.</Help>
+          
           {note ? <Help>{note}</Help> : null}
         </ScrollView>
       </Screen>

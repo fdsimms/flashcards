@@ -196,7 +196,7 @@ export function CramPlanWords({ repo, api, cramId, queue, onDone, onMore, frames
         {cram && collection.loaded && !language ? <Help>Choose the cram's language first (Edit, on its page).</Help> : null}
         {fromCount ? (
           <>
-            <SectionTitle>{byLine ? `New words in your lines · ${fromCount}` : `${fromTitle} · ${fromCount}`}</SectionTitle>
+            <SectionTitle>{byLine ? `New words in your lines (${fromCount})` : `${fromTitle} (${fromCount})`}</SectionTitle>
             <Group>
               {shownWords.map((w, i) => row(`w:${w.noteId}`, w.text, w.english, i))}
               {offer.newWords.map((w, i) => row(`n:${w.word}`, w.word, w.english, shownWords.length + i, true))}
@@ -207,14 +207,14 @@ export function CramPlanWords({ repo, api, cramId, queue, onDone, onMore, frames
         {asking ? <WorkingLine text="Thinking of words" /> : null}
         {suggested.length ? (
           <>
-            <SectionTitle>{`Suggested · ${suggested.length}`}</SectionTitle>
-            <Group>{suggested.map((s: SuggestedWord, i) => row(`s:${s.candidate.text}`, s.candidate.text, [s.candidate.reading, s.candidate.english].filter(Boolean).join(' · '), i, !s.note))}</Group>
+            <SectionTitle>{`Suggested (${suggested.length})`}</SectionTitle>
+            <Group>{suggested.map((s: SuggestedWord, i) => row(`s:${s.candidate.text}`, s.candidate.text, [s.candidate.reading, s.candidate.english].filter(Boolean).join('\n'), i, !s.note))}</Group>
           </>
         ) : null}
         {frames.length ? (
           <>
-            <SectionTitle>{`Sentences from frames · ${frames.length}`}</SectionTitle>
-            <Group>{frames.map((f, i) => row(`f:${f.text}`, f.text, [f.reading, f.english].filter(Boolean).join(' · '), i))}</Group>
+            <SectionTitle>{`Sentences from frames (${frames.length})`}</SectionTitle>
+            <Group>{frames.map((f, i) => row(`f:${f.text}`, f.text, [f.reading, f.english].filter(Boolean).join('\n'), i))}</Group>
             <Help>Your sentence frames, with this cram's words in the slot. Practiced and checked off like phrases.</Help>
           </>
         ) : language && hasFrames(language) && !asking && fromCount + suggested.length ? (

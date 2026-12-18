@@ -11,10 +11,11 @@ import { topicLine } from '../../reader/topics';
 import { toolLanguage } from '../../tools/tools';
 import { loadToolPrefs, saveToolPrefs, toolPrefs } from '../../tools/storage';
 import { grammarTag } from '../grammarTag';
-import { Button, Card, ErrorNote, Group, Help, Loading, NavRow, Screen, SwipeAction, SwipeToReveal, Text } from '../kit';
-import { space, type, useTheme, readable } from '../theme';
+import { Button, ErrorNote, Group, Help, Loading, NavRow, Screen, SwipeAction, SwipeToReveal } from '../kit';
+import { space, useTheme, readable } from '../theme';
 import { GrammarDrill } from './GrammarDrill';
 import type { ToolScreenProps } from './index';
+import { NeedsReadAndListen } from './NeedsReadAndListen';
 import { ControlLabel } from './ToolScreen';
 
 /**
@@ -111,10 +112,7 @@ export function GrammarTool({ tool, repo, readerApi, params, onClose }: ToolScre
     >
       <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, padding: space.l, gap: space.l }}>
         {!readerApi ? (
-          <Card>
-            <Text style={{ ...type.headline, color: c.text }}>Grammar uses Read & Listen</Text>
-            <Help>Turn it on in Settings, Read & Listen.</Help>
-          </Card>
+          <NeedsReadAndListen name={tool.title} body={tool.summary} />
         ) : error ? (
           <ErrorNote message={error} onRetry={load} />
         ) : !points || !choices ? (
@@ -148,10 +146,10 @@ export function GrammarTool({ tool, repo, readerApi, params, onClose }: ToolScre
                   </Group>
                 ) : null}
                 <Button label="New topic" variant="secondary" onPress={() => router.push({ pathname: '/grammar-topic-new', params: { language } })} />
-                <Help>Topics are pages Claude writes for you. They aren't checked against a grammar book.</Help>
+                <Help>Written by Claude, not checked against a grammar book.</Help>
               </View>
             ) : null}
-            <Help>Tap a grammar point to read about it and practice it. This doesn't change your cards.</Help>
+            
           </>
         )}
       </ScrollView>
