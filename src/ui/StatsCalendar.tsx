@@ -3,6 +3,7 @@ import { Pressable, ScrollView, View, type ScrollViewInstance } from 'react-nati
 import { answerStreaks, type Calendar, type CalendarDay } from '../core/stats';
 import { Card as Box, Help, Text } from './kit';
 import { haptic } from './haptics';
+import { StatFigures } from './StatsPieces';
 import { type, space, useTheme } from './theme';
 
 /** A day's square and the gap between squares, in points. Squares hold no text, so they don't grow with the text size. */
@@ -14,11 +15,7 @@ const dayLabel = (d: Date) => d.toLocaleDateString(undefined, { weekday: 'short'
 
 const daysText = (n: number) => `${n.toLocaleString()} ${n === 1 ? 'day' : 'days'}`;
 
-/** The streak line, as Anki puts it under its calendar: the run now, then the longest in the year. */
-function streakText(current: number, longest: number): string {
-  const now = current ? `Studied ${daysText(current)} in a row.` : 'No streak right now.';
-  return longest > current ? `${now} The longest run this year was ${daysText(longest)}.` : now;
-}
+
 
 /**
  * Answers per study day over the last year, as Anki's Calendar shows them: a column per week,
@@ -85,13 +82,15 @@ export function AnswerCalendar({ calendar }: { calendar: Calendar }) {
         </View>
         <Text style={{ ...type.subhead, color: c.text }}>{caption}</Text>
       </View>
-      <Help>
-        {calendar.total
-          ? `Studied on ${calendar.studied.toLocaleString()} of ${calendar.days.toLocaleString()} days: ${answersText(calendar.total)}, `
-            + `${Math.round(calendar.total / calendar.studied).toLocaleString()} a day on the days studied.`
-            + `${streakText(streaks.current, streaks.longest)}`
-          : 'Nothing answered in this time.'}
-      </Help>
+            {calendar.total ? (
+        // The streak, as Anki puts it under its calendar: the run now, then the longest in the year.
+        <StatFigures columns={2} figures={[
+          { value: `${calendar.studied.toLocaleString()} of ${calendar.days.toLocaleString()}`, label: 'days studied' },
+          { value: Math.round(calendar.total / calendar.studied), label: 'answers a day studied' },
+          { value: daysText(streaks.current), label: 'in a row' },
+          { value: daysText(streaks.longest), label: 'longest this year' },
+        ]} />
+      ) : <Help>Nothing answered in this time.</Help>}
     </Box>
   );
 }

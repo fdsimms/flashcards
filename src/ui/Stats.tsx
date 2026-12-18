@@ -12,9 +12,10 @@ import { reviewWrites } from '../core/writeQueue';
 import type { AnkiLink } from '../db/ankiLink';
 import type { Repo } from '../db/repo';
 import { WANIKANI_SCOPE } from '../wanikani/log';
-import { Card as Box, Chip, Group, Help, Loading, NavRow, Screen, Segments, Text } from './kit';
+import { Card as Box, Chip, Group, Help, Loading, NavRow, Screen, Section, Segments, Text } from './kit';
 import { AnswerButtonsBox, HoursBox, RetentionTable } from './StatsAnswers';
 import { Bars } from './StatsBars';
+import { StatFigures } from './StatsPieces';
 import { ForecastBox } from './StatsForecast';
 import { AnswerCalendar } from './StatsCalendar';
 import { space, type, useTheme, readable } from './theme';
@@ -158,18 +159,20 @@ export function Stats({ repo, wanikani = [], onTrouble, onWeek }: { repo: Repo &
               describe={(d, i, all) => [i === all - 1 ? 'Today' : dayLabel(d.start), `${plural(d.value, 'answer', 'answers')}${d.takenMs ? `, ${durationText(d.takenMs)}` : ''}`]}
               first={`${DAYS - 1} days ago`} last="Today"
             />
-            <Help>{pastSummary(stats.past)}</Help>
+                        <PastFigures past={stats.past} />
           </Box>
 
           <AnswerCalendar calendar={stats.calendar} />
 
-          <Segments
-            options={STATS_RANGES.map((r) => ({ value: r.days, label: r.label }))}
-            value={range.days}
-            onChange={setRangeDays}
-          />
-          {onWaniKani ? null : <AnswerButtonsBox buttons={stats.buttons} range={range.label.replace(/^1 /, '')} />}
-          <HoursBox hours={stats.hours} range={range.label.replace(/^1 /, '')} />
+                    <Section title="Over the last">
+            <Segments
+              options={STATS_RANGES.map((r) => ({ value: r.days, label: r.label }))}
+              value={range.days}
+              onChange={setRangeDays}
+            />
+          </Section>
+          {onWaniKani ? null : <AnswerButtonsBox buttons={stats.buttons} />}
+          <HoursBox hours={stats.hours} />
 
           {onWaniKani ? null : (
           <>
@@ -191,12 +194,12 @@ export function Stats({ repo, wanikani = [], onTrouble, onWeek }: { repo: Repo &
               describe={(g) => [g.label, plural(g.value, 'card', 'cards')]}
               first="1 day" last="Over 2 years" peak="Most cards"
             />
-            <Help>
-              {stats.intervals.total
-                ? `Cards in review, by the time from their last review to their next. On average ${intervalText(stats.intervals.average)}; `
-                  + `the longest is ${intervalText(stats.intervals.longest)}. Suspended cards aren't counted.`
-                : 'No cards in review yet.'}
-            </Help>
+                        {stats.intervals.total ? (
+              <StatFigures columns={2} figures={[
+                { value: intervalText(stats.intervals.average), label: 'on average' },
+                { value: intervalText(stats.intervals.longest), label: 'longest' },
+              ]} />
+            ) : <Help>No cards in review yet.</Help>}
           </Box>
           </>
           )}
@@ -205,13 +208,13 @@ export function Stats({ repo, wanikani = [], onTrouble, onWeek }: { repo: Repo &
             <Text style={{ ...type.headline, color: c.text }}>Remembered</Text>
             <Help>
               {onWaniKani
-                ? 'Reviews answered right the first time, meaning and reading. Lessons aren\'t counted.'
-                : "Reviews not answered Again. Learning and relearning steps aren't counted."}
+                                ? 'Reviews answered right the first time, meaning and reading.'
+                : 'Reviews not answered Again.'}
             </Help>
             <RetentionTable rows={stats.retention} splitByAge={!onWaniKani} />
             {stats.aim?.mixed
-              ? <Help>The decks here aim for {Math.round(stats.aim.target * 100)}% on average over the last 30 days (their desired retention in Anki).</Help>
-              : target ? <Help>This deck aims for {Math.round(target * 100)}% (its desired retention in Anki).</Help> : null}
+              ? <Help>The decks here aim for {Math.round(stats.aim.target * 100)}% on average.</Help>
+              : target ? <Help>This deck aims for {Math.round(target * 100)}%.</Help> : null}
             {stats.aim && retentionGapLine(stats.aim) ? <Help>{retentionGapLine(stats.aim)}</Help> : null}
           </Box>
 
@@ -227,15 +230,19 @@ export function Stats({ repo, wanikani = [], onTrouble, onWeek }: { repo: Repo &
   );
 }
 
-function pastSummary(past: { learn: number; review: number; relearn: number; takenMs: number }[]): string {
+/** The last 30 days' numbers under their chart: days studied, answers, and the time, once there is some. */
+function PastFigures({ past }: { past: { learn: number; review: number; relearn: number; takenMs: number }[] }) {
   const total = past.reduce((n, d) => n + d.learn + d.review + d.relearn, 0);
-  if (!total) return 'Nothing answered in this time.';
+  if (!total) return <Help>Nothing answered in this time.</Help>;
   const studied = past.filter((d) => d.learn + d.review + d.relearn > 0).length;
-  const sum = (k: 'learn' | 'review' | 'relearn') => past.reduce((n, d) => n + d[k], 0);
   const time = past.reduce((n, d) => n + d.takenMs, 0);
-  return `Studied on ${studied} of ${past.length} days: ${plural(total, 'answer', 'answers')}`
-    + `${time ? ` in ${durationText(time)}` : ''} (${plural(sum('review'), 'review', 'reviews')}, `
-    + `${sum('learn').toLocaleString()} learning, ${sum('relearn').toLocaleString()} relearning).`;
+  return (
+    <StatFigures figures={[
+      { value: `${studied} of ${past.length}`, label: 'days studied' },
+      { value: total, label: total === 1 ? 'answer' : 'answers' },
+      ...(time ? [{ value: durationText(time), label: 'studying' }] : []),
+    ]} />
+  );
 }
 
 function Row({ label, hint, value }: { label: string; hint?: string; value: number }) {

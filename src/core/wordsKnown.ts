@@ -67,7 +67,16 @@ export function wordsKnown(input: { notes: Note[]; cards: Card[]; now: Date; wei
     .sort((a, b) => b.estimate - a.estimate || b.studied - a.studied || a.name.localeCompare(b.name));
 }
 
-/** The line under a language's estimate: "1,312 studied · 968 mature · 412 not started". */
-export function wordsLine(l: LanguageWords): string {
-  return [`${l.studied.toLocaleString()} studied`, `${l.mature.toLocaleString()} mature`, `${(l.words - l.studied).toLocaleString()} not started`].join(' · ');
+/** The key under a language's bar, in the bar's order: mature, studied but not yet mature, not started. */
+export function wordsParts(l: LanguageWords): { count: number; label: string }[] {
+  return [
+    { count: l.mature, label: 'mature' },
+    { count: l.studied - l.mature, label: 'not yet mature' },
+    { count: l.words - l.studied, label: 'not started' },
+  ];
+}
+
+/** One part of the key as text: "968 mature". */
+export function partText(p: { count: number; label: string }): string {
+  return `${p.count.toLocaleString()} ${p.label}`;
 }
