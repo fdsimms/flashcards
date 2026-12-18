@@ -66,15 +66,37 @@ export function ReaderFormQuiz({ api, language, textId, line, word, before, afte
   // Check commits the composition while the render's `typed` is still the old value, so Check read
   // an empty field (and was disabled) and the tap did nothing until a second one.
   const latest = useRef('');
+  // True from a Check until Try again. The field can't be typed in meanwhile, so a text change that
+  // arrives now is the IME committing its composition right after the tap: it regrades the new text
+  // instead of clearing the result, which flashed the answer and took it away on the first Check.
+  const gradedNow = useRef(false);
   const check = () => {
     const found = checkForm(latest.current, word, language);
     if (found === 'empty') input.current?.focus();
     else {
+      gradedNow.current = true;
       setGraded(latest.current);
       setResult(found);
     }
   };
+  const changed = (t: string) => {
+    latest.current = t;
+    setTyped(t);
+    if (!gradedNow.current) {
+      if (result) setResult(null);
+      return;
+    }
+    const found = checkForm(t, word, language);
+    if (found === 'empty') {
+      gradedNow.current = false;
+      setResult(null);
+    } else {
+      setGraded(t);
+      setResult(found);
+    }
+  };
   const again = () => {
+    gradedNow.current = false;
     setResult(null);
     setWhy(null);
     setTyped(graded);
@@ -141,7 +163,7 @@ export function ReaderFormQuiz({ api, language, textId, line, word, before, afte
               ref={input}
               keyboardLanguage={LANGUAGES[language].speech}
               value={checked ? graded : typed}
-              onChangeText={(t) => { latest.current = t; setTyped(t); if (result) setResult(null); }}
+              onChangeText={changed}
               editable={!checked}
               autoFocus
               autoCapitalize="none"
