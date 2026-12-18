@@ -39,9 +39,9 @@ export function TodayPlanCard({ plan }: { plan: Plan }) {
   return (
     <Card style={{ gap: space.m }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s }}>
-        <Text accessibilityRole="header" style={{ ...type.headline, color: c.text, flex: 1 }}>{`Today's plan · ${plan.languageName}`}</Text>
+        <Text accessibilityRole="header" style={{ ...type.headline, color: c.text, flex: 1 }}>{`Today's ${plan.languageName} plan`}</Text>
         <Text style={{ ...type.footnote, color: c.textSecondary, fontVariant: ['tabular-nums'] }}>{`${plan.doneMinutes} of ${plan.planned} min`}</Text>
-        <Tappable onPress={() => router.push('/today-plan')} accessibilityRole="button" accessibilityLabel="Today's plan settings" style={{ padding: space.xs }}>
+        <Tappable onPress={() => router.push('/today-plan')} accessibilityRole="button" accessibilityLabel="Today's plan settings" hitSlop={space.m} style={{ padding: space.xs }}>
           <Icon name="gearshape" size={16} color={c.textSecondary} />
         </Tappable>
       </View>
@@ -106,7 +106,7 @@ export function PlanNextCard() {
   };
   return (
     <Card style={{ alignSelf: 'stretch', borderColor: c.accent, marginTop: space.m }}>
-      <Text style={{ ...type.overline, color: c.accent }}>{`Next in today's plan · ${plan.languageName}`}</Text>
+      <Text style={{ ...type.overline, color: c.accent }}>{`Next in today's ${plan.languageName} plan`}</Text>
       <View style={{ gap: space.xs }}>
         <Text style={{ ...type.headline, color: c.text }}>{item.title}</Text>
         {item.detail ? <Help>{`${item.detail}. About ${item.minutes} min.`}</Help> : <Help>{`About ${item.minutes} min.`}</Help>}

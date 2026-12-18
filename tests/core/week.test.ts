@@ -18,8 +18,8 @@ describe('the study week', () => {
     expect(shiftWeek(MONDAY, -1, H)).toEqual(new Date(2026, 10, 16, 4));
     expect(shiftWeek(MONDAY, 1, H)).toEqual(new Date(2026, 10, 30, 4));
     expect(weekKey(MONDAY)).toBe('2026-11-23');
-    expect(weekRange(MONDAY)).toBe('23 to 29 November');
-    expect(weekRange(new Date(2026, 10, 30, 4))).toBe('30 November to 6 December');
+    expect(weekRange(MONDAY)).toBe('November 23 to 29');
+    expect(weekRange(new Date(2026, 10, 30, 4))).toBe('November 30 to December 6');
   });
 });
 

@@ -12,7 +12,7 @@ import type { AnkiLink } from '../db/ankiLink';
 import type { Repo } from '../db/repo';
 import type { NoteStore } from '../anki/noteService';
 import { haptic } from './haptics';
-import { Button, Card, ErrorNote, Field, Help, Loading, Screen, Section, SECTION_GAP, SwitchRow, Tappable, Text } from './kit';
+import { Button, Card, ErrorNote, Field, Help, Loading, Screen, Section, SECTION_GAP, SwitchRow, Text, TextButton } from './kit';
 import { MIN_TAP, readable, space, type, useTheme } from './theme';
 import { useKeyboardScroll } from './useKeyboardScroll';
 import type { UndoState } from './useUndo';
@@ -128,7 +128,7 @@ export function FilteredDeckEditor({ repo, undo, existing, initialSearch, onBuil
           </Picker>
         </Host>
       </View>
-      {i === 1 ? <Tappable onPress={() => { haptic.tap(); setTerms((all) => all.slice(0, 1)); }} disabled={busy}><Text style={{ ...type.body, color: c.danger }}>Remove the second search</Text></Tappable> : null}
+      {i === 1 ? <TextButton icon="minus.circle" label="Remove the second search" onPress={() => setTerms((all) => all.slice(0, 1))} disabled={busy} /> : null}
     </Card>
   );
 
@@ -146,9 +146,7 @@ export function FilteredDeckEditor({ repo, undo, existing, initialSearch, onBuil
             <View style={{ gap: space.m }}>
               {terms.map(termCard)}
               {terms.length === 1 ? (
-                <Tappable onPress={() => { haptic.tap(); setTerms((all) => [...all, { search: SECOND_TERM.search, limit: String(SECOND_TERM.limit), order: SECOND_TERM.order }]); }} disabled={busy}>
-                  <Text style={{ ...type.body, color: c.accentInk }}>Add a second search</Text>
-                </Tappable>
+                <TextButton icon="plus.circle" label="Add a second search" onPress={() => setTerms((all) => [...all, { search: SECOND_TERM.search, limit: String(SECOND_TERM.limit), order: SECOND_TERM.order }])} disabled={busy} />
               ) : null}
             </View>
           </Section>

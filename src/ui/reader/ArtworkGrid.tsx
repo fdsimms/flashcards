@@ -1,7 +1,8 @@
 import React from 'react';
 import { ActivityIndicator, Image, useWindowDimensions, View } from 'react-native';
-import type { TextStage } from '../../reader/api';
+import type { GlossLanguage, TextStage } from '../../reader/api';
 import { currentStep, textSteps } from '../../reader/making';
+import { FLAG_IMAGES } from '../flagImages';
 import { haptic } from '../haptics';
 import { HoverPressable } from '../hover';
 import { Icon, Tappable, Text, TextButton } from '../kit';
@@ -39,7 +40,7 @@ export function TileGrid({ children }: { children: React.ReactNode }) {
 }
 
 /** A language as a tile marks it: its flag, and its name for VoiceOver. */
-export type LanguageMark = { flag: string; name: string };
+export type LanguageMark = { language: GlossLanguage; name: string };
 
 /** A language's flag on a corner of a tile or cover, for the pages listing every language together. */
 function FlagBadge({ flag, size = 22 }: { flag: LanguageMark; size?: number }) {
@@ -50,7 +51,8 @@ function FlagBadge({ flag, size = 22 }: { flag: LanguageMark; size?: number }) {
       importantForAccessibility="no-hide-descendants"
       style={{ position: 'absolute', right: space.xs, bottom: space.xs, width: size, height: size, borderRadius: radius.pill, backgroundColor: c.surface, alignItems: 'center', justifyContent: 'center' }}
     >
-      <Text style={{ fontSize: Math.round(size * 0.6), lineHeight: Math.round(size * 0.78) }}>{flag.flag}</Text>
+      {/* The flag image the header's language button uses, never an emoji drawn as text. */}
+      <Image source={FLAG_IMAGES[flag.language]} style={{ width: size - 4, height: size - 4 }} resizeMode="contain" />
     </View>
   );
 }

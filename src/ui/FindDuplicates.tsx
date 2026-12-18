@@ -10,6 +10,7 @@ import { notePreview } from '../core/noteEditing';
 import type { Note } from '../core/types';
 import type { NoteEditorResult, NoteEditorTarget } from './AppContext';
 import { haptic } from './haptics';
+import { HoldStrip } from './HoldUndo';
 import { Button, Group, Help, Loading, NavRow, Screen, Section, SECTION_GAP } from './kit';
 import { readable, space } from './theme';
 import type { UndoState } from './useUndo';
@@ -65,9 +66,9 @@ export function FindDuplicates({ repo, undo, noteIds, label, onEditNote }: {
     setBusy(true);
     try {
       const ids = groups.flatMap((g) => g.notes.map((n) => n.id));
-      const { result, change } = await runBulkActionRecorded(repo, ids, { kind: 'addTags', tags: ['duplicate'] }, { now: new Date(), dayStartsAtHour: (await repo.collectionSettings()).dayStartsAtHour });
+      const { change } = await runBulkActionRecorded(repo, ids, { kind: 'addTags', tags: ['duplicate'] }, { now: new Date(), dayStartsAtHour: (await repo.collectionSettings()).dayStartsAtHour });
+      // The strip says what was tagged, with Undo.
       undo.record(change, { strip: true });
-      Alert.alert('Tagged duplicate', result.summary);
     } catch (e) {
       Alert.alert("Couldn't tag the duplicates", failureText(e, { next: 'Try again.' }));
     } finally {
@@ -77,7 +78,7 @@ export function FindDuplicates({ repo, undo, noteIds, label, onEditNote }: {
 
   const count = groups?.length ?? 0;
   return (
-    <Screen title="Find Duplicates" footer={count ? <Button label="Tag duplicates" variant="secondary" onPress={() => void tagThem()} busy={busy} /> : undefined}>
+    <Screen title="Find Duplicates" floating={undo.offer ? <HoldStrip offer={undo.offer} onUndo={undo.onOffer} /> : undefined} footer={count ? <Button label="Tag duplicates" variant="secondary" onPress={() => void tagThem()} busy={busy} /> : undefined}>
       {!fields || !groups ? <Loading error={error} onRetry={() => { setError(null); void find(); }} /> : (
         <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, padding: space.l, gap: SECTION_GAP }}>
           <Help>{`Among ${label}. Notes count as duplicates when the field's text is the same, formatting aside; an empty field never does.`}</Help>
@@ -89,7 +90,7 @@ export function FindDuplicates({ repo, undo, noteIds, label, onEditNote }: {
                   <NavRow key={g.value} first={i === 0} label={g.value} detail={`${g.notes.length} notes`} onPress={() => setOpen((o) => (o === g.value ? null : g.value))} />,
                   ...(open === g.value ? g.notes.map((n) => {
                     const p = notePreview(n);
-                    return <NavRow key={n.id} indent={1} label={p.front || p.back} detail={`${n.deck}${p.back ? ` · ${p.back}` : ''}`} onPress={() => onEditNote({ noteId: n.id }, () => void find())} />;
+                    return <NavRow key={n.id} indent={1} label={p.front || p.back} detail={p.back ? `${p.back}\n${n.deck}` : n.deck} onPress={() => onEditNote({ noteId: n.id }, () => void find())} />;
                   }) : []),
                 ])}
               </Group>

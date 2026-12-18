@@ -190,6 +190,34 @@ function TitleButton({ title, onPress }: { title: string; onPress: () => void })
   );
 }
 
+/**
+ * Screen's `floating`, held over the content's bottom edge. When the screen stops passing it (an Undo
+ * strip's few seconds are up), the last one drawn fades and drops away rather than vanishing; a new one
+ * takes its place at once.
+ */
+function FloatingSlot({ children, bottom }: { children: React.ReactNode; bottom: number }) {
+  const reduce = useReduceMotion();
+  const last = useRef<React.ReactNode>(null);
+  const [, setGone] = useState(0);
+  const shown = useSharedValue(1);
+  const present = !!children;
+  if (present) last.current = children;
+  const forget = useCallback(() => { last.current = null; setGone((n) => n + 1); }, []);
+  useEffect(() => {
+    if (present) { shown.value = 1; return; }
+    if (!last.current) return;
+    shown.value = withTiming(0, { duration: reduce ? 0 : 180, easing: Easing.in(Easing.cubic) }, (done) => { if (done) scheduleOnRN(forget); });
+  }, [present]); // eslint-disable-line react-hooks/exhaustive-deps
+  const style = useAnimatedStyle(() => ({ opacity: shown.value, transform: [{ translateY: (1 - shown.value) * 8 }] }));
+  const node = present ? children : last.current;
+  if (!node) return null;
+  return (
+    <Reanimated.View pointerEvents={present ? 'box-none' : 'none'} style={[{ position: 'absolute', left: 0, right: 0, bottom }, style]}>
+      {node}
+    </Reanimated.View>
+  );
+}
+
 /** The full title in a card over the screen, just under the header, with a tap anywhere to close it. */
 function TitleCard({ title, detail, onClose }: { title: string; detail?: string; onClose: () => void }) {
   const c = useTheme();
@@ -230,7 +258,10 @@ export function Screen(props: {
   footerStyle?: StyleProp<ViewStyle>;
   /** The footer's height once laid out, for a screen whose content must clear it (pad the scroll content by this). */
   onFooterLayout?: (height: number) => void;
-  /** Floats over the content's bottom edge, just above the footer, without moving anything. Needs a footer. */
+  /**
+   * Floats over the content's bottom edge, just above the footer (or above the home indicator and a
+   * tab's bar, on a screen without one), without moving anything. Fades out when it's taken away.
+   */
   floating?: React.ReactNode;
   /** Turns off swiping the screen away: a sheet with changes that would be lost, or a screen with its own sideways swipe. */
   lockGesture?: boolean;
@@ -322,13 +353,16 @@ export function Screen(props: {
   );
   // Drawn after the content so it sits on top of it: a card placed before the content is covered by it.
   const titleCard = titleOpen && titleTappable ? <TitleCard title={props.title ?? ''} detail={props.titleDetail} onClose={() => setTitleOpen(false)} /> : null;
-  if (!props.footer) return <>{head}{props.children}{titleCard}</>;
+  // Without a footer the content stays the screen's direct child (the large title needs it), so the floating
+  // slot is drawn beside it, over the safe area's bottom edge. A tab's own SafeAreaProvider (expo-router's
+  // NativeTabs) counts its tab bar in that edge, so the strip clears the bar on Decks as well.
+  if (!props.footer) return <>{head}{props.children}<FloatingSlot bottom={insets.bottom}>{props.floating}</FloatingSlot>{titleCard}</>;
   return (
     <View style={{ flex: 1 }}>
       {head}
       <View style={{ flex: 1 }}>
         {props.children}
-        {props.floating ? <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 0, bottom: 0 }}>{props.floating}</View> : null}
+        <FloatingSlot bottom={0}>{props.floating}</FloatingSlot>
       </View>
       <View onLayout={props.onFooterLayout ? (e) => props.onFooterLayout?.(e.nativeEvent.layout.height) : undefined} style={[{ paddingHorizontal: space.l, paddingTop: space.m, paddingBottom: Math.max(insets.bottom, space.l), gap: space.s }, props.footerStyle]}>
         {props.footer}

@@ -18,7 +18,7 @@ export type NextStep = {
 /**
  * What a finished session offers to do next (practice the forms, the words missed, read a text, write
  * sentences, custom study), as a list of rows under the summary. It scrolls with the summary, so any
- * number of steps fits, and the screen's footer stays at the next deck and Back to decks.
+ * number of steps fits, and the screen's footer stays at the next deck and Done.
  */
 export function NextSteps({ steps }: { steps: NextStep[] }) {
   if (!steps.length) return null;

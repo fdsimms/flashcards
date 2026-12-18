@@ -8,7 +8,7 @@ import type { DeckParams, DeckSettings } from '../core/types';
 import type { AnkiLink } from '../db/ankiLink';
 import type { Repo } from '../db/repo';
 import { Outcome } from './DeckDailyGoal';
-import { Card, ErrorNote, Field, Group, Help, Loading, NavRow, Screen, Section, SECTION_GAP, Segments, SwitchRow, Text, TextButton } from './kit';
+import { Card, Divider, ErrorNote, Field, Group, Help, Loading, NavRow, Screen, Section, SECTION_GAP, Segments, SwitchRow, Text, TextButton } from './kit';
 import { readable, space, type, useTheme } from './theme';
 import { addToBudget, removeFromBudget, setBudgetFit, setBudgetLevel, setBudgetMinutes, turnBudgetOff, turnBudgetOn } from './timeBudget';
 import { useKeyboardScroll } from './useKeyboardScroll';
@@ -139,7 +139,8 @@ export function TimeBudget({ repo, decks, onChanged }: { repo: Repo & AnkiLink; 
                   const average = mine ? Math.round(mine.loads.reduce((n, v) => n + v, 0) / Math.max(1, mine.loads.length)) : undefined;
                   const cardsAverage = mine?.cardLoads?.length ? Math.round(mine.cardLoads.reduce((n, v) => n + v, 0) / mine.cardLoads.length) : undefined;
                   return (
-                    <View key={deck} style={{ paddingHorizontal: space.l, paddingVertical: space.m, gap: space.s, ...(i > 0 ? { borderTopWidth: 1, borderTopColor: c.border } : {}) }}>
+                    <View key={deck} style={{ paddingHorizontal: space.l, paddingVertical: space.m, gap: space.s }}>
+                      {i > 0 ? <Divider inset={space.l} /> : null}
                       <Text style={{ ...type.body, color: c.text }}>{deckName(deck)}</Text>
                       {mine ? <Text style={{ ...type.footnote, color: c.textSecondary }}>{plural(mine.newToday, 'new card', 'new cards')} today, about {plural(average ?? 0, 'minute', 'minutes')}{cardsAverage !== undefined ? ` (${plural(cardsAverage, 'card', 'cards')})` : ''} a day</Text> : null}
                       <Segments<BudgetLevel>
@@ -157,9 +158,9 @@ export function TimeBudget({ repo, decks, onChanged }: { repo: Repo & AnkiLink; 
           {budget ? (
             <Section footer={<Help>A deck in the budget has no daily goal of its own, and its new card limit is the one the budget sets. Taking it out puts back the limit it had before.</Help>}>
               <Group>
-                <TextButton label={adding ? 'Hide the decks' : 'Add a deck'} chevron={adding ? 'up' : 'down'} onPress={() => setAdding((a) => !a)} disabled={candidates.length === 0 && !adding} />
+                <TextButton label={adding ? 'Hide the decks' : 'Add a deck'} chevron={adding ? 'up' : 'down'} onPress={() => setAdding((a) => !a)} disabled={candidates.length === 0 && !adding} style={{ paddingHorizontal: space.l }} />
                 {adding ? candidates.map((deck, i) => (
-                  <NavRow key={deck} first={i === 0} label={deckName(deck)} detail={deck.includes('::') ? deck.split('::').slice(0, -1).map(deckName).join(' / ') : undefined} onPress={() => { setAdding(false); run(() => addToBudget(repo, deck, DEFAULT_BUDGET_LEVEL)); }} />
+                  <NavRow key={deck} label={deckName(deck)} detail={deck.includes('::') ? deck.split('::').slice(0, -1).map(deckName).join(' / ') : undefined} onPress={() => { setAdding(false); run(() => addToBudget(repo, deck, DEFAULT_BUDGET_LEVEL)); }} />
                 )) : null}
               </Group>
             </Section>

@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { RefreshControl, ScrollView } from 'react-native';
 import { ApiError, type Api, type PastText, type Rating } from '../../reader/api';
+import { shortDate } from '../../reader/lessons';
 import { pastItem } from '../../reader/audioQueue';
 import { isGlossOnly } from '../../reader/languages';
 import { useApp } from '../AppContext';
@@ -16,12 +17,6 @@ import { space, readable } from '../theme';
  */
 
 const RATING_TEXT: Record<Rating, string> = { too_easy: 'Too easy', about_right: 'About right', too_hard: 'Too hard' };
-
-/** "Oct 26", from the server's timestamp. */
-function shortDate(iso: string): string {
-  const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-}
 
 export function ReadPastTexts({ api, onOpen, onListen }: { api: Api; onOpen: (text: PastText) => void; onListen: (text: PastText) => void }) {
   const [texts, setTexts] = useState<PastText[] | null>(null);

@@ -31,13 +31,13 @@ export function shiftWeek(start: Date, weeks: number, dayStartsAtHour: number): 
 /** A week's key: its Monday's date (2026-11-23). */
 export const weekKey = (start: Date): string => dayKeyOf(start);
 
-/** "23 to 29 November", or "30 November to 6 December" across a month. */
+/** "November 23 to 29", or "November 30 to December 6" across a month. */
 export function weekRange(start: Date): string {
   const last = addCalendarDays(start, WEEK_DAYS - 1);
   const month = (d: Date) => d.toLocaleDateString('en-US', { month: 'long' });
   return start.getMonth() === last.getMonth()
-    ? `${start.getDate()} to ${last.getDate()} ${month(last)}`
-    : `${start.getDate()} ${month(start)} to ${last.getDate()} ${month(last)}`;
+    ? `${month(start)} ${start.getDate()} to ${last.getDate()}`
+    : `${month(start)} ${start.getDate()} to ${month(last)} ${last.getDate()}`;
 }
 
 export type CardWeek = {

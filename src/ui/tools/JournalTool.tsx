@@ -72,7 +72,7 @@ export function JournalTool({ tool, repo, readerApi, params }: ToolScreenProps) 
     content = (
       <View style={{ gap: space.l }}>
         {home?.copy ? <Help>{"Read & Listen can't be reached, so this is your journal as it was last opened. You can still write an entry: it's checked once it can be reached."}</Help> : null}
-        {!shown.checks ? <Help>{"Your server isn't connected to Claude, so entries can't be checked. Add ANTHROPIC_API_KEY to server/.env to turn it on."}</Help> : null}
+        {!shown.checks ? <Help>{"Your Read & Listen server has no Claude key, so it can't check entries. Add the key to the server's settings, then open this again."}</Help> : null}
         <Card style={{ gap: space.s }}>
           <Text style={{ ...type.overline, color: c.textSecondary }}>An idea, if you want one</Text>
           <Text style={{ ...type.body, color: c.text }}>{shown.idea.prompt}</Text>
