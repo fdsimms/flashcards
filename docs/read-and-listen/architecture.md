@@ -2712,6 +2712,11 @@ next episode is the top of the shelf.
   until the episode is read: reading is what writes the next episode, and its request then says
   "the reader chose X". No pick means no line saying so. A read episode refuses a new pick (409).
   Play all stops at an episode that has choices. Not built: a typed option of the reader's own.
+  **Each option has to matter** (18 December 2026, from the texts audit): it's something a main
+  character chooses to do about the moment the episode ends on, and costs or risks something the
+  others don't. The reader stopped picking after episode 4 of a story whose options ignored the
+  moment ("go to the park" while the teacher waited for an answer) or only fetched something
+  ("look for an ATM" again).
 - **Last time is shown in the story's language** (added 13 November 2026). The same request asks
   for `recap_line`: the recap as one line of the story's language, written like a line and counted
   in coverage like the choices, with its own English. It's stored beside the English `recap`
