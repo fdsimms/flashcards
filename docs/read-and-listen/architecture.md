@@ -2741,7 +2741,7 @@ next episode is the top of the shelf.
   resolve it in a scene, whatever kind of question it is (a mystery, a romance, a contest): a
   season ended with its villain "gone far away" in one line of a police officer's. The ask says
   nothing about secrets or villains, since not every story has one. The episode after a finale opens a new season with the
-  same cast and a new problem, and is sent no plan. Every episode's request also says to open in the
+  same cast and a new problem, and is sent the plan written for it (below), or none. Every episode's request also says to open in the
   new scene, not retell what happened or repeat a beat from the last episodes. A story that was
   already running has no plan until its next episode writes one.
   The shelf's story sends where the card's episode falls (`season`, `season_episode`, `season_length`),
@@ -2788,6 +2788,23 @@ next episode is the top of the shelf.
   answer, and that news comes in a scene rather than by phone (one call or message at most,
   `_STORY_RULES`). A story already running keeps its old plan until its next episode rewrites it in
   the new shape. Nothing stored changed: `stories.plan` holds the longer text.
+- **A season planned before it starts** (18 December 2026, the owner: "a stronger model for
+  planning seasons", after the audit of รักที่กรุงเทพ). Sonnet planned a season inside its first
+  episode's request, beside the lines, recap, choices and glosses, at `STORY_EFFORT`. Now the
+  episode that opens a season (a new story's first included) is preceded by one call to a stronger
+  model (`season_plan.py`, `PLAN_MODEL` Opus 5.5 at effort high; Fable was more than a plan needs,
+  the owner), told the story so
+  far (cast, X-Ray facts, recaps, the last season's plan, the finale's last lines and the reader's
+  choice) or what a new story is to be about, the genre and the names other stories use. It returns
+  the plan's four parts as JSON, eight episode lines exactly, and `render` writes them in
+  `_plan_ask`'s shape. The episode is then told to write the plan's line "1:" (and, for a new story,
+  to use the characters it names; `StoryContext.planned`, `_planned`), and returns the plan as every
+  episode does, so the episodes after it keep it up to date as before. What the plan cost is added to
+  the episode's own (`texts.cost_usd`), a few cents a season rather than a new figure in
+  `/api/costs`. A plan that fails is logged, its cost still counted, and the episode plans the season
+  itself as before; one written for an episode that is then dropped is kept in memory by story and
+  episode, so writing it again doesn't pay twice. A season already running keeps its plan: the
+  planner first runs at the next season's start.
 - **Each character keeps how they talk** (18 December 2026, the owner, after the texts audit of
   both Thai series). Ton called himself หนู in one episode and ผม in the next, the man in black
   switched between ฉัน and ผม, James between ผม and เรา, and children called adults คุณ. Each

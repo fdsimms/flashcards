@@ -601,6 +601,33 @@ def test_a_story_episode_is_told_not_to_retell_and_where_the_season_is_going() -
     assert "The old season's plan." not in opener
 
 
+def test_a_season_planned_before_it_starts_is_followed_from_its_first_episode() -> None:
+    from franki_reader.generator import SEASON_EPISODES, StoryContext
+
+    plan = "Question: Will Noi keep the stall?\nEpisodes:\n1: Noi finds the rent doubled."
+
+    def ask(episode: int, planned: bool, chosen: str = "") -> str:
+        story = StoryContext(
+            episode, "a stall", "Noi's stall", plan=plan, planned=planned, chosen=chosen
+        )
+        return request_message(TextRequest("a stall", story=story))
+
+    first = ask(1, True)
+    assert f"The season's plan:\n{plan}\n" in first
+    assert 'Write this episode as the plan\'s line "1:" describes it.' in first
+    assert "Use the characters the plan names" in first
+    assert "Invent two to four characters" not in first
+    assert "Invent two to four characters" in ask(1, False)
+
+    opener = ask(SEASON_EPISODES + 1, True, "Noi opens a second stall.")
+    assert "first episode of season 2" in opener and f"The season's plan:\n{plan}" in opener
+    assert 'line "1:" describes it, starting from the reader\'s choice.' in opener
+    assert "Plan how this season will build" not in opener
+    # Unplanned, the episode plans the season and isn't shown the last season's plan.
+    unplanned = ask(SEASON_EPISODES + 1, False)
+    assert "Plan how this season will build" in unplanned and plan not in unplanned
+
+
 def test_a_story_episode_follows_the_readers_choice_over_the_plans_line() -> None:
     from franki_reader.generator import StoryContext
 
