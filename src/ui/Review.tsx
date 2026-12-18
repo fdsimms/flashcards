@@ -88,7 +88,7 @@ import type { NoteEditorResult, NoteEditorTarget } from './AppContext';
 import { practiceWords } from '../reader/practice';
 import { headword } from '../core/forms';
 import { AnswerExtras, useReviewForms } from './ReviewForms';
-import { SkillBackButton, SkillDrillCard, SkillDrillFooter, SkillLessonPage, useSkillDrill, type Drill } from './SkillDrill';
+import { SkillDrillCard, SkillDrillFooter, SkillLessonPage, useSkillDrill, type Drill } from './SkillDrill';
 import { AspectQuestion, useAspectCheck } from './AspectCheck';
 import { aspectCheckOn, aspectToCheck } from '../core/aspectCheck';
 import { slowAnswerLine, slowAnswerRule, slowRating, wasSlow } from '../core/slowAnswer';
@@ -155,7 +155,7 @@ import { cardWordRuns } from '../core/furigana';
 import { useFurigana } from './useFurigana';
 import { Button, Count, Icon, Loading, ProgressBar, Screen, Tappable, Text, TextInput } from './kit';
 import { Pop, Reveal } from './motion';
-import { LastAnswerLine, buttonHaptic, useLastAnswer } from './ChangeRating';
+import { LastAnswerLine, buttonHaptic, useLastAnswer, type LastAnswer } from './ChangeRating';
 import { HoldStrip, useHoldOffer } from './HoldUndo';
 import type { RecordedChange } from '../anki/changeUndo';
 import { MissMnemonicCover, useMissMnemonic } from './MissMnemonic';
@@ -1252,6 +1252,24 @@ export function Review({ repo, deck, onAnswered, practice, extraCard, suggestHin
     }
   };
 
+  // Partway through a drill card's questions the Last answer line is about the last question marked (`LastAnswer.sentence`): Undo goes back
+  // to it, and Change to Got it or Missed it marks it again in place. On the first question it stays about the previous card.
+  const sentenceMark = drill ? skill.lastMark : undefined;
+  const lineLast: LastAnswer | null = sentenceMark && current ? { cardId: String(current.id), rating: sentenceMark.right ? 3 : 1, word: sentenceMark.text || undefined, sentence: true } : lastAnswer.last;
+  const undoLine = () => {
+    if (!sentenceMark) { void undo(); return; }
+    buttonHaptic();
+    skill.back();
+    setRevealedAt(undefined);
+    lastAnswer.announce('undone');
+  };
+  const changeLine = (to: RatingValue) => {
+    if (!sentenceMark) { void changeLast(to); return; }
+    buttonHaptic(to);
+    skill.changeMark(to === 3);
+    lastAnswer.announce(to === 3 ? 'got' : 'missed');
+  };
+
   // Change to Good or Again: take the last answer back and answer the same card again, in one step.
   const changeLast = async (to: RatingValue) => {
     const o = lastAnswer.last;
@@ -1659,7 +1677,7 @@ export function Review({ repo, deck, onAnswered, practice, extraCard, suggestHin
   // With a sense marked as missed, or the word typed wrong, Again is outlined as the rating that fits; the tap still decides.
   // A noun's word right with its article or an extra missed outlines Hard (`nounRating`), since the word was recalled.
   const suggested = suggestedRating ?? (senseMarks.miss ? 1 : revealed && nounCheck ? nounRating(nounCheck, shown.includes(2)) : typedWrong ? 1 : undefined);
-  // A skill drill steps back through its own questions instead (`SkillBackButton`), and re-shows its answer on its own.
+  // A skill drill goes back through its own questions instead (the Last answer line's Undo), and re-shows its answer on its own.
   const canFlipBack = revealed && !drill && (!!rendered || !!page);
   // The typed-answer box is up with the keyboard: its return key checks the answer, so the Check button goes (`typingUp`).
   const fieldUp = keyboard > 0 && !revealed && !!(page?.typeAnswer || (typing && typeItWord));
@@ -1681,7 +1699,6 @@ export function Review({ repo, deck, onAnswered, practice, extraCard, suggestHin
     </Reveal>
   ) : revealed ? (
     <Reveal rise={6} style={{ flexDirection: 'row', gap: space.s }}>
-      {drill ? <SkillBackButton skill={skill} onBack={() => setRevealedAt(undefined)} /> : null}
       {buttons.map((b) => b.r === 1 && missReasons.length && !senseMarks.miss ? (
         <AgainSplit key={b.r} interval={showIntervals ? intervals?.[1] : undefined} reasons={missReasons} suggested={suggested === 1} onAnswer={(miss) => rate(1, miss)} />
       ) : (
@@ -2077,7 +2094,7 @@ export function Review({ repo, deck, onAnswered, practice, extraCard, suggestHin
           {reviewMenu(p.menu)}
         </Stack.Toolbar>
       ))}
-      footer={<ReviewFooter compact={typingUp} kind={drill ? 'drill' : page?.typeAnswer || typeItWord ? 'type' : 'plain'}>{!typingUp && (lastAnswer.last || lastAnswer.notice || canFlipBack) ? <LastAnswerLine last={lastAnswer.last} notice={lastAnswer.notice} onUndo={() => undo()} onChange={changeLast} onFlipBack={canFlipBack ? flipBack : undefined} /> : null}{footer}</ReviewFooter>}
+      footer={<ReviewFooter compact={typingUp} kind={drill ? 'drill' : page?.typeAnswer || typeItWord ? 'type' : 'plain'}>{!typingUp && (lineLast || lastAnswer.notice || canFlipBack) ? <LastAnswerLine last={lineLast} notice={lastAnswer.notice} onUndo={undoLine} onChange={changeLine} onFlipBack={canFlipBack ? flipBack : undefined} /> : null}{footer}</ReviewFooter>}
       floating={volumeWarning !== null ? <VolumeStrip volume={volumeWarning} onQuiet={chooseQuiet} onClose={() => setVolumeClosed(true)} /> : holdOffer.offer ? <HoldStrip offer={holdOffer.offer} onUndo={undoAction} /> : quietStrip.offer ? <HoldStrip offer={quietStrip.offer} onUndo={turnQuietOff} /> : contrast.offer ? <HoldStrip offer={contrast.offer} onUndo={contrast.undo} /> : stopSuggestion.offer ? <SkillStopStrip offer={stopSuggestion.offer} onStop={() => void stopSuggestion.stop()} onDismiss={stopSuggestion.dismiss} /> : null}
     >
       {autoAdvance.on ? <AutoAdvanceChip secsLeft={autoAdvance.secsLeft} reminder={autoAdvance.reminder} onStop={autoAdvance.stop} /> : null}
