@@ -2,7 +2,9 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
 import type { Api, GlossLanguage, PodcastFollow, Shelf, ShelfText, VideoFollow } from '../../reader/api';
-import { followedIn, newEpisodesLabel } from '../../reader/podcasts';
+import { glossInfo, TEXT_LANGUAGE_ORDER } from '../../reader/languages';
+import { chipLanguages, inChip, shownChip, type ListenChip } from '../../reader/listenLanguages';
+import { newEpisodesLabel } from '../../reader/podcasts';
 import { saveFollowsCopy } from '../../reader/podcastStorage';
 import { makingByTab, minutesFor, ownByTab } from '../../reader/shelf';
 import { prefs } from '../../reader/storage';
@@ -10,11 +12,12 @@ import { useConnectionProblem } from '../connection';
 import { Group, Help, NavRow } from '../kit';
 import { space, useTheme } from '../theme';
 import { useCoverTint } from './Cover';
-import { ArtworkTile, EpisodeRow, FindField, MakingTile, SectionHeader, TileGrid, VideoTile } from './ArtworkGrid';
+import { ArtworkTile, EpisodeRow, FindField, MakingTile, SectionHeader, TileGrid, VideoTile, type LanguageMark } from './ArtworkGrid';
+import { ListenLanguageChips } from './ListenLanguageChips';
 import { useShowEpisodesMenu } from './useShowEpisodesMenu';
 import { useFollowedShows } from './useFollowedShows';
 import { useFollowedVideos } from './useFollowedVideos';
-import { followKey, followKindLabel, videoFollowsIn } from '../../reader/videoFollows';
+import { followKey, followKindLabel } from '../../reader/videoFollows';
 import { newVideosLabel } from '../../reader/youtubeChannel';
 import { ContinueListening } from './ContinueListening';
 import { useEpisodeDownloadActions } from './useEpisodeDownloadActions';
@@ -33,6 +36,11 @@ const MAKING_POLL_MS = 3000;
  * out, and a page left empty by that says why (`problem`). A video or
  * an episode still being translated is in `making`, and the shelf is read again every few seconds
  * until it lands, so it shows as a cover being made and then as the cover it becomes.
+ *
+ * Follows are kept in every language, and the language chips (`chip`, src/reader/listenLanguages.ts)
+ * choose which are listed: the flag's language to begin with, again whenever the flag changes, or
+ * every language on All. The videos and episodes added are each language's own shelf, so the
+ * other languages' are read beside the flag's (`api.shelf(language)`, which writes nothing).
  */
 export function useListenMedia(api: Api, language: GlossLanguage) {
   const problem = useConnectionProblem();
@@ -47,8 +55,8 @@ export function useListenMedia(api: Api, language: GlossLanguage) {
     api.shelf().then((s) => { if (live) setShelf(s); }, () => { if (live) setShelf(null); });
     return () => { live = false; };
   }, [api]));
-  const { videos: makingVideos, episodes: makingEpisodes } = shelf ? makingByTab(shelf) : { videos: [], episodes: [] };
-  const busy = makingVideos.length + makingEpisodes.length > 0;
+  const making = shelf ? makingByTab(shelf) : { videos: [], episodes: [] };
+  const busy = making.videos.length + making.episodes.length > 0;
   // Asks again while something is being made. A failed read leaves the shelf as it was and tries again next time.
   useEffect(() => {
     if (!busy) return;
@@ -57,20 +65,47 @@ export function useListenMedia(api: Api, language: GlossLanguage) {
     return () => { live = false; clearTimeout(id); };
   }, [api, shelf, busy]);
   const shelfLanguage = shelf?.language ?? language;
-  const { followed: allFollowed, setFollowed, counts } = useFollowedShows(api, shelfLanguage, on.podcasts, visits);
-  // Listen lists the shows of the language it is showing; moving one (`moveShow`) sends it to another language's.
-  const followed = followedIn(allFollowed, shelfLanguage);
+  const { followed: allFollowed, setFollowed, counts } = useFollowedShows(api, on.podcasts, visits);
+  const { follows: allVideoFollows, counts: videoCounts } = useFollowedVideos(api, on.videos, visits);
+  // The chip picked, for the flag it was picked under: a new flag starts on its own language again.
+  const [picked, setPicked] = useState<{ flag: GlossLanguage; chip: ListenChip } | null>(null);
+  const languages = chipLanguages(shelfLanguage, [...(on.podcasts ? allFollowed : []), ...(on.videos ? allVideoFollows : [])].map((f) => f.language));
+  const chip = shownChip(picked && picked.flag === shelfLanguage ? picked.chip : null, languages, shelfLanguage);
+  const pickChip = (next: ListenChip) => setPicked({ flag: shelfLanguage, chip: next });
+  // The other languages' shelves, read each time the tab shows. One that can't be read leaves its rows out.
+  const [others, setOthers] = useState<Partial<Record<GlossLanguage, Shelf>>>({});
+  const otherLanguages = languages.filter((l) => l !== shelfLanguage).join(',');
+  useEffect(() => {
+    setOthers({});
+    if (!otherLanguages) return;
+    let live = true;
+    for (const l of otherLanguages.split(',') as GlossLanguage[]) {
+      api.shelf(l).then((s) => { if (live) setOthers((o) => ({ ...o, [l]: s })); }, () => undefined);
+    }
+    return () => { live = false; };
+  }, [api, otherLanguages, visits]);
+  // Listen lists the shows of the chip's languages; moving one (`moveShow`) sends it to another language.
+  const followed = inChip(allFollowed, chip);
   const moveShow = (moved: PodcastFollow) => {
     const next = allFollowed.map((f) => (f.feed === moved.feed ? moved : f));
     setFollowed(next);
     saveFollowsCopy(next);
   };
-  const { follows: allVideoFollows, counts: videoCounts } = useFollowedVideos(api, on.videos, visits);
-  const videoFollows = videoFollowsIn(allVideoFollows, shelfLanguage);
-  const { videos, episodes } = shelf ? ownByTab(shelf) : { videos: [], episodes: [] };
+  const videoFollows = inChip(allVideoFollows, chip);
+  // The videos and episodes added and still being made in the chip's languages, each with its language.
+  const shown = languages.filter((l) => chip === 'all' || l === chip).flatMap((l) => {
+    const own = l === shelfLanguage ? shelf : others[l];
+    return own ? [{ language: l, shelf: own }] : [];
+  });
+  const videos = shown.flatMap(({ language: l, shelf: s }) => ownByTab(s).videos.map((t) => ({ ...t, language: l })));
+  const episodes = shown.flatMap(({ language: l, shelf: s }) => ownByTab(s).episodes.map((t) => ({ ...t, language: l })));
   // Adding needs the server, so offline there's no Add and no empty row offering one.
   const canAdd = !problem && shelf !== null;
-  return { on, followed, moveShow, counts, videoFollows, videoCounts, videos, episodes, makingVideos, makingEpisodes, canAdd, problem, shelfLanguage };
+  // What is being made is the flag's own shelf's, and shows only where that language is listed.
+  const makingShown = shown.some((x) => x.language === shelfLanguage);
+  const makingVideos = makingShown ? making.videos : [];
+  const makingEpisodes = makingShown ? making.episodes : [];
+  return { on, followed, moveShow, counts, videoFollows, videoCounts, videos, episodes, makingVideos, makingEpisodes, canAdd, problem, languages, chip, pickChip };
 }
 export type ListenMediaState = ReturnType<typeof useListenMedia>;
 
@@ -86,17 +121,20 @@ const thumbnailOf = (id: string) => `https://i.ytimg.com/vi/${id}/mqdefault.jpg`
 export function ListenWatch({ api, media, only }: { api: Api; media: ListenMediaState; only: 'videos' | 'podcasts' }) {
   const c = useTheme();
   const router = useRouter();
-  const { followed, moveShow, counts, canAdd, problem, shelfLanguage } = media;
+  const { followed, moveShow, counts, canAdd, problem, chip } = media;
+  // The flags show when the page lists every language together.
+  const markOf = (language: GlossLanguage): LanguageMark | undefined => (chip === 'all' ? { flag: glossInfo(language).flag, name: glossInfo(language).name } : undefined);
   const queueMenu = useQueueMenu();
   const downloadActions = useEpisodeDownloadActions();
-  const showMenu = useShowEpisodesMenu(api, shelfLanguage, moveShow);
+  const showMenu = useShowEpisodesMenu(api, moveShow);
   // A prepared episode can be queued as any episode is: Play Now, Play Next or Play Later ("Playing an episode").
-  const episodeMenu = (t: ShelfText) => {
-    const item = watchedEpisode({ title: t.title, language: shelfLanguage, podcast: t.podcast ? { ...t.podcast, audio: t.podcast.audio ?? '' } : undefined });
+  const episodeMenu = (t: ShelfText & { language: GlossLanguage }) => {
+    const item = watchedEpisode({ title: t.title, language: t.language, podcast: t.podcast ? { ...t.podcast, audio: t.podcast.audio ?? '' } : undefined });
     return item ? () => queueMenu(item, downloadActions.extras(item)) : undefined;
   };
-  const add = (kind: 'video' | 'podcast') => router.push({ pathname: '/read-write', params: { kind } });
-  const openShow = (feed: string) => router.push({ pathname: '/read-write', params: { kind: 'podcast', feed } });
+  // Adding starts in the chip's language, or the flag's on All.
+  const add = (kind: 'video' | 'podcast') => router.push({ pathname: '/read-write', params: { kind, ...(chip === 'all' ? {} : { language: chip }) } });
+  const openShow = (s: PodcastFollow) => router.push({ pathname: '/read-write', params: { kind: 'podcast', feed: s.feed, language: s.language } });
   const openFollow = (f: VideoFollow) => router.push({ pathname: '/read-write', params: { kind: 'video', follow: followKey(f.kind, f.source), language: f.language } });
   const watch = (id: number) => router.push({ pathname: '/watch', params: { text: String(id) } });
 
@@ -110,7 +148,7 @@ export function ListenWatch({ api, media, only }: { api: Api; media: ListenMedia
     const what = videos ? 'videos' : 'podcasts';
     return (
       <View style={{ gap: space.l }}>
-        {videos ? null : <ContinueListening />}
+        {videos ? null : <ContinueListening chip={chip} />}
         {problem ? (
           <View style={{ paddingHorizontal: space.l }}>
             <Help>{problem === 'offline' ? `You're offline, so ${what} can't be added right now.` : `Couldn't reach your server, so ${what} can't be added right now.`}</Help>
@@ -120,21 +158,23 @@ export function ListenWatch({ api, media, only }: { api: Api; media: ListenMedia
     );
   }
   const kind = videos ? 'video' : 'podcast';
+  const findLabel = `${videos ? 'Find a channel or playlist' : 'Find a podcast'}${chip === 'all' ? '' : ` in ${glossInfo(chip).name}`}`;
   return (
     <View style={{ gap: space.l }}>
+      <ListenLanguageChips languages={media.languages} chip={chip} onPick={media.pickChip} />
       {canAdd ? (
         <FindField
-          label={videos ? 'Find a channel or playlist' : 'Find a podcast'}
-          accessibilityLabel={videos ? 'Find a channel or playlist' : 'Find a podcast'}
+          label={findLabel}
+          accessibilityLabel={findLabel}
           onPress={() => add(kind)}
         />
       ) : null}
-      {videos ? null : <ContinueListening />}
+      {videos ? null : <ContinueListening chip={chip} />}
       {shows && videos ? (
         <View style={{ gap: space.s }}>
           <SectionHeader title="Following" />
           <TileGrid>
-            {media.videoFollows.map((f) => <FollowTile key={followKey(f.kind, f.source)} follow={f} count={media.videoCounts[followKey(f.kind, f.source)] ?? 0} onPress={() => openFollow(f)} />)}
+            {media.videoFollows.map((f) => <FollowTile key={followKey(f.kind, f.source)} follow={f} count={media.videoCounts[followKey(f.kind, f.source)] ?? 0} flag={markOf(f.language)} onPress={() => openFollow(f)} />)}
           </TileGrid>
         </View>
       ) : null}
@@ -142,7 +182,7 @@ export function ListenWatch({ api, media, only }: { api: Api; media: ListenMedia
         <View style={{ gap: space.s }}>
           <SectionHeader title="Shows you follow" />
           <TileGrid>
-            {followed.map((s) => <ShowTile key={s.feed} show={s} count={counts[s.feed] ?? 0} onPress={() => openShow(s.feed)} onLongPress={() => { void showMenu(s); }} />)}
+            {followed.map((s) => <ShowTile key={s.feed} show={s} count={counts[s.feed] ?? 0} flag={markOf(s.language)} onPress={() => openShow(s)} onLongPress={() => { void showMenu(s); }} />)}
           </TileGrid>
         </View>
       ) : null}
@@ -156,11 +196,11 @@ export function ListenWatch({ api, media, only }: { api: Api; media: ListenMedia
           />
           {videos ? (
             <TileGrid>
-              {added.map((t) => <WatchedVideo key={t.id} text={t} onPress={() => watch(t.id)} />)}
+              {added.map((t) => <WatchedVideo key={t.id} text={t} flag={markOf(t.language)} onPress={() => watch(t.id)} />)}
             </TileGrid>
           ) : (
             <View>
-              {added.map((t) => <WatchedEpisode key={t.id} text={t} onPress={() => watch(t.id)} onLongPress={episodeMenu(t)} />)}
+              {added.map((t) => <WatchedEpisode key={t.id} text={t} flag={markOf(t.language)} onPress={() => watch(t.id)} onLongPress={episodeMenu(t)} />)}
             </View>
           )}
           {making.map((w, i) => <MakingTile key={`${w.topic}:${i}`} title={w.topic} stage={w.stage ?? 'translating'} />)}
@@ -184,17 +224,17 @@ export function ListenWatch({ api, media, only }: { api: Api; media: ListenMedia
 }
 
 /** A video added: its YouTube thumbnail and title, with its channel under it. */
-function WatchedVideo({ text, onPress }: { text: ShelfText; onPress: () => void }) {
-  return <VideoTile tint={useCoverTint(text.id)} uri={text.video ? thumbnailOf(text.video.id) : ''} title={text.title} subtitle={text.video?.channel ?? ''} onPress={onPress} />;
+function WatchedVideo({ text, flag, onPress }: { text: ShelfText; flag?: LanguageMark; onPress: () => void }) {
+  return <VideoTile flag={flag} tint={useCoverTint(text.id)} uri={text.video ? thumbnailOf(text.video.id) : ''} title={text.title} subtitle={text.video?.channel ?? ''} onPress={onPress} />;
 }
 
 /** An episode added, which opens on Watch; a touch and hold queues the episode itself in Up Next (`onLongPress`). */
-function WatchedEpisode({ text, onPress, onLongPress }: { text: ShelfText; onPress: () => void; onLongPress?: () => void }) {
-  return <EpisodeRow tint={useCoverTint(text.id)} uri={text.podcast?.artwork ?? ''} title={text.title} show={text.podcast?.show ?? ''} length={`${minutesFor(text.lines)} min`} onPress={onPress} onLongPress={onLongPress} />;
+function WatchedEpisode({ text, flag, onPress, onLongPress }: { text: ShelfText; flag?: LanguageMark; onPress: () => void; onLongPress?: () => void }) {
+  return <EpisodeRow flag={flag} tint={useCoverTint(text.id)} uri={text.podcast?.artwork ?? ''} title={text.title} show={text.podcast?.show ?? ''} length={`${minutesFor(text.lines)} min`} onPress={onPress} onLongPress={onLongPress} />;
 }
 
 /** A followed show's artwork, with a dot when it has new episodes with a transcript since it was last opened. */
-function ShowTile({ show, count, onPress, onLongPress }: { show: PodcastFollow; count: number; onPress: () => void; onLongPress: () => void }) {
+function ShowTile({ show, count, flag, onPress, onLongPress }: { show: PodcastFollow; count: number; flag?: LanguageMark; onPress: () => void; onLongPress: () => void }) {
   const fresh = newEpisodesLabel(count);
   return (
     <ArtworkTile
@@ -202,7 +242,8 @@ function ShowTile({ show, count, onPress, onLongPress }: { show: PodcastFollow; 
       uri={show.artwork}
       title={show.title}
       fresh={!!fresh}
-      accessibilityLabel={[show.title, fresh ?? show.author].filter(Boolean).join('. ')}
+      flag={flag}
+      accessibilityLabel={[show.title, fresh ?? show.author, flag?.name].filter(Boolean).join('. ')}
       onPress={onPress}
       onLongPress={onLongPress}
     />
@@ -210,7 +251,7 @@ function ShowTile({ show, count, onPress, onLongPress }: { show: PodcastFollow; 
 }
 
 /** A followed channel or playlist's picture, with a dot when it has new videos since it was last opened. */
-function FollowTile({ follow, count, onPress }: { follow: VideoFollow; count: number; onPress: () => void }) {
+function FollowTile({ follow, count, flag, onPress }: { follow: VideoFollow; count: number; flag?: LanguageMark; onPress: () => void }) {
   const fresh = newVideosLabel(count);
   return (
     <ArtworkTile
@@ -218,7 +259,8 @@ function FollowTile({ follow, count, onPress }: { follow: VideoFollow; count: nu
       uri={follow.thumbnail}
       title={follow.title}
       fresh={!!fresh}
-      accessibilityLabel={[follow.title, followKindLabel(follow.kind), fresh ?? follow.author].filter(Boolean).join('. ')}
+      flag={flag}
+      accessibilityLabel={[follow.title, followKindLabel(follow.kind), fresh ?? follow.author, flag?.name].filter(Boolean).join('. ')}
       onPress={onPress}
     />
   );

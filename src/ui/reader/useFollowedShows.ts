@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import type { Api, GlossLanguage, PodcastFollow } from '../../reader/api';
+import type { Api, PodcastFollow } from '../../reader/api';
 import { newEpisodeGuids } from '../../reader/podcasts';
 import { loadFollowsCopy, saveFollowsCopy } from '../../reader/podcastStorage';
 
@@ -10,7 +10,7 @@ import { loadFollowsCopy, saveFollowsCopy } from '../../reader/podcastStorage';
  * not at all while `on` is false (Settings, Reading and listening, Podcasts). Listen's Shows you
  * follow and A podcast's Following both count through here, so the two never disagree.
  */
-export function useFollowedShows(api: Api, language: GlossLanguage, on: boolean, refresh = 0) {
+export function useFollowedShows(api: Api, on: boolean, refresh = 0) {
   const [followed, setFollowed] = useState<PodcastFollow[]>([]);
   const [counts, setCounts] = useState<Record<string, number>>({});
   // Whether the list has been read (from the server or the copy), so a show can wait for it before it opens.
@@ -30,12 +30,12 @@ export function useFollowedShows(api: Api, language: GlossLanguage, on: boolean,
       setFollowed(list);
       setLoaded(true);
       for (const show of list) {
-        api.podcastEpisodes(language, show.feed).then((got) => {
+        api.podcastEpisodes(show.language, show.feed).then((got) => {
           if (live) setCounts((c) => ({ ...c, [show.feed]: newEpisodeGuids(got.episodes, show.seen_guid).length }));
         }, () => undefined);
       }
     })();
     return () => { live = false; };
-  }, [api, on, refresh]); // eslint-disable-line react-hooks/exhaustive-deps -- a show's feed is read in the language it was opened with
+  }, [api, on, refresh]);
   return { followed, setFollowed, counts, setCounts, loaded };
 }

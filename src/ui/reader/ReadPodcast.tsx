@@ -87,7 +87,7 @@ export function ReadPodcast({ api, language: readerLanguage, shared, feed, guid,
   const on = prefs().podcasts;
 
   // Shows used before, and the followed ones with how many new episodes with a transcript each has (useFollowedShows).
-  const { followed, setFollowed, counts, setCounts, loaded } = useFollowedShows(api, language, on);
+  const { followed, setFollowed, counts, setCounts, loaded } = useFollowedShows(api, on);
   useEffect(() => {
     if (!on) return;
     let live = true;

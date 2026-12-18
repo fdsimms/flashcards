@@ -9,7 +9,7 @@ import { leaveScreen } from '../ui/leaveScreen';
 import { shareInbox } from '../ui/shareInbox';
 import { LESSONS_PATH, READ_PATH } from '../ui/tabPaths';
 
-/** Having a series, dialogue or story written or pasting a text of your own, from Read's + button, as a sheet; or adding a video or a podcast episode, from Listen's rows. `kind` skips the choice; `text`, `title` and `language` fill in Your own text (a photo's, from Read a photo); `feed` opens a podcast (a followed one, or a link's: franki://podcast), in `language` when it's given, and with `guid` (and `at`, seconds in) that episode, from Now Playing's Read along; `follow` (`channel:UC...`) opens a followed YouTube channel or playlist, from Listen. */
+/** Having a series, dialogue or story written or pasting a text of your own, from Read's + button, as a sheet; or adding a video or a podcast episode, from Listen's rows. `kind` skips the choice; `text`, `title` and `language` fill in Your own text (a photo's, from Read a photo); `feed` opens a podcast (a followed one, or a link's: franki://podcast), and `language`, when given, is the language a podcast or a video starts in, and with `guid` (and `at`, seconds in) that episode, from Now Playing's Read along; `follow` (`channel:UC...`) opens a followed YouTube channel or playlist, from Listen. */
 export default function ReadWriteRoute() {
   const router = useRouter();
   const { reader } = useApp();
@@ -23,9 +23,10 @@ export default function ReadWriteRoute() {
     <ReadWrite
       api={reader.api}
       // An episode's Read along looks for its text in the language its show was opened in, a link to a
-      // show (franki://podcast, a dundundun task) names the language its episodes are read in, and a
-      // followed channel or playlist opens in the language it was followed in.
-      language={((kind === 'podcast' && feed) || (kind === 'video' && follow)) && language && isKnownLanguage(language) ? language : reader.settings?.language}
+      // show (franki://podcast, a dundundun task) names the language its episodes are read in, a
+      // followed channel or playlist opens in the language it was followed in, and Listen's Find and
+      // Add start in the language chip picked there.
+      language={(kind === 'podcast' || kind === 'video') && language && isKnownLanguage(language) ? language : reader.settings?.language}
       kind={kind === 'series' || kind === 'dialogue' || kind === 'story' || kind === 'own' || kind === 'video' || kind === 'podcast' ? kind : undefined}
       shared={shared}
       // A photo's text from Read a photo, to keep as one of Your texts.

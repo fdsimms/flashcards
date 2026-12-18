@@ -38,6 +38,23 @@ export function TileGrid({ children }: { children: React.ReactNode }) {
   return <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: GAP, paddingHorizontal: space.l }}>{children}</View>;
 }
 
+/** A language as a tile marks it: its flag, and its name for VoiceOver. */
+export type LanguageMark = { flag: string; name: string };
+
+/** A language's flag on a corner of a tile or cover, for the pages listing every language together. */
+function FlagBadge({ flag, size = 22 }: { flag: LanguageMark; size?: number }) {
+  const c = useTheme();
+  return (
+    <View
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      style={{ position: 'absolute', right: space.xs, bottom: space.xs, width: size, height: size, borderRadius: radius.pill, backgroundColor: c.surface, alignItems: 'center', justifyContent: 'center' }}
+    >
+      <Text style={{ fontSize: Math.round(size * 0.6), lineHeight: Math.round(size * 0.78) }}>{flag.flag}</Text>
+    </View>
+  );
+}
+
 /** The field that looks like a search box and opens the way to find and add one (Find a podcast, Find a channel). */
 export function FindField({ label, accessibilityLabel, onPress }: { label: string; accessibilityLabel: string; onPress: () => void }) {
   const c = useTheme();
@@ -60,11 +77,13 @@ export function FindField({ label, accessibilityLabel, onPress }: { label: strin
  * A show, channel or playlist followed: its picture as a square, three to a row, with a dot when it
  * has something new. A touch and hold (`onLongPress`) offers more.
  */
-export function ArtworkTile({ uri, title, tint, fresh, onPress, onLongPress, accessibilityLabel }: {
+export function ArtworkTile({ uri, title, tint, fresh, flag, onPress, onLongPress, accessibilityLabel }: {
   uri: string;
   title: string;
   tint: string;
   fresh: boolean;
+  /** The language's flag, when the page lists several languages together. */
+  flag?: LanguageMark;
   onPress: () => void;
   onLongPress?: () => void;
   accessibilityLabel: string;
@@ -92,16 +111,18 @@ export function ArtworkTile({ uri, title, tint, fresh, onPress, onLongPress, acc
       {fresh ? (
         <View style={{ position: 'absolute', top: space.xs + 2, right: space.xs + 2, width: 14, height: 14, borderRadius: radius.pill, backgroundColor: c.countDue, borderWidth: 2, borderColor: c.bg }} />
       ) : null}
+      {flag ? <FlagBadge flag={flag} /> : null}
     </HoverPressable>
   );
 }
 
 /** A video added: its thumbnail in 16:9, two to a row, with its title and channel under it. */
-export function VideoTile({ uri, title, subtitle, tint, onPress }: {
+export function VideoTile({ uri, title, subtitle, tint, flag, onPress }: {
   uri: string;
   title: string;
   subtitle: string;
   tint: string;
+  flag?: LanguageMark;
   onPress: () => void;
 }) {
   const c = useTheme();
@@ -111,11 +132,12 @@ export function VideoTile({ uri, title, subtitle, tint, onPress }: {
       hover="lift"
       onPress={() => { haptic.tap(); onPress(); }}
       accessibilityRole="button"
-      accessibilityLabel={[title, subtitle].filter(Boolean).join('. ')}
+      accessibilityLabel={[title, subtitle, flag?.name].filter(Boolean).join('. ')}
       style={({ pressed }) => ({ width, gap: space.xs + 2, opacity: pressed ? 0.75 : 1 })}
     >
       <View style={{ width, height: Math.round((width * 9) / 16), borderRadius: radius.m, ...smooth, overflow: 'hidden', backgroundColor: tint }}>
         {uri ? <Image source={{ uri }} accessibilityIgnoresInvertColors style={{ width, height: Math.round((width * 9) / 16) }} /> : null}
+        {flag ? <FlagBadge flag={flag} /> : null}
       </View>
       <Text numberOfLines={2} style={{ ...type.subhead, fontWeight: '600', color: c.text }}>{title}</Text>
       {subtitle ? <Text numberOfLines={1} style={{ ...type.footnote, color: c.textSecondary }}>{subtitle}</Text> : null}
@@ -139,12 +161,13 @@ export function MakingTile({ title, stage }: { title: string; stage?: TextStage 
 }
 
 /** An episode added: its show's artwork, its title, then its show and its length, each on its own line. */
-export function EpisodeRow({ uri, title, show, length, tint, onPress, onLongPress }: {
+export function EpisodeRow({ uri, title, show, length, tint, flag, onPress, onLongPress }: {
   uri: string;
   title: string;
   show: string;
   length: string;
   tint: string;
+  flag?: LanguageMark;
   onPress: () => void;
   onLongPress?: () => void;
 }) {
@@ -154,13 +177,16 @@ export function EpisodeRow({ uri, title, show, length, tint, onPress, onLongPres
       onPress={() => { haptic.tap(); onPress(); }}
       onLongPress={onLongPress ? () => { haptic.select(); onLongPress(); } : undefined}
       accessibilityRole="button"
-      accessibilityLabel={[title, show, length].filter(Boolean).join('. ')}
+      accessibilityLabel={[title, show, length, flag?.name].filter(Boolean).join('. ')}
       accessibilityActions={onLongPress ? [{ name: 'more', label: 'More' }] : undefined}
       onAccessibilityAction={(e) => { if (e.nativeEvent.actionName === 'more') onLongPress?.(); }}
       style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: space.m, paddingHorizontal: space.l, paddingVertical: space.s, opacity: pressed ? 0.75 : 1 })}
     >
-      <View style={{ width: 56, height: 56, borderRadius: radius.s, ...smooth, overflow: 'hidden', backgroundColor: tint }}>
-        {uri ? <Image source={{ uri }} accessibilityIgnoresInvertColors style={{ width: 56, height: 56 }} /> : null}
+      <View style={{ width: 56, height: 56 }}>
+        <View style={{ width: 56, height: 56, borderRadius: radius.s, ...smooth, overflow: 'hidden', backgroundColor: tint }}>
+          {uri ? <Image source={{ uri }} accessibilityIgnoresInvertColors style={{ width: 56, height: 56 }} /> : null}
+        </View>
+        {flag ? <FlagBadge flag={flag} size={20} /> : null}
       </View>
       <View style={{ flex: 1, gap: 2 }}>
         <Text numberOfLines={2} style={{ ...type.body, fontWeight: '600', color: c.text }}>{title}</Text>

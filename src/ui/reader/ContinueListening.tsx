@@ -2,6 +2,7 @@ import { useRouter } from 'expo-router';
 import React from 'react';
 import { View } from 'react-native';
 import { continueListening, placeItem, placeLabel } from '../../reader/episodePlaces';
+import { inChip, type ListenChip } from '../../reader/listenLanguages';
 import { Group, NavRow, Text } from '../kit';
 import { space, type, useTheme } from '../theme';
 import { useAudioQueue } from '../useAudioQueue';
@@ -13,15 +14,16 @@ import { useEpisodePlaces } from './useEpisodePlaces';
  * The Podcasts page's Continue listening ("Playing an episode"): the podcast episodes started and not
  * finished, the one played last first (episodePlaces.ts). A tap plays it from where it stopped in Up
  * Next and opens Now Playing; a touch and hold offers Play Next, Play Later and its download, as its
- * show's list does. Nothing shows until an episode has been started.
+ * show's list does. Nothing shows until an episode has been started. Only the chip's language is
+ * listed (`chip`, Listen's language chips), or every language on All.
  */
-export function ContinueListening() {
+export function ContinueListening({ chip }: { chip: ListenChip }) {
   const c = useTheme();
   const router = useRouter();
   const queue = useAudioQueue();
   const queueMenu = useQueueMenu();
   const downloadActions = useEpisodeDownloadActions();
-  const started = continueListening(useEpisodePlaces());
+  const started = continueListening(inChip(useEpisodePlaces(), chip));
   if (started.length === 0) return null;
   return (
     <View style={{ gap: space.s, paddingHorizontal: space.l }}>
