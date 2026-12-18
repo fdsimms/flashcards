@@ -8,7 +8,7 @@ import type { NoteStore } from '../anki/noteService';
 import { allSuspended, repositionProblem, tagsTyped, type BulkAction } from '../core/browseActions';
 import { flagNames } from '../core/cardState';
 import { failureText, NOT_IN_ANKI } from '../core/failure';
-import { parseDueDate } from '../core/reschedule';
+import { DUE_DATE_REFUSED, dueDatePrompt, parseDueDate } from '../core/reschedule';
 import type { Card } from '../core/types';
 import { reviewWrites } from '../core/writeQueue';
 import type { AnkiLink } from '../db/ankiLink';
@@ -112,14 +112,14 @@ export function useBrowseActions({ repo, undo: appUndo, flagLabels, picked, card
 
   const dueDate = () => Alert.prompt(
     'Set due date',
-    'Days from today: 0 for today, 1 for tomorrow. A range like 3-7 picks a day in it at random for each card.',
+    dueDatePrompt(true),
     [
       { text: 'Cancel', style: 'cancel' },
       {
         text: 'Set',
         onPress: (text?: string) => {
           const spec = parseDueDate(text ?? '');
-          if (!spec) { Alert.alert("That isn't a number of days", 'Enter a whole number of days, like 3, or a range like 3-7.'); return; }
+          if (!spec) { Alert.alert("That isn't a number of days", DUE_DATE_REFUSED); return; }
           run({ kind: 'dueDate', spec });
         },
       },

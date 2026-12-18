@@ -31,7 +31,7 @@ import { balancerFor, buildLoadSnapshot, forgetCard, loadDayIndex, recordAnswer,
 import { ankiToday, fnvHash, retrievability } from '../core/order';
 import { saveLeechHint, saveNote, type NoteStore } from '../anki/noteService';
 import { forgetCards, setDueDates, type Rescheduled } from '../anki/rescheduleService';
-import { dueDateLabel, parseDueDate } from '../core/reschedule';
+import { DUE_DATE_REFUSED, dueDateLabel, dueDatePrompt, parseDueDate } from '../core/reschedule';
 import { DEFAULT_THAI_TEXT_SIZE, thaiTextStyle, type ThaiTextSize } from '../core/script';
 import { answerTimeMs, bumpStudied, currentCard, keepSessionOrder, nextUndo, sessionProgress, upNext, type AnswerRecord, type CardAction } from '../core/session';
 import { afterAnswer, comesBackToday, presentSession, sessionOf, type AnswerStep, type SessionQueue } from '../core/sessionQueue';
@@ -2002,7 +2002,7 @@ export function Review({ repo, deck, onAnswered, practice, extraCard, suggestHin
     const target = current;
     Alert.prompt(
       'Set due date',
-      'Days from today: 0 for today, 1 for tomorrow. A range like 3-7 picks a day in it at random.',
+      dueDatePrompt(false),
       [
         { text: 'Cancel', style: 'cancel' },
         {
@@ -2010,7 +2010,7 @@ export function Review({ repo, deck, onAnswered, practice, extraCard, suggestHin
           onPress: (text?: string) => {
             const spec = parseDueDate(text ?? '');
             if (!spec) {
-              Alert.alert("That isn't a number of days", 'Enter a whole number of days, like 3, or a range like 3-7.');
+              Alert.alert("That isn't a number of days", DUE_DATE_REFUSED);
               return;
             }
             reschedule((when) => setDueDates(repo as NoteStore, [target], spec, when), "Couldn't set the due date", dueDateLabel(spec), [target]);
