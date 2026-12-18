@@ -14,6 +14,11 @@ import { useApp } from './AppContext';
  * `snøen`), by the same check the save refuses a duplicate by (`wordInDeck`). False until answered.
  */
 export function useDeckHasWord(word: Pick<Word, 'text' | 'lemma' | 'status' | 'deck'> | undefined, language: GlossLanguage | undefined): boolean {
+  return useDeckLookup(word, language).has;
+}
+
+/** `useDeckHasWord` with whether the answer is still on its way, so a popup can wait for it instead of resizing when it lands. */
+export function useDeckLookup(word: Pick<Word, 'text' | 'lemma' | 'status' | 'deck'> | undefined, language: GlossLanguage | undefined): { has: boolean; pending: boolean } {
   const { repo, reader } = useApp();
   const deck = language ? deckOf(reader.settings, language) : undefined;
   const text = word?.text;
@@ -29,9 +34,10 @@ export function useDeckHasWord(word: Pick<Word, 'text' | 'lemma' | 'status' | 'd
       const there = notesStillThere(notes, cards);
       const spellings = [lemma, text].filter((w): w is string => !!w);
       setFound({ key, has: spellings.some((w) => wordInDeck(there, deck, w) !== undefined) });
-    }, () => undefined);
+    }, () => { if (live) setFound({ key, has: false }); });
     return () => { live = false; };
   }, [asks, deck, text, lemma, key, repo]);
   // An answer for another word (the tap moved on) doesn't count.
-  return asks && found?.key === key && found.has;
+  const answered = found?.key === key;
+  return { has: asks && answered && found.has, pending: asks && !answered };
 }
