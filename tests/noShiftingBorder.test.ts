@@ -14,10 +14,9 @@ const APP = join(ROOT, 'src', 'app');
 const CHOSEN_WIDTH = /borderWidth: [^,}]*\?/;
 
 const EXEMPT: Record<string, string> = {
-  'src/ui/SkillDrill.tsx': 'progress dots of a fixed size, and rating buttons whose label is centered',
+  'src/ui/SkillDrill.tsx': 'rating buttons whose label is centered',
   'src/ui/StatsCalendar.tsx': 'a day cell of a fixed size, its number centered',
   'src/ui/StagePopup.tsx': 'set once per popup (a stage up or down), never changed while it shows',
-  'src/ui/tools/SentencesTool.tsx': 'a progress segment that holds no text',
   'src/ui/FromZeroCards.tsx': 'a step number centered in a circle',
   'src/ui/cram/CramSay.tsx': "a chat bubble's border, set by who said it, not by a tap",
 };

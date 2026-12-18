@@ -5,7 +5,7 @@ import { compareTyped } from '../../core/typedCompare';
 import { asksAnotherTry, checksBeforeShowing } from '../../reader/production';
 import type { Language, SentencePrompt, SentenceWait, WritingCheck } from '../../reader/api';
 import { LANGUAGES } from '../../reader/languages';
-import { markLine, roundLine, roundProgress, roundScore, skipLine, startRound, type LineRound } from '../../reader/lineDrill';
+import { markLine, roundLine, roundScore, skipLine, startRound, type LineRound } from '../../reader/lineDrill';
 import { splitAtMeaning } from '../../tools/sentenceWord';
 import { haptic } from '../haptics';
 import { Button, Card, ErrorNote, Help, Icon, Loading, Tappable, Text, TextInput } from '../kit';
@@ -17,6 +17,7 @@ import { ListeningNote, SpeakButton } from '../SpeakButton';
 import { useSpokenAnswer } from '../useSpokenAnswer';
 import type { ToolScreenProps } from './index';
 import { MarkButtons, PracticeCard, useSwipeSetting } from './PracticeCard';
+import { RoundProgress } from '../RoundProgress';
 import { RoundScore } from '../RoundScore';
 import { ToolScreen, useAnswer, useToolLanguage } from './ToolScreen';
 import { MissingKeyboardNote } from '../useMissingKeyboard';
@@ -151,7 +152,6 @@ export function SentencesTool({ tool, repo, readerApi, params }: ToolScreenProps
   };
 
   const total = loaded?.sentences.length ?? 0;
-  const progress = roundProgress(round);
   const score = roundScore(round);
   const markAndMove = (right: boolean) => {
     haptic.answer();
@@ -180,8 +180,8 @@ export function SentencesTool({ tool, repo, readerApi, params }: ToolScreenProps
         onMark={() => {}}
         front={(
           <View style={{ gap: space.l, width: '100%' }}>
-            <RoundScore heading="End of the round" right={score.right} asked={score.asked} what="right the first time" />
-            <RoundSegments total={total} round={round} />
+            <RoundScore right={score.right} asked={score.asked} what="right the first time" />
+            <RoundProgress results={Array.from({ length: total }, (_, i) => round.first[i])} total={total} />
             {missed.length ? (
               <View style={{ gap: space.s, borderTopWidth: hairline, borderTopColor: c.border, paddingTop: space.m }}>
                 <Text style={{ ...type.overline, color: c.textSecondary }}>To go over</Text>
@@ -215,9 +215,8 @@ export function SentencesTool({ tool, repo, readerApi, params }: ToolScreenProps
     const firstTry = asked && !shown && !!check && asksAnotherTry(check, tries);
     const front = (
       <View style={{ gap: space.l, width: '100%', alignItems: 'center' }}>
-        <View style={{ gap: space.s, width: '100%' }}>
-          <RoundSegments total={total} round={round} />
-          <Text style={{ ...type.overline, color: c.textSecondary, textAlign: 'center', fontVariant: ['tabular-nums'] }}>{`Sentence ${progress.done} of ${progress.total}`}</Text>
+        <View style={{ width: '100%' }}>
+          <RoundProgress results={Array.from({ length: total }, (_, i) => round.first[i])} total={total} at={roundLine(round)} />
         </View>
         <View style={{ gap: space.s, alignItems: 'center' }}>
           <Text style={{ ...type.overline, color: c.textSecondary }}>{`Say it in ${name}`}</Text>
@@ -338,19 +337,5 @@ export function SentencesTool({ tool, repo, readerApi, params }: ToolScreenProps
     >
       {content}
     </ToolScreen>
-  );
-}
-
-/** The round's sentences as segments: green or red once answered (the first time), the one being asked outlined. */
-function RoundSegments({ total, round }: { total: number; round: LineRound }) {
-  const c = useTheme();
-  const at = roundLine(round);
-  return (
-    <View accessible accessibilityRole="progressbar" accessibilityLabel={`${Object.keys(round.first).length} of ${total} answered`} style={{ flexDirection: 'row', gap: 4 }}>
-      {Array.from({ length: total }, (_, i) => {
-        const first = round.first[i];
-        return <View key={i} style={{ flex: 1, height: 5, borderRadius: 3, backgroundColor: first === true ? c.good : first === false ? c.again : c.fill, borderWidth: i === at && first === undefined ? 1.5 : 0, borderColor: c.accent }} />;
-      })}
-    </View>
   );
 }

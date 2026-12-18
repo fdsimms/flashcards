@@ -13,7 +13,7 @@ export const RETRY_AFTER = 3;
 export interface RoundState {
   /** Note ids still to answer, the next one first. */
   queue: string[];
-  /** Every note in the round. */
+  /** Every note in the round, in the order it's first asked (so the progress strip fills from the left). */
   noteIds: string[];
   /** Notes missed at least once. */
   missed: string[];
@@ -27,7 +27,8 @@ export function startRound(noteIds: string[], missedLast: Set<string>, random: (
     const j = Math.floor(random() * (i + 1));
     [rest[i], rest[j]] = [rest[j], rest[i]];
   }
-  return { queue: [...first, ...rest], noteIds: [...noteIds], missed: [] };
+  const order = [...first, ...rest];
+  return { queue: order, noteIds: [...order], missed: [] };
 }
 
 /** The word now showing, or undefined once the round is done. */
@@ -53,8 +54,17 @@ export function dropWord(round: RoundState, noteId: string): RoundState {
   return { queue: round.queue.filter((id) => id !== noteId), noteIds: round.noteIds.filter((id) => id !== noteId), missed: round.missed.filter((id) => id !== noteId) };
 }
 
-/** How many words are still to be got. */
-export const wordsLeft = (round: RoundState) => new Set(round.queue).size;
+/**
+ * Each item's first answer for the progress strip (`RoundProgress`), in the order the round first
+ * asks them: true got the first time, false missed, undefined not answered yet; and which one is showing.
+ */
+export function roundStrip(round: RoundState): { results: (boolean | undefined)[]; at: number | undefined } {
+  const waiting = new Set(round.queue);
+  const missed = new Set(round.missed);
+  const results = round.noteIds.map((id) => (missed.has(id) ? false : waiting.has(id) ? undefined : true));
+  const showing = currentWord(round);
+  return { results, at: showing === undefined ? undefined : round.noteIds.indexOf(showing) };
+}
 
 /**
  * What's kept of a round stopped partway, so a few minutes of practice still count: the items

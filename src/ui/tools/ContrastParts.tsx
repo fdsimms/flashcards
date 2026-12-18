@@ -5,7 +5,8 @@ import type { Language } from '../../reader/api';
 import { LANGUAGES } from '../../reader/languages';
 import { hasThai, romanLanguage } from '../../core/script';
 import { haptic } from '../haptics';
-import { answerLook, Icon, Tappable, Text } from '../kit';
+import { AnswerChoice, answerStateOf } from '../AnswerChoice';
+import { Icon, Tappable, Text } from '../kit';
 import { radius, smooth, space, type, useTheme } from '../theme';
 import { RuleLine, Status } from './ToolScreen';
 
@@ -71,33 +72,18 @@ export function ContrastChoices({ set, language, answer, picked, onPick }: { set
     <View style={{ gap: space.s }}>
       {set.verbs && picked === undefined ? <Text style={{ ...type.footnote, color: c.textSecondary, textAlign: 'center' }}>Pick the verb. It changes form to fit the sentence.</Text> : null}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
-      {set.words.map((w, i) => {
-        const isRight = picked !== undefined && i === answer;
-        const isWrong = picked === i && i !== answer;
-        const thai = hasThai(w.word);
-        return (
-          <Tappable
-            key={w.word}
-            onPress={() => onPick(i)}
-            disabled={picked !== undefined}
-            accessibilityRole="button"
-            accessibilityLanguage={w.label ? 'en-US' : speech}
-            accessibilityLabel={`${w.word}${isRight ? ', right' : isWrong ? ', your pick, incorrect' : ''}`}
-            accessibilityState={{ selected: picked === i, disabled: picked !== undefined }}
-            scaleTo={0.97}
-            style={{
-              flexGrow: 1, flexBasis: 60, minHeight: 56, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.xs,
-              paddingHorizontal: space.s, ...answerLook(c, isRight ? 'right' : isWrong ? 'wrong' : 'open'),
-              // Open choices get the accent's outline so they read as the thing to tap, not as part of the background.
-              ...(picked === undefined ? { borderColor: c.accent } : null),
-            }}
-          >
-            <Text accessibilityLanguage={w.label ? 'en-US' : speech} style={{ ...(thai ? { fontSize: 20, lineHeight: 30 } : type.headline), color: c.text, fontWeight: isRight || picked === undefined ? '600' : '400' }}>{w.word}</Text>
-            {isRight ? <Icon name="checkmark.circle.fill" size={16} color={c.countDue} /> : null}
-            {isWrong ? <Icon name="xmark.circle.fill" size={16} color={c.danger} /> : null}
-          </Tappable>
-        );
-      })}
+      {set.words.map((w, i) => (
+        <AnswerChoice
+          key={w.word}
+          layout="grid"
+          state={answerStateOf(picked !== undefined, i === answer, picked === i)}
+          onPress={() => onPick(i)}
+          label={w.word}
+          lang={w.label ? 'en-US' : speech}
+          labelStyle={hasThai(w.word) ? { fontSize: 20, lineHeight: 30 } : type.headline}
+          style={{ flexGrow: 1, flexBasis: 90 }}
+        />
+      ))}
       </View>
     </View>
   );

@@ -115,9 +115,9 @@ export function SentenceMode({ tool, repo, language, onLanguage, menu }: Pick<To
     if (!question || picked !== undefined || !shown) return;
     setPicked(i);
     const right = i === answer;
-    if (right) haptic.success();
+    if (right) haptic.right();
     else {
-      haptic.answer();
+      haptic.wrong();
       retries.missed(scope, contrastKey(question), question);
     }
     setTally((t) => (right ? { ...t, right: t.right + 1 } : { ...t, missed: t.missed + 1 }));

@@ -2,14 +2,12 @@ import React, { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 import Svg, { Line, Path } from 'react-native-svg';
 import { Stack } from 'expo-router';
-import {
-  BANDS, bandById, boostCurve, drawEar, earPatterns, questionKey, ROUND_LENGTH, roundResults, weakestBand,
-  type BandId, type BandResult, type EarAnswer, type EarQuestion,
-} from '../../tools/ear/eq';
+import { BANDS, bandById, boostCurve, drawEar, earPatterns, questionKey, ROUND_LENGTH, roundResults, weakestBand, type BandId, type BandResult, type EarAnswer, type EarQuestion } from '../../tools/ear/eq';
 import { haptic } from '../haptics';
-import { answerLook, type AnswerState, Button, Card, Help, Icon, Meter, Tappable, Text } from '../kit';
+import { AnswerChoice } from '../AnswerChoice';
+import { type AnswerState, Button, Card, Help, Meter, Text } from '../kit';
 import type { CardMotion } from '../SwipeCard';
-import { MIN_TAP, hairline, space, type, useTheme } from '../theme';
+import { hairline, space, type, useTheme } from '../theme';
 import type { ToolScreenProps } from './index';
 import { ListenPrompt, PracticeCard } from './PracticeCard';
 import { Status, ToolScreen } from './ToolScreen';
@@ -17,6 +15,7 @@ import { useEarAudio } from './useEarAudio';
 import { useMarks } from './useMarks';
 import { useRetries } from './useRetries';
 import { useToolLanguage } from './ToolScreen';
+import { RoundProgress } from '../RoundProgress';
 import { RoundScore } from '../RoundScore';
 
 /** The marks, retries and plan count are kept under one language: the sounds aren't a language's. */
@@ -71,9 +70,9 @@ export function EarTool({ tool, params }: ToolScreenProps) {
     setPicked(choice ?? 'none');
     marks.mark(earPatterns(question), right);
     setAnswers((a) => [...a, { band: question.band, right }]);
-    if (right) haptic.success();
+    if (right) haptic.right();
     else {
-      haptic.answer();
+      haptic.wrong();
       retries.missed(scope, questionKey(question), question);
     }
   };
@@ -115,9 +114,12 @@ export function EarTool({ tool, params }: ToolScreenProps) {
     );
   } else if (question && band) {
     const front = (
-      <ListenPrompt label="Play the sound again" hint="Same noise twice: flat, then with one band turned up. Headphones work best." onPlay={() => void audio.play(question)}>
-        <Text style={{ ...type.title, color: c.text, textAlign: 'center' }}>Is the boost low, mid or high?</Text>
-      </ListenPrompt>
+      <View style={{ gap: space.xl, width: '100%' }}>
+        <RoundProgress results={Array.from({ length: ROUND_LENGTH }, (_, i) => answers[i]?.right)} total={ROUND_LENGTH} at={answered ? answers.length - 1 : answers.length} />
+        <ListenPrompt label="Play the sound again" hint="Same noise twice: flat, then with one band turned up. Headphones work best." onPlay={() => void audio.play(question)}>
+          <Text style={{ ...type.title, color: c.text, textAlign: 'center' }}>Is the boost low, mid or high?</Text>
+        </ListenPrompt>
+      </View>
     );
     const back = answered ? (
       <View style={{ gap: space.m }}>
@@ -153,7 +155,6 @@ export function EarTool({ tool, params }: ToolScreenProps) {
         {answered
           ? <Button label={roundDone ? 'See how you did' : 'Next'} onPress={next} />
           : <Button variant="secondary" label="I don't know" onPress={() => choose(null)} />}
-        <Text style={{ ...type.caption, color: c.textSecondary, textAlign: 'center' }}>{`${Math.min(answers.length + (answered ? 0 : 1), ROUND_LENGTH)} of ${ROUND_LENGTH}`}</Text>
       </View>
     );
   }
@@ -178,22 +179,7 @@ export function EarTool({ tool, params }: ToolScreenProps) {
 
 /** One band to choose. */
 function BandChoice({ label, state, onPress }: { label: string; state: AnswerState; onPress: () => void }) {
-  const c = useTheme();
-  return (
-    <Tappable
-      onPress={onPress}
-      disabled={state !== 'open'}
-      accessibilityRole="button"
-      accessibilityLabel={`${label}${state === 'right' ? ', right' : state === 'wrong' ? ', your pick, wrong' : ''}`}
-      accessibilityState={{ disabled: state !== 'open' }}
-      scaleTo={0.98}
-      style={{ flexDirection: 'row', alignItems: 'center', gap: space.m, minHeight: MIN_TAP + 6, paddingHorizontal: space.l, paddingVertical: space.s, ...answerLook(c, state) }}
-    >
-      {state === 'right' ? <Icon name="checkmark.circle.fill" size={20} color={c.countDue} /> : null}
-      {state === 'wrong' ? <Icon name="xmark.circle.fill" size={20} color={c.danger} /> : null}
-      <Text style={{ ...type.headline, color: c.text, flex: 1 }}>{label}</Text>
-    </Tappable>
-  );
+  return <AnswerChoice state={state} onPress={onPress} label={label} />;
 }
 
 /** Where the boost sits, from 20 Hz to 20 kHz. */
@@ -225,7 +211,7 @@ function RoundResults({ results, right, asked, weakest }: { results: BandResult[
   return (
     <View style={{ padding: space.l, gap: space.m }}>
       <Card>
-        <RoundScore heading="Round done" right={right} asked={asked} what="heard right" />
+        <RoundScore right={right} asked={asked} what="heard right" />
       </Card>
       <Card>
         <Text style={{ ...type.overline, color: c.textSecondary }}>By band</Text>

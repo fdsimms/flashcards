@@ -9,7 +9,7 @@ import type { Repo } from '../db/repo';
 import type { Api } from '../reader/api';
 import { practicingPoints } from '../reader/grammar';
 import { haptic } from './haptics';
-import { answerLook, Button, Card, EmptyState, Field, HeaderAction, Help, Icon, Loading, ProgressBar, Screen, Segments, Tappable, Text, TextButton } from './kit';
+import { Button, Card, EmptyState, Field, HeaderAction, Help, Icon, Loading, Screen, Segments, Tappable, Text, TextButton } from './kit';
 import { Reveal } from './motion';
 import { hairline, MIN_TAP, radius, space, type, useTheme, readable } from './theme';
 import { useKeyboardScroll } from './useKeyboardScroll';
@@ -17,6 +17,8 @@ import { keyboardPadding } from './useKeyboardInset';
 import { TranslationRow } from './TranslationRow';
 import { stopSpeechIfRunning, usePhoneSpeech } from './usePhoneSpeech';
 import { READABLE_WIDTH } from '../core/wide';
+import { AnswerChoice } from './AnswerChoice';
+import { RoundProgress } from './RoundProgress';
 import { RoundScore } from './RoundScore';
 
 export type AnswerMode = 'pick' | 'type';
@@ -112,7 +114,7 @@ export function FormsDrill({ repo, readerApi, request, onDone, onOpenGrammar }: 
       // A pick is the form or it isn't: a choice one accent away is another form, not a typo.
       const verdict: Verdict = picked ? (prompt.answers.includes(given) ? 'right' : 'wrong') : checkAnswer(given, prompt.answers, prompt.otherForms?.map((o) => o.text));
       const records = await log(prompt, verdict === 'right', given);
-      if (verdict === 'right') haptic.success(); else haptic.select();
+      if (verdict === 'right') haptic.right(); else haptic.wrong();
       setAnswered((a) => [...a, { prompt, given, verdict, records, counted: false }]);
       // The right form, heard once after every answer; nothing when the note's language isn't known.
       play(prompt);
@@ -176,7 +178,8 @@ export function FormsDrill({ repo, readerApi, request, onDone, onOpenGrammar }: 
   if (done) {
     return (
       <Screen
-        title="Round done"
+        title="Practice forms"
+        largeTitle={false}
         footer={
           <>
             {missed.length ? <Button label={missed.length === 1 ? 'Practice the missed one again' : 'Practice the missed ones again'} variant="secondary" onPress={again} /> : null}
@@ -190,14 +193,14 @@ export function FormsDrill({ repo, readerApi, request, onDone, onOpenGrammar }: 
   }
 
   const footer = current ? (
-    <Button label={index === prompts.length - 1 ? 'See how it went' : 'Next'} onPress={next} />
+    <Button label={index === prompts.length - 1 ? 'See how you did' : 'Next'} onPress={next} />
   ) : !picking ? (
     <Button label="Check" onPress={() => answer(typed)} disabled={!typed.trim()} />
   ) : undefined;
 
   return (
     <View style={{ flex: 1, paddingBottom: picking ? 0 : keyboardPadding(keyboard, insets.bottom) }}>
-    <Screen title={`${index + 1} of ${prompts.length}`} largeTitle={false} footer={footer}>
+    <Screen title="Practice forms" largeTitle={false} footer={footer}>
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={{ padding: space.l, gap: space.xl, flexGrow: 1, width: '100%', maxWidth: READABLE_WIDTH, alignSelf: 'center' }}
@@ -205,7 +208,7 @@ export function FormsDrill({ repo, readerApi, request, onDone, onOpenGrammar }: 
         {...scrollProps}
       >
         <View style={{ gap: space.xl }}>
-          <ProgressBar value={index / prompts.length} label="Progress through this practice" />
+          <RoundProgress results={prompts.map((_, i) => (answered[i] ? isRight(answered[i]) : undefined))} total={prompts.length} at={index} />
           {typeOnly ? null : (
             <Segments<AnswerMode>
               // A gender is always picked: Type is dimmed and Pick shown, without changing the saved choice.
@@ -328,23 +331,15 @@ function choiceState(choice: string, prompt: FormPrompt, current?: Answered): Ch
 }
 
 export function ChoiceButton({ label, state, onPress, speech }: { label: string; state: ChoiceState; onPress: () => void; /** The language's speech tag, so the choice draws in its font. */ speech?: string }) {
-  const c = useTheme();
   return (
-    <Tappable
+    <AnswerChoice
+      layout="grid"
+      state={state === 'wrongPick' ? 'wrong' : state}
       onPress={onPress}
-      disabled={state !== 'open'}
-      accessibilityRole="button"
-      accessibilityLabel={state === 'right' ? `${label}, the answer` : state === 'wrongPick' ? `${label}, not it` : label}
-      restOpacity={state === 'other' ? 0.6 : 1}
-      style={{
-        flexBasis: '48%', flexGrow: 1, minHeight: 64, paddingHorizontal: space.m, paddingVertical: space.m,
-        flexDirection: 'row', gap: space.s, alignItems: 'center', justifyContent: 'center',
-        ...answerLook(c, state === 'right' ? 'right' : state === 'wrongPick' ? 'wrong' : 'open'),
-      }}
-    >
-      {state === 'right' ? <Icon name="checkmark" size={18} color={c.good} weight="bold" /> : null}
-      <Text accessibilityLanguage={speech} style={{ ...type.title, fontWeight: state === 'right' ? '700' : '400', color: c.text, textAlign: 'center' }}>{label}</Text>
-    </Tappable>
+      label={label}
+      lang={speech}
+      style={{ flexBasis: '48%', flexGrow: 1 }}
+    />
   );
 }
 

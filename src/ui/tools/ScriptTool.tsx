@@ -95,7 +95,7 @@ export function ScriptTool({ tool, repo, readerApi, params }: ToolScreenProps) {
     if (pick || !tone) return;
     setPicked({ key, tone: t });
     mark(t === tone);
-    haptic.answer();
+    if (t === tone) haptic.right(); else haptic.wrong();
     if (spoken) answer.speak(spoken);
   };
 

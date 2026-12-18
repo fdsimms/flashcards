@@ -7,9 +7,10 @@ import type { Language } from '../../reader/api';
 import { LANGUAGES } from '../../reader/languages';
 import { mixupQuestion, mixupSet, nextMixup, SIMILAR_MODES, similarModeIn, type MixupQuestion, type MixupSet, type MixupWord, type SimilarMode } from '../../tools/mixups';
 import { haptic } from '../haptics';
-import { answerLook, type AnswerState, Button, Card, ErrorNote, Help, Icon, Loading, Tappable, Text } from '../kit';
+import { AnswerChoice } from '../AnswerChoice';
+import { type AnswerState, Button, Card, ErrorNote, Help, Loading, Text } from '../kit';
 import type { CardMotion } from '../SwipeCard';
-import { MIN_TAP, space, type, useTheme } from '../theme';
+import { space, type, useTheme } from '../theme';
 import { useLanguageFont } from '../AppFont';
 import { useWordAudio } from '../useWordAudio';
 import type { ToolScreenProps } from './index';
@@ -92,9 +93,9 @@ export function MixupsTool({ tool, repo, params }: ToolScreenProps) {
     if (!question || picked !== undefined) return;
     const right = noteId === question.target.noteId;
     setPicked(noteId);
-    if (right) haptic.success();
+    if (right) haptic.right();
     else {
-      haptic.answer();
+      haptic.wrong();
       retries.missed(scope, question.target.noteId, question.target.noteId);
     }
     if (mode !== 'ear') void play(question.target.word, language);
@@ -216,30 +217,21 @@ function Choice({ word, state, onPress, onPlay }: {
   const font = useLanguageFont(word.language);
   const wordStyle = { ...(hasThai(word.word) ? { ...thaiTextStyle('large'), fontSize: 26 } : { ...type.title, fontWeight: '400' as const }), ...japaneseFont(word.word, word.language, font) };
   return (
-    <Tappable
+    <AnswerChoice
+      state={state}
       onPress={onPress}
-      disabled={state !== 'open'}
-      accessibilityRole="button"
-      accessibilityLabel={`${word.word}${state === 'open' ? '' : `, ${detail(word)}`}${state === 'right' ? ', right' : state === 'wrong' ? ', your pick, wrong' : ''}`}
-      accessibilityState={{ disabled: state !== 'open' }}
-      scaleTo={0.98}
-      style={{
-        flexDirection: 'row', alignItems: 'center', gap: space.m, minHeight: MIN_TAP + 16, paddingHorizontal: space.l, paddingVertical: space.s,
-        ...answerLook(c, state),
-      }}
+      label={word.word}
+      labelStyle={wordStyle}
+      lang={LANGUAGES[word.language].speech}
+      accessibilityLabel={`${word.word}${state === 'open' ? '' : `, ${detail(word)}`}`}
+      trail={onPlay ? <PlayButton label={`Play ${word.word}`} onPress={onPlay} /> : undefined}
     >
-      {state === 'right' ? <Icon name="checkmark.circle.fill" size={20} color={c.countDue} /> : null}
-      {state === 'wrong' ? <Icon name="xmark.circle.fill" size={20} color={c.danger} /> : null}
-      <View style={{ flex: 1, gap: space.xs }}>
-        <Text accessibilityLanguage={LANGUAGES[word.language].speech} style={{ ...wordStyle, color: c.text }}>{word.word}</Text>
-        {state === 'open' ? null : (
-          <>
-            {word.roman ? <Text accessibilityLanguage={romanLanguage(word.roman, LANGUAGES[word.language].speech)} style={{ ...type.subhead, color: c.textSecondary }}>{word.roman}</Text> : null}
-            {word.meaning ? <Text style={{ ...type.subhead, color: c.text }}>{word.meaning}</Text> : null}
-          </>
-        )}
-      </View>
-      {onPlay ? <PlayButton label={`Play ${word.word}`} onPress={onPlay} /> : null}
-    </Tappable>
+      {state === 'open' ? null : (
+        <>
+          {word.roman ? <Text accessibilityLanguage={romanLanguage(word.roman, LANGUAGES[word.language].speech)} style={{ ...type.subhead, color: c.textSecondary, marginTop: space.xs }}>{word.roman}</Text> : null}
+          {word.meaning ? <Text style={{ ...type.subhead, color: c.text, marginTop: space.xs }}>{word.meaning}</Text> : null}
+        </>
+      )}
+    </AnswerChoice>
   );
 }

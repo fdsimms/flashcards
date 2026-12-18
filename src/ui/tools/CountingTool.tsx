@@ -8,7 +8,8 @@ import { languageHeadwords } from '../../tools/skills';
 import type { Phrase } from '../../tools/phrase';
 import { COUNTING } from '../../tools/tools';
 import { haptic } from '../haptics';
-import { answerLook, Icon, Tappable, Text } from '../kit';
+import { AnswerChoice, answerStateOf } from '../AnswerChoice';
+import { Text } from '../kit';
 import type { CardMotion } from '../SwipeCard';
 import { space, type, useTheme } from '../theme';
 import type { ToolScreenProps } from './index';
@@ -94,7 +95,7 @@ export function CountingTool({ tool, repo, params }: ToolScreenProps) {
     if (pick || !saying) return;
     setPicked({ key, index });
     mark(index === correct);
-    haptic.answer();
+    if (index === correct) haptic.right(); else haptic.wrong();
     answer.speak(saying.everyday);
   };
 
@@ -204,32 +205,17 @@ function Choices({ speech, choices, correct, picked, byReading, onChoose }: {
   const answered = !!picked;
   return (
     <View style={{ gap: space.s }}>
-      {choices.map((p, i) => {
-        const isRight = answered && i === correct;
-        const isWrong = picked?.index === i && i !== correct;
-        return (
-          <Tappable
-            key={choiceText(p, byReading)}
-            onPress={() => onChoose(i)}
-            disabled={answered}
-            accessibilityRole="button"
-            accessibilityLabel={`${choiceText(p, byReading)}${isRight ? ', right' : isWrong ? ', wrong' : ''}`}
-            accessibilityState={{ selected: picked?.index === i, disabled: answered }}
-            scaleTo={0.98}
-            style={{
-              flexDirection: 'row', alignItems: 'center', gap: space.m, minHeight: 52, paddingHorizontal: space.m, paddingVertical: space.s,
-              ...answerLook(c, isRight ? 'right' : isWrong ? 'wrong' : 'open'),
-            }}
-          >
-            <View style={{ flex: 1, gap: space.xs }}>
-              <Text accessibilityLanguage={speech} style={{ ...type.body, lineHeight: 26, color: c.text }}>{choiceText(p, byReading)}</Text>
-              {answered && p.roman ? <Text accessibilityLanguage={byReading ? speech : romanLanguage(p.roman, speech)} style={{ ...type.footnote, color: c.textSecondary }}>{byReading ? p.text : p.roman}</Text> : null}
-            </View>
-            {isRight ? <Icon name="checkmark.circle.fill" size={22} color={c.countDue} /> : null}
-            {isWrong ? <Icon name="xmark.circle.fill" size={22} color={c.danger} /> : null}
-          </Tappable>
-        );
-      })}
+      {choices.map((p, i) => (
+        <AnswerChoice
+          key={choiceText(p, byReading)}
+          state={answerStateOf(answered, i === correct, picked?.index === i)}
+          onPress={() => onChoose(i)}
+          label={choiceText(p, byReading)}
+          lang={speech}
+        >
+          {answered && p.roman ? <Text accessibilityLanguage={byReading ? speech : romanLanguage(p.roman, speech)} style={{ ...type.footnote, color: c.textSecondary }}>{byReading ? p.text : p.roman}</Text> : null}
+        </AnswerChoice>
+      ))}
     </View>
   );
 }

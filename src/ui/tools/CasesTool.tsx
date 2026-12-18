@@ -3,15 +3,13 @@ import { View } from 'react-native';
 import { failureText } from '../../core/failure';
 import type { Note } from '../../core/types';
 import { LANGUAGES } from '../../reader/languages';
-import {
-  CASE_LANGUAGES, caseName, caseNouns, casePatterns, caseRows, caseRule, checkCaseForm, drawGovernor, governorId,
-  governorNote, inDeck, languageDeck, nounFor, type CaseNoun, type GovernedCase, type Governor,
-} from '../../tools/cases';
+import { CASE_LANGUAGES, caseName, caseNouns, casePatterns, caseRows, caseRule, checkCaseForm, drawGovernor, governorId, governorNote, inDeck, languageDeck, nounFor, type CaseNoun, type GovernedCase, type Governor } from '../../tools/cases';
 import { useApp } from '../AppContext';
+import { AnswerChoice } from '../AnswerChoice';
 import { haptic } from '../haptics';
-import { Button, ErrorNote, Field, Help, Loading, NavRow, Group, Tappable, Text } from '../kit';
+import { Button, ErrorNote, Field, Help, Loading, NavRow, Group, Text } from '../kit';
 import type { CardMotion } from '../SwipeCard';
-import { hairline, radius, smooth, space, type, useTheme } from '../theme';
+import { space, type, useTheme } from '../theme';
 import type { ToolScreenProps } from './index';
 import { PracticeCard } from './PracticeCard';
 import { RuleLine, Status, ToolScreen, useAnswer, useToolLanguage } from './ToolScreen';
@@ -78,7 +76,7 @@ export function CasesTool({ tool, repo, params }: ToolScreenProps) {
   const pickCase = (choice: GovernedCase | null) => {
     if (!question || step !== 'case') return;
     const right = choice === question.governor.case;
-    if (right) haptic.success(); else haptic.answer();
+    if (right) haptic.right(); else haptic.wrong();
     marks.mark(casePatterns(question.governor), right);
     setPicked(choice);
     setStep(question.noun ? 'form' : 'done');
@@ -88,7 +86,7 @@ export function CasesTool({ tool, repo, params }: ToolScreenProps) {
     const noun = question?.noun;
     if (!question || !noun || step !== 'form' || !typed.trim()) return;
     const v = checkCaseForm(typed, question.governor, noun);
-    if (v === 'right') haptic.success(); else haptic.answer();
+    if (v === 'right') haptic.right(); else haptic.wrong();
     marks.mark([`form:${question.governor.case}`], v === 'right', true);
     setVerdict(v);
     setStep('done');
@@ -237,19 +235,7 @@ function CaseChoices({ cases, onChoose }: { cases: GovernedCase[]; onChoose: (k:
         return (
           <View key={r} style={{ flexDirection: 'row', gap: space.s }}>
             {row.map((k) => (
-              <Tappable
-                key={k}
-                onPress={() => onChoose(k)}
-                accessibilityRole="button"
-                accessibilityLabel={caseName(k)}
-                scaleTo={0.97}
-                style={{
-                  flex: 1, minHeight: 60, alignItems: 'center', justifyContent: 'center', gap: space.xs, paddingHorizontal: space.xs, paddingVertical: space.xs + 2,
-                  backgroundColor: c.surface, borderRadius: radius.m + 2, ...smooth, borderWidth: hairline, borderColor: c.border,
-                }}
-              >
-                <Text maxFontSizeMultiplier={1.3} style={{ ...type.headline, fontSize: 16, color: c.text }}>{caseName(k)}</Text>
-              </Tappable>
+              <AnswerChoice key={k} layout="grid" state="open" onPress={() => onChoose(k)} label={caseName(k)} labelStyle={{ ...type.headline, fontSize: 16 }} style={{ flex: 1 }} />
             ))}
           </View>
         );

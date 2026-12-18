@@ -12,7 +12,7 @@ import { sendGrammarAnswers } from '../reader/useGrammarRotation';
 import { LANGUAGES } from '../../reader/languages';
 import { ChoiceButton, type ChoiceState } from '../FormsDrill';
 import { haptic } from '../haptics';
-import { Button, Card, EmptyState, ErrorNote, Field, Help, Loading, ProgressBar, Screen, Segments, Text, TextButton } from '../kit';
+import { Button, Card, EmptyState, ErrorNote, Field, Help, Loading, Screen, Segments, Text, TextButton } from '../kit';
 import { hairline, radius, space, type, useTheme, readable } from '../theme';
 import { useKeyboardScroll } from '../useKeyboardScroll';
 import { keyboardPadding } from '../useKeyboardInset';
@@ -21,6 +21,7 @@ import { TranslationRow } from '../TranslationRow';
 import { stopSpeechIfRunning, usePhoneSpeech } from '../usePhoneSpeech';
 import { Status } from './ToolScreen';
 import { READABLE_WIDTH } from '../../core/wide';
+import { RoundProgress } from '../RoundProgress';
 import { RoundScore } from '../RoundScore';
 
 type AnswerMode = 'pick' | 'type';
@@ -114,7 +115,7 @@ export function GrammarDrill({ api, repo, points, count = DRILL_QUESTIONS, onDon
       return { id, right: mine.filter((a) => a.right).length, total: mine.length };
     });
     return (
-      <Screen title="Round done" footer={<Button label="Done" onPress={onDone} />}>
+      <Screen title={title} largeTitle={false} footer={<Button label="Done" onPress={onDone} />}>
         <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingBottom: space.l, gap: space.m }}>
           <RoundScore right={right} asked={answered.length} what="right" />
           <Card style={{ gap: space.s }}>
@@ -145,7 +146,7 @@ export function GrammarDrill({ api, repo, points, count = DRILL_QUESTIONS, onDon
       const verdict = picked ? (given === prompt.answer ? 'right' : 'wrong') : checkAnswer(given, [prompt.answer]);
       const right = verdict === 'right';
       await repo.addGrammarAnswer({ pointId: prompt.pointId, drillId: drillId.current, kind: prompt.kind, correct: right, answeredAt: new Date().toISOString() });
-      if (right) haptic.success(); else haptic.select();
+      if (right) haptic.right(); else haptic.wrong();
       setAnswered((a) => [...a, { prompt, given, right, almost: verdict === 'almost' }]);
       answeredIndex.current = index;
       say(prompt);
@@ -161,19 +162,19 @@ export function GrammarDrill({ api, repo, points, count = DRILL_QUESTIONS, onDon
   const point = grammarPoint(prompt.pointId);
 
   const footer = current
-    ? <Button label={index === prompts.length - 1 ? 'See how it went' : 'Next'} onPress={next} />
+    ? <Button label={index === prompts.length - 1 ? 'See how you did' : 'Next'} onPress={next} />
     : !picking ? <Button label="Check" onPress={() => answer(typed, false)} disabled={!typed.trim()} /> : undefined;
 
   return (
     <View style={{ flex: 1, paddingBottom: picking ? 0 : keyboardPadding(keyboard, insets.bottom) }}>
-    <Screen title={`${index + 1} of ${prompts.length}`} largeTitle={false} footer={footer}>
+    <Screen title={title} largeTitle={false} footer={footer}>
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={{ padding: space.l, gap: space.xl, width: '100%', maxWidth: READABLE_WIDTH, alignSelf: 'center' }}
         keyboardShouldPersistTaps="handled"
         {...scrollProps}
       >
-        <ProgressBar value={index / prompts.length} label="Progress through this drill" />
+        <RoundProgress results={prompts.map((_, i) => answered[i]?.right)} total={prompts.length} at={index} />
         {prompt.typable ? (
           <Segments<AnswerMode> options={[{ value: 'pick', label: 'Pick' }, { value: 'type', label: 'Type' }]} value={mode} onChange={switchMode} />
         ) : null}

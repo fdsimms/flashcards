@@ -81,7 +81,7 @@ export function LetterDrill({ tool, repo, language, onLanguage, mode, practice }
     if (pick || right === undefined) return;
     setPicked({ key, choice });
     mark(choice === right);
-    haptic.answer();
+    if (choice === right) haptic.right(); else haptic.wrong();
     if (spoken) answer.speak(spoken);
   };
 

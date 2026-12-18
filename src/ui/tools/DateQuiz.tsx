@@ -7,7 +7,8 @@ import type { CalendarDate, DateParts, DateSaying } from '../../tools/date';
 import { acceptedForms, dateOptions, quizCalendarStart, sameDate, usualSpelling, type DateMode, type DateOption } from '../../tools/dateQuiz';
 import type { Phrase } from '../../tools/phrase';
 import { haptic } from '../haptics';
-import { answerLook, Field, Icon, Tappable, Text } from '../kit';
+import { AnswerChoice, answerStateOf } from '../AnswerChoice';
+import { Field, Text } from '../kit';
 import { space, type, useTheme } from '../theme';
 import { CalendarMonth, dateLabel, dateWords } from './CalendarMonth';
 import { RuleLine, Status, Ways } from './ToolScreen';
@@ -98,21 +99,21 @@ export function useDateQuiz({ mode, language, date, parts, saying, sayer, speak,
     setChecked(verdict);
     // Close counts as missed: the letters off are often an ending, which is the hard part.
     result(verdict.verdict === 'exact');
-    haptic.answer();
+    if (verdict.verdict === 'exact') haptic.right(); else haptic.wrong();
     speak(saying.everyday);
   };
   const choose = (index: number) => {
     if (!saying || picked !== null || revealed) return;
     setPicked(index);
     result(index === correct);
-    haptic.answer();
+    if (index === correct) haptic.right(); else haptic.wrong();
     speak(saying.everyday);
   };
   const tap = (d: CalendarDate) => {
     if (!saying || tapped || revealed) return;
     setTapped(d);
     result(sameDate(d, date));
-    haptic.answer();
+    if (sameDate(d, date)) haptic.right(); else haptic.wrong();
     speak(saying.everyday);
   };
   const reveal = () => {
@@ -233,34 +234,20 @@ export function TypeBack({ quiz, saying, rule, onPlay }: { quiz: DateQuiz; sayin
 export function PickChoices({ quiz }: { quiz: DateQuiz }) {
   const c = useTheme();
   const answered = quiz.picked !== null;
+  const speech = LANGUAGES[quiz.language].speech;
   return (
     <View style={{ gap: space.s }}>
-      {quiz.options.map((o, i) => {
-        const isRight = answered && i === quiz.correct;
-        const isWrong = quiz.picked === i && i !== quiz.correct;
-        return (
-          <Tappable
-            key={o.phrase.text}
-            onPress={() => quiz.choose(i)}
-            disabled={answered}
-            accessibilityRole="button"
-            accessibilityLabel={`${o.phrase.text}${isRight ? ', right' : isWrong ? ', wrong' : ''}`}
-            accessibilityState={{ selected: quiz.picked === i, disabled: answered }}
-            scaleTo={0.98}
-            style={{
-              flexDirection: 'row', alignItems: 'center', gap: space.m, minHeight: 52, paddingHorizontal: space.m, paddingVertical: space.s,
-              ...answerLook(c, isRight ? 'right' : isWrong ? 'wrong' : 'open'),
-            }}
-          >
-            <View style={{ flex: 1, gap: space.xs }}>
-              <Text accessibilityLanguage={LANGUAGES[quiz.language].speech} style={{ ...type.body, lineHeight: 26, color: c.text }}>{o.phrase.text}</Text>
-              {answered && o.phrase.roman ? <Text accessibilityLanguage={romanLanguage(o.phrase.roman, LANGUAGES[quiz.language].speech)} style={{ ...type.footnote, color: c.textSecondary }}>{o.phrase.roman}</Text> : null}
-            </View>
-            {isRight ? <Icon name="checkmark.circle.fill" size={22} color={c.countDue} /> : null}
-            {isWrong ? <Icon name="xmark.circle.fill" size={22} color={c.danger} /> : null}
-          </Tappable>
-        );
-      })}
+      {quiz.options.map((o, i) => (
+        <AnswerChoice
+          key={o.phrase.text}
+          state={answerStateOf(answered, i === quiz.correct, quiz.picked === i)}
+          onPress={() => quiz.choose(i)}
+          label={o.phrase.text}
+          lang={speech}
+        >
+          {answered && o.phrase.roman ? <Text accessibilityLanguage={romanLanguage(o.phrase.roman, speech)} style={{ ...type.footnote, color: c.textSecondary }}>{o.phrase.roman}</Text> : null}
+        </AnswerChoice>
+      ))}
     </View>
   );
 }

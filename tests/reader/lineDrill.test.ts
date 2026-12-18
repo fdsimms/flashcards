@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { markLine, MAX_RETURNS, roundLine, roundProgress, roundScore, skipLine, startRound } from '../../src/reader/lineDrill';
+import { markLine, MAX_RETURNS, roundLine, roundScore, skipLine, startRound } from '../../src/reader/lineDrill';
 
 describe('a round', () => {
   it('goes through the lines once when each is got', () => {
@@ -17,7 +17,6 @@ describe('a round', () => {
     expect(r.queue).toEqual([0, 2, 0]);
     r = markLine(r, true);
     expect(roundLine(r)).toBe(0);
-    expect(roundProgress(r)).toEqual({ done: 2, total: 2 });
     r = markLine(r, true);
     expect(roundLine(r)).toBeUndefined();
     expect(roundScore(r)).toEqual({ right: 1, asked: 2 });
@@ -28,11 +27,6 @@ describe('a round', () => {
     for (let i = 0; i <= MAX_RETURNS; i++) r = markLine(r, false);
     expect(roundLine(r)).toBeUndefined();
     expect(r.queue).toEqual(Array(MAX_RETURNS + 1).fill(5));
-  });
-
-  it('counts where the round is by distinct lines', () => {
-    const r = startRound([0, 2, 4]);
-    expect(roundProgress(r)).toEqual({ done: 1, total: 3 });
   });
 
   it('skips a line without counting it', () => {

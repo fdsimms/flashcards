@@ -3,18 +3,16 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { hasThai, japaneseFont, thaiTextStyle } from '../../core/script';
 import { readerLanguageOf } from '../../core/leechHint';
-import {
-  drawHearing, HEARING, hearingPatterns, targetsFor, questionKey, ROUND_LENGTH, roundResults, soundById, soundOf, toneOf, validFocus, weakestSound, TONE_SET,
-  type HearingAnswer, type HearingFocus, type HearingLanguage, type HearingQuestion, type HearingSet, type HearingWord, type SoundResult,
-} from '../../tools/hearing';
+import { drawHearing, HEARING, hearingPatterns, targetsFor, questionKey, ROUND_LENGTH, roundResults, soundById, soundOf, toneOf, validFocus, weakestSound, TONE_SET, type HearingAnswer, type HearingFocus, type HearingLanguage, type HearingQuestion, type HearingSet, type HearingWord, type SoundResult } from '../../tools/hearing';
 import { YOUR_WORDS, yourToneSets } from '../../tools/norwegian/hearing';
 import { TONE_NAMES, type Tone } from '../../tools/thai/script';
 import { loadNorwegianTones } from '../norwegianTonesFile';
 import { useLanguageFont } from '../AppFont';
 import { haptic } from '../haptics';
-import { answerLook, type AnswerState, Button, Card, Help, Icon, Meter, Tappable, Text } from '../kit';
+import { AnswerChoice } from '../AnswerChoice';
+import { type AnswerState, Button, Card, Help, Meter, Text } from '../kit';
 import type { CardMotion } from '../SwipeCard';
-import { hairline, MIN_TAP, space, type, useTheme } from '../theme';
+import { hairline, space, type, useTheme } from '../theme';
 import type { ToolScreenProps } from './index';
 import { ListenPrompt, PracticeCard } from './PracticeCard';
 import { ToneContour, ToneContours } from './ToneContour';
@@ -23,6 +21,7 @@ import { LANGUAGES } from '../../reader/languages';
 import { useHearingAudio, type HeardIn } from './useHearingAudio';
 import { useMarks } from './useMarks';
 import { useRetries } from './useRetries';
+import { RoundProgress } from '../RoundProgress';
 import { RoundScore } from '../RoundScore';
 
 /** An answer: the word picked (its index in the set), the tone picked (Thai's name, Norwegian's 1 or 2), or null for I don't know. */
@@ -128,9 +127,9 @@ export function HearingTool({ tool, repo, readerApi, params }: ToolScreenProps) 
     setPicked({ choice });
     marks.mark(hearingPatterns(def, question), right);
     setAnswers((a) => [...a, { sound: soundOf(set, target), right }]);
-    if (right) haptic.success();
+    if (right) haptic.right();
     else {
-      haptic.answer();
+      haptic.wrong();
       retries.missed(scope, questionKey(question), question);
     }
   };
@@ -186,9 +185,12 @@ export function HearingTool({ tool, repo, readerApi, params }: ToolScreenProps) 
   } else if (question && set && target) {
     const isTone = question.kind === 'tone';
     const front = (
-      <ListenPrompt wave label="Play the word again" hint={isTone ? 'Which tone did you hear?' : 'Which did you hear?'} onPlay={() => play(target)}>
-        {line ? <Help>{line}</Help> : null}
-      </ListenPrompt>
+      <View style={{ gap: space.xl, width: '100%' }}>
+        <RoundProgress results={Array.from({ length: ROUND_LENGTH }, (_, i) => answers[i]?.right)} total={ROUND_LENGTH} at={answered ? answers.length - 1 : answers.length} />
+        <ListenPrompt wave label="Play the word again" hint={isTone ? 'Which tone did you hear?' : 'Which did you hear?'} onPlay={() => play(target)}>
+          {line ? <Help>{line}</Help> : null}
+        </ListenPrompt>
+      </View>
     );
     const back = answered ? (
       <View style={{ gap: space.m }}>
@@ -248,7 +250,6 @@ export function HearingTool({ tool, repo, readerApi, params }: ToolScreenProps) 
           : heard?.kind === 'none'
             ? <Button variant="secondary" label="Skip" onPress={() => { haptic.tap(); ask(question); }} />
             : <Button variant="secondary" label="I don't know" onPress={() => choose(null)} />}
-        <Text style={{ ...type.caption, color: c.textSecondary, textAlign: 'center' }}>{`${Math.min(answers.length + (answered ? 0 : 1), ROUND_LENGTH)} of ${ROUND_LENGTH}`}</Text>
       </View>
     );
   } else if (audio.ready) {
@@ -304,25 +305,15 @@ function Choice({ word, state, onPress, onPlay }: {
   onPress: () => void;
   onPlay?: () => void;
 }) {
-  const c = useTheme();
   return (
-    <Tappable
+    <AnswerChoice
+      state={state}
       onPress={onPress}
-      disabled={state !== 'open'}
-      accessibilityRole="button"
-      accessibilityLabel={`${word.word}, ${word.roman}, ${word.meaning}${state === 'right' ? ', right' : state === 'wrong' ? ', your pick, wrong' : ''}`}
-      accessibilityState={{ disabled: state !== 'open' }}
-      scaleTo={0.98}
-      style={{
-        flexDirection: 'row', alignItems: 'center', gap: space.m, minHeight: MIN_TAP + 16, paddingHorizontal: space.l, paddingVertical: space.s,
-        ...answerLook(c, state),
-      }}
+      accessibilityLabel={`${word.word}, ${word.roman}, ${word.meaning}`}
+      trail={onPlay ? <PlayButton label={`Play ${word.word}`} onPress={onPlay} /> : undefined}
     >
-      {state === 'right' ? <Icon name="checkmark.circle.fill" size={20} color={c.countDue} /> : null}
-      {state === 'wrong' ? <Icon name="xmark.circle.fill" size={20} color={c.danger} /> : null}
-      <View style={{ flex: 1 }}><WordLines word={word} /></View>
-      {onPlay ? <PlayButton label={`Play ${word.word}`} onPress={onPlay} /> : null}
-    </Tappable>
+      <WordLines word={word} />
+    </AnswerChoice>
   );
 }
 
@@ -330,22 +321,9 @@ function Choice({ word, state, onPress, onPlay }: {
 function ToneChoice({ label, hint, state, onPress }: { label: string; hint: string; state: AnswerState; onPress: () => void }) {
   const c = useTheme();
   return (
-    <Tappable
-      onPress={onPress}
-      disabled={state !== 'open'}
-      accessibilityRole="button"
-      accessibilityLabel={`${label}. ${hint}${state === 'right' ? ', right' : state === 'wrong' ? ', your pick, wrong' : ''}`}
-      accessibilityState={{ disabled: state !== 'open' }}
-      scaleTo={0.98}
-      style={{ flexDirection: 'row', alignItems: 'center', gap: space.m, minHeight: MIN_TAP + 16, paddingHorizontal: space.l, paddingVertical: space.s, ...answerLook(c, state) }}
-    >
-      {state === 'right' ? <Icon name="checkmark.circle.fill" size={20} color={c.countDue} /> : null}
-      {state === 'wrong' ? <Icon name="xmark.circle.fill" size={20} color={c.danger} /> : null}
-      <View style={{ flex: 1, gap: 2 }}>
-        <Text style={{ ...type.headline, color: c.text }}>{label}</Text>
-        <Text style={{ ...type.footnote, color: c.textSecondary }}>{hint}</Text>
-      </View>
-    </Tappable>
+    <AnswerChoice state={state} onPress={onPress} label={label} accessibilityLabel={`${label}. ${hint}`}>
+      <Text style={{ ...type.footnote, color: c.textSecondary }}>{hint}</Text>
+    </AnswerChoice>
   );
 }
 
@@ -355,7 +333,7 @@ function RoundResults({ results, right, asked, weakest }: { results: SoundResult
   return (
     <View style={{ padding: space.l, gap: space.m }}>
       <Card>
-        <RoundScore heading="Round done" right={right} asked={asked} what="heard right" />
+        <RoundScore right={right} asked={asked} what="heard right" />
       </Card>
       <Card>
         <Text style={{ ...type.overline, color: c.textSecondary }}>By sound</Text>
