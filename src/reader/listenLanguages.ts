@@ -1,5 +1,6 @@
-import type { GlossLanguage } from './api';
+import type { GlossLanguage, Shelf } from './api';
 import { TEXT_LANGUAGE_ORDER } from './languages';
+import { makingByTab, ownByTab } from './shelf';
 
 /**
  * The language chips under Listen's Videos and Podcasts pages: which languages the page lists
@@ -31,3 +32,22 @@ export const inChip = <T extends { language: string }>(list: readonly T[], chip:
 
 /** The languages a chip covers. */
 export const chipCovers = (chip: ListenChip, languages: readonly GlossLanguage[]): GlossLanguage[] => (chip === 'all' ? [...languages] : [chip]);
+
+/**
+ * The languages with a video or an episode added, or being made, among these shelves: a page offers a
+ * chip for them though nothing is followed there, so what was added doesn't go missing. Only the page
+ * whose switch is on counts.
+ */
+export function watchedLanguages(shelves: readonly { language: GlossLanguage; shelf: Pick<Shelf, 'own' | 'writing'> }[], on: { videos: boolean; podcasts: boolean }): GlossLanguage[] {
+  return shelves.filter(({ shelf }) => {
+    const own = ownByTab(shelf);
+    const making = makingByTab(shelf);
+    return (on.videos && own.videos.length + making.videos.length > 0) || (on.podcasts && own.episodes.length + making.episodes.length > 0);
+  }).map((x) => x.language);
+}
+
+/** The languages whose shelves are read besides the flag's: those followed in, and those with texts waiting that might hold something added. */
+export function shelfLanguagesToRead(flag: GlossLanguage, followedIn: Iterable<GlossLanguage>, shelfLanguages: readonly { code: GlossLanguage; ready: number }[]): GlossLanguage[] {
+  const want = new Set<GlossLanguage>([...followedIn, ...shelfLanguages.filter((l) => l.ready > 0).map((l) => l.code)]);
+  return TEXT_LANGUAGE_ORDER.filter((l) => l !== flag && want.has(l));
+}
