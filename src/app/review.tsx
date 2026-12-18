@@ -27,7 +27,7 @@ export default function ReviewRoute() {
   useEffect(() => { if (deck) lastStudiedDeck.save(deck); }, [deck]);
   // Leaving the app while here doesn't sync, so Undo still works on coming back (reviewOpen.ts).
   useReviewOpen();
-  // Sync when leaving, however it's left: the Back button, the swipe, or "Back to decks". With when
+  // Sync when leaving, however it's left: the Back button, the swipe, or Done. With when
   // the screen closed (out of view, or now), so a sync that brings nothing doesn't count the deck list
   // a second time when it has counted since (`recountAfterSync`).
   const syncRef = useRef(sync);

@@ -45,7 +45,7 @@ export function DeckOverviewParts({ overview }: { overview: ReturnType<typeof us
       ) : null}
       {overview.description ? (
         <Card style={{ gap: space.xs }}>
-          <Text style={{ ...type.caption, color: c.textSecondary, textTransform: 'uppercase', letterSpacing: 0.5 }}>Description</Text>
+          <Text style={{ ...type.overline, color: c.textSecondary }}>Description</Text>
           <Text selectable style={{ ...type.body, color: c.text }}>{overview.description}</Text>
         </Card>
       ) : null}

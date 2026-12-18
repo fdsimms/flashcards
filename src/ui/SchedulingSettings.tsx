@@ -35,15 +35,19 @@ export function SchedulingSettings({ repo, undo, onSaved }: { repo: Repo & AnkiL
   const live = useRef(true);
   useEffect(() => () => { live.current = false; }, []);
 
+  // A failed read says so, with Try again, rather than leaving the spinner up for good.
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
+    setLoadError(null);
     Promise.all([repo.collectionSettings(), repo.keptCollection()]).then(([cs, kept]) => {
       if (!live.current) return;
       const p = prefsOf(cs);
       setPrefs(p);
       setText({ learnAhead: String(p.learnAheadMinutes), timeLimit: String(p.timeLimitMinutes) });
       setHasCollection(!!kept);
-    }).catch(() => undefined);
-  }, [repo, undo.version]);
+    }).catch((e) => { if (live.current) setLoadError(failureText(e, { what: "Couldn't load these settings.", next: 'Try again.' })); });
+  }, [repo, undo.version, attempt]);
 
   // Saved first, then shown, so the screen never shows a setting that isn't stored.
   const save = async (change: Partial<CollectionPrefs>) => {
@@ -87,7 +91,7 @@ export function SchedulingSettings({ repo, undo, onSaved }: { repo: Repo & AnkiL
 
   return (
     <Screen title="Scheduling" floating={undo.offer ? <HoldStrip offer={undo.offer} onUndo={undo.onOffer} /> : undefined}>
-      {!prefs || hasCollection === undefined ? <Loading /> : (
+      {!prefs || hasCollection === undefined ? <Loading error={loadError} onRetry={() => setAttempt((n) => n + 1)} /> : (
         <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingBottom: space.xl + bottomPadding, gap: SECTION_GAP }} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive" {...scrollProps}>
           {!hasCollection ? <Help>{NO_COLLECTION}</Help> : (
             <>

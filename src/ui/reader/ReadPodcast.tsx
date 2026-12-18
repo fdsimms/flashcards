@@ -609,7 +609,7 @@ function EpisodeList({ listed, fresh, picked, batch, busy, onPick, onSelect, onS
   );
 }
 
-function ShowList({ title, shows, onPick }: { title: string; shows: { feed: string; title: string; detail: string }[]; onPick: (feed: string) => void }) {
+function ShowList({ title, shows, onPick }: { title: string; shows: { feed: string; title: string; detail: string; artwork: string }[]; onPick: (feed: string) => void }) {
   const c = useTheme();
   return (
     <View style={{ gap: space.xs }}>
@@ -621,6 +621,7 @@ function ShowList({ title, shows, onPick }: { title: string; shows: { feed: stri
             first={i === 0}
             label={s.title}
             detail={s.detail}
+            artwork={s.artwork}
             onPress={() => onPick(s.feed)}
           />
         ))}

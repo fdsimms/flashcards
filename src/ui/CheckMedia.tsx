@@ -7,6 +7,7 @@ import { failureText } from '../core/failure';
 import type { AnkiLink } from '../db/ankiLink';
 import type { Repo } from '../db/repo';
 import { listMedia, removeMedia } from '../media/mediaFiles';
+import { HoldStrip } from './HoldUndo';
 import { Button, Card, Help, Loading, Screen, Section, SECTION_GAP, Text } from './kit';
 import { readable, space, type, useTheme } from './theme';
 import type { UndoState } from './useUndo';
@@ -65,9 +66,9 @@ export function CheckMedia({ repo, undo, sync }: { repo: Repo & AnkiLink; undo: 
     setBusy(true);
     try {
       const ids = [...new Set(result.missing.flatMap((m) => m.noteIds))];
-      const { result: r, change } = await runBulkActionRecorded(repo, ids, { kind: 'addTags', tags: ['missing-media'] }, { now: new Date(), dayStartsAtHour: (await repo.collectionSettings()).dayStartsAtHour });
-      undo.record(change);
-      Alert.alert('Tagged missing-media', r.summary);
+      const { change } = await runBulkActionRecorded(repo, ids, { kind: 'addTags', tags: ['missing-media'] }, { now: new Date(), dayStartsAtHour: (await repo.collectionSettings()).dayStartsAtHour });
+      // The strip says what was tagged, with Undo.
+      undo.record(change, { strip: true });
     } catch (e) {
       Alert.alert("Couldn't tag the notes", failureText(e, { next: 'Try again.' }));
     } finally {
@@ -78,7 +79,7 @@ export function CheckMedia({ repo, undo, sync }: { repo: Repo & AnkiLink; undo: 
   const names = (list: string[]) => `${list.slice(0, SHOWN).join('\n')}${list.length > SHOWN ? `\nand ${(list.length - SHOWN).toLocaleString('en-US')} more` : ''}`;
 
   return (
-    <Screen title="Check Media">
+    <Screen title="Check Media" floating={undo.offer ? <HoldStrip offer={undo.offer} onUndo={undo.onOffer} /> : undefined}>
       {!result ? <Loading error={error} onRetry={() => void check()} /> : (
         <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, padding: space.l, gap: SECTION_GAP }}>
           <Help>The phone's images and sounds against every note, as Anki's Check Media compares them. Franki syncs first, so files from your other devices are here.</Help>

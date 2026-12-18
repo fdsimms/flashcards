@@ -1505,13 +1505,13 @@ export function Review({ repo, deck, onAnswered, practice, extraCard, suggestHin
       ...(paramsForDeck(deck, allParams)?.filtered ? [] : [{ key: 'browse', label: 'Browse cards', icon: { name: 'magnifyingglass' as const, color: c.violet }, onPress: onBrowse }]),
       ...(paramsForDeck(deck, allParams)?.filtered ? [] : [{ key: 'custom', label: 'Custom study', icon: { name: 'slider.horizontal.3' as const, color: c.indigo }, onPress: onCustomStudy }]),
     ];
-    // The next deck, or back to the top, is the one thing to do next; Back to decks is always there.
+    // The next deck, or back to the top, is the one thing to do next; Done is always there.
     const footer = (
       <>
         {/* Rise in one after another once the summary has settled. */}
         {onNextDeck ? <Reveal rise={12} delay={820}><Button label={`Next up: study ${nextDeck}`} onPress={onNextDeck} /></Reveal> : null}
         {onEarlierDeck ? <Reveal rise={12} delay={onNextDeck ? 910 : 820}><Button label={`Back to the top: ${earlierDeck}`} variant={onNextDeck ? 'secondary' : 'primary'} onPress={onEarlierDeck} /></Reveal> : null}
-        <Reveal rise={12} delay={820 + (onNextDeck ? 90 : 0) + (onEarlierDeck ? 90 : 0)}><Button label="Back to decks" variant={onNextDeck || onEarlierDeck ? 'secondary' : 'primary'} onPress={onDone} /></Reveal>
+        <Reveal rise={12} delay={820 + (onNextDeck ? 90 : 0) + (onEarlierDeck ? 90 : 0)}><Button label="Done" variant={onNextDeck || onEarlierDeck ? 'secondary' : 'primary'} onPress={onDone} /></Reveal>
       </>
     );
     return (

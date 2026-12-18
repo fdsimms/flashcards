@@ -96,14 +96,14 @@ function Theme({ repo, theme, language, words, size, deck, add, onRehearse, tool
       setBusy(undefined);
     }
   };
-  const overline = { ...type.footnote, color: c.textSecondary, fontWeight: '600' as const };
+  const overline = { ...type.overline, color: c.textSecondary };
   return (
     <Screen title={theme.title} largeTitle={false} toolbar={toolbar}>
       <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, padding: space.l, gap: space.m }}>
         {theme.why ? <Text style={{ ...type.subhead, color: c.textSecondary }}>{theme.why}</Text> : null}
         {words.length ? (
           <Card>
-            <Text style={overline}>{`YOUR WORDS · ${words.length}`}</Text>
+            <Text style={overline}>{words.length === 1 ? '1 of your words' : `${words.length} of your words`}</Text>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
               {words.map((w) => {
                 const mine = w.kind === 'cram';
@@ -120,7 +120,7 @@ function Theme({ repo, theme, language, words, size, deck, add, onRehearse, tool
         ) : null}
         {theme.new_words.length ? (
           <Card>
-            <Text style={overline}>{`WORTH LEARNING · ${theme.new_words.length} NEW`}</Text>
+            <Text style={overline}>{theme.new_words.length === 1 ? '1 new word worth learning' : `${theme.new_words.length} new words worth learning`}</Text>
             {theme.new_words.map((w) => {
               const done = added.has(w.word);
               // Already in the deck (a new card not studied yet): nothing to send to Claude.

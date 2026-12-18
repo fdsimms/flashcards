@@ -17,7 +17,7 @@ import { saidAs } from '../../reader/wordAudio';
 import { wrapGroups } from '../../reader/wordLayout';
 import { haptic } from '../haptics';
 import { Button, ErrorNote, Field, Help, Icon, Loading, Screen, Tappable, Text } from '../kit';
-import { radius, readable, space, type, useTheme } from '../theme';
+import { MIN_TAP, radius, readable, space, type, useTheme } from '../theme';
 import { useConnectionProblem } from '../connection';
 import { GlossPopover, type Tapped } from './GlossPopover';
 import { PhraseExplanation, type PhraseAnchor, type PhraseMining } from './ReaderPhrase';
@@ -405,7 +405,7 @@ export function ReadWatch({ api, textId, at, list, autoplay = false, onSwitch, o
                 style={{ flexDirection: 'row', gap: space.s, padding: space.s, borderRadius: radius.m, backgroundColor: i === line ? c.accentFill : 'transparent' }}
               >
                 <View style={{ alignItems: 'center', gap: space.xs, minWidth: 40 }}>
-                  <Tappable onPress={() => jump(i)} accessibilityRole="button" accessibilityLabel={`Play from ${videoLength((times[i]?.[0] ?? 0) / 1000)}`} style={{ paddingTop: 3 }}>
+                  <Tappable onPress={() => jump(i)} accessibilityRole="button" accessibilityLabel={`Play from ${videoLength((times[i]?.[0] ?? 0) / 1000)}`} hitSlop={{ top: space.m, left: space.s, right: space.s }} style={{ paddingTop: 3 }}>
                     <Text style={{ ...type.caption, color: i === line ? c.accentInk : c.textTertiary, fontVariant: ['tabular-nums'] }}>{videoLength((times[i]?.[0] ?? 0) / 1000)}</Text>
                   </Tappable>
                   {shadow.on || !times[i] ? null : (
@@ -414,6 +414,7 @@ export function ReadWatch({ api, textId, at, list, autoplay = false, onSwitch, o
                       accessibilityRole="button"
                       accessibilityLabel={once === i && playing ? 'Pause line' : 'Play line'}
                       scaleTo={0.9}
+                      hitSlop={(MIN_TAP - 32) / 2}
                       style={{ width: 32, height: 32, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: once === i && playing ? c.accent : c.fill }}
                     >
                       <Icon name={once === i && playing ? 'pause.fill' : 'play.fill'} size={14} color={once === i && playing ? c.onAccent : c.textSecondary} />

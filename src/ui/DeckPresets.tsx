@@ -13,6 +13,7 @@ import { deckCount, moveRescheduleQuestion, removeQuestion } from '../core/prese
 import type { AnkiLink } from '../db/ankiLink';
 import type { Repo } from '../db/repo';
 import { CheckRow, Group, Help, Loading, Screen, Section, SECTION_GAP } from './kit';
+import { deckShortName } from './deckShortName';
 import { readable, space } from './theme';
 import type { UndoState } from './useUndo';
 
@@ -92,7 +93,7 @@ export function DeckPresets({ repo, undo, deck }: { repo: Repo & AnkiLink; undo:
   const make = (cloneOf: number | null) => {
     if (!preset) return;
     const failed = "Couldn't make the preset";
-    Alert.prompt(cloneOf === null ? 'New preset' : 'Clone preset', `${deck} will use it.`, [
+    Alert.prompt(cloneOf === null ? 'New preset' : 'Clone preset', `${deckShortName(deck)} will use it.`, [
       { text: 'Cancel', style: 'cancel' },
       {
         text: 'Make',
@@ -117,7 +118,7 @@ export function DeckPresets({ repo, undo, deck }: { repo: Repo & AnkiLink; undo:
   const forSubdecks = () => {
     if (!preset) return;
     const failed = "Couldn't change the subdecks";
-    Alert.alert(`Use "${preset.name}" for ${deck}'s subdecks?`, `${subdecks === 1 ? 'Its subdeck takes' : `Its ${subdecks} subdecks take`} this preset, and ${deck}'s own limits and retention from This deck only, as Anki's "Save to all subdecks" does.`, [
+    Alert.alert(`Use "${preset.name}" for ${deckShortName(deck)}'s subdecks?`, `${subdecks === 1 ? 'Its subdeck takes' : `Its ${subdecks} subdecks take`} this preset, and ${deckShortName(deck)}'s own limits and retention from "This deck only", as Anki's "Save to all subdecks" does.`, [
       { text: 'Cancel', style: 'cancel' },
       {
         text: 'Use for subdecks',
@@ -157,7 +158,7 @@ export function DeckPresets({ repo, undo, deck }: { repo: Repo & AnkiLink; undo:
             <Stack.Toolbar.MenuAction icon="plus" onPress={() => make(null)}>New preset</Stack.Toolbar.MenuAction>
             <Stack.Toolbar.MenuAction icon="plus.square.on.square" onPress={() => make(preset.id)}>{`Clone "${preset.name}"`}</Stack.Toolbar.MenuAction>
             <Stack.Toolbar.MenuAction icon="pencil" onPress={rename}>{`Rename "${preset.name}"`}</Stack.Toolbar.MenuAction>
-            {subdecks > 0 ? <Stack.Toolbar.MenuAction icon="square.stack.3d.down.right" onPress={forSubdecks}>{`Use for ${deck}'s subdecks`}</Stack.Toolbar.MenuAction> : null}
+            {subdecks > 0 ? <Stack.Toolbar.MenuAction icon="square.stack.3d.down.right" onPress={forSubdecks}>{`Use for ${deckShortName(deck)}'s subdecks`}</Stack.Toolbar.MenuAction> : null}
             {preset.id !== DEFAULT_PRESET_ID ? <Stack.Toolbar.MenuAction icon="trash" destructive onPress={remove}>{`Remove "${preset.name}"`}</Stack.Toolbar.MenuAction> : null}
           </Stack.Toolbar.Menu>
         </Stack.Toolbar>
@@ -165,7 +166,7 @@ export function DeckPresets({ repo, undo, deck }: { repo: Repo & AnkiLink; undo:
     >
       {!view ? <Loading error={loadError} onRetry={() => setAttempt((n) => n + 1)} /> : (
         <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingBottom: space.l, gap: SECTION_GAP }}>
-          <Section footer={<Help>{`${deck} uses the checked one. Tap another to move it there.`}</Help>}>
+          <Section footer={<Help>{`${deckShortName(deck)} uses the checked one. Tap another to move it there.`}</Help>}>
             <Group accessibilityRole="radiogroup">
               {view.presets.map((p, i) => (
                 <CheckRow key={p.id} first={i === 0} label={p.name} hint={deckCount(p.decks.length)} selected={p.id === view.current} onPress={() => choose(p.id, p.name)} />

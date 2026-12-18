@@ -7,8 +7,8 @@ import { failureText } from '../core/failure';
 import type { AnkiLink } from '../db/ankiLink';
 import type { Repo } from '../db/repo';
 import { HoldStrip } from './HoldUndo';
-import { Group, Help, NavRow, Screen, Section } from './kit';
-import { readable } from './theme';
+import { Group, Help, NavRow, Screen, Section, SECTION_GAP } from './kit';
+import { readable, space, useTheme } from './theme';
 import type { UndoState } from './useUndo';
 
 /**
@@ -17,6 +17,7 @@ import type { UndoState } from './useUndo';
  * say it. An empty name goes back to the flag's color.
  */
 export function FlagNames({ repo, undo }: { repo: Repo & AnkiLink; undo: UndoState }) {
+  const c = useTheme();
   const [labels, setLabels] = useState<Record<string, string>>();
   useEffect(() => {
     repo.collectionSettings().then((cs) => setLabels(prefsOf(cs).flagLabels)).catch(() => setLabels({}));
@@ -48,12 +49,12 @@ export function FlagNames({ repo, undo }: { repo: Repo & AnkiLink; undo: UndoSta
 
   return (
     <Screen title="Flag names" floating={undo.offer ? <HoldStrip offer={undo.offer} onUndo={undo.onOffer} /> : undefined}>
-      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={readable}>
+      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingBottom: space.l, gap: SECTION_GAP }}>
         <Section footer={<Help>Name a flag for what you use it for. Anki and AnkiMobile show the same names after a sync.</Help>}>
           <Group>
             {[1, 2, 3, 4, 5, 6, 7].map((flag, i) => {
               const own = labels?.[String(flag)];
-              return <NavRow key={flag} first={i === 0} label={own ?? FLAG_NAMES[flag]} detail={own ? FLAG_NAMES[flag] : undefined} loading={!labels} onPress={() => rename(flag)} />;
+              return <NavRow key={flag} first={i === 0} icon={{ name: 'flag.fill', color: c.flags[flag] }} label={own ?? FLAG_NAMES[flag]} detail={own ? FLAG_NAMES[flag] : undefined} loading={!labels} onPress={() => rename(flag)} />;
             })}
           </Group>
         </Section>

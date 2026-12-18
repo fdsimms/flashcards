@@ -3,7 +3,7 @@ import React, { useMemo, useRef, useState } from 'react';
 import { PanResponder, View } from 'react-native';
 import { clock, progressOf, scrubTo } from '../../reader/lessons';
 import { haptic } from '../haptics';
-import { radius, space, useTheme } from '../theme';
+import { MIN_TAP, radius, space, useTheme } from '../theme';
 
 /** The touch area; the line itself is thinner and sits at its bottom. */
 const TOUCH_HEIGHT = 16;
@@ -15,13 +15,18 @@ const TOUCH_HEIGHT = 16;
  * position under the finger (null once it lifts) for the pill to show as a time. It reads the
  * player's own status, so only this line redraws as the lesson plays.
  */
-export function LessonScrubber({ player, fallbackDuration, onScrub, onSeek }: {
+export function LessonScrubber({ player, fallbackDuration, onScrub, onSeek, roomy }: {
   player: AudioPlayer;
   /** Called as the line seeks, before the player moves: a lesson waiting at a pause lets the wait go (useLessonWaits.moved). */
   onSeek?: () => void;
   /** The lesson's length from the server, for before the player knows it. */
   fallbackDuration: number;
   onScrub: (position: number | null) => void;
+  /**
+   * Takes touches a full tap's height above the line (Now Playing, where nothing tappable sits just above it).
+   * The mini-player leaves it off: its title and buttons are right there.
+   */
+  roomy?: boolean;
 }) {
   const c = useTheme();
   const status = useAudioPlayerStatus(player);
@@ -60,6 +65,7 @@ export function LessonScrubber({ player, fallbackDuration, onScrub, onSeek }: {
     <View
       {...pan.panHandlers}
       onLayout={(e) => { width.current = e.nativeEvent.layout.width; }}
+      hitSlop={roomy ? { top: MIN_TAP - TOUCH_HEIGHT } : undefined}
       accessible
       accessibilityRole="adjustable"
       accessibilityLabel="Position in the lesson"

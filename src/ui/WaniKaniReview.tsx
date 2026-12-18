@@ -674,7 +674,7 @@ export function WaniKaniReview({ wanikani, onDone, onOptions }: { wanikani: Wani
 
   if (!study || error) {
     return (
-      <Screen title={title} largeTitle={false} footer={error ? <Button label="Back to decks" variant="secondary" onPress={onDone} /> : undefined}>
+      <Screen title={title} largeTitle={false} footer={error ? <Button label="Done" variant="secondary" onPress={onDone} /> : undefined}>
         <Loading error={error} onRetry={() => setLoads((n) => n + 1)} />
       </Screen>
     );
@@ -749,9 +749,9 @@ export function WaniKaniReview({ wanikani, onDone, onOptions }: { wanikani: Wani
     const footer = checking ? undefined : lessonsNext ? (
       <>
         <Button label="Start lessons" busy={lessonsOnly} onPress={() => setLessonsOnly(true)} />
-        <Button label="Back to decks" variant="secondary" onPress={onDone} />
+        <Button label="Done" variant="secondary" onPress={onDone} />
       </>
-    ) : <Button label="Back to decks" onPress={onDone} />;
+    ) : <Button label="Done" onPress={onDone} />;
     return (
       <Screen title={title} largeTitle={false} toolbar={toolbar} footer={footer}>
         <Reveal style={{ flex: 1 }}>

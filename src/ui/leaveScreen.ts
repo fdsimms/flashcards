@@ -4,7 +4,7 @@ type Fallback = typeof DECKS_PATH | typeof LESSONS_PATH | typeof PRACTICE_PATH |
 
 /**
  * Leaves a screen. `router.back()` does nothing when the stack has no screen under this one, so a
- * Done or "Back to decks" button on such a stack looked pressed and stayed put: this goes to the
+ * Done button on such a stack looked pressed and stayed put: this goes to the
  * tab the screen belongs to instead.
  */
 export function leaveScreen(router: { canGoBack(): boolean; back(): void; replace(href: Fallback): void }, fallback: Fallback) {
