@@ -7,7 +7,8 @@ import { failureText } from '../../core/failure';
 import type { Api } from '../../reader/api';
 import type { AppRepo } from '../AppContext';
 import { haptic } from '../haptics';
-import { ErrorNote, Group, Help, Loading, NavRow, Screen } from '../kit';
+import { ErrorNote, Group, Help, NavRow, Screen } from '../kit';
+import { LoadingRows } from '../Skeleton';
 import { readable, space, useTheme } from '../theme';
 import { saveCram, useCollection, useCrams } from '../useCrams';
 import { useTextFont } from '../textMenu';
@@ -34,7 +35,7 @@ export function CramTalks({ repo, api, id }: { repo: AppRepo; api: Api | null; i
   const [chosen, setOpenTalk] = useState<string | null>();
   const openTalk = chosen === undefined ? talks[0]?.title : chosen;
   const [problem, setProblem] = useState<string>();
-  if (!cram || !collection.loaded) return <Screen title="Talking points" largeTitle={false}><Loading /></Screen>;
+  if (!cram || !collection.loaded) return <Screen title="Talking points" largeTitle={false}><LoadingRows /></Screen>;
 
   const keep = (next: Cram, what: string) => saveCram(repo, next).catch((e) => setProblem(failureText(e, { what, next: 'Try again.' })));
   const editLine = (talk: Talk, index: number) => router.push({ pathname: '/cram-line', params: { id: cram.id, title: talk.title, index: String(index) } });

@@ -170,6 +170,7 @@ import { leadingEmoji, studiedSubdecks, subdeckOf } from '../core/deckBadge';
 import { useDeckTint } from './useDeckTint';
 import type { CardLanguage } from './LanguagePill';
 import { CardSurface, SwipeCard, type CardMotion } from './SwipeCard';
+import { ReviewSkeleton } from './ReviewSkeleton';
 import { ReviewFooter, FOOTER_BUTTON_HEIGHT } from './ReviewFooter';
 import { afterPaint, painted } from './afterPaint';
 import { useAnswerTiming } from './useAnswerTiming';
@@ -1504,7 +1505,7 @@ export function Review({ repo, deck, onAnswered, practice, StepsList, suggestHin
   // renders this screen several times. Refs here, ahead of the returns below; filled where each toolbar is drawn.
   const doneToolbar = useRef<SteadyCache<React.ReactNode>>({});
   const cardToolbar = useRef<SteadyCache<React.ReactNode>>({});
-  if (!cards) return <Screen title={title} largeTitle={false}><Loading error={loadError} onRetry={() => setReloads((n) => n + 1)} /></Screen>;
+  if (!cards) return <ReviewSkeleton title={title} error={loadError} onRetry={() => setReloads((n) => n + 1)} />;
 
   // Undo takes back the latest thing done, an answer or a menu action, as Anki's does.
   const undoNext = nextUndo(history.length, actions);

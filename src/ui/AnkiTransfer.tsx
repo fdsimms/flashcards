@@ -11,7 +11,7 @@ import type { AnkiLink, AnkiStatus } from '../db/ankiLink';
 import { fileUriToPath } from '../db/backup';
 import type { Repo } from '../db/repo';
 import type { BackupStore } from '../db/sqliteRepo';
-import { Button, Card, Help, MessageList, Screen, SECTION_GAP, Text } from './kit';
+import { Button, Group, Help, MessageList, NavRow, Screen, Section, SECTION_GAP, Text } from './kit';
 import { importWordList, wordListSummary } from '../anki/wordListService';
 import { countMovable, moveToAnki } from '../anki/moveToAnki';
 import { space, type, useTheme, readable } from './theme';
@@ -41,7 +41,7 @@ export function AnkiTransfer({ repo, syncOn, onSyncSettings }: {
   const [movable, setMovable] = useState(0);
   // A second tap while an import or a send is running would start another over the first.
   const running = useRef(false);
-  const say = (line: string) => setLog((l) => [line, ...l]);
+  const say = (line: string) => setLog([line]);
 
   // After Review's pending answers are written, so the unsent count includes them.
   const refresh = useCallback(async () => {
@@ -72,11 +72,10 @@ export function AnkiTransfer({ repo, syncOn, onSyncSettings }: {
       await reviewWrites.idle();
       const r = await repo.lockAnki(() => importCollectionPackage(repo, picked));
       const shown = r.warnings.slice(0, MAX_WARNINGS);
-      setLog((l) => [
+      setLog([
         `Imported ${name}: ${plural(r.notes, 'note', 'notes')}, ${plural(r.cards, 'card', 'cards')}, ${plural(r.media, 'image or sound', 'images and sounds')}.`,
         ...shown,
         ...(r.warnings.length > shown.length ? [`and ${plural(r.warnings.length - shown.length, 'more warning', 'more warnings')}`] : []),
-        ...l,
       ]);
     } catch (e: any) {
       say(failureText(e, { what: `Couldn't import ${name}.`, next: 'Try again.' }));
@@ -96,7 +95,7 @@ export function AnkiTransfer({ repo, syncOn, onSyncSettings }: {
     }
     if (!changesSomething(opened.plan) && !opened.media.add) {
       opened.discard();
-      setLog((l) => [...deckPackageResultLines(name, opened.plan, 0, opened.media.kept), ...l]);
+      setLog(deckPackageResultLines(name, opened.plan, 0, opened.media.kept));
       return;
     }
     Alert.alert(`Import ${name}?`, deckPackagePreviewText(opened.plan, opened.media.add, opened.media.renamed), [
@@ -112,7 +111,7 @@ export function AnkiTransfer({ repo, syncOn, onSyncSettings }: {
         // Answers Review is still writing go first: the refresh after the merge reads every card's scheduling from Anki's copy.
         await reviewWrites.idle();
         const r = await repo.lockAnki(() => opened.merge());
-        setLog((l) => [...deckPackageResultLines(name, r.plan, r.media, r.kept, r.renamed), ...l]);
+        setLog(deckPackageResultLines(name, r.plan, r.media, r.kept, r.renamed));
       } catch (e: any) {
         say(failureText(e, { what: `Couldn't import ${name}.`, next: 'Try again.' }));
       }
@@ -123,11 +122,10 @@ export function AnkiTransfer({ repo, syncOn, onSyncSettings }: {
     try {
       const result = await importWordList(repo, await picked.text(), name, { refresh: () => refreshFromKeptCollection(repo) });
       const shown = result.warnings.slice(0, MAX_WARNINGS);
-      setLog((l) => [
+      setLog([
         wordListSummary(name, result),
         ...shown,
         ...(result.warnings.length > shown.length ? [`and ${plural(result.warnings.length - shown.length, 'more warning', 'more warnings')}`] : []),
-        ...l,
       ]);
     } catch (e: any) {
       say(failureText(e, { what: `Couldn't import ${name}.`, next: 'Try again.' }));
@@ -225,11 +223,10 @@ export function AnkiTransfer({ repo, syncOn, onSyncSettings }: {
             await reviewWrites.idle();
             const r = await moveToAnki(repo, () => refreshFromKeptCollection(repo));
             const shown = r.left.slice(0, MAX_WARNINGS).map((l) => `"${l.word}" stayed in Franki: ${l.reason}.`);
-            setLog((l) => [
+            setLog([
               `Moved ${plural(r.moved, 'word', 'words')} to Anki.`,
               ...shown,
               ...(r.left.length > shown.length ? [`and ${plural(r.left.length - shown.length, 'more word', 'more words')} that stayed in Franki`] : []),
-              ...l,
             ]);
           } catch (e: any) {
             say(failureText(e, { what: "Couldn't move the words to Anki.", next: 'Try again.' }));
@@ -243,48 +240,47 @@ export function AnkiTransfer({ repo, syncOn, onSyncSettings }: {
   return (
     <Screen title="Anki">
       <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingBottom: space.l, gap: SECTION_GAP }}>
-        <Card>
-          <Text style={{ ...type.headline, color: c.text }}>Sync with your Anki server</Text>
-          <Help>
-            {syncOn
-              ? 'Sync is on. Answers given here go to your Anki server, and changes made in Anki come back.'
-              : 'Instead of moving files, Franki can sync with an Anki sync server you run, the way Anki on your other devices does.'}
-          </Help>
-          <Button label={syncOn ? 'Sync settings' : 'Set up sync'} variant="secondary" onPress={onSyncSettings} />
-        </Card>
-        <Card>
-          <Text style={{ ...type.headline, color: c.text }}>Bring your collection in</Text>
-          <Help>
-            In AnkiMobile, tap the button at the bottom left of the deck list, choose Export, and pick Collection with media
-            included. Save it to Files, then choose it here. It replaces what Franki has.
-            {syncOn ? " The next sync then asks whether to keep this collection or the server's." : ''}
-            {' '}A deck package (.apkg) is added to what Franki has instead, and notes already here keep their progress.
-          </Help>
-          <Button label="Choose file" onPress={pick} busy={busy === 'import'} disabled={busy === 'send' || busy === 'move'} />
-        </Card>
-        {movable > 0 ? (
-          <Card>
-            <Text style={{ ...type.headline, color: c.text }}>{`Move ${plural(movable, 'word', 'words')} to Anki`}</Text>
+        <Group>
+          <NavRow
+            first
+            label={syncOn ? 'Sync' : 'Set up sync'}
+            value={syncOn ? 'On' : undefined}
+            detail={syncOn ? 'Answers go to your Anki server, and changes made in Anki come back.' : 'Franki can sync with an Anki server you run, the way your other devices do, instead of moving files.'}
+            onPress={onSyncSettings}
+          />
+        </Group>
+        <Section
+          title="Bring your collection in"
+          footer={(
             <Help>
-              These words came from earlier imports, so they're only in Franki. Moving them adds them to your Anki collection
-              with their progress and past answers, so every device has them.
+              In AnkiMobile, tap the button at the bottom left of the deck list, choose Export, pick Collection with media
+              included and save it to Files. A collection replaces what Franki has.
+              {syncOn ? " The next sync then asks whether to keep it or the server's." : ''}
+              {' '}A deck package (.apkg) is added to what Franki has, and notes already here keep their progress.
             </Help>
-            <Button label="Move to Anki" variant="secondary" onPress={move} busy={busy === 'move'} disabled={busy !== null && busy !== 'move'} />
-          </Card>
+          )}
+        >
+          <Button label="Choose file" onPress={pick} busy={busy === 'import'} disabled={busy === 'send' || busy === 'move'} />
+        </Section>
+        {movable > 0 ? (
+          <Section title="Only in Franki" footer={<Help>Words from earlier imports. Moving them adds them to your Anki collection with their progress and past answers, so every device has them.</Help>}>
+            <Group>
+              <NavRow first label={`Move ${plural(movable, 'word', 'words')} to Anki`} onPress={move} working={busy === 'move'} disabled={busy !== null} />
+            </Group>
+          </Section>
         ) : null}
         {status?.linked && !syncOn ? (
-          <Card>
-            <Text style={{ ...type.headline, color: c.text }}>Send your answers to Anki</Text>
-            <Text style={{ ...type.body, color: status.unsent ? c.warning : c.textSecondary }}>
+          <Section
+            title="Send your answers to Anki"
+            footer={<Help>Makes a collection file with every answer given here. Open it in AnkiMobile, which replaces its collection, then sync Anki. Don't study in AnkiMobile in between.</Help>}
+          >
+            <Text style={{ ...type.subhead, color: status.unsent ? c.warningInk : c.textSecondary, paddingHorizontal: space.l }}>
               {status.unsent
                 ? `${plural(status.unsent, 'answer', 'answers')} ${status.unsent === 1 ? "isn't" : "aren't"} in Anki yet.${sentLine}`
                 : `Everything studied here is in Anki.${sentLine}`}
             </Text>
-            <Help>
-              Makes a collection file with every answer given here. Open it in AnkiMobile, which replaces its collection, then sync Anki. Don't study in AnkiMobile in between.
-            </Help>
             <Button label="Send to Anki" variant="secondary" onPress={send} busy={busy === 'send'} disabled={busy === 'import' || busy === 'move'} />
-          </Card>
+          </Section>
         ) : null}
         <MessageList lines={log} />
       </ScrollView>

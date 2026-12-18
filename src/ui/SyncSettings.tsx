@@ -5,7 +5,7 @@ import { syncErrorText, syncStatusText } from '../anki/sync/runSync';
 import { signIn, turnOffSync } from '../anki/syncService';
 import { failureText } from '../core/failure';
 import type { AnkiLink, SyncSettings as Settings } from '../db/ankiLink';
-import { Button, Card, ErrorNote, Field, Help, MessageList, ProgressBar, Screen, SECTION_GAP, Text } from './kit';
+import { Button, Card, ErrorNote, Field, Group, Help, NavRow, ProgressBar, Screen, Section, SECTION_GAP, Text, ValueRow } from './kit';
 import { space, type, useTheme, readable } from './theme';
 import { useKeyboardScroll } from './useKeyboardScroll';
 import { useSyncProgress } from './useSyncProgress';
@@ -34,7 +34,8 @@ export function SyncSettings(props: {
   const [error, setError] = useState<string>();
   /** A failure, shown as an ErrorNote; `error` is what to fix in what was typed. */
   const [failed, setFailed] = useState<string>();
-  const [log, setLog] = useState<string[]>([]);
+  /** What the last sync from this screen said, in place of the status line until the screen is left. */
+  const [last, setLast] = useState<string>();
   const userField = useRef<TextInputInstance>(null);
   const passwordField = useRef<TextInputInstance>(null);
 
@@ -54,7 +55,7 @@ export function SyncSettings(props: {
       setPassword('');
       await props.reload();
       const line = await props.sync();
-      if (line) setLog((l) => [line, ...l]);
+      if (line) setLast(line);
     } catch (e) {
       setFailed(syncErrorText(e));
     } finally {
@@ -65,7 +66,7 @@ export function SyncSettings(props: {
 
   const syncNow = async () => {
     const line = await props.sync();
-    if (line) setLog((l) => [line, ...l]);
+    if (line) setLast(line);
   };
 
   // A one-way full sync on purpose (Anki's "force a one-way sync"), said first: it replaces one side.
@@ -79,7 +80,7 @@ export function SyncSettings(props: {
       {
         text: force === 'upload' ? 'Upload' : 'Download', style: 'destructive', onPress: async () => {
           const line = await props.sync({ force });
-          if (line) setLog((l) => [line, ...l]);
+          if (line) setLast(line);
         },
       },
     ],
@@ -103,54 +104,59 @@ export function SyncSettings(props: {
     ],
   );
 
+  const host = s?.server.replace(/^https?:\/\//, '').replace(/\/$/, '');
   return (
     <Screen title="Sync">
       <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingBottom: space.l + bottomPadding, gap: SECTION_GAP }} keyboardShouldPersistTaps="handled" {...scrollProps}>
         {s?.enabled ? (
-          <Card>
-            <Text style={{ ...type.headline, color: c.text }}>Syncing with {s.server.replace(/^https?:\/\//, '').replace(/\/$/, '')}</Text>
-            {props.syncing && progress ? (
-              <View style={{ gap: space.s }}>
-                <Text accessibilityLiveRegion="polite" style={{ ...type.body, color: c.textSecondary, fontVariant: ['tabular-nums'] }}>{progressText(progress)}</Text>
-                {fraction !== undefined ? <ProgressBar value={fraction} label="Progress of the sync" /> : null}
-              </View>
-            ) : (
-              <Text style={{ ...type.body, color: s.lastError ? c.warning : c.textSecondary }}>
-                Signed in as {s.user}. {syncStatusText(s, new Date())}
-              </Text>
-            )}
-            <Help>
-              Franki syncs when you open it, when you finish studying a deck, and when you leave the app, except in the middle of studying, so Undo still works when you come back. Images and sounds
-              added in Anki come down with each sync.
-            </Help>
-            <Button label="Sync now" onPress={syncNow} busy={props.syncing} busyLabel="Syncing" />
+          <>
+            <Section footer={<Help>Franki syncs when you open it, when you finish a deck and when you leave it, but not in the middle of studying, so Undo still works. Images and sounds come down with each sync.</Help>}>
+              <Group>
+                <ValueRow first label="Server"><Text numberOfLines={1} style={{ ...type.body, color: c.textSecondary, flexShrink: 1 }}>{host}</Text></ValueRow>
+                <ValueRow label="Signed in as"><Text numberOfLines={1} style={{ ...type.body, color: c.textSecondary, flexShrink: 1 }}>{s.user}</Text></ValueRow>
+              </Group>
+            </Section>
+            <View style={{ gap: space.s }}>
+              {props.syncing && progress ? (
+                <View style={{ gap: space.s, paddingHorizontal: space.l }}>
+                  <Text accessibilityLiveRegion="polite" style={{ ...type.subhead, color: c.textSecondary, fontVariant: ['tabular-nums'] }}>{progressText(progress)}</Text>
+                  {fraction !== undefined ? <ProgressBar value={fraction} label="Progress of the sync" /> : null}
+                </View>
+              ) : s.lastError ? <ErrorNote message={s.lastError} /> : (
+                <Text style={{ ...type.subhead, color: c.textSecondary, paddingHorizontal: space.l }}>{last ?? syncStatusText(s, new Date())}</Text>
+              )}
+              <Button label="Sync now" onPress={syncNow} busy={props.syncing} busyLabel="Syncing" />
+            </View>
+            <Section title="Replace one side" footer={<Help>For a collection that went wrong on one device, as Anki's one-way sync does.</Help>}>
+              <Group>
+                <NavRow first label="Upload Franki's collection" detail="Replaces the server's" onPress={() => oneWay('upload')} disabled={props.syncing} />
+                <NavRow label="Download the server's collection" detail="Replaces this iPhone's" onPress={() => oneWay('download')} disabled={props.syncing} />
+              </Group>
+            </Section>
             <Button label="Turn off sync" variant="destructive" onPress={turnOff} disabled={props.syncing} />
-            <Help>To replace one side on purpose, for a collection that went wrong on one device (Anki's one-way sync):</Help>
-            <Button label="Upload Franki's collection" variant="secondary" onPress={() => oneWay('upload')} disabled={props.syncing} />
-            <Button label="Download the server's collection" variant="secondary" onPress={() => oneWay('download')} disabled={props.syncing} />
-          </Card>
+          </>
         ) : (
-          <Card>
-            <Text style={{ ...type.headline, color: c.text }}>Sync with your Anki server</Text>
+          <>
             <Help>
-              Franki syncs with an Anki sync server you run yourself, the same one Anki on your computer and AnkiMobile sync
-              with. It can't sync with AnkiWeb. Set one up from your computer with the steps in the server folder of Franki's repository.
+              Franki syncs with an Anki sync server you run yourself, the same one Anki on your computer and AnkiMobile use.
+              It can't sync with AnkiWeb. The server folder of Franki's repository has the steps to set one up.
             </Help>
-            <Field label="Server address" value={server} onChangeText={setServer} placeholder="e.g. anki.example.com"
-              autoCapitalize="none" autoCorrect={false} keyboardType="url" textContentType="URL" error={!!error && !server.trim()}
-              returnKeyType="next" submitBehavior="submit" onSubmitEditing={() => userField.current?.focus()} />
-            <Field ref={userField} label="User name" value={user} onChangeText={setUser} autoCapitalize="none" autoCorrect={false}
-              textContentType="username" error={!!error && !user.trim()}
-              returnKeyType="next" submitBehavior="submit" onSubmitEditing={() => passwordField.current?.focus()} />
-            <Field ref={passwordField} label="Password" value={password} onChangeText={setPassword} secureTextEntry textContentType="password"
-              onSubmitEditing={submit} returnKeyType="go" error={!!error && !password} />
-            {error ? <Text style={{ ...type.subhead, color: c.danger }}>{error}</Text> : null}
-            {failed ? <ErrorNote message={failed} /> : null}
+            <Card>
+              <Field label="Server address" value={server} onChangeText={setServer} placeholder="e.g. anki.example.com"
+                autoCapitalize="none" autoCorrect={false} keyboardType="url" textContentType="URL" error={!!error && !server.trim()}
+                returnKeyType="next" submitBehavior="submit" onSubmitEditing={() => userField.current?.focus()} />
+              <Field ref={userField} label="User name" value={user} onChangeText={setUser} autoCapitalize="none" autoCorrect={false}
+                textContentType="username" error={!!error && !user.trim()}
+                returnKeyType="next" submitBehavior="submit" onSubmitEditing={() => passwordField.current?.focus()} />
+              <Field ref={passwordField} label="Password" value={password} onChangeText={setPassword} secureTextEntry textContentType="password"
+                onSubmitEditing={submit} returnKeyType="go" error={!!error && !password} />
+              {error ? <Text style={{ ...type.subhead, color: c.danger }}>{error}</Text> : null}
+              {failed ? <ErrorNote message={failed} /> : null}
+              <Button label="Sign in and sync" onPress={submit} busy={busy || props.syncing} />
+            </Card>
             <Help>Franki doesn't store your password. It keeps a sign-in key in the iPhone's Keychain.</Help>
-            <Button label="Sign in and sync" onPress={submit} busy={busy || props.syncing} />
-          </Card>
+          </>
         )}
-        <MessageList lines={log} />
       </ScrollView>
     </Screen>
   );

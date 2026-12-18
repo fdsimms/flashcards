@@ -14,7 +14,8 @@ import { loadParticle } from '../speakerPref';
 import { loadToolMarks } from '../../tools/storage';
 import { toolById } from '../../tools/tools';
 import { haptic } from '../haptics';
-import { Button, Card, ErrorNote, Help, Icon, Loading, PageTitle, Screen, Segments, Tag, Tappable, Text, TextButton } from '../kit';
+import { Button, Card, ErrorNote, Help, Icon, PageTitle, Screen, Segments, Tag, Tappable, Text, TextButton } from '../kit';
+import { SkeletonList } from '../Skeleton';
 import { MIN_TAP, hairline, readable, space, type, useTheme, type Colors } from '../theme';
 import { useCollection, useCrams } from '../useCrams';
 import { PlanSteps } from './CramBits';
@@ -170,7 +171,7 @@ export function CramThemes({ repo, api, cramId, onOpen, onUse, onSkip }: {
           value={stretch ? 'stretch' : 'comfortable'}
           onChange={(v) => pickStretch(v === 'stretch')}
         />
-        {!collection.loaded || !cramsLoaded ? <Loading /> : null}
+        {!collection.loaded || !cramsLoaded ? <SkeletonList /> : null}
         {noWords && language ? <Help>{`Needs ${LANGUAGES[language].name} words you've studied at least once.`}</Help> : null}
         {problem ? <ErrorNote message={problem} onRetry={() => { void ask(false, stretch); }} /> : null}
         {asking && !shown ? (

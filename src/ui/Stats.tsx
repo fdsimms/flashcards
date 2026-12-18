@@ -12,7 +12,8 @@ import { reviewWrites } from '../core/writeQueue';
 import type { AnkiLink } from '../db/ankiLink';
 import type { Repo } from '../db/repo';
 import { WANIKANI_SCOPE } from '../wanikani/log';
-import { Card as Box, Chip, Group, Help, Loading, NavRow, Screen, Section, Segments, Text } from './kit';
+import { Card as Box, Chip, Group, Help, NavRow, Screen, Section, Segments, Text } from './kit';
+import { LoadingRows } from './Skeleton';
 import { AnswerButtonsBox, HoursBox, RetentionTable } from './StatsAnswers';
 import { Bars } from './StatsBars';
 import { StatFigures } from './StatsPieces';
@@ -107,9 +108,7 @@ export function Stats({ repo, wanikani = [], onTrouble, onWeek }: { repo: Repo &
   return (
     <Screen title="Stats">
       {!stats ? (
-        <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, flexGrow: 1 }}>
-          <Loading error={error} onRetry={() => setAttempt((n) => n + 1)} />
-        </ScrollView>
+        <LoadingRows error={error} onRetry={() => setAttempt((n) => n + 1)} rows={4} />
       ) : null}
       {!stats ? null : (
         <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingBottom: space.l, gap: space.m }}>

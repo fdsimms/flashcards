@@ -17,7 +17,8 @@ import { isRetrying, queuedFor } from '../../reader/noteQueue';
 import type { AppRepo } from '../AppContext';
 import { haptic } from '../haptics';
 import { HoldStrip } from '../HoldUndo';
-import { CheckboxRow, ErrorNote, Group, Help, Loading, NavRow, Screen, SwipeAction, SwipeToReveal } from '../kit';
+import { CheckboxRow, ErrorNote, Group, Help, NavRow, Screen, SwipeAction, SwipeToReveal } from '../kit';
+import { LoadingRows } from '../Skeleton';
 import { SelectBar } from '../SelectBar';
 import { readable, space, useTheme, type Colors } from '../theme';
 import { capCramCards, deleteCramWords, saveCram, setCramTag, useCollection, useCrams } from '../useCrams';
@@ -82,7 +83,7 @@ export function CramWordList(props: {
     () => (cram && !cram.finishedAt && hasTalkLines(cram) && language ? lineWordsReport({ cram, lines: cramLines(cram), notes: collection.notes, cards: collection.cards, language }) : undefined),
     [cram, language, collection.notes, collection.cards],
   );
-  if (!cram || !collection.loaded) return <Screen title="Words and phrases" largeTitle={false}><Loading /></Screen>;
+  if (!cram || !collection.loaded) return <Screen title="Words and phrases" largeTitle={false}><LoadingRows /></Screen>;
 
   const phrases = cram.phrases ?? [];
   const pending = pendingRequests(cram, notes);

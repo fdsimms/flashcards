@@ -1,8 +1,8 @@
 import React, { useEffect, useRef } from 'react';
-import { Animated, Easing, View } from 'react-native';
-import { Card } from './kit';
+import { Animated, Easing, ScrollView, View } from 'react-native';
+import { Card, Loading } from './kit';
 import { useReduceMotion } from './motion';
-import { radius, space, useTheme, smooth } from './theme';
+import { radius, readable, space, useTheme, smooth } from './theme';
 
 /**
  * Wraps placeholders so they pulse gently while content loads (still, with Reduce Motion), and
@@ -49,5 +49,18 @@ export function SkeletonList({ rows = 3 }: { rows?: number }) {
         </Card>
       ))}
     </Pulse>
+  );
+}
+
+/**
+ * What a screen shows until its data is in, in place of `Loading`'s spinner: placeholder rows where
+ * the content will be, so the screen has a shape at once. A failed read shows `Loading`'s error and Try again.
+ */
+export function LoadingRows({ error, onRetry, rows = 3 }: { error?: string | null; onRetry?: () => void; rows?: number }) {
+  if (error) return <Loading error={error} onRetry={onRetry} />;
+  return (
+    <ScrollView contentInsetAdjustmentBehavior="automatic" scrollEnabled={false} contentContainerStyle={{ ...readable, padding: space.l }}>
+      <SkeletonList rows={rows} />
+    </ScrollView>
   );
 }

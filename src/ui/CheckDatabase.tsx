@@ -5,7 +5,7 @@ import { runDatabaseCheck } from '../anki/dbCheckService';
 import type { NoteStore } from '../anki/noteService';
 import { failureText } from '../core/failure';
 import type { AnkiLink } from '../db/ankiLink';
-import { Button, Card, ErrorNote, Help, Screen, SECTION_GAP, Text } from './kit';
+import { Button, Card, EmptyState, ErrorNote, Help, Screen, SECTION_GAP, Text } from './kit';
 import { readable, space, type, useTheme } from './theme';
 
 /**
@@ -38,11 +38,10 @@ export function CheckDatabase({ repo, sync }: { repo: NoteStore & AnkiLink; sync
       <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, padding: space.l, gap: SECTION_GAP }}>
         <Help>Finds and fixes problems in the collection, as Anki's Check Database does. Franki syncs first. If a fix needs a full sync, the next sync asks which collection to keep.</Help>
         {error ? <ErrorNote message={error} onRetry={() => void run()} /> : null}
-        {report ? (
+        {report && !lines.length ? <EmptyState icon="checkmark.circle" title="No problems found" /> : null}
+        {report && lines.length ? (
           <Card>
-            {lines.length
-              ? lines.map((line) => <Text key={line} style={{ ...type.body, color: c.text }}>{line}</Text>)
-              : <Text style={{ ...type.body, color: c.text }}>No problems found.</Text>}
+            {lines.map((line) => <Text key={line} style={{ ...type.body, color: c.text }}>{line}</Text>)}
             {report.schemaChanged ? <Help>One of these fixes needs a full sync. The next sync asks whether to upload this iPhone's collection or download the server's. Upload it, so your other devices get the fixes.</Help> : null}
           </Card>
         ) : null}

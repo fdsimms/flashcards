@@ -5,7 +5,7 @@ import { deleteEmptyCardsRecorded, loadEmptyCards, type NoteWithEmptyCards } fro
 import type { NoteStore } from '../anki/noteService';
 import { failureText } from '../core/failure';
 import { notePreview } from '../core/noteEditing';
-import { Button, Card, Help, Loading, Screen, SECTION_GAP, Text } from './kit';
+import { Button, Card, EmptyState, Help, Loading, Screen, SECTION_GAP, Text } from './kit';
 import { readable, space, type, useTheme } from './theme';
 import type { UndoState } from './useUndo';
 
@@ -54,11 +54,9 @@ export function EmptyCards({ repo, undo }: { repo: NoteStore; undo: UndoState })
     <Screen title="Empty cards" largeTitle={false} footer={count ? <Button label={label} variant="destructive" onPress={() => void remove()} busy={busy} /> : undefined}>
       {!found ? <Loading error={error} onRetry={() => void load()} /> : (
         <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, padding: space.l, gap: SECTION_GAP }}>
-          <Help>
-            {found.length
-              ? 'Cards whose front would show nothing, e.g. a reverse card whose Back was cleared. Deleting them keeps the notes and their review history.'
-              : 'No card is empty.'}
-          </Help>
+          {found.length
+            ? <Help>Cards whose front would show nothing, e.g. a reverse card whose Back was cleared. Deleting them keeps the notes and their review history.</Help>
+            : <EmptyState icon="checkmark.circle" title="No empty cards" body="Every card has something on its front." />}
           {found.slice(0, SHOWN).map((f) => (
             <Card key={f.note.id}>
               <Text style={{ ...type.subhead, color: c.textSecondary }}>{notePreview(f.note).front || notePreview(f.note).back || f.note.model}</Text>

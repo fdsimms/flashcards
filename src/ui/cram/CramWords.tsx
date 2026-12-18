@@ -13,7 +13,8 @@ import type { Note } from '../../core/types';
 import type { Language, QueuedNote } from '../../reader/api';
 import { LANGUAGES } from '../../reader/languages';
 import { haptic } from '../haptics';
-import { CheckboxRow, ErrorNote, Field, Group, Help, Loading, NavRow, Screen, Text } from '../kit';
+import { CheckboxRow, ErrorNote, Field, Group, Help, NavRow, Screen, Text } from '../kit';
+import { LoadingRows } from '../Skeleton';
 import { radius, readable, space, type, useTheme } from '../theme';
 import { capCramCards, cramsNow, saveCram, setCramTag, useCollection, useCrams } from '../useCrams';
 import { useKeyboardScroll } from '../useKeyboardScroll';
@@ -83,7 +84,7 @@ export function CramWords({ repo, id, initial, card, findWords, queue, queued, a
   const notListed = (words: LessonWordCandidate[]) => withoutListedWords(words, listedNotes);
   const exact = typed && rows.some((n) => headword(n).trim().toLowerCase() === typed.toLowerCase());
 
-  if (!cram || !collection.loaded) return <Screen title="Add" largeTitle={false}><Loading /></Screen>;
+  if (!cram || !collection.loaded) return <Screen title="Add" largeTitle={false}><LoadingRows /></Screen>;
   const tag = cramTag(cram);
   const checked = (note: Note) => asked.get(note.id) ?? inCramIds.has(note.id);
   const toggle = async (note: Note) => {

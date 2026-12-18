@@ -7,7 +7,8 @@ import { failureText } from '../../core/failure';
 import { ROMANIZED_LESSON_LANGUAGES } from '../../core/lessonWords';
 import { LANGUAGES } from '../../reader/languages';
 import { haptic } from '../haptics';
-import { Button, ErrorNote, Field, Help, Loading, Screen, Text } from '../kit';
+import { Button, ErrorNote, Field, Help, Screen, Text } from '../kit';
+import { LoadingRows } from '../Skeleton';
 import { readable, space, type, useTheme } from '../theme';
 import { cramsNow, saveCram, useCollection, useCrams } from '../useCrams';
 import { useKeyboardScroll } from '../useKeyboardScroll';
@@ -33,7 +34,7 @@ export function CramPhraseEdit({ repo, id, text, onDone }: { repo: NoteStore; id
   /** A failure, shown as an ErrorNote; `problem` is what to fix in what was typed. */
   const [failed, setFailed] = useState<string>();
 
-  if (!cram || !collection.loaded) return <Screen title="Edit phrase" largeTitle={false}><Loading /></Screen>;
+  if (!cram || !collection.loaded) return <Screen title="Edit phrase" largeTitle={false}><LoadingRows /></Screen>;
   if (!phrase) {
     return <Screen title="Edit phrase" largeTitle={false}><ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, padding: space.l }}><Help>This phrase isn't in the cram anymore.</Help></ScrollView></Screen>;
   }

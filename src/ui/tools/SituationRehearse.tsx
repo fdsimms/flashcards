@@ -4,7 +4,7 @@ import type { RegisterLevel } from '../../reader/registerLevel';
 import { LANGUAGES } from '../../reader/languages';
 import type { Partner, Rehearsal } from '../../reader/situations';
 import { haptic } from '../haptics';
-import { Button, Card, Help, Screen, Segments, Tag, Text } from '../kit';
+import { Button, Help, Screen, Segments, Tag, Text } from '../kit';
 import { RegisterPicker } from '../reader/RegisterPicker';
 import { radius, readable, smooth, space, type, useTheme } from '../theme';
 import { HandsFreeStart } from './HandsFreeBar';
@@ -40,15 +40,15 @@ export function SituationRehearse({ title, rehearsal, register, settingsRegister
           {n ? <Tag text={`Leaning on ${n} ${n === 1 ? 'word' : 'words'}`} color={c.accentInk} fill={c.accentFill} /> : null}
           {rehearsal.prepared.length && partner === 'tutor' ? <Tag text="Asks about your talking points" color={c.accentInk} fill={c.accentFill} /> : null}
         </View>
-        <Card>
+        <View style={{ gap: space.s }}>
           <Segments<Partner>
             options={[{ value: 'tutor', label: 'A conversation' }, { value: 'scene', label: 'A scene' }]}
             value={partner}
             onChange={onPartner}
           />
           <Help>{partner === 'tutor' ? `Claude is the person you're talking with and asks you about "${rehearsal.scene}".` : `Claude plays a person from "${rehearsal.scene}", and you play the other part.`}</Help>
-        </Card>
-        <Card><RegisterPicker own={register} settings={settingsRegister} onChange={onRegister} /></Card>
+        </View>
+        <RegisterPicker own={register} settings={settingsRegister} onChange={onRegister} />
         <Button label="Start" onPress={() => { haptic.tap(); onStart(false); }} />
         <HandsFreeStart speech={LANGUAGES[rehearsal.language].speech} onStart={() => onStart(true)} />
         <Button label="Pick a different scene" variant="secondary" onPress={() => { haptic.tap(); onPickOther(); }} />
