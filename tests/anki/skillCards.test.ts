@@ -44,7 +44,7 @@ describe('adding skill cards', () => {
     const { store, anki } = await franki();
     const got = await addSkillCards(store, { ...add, groups: ['time'] });
     // The collection has no Omnilanguage note type, so the words telling the time needs (one to ten, half, o'clock, the times of day...) are reported, not added.
-    expect(got).toEqual({ deck: 'Thai::Skills', added: 5, words: 0, wordsSkipped: 22, skipped: 0, upgraded: 0 });
+    expect(got).toEqual({ deck: 'Thai::Skills', added: 5, words: 0, wordsSkipped: 26, skipped: 0, upgraded: 0 });
     const notes = [...store.notes.values()].filter((n) => n.tags.includes('skill'));
     expect(notes).toHaveLength(5);
     expect(notes.every((n) => n.deck === 'Thai::Skills' && n.model === 'Basic' && /^\d+$/.test(n.id))).toBe(true);
@@ -164,7 +164,7 @@ describe('the words a skill needs', () => {
 
   it('are none for a skill that needs no words, and the number words, half, hundred, thousand and currency for the others', () => {
     expect(missingWordDrafts([], 'Thai', 'th', ['consonants', 'vowels', 'classifiers'])).toEqual([]);
-    expect(missingWordDrafts([], 'Thai', 'th', ['time', 'numbers', 'money']).map((d) => d.fields.Entry)).toEqual([...'หนึ่ง สอง สาม สี่ ห้า หก เจ็ด แปด เก้า สิบ ครึ่ง โมง ยี่ เอ็ด เที่ยง คืน ตี เช้า บ่าย เย็น ทุ่ม นาที ร้อย พัน หมื่น แสน บาท'.split(' ')]);
+    expect(missingWordDrafts([], 'Thai', 'th', ['time', 'numbers', 'money']).map((d) => d.fields.Entry)).toEqual([...'หนึ่ง สอง สาม สี่ ห้า หก เจ็ด แปด เก้า สิบ ครึ่ง โมง ตอน ตอนนี้ หนัง เริ่ม ยี่ เอ็ด เที่ยง คืน ตี เช้า บ่าย เย็น ทุ่ม นาที ร้อย พัน หมื่น แสน บาท'.split(' ')]);
   });
 
   it('are not counted as skill cards', () => {

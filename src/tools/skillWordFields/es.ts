@@ -77,4 +77,7 @@ export const ES_WORD_FIELDS: Record<string, Record<string, string>> = {
   'peso': { Context: 'Un taco cuesta veinte <b>pesos</b> aquí.', ContextTranslation: 'A taco costs twenty pesos here.', Register: 'neutral', Gender: 'm', Plural: 'pesos' },
   'centavo': { Context: 'No tengo ni un <b>centavo</b> en la cartera.', ContextTranslation: "I don't have a single cent in my wallet.", Register: 'neutral', Gender: 'm', Plural: 'centavos' },
   'con': { Context: 'Voy al cine <b>con</b> mis amigos.', ContextTranslation: 'I go to the movies with my friends.', Register: 'neutral' },
+  'a': { Context: 'El tren sale <b>a</b> las ocho.', ContextTranslation: "The train leaves at eight o'clock.", Register: 'neutral', Notes: 'With a time it means at: a las seis, a la una.' },
+  'película': { Context: 'Anoche vimos una <b>película</b> muy buena.', ContextTranslation: 'Last night we saw a very good movie.', Register: 'neutral', Gender: 'f', Plural: 'películas' },
+  'empezar': { Context: 'La clase <b>empieza</b> a las nueve.', ContextTranslation: "The class starts at nine o'clock.", Register: 'neutral', KeyForms: 'pattern: Verb in -ar. The e becomes ie when stressed: empiezo, empieza.' },
 };

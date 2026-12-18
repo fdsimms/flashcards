@@ -55,4 +55,7 @@ export const FR_WORD_FIELDS: Record<string, Record<string, string>> = {
   'premier': { Context: "C'est mon <b>premier</b> jour de travail.", ContextTranslation: "It's my first day of work.", Register: 'neutral' },
   'euro': { Context: 'Ce café coûte deux <b>euros</b>.', ContextTranslation: 'This coffee costs two euros.', Register: 'neutral', Gender: 'm', Plural: 'euros', KeyForms: 'pattern: Masculine noun.<br>plural: euros' },
   'centime': { Context: 'Elle a trouvé un <b>centime</b> par terre.', ContextTranslation: 'She found a cent on the ground.', Register: 'neutral', Gender: 'm', Plural: 'centimes' },
+  'à': { Context: 'Le train part <b>à</b> huit heures.', ContextTranslation: "The train leaves at eight o'clock.", Register: 'neutral', Notes: 'With a time it means at: à six heures, à midi.' },
+  'film': { Context: 'Nous avons vu un bon <b>film</b> hier soir.', ContextTranslation: 'We saw a good movie last night.', Register: 'neutral', Gender: 'm', Plural: 'films', KeyForms: 'pattern: Masculine noun.<br>plural: films' },
+  'commencer': { Context: 'Le cours <b>commence</b> à neuf heures.', ContextTranslation: "The class starts at nine o'clock.", Register: 'neutral', KeyForms: 'pattern: Verb in -er. The c takes a cedilla before a and o: nous commençons.' },
 };

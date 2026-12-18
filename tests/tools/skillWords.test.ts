@@ -69,7 +69,9 @@ describe('the word lists', () => {
 /** A word's first letters, accents off: the drills say it declined, so only its start is compared. */
 const TEEN_NB = ['elleve', 'tolv', 'tretten', 'fjorten', 'femten', 'seksten', 'sytten', 'atten', 'nitten'];
 const TENS_NB = ['tjue', 'tretti', 'førti', 'femti', 'seksti', 'sytti', 'åtti', 'nitti'];
-const stem4 = (w: string) => plain(w).slice(0, w.length <= 4 ? Math.max(1, w.length - 1) : Math.min(4, w.length - 2));
+/** A verb whose stem changes where its drills say it (empezar is said empieza). */
+const STEM_CHANGES: Record<string, string> = { empezar: 'emp' };
+const stem4 = (w: string) => STEM_CHANGES[w] ?? plain(w).slice(0, w.length <= 4 ? Math.max(1, w.length - 1) : Math.min(4, w.length - 2));
 
 /** Every answer a step's drill gives in `language` over many seeded draws (time and money draw from a few thousand questions). */
 function answersOf(step: DrillStep, language: Language): string {
@@ -102,6 +104,15 @@ describe('the words every drill step waits for', () => {
       }
     }
     expect(checked).toBeGreaterThan(600);
+  });
+
+  it('makes In a sentence wait for the words its sentences say beyond the time, in every language', () => {
+    const labels = (l: Language) => stepNeeds('time-sentence', l).map((n) => n.label);
+    for (const l of LANGUAGES) expect(labels(l), l).toContain('sentence words');
+    expect(stepNeeds('time-sentence', 'nb').find((n) => n.label === 'sentence words')).toMatchObject({ words: ['klokke', 'film', 'begynne'], min: 3 });
+    expect(stepNeeds('time-sentence', 'ru').find((n) => n.label === 'sentence words')?.words).toEqual(['в', 'сейчас', 'фильм', 'начинаться']);
+    // The steps before it don't: a bare time says none of them.
+    expect(stepNeeds('time-any', 'nb').map((n) => n.label)).not.toContain('sentence words');
   });
 
   it('only name steps that exist', () => {

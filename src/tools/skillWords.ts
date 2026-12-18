@@ -188,6 +188,19 @@ export const WORD_SETS: readonly WordSet[] = [
     el: numerals(TEEN_WORDS.el?.slice(0, 2), TEEN_MEANINGS), ru: numerals(TEEN_WORDS.ru?.slice(0, 2), TEEN_MEANINGS), fr: numerals(FR_TEENS.slice(0, 2), TEEN_MEANINGS),
   } },
 
+  // In a sentence says the time with a preposition, and a sentence about a movie starting (timeSentence.ts): the word for "at" where the language has one, "movie", "to start", and "now" where "it's" says it.
+  { label: 'sentence words', min: 'all', steps: ['time-sentence'], words: {
+    nb: [...one('klokke', 'clock; o\'clock'), ...one('film', 'movie'), ...one('begynne', 'to start; to begin', 'verb')],
+    de: [...one('um', 'at (a time)', 'preposition'), ...one('Film', 'movie'), ...one('beginnen', 'to start; to begin', 'verb')],
+    fr: [...one('à', 'at (a time)', 'preposition'), ...one('film', 'movie'), ...one('commencer', 'to start; to begin', 'verb')],
+    es: [...one('a', 'at (a time)', 'preposition'), ...one('película', 'movie'), ...one('empezar', 'to start; to begin', 'verb')],
+    el: [...one('σε', 'at; in; to', 'preposition'), ...one('ταινία', 'movie'), ...one('αρχίζω', 'to start; to begin', 'verb')],
+    ja: [...one('映画', 'movie'), ...one('始まる', 'to start; to begin', 'verb'), ...one('に', 'at (a time); to', 'particle')],
+    th: [...one('ตอน', 'at (a time); time'), ...one('ตอนนี้', 'now', 'adverb'), ...one('หนัง', 'movie'), ...one('เริ่ม', 'to start; to begin', 'verb')],
+    pl: [...one('o', 'at (a time)', 'preposition'), ...one('film', 'movie'), ...one('zaczynać', 'to start; to begin', 'verb')],
+    ru: [...one('в', 'at (a time); in', 'preposition'), ...one('сейчас', 'now', 'adverb'), ...one('фильм', 'movie'), ...one('начинаться', 'to start; to begin', 'verb')],
+  } },
+
   // ---- Norwegian ----
   { label: 'numbers 11 to 19', min: 'all', steps: TEEN_STEPS, words: { nb: numerals(TEEN_WORDS.nb, TEEN_MEANINGS) } },
   { label: 'tens', min: 'all', steps: TENS_STEPS, words: { nb: numerals(TENS_WORDS.nb, TENS_MEANINGS) } },

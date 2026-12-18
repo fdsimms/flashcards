@@ -1312,6 +1312,79 @@
       },
       {
        "fields": {
+        "Entry": "ตอน",
+        "Meaning": "at (a time); time",
+        "Language": "thai",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y",
+        "Context": "ฉันตื่น<b>ตอน</b>หกโมงเช้า",
+        "ContextTranslation": "I wake up at six in the morning.",
+        "ContextRomanized": "chǎn dtùuen dtaawn hòk moong cháao",
+        "Register": "neutral",
+        "Classifier": "-",
+        "Notes": "ตอน + a time means at that time: ตอนเก้าโมง.",
+        "Transliteration": "dtaawn"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "ตอนนี้",
+        "Meaning": "now",
+        "Language": "thai",
+        "PartOfSpeech": "adverb",
+        "GenerateReverse": "y",
+        "Context": "<b>ตอนนี้</b>ฉันอยู่ที่บ้าน",
+        "ContextTranslation": "I am at home now.",
+        "ContextRomanized": "dtaawn-níi chǎn yùu thîi bâan",
+        "Register": "neutral",
+        "Classifier": "-",
+        "Transliteration": "dtaawn-níi"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "หนัง",
+        "Meaning": "movie",
+        "Language": "thai",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y",
+        "Context": "เมื่อวานฉันดู<b>หนัง</b>",
+        "ContextTranslation": "I watched a movie yesterday.",
+        "ContextRomanized": "mûea-waan chǎn duu nǎng",
+        "Register": "neutral",
+        "Classifier": "เรื่อง",
+        "Transliteration": "nǎng"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "เริ่ม",
+        "Meaning": "to start; to begin",
+        "Language": "thai",
+        "PartOfSpeech": "verb",
+        "GenerateReverse": "y",
+        "Context": "หนัง<b>เริ่ม</b>ตอนหกโมงเย็น",
+        "ContextTranslation": "The movie starts at six in the evening.",
+        "ContextRomanized": "nǎng rə̂əm dtaawn hòk moong yen",
+        "Register": "neutral",
+        "Classifier": "-",
+        "Transliteration": "rə̂əm"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
         "Entry": "ยี่",
         "Meaning": "two",
         "Language": "thai",
@@ -4211,6 +4284,55 @@
         "Context": "Siempre comemos a las <b>doce</b> del día.",
         "ContextTranslation": "We always eat at twelve noon.",
         "Register": "neutral"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "a",
+        "Meaning": "at (a time)",
+        "Language": "spanish",
+        "PartOfSpeech": "preposition",
+        "GenerateReverse": "y",
+        "Context": "El tren sale <b>a</b> las ocho.",
+        "ContextTranslation": "The train leaves at eight o'clock.",
+        "Register": "neutral",
+        "Notes": "With a time it means at: a las seis, a la una."
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "película",
+        "Meaning": "movie",
+        "Language": "spanish",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y",
+        "Context": "Anoche vimos una <b>película</b> muy buena.",
+        "ContextTranslation": "Last night we saw a very good movie.",
+        "Register": "neutral",
+        "Gender": "f",
+        "Plural": "películas"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "empezar",
+        "Meaning": "to start; to begin",
+        "Language": "spanish",
+        "PartOfSpeech": "verb",
+        "GenerateReverse": "y",
+        "Context": "La clase <b>empieza</b> a las nueve.",
+        "ContextTranslation": "The class starts at nine o'clock.",
+        "Register": "neutral",
+        "KeyForms": "pattern: Verb in -ar. The e becomes ie when stressed: empiezo, empieza."
        },
        "tags": [
         "skill::words"
@@ -7923,6 +8045,56 @@
       },
       {
        "fields": {
+        "Entry": "à",
+        "Meaning": "at (a time)",
+        "Language": "french",
+        "PartOfSpeech": "preposition",
+        "GenerateReverse": "y",
+        "Context": "Le train part <b>à</b> huit heures.",
+        "ContextTranslation": "The train leaves at eight o'clock.",
+        "Register": "neutral",
+        "Notes": "With a time it means at: à six heures, à midi."
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "film",
+        "Meaning": "movie",
+        "Language": "french",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y",
+        "Context": "Nous avons vu un bon <b>film</b> hier soir.",
+        "ContextTranslation": "We saw a good movie last night.",
+        "Register": "neutral",
+        "Gender": "m",
+        "Plural": "films",
+        "KeyForms": "pattern: Masculine noun.<br>plural: films"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "commencer",
+        "Meaning": "to start; to begin",
+        "Language": "french",
+        "PartOfSpeech": "verb",
+        "GenerateReverse": "y",
+        "Context": "Le cours <b>commence</b> à neuf heures.",
+        "ContextTranslation": "The class starts at nine o'clock.",
+        "Register": "neutral",
+        "KeyForms": "pattern: Verb in -er. The c takes a cedilla before a and o: nous commençons."
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
         "Entry": "treize",
         "Meaning": "thirteen",
         "Language": "french",
@@ -10594,6 +10766,56 @@
         "Context": "Der Zug kommt um <b>zwölf</b> Uhr an.",
         "ContextTranslation": "The train arrives at twelve o'clock.",
         "Register": "neutral"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "um",
+        "Meaning": "at (a time)",
+        "Language": "german",
+        "PartOfSpeech": "preposition",
+        "GenerateReverse": "y",
+        "Context": "Wir treffen uns <b>um</b> sechs Uhr.",
+        "ContextTranslation": "We are meeting at six o'clock.",
+        "Register": "neutral",
+        "Notes": "With a time it means at: um sechs Uhr, um halb sechs."
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "Film",
+        "Meaning": "movie",
+        "Language": "german",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y",
+        "Context": "Der <b>Film</b> war sehr spannend.",
+        "ContextTranslation": "The movie was very exciting.",
+        "Register": "neutral",
+        "Gender": "m",
+        "Plural": "Filme",
+        "Genitive": "des Films"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "beginnen",
+        "Meaning": "to start; to begin",
+        "Language": "german",
+        "PartOfSpeech": "verb",
+        "GenerateReverse": "y",
+        "Context": "Der Unterricht <b>beginnt</b> um acht Uhr.",
+        "ContextTranslation": "The class starts at eight o'clock.",
+        "Register": "neutral",
+        "KeyForms": "pattern: Strong verb.<br>present: beginnt<br>past: begann<br>perfect: hat begonnen"
        },
        "tags": [
         "skill::words"
@@ -14005,6 +14227,54 @@
       },
       {
        "fields": {
+        "Entry": "σε",
+        "Meaning": "at; in; to",
+        "Language": "greek",
+        "PartOfSpeech": "preposition",
+        "GenerateReverse": "y",
+        "Context": "Το τρένο φεύγει <b>στις</b> οκτώ.",
+        "ContextTranslation": "The train leaves at eight o'clock.",
+        "Register": "neutral",
+        "Notes": "Joins with the article: στις before an hour, στη before μία."
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "ταινία",
+        "Meaning": "movie",
+        "Language": "greek",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y",
+        "Context": "Η <b>ταινία</b> ήταν πολύ ωραία.",
+        "ContextTranslation": "The movie was very nice.",
+        "Register": "neutral",
+        "Gender": "f",
+        "Plural": "ταινίες"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "αρχίζω",
+        "Meaning": "to start; to begin",
+        "Language": "greek",
+        "PartOfSpeech": "verb",
+        "GenerateReverse": "y",
+        "Context": "Το μάθημα <b>αρχίζει</b> στις εννιά.",
+        "ContextTranslation": "The class starts at nine o'clock.",
+        "Register": "neutral"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
         "Entry": "δεκατρία",
         "Meaning": "thirteen",
         "Language": "greek",
@@ -17258,6 +17528,55 @@
       },
       {
        "fields": {
+        "Entry": "映画",
+        "Meaning": "movie",
+        "Language": "japanese",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y",
+        "Context": "昨日、<b>映画</b>を見ました。",
+        "ContextTranslation": "I watched a movie yesterday.",
+        "Register": "neutral",
+        "KanaReading": "えいが"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "始まる",
+        "Meaning": "to start; to begin",
+        "Language": "japanese",
+        "PartOfSpeech": "verb",
+        "GenerateReverse": "y",
+        "Context": "授業は九時に<b>始まります</b>。",
+        "ContextTranslation": "Class starts at nine o'clock.",
+        "Register": "neutral",
+        "KanaReading": "はじまる",
+        "Notes": "Something starts by itself. 始める is to start something."
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "に",
+        "Meaning": "at (a time); to",
+        "Language": "japanese",
+        "PartOfSpeech": "particle",
+        "GenerateReverse": "y",
+        "Context": "会議は十時<b>に</b>始まります。",
+        "ContextTranslation": "The meeting starts at ten o'clock.",
+        "Register": "neutral",
+        "Notes": "After a time of day it means at: 六時に."
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
         "Entry": "時",
         "Meaning": "o'clock",
         "Language": "japanese",
@@ -19519,6 +19838,59 @@
         "Context": "Det er <b>tolv</b> elever i klassen.",
         "ContextTranslation": "There are twelve pupils in the class.",
         "Register": "neutral"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "klokke",
+        "Meaning": "clock; o'clock",
+        "Language": "norwegian",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y",
+        "Context": "Hva er <b>klokka</b> nå?",
+        "ContextTranslation": "What time is it now?",
+        "Register": "neutral",
+        "Gender": "f",
+        "Plural": "klokker",
+        "KeyForms": "pattern: Feminine noun, also masculine (en klokke).<br>plural: klokker",
+        "Notes": "Klokka er seks means it is six o'clock, and klokka seks means at six o'clock."
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "film",
+        "Meaning": "movie",
+        "Language": "norwegian",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y",
+        "Context": "Vi så en god <b>film</b> i går.",
+        "ContextTranslation": "We watched a good movie yesterday.",
+        "Register": "neutral",
+        "Gender": "m",
+        "Plural": "filmer",
+        "KeyForms": "pattern: Masculine noun.<br>plural: filmer"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "begynne",
+        "Meaning": "to start; to begin",
+        "Language": "norwegian",
+        "PartOfSpeech": "verb",
+        "GenerateReverse": "y",
+        "Context": "Timen skal <b>begynne</b> klokka ni.",
+        "ContextTranslation": "The class will start at nine o'clock.",
+        "Register": "neutral",
+        "KeyForms": "pattern: Verb.<br>present: begynner<br>past: begynte<br>perfect: har begynt"
        },
        "tags": [
         "skill::words"
@@ -22585,6 +22957,57 @@
         "Gender": "m",
         "Plural": "kwadranse",
         "KeyForms": "pattern: Masculine inanimate.<br>genitive: kwadransa<br>plural: kwadranse"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "o",
+        "Meaning": "at (a time)",
+        "Language": "polish",
+        "PartOfSpeech": "preposition",
+        "GenerateReverse": "y",
+        "Context": "Lekcja zaczyna się <b>o</b> dziewiątej.",
+        "ContextTranslation": "The class starts at nine o'clock.",
+        "Register": "neutral",
+        "Sense": "at a time, not about",
+        "Notes": "With a time it takes the locative: o szóstej, o wpół do trzeciej. A time counted with za takes no o: za kwadrans trzecia."
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "film",
+        "Meaning": "movie",
+        "Language": "polish",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y",
+        "Context": "Wczoraj obejrzeliśmy dobry <b>film</b>.",
+        "ContextTranslation": "Yesterday we watched a good movie.",
+        "Register": "neutral",
+        "Gender": "m",
+        "KeyForms": "pattern: Masculine inanimate.<br>genitive: filmu<br>plural: filmy"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "zaczynać",
+        "Meaning": "to start; to begin",
+        "Language": "polish",
+        "PartOfSpeech": "verb",
+        "GenerateReverse": "y",
+        "Context": "Film <b>zaczyna</b> się o dwudziestej.",
+        "ContextTranslation": "The movie starts at eight p.m.",
+        "Register": "neutral",
+        "KeyForms": "pattern: Imperfective verb. The perfective is zacząć.",
+        "Notes": "Zaczynać się means to start by itself; zaczynać something is to start it."
        },
        "tags": [
         "skill::words"
@@ -26947,6 +27370,72 @@
         "Context": "В году ровно <b>двенадцать</b> месяцев.",
         "ContextTranslation": "A year has exactly twelve months.",
         "Register": "neutral"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "в",
+        "Meaning": "at (a time); in",
+        "Language": "russian",
+        "PartOfSpeech": "preposition",
+        "GenerateReverse": "y",
+        "Context": "Занятие начинается <b>в</b> девять часов.",
+        "ContextTranslation": "The class starts at nine o'clock.",
+        "Register": "neutral",
+        "Sense": "at a time, not inside",
+        "Notes": "With a time it means at: в шесть часов. Half past takes the prepositional: в половине седьмого."
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "сейчас",
+        "Meaning": "now",
+        "Language": "russian",
+        "PartOfSpeech": "adverb",
+        "GenerateReverse": "y",
+        "Context": "Я <b>сейчас</b> дома.",
+        "ContextTranslation": "I am at home now.",
+        "Register": "neutral"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "фильм",
+        "Meaning": "movie",
+        "Language": "russian",
+        "PartOfSpeech": "noun",
+        "GenerateReverse": "y",
+        "Context": "Вчера мы смотрели хороший <b>фильм</b>.",
+        "ContextTranslation": "Yesterday we watched a good movie.",
+        "Register": "neutral",
+        "Gender": "m",
+        "KeyForms": "pattern: Masculine inanimate.<br>genitive: фильма<br>plural: фильмы"
+       },
+       "tags": [
+        "skill::words"
+       ]
+      },
+      {
+       "fields": {
+        "Entry": "начинаться",
+        "Meaning": "to start; to begin",
+        "Language": "russian",
+        "PartOfSpeech": "verb",
+        "GenerateReverse": "y",
+        "Context": "Урок <b>начинается</b> в девять часов.",
+        "ContextTranslation": "The class starts at nine o'clock.",
+        "Register": "neutral",
+        "KeyForms": "pattern: Imperfective verb. The perfective is начаться.",
+        "Notes": "Means to start by itself. Начинать is to start something."
        },
        "tags": [
         "skill::words"
