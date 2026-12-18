@@ -591,7 +591,8 @@ narrator is usually neutral.
 - In "glosses", give a short English gloss for each stretch word and for every word you used that \
 is not in the list, and for each name ("a girl's name"). Also gloss every word you join from two or \
 more list words, like เข้าใจ ("understand", from เข้า and ใจ) or หน้าที่ ("duty", from หน้า and ที่): \
-such a word often means something its parts don't. For each of those words also give "translit", its pronunciation in Latin letters \
+such a word often means something its parts don't. Gloss each word in the sense it has in its \
+line, not its most common one. For each of those words also give "translit", its pronunciation in Latin letters \
 with tone marks and a hyphen between syllables, as the learner's own cards write it: \
 nǎng-sǔue (หนังสือ), kâao (ข้าว), mâi-pen-rai (ไม่เป็นไร).
 
@@ -679,7 +680,10 @@ narrator is usually neutral.
 is neither an allowed common word nor on the list. Also gloss any word whose form matches a listed \
 word but is used here as a different word, such as a verb form that two verbs share. A gloss is \
 the word's own meaning: leave out a preposition or auxiliary that goes with it in the line ("hoods", \
-not "in hoods"; "eaten", not "has eaten"), since that is a word of its own.
+not "in hoods"; "eaten", not "has eaten"), since that is a word of its own. Gloss each word in the \
+sense and form it has in its line, not its most common one: a word used there as a noun gets the \
+noun ("the stranger", not "stranger's"), and a form two words share gets the word it is there ("of \
+the house", not "at home").
 
 The learner's flashcard words, one per line as: word | meaning | M (well known) or Y (still being \
 learned)

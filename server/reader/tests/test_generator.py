@@ -407,6 +407,15 @@ def test_each_line_keeps_the_register_the_model_gave_it() -> None:
     assert [ln.register for ln in result.lines] == ["casual", "formal", "", ""]
 
 
+def test_a_word_is_glossed_in_the_sense_it_has_in_its_line_in_every_language() -> None:
+    # A Russian text glossed чужим "stranger's" where it was the noun, and дома "at home" where it
+    # was the genitive of дом.
+    for language in ("th", "ru", "es"):
+        assert "has in its line, not its most common one" in " ".join(
+            system_prompt(ENTRIES, language).split()
+        )
+
+
 def test_the_register_is_asked_for_in_every_language_and_the_schema() -> None:
     assert '"register"' in system_prompt(ENTRIES, "th")
     assert '"register"' in system_prompt(ENTRIES, "es")
