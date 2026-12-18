@@ -53,7 +53,7 @@ export const PRESET_GROUPS: { id: PresetGroup; title: string; named: string }[] 
   { id: 'leeches', title: 'Leeches', named: 'leech options' },
   { id: 'easyDays', title: 'Easy days', named: 'easy days' },
   { id: 'audio', title: 'Audio and timer', named: 'audio and timer options' },
-  { id: 'autoAdvance', title: 'Auto Advance', named: 'Auto Advance options' },
+  { id: 'autoAdvance', title: 'Auto advance', named: 'Auto advance options' },
   { id: 'order', title: 'Display order', named: 'display order' },
 ];
 

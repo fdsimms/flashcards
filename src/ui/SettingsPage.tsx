@@ -188,9 +188,9 @@ function DeckRows({ repo, onOpen }: { repo: Repo; onOpen: (route: string) => voi
       </Group>
       <Section title="Collection upkeep">
         <Group>
-          <NavRow first label="Check Database" detail="Find and fix problems in the Anki collection" onPress={() => onOpen('/check-database')} />
-          <NavRow label="Check Media" detail="Images and sounds no note uses, and ones notes use that are missing" onPress={() => onOpen('/check-media')} />
-          <NavRow label="Empty Cards" detail="Cards whose front would show nothing" onPress={() => onOpen('/empty-cards')} />
+          <NavRow first label="Check database" detail="Find and fix problems in the Anki collection" onPress={() => onOpen('/check-database')} />
+          <NavRow label="Check media" detail="Images and sounds no note uses, and ones notes use that are missing" onPress={() => onOpen('/check-media')} />
+          <NavRow label="Empty cards" detail="Cards whose front would show nothing" onPress={() => onOpen('/empty-cards')} />
         </Group>
       </Section>
       <Section title="Diagnostics" footer={<Help>Times each answer in Review, on a line under the card: showing the answer, the next card appearing, and saving. Until the first answer, the line also shows how long the deck took to open, and which steps took the time. Stays on until Franki is closed.</Help>}>

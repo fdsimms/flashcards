@@ -201,8 +201,8 @@ export function Browse({ repo, undo, onEditNote, onCardInfo, initialDeck, initia
           ) : null}
           {!sel.selecting ? (
             <Stack.Toolbar.Menu icon="ellipsis.circle" accessibilityLabel="Browse tools">
-              <Stack.Toolbar.MenuAction icon="magnifyingglass" disabled={!found.length} onPress={() => router.push({ pathname: '/find-replace', params: { scope: keepBrowseScope(foundIds, scopeLabel(found.length, false)) } })}>Find and Replace</Stack.Toolbar.MenuAction>
-              <Stack.Toolbar.MenuAction icon="square.on.square" disabled={!found.length} onPress={() => router.push({ pathname: '/find-duplicates', params: { scope: keepBrowseScope(foundIds, scopeLabel(found.length, false)) } })}>Find Duplicates</Stack.Toolbar.MenuAction>
+              <Stack.Toolbar.MenuAction icon="magnifyingglass" disabled={!found.length} onPress={() => router.push({ pathname: '/find-replace', params: { scope: keepBrowseScope(foundIds, scopeLabel(found.length, false)) } })}>Find and replace</Stack.Toolbar.MenuAction>
+              <Stack.Toolbar.MenuAction icon="square.on.square" disabled={!found.length} onPress={() => router.push({ pathname: '/find-duplicates', params: { scope: keepBrowseScope(foundIds, scopeLabel(found.length, false)) } })}>Find duplicates</Stack.Toolbar.MenuAction>
               <Stack.Toolbar.MenuAction icon="tag" onPress={() => router.push('/tags')}>Tags</Stack.Toolbar.MenuAction>
             </Stack.Toolbar.Menu>
           ) : null}

@@ -79,7 +79,7 @@ export function CheckMedia({ repo, undo, sync }: { repo: Repo & AnkiLink; undo: 
   const names = (list: string[]) => `${list.slice(0, SHOWN).join('\n')}${list.length > SHOWN ? `\nand ${(list.length - SHOWN).toLocaleString('en-US')} more` : ''}`;
 
   return (
-    <Screen title="Check Media" floating={undo.offer ? <HoldStrip offer={undo.offer} onUndo={undo.onOffer} /> : undefined}>
+    <Screen title="Check media" floating={undo.offer ? <HoldStrip offer={undo.offer} onUndo={undo.onOffer} /> : undefined}>
       {!result ? <Loading error={error} onRetry={() => void check()} /> : (
         <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, padding: space.l, gap: SECTION_GAP }}>
           <Help>The phone's images and sounds against every note, as Anki's Check Media compares them. Franki syncs first, so files from your other devices are here.</Help>

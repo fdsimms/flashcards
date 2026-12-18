@@ -135,7 +135,7 @@ export async function applyFindReplaceRecorded(store: NoteStore, noteIds: string
   const cards = cardsByNote(await store.listCards(), new Set(noteIds));
   let nids: number[] | undefined;
   return recorded(store, {
-    label: 'Find and Replace',
+    label: 'Find and replace',
     franki: { noteIds, tables: ['notes', 'cards'] },
     ankiKeys: async (db) => {
       nids ??= [...(await ankiNoteIds(store, cards)).values()];

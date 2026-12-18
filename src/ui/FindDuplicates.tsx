@@ -78,7 +78,7 @@ export function FindDuplicates({ repo, undo, noteIds, label, onEditNote }: {
 
   const count = groups?.length ?? 0;
   return (
-    <Screen title="Find Duplicates" floating={undo.offer ? <HoldStrip offer={undo.offer} onUndo={undo.onOffer} /> : undefined} footer={count ? <Button label="Tag duplicates" variant="secondary" onPress={() => void tagThem()} busy={busy} /> : undefined}>
+    <Screen title="Find duplicates" floating={undo.offer ? <HoldStrip offer={undo.offer} onUndo={undo.onOffer} /> : undefined} footer={count ? <Button label="Tag duplicates" variant="secondary" onPress={() => void tagThem()} busy={busy} /> : undefined}>
       {!fields || !groups ? <Loading error={error} onRetry={() => { setError(null); void find(); }} /> : (
         <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, padding: space.l, gap: SECTION_GAP }}>
           <Help>{`Among ${label}. Notes count as duplicates when the field's text is the same, formatting aside; an empty field never does.`}</Help>

@@ -70,7 +70,7 @@ export function useAutoAdvance(o: {
     if (on) { setOn(false); return; }
     const s = latest.current.settings;
     if (!s || (s.questionSecs <= 0 && s.answerSecs <= 0)) {
-      Alert.alert('Auto Advance has nothing to do here', "This deck's Anki options set no seconds to show the question or the answer. Set them under Auto Advance in Anki's deck options, then sync.");
+      Alert.alert('Auto advance has nothing to do here', "This deck's Anki options set no seconds to show the question or the answer. Set them under Auto Advance in Anki's deck options, then sync.");
       return;
     }
     setOn(true);

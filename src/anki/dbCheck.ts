@@ -53,7 +53,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 async function integrityAndOptimize(db: SyncDb): Promise<void> {
   const row = await db.first<Record<string, string>>('PRAGMA quick_check');
   if (!row || Object.values(row)[0] !== 'ok') {
-    throw new DbCheckRefused("The collection file is damaged, so Check Database can't fix it. Download the server's collection from Settings, Sync, or restore a backup.");
+    throw new DbCheckRefused("The collection file is damaged, so Check database can't fix it. Download the server's collection from Settings, Sync, or restore a backup.");
   }
   await db.run('VACUUM');
   await db.run('REINDEX');

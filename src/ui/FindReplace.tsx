@@ -94,7 +94,7 @@ export function FindReplace({ repo, undo, noteIds, label }: { repo: NoteStore; u
   const n = preview?.notes.length ?? 0;
   return (
     <Screen
-      title={preview ? `${n.toLocaleString('en-US')} ${n === 1 ? 'note changes' : 'notes change'}` : 'Find and Replace'}
+      title={preview ? `${n.toLocaleString('en-US')} ${n === 1 ? 'note changes' : 'notes change'}` : 'Find and replace'}
       largeTitle={false}
       footer={preview
         ? (n ? <Button label={`Replace in ${n.toLocaleString('en-US')} ${n === 1 ? 'note' : 'notes'}`} onPress={() => void runReplace()} busy={busy} /> : <Button label="Back" variant="secondary" onPress={() => setPreview(undefined)} />)

@@ -10,6 +10,6 @@ export default function FindReplaceRoute() {
   const { repo, undo } = useApp();
   const { scope } = useLocalSearchParams<{ scope: string }>();
   const s = browseScope(scope);
-  if (!s) return <Screen title="Find and Replace" largeTitle={false}><Loading error="Open Find and Replace from Browse again." /></Screen>;
+  if (!s) return <Screen title="Find and replace" largeTitle={false}><Loading error="Open Find and replace from Browse again." /></Screen>;
   return <FindReplace repo={repo} undo={undo} noteIds={s.noteIds} label={s.label} />;
 }
