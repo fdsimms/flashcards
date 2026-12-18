@@ -8,6 +8,7 @@
   "time-quarters",
   "time-five",
   "time-any",
+  "time-sentence",
   "numbers-10",
   "numbers-99",
   "numbers-999",
@@ -1086,6 +1087,16 @@
        "tags": [
         "skill",
         "skill::drill::time-any",
+        "skill::lang::th"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Thai · Telling the time: In a sentence</b></div><div>Say aloud \"It's 07:13\" and \"The movie starts at 21:48\", one of each.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::time-sentence",
         "skill::lang::th"
        ],
        "suspended": true
@@ -3975,6 +3986,16 @@
        "tags": [
         "skill",
         "skill::drill::time-any",
+        "skill::lang::es"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Spanish · Telling the time: In a sentence</b></div><div>Say aloud \"It's 07:13\" and \"The movie starts at 21:48\", one of each.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::time-sentence",
         "skill::lang::es"
        ],
        "suspended": true
@@ -7660,6 +7681,16 @@
         "skill::lang::fr"
        ],
        "suspended": true
+      },
+      {
+       "front": "<div><b>French · Telling the time: In a sentence</b></div><div>Say aloud \"It's 07:13\" and \"The movie starts at 21:48\", one of each.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::time-sentence",
+        "skill::lang::fr"
+       ],
+       "suspended": true
       }
      ],
      "words": [
@@ -10321,6 +10352,16 @@
        "tags": [
         "skill",
         "skill::drill::time-any",
+        "skill::lang::de"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>German · Telling the time: In a sentence</b></div><div>Say aloud \"It's 07:13\" and \"The movie starts at 21:48\", one of each.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::time-sentence",
         "skill::lang::de"
        ],
        "suspended": true
@@ -13735,6 +13776,16 @@
         "skill::lang::el"
        ],
        "suspended": true
+      },
+      {
+       "front": "<div><b>Greek · Telling the time: In a sentence</b></div><div>Say aloud \"It's 07:13\" and \"The movie starts at 21:48\", one of each.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::time-sentence",
+        "skill::lang::el"
+       ],
+       "suspended": true
       }
      ],
      "words": [
@@ -17013,6 +17064,16 @@
         "skill::lang::ja"
        ],
        "suspended": true
+      },
+      {
+       "front": "<div><b>Japanese · Telling the time: In a sentence</b></div><div>Say aloud \"It's 07:13\" and \"The movie starts at 21:48\", one of each.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::time-sentence",
+        "skill::lang::ja"
+       ],
+       "suspended": true
       }
      ],
      "words": [
@@ -19219,6 +19280,16 @@
        "tags": [
         "skill",
         "skill::drill::time-any",
+        "skill::lang::nb"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Norwegian · Telling the time: In a sentence</b></div><div>Say aloud \"It's 07:13\" and \"The movie starts at 21:48\", one of each.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::time-sentence",
         "skill::lang::nb"
        ],
        "suspended": true
@@ -22318,6 +22389,16 @@
        "tags": [
         "skill",
         "skill::drill::time-any",
+        "skill::lang::pl"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Polish · Telling the time: In a sentence</b></div><div>Say aloud \"It's 07:13\" and \"The movie starts at 21:48\", one of each.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::time-sentence",
         "skill::lang::pl"
        ],
        "suspended": true
@@ -26641,6 +26722,16 @@
        "tags": [
         "skill",
         "skill::drill::time-any",
+        "skill::lang::ru"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Russian · Telling the time: In a sentence</b></div><div>Say aloud \"It's 07:13\" and \"The movie starts at 21:48\", one of each.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::time-sentence",
         "skill::lang::ru"
        ],
        "suspended": true

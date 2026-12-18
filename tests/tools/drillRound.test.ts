@@ -68,6 +68,13 @@ describe('reading the file back', () => {
     expect(parseRounds(JSON.parse(JSON.stringify(rounds)))).toEqual(rounds);
   });
 
+  it('keeps a time asked in a sentence, and drops one with a use this version does not know', () => {
+    const time = { hour: 6, minute: 0 };
+    expect(isDrillQuestion({ kind: 'time', time, use: 'at' })).toBe(true);
+    expect(isDrillQuestion({ kind: 'time', time })).toBe(true);
+    expect(isDrillQuestion({ kind: 'time', time, use: 'on' })).toBe(false);
+  });
+
   it('drops a record that is not whole, and a question this version cannot show', () => {
     const r = round();
     const raw = {

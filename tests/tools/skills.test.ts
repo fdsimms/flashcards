@@ -94,6 +94,36 @@ describe('skill drills', () => {
     expect(missesToCarry(3, [], [q])).toEqual([]);
   });
 
+  it('asks In a sentence after Any minute, alternating "it\'s" and "at" so three questions ask both', () => {
+    const step = drillStep('time-sentence')!;
+    expect(step.after).toBe('time-any');
+    expect(TIME_STEPS.map((x) => x.id)).toEqual(['time-hours', 'time-quarters', 'time-five', 'time-any', 'time-sentence']);
+    const first = drawQuestion(step, undefined, seq([0.1, 0.5, 0.5]), 'nb');
+    expect(first).toMatchObject({ kind: 'time', use: 'is' });
+    const second = drawQuestion(step, first, Math.random, 'nb');
+    const third = drawQuestion(step, second, Math.random, 'nb');
+    expect([first, second, third].map((q) => q.kind === 'time' && q.use)).toEqual(['is', 'at', 'is']);
+    expect(drawQuestion(step, undefined, seq([0.9, 0.5, 0.5]), 'nb')).toMatchObject({ use: 'at' });
+  });
+
+  it('shows the English sentence and answers with the language\'s own', () => {
+    const is = { kind: 'time' as const, time: { hour: 6, minute: 0 }, use: 'is' as const };
+    const at = { kind: 'time' as const, time: { hour: 18, minute: 30 }, use: 'at' as const };
+    expect(questionText(is, 'nb')).toBe("It's 06:00.");
+    expect(questionText(at, 'nb')).toBe('The movie starts at 18:30.');
+    expect(drillAnswer(is, 'nb')?.everyday.text).toBe('Klokka er seks');
+    expect(drillAnswer(at, 'nb')?.everyday.text).toBe('Filmen begynner klokka halv sju');
+    // Saying the sentence is right, and saying its time as digits is not.
+    expect(heardRight(is, 'Klokka er seks', 'nb')).toBe(true);
+    expect(heardRight(is, '600', 'nb')).toBe(false);
+    expect(heardRight({ kind: 'time', time: is.time }, '600', 'nb')).toBe(true);
+    // No formal form: the 24-hour reading isn't a sentence.
+    expect(drillAnswer(is, 'nb')?.last).toBeUndefined();
+    expect(drillAnswer(is, 'en')).toBeUndefined();
+    // The same time as a bare question and as each sentence are three different questions.
+    expect(new Set([questionKey({ kind: 'time', time: is.time }), questionKey(is), questionKey({ ...is, use: 'at' })]).size).toBe(3);
+  });
+
   it('answers in the language, with the formal form for a time', () => {
     const time = drillAnswer({ kind: 'time', time: { hour: 14, minute: 30 } }, 'th');
     expect(time?.everyday.text).toBeTruthy();
@@ -183,9 +213,9 @@ describe('skill cards in the collection', () => {
 
   it('writes one drill card per step, each suspended until its step before settles or its words are studied', () => {
     const drafts = skillDrafts('th', 'Thai', ['time']);
-    expect(drafts).toHaveLength(4);
+    expect(drafts).toHaveLength(5);
     // The first step waits for "half" (ครึ่ง), the others for the step before.
-    expect(drafts.map((d) => d.suspended)).toEqual([true, true, true, true]);
+    expect(drafts.map((d) => d.suspended)).toEqual([true, true, true, true, true]);
     expect(drafts[0].tags).toEqual([SKILL_TAG, 'skill::drill::time-hours', 'skill::lang::th']);
     expect(drafts[0].fields.Front).toContain("Thai · Telling the time: O'clock and half past");
   });

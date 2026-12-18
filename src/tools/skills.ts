@@ -16,6 +16,7 @@ import { LANGUAGE_ORDER, LANGUAGES } from '../reader/languages';
 import type { NumberQuestion, NumberSaying } from './number';
 import type { Phrase } from './phrase';
 import { pickOther } from './random';
+import { sayTimeSentence, TIME_SENTENCE_ENGLISH, type TimeUse } from './timeSentence';
 import { clockText, randomTime, type ClockTime, type MinuteStep, type TimeSaying } from './time';
 import { CASE_LANGUAGES, caseName, caseRule, governorId } from './cases';
 import { randomDate, weekdayOf, type CalendarDate, type DateParts, type DateScope } from './date';
@@ -64,7 +65,8 @@ export interface DrillStep {
   selfCheck: string;
 }
 
-interface TimeStep extends DrillStep { group: 'time'; minutes: 'hours' | 'quarters' | MinuteStep }
+/** `sentence`: the time is asked inside a sentence (It's 06:00, The movie starts at 06:00), alternating, at any minute. */
+interface TimeStep extends DrillStep { group: 'time'; minutes: 'hours' | 'quarters' | MinuteStep; sentence?: true }
 /** `ear` is the step that plays the number: it is heard and typed as digits, not shown and said (`drawQuestion` makes a `heard` question). */
 interface NumberStep extends DrillStep { group: 'numbers'; min: number; max: number; ear?: true }
 /** A list said in order from memory: its months or its weekdays. */
@@ -92,6 +94,7 @@ export const TIME_STEPS: TimeStep[] = [
   { id: 'time-quarters', group: 'time', title: 'Quarter past and to', minutes: 'quarters', after: 'time-hours', selfCheck: 'Say three times aloud at a quarter past or a quarter to the hour, morning and afternoon.' },
   { id: 'time-five', coversEarlier: true, group: 'time', title: 'Five-minute steps', minutes: 5, after: 'time-quarters', selfCheck: 'Say three times aloud on five-minute steps, such as 10:25 or 16:50.' },
   { id: 'time-any', coversEarlier: true, group: 'time', title: 'Any minute', minutes: 1, after: 'time-five', selfCheck: 'Say three times aloud at any minute, such as 07:13 or 21:48.' },
+  { id: 'time-sentence', group: 'time', title: 'In a sentence', minutes: 1, sentence: true, after: 'time-any', selfCheck: 'Say aloud "It\'s 07:13" and "The movie starts at 21:48", one of each.' },
 ];
 
 export const NUMBER_STEPS: NumberStep[] = [
@@ -341,7 +344,8 @@ export function drillQuestions(step: DrillStep): number {
 }
 
 export type DrillQuestion =
-  | { kind: 'time'; time: ClockTime }
+  /** `use`: asked in a sentence, "is" (It's 06:00) or "at" (The movie starts at 06:00), not as the bare time. */
+  | { kind: 'time'; time: ClockTime; use?: TimeUse }
   | { kind: 'number'; question: NumberQuestion }
   /** A number played, not shown: typed as digits, then the answer shows. */
   | { kind: 'heard'; n: number }
@@ -366,7 +370,7 @@ export function drillCapped(tags: readonly string[]): boolean {
 /** A question's key, so the same one isn't asked twice in a row. */
 export function questionKey(q: DrillQuestion): string {
   switch (q.kind) {
-    case 'time': return clockText(q.time);
+    case 'time': return q.use ? `${q.use}:${clockText(q.time)}` : clockText(q.time);
     case 'number': return String(q.question.kind === 'phone' ? q.question.written : q.question.n);
     case 'heard': return `heard:${q.n}`;
     case 'order': return q.list;
@@ -448,6 +452,12 @@ function drawOnce(step: DrillStep, previous: DrillQuestion | undefined, random: 
       const slot = pickOther(48, last && (last.minute === 15 || last.minute === 45) ? last.hour * 2 + (last.minute === 45 ? 1 : 0) : undefined, random);
       return { kind: 'time', time: { hour: Math.floor(slot / 2), minute: slot % 2 ? 45 : 15 } };
     }
+    if (s.sentence) {
+      // Each kind of sentence in turn, so three questions ask both.
+      const previousUse = previous?.kind === 'time' ? previous.use : undefined;
+      const use: TimeUse = previousUse ? (previousUse === 'is' ? 'at' : 'is') : random() < 0.5 ? 'is' : 'at';
+      return { kind: 'time', time: randomTime(1, last, random), use };
+    }
     return { kind: 'time', time: randomTime(s.minutes, last, random) };
   }
   const s = step as NumberStep;
@@ -524,7 +534,7 @@ const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 
 /** How a question reads on the card: its digits ("14:45", "2,400"), the date in English with the parts asked, or the price as the language writes it. */
 export function questionText(q: DrillQuestion, language?: Language): string {
   switch (q.kind) {
-    case 'time': return clockText(q.time);
+    case 'time': return q.use ? TIME_SENTENCE_ENGLISH[q.use](clockText(q.time)) : clockText(q.time);
     case 'number': return q.question.kind === 'phone' ? q.question.written : q.question.n.toLocaleString('en-US');
     case 'heard': return String(q.n);
     case 'order': return q.list === 'months' ? 'The months' : 'The weekdays';
@@ -560,6 +570,7 @@ export function questionNote(q: DrillQuestion, language?: Language): string | un
 
 /** A question's answer in `language`: the usual way to say it, the other ways heard, and a formal or written form where there is one. */
 export function drillAnswer(q: DrillQuestion, language: Language, particle?: Particle): { everyday: Phrase; also: Phrase[]; last?: { title: string; phrase: Phrase } } | undefined {
+  if (q.kind === 'time' && q.use) return sayTimeSentence(language, q.time, q.use);
   if (q.kind === 'time') {
     const s: TimeSaying | undefined = TIME_SAYERS[language]?.(q.time);
     return s && { everyday: s.everyday, also: s.also, last: { title: 'Formal', phrase: s.formal } };
@@ -657,6 +668,8 @@ const squeezed = (s: string) => s.normalize('NFC').toLocaleLowerCase().replace(/
 function questionDigits(q: DrillQuestion): string[] {
   switch (q.kind) {
     case 'time': {
+      // A sentence isn't answered with the digits of its time.
+      if (q.use) return [];
       const h12 = q.time.hour % 12 || 12;
       const mm = String(q.time.minute).padStart(2, '0');
       return [`${q.time.hour}${mm}`, `${h12}${mm}`, ...(q.time.minute ? [] : [String(q.time.hour), String(h12)])];

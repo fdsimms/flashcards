@@ -44,16 +44,16 @@ describe('adding skill cards', () => {
     const { store, anki } = await franki();
     const got = await addSkillCards(store, { ...add, groups: ['time'] });
     // The collection has no Omnilanguage note type, so the words telling the time needs (one to ten, half, o'clock, the times of day...) are reported, not added.
-    expect(got).toEqual({ deck: 'Thai::Skills', added: 4, words: 0, wordsSkipped: 22, skipped: 0, upgraded: 0 });
+    expect(got).toEqual({ deck: 'Thai::Skills', added: 5, words: 0, wordsSkipped: 22, skipped: 0, upgraded: 0 });
     const notes = [...store.notes.values()].filter((n) => n.tags.includes('skill'));
-    expect(notes).toHaveLength(4);
+    expect(notes).toHaveLength(5);
     expect(notes.every((n) => n.deck === 'Thai::Skills' && n.model === 'Basic' && /^\d+$/.test(n.id))).toBe(true);
     const cards = [...store.cards.values()].filter((c) => notes.some((n) => n.id === c.noteId));
-    // All four wait: the first for its word, the rest for the step before.
-    expect(cards.filter((c) => c.suspended)).toHaveLength(4);
+    // All five wait: the first for its word, the rest for the step before.
+    expect(cards.filter((c) => c.suspended)).toHaveLength(5);
     const db = await anki();
     const inAnki = await db.all<{ n: number }>("SELECT COUNT(*) AS n FROM notes WHERE tags LIKE '% skill %'");
-    expect(inAnki[0].n).toBe(4);
+    expect(inAnki[0].n).toBe(5);
     db.close();
   });
 
@@ -61,7 +61,7 @@ describe('adding skill cards', () => {
     const { store } = await franki();
     await addSkillCards(store, { ...add, groups: ['time'] });
     const again = await addSkillCards(store, { ...add, groups: ['time', 'numbers'] });
-    expect(again).toMatchObject({ deck: 'Thai::Skills', added: 5, words: 0, skipped: 4 });
+    expect(again).toMatchObject({ deck: 'Thai::Skills', added: 5, words: 0, skipped: 5 });
   });
 
   it('rewrites a consonant card from before the restyle in place, without adding it twice', async () => {
@@ -176,7 +176,7 @@ describe('the words a skill needs', () => {
 describe('what adding would still write', () => {
   it('counts only the cards the deck lacks', async () => {
     const { store } = await franki();
-    expect(missingDrafts(store.notes.values(), 'th', 'Thai', ['time', 'numbers'])).toHaveLength(9);
+    expect(missingDrafts(store.notes.values(), 'th', 'Thai', ['time', 'numbers'])).toHaveLength(10);
     await addSkillCards(store, { ...add, groups: ['time'] });
     expect(missingDrafts(store.notes.values(), 'th', 'Thai', ['time', 'numbers'])).toHaveLength(5);
   });
@@ -192,11 +192,11 @@ describe('pausing and resuming a deck\'s skill cards', () => {
     const { store } = await franki();
     await addSkillCards(store, { ...add, groups: ['time', 'consonants'] });
     const total = skillCards(store).length;
-    expect(await setSkillsPaused(store, 'Thai', true, NOW, 4)).toBe(total - 4);
+    expect(await setSkillsPaused(store, 'Thai', true, NOW, 4)).toBe(total - 5);
     expect(skillCards(store).every((c) => c.suspended)).toBe(true);
-    // Everything but the four time steps comes back: the first waits for its word, the rest for the step before.
-    expect(await setSkillsPaused(store, 'Thai', false, NOW, 4)).toBe(total - 4);
-    expect(skillCards(store).filter((c) => c.suspended)).toHaveLength(4);
+    // Everything but the five time steps comes back: the first waits for its word, the rest for the step before.
+    expect(await setSkillsPaused(store, 'Thai', false, NOW, 4)).toBe(total - 5);
+    expect(skillCards(store).filter((c) => c.suspended)).toHaveLength(5);
   });
 
   it('leaves a step that was stopped suspended through a resume', async () => {
@@ -247,7 +247,7 @@ describe('deleting a deck\'s skill cards', () => {
     const { store } = await franki();
     const before = store.notes.size;
     await addSkillCards(store, { ...add, groups: ['time'] });
-    expect((await deleteSkillCards(store, 'Thai', async () => {}, NOW)).result).toBe(4);
+    expect((await deleteSkillCards(store, 'Thai', async () => {}, NOW)).result).toBe(5);
     expect(store.notes.size).toBe(before);
   });
 });
