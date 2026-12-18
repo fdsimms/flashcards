@@ -2791,15 +2791,16 @@ next episode is the top of the shelf.
 - **A season planned before it starts** (18 December 2026, the owner: "a stronger model for
   planning seasons", after the audit of รักที่กรุงเทพ). Sonnet planned a season inside its first
   episode's request, beside the lines, recap, choices and glosses, at `STORY_EFFORT`. Now the
-  episode that opens a season (a new story's first included) is preceded by one call to the most
-  capable model (`season_plan.py`, `PLAN_MODEL` Claude Fable 5.2 at effort high), told the story so
+  episode that opens a season (a new story's first included) is preceded by one call to a stronger
+  model (`season_plan.py`, `PLAN_MODEL` Opus 5.5 at effort high; Fable was more than a plan needs,
+  the owner), told the story so
   far (cast, X-Ray facts, recaps, the last season's plan, the finale's last lines and the reader's
   choice) or what a new story is to be about, the genre and the names other stories use. It returns
   the plan's four parts as JSON, eight episode lines exactly, and `render` writes them in
   `_plan_ask`'s shape. The episode is then told to write the plan's line "1:" (and, for a new story,
   to use the characters it names; `StoryContext.planned`, `_planned`), and returns the plan as every
   episode does, so the episodes after it keep it up to date as before. What the plan cost is added to
-  the episode's own (`texts.cost_usd`), about a season's cents rather than a new figure in
+  the episode's own (`texts.cost_usd`), a few cents a season rather than a new figure in
   `/api/costs`. A plan that fails is logged, its cost still counted, and the episode plans the season
   itself as before; one written for an episode that is then dropped is kept in memory by story and
   episode, so writing it again doesn't pay twice. A season already running keeps its plan: the

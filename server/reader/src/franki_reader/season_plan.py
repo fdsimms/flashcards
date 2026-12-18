@@ -1,4 +1,4 @@
-"""A story season's plan, written before its first episode by the strongest model
+"""A story season's plan, written before its first episode by Opus
 (docs/read-and-listen/architecture.md, Stories, "A season planned before it starts").
 
 Sonnet used to plan a season inside its first episode's request, alongside the lines, the recap,
@@ -32,9 +32,8 @@ from franki_reader.languages import LANGUAGES, Code
 
 log = logging.getLogger(__name__)
 
-# The most capable model, for one call a season: a season's eight episodes are written by Sonnet,
-# and this is a few cents more than they are once (generator.PRICES).
-PLAN_MODEL = "claude-fable-5-2"
+# A stronger model than the episodes' (Sonnet), for one call a season (generator.PRICES).
+PLAN_MODEL = "claude-opus-5-5"
 PLAN_EFFORT: Effort = "high"
 MAX_TOKENS = 32000
 # A request that thinks at length; the SDK wants its own timeout for one that could pass 10 minutes.
