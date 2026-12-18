@@ -1,11 +1,21 @@
 import { expect, test } from 'vitest';
 import { Refusal } from '../../src/core/failure';
-import { fetchPlaylist, MAX_VIDEOS, parsePage, playlistIdOf } from '../../src/reader/youtubePlaylist';
+import { clockSeconds, fetchPlaylist, MAX_VIDEOS, parsePage, playlistIdOf } from '../../src/reader/youtubePlaylist';
 
 const LIST = 'PLabcdefghijklmnop';
 
 const video = (n: number, extra: Record<string, unknown> = {}) => ({
   playlistVideoRenderer: { videoId: `vid${String(n).padStart(8, '0')}`, title: { runs: [{ text: `Lesson ${n}` }] }, shortBylineText: { runs: [{ text: 'Easy Polish' }] }, lengthSeconds: String(300 + n), ...extra },
+});
+/** A video as YouTube's newer playlist page lists it. */
+const lockup = (id: string, title: string, badge: string | null, extra: Record<string, unknown> = {}) => ({
+  lockupViewModel: {
+    contentId: id,
+    contentType: 'LOCKUP_CONTENT_TYPE_VIDEO',
+    contentImage: { thumbnailViewModel: { overlays: [{ thumbnailBottomOverlayViewModel: { badges: badge ? [{ thumbnailBadgeViewModel: { text: badge, animatedText: 'Now playing' } }] : [] } }] } },
+    metadata: { lockupMetadataViewModel: { title: { content: title }, image: { decoratedAvatarViewModel: { a11yLabel: 'Go to channel Comprehensible Thai' } } } },
+    ...extra,
+  },
 });
 const next = (token: string) => ({ continuationItemRenderer: { continuationEndpoint: { continuationCommand: { token } } } });
 const first = (items: unknown[]) => ({ header: { playlistHeaderRenderer: { title: { simpleText: 'Beginner Polish' } } }, contents: { deep: { nest: [{ playlistVideoListRenderer: { contents: items } }] } } });
@@ -28,6 +38,31 @@ test('a page gives its playable videos, their lengths, the next token and the ti
   expect(page.next).toBe('T1');
   expect(page.title).toBe('Beginner Polish');
   expect(parsePage(more([video(4)])).next).toBeNull();
+});
+
+test('reads the newer lockup layout: its length badge, its channel and no private or deleted videos', () => {
+  const page = parsePage(first([
+    lockup('iT6HWhoL9KU', 'Days of the week', '21:54'),
+    lockup('abcdefghijk', 'Long one', '1:02:03'),
+    lockup('bbbbbbbbbbb', 'A live stream', 'LIVE'),
+    lockup('ccccccccccc', '[Private video]', null),
+    lockup('ddddddddddd', '[Deleted video]', null),
+    lockup('eeeeeeeeeee', 'Not a video', '1:00', { contentType: 'LOCKUP_CONTENT_TYPE_PLAYLIST' }),
+    lockup('short', 'Bad id', '1:00'),
+    next('T1'),
+  ]));
+  expect(page.videos.map((v) => [v.id, v.title, v.channel, v.seconds])).toEqual([
+    ['iT6HWhoL9KU', 'Days of the week', 'Comprehensible Thai', 1314],
+    ['abcdefghijk', 'Long one', 'Comprehensible Thai', 3723],
+    ['bbbbbbbbbbb', 'A live stream', 'Comprehensible Thai', null],
+  ]);
+  expect(page.next).toBe('T1');
+});
+
+test('a clock length is read as seconds, and nothing else is', () => {
+  expect(clockSeconds('21:54')).toBe(1314);
+  expect(clockSeconds('1:02:03')).toBe(3723);
+  expect(['LIVE', 'Now playing', '', '0:00', '12']).toEqual(['LIVE', 'Now playing', '', '0:00', '12'].filter((t) => clockSeconds(t) === null));
 });
 
 /** A YouTube that answers a browse with the pages in order. */

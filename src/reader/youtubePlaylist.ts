@@ -58,15 +58,46 @@ export function textOf(x: Json): string {
   return '';
 }
 
+/** "21:54" or "1:02:03" as seconds, or null for anything else ("LIVE", "Now playing"). */
+export function clockSeconds(text: string): number | null {
+  if (!/^\d{1,2}(?::\d{2}){1,2}$/.test(text.trim())) return null;
+  const seconds = text.trim().split(':').reduce((sum, part) => sum * 60 + Number(part), 0);
+  return seconds > 0 ? seconds : null;
+}
+
+const VIDEO_ID = /^[A-Za-z0-9_-]{11}$/;
+const UNPLAYABLE_TITLE = /^\[(?:private|deleted) video\]$/i;
+
+/**
+ * A video as YouTube's newer playlist page lists it (`lockupViewModel`, which replaced
+ * `playlistVideoRenderer`): the length is a badge on the thumbnail and the channel is the label of
+ * its avatar ("Go to channel Easy Polish").
+ */
+function lockupVideo(lockup: Record<string, Json>): PlaylistVideo | null {
+  const id = lockup.contentId;
+  if (lockup.contentType !== 'LOCKUP_CONTENT_TYPE_VIDEO' || typeof id !== 'string' || !VIDEO_ID.test(id)) return null;
+  const meta = isObject(lockup.metadata) && isObject(lockup.metadata.lockupMetadataViewModel) ? lockup.metadata.lockupMetadataViewModel : {};
+  const title = isObject(meta.title) && typeof meta.title.content === 'string' ? meta.title.content : '';
+  if (UNPLAYABLE_TITLE.test(title.trim())) return null;
+  const label = findAll(meta, 'decoratedAvatarViewModel')[0]?.a11yLabel;
+  const channel = typeof label === 'string' ? label.replace(/^Go to channel\s+/i, '') : '';
+  const seconds = findAll(lockup.contentImage, 'thumbnailBadgeViewModel').map((b) => (typeof b.text === 'string' ? clockSeconds(b.text) : null)).find((s) => s !== null) ?? null;
+  return { id, title, channel, seconds };
+}
+
 /** The videos in one page of a browse response that can be played, and the token for the next page (null on the last). */
 export function parsePage(response: Json): { videos: PlaylistVideo[]; next: string | null; title: string } {
   const videos: PlaylistVideo[] = [];
   for (const v of findAll(response, 'playlistVideoRenderer')) {
     const id = v.videoId;
     // A deleted or private video is listed by YouTube with no way to play it.
-    if (typeof id !== 'string' || !/^[A-Za-z0-9_-]{11}$/.test(id) || v.isPlayable === false) continue;
+    if (typeof id !== 'string' || !VIDEO_ID.test(id) || v.isPlayable === false) continue;
     const length = Number(v.lengthSeconds);
     videos.push({ id, title: textOf(v.title), channel: textOf(v.shortBylineText), seconds: Number.isFinite(length) && length > 0 ? length : null });
+  }
+  for (const lockup of findAll(response, 'lockupViewModel')) {
+    const video = lockupVideo(lockup);
+    if (video) videos.push(video);
   }
   const token = findAll(response, 'continuationCommand').find((c) => typeof c.token === 'string')?.token;
   const header = findAll(response, 'playlistHeaderRenderer')[0];
