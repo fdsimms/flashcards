@@ -118,8 +118,6 @@ PRICES = {
     "claude-haiku-5-5": (0.10, 0.50, 0.01, 0.125),
     "claude-opus-5-5": (4.00, 20.00, 0.20, 5.00),
     "claude-opus-4-8": (5.00, 25.00, 0.50, 6.25),
-    # The season planner's (season_plan.py). Its cache write is the usual 1.25x of the input price.
-    "claude-fable-5-2": (8.00, 40.00, 0.20, 10.00),
 }
 
 

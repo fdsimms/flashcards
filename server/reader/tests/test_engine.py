@@ -1442,7 +1442,7 @@ class Planner:
         from franki_reader.season_plan import PlanFailed
 
         self.asked.append((story.episode, language, genre))
-        used = Usage(1000, 1000, model="claude-fable-5-2")
+        used = Usage(1000, 1000, model="claude-opus-5-5")
         if self.fail:
             raise PlanFailed("No plan (refused)", used)
         return self.plan, used
@@ -1474,7 +1474,7 @@ def test_a_new_story_s_season_is_planned_before_its_first_episode_and_counts_in_
     # The plan the episode returned replaces the planner's, as every episode's does.
     story = store.get_story(e.conn, story_id)
     assert story is not None and story.plan == "Kept."
-    planning = Usage(1000, 1000, model="claude-fable-5-2").cost_usd()
+    planning = Usage(1000, 1000, model="claude-opus-5-5").cost_usd()
     assert _text_cost(e, story_id) == pytest.approx(Usage(100, 500, 2000, 0).cost_usd() + planning)
 
     episode = store.waiting_episode(e.conn, story_id)
@@ -1500,7 +1500,7 @@ def test_a_season_plan_that_fails_leaves_the_episode_to_plan_it_and_still_counts
     story_id = run(start)
     asked = model.messages_seen[0][0]["content"]
     assert "Invent two to four characters" in asked and "The season's plan:" not in asked
-    planning = Usage(1000, 1000, model="claude-fable-5-2").cost_usd()
+    planning = Usage(1000, 1000, model="claude-opus-5-5").cost_usd()
     assert _text_cost(e, story_id) == pytest.approx(Usage(100, 500, 2000, 0).cost_usd() + planning)
 
 
