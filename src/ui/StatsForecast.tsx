@@ -10,6 +10,7 @@ import { haptic } from './haptics';
 import { Card as Box, Chip, Help, Icon, Tappable, Text } from './kit';
 import { WorkingLine } from './WorkingMark';
 import { Bars } from './StatsBars';
+import { StatFigures, Swatch } from './StatsPieces';
 import { MIN_TAP, radius, smooth, space, type, useTheme } from './theme';
 import { useForecastBase, useForecastRun } from './useForecast';
 
@@ -84,16 +85,15 @@ export function ForecastBox({ repo, data, answers, scope, decks, fallback, days 
             {before ? <Swatch color={c.text} line label="Before your changes" /> : null}
           </View>
         ) : null}
-        <Help>
-          {fallback.overdue ? `${plural(fallback.overdue, 'card is', 'cards are')} overdue. ` : ''}
-          {shown
-            ? `Tomorrow: about ${plural(totalOf(shown.days[1] ?? shown.days[0]), 'card', 'cards')}. About ${plural(average(shown), 'card', 'cards')} a day expected${before && average(before) !== average(shown) ? `, ${average(shown) < average(before) ? 'down' : 'up'} from ${average(before).toLocaleString()}` : ''}.`
-            : `Tomorrow: ${plural(fallback.days[1]?.due ?? 0, 'card', 'cards')}. On average ${plural(Math.round(fallback.days.reduce((n, d) => n + d.due, 0) / days), 'card', 'cards')} a day.`}
-        </Help>
+                <StatFigures figures={[
+          { value: shown ? totalOf(shown.days[1] ?? shown.days[0]) : fallback.days[1]?.due ?? 0, label: 'tomorrow' },
+          shown
+            ? { value: average(shown), label: before && average(before) !== average(shown) ? `a day, was ${average(before).toLocaleString()}` : 'a day' }
+            : { value: Math.round(fallback.days.reduce((n, d) => n + d.due, 0) / days), label: 'a day' },
+          ...(fallback.overdue ? [{ value: fallback.overdue, label: 'overdue' }] : []),
+        ]} />
         {shown ? (
-          <Text style={{ ...type.footnote, color: c.textSecondary }}>
-            Expected counts new cards and the reviews that come back, within your daily limits, assuming you pass {Math.round(rate * 100)}% of reviews, as you did in the last {days} days.
-          </Text>
+          <Help>{`Expected assumes you remember ${Math.round(rate * 100)}% of reviews, as in the last ${days} days.`}</Help>
         ) : base ? <WorkingLine text="Working out what to expect" /> : null}
       </Box>
 
@@ -116,15 +116,7 @@ export function ForecastBox({ repo, data, answers, scope, decks, fallback, days 
   );
 }
 
-function Swatch({ color, faded, line, label }: { color: string; faded?: boolean; line?: boolean; label: string }) {
-  const c = useTheme();
-  return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs + 2 }}>
-      <View style={{ width: 12, height: line ? 2 : 10, borderRadius: line ? 0 : 3, backgroundColor: color, opacity: faded ? 0.4 : 1 }} />
-      <Text style={{ ...type.caption, color: c.textSecondary }}>{label}</Text>
-    </View>
-  );
-}
+
 
 function WhatIf({ scope, rows, current, edits, setEdits, base, trial, days }: {
   scope: string | null;
@@ -163,7 +155,7 @@ function WhatIf({ scope, rows, current, edits, setEdits, base, trial, days }: {
 
   return (
     <View style={{ gap: space.l }}>
-      <Help>Try other daily limits and watch the chart change. This is just a preview. Change your actual limits in Deck options.</Help>
+      <Help>Try other daily limits and watch the chart change. Only a preview: your limits are set in Deck options.</Help>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
         <Chip label="Pause new cards" selected={false} onPress={() => allNew(() => 0)} />
         <Chip label="Half the new cards" selected={false} onPress={() => allNew((n) => Math.round(n / 2))} />

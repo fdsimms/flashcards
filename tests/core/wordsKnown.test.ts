@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { makeCards } from '../../src/core/cards';
 import { SKILL_TAG } from '../../src/core/skillTag';
 import type { Card, Note } from '../../src/core/types';
-import { wordsKnown, wordsLine } from '../../src/core/wordsKnown';
+import { partText, wordsKnown, wordsParts } from '../../src/core/wordsKnown';
 import { NOW, omniNote } from '../support/fixtures';
 
 const DAY = 86_400_000;
@@ -43,7 +43,7 @@ describe('words you know', () => {
     const [a, b, c] = ['a', 'b', 'c'].map(thai);
     const [th] = run([a, b, c], [reviewed(a, 1, 50, 21), reviewed(b, 1, 50, 20), card(c)]);
     expect(th).toMatchObject({ words: 3, studied: 2, mature: 1 });
-    expect(wordsLine(th)).toBe('2 studied · 1 mature · 1 not started');
+    expect(wordsParts(th).map(partText)).toEqual(['1 mature', '1 not yet mature', '1 not started']);
     // A card being learned is studied, never mature.
     expect(run([a], [card(a, {}, { state: 1, scheduledDays: 0 })])[0]).toMatchObject({ studied: 1, mature: 0 });
   });

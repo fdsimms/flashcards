@@ -1,8 +1,9 @@
 import React from 'react';
 import { View } from 'react-native';
-import { MATURE_DAYS, percent, type AnswerButtons, type ButtonCounts, type HourAnswers, type Rate, type RetentionRow } from '../core/stats';
+import { percent, type AnswerButtons, type ButtonCounts, type HourAnswers, type Rate, type RetentionRow } from '../core/stats';
 import { Card as Box, Help, Text } from './kit';
 import { Bars } from './StatsBars';
+import { Swatch } from './StatsPieces';
 import { hairline, space, type, useTheme } from './theme';
 
 const BUTTONS = ['Again', 'Hard', 'Good', 'Easy'] as const;
@@ -17,7 +18,7 @@ function hourText(hour: number): string {
  * splits them (`answerButtons`, src/core/stats.ts): a bar per group in the buttons' own colors,
  * each button's count under it.
  */
-export function AnswerButtonsBox({ buttons, range }: { buttons: AnswerButtons; range: string }) {
+export function AnswerButtonsBox({ buttons }: { buttons: AnswerButtons }) {
   const c = useTheme();
   const fills = [c.again, c.hard, c.good, c.easy];
   const groups: [string, ButtonCounts][] = [['Learning', buttons.learning], ['Young', buttons.young], ['Mature', buttons.mature]];
@@ -35,40 +36,31 @@ export function AnswerButtonsBox({ buttons, range }: { buttons: AnswerButtons; r
           >
             <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: space.s }}>
               <Text style={{ ...type.body, color: c.text, flex: 1 }}>{label}</Text>
-              <Text style={{ ...type.body, color: c.text, fontVariant: ['tabular-nums'] }}>{p === null ? 'No answers' : `${p}% not Again`}</Text>
+              <Text style={{ ...type.body, color: c.text, fontVariant: ['tabular-nums'] }}>{p === null ? 'No answers' : `${p}% remembered`}</Text>
               {p === null ? null : <Text style={{ ...type.footnote, color: c.textSecondary }}>of {g.total.toLocaleString()}</Text>}
             </View>
             <View style={{ flexDirection: 'row', height: 14, gap: g.total ? 1 : 0, borderRadius: 4, overflow: 'hidden', backgroundColor: c.fill }}>
               {g.pressed.map((n, i) => (n ? <View key={i} style={{ flex: n, backgroundColor: fills[i] }} /> : null))}
             </View>
-            <Text style={{ ...type.caption, color: c.textSecondary, fontVariant: ['tabular-nums'] }}>
-              {BUTTONS.map((b, i) => `${b} ${g.pressed[i].toLocaleString()}`).join(' · ')}
-            </Text>
+                        <View style={{ flexDirection: 'row' }} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+              {g.pressed.map((n, i) => <View key={i} style={{ flex: 1 }}><Swatch color={fills[i]} label={n.toLocaleString()} /></View>)}
+            </View>
           </View>
         );
       })}
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.m }} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
-        {BUTTONS.map((b, i) => (
-          <View key={b} style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs }}>
-            <View style={{ width: 10, height: 10, borderRadius: 2, backgroundColor: fills[i] }} />
-            <Text style={{ ...type.caption, color: c.textSecondary }}>{b}</Text>
-          </View>
-        ))}
+            <View style={{ flexDirection: 'row' }} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+        {BUTTONS.map((b, i) => <View key={b} style={{ flex: 1 }}><Swatch color={fills[i]} label={b} /></View>)}
       </View>
-      <Help>
-        How often each button was pressed in the last {range}. Young and mature are reviews of cards whose interval
-        before the answer was under or over {MATURE_DAYS} days.
-      </Help>
     </Box>
   );
 }
 
 /** Answers by the hour of the day over the range chosen (`answersByHour`), the study day's first hour on the left. */
-export function HoursBox({ hours, range }: { hours: HourAnswers[]; range: string }) {
+export function HoursBox({ hours }: { hours: HourAnswers[] }) {
   const c = useTheme();
   const what = (h: HourAnswers) => {
     const p = percent(h);
-    return `${h.total.toLocaleString()} ${h.total === 1 ? 'answer' : 'answers'}${p === null ? '' : `, ${p}% not Again`}`;
+    return `${h.total.toLocaleString()} ${h.total === 1 ? 'answer' : 'answers'}${p === null ? '' : `, ${p}% remembered`}`;
   };
   return (
     <Box>
@@ -78,9 +70,7 @@ export function HoursBox({ hours, range }: { hours: HourAnswers[]; range: string
         describe={(h) => [hourText(h.hour), what(h)]}
         first={hourText(hours[0].hour)} last={hourText(hours[hours.length - 1].hour)} peak="Busiest hour"
       />
-      <Help>
-        Answers in the last {range} by the hour they were given. The day runs from {hourText(hours[0].hour)}, when the study day starts.
-      </Help>
+            <Help>The study day starts at {hourText(hours[0].hour)}.</Help>
     </Box>
   );
 }
