@@ -51,7 +51,7 @@ export function WaniKaniSettings({ wanikani, decks }: {
           text: 'Set', isPreferred: true,
           onPress: (text?: string) => {
             const n = parseLimit(text ?? '');
-            if (n === null) Alert.alert("That isn't a limit", 'Enter a whole number of 1 or more, like 80.');
+            if (n === null) Alert.alert("That isn't a limit", 'Enter a whole number of 1 or more (e.g. 80).');
             else set(n);
           },
         },

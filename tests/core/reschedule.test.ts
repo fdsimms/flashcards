@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { dayKeyOf } from '../../src/core/day';
-import { dueDateLabel, forgetCard, parseDueDate, pickDays, setDueCard, studyDayAfter } from '../../src/core/reschedule';
+import { dueDateLabel, dueDatePrompt, forgetCard, parseDueDate, pickDays, setDueCard, studyDayAfter } from '../../src/core/reschedule';
 import { newSchedState } from '../../src/core/scheduler';
 import type { Card } from '../../src/core/types';
 import { NOW } from '../support/fixtures';
@@ -65,6 +65,13 @@ describe('studyDayAfter', () => {
   it('keeps the hour across a change of clocks', () => {
     // US clocks go back on 2026-11-01.
     expect(studyDayAfter(new Date(2026, 9, 30, 12), 3, H)).toEqual(new Date(2026, 10, 2, H));
+  });
+});
+
+describe('dueDatePrompt', () => {
+  it('says the range picks a day for each card only when several are set', () => {
+    expect(dueDatePrompt(false)).toBe('Days from today: 0 for today, 1 for tomorrow. A range (e.g. 3-7) picks a day in it at random.');
+    expect(dueDatePrompt(true)).toMatch(/at random for each card\.$/);
   });
 });
 
