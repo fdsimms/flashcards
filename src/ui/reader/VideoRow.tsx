@@ -9,6 +9,22 @@ import { radius, smooth, space, type, useTheme } from '../theme';
 const THUMB_WIDTH = 148;
 const THUMB_HEIGHT = Math.round((THUMB_WIDTH * 9) / 16);
 
+/** A video's picture with its length on it, and whatever the caller lays over it (a picker, a mark) as `children`. */
+export function VideoThumb({ id, length, children }: { id: string; length: string | null; children?: React.ReactNode }) {
+  const c = useTheme();
+  return (
+    <View style={{ width: THUMB_WIDTH, height: THUMB_HEIGHT, borderRadius: radius.s + 2, ...smooth, overflow: 'hidden', backgroundColor: c.fill }}>
+      <Image source={{ uri: videoThumbnailUrl(id) }} accessibilityIgnoresInvertColors style={{ width: THUMB_WIDTH, height: THUMB_HEIGHT }} />
+      {children}
+      {length ? (
+        <View style={{ position: 'absolute', right: space.xs + 2, bottom: space.xs + 2, paddingHorizontal: 5, paddingVertical: 1, borderRadius: 5, backgroundColor: c.videoScrim }}>
+          <Text style={{ ...type.caption, fontWeight: '600', color: c.videoInk, fontVariant: ['tabular-nums'] }}>{length}</Text>
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
 /** Where a listed video stands: not asked for, being prepared, or on the shelf (Listen). */
 export type VideoRowState = 'new' | 'preparing' | 'ready';
 
@@ -49,8 +65,7 @@ export function VideoRow({ id, title, byline, length, state, watched, picked, pi
         accessibilityLabel={label}
         style={({ pressed }) => ({ flex: 1, flexDirection: 'row', gap: space.m, opacity: pressed ? 0.75 : 1 })}
       >
-        <View style={{ width: THUMB_WIDTH, height: THUMB_HEIGHT, borderRadius: radius.s + 2, ...smooth, overflow: 'hidden', backgroundColor: c.fill }}>
-          <Image source={{ uri: videoThumbnailUrl(id) }} accessibilityIgnoresInvertColors style={{ width: THUMB_WIDTH, height: THUMB_HEIGHT }} />
+        <VideoThumb id={id} length={length}>
           {state === 'preparing' ? (
             <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center', backgroundColor: c.videoScrim }}>
               <ActivityIndicator color={c.videoInk} />
@@ -66,12 +81,7 @@ export function VideoRow({ id, title, byline, length, state, watched, picked, pi
               <Icon name="checkmark" size={12} color={c.videoInk} weight="bold" />
             </View>
           ) : null}
-          {length ? (
-            <View style={{ position: 'absolute', right: space.xs + 2, bottom: space.xs + 2, paddingHorizontal: 5, paddingVertical: 1, borderRadius: 5, backgroundColor: c.videoScrim }}>
-              <Text style={{ ...type.caption, fontWeight: '600', color: c.videoInk, fontVariant: ['tabular-nums'] }}>{length}</Text>
-            </View>
-          ) : null}
-        </View>
+        </VideoThumb>
         <View style={{ flex: 1, gap: 2, paddingTop: 1 }}>
           <Text numberOfLines={2} style={{ ...type.subhead, fontWeight: '500', color: c.text }}>{title}</Text>
           {byline ? <Text numberOfLines={1} style={{ ...type.footnote, color: c.textSecondary }}>{byline}</Text> : null}

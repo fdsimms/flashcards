@@ -7,6 +7,7 @@
  *  `tests/homeButton.test.ts` fails when this and the `formSheet` screens in `src/app/_layout.tsx` differ. */
 export const SHEET_ROUTES: readonly string[] = [
   'note-editor',
+  'watch-list',
   'quick-add',
   'look-up',
   'journal-entry',
