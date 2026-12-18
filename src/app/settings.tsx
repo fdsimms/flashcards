@@ -9,7 +9,7 @@ export default function SettingsRoute() {
   return (
     <Settings
       repo={repo}
-      backupText={backup?.text}
+      backup={backup}
       wanikaniOn={!!wanikani.on}
       onWaniKani={() => router.push('/wanikani-settings')}
       onAnki={() => router.push('/anki')}

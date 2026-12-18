@@ -1,4 +1,5 @@
 import { Stack } from 'expo-router';
+import type { BackupStatus } from '../db/backup';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, RefreshControl, ScrollView, View } from 'react-native';
 import { deckListTotals, todayDeckRows, type DeckRow } from '../core/deckTree';
@@ -121,7 +122,7 @@ export function Today(props: {
   fromZero?: React.ReactNode;
   courses?: React.ReactNode;
   /** When the last backup was made, and whether another is due (`backupStatus`); warned about only when overdue, and not while sync is on. */
-  backup?: { text: string; overdue: boolean };
+  backup?: BackupStatus;
   /** Why the decks couldn't be loaded, when the last try failed: the rows shown may be out of date. */
   loadProblem?: { text: string; onRetry: () => void };
   /** Present when sync is on. */

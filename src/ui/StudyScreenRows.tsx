@@ -38,7 +38,7 @@ export function StudyScreenRows({ onOpen }: { onOpen: (route: string) => void })
         <SwitchRow
           first
           label="Show intervals on answer buttons"
-          hint="Above each button, when the card comes back for that answer, e.g. 10m or 4d."
+          hint="When the card comes back for each, e.g. 10m or 4d."
           value={prefs?.showIntervals ?? true}
           onValueChange={(on) => void save({ showIntervals: on })}
         />
@@ -46,7 +46,7 @@ export function StudyScreenRows({ onOpen }: { onOpen: (route: string) => void })
       <SettingAnchor id="showRemaining" row>
         <SwitchRow
           label="Show remaining card count"
-          hint="The due, again and new counts above the card while you study."
+          hint="The due, again and new counts above the card."
           value={prefs?.showRemaining ?? true}
           onValueChange={(on) => void save({ showRemaining: on })}
         />
@@ -54,7 +54,7 @@ export function StudyScreenRows({ onOpen }: { onOpen: (route: string) => void })
       <NavRow
         label="Flag names"
         loading={!prefs}
-        detail={renamed ? `${renamed} renamed` : 'Red, Orange, Green and the rest'}
+        value={renamed ? `${renamed} renamed` : undefined}
         onPress={() => onOpen('/flag-names')}
       />
     </Group>

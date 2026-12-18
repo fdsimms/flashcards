@@ -37,7 +37,6 @@ export function DeckPriorityOptions({ deck, all, notes, onChange }: {
   return (
     <>
       <Section
-        title="Tagged cards first"
         footer={(
           <Help>
             New cards with any of these tags come before the deck's other new cards, until you've studied them or for the days

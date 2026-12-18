@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useMemo } from 'react';
+import type { BackupStatus } from '../db/backup';
 import { View } from 'react-native';
 import { normalizeEndpoint } from '../anki/sync/client';
 import type { DeckRow } from '../core/deckTree';
@@ -52,7 +53,7 @@ export type { NoteEditorResult, NoteEditorTarget } from './useNoteEditor';
 interface AppValue {
   repo: AppRepo;
   decks: DeckRow[];
-  backup?: { text: string; overdue: boolean };
+  backup?: BackupStatus;
   /** Answers given here and not yet in Anki. */
   ankiUnsent: number;
   syncSettings?: SyncSettings;

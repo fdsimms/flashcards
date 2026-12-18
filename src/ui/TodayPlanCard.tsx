@@ -1,11 +1,12 @@
 import { useRouter } from 'expo-router';
 import React, { useState } from 'react';
-import { View } from 'react-native';
+import { Alert, View } from 'react-native';
 import type { PlanItem } from '../tools/plan';
 import { haptic } from './haptics';
-import { Button, Card, Divider, ErrorNote, Help, Icon, Tappable, Text } from './kit';
+import { Card, Divider, ErrorNote, Icon, Tappable, Text } from './kit';
 import { radius, smooth, space, type, useTheme } from './theme';
 import { useTodayPlan } from './useTodayPlan';
+import { NextSteps, type NextStep } from './ReviewNextSteps';
 
 type Plan = ReturnType<typeof useTodayPlan>;
 
@@ -85,34 +86,25 @@ export function TodayPlanCard({ plan }: { plan: Plan }) {
 }
 
 /**
- * The end of a review: the plan's next item not done yet, past reviews and new words, with a button
- * that opens it, as its row on Today does. Nothing when the plan is off or everything in it is done.
- * It works out the plan itself, so only once it's shown: the plan reads every note and card, and in
- * the review route it held up opening a deck and redrew the whole review screen as each read landed.
+ * The end of a review's Keep going (ReviewNextSteps.tsx), with the plan's next item not done yet (past
+ * reviews and new words) as its first row, which opens it as its row on Today does. Just the steps when
+ * the plan is off or everything in it is done. It works out the plan itself, so only once it's shown:
+ * the plan reads every note and card, and in the review route it held up opening a deck and redrew the
+ * whole review screen as each read landed.
  */
-export function PlanNextCard() {
+export function PlanNextSteps({ steps }: { steps: NextStep[] }) {
   const plan = useTodayPlan();
   const c = useTheme();
-  const [problem, setProblem] = useState<string>();
   const [busy, setBusy] = useState(false);
   const item = plan.on ? plan.next : undefined;
-  if (!item) return null;
+  if (!item) return <NextSteps steps={steps} />;
   const go = async () => {
     if (busy) return;
-    haptic.tap();
     setBusy(true);
-    setProblem(await plan.open(item));
+    const problem = await plan.open(item);
     setBusy(false);
+    if (problem) Alert.alert("Couldn't open your plan's next item", problem);
   };
-  return (
-    <Card style={{ alignSelf: 'stretch', borderColor: c.accent, marginTop: space.m }}>
-      <Text style={{ ...type.overline, color: c.accent }}>{`Next in today's ${plan.languageName} plan`}</Text>
-      <View style={{ gap: space.xs }}>
-        <Text style={{ ...type.headline, color: c.text }}>{item.title}</Text>
-        {item.detail ? <Help>{`${item.detail}. About ${item.minutes} min.`}</Help> : <Help>{`About ${item.minutes} min.`}</Help>}
-      </View>
-      <Button label="Start" onPress={go} busy={busy} />
-      {problem ? <ErrorNote message={problem} /> : null}
-    </Card>
-  );
+  const next: NextStep = { key: 'plan', label: `Next in today's plan: ${item.title}`, detail: `About ${item.minutes} min`, icon: { name: ICONS[item.kind], color: c.accent }, busy, onPress: () => void go() };
+  return <NextSteps steps={[next, ...steps]} />;
 }

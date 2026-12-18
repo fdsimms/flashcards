@@ -1,4 +1,5 @@
 import { Stack, useRouter } from 'expo-router';
+import type { BackupStatus } from '../db/backup';
 import React, { useMemo, useRef, useState } from 'react';
 import { steadyBuild, type SteadyCache } from '../core/steady';
 import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
@@ -79,7 +80,7 @@ export function DeckList(props: {
    * the decks; Today warns when it's overdue. Not shown while sync is on: the Anki server then
    * holds the collection, and Backup is still in Settings.
    */
-  backup?: { text: string; overdue: boolean };
+  backup?: BackupStatus;
   /** Why the decks couldn't be loaded, when the last try failed: the rows shown may be out of date. */
   loadProblem?: { text: string; onRetry: () => void };
   /** False until the first load of the decks has finished, so an empty list isn't "No decks yet" yet. */
