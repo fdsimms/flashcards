@@ -8,7 +8,8 @@ import type { DeckParams, DeckSettings } from '../core/types';
 import type { AnkiLink } from '../db/ankiLink';
 import type { Repo } from '../db/repo';
 import { Outcome } from './DeckDailyGoal';
-import { Card, Divider, ErrorNote, Field, Group, Help, Loading, NavRow, Screen, Section, SECTION_GAP, Segments, SwitchRow, Text, TextButton } from './kit';
+import { Card, ErrorNote, Group, Help, Loading, NavRow, Screen, Section, SECTION_GAP, Segments, SwitchRow, Text, TextButton } from './kit';
+import { NumberRow, PickerRow } from './SettingRows';
 import { readable, space, type, useTheme } from './theme';
 import { addToBudget, removeFromBudget, setBudgetFit, setBudgetLevel, setBudgetMinutes, turnBudgetOff, turnBudgetOn } from './timeBudget';
 import { useKeyboardScroll } from './useKeyboardScroll';
@@ -94,40 +95,42 @@ export function TimeBudget({ repo, decks, onChanged }: { repo: Repo & AnkiLink; 
               />
             </Group>
             {budget ? (
-              <Card>
-                <Field
-                  label="Minutes a day"
-                  value={text}
-                  onChangeText={(v) => { setText(v); setError(undefined); }}
-                  onEndEditing={commit}
-                  keyboardType="number-pad"
-                  returnKeyType="done"
-                  error={!!error}
-                />
-                {error ? <Text style={{ ...type.subhead, color: c.danger }}>{error}</Text> : null}
+              <>
+                <Group>
+                  <NumberRow
+                    first
+                    label="Minutes a day"
+                    value={text}
+                    onChangeText={(v) => { setText(v); setError(undefined); }}
+                    onEndEditing={commit}
+                    error={error}
+                  />
+                </Group>
                 <Segments<GoalFit>
                   options={[{ value: 'ceiling', label: 'Every day' }, { value: 'average', label: 'On average' }]}
                   value={budget.fit ?? 'ceiling'}
                   onChange={(next) => { if (next !== (budget.fit ?? 'ceiling')) run(() => setBudgetFit(repo, next)); }}
                 />
-                <Text style={{ ...type.footnote, color: c.textSecondary }}>
-                  {budget.fit === 'average'
-                    ? 'Franki shows the most new cards that keep the average of the next 30 days at the total. Some days will take longer than the total.'
-                    : 'Franki shows the most new cards that keep every one of the next 30 days at or under the total. One busy day can hold new cards back.'}
-                </Text>
+                <View style={{ paddingHorizontal: space.l }}>
+                  <Help>
+                    {budget.fit === 'average'
+                      ? 'Franki shows the most new cards that keep the average of the next 30 days at the total. Some days will take longer than the total.'
+                      : 'Franki shows the most new cards that keep every one of the next 30 days at or under the total. One busy day can hold new cards back.'}
+                  </Help>
+                </View>
                 {busy ? <WorkingLine text="Working out today's values" />
                   : problem ? <ErrorNote message={problem} />
                   : together ? (
-                    <>
+                    <Card>
                       <Outcome result={together} />
                       <Text style={{ ...type.footnote, color: c.textSecondary }}>
                         {borrowed === 0
                           ? "Times are each deck's own over the last 30 days."
                           : `Times are each deck's own over the last 30 days, except ${plural(borrowed, 'deck', 'decks')} with little history, which use the average across your decks.`}
                       </Text>
-                    </>
-                  ) : budget.decks.size === 0 ? <Help>Add the decks to keep to this budget.</Help> : null}
-              </Card>
+                    </Card>
+                  ) : budget.decks.size === 0 ? <View style={{ paddingHorizontal: space.l }}><Help>Add the decks to keep to this budget.</Help></View> : null}
+              </>
             ) : null}
           </Section>
           {budget && budget.decks.size > 0 ? (
@@ -139,16 +142,18 @@ export function TimeBudget({ repo, decks, onChanged }: { repo: Repo & AnkiLink; 
                   const average = mine ? Math.round(mine.loads.reduce((n, v) => n + v, 0) / Math.max(1, mine.loads.length)) : undefined;
                   const cardsAverage = mine?.cardLoads?.length ? Math.round(mine.cardLoads.reduce((n, v) => n + v, 0) / mine.cardLoads.length) : undefined;
                   return (
-                    <View key={deck} style={{ paddingHorizontal: space.l, paddingVertical: space.m, gap: space.s }}>
-                      {i > 0 ? <Divider inset={space.l} /> : null}
-                      <Text style={{ ...type.body, color: c.text }}>{deckName(deck)}</Text>
-                      {mine ? <Text style={{ ...type.footnote, color: c.textSecondary }}>{plural(mine.newToday, 'new card', 'new cards')} today, about {plural(average ?? 0, 'minute', 'minutes')}{cardsAverage !== undefined ? ` (${plural(cardsAverage, 'card', 'cards')})` : ''} a day</Text> : null}
-                      <Segments<BudgetLevel>
+                    <View key={deck}>
+                      <PickerRow
+                        first={i === 0}
+                        label={deckName(deck)}
+                        hint={mine ? `${plural(mine.newToday, 'new card', 'new cards')} today, about ${plural(average ?? 0, 'minute', 'minutes')}${cardsAverage !== undefined ? ` (${plural(cardsAverage, 'card', 'cards')})` : ''} a day` : undefined}
                         options={BUDGET_LEVELS.map((value) => ({ value, label: LEVEL_LABEL[value] }))}
                         value={levelOf(weight)}
                         onChange={(level) => { if (BUDGET_WEIGHTS[level] !== weight) run(() => setBudgetLevel(repo, deck, level)); }}
                       />
-                      <TextButton label="Remove from the budget" onPress={() => run(() => removeFromBudget(repo, deck))} />
+                      <View style={{ paddingHorizontal: space.l, paddingBottom: space.s }}>
+                        <TextButton label="Remove from the budget" onPress={() => run(() => removeFromBudget(repo, deck))} />
+                      </View>
                     </View>
                   );
                 })}

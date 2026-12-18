@@ -35,13 +35,11 @@ export function TodayPlanSettings() {
           </Group>
         </Section>
         <Section title="Time a day" footer={<Help>Reviews always come first. When they'd fill the time, the plan is just reviews, and new words wait.</Help>}>
-          <Card>
-            <Segments<PlanMinutes>
-              options={PLAN_MINUTES.map((m) => ({ value: m, label: `${m} min` }))}
-              value={prefs.minutes}
-              onChange={(minutes) => void plan.savePrefs({ ...prefs, minutes })}
-            />
-          </Card>
+          <Segments<PlanMinutes>
+            options={PLAN_MINUTES.map((m) => ({ value: m, label: `${m} min` }))}
+            value={prefs.minutes}
+            onChange={(minutes) => void plan.savePrefs({ ...prefs, minutes })}
+          />
         </Section>
         <Section title="Language" footer={<Help>The plan is in one language a day, from the decks Read & Listen knows the language of.</Help>}>
           <Card>

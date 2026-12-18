@@ -24,7 +24,7 @@ export function LessonSettingsRows({ readerOn, narrator, defaultNarrator, langua
     return (
       <>
         <Group>
-          <NavRow first label="Read & Listen" detail="Off. Audio lessons are made by its server" onPress={() => onOpen('/read-settings')} />
+          <NavRow first label="Read & Listen" value="Off" onPress={() => onOpen('/read-settings')} />
         </Group>
         <Help>Turn on Read & Listen to make audio lessons and choose how they sound.</Help>
       </>
@@ -33,7 +33,7 @@ export function LessonSettingsRows({ readerOn, narrator, defaultNarrator, langua
   return (
     <>
       <Group>
-        <NavRow first label="Narrator" detail={narrator || defaultNarrator ? azureVoiceName(narrator || defaultNarrator!) : "The server's own voice"} onPress={() => onOpen('/read-narrator')} />
+        <NavRow first label="Narrator" value={narrator || defaultNarrator ? azureVoiceName(narrator || defaultNarrator!) : "The server's own voice"} onPress={() => onOpen('/read-narrator')} />
       </Group>
       <SettingAnchor id={['lessonWait', 'lessonListen', 'lessonPlayBack']}>
         <Group>
@@ -48,7 +48,7 @@ export function LessonSettingsRows({ readerOn, narrator, defaultNarrator, langua
       {language === 'th' ? (
         <>
           <Group>
-            <NavRow first label="Speaking about yourself" detail={particle === 'khrap' ? 'ครับ (khrap)' : 'ค่ะ (kha)'} onPress={() => onOpen('/speaking?setting=speaker')} />
+            <NavRow first label="Speaking about yourself" value={particle === 'khrap' ? 'ครับ (khrap)' : 'ค่ะ (kha)'} onPress={() => onOpen('/speaking?setting=speaker')} />
           </Group>
           <Help>
             Every phrase you learn ends with this polite word, said in {particle === 'khrap' ? "the man's" : "the woman's"} voice, and

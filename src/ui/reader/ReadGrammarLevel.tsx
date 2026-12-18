@@ -1,8 +1,7 @@
 import React, { useState } from 'react';
 import { ApiError, type Api, type GrammarList, type GrammarPoint } from '../../reader/api';
 import { jlptLevels, jlptName, knownThroughLevel } from '../../reader/grammar';
-import { Card, ErrorNote, Segments, Text } from '../kit';
-import { space, type, useTheme } from '../theme';
+import { ErrorNote, Help, Section, Segments } from '../kit';
 
 /**
  * "I know grammar through N_": one tap sets every point of a language with JLPT levels (Japanese)
@@ -11,7 +10,6 @@ import { space, type, useTheme } from '../theme';
  * none once a point is changed by hand. Not shown for a language without levels.
  */
 export function ReadGrammarLevel({ api, points, onList }: { api: Api; points: GrammarPoint[]; onList: (list: GrammarList) => void }) {
-  const c = useTheme();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const levels = jlptLevels(points);
@@ -31,18 +29,23 @@ export function ReadGrammarLevel({ api, points, onList }: { api: Api; points: Gr
   };
 
   return (
-    <Card style={{ gap: space.s }}>
-      <Text style={{ ...type.headline, color: c.text }}>I know grammar through</Text>
+    <Section
+      title="I know grammar through"
+      footer={(
+        <>
+          <Help>
+            Grammar points at that JLPT level or easier are set to Know it, unless you practice them. Harder grammar points are set to Don't know it. You can still change any grammar point below.
+          </Help>
+          {error ? <ErrorNote message={error} /> : null}
+        </>
+      )}
+    >
       {/* No level selected (0) when the points' choices match none. */}
       <Segments<number>
         options={levels.map((n) => ({ value: n, label: jlptName(n), accessibilityLabel: `I know grammar through ${jlptName(n)}`, disabled: busy }))}
         value={knownThroughLevel(points) ?? 0}
         onChange={pick}
       />
-      <Text style={{ ...type.subhead, color: c.textSecondary }}>
-        Grammar points at that JLPT level or easier are set to Know it, unless you practice them. Harder grammar points are set to Don't know it. You can still change any grammar point below.
-      </Text>
-      {error ? <ErrorNote message={error} /> : null}
-    </Card>
+    </Section>
   );
 }

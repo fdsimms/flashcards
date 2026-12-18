@@ -4,8 +4,8 @@ import { failureText } from '../core/failure';
 import {
   activeMode, chooseLength, chooseMode, VACATION_LENGTHS, VACATION_NEW_CHOICES, VACATION_REVIEW_CHOICES, type VacationMode, type VacationPrefs,
 } from '../core/vacation';
-import { Card, Help, Loading, Screen, SECTION_GAP, Section, Segments, Text } from './kit';
-import { space, type, useTheme, readable } from './theme';
+import { Help, Loading, Screen, SECTION_GAP, Section, Segments } from './kit';
+import { space, readable } from './theme';
 import { vacationDate } from './vacationNotice';
 import { saveVacation, useStudyToday, useVacationPrefs } from './vacationPrefs';
 
@@ -17,7 +17,6 @@ const lengthLabel = (days: number) => (days === 0 ? 'No end' : days === 7 ? '1 w
  * nothing here is sent to Anki.
  */
 export function Vacation() {
-  const c = useTheme();
   const prefs = useVacationPrefs();
   const { today, dayStartsAtHour } = useStudyToday();
 
@@ -63,19 +62,19 @@ export function Vacation() {
                 <Section
                   title="Back to normal"
                   footer={(
-                    <Help>
-                      When it ends, your decks' own limits return. Until you've caught up, reviews you're likeliest to remember come first, then your decks' own order returns.
-                    </Help>
+                    <>
+                      <Help>{endText}</Help>
+                      <Help>
+                        When it ends, your decks' own limits return. Until you've caught up, reviews you're likeliest to remember come first, then your decks' own order returns.
+                      </Help>
+                    </>
                   )}
                 >
-                  <Card style={{ gap: space.s }}>
-                    <Segments
-                      options={VACATION_LENGTHS.map((d) => ({ value: d, label: lengthLabel(d), accessibilityLabel: d === 0 ? 'No end date' : `After ${lengthLabel(d)}` }))}
-                      value={prefs.length}
-                      onChange={(d) => save(chooseLength(prefs, d, today))}
-                    />
-                    <Text style={{ ...type.footnote, color: c.textSecondary }}>{endText}</Text>
-                  </Card>
+                  <Segments
+                    options={VACATION_LENGTHS.map((d) => ({ value: d, label: lengthLabel(d), accessibilityLabel: d === 0 ? 'No end date' : `After ${lengthLabel(d)}` }))}
+                    value={prefs.length}
+                    onChange={(d) => save(chooseLength(prefs, d, today))}
+                  />
                 </Section>
               </>
             ) : null}

@@ -1,13 +1,11 @@
 import React from 'react';
-import { Alert, Linking, ScrollView, useWindowDimensions } from 'react-native';
+import { Alert, Linking, ScrollView } from 'react-native';
 import { failureText } from '../core/failure';
-import { REMINDER_MINUTES, type ReminderPrefs } from '../core/reminder';
-import { Card, Group, Help, Loading, Screen, Section, SECTION_GAP, SwitchRow, Text } from './kit';
-import { badgeAllowed, notificationsAllowed, reminderTime, saveReminder, useReminderPrefs } from './studyReminder';
-import { space, type, useTheme, readable } from './theme';
-import { Wheel, WheelBand, wheelScale } from './tools/Wheel';
-
-const hourLabel = (hour: number) => new Date(2000, 0, 1, hour).toLocaleTimeString(undefined, { hour: 'numeric' });
+import type { ReminderPrefs } from '../core/reminder';
+import { Group, Help, Loading, Screen, Section, SECTION_GAP, SwitchRow } from './kit';
+import { TimeRow } from './SettingRows';
+import { badgeAllowed, notificationsAllowed, saveReminder, useReminderPrefs } from './studyReminder';
+import { space, readable } from './theme';
 
 /**
  * Settings, Study reminder: whether Franki sends a notification each day, and at what time
@@ -15,8 +13,6 @@ const hourLabel = (hour: number) => new Date(2000, 0, 1, hour).toLocaleTimeStrin
  * permission the first time.
  */
 export function StudyReminder() {
-  const c = useTheme();
-  const { fontScale } = useWindowDimensions();
   const prefs = useReminderPrefs();
 
   const save = async (next: ReminderPrefs) => {
@@ -53,23 +49,30 @@ export function StudyReminder() {
     await save({ ...prefs, badge: on });
   };
 
-  // A minute saved by hand that the wheel doesn't offer shows at the nearest one before it.
-  const minuteIndex = prefs ? Math.max(0, REMINDER_MINUTES.findLastIndex((m) => m <= prefs.minute)) : 0;
-
   return (
     <Screen title="Study reminder" largeTitle={false}>
       <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, padding: space.l, gap: SECTION_GAP }}>
         {!prefs ? <Loading /> : (
           <>
-            <Group>
-              <SwitchRow
-                first
-                label="Remind me to study"
-                hint={prefs.on ? `Every day at ${reminderTime(prefs)}.` : 'A notification each day with how many reviews and new cards are waiting.'}
-                value={prefs.on}
-                onValueChange={turn}
-              />
-            </Group>
+            <Section
+              footer={(
+                <Help>
+                  The numbers are from the last time Franki was open, so answers given in Anki since then aren't counted. If you
+                  haven't opened Franki that day, the reminder has no number.
+                </Help>
+              )}
+            >
+              <Group>
+                <SwitchRow
+                  first
+                  label="Remind me to study"
+                  hint="A notification each day with how many reviews and new cards are waiting."
+                  value={prefs.on}
+                  onValueChange={turn}
+                />
+                {prefs.on ? <TimeRow label="Time" hour={prefs.hour} minute={prefs.minute} onChange={(hour, minute) => save({ ...prefs, hour, minute })} /> : null}
+              </Group>
+            </Section>
             <Group>
               <SwitchRow
                 first
@@ -79,32 +82,6 @@ export function StudyReminder() {
                 onValueChange={turnBadge}
               />
             </Group>
-            <Section
-              footer={(
-                <Help>
-                  The numbers are from the last time Franki was open, so answers given in Anki since then aren't counted. If you
-                  haven't opened Franki that day, the reminder has no number.
-                </Help>
-              )}
-            >
-              {prefs.on ? (
-                <Card style={{ alignItems: 'center', gap: space.s }}>
-                  <Text style={{ ...type.subhead, color: c.textSecondary, alignSelf: 'flex-start' }}>Time</Text>
-                  <WheelBand>
-                    <Wheel label="Hour" count={24} value={prefs.hour} format={hourLabel} width={88 * wheelScale(fontScale)} onChange={(hour) => save({ ...prefs, hour })} />
-                    <Text maxFontSizeMultiplier={2} style={{ ...type.title, fontSize: 28, color: c.text, paddingBottom: 3 }}>:</Text>
-                    <Wheel
-                      label="Minute"
-                      count={REMINDER_MINUTES.length}
-                      value={minuteIndex}
-                      format={(i) => String(REMINDER_MINUTES[i]).padStart(2, '0')}
-                      width={64 * wheelScale(fontScale)}
-                      onChange={(i) => save({ ...prefs, minute: REMINDER_MINUTES[i] })}
-                    />
-                  </WheelBand>
-                </Card>
-              ) : null}
-            </Section>
           </>
         )}
       </ScrollView>

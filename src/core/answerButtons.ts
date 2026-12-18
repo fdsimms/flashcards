@@ -10,10 +10,11 @@ import type { RatingValue } from './scheduler';
  */
 export type AnswerButtons = 'all' | 'againGoodEasy' | 'againGood';
 
-export const ANSWER_BUTTON_CHOICES: { value: AnswerButtons; label: string; hint: string }[] = [
-  { value: 'all', label: 'Again, Hard, Good, Easy', hint: 'All four, as in Anki.' },
-  { value: 'againGoodEasy', label: 'Again, Good, Easy', hint: 'No Hard. Easy pushes a card you know well further out.' },
-  { value: 'againGood', label: 'Again and Good', hint: 'Forgot or remembered.' },
+/** `count`: how many buttons, as Settings shows the choice at the right of its row. */
+export const ANSWER_BUTTON_CHOICES: { value: AnswerButtons; label: string; hint: string; count: string }[] = [
+  { value: 'all', label: 'Again, Hard, Good, Easy', hint: 'All four, as in Anki.', count: 'Four' },
+  { value: 'againGoodEasy', label: 'Again, Good, Easy', hint: 'No Hard. Easy pushes a card you know well further out.', count: 'Three' },
+  { value: 'againGood', label: 'Again and Good', hint: 'Forgot or remembered.', count: 'Two' },
 ];
 
 export function ratingsShown(choice: AnswerButtons): RatingValue[] {

@@ -1,6 +1,6 @@
 import { useFocusEffect } from 'expo-router';
 import React, { useCallback, useRef, useState } from 'react';
-import { ScrollView } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import {
   ApiError, type Api, type DifficultyLevel, type Progress, type Settings, type SettingsChange, type StretchWords,
 } from '../../reader/api';
@@ -160,47 +160,51 @@ export function ReadLanguage({ api, deckNames, setting, onSettings, onVoices, on
             <Section
               title="Practice words"
             >
-              <Card>
-                <Segments<StretchWords>
-                  options={[{ value: 'topic', label: 'Fit the text' }, { value: 'any', label: 'Any word' }]}
-                  value={settings.stretch_words}
-                  onChange={(stretch_words) => change({ stretch_words }, 'stretch')}
-                />
+              <Segments<StretchWords>
+                options={[{ value: 'topic', label: 'Fit the text' }, { value: 'any', label: 'Any word' }]}
+                value={settings.stretch_words}
+                onChange={(stretch_words) => change({ stretch_words }, 'stretch')}
+              />
+              <View style={{ paddingHorizontal: space.l, gap: space.s }}>
                 {failure('stretch')}
                 <Help>
                   {settings.stretch_words === 'topic'
                     ? 'Picked from your newer cards and the ones you reviewed today, to fit each text. A card due today is used only after you review it.'
                     : "Any of your newer cards and the ones you reviewed today, even ones that don't fit the text. A card due today is used only after you review it. Applies to texts written from now on."}
                 </Help>
-                {settings.leech_words ? (
+              </View>
+              {settings.leech_words ? (
+                <Group>
                   <SwitchRow
+                    first
                     label="Work in leeches"
                     hint={settings.stretch_words === 'topic'
                       ? 'Offers one leech you are still studying to each new text and series episode. It is used only when it fits the story. A leech you suspended is left out.'
                       : 'Includes one leech you are still studying in each new text and series episode, even when it does not fit the story. A leech you suspended is left out.'}
                     value={settings.leech_words[language] === true}
                     onValueChange={(on) => change({ leech_words: { [language]: on } }, 'stretch')}
-                    style={{ paddingVertical: 0, paddingHorizontal: 0, minHeight: 0 }}
                   />
-                ) : null}
-              </Card>
+                </Group>
+              ) : null}
             </Section>
 
             <SettingAnchor id="register">
             <Section
               title="Register"
+              footer={(
+                <>
+                  {failure('register')}
+                  <Help>
+                    {`${REGISTER_LEVELS.find((l) => l.value === (settings.register ?? DEFAULT_REGISTER))!.help} Applies to the texts, lessons, talking points and scenes Claude writes from now on. A cram or a scene can choose its own.`}
+                  </Help>
+                </>
+              )}
             >
-              <Card>
-                <Segments<RegisterLevel>
-                  options={REGISTER_LEVELS.map((l) => ({ value: l.value, label: l.label }))}
-                  value={settings.register ?? DEFAULT_REGISTER}
-                  onChange={(register) => change({ register }, 'register')}
-                />
-                {failure('register')}
-                <Help>
-                  {`${REGISTER_LEVELS.find((l) => l.value === (settings.register ?? DEFAULT_REGISTER))!.help} Applies to the texts, lessons, talking points and scenes Claude writes from now on. A cram or a scene can choose its own.`}
-                </Help>
-              </Card>
+              <Segments<RegisterLevel>
+                options={REGISTER_LEVELS.map((l) => ({ value: l.value, label: l.label }))}
+                value={settings.register ?? DEFAULT_REGISTER}
+                onChange={(register) => change({ register }, 'register')}
+              />
             </Section>
             </SettingAnchor>
 
@@ -208,16 +212,18 @@ export function ReadLanguage({ api, deckNames, setting, onSettings, onVoices, on
               <>
                 <Section
                   title="Text difficulty"
+                  footer={(
+                    <>
+                      {failure('difficulty')}
+                      <Help>{LEVEL_HELP}</Help>
+                    </>
+                  )}
                 >
-                  <Card style={{ gap: space.s }}>
-                    <Segments<DifficultyLevel>
-                      options={LEVEL_OPTIONS}
-                      value={levelOf(progress.next.floor)}
-                      onChange={chooseDifficulty}
-                    />
-                    {failure('difficulty')}
-                    <Help>{LEVEL_HELP}</Help>
-                  </Card>
+                  <Segments<DifficultyLevel>
+                    options={LEVEL_OPTIONS}
+                    value={levelOf(progress.next.floor)}
+                    onChange={chooseDifficulty}
+                  />
                 </Section>
                 <Section
                   title="Reading stats"

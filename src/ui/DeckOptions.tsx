@@ -34,14 +34,14 @@ import { DeckBatchOptions } from './DeckBatchOptions';
 import { DeckPriorityOptions } from './DeckPriorityOptions';
 import { DeckRecordings } from './DeckRecordings';
 import { DeckSlowAnswerOptions } from './DeckSlowAnswerOptions';
-import { Card, Field, Group, Help, Loading, NavRow, PageTitle, Screen, SECTION_GAP, Section, SwitchRow, Text } from './kit';
-import { space, type, useTheme, readable } from './theme';
+import { Group, Help, Loading, NavRow, PageTitle, Screen, SECTION_GAP, Section, SwitchRow } from './kit';
+import { NumberRow } from './SettingRows';
+import { space, readable } from './theme';
 import { useKeyboardScroll } from './useKeyboardScroll';
 
 /** Settings made in the app for one deck: the progress gate, Anki options, skill cards, forms practice, lookalike words and recordings. */
 export function DeckOptions({ repo, deck, onCustomStudy, onSkillCards, onBrowse, onAnkiOptions, onNativeRecordings, recorder }: { repo: Repo & AnkiLink; deck: string; onCustomStudy: () => void; onSkillCards: () => void; onBrowse: () => void; onAnkiOptions: () => void; /** Native recordings for the deck's words (DeckNative.tsx). */ onNativeRecordings?: () => void; recorder: RecordDeps | null }) {
   const { scrollProps, bottomPadding } = useKeyboardScroll();
-  const c = useTheme();
   const [settings, setSettings] = useState<DeckSettings | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
@@ -203,21 +203,16 @@ export function DeckOptions({ repo, deck, onCustomStudy, onSkillCards, onBrowse,
           value={on}
           onValueChange={toggle}
         />
-      </Group>
-      {on ? (
-        <Card>
-          <Field
+        {on ? (
+          <NumberRow
             label="Maximum cards in progress"
             value={capText}
             onChangeText={(v) => { setCapText(v); setError(undefined); }}
             onEndEditing={commitCap}
-            keyboardType="number-pad"
-            returnKeyType="done"
-            error={!!error}
+            error={error}
           />
-          {error ? <Text style={{ ...type.subhead, color: c.danger }}>{error}</Text> : null}
-        </Card>
-      ) : null}
+        ) : null}
+      </Group>
     </Section>
   );
   return (

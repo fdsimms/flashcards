@@ -3,7 +3,7 @@ import { View } from 'react-native';
 import type { GoalResult } from '../core/dailyGoal';
 import { BUDGET_LEVELS, levelOf, type BudgetLevel, type TimeBudget } from '../core/timeBudget';
 import type { DeckSettings } from '../core/types';
-import { Group, NavRow, Segments, Text } from './kit';
+import { Group, Help, NavRow, Segments, Text } from './kit';
 import { radius, space, type, useTheme } from './theme';
 
 const LEVEL_LABEL: Record<BudgetLevel, string> = { less: 'Less', normal: 'Normal', more: 'More' };
@@ -22,7 +22,7 @@ export interface BudgetShare {
 }
 
 /**
- * The goal card's body for a deck in the daily time budget (src/core/timeBudget.ts): its weight, how much
+ * The goal section's rows for a deck in the daily time budget (src/core/timeBudget.ts): its weight, how much
  * it got today, and the way to the budget screen where the total and the other decks are. There is no
  * number to type here: the budget sets it.
  */
@@ -36,14 +36,14 @@ export function DeckBudgetShare({ settings, budget, tuned, share }: {
   const c = useTheme();
   return (
     <>
-      <View style={{ gap: space.s }}>
-        <Text style={{ ...type.subhead, color: c.textSecondary }}>Weight</Text>
-        <Segments<BudgetLevel>
-          options={BUDGET_LEVELS.map((value) => ({ value, label: LEVEL_LABEL[value] }))}
-          value={levelOf(settings.budgetWeight ?? 2)}
-          onChange={share.setLevel}
-        />
-        <Text style={{ ...type.footnote, color: c.textSecondary }}>A higher weight gives this deck more of the time the budget sets aside for new cards.</Text>
+      <Text style={{ ...type.subhead, color: c.textSecondary, paddingHorizontal: space.l }}>Weight</Text>
+      <Segments<BudgetLevel>
+        options={BUDGET_LEVELS.map((value) => ({ value, label: LEVEL_LABEL[value] }))}
+        value={levelOf(settings.budgetWeight ?? 2)}
+        onChange={share.setLevel}
+      />
+      <View style={{ paddingHorizontal: space.l }}>
+        <Help>A higher weight gives this deck more of the time the budget sets aside for new cards.</Help>
       </View>
       {tuned?.over ? (
         <Text style={{ ...type.subhead, color: c.warningInk, backgroundColor: c.warningFill, borderRadius: radius.m, padding: space.m, overflow: 'hidden' }}>
@@ -51,7 +51,7 @@ export function DeckBudgetShare({ settings, budget, tuned, share }: {
         </Text>
       ) : null}
       {budget ? (
-        <Text style={{ ...type.footnote, color: c.textSecondary }}>
+        <Text style={{ ...type.subhead, color: c.textSecondary, paddingHorizontal: space.l }}>
           Part of the daily time budget: {plural(budget.minutes, 'minute', 'minutes')} a day across {plural(budget.decks.size, 'deck', 'decks')}.
           {tuned ? ` Today this deck gets ${plural(tuned.value, 'new card', 'new cards')}.` : ''}
         </Text>

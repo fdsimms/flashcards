@@ -140,9 +140,7 @@ export function Voices({ repo, setting, onLanguage }: {
           title="Warn when the volume is above"
           footer={<Help>When a card is about to play through the iPhone's speaker louder than this, Review says so and waits to play it until you turn the volume down or close the warning. Not with headphones.</Help>}
         >
-          <Group>
-            <Segments<number> options={WARN_OPTIONS} value={sound.warnAbove ?? WARN_OFF} onChange={(v) => saveSoundPrefs({ warnAbove: v === WARN_OFF ? null : v })} />
-          </Group>
+          <Segments<number> options={WARN_OPTIONS} value={sound.warnAbove ?? WARN_OFF} onChange={(v) => saveSoundPrefs({ warnAbove: v === WARN_OFF ? null : v })} />
         </Section>
         </SettingAnchor>
         {languages?.length ? (
@@ -150,9 +148,7 @@ export function Voices({ repo, setting, onLanguage }: {
             title="Speed"
             footer={<Help>The iPhone voice reads cards without a recording at this speed. A language with its own speed keeps it. Auto reads Omnilanguage cards at 0.9× and the rest at 1.0×.</Help>}
           >
-            <Group>
-              <Segments<number> options={SPEED_OPTIONS} value={settings[ALL_LANGUAGES]?.rate ?? AUTO_SPEED} onChange={(r) => void choose(ALL_LANGUAGES, { rate: r === AUTO_SPEED ? undefined : r })} />
-            </Group>
+            <Segments<number> options={SPEED_OPTIONS} value={settings[ALL_LANGUAGES]?.rate ?? AUTO_SPEED} onChange={(r) => void choose(ALL_LANGUAGES, { rate: r === AUTO_SPEED ? undefined : r })} />
           </Section>
         ) : null}
         <Section

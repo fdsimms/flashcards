@@ -24,9 +24,6 @@ export const DEFAULT_REMINDER: ReminderPrefs = { on: false, hour: 20, minute: 0,
  */
 export const REMINDER_DAYS = 7;
 
-/** The minutes the time wheel offers. */
-export const REMINDER_MINUTES = [0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55] as const;
-
 // Anything unreadable or out of range falls back to the default for that setting.
 export function parseReminder(raw: string | null): ReminderPrefs {
   let saved: Partial<Record<keyof ReminderPrefs, unknown>> = {};
