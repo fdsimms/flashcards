@@ -20,6 +20,7 @@ conversation (append-only, so the model's thinking stays valid across turns).
 
 import json
 import logging
+import re
 from collections.abc import Callable, Coroutine, Iterable
 from dataclasses import dataclass, field, replace
 from typing import Any, Literal, cast
@@ -849,7 +850,12 @@ _CHOICES_ASK = (
     "options for what happens next, each one line of the story's language written like the text "
     '(| between words, only words the learner knows) with its English in "english". Make the '
     "options lead to clearly different next episodes, and gloss any word in them that isn't on "
-    "the list, as for the lines. Write each option about the story's characters in the third "
+    "the list, as for the lines. Each option is something a main character chooses to do about "
+    "the moment the episode ends on (an answer to what was just asked, what to do about what just "
+    "happened), and each costs or risks something the others don't, so picking one gives "
+    "something up (taking the job means missing the train home; going home means losing the "
+    "job). Never an option that ignores the moment, like going to the park while the teacher "
+    "waits for an answer, and never one that only fetches or checks something. Write each option about the story's characters in the third "
     'person, by name, the way the narrator tells it ("Fai waits here for the police"): never '
     "as the reader or a character speaking, so no I, we, us, our or you. "
     "The decision belongs in the choices, not in the text: end the "
@@ -1360,6 +1366,21 @@ def _closeness(ratio: float, request: TextRequest) -> float:
     return -max(request.floor - ratio, ratio - request.ceiling, 0.0)
 
 
+# The languages whose sentence-ending period goes after a closing quotation mark, never before it
+# (Russian «Иду домой»., Spanish «Voy a casa».), with the closing marks they use. The model put it
+# inside, English-style, in most Russian lines that ended on a quotation.
+_PERIOD_AFTER_QUOTE: dict[str, str] = {"ru": "»", "es": "»”"}
+
+
+def period_after_quote(text: str, language: Code) -> str:
+    """`text` with a period written just inside a closing quotation mark moved after it, in a
+    language that puts it there. An ellipsis (… or ...) stays inside, as it belongs to the quote."""
+    marks = _PERIOD_AFTER_QUOTE.get(language)
+    if not marks:
+        return text
+    return re.sub(rf"(?<![.…])\.([{marks}])", r"\1.", text)
+
+
 def _assess(
     draft: dict[str, Any], lexicon: Checker, request: TextRequest, attempt: int
 ) -> tuple[Generated, list[str]]:
@@ -1368,7 +1389,7 @@ def _assess(
             tuple(
                 Line(
                     ln["speaker"],
-                    ln["text"],
+                    period_after_quote(ln["text"], request.language),
                     ln["english"],
                     bool(ln.get("paragraph")),
                     ln["register"] if ln.get("register") in REGISTERS else "",

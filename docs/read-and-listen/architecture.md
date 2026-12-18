@@ -2712,6 +2712,11 @@ next episode is the top of the shelf.
   until the episode is read: reading is what writes the next episode, and its request then says
   "the reader chose X". No pick means no line saying so. A read episode refuses a new pick (409).
   Play all stops at an episode that has choices. Not built: a typed option of the reader's own.
+  **Each option has to matter** (18 December 2026, from the texts audit): it's something a main
+  character chooses to do about the moment the episode ends on, and costs or risks something the
+  others don't. The reader stopped picking after episode 4 of a story whose options ignored the
+  moment ("go to the park" while the teacher waited for an answer) or only fetched something
+  ("look for an ATM" again).
 - **Last time is shown in the story's language** (added 13 November 2026). The same request asks
   for `recap_line`: the recap as one line of the story's language, written like a line and counted
   in coverage like the choices, with its own English. It's stored beside the English `recap`
@@ -3015,6 +3020,11 @@ in the current language, with when one was last read to the end. Nothing else le
     never closed starts nothing. A line whose names don't match its quotations in number, or that
     names someone not in `speakers`, goes back for revision like a vocabulary miss. A text whose
     attributions never fit is kept as the closest attempt, its unnamed quotations read by the narrator.
+  - **Russian and Spanish put a sentence's period after the closing mark** («Иду домой».), and the
+    model wrote it inside, English-style. `period_after_quote` moves it when a draft is read (18
+    December 2026); a question or exclamation mark, or an ellipsis, stays inside. Other languages are
+    left as written, since their rule depends on whether the quotation is a whole sentence. The
+    period left on its own after the mark is read with the quotation, not alone (`_join_unspoken`).
   - `assign` gives each new character a voice and a pitch no one else in the story has, from the
     language's voices for their gender (the four slots, as chosen in the app): first an unused
     voice at the pitch their age asks for (child +8%, adult 0, elder -8%), then the same voices
