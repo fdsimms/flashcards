@@ -28,7 +28,7 @@ from anthropic.types.beta import BetaMessageParam, BetaOutputConfigParam
 
 from franki_reader import form_primers, helpers
 from franki_reader.claude_errors import NoAnswer, answer_text, didnt_answer
-from franki_reader.coverage import Checker, is_word, parse_line, segment_line
+from franki_reader.coverage import Checker, is_word, parse_line, segment_line, text_names
 from franki_reader.generator import CHEAP_MODEL, Usage, usage_of
 from franki_reader.languages import LANGUAGES, Code
 from franki_reader.reader import lemma_for
@@ -123,9 +123,10 @@ def key(word: str) -> str:
 def candidates(text: StoredText, lexicon: Checker) -> list[Row]:
     """The words of `text` that are a form of another word, at their first appearance, in order."""
     found: dict[str, Row] = {}
+    names = text_names((ln.text for ln in text.lines), lexicon.spaced)
     for line in text.lines:
         plain = parse_line(line.text, lexicon.spaced)[0]
-        for piece, is_name in segment_line(line.text, lexicon):
+        for piece, is_name in segment_line(line.text, lexicon, names):
             if is_name or not is_word(piece) or key(piece) in found:
                 continue
             if lemma := lemma_for(piece, lexicon):

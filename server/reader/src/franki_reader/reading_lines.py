@@ -14,7 +14,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import datetime
 
-from franki_reader.coverage import Checker, is_word, parse_line, segment_line
+from franki_reader.coverage import Checker, is_word, parse_line, segment_line, text_names
 from franki_reader.store import StoredText
 
 # Lines kept for one word: enough to rotate through, few enough to send for a whole session.
@@ -46,9 +46,10 @@ def find(
     found: dict[str, list[ReadingLine]] = {}
     for text, _ in sorted(read, key=lambda pair: pair[1], reverse=True):
         seen: set[str] = set()
+        names = text_names((ln.text for ln in text.lines), lexicon.spaced)
         for ln in text.lines:
             plain = parse_line(ln.text, lexicon.spaced)[0]
-            for token, is_name in segment_line(ln.text, lexicon):
+            for token, is_name in segment_line(ln.text, lexicon, names):
                 if is_name or not is_word(token):
                     continue
                 word = lexicon.entry_of(token) or token

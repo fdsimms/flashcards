@@ -212,6 +212,8 @@ def compact(
                     name: {"gender": v.gender, "age": v.age, "voice": v.voice, "pitch": v.pitch}
                     for name, v in story.voices.items()
                 },
+                # How each character talks (store.Story.speech), as kept so far.
+                "speech": story.speech,
             }
             if story
             else None

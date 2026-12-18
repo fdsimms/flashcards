@@ -8,7 +8,14 @@ from typing import Any
 
 from franki_reader import form_primers, form_quiz, grammar, helpers
 from franki_reader.capitalized import demote_capitalized_nouns
-from franki_reader.coverage import Checker, Lexicon, is_word, parse_line, segment_line
+from franki_reader.coverage import (
+    Checker,
+    Lexicon,
+    is_word,
+    parse_line,
+    segment_line,
+    text_names,
+)
 from franki_reader.frequency import has_frequency_list, rank_of
 from franki_reader.ipa import ipa_for
 from franki_reader.japanese import JapaneseLexicon
@@ -269,11 +276,14 @@ def render_line(
     forms: dict[str, dict[str, str]] | None = None,
     ai_ipa: Mapping[str, str] | None = None,
     deck_registers: Mapping[str, str] | None = None,
+    *,
+    names: frozenset[str],
 ) -> list[dict[str, Any]]:
     """A model line written for `text` (one of its lines, a choice, its recap) as the reader's
     words, glossed from the text's own glosses and translits first. `marked` is the grammar point
     each word uses, by index among the line's words. `forms` is the text's picked word forms, for its
-    own lines: a choice or a recap wasn't asked about, so it shows none."""
+    own lines: a choice or a recap wasn't asked about, so it shows none. `names` is what
+    `names_of` gives for the text."""
     marked = marked or {}
     stretch = set(text.stretch)
     form_names = form_primers.names(text.language)
@@ -290,7 +300,7 @@ def render_line(
 
     at = 0
     words: list[dict[str, Any]] = []
-    for piece, is_name in segment_line(source, lexicon):
+    for piece, is_name in segment_line(source, lexicon, names):
         point = None
         if is_word(piece):
             covers = grammar.count_words(piece, lexicon.spaced)
@@ -319,6 +329,12 @@ def render_line(
     return words
 
 
+def names_of(text: StoredText, spaced: bool) -> frozenset[str]:
+    """Every name a text marks, in its lines, its choices and its recap (`segment_line`)."""
+    sources = [*(ln.text for ln in text.lines), *(c.text for c in text.choices), text.recap_line]
+    return text_names(sources, spaced)
+
+
 def render(
     text: StoredText,
     lexicon: Checker,
@@ -335,6 +351,7 @@ def render(
     review = tuple(p for p in text.grammar.get("review", []) if p not in practice + avoid)
     unset = tuple(p for p in unset if p not in practice + avoid + review)
     used: set[str] = set()
+    names = names_of(text, lexicon.spaced)
 
     def render_words(source: str, marked: dict[int, str]) -> list[dict[str, Any]]:
         return render_line(
@@ -347,6 +364,7 @@ def render(
             text.forms,
             ai_ipa,
             deck_registers,
+            names=names,
         )
 
     lines: list[dict[str, Any]] = []

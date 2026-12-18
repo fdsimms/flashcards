@@ -18,6 +18,7 @@ generator, the reader and `check` need.
 """
 
 import re
+import unicodedata
 from collections.abc import Iterable
 from dataclasses import dataclass
 from functools import cached_property
@@ -278,13 +279,56 @@ def parse_line(line: str, spaced: bool = False) -> tuple[str, list[str]]:
 _NAME = re.compile(r"~([^~]+)~")
 
 
-def segment_line(line: str, lexicon: Checker) -> list[tuple[str, bool]]:
+def _name_key(name: str, spaced: bool) -> str:
+    return name.casefold() if spaced else name
+
+
+def text_names(lines: Iterable[str], spaced: bool) -> frozenset[str]:
+    """The names a text's model lines mark anywhere, as `segment_line` takes them."""
+    return frozenset(_name_key(n, spaced) for line in lines for n in line_names(line, spaced))
+
+
+def _edge(char: str) -> bool:
+    """Punctuation or a space at a word's edge («, », ", a comma), which a name never ends in."""
+    return unicodedata.category(char)[0] in "PZ"
+
+
+def _mark_unmarked(line: str, names: frozenset[str], lexicon: Checker) -> str:
+    """`line` with each word the model wrote unmarked but spelled exactly like a name the text
+    marks elsewhere wrapped in tildes, unless the deck has it as a word the learner knows (มะลิ,
+    jasmine, beside a girl named มะลิ). The model forgets the tildes most often on a name inside a
+    quotation (แม่ถาม «เจมส์หิวไหมคะ»), which then showed as an unknown word."""
+    if not names:
+        return line
+    out: list[str] = []
+    for token in re.split(r"([| ])", line):
+        start, end = 0, len(token)
+        while start < end and _edge(token[start]):
+            start += 1
+        while end > start and _edge(token[end - 1]):
+            end -= 1
+        word = token[start:end]
+        if (
+            word
+            and "~" not in token
+            and "*" not in token
+            and _name_key(word, lexicon.spaced) in names
+            and lexicon.status(word) != "known"
+        ):
+            token = f"{token[:start]}~{word}~{token[end:]}"
+        out.append(token)
+    return "".join(out)
+
+
+def segment_line(line: str, lexicon: Checker, names: frozenset[str]) -> list[tuple[str, bool]]:
     """A model line's pieces as `lexicon.segment` splits its plain text, each with whether the
     model marked it as part of a name. The text is segmented in stretches cut at each name's edges,
     so the segmenter can't join a name to the word beside it when the two happen to spell a
-    dictionary word (ข้าง + ต้น, "beside Ton", is not ข้างต้น, "aforementioned"). A word that is
-    spelled like the name elsewhere in the line (มะลิ, jasmine) is left alone.
-    The pieces of one name (สม, ชาย) come back as a single piece."""
+    dictionary word (ข้าง + ต้น, "beside Ton", is not ข้างต้น, "aforementioned"). `names` is
+    every name the whole text marks (`text_names`): a word the model left unmarked but wrote on its
+    own and spelled exactly like one of them counts as that name too, unless the deck has it as a
+    known word (`_mark_unmarked`). The pieces of one name (สม, ชาย) come back as a single piece."""
+    line = _mark_unmarked(line, names, lexicon)
     plain, _ = parse_line(line, lexicon.spaced)
     spans: list[tuple[int, int]] = []
     unstarred = line.replace("*", "")
@@ -326,6 +370,8 @@ def line_names(line: str, spaced: bool) -> list[str]:
 
 
 def check(lines: Iterable[str], lexicon: Checker) -> Coverage:
+    lines = list(lines)
+    names_here = text_names(lines, lexicon.spaced)
     tokens: list[Token] = []
     stretch: list[str] = []
     names: list[str] = []
@@ -335,7 +381,7 @@ def check(lines: Iterable[str], lexicon: Checker) -> Coverage:
         names.extend(line_names(line, lexicon.spaced))
         tokens.extend(
             Token(piece, lexicon.status(piece))
-            for piece, is_name in segment_line(line, lexicon)
+            for piece, is_name in segment_line(line, lexicon, names_here)
             if _counts(piece) and not is_name
         )
     return Coverage(

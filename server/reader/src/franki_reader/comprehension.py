@@ -26,7 +26,14 @@ import anthropic
 from anthropic.types.beta import BetaMessageParam, BetaOutputConfigParam
 
 from franki_reader.claude_errors import NoAnswer, answer_text, didnt_answer
-from franki_reader.coverage import Checker, is_word, line_names, parse_line, segment_line
+from franki_reader.coverage import (
+    Checker,
+    is_word,
+    line_names,
+    parse_line,
+    segment_line,
+    text_names,
+)
 from franki_reader.generator import MODEL, Line, Usage, usage_of
 from franki_reader.languages import LANGUAGES, Code
 
@@ -174,11 +181,13 @@ def _key(word: str, spaced: bool) -> str:
 def _text_words(lines: Iterable[Line], lexicon: Checker) -> tuple[set[str], list[str]]:
     """The words of a text as the checker splits them, and its names (to take out of a question
     before it's split, since a name the text marks can split into unknown pieces)."""
+    lines = list(lines)
+    marked = text_names((ln.text for ln in lines), lexicon.spaced)
     words: set[str] = set()
     names: list[str] = []
     for line in lines:
         names.extend(line_names(line.text, lexicon.spaced))
-        words.update(_key(p, lexicon.spaced) for p, _ in segment_line(line.text, lexicon))
+        words.update(_key(p, lexicon.spaced) for p, _ in segment_line(line.text, lexicon, marked))
     return words, sorted(set(names), key=len, reverse=True)
 
 

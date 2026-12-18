@@ -38,6 +38,7 @@ from franki_reader.cast import (
     Speaker,
     find,
     parse_speakers,
+    parse_speech,
     quotation_texts,
     quote_problems,
 )
@@ -231,6 +232,10 @@ class StoryContext:
     names: tuple[tuple[str, int], ...] = ()
     # The latest episodes' titles, so a new one doesn't repeat one (two episodes were แหวนสองวง).
     titles: tuple[str, ...] = ()
+    # How each character who has spoken talks, as (name, one line), kept since the episode that
+    # gave it. Without it Ton called himself หนู in one episode and ผม in the next, and James
+    # switched between ผม and เรา.
+    speech: tuple[tuple[str, str], ...] = ()
     # The last line of each of the latest episodes in English, oldest first. Told only how the
     # one before ended, eight of a story's first eleven episodes ended on a phone ringing.
     endings: tuple[str, ...] = ()
@@ -371,6 +376,9 @@ class Generated:
     # What this story episode tells about its characters (xray.parse_characters): (name, fact, the
     # episode a character first appeared in, asked only when the story has none recorded).
     xray: tuple[Told, ...] = ()
+    # How characters speak, as this story episode gave it (cast.parse_speech): those with none
+    # kept yet, and any whose way of talking changed in it.
+    speech: tuple[tuple[str, str], ...] = ()
     # The title in English, shown under it on the shelf's cover. Empty when the model gave none.
     title_english: str = ""
 
@@ -451,6 +459,15 @@ DRAFT_SCHEMA: dict[str, Any] = {
                     "since": {"type": "integer"},
                 },
                 "required": ["name", "fact"],
+                "additionalProperties": False,
+            },
+        },
+        "speech": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {"name": {"type": "string"}, "speech": {"type": "string"}},
+                "required": ["name", "speech"],
                 "additionalProperties": False,
             },
         },
@@ -535,7 +552,10 @@ so a parent is a father or a mother. Prefer two different characters.
 alike: ครับ, and ค่ะ or คะ, to a stranger, a customer, an elder or anyone the speaker is being \
 polite to. A parent talking to their own child calls themselves แม่ or พ่อ and ends with นะ or จ้ะ, \
 or with no particle; children and close friends often leave the particle out. Never add ครับ or ค่ะ \
-to a line out of habit.
+to a line out of habit. A child calls a young adult พี่ and an older one น้า, ลุง or ป้า (never \
+คุณ), and calls themselves หนู, or by their own name; an adult calls a child หนู or by name and \
+talks to them with จ้ะ, นะ or no particle, never ครับ, ค่ะ or คะ. A speaker keeps the word they call \
+themselves (ผม, ฉัน, หนู, เรา) through the whole text.
 - A story is told by a narrator: every line's speaker is N, each line is one or two simple \
 sentences, and the story has a beginning, something that happens, and an end. Keep the language \
 plain, since description pulls in words the learner may not know. Leave both roles empty.
@@ -740,7 +760,15 @@ def request_message(request: TextRequest) -> str:
             "use natural words outside the list where the topic calls for them, and gloss each one."
         )
     listed = "\n".join(f"- {e.text} ({e.meaning})" for e in request.stretch)
-    if request.choose is not None:
+    if request.choose is not None and request.story is not None:
+        parts.append(
+            f"Stretch words: pick {_story_stretch(request)} of these and use each once or twice, "
+            "wrapped in asterisks: twice for a word with several forms or senses or a longer phrase, "
+            "once for a simple one. Leave the rest out. A story episode can go wherever its words "
+            "need it to, so let the ones you pick shape what happens in it, rather than picking "
+            "only the one that fits the scene you had in mind:\n" + listed
+        )
+    elif request.choose is not None:
         how_many = "1" if request.choose == 1 else f"1 to {request.choose}"
         parts.append(
             f"Stretch words: pick {how_many} of these that fit the topic naturally, and use each "
@@ -798,7 +826,9 @@ def request_message(request: TextRequest) -> str:
         parts.append(
             "Grammar the learner may not know yet: use these at most "
             f"{_times(request.unset_uses)} in the whole text, all of them together, or not at all; "
-            "the reader explains any that appear:\n" + _grammar_list(request.unset)
+            "the reader explains any that appear. Keep to that by writing lines that don't need "
+            "them, never by leaving one out of a line that needs it to be right (a promise or a "
+            "plan without its word for the future):\n" + _grammar_list(request.unset)
         )
     return "\n".join(parts)
 
@@ -882,6 +912,29 @@ def _speakers_ask(story: StoryContext) -> str:
     )
 
 
+def _speech_ask(story: StoryContext) -> str:
+    """How a story episode keeps each character's way of talking: the lines kept so far, and a line
+    for a character who has none yet or whose way of talking the story changes."""
+    kept = (
+        "How the characters talk so far; keep to it:\n"
+        + "\n".join(f"- {name}: {line}" for name, line in story.speech)
+        + "\n"
+        if story.speech
+        else ""
+    )
+    return (
+        f"{kept}"
+        "A character keeps the same way of talking from episode to episode: what they call "
+        "themselves, the particles or politeness they use, and what they call each person they talk "
+        "to. It changes only when the story changes how two people stand with each other (they grow "
+        'close, or fall out), and then it changes for good. In "speech" list each character who '
+        "speaks in this episode and has no line above, and each whose way of talking changes in "
+        'it, as "name" (as in the speakers) and "speech": one short English line naming the words '
+        'themselves, like "says ผม and ครับ; calls Ploy คุณ and her mother คุณแม่" or "says du to '
+        'Anna and Sie to her father". Leave out a character whose line above still holds.'
+    )
+
+
 def _characters_ask(story: StoryContext) -> str:
     """How an episode reports its characters for X-Ray (xray.py): a short English fact for each
     one it introduces or changes, as of this episode and with nothing from later."""
@@ -916,6 +969,8 @@ def _story_part(story: StoryContext) -> str:
         + _CHOICES_ASK
         + "\n"
         + _speakers_ask(story)
+        + "\n"
+        + _speech_ask(story)
         + "\n"
         + _characters_ask(story)
     )
@@ -1134,7 +1189,8 @@ def grammar_problems(
             problems.append(
                 f"Don't use the {grammar.POINTS[pid].name}; this draft has: "
                 + ", ".join(dict.fromkeys(used))
-                + ". Say those another way."
+                + ". Say those another way: write those lines differently, never just take the "
+                "word out of a line that needs it."
             )
     unset = [(pid, w) for pid in request.unset for w in found[pid]]
     if (n := len(unset)) > request.unset_uses:
@@ -1146,7 +1202,8 @@ def grammar_problems(
                 f"{grammar.POINTS[pid].name} ({', '.join(dict.fromkeys(w for p, w in unset if p == pid))})"
                 for pid in dict.fromkeys(pid for pid, _ in unset)
             )
-            + ". Say some of those another way."
+            + ". Say some of those another way: write those lines differently, never just take "
+            "the word out of a line that needs it."
         )
     return problems, misses
 
@@ -1349,6 +1406,7 @@ def _assess(
         recap_line, recap_english = _recap_line(draft, request)
         speakers = parse_speakers(draft.get("speakers")) if request.story is not None else ()
         xray_told = xray.parse_characters(draft.get("xray")) if request.story is not None else ()
+        speech = parse_speech(draft.get("speech")) if request.story is not None else ()
     except (KeyError, TypeError) as e:
         raise GenerationFailed(f"The draft is missing a field: {e}") from e
     if not lines:
@@ -1427,6 +1485,7 @@ def _assess(
         choices=choices,
         speakers=speakers,
         xray=xray_told,
+        speech=speech,
     )
     return generated, problems
 
@@ -1497,6 +1556,12 @@ def name_problems(coverage: Coverage, spaced: bool) -> list[str]:
     return problems
 
 
+def _story_stretch(request: TextRequest) -> int:
+    """How many of the offered stretch words a story episode must use: all it may, as many as were
+    offered. Asked for "1 to N that fit", a story's episodes used one, the food of a dinner scene."""
+    return min(request.choose or 0, len(request.stretch))
+
+
 def _stretch_used(
     coverage: Coverage, request: TextRequest, lexicon: Checker
 ) -> tuple[list[Entry], dict[str, int], list[str]]:
@@ -1510,7 +1575,13 @@ def _stretch_used(
         marked = {lexicon.entry_of(w) or w for w in coverage.stretch_words}
         used = [e for e in request.stretch if e.text in marked]
     problems = []
-    if request.choose is not None and not used:
+    if request.choose is not None and request.story is not None:
+        if len(used) < (wanted := _story_stretch(request)):
+            problems.append(
+                f"Use {wanted} stretch words from the list, each wrapped in asterisks; this draft "
+                + (f"uses only {', '.join(e.text for e in used)}." if used else "uses none.")
+            )
+    elif request.choose is not None and not used:
         problems.append(
             "No stretch word from the list was used. Pick at least one and wrap it in asterisks."
         )

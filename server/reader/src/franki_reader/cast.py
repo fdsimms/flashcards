@@ -130,6 +130,24 @@ def parse_speakers(raw: Any) -> tuple[Speaker, ...]:
     return tuple(found.values())
 
 
+# The longest line kept on how a character speaks; a longer one is cut here.
+MAX_SPEECH = 240
+
+
+def parse_speech(raw: Any) -> tuple[tuple[str, str], ...]:
+    """How each character speaks, as the model listed it: (name, one line), each name once (the
+    first given wins). One with no name or no line is left out."""
+    found: dict[str, tuple[str, str]] = {}
+    for item in raw if isinstance(raw, list) else []:
+        if not isinstance(item, dict):
+            continue
+        name = str(item.get("name") or "").strip()
+        speech = " ".join(str(item.get("speech") or "").split())[:MAX_SPEECH]
+        if name and speech and find(found, name) is None:
+            found[name] = (name, speech)
+    return tuple(found.values())
+
+
 def clean_presets(raw: Any) -> dict[str, dict[str, Any]]:
     """The presets saved in the settings, keeping only a known type with a voice name and a pitch in
     range, so a setting removed or damaged later doesn't break loading."""

@@ -327,6 +327,30 @@ def test_a_chosen_word_used_once_is_enough() -> None:
     assert result.stretch == ("ข้าวเหนียวมะม่วง",)
 
 
+def test_a_story_episode_uses_every_practice_word_it_may() -> None:
+    # Told "1 to N that fit", a story's dinner-scene episodes used one practice word each.
+    from franki_reader.generator import StoryContext
+
+    story = StoryContext(2, "", "Noi's stall")
+    asked = request_message(TextRequest("a stall", (MANGO, ORDER), choose=2, story=story))
+    assert "pick 2 of these" in asked and "1 to 2" not in asked
+    assert "let the ones you pick shape what happens" in asked
+    # As many as were offered, when fewer were.
+    assert "pick 1 of these" in request_message(
+        TextRequest("a stall", (MANGO,), choose=2, story=story)
+    )
+
+    both = draft("*ข้าวเหนียวมะม่วง*|*รับอะไรดี*|ครับ", "*ข้าวเหนียวมะม่วง*|*รับอะไรดี*|ครับ")
+    model = ScriptedModel(GOOD, both)
+    result = run(model, TextRequest("a stall", (MANGO, ORDER), choose=2, story=story))
+    assert result.attempts == 2
+    assert (
+        "Use 2 stretch words from the list, each wrapped in asterisks; this draft uses only "
+        "ข้าวเหนียวมะม่วง." in model.sent[1][2]["content"]
+    )
+    assert set(result.stretch) == {"ข้าวเหนียวมะม่วง", "รับอะไรดี"}
+
+
 def test_choosing_has_the_same_limits() -> None:
     with pytest.raises(ValueError):
         TextRequest("food", tuple(ENTRIES[:6]), choose=5)
@@ -865,6 +889,40 @@ def test_a_story_episode_asks_who_speaks_and_lists_the_voices_the_story_has() ->
     assert "No character has a voice yet" not in later
     # Only a story episode is asked: the system prompt's cached text stays what it was.
     assert '"speakers"' not in request_message(TextRequest("food"))
+
+
+def test_a_story_episode_is_told_how_its_characters_talk_and_asked_for_new_ones() -> None:
+    from franki_reader.generator import StoryContext
+
+    first = request_message(TextRequest("a stall", story=StoryContext(1, "a stall")))
+    assert '"speech"' in first and "How the characters talk so far" not in first
+    later = request_message(
+        TextRequest(
+            "a stall",
+            story=StoryContext(
+                5, "", "Noi's stall", speech=(("Noi", "says ผม and ครับ"), ("Ploy", "says ฉัน"))
+            ),
+        )
+    )
+    assert (
+        "How the characters talk so far; keep to it:\n- Noi: says ผม and ครับ\n- Ploy: says ฉัน"
+        in later
+    )
+    assert "changes only when the story changes how two people stand" in later
+    assert '"speech"' not in request_message(TextRequest("food"))
+
+
+def test_a_story_episode_keeps_how_its_characters_talk() -> None:
+    told = dict(GOOD, speech=[{"name": "Noi", "speech": "says ผม and ครับ"}])
+    assert run(ScriptedModel(told), _episode()).speech == (("Noi", "says ผม and ครับ"),)
+    # Only a story episode's reply is read for it.
+    assert run(ScriptedModel(told), TextRequest("food")).speech == ()
+
+
+def test_thai_says_how_children_and_adults_address_each_other() -> None:
+    prompt = system_prompt(ENTRIES, "th")
+    assert "A child calls a young adult พี่ and an older one น้า, ลุง or ป้า" in prompt
+    assert "A speaker keeps the word they call themselves" in prompt
 
 
 def test_a_story_episode_keeps_who_says_each_quotation_and_the_speakers_it_adds() -> None:
