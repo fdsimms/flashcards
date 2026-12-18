@@ -2,7 +2,7 @@ import React from 'react';
 import { View } from 'react-native';
 import { JAPANESE_FONT } from '../core/script';
 import { missedItems } from '../wanikani/session';
-import { primaryMeaning, readingGroups, type Subject } from '../wanikani/subjects';
+import { lowerGloss, primaryMeaning, readingGroups, type Subject } from '../wanikani/subjects';
 import { Tag, Text } from './kit';
 import { space, type, useTheme } from './theme';
 import { MISSED_ROW, MissedDivider, MissedList } from './MissedList';
@@ -25,7 +25,7 @@ export function WaniKaniMissList({ missed, subjects }: { missed: Missed[]; subje
     <MissedList
       rows={rows}
       row={(r, first) => {
-        const meaning = primaryMeaning(r.subject);
+        const meaning = lowerGloss(primaryMeaning(r.subject));
         const reading = readingOf(r.subject);
         const missedOn = [r.wrongMeaning ? 'meaning' : '', r.wrongReading ? 'reading' : ''].filter(Boolean).join(' and ');
         return (
