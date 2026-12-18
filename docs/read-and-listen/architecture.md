@@ -1814,7 +1814,10 @@ Added on 26 October 2026 at the owner's request: grammar to practice or avoid, f
   line, since a verb-final clause puts the auxiliary last. Anything else is kept as the form alone, so
   a wrong claim shows nothing rather than something wrong. The popup shows it as a line under the
   meaning ("в + prepositional: in hoods", `helperNote`), and the meaning itself leaves the helper out
-  (the gloss prompts say so), since it is a word of its own with its own tap. Each word's kept form is
+  (the gloss prompts say so), since it is a word of its own with its own tap. The gloss prompts
+  also say to gloss a word in the sense and form it has in its line, not its most common one (18
+  December 2026, the texts audit: a Russian text glossed чужим "stranger's" where it was the noun,
+  and дома "at home" where it was the genitive of дом). Each word's kept form is
   `{id, helper, phrase}`; forms kept before this hold only the id, and a text in a language that has
   helper words is asked again by the backfill, once (`forms.is_current`).
   **Contractions** need no model: a word that is a preposition and an article in one (στο, al, zum,
