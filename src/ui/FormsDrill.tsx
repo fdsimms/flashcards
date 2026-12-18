@@ -369,7 +369,7 @@ function Feedback({ answered, picked, onCount, onOpenGrammar }: { answered: Answ
         <Text style={{ ...type.headline, color: c.warning }}>{answered.counted ? `Counted as right: ${answer}` : `Almost: ${answer}`}</Text>
         <Help>Only an accent or a mark differs, and that can make it a different form.</Help>
         {answered.counted ? null : (
-          <TextButton label="Count it as right" onPress={onCount} style={{ alignSelf: 'flex-start' }} />
+          <Button label="Count it as right" variant="tinted" size="small" onPress={onCount} style={{ marginTop: space.xs }} />
         )}
         <GrammarLine grammar={answered.prompt.grammar} onOpen={onOpenGrammar} />
       </Card>

@@ -3,8 +3,9 @@
  * last, so a Russian answer opens on English, and an English one after a Thai field opens on Thai.
  * Languages written in their own alphabet ask for one, and so does English, so a field that expects
  * it can leave a non-Latin keyboard. Other Latin-script languages (Polish, German, Norwegian...) ask
- * for their own keyboard and then English (`keyboardRequest`), so a Polish answer after a Russian one
- * doesn't open on Cyrillic: English has their letters under a long press.
+ * for their own keyboard and then English (`keyboardRequest`): English is only the fallback for a
+ * language whose keyboard isn't enabled, so a Polish answer opens on Polish, and after a Russian
+ * one doesn't open on Cyrillic.
  */
 const OWN_SCRIPT = new Set([
   'en',

@@ -4,8 +4,8 @@
  *
  * Three layouts, each a `TierLayout` that `WaniKaniCard.tsx` draws from (so a size lives here once):
  * `full` is the roomy one (and the only one a lesson uses), `tight` drops the divider, shrinks the
- * characters and sets parts and readings side by side, and `collapsed` also turns the large
- * characters into a header line. `chooseTier` picks the first that fits by estimating each one's
+ * characters and sets parts and readings side by side, and `collapsed` also drops the
+ * "Made up of" and "Meaning" captions and sets the characters smaller, still centered. `chooseTier` picks the first that fits by estimating each one's
  * height, since measuring would mean laying a card out at the wrong size before correcting it.
  * The estimate is a guess at text widths and wraps, so the card keeps its scroll as a last resort.
  *
@@ -31,8 +31,8 @@ export interface TierLayout {
   frontLong: number;
   /** A radical's picture. */
   frontImage: number;
-  /** The characters become a left-aligned header line, clear of the card's corner buttons. */
-  headerFront: boolean;
+  /** The "Made up of" and "Meaning" captions over those blocks; the short layout drops them, as the chips and the question band say it. */
+  captions: boolean;
   /** Between the blocks of the details (made up of, meaning, reading). */
   blockGap: number;
   /** Between a field's label and what it holds. */
@@ -54,16 +54,16 @@ export interface TierLayout {
 
 export const TIER_LAYOUT: Record<FitTier, TierLayout> = {
   full: {
-    padTop: 32, padBottom: 24, padX: 24, gap: 24, divider: true, frontGap: 12, frontShort: 64, frontLong: 44, frontImage: 72, headerFront: false,
+    padTop: 32, padBottom: 24, padX: 24, gap: 24, divider: true, frontGap: 12, frontShort: 64, frontLong: 44, frontImage: 72, captions: true,
     blockGap: 16, fieldGap: 8, meaningLead: 8, inlineParts: false, partChar: 22, partGap: 8, meaning: 26, reading: 26, readingsInRow: false,
   },
   tight: {
-    padTop: 10, padBottom: 10, padX: 14, gap: 8, divider: false, frontGap: 4, frontShort: 44, frontLong: 34, frontImage: 56, headerFront: false,
+    padTop: 10, padBottom: 10, padX: 14, gap: 8, divider: false, frontGap: 4, frontShort: 44, frontLong: 34, frontImage: 56, captions: true,
     blockGap: 6, fieldGap: 4, meaningLead: 8, inlineParts: true, partChar: 18, partGap: 6, meaning: 24, reading: 24, readingsInRow: true,
   },
   collapsed: {
-    padTop: 12, padBottom: 12, padX: 14, gap: 8, divider: false, frontGap: 4, frontShort: 26, frontLong: 26, frontImage: 28, headerFront: true,
-    blockGap: 8, fieldGap: 4, meaningLead: 4, inlineParts: true, partChar: 18, partGap: 6, meaning: 20, reading: 20, readingsInRow: true,
+    padTop: 8, padBottom: 8, padX: 14, gap: 4, divider: false, frontGap: 0, frontShort: 36, frontLong: 28, frontImage: 36, captions: false,
+    blockGap: 4, fieldGap: 4, meaningLead: 4, inlineParts: true, partChar: 18, partGap: 6, meaning: 20, reading: 20, readingsInRow: true,
   },
 };
 
@@ -123,9 +123,7 @@ export function tierHeight(shape: FitShape, tier: FitTier, width: number, fontSc
   const inner = Math.max(1, width - 2 * t.padX);
   const label = 12 * LINE * s;
 
-  const front = t.headerFront
-    ? Math.max(t.frontShort * JA_LINE * s, label)
-    : label + t.frontGap + (shape.frontChars ? (shape.frontChars > 3 ? t.frontLong : t.frontShort) * JA_LINE * s : t.frontImage);
+  const front = label + t.frontGap + (shape.frontChars ? (shape.frontChars > 3 ? t.frontLong : t.frontShort) * JA_LINE * s : t.frontImage);
   let total = t.padTop + t.padBottom + front;
   if (!shape.details) return total;
   total += t.gap * (t.divider ? 2 : 1) + (t.divider ? 1 : 0);
@@ -141,12 +139,12 @@ export function tierHeight(shape: FitShape, tier: FitTier, width: number, fontSc
       return t.inlineParts ? 20 + 4 + ch + (p.chars ? 6 : 0) + mean : Math.max(64, 24 + 4 + Math.max(ch, mean));
     });
     const rows = rowCount(widths, t.partGap, inner);
-    blocks.push(label + t.fieldGap + rows * chipH + (rows - 1) * t.partGap);
+    blocks.push((t.captions ? label + t.fieldGap : 0) + rows * chipH + (rows - 1) * t.partGap);
   }
   if (shape.meaning) {
     const m = shape.meaning;
     blocks.push(
-      (shape.parts.length ? t.meaningLead : 0) + label + 2 + lines(m.primary, t.meaning, s, inner) * t.meaning * LINE * s
+      (shape.parts.length ? t.meaningLead : 0) + (t.captions ? label + 2 : 0) + lines(m.primary, t.meaning, s, inner) * t.meaning * LINE * s
       + (m.others ? lines(m.others, 15, s, inner) * 15 * LINE * s : 0)
       + (m.synonyms ? lines(m.synonyms, 13, s, inner) * 13 * LINE * s : 0),
     );
