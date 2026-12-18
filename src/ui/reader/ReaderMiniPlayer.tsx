@@ -16,7 +16,7 @@ import { useReaderPlayerHost } from '../useReaderPlayer';
  * title, where it is ("Line 6 of 18", or an audio lesson's or a podcast episode's seek line along
  * the bottom edge, LessonScrubber, with the episode's show under its title, and its artwork before them) and how many come after it, with Play or Pause and the next item. Something paused
  * where it stopped, or waiting for Play, shows here too, so the queue is always one tap away. A tap
- * on the title opens Now Playing. The X stops what is playing and takes it out of Up Next, keeping its place, so it's gone from here until it's played or queued again (from its page, say). A lesson stopped at a pause for the learner's answer says "Your
+ * on the title opens Now Playing. The X stops what is playing and hides this, leaving Up Next as it is; it stays hidden until that item is played again (from its page, say). A lesson stopped at a pause for the learner's answer says "Your
  * turn", and its Play goes on. Drawn on the system's glass, so it has no background of its own; the
  * compact form (`inline`, once the tab bar shrinks as a list scrolls) keeps only the title.
  */
