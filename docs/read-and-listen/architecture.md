@@ -2378,6 +2378,16 @@ header menu; the full set of filters; archive kept on the phone; each show remem
   yet asked for is picked with the circle on its thumbnail; the ⋮ opens the same menu as a touch and hold, so Archive and Mark as Watched can be
   found without a swipe. **Hide watched** (a chip beside Sort and Filter) leaves watched videos, by the server or by hand, out of the list for
   that playlist or channel, except under Watched and Archived, where it would leave nothing. Off by default.
+- **Watch has a playlist bar for a video opened from a list** (`WatchPlaylistBar.tsx`, decided 18 December 2026, the owner choosing from a
+  mock): above Finished, the list's name, "3 of 12 prepared" and Previous and Next, and a tap on the name opens the list sheet (the
+  `watch-list` route, `WatchListSheet.tsx`). The list screen hands Watch its list through `watchList.ts` (memory only, so Watch asks YouTube
+  for nothing, and a Watch restored without it has no bar) with the `list` param. The queue (`watchPlaylist.ts`, `useWatchQueue.ts`) is the
+  list's videos that are on the shelf and finished preparing, in YouTube's order whatever the list is sorted by, minus archived ones except
+  the one playing; the position counts those, not the whole playlist. Nothing in it is prepared or translated. Tapping a row, Previous or Next
+  sets the screen's `text` param (on the screen's own `navigation`, since the sheet is still the focused route while it closes) and
+  `ReadWatch` remounts for the new video, which starts at once (`play=1`, `playerHtml`'s `autoplay`). **A video that plays to its end** in a
+  list is logged as read, as Finished does (once: Finished afterwards only leaves), and goes on to the next one in the queue, stopping after
+  the last (`useWatchPlaylist.ts`; the player's state 0, `ENDED`). A failure to log it doesn't stop the next video.
 - **Kept on the phone only** (`episode-list-view.json`, `useEpisodeView.ts`): each show's, playlist's and
   channel's sort, filter and Hide watched, and up to 1,000 archived episodes or videos per list (the oldest archived go
   first), for up to 100 lists. A list's choice is remembered the next time it opens.

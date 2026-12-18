@@ -15,6 +15,8 @@ import { readable, space, type, useTheme } from '../theme';
 import { BatchProgress, BatchReview } from './LibraryBatch';
 import { usePrepareBatch } from './usePrepareBatch';
 import { VideoRow } from './VideoRow';
+import { setWatchList } from './watchList';
+import { sharedChannel } from '../../reader/watchPlaylist';
 import { emptyLine, VIDEO_FILTERS, VIDEO_SORTS, videoViewOf, viewVideos } from '../../reader/episodeView';
 import { EpisodeViewBar } from './EpisodeViewBar';
 import { setEpisodesArchived, setVideoView, useEpisodeListState } from './useEpisodeView';
@@ -50,7 +52,12 @@ export function ReadPlaylist({ api, language, playlist, youtube, toolbar, onBack
 }) {
   const c = useTheme();
   // Leaves this screen, then opens the text: a double tap would leave twice, closing the screen under it too.
-  const openText = useOpenOnce((id: number) => { onDone(); router.push({ pathname: '/watch', params: { text: String(id) } }); });
+  // The list is handed to Watch (watchList.ts) so its playlist bar can offer the next video.
+  const openText = useOpenOnce((id: number) => {
+    setWatchList({ id: playlist.id, title: playlist.title, channel: sharedChannel(playlist.videos), videos: playlist.videos });
+    onDone();
+    router.push({ pathname: '/watch', params: { text: String(id), list: playlist.id } });
+  });
   const name = glossInfo(language).name;
   const [picked, setPicked] = useState<ReadonlySet<string>>(new Set());
   const [footerHeight, setFooterHeight] = useState(0);
@@ -66,11 +73,7 @@ export function ReadPlaylist({ api, language, playlist, youtube, toolbar, onBack
   // The row slid open to Archive; only one at a time.
   const [openId, setOpenId] = useState<string | null>(null);
   const ids = useMemo(() => playlist.videos.map((v) => v.id), [playlist]);
-  // The channel the videos share, said once above them; a playlist of several channels' videos names none.
-  const byChannel = useMemo(() => {
-    const channels = new Set(playlist.videos.map((v) => v.channel));
-    return channels.size === 1 ? [...channels][0] : '';
-  }, [playlist]);
+  const byChannel = useMemo(() => sharedChannel(playlist.videos), [playlist]);
 
   const loadShelf = async () => {
     const got = await api.videoShelf(language, ids);
