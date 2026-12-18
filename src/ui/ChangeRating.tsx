@@ -11,7 +11,8 @@ import { radius, smooth, type, useTheme } from './theme';
 /**
  * The last answer, as one line above the answer buttons: what it was and for which word ("kot · Good · 24d") and three
  * icon buttons, Undo, Undo with a check (change it to Good) and Undo with an X (change it to
- * Again), and, while the answer is showing, a button that turns the card back to its front (`onFlipBack`). It stays until the next answer replaces it. A tap on one of the buttons is confirmed in the
+ * Again), and, while the answer is showing, a button that turns the card back to its front (`onFlipBack`). Partway through a drill card's questions the line is about the last question
+ * instead (`LastAnswer.sentence`: "Last sentence: ... Missed it"), its Undo going back to that question and the other buttons changing its mark, and it is about the previous card again on the first question. It stays until the next answer replaces it. A tap on one of the buttons is confirmed in the
  * line's place for a moment ("Changed to Good") with its own haptic, since the line otherwise looks
  * the same afterward. While a button is held it is tinted in its own color (green for Good, red for
  * Again), and the confirmation is a pill in that tint whose icon springs in. Review does the changes (an undo and an answer in one step); this never reaches
@@ -25,12 +26,19 @@ export interface LastAnswer {
   interval?: string;
   /** The card's word (`headword`), so the line says which card it's about. */
   word?: string;
+  /**
+   * The line is about the last question of a drill card's own questions, marked Missed it (rating 1) or Got it (3), not about the previous
+   * card: Undo goes back to that question, and the other buttons change its mark in place.
+   */
+  sentence?: boolean;
 }
 
 const NAMES: Record<RatingValue, string> = { 1: 'Again', 2: 'Hard', 3: 'Good', 4: 'Easy' };
+/** What a drill's question is marked, in the words of its own buttons. */
+const MARKS: Record<RatingValue, string> = { 1: 'Missed it', 2: 'Missed it', 3: 'Got it', 4: 'Got it' };
 
 /** What a tap on one of the line's buttons did, said for a moment in the line's place. */
-export type AnswerNotice = 'undone' | 'good' | 'again';
+export type AnswerNotice = 'undone' | 'good' | 'again' | 'got' | 'missed';
 
 const NOTICE_MS = 1500;
 
@@ -102,9 +110,14 @@ function LineButton({ onPress, label, badge, ink, fill, glyph }: { onPress: () =
  */
 export function LastAnswerLine({ last, notice, onUndo, onChange, onFlipBack }: { last: LastAnswer | null; notice: AnswerNotice | null; onUndo: () => void; onChange: (to: RatingValue) => void; onFlipBack?: () => void }) {
   const c = useTheme();
-  const name = last ? NAMES[last.rating] : '';
+  const sentence = !!last?.sentence;
+  const name = last ? (sentence ? MARKS : NAMES)[last.rating] : '';
+  const good = sentence ? 'Got it' : 'Good';
+  const again = sentence ? 'Missed it' : 'Again';
   const said = notice === 'good' ? { text: 'Changed to Good', color: c.goodInk, fill: c.goodFill, badge: { kind: 'check', color: c.goodInk } as const }
     : notice === 'again' ? { text: 'Changed to Again', color: c.danger, fill: c.dangerFill, badge: { kind: 'x', color: c.danger } as const }
+    : notice === 'got' ? { text: 'Changed to Got it', color: c.goodInk, fill: c.goodFill, badge: { kind: 'check', color: c.goodInk } as const }
+    : notice === 'missed' ? { text: 'Changed to Missed it', color: c.danger, fill: c.dangerFill, badge: { kind: 'x', color: c.danger } as const }
     : notice === 'undone' ? { text: 'Answer undone', color: c.text, fill: c.fill, badge: undefined }
     : null;
   return (
@@ -118,18 +131,18 @@ export function LastAnswerLine({ last, notice, onUndo, onChange, onFlipBack }: {
         </View>
       ) : last ? (
         <Text numberOfLines={1} style={{ flex: 1, minWidth: 0, ...type.footnote, color: c.textSecondary }}>
-          Last answer: <Text style={{ fontWeight: '600', color: c.text }}>{[last.word, name, last.interval].filter(Boolean).join(' · ')}</Text>
+          {sentence ? 'Last sentence: ' : 'Last answer: '}<Text style={{ fontWeight: '600', color: c.text }}>{[last.word, name, last.interval].filter(Boolean).join(' · ')}</Text>
         </Text>
       ) : null}
       {onFlipBack ? <LineButton onPress={onFlipBack} label="Show the front of the card again" ink={c.text} fill={c.fill} glyph="rectangle.2.swap" /> : null}
       {last ? (
         <>
-          <LineButton onPress={onUndo} label="Undo the last answer" ink={c.text} fill={c.fill} />
+          <LineButton onPress={onUndo} label={sentence ? 'Go back to the last sentence' : 'Undo the last answer'} ink={c.text} fill={c.fill} />
           {last.rating !== 3 ? (
-            <LineButton onPress={() => onChange(3)} label={`Change ${name} to Good`} ink={c.goodInk} fill={c.goodFill} badge={{ kind: 'check', color: c.goodInk }} />
+            <LineButton onPress={() => onChange(3)} label={`Change ${name} to ${good}`} ink={c.goodInk} fill={c.goodFill} badge={{ kind: 'check', color: c.goodInk }} />
           ) : null}
           {last.rating !== 1 ? (
-            <LineButton onPress={() => onChange(1)} label={`Change ${name} to Again`} ink={c.danger} fill={c.dangerFill} badge={{ kind: 'x', color: c.danger }} />
+            <LineButton onPress={() => onChange(1)} label={`Change ${name} to ${again}`} ink={c.danger} fill={c.dangerFill} badge={{ kind: 'x', color: c.danger }} />
           ) : null}
         </>
       ) : null}
