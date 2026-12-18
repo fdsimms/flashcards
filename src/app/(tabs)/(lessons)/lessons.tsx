@@ -8,8 +8,6 @@ import { textMenu, useTextFont } from '../../../ui/textMenu';
 import { LessonLanguageMenu } from '../../../ui/reader/LessonLanguageMenu';
 import { ListenTab } from '../../../ui/reader/ListenTab';
 import { useAppLanguage } from '../../../ui/useAppLanguage';
-import { useNarrator } from '../../../ui/useNarrator';
-import { useParticle } from '../../../ui/useParticle';
 
 /**
  * The Listen tab (still the `lessons` route, so links to it keep working): Videos, Podcasts and
@@ -24,8 +22,6 @@ const SETTINGS_LABELS: Record<ListenPage, string> = { videos: 'Video settings', 
 export default function LessonsRoute() {
   const router = useRouter();
   const { reader } = useApp();
-  const narrator = useNarrator();
-  const particle = useParticle();
   const [saved, pick] = useAppLanguage();
   const text = useTextFont(saved ?? spokenLanguage(reader.settings?.language) ?? 'fr');
   const toolbarCache = useRef<SteadyCache<React.ReactNode>>({});
@@ -52,8 +48,6 @@ export default function LessonsRoute() {
       api={reader.api}
       language={language}
       toolbar={toolbar}
-      narrator={narrator}
-      particle={particle}
       onOpen={(lesson) => router.push({ pathname: '/read-lesson', params: { lesson: JSON.stringify(lesson) } })}
     />
   );

@@ -244,7 +244,7 @@ export function ReadVocabCheck({ api, language, current, onSettings, onPlayWord,
                         <Text style={{ ...type.callout, color: c.textSecondary, flexShrink: 1, textAlign: 'right' }}>{m.item.meaning}</Text>
                       </View>
                       <Text style={{ ...type.footnote, color: c.textSecondary }}>
-                        {`${m.picked ? `You chose ${m.picked}` : 'Skipped'} · Words ${bandLabel(m.band)}`}
+                        {`${m.picked ? `You chose ${m.picked}` : 'Skipped'}\nWords ${bandLabel(m.band)}`}
                       </Text>
                     </View>
                   ))}

@@ -110,11 +110,11 @@ describe('the suggested words', () => {
     const course = [{ word: 'receta', meaning: 'recipe' }, { word: 'mesa', meaning: 'table' }, { word: 'raro', meaning: 'odd' }];
     const [section] = suggestionSections(s, new Set(), new Set(), new Set(), course, new Map([['receta', 670], ['raro', null]]));
     expect(section.words.map((w) => w.rank)).toEqual([670, undefined, null]);
-    expect(suggestionDetail(section.words[0])).toBe('recipe · #670 most common');
+    expect(suggestionDetail(section.words[0])).toBe('recipe\n#670 most common');
     expect(suggestionDetail(section.words[1])).toBe('table');
   });
   it('says the meaning and where each word came from', () => {
-    expect(suggestionDetail(s.texts[0])).toBe('to make the most of · in 4 texts');
+    expect(suggestionDetail(s.texts[0])).toBe('to make the most of\nin 4 texts');
     expect(suggestionDetail(s.texts[2])).toBe('in 1 text');
     expect(suggestionDetail(s.common[1])).toBe('#1,640 most common');
     expect(suggestionDetail({ word: 'x', meaning: '', rank: null, texts: 0 })).toBe('');

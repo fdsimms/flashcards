@@ -12,7 +12,7 @@ describe('the shelf', () => {
     expect(minutesFor(6)).toBe(2);
     expect(minutesFor(12)).toBe(4);
     expect(minutesFor(1)).toBe(1);
-    expect(cardDetail(text({ form: 'story', lines: 12 }))).toBe('Story · 4 min');
+    expect(cardDetail(text({ form: 'story', lines: 12 }))).toEqual({ form: 'Story', length: '4 min' });
   });
 
   it('says why each text is there', () => {
@@ -29,15 +29,15 @@ describe('the shelf', () => {
 
   it('places a story episode in its season, and says so on the last one', () => {
     expect(episodeLabel({ season: 2, season_episode: 3, season_length: 8 }, 11)).toBe('Episode 3 of 8');
-    expect(episodeLabel({ season: 2, season_episode: 8, season_length: 8 }, 16)).toBe('Episode 8 of 8 · Finale');
+    expect(episodeLabel({ season: 2, season_episode: 8, season_length: 8 }, 16)).toBe('Episode 8 of 8 (the finale)');
     // A server older than seasons sends none, and the card keeps the running number.
     expect(episodeLabel({}, 5)).toBe('Episode 5');
   });
 
   it('says what Play all goes through: the texts in Up next, without the story card episode', () => {
     expect(upNextSummary({ texts: [] })).toBeNull();
-    expect(upNextSummary({ texts: [text({ lines: 12 })] })).toBe('1 text · 4 min');
-    expect(upNextSummary({ texts: [text({ lines: 12 }), text({ lines: 6 })] })).toBe('2 texts · 6 min');
+    expect(upNextSummary({ texts: [text({ lines: 12 })] })).toBe('1 text, 4 min');
+    expect(upNextSummary({ texts: [text({ lines: 12 }), text({ lines: 6 })] })).toBe('2 texts, 6 min');
   });
 
   it('plays the story first, then the shelf in order', () => {

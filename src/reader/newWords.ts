@@ -139,7 +139,7 @@ export function suggestionDetail(w: SuggestedWord): string {
   const where = w.texts > 0
     ? (w.texts === 1 ? 'in 1 text' : `in ${w.texts} texts`)
     : typeof w.rank === 'number' ? `#${w.rank.toLocaleString('en-US')} most common` : '';
-  return [w.meaning, where].filter(Boolean).join(' · ');
+  return [w.meaning, where].filter(Boolean).join('\n');
 }
 
 /**

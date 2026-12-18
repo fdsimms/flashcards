@@ -26,8 +26,8 @@ describe('books', () => {
   });
 
   it("says what each chapter's row shows, and which is next", () => {
-    expect(chapterDetail(ch({}))).toBe('91% known · 14 min');
-    expect(chapterDetail(ch({ state: 'read' }))).toBe('Read · 91% known');
+    expect(chapterDetail(ch({}))).toBe('91% known\n14 min');
+    expect(chapterDetail(ch({ state: 'read' }))).toBe('Read\n91% known');
     expect(chapterDetail(ch({ state: 'making' }))).toBe('Being made, ready in a few minutes');
     expect(chapterDetail(ch({ coverage: null, minutes: null }))).toBe('Counting how much you know');
     expect(nextChapter({ chapters: [ch({ state: 'read' }), ch({ index: 1, state: 'ready' })] })).toBe(1);

@@ -57,7 +57,7 @@ export function UpNext() {
           </>
         ) : null}
 
-        <SectionTitle>{next.length > 0 ? `Next · ${next.length}` : 'Next'}</SectionTitle>
+        <SectionTitle>{next.length > 0 ? `Next (${next.length})` : 'Next'}</SectionTitle>
         {undo ? (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.m, paddingHorizontal: space.l }}>
             <Text style={{ ...type.footnote, color: c.textSecondary, flex: 1 }}>{`Cleared ${undo.count} ${undo.count === 1 ? 'item' : 'items'}.`}</Text>
@@ -208,7 +208,7 @@ function DragList({ items, openRow, onOpenRow, onDragging, onMove, onRemove, onP
                 <Image source={FLAG_IMAGES[languageOf(item)]} style={{ width: 28, height: 28, borderRadius: radius.pill }} />
                 <View style={{ flex: 1, gap: space.xs }}>
                   <Text numberOfLines={1} style={{ ...type.body, color: c.text }}>{titleOf(item)}</Text>
-                  <Text numberOfLines={1} style={{ ...type.footnote, color: c.textSecondary }}>{itemDetail(item)}</Text>
+                  <Text numberOfLines={2} style={{ ...type.footnote, color: c.textSecondary }}>{itemDetail(item)}</Text>
                 </View>
                 <View
                   {...handles[i].panHandlers}

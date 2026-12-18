@@ -108,7 +108,7 @@ export function LessonWordAdd({ language, findWords }: { language: Language; fin
                     style={{ gap: space.xs, backgroundColor: on ? c.accentFill : c.fill, borderRadius: radius.m, ...smooth, borderWidth: 2, borderColor: on ? c.accent : 'transparent', padding: space.m - 2 }}
                   >
                     <Text style={{ ...type.title, color: c.text }}>{cand.text}</Text>
-                    <Text style={{ ...type.subhead, color: c.textSecondary }}>{[cand.reading, cand.english].filter(Boolean).join(' · ')}</Text>
+                    <Text style={{ ...type.subhead, color: c.textSecondary }}>{[cand.reading, cand.english].filter(Boolean).join('\n')}</Text>
                     <CandidateChips word={cand} />
                   </Tappable>
                 );

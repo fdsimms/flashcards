@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { AudioLesson, PastText, ShelfText } from '../../src/reader/api';
 import {
   advance, back, backRestarts, clearNext, dropIndex, EMPTY_QUEUE, episodeItem, shiftFor, has, HISTORY_LIMIT, itemDetail, keepPlayingPick, keyOf, lessonItem,
-  listenLog, moreAfter, move, nextRepeat, parseQueue, pastItem, playLater, playNext, playNow, remove, restoreNext, setResume,
+  listenLog, move, nextRepeat, parseQueue, pastItem, playLater, playNext, playNow, remove, restoreNext, setResume,
   shelfItem, sleepDelay, sleepIn, sleepLabel, type AudioQueue, type QueueItem,
 } from '../../src/reader/audioQueue';
 
@@ -181,17 +181,14 @@ describe('logging a text played through', () => {
 
 describe('what a row says', () => {
   it('says what an item is, and where it starts again', () => {
-    expect(itemDetail(text(1))).toBe('Dialogue · 12 lines');
-    expect(itemDetail({ ...text(1), resume: 3 })).toBe('Dialogue · started, line 4');
-    expect(itemDetail(lessonItem(lesson(1)))).toBe('Lesson · 4:52');
-    expect(itemDetail({ ...lessonItem(lesson(1)), resume: 83 })).toBe('Lesson · started, 1:23 of 4:52');
+    expect(itemDetail(text(1))).toBe('Dialogue\n12 lines');
+    expect(itemDetail({ ...text(1), resume: 3 })).toBe('Dialogue\nStarted, line 4');
+    expect(itemDetail(lessonItem(lesson(1)))).toBe('Lesson\n4:52');
+    expect(itemDetail({ ...lessonItem(lesson(1)), resume: 83 })).toBe('Lesson\nStarted, 1:23 of 4:52');
     expect(itemDetail(pastItem({ id: 4, title: 'x', form: 'story' } as PastText, 'th'))).toBe('Story');
   });
 
-  it('counts what comes after the one playing', () => {
-    expect(moreAfter(queue(text(1)))).toBeNull();
-    expect(moreAfter(queue(text(1), text(2), text(3)))).toBe('then 2 more');
-  });
+  
 });
 
 describe('the sleep timer', () => {

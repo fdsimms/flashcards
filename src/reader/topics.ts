@@ -18,11 +18,11 @@ export function topicTitle(raw: string): string {
 /** Whether the page is still being written, so the screen asks again. */
 export const topicWriting = (topic: Pick<GrammarTopic, 'status'>) => topic.status === 'writing';
 
-/** What the list shows under a topic: "Written by Claude · 3 days ago", or that it's being written or failed. */
+/** What the list shows under a topic: "Written by Claude" and "3 days ago" on two lines, or that it's being written or failed. */
 export function topicLine(row: GrammarTopicRow, now: Date, dayStartsAtHour: number): string {
   if (row.status === 'writing') return 'Being written';
   if (row.status === 'failed') return "Couldn't be written. Open it to try again.";
-  return `Written by Claude · ${daysAgo(new Date(row.created_at), now, dayStartsAtHour)}`;
+  return `Written by Claude\n${daysAgo(new Date(row.created_at), now, dayStartsAtHour)}`;
 }
 
 /** What Situations is told when it opens from a topic: the title and the one-line idea. */

@@ -12,19 +12,19 @@ export function minutesFor(lines: number): number {
 
 const FORM_NAME: Record<Form, string> = { dialogue: 'Dialogue', story: 'Story' };
 
-/** A card's length: "Dialogue · 3 min". */
-export function cardDetail(text: Pick<ShelfText, 'form' | 'lines'>): string {
-  return `${FORM_NAME[text.form]} · ${minutesFor(text.lines)} min`;
+/** A card's kind and length: "Dialogue" and "3 min". */
+export function cardDetail(text: Pick<ShelfText, 'form' | 'lines'>): { form: string; length: string } {
+  return { form: FORM_NAME[text.form], length: `${minutesFor(text.lines)} min` };
 }
 
 /**
- * Where the story card's episode falls, beside the story's name: "Episode 8 of 8 · Finale". From a
+ * Where the story card's episode falls, beside the story's name: "Episode 8 of 8 (the finale)". From a
  * server older than seasons, the running episode number `episode`.
  */
 export function episodeLabel(story: Pick<ShelfStory, 'season' | 'season_episode' | 'season_length'>, episode: number): string {
   const { season, season_episode: at, season_length: length } = story;
   if (!season || !at || !length) return `Episode ${episode}`;
-  return `Episode ${at} of ${length}${at === length ? ' · Finale' : ''}`;
+  return `Episode ${at} of ${length}${at === length ? ' (the finale)' : ''}`;
 }
 
 /** Why a text is on the shelf, as its card says it. */
@@ -62,7 +62,7 @@ export function reasonLabel(text: ShelfText): string {
 export function upNextSummary(shelf: Pick<Shelf, 'texts'>): string | null {
   const n = shelf.texts.length;
   if (n === 0) return null;
-  return `${n === 1 ? '1 text' : `${n} texts`} · ${playMinutes(shelf)} min`;
+  return `${n === 1 ? '1 text' : `${n} texts`}, ${playMinutes(shelf)} min`;
 }
 
 /** The texts Up next's Play all goes through, in order: the shelf's texts, never the story's episode. */

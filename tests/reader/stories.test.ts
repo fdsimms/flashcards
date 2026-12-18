@@ -23,8 +23,8 @@ describe('a series name', () => {
 
 describe('the Stories list', () => {
   it('says where a running story is, and how much of an ended one was read', () => {
-    expect(storyPlace(story({ next: episode(2) }))).toBe('Season 1 · Episode 2 of 8');
-    expect(storyPlace(story({ season: 2, season_episode: 8 }))).toBe('Season 2 · Episode 8 of 8 · Finale');
+    expect(storyPlace(story({ next: episode(2) }))).toBe('Season 1\nEpisode 2 of 8');
+    expect(storyPlace(story({ season: 2, season_episode: 8 }))).toBe('Season 2\nEpisode 8 of 8 (the finale)');
     // A server older than seasons: the running number.
     expect(storyPlace(story({ season: undefined, season_episode: undefined, read: 4 }))).toBe('Episode 5');
     expect(storyPlace(story({ running: false, read: 8 }))).toBe('8 episodes read');

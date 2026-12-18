@@ -26,30 +26,35 @@ export function ToggleRow({ label, children }: { label: string; children: React.
   );
 }
 
-/** A line's replay and explain buttons: a full tap target, filled when on. */
-export function RoundButton({ icon, accessibilityLabel, on, expanded, onPress }: {
-  icon: SFSymbol;
-  accessibilityLabel: string;
-  on: boolean;
-  /** For a button that shows something under the line (an explanation): whether it's showing. */
-  expanded?: boolean;
-  onPress: () => void;
-}) {
+/** A line's play button: a plain mark at the line's right, a full tap target. */
+export function LinePlay({ playing, accessibilityLabel, onPress }: { playing: boolean; accessibilityLabel: string; onPress: () => void }) {
   const c = useTheme();
-  const fg = on ? c.accentInk : c.textSecondary;
+  return (
+    <Tappable
+      onPress={() => { haptic.tap(); onPress(); }}
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
+      scaleTo={0.9}
+      style={{ width: MIN_TAP, minHeight: MIN_TAP, alignItems: 'center', justifyContent: 'center', marginRight: -space.s }}
+    >
+      <Icon name={playing ? 'pause.fill' : 'play.fill'} size={16} color={c.accentInk} />
+    </Tappable>
+  );
+}
+
+/** A quiet word under a line (Translation, Explain): gray text, a full tap target's height. */
+export function LineLink({ label, accessibilityLabel, expanded, onPress }: { label: string; accessibilityLabel: string; expanded?: boolean; onPress: () => void }) {
+  const c = useTheme();
   return (
     <Tappable
       onPress={() => { haptic.tap(); onPress(); }}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
       accessibilityState={expanded === undefined ? undefined : { expanded }}
-      scaleTo={0.92}
-      style={{
-        minWidth: MIN_TAP, minHeight: MIN_TAP, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center',
-        backgroundColor: on ? c.accentFill : c.fill,
-      }}
+      scaleTo={0.96}
+      style={{ minHeight: MIN_TAP, justifyContent: 'center' }}
     >
-      <Icon name={icon} size={16} color={fg} weight="semibold" />
+      <Text style={{ ...type.footnote, fontWeight: '600', color: expanded ? c.accentInk : c.textSecondary }}>{label}</Text>
     </Tappable>
   );
 }

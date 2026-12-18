@@ -17,7 +17,7 @@ export function ReadFrequency({ word }: { word: Pick<Word, 'status' | 'rank' | '
           <View key={i} style={{ width: 16, height: 6, borderRadius: radius.pill, backgroundColor: i < found.bars ? c.accent : c.border }} />
         ))}
       </View>
-      <Text style={{ ...type.footnote, color: c.textSecondary }}>{found.band} · {found.place}</Text>
+      <Text style={{ ...type.footnote, color: c.textSecondary }}>{`${found.band}\n${found.place}`}</Text>
     </View>
   );
 }

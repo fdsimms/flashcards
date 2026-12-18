@@ -67,15 +67,15 @@ export function transcriptsLabel(t: PodcastShow['transcripts']): string | null {
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
-/** "Nov 24 · 12 min" for an episode: when it came out (in the phone's zone) and how long it is. */
+/** "Nov 24" and "12 min" on two lines for an episode: when it came out (in the phone's zone) and how long it is. */
 export function episodeDetail(e: { published?: string | null; seconds?: number | null }, now: Date): string {
   const parts: string[] = [];
   if (e.published) {
     const d = new Date(e.published);
     if (!Number.isNaN(d.getTime())) parts.push(`${MONTHS[d.getMonth()]} ${d.getDate()}${d.getFullYear() === now.getFullYear() ? '' : `, ${d.getFullYear()}`}`);
   }
-  if (e.seconds) parts.push(`${Math.max(1, Math.round(e.seconds / 60))} min`);
-  return parts.join(' · ');
+    if (e.seconds) parts.push(`${Math.max(1, Math.round(e.seconds / 60))} min`);
+  return parts.join('\n');
 }
 
 /** The newest episode with a transcript, to remember with the show. */
@@ -111,8 +111,8 @@ export const transcribePrice = (usd: number): string => `$${usd.toFixed(2)}`;
 export function episodeRowDetail(e: ListedEpisode, now: Date): string {
   const detail = episodeDetail(e, now);
   if (e.transcript) return detail;
-  const lead = e.transcribe_usd != null ? `Transcribe · ${transcribePrice(e.transcribe_usd)}` : 'No transcript';
-  return detail ? `${lead} · ${detail}` : lead;
+    const lead = e.transcribe_usd != null ? `Transcribe for ${transcribePrice(e.transcribe_usd)}` : 'No transcript';
+  return detail ? `${lead}\n${detail}` : lead;
 }
 
 /** Whether an episode can be picked: it has a transcript, or it can be transcribed. */

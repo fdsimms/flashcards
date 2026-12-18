@@ -341,6 +341,9 @@ export function ReadPodcast({ api, language: readerLanguage, shared, feed, guid,
   }
 
   const detailOf = (s: Extract<Step, { kind: 'episode' }>) => s.listed.episodes.find((e) => e.guid === s.guid);
+    // An episode on this iPhone: Remove Download is in the header's ⋯ menu, out of the way of Play and Read along.
+  const opened = step.kind === 'episode' ? detailOf(step) : undefined;
+  const removal = step.kind === 'episode' && opened?.audio ? downloadActions.extras(episodeItem(step.listed.show, { ...opened, audio: opened.audio }, language))[0] : undefined;
   const archivedSet = new Set(step.kind === 'episodes' ? listState.archived[step.listed.show.feed] ?? [] : []);
 
   const footer = step.kind === 'preview'
@@ -356,7 +359,7 @@ export function ReadPodcast({ api, language: readerLanguage, shared, feed, guid,
       : <Button label={isLink(query) ? 'Open' : 'Search'} onPress={search} busy={busy === 'search' || busy === 'show'} busyLabel={isLink(query) ? 'Opening' : 'Searching'} disabled={!query.trim() || busy !== null} />;
 
   return (
-    <Screen title={step.kind === 'find' ? `A ${name} podcast` : step.listed.show.title} largeTitle={false} toolbar={step.kind === 'episodes' ? <>{toolbar}{followButton(followed.some((f) => f.feed === step.listed.show.feed), () => void toggleFollow(step.listed))}</> : toolbar} footer={footer} onFooterLayout={setFooterHeight}>
+    <Screen title={step.kind === 'find' ? `A ${name} podcast` : step.listed.show.title} largeTitle={false} toolbar={step.kind === 'episodes' ? <>{toolbar}{followButton(followed.some((f) => f.feed === step.listed.show.feed), () => void toggleFollow(step.listed))}</> : removal?.destructive ? <>{toolbar}{episodeMenu(removal.label, removal.onPress)}</> : toolbar} footer={footer} onFooterLayout={setFooterHeight}>
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingTop: space.m, paddingBottom: space.l + footerHeight + bottomPadding, gap: space.m }}
@@ -475,6 +478,17 @@ export function ReadPodcast({ api, language: readerLanguage, shared, feed, guid,
 type BatchState = ReturnType<typeof usePrepareBatch>;
 
 /** The Follow button in the header of a show's episode list; it reads Following once the show is followed, and a tap undoes it. */
+/** An opened episode's ⋯ menu, holding its Remove Download. */
+function episodeMenu(label: string, onPress: () => void) {
+  return (
+    <Stack.Toolbar placement="right">
+      <Stack.Toolbar.Menu icon="ellipsis" accessibilityLabel="Episode options">
+        <Stack.Toolbar.MenuAction destructive icon="trash" onPress={onPress}>{label}</Stack.Toolbar.MenuAction>
+      </Stack.Toolbar.Menu>
+    </Stack.Toolbar>
+  );
+}
+
 function followButton(isFollowed: boolean, onPress: () => void) {
   return (
     <Stack.Toolbar placement="right">
@@ -554,7 +568,7 @@ function EpisodeList({ api, language, listed, fresh, picked, batch, busy, onPick
           const note = state === 'ready' ? 'On Listen' : state === 'preparing' ? 'Being prepared' : !e.transcript ? 'Transcribe it first' : null;
           // An episode with no transcript can't be checked in a batch, but it can be transcribed: tapping it opens its page, where Transcribe is, rather than doing nothing.
           const transcribable = state === 'idle' && !e.transcript && canPick(e);
-          return <CheckboxRow key={e.guid} first={i === 0} label={e.title} detail={[note, detail].filter(Boolean).join(' · ')} checked={picked.has(e.guid)} disabled={!can && !transcribable} onPress={() => (transcribable ? onOpen(e) : onPick(e.guid))} />;
+          return <CheckboxRow key={e.guid} first={i === 0} label={e.title} detail={[note, detail].filter(Boolean).join('\n')} checked={picked.has(e.guid)} disabled={!can && !transcribable} onPress={() => (transcribable ? onOpen(e) : onPick(e.guid))} />;
         }
         // Downloaded, Played, or how much is left, as its own tag rather than one more part of the detail line.
         const mark = markOf(listed.show.feed, e.guid, placeLabel(placeOf(places, listed.show.feed, e.guid)));
@@ -569,9 +583,9 @@ function EpisodeList({ api, language, listed, fresh, picked, batch, busy, onPick
         // Tapping a row that's slid open closes it, rather than opening the episode.
         const tap = (go: () => void) => () => (openGuid === e.guid ? setOpenGuid(null) : go());
         const row = state === 'preparing'
-          ? <NavRow first={i === 0} label={e.title} badge={badge} detail={`Being prepared · ${detail}`} working disabled onPress={() => undefined} {...play} />
+          ? <NavRow first={i === 0} label={e.title} badge={badge} detail={`Being prepared\n${detail}`} working disabled onPress={() => undefined} {...play} />
           : state === 'ready' && e.text_id != null
-            ? <NavRow first={i === 0} label={e.title} badge={badge} detail={`On Listen · ${detail}`} onPress={tap(() => onOpenText(e.text_id as number))} {...play} />
+            ? <NavRow first={i === 0} label={e.title} badge={badge} detail={`On Listen\n${detail}`} onPress={tap(() => onOpenText(e.text_id as number))} {...play} />
             : <NavRow first={i === 0} label={e.title} badge={badge} detail={detail} disabled={!canPick(e)} onPress={tap(() => onOpen(e))} {...play} />;
         return (
           <View key={e.guid}>
@@ -656,7 +670,7 @@ function PodcastPreviewCards({ preview }: { preview: PodcastPreview }) {
     <>
       <Card style={{ gap: space.xs }}>
         <Text style={{ ...type.headline, color: c.text }}>{preview.title}</Text>
-        <Text style={{ ...type.footnote, color: c.textSecondary }}>{`${preview.show} · ${videoLength(preview.seconds)}`}</Text>
+        <Text style={{ ...type.footnote, color: c.textSecondary }}>{`${preview.show}\n${videoLength(preview.seconds)}`}</Text>
       </Card>
       <Card style={{ gap: space.s }}>
         <Text style={{ ...type.overline, color: c.textSecondary }}>Words you know</Text>

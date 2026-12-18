@@ -100,7 +100,7 @@ export function CramListen({ repo, api, cram, notes, language, first }: { repo: 
       first={first}
       icon={icon}
       label="Listen"
-      detail={current ? lessonDetail(lesson) : `${lessonDetail(lesson)} Made before the words changed.`}
+      detail={current ? lessonDetail(lesson) : `${lessonDetail(lesson)}\nMade before the words changed.`}
       onPress={open}
       action={current ? undefined : { icon: 'arrow.clockwise', label: 'Make it again with the words as they are now', onPress: make }}
     />

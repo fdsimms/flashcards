@@ -46,7 +46,7 @@ export function StorySoFar({ soFar }: { soFar: SoFar }) {
         style={{ minHeight: MIN_TAP, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.m }}
       >
         <Text style={{ ...type.overline, color: c.textSecondary, flex: 1 }}>
-          {away && soFar.away_days !== null ? `Story so far · back after ${awayText(soFar.away_days)}` : 'Story so far'}
+          {away && soFar.away_days !== null ? `Story so far (back after ${awayText(soFar.away_days)})` : 'Story so far'}
         </Text>
         <Icon name={open ? 'chevron.up' : 'chevron.down'} size={12} color={c.accent} weight="semibold" />
       </Tappable>

@@ -69,13 +69,12 @@ export function stageSteps(stage: LessonStage | undefined): StageStep[] {
   return stepsAt(LESSON_STAGES, stage);
 }
 
-/** The line under a lesson's name in the list: how it's going, why it failed, or what it holds. */
+/** The lines under a lesson's name in the list: how it's going, why it failed, or how long it is and when it was made. */
 export function lessonDetail(lesson: AudioLesson): string {
   if (lesson.state === 'making') return stageSteps(lesson.stage).find((s) => s.status === 'now')!.label + '.';
   if (lesson.state === 'failed') return lesson.error || "Couldn't make this lesson. Try again.";
   const minutes = Math.max(1, Math.round(lesson.duration_ms / 60_000));
-  const n = lesson.phrases.length;
-  return [`${minutes} min`, `${n} ${n === 1 ? 'phrase' : 'phrases'}`, shortDate(lesson.created_at)].filter(Boolean).join(' · ');
+    return [`${minutes} min`, shortDate(lesson.created_at)].filter(Boolean).join('\n');
 }
 
 /** A narrator voice as kept, or '' (the server's own) for anything that isn't an English Azure voice's name. */
@@ -98,7 +97,12 @@ export function reviewMinutes(phrases: number): number {
 
 /** The line on the review card: how many phrases, from how many lessons, and why they're there. */
 export function reviewDetail(review: LessonReview): string {
+  return `${reviewSource(review)}: the ones you asked to hear again or answered slowly.`;
+}
+
+/** How many phrases from how many lessons, the Listen tab's Review row: "9 phrases from 3 earlier lessons". */
+export function reviewSource(review: LessonReview): string {
   const n = review.phrases;
   const from = review.lessons.length;
-  return `${n} ${n === 1 ? 'phrase' : 'phrases'} from ${from === 1 ? 'an earlier lesson' : `${from} earlier lessons`}: the ones you asked to hear again or answered slowly.`;
+  return `${n} ${n === 1 ? 'phrase' : 'phrases'} from ${from === 1 ? 'an earlier lesson' : `${from} earlier lessons`}`;
 }

@@ -252,7 +252,7 @@ function VideoPreviewCards({ preview }: { preview: VideoPreview }) {
       <Card style={{ gap: space.xs }}>
         <Text style={{ ...type.headline, color: c.text }}>{preview.title}</Text>
         <Text style={{ ...type.footnote, color: c.textSecondary }}>
-          {[preview.channel, videoLength(preview.seconds), preview.generated ? "YouTube's automatic subtitles" : 'Subtitles by the channel'].filter(Boolean).join(' · ')}
+          {[preview.channel, videoLength(preview.seconds), preview.generated ? "YouTube's automatic subtitles" : 'Subtitles by the channel'].filter(Boolean).join('\n')}
         </Text>
         {preview.generated ? <Help>Automatic subtitles can mishear a word, and have no punctuation, so lines are joined where they look too short.</Help> : null}
       </Card>

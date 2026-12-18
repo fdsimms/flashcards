@@ -86,7 +86,7 @@ function NoteRow({ note, first, refusal, added, locked, pending, adopting, onOpe
           <View style={{ flex: 1, gap: space.xs }}>
             <Text style={{ ...type.headline, color: c.text }}>{word}</Text>
             {meaning ? <Text numberOfLines={1} style={{ ...type.subhead, color: c.textSecondary }}>{meaning}</Text> : null}
-            <Text numberOfLines={1} style={{ ...type.footnote, color: c.textTertiary }}>{note.wanikani_id ? `${note.deck} · WaniKani` : note.deck}</Text>
+            <Text numberOfLines={1} style={{ ...type.footnote, color: c.textTertiary }}>{note.wanikani_id ? `${note.deck} (WaniKani)` : note.deck}</Text>
           </View>
           {unwanted ? null : (
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs }}>

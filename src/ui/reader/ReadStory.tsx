@@ -106,7 +106,7 @@ export function ReadStory({ api, storyId, language, onOpen, onReadAgain, onPlayW
   ]);
 
   const next = story?.next ?? null;
-  const overline = !story ? '' : !story.running ? 'Series · Ended' : bannerOverline(story);
+  const overline = !story ? '' : !story.running ? 'Ended series' : bannerOverline(story);
 
   return (
     <Screen

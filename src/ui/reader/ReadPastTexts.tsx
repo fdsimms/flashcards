@@ -8,7 +8,7 @@ import { useApp } from '../AppContext';
 import { EmptyState, ErrorNote, Group, Help, Loading, NavRow, Screen, SwipeAction, SwipeToReveal } from '../kit';
 import { useAudioQueue } from '../useAudioQueue';
 import { useQueueMenu } from '../useQueueMenu';
-import { space, readable } from '../theme';
+import { space, readable, useTheme } from '../theme';
 
 /**
  * Texts read to the end, newest first. Opening
@@ -19,6 +19,7 @@ import { space, readable } from '../theme';
 const RATING_TEXT: Record<Rating, string> = { too_easy: 'Too easy', about_right: 'About right', too_hard: 'Too hard' };
 
 export function ReadPastTexts({ api, onOpen, onListen }: { api: Api; onOpen: (text: PastText) => void; onListen: (text: PastText) => void }) {
+  const c = useTheme();
   const [texts, setTexts] = useState<PastText[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
@@ -67,7 +68,8 @@ export function ReadPastTexts({ api, onOpen, onListen }: { api: Api; onOpen: (te
                   <NavRow
                     first={i === 0}
                     label={t.title}
-                    detail={[t.topic, t.episode ? `Episode ${t.episode}` : null, t.form === 'story' && !t.episode ? 'Story' : null, shortDate(t.read_at), t.rating ? RATING_TEXT[t.rating] : null].filter(Boolean).join(' · ')}
+                    detail={[t.topic, t.episode ? `Episode ${t.episode}` : null, t.form === 'story' && !t.episode ? 'Story' : null, t.read_at ? `Read ${shortDate(t.read_at)}` : null].filter(Boolean).join('\n')}
+                    badge={t.rating ? { text: RATING_TEXT[t.rating], color: c.textSecondary, fill: c.fill } : undefined}
                     // Tapping a row that's slid open closes it, rather than opening the text.
                     onPress={() => (openText === t.id ? setOpenText(null) : onOpen(t))}
                     onLongPress={language && heard ? () => queueMenu(pastItem(t, language)) : undefined}

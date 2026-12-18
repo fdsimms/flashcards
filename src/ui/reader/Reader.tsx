@@ -54,13 +54,13 @@ import { LinePitchLine } from './LinePitchLine';
 import { useConnectionProblem } from '../connection';
 import { recordExtraRead } from '../../tools/extrasStorage';
 import type { ReaderPlayerHost } from '../useReaderPlayer';
-import { Button, Card, ErrorNote, HeaderAction, Help, Screen, Segments, Tappable, Text, TextButton } from '../kit';
+import { Button, Card, ErrorNote, HeaderAction, Help, Screen, Segments, Tappable, Text } from '../kit';
 import { MakingCard } from '../MakingCard';
 import { textSteps } from '../../reader/making';
 import { hairline, lift, MIN_TAP, radius, smooth, space, type, useTheme, readable } from '../theme';
 import { GlossPopover, type Tapped } from './GlossPopover';
 import { PlayerBar } from './PlayerBar';
-import { ChipRow, RoundButton, Stat, ToggleRow } from './ReaderParts';
+import { ChipRow, LineLink, LinePlay, Stat, ToggleRow } from './ReaderParts';
 import { glossFor, grammarOf, phraseHeard, practicedGrammar } from '../../reader/textParts';
 
 /**
@@ -68,8 +68,8 @@ import { glossFor, grammarOf, phraseHeard, practicedGrammar } from '../../reader
  * check after it (docs/read-and-listen/architecture.md, Client). Nothing here answers a card.
  *
  * Layout: the title, practice words, the lines (each with
- * a "Show translation" link that shows that line's English alone under its words, its own replay button, and an explain button
- * that opens Claude's note on its grammar and vocabulary under it), then Done, with
+ * a play mark at its right, and quiet Translation and Explain links under its words: Translation shows that line's English
+ * alone, Explain opens Claude's note on its grammar and vocabulary under it), then Done, with
  * the player pinned under the scroll view. Done swaps the lines for the end view (the check, stats,
  * words marked unknown). The gloss popover is a transparent Modal, so a tap's page coordinates
  * place it directly.
@@ -764,9 +764,9 @@ export function Reader({ api, playerHost, source, settings, onSettings, onPlayWo
                   // A pasted text's topic is its own title, and its coverage is whatever it is, so it's always said.
                   ? ['Your text', listenOnly ? '' : `${Math.round(text.coverage * 100)}% words known`]
                   : [
-                    text.episode ? `${text.topic} · Episode ${text.episode}` : (text.topic ?? (source.kind === 'topic' ? source.topic.name : source.kind === 'past' ? source.text.topic : '')),
-                    !listenOnly && underFloor(text) ? `${Math.round(text.coverage * 100)}% words known` : '',
-                  ]).filter(Boolean).join(' · ')}
+                    text.episode ? `${text.topic}\nEpisode ${text.episode}` : (text.topic ?? (source.kind === 'topic' ? source.topic.name : source.kind === 'past' ? source.text.topic : '')),
+                                        !listenOnly && underFloor(text) ? `${Math.round(text.coverage * 100)}% words known` : '',
+                  ]).filter(Boolean).join('\n')}
               </Text>
               {untranslated(text) ? <Help>{UNTRANSLATED_NOTE}</Help> : null}
               {text.last_time ? (
@@ -929,9 +929,8 @@ export function Reader({ api, playerHost, source, settings, onSettings, onPlayWo
                     ))}
                   </View>
                 )}
-                {/* The translation sits right under the words, above the buttons. While it's hidden, a
-                    "Show translation" link holds its place (tap the English again to hide it), so the
-                    buttons below only move down when it opens. With Show English on it's always shown. */}
+                                {/* The translation sits right under the words, above the quiet links. Tap the English again
+                    to hide it. With Show English on it's always shown. */}
                 {!listenOnly && (english || lineEnglish.includes(i)) ? (
                   <Tappable
                     onPress={() => { haptic.tap(); toggleLineEnglish(i); }}
@@ -942,31 +941,30 @@ export function Reader({ api, playerHost, source, settings, onSettings, onPlayWo
                   >
                     <Text style={{ ...type.subhead, color: c.textSecondary }}>{line.english}</Text>
                   </Tappable>
-                ) : !listenOnly ? (
-                  <TextButton label="Show translation" accessibilityLabel={`Show translation for line ${i + 1}`} onPress={() => toggleLineEnglish(i)} style={{ alignSelf: 'flex-start' }} />
-                ) : null}
-                <View style={{ flexDirection: 'row', gap: space.xs, marginTop: space.s }}>
-                  {line.audio ? (
-                    <RoundButton
-                      icon={shaded === i ? 'pause.fill' : 'play.fill'}
-                      accessibilityLabel={shaded === i ? `Pause line ${i + 1}` : `Play line ${i + 1}`}
-                      on
-                      onPress={() => (shaded === i ? togglePlay() : playLine(i, false))}
-                    />
-                  ) : null}
-                  {!listenOnly ? (
-                    <RoundButton
-                      icon="sparkles"
+                                ) : null}
+                {!listenOnly ? (
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.l }}>
+                    {english || lineEnglish.includes(i) ? null : (
+                      <LineLink label="Translation" accessibilityLabel={`Show translation for line ${i + 1}`} onPress={() => toggleLineEnglish(i)} />
+                    )}
+                    <LineLink
+                      label="Explain"
                       accessibilityLabel={explained.includes(i) ? `Hide explanation for line ${i + 1}` : `Explain line ${i + 1}`}
-                      on={explained.includes(i)}
                       expanded={explained.includes(i)}
                       onPress={() => toggleExplained(i)}
                     />
-                  ) : null}
-                  {!listenOnly ? <RegisterChip register={line.register} /> : null}
-                </View>
-                {!listenOnly && explained.includes(i) ? <LineExplanation api={api} textId={text.id} line={i} grammarChosen={grammarChosen} onGrammarChosen={chooseGrammar} onOpenGrammar={onOpenGrammar} /> : null}
+                    <RegisterChip register={line.register} />
+                  </View>
+                ) : null}
+                                {!listenOnly && explained.includes(i) ? <LineExplanation api={api} textId={text.id} line={i} grammarChosen={grammarChosen} onGrammarChosen={chooseGrammar} onOpenGrammar={onOpenGrammar} /> : null}
               </View>
+              {line.audio ? (
+                <LinePlay
+                  playing={shaded === i}
+                  accessibilityLabel={shaded === i ? `Pause line ${i + 1}` : `Play line ${i + 1}`}
+                  onPress={() => (shaded === i ? togglePlay() : playLine(i, false))}
+                />
+              ) : null}
             </View>
           ))}
           {!listenOnly && choicesView(text, review) ? (

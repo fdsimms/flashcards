@@ -28,7 +28,7 @@ test('a batch comes to its length and price', () => {
 });
 
 test('a row joins what it knows and a batch says what was left out once', () => {
-  expect(rowDetail({ length: '7:42', known: null, note: 'channel captions' })).toBe('7:42 · channel captions');
+  expect(rowDetail({ length: '7:42', known: null, note: 'channel captions' })).toBe('7:42\nchannel captions');
   expect(skippedNote([])).toBeNull();
   expect(skippedNote([{ title: 'Vlog', why: 'It has no subtitles.' }])).toBe('Vlog was left out. It has no subtitles.');
   expect(skippedNote([{ title: 'A', why: 'x' }, { title: 'B', why: 'y' }])).toBe('2 were left out. A: x');

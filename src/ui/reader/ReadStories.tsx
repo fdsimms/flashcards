@@ -96,6 +96,6 @@ function StoryRow({ story, first, onPress }: { story: StoryListItem; first: bool
   const name = storyName(story);
   const next = storyNext(story);
   const writing = storyWriting(story);
-  const detail = [storyPlace(story), writing ?? next?.text].filter(Boolean).join(' · ');
+  const detail = [storyPlace(story), writing ?? next?.text].filter(Boolean).join('\n');
   return <NavRow first={first} label={name} detail={detail} working={!!writing} onPress={onPress} />;
 }
