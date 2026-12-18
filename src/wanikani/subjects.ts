@@ -187,6 +187,22 @@ export function asksReading(s: Pick<Subject, 'type'>): boolean {
   return s.type === 'kanji' || s.type === 'vocabulary';
 }
 
+/**
+ * Words a Title Cased WaniKani gloss keeps capitalized. The same list as `_PROPER` in
+ * server/mcp/franki_mcp/omnilanguage.py, whose `meaning-title-case` rule lints notes made before this
+ * existed: keep the two in step.
+ */
+const PROPER = new Set((
+  'i monday tuesday wednesday thursday friday saturday sunday january february march april may june july august ' +
+  'september october november december japan japanese america american france french england english britain ' +
+  'british brit frenchman china chinese korea korean germany german tokyo kyoto osaka fuji mt mount tv ok'
+).split(' '));
+
+/** WaniKani writes every word of a meaning with a capital ("To Be Born"); the house style is lowercase glosses, keeping proper nouns. */
+export function lowerGloss(text: string): string {
+  return text.replace(/[A-Za-z][A-Za-z']*/g, (w) => (PROPER.has(w.toLowerCase()) || (w === w.toUpperCase() && w.length > 1) ? w : w.toLowerCase()));
+}
+
 export function primaryMeaning(s: Subject): string {
   return (s.meanings.find((m) => m.primary) ?? s.meanings[0]).meaning;
 }
@@ -200,7 +216,7 @@ export function otherMeanings(s: Subject): string[] {
 /** The line under the primary meaning, so a second word reads as another accepted answer and not as a stray label. Empty when there are none. */
 export function otherMeaningsLine(s: Subject): string {
   const others = otherMeanings(s);
-  return others.length ? `Also accepted: ${others.join(', ')}` : '';
+  return others.length ? `Also accepted: ${others.map(lowerGloss).join(', ')}` : '';
 }
 
 export function primaryReading(s: Subject): string | undefined {
@@ -265,7 +281,7 @@ export function madeOf(s: Subject, subjects: ReadonlyMap<number, Subject>): Part
   return s.componentIds.flatMap((id): Part[] => {
     const p = subjects.get(id);
     if (!p) return [];
-    return [{ id, type: p.type, characters: p.characters, ...(p.image ? { image: p.image } : {}), meaning: primaryMeaning(p) }];
+    return [{ id, type: p.type, characters: p.characters, ...(p.image ? { image: p.image } : {}), meaning: lowerGloss(primaryMeaning(p)) }];
   });
 }
 

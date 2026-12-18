@@ -59,7 +59,7 @@ export function HeardFace({ skill, say }: { skill: SkillDrillState; say: Say }) 
 }
 
 /** A heard number's footer: the digits typed and checked, then Next (See how you did on the last question). The number plays as the question comes up. */
-export function HeardFooter({ skill, onFinished, say, back }: { skill: SkillDrillState; onFinished: () => void; say: Say; /** The footer's Previous question button (`SkillBackButton`), passed in so this file doesn't import the drill that imports it. */ back: React.ReactNode }) {
+export function HeardFooter({ skill, onFinished, say }: { skill: SkillDrillState; onFinished: () => void; say: Say }) {
   const [text, setText] = useState('');
   const { drill, question } = skill;
   // A new question starts with an empty field, and plays its number.
@@ -90,7 +90,6 @@ export function HeardFooter({ skill, onFinished, say, back }: { skill: SkillDril
           submitBehavior="submit"
         />
         <View style={{ flexDirection: 'row', gap: space.s }}>
-          {back}
           <Button label="Check" style={{ flex: 1 }} disabled={!text.trim()} onPress={check} />
         </View>
       </View>
@@ -99,7 +98,6 @@ export function HeardFooter({ skill, onFinished, say, back }: { skill: SkillDril
   const last = skill.results.length + 1 >= skill.total;
   return (
     <View style={{ flexDirection: 'row', gap: space.s }}>
-      {back}
       <Button
         label={last ? 'See how you did' : 'Next'}
         style={{ flex: 1 }}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { chooseTier, fitShape, FIT_TIERS, tierHeight, type FitShape } from '../../src/wanikani/cardFit';
+import { chooseTier, fitShape, FIT_TIERS, TIER_LAYOUT, tierHeight, type FitShape } from '../../src/wanikani/cardFit';
 import type { Part, Subject } from '../../src/wanikani/subjects';
 
 const part = (chars: number, meaningChars: number) => ({ chars, meaningChars });
@@ -42,6 +42,22 @@ describe('tierHeight', () => {
     const [full, tight] = FIT_TIERS.map((t) => tierHeight(threeReadings, t, ROOM.width, 1));
     expect(full).toBeGreaterThan(300);
     expect(tight).toBeLessThan(160);
+  });
+});
+
+describe('the collapsed layout', () => {
+  /** 年内 with the keyboard up: two parts, a primary meaning and two others. */
+  const nennai: FitShape = { frontChars: 2, details: true, parts: [part(1, 4), part(1, 6)], meaning: { primary: 22, others: 52, synonyms: 0 }, readings: [] };
+
+  it('keeps the headword centered and large, and drops the captions the chips and band already say', () => {
+    expect(TIER_LAYOUT.collapsed.captions).toBe(false);
+    expect(TIER_LAYOUT.tight.captions).toBe(true);
+    expect(TIER_LAYOUT.collapsed.frontShort).toBeGreaterThanOrEqual(36);
+  });
+
+  it('fits the 187pt a typed meaning answer leaves, as in the keyboard-up screenshot', () => {
+    expect(chooseTier(nennai, { width: 350, height: 187 }, options)).toBe('collapsed');
+    expect(tierHeight(nennai, 'collapsed', 350, 1)).toBeLessThanOrEqual(187);
   });
 });
 

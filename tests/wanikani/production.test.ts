@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { audioFileName, audioFor, givenFields, lowerGloss, partOfSpeech, productionNeeded, productionTags, queuedMeaning, sensesAsked, subjectOfNote, suggestedDeck } from '../../src/wanikani/production';
-import { parseAssignment, parseSubject } from '../../src/wanikani/subjects';
+import { audioFileName, audioFor, givenFields, partOfSpeech, productionNeeded, productionTags, queuedMeaning, sensesAsked, subjectOfNote, suggestedDeck } from '../../src/wanikani/production';
+import { lowerGloss, parseAssignment, parseSubject } from '../../src/wanikani/subjects';
 import { assignmentResource, kanaVocabResource, vocabResource } from './fixtures';
 
 const vocab = parseSubject(vocabResource)!;

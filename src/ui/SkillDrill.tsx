@@ -245,9 +245,21 @@ export function useSkillDrill(showing: string | undefined, drill: Drill | undefi
       setState({ key: live.key, question: last ? live.question : live.upcoming[0], total: live.total, upcoming: last ? [] : live.upcoming.slice(1), missed, shown: false, results, verdicts, askedAt: Date.now(), times: live.times, spoken: live.spoken, trail: [...live.trail, live] });
       return last;
     },
-    /** Whether an earlier question can be gone back to. */
-    canBack: !!live && live.trail.length > 0,
-    /** Back to the question marked last, its answer showing, to be marked again. The question on screen is let go; the marks it replaces are taken back. */
+    /** The question marked last and how, while this showing has one: Review's Last answer line is about it instead of the previous card. */
+    lastMark: live && drill && live.trail.length > 0 ? { text: questionText(live.trail[live.trail.length - 1].question, drill.language), right: live.results[live.results.length - 1] } : undefined,
+    /** The question marked last is marked `right` instead, in place: the one on screen stays, and the rating that fits is worked out again. */
+    changeMark: (right: boolean) => {
+      if (!live || !drill || !live.trail.length) return;
+      const i = live.results.length - 1;
+      if (live.results[i] === right) return;
+      const question = live.trail[i].question;
+      // A dates drill's next round asks a month missed first: the month is noted again as the new mark says.
+      if (question.kind === 'date') noteDrillMonth(drill.language, drill.step.id, question.date.month, right);
+      const results = live.results.map((r, j) => (j === i ? right : r));
+      const verdicts = live.verdicts.map((v, j): Verdict => (j === i ? (right ? 'right' : 'wrong') : v));
+      setState({ ...live, results, verdicts, missed: live.trail.map((t) => t.question).filter((_, j) => !results[j]) });
+    },
+    /** Back to the question marked last, its answer showing, to be marked again (the Last answer line's Undo). The question on screen is let go; the marks it replaces are taken back. */
     back: () => {
       if (!live || !live.trail.length) return;
       const previous = live.trail[live.trail.length - 1];
@@ -577,12 +589,13 @@ function TenseFace({ skill }: { skill: SkillDrillState }) {
         </View>
       ) : null}
       {typed ? (
-        <Card style={{ gap: space.xs }}>
+        // On the review card, which is the same color as a Card, so the result takes the quieter fill and a visible edge to read as its own block.
+        <Card style={{ gap: space.xs, backgroundColor: c.fill, borderColor: c.raisedEdge }}>
           {typed.verdict === 'right' ? <Text accessibilityLanguage={speech} style={{ ...type.headline, color: c.goodInk }}>{`Right: ${q.answers[0]}`}</Text> : typed.verdict === 'almost' ? (
             <>
               <Text accessibilityLanguage={speech} style={{ ...type.headline, color: c.warningInk }}>{typed.counted ? `Counted as right: ${q.answers[0]}` : `Almost: ${q.answers[0]}`}</Text>
               <Help>Only an accent or a mark differs, and that can make it a different form.</Help>
-              {typed.counted ? null : <TextButton label="Count it as right" onPress={() => { haptic.select(); skill.countIt(); }} style={{ alignSelf: 'flex-start' }} />}
+              {typed.counted ? null : <Button label="Count it as right" variant="tinted" size="small" onPress={() => { haptic.select(); skill.countIt(); }} style={{ marginTop: space.xs }} />}
             </>
           ) : (
             <>
@@ -626,23 +639,6 @@ function MissedSentence({ question }: { question: DrillQuestion }) {
   );
 }
 
-/** Back to the previous question of the drill, at the left of the footer's buttons. Nothing is shown until there is one. */
-export function SkillBackButton({ skill, onBack }: { skill: SkillDrillState; onBack?: () => void }) {
-  const c = useTheme();
-  if (!skill.canBack) return null;
-  return (
-    <Tappable
-      onPress={() => { haptic.select(); skill.back(); onBack?.(); }}
-      accessibilityRole="button"
-      accessibilityLabel="Previous question"
-      scaleTo={0.95}
-      style={{ width: 52, alignSelf: 'center', height: 52, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: c.fill }}
-    >
-      <Icon name="chevron.left" size={20} color={c.text} />
-    </Tappable>
-  );
-}
-
 /** The footer while the drill runs: Show answer, then Missed it and Got it, outlined so they don't read as Again and Good. */
 export function SkillDrillFooter({ skill, onFinished, say }: { skill: SkillDrillState; onFinished: () => void; say: (text: string, speech: string) => void }) {
   const c = useTheme();
@@ -676,18 +672,16 @@ export function SkillDrillFooter({ skill, onFinished, say }: { skill: SkillDrill
     const answer = found.set.sentences[question.index]?.answer ?? 0;
     return (
       <View style={{ flexDirection: 'row', gap: space.s }}>
-        <SkillBackButton skill={skill} />
         {skill.shown ? <Button label="Next" style={{ flex: 1 }} onPress={() => { haptic.select(); if (skill.mark(skill.picked === answer)) onFinished(); }} /> : null}
       </View>
     );
   }
   if (question.kind === 'tense') return <TenseFooter skill={skill} onFinished={onFinished} />;
-  if (question.kind === 'heard') return <HeardFooter skill={skill} onFinished={onFinished} say={say} back={<SkillBackButton skill={skill} />} />;
+  if (question.kind === 'heard') return <HeardFooter skill={skill} onFinished={onFinished} say={say} />;
   if (!skill.shown) {
     return (
       <View style={{ gap: space.s }}>
         <View style={{ flexDirection: 'row', gap: space.s }}>
-          <SkillBackButton skill={skill} />
           <SpeakButton spoken={spoken} label="Say the answer" />
           <Button
             label="Show answer"
@@ -711,7 +705,6 @@ export function SkillDrillFooter({ skill, onFinished, say }: { skill: SkillDrill
   };
   return (
     <View style={{ flexDirection: 'row', gap: space.s }}>
-      <SkillBackButton skill={skill} />
       {[{ right: false, label: 'Missed it', edge: c.again, fill: c.dangerFill }, { right: true, label: 'Got it', edge: c.good, fill: c.goodFill }].map((b) => (
         <Tappable
           key={b.label}
@@ -764,7 +757,6 @@ function TenseFooter({ skill, onFinished }: { skill: SkillDrillState; onFinished
         />
         {keyboardUp ? null : (
           <View style={{ flexDirection: 'row', gap: space.s }}>
-            <SkillBackButton skill={skill} />
             <Button label="Check" style={{ flex: 1 }} disabled={!text.trim()} onPress={check} />
           </View>
         )}
@@ -774,7 +766,6 @@ function TenseFooter({ skill, onFinished }: { skill: SkillDrillState; onFinished
   const last = skill.results.length + 1 >= skill.total;
   return (
     <View style={{ flexDirection: 'row', gap: space.s }}>
-      <SkillBackButton skill={skill} />
       <Button
         label={last ? 'See how you did' : 'Next'}
         style={{ flex: 1 }}

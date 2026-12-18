@@ -12,15 +12,16 @@ enum KeyboardLanguage {
   /// Primary subtags in order of preference (["pl", "en"]), or nil for no preference.
   static var wanted: [String]?
 
-  /// The enabled keyboard for the first of `wanted` that has one: the person's current keyboard when
-  /// it's one of them, else the first enabled for the earliest language that has one.
+  /// The enabled keyboard for the first of `wanted` that has one, in order of preference: the person's
+  /// current keyboard when it is that language, else the first one enabled for it. A later choice
+  /// ("en" after "es") is only a fallback, so an English keyboard doesn't stay for a Spanish field.
   static func mode(for responder: UIResponder, original: UITextInputMode?) -> UITextInputMode? {
     guard let wanted, !wanted.isEmpty else { return original }
     func language(_ mode: UITextInputMode) -> String? {
       mode.primaryLanguage?.split(separator: "-").first.map(String.init)?.lowercased()
     }
-    if let original, let l = language(original), wanted.contains(l) { return original }
     for want in wanted {
+      if let original, language(original) == want { return original }
       if let found = UITextInputMode.activeInputModes.first(where: { language($0) == want }) { return found }
     }
     return original

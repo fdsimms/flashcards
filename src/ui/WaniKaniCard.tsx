@@ -3,7 +3,7 @@ import { Image, ScrollView, useWindowDimensions, View } from 'react-native';
 import { WebView } from 'react-native-webview';
 import { JAPANESE_FONT } from '../core/script';
 import { chooseTier, fitShape, TIER_LAYOUT, WELL_PAD_X, WELL_PAD_Y, type FitTier, type TierLayout } from '../wanikani/cardFit';
-import { mnemonicParts, mnemonicSections, otherMeaningsLine, primaryMeaning, READING_TYPE_NAMES, readingGroups, shownSentences, SUBJECT_TYPE_NAMES, type Part, type Subject, type SubjectType } from '../wanikani/subjects';
+import { lowerGloss, mnemonicParts, mnemonicSections, otherMeaningsLine, primaryMeaning, READING_TYPE_NAMES, readingGroups, shownSentences, SUBJECT_TYPE_NAMES, type Part, type Subject, type SubjectType } from '../wanikani/subjects';
 import { Icon, Tappable, Text, TextButton } from './kit';
 import { hairline, MIN_TAP, radius, smooth, space, type, useTheme, type Colors } from './theme';
 import { READABLE_WIDTH } from '../core/wide';
@@ -40,9 +40,6 @@ function RadicalImage({ image, size }: { image: NonNullable<Subject['image']>; s
   );
 }
 
-/** The card's tool column covers this much of its right edge, which a header line keeps clear of. */
-const CORNER_TOOLS = MIN_TAP + space.s;
-
 /** What a card asks by: the characters, large, or a radical's picture. */
 export function SubjectFront({ subject, label, tier }: { subject: Subject; label: string; tier: FitTier }) {
   const c = useTheme();
@@ -55,15 +52,6 @@ export function SubjectFront({ subject, label, tier }: { subject: Subject; label
   ) : (
     <Text style={{ ...type.body, color: c.onWkSoft }}>No picture for this radical.</Text>
   );
-  // A header line when the card is short: the characters, then what kind of card, left-aligned.
-  if (t.headerFront) {
-    return (
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s, paddingRight: CORNER_TOOLS }}>
-        {characters}
-        <Text numberOfLines={1} style={{ ...type.overline, color: c.onWkSoft, flexShrink: 1 }}>{label}</Text>
-      </View>
-    );
-  }
   return (
     <View style={{ alignItems: 'center', gap: t.frontGap }}>
       <Text style={{ ...type.overline, color: c.onWkSoft }}>{label}</Text>
@@ -105,7 +93,7 @@ function MadeOf({ parts, layout: t }: { parts: Part[]; layout: TierLayout }) {
   const c = useTheme();
   return (
     <View style={{ alignItems: 'center', gap: t.fieldGap }}>
-      <FieldLabel>Made up of</FieldLabel>
+      {t.captions ? <FieldLabel>Made up of</FieldLabel> : null}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: t.partGap }}>
         {parts.map((p) => {
           const hasFace = !!(p.characters || p.image);
@@ -280,8 +268,8 @@ export function SubjectDetails({ subject, parts, showMeaning, showReading, synon
       {showMeaning && parts.length ? <MadeOf parts={parts} layout={t} /> : null}
       {showMeaning ? (
         <View style={{ alignItems: 'center', gap: 2, paddingTop: parts.length ? t.meaningLead : 0 }}>
-          <FieldLabel>Meaning</FieldLabel>
-          <Text style={{ ...type.cardBack, fontSize: t.meaning, color: c.onWk, textAlign: 'center' }}>{primaryMeaning(subject)}</Text>
+          {t.captions ? <FieldLabel>Meaning</FieldLabel> : null}
+          <Text style={{ ...type.cardBack, fontSize: t.meaning, color: c.onWk, textAlign: 'center' }}>{lowerGloss(primaryMeaning(subject))}</Text>
           {others ? <Text style={{ ...type.subhead, color: c.onWkSoft, textAlign: 'center' }}>{others}</Text> : null}
           {synonyms.length ? <Text style={{ ...type.footnote, color: c.onWkSoft, textAlign: 'center' }}>{`Your synonyms: ${synonyms.join(', ')}`}</Text> : null}
         </View>
