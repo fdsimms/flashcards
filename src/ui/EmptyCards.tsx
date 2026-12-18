@@ -51,7 +51,7 @@ export function EmptyCards({ repo, undo }: { repo: NoteStore; undo: UndoState })
   };
 
   return (
-    <Screen title="Empty Cards" largeTitle={false} footer={count ? <Button label={label} variant="destructive" onPress={() => void remove()} busy={busy} /> : undefined}>
+    <Screen title="Empty cards" largeTitle={false} footer={count ? <Button label={label} variant="destructive" onPress={() => void remove()} busy={busy} /> : undefined}>
       {!found ? <Loading error={error} onRetry={() => void load()} /> : (
         <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, padding: space.l, gap: SECTION_GAP }}>
           <Help>

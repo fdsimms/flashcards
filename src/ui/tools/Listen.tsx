@@ -42,7 +42,7 @@ export function useListenCheck(key: string, onResult: (right: boolean) => void):
         resulted.current = key;
         onResult(right);
       }
-      haptic.answer();
+      if (right) haptic.right(); else haptic.wrong();
     },
     retry: () => setChecked(null),
     reset: () => { setChecked(null); resulted.current = null; },

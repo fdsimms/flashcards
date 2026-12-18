@@ -58,7 +58,7 @@ export function HeardFace({ skill, say }: { skill: SkillDrillState; say: Say }) 
   );
 }
 
-/** A heard number's footer: the digits typed and checked, then Next (See how it went on the last question). The number plays as the question comes up. */
+/** A heard number's footer: the digits typed and checked, then Next (See how you did on the last question). The number plays as the question comes up. */
 export function HeardFooter({ skill, onFinished, say }: { skill: SkillDrillState; onFinished: () => void; say: Say }) {
   const [text, setText] = useState('');
   const { drill, question } = skill;
@@ -99,7 +99,7 @@ export function HeardFooter({ skill, onFinished, say }: { skill: SkillDrillState
   return (
     <View style={{ flexDirection: 'row', gap: space.s }}>
       <Button
-        label={last ? 'See how it went' : 'Next'}
+        label={last ? 'See how you did' : 'Next'}
         style={{ flex: 1 }}
         onPress={() => {
           haptic.select();

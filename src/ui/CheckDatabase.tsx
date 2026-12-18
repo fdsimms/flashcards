@@ -34,7 +34,7 @@ export function CheckDatabase({ repo, sync }: { repo: NoteStore & AnkiLink; sync
 
   const lines = report ? reportLines(report) : [];
   return (
-    <Screen title="Check Database" largeTitle={false} footer={<Button label={report ? 'Check again' : 'Check Database'} onPress={() => void run()} busy={busy} variant={report ? 'secondary' : undefined} />}>
+    <Screen title="Check database" largeTitle={false} footer={<Button label={report ? 'Check again' : 'Check database'} onPress={() => void run()} busy={busy} variant={report ? 'secondary' : undefined} />}>
       <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, padding: space.l, gap: SECTION_GAP }}>
         <Help>Checks the Anki collection for problems and fixes them, as Check Database in Anki does. Franki syncs first. Some fixes can only reach your other devices by replacing their collection, so if one is needed, the next sync asks which collection to keep.</Help>
         {error ? <ErrorNote message={error} onRetry={() => void run()} /> : null}

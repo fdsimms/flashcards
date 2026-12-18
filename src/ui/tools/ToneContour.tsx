@@ -2,7 +2,8 @@ import React from 'react';
 import { View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { TONE_NAMES, TONES, type Tone } from '../../tools/thai/script';
-import { answerLook, Icon, Tappable, Text } from '../kit';
+import { AnswerChoice, answerStateOf } from '../AnswerChoice';
+import { Text } from '../kit';
 import { space, type, useTheme } from '../theme';
 
 /**
@@ -36,30 +37,12 @@ export function ToneContours({ tone, picked, onChoose }: { tone: Tone; picked: {
   return (
     <View style={{ flexDirection: 'row', gap: space.xs + 2 }}>
       {TONES.map((t) => {
-        const isRight = !!picked && t === tone;
-        const isWrong = picked?.tone === t && t !== tone;
+        const state = answerStateOf(!!picked, t === tone, picked?.tone === t);
         return (
-          <Tappable
-            key={t}
-            onPress={() => onChoose(t)}
-            disabled={!!picked}
-            accessibilityRole="button"
-            accessibilityLabel={`${TONE_NAMES[t]}${isRight ? ', right' : isWrong ? ', wrong' : ''}`}
-            accessibilityState={{ selected: picked?.tone === t, disabled: !!picked }}
-            scaleTo={0.96}
-            style={{
-              flex: 1, minHeight: 64, alignItems: 'center', justifyContent: 'center', gap: 2, paddingVertical: space.s,
-              ...answerLook(c, isRight ? 'right' : isWrong ? 'wrong' : 'open'),
-              opacity: picked && !isRight && !isWrong ? 0.55 : 1,
-            }}
-          >
+          <AnswerChoice key={t} layout="grid" state={state} onPress={() => onChoose(t)} accessibilityLabel={TONE_NAMES[t]} style={{ flex: 1 }}>
             <ToneContour tone={t} width={36} />
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2 }}>
-              <Text maxFontSizeMultiplier={1.3} style={{ ...type.caption, color: isRight ? c.text : c.textSecondary, fontWeight: isRight ? '600' : '400' }}>{TONE_NAMES[t]}</Text>
-              {isRight ? <Icon name="checkmark.circle.fill" size={11} color={c.countDue} /> : null}
-              {isWrong ? <Icon name="xmark.circle.fill" size={11} color={c.danger} /> : null}
-            </View>
-          </Tappable>
+            <Text maxFontSizeMultiplier={1.3} style={{ ...type.caption, color: state === 'right' ? c.text : c.textSecondary, fontWeight: state === 'right' ? '600' : '400' }}>{TONE_NAMES[t]}</Text>
+          </AnswerChoice>
         );
       })}
     </View>

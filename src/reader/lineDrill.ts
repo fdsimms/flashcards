@@ -43,9 +43,3 @@ export function roundScore(r: LineRound): { right: number; asked: number } {
   const answers = Object.values(r.first);
   return { right: answers.filter(Boolean).length, asked: answers.length };
 }
-
-/** Where the round is, for the header: "3 of 8", counting distinct lines, so a line coming back doesn't add to the total. */
-export function roundProgress(r: LineRound): { done: number; total: number } {
-  const total = new Set(r.queue).size;
-  return { done: Math.min(total, Object.keys(r.first).length + (roundLine(r) !== undefined && !(roundLine(r)! in r.first) ? 1 : 0)), total };
-}

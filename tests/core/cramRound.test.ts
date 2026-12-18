@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { answerWord, currentWord, dropWord, isRoundDone, partialRecord, roundRecord, startRound, wordsLeft } from '../../src/core/cramRound';
+import { answerWord, currentWord, dropWord, isRoundDone, partialRecord, roundRecord, roundStrip, startRound } from '../../src/core/cramRound';
 
 describe('a cram round', () => {
   it('asks the words missed last time first, then the rest shuffled', () => {
@@ -26,12 +26,24 @@ describe('a cram round', () => {
     expect(roundRecord(r, new Date(2026, 10, 18, 9))).toEqual({ finishedAt: new Date(2026, 10, 18, 9).toISOString(), noteIds: ['a', 'b', 'c', 'd', 'e'], missed: ['a'] });
   });
 
-  it('counts the words left and drops a deleted one', () => {
+  it('drops a deleted word', () => {
     const r = startRound(['a', 'b'], new Set(), () => 0.999);
-    expect(wordsLeft(r)).toBe(2);
     const dropped = dropWord(answerWord(r, false), 'a');
     expect(dropped).toEqual({ queue: ['b'], noteIds: ['b'], missed: [] });
     expect(answerWord({ queue: [], noteIds: [], missed: [] }, true).queue).toEqual([]);
+  });
+
+  it('keeps the order it asks in, so the progress strip fills from the left', () => {
+    const r = startRound(['a', 'b', 'c'], new Set(['c']), () => 0.999);
+    expect(r.noteIds).toEqual(r.queue);
+    expect(roundStrip(r)).toEqual({ results: [undefined, undefined, undefined], at: 0 });
+    // c missed (it comes back later), a got, b showing.
+    const after = answerWord(answerWord(r, false), true);
+    expect(roundStrip(after)).toEqual({ results: [false, true, undefined], at: 2 });
+    // c again: already red, so a miss coming back doesn't turn it green.
+    const back = answerWord(after, true);
+    expect(roundStrip(back)).toEqual({ results: [false, true, true], at: 0 });
+    expect(roundStrip(answerWord(back, true))).toEqual({ results: [false, true, true], at: undefined });
   });
 
   it('imports nothing that answers, schedules or writes cards', () => {

@@ -50,7 +50,7 @@ export function UnitCheckSay({ api, language, questions, onDone }: {
   const check = () => {
     spoken.cancel();
     const right = saidRight(q, typed);
-    if (right) haptic.success(); else haptic.select();
+    if (right) haptic.right(); else haptic.wrong();
     setMarked(right);
   };
   // Claude's check of other wording (Sentences' Check mine): its "right" counts as right.

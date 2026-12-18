@@ -22,7 +22,7 @@ export interface SettingsPageInfo {
 /** In the order Settings lists them: the tab bar's. */
 export const SETTINGS_PAGES: readonly SettingsPageInfo[] = [
   { id: 'today', title: 'Today', summary: "Today's plan, study reminder, vacation mode" },
-  { id: 'decks', title: 'Decks and cards', summary: 'Answer buttons, swiping, Thai text size, furigana, scheduling, daily time budget, deck options, Check Database' },
+  { id: 'decks', title: 'Decks and cards', summary: 'Answer buttons, swiping, Thai text size, furigana, scheduling, daily time budget, deck options, Check database' },
   { id: 'read', title: 'Read & Listen', summary: 'Turn it on or off, language' },
   { id: 'lessons', title: 'Audio lessons', summary: 'Narrator, waiting for and hearing your answers' },
   { id: 'practice', title: 'Practice', summary: 'Stroke order' },
@@ -100,9 +100,9 @@ export const SETTINGS_ENTRIES: readonly SettingsEntry[] = [
   { id: 'scheduling', page: 'decks', label: 'Scheduling', keywords: ['next day starts', 'day start', 'rollover', 'learn ahead', 'time limit', 'timebox', 'review limit', 'parent limits', 'load balancer'], route: '/scheduling' },
   { id: 'timeBudget', page: 'decks', label: 'Daily time budget', keywords: ['minutes a day', 'time limit', 'new cards', 'daily goal', 'weight', 'share', 'languages', 'study time'], route: '/time-budget' },
   { id: 'noteTypes', page: 'decks', label: 'Note types', keywords: ['card types', 'templates', 'styling', 'css', 'front', 'back', 'models', 'layout'], route: '/note-types' },
-  { id: 'checkDatabase', page: 'decks', label: 'Check Database', keywords: ['check database', 'repair', 'fix', 'corrupt', 'integrity', 'problems'], route: '/check-database' },
-  { id: 'checkMedia', page: 'decks', label: 'Check Media', keywords: ['media', 'images', 'sounds', 'audio files', 'unused files', 'missing files', 'pictures'], route: '/check-media' },
-  { id: 'emptyCards', page: 'decks', label: 'Empty Cards', keywords: ['empty cards', 'blank cards', 'delete cards', 'clean up'], route: '/empty-cards' },
+  { id: 'checkDatabase', page: 'decks', label: 'Check database', keywords: ['check database', 'repair', 'fix', 'corrupt', 'integrity', 'problems'], route: '/check-database' },
+  { id: 'checkMedia', page: 'decks', label: 'Check media', keywords: ['media', 'images', 'sounds', 'audio files', 'unused files', 'missing files', 'pictures'], route: '/check-media' },
+  { id: 'emptyCards', page: 'decks', label: 'Empty cards', keywords: ['empty cards', 'blank cards', 'delete cards', 'clean up'], route: '/empty-cards' },
 
   { id: 'readerOn', page: 'read', label: 'Server', keywords: ['read & listen', 'passphrase', 'sign in', 'turn on', 'turn off', 'texts', 'stories', 'server', 'share counts', 'crams', 'dundundun'], route: '/read-settings' },
   { id: 'readListening', page: 'read', label: 'Reading and listening', keywords: ['read & listen', 'voices', 'highlight', 'slow', 'meanings', 'word forms', 'explain', 'lock screen', 'dynamic island', 'offline', 'download'], route: '/read-listening' },

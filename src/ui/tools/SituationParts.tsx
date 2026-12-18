@@ -112,7 +112,7 @@ export function MyLine({ text, look, lang }: { text: string; look: TextLook; lan
  * Add (to the note queue, filled in there and saved in the note editor: nothing reaches the deck until
  * it's saved).
  */
-export function SituationResult({ feedback, mine, look, lang, added, inDeck, onAdd, scene }: {
+export function SituationResult({ feedback, mine, look, lang, added, inDeck, onAdd }: {
   feedback: SituationFeedback;
   /** The owner's lines, by their index in the conversation. */
   mine: Map<number, string>;
@@ -124,15 +124,13 @@ export function SituationResult({ feedback, mine, look, lang, added, inDeck, onA
   inDeck: (word: string) => boolean;
   /** Null when there's no deck to add to (an older server). */
   onAdd: ((word: { word: string; english: string }) => void) | null;
-  /** The scene, over the ring. */
-  scene: string;
 }) {
   const c = useTheme();
   const right = feedback.lines.filter((l) => l.verdict === 'right').length;
   return (
     <View style={{ gap: space.l, width: '100%' }}>
       {feedback.lines.length ? (
-        <RoundScore heading={scene} right={right} asked={feedback.lines.length} what="lines right" />
+        <RoundScore right={right} asked={feedback.lines.length} what="lines right" />
       ) : null}
       <View style={{ gap: space.m }}>
         <Text style={{ ...type.overline, color: c.textSecondary }}>Your lines</Text>

@@ -27,6 +27,7 @@ import { AnswerContent, Status, ToolLanguage } from './tools/ToolScreen';
 import { ContrastChoices, ContrastSentenceView, ContrastVerdict } from './tools/ContrastParts';
 import { contrastChip, contrastOf, showSentence } from '../tools/contrasts';
 import { READABLE_WIDTH } from '../core/wide';
+import { RoundProgress } from './RoundProgress';
 import { RoundScore } from './RoundScore';
 import { ExplanationTable } from './ExplanationTable';
 import { adjectiveQuestions } from '../tools/adjectiveDrills';
@@ -287,18 +288,6 @@ export function useSkillDrill(showing: string | undefined, drill: Drill | undefi
 
 export type SkillDrillState = ReturnType<typeof useSkillDrill>;
 
-/** The questions answered so far, green or red, and the one being asked outlined. */
-function Dots({ results, total, at }: { results: boolean[]; total: number; at?: number }) {
-  const c = useTheme();
-  return (
-    <View accessible accessibilityLabel={`${results.filter(Boolean).length} of ${results.length} right so far`} style={{ flexDirection: 'row', gap: space.xs + 2, justifyContent: 'center' }}>
-      {Array.from({ length: total }, (_, i) => (
-        <View key={i} style={{ width: 10, height: 10, borderRadius: radius.pill, backgroundColor: i < results.length ? (results[i] ? c.good : c.again) : 'transparent', borderWidth: i === at ? 2 : i < results.length ? 0 : 1, borderColor: i === at ? c.accent : c.textTertiary }} />
-      ))}
-    </View>
-  );
-}
-
 /**
  * A grammar point's or a frame's lesson, as a page of its own rather than on the card: a textbook page reads
  * top to bottom and scrolls, which the card's fixed face never gave a table room to do.
@@ -338,8 +327,8 @@ export function SkillDrillCard({ skill, revealed, say }: { skill: SkillDrillStat
       </View>
       {revealed && skill.done && !skill.single ? (
         <Reveal key="done" rise={6} style={{ alignItems: 'center', gap: space.m }}>
-          <RoundScore heading={drill.step.title} right={right} asked={skill.total} what="right" />
-          <Dots results={skill.results} total={skill.total} />
+          <RoundScore right={right} asked={skill.total} what="right" />
+          <View style={{ alignSelf: 'stretch' }}><RoundProgress results={skill.results} total={skill.total} /></View>
           <Text style={{ ...type.subhead, color: c.textSecondary, textAlign: 'center' }}>
             {right === skill.total
               ? skill.slow && skill.suggested === 2 ? `All correct, but slow (about ${skill.seconds} seconds each).` : isTyped(drill.step) && skill.suggested === 2 ? 'All correct, with an accent or a mark missed.' : skill.suggested === 4 ? `You knew all ${skill.total} without the lesson, so Easy is outlined.` : 'All correct.'
@@ -353,7 +342,7 @@ export function SkillDrillCard({ skill, revealed, say }: { skill: SkillDrillStat
         </Reveal>
       ) : (
         <Reveal key={`${skill.results.length}`} rise={6} duration={140} style={{ alignItems: 'center', gap: space.l }}>
-          {skill.single ? null : <Dots results={skill.results} total={skill.total} at={skill.results.length} />}
+          {skill.single ? null : <View style={{ alignSelf: 'stretch' }}><RoundProgress results={skill.results} total={skill.total} at={skill.results.length} /></View>}
           {question.kind === 'contrast' ? <ContrastFace key={questionKey(question)} skill={skill} say={say} /> : null}
           {question.kind === 'contrast' ? null : question.kind === 'time' ? <ClockFace time={question.time} size={answer ? 120 : 180} /> : null}
           {question.kind === 'heard' ? <HeardFace skill={skill} say={say} /> : null}
@@ -568,7 +557,7 @@ function ContrastFace({ skill, say }: { skill: SkillDrillState; say: (text: stri
         answer={answer}
         picked={skill.picked}
         onPick={(i) => {
-          if (i === answer) haptic.success(); else haptic.answer();
+          if (i === answer) haptic.right(); else haptic.wrong();
           skill.pick(i);
           say(shown.filled, speech);
         }}
@@ -732,7 +721,7 @@ export function SkillDrillFooter({ skill, onFinished, say }: { skill: SkillDrill
   );
 }
 
-/** A tense card's footer: the answer typed and checked, then Next (See how it went on the last question). */
+/** A tense card's footer: the answer typed and checked, then Next (See how you did on the last question). */
 function TenseFooter({ skill, onFinished }: { skill: SkillDrillState; onFinished: () => void }) {
   const [text, setText] = useState('');
   // With the keyboard up the field is all the footer holds: the keyboard's return key checks, and the card keeps the room (Review's `typingUp`).
@@ -744,7 +733,7 @@ function TenseFooter({ skill, onFinished }: { skill: SkillDrillState; onFinished
   const check = () => {
     if (!text.trim()) return;
     const verdict = checkTense(text, question);
-    if (verdict === 'right') haptic.success(); else haptic.answer();
+    if (verdict === 'right') haptic.right(); else haptic.wrong();
     skill.check(text);
   };
   if (!skill.shown) {
@@ -778,7 +767,7 @@ function TenseFooter({ skill, onFinished }: { skill: SkillDrillState; onFinished
   return (
     <View style={{ flexDirection: 'row', gap: space.s }}>
       <Button
-        label={last ? 'See how it went' : 'Next'}
+        label={last ? 'See how you did' : 'Next'}
         style={{ flex: 1 }}
         onPress={() => {
           haptic.select();

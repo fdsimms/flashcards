@@ -89,7 +89,7 @@ export function reviewMenu({ text, textSize, flag, flagNames, marked, onMark, on
         {onReplay ? <Stack.Toolbar.MenuAction icon="speaker.wave.2" onPress={onReplay}>Replay audio</Stack.Toolbar.MenuAction> : null}
         <Stack.Toolbar.MenuAction icon="speaker.slash" isOn={quietOn} onPress={onQuiet}>Quiet mode</Stack.Toolbar.MenuAction>
         <Stack.Toolbar.MenuAction icon="pencil.tip" isOn={whiteboardOn} onPress={onWhiteboard}>Whiteboard</Stack.Toolbar.MenuAction>
-        <Stack.Toolbar.MenuAction icon="forward.end.alt" isOn={autoAdvanceOn} onPress={onAutoAdvance}>Auto Advance</Stack.Toolbar.MenuAction>
+        <Stack.Toolbar.MenuAction icon="forward.end.alt" isOn={autoAdvanceOn} onPress={onAutoAdvance}>Auto advance</Stack.Toolbar.MenuAction>
       </Stack.Toolbar.Menu>
       {/* Offered for the hard words, not every card, so it lives here and not in the header, which stays at four buttons. */}
       {onMnemonic || onLinkConfused ? (

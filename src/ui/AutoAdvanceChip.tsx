@@ -9,7 +9,7 @@ import { radius, space, type, useTheme } from './theme';
  */
 export function AutoAdvanceChip({ secsLeft, reminder, onStop }: { secsLeft: number | undefined; reminder: string | undefined; onStop: () => void }) {
   const c = useTheme();
-  const text = reminder ?? (secsLeft !== undefined ? `Auto Advance · ${secsLeft}s` : 'Auto Advance');
+  const text = reminder ?? (secsLeft !== undefined ? `Auto advance · ${secsLeft}s` : 'Auto advance');
   return (
     <View
       accessibilityLiveRegion="polite"
@@ -17,7 +17,7 @@ export function AutoAdvanceChip({ secsLeft, reminder, onStop }: { secsLeft: numb
     >
       <Icon name="forward.end.alt" size={13} color={c.accentInk} />
       <Text style={{ ...type.subhead, color: c.accentInk, fontVariant: ['tabular-nums'] }}>{text}</Text>
-      <TextButton label="Stop" accessibilityLabel="Stop Auto Advance" onPress={onStop} />
+      <TextButton label="Stop" accessibilityLabel="Stop auto advance" onPress={onStop} />
     </View>
   );
 }

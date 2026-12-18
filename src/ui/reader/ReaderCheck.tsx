@@ -69,8 +69,8 @@ export function ReaderCheck({ api, text, questions, picks, textStyle, onPick, on
   };
   const choose = (pick: number | null) => {
     if (answered) return;
-    if (pick === q.answer) haptic.success();
-    else haptic.select();
+    if (pick === q.answer) haptic.right();
+    else haptic.wrong();
     onPick(q.key, pick);
   };
   const last = at + 1 >= questions.length;

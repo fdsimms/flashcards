@@ -18,6 +18,10 @@ export const haptic = {
   lift: () => quiet(Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium)),
   /** Something finished well: a deck cleared. */
   success: () => quiet(Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)),
+  /** A practice answer checked and right: a pick, a typed word, a heard sound. Never a card's own rating. */
+  right: () => quiet(Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)),
+  /** A practice answer checked and wrong, so a miss feels different from a hit without looking. */
+  wrong: () => quiet(Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error)),
   /** An answer changed to Again. */
   warning: () => quiet(Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning)),
 };

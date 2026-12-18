@@ -131,7 +131,7 @@ export function PresetMorePage({ repo, undo, deck, group, title, named }: { repo
             {field('questionSecs', 'Seconds on the question', '0 leaves the question up until you tap.', 'decimal-pad')}
             {field('answerSecs', 'Seconds on the answer', '0 leaves the answer up until you tap.', 'decimal-pad')}
           </Card>
-          <Section footer={<Help>Auto Advance runs once you turn it on in Review's menu, for that session.</Help>}>
+          <Section footer={<Help>Auto advance runs once you turn it on in Review's menu, for that session.</Help>}>
             <Group>
               {choiceRow('questionAction', 'Then on the question', AUTO_QUESTION_ACTIONS, true)}
               {choiceRow('answerAction', 'Then on the answer', AUTO_ANSWER_ACTIONS)}

@@ -10,6 +10,6 @@ export default function FindDuplicatesRoute() {
   const { repo, undo, openNoteEditor } = useApp();
   const { scope } = useLocalSearchParams<{ scope: string }>();
   const s = browseScope(scope);
-  if (!s) return <Screen title="Find Duplicates"><Loading error="Open Find Duplicates from Browse again." /></Screen>;
+  if (!s) return <Screen title="Find duplicates"><Loading error="Open Find duplicates from Browse again." /></Screen>;
   return <FindDuplicates repo={repo} undo={undo} noteIds={s.noteIds} label={s.label} onEditNote={openNoteEditor} />;
 }
