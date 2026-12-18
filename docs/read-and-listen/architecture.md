@@ -2106,8 +2106,12 @@ shows followed were seen only inside A podcast. The tabs now split by where atte
   three-across grid of their artwork with a dot for new ones, then the own texts with a video (thumbnails,
   two across) or an episode (rows) (`ownByTab`). A touch and hold on a followed show lists its newest
   episodes to play now, and Move to another language (`useShowEpisodesMenu`). A followed show belongs to one language
-  (`podcast_follows.language`, Thai for those followed before it had one) and Listen shows only the shown language's (`followedIn`);
-  moving one also moves its automatic preparing. Podcasts' followed shows sit under Continue listening, the
+  (`podcast_follows.language`, Thai for those followed before it had one); the follows of every language are one library, and
+  language chips under the Videos / Podcasts control (`ListenLanguageChips`, `listenLanguages.ts`, 18 December 2026, the owner,
+  from a mock) narrow Videos and Podcasts together: the flag's language to begin with and again when the flag changes, All for every
+  language, a flag on each tile on All. They list the languages something is followed in and show with two or more. Continue listening,
+  the videos and episodes added (each language's shelf, `api.shelf(language)`) and a show's menu follow the chip, and Find and Add start in
+  its language; moving one also moves its automatic preparing. Podcasts' followed shows sit under Continue listening, the
   episodes' row then titled Episodes. Downloads is not on the page: it is in Settings, Reading and listening. Each is there only while its switch is on, with an
   Add, and an empty row offers the first one; offline with nothing added, the page says why.
   **Lessons** is the audio lessons (`ReadLessons`). With one page
