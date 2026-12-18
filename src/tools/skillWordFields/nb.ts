@@ -76,4 +76,7 @@ export const NB_WORD_FIELDS: Record<string, Record<string, string>> = {
   'tjuende': { Context: 'Bursdagen min er den <b>tjuende</b> mars.', ContextTranslation: 'My birthday is on the twentieth of March.', Register: 'neutral' },
   'trettiende': { Context: 'Bursdagen min er den <b>trettiende</b> mars.', ContextTranslation: 'My birthday is on the thirtieth of March.', Register: 'neutral' },
   'krone': { Context: 'Kaffen koster førti <b>kroner</b>.', ContextTranslation: 'The coffee costs forty kroner.', Register: 'neutral', Gender: 'f', Plural: 'kroner', KeyForms: 'pattern: Feminine noun.<br>plural: kroner' },
+  'klokke': { Context: 'Hva er <b>klokka</b> nå?', ContextTranslation: 'What time is it now?', Register: 'neutral', Gender: 'f', Plural: 'klokker', KeyForms: 'pattern: Feminine noun, also masculine (en klokke).<br>plural: klokker', Notes: 'Klokka er seks means it is six o\'clock, and klokka seks means at six o\'clock.' },
+  'film': { Context: 'Vi så en god <b>film</b> i går.', ContextTranslation: 'We watched a good movie yesterday.', Register: 'neutral', Gender: 'm', Plural: 'filmer', KeyForms: 'pattern: Masculine noun.<br>plural: filmer' },
+  'begynne': { Context: 'Timen skal <b>begynne</b> klokka ni.', ContextTranslation: "The class will start at nine o'clock.", Register: 'neutral', KeyForms: 'pattern: Verb.<br>present: begynner<br>past: begynte<br>perfect: har begynt' },
 };

@@ -55,7 +55,7 @@ const isObject = (v: unknown): v is Record<string, unknown> => !!v && typeof v =
 export function isDrillQuestion(v: unknown): v is DrillQuestion {
   if (!isObject(v)) return false;
   switch (v.kind) {
-    case 'time': return isObject(v.time) && isNumber(v.time.hour) && isNumber(v.time.minute);
+    case 'time': return isObject(v.time) && isNumber(v.time.hour) && isNumber(v.time.minute) && (v.use === undefined || v.use === 'is' || v.use === 'at');
     case 'number': return isObject(v.question) && (isNumber(v.question.n) || typeof v.question.written === 'string');
     case 'date': return isObject(v.date) && isNumber(v.date.year) && isNumber(v.date.month) && isNumber(v.date.day) && isObject(v.parts);
     case 'money': return isNumber(v.amount);
