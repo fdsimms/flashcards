@@ -3015,6 +3015,11 @@ in the current language, with when one was last read to the end. Nothing else le
     never closed starts nothing. A line whose names don't match its quotations in number, or that
     names someone not in `speakers`, goes back for revision like a vocabulary miss. A text whose
     attributions never fit is kept as the closest attempt, its unnamed quotations read by the narrator.
+  - **Russian and Spanish put a sentence's period after the closing mark** («Иду домой».), and the
+    model wrote it inside, English-style. `period_after_quote` moves it when a draft is read (18
+    December 2026); a question or exclamation mark, or an ellipsis, stays inside. Other languages are
+    left as written, since their rule depends on whether the quotation is a whole sentence. The
+    period left on its own after the mark is read with the quotation, not alone (`_join_unspoken`).
   - `assign` gives each new character a voice and a pitch no one else in the story has, from the
     language's voices for their gender (the four slots, as chosen in the app): first an unused
     voice at the pitch their age asks for (child +8%, adult 0, elder -8%), then the same voices

@@ -20,6 +20,7 @@ conversation (append-only, so the model's thinking stays valid across turns).
 
 import json
 import logging
+import re
 from collections.abc import Callable, Coroutine, Iterable
 from dataclasses import dataclass, field, replace
 from typing import Any, Literal, cast
@@ -1360,6 +1361,21 @@ def _closeness(ratio: float, request: TextRequest) -> float:
     return -max(request.floor - ratio, ratio - request.ceiling, 0.0)
 
 
+# The languages whose sentence-ending period goes after a closing quotation mark, never before it
+# (Russian «Иду домой»., Spanish «Voy a casa».), with the closing marks they use. The model put it
+# inside, English-style, in most Russian lines that ended on a quotation.
+_PERIOD_AFTER_QUOTE: dict[str, str] = {"ru": "»", "es": "»”"}
+
+
+def period_after_quote(text: str, language: Code) -> str:
+    """`text` with a period written just inside a closing quotation mark moved after it, in a
+    language that puts it there. An ellipsis (… or ...) stays inside, as it belongs to the quote."""
+    marks = _PERIOD_AFTER_QUOTE.get(language)
+    if not marks:
+        return text
+    return re.sub(rf"(?<![.…])\.([{marks}])", r"\1.", text)
+
+
 def _assess(
     draft: dict[str, Any], lexicon: Checker, request: TextRequest, attempt: int
 ) -> tuple[Generated, list[str]]:
@@ -1368,7 +1384,7 @@ def _assess(
             tuple(
                 Line(
                     ln["speaker"],
-                    ln["text"],
+                    period_after_quote(ln["text"], request.language),
                     ln["english"],
                     bool(ln.get("paragraph")),
                     ln["register"] if ln.get("register") in REGISTERS else "",
