@@ -148,10 +148,7 @@ export function ownValuesNote(own: DeckOwnValues): string | undefined {
   return lines.length ? lines.join(' ') : undefined;
 }
 
-/** The line at the top of the screen. */
-export function presetIntro(presetName: string): string {
-  return `These are the options of the Anki preset "${presetName}". A change applies to every deck that uses it, and syncs to your other devices.`;
-}
+
 
 /**
  * What Save asks when the desired retention changed and `count` cards would move: Anki's

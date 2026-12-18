@@ -38,8 +38,8 @@ export function FsrsSection({ repo, deck, presetId, presetName, weights, reviews
       title="FSRS weights"
       footer={(
         <Help>
-          {`Runs on your server with Anki's own optimizer, from every review of the ${decks === 1 ? 'deck' : `${decks} decks`} on this preset. Nothing changes until you apply it. Your server also optimizes once a month and says here and on Decks when it finds weights that fit better.`}
-          {few ? ` Anki suggests about ${SUGGESTED_REVIEWS.toLocaleString('en-US')} reviews before optimizing; with fewer it may keep the weights as they are.` : ''}
+          {`Runs Anki's optimizer on your server, from every review of the ${decks === 1 ? 'deck' : `${decks} decks`} on this preset. Nothing changes until you apply it. Your server also checks once a month and says when it finds better weights.`}
+          {few ? ` Anki suggests about ${SUGGESTED_REVIEWS.toLocaleString('en-US')} reviews first. With fewer, it may keep the weights.` : ''}
         </Help>
       )}
     >

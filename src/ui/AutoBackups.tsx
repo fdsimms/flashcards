@@ -50,8 +50,7 @@ export function AutoBackups({ dayStartsAtHour, onRestore, disabled }: {
           title="On this iPhone"
           footer={(
             <Help>
-              {list.summary} {keep} They hold your decks, cards and review history, but not images or sounds. If you lose this
-              iPhone you lose them too, so use Back up now to keep one somewhere else.
+              {list.summary} {keep} They hold your decks, cards and review history, but not images or sounds, and they're lost with this iPhone. Back up now keeps one somewhere else.
             </Help>
           )}
         >

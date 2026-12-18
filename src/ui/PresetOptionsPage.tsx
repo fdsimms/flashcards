@@ -4,11 +4,11 @@ import { countRescheduled } from '../anki/presetService';
 import { savePresetRecorded } from '../anki/optionsUndo';
 import { refreshFromKeptCollection } from '../anki/transfer';
 import { failureText } from '../core/failure';
-import { parsePresetForm, presetForm, presetIntro, rescheduleQuestion, RETENTION_MAX, RETENTION_MIN, type PresetForm, type PresetOptions } from '../core/presetOptions';
+import { parsePresetForm, presetForm, rescheduleQuestion, RETENTION_MAX, RETENTION_MIN, type PresetForm, type PresetOptions } from '../core/presetOptions';
 import type { AnkiLink } from '../db/ankiLink';
 import type { Repo } from '../db/repo';
 import { HoldStrip } from './HoldUndo';
-import { Button, Card, Group, Help, Loading, Screen, SECTION_GAP } from './kit';
+import { Button, Card, Group, Help, Loading, Screen, Section, SECTION_GAP } from './kit';
 import { FsrsSection } from './FsrsSection';
 import { OptionField } from './OptionField';
 import { NumberRow } from './SettingRows';
@@ -100,7 +100,7 @@ export function PresetOptionsPage({ repo, undo, deck, group, title }: { repo: Re
     <Screen title={title} floating={undo.offer ? <HoldStrip offer={undo.offer} onUndo={undo.onOffer} /> : undefined} footer={preset && form ? <Button label="Save" onPress={save} disabled={!changed} busy={busy} /> : undefined}>
       {!preset || !form ? <Loading error={loadError} onRetry={retry} /> : (
         <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingBottom: space.l + bottomPadding, gap: SECTION_GAP }} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive" {...scrollProps}>
-          <Help>{presetIntro(preset.presetName)}</Help>
+          <Section title={`Preset "${preset.presetName}"`} footer={<Help>{appliesTo(preset.decks)}{group === 'limits' ? ' A deck with limits of its own keeps them.' : ''}</Help>}>
           {group === 'limits' ? (
             <Group>
               {row('newPerDay', 'New cards per day', { first: true })}
@@ -120,7 +120,7 @@ export function PresetOptionsPage({ repo, undo, deck, group, title }: { repo: Re
               })}
             </Group>
           )}
-          <Help>{appliesTo(preset.decks)}{group === 'limits' ? ' A deck with limits of its own (This deck only) keeps them.' : ''}</Help>
+          </Section>
           {group === 'scheduling' ? <FsrsSection repo={repo} deck={deck} presetId={preset.presetId} presetName={preset.presetName} weights={preset.weights} reviews={preset.reviews} decks={preset.decks.length} /> : null}
         </ScrollView>
       )}

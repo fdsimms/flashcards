@@ -67,9 +67,7 @@ export function ReadListening({ voices, setting, onVoices }: {
           title="Listening"
           footer={(
             <Help>
-              While a line plays, the word being read aloud is shaded (not in lines recorded before this was added).
-              Listen before reading hides a new text's words until every line has played (twice, with Listen twice
-              first). Tap Show the text now to see them sooner. Texts you reread, and Play all, aren't hidden.
+              Listen before reading hides a new text's words until every line has played, or until you tap Show the text now.
             </Help>
           )}
         >
@@ -159,9 +157,7 @@ export function ReadListening({ voices, setting, onVoices }: {
           title="Situations"
           footer={(
             <Help>
-              Situations normally reads replies with this iPhone's voices (Settings, Voices), so they're instant. Turn
-              this on to use Azure's voices instead: they sound more natural, but each reply waits a moment and costs a
-              little.
+              Azure's voices sound more natural than the iPhone's, but each reply waits a moment and costs a little.
             </Help>
           )}
         >
@@ -182,9 +178,7 @@ export function ReadListening({ voices, setting, onVoices }: {
           title="Topics"
           footer={(
             <Help>
-              Adds From an image to New topic: photograph a grammar book page or pick a screenshot, and Claude names
-              the grammar point for you to edit. The image goes to Claude through your server and isn't saved there or
-              on this iPhone.
+              Photograph a grammar book page or pick a screenshot, and Claude names the grammar point. The image goes to Claude through your server and isn't kept.
             </Help>
           )}
         >
@@ -205,9 +199,7 @@ export function ReadListening({ voices, setting, onVoices }: {
           title="Videos"
           footer={(
             <Help>
-              Share a YouTube video to Franki or paste its link, and read its subtitles under it
-              as it plays. Your iPhone asks YouTube for the subtitles and sends them to your server, and the video plays in YouTube's own player, with its
-              ads. YouTube can change how its subtitles are read, so a video may sometimes fail to add.
+              Read a YouTube video's subtitles under it as it plays. Your iPhone sends the subtitles to your server, and the video plays in YouTube's player, with its ads.
             </Help>
           )}
         >
@@ -229,10 +221,7 @@ export function ReadListening({ voices, setting, onVoices }: {
           title="Podcasts"
           footer={(
             <Help>
-              Find a show in Apple's podcast directory, paste its feed or an Apple Podcasts
-              link, or share an episode to Franki, and read its transcript as it plays. Only episodes that publish a
-              transcript can be added. Your server asks Apple's directory and the show's feed, and this iPhone plays the
-              episode from the show's own site.
+              Read an episode's transcript as it plays, for shows that publish one. Your server asks Apple's podcast directory and the show's feed, and the episode plays from the show's own site.
             </Help>
           )}
         >
@@ -256,10 +245,7 @@ export function ReadListening({ voices, setting, onVoices }: {
           title="Photos"
           footer={(
             <Help>
-              A photo's text is read on this iPhone where it can read the language: Thai, Japanese,
-              Russian, Spanish, German and French, but not Polish, Greek or Norwegian. With this on, a photo in one of those
-              can be read by Claude instead, after you're asked each time. The photo goes to your server and on to
-              Anthropic, about $0.01 a photo, and isn't kept.
+              For Polish, Greek and Norwegian, which this iPhone can't read. Franki asks each time. The photo goes through your server to Anthropic, about $0.01 a photo, and isn't kept.
             </Help>
           )}
         >
@@ -280,9 +266,7 @@ export function ReadListening({ voices, setting, onVoices }: {
           title="Meanings"
           footer={(
             <Help>
-              With Recall before the meaning on, a word from your deck keeps its meaning hidden until you tap Show
-              meaning, so you can try to remember it first. With the quiz on, you pick its meaning from four choices
-              instead. Words not in your deck show their meaning at once.
+              A word from your deck hides its meaning until you tap Show meaning. With the quiz on, you pick it from four choices instead.
             </Help>
           )}
         >
@@ -312,9 +296,7 @@ export function ReadListening({ voices, setting, onVoices }: {
           title="Word forms"
           footer={(
             <Help>
-              In a longer text, a few words you know are hidden behind a question mark. Tap one, type the form that
-              fits the sentence from its dictionary form, and the word comes back. It's for languages that change
-              their words (cases, endings), so there are none in Thai.
+              In a longer text, a few words you know are hidden. Tap one and type the form the sentence needs. Not in Thai.
             </Help>
           )}
         >
@@ -334,8 +316,7 @@ export function ReadListening({ voices, setting, onVoices }: {
           title="Explain"
           footer={(
             <Help>
-              Writes Explain's notes in the language you're reading, in simple words, instead of English. A phrase's
-              English meaning stays in English. Applies to Explain more simply too.
+              Explain's notes are in simple words in the language you're reading. A phrase's meaning stays in English.
             </Help>
           )}
         >
@@ -355,9 +336,7 @@ export function ReadListening({ voices, setting, onVoices }: {
           title="Thai pronunciation"
           footer={(
             <Help>
-              A Thai word's IPA writes its tones as tone letters (hen˩˩˦). With this on, the word's popup and your
-              marked words show accent marks instead: ǎ rising, â falling, á high, à low, and no mark for the mid
-              tone (hěn). The Pronunciation field of a card you add keeps the tone letters.
+              A word's popup and your marked words show ǎ rising, â falling, á high, à low and no mark for mid (hěn), instead of tone letters (hen˩˩˦). Cards you add keep the tone letters.
             </Help>
           )}
         >

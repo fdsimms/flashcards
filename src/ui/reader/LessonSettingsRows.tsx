@@ -41,9 +41,7 @@ export function LessonSettingsRows({ readerOn, narrator, defaultNarrator, langua
         </Group>
       </SettingAnchor>
       <Help>
-        The microphone is on only during a pause. Only its loudness is checked, to tell when you've stopped, and your answer stays on
-        this iPhone and is deleted after it plays. While either setting is on, Bluetooth headphones sound like a phone call during a
-        lesson. You can also change these on each lesson's screen.
+        The microphone is on only during a pause, and only its loudness is checked. Your answer stays on this iPhone and is deleted after it plays. While either is on, Bluetooth headphones sound like a phone call during a lesson.
       </Help>
       {language === 'th' ? (
         <>
@@ -52,7 +50,7 @@ export function LessonSettingsRows({ readerOn, narrator, defaultNarrator, langua
           </Group>
           <Help>
             Every phrase you learn ends with this polite word, said in {particle === 'khrap' ? "the man's" : "the woman's"} voice, and
-            you play {particle === 'khrap' ? 'the man' : 'the woman'} in the conversation at the end. It applies to lessons you make from now on.
+            you play {particle === 'khrap' ? 'the man' : 'the woman'} in the conversation at the end. For lessons you make from now on.
           </Help>
         </>
       ) : null}

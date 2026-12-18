@@ -36,12 +36,11 @@ export function FuriganaSettings({ repo, wanikaniOn }: { repo: Repo; wanikaniOn:
         <Section
           footer={(
             <Help>
-              Shows a Japanese word's reading above its kanji once the answer is shown, on the word and in its example
-              sentence. The front of a card never shows it, since the reading is often the answer.
+              A Japanese word's reading above its kanji, once the answer shows. Never on the front.
               {mode === 'unlearned'
                 ? wanikaniOn
-                  ? " Hides the reading over kanji you've taken to Guru in WaniKani, and over words you learned there. In this example, you know 団."
-                  : " Enter your WaniKani token in Settings, WaniKani to use this. Until then it shows a reading over every kanji."
+                  ? " Not over kanji you've taken to Guru in WaniKani, or words you learned there. In this example, you know 団."
+                  : " Needs your WaniKani token (Settings, WaniKani). Until then, every kanji has a reading."
                 : ''}
             </Help>
           )}

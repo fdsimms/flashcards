@@ -56,7 +56,7 @@ export function EmptyCards({ repo, undo }: { repo: NoteStore; undo: UndoState })
         <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, padding: space.l, gap: SECTION_GAP }}>
           <Help>
             {found.length
-              ? 'Cards whose front would show nothing now, such as a reverse card after its Back was cleared or a cloze that was taken out. Deleting them keeps the notes and their review history, and the other devices delete them at their next sync.'
+              ? 'Cards whose front would show nothing, e.g. a reverse card whose Back was cleared. Deleting them keeps the notes and their review history.'
               : 'No card is empty.'}
           </Help>
           {found.slice(0, SHOWN).map((f) => (

@@ -57,8 +57,7 @@ export function StudyReminder() {
             <Section
               footer={(
                 <Help>
-                  The numbers are from the last time Franki was open, so answers given in Anki since then aren't counted. If you
-                  haven't opened Franki that day, the reminder has no number.
+                  The numbers are from the last time Franki was open, so they miss answers given in Anki since. If you haven't opened Franki that day, there's no number.
                 </Help>
               )}
             >

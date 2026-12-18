@@ -82,7 +82,7 @@ export function AppFontSettings() {
         <Section
           footer={(
             <Help>
-              The Japanese fonts are large, so each downloads the first time you pick it and can be removed to free the space. Text in a script a font doesn't cover shows in the system font.
+              The Japanese fonts download the first time you pick one, and can be removed to free space. Text a font can't draw shows in the system font.
               {settings.random && font !== settings.font ? ` Right now the app is in ${APP_FONT_OPTIONS.find((o) => o.id === font)?.label}.` : ''}
             </Help>
           )}
@@ -101,7 +101,7 @@ export function AppFontSettings() {
           title="By language"
           footer={(
             <Help>
-              A font for the text of one language, wherever it's shown: cards, Read, Listen, Cram and Practice. The Text menu on those screens sets the same choice. A deck with its own card font keeps it. Only fonts that can draw the language and are downloaded are listed.
+              For one language's text on cards, Read, Listen, Cram and Practice. The Text menu on those screens sets it too. Only downloaded fonts that can draw the language are listed.
             </Help>
           )}
         >

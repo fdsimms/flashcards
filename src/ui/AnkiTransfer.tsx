@@ -256,7 +256,7 @@ export function AnkiTransfer({ repo, syncOn, onSyncSettings }: {
           <Text style={{ ...type.headline, color: c.text }}>Bring your collection in</Text>
           <Help>
             In AnkiMobile, tap the button at the bottom left of the deck list, choose Export, and pick Collection with media
-            included. Save it to Files, then choose it here. It replaces what Franki has, and keeps all of Anki's history.
+            included. Save it to Files, then choose it here. It replaces what Franki has.
             {syncOn ? " The next sync then asks whether to keep this collection or the server's." : ''}
             {' '}A deck package (.apkg) is added to what Franki has instead, and notes already here keep their progress.
           </Help>
@@ -281,8 +281,7 @@ export function AnkiTransfer({ repo, syncOn, onSyncSettings }: {
                 : `Everything studied here is in Anki.${sentLine}`}
             </Text>
             <Help>
-              Makes a collection file with every answer given here. Open it in AnkiMobile, which replaces its collection with
-              this one, then sync Anki. Don't study in AnkiMobile in between, or what you do there is replaced.
+              Makes a collection file with every answer given here. Open it in AnkiMobile, which replaces its collection, then sync Anki. Don't study in AnkiMobile in between.
             </Help>
             <Button label="Send to Anki" variant="secondary" onPress={send} busy={busy === 'send'} disabled={busy === 'import' || busy === 'move'} />
           </Card>

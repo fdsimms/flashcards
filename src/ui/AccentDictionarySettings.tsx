@@ -49,7 +49,7 @@ export function AccentDictionarySettings() {
       title="Japanese accents"
       footer={(
         <Help>
-          {`Shows a Japanese word's pitch accent with its reading on a card, on a word you tap in Read & Listen, and in the pitch accent check: a line over each high mora, and ꜜ where it drops. About 124,000 words, downloaded from jsDelivr once and kept on this iPhone, so it works offline. ${ACCENT_CREDIT}`}
+          {`A Japanese word's pitch accent, on cards, on a word you tap in Read & Listen and in the pitch accent check: a line over each high mora, and ꜜ where it drops. Downloaded from jsDelivr once, so it works offline. ${ACCENT_CREDIT}`}
         </Help>
       )}
     >
