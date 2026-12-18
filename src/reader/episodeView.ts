@@ -4,7 +4,7 @@
 // file on the phone. Nothing here grades a card or touches the server.
 import type { EpisodePlace } from './episodePlaces';
 
-export type EpisodeSort = 'newest' | 'oldest' | 'shortest' | 'longest';
+export type EpisodeSort = 'newest' | 'oldest' | 'easiest' | 'shortest' | 'longest';
 export type EpisodeFilter = 'all' | 'unplayed' | 'progress' | 'played' | 'downloaded' | 'listen' | 'archived';
 export type EpisodeView = { sort: EpisodeSort; filter: EpisodeFilter };
 
@@ -14,6 +14,7 @@ export const DEFAULT_VIEW: EpisodeView = { sort: 'newest', filter: 'all' };
 export const SORTS: readonly { value: EpisodeSort; label: string }[] = [
   { value: 'newest', label: 'Newest first' },
   { value: 'oldest', label: 'Oldest first' },
+  { value: 'easiest', label: 'Easiest first' },
   { value: 'shortest', label: 'Shortest first' },
   { value: 'longest', label: 'Longest first' },
 ];
@@ -43,6 +44,8 @@ export type ViewContext = {
   place: (guid: string) => EpisodePlace | undefined;
   downloaded: (guid: string) => boolean;
   archived: ReadonlySet<string>;
+  /** How much of the episode the deck knows (`/api/podcasts/known`), for Easiest first; undefined until it's scored, or when it can't be. */
+  known: (guid: string) => number | undefined;
 };
 
 /**
@@ -71,13 +74,15 @@ const dateOf = (e: ViewEpisode): number | null => {
 };
 
 /**
- * The episodes the view shows. An episode missing what the sort goes by (no date, no length) goes last
- * either way, and ties keep the feed's own order.
+ * The episodes the view shows. An episode missing what the sort goes by (no date, no length, no score)
+ * goes last either way, and ties keep the feed's own order. Easiest first is the most known first.
  */
 export function viewEpisodes<T extends ViewEpisode>(episodes: readonly T[], view: EpisodeView, ctx: ViewContext): T[] {
   const kept = episodes.map((e, i) => ({ e, i })).filter(({ e }) => matchesFilter(e, view.filter, ctx));
   const key = ({ e }: { e: T }): number | null =>
-    view.sort === 'newest' || view.sort === 'oldest' ? dateOf(e) : e.seconds && e.seconds > 0 ? e.seconds : null;
+    view.sort === 'newest' || view.sort === 'oldest' ? dateOf(e)
+      : view.sort === 'easiest' ? ctx.known(e.guid) ?? null
+        : e.seconds && e.seconds > 0 ? e.seconds : null;
   const up = view.sort === 'oldest' || view.sort === 'shortest';
   kept.sort((a, b) => {
     const x = key(a);

@@ -4,7 +4,7 @@ import type { EpisodePlace } from '../../src/reader/episodePlaces';
 
 const ep = (guid: string, published: string | null, seconds: number | null, extra: Partial<ViewEpisode> = {}): ViewEpisode => ({ guid, published, seconds, ...extra });
 const place = (finished: boolean): EpisodePlace => ({ kind: 'episode', feed: 'f', guid: 'x', title: 't', show: 's', artwork: '', audio: 'a', language: 'th', seconds: 600, at: finished ? 0 : 100, duration: 600, finished, updatedAt: 1 });
-const ctx = (over: Partial<ViewContext> = {}): ViewContext => ({ place: () => undefined, downloaded: () => false, archived: new Set(), ...over });
+const ctx = (over: Partial<ViewContext> = {}): ViewContext => ({ place: () => undefined, downloaded: () => false, archived: new Set(), known: () => undefined, ...over });
 const guids = (list: ViewEpisode[]) => list.map((e) => e.guid);
 
 const list = [
@@ -20,6 +20,13 @@ describe('episode view', () => {
     expect(guids(viewEpisodes(list, { sort: 'oldest', filter: 'all' }, ctx()))).toEqual(['old', 'mid', 'new', 'undated']);
     expect(guids(viewEpisodes(list, { sort: 'shortest', filter: 'all' }, ctx()))).toEqual(['new', 'mid', 'old', 'undated']);
     expect(guids(viewEpisodes(list, { sort: 'longest', filter: 'all' }, ctx()))).toEqual(['old', 'mid', 'new', 'undated']);
+  });
+
+  it('puts the most known first for Easiest first, with episodes not scored last', () => {
+    const known: Record<string, number> = { mid: 0.91, new: 0.97, old: 0.91 };
+    expect(guids(viewEpisodes(list, { sort: 'easiest', filter: 'all' }, ctx({ known: (g) => known[g] })))).toEqual(['new', 'mid', 'old', 'undated']);
+    // Until the scores come in, the list keeps the feed's order.
+    expect(guids(viewEpisodes(list, { sort: 'easiest', filter: 'all' }, ctx()))).toEqual(['mid', 'new', 'undated', 'old']);
   });
 
   it('keeps the feed order for ties', () => {

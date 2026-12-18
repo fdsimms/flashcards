@@ -2348,8 +2348,8 @@ header menu; the full set of filters; archive kept on the phone; each show remem
 
 - **A show's list has Sort and Filter** (`EpisodeViewBar.tsx`, the rules in `src/reader/episodeView.ts`),
   each opening the system's sheet of choices, beside Select several. Sort is Newest first (the
-  default), Oldest first, Shortest first or Longest first; an episode with no date or length goes last
-  either way. Filter is All episodes, Not played (anything not played to its end, so one in progress
+  default), Oldest first, Easiest first (by how much you'd know, below), Shortest first or Longest
+  first; an episode with no date, length or score goes last either way. Filter is All episodes, Not played (anything not played to its end, so one in progress
   is still there), In progress, Played, Downloaded, On Listen (prepared) or Archived. A filter that's
   on is filled, and "23 of 31 episodes" says the list is short. Select several picks from what the
   view shows, and its controls are hidden while selecting.
@@ -2375,6 +2375,45 @@ header menu; the full set of filters; archive kept on the phone; each show remem
 - **Kept on the phone only** (`episode-list-view.json`, `useEpisodeView.ts`): each show's, playlist's and
   channel's sort and filter, and up to 1,000 archived episodes or videos per list (the oldest archived go
   first), for up to 100 lists. A list's choice is remembered the next time it opens.
+
+## How much you'd know
+
+Decided 18 December 2026, the owner picking the tag (option A) from a mock of a tag and a bar under
+each row.
+
+- **A show's episode rows say how much of each you'd know** ("96% known"), worked out on the server
+  as an episode's preview is (`engine.timed_preview`'s coverage, the same count a prepared text is
+  checked by), so the tag and the preview can't disagree. The tag is green at the reader's floor or
+  above (95%, `FLOOR`), amber below the written texts' 90%, and plain between (`knownTag`,
+  `src/reader/ownText.ts`). An episode with no transcript, or longer than a prepared one may be, has no tag.
+- **Scored as the list opens** (`useEpisodeKnown.ts`, `knownBatches` in `src/reader/podcasts.ts`): the
+  newest 60 episodes with a transcript, five a request, to `POST /api/podcasts/known`, which reads the
+  feed once and each transcript it hasn't scored. The server keeps each score until the deck's snapshot
+  or its common-word setting changes (`deck_stamp`), for up to 2,000 episodes, so a list opened again
+  costs nothing and a word learned since moves the number. It reads transcripts only: no Claude, no cost.
+- **Easiest first** sorts by that score, the most known first, unscored episodes last (`viewEpisodes`).
+- **Playlists' and channels' videos have no tag**: scoring one means reading its subtitles from YouTube
+  first.
+
+## Heard in the wild
+
+Decided 18 December 2026, from the same mock: the words you started lately, met in a real video or
+episode.
+
+- **A word is new when its note's first card was first answered in the last 14 days** (`RECENT_DAYS`,
+  as Your words counts it) and none of its studied cards was started earlier (`startedNotes`,
+  `src/reader/heardWords.ts`). It's matched on the phone, so a word answered a minute ago counts: a
+  word in the text whose spelling or dictionary form is the note's word or a form it lists
+  (`heardWords`, over `lineWordIndex`). Names are skipped.
+- **In Watch** (videos and episodes alike), those words have a gold underline (`WordView`'s `heard`,
+  in theater too), and a card above the lines says "5 of your new words are in this episode" with a
+  chip for each, its first time beside it; a tap plays from there (`HeardWordsCard`). A tapped one's
+  popup adds "New in your deck. You started it 3 days ago." and the other times it comes up, each a tap
+  away (`HeardWordNote`). The card is hidden with the text and while searching.
+- **After Finished**, when any came up, a sheet lists them with their pronunciation, meaning and where
+  they came up, and a button that plays the line where each first did (`HeardWordsSheet`). Done or
+  Close leaves Watch, as Finished does without the sheet; with none, Finished leaves at once.
+- **Hearing a word is never a rating**: nothing here schedules or writes a card, and the sheet says so.
 
 ## Downloading episodes
 

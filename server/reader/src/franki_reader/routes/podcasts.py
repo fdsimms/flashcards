@@ -2,7 +2,9 @@
 
 import asyncio
 import logging
+from collections import OrderedDict
 from datetime import datetime
+from typing import Annotated
 
 from fastapi import APIRouter, HTTPException
 from franki_speech.transcribe import TranscribeFailed
@@ -19,6 +21,11 @@ from franki_reader.video import Cue
 log = logging.getLogger(__name__)
 
 MAX_SECONDS = podcast.MAX_EPISODE_SECONDS
+# Episodes scored in one request (`/api/podcasts/known`): the phone asks a few at a time as a show's
+# list opens, so one request never waits on many transcripts.
+MAX_KNOWN = 10
+# Scores kept in memory, the oldest dropped first.
+MAX_KNOWN_KEPT = 2000
 
 
 class ShowOut(BaseModel):
@@ -95,6 +102,25 @@ class PodcastPreviewOut(BaseModel):
     cost_usd: float  # translating it, as an estimate
 
 
+class KnownIn(BaseModel):
+    language: Code
+    feed: str = Field(min_length=1, max_length=1000)
+    guids: list[Annotated[str, Field(min_length=1, max_length=1000)]] = Field(
+        min_length=1, max_length=MAX_KNOWN
+    )
+
+
+class KnownOut(BaseModel):
+    guid: str
+    # The share of its words the deck knows, as the preview's `coverage`; null when it can't be
+    # scored: no transcript, too long to add, or its transcript couldn't be read.
+    coverage: float | None
+
+
+class KnownListOut(BaseModel):
+    episodes: list[KnownOut]
+
+
 class PodcastAddedOut(BaseModel):
     id: int  # pending until translated and glossed
 
@@ -146,6 +172,9 @@ def router(ctx: AppContext) -> APIRouter:
     transcribing: set[tuple[str, str]] = set()
     failed: dict[tuple[str, str], str] = {}
     tasks: set[asyncio.Task[None]] = set()
+    # Each episode's score by (language, feed, guid), with what it was scored against: the deck's
+    # snapshot and the common words counted. A new snapshot scores it again.
+    known: OrderedDict[tuple[str, str, str], tuple[tuple[object, ...], float]] = OrderedDict()
 
     def ready() -> podcast.Podcasts:
         if podcasts is None:
@@ -189,6 +218,67 @@ def router(ctx: AppContext) -> APIRouter:
                 " minutes can be added. Try a shorter one.",
             )
         return feed, episode, cues
+
+    def deck_stamp(language: Code) -> tuple[object, ...]:
+        return (
+            store.load_snapshot(engine.conn, language)[1],
+            store.load_settings(engine.conn).common_for(language),
+        )
+
+    async def scored_cues(feed: podcast.Feed, guid: str) -> list[Cue] | None:
+        """An episode's lines for its score, or None when it has none to score."""
+        episode = feed.episode(guid)
+        if episode is None:
+            return None
+        kept = podcast_store.transcript(engine.conn, feed.url, guid)
+        if kept is not None:
+            return kept
+        if episode.transcript is None:
+            return None
+        try:
+            return await ready().cues(episode.transcript)
+        except podcast.PodcastRefused:
+            return None
+
+    @routes.post("/api/podcasts/known", dependencies=authed, response_model=KnownListOut)
+    async def known_share(body: KnownIn) -> KnownListOut:
+        """How much of each episode the deck knows, as its preview says, for a show's list to tag
+        and sort by (docs/read-and-listen/architecture.md, "How much you'd know"). Reads the
+        transcripts and pays for nothing. Kept until the deck's snapshot changes."""
+        language = language_of(body.language)
+        try:
+            feed = await ready().feed(podcast.public_url(body.feed))
+        except podcast.PodcastRefused as e:
+            raise HTTPException(422, str(e)) from e
+        stamp = deck_stamp(language)
+        out: dict[str, float | None] = {}
+        todo: list[str] = []
+        for guid in dict.fromkeys(body.guids):
+            have = known.get((language, feed.url, guid))
+            if have is not None and have[0] == stamp:
+                out[guid] = have[1]
+            else:
+                todo.append(guid)
+        found = await asyncio.gather(*(scored_cues(feed, guid) for guid in todo))
+        for guid, cues in zip(todo, found, strict=True):
+            episode = feed.episode(guid)
+            if not cues or episode is None or cues[-1].end_ms / 1000 > MAX_SECONDS:
+                out[guid] = None
+                continue
+            try:
+                preview = engine.timed_preview(
+                    language, episode.title, cues, round(cues[-1].end_ms / 1000)
+                )
+            except NotAvailable as e:
+                raise HTTPException(503, str(e)) from e
+            out[guid] = preview.coverage
+            known[(language, feed.url, guid)] = (stamp, preview.coverage)
+            known.move_to_end((language, feed.url, guid))
+            while len(known) > MAX_KNOWN_KEPT:
+                known.popitem(last=False)
+        return KnownListOut(
+            episodes=[KnownOut(guid=g, coverage=out[g]) for g in dict.fromkeys(body.guids)]
+        )
 
     @routes.get("/api/podcasts/search", dependencies=authed, response_model=SearchOut)
     async def search(language: Code, term: str) -> SearchOut:

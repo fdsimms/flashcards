@@ -254,6 +254,8 @@ export type VideoPreview = Schemas['VideoPreviewOut'];
 export type PodcastShow = Schemas['ShowOut'];
 export type PodcastEpisodes = Schemas['EpisodesOut'];
 export type PodcastPreview = Schemas['PodcastPreviewOut'];
+/** How much of each episode the deck knows, for a show's list (null: it can't be scored). */
+export type EpisodesKnown = Schemas['KnownListOut'];
 export type PodcastFollow = Schemas['FollowOut'];
 /** A YouTube channel or playlist followed (docs/read-and-listen/architecture.md, "Following channels and playlists"). */
 export type VideoFollow = Schemas['VideoFollowOut'];
@@ -1122,6 +1124,7 @@ export function createApi(
     podcastTranscript: (feed: string, guid: string) =>
       call<Schemas['TranscriptStateOut']>('GET', `/api/podcasts/transcript?feed=${encodeURIComponent(feed)}&guid=${encodeURIComponent(guid)}`),
     podcastPreview: (language: GlossLanguage, feed: string, guid: string) => call<PodcastPreview>('POST', '/api/podcasts/preview', { language, feed, guid }),
+    podcastKnown: (language: GlossLanguage, feed: string, guids: string[]) => call<EpisodesKnown>('POST', '/api/podcasts/known', { language, feed, guids }),
     addPodcast: (language: GlossLanguage, feed: string, guid: string) => call<Schemas['PodcastAddedOut']>('POST', '/api/podcasts', { language, feed, guid }),
     // The shows being followed, each with the newest episode with a transcript it was last opened at (`seen_guid`, '' if none).
     podcastFollows: () => call<Schemas['FollowsOut']>('GET', '/api/podcasts/follows'),

@@ -6,6 +6,7 @@ import { showActionSheet } from '../actionSheet';
 import { failureText } from '../../core/failure';
 import { type Api, type GlossLanguage, type ReaderText, type Word } from '../../reader/api';
 import { heardIn } from '../../reader/heardLine';
+import { markKey } from '../../reader/heardWords';
 import { locate, phraseRange, phrasePart, phraseText, type PhrasePick } from '../../reader/phrase';
 import { phraseHeard } from '../../reader/textParts';
 import { readFont, scaledFontSize } from '../../reader/fonts';
@@ -35,6 +36,10 @@ import { useTheater } from './useTheater';
 import { VideoPane, type Media } from './VideoPane';
 import { WATCH_PLAY_CLEARANCE, WatchPlayButton } from './WatchPlayButton';
 import { WatchTheater } from './WatchTheater';
+import { HeardWordNote } from './HeardWordNote';
+import { HeardWordsCard } from './HeardWordsCard';
+import { HeardWordsSheet } from './HeardWordsSheet';
+import { useHeardWords } from './useHeardWords';
 import { recordExtraRead } from '../../tools/extrasStorage';
 
 /**
@@ -75,6 +80,8 @@ export function ReadWatch({ api, textId, at, onPlayWord, miningFor, onDone }: {
   const [playerError, setPlayerError] = useState<string | null>(null);
   const [tapped, setTapped] = useState<Tapped | null>(null);
   const [finishing, setFinishing] = useState(false);
+  // Finished with words started lately in it: the sheet listing them is up, and Watch closes when it does.
+  const [cameUp, setCameUp] = useState(false);
   // A phrase being selected or selected, explained beside it (it can run over several lines); the popup opens with its question field ready after a gloss's Ask Claude.
   const [phrase, setPhrase] = useState<PhrasePick | null>(null);
   const [askOnOpen, setAskOnOpen] = useState(false);
@@ -135,6 +142,8 @@ export function ReadWatch({ api, textId, at, onPlayWord, miningFor, onDone }: {
   timesNow.current = times;
 
   const shadow = useShadowing({ api, text, media, current: line });
+  // Heard in the wild: the words started lately that come up here, underlined, listed above the lines and after Finished.
+  const heard = useHeardWords(text);
   const shadowNow = useRef(shadow);
   shadowNow.current = shadow;
 
@@ -218,7 +227,7 @@ export function ReadWatch({ api, textId, at, onPlayWord, miningFor, onDone }: {
       const read = spokenLanguage(text.language);
       if (read) recordExtraRead(read);
       haptic.success();
-      onDone();
+      if (heard.words.length) setCameUp(true); else onDone();
     } catch (e) {
       setError(failureText(e, { what: "Couldn't mark it as finished.", next: 'Try again.' }));
       setFinishing(false);
@@ -297,6 +306,11 @@ export function ReadWatch({ api, textId, at, onPlayWord, miningFor, onDone }: {
     if (resumeAfterGloss.current) { resumeAfterGloss.current = false; media.current?.play(); }
   };
   const tappedLine = tapped ? text.lines.find((l) => l.words.includes(tapped.word)) : undefined;
+  const isHeard = (i: number, word: Word) => heard.marked.has(markKey(i, text.lines[i]?.words.indexOf(word) ?? -1));
+  // The tapped word's Heard in the wild lines, when it's one of them.
+  const tappedAt = tapped ? locate(text.lines, tapped.word) : null;
+  const tappedNote = tappedAt ? heard.noteAt.get(markKey(tappedAt.line, tappedAt.index)) : undefined;
+  const tappedHeard = tappedNote ? heard.words.find((w) => w.noteId === tappedNote) : undefined;
   const mining = miningFor?.(language);
   const canAdd = tapped && mining && !tapped.word.deck && tapped.word.status !== 'name';
   const phraseSpan = phrase ? phraseRange(phrase) : null;
@@ -370,6 +384,7 @@ export function ReadWatch({ api, textId, at, onPlayWord, miningFor, onDone }: {
         ) : (
           <ScrollView ref={scroller} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" scrollEnabled={!phraseDrag.dragging} contentContainerStyle={{ paddingHorizontal: space.l, paddingBottom: space.xl + (video && !shadow.on ? WATCH_PLAY_CLEARANCE : 0), gap: space.xs }}>
             {video?.generated ? <Help>{`These are YouTube's automatic ${info.name} subtitles, so a word may be misheard.`}</Help> : null}
+            {matches ? null : <HeardWordsCard words={heard.words} video={!!video} times={times} onJump={jump} />}
             {shown.map((i) => { const l = text.lines[i]; return (
               <View
                 key={i}
@@ -406,6 +421,7 @@ export function ReadWatch({ api, textId, at, onPlayWord, miningFor, onDone }: {
                             highlighted={false}
                             named={false}
                             selected={tapped?.word === word}
+                            heard={isHeard(i, word)}
                             phrasePart={phrase && phraseSpan && i >= phraseSpan.from.line && i <= phraseSpan.to.line ? phrasePart(phrase, i, l.words.indexOf(word)) : null}
                             onPress={tap}
                             onLongPress={phraseDrag.begin}
@@ -427,6 +443,7 @@ export function ReadWatch({ api, textId, at, onPlayWord, miningFor, onDone }: {
       {video && theater.on ? (
         <WatchTheater
           line={line >= 0 ? text.lines[line] ?? null : null}
+          isHeard={(word) => isHeard(line, word)}
           textStyle={textStyle}
           tappedWord={tapped?.word ?? null}
           english={english}
@@ -467,6 +484,16 @@ export function ReadWatch({ api, textId, at, onPlayWord, miningFor, onDone }: {
         onGrammarChosen={() => undefined}
         flagged={false}
         onToggleFlag={null}
+        about={tappedHeard && tappedAt ? (
+          <HeardWordNote
+            word={tappedHeard}
+            line={tappedAt.line}
+            video={!!video}
+            times={times}
+            dayStartsAtHour={heard.dayStartsAtHour}
+            onJump={(l) => { resumeAfterGloss.current = false; setTapped(null); jump(l); }}
+          />
+        ) : undefined}
         // The phrase popup on this one word, with its question field open. The popover is a modal, so it closes first.
         onAsk={problem !== 'offline' && tapped && locate(text.lines, tapped.word) ? () => {
           const at = locate(text.lines, tapped.word);
@@ -502,6 +529,16 @@ export function ReadWatch({ api, textId, at, onPlayWord, miningFor, onDone }: {
           mining={mining}
           askFirst={askOnOpen}
           onClose={() => setPhrase(null)}
+        />
+      ) : null}
+      {cameUp ? (
+        <HeardWordsSheet
+          words={heard.words}
+          title={text.title}
+          times={times}
+          playingLine={once !== null && playing ? once : null}
+          onPlay={playOnce}
+          onDone={() => { setCameUp(false); onDone(); }}
         />
       ) : null}
     </Screen>

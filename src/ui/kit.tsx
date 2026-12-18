@@ -389,8 +389,8 @@ const ARTWORK_TILE = 56;
 export function NavRow({ label, detail, badge, facts, loading, making, working, onPress, onLongPress, first, icon, artwork, disabled, action, indent = 0 }: {
   label: string;
   detail?: string;
-  /** A colored `Tag` at the start of the line under the name, before `detail` (a grammar point's state). */
-  badge?: TagProps;
+  /** A colored `Tag` at the start of the line under the name, before `detail` (a grammar point's state), or several in a row (an episode's % known and its place). */
+  badge?: TagProps | readonly TagProps[];
   /** Captioned lines under the name, in place of `detail`, for a row that says several things (Voices: Azure, iPhone). Each value wraps on its own. */
   facts?: { label: string; value: string }[];
   /** The detail is still being read: its line is held open (blank), so the row doesn't grow when the value arrives. */
@@ -414,6 +414,7 @@ export function NavRow({ label, detail, badge, facts, loading, making, working, 
   indent?: number;
 }) {
   const c = useTheme();
+  const tags: readonly TagProps[] = !badge ? [] : 'text' in badge ? [badge] : badge;
   const tile = artwork !== undefined ? ARTWORK_TILE : 30;
   const start = space.l + indent * space.xl;
   return (
@@ -424,7 +425,7 @@ export function NavRow({ label, detail, badge, facts, loading, making, working, 
       disabled={disabled}
       accessibilityRole="button"
       accessibilityState={{ disabled: !!disabled }}
-      accessibilityLabel={[label, ...(badge ? [badge.accessibilityLabel ?? badge.text] : []), ...(facts ? facts.map((f) => `${f.label}: ${f.value}`) : making ? [makingSpoken(making)] : detail ? [detail] : [])].join('. ')}
+      accessibilityLabel={[label, ...tags.map((t) => t.accessibilityLabel ?? t.text), ...(facts ? facts.map((f) => `${f.label}: ${f.value}`) : making ? [makingSpoken(making)] : detail ? [detail] : [])].join('. ')}
       style={({ pressed }) => ({
         minHeight: MIN_TAP + space.m, flexDirection: 'row', alignItems: 'center', gap: space.m,
         paddingVertical: space.m, paddingLeft: start, paddingRight: space.l, backgroundColor: pressed ? c.fill : 'transparent',
@@ -448,9 +449,9 @@ export function NavRow({ label, detail, badge, facts, loading, making, working, 
             <Text style={{ ...type.footnote, color: c.textSecondary, width: 56 }}>{f.label}</Text>
             <Text style={{ ...type.footnote, color: c.text, flex: 1 }}>{f.value}</Text>
           </View>
-        )) : badge ? (
+        )) : tags.length ? (
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.s, marginTop: 3 }}>
-            <Tag {...badge} />
+            {tags.map((t) => <Tag key={t.text} {...t} />)}
             {detail ? <Text style={{ ...type.footnote, color: c.textSecondary }}>{detail}</Text> : null}
           </View>
         ) : making ? <MakingProgress steps={making} /> : detail ? <Text style={{ ...type.footnote, color: c.textSecondary }}>{detail}</Text> : loading ? <Text style={type.footnote}>{'\u00a0'}</Text> : null}

@@ -39,7 +39,7 @@ function PhraseBar() {
 
 export type ReadTextStyle = { fontSize: number; lineHeight: number; font: ReadFont };
 
-export function WordView({ word, grammar, textStyle, flagged, highlighted, named, selected, hidden = [], phrasePart = null, playing = false, spoken = false, slot = null, onPress, onLongPress, viewRef }: {
+export function WordView({ word, grammar, textStyle, flagged, highlighted, named, selected, heard = false, hidden = [], phrasePart = null, playing = false, spoken = false, slot = null, onPress, onLongPress, viewRef }: {
   word: Word;
   grammar: TextGrammar | null;
   textStyle: ReadTextStyle;
@@ -48,6 +48,8 @@ export function WordView({ word, grammar, textStyle, flagged, highlighted, named
   /** A name the model marked, with names marked on. */
   named: boolean;
   selected: boolean;
+  /** A word the learner started lately, in a video or an episode (Heard in the wild, src/reader/heardWords.ts): a gold underline. */
+  heard?: boolean;
   /** Marks the reader switched off in the key: not drawn, though the word still has them (a tap still shows its grammar). */
   hidden?: readonly HideableMark[];
   /** Where it sits in the selected phrase, if it's in one. */
@@ -106,6 +108,7 @@ export function WordView({ word, grammar, textStyle, flagged, highlighted, named
     : role === 'practice' ? { width: 1.5, style: 'solid', color: c.onSpeakerB }
     : role === 'avoid' ? { width: 1.5, style: 'dashed', color: c.textTertiary }
     : role === 'review' || role === 'unset' ? { width: 1, style: 'solid', color: c.textTertiary }
+    : heard ? { width: 2, style: 'solid', color: c.accent }
     : null;
   return (
     <Pressable
@@ -114,7 +117,7 @@ export function WordView({ word, grammar, textStyle, flagged, highlighted, named
       onLongPress={onLongPress ? (e) => onLongPress(word, e) : undefined}
       delayLongPress={350}
       accessibilityRole="button"
-      accessibilityLabel={[word.text, word.stretch && 'practice word', grammar && grammar.name, highlighted && 'not in your deck', named && 'name', flagged && 'marked unknown']
+      accessibilityLabel={[word.text, word.stretch && 'practice word', grammar && grammar.name, highlighted && 'not in your deck', named && 'name', flagged && 'marked unknown', heard && 'new in your deck']
         .filter(Boolean).join(', ')}
       accessibilityHint="Shows what this word means"
       style={{

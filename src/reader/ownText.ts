@@ -1,6 +1,7 @@
 // A pasted text, before it's added to Read & Listen: the preview's lines in words (server/reader
 // own_text.py makes the preview). Pure, so it's tested; the screen is src/ui/reader/ReadOwnText.tsx.
 import { MAX_OWN_TEXT_CHARS, type OwnTextPreview } from './api';
+import { FLOOR } from './deckWords';
 
 /**
  * The share of known words a text Read & Listen writes is kept at or above (server/reader
@@ -19,6 +20,18 @@ export const tooLong = (length: number): boolean => length > MAX_OWN_TEXT_CHARS;
 /** "86%", the known share rounded down, so 89.6% isn't shown as reaching 90%. */
 export function percentKnown(p: Pick<OwnTextPreview, 'coverage'>): string {
   return `${Math.floor(p.coverage * 100)}%`;
+}
+
+/**
+ * How a "% known" tag on an episode's row looks (docs/read-and-listen/architecture.md, "How much
+ * you'd know"): at or past the share Read & Listen writes your texts at (`FLOOR`, 95%) it's easy
+ * listening, under the least it writes at all (`WRITTEN_FLOOR`) it's hard, and between it's neither.
+ */
+export type KnownBand = 'easy' | 'between' | 'hard';
+
+export function knownTag(coverage: number): { text: string; band: KnownBand } {
+  const band: KnownBand = coverage >= FLOOR ? 'easy' : coverage < WRITTEN_FLOOR ? 'hard' : 'between';
+  return { text: `${percentKnown({ coverage })} known`, band };
 }
 
 /** What the coverage means for reading it, when it's below what's written for the learner. */

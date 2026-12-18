@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { charCount, costText, coverageNote, listenTime, moreNewWords, newWordsTitle, partsNote, percentKnown, tooLong, untranslated } from '../../src/reader/ownText';
+import { charCount, costText, coverageNote, knownTag, listenTime, moreNewWords, newWordsTitle, partsNote, percentKnown, tooLong, untranslated } from '../../src/reader/ownText';
 
 describe("a pasted text's preview", () => {
   it('counts the characters against the limit', () => {
@@ -37,5 +37,15 @@ describe("a pasted text's preview", () => {
     expect(untranslated({ reason: 'own', lines: lines('', 'I want rice') })).toBe(false);
     expect(untranslated({ reason: 'asked', lines: lines('') })).toBe(false);
     expect(untranslated({ reason: 'own', lines: [] })).toBe(false);
+  });
+});
+
+describe("an episode's % known tag", () => {
+  it('is easy at 95% or more, hard under 90%, and neither between, as shown rounded down', () => {
+    expect(knownTag(0.97)).toEqual({ text: '97% known', band: 'easy' });
+    expect(knownTag(0.95)).toEqual({ text: '95% known', band: 'easy' });
+    expect(knownTag(0.949)).toEqual({ text: '94% known', band: 'between' });
+    expect(knownTag(0.9)).toEqual({ text: '90% known', band: 'between' });
+    expect(knownTag(0.899)).toEqual({ text: '89% known', band: 'hard' });
   });
 });

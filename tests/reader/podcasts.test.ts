@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { canPick, episodeDetail, episodeRowDetail, followedIn, isLink, MAX_FOLLOWS, newEpisodeGuids, newEpisodesLabel, newestWithTranscript, parseFollows, parseShows, REMEMBERED_SHOWS, readAlongAsk, rememberShow, transcribeAsk, transcriptsLabel, unfollowed, type RememberedShow } from '../../src/reader/podcasts';
+import { canPick, episodeDetail, KNOWN_BATCH, KNOWN_MOST, knownBatches, episodeRowDetail, followedIn, isLink, MAX_FOLLOWS, newEpisodeGuids, newEpisodesLabel, newestWithTranscript, parseFollows, parseShows, REMEMBERED_SHOWS, readAlongAsk, rememberShow, transcribeAsk, transcriptsLabel, unfollowed, type RememberedShow } from '../../src/reader/podcasts';
 
 const show = (feed: string, usedAt = 1): RememberedShow => ({ title: feed, author: '', feed, artwork: '', usedAt });
 
@@ -114,5 +114,19 @@ describe('Now Playing\'s Read along', () => {
 
   it('stays a plain, enabled Read along while the state is unknown', () => {
     expect(readAlongAsk(undefined)).toMatchObject({ label: 'Read along', disabled: false, help: '', watch: null });
+  });
+});
+
+describe("scoring a show's episodes", () => {
+  it('asks for those with a transcript, newest first, a batch at a time, up to the most, less those scored', () => {
+    const episodes = Array.from({ length: KNOWN_MOST + 10 }, (_, i) => ({ guid: `e${i}`, transcript: i !== 1 }));
+    const batches = knownBatches(episodes, new Set(['e0']));
+    expect(batches[0]).toEqual(['e2', 'e3', 'e4', 'e5', 'e6']);
+    expect(batches.every((b) => b.length <= KNOWN_BATCH)).toBe(true);
+    // The newest KNOWN_MOST with a transcript (e1 has none, so they run to e60), less e0, already scored.
+    expect(batches.flat()).toHaveLength(KNOWN_MOST - 1);
+    expect(batches.flat()).toContain(`e${KNOWN_MOST}`);
+    expect(batches.flat()).not.toContain(`e${KNOWN_MOST + 1}`);
+    expect(knownBatches([], new Set())).toEqual([]);
   });
 });
