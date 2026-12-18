@@ -3,7 +3,7 @@ import { Image, ScrollView, useWindowDimensions, View } from 'react-native';
 import { WebView } from 'react-native-webview';
 import { JAPANESE_FONT } from '../core/script';
 import { chooseTier, fitShape, TIER_LAYOUT, WELL_PAD_X, WELL_PAD_Y, type FitTier, type TierLayout } from '../wanikani/cardFit';
-import { mnemonicParts, mnemonicSections, otherMeaningsLine, primaryMeaning, READING_TYPE_NAMES, readingGroups, shownSentences, SUBJECT_TYPE_NAMES, type Part, type Subject, type SubjectType } from '../wanikani/subjects';
+import { lowerGloss, mnemonicParts, mnemonicSections, otherMeaningsLine, primaryMeaning, READING_TYPE_NAMES, readingGroups, shownSentences, SUBJECT_TYPE_NAMES, type Part, type Subject, type SubjectType } from '../wanikani/subjects';
 import { Icon, Tappable, Text, TextButton } from './kit';
 import { hairline, MIN_TAP, radius, smooth, space, type, useTheme, type Colors } from './theme';
 import { READABLE_WIDTH } from '../core/wide';
@@ -269,7 +269,7 @@ export function SubjectDetails({ subject, parts, showMeaning, showReading, synon
       {showMeaning ? (
         <View style={{ alignItems: 'center', gap: 2, paddingTop: parts.length ? t.meaningLead : 0 }}>
           {t.captions ? <FieldLabel>Meaning</FieldLabel> : null}
-          <Text style={{ ...type.cardBack, fontSize: t.meaning, color: c.onWk, textAlign: 'center' }}>{primaryMeaning(subject)}</Text>
+          <Text style={{ ...type.cardBack, fontSize: t.meaning, color: c.onWk, textAlign: 'center' }}>{lowerGloss(primaryMeaning(subject))}</Text>
           {others ? <Text style={{ ...type.subhead, color: c.onWkSoft, textAlign: 'center' }}>{others}</Text> : null}
           {synonyms.length ? <Text style={{ ...type.footnote, color: c.onWkSoft, textAlign: 'center' }}>{`Your synonyms: ${synonyms.join(', ')}`}</Text> : null}
         </View>
