@@ -4,7 +4,6 @@ import { Animated, Easing, LayoutAnimation, Pressable, View, type GestureRespond
 import { leadingEmoji } from '../core/deckBadge';
 import { sameShownRow } from '../core/deckTree';
 import { tapGuard } from '../core/tapGuard';
-import { totalsChips, totalsLine } from '../core/deckTotals';
 import { useDeckTint } from './useDeckTint';
 import { DISCLOSURE, ROW_PAD } from './deckLayout';
 import { haptic } from './haptics';
@@ -74,7 +73,7 @@ export function DeckChip({ row }: { row: ShownRow }) {
   );
 }
 
-export function DeckRowView({ row, first, picked = false, toggleSlot = false, detail, menuHint = 'Overview, quick add, add a note, rename, options, export, counts, suspend or delete', below, belowLabel, editing = false, onOpen, onPress, onMenu, onToggle, onDelete, onHandle, onStep }: {
+export function DeckRowView({ row, first, picked = false, toggleSlot = false, detail, menuHint, below, belowLabel, editing = false, onOpen, onPress, onMenu, onToggle, onDelete, onHandle, onStep }: {
   row: ShownRow;
   first: boolean;
   /** The deck showing beside the list on a wide screen (DeckPanel.tsx): its row is tinted. */
@@ -83,7 +82,7 @@ export function DeckRowView({ row, first, picked = false, toggleSlot = false, de
   toggleSlot?: boolean;
   /** The line under the name in place of the card count (WaniKani's level), and its color. */
   detail?: { text: string; warning?: boolean };
-  /** What the ⋯ menu offers, for VoiceOver. */
+  /** What a long press offers, for VoiceOver, when `onMenu` is given. */
   menuHint?: string;
   /** Under the lines of text (WaniKani's stage bar), and what it says aloud. */
   below?: React.ReactNode;
@@ -93,7 +92,8 @@ export function DeckRowView({ row, first, picked = false, toggleSlot = false, de
   onOpen?: () => void;
   /** The press a `Link` hands its trigger (the row is that trigger's element), used in place of `onOpen`. */
   onPress?: () => void;
-  onMenu: () => void;
+  /** A long press, for a row that isn't a `Link` (WaniKani's): a `DeckRowLink` has iOS's own menu instead. */
+  onMenu?: () => void;
   onToggle?: () => void;
   /** Edit mode's delete button. */
   onDelete?: () => void;
@@ -113,23 +113,22 @@ export function DeckRowView({ row, first, picked = false, toggleSlot = false, de
   // subdeck: dragging one sideways moves it between decks, and the list alone doesn't show where.
   const parts = row.deck.split('::');
   const inDeck = row.depth >= (editing ? 1 : 2) ? `in ${parts[parts.length - 2]}` : '';
-  // A detail line (WaniKani's level) goes under the name too; the card counts were dropped to save space.
-  // The counts are icons and numbers drawn under the text line, so the text line keeps only what words must say.
-  const chips = detail || !row.totals ? [] : totalsChips(row.totals);
+  // One line under the name, only what words must say (WaniKani's level, or the deck it's in); a deck's
+  // card counts by state are on Deck counts, in its long-press menu.
   const line = detail ? detail.text : inDeck;
-  // VoiceOver hears the counts in words (the icons are hidden from it), in the order they were shown.
-  const spoken = [line, !detail && row.totals ? totalsLine(row.totals) : ''].filter(Boolean).join(' · ');
   const badge = leadingEmoji(row.name);
   // The line stays short; at the cap it turns warning-colored, and VoiceOver also hears that new cards wait.
   const gateLine = row.gate ? `${row.gate.inProgress} of ${row.gate.cap} in progress` : null;
   return (
     <HoverPressable
       onPress={editing ? undefined : (onPress ?? onOpen)}
+      onLongPress={editing || !onMenu ? undefined : () => { haptic.tap(); onMenu(); }}
+      accessibilityHint={editing ? undefined : menuHint}
       disabled={editing}
       accessibilityRole={editing ? undefined : 'button'}
       accessible={!editing}
       // The label replaces the text inside, so it says the lines under the name too.
-      accessibilityLabel={[`${row.name}: ${row.due} due, ${row.fresh} new`, spoken.replace(/ · /g, ', '), belowLabel, gateLine && atCap ? `${gateLine}, new cards wait` : gateLine].filter(Boolean).join('. ')}
+      accessibilityLabel={[`${row.name}: ${row.due} due, ${row.fresh} new`, line, belowLabel, gateLine && atCap ? `${gateLine}, new cards wait` : gateLine].filter(Boolean).join('. ')}
       accessibilityActions={onStep ? [{ name: 'moveUp', label: 'Move up' }, { name: 'moveDown', label: 'Move down' }] : undefined}
       onAccessibilityAction={(e) => onStep?.(e.nativeEvent.actionName === 'moveUp' ? -1 : 1)}
       style={({ pressed }) => ({
@@ -158,16 +157,6 @@ export function DeckRowView({ row, first, picked = false, toggleSlot = false, de
       <View style={{ flex: 1, gap: space.xs }}>
         <Text numberOfLines={2} style={{ ...(row.depth === 0 ? type.headline : type.callout), color: c.text }}>{badge.rest}</Text>
         {line ? <Text style={{ ...type.footnote, color: detail?.warning ? c.warning : c.textSecondary }}>{line}</Text> : null}
-        {chips.length ? (
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space.m, rowGap: space.xs }}>
-            {chips.map((chip) => (
-              <View key={chip.key} style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs }}>
-                <Icon name={chip.icon} size={13} color={c.textSecondary} weight="medium" />
-                <Text style={{ ...type.footnote, color: c.textSecondary, fontVariant: ['tabular-nums'] }}>{chip.count.toLocaleString()}</Text>
-              </View>
-            ))}
-          </View>
-        ) : null}
         {below}
         {gateLine ? (
           // Under the cap, new cards come in; at it, they wait until cards are a week out (the color says so).
@@ -191,19 +180,6 @@ export function DeckRowView({ row, first, picked = false, toggleSlot = false, de
       ) : (<>
       <Stat value={row.due} label="due" color={c.countDue} fill={c.goodFill} />
       <Stat value={row.fresh} label="new" color={c.countNew} fill={c.countNewFill} />
-      <Tappable
-        onPress={() => { haptic.tap(); onMenu(); }}
-        accessibilityRole="button"
-        accessibilityLabel={`More for "${row.name}"`}
-        accessibilityHint={menuHint}
-        scaleTo={0.85}
-        dimTo={0.4}
-        // Drawn 4pt narrower than a full tap target to leave the counts room; the slop makes up the rest.
-        hitSlop={{ left: 2, right: 2 }}
-        style={{ width: MIN_TAP - 4, height: MIN_TAP, alignItems: 'center', justifyContent: 'center' }}
-      >
-        <Icon name="ellipsis" size={18} color={c.textTertiary} weight="semibold" />
-      </Tappable>
       {toggleSlot ? (
         <View style={{ width: DISCLOSURE, alignItems: 'center', justifyContent: 'center' }}>
           {row.hasSubdecks && onToggle ? (
@@ -232,7 +208,7 @@ export function DeckRowView({ row, first, picked = false, toggleSlot = false, de
  * (the Decks tab on a wide screen) a tap picks the deck to show beside the list instead, and the
  * panel's Study button studies it.
  */
-export const DeckRowLink = React.memo(function DeckRowLink({ row, first, toggleSlot, open, picked, onPick, onOpenChange, onOptions, onMenu, onAction, onToggle, onStep }: {
+export const DeckRowLink = React.memo(function DeckRowLink({ row, first, toggleSlot, open, picked, onPick, onOpenChange, onOptions, onAction, onToggle, onStep }: {
   row: ShownRow;
   first: boolean;
   picked?: boolean;
@@ -244,7 +220,6 @@ export const DeckRowLink = React.memo(function DeckRowLink({ row, first, toggleS
   /** Every callback takes the row's deck and must keep its identity between renders (`useStableCallback`), so a tap on one row doesn't redraw the rest. */
   onOpenChange: (deck: string, open: boolean) => void;
   onOptions: (deck: string) => void;
-  onMenu: (deck: string) => void;
   onAction: (deck: string, action: DeckAction) => void;
   onToggle?: (deck: string) => void;
   onStep?: (deck: string, by: -1 | 1) => void;
@@ -277,7 +252,6 @@ export const DeckRowLink = React.memo(function DeckRowLink({ row, first, toggleS
             first={first}
             picked={picked}
             toggleSlot={toggleSlot}
-            onMenu={() => onMenu(deck)}
             onToggle={onToggle ? () => {
               // The rows below slide into place instead of jumping.
               if (!reduce) LayoutAnimation.configureNext(LayoutAnimation.create(220, LayoutAnimation.Types.easeInEaseOut, LayoutAnimation.Properties.opacity));
@@ -314,4 +288,4 @@ export const DeckRowLink = React.memo(function DeckRowLink({ row, first, toggleS
     </SwipeToReveal>
   );
 }, (a, b) => sameShownRow(a.row, b.row) && a.first === b.first && a.toggleSlot === b.toggleSlot && a.open === b.open && a.picked === b.picked
-  && a.onPick === b.onPick && a.onOpenChange === b.onOpenChange && a.onOptions === b.onOptions && a.onMenu === b.onMenu && a.onAction === b.onAction && a.onToggle === b.onToggle && a.onStep === b.onStep);
+  && a.onPick === b.onPick && a.onOpenChange === b.onOpenChange && a.onOptions === b.onOptions && a.onAction === b.onAction && a.onToggle === b.onToggle && a.onStep === b.onStep);

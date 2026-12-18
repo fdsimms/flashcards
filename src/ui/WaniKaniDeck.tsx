@@ -60,7 +60,7 @@ export function WaniKaniDeck({ wanikani, onOpen, onOptions, onStats }: { wanikan
           // Reserves the room the Anki rows keep for the show/hide button, so the counts line up with theirs.
           toggleSlot
           detail={detail}
-          menuHint="Stats, options, or open wanikani.com"
+          menuHint="Hold for stats, options, or wanikani.com"
           below={wanikani.stats ? <StageBar stages={wanikani.stats.stages} /> : undefined}
           belowLabel={wanikani.stats ? stagesLabel(wanikani.stats.stages) : undefined}
           onOpen={() => (open ? setOpen(false) : openOnce())}

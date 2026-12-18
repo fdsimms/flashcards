@@ -40,7 +40,6 @@ export default function DecksRoute() {
       onNewDeck={deckActions.create}
       onNewFilteredDeck={() => router.push('/filtered-deck')}
       onQuickAdd={() => router.push('/quick-add')}
-      onDeckMenu={deckActions.menu}
       onDeckAction={deckActions.act}
       onMoveDeck={deckActions.move}
       undo={undo}

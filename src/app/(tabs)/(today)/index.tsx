@@ -71,7 +71,6 @@ export default function TodayRoute() {
       onSettings={() => router.push({ pathname: '/settings-page', params: { page: 'today' } })}
       onLookUp={() => router.push('/look-up')}
       onOptions={(deck) => deckActions.act(deck, 'options')}
-      onDeckMenu={deckActions.menu}
       onDeckAction={deckActions.act}
       collapsed={collapse.collapsed}
       onToggleCollapsed={collapse.toggle}

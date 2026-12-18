@@ -22,7 +22,7 @@ import { useInboxItems } from './inboxStore';
 
 export type ShownRow = DeckRow & { hasSubdecks: boolean; collapsed: boolean };
 
-/** What a deck's long-press menu and its ⋯ button offer besides studying it. */
+/** What a deck's long-press menu offers besides studying it. */
 export type DeckAction = 'overview' | 'quick' | 'note' | 'rename' | 'options' | 'export' | 'counts' | 'suspend' | 'unsuspend' | 'delete' | 'rebuild' | 'empty';
 
 /** Rows grouped under their top-level deck, so each family of decks sits in one card. */
@@ -101,9 +101,7 @@ export function DeckList(props: {
   onNewFilteredDeck: () => void;
   /** Quick add (QuickAdd.tsx), from the header's + button. */
   onQuickAdd: () => void;
-  /** The ⋯ button on a deck's row: add a note, rename, options, export, counts, suspend or unsuspend all, delete (DeckActions.tsx). */
-  onDeckMenu: (deck: string) => void;
-  /** One of those, chosen from the menu a long press on the row opens. */
+  /** Overview, add a note, rename, options, export, counts, suspend or unsuspend all, delete (DeckActions.tsx), chosen from the menu a long press on the row opens. */
   onDeckAction: (deck: string, action: DeckAction) => void;
   /** A deck dragged to a new place: reordered, nested or unnested (`deckMove`, DeckActions.tsx). */
   onMoveDeck: (move: DeckMove) => void;
@@ -154,7 +152,6 @@ export function DeckList(props: {
   const onOpenChange = useStableCallback((deck: string, open: boolean) => setOpenDeck(open ? deck : null));
   const onPick = useStableCallback((deck: string) => { haptic.select(); setPicked(deck); });
   const onOptions = useStableCallback((deck: string) => props.onOptions(deck));
-  const onMenu = useStableCallback((deck: string) => props.onDeckMenu(deck));
   const onAction = useStableCallback((deck: string, action: DeckAction) => props.onDeckAction(deck, action));
   const onToggle = useStableCallback((deck: string) => props.onToggleCollapsed?.(deck));
   // Kept while what it shows is the same (src/core/steady.ts): the deck list stays mounted under every
@@ -169,7 +166,6 @@ export function DeckList(props: {
     sync: props.sync ? { busy: syncTap.busy, tap: syncTap.tap } : undefined,
     inbox: waiting,
     openInbox: () => router.push('/inbox'),
-    accent: c.accent,
     canEdit: groups.length > 0,
     doneEditing: () => { haptic.tap(); setEditing(false); },
     startEditing: () => { setOpenDeck(null); setEditing(true); },
@@ -177,30 +173,29 @@ export function DeckList(props: {
     onNewFilteredDeck: props.onNewFilteredDeck, onStats: props.onStats, onLookUp: props.onLookUp,
   }, (p) => (
     <Stack.Toolbar placement="right">
-      {/* Undo (useUndo.ts) only while there's something to take back or do again: a sixth button for that while. */}
+      {/* Undo (useUndo.ts) only while there's something to take back or do again. */}
       {p.undo ? undoMenu(p.undo) : null}
       {p.editing ? (
         <Stack.Toolbar.Button accessibilityLabel="Done editing decks" onPress={p.doneEditing}>Done</Stack.Toolbar.Button>
       ) : null}
-      {/* Needs a look (Inbox.tsx), only while something is waiting: the bar is already full. */}
+      {/* Needs a look (Inbox.tsx), only while something is waiting. */}
       {!p.editing && p.inbox > 0 ? (
         <Stack.Toolbar.Button icon="tray" accessibilityLabel={`Needs a look, ${p.inbox} ${p.inbox === 1 ? 'item' : 'items'}`} onPress={p.openInbox}>
           <Stack.Toolbar.Badge>{String(p.inbox)}</Stack.Toolbar.Badge>
         </Stack.Toolbar.Button>
       ) : null}
-      {!p.editing && p.sync ? (
-        <Stack.Toolbar.Button icon="arrow.triangle.2.circlepath" selected={p.sync.busy} tintColor={p.sync.busy ? p.accent : undefined} accessibilityLabel={p.sync.busy ? 'Syncing' : 'Sync now'} onPress={p.sync.tap} />
-      ) : null}
       {!p.editing ? <Stack.Toolbar.Button icon="plus" accessibilityLabel="Quick add words" onPress={p.onQuickAdd} /> : null}
       {!p.editing ? <Stack.Toolbar.Button icon="magnifyingglass" accessibilityLabel="Browse and search notes" onPress={p.onBrowse} /> : null}
-      {!p.editing ? <Stack.Toolbar.Button icon="gearshape" accessibilityLabel="Decks settings" onPress={p.onSettings} /> : null}
-      {/* What's used less often than adding to or opening a deck, so the bar stays at five buttons (six while Undo is there). */}
-      {!p.editing ? <Stack.Toolbar.Menu icon="ellipsis.circle" accessibilityLabel="More: new deck, edit decks, stats or look up a word">
+      {/* What's used less often than adding to or opening a deck, so the bar keeps three buttons. Pulling the
+          list down syncs too, and so does tapping the sync line under it. */}
+      {!p.editing ? <Stack.Toolbar.Menu icon="ellipsis.circle" accessibilityLabel="More: new deck, edit decks, stats, look up a word, sync or settings">
         <Stack.Toolbar.MenuAction icon="rectangle.stack.badge.plus" onPress={p.onNewDeck}>New deck</Stack.Toolbar.MenuAction>
         <Stack.Toolbar.MenuAction icon="line.3.horizontal.decrease.circle" onPress={p.onNewFilteredDeck}>New filtered deck</Stack.Toolbar.MenuAction>
         {p.canEdit ? <Stack.Toolbar.MenuAction icon="arrow.up.arrow.down" onPress={p.startEditing}>Edit decks</Stack.Toolbar.MenuAction> : null}
         <Stack.Toolbar.MenuAction icon="chart.bar" onPress={p.onStats}>Stats</Stack.Toolbar.MenuAction>
         <Stack.Toolbar.MenuAction icon="character.magnify" onPress={p.onLookUp}>Look up a word</Stack.Toolbar.MenuAction>
+        {p.sync ? <Stack.Toolbar.MenuAction icon="arrow.triangle.2.circlepath" disabled={p.sync.busy} onPress={p.sync.tap}>{p.sync.busy ? 'Syncing' : 'Sync now'}</Stack.Toolbar.MenuAction> : null}
+        <Stack.Toolbar.MenuAction icon="gearshape" onPress={p.onSettings}>Decks settings</Stack.Toolbar.MenuAction>
       </Stack.Toolbar.Menu> : null}
     </Stack.Toolbar>
   ));
@@ -248,7 +243,6 @@ export function DeckList(props: {
                         first={i === 0}
                         toggleSlot={!!props.onToggleCollapsed}
                         editing
-                        onMenu={() => props.onDeckMenu(row.deck)}
                         onDelete={() => props.onDeckAction(row.deck, 'delete')}
                         onHandle={(e) => drag.begin(row.deck, e)}
                         onStep={(by) => step(row.deck, by)}
@@ -263,7 +257,6 @@ export function DeckList(props: {
                       onPick={wide ? onPick : undefined}
                       onOpenChange={onOpenChange}
                       onOptions={onOptions}
-                      onMenu={onMenu}
                       onAction={onAction}
                       onToggle={props.onToggleCollapsed ? onToggle : undefined}
                       onStep={step}

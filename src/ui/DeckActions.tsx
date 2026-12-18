@@ -156,7 +156,7 @@ export function useDeckActions(onOptions: (deck: string) => void) {
     });
   }, [repo]);
 
-  /** One thing done to a deck, from the long-press menu or the ⋯ sheet. */
+  /** One thing done to a deck, from its long-press menu. */
   const act = useCallback((deck: string, action: DeckAction) => {
     if (action === 'rebuild') rebuild(deck);
     if (action === 'empty') empty(deck);
@@ -180,23 +180,5 @@ export function useDeckActions(onOptions: (deck: string) => void) {
     if (action === 'delete') remove(deck);
   }, [router, openNoteEditor, refresh, rename, onOptions, remove, setSuspended, repo, rebuild, empty, isFiltered, undo.show, exportDeck]);
 
-  /** The sheet the ⋯ button on a deck's row opens: the same choices as the long-press menu. */
-  const menu = useCallback((deck: string) => {
-    haptic.tap();
-    if (isFiltered(deck)) {
-      const filteredOptions = ['Overview', 'Rebuild', 'Empty', 'Options', 'Rename', 'Delete', 'Cancel'];
-      const filteredActions: DeckAction[] = ['overview', 'rebuild', 'empty', 'options', 'rename', 'delete'];
-      showActionSheet({ title: deck, options: filteredOptions, cancelButtonIndex: 6, destructiveButtonIndex: 5 }, (i) => {
-        if (i < filteredActions.length) act(deck, filteredActions[i]);
-      });
-      return;
-    }
-    const options = ['Overview', 'Quick add', 'Add note', 'Rename', 'Deck options', 'Export', 'Deck counts', 'Suspend all', 'Unsuspend all', 'Delete', 'Cancel'];
-    const actions: DeckAction[] = ['overview', 'quick', 'note', 'rename', 'options', 'export', 'counts', 'suspend', 'unsuspend', 'delete'];
-    showActionSheet({ title: deck, options, cancelButtonIndex: 10, destructiveButtonIndex: 9 }, (i) => {
-      if (i < actions.length) act(deck, actions[i]);
-    });
-  }, [act, isFiltered]);
-
-  return { create: () => create(), menu, act, move };
+  return { create: () => create(), act, move };
 }

@@ -132,7 +132,6 @@ export function Today(props: {
   /** Look up a word (LookUp.tsx). */
   onLookUp: () => void;
   onOptions: (deck: string) => void;
-  onDeckMenu: (deck: string) => void;
   onDeckAction: (deck: string, action: DeckAction) => void;
   /** Decks whose subdecks are hidden: the same as on Decks (Anki's own collapsed state). */
   collapsed?: Set<string>;
@@ -156,7 +155,6 @@ export function Today(props: {
   // Stable, so a tap on one row redraws that row and not the whole list (DeckRowLink is memoized).
   const onOpenChange = useStableCallback((deck: string, open: boolean) => setOpenDeck(open ? deck : null));
   const onOptions = useStableCallback((deck: string) => props.onOptions(deck));
-  const onMenu = useStableCallback((deck: string) => props.onDeckMenu(deck));
   const onAction = useStableCallback((deck: string, action: DeckAction) => props.onDeckAction(deck, action));
   const onToggle = useStableCallback((deck: string) => props.onToggleCollapsed?.(deck));
   const totals = useMemo(() => {
@@ -179,7 +177,7 @@ export function Today(props: {
       {p.sync ? (
         <Stack.Toolbar.Button icon="arrow.triangle.2.circlepath" selected={p.sync.busy} tintColor={p.sync.busy ? p.accent : undefined} accessibilityLabel={p.sync.busy ? 'Syncing' : 'Sync now'} onPress={p.sync.tap} />
       ) : null}
-      <Stack.Toolbar.Button icon="magnifyingglass" accessibilityLabel="Look up a word" onPress={p.onLookUp} />
+      <Stack.Toolbar.Button icon="character.magnify" accessibilityLabel="Look up a word" onPress={p.onLookUp} />
       <Stack.Toolbar.Button icon="gearshape" accessibilityLabel="Today settings" onPress={p.onSettings} />
     </Stack.Toolbar>
   ));
@@ -244,7 +242,6 @@ export function Today(props: {
                           open={openDeck === row.deck}
                           onOpenChange={onOpenChange}
                           onOptions={onOptions}
-                          onMenu={onMenu}
                           onAction={onAction}
                           onToggle={props.onToggleCollapsed ? onToggle : undefined}
                         />
