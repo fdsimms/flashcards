@@ -3,7 +3,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
 import type { Api, GlossLanguage, PodcastFollow, Shelf, ShelfText, VideoFollow } from '../../reader/api';
 import { glossInfo, TEXT_LANGUAGE_ORDER } from '../../reader/languages';
-import { chipLanguages, inChip, shownChip, type ListenChip } from '../../reader/listenLanguages';
+import { chipLanguages, inChip, shelfLanguagesToRead, shownChip, watchedLanguages, type ListenChip } from '../../reader/listenLanguages';
 import { newEpisodesLabel } from '../../reader/podcasts';
 import { saveFollowsCopy } from '../../reader/podcastStorage';
 import { makingByTab, minutesFor, ownByTab } from '../../reader/shelf';
@@ -67,23 +67,25 @@ export function useListenMedia(api: Api, language: GlossLanguage) {
   const shelfLanguage = shelf?.language ?? language;
   const { followed: allFollowed, setFollowed, counts } = useFollowedShows(api, on.podcasts, visits);
   const { follows: allVideoFollows, counts: videoCounts } = useFollowedVideos(api, on.videos, visits);
-  // The chip picked, for the flag it was picked under: a new flag starts on its own language again.
-  const [picked, setPicked] = useState<{ flag: GlossLanguage; chip: ListenChip } | null>(null);
-  const languages = chipLanguages(shelfLanguage, [...(on.podcasts ? allFollowed : []), ...(on.videos ? allVideoFollows : [])].map((f) => f.language));
-  const chip = shownChip(picked && picked.flag === shelfLanguage ? picked.chip : null, languages, shelfLanguage);
-  const pickChip = (next: ListenChip) => setPicked({ flag: shelfLanguage, chip: next });
-  // The other languages' shelves, read each time the tab shows. One that can't be read leaves its rows out.
+  const followedLanguages = [...(on.podcasts ? allFollowed : []), ...(on.videos ? allVideoFollows : [])].map((f) => f.language);
+  // The other languages' shelves, read each time the tab shows, for what was added in a language nothing is followed in. One that can't be read leaves its rows out.
   const [others, setOthers] = useState<Partial<Record<GlossLanguage, Shelf>>>({});
-  const otherLanguages = languages.filter((l) => l !== shelfLanguage).join(',');
+  const toRead = shelfLanguagesToRead(shelfLanguage, followedLanguages, shelf?.languages ?? []).join(',');
   useEffect(() => {
     setOthers({});
-    if (!otherLanguages) return;
+    if (!toRead) return;
     let live = true;
-    for (const l of otherLanguages.split(',') as GlossLanguage[]) {
+    for (const l of toRead.split(',') as GlossLanguage[]) {
       api.shelf(l).then((s) => { if (live) setOthers((o) => ({ ...o, [l]: s })); }, () => undefined);
     }
     return () => { live = false; };
-  }, [api, otherLanguages, visits]);
+  }, [api, toRead, visits]);
+  const shelves = [...(shelf ? [{ language: shelfLanguage, shelf }] : []), ...TEXT_LANGUAGE_ORDER.flatMap((l) => (others[l] && l !== shelfLanguage ? [{ language: l, shelf: others[l]! }] : []))];
+  const languages = chipLanguages(shelfLanguage, [...followedLanguages, ...watchedLanguages(shelves, on)]);
+  // The chip picked, for the flag it was picked under: a new flag starts on its own language again.
+  const [picked, setPicked] = useState<{ flag: GlossLanguage; chip: ListenChip } | null>(null);
+  const chip = shownChip(picked && picked.flag === shelfLanguage ? picked.chip : null, languages, shelfLanguage);
+  const pickChip = (next: ListenChip) => setPicked({ flag: shelfLanguage, chip: next });
   // Listen lists the shows of the chip's languages; moving one (`moveShow`) sends it to another language.
   const followed = inChip(allFollowed, chip);
   const moveShow = (moved: PodcastFollow) => {
@@ -93,10 +95,7 @@ export function useListenMedia(api: Api, language: GlossLanguage) {
   };
   const videoFollows = inChip(allVideoFollows, chip);
   // The videos and episodes added and still being made in the chip's languages, each with its language.
-  const shown = languages.filter((l) => chip === 'all' || l === chip).flatMap((l) => {
-    const own = l === shelfLanguage ? shelf : others[l];
-    return own ? [{ language: l, shelf: own }] : [];
-  });
+  const shown = shelves.filter((x) => chip === 'all' || x.language === chip);
   const videos = shown.flatMap(({ language: l, shelf: s }) => ownByTab(s).videos.map((t) => ({ ...t, language: l })));
   const episodes = shown.flatMap(({ language: l, shelf: s }) => ownByTab(s).episodes.map((t) => ({ ...t, language: l })));
   // Adding needs the server, so offline there's no Add and no empty row offering one.
