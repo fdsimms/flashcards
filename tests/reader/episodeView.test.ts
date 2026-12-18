@@ -56,6 +56,7 @@ describe('episode view', () => {
     expect(emptyLine('played')).toBe('No episodes match this filter.');
     expect(countLine(2, 9, 'videos')).toBe('2 of 9 videos');
     expect(emptyLine('all', 'video')).toBe('Every video is archived.');
+    expect(emptyLine('all', 'video', true)).toBe('Every video is watched or archived.');
   });
 
   describe('videos', () => {
@@ -65,8 +66,8 @@ describe('episode view', () => {
       b: { textId: 2, preparing: false, watched: false },
       c: { textId: 3, preparing: true, watched: false },
     };
-    const v = (sort: 'listed' | 'reversed' | 'shortest' | 'longest', filter: 'all' | 'unwatched' | 'watched' | 'listen' | 'unprepared' | 'archived', archived: string[] = [], marked: string[] = []) =>
-      viewVideos(vids, { sort, filter }, { shelf: (id) => shelf[id], archived: new Set(archived), marked: new Set(marked) }).map((x) => x.id);
+    const v = (sort: 'listed' | 'reversed' | 'shortest' | 'longest', filter: 'all' | 'unwatched' | 'watched' | 'listen' | 'unprepared' | 'archived', archived: string[] = [], marked: string[] = [], hideWatched = false) =>
+      viewVideos(vids, { sort, filter, hideWatched }, { shelf: (id) => shelf[id], archived: new Set(archived), marked: new Set(marked) }).map((x) => x.id);
 
     it('orders as listed, reversed, or by length with no length last', () => {
       expect(v('listed', 'all')).toEqual(['a', 'b', 'c', 'd']);
@@ -89,12 +90,25 @@ describe('episode view', () => {
       expect(v('listed', 'unwatched', [], ['b', 'd'])).toEqual(['c']);
     });
 
+    it('leaves watched videos out when asked, except under Watched and Archived', () => {
+      expect(v('listed', 'all', [], [], true)).toEqual(['b', 'c', 'd']);
+      expect(v('listed', 'all', [], ['d'], true)).toEqual(['b', 'c']);
+      expect(v('listed', 'listen', [], [], true)).toEqual(['b']);
+      expect(v('listed', 'watched', [], [], true)).toEqual(['a']);
+      expect(v('listed', 'archived', ['a'], [], true)).toEqual(['a']);
+    });
+
     it('keeps a view per list and drops the default one', () => {
-      let s = withVideoView(EMPTY_LIST_STATE, 'PL1', { sort: 'shortest', filter: 'unwatched' });
-      expect(videoViewOf(s, 'PL1')).toEqual({ sort: 'shortest', filter: 'unwatched' });
+      let s = withVideoView(EMPTY_LIST_STATE, 'PL1', { sort: 'shortest', filter: 'unwatched', hideWatched: false });
+      expect(videoViewOf(s, 'PL1')).toEqual({ sort: 'shortest', filter: 'unwatched', hideWatched: false });
       expect(videoViewOf(s, 'other')).toEqual(DEFAULT_VIDEO_VIEW);
       s = withVideoView(s, 'PL1', DEFAULT_VIDEO_VIEW);
       expect(s.videoViews).toEqual({});
+      // Hide watched alone is a view worth keeping, and reads back after a restart.
+      s = withVideoView(s, 'PL1', { ...DEFAULT_VIDEO_VIEW, hideWatched: true });
+      expect(parseListState(JSON.parse(JSON.stringify(s))).videoViews).toEqual({ PL1: { sort: 'listed', filter: 'all', hideWatched: true } });
+      // A view saved before the switch existed reads as off.
+      expect(parseListState({ videoViews: { PL2: { sort: 'longest', filter: 'all' } } }).videoViews).toEqual({ PL2: { sort: 'longest', filter: 'all', hideWatched: false } });
     });
   });
 
@@ -126,7 +140,7 @@ describe('episode view', () => {
       views: { f: { sort: 'oldest', filter: 'nonsense' }, g: { sort: 'newest', filter: 'all' }, h: 4 },
       archived: { f: ['a', 'a', 3, ''], g: [], h: 'x' },
     })).toEqual({ views: { f: { sort: 'oldest', filter: 'all' } }, videoViews: {}, archived: { f: ['a'] } });
-    expect(parseListState({ videoViews: { p: { sort: 'longest', filter: 'bad' }, q: { sort: 'listed', filter: 'all' } } }).videoViews).toEqual({ p: { sort: 'longest', filter: 'all' } });
+    expect(parseListState({ videoViews: { p: { sort: 'longest', filter: 'bad' }, q: { sort: 'listed', filter: 'all' } } }).videoViews).toEqual({ p: { sort: 'longest', filter: 'all', hideWatched: false } });
     expect(parseListState(null)).toEqual(EMPTY_LIST_STATE);
     expect(parseListState([])).toEqual(EMPTY_LIST_STATE);
   });

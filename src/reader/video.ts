@@ -65,6 +65,9 @@ export function loopBack(times: readonly (readonly [number, number])[], line: nu
   return ms >= t[1] + LOOP_GRACE_MS || ms < t[0] - LOOP_GRACE_MS ? t[0] / 1000 : null;
 }
 
+/** A video's picture on YouTube, as its thumbnail. */
+export const videoThumbnailUrl = (id: string): string => `https://i.ytimg.com/vi/${id}/mqdefault.jpg`;
+
 /** "8:42" for a length in seconds. */
 export function videoLength(seconds: number): string {
   const s = Math.max(0, Math.round(seconds));

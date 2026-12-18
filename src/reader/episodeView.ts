@@ -93,17 +93,20 @@ export function countLine(shown: number, total: number, noun: 'episodes' | 'vide
   return shown === total ? null : `${shown} of ${total} ${noun}`;
 }
 
-/** What the list says when the view leaves nothing. */
-export function emptyLine(filter: string, noun: 'episode' | 'video' = 'episode'): string {
-  return filter === 'archived' ? `No ${noun}s are archived.` : filter === 'all' ? `Every ${noun} is archived.` : `No ${noun}s match this filter.`;
+/** What the list says when the view leaves nothing. `hidingWatched` is a video list that leaves out the watched ones. */
+export function emptyLine(filter: string, noun: 'episode' | 'video' = 'episode', hidingWatched = false): string {
+  if (filter === 'archived') return `No ${noun}s are archived.`;
+  if (filter === 'all') return hidingWatched ? `Every ${noun} is watched or archived.` : `Every ${noun} is archived.`;
+  return `No ${noun}s match this filter.`;
 }
 
 export type VideoSort = 'listed' | 'reversed' | 'shortest' | 'longest';
 export type VideoFilter = 'all' | 'unwatched' | 'watched' | 'listen' | 'unprepared' | 'archived';
-export type VideoView = { sort: VideoSort; filter: VideoFilter };
+/** `hideWatched` leaves watched videos out of the list (a watched video is still under Watched and Archived). */
+export type VideoView = { sort: VideoSort; filter: VideoFilter; hideWatched: boolean };
 
 /** A playlist's or a channel's videos start as YouTube lists them. */
-export const DEFAULT_VIDEO_VIEW: VideoView = { sort: 'listed', filter: 'all' };
+export const DEFAULT_VIDEO_VIEW: VideoView = { sort: 'listed', filter: 'all', hideWatched: false };
 
 export const VIDEO_SORTS: readonly { value: VideoSort; label: string }[] = [
   { value: 'listed', label: 'As listed' },
@@ -138,6 +141,8 @@ export function viewVideos<T extends { id: string; seconds: number | null }>(vid
     if (view.filter === 'archived') return archived;
     if (archived) return false;
     const have = ctx.shelf(v.id);
+    // Under Watched it would leave nothing, so the switch only applies to the other filters.
+    if (view.hideWatched && view.filter !== 'watched' && (have?.watched || ctx.marked.has(v.id))) return false;
     switch (view.filter) {
       case 'all': return true;
       case 'unwatched': return !have?.watched && !ctx.marked.has(v.id);
@@ -172,7 +177,7 @@ export const videoViewOf = (state: EpisodeListState, id: string): VideoView => s
 /** The state with a playlist's or channel's view set; the default view isn't kept. */
 export function withVideoView(state: EpisodeListState, id: string, view: VideoView): EpisodeListState {
   const { [id]: _old, ...rest } = state.videoViews;
-  const isDefault = view.sort === DEFAULT_VIDEO_VIEW.sort && view.filter === DEFAULT_VIDEO_VIEW.filter;
+  const isDefault = view.sort === DEFAULT_VIDEO_VIEW.sort && view.filter === DEFAULT_VIDEO_VIEW.filter && view.hideWatched === DEFAULT_VIDEO_VIEW.hideWatched;
   return { ...state, videoViews: isDefault ? rest : { ...rest, [id]: view } };
 }
 
@@ -218,12 +223,13 @@ export function parseListState(raw: unknown): EpisodeListState {
     const filters = new Set<string>(VIDEO_FILTERS.map((x) => x.value));
     for (const [id, v] of Object.entries(videoViews as Record<string, unknown>).slice(0, SHOWS_KEPT)) {
       if (!id || !v || typeof v !== 'object') continue;
-      const { sort, filter } = v as Record<string, unknown>;
+      const { sort, filter, hideWatched } = v as Record<string, unknown>;
       const view: VideoView = {
         sort: typeof sort === 'string' && sorts.has(sort) ? (sort as VideoSort) : DEFAULT_VIDEO_VIEW.sort,
         filter: typeof filter === 'string' && filters.has(filter) ? (filter as VideoFilter) : DEFAULT_VIDEO_VIEW.filter,
+        hideWatched: hideWatched === true,
       };
-      if (view.sort !== DEFAULT_VIDEO_VIEW.sort || view.filter !== DEFAULT_VIDEO_VIEW.filter) outVideoViews[id] = view;
+      if (view.sort !== DEFAULT_VIDEO_VIEW.sort || view.filter !== DEFAULT_VIDEO_VIEW.filter || view.hideWatched) outVideoViews[id] = view;
     }
   }
   const outArchived: Record<string, string[]> = {};

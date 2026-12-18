@@ -5,6 +5,7 @@ import type { Api, GlossLanguage, PodcastFollow, Shelf, ShelfText, VideoFollow }
 import { glossInfo, TEXT_LANGUAGE_ORDER } from '../../reader/languages';
 import { chipLanguages, inChip, shelfLanguagesToRead, shownChip, watchedLanguages, type ListenChip } from '../../reader/listenLanguages';
 import { newEpisodesLabel } from '../../reader/podcasts';
+import { videoThumbnailUrl } from '../../reader/video';
 import { saveFollowsCopy } from '../../reader/podcastStorage';
 import { makingByTab, minutesFor, ownByTab } from '../../reader/shelf';
 import { prefs } from '../../reader/storage';
@@ -107,9 +108,6 @@ export function useListenMedia(api: Api, language: GlossLanguage) {
   return { on, followed, moveShow, counts, videoFollows, videoCounts, videos, episodes, makingVideos, makingEpisodes, canAdd, problem, languages, chip, pickChip };
 }
 export type ListenMediaState = ReturnType<typeof useListenMedia>;
-
-/** A video's picture on YouTube, as its thumbnail. */
-const thumbnailOf = (id: string) => `https://i.ytimg.com/vi/${id}/mqdefault.jpg`;
 
 /**
  * The Videos page (a search field, the channels and playlists followed as a grid of thumbnails, then
@@ -224,7 +222,7 @@ export function ListenWatch({ api, media, only }: { api: Api; media: ListenMedia
 
 /** A video added: its YouTube thumbnail and title, with its channel under it. */
 function WatchedVideo({ text, flag, onPress }: { text: ShelfText; flag?: LanguageMark; onPress: () => void }) {
-  return <VideoTile flag={flag} tint={useCoverTint(text.id)} uri={text.video ? thumbnailOf(text.video.id) : ''} title={text.title} subtitle={text.video?.channel ?? ''} onPress={onPress} />;
+  return <VideoTile flag={flag} tint={useCoverTint(text.id)} uri={text.video ? videoThumbnailUrl(text.video.id) : ''} title={text.title} subtitle={text.video?.channel ?? ''} onPress={onPress} />;
 }
 
 /** An episode added, which opens on Watch; a touch and hold queues the episode itself in Up Next (`onLongPress`). */
