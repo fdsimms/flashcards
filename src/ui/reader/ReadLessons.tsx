@@ -1,32 +1,30 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { useHeaderHeight } from 'expo-router/react-navigation';
 import { Alert, RefreshControl, ScrollView, View, type ScrollViewInstance } from 'react-native';
 import { ApiError, type Api, type AudioLesson, type Language, type LessonReview } from '../../reader/api';
-import { YourWordsCard } from './YourWordsCard';
-import { LANGUAGES } from '../../reader/languages';
-import { anyMaking, lessonDetail, POLL_MS, type Particle } from '../../reader/lessons';
-import { lessonRequestWords } from '../../core/lessonWords';
-import { Button, Card, EmptyState, ErrorNote, Field, Group, Help, Loading, NavRow, Screen, SwipeAction, SwipeToReveal, Text } from '../kit';
+import { anyMaking, lessonDetail, POLL_MS, reviewMinutes, reviewSource } from '../../reader/lessons';
+import { DEFAULT_LISTEN_COUNT, LISTEN_MIN, listenMinutes, listenSummary } from '../../core/listenWords';
+import { EmptyState, ErrorNote, Group, Help, Loading, NavRow, Screen, SectionTitle, SwipeAction, SwipeToReveal } from '../kit';
 import { LessonMakingRow } from './LessonMakingRow';
-import { LessonReviewCard } from './LessonReviewCard';
-import { LessonTopics } from './LessonTopics';
-import { LessonWords } from './LessonWords';
-import { useLessonWords } from './useLessonWords';
+import type { NewLessonKind } from './LessonNew';
+import { useListenWords } from '../useListenWords';
 import { useConnectionProblem } from '../connection';
 import { useApp } from '../AppContext';
 import { useLessonDownloads } from './useLessonDownloads';
 import { lessonItem } from '../../reader/audioQueue';
 import { useQueueMenu } from '../useQueueMenu';
-import { space, readable, type, useTheme } from '../theme';
+import { space, readable, useTheme } from '../theme';
 
 /**
  * The Listen tab's Lessons page (ListenTab owns the tabs): audio lessons
- * (docs/read-and-listen/architecture.md, Audio lessons): a scene typed in, a guided lesson the server
- * writes and speaks in the background, and the lessons made so far. A lesson being made is asked
+ * (docs/read-and-listen/architecture.md, Audio lessons). New lesson's rows each open their own screen
+ * (LessonNew: the review on offer, Your words, a lesson on a topic), where a lesson is asked for and the
+ * server writes and speaks it in the background; under them, the lessons made so far. A lesson being made is asked
  * about every few seconds until it's ready or failed. Opening one plays it (ReadLesson.tsx).
  * Nothing here grades a card or writes a note.
  */
-export function ReadLessons({ api, language, toolbar, top, page, narrator, particle, onOpen }: {
+export function ReadLessons({ api, language, toolbar, top, page, onOpen }: {
   api: Api;
   language: Language;
   /** The header's language menu. */
@@ -35,28 +33,20 @@ export function ReadLessons({ api, language, toolbar, top, page, narrator, parti
   top?: React.ReactNode;
   /** Drawn in place of the lessons when the tab is on another page, full width so its rows of covers run to the screen's edges. The lessons keep loading behind it. */
   page?: React.ReactNode;
-  /** The English voice chosen to narrate, or '' for the server's own (Speaking about yourself, in Settings, Speaking). */
-  narrator: string;
-  /** A Thai lesson's polite ending, which also decides the voice you repeat after (Speaking about yourself, in Settings, Speaking). */
-  particle: Particle;
   onOpen: (lesson: AudioLesson) => void;
 }) {
   const c = useTheme();
   const [lessons, setLessons] = useState<AudioLesson[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
-  const [scene, setScene] = useState('');
-  const [asking, setAsking] = useState(false);
-  const [askError, setAskError] = useState<string | null>(null);
-  // The review on offer, and asking for it.
+  const router = useRouter();
+  // The review on offer.
   const [review, setReview] = useState<LessonReview | null>(null);
-  const [reviewing, setReviewing] = useState(false);
-  const [reviewError, setReviewError] = useState<string | null>(null);
   // The row slid open on its Delete action; one at a time.
   const [openLesson, setOpenLesson] = useState<number | null>(null);
-  const chosen = useLessonWords(language);
   // The language's deck, which Your words picks from; missing from a server older than the deck setting.
   const deck = useApp().reader.settings?.decks?.[language];
+  const yourWords = useListenWords(deck, DEFAULT_LISTEN_COUNT);
   const downloadButton = useLessonDownloads(api);
   const queueMenu = useQueueMenu();
   const problem = useConnectionProblem();
@@ -81,7 +71,9 @@ export function ReadLessons({ api, language, toolbar, top, page, narrator, parti
       setError(e instanceof ApiError ? e.message : "Couldn't load your lessons.");
     }
   }, [api, language]);
-  useEffect(() => { load(); }, [load]);
+  // Read again each time the tab comes back into view: a lesson asked for on a New lesson screen shows being made.
+  const reloadWords = yourWords.reload;
+  useFocusEffect(useCallback(() => { load(); reloadWords(); }, [load, reloadWords]));
 
   // Checked again while one is being made, and not otherwise.
   const making = lessons !== null && anyMaking(lessons);
@@ -100,36 +92,8 @@ export function ReadLessons({ api, language, toolbar, top, page, narrator, parti
     if (finished) requestAnimationFrame(() => scroller.current?.scrollTo({ y: listTop.current - headerHeight - space.m, animated: true }));
   }, [lessons, headerHeight]);
 
-  const make = async () => {
-    const text = scene.trim();
-    if (!text || asking) return;
-    setAsking(true);
-    setAskError(null);
-    try {
-      await api.makeLesson(language, text, narrator || undefined, language === 'th' ? particle : undefined, chosen.words.length ? lessonRequestWords(chosen.words) : undefined);
-      setScene('');
-      chosen.clear();
-      await load();
-    } catch (e) {
-      setAskError(e instanceof ApiError ? e.message : "Couldn't ask for the lesson. Try again.");
-    } finally {
-      setAsking(false);
-    }
-  };
-
-  const makeReview = async () => {
-    if (reviewing) return;
-    setReviewing(true);
-    setReviewError(null);
-    try {
-      await api.makeReview(language, narrator || undefined, language === 'th' ? particle : undefined);
-      await load();
-    } catch (e) {
-      setReviewError(e instanceof ApiError ? e.message : "Couldn't ask for the review. Try again.");
-    } finally {
-      setReviewing(false);
-    }
-  };
+  const openNew = (kind: NewLessonKind) => router.push({ pathname: '/lesson-new', params: { kind, language, ...(kind === 'review' && review ? { review: JSON.stringify(review) } : {}) } });
+  const words = yourWords.words && yourWords.words.length >= LISTEN_MIN ? yourWords.words : null;
 
   const remove = async (lesson: AudioLesson) => {
     try {
@@ -164,36 +128,23 @@ export function ReadLessons({ api, language, toolbar, top, page, narrator, parti
           <View style={{ marginHorizontal: -space.l, paddingTop: space.s, paddingBottom: space.s }}>{page}</View>
         ) : (
         <>
-        {review ? <LessonReviewCard review={review} onMake={makeReview} busy={reviewing} error={reviewError} /> : null}
-        {deck ? <YourWordsCard api={api} language={language} deck={deck} narrator={narrator || undefined} particle={language === 'th' ? particle : undefined} onMade={load} /> : null}
-        <Card>
-          <Text style={{ ...type.headline, color: c.text }}>Lesson on a topic</Text>
-          <Help>
-            {chosen.words.length
-              ? `Claude writes the dialogue around your ${chosen.words.length === 1 ? 'word' : `${chosen.words.length} words`} and teaches every one of them, and a voice records the lesson with spaces for you to answer in.`
-              : `Claude writes about five ${LANGUAGES[language].name} words to teach in that scene, and a voice records the lesson with spaces for you to answer in.`}
-            {' '}It takes about a minute, and the spoken parts cost a few cents.
-          </Help>
-          <Field
-            label="Topic"
-            value={scene}
-            onChangeText={setScene}
-            placeholder={chosen.words.length ? "e.g. Where you'd use them, like at a cafe" : "e.g. Ordering a coffee"}
-            maxLength={200}
-            returnKeyType="done"
-            onSubmitEditing={make}
-          />
-          <LessonTopics api={api} language={language} words={chosen.words} onPick={setScene} />
-          <LessonWords words={chosen.words} onRemove={chosen.remove} onClear={chosen.clear} />
-          <Button label="Make lesson on this topic" onPress={make} busy={asking} disabled={!scene.trim()} />
-          {askError ? <ErrorNote message={askError} /> : null}
-        </Card>
+        <SectionTitle>New lesson</SectionTitle>
+        <Group>
+          {review ? (
+            <NavRow first icon={{ name: 'arrow.counterclockwise', color: c.accent }} label="Review" detail={reviewSource(review)} value={`${reviewMinutes(review.phrases)} min`} onPress={() => openNew('review')} />
+          ) : null}
+          {words ? (
+            <NavRow first={!review} icon={{ name: 'rectangle.stack', color: c.accent }} label="Your words" detail={listenSummary(words)} value={`${listenMinutes(words)} min`} onPress={() => openNew('words')} />
+          ) : null}
+          <NavRow first={!review && !words} icon={{ name: 'bubble.left.and.bubble.right', color: c.accent }} label="On a topic" detail="A scene you choose, with about five new words" onPress={() => openNew('topic')} />
+        </Group>
         {error ? <ErrorNote message={error} onRetry={load} /> : null}
         {lessons === null && !error ? <Loading /> : null}
         {problem ? <Help>{problem === 'offline' ? "You're offline, so only lessons on this iPhone are listed." : "Couldn't reach your server, so only lessons on this iPhone are listed."}</Help> : null}
-        {lessons !== null && lessons.length === 0 && !problem ? <EmptyState icon="text.bubble" title="No lessons yet" body="Type a scene above to make your first." /> : null}
+        {lessons !== null && lessons.length === 0 && !problem ? <EmptyState icon="text.bubble" title="No lessons yet" body="Choose one of the New lesson rows above to make your first." /> : null}
         {lessons !== null && lessons.length > 0 ? (
-          <View onLayout={(e) => { listTop.current = e.nativeEvent.layout.y; }}>
+          <View onLayout={(e) => { listTop.current = e.nativeEvent.layout.y; }} style={{ gap: space.s }}>
+          <SectionTitle>Your lessons</SectionTitle>
           <Group>
             {lessons.map((l, i) => (
               <View key={l.id}>

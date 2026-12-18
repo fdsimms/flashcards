@@ -3,7 +3,7 @@ import React, { useCallback, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import type { Api, AudioLesson, Language } from '../../reader/api';
 import { LANGUAGES } from '../../reader/languages';
-import { lessonsOffered, type Particle } from '../../reader/lessons';
+import { lessonsOffered } from '../../reader/lessons';
 import { LISTEN_PAGE_LABELS, listenPages, shownListenPage, type ListenPage } from '../../reader/listenPages';
 import { prefs, savePrefs } from '../../reader/storage';
 import { Help, Screen, Segments } from '../kit';
@@ -18,13 +18,11 @@ import { ReadLessons } from './ReadLessons';
  * (the audio lessons) where the language has audio lessons. The control shows only with two pages or more. The tab opens on the page picked
  * last, read again each time it comes into view so `listenOnLessons` (storage.ts) takes effect.
  */
-export function ListenTab({ api, language, toolbar, narrator, particle, onOpen }: {
+export function ListenTab({ api, language, toolbar, onOpen }: {
   api: Api;
   language: Language;
   /** The header's buttons for the page shown, whose gear opens that page's settings. */
   toolbar: (page: ListenPage | null) => React.ReactNode;
-  narrator: string;
-  particle: Particle;
   onOpen: (lesson: AudioLesson) => void;
 }) {
   const media = useListenMedia(api, language);
@@ -64,8 +62,6 @@ export function ListenTab({ api, language, toolbar, narrator, particle, onOpen }
       toolbar={toolbar(page)}
       top={segments}
       page={watch}
-      narrator={narrator}
-      particle={particle}
       onOpen={onOpen}
     />
   );

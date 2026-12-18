@@ -308,7 +308,7 @@ export function ReadShelf({ api, knownLanguage, onPlayWord, onOpen, onGrammarLes
               <CoverRow
                 title={problem ? 'Downloaded' : 'Texts'}
                 // Toki Pona has no voices, so there is nothing to play through.
-                action={summary && !isGlossOnly(shelf.language) ? { label: `Play all · ${playMinutes(shelf)} min`, accessibilityLabel: `Play all: ${summary}`, onPress: playAll } : null}
+                action={summary && !isGlossOnly(shelf.language) ? { label: `Play all (${playMinutes(shelf)} min)`, accessibilityLabel: `Play all: ${summary}`, onPress: playAll } : null}
               >
                 {shelf.texts.map((t) => <QuickTextCover key={t.id} text={t} saved={markOf(t.id)} onPress={() => open(t.id)} onLongPress={() => textActions(t)} />)}
                 {written(shelf).map((w, i) => (
@@ -365,20 +365,23 @@ const READ_BEFORE = 10;
 
 function QuickTextCover({ text, saved, onPress, onLongPress }: { text: ShelfText; saved: SavedState | null; onPress: () => void; onLongPress?: () => void }) {
   const c = useTheme();
-  const reason = reasonLabel(text);
+    const reason = reasonLabel(text);
+  const { form, length } = cardDetail(text);
   return (
     <Cover
       tint={useCoverTint(text.id)}
-      kind={cardDetail(text)}
+      kind={form}
       title={text.title}
       subtitle={text.title_english}
       meta={reason}
       metaColor={text.reason === 'due' ? c.countDue : undefined}
       onPress={onPress}
       onLongPress={onLongPress}
-      accessibilityLabel={`"${text.title}". ${text.title_english ? `"${text.title_english}". ` : ''}${cardDetail(text)}. ${reason}${saved ? `. ${SAVED_LABEL[saved]}` : ''}`}
+      accessibilityLabel={`"${text.title}". ${text.title_english ? `"${text.title_english}". ` : ''}${form}. ${length}. ${reason}${saved ? `. ${SAVED_LABEL[saved]}` : ''}`}
       corner={saved ? <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden><SavedMark state={saved} /></View> : null}
-    />
+    >
+      <Text style={{ ...type.footnote, color: c.textSecondary }}>{length}</Text>
+    </Cover>
   );
 }
 
@@ -431,7 +434,7 @@ function StoryCover({ story, onPress }: { story: StoryListItem; onPress: () => v
     <Cover
       tint={useCoverTint(`story:${story.id}`)}
       width={150}
-      kind={story.running ? 'Series' : 'Series · Ended'}
+      kind={story.running ? 'Series' : 'Ended series'}
       title={storyName(story)}
       meta={meta.text}
       metaColor={meta.ready ? c.countDue : undefined}

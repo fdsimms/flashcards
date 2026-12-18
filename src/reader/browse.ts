@@ -10,16 +10,16 @@ const RATING_TEXT: Record<Rating, string> = { too_easy: 'Too easy', about_right:
 /** The banner's line under the pinned story's name: its next episode, or where it's got to. */
 export function bannerLine(story: ShelfStory): string {
   const next = story.next;
-  if (next) return `Episode ${next.episode} · ${next.title} · ${minutesFor(next.lines)} min`;
+  if (next) return `Episode ${next.episode}: ${next.title}\n${minutesFor(next.lines)} min`;
   const n = story.read + 1;
   if (story.writing) return `Writing episode ${n}`;
   if (story.failed) return `Couldn't write episode ${n}. The server tries again in half an hour.`;
   return `Episode ${n} isn't written yet`;
 }
 
-/** The banner's overline: "Series · Season 1", or just "Series" from a server older than seasons. */
+/** The banner's overline: "Season 1", or "Series" from a server older than seasons. */
 export function bannerOverline(story: Pick<ShelfStory, 'season'>): string {
-  return story.season ? `Series · Season ${story.season}` : 'Series';
+  return story.season ? `Season ${story.season}` : 'Series';
 }
 
 /** A story cover's bottom line, and whether it's an episode ready (shown in the due color). */
@@ -37,7 +37,7 @@ export function seasonProgress(story: StoryListItem): number | null {
 /** A past text's cover line: "Read yesterday · About right". */
 export function pastMeta(text: Pick<PastText, 'read_at' | 'rating'>, now: Date, dayStartsAtHour: number): string {
   const ago = readAgo(text.read_at, now, dayStartsAtHour);
-  return [ago ? `Read ${ago}` : null, text.rating ? RATING_TEXT[text.rating] : null].filter(Boolean).join(' · ');
+  return [ago ? `Read ${ago}` : null, text.rating ? RATING_TEXT[text.rating] : null].filter(Boolean).join('\n');
 }
 
 /** The texts read before, newest first: past texts that aren't story episodes (those are on their story's page). */

@@ -41,9 +41,9 @@ export function fitChapters(chapters: readonly EpubChapter[], max = MAX_CHAPTER_
 export function chapterDetail(chapter: BookDetail['chapters'][number]): string {
   const known = chapter.coverage === null ? null : `${Math.round(chapter.coverage * 100)}% known`;
   const time = chapter.minutes === null ? null : `${chapter.minutes} min`;
-  if (chapter.state === 'read') return ['Read', known].filter(Boolean).join(' · ');
+  if (chapter.state === 'read') return ['Read', known].filter(Boolean).join('\n');
   if (chapter.state === 'making') return 'Being made, ready in a few minutes';
-  return [known, time].filter(Boolean).join(' · ') || 'Counting how much you know';
+  return [known, time].filter(Boolean).join('\n') || 'Counting how much you know';
 }
 
 /** The chapter to read next: the first one not read to the end; null once every one is. */

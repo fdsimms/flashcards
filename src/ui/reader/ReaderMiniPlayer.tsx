@@ -2,7 +2,7 @@ import { useRouter } from 'expo-router';
 import { NativeTabs } from 'expo-router/native-tabs';
 import React, { useState } from 'react';
 import { Image, View } from 'react-native';
-import { itemDetail, moreAfter, titleOf } from '../../reader/audioQueue';
+import { itemDetail, titleOf } from '../../reader/audioQueue';
 import { clock } from '../../reader/lessons';
 import { haptic } from '../haptics';
 import { Icon, Tappable, Text } from '../kit';
@@ -37,15 +37,17 @@ export function ReaderMiniPlayer() {
   const seconds = lesson ? lesson.duration_ms / 1000 : episode ? episode.seconds ?? 0 : null;
   // A lesson stopped at a pause for the learner's answer (Wait for my answer): Play goes on.
   const yourTurn = queue.live && lesson !== null && host.waits.held;
-  const more = moreAfter(queue.queue);
+  
   const where = queue.problem ? "Couldn't play this. Tap to see why"
-    : !queue.live ? itemDetail(now)
+        // One line here: the last of what Up Next says about it ("12 lines", "Started, 1:23 of 4:52").
+    : !queue.live ? itemDetail(now).split('\n').pop()!
     : queue.line ? `Line ${queue.line.n} of ${queue.line.of}`
     : scrubAt !== null && seconds ? `${clock(scrubAt)} of ${clock(seconds)}`
     : scrubAt !== null ? clock(scrubAt)
     : episode ? episode.show
     : 'Audio lesson';
-  const subtitle = more && scrubAt === null ? `${where} · ${more}` : where;
+    const subtitle = where;
+
   const button = (icon: 'pause.fill' | 'play.fill' | 'forward.fill' | 'xmark', label: string, onPress: () => void) => (
     <Tappable
       onPress={() => { haptic.tap(); onPress(); }}

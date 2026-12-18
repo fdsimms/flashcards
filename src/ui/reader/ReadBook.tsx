@@ -116,7 +116,7 @@ export function ReadBook({ api, bookId, onOpenText, onRemoved }: {
         {!book ? (error ? null : <Loading />) : (
           <>
             <Text style={{ ...type.subhead, color: c.textSecondary }}>
-              {[book.author, `${book.chapters.length} ${book.chapters.length === 1 ? 'chapter' : 'chapters'}`].filter(Boolean).join(' · ')}
+              {[book.author, `${book.chapters.length} ${book.chapters.length === 1 ? 'chapter' : 'chapters'}`].filter(Boolean).join('\n')}
             </Text>
             {asking && chapter ? (
               <Card style={{ gap: space.s }}>
@@ -124,7 +124,7 @@ export function ReadBook({ api, bookId, onOpenText, onRemoved }: {
                 {asking.preview ? (
                   <>
                     <Text style={{ ...type.subhead, color: c.textSecondary }}>
-                      {`${asking.preview.characters.toLocaleString('en-US')} characters · ${Math.round(asking.preview.coverage * 100)}% of its words known · ${asking.preview.new_count} you don't know yet`}
+                      {`${asking.preview.characters.toLocaleString('en-US')} characters\n${Math.round(asking.preview.coverage * 100)}% of its words known\n${asking.preview.new_count} you don't know yet`}
                     </Text>
                     <Meter value={asking.preview.coverage} color={c.good} label={`${Math.round(asking.preview.coverage * 100)}% known`} />
                     <Help>{`Read only translates and glosses it (${costText(asking.preview.read_usd).toLowerCase()}). Read and listen records it too (${costText(asking.preview.listen_usd).toLowerCase()}). It's added to Your texts as this book's chapter.`}</Help>

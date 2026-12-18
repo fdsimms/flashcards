@@ -282,18 +282,14 @@ export function itemDetail(item: QueueItem): string {
   }
   if (item.kind === 'lesson') {
     const length = clock(item.lesson.duration_ms / 1000);
-    return item.resume ? `Lesson · started, ${clock(item.resume)} of ${length}` : `Lesson · ${length}`;
+    return item.resume ? `Lesson\nStarted, ${clock(item.resume)} of ${length}` : `Lesson\n${length}`;
   }
   const kind = item.form ? FORMS[item.form] : 'Text';
-  if (item.resume) return `${kind} · started, line ${item.resume + 1}`;
-  return item.lines ? `${kind} · ${item.lines} lines` : kind;
+  if (item.resume) return `${kind}\nStarted, line ${item.resume + 1}`;
+  return item.lines ? `${kind}\n${item.lines} lines` : kind;
 }
 
-/** "then 3 more" under the mini-player's title, or null with nothing after the one playing. */
-export function moreAfter(q: Pick<AudioQueue, 'next'>): string | null {
-  const n = q.next.length;
-  return n === 0 ? null : `then ${n} more`;
-}
+
 
 /**
  * How a text played to its end from the queue is logged: a shelf text as read by listening (its

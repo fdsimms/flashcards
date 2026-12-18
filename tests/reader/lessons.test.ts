@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { AudioLesson } from '../../src/reader/api';
-import { anyMaking, atEnd, clock, lessonDetail, lessonsOffered, parseNarrator, particleOf, progressOf, reviewDetail, reviewMinutes, scrubTo, skipTo, stageSteps } from '../../src/reader/lessons';
+import { anyMaking, atEnd, clock, lessonDetail, lessonsOffered, parseNarrator, particleOf, progressOf, reviewDetail, reviewMinutes, reviewSource, scrubTo, skipTo, stageSteps } from '../../src/reader/lessons';
 
 const lesson = (over: Partial<AudioLesson> = {}): AudioLesson => ({
   id: 1, language: 'fr', scene: 'a café', title: 'At the café', state: 'ready', error: '',
@@ -62,11 +62,11 @@ describe('atEnd', () => {
 });
 
 describe('lessonDetail', () => {
-  it('says how long a ready lesson is, how many phrases it teaches and when it was made', () => {
-    expect(lessonDetail(lesson({ created_at: '2026-11-15T12:00:00' }))).toBe('4 min · 2 phrases · Nov 15');
+    it('says how long a ready lesson is and when it was made, each on its own line', () => {
+    expect(lessonDetail(lesson({ created_at: '2026-11-15T12:00:00' }))).toBe('4 min\nNov 15');
   });
-  it('counts a short lesson as a minute and one phrase as singular', () => {
-    expect(lessonDetail(lesson({ duration_ms: 20_000, phrases: [{ text: 'a', english: 'b' }], created_at: '' }))).toBe('1 min · 1 phrase');
+  it('counts a short lesson as a minute', () => {
+    expect(lessonDetail(lesson({ duration_ms: 20_000, created_at: '' }))).toBe('1 min');
   });
   it('says what a lesson being made is doing', () => {
     expect(lessonDetail(lesson({ state: 'making', stage: 'recording' }))).toBe('Recording the voices.');
@@ -122,7 +122,8 @@ describe('review', () => {
     expect(reviewDetail({ phrases: 9, lessons: [{ title: 'A', count: 4 }, { title: 'B', count: 3 }, { title: 'C', count: 2 }] }))
       .toBe('9 phrases from 3 earlier lessons: the ones you asked to hear again or answered slowly.');
     expect(reviewDetail({ phrases: 3, lessons: [{ title: 'A', count: 3 }] }))
-      .toBe('3 phrases from an earlier lesson: the ones you asked to hear again or answered slowly.');
+            .toBe('3 phrases from an earlier lesson: the ones you asked to hear again or answered slowly.');
+    expect(reviewSource({ phrases: 9, lessons: [{ title: 'A', count: 4 }, { title: 'B', count: 3 }, { title: 'C', count: 2 }] })).toBe('9 phrases from 3 earlier lessons');
   });
 
   it('reckons a few minutes for a review, never none', () => {

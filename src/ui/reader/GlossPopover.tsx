@@ -197,7 +197,7 @@ export function GlossPopover({ tapped, docked, characters, onXray, language, mea
                 {tones.length ? (
                   // The popup closes first: iOS won't open a sheet over it.
                   <Tappable onPress={() => { onClose(); router.push('/norwegian-tones'); }} accessibilityRole="button" accessibilityHint="Explains the two Norwegian word tones, with words to hear." style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs, alignSelf: 'flex-start' }}>
-                    <Text style={{ ...type.subhead, color: c.textSecondary }}>{tones.length === 1 ? `${toneChip(tones)} · ${wordToneShape(tones[0])}` : toneChip(tones)}</Text>
+                    <Text style={{ ...type.subhead, color: c.textSecondary }}>{tones.length === 1 ? `${toneChip(tones)}: ${wordToneShape(tones[0])}` : toneChip(tones)}</Text>
                     <Icon name="info.circle" size={13} color={c.accent} />
                   </Tappable>
                 ) : null}

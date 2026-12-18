@@ -143,7 +143,7 @@ export function NowPlaying() {
 
         <Tappable onPress={tap(open)} accessibilityRole="button" accessibilityHint={lesson ? 'Opens the lesson' : episode ? 'Opens Read along' : 'Opens the text in Read'} scaleTo={0.98} style={{ gap: space.xs, alignItems: 'center' }}>
           <Text style={{ ...type.title, color: c.text, textAlign: 'center' }}>{titleOf(now)}</Text>
-          {episode ? null : <Text style={{ ...type.subhead, color: c.textSecondary, textAlign: 'center' }}>{`${glossInfo(language).name} · ${lesson ? 'Audio lesson' : 'Read & Listen'}`}</Text>}
+          {episode ? null : <Text style={{ ...type.subhead, color: c.textSecondary, textAlign: 'center' }}>{`${glossInfo(language).name}\n${lesson ? 'Audio lesson' : 'Read & Listen'}`}</Text>}
         </Tappable>
         {episode ? (
           // The show's own page, as a tap on it in Listen opens: its episodes, this one among them.

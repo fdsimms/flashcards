@@ -767,7 +767,7 @@ aloud is never heard by the phone.
   phrase gets longer to say. They are baked into the audio, so they can't be adjusted after the
   lesson is made. Chosen over a phone that times each clip because one MP3 plays with the screen
   locked, in a car, with the lock screen's controls, and a stall between clips can't happen.
-- **Wait for my answer** (18 November 2026, the owner's request): a switch on the lesson's screen and
+- **Wait for my answer** (18 November 2026, the owner's request): an item in the lesson's ⋯ menu and
   in Settings, Audio lessons (the same setting, kept on the phone, off by default so a lesson still plays
   straight through in the car). On, the lesson stops at each place the learner speaks (each
   repeat-after step, each "How do you say", each line of theirs in the role-play) and goes on when
@@ -805,7 +805,7 @@ aloud is never heard by the phone.
   - **Reviews**: Again, and an answer that took longer than the lesson's own pause (under a minute,
     or the learner was away), note the turn's phrase (`POST /api/lessons/{id}/marks`, the
     `lesson_marks` table; a part being built up isn't noted). With 3 or more noted, the Listen tab
-    offers a review (`LessonReviewCard.tsx`), made when asked for like any lesson: up to 12 phrases,
+    offers a review (a New lesson row, opening `LessonReviewPage.tsx`), made when asked for like any lesson: up to 12 phrases,
     each asked, then all again in the other order (`lesson.build_review`), with no Claude call. Its
     phrases are then taken; one noted again after its review waits for the next. Never a rating.
   - **Add to deck**: after a lesson (and from its screen), the phrases are offered for the language's
@@ -866,7 +866,7 @@ aloud is never heard by the phone.
   `lesson.build_lines` and `Say.recording` are gone. Lessons already made with that title stay in the
   list and play as any lesson does.
 - **Your words** (28 November 2026, the owner, from a mock; `src/core/listenWords.ts`,
-  `lesson.build_words`, `YourWordsCard.tsx`): the deck's words to hear with the screen locked. The
+  `lesson.build_words`, `YourWordsPage.tsx`, a New lesson row): the deck's words to hear with the screen locked. The
   phone picks them, since it has the freshest answers: notes with a card due today, soonest due first,
   then notes with a card first answered in the last 14 days, newest first, up to 10, 30 or 60, skill
   cards and suspended cards left out. It sends each word, its Meaning and its first example with the
@@ -2331,8 +2331,10 @@ preparing within a monthly limit come after it.
   episode from the show's site. Check your connection, then try again.", as a lesson that won't load
   now says too.
 - **A tap on an episode's row opens the episode** (`EpisodeDetail.tsx`, a step of `ReadPodcast.tsx`), with
-  Back to episodes under it: its title, date, length and place, then Play, Download (or Stop Downloading,
-  Remove Download) and one button for reading along, each a full-width button. That one is Read along when
+  Back to episodes under it: its title, date, length, place and Downloaded when it's on this iPhone, then
+  Play, Read along when it's on Listen, Download (or Stop Downloading) and the other ways to read along,
+  each a full-width button. Remove Download is in the header's ⋯ menu, out of the way of Play (18 December
+  2026, the owner, from a mock). The ways to read along are Read along when
   the episode is on Listen, Add to Listen when it has a transcript, and "Transcribe for reading along
   ($0.54)" when it has none, which asks first with the price and length, since Azure is paid for it. Play
   starts the episode and opens Now Playing, from the row's Play button as well, so there is always

@@ -21,11 +21,11 @@ const past = (over: Partial<PastText> = {}): PastText => ({
 describe('browsing Read & Listen', () => {
   it('says what the banner offers: the next episode, or where the story has got to', () => {
     const base: ShelfStory = story();
-    expect(bannerLine({ ...base, next: episode(2) })).toBe('Episode 2 · La cage ouverte · 4 min');
+    expect(bannerLine({ ...base, next: episode(2) })).toBe('Episode 2: La cage ouverte\n4 min');
     expect(bannerLine({ ...base, writing: true })).toBe('Writing episode 2');
     expect(bannerLine({ ...base, failed: 'Busy.' })).toBe("Couldn't write episode 2. The server tries again in half an hour.");
     expect(bannerLine(base)).toBe("Episode 2 isn't written yet");
-    expect(bannerOverline(base)).toBe('Series · Season 1');
+    expect(bannerOverline(base)).toBe('Season 1');
     expect(bannerOverline({})).toBe('Series');
   });
 
@@ -42,7 +42,7 @@ describe('browsing Read & Listen', () => {
   });
 
   it('says when a past text was read and how it was rated', () => {
-    expect(pastMeta(past(), NOW, 4)).toBe('Read yesterday · About right');
+    expect(pastMeta(past(), NOW, 4)).toBe('Read yesterday\nAbout right');
     expect(pastMeta(past({ rating: null }), NOW, 4)).toBe('Read yesterday');
     expect(pastMeta(past({ read_at: 'not a date', rating: 'too_hard' }), NOW, 4)).toBe('Too hard');
   });

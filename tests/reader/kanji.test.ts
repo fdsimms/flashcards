@@ -10,9 +10,9 @@ describe('kanji rows', () => {
     expect(kunReading('はだ')).toBe('はだ');
   });
 
-  it('writes the readings on one line', () => {
-    expect(readingsLine(cold)).toBe('kun さむ・い · on カン');
-    expect(readingsLine({ ...cold, kun: ['つづ.まる', 'つづ.める'] })).toBe('kun つづ・まる、つづ・める · on カン');
+  it('writes the readings a line each', () => {
+    expect(readingsLine(cold)).toBe('kun さむ・い\non カン');
+    expect(readingsLine({ ...cold, kun: ['つづ.まる', 'つづ.める'] })).toBe('kun つづ・まる、つづ・める\non カン');
   });
 
   it('leaves out a kind of reading there is none of', () => {
@@ -26,8 +26,8 @@ describe('kanji rows', () => {
   });
 
   it('speaks a row with its character, meanings and readings', () => {
-    expect(kanjiSpoken(cold)).toBe('寒. cold. kun さむ・い · on カン');
+    expect(kanjiSpoken(cold)).toBe('寒. cold. kun さむ・い. on カン');
     expect(kanjiSpoken({ ...cold, meanings: [], kun: [], on: [] })).toBe('寒');
-    expect(kanjiSpoken(cold, 9)).toBe('寒. cold. kun さむ・い · on カン. WaniKani level 9');
+    expect(kanjiSpoken(cold, 9)).toBe('寒. cold. kun さむ・い. on カン. WaniKani level 9');
   });
 });

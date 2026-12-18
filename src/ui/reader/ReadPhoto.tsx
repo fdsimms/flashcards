@@ -210,7 +210,7 @@ export function ReadPhoto({ api, language: readerLanguage, shared, onPlayWord, m
           <>
             <Field label="Name (optional)" placeholder="e.g. Menu at the boat noodle shop" value={title} onChangeText={setTitle} maxLength={MAX_OWN_TITLE_CHARS} />
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-              <Text style={{ ...type.overline, color: c.textTertiary }}>{`What it read · ${name}`}</Text>
+              <Text style={{ ...type.overline, color: c.textTertiary }}>{`What it read (${name})`}</Text>
               <Button size="small" variant="secondary" label={editing ? 'Done' : 'Fix the text'} onPress={() => (editing ? doneEditing() : setEditing(true))} />
             </View>
             {editing ? (

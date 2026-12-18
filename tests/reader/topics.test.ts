@@ -14,8 +14,8 @@ describe('your topics', () => {
   });
 
   it('says what a topic is under its name, by study days', () => {
-    expect(topicLine(row('ready', new Date(2026, 10, 12, 12)), NOW, H)).toBe('Written by Claude · 3 days ago');
-    expect(topicLine(row('ready', new Date(2026, 10, 15, 1)), NOW, H)).toBe('Written by Claude · yesterday');
+    expect(topicLine(row('ready', new Date(2026, 10, 12, 12)), NOW, H)).toBe('Written by Claude\n3 days ago');
+    expect(topicLine(row('ready', new Date(2026, 10, 15, 1)), NOW, H)).toBe('Written by Claude\nyesterday');
     expect(topicLine(row('writing', NOW), NOW, H)).toBe('Being written');
     expect(topicLine(row('failed', NOW), NOW, H)).toContain("Couldn't be written");
   });

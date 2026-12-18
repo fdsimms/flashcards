@@ -88,7 +88,7 @@ export function ReadBookAdd({ api, language: readerLanguage, shared, onAdded, to
               <Text style={{ ...type.headline, color: c.text }}>{book.title}</Text>
               {book.author ? <Text style={{ ...type.subhead, color: c.textSecondary }}>{book.author}</Text> : null}
               <Text style={{ ...type.footnote, color: c.textSecondary }}>
-                {`${book.chapters.length} ${book.chapters.length === 1 ? 'chapter' : 'chapters'} · ${characters.toLocaleString('en-US')} characters`}
+                {`${book.chapters.length} ${book.chapters.length === 1 ? 'chapter' : 'chapters'}\n${characters.toLocaleString('en-US')} characters`}
               </Text>
             </Card>
             <Select

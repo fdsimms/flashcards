@@ -36,7 +36,7 @@ export const prepareLabel = (count: number): string => `Prepare ${count}`;
 
 /** The line under a row's title: how long it is, how much is known once it's been checked, and why it can't be picked. */
 export function rowDetail(parts: { length?: string | null; known?: string | null; note?: string | null }): string {
-  return [parts.length, parts.known, parts.note].filter(Boolean).join(' · ');
+  return [parts.length, parts.known, parts.note].filter(Boolean).join('\n');
 }
 
 /** What was left out of a batch, said once: "2 couldn't be checked: …". */

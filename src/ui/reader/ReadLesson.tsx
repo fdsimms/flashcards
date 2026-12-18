@@ -18,7 +18,9 @@ import { useAudioQueue } from '../useAudioQueue';
 import { LessonTranscript } from './LessonTranscript';
 import { LoopTextIcon, StartOverIcon } from './PlayerIcons';
 import { LessonTurnPanel } from './LessonTurnPanel';
-import { LessonTurnSettings } from './LessonTurnSettings';
+import { lessonMenu } from './LessonMenu';
+import { steadyBuild, type SteadyCache } from '../../core/steady';
+import { waitHint } from '../../reader/lessonWaits';
 import { PlayCircle } from '../PlayCircle';
 import { recordPlanItem } from '../../tools/planStorage';
 
@@ -30,7 +32,7 @@ import { recordPlanItem } from '../../tools/planStorage';
  * The lock screen shows the lesson's controls. It plays on
  * Read & Listen's shared player (useReaderPlayer): leaving while it plays carries it on in the tab
  * bar's mini-player, and opening it from there picks it up where it is. What you say
- * aloud isn't recorded or checked. With Wait for my answer on (the switch here, or Settings, Audio lessons),
+ * aloud isn't recorded or checked. With Wait for my answer on (the header's ⋯ menu here, or Settings, Audio lessons),
  * it stops at each place you speak and Play becomes Continue (useLessonWaits). Once the phrases show, each is words to tap for their meanings, as a
  * card's example sentence is (the server's glosses; a phrase it has no answer for stays plain text).
  */
@@ -57,7 +59,8 @@ export function ReadLesson({ api, lesson, onDeleted, onAddToDeck, onPlayWord, on
   // screen and background playback) once it plays, and gives it up on the way out only then, so
   // leaving a lesson never stops Play all with the phone locked. `owned` is whether the player is
   // this lesson's: until then the screen shows a lesson at its start, not what the player holds.
-  const owned = useRef(false);
+    const owned = useRef(false);
+  const menuCache = useRef<SteadyCache<React.ReactNode>>({});
   const [mine, setMine] = useState(false);
   // Stopped at a pause for the learner's answer (Wait for my answer, useLessonWaits); read on the way
   // out, so a lesson left while it waits carries on in the mini-player rather than stopping.
@@ -215,11 +218,23 @@ export function ReadLesson({ api, lesson, onDeleted, onAddToDeck, onPlayWord, on
     ]);
   };
 
+    // Re-rendered as the lesson plays, so the header is built once per change in what it shows.
+  const menu = steadyBuild(menuCache.current, {
+    wait: { on: waits.on, hint: waitHint(lesson), toggle: () => waits.setOn(!waits.on) },
+    listen: waits.on ? { on: turns.listen, toggle: () => turns.setListen(!turns.listen) } : undefined,
+    playBack: {
+      on: turns.playBack,
+      hint: scriptOf(lesson) !== null ? 'After each answer, then the lesson goes on' : 'This lesson was made before transcripts were kept, so it has no answers to play back.',
+      toggle: () => turns.setPlayBack(!turns.playBack),
+    },
+    remove: confirmDelete,
+  }, lessonMenu);
+
   const round = { width: MIN_TAP + space.s, height: MIN_TAP + space.s, alignItems: 'center' as const, justifyContent: 'center' as const };
   // Start over and Loop, on either side of the skip buttons, as in the reader's player bar.
   const chip = { width: MIN_TAP, height: MIN_TAP, borderRadius: radius.pill, alignItems: 'center' as const, justifyContent: 'center' as const };
   return (
-    <Screen>
+        <Screen toolbar={menu}>
       <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingBottom: space.l, gap: space.l }}>
         <PageTitle>{lesson.title}</PageTitle>
         <View style={{ gap: space.xs }}>
@@ -286,8 +301,8 @@ export function ReadLesson({ api, lesson, onDeleted, onAddToDeck, onPlayWord, on
         ) : null}
 
         <Group>
-          <LessonTurnSettings lesson={lesson} waits={waits} turns={turns} />
-          <NavRow
+                    <NavRow
+            first
             label={showTranscript ? 'Hide the transcript' : 'Show the transcript'}
             detail={script ? 'What has been said so far' : 'Not kept for lessons made before transcripts'}
             disabled={!script}
@@ -324,8 +339,7 @@ export function ReadLesson({ api, lesson, onDeleted, onAddToDeck, onPlayWord, on
           </>
         ) : null}
 
-        {error ? <ErrorNote message={error} /> : null}
-        <Button label="Delete this lesson" variant="destructive" onPress={confirmDelete} />
+                {error ? <ErrorNote message={error} /> : null}
       </ScrollView>
     </Screen>
   );
