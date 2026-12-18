@@ -1530,6 +1530,10 @@ Added on 26 October 2026 at the owner's request: grammar to practice or avoid, f
   a lot of unknown grammar slipping in unexplained. So the request lists the points not set as
   grammar the learner may not know, to use at most 2 times in the whole text (`UNSET_USES`,
   `grammar.py`), and a draft over that goes back like any grammar miss.
+  **A draft keeps to the cap by rewriting lines, never by dropping a word a line needs** (18
+  December 2026, the owner, after the texts audit found four Thai promises and predictions written
+  without จะ, which was not set). The request and the message sending a draft back both say so,
+  as does the one for an avoided point. Only the wording changed: the count is the same.
 - **Exposure** (owner's request, 12 November 2026; `exposure.py`). How often each point came up is
   counted with its finder in every text read to the end, written before this or not, and whether
   or not the point was asked for: texts, uses, and when it was last read. Counts are a floor, as
@@ -2758,6 +2762,18 @@ next episode is the top of the shelf.
   answer, and that news comes in a scene rather than by phone (one call or message at most,
   `_STORY_RULES`). A story already running keeps its old plan until its next episode rewrites it in
   the new shape. Nothing stored changed: `stories.plan` holds the longer text.
+- **Each character keeps how they talk** (18 December 2026, the owner, after the texts audit of
+  both Thai series). Ton called himself หนู in one episode and ผม in the next, the man in black
+  switched between ฉัน and ผม, James between ผม and เรา, and children called adults คุณ. Each
+  episode now returns `speech`, a short English line for each character who speaks and has none
+  yet ("says ผม and ครับ; calls Ploy คุณ and her mother คุณแม่"), or whose way of talking the story
+  changes (two people growing close). They are kept on the story (`stories.speech`, by name, a
+  line listed again replacing the one kept; `cast.parse_speech`, `store.set_story_speech`) and sent
+  with every later episode (`StoryContext.speech`, `_speech_ask`) to keep to. A story already
+  running has none until its next episode. The audit's readout of a text (the MCP's
+  `get_read_and_listen_text`) shows them. Thai's instructions also say how a child and an adult
+  address each other (พี่, น้า, ลุง, ป้า, หนู; no ครับ or ค่ะ to a child) and that a speaker keeps
+  the word they call themselves through a text, which covers dialogues too.
 - **No phone-call endings** (18 December 2026, the same audit). Eight of that series' first eleven
   episodes ended on a phone ringing, the easiest "something heard" for a small vocabulary, and the
   request showed only how the one before ended. It now lists the last line of each of the latest

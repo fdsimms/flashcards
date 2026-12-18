@@ -318,6 +318,10 @@ def test_more_than_two_uses_of_unmarked_grammar_go_back() -> None:
         "Use grammar the learner may not know at most 2 times in all; this draft has: "
         "Conditional (comería, hablaría, tendría)." in model.sent[1][-1]["content"]
     )
+    # Kept under the limit by rewriting, never by dropping a word the line needs (a Thai
+    # promise lost its จะ that way).
+    assert "never just take the word out of a line that needs it" in model.sent[1][-1]["content"]
+    assert "never by leaving one out of a line that needs it" in request_message(request)
 
 
 def test_the_allowance_for_unmarked_grammar_follows_the_request() -> None:

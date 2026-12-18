@@ -352,6 +352,32 @@ def test_a_database_from_before_removing_topics_gains_the_column(tmp_path) -> No
     assert [t.name for t in list_topics(connect(path))] == ["Taxi"]
 
 
+def test_how_a_storys_characters_talk_is_kept_and_a_changed_one_replaced(conn) -> None:  # type: ignore[no-untyped-def]
+    from franki_reader.store import get_story, set_story_speech, start_story
+
+    story = start_story(conn, "th", "a stall", NOW)
+    assert story.speech == {}
+    set_story_speech(conn, story.id, (("James", "says ผม"), ("Ploy", "says ฉัน")))
+    set_story_speech(conn, story.id, (("james", "says เรา to Ploy"),))  # they grew close
+    set_story_speech(conn, story.id, ())
+    kept = get_story(conn, story.id)
+    assert kept is not None
+    assert kept.speech == {"James": "says เรา to Ploy", "Ploy": "says ฉัน"}
+
+
+def test_a_story_from_before_speech_was_kept_has_none(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    from franki_reader.store import get_story, start_story
+
+    path = tmp_path / "old.db"
+    conn = connect(path)
+    story = start_story(conn, "th", "a stall", NOW)
+    conn.execute("ALTER TABLE stories DROP COLUMN speech")
+    conn.commit()
+    conn.close()
+    kept = get_story(connect(path), story.id)
+    assert kept is not None and kept.speech == {}
+
+
 def test_a_database_from_before_stories_reads_its_texts_as_dialogues(tmp_path) -> None:  # type: ignore[no-untyped-def]
     import sqlite3
 

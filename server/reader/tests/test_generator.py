@@ -867,6 +867,40 @@ def test_a_story_episode_asks_who_speaks_and_lists_the_voices_the_story_has() ->
     assert '"speakers"' not in request_message(TextRequest("food"))
 
 
+def test_a_story_episode_is_told_how_its_characters_talk_and_asked_for_new_ones() -> None:
+    from franki_reader.generator import StoryContext
+
+    first = request_message(TextRequest("a stall", story=StoryContext(1, "a stall")))
+    assert '"speech"' in first and "How the characters talk so far" not in first
+    later = request_message(
+        TextRequest(
+            "a stall",
+            story=StoryContext(
+                5, "", "Noi's stall", speech=(("Noi", "says ผม and ครับ"), ("Ploy", "says ฉัน"))
+            ),
+        )
+    )
+    assert (
+        "How the characters talk so far; keep to it:\n- Noi: says ผม and ครับ\n- Ploy: says ฉัน"
+        in later
+    )
+    assert "changes only when the story changes how two people stand" in later
+    assert '"speech"' not in request_message(TextRequest("food"))
+
+
+def test_a_story_episode_keeps_how_its_characters_talk() -> None:
+    told = dict(GOOD, speech=[{"name": "Noi", "speech": "says ผม and ครับ"}])
+    assert run(ScriptedModel(told), _episode()).speech == (("Noi", "says ผม and ครับ"),)
+    # Only a story episode's reply is read for it.
+    assert run(ScriptedModel(told), TextRequest("food")).speech == ()
+
+
+def test_thai_says_how_children_and_adults_address_each_other() -> None:
+    prompt = system_prompt(ENTRIES, "th")
+    assert "A child calls a young adult พี่ and an older one น้า, ลุง or ป้า" in prompt
+    assert "A speaker keeps the word they call themselves" in prompt
+
+
 def test_a_story_episode_keeps_who_says_each_quotation_and_the_speakers_it_adds() -> None:
     result = run(ScriptedModel(_quoted_episode(["Noi"], [NOI], SAY)), _episode())
     assert result.passed and result.gender_ok

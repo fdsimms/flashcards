@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import Any, Literal
 
 from franki_reader import grammar, xray
-from franki_reader.cast import CastVoice, clean_presets
+from franki_reader.cast import CastVoice, clean_presets, find
 from franki_reader.comprehension import Question, from_json
 from franki_reader.difficulty import EASIER_FLOOR, STANDARD_FLOOR, Difficulty, nearest_floor
 from franki_reader.gateway import AnkiUnavailable
@@ -930,6 +930,11 @@ def connect(path: Path | str) -> sqlite3.Connection:
             "UPDATE stories SET pinned = 1 WHERE active = 1 AND id IN"
             " (SELECT MAX(id) FROM stories WHERE active = 1 GROUP BY language)"
         )
+    if "speech" not in {r[1] for r in conn.execute("PRAGMA table_info(stories)")}:
+        # How each speaking character talks (what they call themselves and the others, their
+        # particles), by name, as JSON: one line each, from the episode that first gave it.
+        # Empty for a story until its next episode after 18 December 2026.
+        conn.execute("ALTER TABLE stories ADD COLUMN speech TEXT NOT NULL DEFAULT '{}'")
     texts_columns = {r[1] for r in conn.execute("PRAGMA table_info(texts)")}
     for column, sql in (
         # Why a text is on the shelf (Reason); empty for texts written before it.
@@ -1674,6 +1679,9 @@ class Story:
     characters: list[dict[str, Any]] = field(default_factory=list)
     # The kind of story asked for (genre.py), told to the model for every episode.
     genre: Genre = "any"
+    # How each speaking character talks, by name, one line each (cast.parse_speech): kept from
+    # one episode to the next so a character's pronouns and particles don't drift.
+    speech: dict[str, str] = field(default_factory=dict)
 
 
 def start_story(
@@ -1704,7 +1712,7 @@ def start_story(
 def get_story(conn: sqlite3.Connection, story_id: int) -> Story | None:
     row = conn.execute(
         "SELECT id, language, topic_id, about, title, cast_, plan, voices, active, pinned,"
-        " characters, genre FROM stories WHERE id = ?",
+        " characters, genre, speech FROM stories WHERE id = ?",
         (story_id,),
     ).fetchone()
     if not row:
@@ -1723,6 +1731,7 @@ def get_story(conn: sqlite3.Connection, story_id: int) -> Story | None:
         pinned,
         characters,
         genre,
+        speech,
     ) = row
     return Story(
         story_id,
@@ -1737,6 +1746,7 @@ def get_story(conn: sqlite3.Connection, story_id: int) -> Story | None:
         bool(pinned),
         json.loads(characters),
         genre,
+        json.loads(speech),
     )
 
 
@@ -1751,6 +1761,25 @@ def add_story_voices(conn: sqlite3.Connection, story_id: int, new: dict[str, Cas
             kept.setdefault(name, voice.__dict__)
         conn.execute(
             "UPDATE stories SET voices = ? WHERE id = ?",
+            (json.dumps(kept, ensure_ascii=False), story_id),
+        )
+
+
+def set_story_speech(
+    conn: sqlite3.Connection, story_id: int, given: tuple[tuple[str, str], ...]
+) -> None:
+    """Keeps how an episode said its characters speak. A character listed again has its line
+    replaced (the story changed how they talk, e.g. two people grew close); one matching a name
+    already kept by case only is kept under that name."""
+    if not given:
+        return
+    with conn:
+        (raw,) = conn.execute("SELECT speech FROM stories WHERE id = ?", (story_id,)).fetchone()
+        kept: dict[str, str] = json.loads(raw)
+        for name, speech in given:
+            kept[find(kept, name) or name] = speech
+        conn.execute(
+            "UPDATE stories SET speech = ? WHERE id = ?",
             (json.dumps(kept, ensure_ascii=False), story_id),
         )
 
