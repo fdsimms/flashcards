@@ -2266,7 +2266,7 @@ episode or video is translated and glossed only when asked for, so a course cost
   doesn't pay for what went through.
 - **The phone lists a playlist** (`youtubePlaylist.ts`), as it reads subtitles, because YouTube refuses
   the server's address: the browse route YouTube's own page uses, with continuations followed to
-  `MAX_VIDEOS` (300), searched for `playlistVideoRenderer` rather than walked down a fixed path. It is
+  `MAX_VIDEOS` (300), searched for its videos rather than walked down a fixed path: `playlistVideoRenderer`, and `lockupViewModel`, which YouTube's playlist page moved to in December 2026 (its length is a badge on the thumbnail, its channel the avatar's label; a page read as empty with nothing but the old name). It is
   unofficial and can change, so a failure is a `Refusal` saying so. A video's subtitles are read when
   it's checked, not when the list opens, so opening a playlist asks YouTube for the list only. Paste a
   playlist's own link (`youtube.com/playlist?list=`) into A video; a watch link that names a playlist
@@ -2372,8 +2372,14 @@ header menu; the full set of filters; archive kept on the phone; each show remem
   (`videoMarks.ts`, `watched-videos.json`), counted by the Watched and Not watched filters and never a
   reading logged on the server. A Watched from Watch's Finished can't be unmarked here. Archive is a swipe, or picking videos and Archive N under the bar (a swipe can't
   be found by VoiceOver); it is the same phone-only archive, keyed by the list's id.
+- **A video is a row as YouTube's own list draws it** (`VideoRow.tsx`, decided 18 December 2026, the owner choosing from a mock): its
+  thumbnail (`videoThumbnailUrl`, from YouTube as the Videos page's covers are) with the length on it, two lines of title, the channel (or a
+  channel video's date) and, only when there is one, where it stands (Watched, On Listen, Being prepared), each on its own line. A video not
+  yet asked for is picked with the circle on its thumbnail; the ⋮ opens the same menu as a touch and hold, so Archive and Mark as Watched can be
+  found without a swipe. **Hide watched** (a chip beside Sort and Filter) leaves watched videos, by the server or by hand, out of the list for
+  that playlist or channel, except under Watched and Archived, where it would leave nothing. Off by default.
 - **Kept on the phone only** (`episode-list-view.json`, `useEpisodeView.ts`): each show's, playlist's and
-  channel's sort and filter, and up to 1,000 archived episodes or videos per list (the oldest archived go
+  channel's sort, filter and Hide watched, and up to 1,000 archived episodes or videos per list (the oldest archived go
   first), for up to 100 lists. A list's choice is remembered the next time it opens.
 
 ## Downloading episodes
