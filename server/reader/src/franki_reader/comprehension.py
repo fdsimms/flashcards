@@ -10,14 +10,25 @@ of a word looked up or practiced), and scores them all.
 Generate, then verify: a question is kept only if the code agrees with it. Its line exists, it has
 `CHOICES` different choices (in both languages) with one right answer, it has no markup, and the
 question and choices together use at most `MAX_UNKNOWN` words that are neither known nor in the text
-itself (the text's own words and names were just read). Anything else is dropped, never repaired. A
-failed call leaves the text with no questions of this kind; it's still served.
+itself (the text's own words and names were just read). Its right answer uses a word of its line, and
+each wrong one a word of the text, either beyond the question's own words, so no choice is a person or
+thing the story never had (a father in a story with only a mother), which gave the answer away.
+Anything else is dropped, never repaired. A failed call leaves the text with no questions of this
+kind; it's still served.
+
+Then a cheaper model answers the questions that passed, once with the text and once without it
+(`claude_check`), and `confirmed` keeps only those it answers as marked with the text and can't answer
+without it. The code can't tell a reason from two sentences side by side: "Why does James want to
+stay?" was once marked "to pay for the ticket", the line's next sentence. A failed check keeps the
+questions the code passed, as before it.
 
 Nothing here grades a card: answers stay with the reading.
 """
 
+import asyncio
 import json
 import logging
+import random
 from collections.abc import Awaitable, Callable, Iterable
 from dataclasses import dataclass
 from typing import Any, cast
@@ -34,7 +45,7 @@ from franki_reader.coverage import (
     segment_line,
     text_names,
 )
-from franki_reader.generator import MODEL, Line, Usage, usage_of
+from franki_reader.generator import CHEAP_MODEL, MODEL, Line, Usage, usage_of
 from franki_reader.languages import LANGUAGES, Code
 
 log = logging.getLogger(__name__)
@@ -42,7 +53,7 @@ log = logging.getLogger(__name__)
 # Kept for a text: the check after reading asks two of them (src/reader/check.ts), and a course
 # unit's check asks three (src/tools/unitCheck.ts).
 QUESTIONS = 3
-ASKED = 4  # asked for, so one can fail its checks
+ASKED = 5  # asked for, so one or two can fail their checks
 CHOICES = 4  # a question's choices, the right one among them
 MAX_UNKNOWN = 1  # words in a question and its choices that are neither known nor in the text
 MAX_TOKENS = 4000
@@ -58,14 +69,19 @@ Here is the text, one line per row: its number, the line, and its English.
 
 Write {count} multiple-choice questions about what happens in it: who does something, what, \
 why, where or when. Each must be answered by one line, and must not be answerable without having \
-understood the text. When the text gives a reason for something someone does, make one of them \
-a "why" question about it, so the check asks for more than a fact a line states. Give:
+understood the text. When a line says why someone does something, in so many words (because, so, \
+in order to), make one of them a "why" question about it, so the check asks for more than a fact a \
+line states. Two things said side by side are not a reason and its result: "I want to stay here. I \
+want to pay for the ticket." gives no reason for staying, so ask no "why" about it. Ask the question \
+in other words than the line's, so it can't be matched to the line by its wording alone. Give:
 - line: the number of the line that answers it
 - question: the question in {language}, short and plain
 - english: the question in English
 - choices: {choices} answers, each with its {language} text and its English. Exactly one is right \
-by the text; the others are plausible in the situation but clearly wrong by the text. Keep them \
-about the same length.
+by the text; the others are clearly wrong by the text, yet something that could have happened in \
+this story: take them from it (another of its people, places, things or events), so a learner who \
+didn't read it can't rule them out. Never a person or thing the text doesn't have, and nothing \
+absurd ("the train wants a new teacher"). Keep them about the same length.
 - answer: the position of the right answer in choices, counting from 0
 
 Use only words that are in the text or that a learner at this level surely knows, and keep the \
@@ -191,6 +207,36 @@ def _text_words(lines: Iterable[Line], lexicon: Checker) -> tuple[set[str], list
     return words, sorted(set(names), key=len, reverse=True)
 
 
+def _words(text: str, lexicon: Checker) -> set[str]:
+    """The words of a plain string, each by its spelling and its deck entry, so a form shares a word
+    with another form of it (kaffen with kaffe)."""
+    out: set[str] = set()
+    for t in lexicon.segment(text):
+        if is_word(t):
+            out.add(_key(t, lexicon.spaced))
+            out.add(_key(lexicon.entry_of(t) or t, lexicon.spaced))
+    return out
+
+
+def _line_words(line: Line, lexicon: Checker, names: frozenset[str]) -> set[str]:
+    words: set[str] = set()
+    for p, _ in segment_line(line.text, lexicon, names):
+        if is_word(p):
+            words |= {_key(p, lexicon.spaced), _key(lexicon.entry_of(p) or p, lexicon.spaced)}
+    return words
+
+
+def _shares(
+    choice: str, words: set[str], names: list[str], question: str, lexicon: Checker
+) -> bool:
+    """Whether `choice` names one of the text's names or uses one of `words`, beyond the question's
+    own: a choice made only of the question's words says nothing about the text."""
+    asked = _words(question, lexicon)
+    if any(n in choice and n not in question for n in names):
+        return True
+    return bool((_words(choice, lexicon) - asked) & words)
+
+
 def _unknown(text: str, lexicon: Checker, words: set[str], names: list[str]) -> int:
     for name in names:
         text = text.replace(name, " ")
@@ -243,19 +289,176 @@ def check(raw: object, lines: tuple[Line, ...], lexicon: Checker) -> Question | 
     )
     if unknown > MAX_UNKNOWN:
         return None
+    marked = text_names((ln.text for ln in lines), lexicon.spaced)
+    in_line = _line_words(lines[line - 1], lexicon, marked)
+    in_text = set().union(*(_line_words(ln, lexicon, marked) for ln in lines))
+    for i, c in enumerate(choices):
+        if not _shares(c.text, in_line if i == answer else in_text, names, question, lexicon):
+            return None
     return Question(line - 1, question, english, tuple(choices), answer)
 
 
-def keep(raw: Iterable[object], lines: tuple[Line, ...], lexicon: Checker) -> tuple[Question, ...]:
-    """The questions that pass `check`, at most `QUESTIONS`, each answered by a different line."""
+def passed(
+    raw: Iterable[object], lines: tuple[Line, ...], lexicon: Checker
+) -> tuple[Question, ...]:
+    """The questions that pass `check`, each answered by a different line, in the order written."""
     kept: list[Question] = []
     for item in raw:
         q = check(item, lines, lexicon)
         if q is not None and all(k.line != q.line for k in kept):
             kept.append(q)
-        if len(kept) == QUESTIONS:
-            break
     return tuple(kept)
+
+
+def keep(raw: Iterable[object], lines: tuple[Line, ...], lexicon: Checker) -> tuple[Question, ...]:
+    """The questions that pass `check`, at most `QUESTIONS`, each answered by a different line."""
+    return passed(raw, lines, lexicon)[:QUESTIONS]
+
+
+@dataclass(frozen=True)
+class Checked:
+    """What the checking model answered to a question, as an index into its choices, or None for
+    none: once given the text (`read`), once not (`unread`)."""
+
+    read: int | None
+    unread: int | None
+
+
+def confirmed(questions: tuple[Question, ...], answers: list[Checked]) -> tuple[Question, ...]:
+    """The questions the checking model answered as marked with the text and couldn't answer
+    without it, at most `QUESTIONS`. A question it gave no answers for is dropped."""
+    kept = [
+        q
+        for q, a in zip(questions, answers, strict=False)
+        if a.read == q.answer and a.unread != q.answer
+    ]
+    return tuple(kept[:QUESTIONS])
+
+
+# Answers questions that passed `check`, as one `Checked` a question in the same order, and what
+# that cost. Raises `QuestionsFailed`.
+CheckQuestions = Callable[
+    [Code, tuple[Line, ...], tuple[Question, ...]], Awaitable[tuple[list[Checked], Usage]]
+]
+
+_CHECK_SYSTEM = """You take a multiple-choice reading test in {language}. Answer each question with the number of \
+its right choice."""
+
+_CHECK_READ = """Here is the text, one line per row with its English:
+
+{lines}
+
+Answer each question below from the text alone. Answer 0 when no choice is right by the text, or \
+more than one is.
+
+{questions}"""
+
+_CHECK_UNREAD = """You have not read the text these questions are about, and you can't. Answer a question only when \
+the question and its choices alone make one choice clearly right; when it would be a guess, answer \
+0.
+
+{questions}"""
+
+CHECK_SCHEMA: dict[str, Any] = {
+    "type": "object",
+    "properties": {
+        "answers": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {"question": {"type": "integer"}, "choice": {"type": "integer"}},
+                "required": ["question", "choice"],
+                "additionalProperties": False,
+            },
+        }
+    },
+    "required": ["answers"],
+    "additionalProperties": False,
+}
+
+
+def shuffled(q: Question) -> list[int]:
+    """The order the checking model sees `q`'s choices in, as indices into them: shuffled, the same
+    every time, since the writer tends to put the right one first."""
+    order = list(range(len(q.choices)))
+    random.Random(q.question).shuffle(order)
+    return order
+
+
+def check_message(questions: tuple[Question, ...]) -> str:
+    """The questions as the checking model reads them, numbered from 1, each choice numbered from 1
+    in its `shuffled` order."""
+    parts = []
+    for n, q in enumerate(questions, 1):
+        choices = "\n".join(
+            f"  {i}. {q.choices[c].text} ({q.choices[c].english})"
+            for i, c in enumerate(shuffled(q), 1)
+        )
+        parts.append(f"{n}. {q.question} ({q.english})\n{choices}")
+    return "\n\n".join(parts)
+
+
+def read_answers(raw: Any, questions: tuple[Question, ...]) -> list[int | None]:
+    """The checking model's answers as indices into each question's own choices, None where it
+    gave none, chose none, or named a choice the question hasn't."""
+    out: list[int | None] = [None] * len(questions)
+    items = raw.get("answers") if isinstance(raw, dict) else None
+    for item in items if isinstance(items, list) else []:
+        if not isinstance(item, dict):
+            continue
+        n, choice = item.get("question"), item.get("choice")
+        if not isinstance(n, int) or not isinstance(choice, int) or not 1 <= n <= len(questions):
+            continue
+        order = shuffled(questions[n - 1])
+        if 1 <= choice <= len(order):
+            out[n - 1] = order[choice - 1]
+    return out
+
+
+def claude_check(client: anthropic.AsyncAnthropic) -> CheckQuestions:
+    output_config: BetaOutputConfigParam = {
+        "effort": "low",
+        "format": {"type": "json_schema", "schema": CHECK_SCHEMA},
+    }
+
+    async def ask(language: Code, content: str) -> tuple[Any, Usage]:
+        try:
+            response = await client.beta.messages.create(
+                model=CHEAP_MODEL,
+                max_tokens=MAX_TOKENS,
+                system=_CHECK_SYSTEM.format(language=LANGUAGES[language].name),
+                messages=[{"role": "user", "content": content}],
+                output_config=output_config,
+            )
+        except anthropic.APIError as e:
+            raise QuestionsFailed(didnt_answer(e, doing="check the questions")) from e
+        used = usage_of(response)
+        try:
+            return json.loads(answer_text(response)), used
+        except NoAnswer as e:
+            raise QuestionsFailed(f"No answers ({e.reason})", used) from e
+        except json.JSONDecodeError as e:
+            raise QuestionsFailed("The answers weren't valid JSON", used) from e
+
+    async def answer(
+        language: Code, lines: tuple[Line, ...], questions: tuple[Question, ...]
+    ) -> tuple[list[Checked], Usage]:
+        spaced = LANGUAGES[language].spaced
+        text = "\n".join(f"{parse_line(ln.text, spaced)[0]} | {ln.english}" for ln in lines)
+        asked = check_message(questions)
+        (read, read_cost), (unread, unread_cost) = await asyncio.gather(
+            ask(language, _CHECK_READ.format(lines=text, questions=asked)),
+            ask(language, _CHECK_UNREAD.format(questions=asked)),
+        )
+        checked = [
+            Checked(r, u)
+            for r, u in zip(
+                read_answers(read, questions), read_answers(unread, questions), strict=True
+            )
+        ]
+        return checked, read_cost + unread_cost
+
+    return answer
 
 
 def claude_questions(client: anthropic.AsyncAnthropic) -> WriteQuestions:

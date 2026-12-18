@@ -146,7 +146,15 @@ Franki's (Client, below).
   prefs), written once the text passes its checks in one call (`comprehension.py`) and kept on the
   text (`texts.questions`); the code keeps a question only if its line exists, its four choices
   differ in both languages, and it uses at most one word that is neither known nor in the text, and a
-  failed call leaves the text without them. Three are kept (since 5 December 2026, for a course
+  failed call leaves the text without them. **Since 18 December 2026 a question must also stand up to
+  being answered** (the owner's choice, after a story's questions marked "to pay for the ticket" as
+  why James stays, the line's next sentence, and offered a father to a story that had only a mother):
+  the right answer uses a word of its line and each wrong one a word of the text, beyond the
+  question's own words; a "why" is asked only where a line gives the reason in so many words; and
+  Haiku answers the questions that passed twice (`claude_check`), with the text and without it,
+  their choices shuffled. Only those it answers as marked with the text and can't answer without it
+  are kept (`confirmed`); five are asked for so a dropped one leaves enough. A failed check keeps the
+  questions the code passed. Three are kept (since 5 December 2026, for a course
   unit's check, which asks three; this check still asks two). Their cost is `questions` in `/api/costs`. The listening
   and word questions are built from the text's own lines, audio and glosses, so they cost nothing.
   The score (right of those answered, "I don't know" counting as wrong) is logged with the reading

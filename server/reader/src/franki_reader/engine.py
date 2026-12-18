@@ -214,6 +214,7 @@ class Engine:
         write_meanings: meanings.WriteMeanings | None = None,
         read_wanikani: ReadWaniKani | None = None,
         write_questions: comprehension.WriteQuestions | None = None,
+        check_questions: comprehension.CheckQuestions | None = None,
         write_forms: forms.WriteForms | None = None,
         write_ipa: ai_ipa.WriteIpa | None = None,
         synthesize_parts: SynthesizeParts | None = None,
@@ -249,6 +250,7 @@ class Engine:
         self._meanings_failed: dict[Code, datetime] = {}
         self._meanings_lock = asyncio.Lock()
         self.write_questions = write_questions
+        self.check_questions = check_questions
         self.write_forms = write_forms
         # IPA Claude wrote for words Wiktionary's tables have none for (ai_ipa.py): the pass's
         # lock and last failure, as for meanings, and what's kept, read once per language and added
@@ -884,9 +886,10 @@ class Engine:
             self.ai_ipa(language).update(written)
 
     async def fill_questions(self, text: StoredText) -> None:
-        """Writes the questions for the check after reading (comprehension.py) and keeps them on the
-        text, with what the call cost. A failure is logged and leaves the text without them; it
-        never keeps a text from being served."""
+        """Writes the questions for the check after reading (comprehension.py), has the cheaper
+        model answer them to keep only those it confirms, and keeps them on the text, with what
+        both cost. A failed writing is logged and leaves the text without them, a failed check keeps
+        the questions the code passed; neither keeps a text from being served."""
         if self.write_questions is None or text.questions:
             return
         _, lexicon = self.snapshot(text.language)
@@ -899,8 +902,18 @@ class Engine:
                     self.conn, "questions", text.language, self.clock(), e.usage.cost_usd()
                 )
             return
-        kept = comprehension.keep(raw, text.lines, lexicon)
-        store.save_questions(self.conn, text.id, kept)
+        kept = comprehension.passed(raw, text.lines, lexicon)
+        if self.check_questions is not None and kept:
+            try:
+                answers, checking = await self.check_questions(text.language, text.lines, kept)
+                kept, used = comprehension.confirmed(kept, answers), used + checking
+            except comprehension.QuestionsFailed as e:
+                # Kept as the code passed them, as before the check: better than none.
+                log.warning(
+                    "Couldn't check questions for %s text %d: %s", text.language, text.id, e
+                )
+                used += e.usage
+        store.save_questions(self.conn, text.id, kept[: comprehension.QUESTIONS])
         store.save_call_cost(self.conn, "questions", text.language, self.clock(), used.cost_usd())
 
     async def fill_forms(self, texts: list[StoredText]) -> None:
