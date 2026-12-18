@@ -33,7 +33,6 @@ export function DeckFontOptions({ deck, all, scripts, onChange }: {
   const need = scripts.map((x) => SCRIPT_NAMES[x]).join(' and ');
   return (
     <Section
-      title="Card fonts"
       footer={(
         <Help>
           {mode === 'random'

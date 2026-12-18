@@ -46,8 +46,7 @@ export function DeckDailyLimits({ settings, onChange, newSetByGoal }: {
       title="Daily limits"
       footer={(
         <Help>
-          New cards are the words you haven't studied yet. Each one you learn comes back for reviews, so more new cards a day
-          means more reviews in the weeks after. These are kept in Franki, since this deck isn't in an Anki collection.
+          More new cards a day means more reviews in the weeks after. Kept in Franki, since this deck isn't in an Anki collection.
         </Help>
       )}
     >
