@@ -1,6 +1,7 @@
 import pytest
 
-from franki_reader.coverage import FLOOR, Lexicon, check, parse_line, segment_line
+from franki_reader.coverage import FLOOR, Lexicon, check, parse_line, segment_line, text_names
+from franki_reader.spaced import SpacedLexicon
 
 # The four phrases are real entries in the Thai deck, and the brief's feasibility test called out the
 # words inside them (ข้าวเหนียว, รับ, เก็บ, ตุ๊กตุ๊ก) as false misses: the deck has them only inside
@@ -192,17 +193,42 @@ def test_the_name_marks_are_dropped_from_the_plain_text() -> None:
 
 
 def test_only_the_marked_occurrence_is_a_name(lexicon: Lexicon) -> None:
-    # มะม่วง is a deck word (mango) that is also used here as a name, once.
-    pieces = segment_line("มะม่วง|กิน|~มะม่วง~", lexicon)
+    # มะม่วง is a known deck word (mango) that is also used here as a name, once: unmarked, it's
+    # the word, even though the text marks the name.
+    line = "มะม่วง|กิน|~มะม่วง~"
+    pieces = segment_line(line, lexicon, text_names([line], False))
     assert [(p, n) for p, n in pieces if p == "มะม่วง"] == [("มะม่วง", False), ("มะม่วง", True)]
+
+
+def test_a_name_the_text_marks_elsewhere_is_a_name_where_it_is_left_unmarked(
+    lexicon: Lexicon,
+) -> None:
+    # The model marked เจมส์ in narration but not where the mother speaks to him in a quote,
+    # which showed the name as an unknown word.
+    lines = ["~เจมส์~|นั่ง|กิน", "แม่|ถาม «เจมส์|กิน|ไหม|คะ»", "«*เจมส์*»"]
+    names = text_names(lines, False)
+    assert names == {"เจมส์"}
+    assert ("เจมส์", True) in segment_line(lines[1], lexicon, names)
+    assert "เจมส์" not in check(lines[:2], lexicon).words("unknown")
+    # A word in a stretch word's asterisks is left as the model wrote it.
+    assert ("เจมส์", True) not in segment_line(lines[2], lexicon, names)
+    # Without the marked line, nothing says it's a name.
+    assert "เจมส์" in check(lines[1:2], lexicon).words("unknown")
+
+
+def test_an_unmarked_name_matches_whatever_its_capitals_in_a_spaced_language() -> None:
+    lexicon = SpacedLexicon("pl", ["mieszkać", "tu"])
+    lines = ["~Kasia~|mieszka|tu.", "«KASIA,|tu!»"]
+    pieces = segment_line(lines[1], lexicon, text_names(lines, True))
+    assert ("KASIA", True) in pieces
 
 
 def test_a_name_is_not_joined_to_the_word_before_it() -> None:
     # ข้างต้น (aforementioned) is a dictionary word, but here it is ข้าง (beside) + the name ต้น.
     lexicon = Lexicon([*DECK, "ข้าง", "ต้น", "ข้างต้น"])
-    pieces = segment_line("เขา|อยู่|ข้าง|~ต้น~", lexicon)
+    pieces = segment_line("เขา|อยู่|ข้าง|~ต้น~", lexicon, frozenset())
     assert pieces[-2:] == [("ข้าง", False), ("ต้น", True)]
-    assert segment_line("อยู่|ข้างต้น", lexicon)[-1] == ("ข้างต้น", False)
+    assert segment_line("อยู่|ข้างต้น", lexicon, frozenset())[-1] == ("ข้างต้น", False)
 
 
 def test_names_are_listed_once_in_order(lexicon: Lexicon) -> None:

@@ -337,6 +337,7 @@ def test_a_story_keeps_its_cast_and_each_episode_hears_the_ones_before() -> None
         "cast": "Noi sells noodles.",
         "recap": "Noi opens.",
         "plan": "Noi's stall is threatened.",
+        "speech": [{"name": "Noi", "speech": "says ผม and ครับ"}],
     }
     second = {**IN_RANGE, "recap": "It rains on Noi.", "plan": "Noi saves the stall."}
     model = ScriptedModel(first, second)
@@ -367,8 +368,10 @@ def test_a_story_keeps_its_cast_and_each_episode_hears_the_ones_before() -> None
     assert "season's plan so far:\nNoi's stall is threatened." in asked
     last = IN_RANGE["lines"][-1]["english"]
     assert f"How the latest episodes ended, each one's last line (English):\n- {last}\n" in asked
+    assert "How the characters talk so far; keep to it:\n- Noi: says ผม and ครับ\n" in asked
     story = store.get_story(e.conn, story_id)
     assert story is not None and story.plan == "Noi saves the stall."
+    assert story.speech == {"Noi": "says ผม and ครับ"}
     assert 'episode 2 of an ongoing story, "Noi\'s stall"' in asked
     assert "Noi opens." in asked and "Noi sells noodles." in asked
 

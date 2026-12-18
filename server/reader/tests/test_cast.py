@@ -14,6 +14,7 @@ from franki_reader.cast import (
     clean_presets,
     line_parts,
     parse_speakers,
+    parse_speech,
     presets,
     quotation_texts,
     quote_problems,
@@ -62,6 +63,21 @@ def test_speakers_are_read_from_the_draft_and_the_bad_ones_left_out() -> None:
     )
     assert found == (Speaker("Аня", "female", "child"), Speaker("Дед", "male", "adult"))
     assert parse_speakers(None) == () and parse_speakers("x") == ()
+
+
+def test_how_characters_speak_is_read_once_each_and_the_empty_ones_left_out() -> None:
+    found = parse_speech(
+        [
+            {"name": " James ", "speech": " says ผม  and ครับ;\n calls Ploy คุณ "},
+            {"name": "james", "speech": "says เรา"},  # the same name again: the first wins
+            {"name": "Ploy", "speech": "  "},
+            {"name": "", "speech": "says ฉัน"},
+            "Mother",
+        ]
+    )
+    assert found == (("James", "says ผม and ครับ; calls Ploy คุณ"),)
+    assert parse_speech(None) == () and parse_speech("x") == ()
+    assert len(parse_speech([{"name": "A", "speech": "x" * 1000}])[0][1]) == 240
 
 
 def test_each_character_gets_a_voice_nobody_else_has_and_the_narrator_keeps_the_mans() -> None:

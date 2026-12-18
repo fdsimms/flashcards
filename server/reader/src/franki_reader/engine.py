@@ -623,6 +623,7 @@ class Engine:
                 store.name_story(self.conn, story.id, result.series, result.cast)
             if story:
                 store.set_story_plan(self.conn, story.id, result.plan)
+                store.set_story_speech(self.conn, story.id, result.speech)
                 if context:
                     store.add_story_characters(self.conn, story.id, result.xray, context.episode)
                 # Before the audio, which reads the voices: a new character is given one now and
@@ -1848,6 +1849,7 @@ class Engine:
             ),
             titles=tuple(dict.fromkeys(t.title for t in told if t.title))[-STORY_RECAPS:],
             endings=tuple(t.lines[-1].english for t in told[-STORY_ENDINGS:] if t.lines),
+            speech=tuple(story.speech.items()),
         )
 
     def _names_taken(self, story: Story) -> tuple[str, ...]:

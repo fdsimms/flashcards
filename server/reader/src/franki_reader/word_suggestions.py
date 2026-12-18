@@ -25,7 +25,7 @@ from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 
 from franki_reader import store
-from franki_reader.coverage import Checker, is_word, segment_line
+from franki_reader.coverage import Checker, is_word, segment_line, text_names
 from franki_reader.frequency import rank_of
 from franki_reader.languages import LANGUAGES, Code
 from franki_reader.lexicon import Entry, deck_lexicon
@@ -98,9 +98,10 @@ def from_texts(
     A name is never one."""
     found: dict[str, tuple[str, str, set[int], int | None]] = {}
     for text in texts:
+        names = text_names((ln.text for ln in text.lines), lexicon.spaced)
         for line in text.lines:
             starts = True  # no word yet in this sentence
-            for piece, is_name in segment_line(line.text, lexicon):
+            for piece, is_name in segment_line(line.text, lexicon, names):
                 if not is_word(piece):
                     starts = starts or bool(_SENTENCE_END.search(piece))
                     continue

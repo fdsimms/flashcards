@@ -27,7 +27,7 @@ from anthropic.types.beta import BetaMessageParam, BetaOutputConfigParam
 
 from franki_reader import store
 from franki_reader.claude_errors import NoAnswer, answer_text, didnt_answer
-from franki_reader.coverage import Checker, is_word, segment_line
+from franki_reader.coverage import Checker, is_word, segment_line, text_names
 from franki_reader.generator import CHEAP_MODEL, Usage, usage_of
 from franki_reader.ipa import ipa_of, table
 from franki_reader.languages import LANGUAGES, Code
@@ -129,8 +129,9 @@ def missing(texts: Iterable[StoredText], lexicon: Checker, kept: dict[str, str])
     for text in texts:
         if not has_table(text.language):
             continue
+        names = text_names((ln.text for ln in text.lines), lexicon.spaced)
         for line in text.lines:
-            for piece, is_name in segment_line(line.text, lexicon):
+            for piece, is_name in segment_line(line.text, lexicon, names):
                 word = key(piece)
                 if is_name or not is_word(piece) or " " in piece.strip() or word in seen:
                     continue

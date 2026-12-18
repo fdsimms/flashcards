@@ -18,7 +18,7 @@ import anthropic
 from anthropic.types.beta import BetaMessageParam, BetaOutputConfigParam
 
 from franki_reader.claude_errors import NoAnswer, answer_text, didnt_answer
-from franki_reader.coverage import Checker, check, is_word, segment_line
+from franki_reader.coverage import Checker, check, is_word, segment_line, text_names
 from franki_reader.generator import CHEAP_MODEL, MODEL, NATURAL_ENGLISH, Usage, usage_of
 from franki_reader.languages import LANGUAGES, Code
 from franki_reader.tts import azure_usd, billed_chars
@@ -237,8 +237,9 @@ def preview_lines(
     coverage = check((line.text for line in lines), lexicon)
     counts: dict[str, int] = {}
     shown: dict[str, str] = {}
+    names = text_names((ln.text for ln in lines), lexicon.spaced)
     for line in lines:
-        for piece, is_name in segment_line(line.text, lexicon):
+        for piece, is_name in segment_line(line.text, lexicon, names):
             if is_name or not is_word(piece) or lexicon.status(piece) == "known":
                 continue
             k = piece.casefold()

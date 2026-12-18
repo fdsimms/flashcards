@@ -18,6 +18,7 @@ from franki_reader.generator import (
 )
 from franki_reader.languages import HIDDEN_LANGUAGES, LANGUAGES, Code
 from franki_reader.reader import (
+    names_of,
     render,
     render_line,
 )
@@ -191,6 +192,7 @@ def recap_json(text: StoredText, engine: Engine) -> dict[str, Any] | None:
         engine.meanings(text.language),
         deck_translits,
         ai_ipa=engine.ai_ipa(text.language),
+        names=names_of(text, lexicon.spaced),
     )
     return {"english": text.recap_english, "words": words}
 

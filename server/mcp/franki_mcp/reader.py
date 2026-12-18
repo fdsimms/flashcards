@@ -192,7 +192,7 @@ def register(server: MCPServer, client: ReaderClient) -> None:
         cover as of now (`unknown`, `partial`: the deck may have changed since it was written);
         its practice words and grammar targets, the glosses the model wrote, `meanings` (what
         Claude gave the words nothing else glossed, in their sense here), the comprehension
-        questions with the right answer's index, a story's premise, cast, plan, the voices its characters were given, episode recap and
+        questions with the right answer's index, a story's premise, cast, plan, the voices its characters were given, how each talks (`speech`), episode recap and
         choices, the model that wrote it, and every reading (rating, words the reader flagged,
         time). `asked` is everything Claude answered when the owner asked about a line, by line
         (`line`, the index in `lines`) and `kind`: "explain" (Explain, with `version` and
