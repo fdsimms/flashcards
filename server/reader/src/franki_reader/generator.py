@@ -214,7 +214,8 @@ class StoryContext:
     ending: tuple[str, ...] = ()
     # The English of what the reader chose at the end of the last episode, if they chose.
     chosen: str = ""
-    # Where the model last said the season was heading, replaced by every episode's own.
+    # The season's plan as the model last wrote it (its question, what each character wants, a
+    # line for each episode, the open threads), replaced by every episode's own.
     plan: str = ""
     # The characters who already have a voice in the story (cast.py): they're kept for good, so
     # an episode lists only the speakers it adds.
@@ -230,6 +231,9 @@ class StoryContext:
     names: tuple[tuple[str, int], ...] = ()
     # The latest episodes' titles, so a new one doesn't repeat one (two episodes were แหวนสองวง).
     titles: tuple[str, ...] = ()
+    # The last line of each of the latest episodes in English, oldest first. Told only how the
+    # one before ended, eight of a story's first eleven episodes ended on a phone ringing.
+    endings: tuple[str, ...] = ()
 
     @property
     def season(self) -> int:
@@ -806,6 +810,9 @@ STORY_RECAPS = 12
 # How many of the last episode's final lines the next episode's request quotes.
 STORY_ENDING_LINES = 3
 
+# How many of the latest episodes' last lines the next episode's request lists, so it ends another way.
+STORY_ENDINGS = 5
+
 
 _CHOICES_ASK = (
     f'In "choices", end the episode on a decision: give {MIN_CHOICES} or {MAX_CHOICES} short '
@@ -816,9 +823,11 @@ _CHOICES_ASK = (
     'person, by name, the way the narrator tells it ("Fai waits here for the police"): never '
     "as the reader or a character speaking, so no I, we, us, our or you. "
     "The decision belongs in the choices, not in the text: end the "
-    "text on a concrete moment (something heard, seen or said, or someone arriving), and never "
+    "text on a concrete moment (something seen, said or done), and never "
     "on a line saying a character must decide, choose or work out what to do. That wording "
-    "closed episode after episode."
+    "closed episode after episode. Don't end on a phone ringing, a call or message coming in, or "
+    "someone arriving either: with few words they are the easy ending, and they were nearly "
+    "every episode's."
 )
 
 
@@ -920,7 +929,11 @@ _STORY_RULES = (
     "episodes either, such as a character staying silent or holding the same object in the same "
     "place. Make something interesting happen that moves the story toward the season's end. "
     "Where it fits the story, let more than one thing happen, so the episode moves on by more "
-    "than a single step; a quieter episode is fine when the story calls for one."
+    "than a single step; a quieter episode is fine when the story calls for one. "
+    "The main characters drive the story: a problem of theirs is solved by what they do, or it "
+    "costs them something, and another character never simply hands them the answer (a job, a "
+    "room, the money they need). Let things happen where the characters are, in a scene, rather "
+    "than through a phone call or message bringing news: at most one call or message an episode."
 )
 
 
@@ -962,6 +975,42 @@ def _name_spellings(story: StoryContext) -> str:
     )
 
 
+def _earlier_endings(story: StoryContext) -> str:
+    """How the latest episodes ended, so this one ends another way."""
+    if not story.endings:
+        return ""
+    return (
+        "How the latest episodes ended, each one's last line (English):\n"
+        + "\n".join(f"- {e}" for e in story.endings)
+        + "\nEnd this episode on a different kind of moment from every one of these.\n"
+    )
+
+
+def _plan_ask(chosen: bool) -> str:
+    """The season's plan an episode returns: a fixed shape, so the next episode has a step to take,
+    each character's want and the threads still open. Asked for as two or three sentences, the
+    plan was rewritten each episode and drifted: a season answered its question in episode 5 and
+    then again in 7 and 8, and a debt and a mother's doubt were opened and never heard of again."""
+    last = SEASON_EPISODES
+    return (
+        'In "plan", give the season\'s plan in English, in these four parts, each starting on a '
+        "line of its own with its label:\n"
+        "Question: the season's main question, in one sentence. It stays open until the finale "
+        f"(episode {last}): no episode before it answers it, or answers it and then asks it again.\n"
+        "Wants: a line for each main character, saying what they want this season and what stands "
+        "in their way. Every main character wants something, not only the one the season is "
+        "about.\n"
+        f'Episodes: a line for each of the season\'s {last} episodes, "1:" to "{last}:", saying what '
+        "happens in it. Keep the lines of the episodes already told as they happened, write this "
+        "one's as it happened, and change a later one only where this episode"
+        + (" or the reader's choice" if chosen else "")
+        + " changes it. Give each episode an event and a place of its own, not one from an "
+        "episode before it.\n"
+        "Open threads: a line for each storyline started and not yet closed (a debt, a secret, a "
+        "promise, a doubt). Leave out any that this episode closed."
+    )
+
+
 def _earlier_titles(story: StoryContext) -> str:
     """The latest episodes' titles, so this one's is its own."""
     if not story.titles:
@@ -975,11 +1024,7 @@ def _earlier_titles(story: StoryContext) -> str:
 
 def _story_intro(story: StoryContext) -> str:
     last = SEASON_EPISODES
-    plan_ask = (
-        'In "plan", say in two or three English sentences where this season is heading and how it '
-        f"ends in its finale (episode {last}), updated for what happens in this episode"
-        + (" and what the reader chose." if story.chosen else ".")
-    )
+    plan_ask = _plan_ask(bool(story.chosen))
     if story.episode == 1:
         about = f"It's about: {story.about}" if story.about else "Choose what it's about yourself."
         return (
@@ -1034,7 +1079,11 @@ def _story_intro(story: StoryContext) -> str:
         elif story.season_episode == last - 1:
             place += " The next episode is the finale, so bring the story to its turning point."
         plan = (
-            f"The season's plan so far: {story.plan}\n"
+            f"The season's plan so far:\n{story.plan}\n"
+            f'Write this episode as the plan\'s line "{story.season_episode}:" describes it'
+            + (", unless the reader's choice changes it" if story.chosen else "")
+            + ". Move at least one open thread on or close it, and don't open one again once "
+            "it's closed.\n"
             if story.plan
             else "The season has no plan yet: decide how it ends in its finale.\n"
         )
@@ -1045,8 +1094,9 @@ def _story_intro(story: StoryContext) -> str:
         f"{_taken_names(story)}"
         f"The story so far, a recap of each episode:\n{so_far}\n"
         f"{_earlier_titles(story)}"
+        f"{_earlier_endings(story)}"
         f"{_STORY_RULES}\n"
-        f'{_RECAP_ASK} {plan_ask} Leave "series" and "cast" empty.'
+        f'{_RECAP_ASK} {plan_ask}\nLeave "series" and "cast" empty.'
     )
 
 
