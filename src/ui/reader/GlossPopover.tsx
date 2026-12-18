@@ -24,7 +24,7 @@ import { accentsOf, readingWithAccents } from '../../core/accentDictionary';
 import { isNorwegian, toneChip, tonesOf } from '../../core/norwegianTones';
 import { wordToneShape } from '../../core/wordTone';
 import { useNorwegianTones } from '../norwegianTonesFile';
-import { useDeckHasWord } from '../useDeckHasWord';
+import { useDeckLookup } from '../useDeckHasWord';
 import { useHeldWords } from '../held';
 import { useNoteQueue } from '../useNoteQueue';
 import { wordQueued } from '../../reader/noteQueue';
@@ -107,15 +107,16 @@ export function GlossPopover({ tapped, docked, characters, onXray, language, mea
   const norwegianTones = useNorwegianTones(isNorwegian(language ?? undefined));
   const tones = tapped && norwegianTones ? tonesOf(norwegianTones, tapped.word.text) : [];
   // A word the deck has as a new card reads as unknown to the server; the phone's collection knows better.
-  const unstudiedInDeck = useDeckHasWord(tapped?.word, language);
+  const { has: unstudiedInDeck, pending: deckPending } = useDeckLookup(tapped?.word, language);
   // A word already added is in the note queue (or held for it) until it's approved, and isn't a note yet.
   const { queue } = useNoteQueue(api);
   const held = useHeldWords();
   const queued = !!tapped && !!language && wordQueued(queue?.items ?? [], held, language, [tapped.word.text, tapped.word.lemma]);
   useEffect(() => {
-    if (!tapped || side || popHeight <= 0) return;
+    // Waits for the deck lookup: its answer adds or removes rows, and the popup would open at one height and then resize.
+    if (!tapped || side || popHeight <= 0 || deckPending) return;
     setSide(tapped.y - POPOVER_GAP - popHeight >= insets.top + space.s ? 'above' : 'below');
-  }, [tapped, side, popHeight, insets.top]);
+  }, [tapped, side, popHeight, insets.top, deckPending]);
   useEffect(() => {
     setLooked('');
     if (!tapped || !meaningLookup || tapped.guess || !needsMeaning(tapped.word)) return;
