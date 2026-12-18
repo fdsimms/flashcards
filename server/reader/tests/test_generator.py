@@ -663,6 +663,9 @@ def test_a_story_episode_asks_for_choices_and_is_told_what_was_chosen() -> None:
 
     first = request_message(TextRequest("a stall", story=StoryContext(1, "a stall")))
     assert '"choices"' in first
+    # Each option answers the moment the episode ends on and gives something up.
+    assert "costs or risks something the others don't" in first
+    assert "Never an option that ignores the moment" in first
     chose = request_message(
         TextRequest("a stall", story=StoryContext(2, "", "Noi's stall", chosen="Noi calls Ton."))
     )

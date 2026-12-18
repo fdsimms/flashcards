@@ -850,7 +850,12 @@ _CHOICES_ASK = (
     "options for what happens next, each one line of the story's language written like the text "
     '(| between words, only words the learner knows) with its English in "english". Make the '
     "options lead to clearly different next episodes, and gloss any word in them that isn't on "
-    "the list, as for the lines. Write each option about the story's characters in the third "
+    "the list, as for the lines. Each option is something a main character chooses to do about "
+    "the moment the episode ends on (an answer to what was just asked, what to do about what just "
+    "happened), and each costs or risks something the others don't, so picking one gives "
+    "something up (taking the job means missing the train home; going home means losing the "
+    "job). Never an option that ignores the moment, like going to the park while the teacher "
+    "waits for an answer, and never one that only fetches or checks something. Write each option about the story's characters in the third "
     'person, by name, the way the narrator tells it ("Fai waits here for the police"): never '
     "as the reader or a character speaking, so no I, we, us, our or you. "
     "The decision belongs in the choices, not in the text: end the "
