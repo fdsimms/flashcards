@@ -58,6 +58,7 @@ from franki_reader.generator import (
     MODEL,
     STORY_EFFORT,
     STORY_ENDING_LINES,
+    STORY_ENDINGS,
     STORY_RECAPS,
     Ask,
     Form,
@@ -1846,6 +1847,7 @@ class Engine:
                 ([ln.text for ln in t.lines] for t in told), LANGUAGES[story.language].spaced
             ),
             titles=tuple(dict.fromkeys(t.title for t in told if t.title))[-STORY_RECAPS:],
+            endings=tuple(t.lines[-1].english for t in told[-STORY_ENDINGS:] if t.lines),
         )
 
     def _names_taken(self, story: Story) -> tuple[str, ...]:
