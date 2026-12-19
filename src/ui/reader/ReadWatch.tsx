@@ -31,6 +31,7 @@ import { EpisodePane } from './EpisodePane';
 import { useWatchEpisode } from './useWatchEpisode';
 import { useWatchPlaylist } from './useWatchPlaylist';
 import { WatchPlaylistBar } from './WatchPlaylistBar';
+import type { QueueItem } from '../../reader/watchPlaylist';
 import { WatchControls } from './WatchControls';
 import { ShadowPanel } from './ShadowPanel';
 import { useShadowing } from './useShadowing';
@@ -64,10 +65,10 @@ export function ReadWatch({ api, textId, at, list, autoplay = false, onSwitch, o
   list?: string;
   /** Starts the video at once: the next one of a list. */
   autoplay?: boolean;
-  /** Switches to another text of the list. */
-  onSwitch: (textId: number, autoplay: boolean) => void;
+  /** Switches to another video of the list, with its text or without. */
+  onSwitch: (item: QueueItem, autoplay: boolean) => void;
   onOpenList: () => void;
-  /** Where an episode starts, in seconds (Now Playing's Read along); else where it stopped. */
+  /** Where an episode starts, in seconds (Now Playing's Read along), else where it stopped; where a video starts (its lines were ready while it played). */
   at?: number;
   onPlayWord: (word: string, language: GlossLanguage, say?: string) => void;
   /** Add to deck, asked with the text's own language; undefined without a deck for it (useMiningFor). */
@@ -242,7 +243,8 @@ export function ReadWatch({ api, textId, at, list, autoplay = false, onSwitch, o
     const read = spokenLanguage(text.language);
     if (read) recordExtraRead(read);
   };
-  const playlist = useWatchPlaylist({ api, text, list, onSwitch, logFinished });
+  // A failure to log it doesn't stop the next video: the Finished button is still there to try again.
+  const playlist = useWatchPlaylist({ api, videoId: text?.video?.id, language: text?.language, list, onSwitch, finished: () => { void logFinished().catch(() => undefined); } });
 
   const finish = async () => {
     if (!text || finishing) return;
@@ -385,7 +387,7 @@ export function ReadWatch({ api, textId, at, list, autoplay = false, onSwitch, o
     >
       <StatusBar hidden={theater.on} />
       <View ref={header.ref} onLayout={header.onLayout} style={{ flex: 1, ...header.hold, paddingTop: theater.on ? 0 : header.top }}>
-      {video ? <VideoPane id={video.id} autoplay={autoplay} fill={theater.on} bind={bind} onTime={onTime} onPlaying={setPlaying} onEnded={playlist.onEnded} onError={setPlayerError} /> : null}
+      {video ? <VideoPane id={video.id} autoplay={autoplay} start={at} fill={theater.on} bind={bind} onTime={onTime} onPlaying={setPlaying} onEnded={playlist.onEnded} onError={setPlayerError} /> : null}
       <View style={{ ...readable, flex: 1, width: '100%', display: theater.on ? 'none' : 'flex' }}>
         {video ? <View style={{ paddingHorizontal: space.l, paddingVertical: space.s }}>{controls}</View> : null}
         {playerError && video ? (

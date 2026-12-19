@@ -76,7 +76,7 @@ export function NowPlaying() {
       const from = at?.kind === 'episode' && at.key === keyOf(now) ? at.seconds : now.resume ?? 0;
       // A prepared episode opens Watch itself, a page; the others open the show at it, where the check or the price is.
       if (readAlong.watch != null) router.push({ pathname: '/watch', params: { text: String(readAlong.watch), at: String(Math.round(from)) } });
-      else router.push({ pathname: '/read-write', params: { kind: 'podcast', feed: now.feed, guid: now.guid, language: now.language, at: String(Math.round(from)) } });
+      else router.push({ pathname: '/show', params: { feed: now.feed, guid: now.guid, language: now.language, at: String(Math.round(from)) } });
     } else {
       // Where it is now if it's playing, else where Up Next stopped it: the reader plays on from that line.
       const at = host.position();
@@ -91,7 +91,7 @@ export function NowPlaying() {
   const openShow = () => {
     if (now.kind !== 'episode') return;
     router.back();
-    router.push({ pathname: '/read-write', params: { kind: 'podcast', feed: now.feed, language: now.language } });
+    router.push({ pathname: '/show', params: { feed: now.feed, language: now.language } });
   };
 
   const chooseSleep = () => {

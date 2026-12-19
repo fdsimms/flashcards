@@ -47,7 +47,38 @@ export function useEpisodeDownloadActions() {
     ]);
   };
 
+  /** Several at once, from a show's Select: asked once on cellular, one after another; those kept already are skipped. */
+  const downloadMany = (items: readonly QueuedEpisode[]) => {
+    const wanted = items.filter((i) => !savedOf(kept, i.feed, i.guid) && !downloading.has(episodeKey(i.feed, i.guid)));
+    if (!wanted.length) return;
+    const what = wanted.length === 1 ? `"${wanted[0].title}"` : `${wanted.length} episodes`;
+    const path = connection.get().path;
+    if (path === 'none') {
+      Alert.alert(`Couldn't download ${what}`, "You're offline. Try again once you're connected.");
+      return;
+    }
+    const run = () => { void (async () => { for (const item of wanted) await save(item); })(); };
+    if (path !== 'cellular' || !episodeDownloads.settings().wifiOnly) { run(); return; }
+    const bytes = wanted.reduce((sum, i) => sum + (approxBytes(i.seconds) ?? 0), 0);
+    Alert.alert("You're on cellular", bytes ? `Downloading ${what} uses about ${sizeLabel(bytes)} of cellular data.` : `Downloading ${what} uses cellular data.`, [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Download', onPress: run },
+    ]);
+  };
+
+  /** Several downloads removed at once, asked first; those not kept are skipped. */
+  const removeMany = (items: readonly QueuedEpisode[]) => {
+    const keys = items.filter((i) => savedOf(kept, i.feed, i.guid)).map((i) => episodeKey(i.feed, i.guid));
+    if (!keys.length) return;
+    Alert.alert(keys.length === 1 ? 'Remove 1 download from this iPhone?' : `Remove ${keys.length} downloads from this iPhone?`, "You can download them again while you're online.", [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Remove', style: 'destructive', onPress: () => episodeDownloads.remove(keys) },
+    ]);
+  };
+
   return {
+    downloadMany,
+    removeMany,
     /** The menu's download action for this episode, after Play Now, Play Next and Play Later. */
     extras(item: QueuedEpisode): MenuExtra[] {
       if (downloading.has(episodeKey(item.feed, item.guid))) return [{ label: 'Stop Downloading', onPress: () => episodeDownloads.cancel(item.feed, item.guid) }];
