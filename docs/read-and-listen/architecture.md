@@ -2861,6 +2861,15 @@ next episode is the top of the shelf.
   itself as before; one written for an episode that is then dropped is kept in memory by story and
   episode, so writing it again doesn't pay twice. A season already running keeps its plan: the
   planner first runs at the next season's start.
+
+- **A story's place shows, lightly** (19 December 2026, the owner: "we don't have to be super strict
+  about it", after รักที่กรุงเทพ ran 13 episodes in a market, a school and a house that could be
+  anywhere). The season planner (`season_plan.py`) and every episode (`_STORY_RULES`) are told that
+  when the title or what the story was asked to be about names a place or a world, it shows: a
+  street, a landmark, how people get around, what they eat, a detail or two and not a tour. It is a
+  nudge, not a check: nothing is counted or dropped for a missing place. A place's name is marked in
+  tildes like a character's, so it stays out of the known-word target (the four-names limit applies).
+  A season already planned keeps its plan, so a running story picks this up at its next season.
 - **Each character keeps how they talk** (18 December 2026, the owner, after the texts audit of
   both Thai series). Ton called himself หนู in one episode and ผม in the next, the man in black
   switched between ฉัน and ผม, James between ผม and เรา, and children called adults คุณ. Each

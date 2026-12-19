@@ -80,6 +80,9 @@ something, and nobody simply hands them the answer (a job, a room, the money the
 - Each episode has an event and a place of its own, moves the season on, and could not be swapped \
 with another. Raise the stakes toward a turning point in episode {SEASON_EPISODES - 1}.
 - Things happen where the characters are, in scenes, rather than as news by phone or message.
+- If the story's title or what it was asked to be about names a place or a world, let it show. \
+Give episodes a place that belongs to it (a street, a landmark, a kind of transport, a market, a \
+local dish), so the story couldn't be set anywhere else. A few details are enough, not a tour.
 - Keep every event something that can be shown with everyday words: what people do, say, decide \
 and find, in places like homes, shops, streets, work and school. Leave out anything that needs \
 technical, legal or medical detail to follow.
