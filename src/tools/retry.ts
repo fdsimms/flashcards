@@ -50,6 +50,12 @@ export function queueMiss<T>(r: Retries<T>, scope: string, key: string, item: T,
   return { scope, queue: [...at.queue, { key, item, wait }], queued: [...at.queued, key] };
 }
 
+/** `r` without a miss of the question `key`, when the learner marked that answer correct: it isn't handed back, and a later miss of it (taking the mark back) queues again. */
+export function dropMiss<T>(r: Retries<T>, scope: string, key: string): Retries<T> {
+  if (r.scope !== scope) return r;
+  return { ...r, queue: r.queue.filter((w) => w.key !== key), queued: r.queued.filter((k) => k !== key) };
+}
+
 /**
  * The question after the one showing (`currentKey`): one question has passed for each waiting, so
  * the first missed comes back once it's due, unless it's the one showing; anything else is
