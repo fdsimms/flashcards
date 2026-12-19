@@ -270,10 +270,13 @@ def register(server: MCPServer, client: ReaderClient) -> None:
     async def get_grammar_page(kind: Literal["topic", "point"], page_id: str) -> dict[str, Any]:
         """One grammar page in full, with `kind` and `id` as list_grammar_pages gives them. A
         topic has Claude's `lead`, `explanation` (Markdown) and `examples`; a point has its
-        `examples` with the catalog's own description beside them (`point_note`,
-        `point_example`: written by hand, not by Claude). Each example is {line, english, words},
-        `words` being the point's words in the line. Read-only: unlike opening the page in the
-        app, this never starts a write."""
+        `examples` with the catalog's own description beside them (`point_note`, `point_example`,
+        `point_explanation` in Markdown and `point_related`: written by hand, not by Claude).
+        A point nobody has opened yet has no lesson of Claude's, so its status is "catalog" and
+        `examples` is empty, but the catalog's description is still there: read it to see what
+        the point teaches. Each example is {line, english, words}, `words` being the point's
+        words in the line. Read-only: unlike opening the page in the app, this never starts a
+        write."""
         return await get(f"/api/audit/grammar/{kind}/{page_id}")
 
     @server.tool(annotations=READ)

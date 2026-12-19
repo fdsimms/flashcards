@@ -880,6 +880,9 @@ export function createApi(
     markedWords: () => call<MarkedWord[]>('GET', '/api/words'),
     grammar: () => call<GrammarList>('GET', '/api/grammar'),
     drills: (points: string[], count: number) => call<DrillSet>('POST', '/api/drills', { points, count }),
+    // The week's passage and mistakes for a weekly test (server weekly_test.py): written the first time they're asked for,
+    // so `writing` means ask again soon. Grades nothing; the test is scored on the phone (src/tools/weeklyTest.ts).
+    weeklyTest: (body: { language: Language; week: string; points: string[] }) => call<Schemas['WeeklyTestOut']>('POST', '/api/weekly-test', body),
     // The queued words. Asking also starts filling in any that are due, so ask again while some are waiting.
     noteQueue: () => call<NoteQueue>('GET', '/api/note-queue'),
     // These answer 202 with the queue, which `call` would drop.

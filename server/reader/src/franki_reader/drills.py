@@ -176,7 +176,7 @@ def request_message(language: Code, point: Point, count: int) -> str:
     )
 
 
-def _found_in(line: str, part: str, point: Point, lexicon: Checker) -> bool:
+def found_in(line: str, part: str, point: Point, lexicon: Checker) -> bool:
     """Whether the point's finder matches words inside `part` of the line (finders lowercase a
     spaced language's words)."""
     matches = grammar.find_in_lines([line], lexicon, (point.id,))[point.id]
@@ -205,15 +205,19 @@ def check(raw: object, point: Point, lexicon: Checker) -> GapQuestion | None:
     if len(wrong) < WRONG or "—" in text or any(c in before + answer + after for c in "|*~"):
         return None
     line = before + answer + after
-    if not _found_in(line, answer, point, lexicon):
+    if not found_in(line, answer, point, lexicon):
         return None
-    if any(_found_in(before + w + after, w, point, lexicon) for w in wrong):
+    if any(found_in(before + w + after, w, point, lexicon) for w in wrong):
         return None
-    plain, _ = parse_line(line, lexicon.spaced)
-    unknown = [t for t in lexicon.segment(plain) if is_word(t) and lexicon.status(t) != "known"]
-    if len(unknown) > MAX_UNKNOWN:
+    if len(unknown_in(line, lexicon)) > MAX_UNKNOWN:
         return None
     return GapQuestion(before, answer, after, english, wrong, hint)
+
+
+def unknown_in(line: str, lexicon: Checker) -> list[str]:
+    """The words of a line Claude wrote that aren't known, as the questions' checks count them."""
+    plain, _ = parse_line(line, lexicon.spaced)
+    return [t for t in lexicon.segment(plain) if is_word(t) and lexicon.status(t) != "known"]
 
 
 async def top_up(

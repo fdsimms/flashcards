@@ -3,7 +3,8 @@
 // Franki already records. Reviews come first, then a running cram's step in the language; when they'd
 // fill the time, new words wait. Then new words, one thing to take in (a text, a video or podcast, or a
 // Your words lesson) and one thing to produce (a drill from what's been missed, a Situations scene or Just
-// talk, or a journal entry), rotating day by day so the same kind doesn't come up every time. A cram's step is due
+// talk, or a journal entry), rotating day by day so the same kind doesn't come up every time; a weekly test due this
+// week (weeklyTest.ts) takes that place until it's taken. A cram's step is due
 // like reviews, so the time set never leaves it out. Grammar is in the reviews: a point is a card
 // (grammarCards.ts). It took the place of Daily extras and the cram's own card on Today (30 November
 // 2026). A part of a course unit's check that was missed takes the drill's place until it's passed (unitCheck.ts), and a
@@ -13,9 +14,9 @@ import type { Language } from '../reader/api';
 import { LANGUAGE_ORDER } from '../reader/languages';
 import { CHECK_PARTS, PART_NAMES, type CheckPart } from './unitCheck';
 
-export type PlanKind = 'reviews' | 'cram' | 'new' | 'read' | 'watch' | 'listen' | 'drill' | 'speak' | 'write';
-/** The kinds the learner can leave out (Today's plan settings); reviews and new words are always offered. */
-export type ChoiceKind = Exclude<PlanKind, 'reviews' | 'new'>;
+export type PlanKind = 'reviews' | 'cram' | 'new' | 'read' | 'watch' | 'listen' | 'drill' | 'speak' | 'write' | 'test';
+/** The kinds the learner can leave out (Today's plan settings); reviews and new words are always offered, and the weekly test has settings of its own. */
+export type ChoiceKind = Exclude<PlanKind, 'reviews' | 'new' | 'test'>;
 export const CHOICE_KINDS: readonly ChoiceKind[] = ['cram', 'read', 'watch', 'listen', 'drill', 'speak', 'write'];
 const TAKE_IN: readonly ChoiceKind[] = ['read', 'watch', 'listen'];
 const PRODUCE: readonly ChoiceKind[] = ['drill', 'speak', 'write'];
@@ -87,6 +88,8 @@ export interface PlanOffer {
    * being studied for a text (`UNIT_READ_WORDS`).
    */
   unit?: { number: number; id: string; scene: string; open: boolean; lesson: boolean; read: boolean };
+  /** The language's weekly test, when it's this week's and not taken yet (src/tools/weeklyTest.ts): it takes the day's drill, Speak or Write's place. */
+  test?: { questions: number; minutes: number };
 }
 
 /** Words of a unit being studied before the plan's Read is a text with them, rather than one from the shelf. */
@@ -101,6 +104,8 @@ export interface SavedPlan {
   focus?: string;
   /** The cram it was made with, so starting one makes the day's plan again. */
   cram?: string;
+  /** The week whose weekly test it was made knowing about, so turning the test on makes the day's plan again. */
+  test?: string;
   items: PlanItem[];
 }
 
@@ -204,7 +209,10 @@ export function planDay(prefs: PlanPrefs, offer: PlanOffer, dayNumber: number): 
       left -= item.minutes;
     }
   }
-  if (left >= ROOM_TO_PRODUCE && offer.check && prefs.kinds.drill) {
+  if (left >= ROOM_TO_PRODUCE && offer.test) {
+    // The week's test is the day's thing to produce: on the day it's taken, it's enough.
+    items.push({ kind: 'test', title: 'Weekly test', detail: `${offer.test.questions} questions on what you studied`, minutes: offer.test.minutes });
+  } else if (left >= ROOM_TO_PRODUCE && offer.check && prefs.kinds.drill) {
     // A part of a unit check that was missed comes back as the day's drill, ahead of the week's focus: the unit's level waits on it.
     items.push({ kind: 'drill', title: `Unit ${offer.check.unit} check: ${PART_NAMES[offer.check.part]}`, detail: 'The part you missed, taken again', minutes: MINUTES.drill, ref: checkRef(offer.check.unitId, offer.check.part) });
   } else if (left >= ROOM_TO_PRODUCE && offer.focus && prefs.kinds.drill) {
@@ -254,7 +262,7 @@ export function outcomeOf(items: readonly PlanItem[]): 'all' | 'part' | null {
 }
 
 const isRecord = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
-const KINDS: readonly PlanKind[] = ['reviews', 'new', ...CHOICE_KINDS];
+const KINDS: readonly PlanKind[] = ['reviews', 'new', ...CHOICE_KINDS, 'test'];
 
 export function parsePlanPrefs(raw: string | null): PlanPrefs {
   let saved: Record<string, unknown> = {};
@@ -294,7 +302,7 @@ export function parsePlanState(raw: string | null): PlanState {
     : [];
   const language = isRecord(s) ? LANGUAGE_ORDER.find((l) => l === s.language) : undefined;
   const plan = isRecord(s) && typeof s.day === 'string' && typeof s.minutes === 'number' && language
-    ? { day: s.day, language, minutes: s.minutes, ...(typeof s.focus === 'string' ? { focus: s.focus } : {}), ...(typeof s.cram === 'string' ? { cram: s.cram } : {}), items }
+    ? { day: s.day, language, minutes: s.minutes, ...(typeof s.focus === 'string' ? { focus: s.focus } : {}), ...(typeof s.cram === 'string' ? { cram: s.cram } : {}), ...(typeof s.test === 'string' ? { test: s.test } : {}), items }
     : undefined;
   return { days, done, ...(plan ? { saved: plan } : {}) };
 }
