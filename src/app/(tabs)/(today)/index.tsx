@@ -20,6 +20,7 @@ import { WaniKaniDeck } from '../../../ui/WaniKaniDeck';
 import { useReadWhileShown } from '../../../ui/useReadWhileShown';
 import { TodayPlanCard } from '../../../ui/TodayPlanCard';
 import { useTodayPlan } from '../../../ui/useTodayPlan';
+import { WeeklyTestsCard } from '../../../ui/WeeklyTestsCard';
 
 /** The Today tab: the first screen, with only what's for today. */
 export default function TodayRoute() {
@@ -61,7 +62,8 @@ export default function TodayRoute() {
       ready={ready}
       studied={studied}
       crams={<CramCards repo={repo} exceptId={plan.cramId} />}
-      plan={<TodayPlanCard plan={plan} />}
+      // Today's plan, then the weekly tests in other languages (the plan's own is an item in it).
+      plan={<><TodayPlanCard plan={plan} /><WeeklyTestsCard courses={courses} except={plan.testLanguage} /></>}
       fromZero={<FromZeroCards collection={collection} />}
       courses={<CourseCards courses={courses} />}
       backup={backup}
