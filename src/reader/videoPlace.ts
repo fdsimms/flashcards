@@ -4,6 +4,7 @@
 // YouTube's own player on Watch, so it can't play in Up Next; this is only the way back. Pure, so it's
 // tested; useVideoPlace.ts keeps the list in the documents folder. Nothing here grades a card.
 import type { GlossLanguage } from './api';
+import { reachedEnd } from './finished';
 import { clock } from './lessons';
 
 export type VideoPlace = {
@@ -32,12 +33,9 @@ export const VIDEO_PLACES_KEPT = 100;
 /** Under this many seconds in, a video not kept before hasn't really been started: it isn't kept. */
 export const VIDEO_STARTED_AFTER = 10;
 
-/** Within this many seconds of the end counts as finished: nothing is left to go back to. */
-export const VIDEO_FINISHED_WITHIN = 30;
-
 /**
  * The list with `video`'s place at `at` seconds (of `duration` when the player knows it), newest
- * first. Within `VIDEO_FINISHED_WITHIN` of the end it has no place: nothing is left to go back to, and
+ * first. In its last part (`reachedEnd`, finished.ts) it has no place: nothing is left to go back to, and
  * it starts from the beginning. A place in the first few seconds of a video not kept before isn't kept,
  * so tapping Play and stopping at once leaves no trace.
  */
@@ -45,7 +43,7 @@ export function keepVideoPlace(list: readonly VideoPlace[], video: WatchedVideo,
   const before = list.find((p) => p.id === video.id);
   const known = duration && duration > 0 ? duration : before?.duration ?? null;
   const others = list.filter((p) => p.id !== video.id);
-  if (known !== null && at >= known - VIDEO_FINISHED_WITHIN) return others;
+  if (reachedEnd(at, known)) return others;
   if (!before && at < VIDEO_STARTED_AFTER) return [...list];
   return [{ ...video, at: Math.max(0, at), duration: known }, ...others].slice(0, VIDEO_PLACES_KEPT);
 }

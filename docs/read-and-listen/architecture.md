@@ -2271,8 +2271,8 @@ the YouTube app. A YouTube video's subtitles, read under the video as it plays (
   title, channel, list and second (`src/reader/videoPlace.ts`, `video-places.json` on the phone, the
   latest 100, written every 5 seconds while it plays and as Watch closes; `useKeepVideoPlace`). Any
   way of opening a video then starts it there (`useVideoStart`, which holds the player back until the
-  places are read, as an episode does), unless it was opened at a second. The last 30 seconds of a
-  video count as finished and it starts from the beginning; the first 10 of one not kept before aren't
+  places are read, as an episode does), unless it was opened at a second. A video's last part counts as
+  finished (`reachedEnd`, below) and it starts from the beginning; the first 10 of one not kept before aren't
   kept, so a tap on Play and a Stop leaves nothing, as for an episode.
   The bottom accessory shows `VideoMiniPlayer` for the latest one instead of Up Next's pill
   (`useVideoPill`): the thumbnail, title and channel, with no Play. A tap on it, or its button, opens
@@ -2410,7 +2410,15 @@ preparing within a monthly limit come after it.
 - **Places are kept apart from the queue** (`src/reader/episodePlaces.ts`, `episode-places.json` on the
   phone, the latest 200): every 15 seconds while it plays, when it stops, and on Watch too. Up Next,
   a show's list, Continue listening and Watch all read that one place, and it wins over the queue's own
-  copy, which can be older. The last 30 seconds count as played (a show's closing credits), and a
+  copy, which can be older. **One rule says when a video is watched and an episode is played**
+  (`reachedEnd`, `src/reader/finished.ts`; the owner's choice, 19 December 2026, replacing "started
+  playing" and a separate 30-second rule for each): playback got to the last 5% of its length, never
+  less than the last 30 seconds, since closing credits and sign-offs are rarely watched through. It is
+  the same for a video in a playlist, a video opened alone and an episode. Watch counts a video the
+  moment it plays into that part (`useWatchPlaylist`, once per video, logging a finished reading or
+  setting the phone's mark), not only when YouTube reports `ENDED`, and a player reporting an end far
+  from the end (an error, a stalled stream) counts for nothing (`endCounts`); the end of a video still
+  moves a playlist on. Seeking into the last part counts, since it's the position that's judged. A
   played episode starts from the beginning. The first 10 seconds of one never started aren't kept,
   so a tap on Play and a Stop leaves nothing behind. A show's list tags each row Played or with the
   minutes left.
