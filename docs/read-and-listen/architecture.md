@@ -2221,7 +2221,8 @@ the YouTube app. A YouTube video's subtitles, read under the video as it plays (
   0.75× slows the video, Hide text listens first, English shows each line's translation (off until tapped). A word's tap opens the reader's gloss popover with
   Add to deck. Finished logs it as read. A video its owner won't let play embedded says so, with Open
   in YouTube. The embed's own ads and tracking come with it, which the owner accepted in the mock.
-- **Watch's controls are one row of icon buttons** (`WatchControls`): Loop line, Shadow, 0.75×, Search,
+- **Watch's controls are one row of icon buttons** (`WatchControls`): Loop line, Shadow, the speed ("1×", or "0.75×" filled
+  while slowed, so it names the speed playing, not the one a tap switches to), Search,
   Hide text and English, filled with the accent while on, and Theater first for a video. The owner chose
   them from a mock on 5 December 2026. A video's row sits under the picture. A podcast's sits in its
   player (`EpisodePane`), which is at the bottom with the lines above it, since the lines are what is
