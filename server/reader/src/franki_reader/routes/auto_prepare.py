@@ -2,7 +2,8 @@
 new episodes and videos, the month's limit and what's spent of it, and the phone's side of a video's
 (the server can't reach YouTube, so the phone finds new videos and sends their subtitles)."""
 
-from typing import Annotated
+from datetime import datetime, timedelta
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field, StringConstraints
@@ -29,6 +30,20 @@ class AutoOut(BaseModel):
     limit_usd: float
     spent_usd: float
     sources: list[AutoSourceOut]
+
+
+class AutoPreparedOut(BaseModel):
+    """A text automatic preparing made, finished and ready to read or listen to."""
+
+    id: int
+    title: str
+    source: str  # the show's or the channel's name
+    kind: Literal["episode", "video"]
+    at: datetime  # when it was prepared
+
+
+class AutoRecentOut(BaseModel):
+    texts: list[AutoPreparedOut]
 
 
 class AutoSourceIn(BaseModel):
@@ -100,6 +115,13 @@ def router(ctx: AppContext) -> APIRouter:
                 for s in auto_store.sources(engine.conn)
             ],
         )
+
+    @routes.get("/api/auto-prepare/recent", dependencies=authed, response_model=AutoRecentOut)
+    async def recent() -> AutoRecentOut:
+        """The episodes and videos prepared automatically in the last two weeks that are finished,
+        for the phone's inbox to say which are new since it last looked."""
+        found = auto_store.recent_prepared(engine.conn, engine.clock() - timedelta(days=14))
+        return AutoRecentOut(texts=[AutoPreparedOut(**vars(t)) for t in found])
 
     @routes.post("/api/auto-prepare/source", dependencies=authed, status_code=204)
     async def set_source(body: AutoSourceIn) -> None:

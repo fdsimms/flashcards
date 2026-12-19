@@ -904,6 +904,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/auto-prepare/recent": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Recent
+         * @description The episodes and videos prepared automatically in the last two weeks that are finished,
+         *     for the phone's inbox to say which are new since it last looked.
+         */
+        get: operations["recent_api_auto_prepare_recent_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/auto-prepare/source": {
         parameters: {
             query?: never;
@@ -2973,6 +2994,33 @@ export interface components {
             spent_usd: number;
             /** Sources */
             sources: components["schemas"]["AutoSourceOut"][];
+        };
+        /**
+         * AutoPreparedOut
+         * @description A text automatic preparing made, finished and ready to read or listen to.
+         */
+        AutoPreparedOut: {
+            /** Id */
+            id: number;
+            /** Title */
+            title: string;
+            /** Source */
+            source: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "episode" | "video";
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+        };
+        /** AutoRecentOut */
+        AutoRecentOut: {
+            /** Texts */
+            texts: components["schemas"]["AutoPreparedOut"][];
         };
         /** AutoSourceIn */
         AutoSourceIn: {
@@ -7143,6 +7191,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AutoOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    recent_api_auto_prepare_recent_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AutoRecentOut"];
                 };
             };
             /** @description Validation Error */

@@ -262,6 +262,8 @@ export type VideoFollow = Schemas['VideoFollowOut'];
 export type VideoFollowKind = VideoFollow['kind'];
 /** Automatic preparing: the month's limit, what's spent, and which shows, channels and playlists prepare new ones ("Preparing automatically"). */
 export type AutoPrepare = Schemas['AutoOut'];
+/** Episodes and videos automatic preparing finished in the last two weeks (the inbox says which are new). */
+export type AutoPreparedTexts = Schemas['AutoRecentOut'];
 export type AutoSourceKind = AutoPrepare['sources'][number]['kind'];
 export type Level = Schemas['LevelOut'];
 // The writing journal (server/reader journal.py): an entry checked by Claude sentence by sentence and kept on
@@ -1108,6 +1110,7 @@ export function createApi(
     unfollowVideos: (kind: VideoFollowKind, source: string) => call<void>('POST', '/api/videos/unfollow', { kind, source }),
     videosSeen: (kind: VideoFollowKind, source: string, seen: string[]) => call<void>('POST', '/api/videos/seen', { kind, source, seen }),
     autoPrepare: () => call<AutoPrepare>('GET', '/api/auto-prepare'),
+    autoPrepared: () => call<AutoPreparedTexts>('GET', '/api/auto-prepare/recent'),
     setAutoPrepare: (body: Schemas['AutoSourceIn']) => call<void>('POST', '/api/auto-prepare/source', body),
     autoNewVideos: (kind: AutoSourceKind, source: string, ids: string[]) => call<Schemas['NewVideosOut']>('POST', '/api/auto-prepare/new-videos', { kind, source, ids }),
     autoPrepareVideo: (body: Schemas['AutoVideoIn']) => call<Schemas['AutoVideoOut']>('POST', '/api/auto-prepare/video', body),

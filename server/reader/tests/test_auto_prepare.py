@@ -59,6 +59,11 @@ def test_only_a_followed_shows_episodes_from_after_it_was_turned_on_are_prepared
         asyncio.run(e_pass(c, e))
         assert len(texts(e)) == 2 and len(azure.asked) == 1
 
+        # Both finished texts are on the recent list, newest first, with their show.
+        recent = c.get("/api/auto-prepare/recent", headers=AUTH).json()["texts"]
+        assert sorted(t["title"] for t in recent) == ["Odcinek bare", "Odcinek new"]
+        assert {t["kind"] for t in recent} == {"episode"} and all(t["source"] for t in recent)
+
         # Unfollowing turns it off.
         c.post("/api/podcasts/unfollow", json={"feed": FEED}, headers=AUTH)
         assert c.get("/api/auto-prepare", headers=AUTH).json()["sources"] == []

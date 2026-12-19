@@ -2,15 +2,15 @@ import { useRouter } from 'expo-router';
 import React from 'react';
 import { ScrollView, View } from 'react-native';
 import { decksPhrase } from '../core/fsrsFit';
-import { newSkillSearch, type InboxItem } from '../core/inbox';
+import { newSkillSearch, preparedLine, type InboxItem } from '../core/inbox';
 import { useApp } from './AppContext';
 import { deckShortName } from './deckShortName';
-import { markSkillsLookedAt, useInboxItems } from './inboxStore';
+import { markPreparedLookedAt, markSkillsLookedAt, useInboxItems } from './inboxStore';
 import { Button, Card, Icon, Screen, Text } from './kit';
 import { readable, space, type, useTheme } from './theme';
 import { showFsrsResult } from './useFsrsServer';
 
-const ROW_ICON = { fsrs: 'slider.horizontal.3', skills: 'rectangle.stack', notes: 'sparkles', 'notes-failed': 'exclamationmark.triangle.fill' } as const;
+const ROW_ICON = { fsrs: 'slider.horizontal.3', skills: 'rectangle.stack', prepared: 'headphones', notes: 'sparkles', 'notes-failed': 'exclamationmark.triangle.fill' } as const;
 
 /**
  * Needs a look (src/core/inbox.ts): one row per source, each opening the screen that already exists and
@@ -41,7 +41,7 @@ export function Inbox() {
           <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: space.s, paddingHorizontal: space.xl }}>
             <Icon name="checkmark.circle" size={40} color={c.textTertiary} />
             <Text style={{ ...type.headline, color: c.text, textAlign: 'center' }}>Nothing to look at</Text>
-            <Text style={{ ...type.subhead, color: c.textSecondary, textAlign: 'center' }}>New FSRS weights, skill cards and the notes Claude writes will show up here.</Text>
+            <Text style={{ ...type.subhead, color: c.textSecondary, textAlign: 'center' }}>New FSRS weights, skill cards, episodes and videos the server prepares, and the notes Claude writes will show up here.</Text>
           </View>
         ) : items.map((item) => (
           <Card key={item.key} style={{ gap: space.m }}>
@@ -52,6 +52,11 @@ export function Inbox() {
                   <>
                     <Text style={{ ...type.callout, color: c.text }}>{`New FSRS weights for ${decksPhrase(item.proposal.decks_sharing_it.map(deckShortName))}`}</Text>
                     <Text style={{ ...type.footnote, color: c.textSecondary }}>Found by the monthly check. Nothing changes until you apply them.</Text>
+                  </>
+                ) : item.kind === 'prepared' ? (
+                  <>
+                    <Text style={{ ...type.callout, color: c.text }}>{preparedLine(item.episodes, item.videos)}</Text>
+                    <Text style={{ ...type.footnote, color: c.textSecondary }}>Prepared by the server since you last looked.</Text>
                   </>
                 ) : item.kind === 'notes' || item.kind === 'notes-failed' ? (
                   <>
@@ -72,6 +77,11 @@ export function Inbox() {
                 accessibilityLabel={`Compare the new FSRS weights for ${decksPhrase(item.proposal.decks_sharing_it.map(deckShortName))}`}
                 onPress={() => { router.back(); showFsrsResult(item.proposal.decks_sharing_it[0], 'optimize', item.proposal, { found: true }); }}
               />
+            ) : item.kind === 'prepared' ? (
+              <View style={{ flexDirection: 'row', gap: space.s }}>
+                <Button size="small" variant="tinted" label="Open Listen" accessibilityLabel="Open Listen to read or hear the new episodes and videos" onPress={() => { void markPreparedLookedAt(item.ids); router.back(); router.navigate('/lessons'); }} style={{ flex: 1 }} />
+                <Button size="small" variant="secondary" label="Mark as seen" accessibilityLabel="Mark the new episodes and videos as seen" onPress={() => { void markPreparedLookedAt(item.ids); }} style={{ flex: 1 }} />
+              </View>
             ) : item.kind === 'notes' || item.kind === 'notes-failed' ? (
               <Button
                 size="small" variant="tinted" label={item.kind === 'notes' ? 'Review notes' : 'See why'}

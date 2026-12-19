@@ -144,3 +144,38 @@ def spent_since(conn: sqlite3.Connection, start: datetime) -> float:
         (start.isoformat(),),
     ).fetchone()
     return float(total)
+
+
+@dataclass(frozen=True)
+class PreparedText:
+    id: int
+    title: str
+    source: str  # the show's or the channel's name
+    kind: Literal["episode", "video"]
+    at: datetime  # when it was prepared
+
+
+def recent_prepared(
+    conn: sqlite3.Connection, since: datetime, limit: int = 30
+) -> list[PreparedText]:
+    """The texts automatic preparing made since `since` that are finished (not still being made),
+    newest first, with the show or channel each came from. The phone says which it has looked at."""
+    rows = conn.execute(
+        "SELECT a.text_id, MAX(a.at), t.title, p.show, v.channel"
+        " FROM auto_spent a JOIN texts t ON t.id = a.text_id"
+        " LEFT JOIN podcast_texts p ON p.text_id = a.text_id"
+        " LEFT JOIN video_texts v ON v.text_id = a.text_id"
+        " WHERE a.text_id IS NOT NULL AND a.at >= ? AND t.status = 'ready'"
+        " GROUP BY a.text_id ORDER BY MAX(a.at) DESC LIMIT ?",
+        (since.isoformat(), limit),
+    ).fetchall()
+    return [
+        PreparedText(
+            i,
+            title,
+            show or channel or "",
+            "episode" if show is not None else "video",
+            datetime.fromisoformat(at),
+        )
+        for i, at, title, show, channel in rows
+    ]
