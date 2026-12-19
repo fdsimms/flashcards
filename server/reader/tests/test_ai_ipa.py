@@ -309,3 +309,10 @@ def test_norwegian_is_asked_for_word_tone_and_its_vowels() -> None:
     message = request_message("nb", [("huske", "Jeg husker det.")])
     assert "²" in message and "/ʉ/" in message and "/²fɪnːə/" in message
     assert ai_ipa._clean("²fjæːrə") == "/²fjæːrə/"  # the tone mark isn't a digit to refuse
+
+
+def test_spanish_and_greek_are_asked_to_put_the_stress_before_the_syllable() -> None:
+    es = request_message("es", [("carenaje", "El carenaje.")])
+    assert "/kaɾeˈnaxe/" in es and "never /kaɾenˈaxe/" in es
+    el = request_message("el", [("περιγραφή", "Η περιγραφή.")])
+    assert "/periɣraˈfi/" in el and "/ˈkozmima/" in el

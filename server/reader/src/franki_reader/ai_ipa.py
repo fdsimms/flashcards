@@ -49,9 +49,17 @@ _STYLE = {
     "ru": "in square brackets, with stress marked (ˈ) and vowels reduced as spoken, like [ˈdomʲɪ]",
     "pl": "in slashes, with syllable dots, like /ˈkɔ.ʂu.la/",
     "de": "standard German, in slashes, like /ˈʁuːm/",
-    "es": "neutral Latin American Spanish, in slashes, like /toɾˈniʝo/",
+    "es": (
+        "Castilian Spanish, as Wiktionary writes it (c before e or i, and z, are /θ/), in slashes, with "
+        "the stress mark ˈ right before the stressed syllable's first consonant, so the consonant "
+        "follows it: /kaɾeˈnaxe/ and /konfoɾˈmaɾse/, never /kaɾenˈaxe/ or /konfoɾmˈaɾse/, like /toɾˈniʝo/"
+    ),
     "fr": "standard French, in slashes, with syllable dots, like /tʁɑ̃.pe/",
-    "el": "standard Modern Greek, in slashes, like /puθeˈna/",
+    "el": (
+        "standard Modern Greek, in slashes, with the stress mark ˈ right before the stressed syllable "
+        "like /puθeˈna/; γ is /ɣ/ before a consonant or a back vowel and /ʝ/ before a front vowel "
+        "(/periɣraˈfi/, /ʝitoˈɲa/), and the ending -ημα is /-ima/ (/ˈkozmima/)"
+    ),
     "nb": (
         "East Norwegian (Bokmål), in slashes, as Wiktionary writes it: the word tone before the "
         "stressed syllable (² for tone 2, which every two-syllable word has unless it is tone 1, and "
