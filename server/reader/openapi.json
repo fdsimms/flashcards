@@ -3396,6 +3396,53 @@
         }
       }
     },
+    "/api/auto-prepare/recent": {
+      "get": {
+        "summary": "Recent",
+        "description": "The episodes and videos prepared automatically in the last two weeks that are finished,\nfor the phone's inbox to say which are new since it last looked.",
+        "operationId": "recent_api_auto_prepare_recent_get",
+        "parameters": [
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AutoRecentOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/auto-prepare/source": {
       "post": {
         "summary": "Set Source",
@@ -10102,6 +10149,61 @@
         ],
         "title": "AutoOut",
         "description": "The month's limit, what's been spent of it, and which are set to prepare new ones."
+      },
+      "AutoPreparedOut": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "episode",
+              "video"
+            ],
+            "title": "Kind"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "source",
+          "kind",
+          "at"
+        ],
+        "title": "AutoPreparedOut",
+        "description": "A text automatic preparing made, finished and ready to read or listen to."
+      },
+      "AutoRecentOut": {
+        "properties": {
+          "texts": {
+            "items": {
+              "$ref": "#/components/schemas/AutoPreparedOut"
+            },
+            "type": "array",
+            "title": "Texts"
+          }
+        },
+        "type": "object",
+        "required": [
+          "texts"
+        ],
+        "title": "AutoRecentOut"
       },
       "AutoSourceIn": {
         "properties": {
