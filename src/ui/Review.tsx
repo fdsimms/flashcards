@@ -1800,7 +1800,7 @@ export function Review({ repo, deck, onAnswered, practice, StepsList, suggestHin
       ) : null}
     </Reveal>
   ) : drill && skill.question ? (
-    <SkillDrillFooter skill={skill} onFinished={reveal} say={sayPhrase} />
+    <SkillDrillFooter skill={skill} onFinished={reveal} say={sayPhrase} keyboardUp={keyboard > 0} />
   ) : (
     <>
       {page?.typeAnswer || (typing && typeItWord) ? (
