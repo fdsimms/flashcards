@@ -164,9 +164,11 @@ export function ReadWatch({ api, textId, at, list, autoplay = false, onSwitch, o
 
   // The player's time: a shadowed line stops at its end, a looped line goes back to its start, and
   // otherwise the line it's in is shaded.
+  const playlistTime = useRef<(ms: number, length?: number) => void>(() => undefined);
   const onTime = useCallback((ms: number, length?: number) => {
     if (length) durationMs.current = length;
     keepTime(ms, length);
+    playlistTime.current(ms, length);
     if (theaterOn.current) setPosition({ ms, durationMs: durationMs.current });
     shadowNow.current.onTime(ms);
     const one = onceNow.current;
@@ -251,6 +253,7 @@ export function ReadWatch({ api, textId, at, list, autoplay = false, onSwitch, o
   };
   // A failure to log it doesn't stop the next video: the Finished button is still there to try again.
   const playlist = useWatchPlaylist({ api, videoId: text?.video?.id, language: text?.language, list, onSwitch, finished: () => { void logFinished().catch(() => undefined); } });
+  playlistTime.current = playlist.onTime;
 
   const finish = async () => {
     if (!text || finishing) return;

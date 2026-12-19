@@ -104,7 +104,7 @@ export function WatchVideo({ api, videoId, language, list, autoplay, startAt, on
             autoplay={autoplay}
             start={begin.start}
             bind={bind}
-            onTime={(ms, length) => { at.current = ms / 1000; keepTime(ms, length); }}
+            onTime={(ms, length) => { at.current = ms / 1000; keepTime(ms, length); playlist.onTime(ms, length); }}
             onPlaying={(on) => { playing.current = on; }}
             onEnded={playlist.onEnded}
             onError={setPlayerError}

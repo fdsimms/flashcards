@@ -5,6 +5,7 @@
 // the list in the documents folder. Nothing here grades a card.
 import { episodeKey, type QueuedEpisode } from './audioQueue';
 import type { GlossLanguage } from './api';
+import { reachedEnd } from './finished';
 import { clock } from './lessons';
 
 /** An episode's place: the episode as Up Next plays it, and how far into it playing got. */
@@ -13,7 +14,7 @@ export type EpisodePlace = Omit<QueuedEpisode, 'resume'> & {
   at: number;
   /** Its length as the player found it, in seconds; null until it was played far enough to know. */
   duration: number | null;
-  /** Played to (near) its end: it starts from the beginning again, and isn't under Continue listening. */
+  /** Played to its last part (`reachedEnd`): it starts from the beginning again, and isn't under Continue listening. */
   finished: boolean;
   /** When the place was last kept (epoch ms), for Continue listening's order. */
   updatedAt: number;
@@ -21,12 +22,6 @@ export type EpisodePlace = Omit<QueuedEpisode, 'resume'> & {
 
 /** The most episodes whose place is kept; the oldest go first. */
 export const PLACES_KEPT = 200;
-
-/**
- * How close to the end counts as finished, in seconds: a show's closing music and credits are
- * rarely listened to, and a podcast app marks an episode played there too.
- */
-export const FINISHED_WITHIN = 30;
 
 /** Under this many seconds in, an episode hasn't really been started: it isn't kept as a place. */
 export const STARTED_AFTER = 10;
@@ -41,7 +36,7 @@ const lengthOf = (p: Pick<EpisodePlace, 'duration' | 'seconds'>): number | null 
 
 /**
  * The list with `episode`'s place at `at` seconds (of `duration`, when the player knows it), newest
- * first. Within `FINISHED_WITHIN` of the end it's finished. A place in the first few seconds of an
+ * first. In its last part (`reachedEnd`, finished.ts) it's finished. A place in the first few seconds of an
  * episode not started before isn't kept, so tapping Play and stopping at once leaves no trace.
  */
 export function keepPlace(list: readonly EpisodePlace[], episode: QueuedEpisode, at: number, duration: number | null, now: number): EpisodePlace[] {
@@ -49,7 +44,7 @@ export function keepPlace(list: readonly EpisodePlace[], episode: QueuedEpisode,
   const before = list.find((p) => placeKey(p) === key);
   const known = duration && duration > 0 ? duration : before?.duration ?? null;
   const length = known ?? episode.seconds;
-  const finished = length !== null && length > 0 && at >= length - FINISHED_WITHIN;
+  const finished = reachedEnd(at, length);
   if (!before && !finished && at < STARTED_AFTER) return [...list];
   const { resume: _resume, ...rest } = episode;
   const place: EpisodePlace = { ...rest, at: finished ? 0 : Math.max(0, at), duration: known, finished, updatedAt: now };
