@@ -9,6 +9,7 @@ import { readerLanguageOf } from '../core/leechHint';
 import { duplicateKey, duplicateOf, editTextToField, notesStillThere, startNoteFor } from '../core/noteEditing';
 import { omnilanguageFieldNames } from '../import/models';
 import { speechLangFor } from '../core/cards';
+import { isSkillsDeck } from '../core/skillTag';
 import type { QuickWord } from '../core/quickAdd';
 import type { DeckSettings, Note, NoteType } from '../core/types';
 import { reviewWrites } from '../core/writeQueue';
@@ -98,7 +99,8 @@ export function useQuickAddNotes(): { collection: QuickCollection | null; proble
     };
     const plain = new Map<string, { model: string; word: string; meaning: string; start: Record<string, string> }>();
     return {
-      decks: [...new Set([...notes.map((n) => untiered(n.deck)), ...rows.map((r) => r.deck).filter((d) => !filtered.has(d))])].sort((a, b) => a.localeCompare(b)),
+      // A skills subdeck is written by Add skill cards, never by hand, so Quick add doesn't offer it.
+      decks: [...new Set([...notes.map((n) => untiered(n.deck)), ...rows.map((r) => r.deck).filter((d) => !filtered.has(d))])].filter((d) => !isSkillsDeck(d)).sort((a, b) => a.localeCompare(b)),
       plainType: (deck) => {
         let found = plain.get(deck);
         if (!found) {
