@@ -52,6 +52,7 @@ from franki_reader import (
     written_points,
     xray_spellings,
 )
+from franki_reader.ai_ipa import Wanted as IpaWanted
 from franki_reader.coverage import Checker, Coverage, check, line_names, parse_line
 from franki_reader.difficulty import Difficulty, after_reading, nearest_floor
 from franki_reader.gender import full_voices, voice_for
@@ -897,6 +898,37 @@ class Engine:
                 self._ipa_failed[language] = self.clock()
                 return
             self.ai_ipa(language).update(written)
+
+    async def fill_entry_ipa(
+        self, language: Code, entries: list[IpaWanted]
+    ) -> Literal["ok", "off", "failed"]:
+        """Has Claude write IPA for deck entries (a note's Entry with its example sentence as the
+        line) that Wiktionary's tables have none for, as `fill_ipa` does for a text's words: the
+        MCP's fill_pronunciation asks. A word already asked about (written, or given nothing usable)
+        isn't asked again. Says what happened: "ok", "off" (no Claude key on the server) or
+        "failed" (the call failed, or one did within `FAILURE_COOLDOWN`)."""
+        if self.write_ipa is None:
+            return "off"
+        if not entries or not ai_ipa.has_table(language):
+            return "ok"
+        async with self._ipa_lock:
+            failed = self._ipa_failed.get(language)
+            if failed is not None and self.clock() - failed < FAILURE_COOLDOWN:
+                return "failed"
+            kept = store.word_ipa(self.conn, language)
+            wanted = {
+                ai_ipa.key(w.word): w for w in reversed(entries) if ai_ipa.key(w.word) not in kept
+            }
+            try:
+                written = await ai_ipa.fill(
+                    self.conn, self.write_ipa, language, list(wanted.values())[::-1], self.clock
+                )
+            except ai_ipa.IpaFailed as e:
+                log.warning("Couldn't write %s IPA: %s", language, e)
+                self._ipa_failed[language] = self.clock()
+                return "failed"
+            self.ai_ipa(language).update(written)
+            return "ok"
 
     async def fill_questions(self, text: StoredText) -> None:
         """Writes the questions for the check after reading (comprehension.py), has the cheaper
