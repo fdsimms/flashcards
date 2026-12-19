@@ -76,7 +76,12 @@ export function MoneyTool({ tool, repo, params }: ToolScreenProps) {
     if (!right) retries.missed(scope(max), String(amount), amount);
   };
   const key = `${currency.code}|${amount}`;
-  const listen = useListenCheck(key, mark);
+  const markedCorrect = (correct: boolean) => {
+    if (amount === undefined) return;
+    marks.markCorrect(moneyPatterns(amount, currency), correct);
+    if (correct) retries.forgiven(scope(max), String(amount)); else retries.missed(scope(max), String(amount), amount);
+  };
+  const listen = useListenCheck(key, mark, markedCorrect);
   const [typed, setTyped] = useState({ key, text: '' });
   const typedText = typed.key === key ? typed.text : '';
   useSpeakEach(listening, key, language, saying?.everyday, answer.speak);
@@ -113,7 +118,7 @@ export function MoneyTool({ tool, repo, params }: ToolScreenProps) {
         )}
       </ListenPrompt>
     );
-    back = listen.verdict && saying ? <ListenBack right={listen.verdict.right} wrong={`Not quite. It's ${saying.written.text}.`} answer={{ everyday: saying.everyday, also: saying.also }} rule={rule} onPlay={answer.speak} /> : undefined;
+    back = listen.verdict && saying ? <ListenBack listen={listen} right={listen.verdict.right} wrong={`Not quite. It's ${saying.written.text}.`} answer={{ everyday: saying.everyday, also: saying.also }} rule={rule} onPlay={answer.speak} /> : undefined;
     footer = <ListenFooter verdict={listen.verdict} canCheck={!!typedText.trim()} onCheck={check} onRetry={listen.retry} onNext={() => next()} />;
   } else {
     front = (

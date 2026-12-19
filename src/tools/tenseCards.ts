@@ -216,22 +216,50 @@ function withoutEntryPreposition(typed: string, entry: string | undefined): stri
   return t.toLocaleLowerCase().endsWith(` ${last}`) ? t.slice(0, -(last.length + 1)) : undefined;
 }
 
+/** `typed` without the person the card shows ("il prête" for "prêter · present · il", "j'espère" for "je"), or undefined when it doesn't start with it. */
+function withoutPerson(typed: string, person: string): string | undefined {
+  const t = typed.trim().replace(/\s+/g, ' ');
+  const lower = t.toLocaleLowerCase();
+  for (const p of person.trim().toLocaleLowerCase().split(/\s*[/,]\s*/)) {
+    if (!p) continue;
+    if (lower.startsWith(`${p} `)) return t.slice(p.length + 1);
+    if (p === 'je' && lower.startsWith("j'")) return t.slice(2);
+  }
+  return undefined;
+}
+
+type Asked = Pick<TenseQuestion, 'answers' | 'otherForms' | 'person'> & { entry?: string };
+
+/** What was typed with the card's own words taken off: the person it shows, the preposition its Entry ends with, or both. Never `typed` itself. */
+function strippedVariants(typed: string, q: Asked): string[] {
+  const noPerson = withoutPerson(typed, q.person);
+  const variants = [noPerson, withoutEntryPreposition(typed, q.entry)];
+  if (noPerson !== undefined) variants.push(withoutEntryPreposition(noPerson, q.entry));
+  return variants.filter((v): v is string => v !== undefined);
+}
+
 /**
- * What a typed answer is: right, almost (only an accent or a mark differs), or wrong. The preposition the card's Entry
- * ends with may be typed after the form, since the card shows it ("internarse en · preterite · ellos": "se internaron en").
+ * What a typed answer is: right, almost (only an accent or a mark differs), or wrong. The person the card shows
+ * ("prêter · present · il": "il prête") and the preposition the card's Entry ends with may be typed with the form,
+ * since the card shows them ("internarse en · preterite · ellos": "se internaron en").
  */
-export const checkTense = (typed: string, q: Pick<TenseQuestion, 'answers' | 'otherForms'> & { entry?: string }): Verdict => {
-  const verdict = checkAnswer(typed, q.answers, q.otherForms.map((o) => o.text));
-  if (verdict === 'right') return verdict;
-  const bare = withoutEntryPreposition(typed, q.entry);
-  const retry = bare === undefined ? 'wrong' : checkAnswer(bare, q.answers, q.otherForms.map((o) => o.text));
-  return retry === 'right' || (retry === 'almost' && verdict === 'wrong') ? retry : verdict;
+export const checkTense = (typed: string, q: Asked): Verdict => {
+  let verdict = checkAnswer(typed, q.answers, q.otherForms.map((o) => o.text));
+  for (const bare of strippedVariants(typed, q)) {
+    if (verdict === 'right') break;
+    const retry = checkAnswer(bare, q.answers, q.otherForms.map((o) => o.text));
+    if (retry === 'right' || (retry === 'almost' && verdict === 'wrong')) verdict = retry;
+  }
+  return verdict;
 };
 
 /** Which of the verb's other forms a wrong answer was ("imperfect · yo"), or undefined. */
-export const tenseGiven = (typed: string, q: Pick<TenseQuestion, 'answers' | 'otherForms'> & { entry?: string }): string | undefined => {
-  const bare = withoutEntryPreposition(typed, q.entry);
-  return (bare !== undefined ? formGiven(bare, q) : undefined) ?? formGiven(typed, q);
+export const tenseGiven = (typed: string, q: Asked): string | undefined => {
+  for (const bare of strippedVariants(typed, q)) {
+    const given = formGiven(bare, q);
+    if (given) return given;
+  }
+  return formGiven(typed, q);
 };
 
 /**

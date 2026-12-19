@@ -19,7 +19,7 @@ export default function WatchRoute() {
   const { reader, repo } = useApp();
   const miningFor = useMiningFor();
   const playWord = useWordAudio(repo);
-  // `at`: where it starts, in seconds, from Now Playing's Read along or a video whose lines came ready while it played.
+  // `at`: where it starts, in seconds, from Now Playing's Read along, a video whose lines came ready while it played, or the mini player's way back to a video.
   // `list`: the playlist or channel list it was opened from (watchList.ts), which gives Watch its playlist bar. `play`: starts the video at once (the next one of a list).
   const { text, video, language, at, list, play } = useLocalSearchParams<{ text?: string; video?: string; language?: string; at?: string; list?: string; play?: string }>();
   const navigation = useNavigation();
@@ -43,6 +43,7 @@ export default function WatchRoute() {
         language={language}
         list={list}
         autoplay={play === '1'}
+        startAt={Number(at) > 0 ? Number(at) : undefined}
         onSwitch={onSwitch}
         onReady={onReady}
         onOpenList={onOpenList}

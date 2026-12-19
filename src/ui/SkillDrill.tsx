@@ -18,8 +18,8 @@ import { studyDayKey } from '../core/day';
 import { haptic } from './haptics';
 import { ListeningNote, SpeakButton } from './SpeakButton';
 import { useSpokenAnswer } from './useSpokenAnswer';
-import { useKeyboardInset } from './useKeyboardInset';
 import { Button, Card, Field, Help, Icon, SectionTitle, Tag, Tappable, Text, TextButton } from './kit';
+import { FOOTER_BUTTON_HEIGHT } from './ReviewFooter';
 import { Reveal } from './motion';
 import { radius, smooth, space, type, useTheme } from './theme';
 import { ClockFace } from './tools/ClockFace';
@@ -60,6 +60,8 @@ export interface Drill { step: DrillStep; language: Language; months?: number[];
   tenses?: readonly string[];
   practice?: readonly PracticeRecord[];
   onPractice?: (record: PracticeRecord) => void;
+  /** A typed answer marked correct, or taken back: its kept record turns right or wrong. */
+  onMark?: (record: PracticeRecord, correct: boolean) => void;
 }
 
 /**
@@ -99,7 +101,7 @@ interface DrillState {
   /** Which word fits: the word tapped (its index in the set), which is the answer to the question. */
   picked?: number;
   /** A tense card: what was typed for this question and how it was judged, "almost" counted as right once the learner says so. */
-  typed?: { given: string; verdict: Verdict; counted?: boolean };
+  typed?: { given: string; verdict: Verdict; counted?: boolean; record?: PracticeRecord };
   /** Each marked question's verdict, with `results`: a tense card's accent slips outline Hard. */
   verdicts: Verdict[];
   /** The state at each earlier mark, newest last, so Back can return to a marked question to look at it again. */
@@ -210,13 +212,18 @@ export function useSkillDrill(showing: string | undefined, drill: Drill | undefi
       }
       if (live.question.kind !== 'tense') return;
       const verdict = checkTense(text, live.question);
-      drill.onPractice?.(tenseRecord(live.question, verdict, text.trim(), new Date()));
-      setState({ ...live, shown: true, typed: { given: text.trim(), verdict }, times: [...live.times, Date.now() - live.askedAt], spoken: [...live.spoken, false] });
+      const record = tenseRecord(live.question, verdict, text.trim(), new Date());
+      drill.onPractice?.(record);
+      setState({ ...live, shown: true, typed: { given: text.trim(), verdict, record }, times: [...live.times, Date.now() - live.askedAt], spoken: [...live.spoken, false] });
     },
-    /** A tense card's "almost" counted as right: the slip doesn't outline Hard. Its practice record already counts it as right. */
-    countIt: () => {
-      if (!live?.typed || live.typed.verdict !== 'almost') return;
-      setState({ ...live, typed: { ...live.typed, counted: true } });
+    /**
+     * A typed answer marked correct, or taken back (a miss, or an accent slip): it counts as right in the rating the card
+     * outlines and in its kept practice record. Only the learner's tap does this.
+     */
+    markCorrect: (correct: boolean) => {
+      if (!live?.typed || live.typed.verdict === 'right' || !!live.typed.counted === correct) return;
+      if (live.typed.record) drill?.onMark?.(live.typed.record, correct || live.typed.verdict === 'almost');
+      setState({ ...live, typed: { ...live.typed, counted: correct } });
     },
     /** Which of the verb's other forms a wrong typed answer was ("imperfect · yo"). */
     typedForm: live?.typed && live.typed.verdict === 'wrong' && live.question.kind === 'tense' ? tenseGiven(live.typed.given, live.question) : undefined,
@@ -568,7 +575,7 @@ function ContrastFace({ skill, say }: { skill: SkillDrillState; say: (text: stri
 
 /**
  * A tense question's sentence (the note's example with the form taken out, filled in once answered) and, once the typed
- * answer is checked, what it was: right, almost (with Count it as right), or not quite, with the form it was instead.
+ * answer is checked, what it was: right, almost or not quite (the form it was instead), each with Mark correct.
  */
 function TenseFace({ skill }: { skill: SkillDrillState }) {
   const c = useTheme();
@@ -591,21 +598,23 @@ function TenseFace({ skill }: { skill: SkillDrillState }) {
       {typed ? (
         // On the review card, which is the same color as a Card, so the result takes the quieter fill and a visible edge to read as its own block.
         <Card style={{ gap: space.xs, backgroundColor: c.fill, borderColor: c.raisedEdge }}>
-          {typed.verdict === 'right' ? <Text accessibilityLanguage={speech} style={{ ...type.headline, color: c.goodInk }}>{`Right: ${q.answers[0]}`}</Text> : typed.verdict === 'almost' ? (
+          {typed.verdict === 'right' ? <Text accessibilityLanguage={speech} style={{ ...type.headline, color: c.goodInk }}>{`Right: ${q.answers[0]}`}</Text> : typed.counted ? (
             <>
-              <Text accessibilityLanguage={speech} style={{ ...type.headline, color: c.warningInk }}>{typed.counted ? `Counted as right: ${q.answers[0]}` : `Almost: ${q.answers[0]}`}</Text>
-              <Help>Only an accent or a mark differs, and that can make it a different form.</Help>
-              {typed.counted ? null : <Button label="Count it as right" variant="tinted" size="small" onPress={() => { haptic.select(); skill.countIt(); }} style={{ marginTop: space.xs }} />}
+              <Text accessibilityLanguage={speech} style={{ ...type.headline, color: c.goodInk }}>{`Marked correct: ${q.answers[0]}`}</Text>
+              <Help>{`You typed ${typed.given}`}</Help>
+              <Button label="Undo" variant="tinted" size="small" onPress={() => { haptic.select(); skill.markCorrect(false); }} style={{ marginTop: space.xs }} />
             </>
           ) : (
             <>
-              <Text accessibilityLanguage={speech} style={{ ...type.headline, color: c.danger }}>{`Not quite: ${q.answers[0]}`}</Text>
-              {q.takes || !skill.typedForm ? <Help>{`You typed ${typed.given}`}</Help> : null}
-              {q.takes ? <Help>{skill.typedForm ? `${q.takes} You had the ${skill.typedForm}.` : q.takes}</Help> : skill.typedForm ? <Help>{`${typed.given} is ${skill.typedForm}.`}</Help> : null}
-              {q.irregular && skill.drill.newVerbCard?.(q.noteId) ? <Help>{`${q.entry} gets a card of its own, so its irregular forms come back on their own schedule.`}</Help> : null}
+              <Text accessibilityLanguage={speech} style={{ ...type.headline, color: typed.verdict === 'almost' ? c.warningInk : c.danger }}>{`${typed.verdict === 'almost' ? 'Almost' : 'Not quite'}: ${q.answers[0]}`}</Text>
+              {typed.verdict === 'almost' ? <Help>Only an accent or a mark differs, and that can make it a different form.</Help> : null}
+              {typed.verdict === 'wrong' && (q.takes || !skill.typedForm) ? <Help>{`You typed ${typed.given}`}</Help> : null}
+              {typed.verdict === 'wrong' && q.takes ? <Help>{skill.typedForm ? `${q.takes} You had the ${skill.typedForm}.` : q.takes}</Help> : typed.verdict === 'wrong' && skill.typedForm ? <Help>{`${typed.given} is ${skill.typedForm}.`}</Help> : null}
+              {typed.verdict === 'wrong' && q.irregular && skill.drill.newVerbCard?.(q.noteId) ? <Help>{`${q.entry} gets a card of its own, so its irregular forms come back on their own schedule.`}</Help> : null}
+              <Button label="Mark correct" variant="tinted" size="small" onPress={() => { haptic.select(); skill.markCorrect(true); }} style={{ marginTop: space.xs }} />
             </>
           )}
-          {typed.verdict !== 'right' && q.answers.length > 1 ? <Help>{`Also right: ${q.answers.slice(1).join(', ')}`}</Help> : null}
+          {typed.verdict !== 'right' && !typed.counted && q.answers.length > 1 ? <Help>{`Also right: ${q.answers.slice(1).join(', ')}`}</Help> : null}
         </Card>
       ) : null}
     </View>
@@ -639,8 +648,8 @@ function MissedSentence({ question }: { question: DrillQuestion }) {
   );
 }
 
-/** The footer while the drill runs: Show answer, then Missed it and Got it, outlined so they don't read as Again and Good. */
-export function SkillDrillFooter({ skill, onFinished, say }: { skill: SkillDrillState; onFinished: () => void; say: (text: string, speech: string) => void }) {
+/** The footer while the drill runs: Show answer, then Missed it and Got it, filled like Review's Again and Good. */
+export function SkillDrillFooter({ skill, onFinished, say, keyboardUp }: { skill: SkillDrillState; onFinished: () => void; say: (text: string, speech: string) => void; /** The keyboard is up (Review's own reading of it), so a typed footer shrinks in the same layout pass as the card. */ keyboardUp: boolean }) {
   const c = useTheme();
   const { drill, question } = skill;
   const speech = drill ? LANGUAGES[drill.language].speech : undefined;
@@ -676,7 +685,7 @@ export function SkillDrillFooter({ skill, onFinished, say }: { skill: SkillDrill
       </View>
     );
   }
-  if (question.kind === 'tense') return <TenseFooter skill={skill} onFinished={onFinished} />;
+  if (question.kind === 'tense') return <TenseFooter skill={skill} onFinished={onFinished} keyboardUp={keyboardUp} />;
   if (question.kind === 'heard') return <HeardFooter skill={skill} onFinished={onFinished} say={say} />;
   if (!skill.shown) {
     return (
@@ -697,7 +706,7 @@ export function SkillDrillFooter({ skill, onFinished, say }: { skill: SkillDrill
       </View>
     );
   }
-  // After a spoken answer, the mark it suggests is filled in its color's quiet tint.
+  // After a spoken answer, the mark it suggests is outlined and the other quieter, as Review's suggested rating is.
   const hint = skill.heard ? skill.heard.right : undefined;
   const mark = (right: boolean) => {
     haptic.select();
@@ -705,16 +714,19 @@ export function SkillDrillFooter({ skill, onFinished, say }: { skill: SkillDrill
   };
   return (
     <View style={{ flexDirection: 'row', gap: space.s }}>
-      {[{ right: false, label: 'Missed it', edge: c.again, fill: c.dangerFill }, { right: true, label: 'Got it', edge: c.good, fill: c.goodFill }].map((b) => (
+      {[{ right: false, label: 'Missed it', color: c.again }, { right: true, label: 'Got it', color: c.good }].map((b) => (
         <Tappable
           key={b.label}
           onPress={() => mark(b.right)}
           accessibilityRole="button"
           accessibilityLabel={b.label}
-          scaleTo={0.96}
-          style={{ flex: 1, minHeight: 60, borderRadius: radius.m + 2, ...smooth, alignItems: 'center', justifyContent: 'center', borderWidth: hint === b.right ? 3 : 1.5, borderColor: b.edge, backgroundColor: hint === b.right ? b.fill : c.surface }}
+          scaleTo={0.95}
+          dimTo={0.85}
+          restOpacity={hint !== undefined && hint !== b.right ? 0.55 : 1}
+          // The border is always there, transparent unless suggested, so outlining a button doesn't change its size.
+          style={{ flex: 1, minHeight: FOOTER_BUTTON_HEIGHT, borderRadius: radius.m + 2, ...smooth, alignItems: 'center', justifyContent: 'center', backgroundColor: b.color, borderWidth: 3, borderColor: hint === b.right ? c.text : 'transparent' }}
         >
-          <Text style={{ ...type.headline, color: c.text }}>{b.label}</Text>
+          <Text style={{ ...type.headline, color: c.onRating }}>{b.label}</Text>
         </Tappable>
       ))}
     </View>
@@ -722,10 +734,11 @@ export function SkillDrillFooter({ skill, onFinished, say }: { skill: SkillDrill
 }
 
 /** A tense card's footer: the answer typed and checked, then Next (See how you did on the last question). */
-function TenseFooter({ skill, onFinished }: { skill: SkillDrillState; onFinished: () => void }) {
+function TenseFooter({ skill, onFinished, keyboardUp }: { skill: SkillDrillState; onFinished: () => void; keyboardUp: boolean }) {
   const [text, setText] = useState('');
   // With the keyboard up the field is all the footer holds: the keyboard's return key checks, and the card keeps the room (Review's `typingUp`).
-  const keyboardUp = useKeyboardInset(undefined, false) > 0;
+  // `keyboardUp` comes from Review's own listener, not a second one here: two listeners rendered separately, so the layout
+  // animation Review starts for the card covered only one of them and the footer's label and button vanished in a jump of their own.
   const { drill, question } = skill;
   // A new question starts with an empty field.
   useEffect(() => { setText(''); }, [question]);

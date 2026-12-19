@@ -7,7 +7,7 @@ import { chipLanguages, inChip, shelfLanguagesToRead, shownChip, watchedLanguage
 import { newEpisodesLabel } from '../../reader/podcasts';
 import { videoThumbnailUrl } from '../../reader/video';
 import { saveFollowsCopy } from '../../reader/podcastStorage';
-import { makingByTab, minutesFor, ownByTab } from '../../reader/shelf';
+import { makingByTab, minutesFor, ownByTab, readAlongKeys } from '../../reader/shelf';
 import { prefs } from '../../reader/storage';
 import { useConnectionProblem } from '../connection';
 import { Group, Help, NavRow } from '../kit';
@@ -141,12 +141,13 @@ export function ListenWatch({ api, media, only }: { api: Api; media: ListenMedia
   const making = videos ? media.makingVideos : media.makingEpisodes;
   const shows = videos ? media.videoFollows.length > 0 : followed.length > 0;
   const row = added.length > 0 || making.length > 0 || canAdd;
+  const readAlong = readAlongKeys(media.episodes);
   // Nothing to show and no way to add (offline, or the server out of reach): say why, rather than an empty page.
   if (!shows && !row) {
     const what = videos ? 'videos' : 'podcasts';
     return (
       <View style={{ gap: space.l }}>
-        {videos ? null : <ContinueListening chip={chip} />}
+        {videos ? null : <ContinueListening chip={chip} readAlong={readAlong} />}
         {problem ? (
           <View style={{ paddingHorizontal: space.l }}>
             <Help>{problem === 'offline' ? `You're offline, so ${what} can't be added right now.` : `Couldn't reach your server, so ${what} can't be added right now.`}</Help>
@@ -167,7 +168,7 @@ export function ListenWatch({ api, media, only }: { api: Api; media: ListenMedia
           onPress={() => add(kind)}
         />
       ) : null}
-      {videos ? null : <ContinueListening chip={chip} />}
+      {videos ? null : <ContinueListening chip={chip} readAlong={readAlong} />}
       {shows && videos ? (
         <View style={{ gap: space.s }}>
           <SectionHeader title="Following" />

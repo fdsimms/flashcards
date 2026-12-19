@@ -7,6 +7,7 @@ import { CASE_LANGUAGES, caseName, caseNouns, casePatterns, caseRows, caseRule, 
 import { useApp } from '../AppContext';
 import { AnswerChoice } from '../AnswerChoice';
 import { haptic } from '../haptics';
+import { MarkCorrect } from '../MarkCorrect';
 import { Button, ErrorNote, Field, Help, Loading, NavRow, Group, Text } from '../kit';
 import type { CardMotion } from '../SwipeCard';
 import { space, type, useTheme } from '../theme';
@@ -57,6 +58,7 @@ export function CasesTool({ tool, repo, params }: ToolScreenProps) {
   const [picked, setPicked] = useState<GovernedCase | null | undefined>(undefined);
   const [typed, setTyped] = useState('');
   const [verdict, setVerdict] = useState<ReturnType<typeof checkCaseForm> | undefined>();
+  const [marked, setMarked] = useState(false);
   const previous = useRef<string | undefined>(undefined);
 
   const ask = () => {
@@ -69,6 +71,7 @@ export function CasesTool({ tool, repo, params }: ToolScreenProps) {
     setPicked(undefined);
     setTyped('');
     setVerdict(undefined);
+    setMarked(false);
   };
   // A new question once the deck is read, and whenever the language changes.
   useEffect(() => { if (deck) ask(); }, [deck, language]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -151,14 +154,19 @@ export function CasesTool({ tool, repo, params }: ToolScreenProps) {
               returnKeyType="done"
               keyboardLanguage={LANGUAGES[language].speech}
               onSubmitEditing={check}
-              error={step === 'done' && verdict !== undefined && verdict !== 'right'}
+              error={step === 'done' && verdict !== undefined && verdict !== 'right' && !marked}
             />
             {step === 'done' && verdict ? (
               <View style={{ alignItems: 'center' }}>
-                {verdict === 'right'
-                  ? <Status tone="good">Right.</Status>
-                  : <Status tone="bad">{`${verdict === 'almost' ? 'Almost' : 'Not quite'}. It's ${form}.`}</Status>}
+                {marked
+                  ? <Status tone="good">{`Marked correct: ${form}`}</Status>
+                  : verdict === 'right'
+                    ? <Status tone="good">Right.</Status>
+                    : <Status tone="bad">{`${verdict === 'almost' ? 'Almost' : 'Not quite'}. It's ${form}.`}</Status>}
               </View>
+            ) : null}
+            {step === 'done' && verdict && verdict !== 'right' ? (
+              <MarkCorrect saysMarked={false} marked={marked} onMark={(correct) => { marks.markCorrect([`form:${g!.case}`], correct); setMarked(correct); }} />
             ) : null}
           </View>
         ) : null}

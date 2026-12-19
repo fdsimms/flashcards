@@ -9,10 +9,11 @@ import { Button, ErrorNote, Screen, Text } from '../kit';
 import { readable, space, type, useTheme } from '../theme';
 import { useReaderPlayerHost } from '../useReaderPlayer';
 import { ReadAlongCard } from './ReadAlongCard';
+import { useKeepVideoPlace, useVideoStart } from './useVideoPlace';
 import { setVideoWatched } from './useWatchedVideos';
 import { useWatchPlaylist } from './useWatchPlaylist';
 import { useWatchListState } from './watchList';
-import { VideoPane, type Media } from './VideoPane';
+import { VideoPane, VideoPaneBlank, type Media } from './VideoPane';
 import { VideoThumb } from './VideoRow';
 import { WatchPlaylistBar } from './WatchPlaylistBar';
 
@@ -30,12 +31,14 @@ const UP_NEXT = 5;
  * video is. Played to its end, it's marked watched on this phone and the next one starts. Nothing here
  * grades a card.
  */
-export function WatchVideo({ api, videoId, language, list, autoplay, onSwitch, onReady, onOpenList }: {
+export function WatchVideo({ api, videoId, language, list, autoplay, startAt, onSwitch, onReady, onOpenList }: {
   api: Api;
   videoId: string;
   language: GlossLanguage;
   list?: string;
   autoplay: boolean;
+  /** Where it starts, in seconds: else where it stopped (useVideoStart). */
+  startAt?: number;
   onSwitch: (item: QueueItem, autoplay: boolean) => void;
   /** Its text is made: Watch opens it, at `at` seconds, playing if the video was. */
   onReady: (textId: number, at: number, playing: boolean) => void;
@@ -84,6 +87,9 @@ export function WatchVideo({ api, videoId, language, list, autoplay, onSwitch, o
   const index = playlist.bar?.position.index ?? -1;
   const upNext = index >= 0 ? queue.slice(index + 1, index + 1 + UP_NEXT) : [];
   const title = video?.title ?? 'Watch';
+  // Where it is is kept as it plays, for the mini player's way back (useKeepVideoPlace).
+  const begin = useVideoStart(videoId, startAt);
+  const keepTime = useKeepVideoPlace(video ? { id: videoId, textId: null, title: video.title, channel: video.channel, language, list: list ?? null } : null);
 
   return (
     <Screen
@@ -92,15 +98,18 @@ export function WatchVideo({ api, videoId, language, list, autoplay, onSwitch, o
       footer={playlist.bar ? <WatchPlaylistBar title={playlist.bar.title} position={playlist.bar.position} onOpen={onOpenList} onSwitch={playlist.switchTo} /> : undefined}
     >
       <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, paddingBottom: space.xl }}>
-        <VideoPane
-          id={videoId}
-          autoplay={autoplay}
-          bind={bind}
-          onTime={(ms) => { at.current = ms / 1000; }}
-          onPlaying={(on) => { playing.current = on; }}
-          onEnded={playlist.onEnded}
-          onError={setPlayerError}
-        />
+        {begin.ready ? (
+          <VideoPane
+            id={videoId}
+            autoplay={autoplay}
+            start={begin.start}
+            bind={bind}
+            onTime={(ms, length) => { at.current = ms / 1000; keepTime(ms, length); }}
+            onPlaying={(on) => { playing.current = on; }}
+            onEnded={playlist.onEnded}
+            onError={setPlayerError}
+          />
+        ) : <VideoPaneBlank />}
         <View style={{ ...readable, width: '100%', paddingHorizontal: space.l, paddingTop: space.m, gap: space.m }}>
           {video ? (
             <View style={{ gap: 2 }}>

@@ -25,6 +25,13 @@ describe('repo', () => {
     expect(await repo.showCardHints()).toBe(true);
   });
 
+  it("shows the answer's reading and pronunciation without a tap until the setting is turned off", async () => {
+    const repo = new MemoryRepo();
+    expect(await repo.showAnswerReading()).toBe(true);
+    await repo.saveShowAnswerReading(false);
+    expect(await repo.showAnswerReading()).toBe(false);
+  });
+
   it('shows the number of meanings on a card\'s front until the setting is turned off', async () => {
     const repo = new MemoryRepo();
     expect(await repo.showSenseCount()).toBe(true);
@@ -232,9 +239,12 @@ describe('repo', () => {
     expect((await repo.listPractice()).map((p) => p.key)).toEqual(['present · tú', 'present · yo']);
     expect((await repo.listPractice())[0].given).toBe('tu');
     expect((await repo.listPractice(new Date(2026, 10, 11))).map((p) => p.key)).toEqual(['present · yo']);
-    // An "almost" counted as right: the row itself turns right, with no second row beside it.
-    await repo.countPractice({ noteId: note.id, key: 'present · tú', correct: false, practicedAt: new Date(2026, 10, 10, 9).toISOString() });
+    // An answer marked correct: the row itself turns right, with no second row beside it, and turns back when it is taken back.
+    const tu = { noteId: note.id, key: 'present · tú', correct: false, practicedAt: new Date(2026, 10, 10, 9).toISOString() };
+    await repo.markPractice(tu, true);
     expect((await repo.listPractice()).map((p) => [p.key, p.correct])).toEqual([['present · tú', true], ['present · yo', true]]);
+    await repo.markPractice(tu, false);
+    expect((await repo.listPractice()).map((p) => [p.key, p.correct])).toEqual([['present · tú', false], ['present · yo', true]]);
     await repo.deleteNote(note.id);
     expect(await repo.listPractice()).toEqual([]);
   });
@@ -243,6 +253,11 @@ describe('repo', () => {
     const answer = (correct: boolean, d: number) => ({ pointId: 'es.preterite', drillId: 'd1', kind: 'gap' as const, correct, answeredAt: new Date(2026, 10, d, 9).toISOString() });
     await repo.addGrammarAnswer(answer(true, 11));
     await repo.addGrammarAnswer(answer(false, 10));
+    expect((await repo.listGrammarAnswers()).map((a) => a.correct)).toEqual([false, true]);
+    // A typed answer marked correct changes that answer's own row, and taking it back changes it again.
+    await repo.markGrammarAnswer(answer(false, 10), true);
+    expect((await repo.listGrammarAnswers()).map((a) => a.correct)).toEqual([true, true]);
+    await repo.markGrammarAnswer(answer(false, 10), false);
     expect((await repo.listGrammarAnswers()).map((a) => a.correct)).toEqual([false, true]);
     await repo.saveGrammarHintsDismissed({ 'es.preterite': '2026-11-11T09:00' });
     expect(await repo.grammarHintsDismissed()).toEqual({ 'es.preterite': '2026-11-11T09:00' });

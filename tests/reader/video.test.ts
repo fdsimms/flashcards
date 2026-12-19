@@ -1,8 +1,17 @@
 import { describe, expect, it } from 'vitest';
-import { lineAt, loopBack, searchLines, parsePlayerMessage, playerErrorText, playerHtml, videoIdOf, videoLength } from '../../src/reader/video';
+import { KEEP_PLAYING_JS, lineAt, loopBack, searchLines, parsePlayerMessage, playerErrorText, playerHtml, videoIdOf, videoLength } from '../../src/reader/video';
 
 const ID = 'dQw4w9WgXcQ';
 const TIMES: [number, number][] = [[1000, 3000], [3000, 5500], [7000, 9000]];
+
+describe('KEEP_PLAYING_JS', () => {
+  it('is valid script that reports the page visible and swallows the hidden events', () => {
+    expect(() => new Function(KEEP_PLAYING_JS)).not.toThrow();
+    expect(KEEP_PLAYING_JS).toContain("'hidden'");
+    expect(KEEP_PLAYING_JS).toContain("'visibilityState'");
+    expect(KEEP_PLAYING_JS).toContain('visibilitychange');
+  });
+});
 
 describe('videos', () => {
   it('reads the id out of the links people share, as the server does', () => {

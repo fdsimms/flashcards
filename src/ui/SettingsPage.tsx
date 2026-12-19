@@ -101,6 +101,7 @@ function TodayRows({ onOpen }: { onOpen: (route: string) => void }) {
 function DeckRows({ repo, onOpen }: { repo: Repo & AnkiLink; onOpen: (route: string) => void }) {
   const [buttons, setButtons] = useState<AnswerButtons>();
   const [hints, setHints] = useState<boolean>();
+  const [answerReading, setAnswerReading] = useState<boolean>();
   const [hook, setHook] = useState<boolean>();
   const [senseCount, setSenseCount] = useState<boolean>();
   const [genderCue, setGenderCue] = useState<boolean>();
@@ -116,7 +117,7 @@ function DeckRows({ repo, onOpen }: { repo: Repo & AnkiLink; onOpen: (route: str
     repo.thaiTextSize().then(setThaiSize).catch(() => undefined);
     repo.furiganaMode().then(setFurigana).catch(() => undefined);
   }, [repo]));
-  useEffect(() => { repo.showCardHints().then(setHints); repo.askOwnHook().then(setHook); repo.showSenseCount().then(setSenseCount); repo.showGenderCue().then(setGenderCue); }, [repo]);
+  useEffect(() => { repo.showCardHints().then(setHints); repo.showAnswerReading().then(setAnswerReading); repo.askOwnHook().then(setHook); repo.showSenseCount().then(setSenseCount); repo.showGenderCue().then(setGenderCue); }, [repo]);
 
   // Saved first, then shown, so the screen never shows a setting that isn't stored.
   const save = async (write: () => Promise<void>, show: () => void) => {
@@ -143,6 +144,14 @@ function DeckRows({ repo, onOpen }: { repo: Repo & AnkiLink; onOpen: (route: str
               hint="On the answer, without a tap."
               value={!!hints}
               onValueChange={(on) => save(() => repo.saveShowCardHints(on), () => setHints(on))}
+            />
+          </SettingAnchor>
+          <SettingAnchor id="answerReading" row>
+            <SwitchRow
+              label="Show reading and pronunciation"
+              hint="On the answer, without a tap. Example translations stay behind a tap."
+              value={answerReading !== false}
+              onValueChange={(on) => save(() => repo.saveShowAnswerReading(on), () => setAnswerReading(on))}
             />
           </SettingAnchor>
           <SettingAnchor id="hook" row>

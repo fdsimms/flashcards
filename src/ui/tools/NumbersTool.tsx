@@ -74,7 +74,12 @@ export function NumbersTool({ tool, repo, params }: ToolScreenProps) {
     marks.mark(numberPatterns(question), right);
     if (!right) retries.missed(scope, key, question);
   };
-  const listen = useListenCheck(key, mark);
+  // A typed answer marked correct takes its miss (and its retry) back; taking that back counts the miss again.
+  const markedCorrect = (correct: boolean) => {
+    marks.markCorrect(numberPatterns(question), correct);
+    if (correct) retries.forgiven(scope, key); else retries.missed(scope, key, question);
+  };
+  const listen = useListenCheck(key, mark, markedCorrect);
   const [typed, setTyped] = useState({ key, text: '' });
   const typedText = typed.key === key ? typed.text : '';
 
@@ -126,7 +131,7 @@ export function NumbersTool({ tool, repo, params }: ToolScreenProps) {
 
   let back: React.ReactNode;
   if (listening) {
-    back = listen.verdict && saying ? <ListenBack right={listen.verdict.right} wrong={`Not quite. It's ${shown}.`} answer={{ everyday: saying.everyday, also: saying.also }} rule={rule} onPlay={answer.speak} /> : undefined;
+    back = listen.verdict && saying ? <ListenBack listen={listen} right={listen.verdict.right} wrong={`Not quite. It's ${shown}.`} answer={{ everyday: saying.everyday, also: saying.also }} rule={rule} onPlay={answer.speak} /> : undefined;
   } else if (answer.shown && saying) {
     back = <AnswerContent centered answer={{ everyday: saying.everyday, also: saying.also }} rule={answer.missed ? rule : undefined} onPlay={answer.speak} />;
   }

@@ -2184,7 +2184,11 @@ the YouTube app. A YouTube video's subtitles, read under the video as it plays (
   Translate again. Every other screen stays portrait.
 - **Cues become lines with their times.** Sound marks ([Music], ♪, >>) go; a cue too short to read
   alone and not ending a sentence is joined with the next, up to a longest line (`lines_of`), which
-  is what automatic subtitles need. Each line's start and end are kept beside the text
+  is what automatic subtitles need. Thai is the exception (19 December 2026, the owner): a cue ends
+  where the timing says, even inside วันอังคาร (Tuesday), and the dictionary reads วัน + อังคาร as two
+  words, so a cue's edge can't be trusted. Its cues are run together until a sentence ends or a new
+  speaker starts, then cut between words at the longest line (`_thai_lines`), each line timed by where
+  its first word falls in its cue. Each line's start and end are kept beside the text
   (`video_texts`, `video_store.py`).
 - **A video is translated knowing what it is** (29 November 2026). Subtitles rarely say who is
   speaking, and the translator, given only the lines, read two teachers' greetings as one person's.
@@ -2217,12 +2221,26 @@ the YouTube app. A YouTube video's subtitles, read under the video as it plays (
   0.75× slows the video, Hide text listens first, English shows each line's translation (off until tapped). A word's tap opens the reader's gloss popover with
   Add to deck. Finished logs it as read. A video its owner won't let play embedded says so, with Open
   in YouTube. The embed's own ads and tracking come with it, which the owner accepted in the mock.
-- **Watch's controls are one row of icon buttons** (`WatchControls`): Loop line, Shadow, 0.75×, Search,
+- **Watch's controls are one row of icon buttons** (`WatchControls`): Loop line, Shadow, the speed ("1×", or "0.75×" filled
+  while slowed, so it names the speed playing, not the one a tap switches to), Search,
   Hide text and English, filled with the accent while on, and Theater first for a video. The owner chose
   them from a mock on 5 December 2026. A video's row sits under the picture. A podcast's sits in its
   player (`EpisodePane`), which is at the bottom with the lines above it, since the lines are what is
   read and the player is what the thumb reaches; it has its own play button, so the floating one is
   video only.
+- **A video starts where it stopped, and the mini player is the way back to the last one** (19
+  December 2026, the owner choosing from a mock). A video plays only in YouTube's player on Watch, so
+  it can't be in Up Next, and leaving Watch used to lose the place. Watch keeps each video's id, text,
+  title, channel, list and second (`src/reader/videoPlace.ts`, `video-places.json` on the phone, the
+  latest 100, written every 5 seconds while it plays and as Watch closes; `useKeepVideoPlace`). Any
+  way of opening a video then starts it there (`useVideoStart`, which holds the player back until the
+  places are read, as an episode does), unless it was opened at a second. The last 30 seconds of a
+  video count as finished and it starts from the beginning; the first 10 of one not kept before aren't
+  kept, so a tap on Play and a Stop leaves nothing, as for an episode.
+  The bottom accessory shows `VideoMiniPlayer` for the latest one instead of Up Next's pill
+  (`useVideoPill`): the thumbnail, title and channel, with no Play. A tap on it, or its button, opens
+  Watch on that video from that second, playing. The X hides it until another video is watched (the
+  place stays, so the video still starts where it stopped). It shows until Up Next plays something again.
 - Podcasts came next (below).
 
 ## Podcasts

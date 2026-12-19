@@ -6,7 +6,7 @@ import { readFont, scaledFontSize } from '../../reader/fonts';
 import { useReadingFont } from './useReadingFont';
 import { glossInfo } from '../../reader/languages';
 import { prefs } from '../../reader/storage';
-import { wrapGroups } from '../../reader/wordLayout';
+import { besideNumber, wrapGroups } from '../../reader/wordLayout';
 import { Help, Text, TextButton } from '../kit';
 import { WordView } from './ReadWord';
 import { hairline, space, type, useTheme } from '../theme';
@@ -51,6 +51,7 @@ export function ReadRecap({ recap, line, language, tapped, onTap }: {
                   <WordView
                     key={m}
                     word={word}
+                    besideNumber={besideNumber(line.words, word)}
                     textStyle={textStyle}
                     grammar={null}
                     flagged={false}

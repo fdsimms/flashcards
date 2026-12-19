@@ -413,10 +413,10 @@ export async function openRepo(name = 'flashcards.db'): Promise<Repo & BackupSto
         p.noteId, p.key, p.correct ? 1 : 0, p.practicedAt, p.given ?? null,
       );
     },
-    async countPractice(p) {
+    async markPractice(p, correct) {
       await db.runAsync(
-        'UPDATE form_practice SET correct = 1 WHERE note_id = ? AND form_key = ? AND practiced_at = ?',
-        p.noteId, p.key, p.practicedAt,
+        'UPDATE form_practice SET correct = ? WHERE note_id = ? AND form_key = ? AND practiced_at = ?',
+        correct ? 1 : 0, p.noteId, p.key, p.practicedAt,
       );
     },
     async listPractice(since) {
@@ -432,6 +432,9 @@ export async function openRepo(name = 'flashcards.db'): Promise<Repo & BackupSto
         'INSERT INTO grammar_answers (point_id, drill_id, kind, correct, answered_at) VALUES (?, ?, ?, ?, ?)',
         a.pointId, a.drillId, a.kind, a.correct ? 1 : 0, a.answeredAt,
       );
+    },
+    async markGrammarAnswer(a, correct) {
+      await db.runAsync('UPDATE grammar_answers SET correct = ? WHERE point_id = ? AND drill_id = ? AND answered_at = ?', correct ? 1 : 0, a.pointId, a.drillId, a.answeredAt);
     },
     async listGrammarAnswers() {
       const rows = await db.getAllAsync<{ point_id: string; drill_id: string; kind: string; correct: number; answered_at: string }>(
@@ -528,6 +531,13 @@ export async function openRepo(name = 'flashcards.db'): Promise<Repo & BackupSto
     },
     async saveShowCardHints(on) {
       await db.runAsync("INSERT OR REPLACE INTO settings (key, value) VALUES ('show_card_hints', ?)", on ? '1' : '0');
+    },
+    async showAnswerReading() {
+      const r = await db.getFirstAsync<{ value: string }>("SELECT value FROM settings WHERE key = 'show_answer_reading'");
+      return r?.value !== '0';
+    },
+    async saveShowAnswerReading(on) {
+      await db.runAsync("INSERT OR REPLACE INTO settings (key, value) VALUES ('show_answer_reading', ?)", on ? '1' : '0');
     },
     async askOwnHook() {
       const r = await db.getFirstAsync<{ value: string }>("SELECT value FROM settings WHERE key = 'ask_own_hook'");

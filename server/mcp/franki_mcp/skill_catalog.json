@@ -41,6 +41,10 @@
   "contrast-de-ask",
   "contrast-de-since",
   "contrast-fr-bring",
+  "contrast-fr-know",
+  "contrast-fr-hear",
+  "contrast-fr-see",
+  "contrast-fr-spend",
   "contrast-el-see",
   "contrast-pl-know",
   "contrast-pl-hear",
@@ -10375,6 +10379,46 @@
        "tags": [
         "skill",
         "skill::drill::contrast-fr-bring",
+        "skill::lang::fr"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>French · Which word fits: savoir / connaître</b></div><div>Say a sentence aloud with each word, then check it against the rules on the back.</div>",
+       "back": "<div><b>savoir</b>: To know a fact, how to do something, or whether, when or why: savoir nager, savoir que.</div><div><b>connaître</b>: To know a person, a place or a thing you are familiar with: connaître Paris, connaître ma sœur.</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::contrast-fr-know",
+        "skill::lang::fr"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>French · Which word fits: entendre / écouter</b></div><div>Say a sentence aloud with each word, then check it against the rules on the back.</div>",
+       "back": "<div><b>entendre</b>: To hear: sound reaches you without your trying.</div><div><b>écouter</b>: To listen: you pay attention to a sound on purpose.</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::contrast-fr-hear",
+        "skill::lang::fr"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>French · Which word fits: regarder / voir</b></div><div>Say a sentence aloud with each word, then check it against the rules on the back.</div>",
+       "back": "<div><b>regarder</b>: To look at or watch: you point your eyes at something on purpose.</div><div><b>voir</b>: To see: it comes into view, or to visit someone, or to understand.</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::contrast-fr-see",
+        "skill::lang::fr"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>French · Which word fits: passer / dépenser</b></div><div>Say a sentence aloud with each word, then check it against the rules on the back.</div>",
+       "back": "<div><b>passer</b>: To spend time: passer une heure, passer un week-end.</div><div><b>dépenser</b>: To spend money, or energy: dépenser cent euros.</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::contrast-fr-spend",
         "skill::lang::fr"
        ],
        "suspended": true
