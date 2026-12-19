@@ -41,6 +41,7 @@ from franki_reader.routes import (
     vocab,
     voices,
     week,
+    weekly_test,
     word_suggestions,
 )
 
@@ -78,5 +79,6 @@ AREAS = (
     marks,
     vocab,
     note_queue,
+    weekly_test,
     word_suggestions,
 )

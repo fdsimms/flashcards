@@ -35,6 +35,8 @@ import { useStudyDay } from './useStudyDay';
 import { useUnitLessons } from './useUnitLessons';
 import { useWeekState } from './weekStorage';
 import { markDeckTap } from './useAnswerTiming';
+import { useWeeklyTestsDue } from './useWeeklyTestsDue';
+import { lockedText } from '../tools/weeklyTest';
 
 /** How long after one tap on an item another one is taken as the same tap. */
 const OPEN_GAP_MS = OPEN_AGAIN_MS;
@@ -145,6 +147,10 @@ export function useTodayPlan() {
     return progress && unit ? { unit: progress.units.indexOf(unit) + 1, words: courseWordsWanted(progress).size } : undefined;
   }, [progress]);
 
+  // The language's weekly test this week (src/tools/weeklyTest.ts), which takes the day's drill, Speak or Write's place until it's taken.
+  const weekly = useWeeklyTestsDue(useMemo(() => (progress ? [progress] : []), [progress]));
+  const test = weekly?.tests.find((t) => t.language === language);
+
   // A part of a unit check missed in the language, which comes back as the day's drill (`PlanOffer.check`).
   const checks = useUnitChecks();
   const check = useMemo(() => {
@@ -164,7 +170,7 @@ export function useTodayPlan() {
   const unitWords = useMemo(() => unit?.words.filter((w) => w.started) ?? [], [unit]);
 
   const offer = useMemo<PlanOffer | null>(() => {
-    if (!deck || !language || !shelfIn || words === null || !marksIn || !collection.loaded || (unit && !unitLessons.asked)) return null;
+    if (!deck || !language || !shelfIn || words === null || !marksIn || !collection.loaded || !weekly || (unit && !unitLessons.asked)) return null;
     const s = shelf?.shelf;
     // The text nearest a comfortable read (95% known), and the newest video or episode.
     const read = s?.texts.slice().sort((a, b) => Math.abs(a.coverage - 0.95) - Math.abs(b.coverage - 0.95))[0];
@@ -182,18 +188,20 @@ export function useTodayPlan() {
       write: !!api,
       ...(focus && focusTarget ? { focus: { label: focus.label } } : {}),
       ...(check ? { check } : {}),
+      ...(test && test.state !== 'taken' ? { test: { questions: test.questions, minutes: test.minutes } } : {}),
       ...(cram ? { cram: { id: cram.id, name: cram.name } } : {}),
       ...(course ? { course } : {}),
       ...(api && unit && unitIndex !== undefined ? {
         unit: { number: unitIndex + 1, id: unit.unit.id, scene: unit.unit.scene, open: checkOpens(unit), lesson: !lesson?.heard, read: unitWords.length >= UNIT_READ_WORDS },
       } : {}),
     };
-  }, [deck, language, shelfIn, shelf, words, marksIn, collection.loaded, drill, api, focus, focusTarget, check, cram, course, unit, unitIndex, unitLessons.asked, lesson?.heard, unitWords]);
+  }, [deck, language, shelfIn, shelf, words, marksIn, collection.loaded, weekly, test, drill, api, focus, focusTarget, check, cram, course, unit, unitIndex, unitLessons.asked, lesson?.heard, unitWords]);
 
   // The day's items: kept once made, so the list holds still as things are done (reviews done
   // would otherwise drop out); made again for a new day, language or length.
   const focusKey = focus && focusTarget ? focus.key : undefined;
-  const keep = !!saved && saved.day === day && saved.language === language && saved.minutes === plan?.prefs.minutes && saved.focus === focusKey && saved.cram === cram?.id;
+  const testKey = test?.week;
+  const keep = !!saved && saved.day === day && saved.language === language && saved.minutes === plan?.prefs.minutes && saved.focus === focusKey && saved.cram === cram?.id && saved.test === testKey;
   const items = useMemo<PlanItem[] | null>(() => {
     if (!plan?.prefs.on || !language) return null;
     if (keep && saved) return saved.items;
@@ -202,8 +210,8 @@ export function useTodayPlan() {
   }, [plan, language, keep, saved, offer, day]);
   useEffect(() => {
     if (!items || keep || !language || !plan) return;
-    updatePlanState((s) => ({ ...s, saved: { day, language, minutes: plan.prefs.minutes, ...(focusKey ? { focus: focusKey } : {}), ...(cram ? { cram: cram.id } : {}), items } }));
-  }, [items, keep, language, plan, day, focusKey, cram?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+    updatePlanState((s) => ({ ...s, saved: { day, language, minutes: plan.prefs.minutes, ...(focusKey ? { focus: focusKey } : {}), ...(cram ? { cram: cram.id } : {}), ...(testKey ? { test: testKey } : {}), items } }));
+  }, [items, keep, language, plan, day, focusKey, cram?.id, testKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const start = studyDayStart(new Date(), hour).getTime();
   const done = useCallback((item: PlanItem): boolean => {
@@ -224,9 +232,10 @@ export function useTodayPlan() {
         return !!extraState && !!item.ref && isDone(extraState, { kind: item.ref as ExtraKind, language }, start);
       // Done when the cram says today's step is (or it's been finished); a cram since gone is done too.
       case 'cram': return !cram || cram.id !== item.ref || cramStep?.kind === 'done' || !!cram.finishedAt;
+      case 'test': return test?.state === 'taken';
       default: return (plan?.state.done[`${item.kind}|${language}`] ?? 0) >= start;
     }
-  }, [language, deck, extraState, plan, start, cram, cramStep?.kind, checks]);
+  }, [language, deck, extraState, plan, start, cram, cramStep?.kind, checks, test?.state]);
 
   // A cram's step changes as it's done, so its detail is written as shown.
   const cramDetail = cram && cramStep && language
@@ -241,9 +250,11 @@ export function useTodayPlan() {
       items: marked.items.map((i) => (i.kind === 'cram' && cramDetail ? { ...i, detail: cramDetail }
         // A unit's audio lesson says where it's got to, as its row on the course card does.
         : i.kind === 'listen' && unit && parseUnitRef(i.ref) === unit.unit.id ? { ...i, detail: lessonRow(unit, unitLessons.lessons).detail }
+        // The weekly test waits for the day's reviews in the language.
+        : i.kind === 'test' && !i.done && test?.state === 'locked' ? { ...i, detail: lockedText(LANGUAGES[test.language].name) }
         : i)),
     };
-  }, [items, done, cramDetail, unit, unitLessons.lessons]);
+  }, [items, done, cramDetail, unit, unitLessons.lessons, test]);
 
   // The day's outcome for the week's dots.
   const outcome = shown ? outcomeOf(shown.items) : null;
@@ -329,6 +340,11 @@ export function useTodayPlan() {
         saveToolPrefs({ language });
         router.push({ pathname: '/tool', params: { id: item.kind === 'speak' ? 'situations' : 'journal' } });
         return undefined;
+      case 'test':
+        if (!test) return 'The weekly test is off in this language. Turn it on in Settings, Weekly test.';
+        if (test.state === 'locked') return `Finish today's ${LANGUAGES[language].name} reviews first. The test opens once they're done.`;
+        router.push({ pathname: '/weekly-test', params: { language } });
+        return undefined;
       case 'listen':
         if (!api) return 'Turn on Read & Listen in Settings to make a lesson.';
         try {
@@ -341,7 +357,7 @@ export function useTodayPlan() {
         router.navigate('/lessons');
         return undefined;
     }
-  }, [language, deck, router, api, reader.setSettings, focusTarget, unit, unitWords, unitLessons, lesson, readWithWords]);
+  }, [language, deck, router, api, reader.setSettings, focusTarget, unit, unitWords, unitLessons, lesson, readWithWords, test]);
 
   const savePrefs = useCallback((next: PlanPrefs) => savePlanPrefs(next), []);
 
@@ -364,7 +380,9 @@ export function useTodayPlan() {
     open,
     /** The cram whose step is an item, so Today doesn't show it a card of its own as well. */
     cramId: items?.some((i) => i.kind === 'cram') ? cram?.id : undefined,
+    /** The language whose weekly test is an item, so the Weekly tests card doesn't show it as well. */
+    testLanguage: items?.some((i) => i.kind === 'test') ? language ?? undefined : undefined,
     /** The first item not done yet past reviews and new words, for the end of a review. */
-    next: shown?.items.find((i) => !i.done && i.kind !== 'reviews' && i.kind !== 'new'),
+    next: shown?.items.find((i) => !i.done && i.kind !== 'reviews' && i.kind !== 'new' && !(i.kind === 'test' && test?.state === 'locked')),
   };
 }

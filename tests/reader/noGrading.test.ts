@@ -80,6 +80,10 @@ const EXEMPT: Record<string, string[]> = {
   // (`paramsForDeck`) to count a week, as Stats does, and asks Read & Listen for the week's time and misses.
   // It writes nothing to a card or the collection: the focus it keeps is on the phone, for Today's plan.
   'the weekly review, which only reads the history': ['src/ui/WeekReview.tsx'],
+  // The weekly test's results (src/tools/weeklyTest.ts) read the deck options' weights (`paramsForDeck`) to say how
+  // likely a missed point's card is to be remembered, and can save next week's focus on the phone. Nothing is written
+  // to a card or the collection, and the test's answers are never a rating.
+  'the weekly test\'s results, which only read a card\'s chance': ['src/ui/weeklyTest/WeeklyTestResults.tsx'],
   // The phone's misses sent to Read & Listen (src/reader/missSync.ts): it reads the review log's reasons given on
   // Again and Forms practice's answers, and sends them. Nothing is written to a card or the collection.
   'the phone\'s misses sent for the weekly review, which only reads the history': ['src/ui/missSync.ts'],

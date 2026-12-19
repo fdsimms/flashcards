@@ -31,6 +31,7 @@ from franki_reader import (
     topic_image,
     vocab_check,
     wanikani_senses,
+    weekly_test,
     word_lookup,
 )
 from franki_reader.ask_phrase import AskPhrase
@@ -96,6 +97,7 @@ class AppContext:
     write_cram_say: cram_say.WriteSay | None
     write_rare_words: rare_words.WriteRareWords | None
     look_up_words: word_lookup.LookUpWords | None
+    write_weekly_test: weekly_test.WriteTest | None
     # Preparing followed shows' and channels' new episodes and videos (auto_prepare.py).
     auto: AutoPreparer
     # `dependencies=` for a route behind the passphrase, and for /api/status, which also opens

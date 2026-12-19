@@ -9786,6 +9786,63 @@
         }
       }
     },
+    "/api/weekly-test": {
+      "post": {
+        "summary": "Get Weekly Test",
+        "description": "A week's passage and mistakes in a language, written in the background the first time\nthey're asked for. Reads nothing of the deck but its words, and grades nothing.",
+        "operationId": "get_weekly_test_api_weekly_test_post",
+        "parameters": [
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WeeklyTestIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WeeklyTestOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/word-suggestions": {
       "get": {
         "summary": "Get Word Suggestions",
@@ -13054,6 +13111,44 @@
         ],
         "title": "MissesIn"
       },
+      "MistakeOut": {
+        "properties": {
+          "before": {
+            "type": "string",
+            "title": "Before"
+          },
+          "wrong": {
+            "type": "string",
+            "title": "Wrong"
+          },
+          "right": {
+            "type": "string",
+            "title": "Right"
+          },
+          "after": {
+            "type": "string",
+            "title": "After"
+          },
+          "english": {
+            "type": "string",
+            "title": "English"
+          },
+          "point": {
+            "type": "string",
+            "title": "Point"
+          }
+        },
+        "type": "object",
+        "required": [
+          "before",
+          "wrong",
+          "right",
+          "after",
+          "english",
+          "point"
+        ],
+        "title": "MistakeOut"
+      },
       "MnemonicIn": {
         "properties": {
           "language": {
@@ -13548,6 +13643,75 @@
           "text"
         ],
         "title": "OwnTextIn"
+      },
+      "PassageOut": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "sentences": {
+            "items": {
+              "$ref": "#/components/schemas/PassageSentenceOut"
+            },
+            "type": "array",
+            "title": "Sentences"
+          }
+        },
+        "type": "object",
+        "required": [
+          "title",
+          "sentences"
+        ],
+        "title": "PassageOut"
+      },
+      "PassageSentenceOut": {
+        "properties": {
+          "before": {
+            "type": "string",
+            "title": "Before"
+          },
+          "answer": {
+            "type": "string",
+            "title": "Answer"
+          },
+          "after": {
+            "type": "string",
+            "title": "After"
+          },
+          "english": {
+            "type": "string",
+            "title": "English"
+          },
+          "wrong": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Wrong"
+          },
+          "point": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Point"
+          }
+        },
+        "type": "object",
+        "required": [
+          "before",
+          "answer",
+          "after",
+          "english",
+          "wrong",
+          "point"
+        ],
+        "title": "PassageSentenceOut"
       },
       "PhotoTextIn": {
         "properties": {
@@ -16550,6 +16714,82 @@
           "journal"
         ],
         "title": "WeekOut"
+      },
+      "WeeklyTestIn": {
+        "properties": {
+          "language": {
+            "type": "string",
+            "enum": [
+              "th",
+              "es",
+              "de",
+              "fr",
+              "ru",
+              "el",
+              "pl",
+              "nb",
+              "ja",
+              "en",
+              "tok"
+            ],
+            "title": "Language"
+          },
+          "week": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "title": "Week"
+          },
+          "points": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 40,
+            "title": "Points"
+          }
+        },
+        "type": "object",
+        "required": [
+          "language",
+          "week"
+        ],
+        "title": "WeeklyTestIn"
+      },
+      "WeeklyTestOut": {
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "ready",
+              "writing",
+              "failed",
+              "off"
+            ],
+            "title": "State"
+          },
+          "passage": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PassageOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "mistakes": {
+            "items": {
+              "$ref": "#/components/schemas/MistakeOut"
+            },
+            "type": "array",
+            "title": "Mistakes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "state"
+        ],
+        "title": "WeeklyTestOut"
       },
       "WordIn": {
         "properties": {
