@@ -339,7 +339,7 @@ export function Reader({ api, playerHost, source, settings, onSettings, onPlayWo
       if (source.kind === 'past' || source.kind === 'shelf') {
         const opened = await api.text(source.kind === 'past' ? source.text.id : source.textId);
         if (!stillWanted()) return;
-        setText(opened);
+        openText(opened);
         setChosen(opened.chosen ?? null);
         setSession(startSession(opened, Date.now()));
         return;
@@ -357,7 +357,7 @@ export function Reader({ api, playerHost, source, settings, onSettings, onPlayWo
         next = await api.nextText(topicId, words, setWriteStage, source.about);
       }
       if (!stillWanted()) return;
-      setText(next);
+      openText(next);
       setSession(startSession(next, Date.now()));
     } catch (e) {
       if (stillWanted()) setError(e instanceof ApiError ? e.message : "Couldn't get a text. Try again.");
@@ -391,12 +391,14 @@ export function Reader({ api, playerHost, source, settings, onSettings, onPlayWo
     scrollY.current = null; // the lines' scroll view is mounted fresh, at the top
   };
 
-  // A new text opens with its words hidden, with the setting on.
-  useEffect(() => {
-    if (!text || !listensFirst(prefs().listenFirst, source.kind, source.kind === 'shelf' && !!source.playAll, firstLine(text.lines) !== null)) return;
+  // A new text opens with its words hidden, with the setting on. The gate is set in the same batch
+  // as the text itself: set in an effect after it, the first frame drew the whole text.
+  const openText = (opened: typeof text & object) => {
+    setText(opened);
+    if (!listensFirst(prefs().listenFirst, source.kind, source.kind === 'shelf' && !!source.playAll, firstLine(opened.lines) !== null)) return;
     setListenGate(listensNeeded(prefs().listenTwice));
     setListenOnly(true);
-  }, [text]); // eslint-disable-line react-hooks/exhaustive-deps -- once per text
+  };
 
   // Only an episode opened by hand: Play all and a resumed text start playing as soon as they open.
   useEffect(() => {
