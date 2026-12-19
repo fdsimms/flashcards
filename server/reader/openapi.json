@@ -10313,6 +10313,12 @@
             "maxLength": 10000,
             "title": "Description",
             "default": ""
+          },
+          "published": {
+            "type": "string",
+            "maxLength": 40,
+            "title": "Published",
+            "default": ""
           }
         },
         "type": "object",
@@ -14946,6 +14952,17 @@
             "type": "integer",
             "title": "Readings"
           },
+          "published": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Published"
+          },
           "marked": {
             "type": "boolean",
             "title": "Marked"
@@ -14965,6 +14982,7 @@
           "added_at",
           "finished_at",
           "readings",
+          "published",
           "marked"
         ],
         "title": "ShelfMediaOut"

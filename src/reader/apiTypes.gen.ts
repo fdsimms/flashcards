@@ -3071,6 +3071,11 @@ export interface components {
              * @default
              */
             description: string;
+            /**
+             * Published
+             * @default
+             */
+            published: string;
         };
         /** CardTurnIn */
         CardTurnIn: {
@@ -4576,6 +4581,8 @@ export interface components {
             finished_at: string | null;
             /** Readings */
             readings: number;
+            /** Published */
+            published: string | null;
             /** Marked */
             marked: boolean;
         };

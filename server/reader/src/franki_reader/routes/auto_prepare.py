@@ -156,6 +156,7 @@ def router(ctx: AppContext) -> APIRouter:
             sent.generated,
             ((c.start, c.duration, c.text) for c in sent.cues),
             sent.description,
+            sent.published,
         )
         try:
             outcome, text_id = auto.add_video(source, captions)

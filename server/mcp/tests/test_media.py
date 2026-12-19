@@ -24,7 +24,7 @@ SHOW = {"title": "Cześć", "author": "Ania", "feed": FEED, "artwork": "", "seen
 
 def item(**over):
     base = {"kind": "video", "text_id": 1, "language": "th", "title": "A title", "from_name": "Mai", "video_id": A, "feed": None, "guid": None,
-            "status": "ready", "added_at": "2026-12-01T00:00:00+00:00", "finished_at": None, "readings": 0, "marked": False}
+            "status": "ready", "added_at": "2026-12-01T00:00:00+00:00", "finished_at": None, "readings": 0, "published": None, "marked": False}
     return {**base, **over}
 
 
@@ -33,7 +33,7 @@ class Scripted:
 
     def __init__(self):
         self.marks: list[dict] = []
-        self.media = {"video": [item(video_id=B, text_id=2, title="Second", finished_at="2026-12-02T00:00:00+00:00", readings=1)],
+        self.media = {"video": [item(video_id=B, text_id=2, title="Second", published="2026-03-14", finished_at="2026-12-02T00:00:00+00:00", readings=1)],
                       "episode": []}
         self.marked_videos: set[str] = {C}
         self.marked_guids: set[str] = set()
@@ -102,6 +102,7 @@ async def test_lists_a_playlists_videos_by_the_name_it_was_given():
         assert [v["position"] for v in got["videos"]] == [1, 2, 3]
         assert (by_id[A]["watched"], by_id[A]["on_listen"], by_id[A]["title"]) == (None, "no", None)
         assert (by_id[B]["watched"], by_id[B]["on_listen"], by_id[B]["title"]) == ("finished", "yes", "Second")
+        assert (by_id[B]["published"], by_id[A]["published"]) == ("2026-03-14", None)
         assert by_id[C]["watched"] == "marked"
         unwatched = await call(c, "list_videos", playlist="thai alg", watched="no")
         assert [v["video_id"] for v in unwatched["videos"]] == [A]
@@ -116,6 +117,7 @@ async def test_lists_the_videos_on_the_shelf_when_no_playlist_is_named():
         got = await call(c, "list_videos", language="th")
         [video] = got["videos"]
         assert (video["video_id"], video["watched"], video["last_finished_at"]) == (B, "finished", "2026-12-02T00:00:00+00:00")
+        assert video["published"] == "2026-03-14"
 
 
 async def test_marks_a_playlists_unwatched_videos_and_leaves_one_watched_to_the_end_alone():
@@ -209,6 +211,8 @@ async def test_lists_prepared_episodes_and_the_months_automatic_spending():
     async with Client(server(fake)) as c:
         got = await call(c, "list_prepared_episodes")
         assert got["episodes"][0]["played"] == "marked" and got["episodes"][0]["show"] == "Cześć" and got["episodes"][0]["readings"] == 2
+        # Its date comes from the show's feed.
+        assert got["episodes"][0]["published"] == "2026-12-01T00:00:00+00:00"
         assert (await call(c, "list_prepared_episodes", played="yes"))["matching"] == 1
         assert (await call(c, "list_prepared_episodes", played="no"))["matching"] == 0
         spend = await call(c, "auto_prepare_status")

@@ -135,7 +135,7 @@ and never the server's files, so searches, note adds, scheduling and sync behave
   mark can't reach the reading log, the level or FSRS (`tests/reader/noGrading.test.ts` holds for the app; the server
   tests assert `readings` stays empty). A video or an episode watched to its end in Watch is left alone and reported
   as `finished_in_watch`. The followed list holds only the video ids the phone listed when it last opened a playlist
-  (`seen`), so a playlist's titles are known only for the ones prepared. Preparing, transcribing and turning
+  (`seen`), so a playlist's titles and release dates are known only for the ones prepared (a date is sent by the app since 19 December 2026). Preparing, transcribing and turning
   Preparing automatically on all cost money or need the phone's captions, so they have no tool here.
 - **`INSTRUCTIONS` stays short** (a client may cut long server instructions off mid-sentence, and
   did): what applies to every tool goes there, and a tool's own rules go in its description.

@@ -1567,6 +1567,7 @@ class Engine:
                     captions.title,
                     captions.description,
                     tuple(c.turn for c in lines),
+                    captions.published,
                 ),
             ),
             "video",

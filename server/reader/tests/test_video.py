@@ -484,3 +484,39 @@ def test_the_media_route_lists_videos_with_where_each_stands() -> None:
         [item] = c.get("/api/media?kind=video", headers=AUTH).json()["items"]
         assert (item["status"], item["readings"]) == ("read", 1)
         assert item["finished_at"].startswith("2026-11-25T09:00")
+
+
+def test_a_videos_publish_day_is_kept_with_it_and_listed_and_a_bad_one_is_dropped() -> None:
+    assert video.published_day("2026-03-14") == "2026-03-14"
+    assert video.published_day(" 2026-03-14T09:00:00-07:00") == "2026-03-14"
+    assert video.published_day("3 years ago") == "" and video.published_day("") == ""
+    e = engine(Translator())
+    other = "AAAAAAAAAAA"
+    with TestClient(create_app(e, "open sesame", None)) as c:
+        c.post(
+            "/api/videos",
+            json={
+                "language": "th",
+                "link": f"https://youtu.be/{ID}",
+                "captions": {**sent(), "published": "2026-03-14"},
+            },
+            headers=AUTH,
+        )
+        c.post(
+            "/api/videos",
+            json={
+                "language": "th",
+                "link": f"https://youtu.be/{other}",
+                "captions": {**sent(), "published": "last week"},
+            },
+            headers=AUTH,
+        )
+        # An app from before it sends none.
+        none = {"language": "th", "link": "https://youtu.be/BBBBBBBBBBB", "captions": sent()}
+        assert c.post("/api/videos", json=none, headers=AUTH).status_code == 202
+        got = {
+            x["video_id"]: x["published"]
+            for x in c.get("/api/media?kind=video", headers=AUTH).json()["items"]
+        }
+    assert got == {ID: "2026-03-14", other: None, "BBBBBBBBBBB": None}
+    assert video_store.of(e.conn, 1) is not None

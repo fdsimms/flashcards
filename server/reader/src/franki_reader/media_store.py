@@ -80,6 +80,9 @@ class OnShelf:
     # When it was last watched or played to its end (a finished reading), and how many readings it has.
     finished_at: str | None
     readings: int
+    # The day a video was published (YYYY-MM-DD) when the phone sent it, else None; an episode's date
+    # is in its feed, not kept here.
+    published: str | None = None
 
 
 _COMMON = (
@@ -98,13 +101,27 @@ def on_shelf(
     args: tuple[object, ...] = (language, limit) if language else (limit,)
     if kind == "video":
         rows = conn.execute(
-            f"SELECT {_COMMON}, COALESCE(NULLIF(v.title, ''), t.title), v.channel, v.video_id"
+            f"SELECT {_COMMON}, COALESCE(NULLIF(v.title, ''), t.title), v.channel, v.video_id, v.published"
             f" FROM video_texts v JOIN texts t ON t.id = v.text_id WHERE {where}"
             " ORDER BY t.id DESC LIMIT ?",
             args,
         )
         return [
-            OnShelf(kind, r[0], r[1], r[7], r[8], r[9], None, None, r[3], r[4], r[5], r[6])
+            OnShelf(
+                kind,
+                r[0],
+                r[1],
+                r[7],
+                r[8],
+                r[9],
+                None,
+                None,
+                r[3],
+                r[4],
+                r[5],
+                r[6],
+                r[10] or None,
+            )
             for r in rows
         ]
     rows = conn.execute(

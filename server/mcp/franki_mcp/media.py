@@ -160,11 +160,13 @@ def register(server: MCPServer, client: ReaderClient) -> None:
         """Videos and where each stands. With `playlist` (a followed channel's or playlist's title or
         part of it, or its id): the videos it lists, in YouTube's order, as the phone saw them when
         it was last opened (up to 500; open the list in Franki to refresh it), each with `video_id`,
-        `url`, `position`, `title` and `channel` (only for one prepared: YouTube's titles of the
-        others aren't kept on the server), `on_listen` ("yes", "preparing" or "no") and `watched`
+        `url`, `position`, `title`, `channel` and `published` (the day it came out, YYYY-MM-DD: only
+        for one prepared since 19 December 2026, since YouTube's titles and dates of the others aren't kept
+        on the server; null otherwise), `on_listen` ("yes", "preparing" or "no") and `watched`
         ("finished": watched to the end in Watch, which can't be taken off here; "marked": marked
         with mark_videos_watched; null). Without `playlist`: the videos prepared for reading along
-        (the shelf), newest first, in `language` if given, with `last_finished_at`. `watched`
+        (the shelf), newest first by when it was added, in `language` if given, with `published` and
+        `last_finished_at`. `watched`
         keeps "yes" or "no" ones; `limit` is 1 to 500. Videos marked watched by hand in the app are
         kept on the phone only and never show here. Read-only."""
         if not 1 <= limit <= BATCH:
@@ -180,6 +182,7 @@ def register(server: MCPServer, client: ReaderClient) -> None:
                 known = titles.get(id_)
                 row["title"] = known["title"] if known else None
                 row["channel"] = known["from_name"] if known else None
+                row["published"] = known["published"] if known else None
                 rows.append(row)
             shown = [r for r in rows if watched == "any" or (r["watched"] is not None) == (watched == "yes")]
             return {
@@ -205,6 +208,7 @@ def register(server: MCPServer, client: ReaderClient) -> None:
                     "language": x["language"],
                     "title": x["title"],
                     "channel": x["from_name"],
+                    "published": x["published"],
                     "on_listen": "preparing" if x["status"] == "pending" else "yes",
                     "watched": state,
                     "last_finished_at": x["finished_at"],
@@ -389,11 +393,23 @@ def register(server: MCPServer, client: ReaderClient) -> None:
             },
         }
 
+    async def published_by_episode(feeds: set[str]) -> dict[tuple[str, str], str | None]:
+        """Each episode's publish date, from its show's feed (the server doesn't keep them). A feed that
+        can't be read leaves its episodes undated rather than failing the list."""
+        out: dict[tuple[str, str], str | None] = {}
+        for feed in sorted(f for f in feeds if f):
+            try:
+                listed = await post("/api/podcasts/episodes", {"link": feed})
+            except ToolError:
+                continue
+            out.update({(feed, e["guid"]): e["published"] for e in listed["episodes"]})
+        return out
+
     @server.tool(annotations=READ)
     async def list_prepared_episodes(language: str | None = None, played: Any_Yes_No = "any", limit: int = 50) -> dict[str, Any]:
         """The podcast episodes prepared for reading along (Listen's Podcasts page), newest first, in
         `language` if given, as `episodes`: `text_id`, `language`, `title`, `show`, `feed`, `guid`,
-        `on_listen` ("yes" or "preparing"), `played` ("finished", "marked" or null),
+        `published` (from the show's feed; null when the feed no longer lists it), `on_listen` ("yes" or "preparing"), `played` ("finished", "marked" or null),
         `last_finished_at` and `readings`. `played` keeps "yes" or "no" ones; `limit` is 1 to 500.
         Read-only; list_podcast_episodes lists a whole show, prepared or not."""
         if not 1 <= limit <= BATCH:
@@ -401,8 +417,10 @@ def register(server: MCPServer, client: ReaderClient) -> None:
         params: dict[str, Any] = {"kind": "episode", "limit": 1000}
         if language:
             params["language"] = language
+        found = (await get("/api/media", params))["items"]
+        dates = await published_by_episode({x["feed"] for x in found})
         rows = []
-        for x in (await get("/api/media", params))["items"]:
+        for x in found:
             state = "finished" if x["finished_at"] else "marked" if x["marked"] else None
             if played != "any" and (state is not None) != (played == "yes"):
                 continue
@@ -414,6 +432,7 @@ def register(server: MCPServer, client: ReaderClient) -> None:
                     "show": x["from_name"],
                     "feed": x["feed"],
                     "guid": x["guid"],
+                    "published": dates.get((x["feed"], x["guid"])),
                     "on_listen": "preparing" if x["status"] == "pending" else "yes",
                     "played": state,
                     "last_finished_at": x["finished_at"],

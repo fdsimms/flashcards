@@ -72,6 +72,9 @@ class ShelfMediaOut(BaseModel):
     added_at: str
     finished_at: str | None  # last watched or played to its end
     readings: int
+    published: (
+        str | None
+    )  # a video's day (YYYY-MM-DD) when it was sent; an episode's is in its feed
     marked: bool  # marked watched or played from outside the app
 
 
@@ -134,6 +137,7 @@ def router(ctx: AppContext) -> APIRouter:
                     if x.finished_at
                     else None,
                     readings=x.readings,
+                    published=x.published,
                     marked=x.video_id in marked_videos
                     if x.video_id
                     else (x.feed or "", x.guid or "") in marked_episodes,

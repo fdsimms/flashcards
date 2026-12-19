@@ -33,6 +33,8 @@ class CaptionsIn(BaseModel):
     # The start of the video's description, which the translation is told about it. An app from before
     # this sent none, and the video is then translated from its title and channel alone.
     description: str = Field("", max_length=10_000)
+    # The day it was published ("2026-03-14", from YouTube's own details); an app from before this sent none.
+    published: str = Field("", max_length=40)
 
 
 class VideoIn(BaseModel):
@@ -169,6 +171,7 @@ def router(ctx: AppContext) -> APIRouter:
             sent.generated,
             ((c.start, c.duration, c.text) for c in sent.cues),
             sent.description,
+            sent.published,
         )
 
     @routes.post("/api/videos/shelf", dependencies=authed, response_model=ShelfOut)

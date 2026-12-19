@@ -6,7 +6,7 @@ import { VideoHasNoCaptions, type VideoCaptions } from '../../src/reader/youtube
 
 const CHANNEL = 'UCbxb2fqe9oNgglAoYqsYOtQ';
 const PLAYLIST = 'PLk1fjOl39-50kWobutO8NVFzbw9PHtbbg';
-const read = (id: string): VideoCaptions => ({ title: id, channel: 'Easy German', generated: false, cues: [{ start: 0, duration: 1, text: 'Hallo' }], description: '' });
+const read = (id: string): VideoCaptions => ({ title: id, channel: 'Easy German', generated: false, cues: [{ start: 0, duration: 1, text: 'Hallo' }], description: '', published: '' });
 
 /** A server that prepares whatever it's sent until `limitAfter` are prepared, recording what it's asked. */
 function server(state: AutoPrepare, opts: { fresh?: Record<string, string[]>; room?: boolean; limitAfter?: number } = {}) {

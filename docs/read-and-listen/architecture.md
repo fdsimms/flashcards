@@ -2534,6 +2534,13 @@ channel's Videos and Playlists, Follow in its header, and a Following row of cov
   `marked`) and lists them as Watched and Played, in the Watched, Not watched, Played and Not played filters and
   Hide watched, like Watch's Finished: a mark on this phone is the only one its swipe can take back. The phone's
   own marks (`watched-videos.json`) and episode places stay on the phone, so the MCP can't see them.
+- **A video's release date** (19 December 2026, the owner: "add info about release date to the lists"). The phone
+  reads the exact day from the same player response as the subtitles (`playerMicroformatRenderer.publishDate`,
+  `publishedDay` in `youtubeCaptions.ts`) and sends it as `captions.published`; the server keeps it in
+  `video_texts.published` (`video.published_day` drops anything that isn't a YYYY-MM-DD) and `/api/media` lists it.
+  Only a video prepared after this has one: a playlist lists the ids it saw and YouTube's own wording ("3 years ago"),
+  not a date, and reading each video's page to find one would be a request per video. An episode's date is its feed's
+  (`published`), which the MCP reads when it lists a show's episodes or the prepared ones.
 
 ## Preparing automatically
 
