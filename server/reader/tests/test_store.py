@@ -9,6 +9,7 @@ from franki_reader.gateway import AnkiUnavailable, with_timeout
 from franki_reader.languages import LANGUAGES, Language
 from franki_reader.lexicon import Entry
 from franki_reader.store import (
+    RESTYLED_IPA,
     Settings,
     add_topic,
     connect,
@@ -581,19 +582,27 @@ def test_a_database_from_before_followed_shows_had_a_language_files_them_under_t
     assert rows == [("th",)]
 
 
-def test_norwegian_ipa_written_before_word_tone_was_asked_for_is_asked_again(tmp_path) -> None:  # type: ignore[no-untyped-def]
+@pytest.mark.parametrize("restyled", ["nb", "es", "el"])
+def test_ipa_written_before_a_languages_style_was_tightened_is_asked_again(  # type: ignore[no-untyped-def]
+    tmp_path, restyled: str
+) -> None:
     path = tmp_path / "old.db"
     conn = connect(path)
-    save_word_ipa(conn, "nb", {"huske": "/ˈhuskə/"}, NOW, 0.0)
-    save_word_ipa(conn, "es", {"carenaje": "/kaɾeˈnaxe/"}, NOW, 0.0)
-    conn.execute("DELETE FROM meta WHERE key = 'nb_ipa_style'")  # a database from before the change
+    kept = {"nb": "huske", "es": "carenaje", "el": "κόσμημα", "de": "Wartung"}
+    for language, word in kept.items():
+        save_word_ipa(conn, language, {word: "/rough/"}, NOW, 0.0)  # type: ignore[arg-type]
+    conn.execute(
+        "DELETE FROM meta WHERE key = ?", (RESTYLED_IPA[restyled],)
+    )  # from before the change
     conn.commit()
     conn.close()
 
     conn = connect(path)
-    assert word_ipa(conn, "nb") == {}
-    assert word_ipa(conn, "es") == {"carenaje": "/kaɾeˈnaxe/"}
+    assert word_ipa(conn, restyled) == {}  # type: ignore[arg-type]
+    for language, word in kept.items():
+        if language != restyled:
+            assert word_ipa(conn, language) == {word: "/rough/"}  # type: ignore[arg-type]
 
-    save_word_ipa(conn, "nb", {"huske": "/²hʉskə/"}, NOW, 0.0)
+    save_word_ipa(conn, restyled, {kept[restyled]: "/better/"}, NOW, 0.0)  # type: ignore[arg-type]
     conn.close()
-    assert word_ipa(connect(path), "nb") == {"huske": "/²hʉskə/"}  # asked once, kept
+    assert word_ipa(connect(path), restyled) == {kept[restyled]: "/better/"}  # type: ignore[arg-type]  # asked once, kept

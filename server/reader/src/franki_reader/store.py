@@ -810,17 +810,25 @@ class Reading:
     recognition: Recognition | None = None
 
 
+# The languages whose style for the IPA Claude writes (ai_ipa._STYLE) was tightened after some was
+# kept, each with the `meta` key that says the kept IPA was cleared once. Adding a language here
+# clears what it has kept the next time the server starts. Norwegian: 19 December 2026 (word tone and
+# its vowels), Spanish and Greek: 19 December 2026 (stress before the syllable's consonant; γρ, -ημα).
+RESTYLED_IPA = {"nb": "nb_ipa_style", "es": "es_ipa_style", "el": "el_ipa_style"}
+
+
 def connect(path: Path | str) -> sqlite3.Connection:
     # One connection shared by the async handlers, which all run on the event loop's thread.
     conn = sqlite3.connect(path, check_same_thread=False)
     conn.execute("PRAGMA journal_mode=WAL")
     conn.execute("PRAGMA foreign_keys=ON")
     conn.executescript(_SCHEMA)
-    if conn.execute("SELECT 1 FROM meta WHERE key = 'nb_ipa_style'").fetchone() is None:
-        # Norwegian IPA Claude wrote before it was asked for word tone and the Norwegian vowels
-        # (19 December 2026, ai_ipa._STYLE) is asked again; the rest of the languages' stays.
-        conn.execute("DELETE FROM word_ipa WHERE language = 'nb'")
-        conn.execute("INSERT INTO meta (key, value) VALUES ('nb_ipa_style', '1')")
+    for language, style_key in RESTYLED_IPA.items():
+        if conn.execute("SELECT 1 FROM meta WHERE key = ?", (style_key,)).fetchone() is None:
+            # IPA Claude wrote before its style for the language was tightened (RESTYLED_IPA) is
+            # asked again; the other languages' stays.
+            conn.execute("DELETE FROM word_ipa WHERE language = ?", (language,))
+            conn.execute("INSERT INTO meta (key, value) VALUES (?, '1')", (style_key,))
     listen_columns = {r[1] for r in conn.execute("PRAGMA table_info(listens)")}
     if "key" not in listen_columns:
         # The app's own id for a listen, so one sent twice is counted once; none before it sent one.
