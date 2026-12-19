@@ -278,6 +278,9 @@ export function QuickAdd({ decks, initial, initialWords, note, collection, onQue
               />
             ) : null}
             {spoken.listening || spoken.problem ? <ListeningNote spoken={spoken} language={language ?? 'the word'} /> : null}
+            {!lookingUp ? (
+              <Button label={filled ? 'Add word' : 'Add to list'} variant="tinted" onPress={addTyped} disabled={!text.trim()} />
+            ) : null}
             {canLookUp ? (
               <TextButton label={lookingUp ? 'Type the word instead' : "Don't know the word?"} onPress={() => { setLookingUp((l) => !l); setFound(null); setText(''); }} style={{ alignSelf: 'flex-start' }} />
             ) : null}
@@ -335,10 +338,10 @@ export function QuickAdd({ decks, initial, initialWords, note, collection, onQue
         <Help>
           {filled
             ? mode === 'one'
-              ? "Return adds the word. Add your own meaning after a dash, e.g. kot - cat. Not sure of the spelling? Type it how it sounds. Claude fills in the rest, and you check each note before it's added."
+              ? "Tap Add word, or Return, to put it on the list. Add your own meaning after a dash, e.g. kot - cat. Not sure of the spelling? Type it how it sounds. Claude fills in the rest, and you check each note before it's added."
               : "One word or phrase per line. To use your own meaning, add it after a dash. Claude fills in everything else, and you check each note before it's added to the deck."
             : mode === 'one'
-              ? `Return moves to the meaning, then adds the word. The notes are added to ${deckShortName(deck)} when you tap Add.`
+              ? `Return moves to the meaning, then adds the word, or tap Add to list. The notes are added to ${deckShortName(deck)} when you tap Add.`
               : `One word per line, with its meaning after a dash, e.g. kot - cat. The notes are added to ${deckShortName(deck)} when you tap Add.`}
         </Help>
       </ScrollView>
