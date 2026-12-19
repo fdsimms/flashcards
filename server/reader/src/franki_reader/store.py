@@ -2002,8 +2002,8 @@ def reading_seconds(conn: sqlite3.Connection, start: datetime, end: datetime) ->
     """Seconds spent reading and listening between two times (naive UTC, the engine's clock), in
     every language, as the app logged each session."""
     row = conn.execute(
-        "SELECT COALESCE(SUM(seconds), 0) FROM readings WHERE logged_at >= ? AND logged_at < ?",
-        (start.isoformat(), end.isoformat()),
+        "SELECT COALESCE(SUM(MIN(seconds, ?)), 0) FROM readings WHERE logged_at >= ? AND logged_at < ?",
+        (MAX_SESSION_SECONDS, start.isoformat(), end.isoformat()),
     ).fetchone()
     return int(row[0])
 
@@ -2016,9 +2016,9 @@ def reading_seconds_by_language(
     return {
         language: int(seconds)
         for language, seconds in conn.execute(
-            """SELECT x.language, SUM(r.seconds) FROM readings r JOIN texts x ON x.id = r.text_id
+            """SELECT x.language, SUM(MIN(r.seconds, ?)) FROM readings r JOIN texts x ON x.id = r.text_id
                WHERE r.logged_at >= ? AND r.logged_at < ? GROUP BY x.language""",
-            (start.isoformat(), end.isoformat()),
+            (MAX_SESSION_SECONDS, start.isoformat(), end.isoformat()),
         )
         if seconds
     }
@@ -2225,6 +2225,12 @@ def progress(conn: sqlite3.Connection, since: datetime, language: Code = "th") -
     )
 
 
+# The most one reading or listening counts toward the time totals. The app counts only the time the
+# text was in front of the learner or playing, but a reading logged by an older app is the whole time
+# the text sat open, which could be hours. A text takes far less than this to read or hear.
+MAX_SESSION_SECONDS = 60 * 60
+
+
 @dataclass(frozen=True)
 class InputTime:
     """How long one language was read and listened to since a date, in seconds, and when a text of
@@ -2251,7 +2257,7 @@ def input_time(conn: sqlite3.Connection, since: datetime) -> list[InputTime]:
         at = datetime.fromisoformat(logged_at)
         entry = times.setdefault(language, [0, 0])
         if at >= since:
-            entry[1 if listen_only else 0] += int(seconds)
+            entry[1 if listen_only else 0] += min(int(seconds), MAX_SESSION_SECONDS)
         if finished and (language not in last or at > last[language]):
             last[language] = at
     for language, duration_ms in conn.execute(
@@ -2264,7 +2270,7 @@ def input_time(conn: sqlite3.Connection, since: datetime) -> list[InputTime]:
            WHERE l.seconds IS NOT NULL AND l.listened_at >= ?""",
         (since.isoformat(),),
     ):
-        times.setdefault(language, [0, 0])[1] += int(seconds)
+        times.setdefault(language, [0, 0])[1] += min(int(seconds), MAX_SESSION_SECONDS)
     return [
         InputTime(language, reading, listening, last.get(language))
         for language, (reading, listening) in times.items()
