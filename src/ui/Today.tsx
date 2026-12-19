@@ -188,7 +188,7 @@ export function Today(props: {
       {p.sync ? (
         <Stack.Toolbar.Button icon="arrow.triangle.2.circlepath" selected={p.sync.busy} tintColor={p.sync.busy ? p.accent : undefined} accessibilityLabel={p.sync.busy ? 'Syncing' : 'Sync now'} onPress={p.sync.tap} />
       ) : null}
-      <Stack.Toolbar.Button icon="character.magnify" accessibilityLabel="Look up a word" onPress={p.onLookUp} />
+      <Stack.Toolbar.Button icon="text.magnifyingglass" accessibilityLabel="Look up a word" onPress={p.onLookUp} />
       <Stack.Toolbar.Button icon="gearshape" accessibilityLabel="Today settings" onPress={p.onSettings} />
     </Stack.Toolbar>
   ));

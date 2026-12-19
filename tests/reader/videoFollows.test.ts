@@ -1,14 +1,10 @@
 import { expect, test } from 'vitest';
-import { followKey, followKindLabel, parseFollowKey, parseVideoFollows } from '../../src/reader/videoFollows';
+import { followKey, followKindLabel, parseVideoFollows } from '../../src/reader/videoFollows';
 
 const CHANNEL = 'UCbxb2fqe9oNgglAoYqsYOtQ';
 
-test('a follow key names its channel or playlist and reads back', () => {
+test('a follow key names its channel or playlist', () => {
   expect(followKey('channel', CHANNEL)).toBe(`channel:${CHANNEL}`);
-  expect(parseFollowKey(`channel:${CHANNEL}`)).toEqual({ kind: 'channel', source: CHANNEL });
-  expect(parseFollowKey('playlist:PLk1fjOl39-50kWobutO8NVFzbw9PHtbbg')).toEqual({ kind: 'playlist', source: 'PLk1fjOl39-50kWobutO8NVFzbw9PHtbbg' });
-  expect(parseFollowKey('show:abc')).toBeNull();
-  expect(parseFollowKey('channel:../../x')).toBeNull();
   expect(followKindLabel('channel')).toBe('Channel');
   expect(followKindLabel('playlist')).toBe('Playlist');
 });

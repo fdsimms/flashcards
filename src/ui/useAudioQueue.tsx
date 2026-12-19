@@ -1,6 +1,7 @@
 import { Paths } from 'expo-file-system';
 import { readJsonSafely, writeJsonSafely } from '../media/safeJson';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { countedSeconds, setRunning, stopped, type Stopwatch } from '../reader/activeTime';
 import type { Api, ReaderText } from '../reader/api';
 import {
   advance, back, backRestarts, clearNext, EMPTY_QUEUE, keepPlayingPick, keyOf, languageOf, listenLog, move as moveItem,
@@ -116,9 +117,9 @@ function useAudioQueueHost(): AudioQueueHost {
   const [sleep, setSleepState] = useState<SleepTimer | null>(null);
   const sleepRef = useRef(sleep);
   sleepRef.current = sleep;
-  // The text playing as the server gave it (for an episode's choice), and when the item began, for the log's seconds.
+  // The text playing as the server gave it (for an episode's choice), and the time it has played, for the log's seconds.
   const playingText = useRef<ReaderText | null>(null);
-  const began = useRef<{ key: string; at: number; logged: boolean } | null>(null);
+  const began = useRef<{ key: string; watch: Stopwatch; logged: boolean } | null>(null);
   // Counts starts: a text is fetched before it plays, and a newer start wins.
   const starting = useRef(0);
   const keepWhilePlaying = useKeepPlaying();
@@ -160,7 +161,7 @@ function useAudioQueueHost(): AudioQueueHost {
     if (item.kind === 'episode') {
       // From the show's site, or its download when it's kept, so it needs no server. It starts where it stopped, however it was played before (episodePlaces.ts).
       playingText.current = null;
-      began.current = { key: keyOf(item), at: Date.now(), logged: false };
+      began.current = { key: keyOf(item), watch: stopped(), logged: false };
       await Promise.all([loadEpisodePlaces(), episodeDownloads.load()]);
       if (starting.current !== mine) return;
       // The kept place is the newest (Watch keeps it too, and the queue's copy can be older), so it comes first.
@@ -174,7 +175,7 @@ function useAudioQueueHost(): AudioQueueHost {
       return;
     }
     const key = keyOf(item);
-    if (began.current?.key !== key) began.current = { key, at: Date.now(), logged: false };
+    if (began.current?.key !== key) began.current = { key, watch: stopped(), logged: false };
     if (item.kind === 'lesson') {
       playingText.current = null;
       const at = from ?? item.resume ?? 0;
@@ -219,7 +220,7 @@ function useAudioQueueHost(): AudioQueueHost {
     if (item.kind !== 'text' || what.kind !== 'text') return;
     const from = what.handoff.from === undefined ? item.from : what.handoff.from;
     const text = playingText.current?.id === item.textId ? playingText.current : null;
-    const seconds = began.current?.key === keyOf(item) ? (Date.now() - began.current.at) / 1000 : 0;
+    const seconds = began.current?.key === keyOf(item) ? countedSeconds(began.current.watch, Date.now()) : 0;
     const log = listenLog({ ...item, from }, seconds, what.handoff.rate, text ? holdsPlayAll(text, from === 'past') : false);
     if (began.current) began.current.logged = true;
     // withOffline holds it to send later when the server can't be reached; anything else is let go, as the reader does.
@@ -259,7 +260,7 @@ function useAudioQueueHost(): AudioQueueHost {
           const moved = queueNow(q, merged);
           return what.kind === 'text' ? setResume(moved, key, what.handoff.current) : moved;
         });
-        if (began.current?.key !== key) began.current = { key, at: Date.now(), logged: false };
+        if (began.current?.key !== key) began.current = { key, watch: stopped(), logged: false };
         if (what.kind !== 'text') playingText.current = null;
       },
       ended: (what) => {
@@ -321,6 +322,12 @@ function useAudioQueueHost(): AudioQueueHost {
     const now = queueRef.current.now;
     if (at?.kind === 'text' && now?.kind === 'text' && now.textId === at.textId) update((q) => setResume(q, keyOf(now), at.line > at.first ? at.line : null));
   }, [lineNow]); // eslint-disable-line react-hooks/exhaustive-deps -- only when the line moves
+  // The seconds logged for a text are the time it was playing, not the time since it began: paused, or
+  // left in Up Next, it adds nothing to the This week card (activeTime.ts).
+  useEffect(() => {
+    const b = began.current;
+    if (b) b.watch = setRunning(b.watch, host.mini?.playing ?? false, Date.now());
+  }, [host.mini]);
   const secondsPlaying = (host.mini?.kind === 'lesson' || host.mini?.kind === 'episode') && host.mini.playing;
   useEffect(() => {
     if (!secondsPlaying) return;

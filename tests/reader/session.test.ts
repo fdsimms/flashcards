@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import type { ReaderText } from '../../src/reader/api';
-import { answerQuiz, formatDuration, heard, isFlagged, listenedOnly, lookUp, startSession, toggleFlag, toLog } from '../../src/reader/session';
+import { activeSeconds, answerQuiz, formatDuration, heard, isFlagged, listenedOnly, lookUp, setActive, startSession, toggleFlag, toLog } from '../../src/reader/session';
 
 const QUIZ = { choices: ['a', 'b', 'c', 'd'], answer: 0 };
 const TEXT: ReaderText = { id: 7, topicId: 1, title: 't', coverage: 0.97, stretch: [], roles: {}, form: 'dialogue', language: 'th', grammar: [], lines: [] };
@@ -79,4 +79,16 @@ test('an answered quiz is kept by word with its choices and pick, the latest ans
   s = answerQuiz(s, 'ทอน', true, { quiz: QUIZ, picked: 0 });
   expect(s.quizAnswers).toEqual({ 'ทอน': { quiz: QUIZ, picked: 0 } });
   expect(toLog(s, 0, true)).not.toHaveProperty('quizAnswers');
+});
+
+test('time with the app in the background and nothing playing is left out of the log', () => {
+  let s = startSession(TEXT, 0);
+  s = setActive(s, false, 60_000);
+  s = setActive(s, true, 3_660_000); // back an hour later
+  expect(activeSeconds(s, 3_690_000)).toBe(90);
+  expect(toLog(s, 3_690_000, true).seconds).toBe(90);
+});
+
+test('a text left open all day logs the most one text counts for', () => {
+  expect(toLog(startSession(TEXT, 0), 9 * 3_600_000, true).seconds).toBe(3_600);
 });

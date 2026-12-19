@@ -24,7 +24,7 @@ export default function QuickAddRoute() {
   const { deck: asked, shared: sharedId } = useLocalSearchParams<{ deck?: string; shared?: string }>();
   // Words shared from another app, opened here by useShareInbox: kept until they're added or cancelled.
   const shared = shareInbox.get(sharedId);
-  const { reader } = useApp();
+  const { reader, openNoteEditor } = useApp();
   const queue = useNoteQueue(reader.api);
   const notes = useQuickAddNotes();
   const last = lastQuickAddDeck.use();
@@ -71,6 +71,7 @@ export default function QuickAddRoute() {
         const language = languageOf(deck);
         return language ? api.lookUpWords(language, meaning) : [];
       } : undefined}
+      onOpenNote={(noteId) => openNoteEditor({ noteId }, (result) => { if (result && !('cardsChanged' in result)) notes.retry(); })}
       onDeckChosen={lastQuickAddDeck.save}
       onDone={() => {
         if (shared) shareInbox.remove(shared.id);

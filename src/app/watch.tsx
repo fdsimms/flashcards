@@ -1,25 +1,54 @@
 import { Redirect, useLocalSearchParams, useNavigation, useRouter } from 'expo-router';
 import React, { useCallback } from 'react';
+import { isKnownLanguage } from '../reader/languages';
+import { watchTarget, type QueueItem } from '../reader/watchPlaylist';
 import { useApp } from '../ui/AppContext';
 import { leaveScreen } from '../ui/leaveScreen';
 import { ReadWatch } from '../ui/reader/ReadWatch';
+import { WatchVideo } from '../ui/reader/WatchVideo';
 import { LESSONS_PATH } from '../ui/tabPaths';
 import { useMiningFor } from '../ui/useMiningFor';
 import { useWordAudio } from '../ui/useWordAudio';
 
-/** Watch: a video's or an episode's text read under it as it plays, from its cover on Listen (or today's plan). */
+/**
+ * Watch: a video's or an episode's text read under it as it plays, from its cover on Listen (or today's
+ * plan); or a playlist's video with no text yet (`video`, in `language`), which plays without one.
+ */
 export default function WatchRoute() {
   const router = useRouter();
   const { reader, repo } = useApp();
   const miningFor = useMiningFor();
   const playWord = useWordAudio(repo);
-  // `at`: where an episode starts, in seconds, from Now Playing's Read along.
+  // `at`: where it starts, in seconds, from Now Playing's Read along or a video whose lines came ready while it played.
   // `list`: the playlist or channel list it was opened from (watchList.ts), which gives Watch its playlist bar. `play`: starts the video at once (the next one of a list).
-  const { text, at, list, play } = useLocalSearchParams<{ text?: string; at?: string; list?: string; play?: string }>();
+  const { text, video, language, at, list, play } = useLocalSearchParams<{ text?: string; video?: string; language?: string; at?: string; list?: string; play?: string }>();
   const navigation = useNavigation();
   // Sets the params of this screen even while the list sheet over it is still closing, which `router.setParams` would set on the sheet.
-  const onSwitch = useCallback((id: number, autoplay: boolean) => navigation.setParams({ text: String(id), at: undefined, play: autoplay ? '1' : undefined } as never), [navigation]);
+  const onSwitch = useCallback((item: QueueItem, autoplay: boolean) => {
+    const target = watchTarget(item);
+    navigation.setParams({ text: undefined, video: undefined, ...target, at: undefined, play: autoplay ? '1' : undefined } as never);
+  }, [navigation]);
+  const onReady = useCallback((textId: number, from: number, playing: boolean) => {
+    navigation.setParams({ text: String(textId), video: undefined, at: from > 1 ? String(Math.floor(from)) : undefined, play: playing ? '1' : undefined } as never);
+  }, [navigation]);
+  const onOpenList = () => router.push('/watch-list');
   const textId = Number(text);
+  if (reader.api && !text && video && language && isKnownLanguage(language)) {
+    return (
+      <WatchVideo
+        // A new video starts the screen afresh.
+        key={video}
+        api={reader.api}
+        videoId={video}
+        language={language}
+        list={list}
+        autoplay={play === '1'}
+        onSwitch={onSwitch}
+        onReady={onReady}
+        onOpenList={onOpenList}
+      />
+    );
+  }
   if (!reader.api || !Number.isInteger(textId)) return <Redirect href={reader.api ? LESSONS_PATH : '/read-settings'} />;
   return (
     <ReadWatch
@@ -31,7 +60,7 @@ export default function WatchRoute() {
       list={list}
       autoplay={play === '1'}
       onSwitch={onSwitch}
-      onOpenList={() => router.push('/watch-list')}
+      onOpenList={onOpenList}
       onPlayWord={playWord}
       miningFor={miningFor}
       onDone={() => leaveScreen(router, LESSONS_PATH)}

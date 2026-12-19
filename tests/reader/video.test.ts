@@ -59,6 +59,8 @@ describe('videos', () => {
     expect(playerHtml(ID)).toContain('fs:0');
     expect(playerHtml(ID)).toContain('autoplay:0');
     expect(playerHtml(ID, true)).toContain('autoplay:1');
+    expect(playerHtml(ID)).not.toContain('start:');
+    expect(playerHtml(ID, true, 83.6)).toContain('start:83,');
     expect(parsePlayerMessage('{"type":"time","ms":1200,"dur":60000}')).toEqual({ type: 'time', ms: 1200, durationMs: 60000 });
     expect(parsePlayerMessage('{"type":"time","ms":1200,"dur":0}')).toEqual({ type: 'time', ms: 1200 });
     expect(parsePlayerMessage('{"type":"time","ms":1200}')).toEqual({ type: 'time', ms: 1200 });

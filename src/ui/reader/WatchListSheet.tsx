@@ -3,33 +3,31 @@ import React from 'react';
 import { ScrollView, View } from 'react-native';
 import type { Api } from '../../reader/api';
 import { videoLength } from '../../reader/video';
-import { positionLine } from '../../reader/watchPlaylist';
+import { isReadable, positionLine, videoStatus, type QueueItem } from '../../reader/watchPlaylist';
 import { haptic } from '../haptics';
 import { HoverPressable } from '../hover';
 import { Help, Icon, Screen, Text } from '../kit';
 import { sheetClose } from '../sheetClose';
 import { readable, space, type, useTheme } from '../theme';
 import { VideoThumb } from './VideoRow';
-import { useWatchedVideos } from './useWatchedVideos';
-import { pickWatchText, useWatchListState } from './watchList';
+import { pickWatchVideo, useWatchListState } from './watchList';
 import { useWatchQueue } from './useWatchQueue';
 
 /**
- * The list sheet (the `watch-list` route) opened from Watch's playlist bar: the videos of the playlist or
- * channel that can be played, in the list's order, as the list screen draws them, with the one playing
- * marked. A tap on one closes the sheet and Watch, behind it, switches to that video.
+ * The list sheet (the `watch-list` route) opened from Watch's playlist bar: every video of the playlist or
+ * channel, in the order they play (shuffled, after Shuffle), as the playlist page draws them, with the one
+ * playing marked. A tap on one closes the sheet and Watch, behind it, switches to that video, which plays
+ * with its lines when it's prepared and without them when it isn't.
  */
 export function WatchListSheet({ api }: { api: Api | null }) {
   const c = useTheme();
   const router = useRouter();
   const { list, now } = useWatchListState();
   const wq = useWatchQueue(api, list?.id);
-  // Videos marked watched by hand on the list screen read Watched here too.
-  const marked = useWatchedVideos();
   const close = () => router.back();
-  const pick = (textId: number, id: string) => {
+  const pick = (item: QueueItem) => {
     haptic.tap();
-    if (id !== now?.videoId) pickWatchText(textId);
+    if (item.id !== now?.videoId) pickWatchVideo(item);
     close();
   };
   return (
@@ -43,14 +41,14 @@ export function WatchListSheet({ api }: { api: Api | null }) {
             </View>
             {wq.queue.map((v) => {
               const playing = v.id === now?.videoId;
-              const watched = v.watched || marked.has(v.id);
+              const status = videoStatus(v);
               return (
                 <HoverPressable
                   key={v.id}
-                  onPress={() => pick(v.textId, v.id)}
+                  onPress={() => pick(v)}
                   accessibilityRole="button"
                   accessibilityState={{ selected: playing }}
-                  accessibilityLabel={[v.title, v.channel, playing ? 'Now playing' : watched ? 'Watched' : null, v.seconds ? videoLength(v.seconds) : null].filter(Boolean).join('. ')}
+                  accessibilityLabel={[v.title, v.channel, playing ? 'Now playing' : status, v.seconds ? videoLength(v.seconds) : null].filter(Boolean).join('. ')}
                   style={({ pressed }) => ({ flexDirection: 'row', gap: space.m, paddingHorizontal: space.l, paddingVertical: space.s, backgroundColor: playing ? c.accentFill : pressed ? c.fill : 'transparent' })}
                 >
                   <VideoThumb id={v.id} length={v.seconds ? videoLength(v.seconds) : null} />
@@ -62,14 +60,11 @@ export function WatchListSheet({ api }: { api: Api | null }) {
                         <Icon name="waveform" size={13} color={c.accentInk} />
                         <Text style={{ ...type.footnote, color: c.accentInk }}>Now playing</Text>
                       </View>
-                    ) : watched ? <Text style={{ ...type.footnote, color: c.textSecondary }}>Watched</Text> : null}
+                    ) : status ? <Text style={{ ...type.footnote, color: isReadable(v) && !v.watched ? c.goodInk : c.textSecondary }}>{status}</Text> : null}
                   </View>
                 </HoverPressable>
               );
             })}
-            <View style={{ paddingHorizontal: space.l, paddingTop: space.m }}>
-              <Help>Only videos on Listen are here. Pick more on the list.</Help>
-            </View>
           </>
         ) : (
           <View style={{ paddingHorizontal: space.l }}><Help>This list isn't open any more. Go back and open the video from the list again.</Help></View>
