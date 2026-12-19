@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Pressable, View, type GestureResponderEvent } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { ReaderText, Word } from '../../reader/api';
-import { wrapGroups } from '../../reader/wordLayout';
+import { besideNumber, wrapGroups } from '../../reader/wordLayout';
 import { haptic } from '../haptics';
 import { Icon, Meter, Tappable, Text } from '../kit';
 import { radius, space, type, useTheme } from '../theme';
@@ -148,7 +148,7 @@ export function WatchTheater({ line, textStyle, tappedWord, isHeard, english, te
               {wrapGroups(line.words).map((chunk, j) => (
                 <View key={j} style={{ flexDirection: 'row', alignItems: 'center' }}>
                   {chunk.map((word, m) => (
-                    <WordView key={m} word={word} textStyle={textStyle} grammar={null} flagged={false} highlighted={false} named={false} selected={tappedWord === word} heard={isHeard(word)} onPress={onTapWord} />
+                    <WordView key={m} word={word} besideNumber={besideNumber(line.words, word)} textStyle={textStyle} grammar={null} flagged={false} highlighted={false} named={false} selected={tappedWord === word} heard={isHeard(word)} onPress={onTapWord} />
                   ))}
                 </View>
               ))}

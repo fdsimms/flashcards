@@ -10,7 +10,7 @@ import { flaggedName, glossInfo, spokenLanguage, TEXT_LANGUAGE_ORDER } from '../
 import { MAX_PHOTO_CHARS, PHOTO_READ_USD, photoLines, photoWhere, readingOrder, visionLanguage } from '../../reader/photoText';
 import { prefs } from '../../reader/storage';
 import { saidAs } from '../../reader/wordAudio';
-import { wrapGroups } from '../../reader/wordLayout';
+import { besideNumber, wrapGroups } from '../../reader/wordLayout';
 import { Button, Card, ErrorNote, Field, Help, Loading, Screen, Select, Text, TextInput } from '../kit';
 import { hairline, radius, readable, smooth, space, type, useTheme } from '../theme';
 import { pickImage, shrunk } from '../TopicImagePicker';
@@ -230,7 +230,7 @@ export function ReadPhoto({ api, language: readerLanguage, shared, onPlayWord, m
                     {wrapGroups(words).map((chunk, j) => (
                       <View key={j} style={{ flexDirection: 'row', alignItems: 'center' }}>
                         {chunk.map((word, m) => (
-                          <WordView key={m} word={word} textStyle={textStyle} grammar={null} flagged={false} highlighted={false} named={false} selected={tapped?.word === word} onPress={(w, x, y) => setTapped({ word: w, x, y })} />
+                          <WordView key={m} word={word} besideNumber={besideNumber(words, word)} textStyle={textStyle} grammar={null} flagged={false} highlighted={false} named={false} selected={tapped?.word === word} onPress={(w, x, y) => setTapped({ word: w, x, y })} />
                         ))}
                       </View>
                     ))}
