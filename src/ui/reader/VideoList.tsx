@@ -167,6 +167,8 @@ export function VideoList({ api, language, list, kind, cover, follows, details, 
     });
   };
 
+  // The whole list, whatever the view leaves out, counted as a row's Watched is: finished on Watch, or marked.
+  const watchedCount = list.videos.filter((v) => shelf.get(v.id)?.watched || marked.has(v.id)).length;
   const shown = viewVideos(list.videos, view, { shelf: (id) => shelf.get(id), archived, marked });
   const shownIds = shown.map((v) => v.id);
   const newOnes = fresh.size ? shown.filter((v) => fresh.has(v.id)) : [];
@@ -277,7 +279,7 @@ export function VideoList({ api, language, list, kind, cover, follows, details, 
                       <Button variant="secondary" icon="shuffle" label="Shuffle" onPress={shuffle} />
                     </View>
                   ) : null}
-                  <EpisodeViewBar sort={view.sort} filter={view.filter} sorts={VIDEO_SORTS} filters={VIDEO_FILTERS} defaultFilter="all" onSort={(sort) => setVideoView(list.id, { ...view, sort })} onFilter={(filter) => setVideoView(list.id, { ...view, filter })} hideWatched={{ on: view.hideWatched, onToggle: () => setVideoView(list.id, { ...view, hideWatched: !view.hideWatched }) }} shown={shown.length} total={list.videos.length} noun="videos" />
+                  <EpisodeViewBar sort={view.sort} filter={view.filter} sorts={VIDEO_SORTS} filters={VIDEO_FILTERS} defaultFilter="all" onSort={(sort) => setVideoView(list.id, { ...view, sort })} onFilter={(filter) => setVideoView(list.id, { ...view, filter })} hideWatched={{ on: view.hideWatched, onToggle: () => setVideoView(list.id, { ...view, hideWatched: !view.hideWatched }) }} progress={{ done: watchedCount, total: list.videos.length, verb: 'watched' }} shown={shown.length} total={list.videos.length} noun="videos" />
                   {left ? <Help>{left}</Help> : null}
                   {newOnes.length ? (
                     <View style={{ gap: space.xs }}>

@@ -101,6 +101,11 @@ export function countLine(shown: number, total: number, noun: 'episodes' | 'vide
   return shown === total ? null : `${shown} of ${total} ${noun}`;
 }
 
+/** "157 of 206 watched" (a video list) or "12 of 40 played" (a show), whatever the view shows, or null for a list with nothing in it. */
+export function progressLine(done: number, total: number, verb: 'watched' | 'played'): string | null {
+  return total > 0 ? `${done} of ${total} ${verb}` : null;
+}
+
 /** What the list says when the view leaves nothing. `hidingWatched` is a video list that leaves out the watched ones. */
 export function emptyLine(filter: string, noun: 'episode' | 'video' = 'episode', hidingWatched = false): string {
   if (filter === 'archived') return `No ${noun}s are archived.`;
