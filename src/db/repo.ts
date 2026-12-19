@@ -81,6 +81,9 @@ export interface Repo {
   /** Whether a card's romanization and translation show without a tap. Off by default; this phone's own. */
   showCardHints(): Promise<boolean>;
   saveShowCardHints(on: boolean): Promise<void>;
+  /** Whether the answer side shows the word's reading and pronunciation without a tap, the rest of the hints still waiting for one. On unless turned off; this phone's own. */
+  showAnswerReading(): Promise<boolean>;
+  saveShowAnswerReading(on: boolean): Promise<void>;
   /** Whether a new word's first answer side asks for the learner's own hook (`asksOwnHook`). On unless turned off. */
   askOwnHook(): Promise<boolean>;
   saveAskOwnHook(on: boolean): Promise<void>;
@@ -147,6 +150,7 @@ export class MemoryRepo implements Repo {
   answerButtonsSetting: string | null = null;
   swipeToRateSetting = false;
   showCardHintsSetting = false;
+  showAnswerReadingSetting = true;
   askOwnHookSetting = true;
   showSenseCountSetting = true;
   showGenderCueSetting = false;
@@ -296,6 +300,8 @@ export class MemoryRepo implements Repo {
   async saveGestures(json: string) { this.gesturesSetting = json; }
   async showCardHints() { return this.showCardHintsSetting; }
   async saveShowCardHints(on: boolean) { this.showCardHintsSetting = on; }
+  async showAnswerReading() { return this.showAnswerReadingSetting; }
+  async saveShowAnswerReading(on: boolean) { this.showAnswerReadingSetting = on; }
   async askOwnHook() { return this.askOwnHookSetting; }
   async saveAskOwnHook(on: boolean) { this.askOwnHookSetting = on; }
   async showSenseCount() { return this.showSenseCountSetting; }

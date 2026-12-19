@@ -291,6 +291,7 @@ export function Review({ repo, deck, onAnswered, practice, StepsList, suggestHin
   // What a tap on each third of the card and a swipe each way do (Settings, Taps and swipes; src/core/gestures.ts).
   const [gestures, setGestures] = useState<GestureSettings>(DEFAULT_GESTURES);
   const [showHints, setShowHints] = useState(false);
+  const [answerReadingOn, setAnswerReadingOn] = useState(true);
   const [senseCountOn, setSenseCountOn] = useState(true);
   // Whether a noun's English prompt is underlined in its gender's color (Settings, Decks and cards).
   const [genderCueOn, setGenderCueOn] = useState(false);
@@ -375,10 +376,10 @@ export function Review({ repo, deck, onAnswered, practice, StepsList, suggestHin
       const now = new Date();
       const cs = await repo.collectionSettings();
       const dayStart = studyDayStart(now, cs.dayStartsAtHour);
-      const [c, n, reviews, revlog, params, types, settings, buttons, swipe, hints, thai, senseCount, gestureJson, cueOn] = await Promise.all([
+      const [c, n, reviews, revlog, params, types, settings, buttons, swipe, hints, thai, senseCount, gestureJson, cueOn, answerReading] = await Promise.all([
         // Every card, not only this deck's: a gate on a deck above this one counts its whole subtree.
         repo.listCards(), repo.listNotes(), repo.listReviews(dayStart), repo.ankiReviewLog(dayStart),
-        repo.listDeckParams(), repo.listNoteTypes(), repo.listDeckSettings(), repo.answerButtons(), repo.swipeToRate(), repo.showCardHints(), repo.thaiTextSize(), repo.showSenseCount(), repo.gestures(), repo.showGenderCue(),
+        repo.listDeckParams(), repo.listNoteTypes(), repo.listDeckSettings(), repo.answerButtons(), repo.swipeToRate(), repo.showCardHints(), repo.thaiTextSize(), repo.showSenseCount(), repo.gestures(), repo.showGenderCue(), repo.showAnswerReading(),
       ]);
       if (stale) return;
       if (writes.current !== seen) { setReloads((k) => k + 1); return; }
@@ -397,6 +398,7 @@ export function Review({ repo, deck, onAnswered, practice, StepsList, suggestHin
       setSwipeOn(swipe);
       setGestures(gesturesFrom(gestureJson));
       setShowHints(hints);
+      setAnswerReadingOn(answerReading);
       setSenseCountOn(senseCount);
       setGenderCueOn(cueOn);
       setThaiSize(thai);
@@ -2236,7 +2238,7 @@ export function Review({ repo, deck, onAnswered, practice, StepsList, suggestHin
               <Reveal rise={14} style={{ gap: space.xl }}>
                 {/* Not `border`: the card takes a tint while it's swiped, and `border` is too close to a dark tinted card to show. */}
                 <View style={{ height: hairline, backgroundColor: c.textTertiary, opacity: 0.6 }} />
-                <CardFontScope font={cardFont} scale={textScale(textSize)}><Side key={current.id} side={rendered.back} which="back" showHints={showHints} thaiSize={thaiSize} speechLang={speechLang} gloss={note ? glossFor(current, note) : null} speakSentence={speechLang && !isSilentLanguage(speechLang) && !quiet.active ? speakSentence : undefined} furigana={furigana} wordRuns={wordRuns} onEditField={note ? (field, text) => fieldEdit.save(note.id, field, text) : undefined} onEditing={fieldEdit.setEditing} contrast={contrast.actions} senseMarking={senseMarks.marking} /></CardFontScope>
+                <CardFontScope font={cardFont} scale={textScale(textSize)}><Side key={current.id} side={rendered.back} which="back" showHints={showHints} openWordReading={answerReadingOn} thaiSize={thaiSize} speechLang={speechLang} gloss={note ? glossFor(current, note) : null} speakSentence={speechLang && !isSilentLanguage(speechLang) && !quiet.active ? speakSentence : undefined} furigana={furigana} wordRuns={wordRuns} onEditField={note ? (field, text) => fieldEdit.save(note.id, field, text) : undefined} onEditing={fieldEdit.setEditing} contrast={contrast.actions} senseMarking={senseMarks.marking} /></CardFontScope>
                 {extras}
                 {typing ? null : <AspectQuestion check={aspectCheck} revealed={revealed} inline />}
               </Reveal>

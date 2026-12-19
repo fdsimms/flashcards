@@ -532,6 +532,13 @@ export async function openRepo(name = 'flashcards.db'): Promise<Repo & BackupSto
     async saveShowCardHints(on) {
       await db.runAsync("INSERT OR REPLACE INTO settings (key, value) VALUES ('show_card_hints', ?)", on ? '1' : '0');
     },
+    async showAnswerReading() {
+      const r = await db.getFirstAsync<{ value: string }>("SELECT value FROM settings WHERE key = 'show_answer_reading'");
+      return r?.value !== '0';
+    },
+    async saveShowAnswerReading(on) {
+      await db.runAsync("INSERT OR REPLACE INTO settings (key, value) VALUES ('show_answer_reading', ?)", on ? '1' : '0');
+    },
     async askOwnHook() {
       const r = await db.getFirstAsync<{ value: string }>("SELECT value FROM settings WHERE key = 'ask_own_hook'");
       return r?.value !== '0';
