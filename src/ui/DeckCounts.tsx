@@ -26,17 +26,21 @@ export function DeckTotalsCard({ totals: t, compact = false, waiting, waitingPar
 }) {
   const c = useTheme();
   const column = compact ? 52 : 64;
-  const heldRow = (key: string, label: string, n: { notes: number; cards: number } | undefined) => (n?.cards ? (
+  const heldRow = (key: string, label: string, hint: string, n: { notes: number; cards: number } | undefined) => (n?.cards ? (
     <View key={key} accessible accessibilityLabel={`${label}: ${n.notes} notes, ${n.cards} cards`} style={{ flexDirection: 'row', alignItems: 'center', gap: space.m }}>
       <View style={{ flex: 1 }}>
         <Text style={{ ...type.body, color: c.text }}>{label}</Text>
-        {compact ? null : <Text style={{ ...type.footnote, color: c.textSecondary }}>Of the new cards, held back for now. AnkiMobile and Anki show them.</Text>}
+        {compact ? null : <Text style={{ ...type.footnote, color: c.textSecondary }}>{hint}</Text>}
       </View>
       <Text style={{ ...type.body, color: c.text, width: column, textAlign: 'right', fontVariant: ['tabular-nums'] }}>{n.notes.toLocaleString()}</Text>
       <Text style={{ ...type.body, color: c.text, width: column, textAlign: 'right', fontVariant: ['tabular-nums'] }}>{n.cards.toLocaleString()}</Text>
     </View>
   ) : null);
-  const heldRows = [heldRow('waiting', 'Waiting for their word', waiting), heldRow('waitingParts', 'Waiting for their parts', waitingParts), heldRow('waitingSeries', 'Waiting for the word before', waitingSeries)].filter((r) => r !== null);
+  const heldRows = [
+    heldRow('waiting', 'Waiting for their word', "Part of New. Reverse and listening cards that come in once their word is learned.", waiting),
+    heldRow('waitingParts', 'Waiting for their parts', 'Part of New. Compound words that come in once you know each part.', waitingParts),
+    heldRow('waitingSeries', 'Waiting for the word before', 'Part of New. Cards that come in once the word before them is started.', waitingSeries),
+  ].filter((r) => r !== null);
   return (
     <Card>
       <View style={{ flexDirection: 'row', gap: space.m }}>
