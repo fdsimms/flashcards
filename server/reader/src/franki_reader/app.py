@@ -288,6 +288,13 @@ marked words, ideas) is in the current language, the `language` setting.
                                       a playlist's videos listed now are new
     POST  /api/auto-prepare/video     {kind, source, link, captions | refused} -> {outcome, id}:
                                       prepares one within the month's limit
+    POST  /api/marks                  {kind: video | episode, source, items, on} -> {changed}: marks
+                                      videos watched (by YouTube id) or episodes played (by guid,
+                                      with the show's feed as `source`), or takes the marks off; never
+                                      a reading (media_store.py)
+    GET   /api/marks                  ?kind&source -> {marks}: every mark of a kind, the latest first
+    GET   /api/media                  ?kind&language&limit -> {items}: the videos or episodes on the
+                                      shelf with their channel or show, where each stands and its marks
     POST  /api/native/find            {language, words} each word's native speakers' recordings on
                                       Wikimedia Commons (franki_speech.commons: Lingua Libre's,
                                       then Wiktionary's older files), each with its speaker,

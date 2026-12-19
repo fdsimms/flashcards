@@ -2695,6 +2695,50 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/marks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Marks
+         * @description Every mark of a kind (of one show's episodes, with `source`), the latest first.
+         */
+        get: operations["list_marks_api_marks_get"];
+        put?: never;
+        /**
+         * Set Marks
+         * @description Marks videos watched or episodes played, or takes the marks off.
+         */
+        post: operations["set_marks_api_marks_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/media": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Media
+         * @description The videos or episodes made into texts that are on the shelf, newest first.
+         */
+        get: operations["media_api_media_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/vocab-check": {
         parameters: {
             query?: never;
@@ -3027,6 +3071,11 @@ export interface components {
              * @default
              */
             description: string;
+            /**
+             * Published
+             * @default
+             */
+            published: string;
         };
         /** CardTurnIn */
         CardTurnIn: {
@@ -3226,6 +3275,11 @@ export interface components {
              * @default false
              */
             preparing: boolean;
+            /**
+             * Marked
+             * @default false
+             */
+            marked: boolean;
             /**
              * Audio
              * @default
@@ -3806,6 +3860,11 @@ export interface components {
             /** Seconds */
             seconds?: number | null;
         };
+        /** MarkChangedOut */
+        MarkChangedOut: {
+            /** Changed */
+            changed: number;
+        };
         /** MarkIn */
         MarkIn: {
             /** Text */
@@ -3817,6 +3876,37 @@ export interface components {
              * @enum {string}
              */
             reason: "again" | "slow";
+        };
+        /** MarkOut */
+        MarkOut: {
+            /** Source */
+            source: string;
+            /** Item */
+            item: string;
+            /** Marked At */
+            marked_at: string;
+        };
+        /** MarksOut */
+        MarksOut: {
+            /** Marks */
+            marks: components["schemas"]["MarkOut"][];
+        };
+        /** MediaMarkIn */
+        MediaMarkIn: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "video" | "episode";
+            /**
+             * Source
+             * @default
+             */
+            source: string;
+            /** Items */
+            items: string[];
+            /** On */
+            on: boolean;
         };
         /** MissCountOut */
         MissCountOut: {
@@ -4451,6 +4541,51 @@ export interface components {
             /** Ids */
             ids: string[];
         };
+        /** ShelfMediaListOut */
+        ShelfMediaListOut: {
+            /** Items */
+            items: components["schemas"]["ShelfMediaOut"][];
+        };
+        /** ShelfMediaOut */
+        ShelfMediaOut: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "video" | "episode";
+            /** Text Id */
+            text_id: number;
+            /**
+             * Language
+             * @enum {string}
+             */
+            language: "th" | "es" | "de" | "fr" | "ru" | "el" | "pl" | "nb" | "ja" | "en" | "tok";
+            /** Title */
+            title: string;
+            /** From Name */
+            from_name: string;
+            /** Video Id */
+            video_id: string | null;
+            /** Feed */
+            feed: string | null;
+            /** Guid */
+            guid: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "pending" | "ready" | "read";
+            /** Added At */
+            added_at: string;
+            /** Finished At */
+            finished_at: string | null;
+            /** Readings */
+            readings: number;
+            /** Published */
+            published: string | null;
+            /** Marked */
+            marked: boolean;
+        };
         /**
          * ShelfOut
          * @description Which of the videos asked about are on the shelf already.
@@ -4458,6 +4593,11 @@ export interface components {
         ShelfOut: {
             /** Videos */
             videos: components["schemas"]["ShelfVideoOut"][];
+            /**
+             * Marked
+             * @default []
+             */
+            marked: string[];
         };
         /** ShelfVideoOut */
         ShelfVideoOut: {
@@ -10426,6 +10566,110 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["VideoAddedOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_marks_api_marks_get: {
+        parameters: {
+            query: {
+                kind: "video" | "episode";
+                source?: string | null;
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarksOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_marks_api_marks_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MediaMarkIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarkChangedOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    media_api_media_get: {
+        parameters: {
+            query: {
+                kind: "video" | "episode";
+                language?: ("th" | "es" | "de" | "fr" | "ru" | "el" | "pl" | "nb" | "ja" | "en" | "tok") | null;
+                limit?: number;
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShelfMediaListOut"];
                 };
             };
             /** @description Validation Error */

@@ -445,7 +445,8 @@ CREATE TABLE IF NOT EXISTS video_texts (
     times TEXT NOT NULL,
     title TEXT NOT NULL DEFAULT '',
     description TEXT NOT NULL DEFAULT '',
-    turns TEXT NOT NULL DEFAULT '[]'
+    turns TEXT NOT NULL DEFAULT '[]',
+    published TEXT NOT NULL DEFAULT ''
 );
 
 -- A book (book_store.py): an EPUB's chapters, read on the phone and kept here, each made into a text
@@ -525,6 +526,19 @@ CREATE TABLE IF NOT EXISTS video_follows (
     seen TEXT NOT NULL DEFAULT '[]',
     followed_at TEXT NOT NULL,
     PRIMARY KEY (kind, source)
+);
+
+-- Videos marked watched and episodes marked played from outside the app (media_store.py, the MCP's
+-- mark_videos_watched and mark_episodes_played): a video by its YouTube id (`source` is ''), an
+-- episode by its show's feed and its guid. Kept apart from `readings` on purpose: a mark is never a
+-- reading, so it adds nothing to the reading log, its minutes or the level, and it works for a video
+-- or an episode that was never prepared. The app lists a marked one as Watched or Played.
+CREATE TABLE IF NOT EXISTS media_marks (
+    kind TEXT NOT NULL,
+    source TEXT NOT NULL,
+    item TEXT NOT NULL,
+    marked_at TEXT NOT NULL,
+    PRIMARY KEY (kind, source, item)
 );
 
 -- Automatic preparing (auto_prepare.py, auto_store.py). `auto_sources`: the followed shows (kind
@@ -903,6 +917,9 @@ def connect(path: Path | str) -> sqlite3.Connection:
         conn.execute("ALTER TABLE video_texts ADD COLUMN title TEXT NOT NULL DEFAULT ''")
         conn.execute("ALTER TABLE video_texts ADD COLUMN description TEXT NOT NULL DEFAULT ''")
         conn.execute("ALTER TABLE video_texts ADD COLUMN turns TEXT NOT NULL DEFAULT '[]'")
+    if "published" not in video_columns:
+        # The day the video was published (YYYY-MM-DD, from the phone); empty before 19 December 2026.
+        conn.execute("ALTER TABLE video_texts ADD COLUMN published TEXT NOT NULL DEFAULT ''")
     if "language" not in {r[1] for r in conn.execute("PRAGMA table_info(podcast_follows)")}:
         # Shows followed before they had a language were all Thai, as everything from before Spanish was.
         conn.execute("ALTER TABLE podcast_follows ADD COLUMN language TEXT NOT NULL DEFAULT 'th'")

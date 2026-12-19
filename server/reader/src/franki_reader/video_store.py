@@ -22,14 +22,16 @@ class VideoText:
     title: str = ""
     description: str = ""
     turns: tuple[bool, ...] = ()
+    # The day it was published, as YYYY-MM-DD; empty when it wasn't sent.
+    published: str = ""
 
 
 def keep(conn: sqlite3.Connection, text_id: int, video: VideoText) -> None:
     with conn:
         conn.execute(
             "INSERT OR REPLACE INTO video_texts"
-            " (text_id, video_id, channel, generated, times, title, description, turns)"
-            " VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+            " (text_id, video_id, channel, generated, times, title, description, turns, published)"
+            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (
                 text_id,
                 video.video_id,
@@ -39,13 +41,14 @@ def keep(conn: sqlite3.Connection, text_id: int, video: VideoText) -> None:
                 video.title,
                 video.description,
                 json.dumps(list(video.turns)),
+                video.published,
             ),
         )
 
 
 def of(conn: sqlite3.Connection, text_id: int) -> VideoText | None:
     row = conn.execute(
-        "SELECT video_id, channel, generated, times, title, description, turns FROM video_texts"
+        "SELECT video_id, channel, generated, times, title, description, turns, published FROM video_texts"
         " WHERE text_id = ?",
         (text_id,),
     ).fetchone()
@@ -59,6 +62,7 @@ def of(conn: sqlite3.Connection, text_id: int) -> VideoText | None:
         row[4],
         row[5],
         tuple(bool(t) for t in json.loads(row[6])),
+        row[7],
     )
 
 

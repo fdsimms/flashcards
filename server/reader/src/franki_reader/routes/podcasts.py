@@ -11,7 +11,7 @@ from franki_speech.transcribe import TranscribeFailed
 from franki_speech.transcribe import cost_usd as transcribe_cost
 from pydantic import BaseModel, Field
 
-from franki_reader import auto_store, podcast, podcast_store, store
+from franki_reader import auto_store, media_store, podcast, podcast_store, store
 from franki_reader.engine import NotAvailable
 from franki_reader.languages import HIDDEN_LANGUAGES, LANGUAGES, Code, speech_locale
 from franki_reader.routes.context import AppContext
@@ -63,6 +63,8 @@ class EpisodeOut(BaseModel):
     # still being translated and glossed.
     text_id: int | None = None
     preparing: bool = False
+    # Marked played from outside the app (media_store.py), not a reading.
+    marked: bool = False
     # The episode's audio on the show's own site, which the phone plays from whether or not the
     # episode has been prepared (Up Next; docs/read-and-listen/architecture.md, "Playing an episode").
     audio: str = ""
@@ -304,6 +306,9 @@ def router(ctx: AppContext) -> APIRouter:
             if body.language
             else {}
         )
+        marked = media_store.marked(
+            engine.conn, "episode", feed.url, [e.guid for e in feed.episodes]
+        )
         return EpisodesOut(
             show=show_of(feed),
             episodes=[
@@ -326,6 +331,7 @@ def router(ctx: AppContext) -> APIRouter:
                     ),
                     text_id=shelf[e.guid][0] if e.guid in shelf else None,
                     preparing=shelf[e.guid][1] if e.guid in shelf else False,
+                    marked=e.guid in marked,
                 )
                 for e in feed.episodes
             ],

@@ -16,7 +16,7 @@ type Fetch = (url: string, init?: RequestInit) => Promise<Response>;
 export type VideoCue = { start: number; duration: number; text: string };
 
 /** What the server is sent with a video's link (server/reader routes/videos.py `CaptionsIn`). */
-export type VideoCaptions = { title: string; channel: string; generated: boolean; cues: VideoCue[]; description: string };
+export type VideoCaptions = { title: string; channel: string; generated: boolean; cues: VideoCue[]; description: string; /** The day it was published as YouTube gave it ("2026-03-14"), or '' when YouTube gave none. */ published: string };
 
 const WATCH = (id: string) => `https://www.youtube.com/watch?v=${id}`;
 const PLAYER = (key: string) => `https://www.youtube.com/youtubei/v1/player?key=${key}`;
@@ -133,5 +133,16 @@ export async function fetchVideoCaptions(fetchImpl: Fetch, id: string, language:
     cues,
     // Told to the server's translation as context (who is talking, how names are spelled).
     description: typeof details.shortDescription === 'string' ? details.shortDescription : '',
+    published: publishedDay(player?.microformat?.playerMicroformatRenderer),
   };
+}
+
+/** The day a video was published, "2026-03-14", from the player response's microformat; '' when it has none. */
+export function publishedDay(microformat: unknown): string {
+  const m = microformat as { publishDate?: unknown; uploadDate?: unknown } | null | undefined;
+  for (const value of [m?.publishDate, m?.uploadDate]) {
+    const day = typeof value === 'string' ? /^\d{4}-\d{2}-\d{2}/.exec(value.trim())?.[0] : undefined;
+    if (day) return day;
+  }
+  return '';
 }

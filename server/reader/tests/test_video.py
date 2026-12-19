@@ -201,13 +201,16 @@ def test_the_shelf_route_says_which_videos_are_added_and_adding_twice_makes_one(
     body = {"language": "th", "link": f"https://youtu.be/{ID}", "captions": sent()}
     ask = {"language": "th", "ids": [ID, "AAAAAAAAAAA"]}
     with TestClient(create_app(e, "open sesame", None)) as c:
-        assert c.post("/api/videos/shelf", json=ask, headers=AUTH).json() == {"videos": []}
+        assert c.post("/api/videos/shelf", json=ask, headers=AUTH).json() == {
+            "videos": [],
+            "marked": [],
+        }
         first = c.post("/api/videos", json=body, headers=AUTH).json()["id"]
         assert c.post("/api/videos", json=body, headers=AUTH).json()["id"] == first
         [have] = c.post("/api/videos/shelf", json=ask, headers=AUTH).json()["videos"]
         assert (have["video_id"], have["text_id"]) == (ID, first)
         other = c.post("/api/videos/shelf", json={**ask, "language": "pl"}, headers=AUTH)
-        assert other.json() == {"videos": []}
+        assert other.json() == {"videos": [], "marked": []}
         assert have["watched"] is False
     asyncio.run(settle(e))
     assert len(store.own_texts(e.conn, "th")) == 1
@@ -418,3 +421,102 @@ def test_the_translate_again_route() -> None:
     e = engine(Translator())
     with TestClient(create_app(e, "open sesame", None)) as c:
         assert c.post("/api/texts/999/translate-again", headers=AUTH).status_code == 404
+
+
+def test_marking_videos_watched_works_for_one_never_prepared_and_is_not_a_reading() -> None:
+    e = engine(Translator())
+    other = "AAAAAAAAAAA"
+    ask = {"language": "th", "ids": [ID, other]}
+    with TestClient(create_app(e, "open sesame", None)) as c:
+        mark = {"kind": "video", "items": [ID, ID], "on": True}
+        assert c.post("/api/marks", json=mark, headers=AUTH).json() == {"changed": 1}
+        # Again: nothing new to mark. It is listed whether or not it is on the shelf.
+        assert c.post("/api/marks", json=mark, headers=AUTH).json() == {"changed": 0}
+        shelf = c.post("/api/videos/shelf", json=ask, headers=AUTH).json()
+        assert shelf == {"videos": [], "marked": [ID]}
+        [listed] = c.get("/api/marks?kind=video", headers=AUTH).json()["marks"]
+        assert (listed["source"], listed["item"]) == ("", ID)
+        # Taking it off.
+        off = c.post("/api/marks", json={**mark, "on": False}, headers=AUTH).json()
+        assert off == {"changed": 1}
+        assert c.post("/api/videos/shelf", json=ask, headers=AUTH).json()["marked"] == []
+    # Never a reading: nothing was logged, so the shelf's `watched` stays false.
+    assert e.conn.execute("SELECT COUNT(*) FROM readings").fetchone() == (0,)
+
+
+def test_a_mark_is_refused_when_it_does_not_fit_its_kind() -> None:
+    e = engine(None)
+    with TestClient(create_app(e, "open sesame", None)) as c:
+        for body in (
+            {"kind": "video", "items": ["short"], "on": True},
+            {"kind": "video", "source": "https://x.example/feed", "items": [ID], "on": True},
+            {"kind": "episode", "items": ["guid-1"], "on": True},
+            {"kind": "episode", "source": "https://x.example/feed", "items": [], "on": True},
+        ):
+            assert c.post("/api/marks", json=body, headers=AUTH).status_code == 422, body
+        assert (
+            c.post("/api/marks", json={"kind": "video", "items": [ID], "on": True}).status_code
+            == 401
+        )
+
+
+def test_the_media_route_lists_videos_with_where_each_stands() -> None:
+    e = engine(Translator())
+    body = {"language": "th", "link": f"https://youtu.be/{ID}", "captions": sent()}
+    with TestClient(create_app(e, "open sesame", None)) as c:
+        first = c.post("/api/videos", json=body, headers=AUTH).json()["id"]
+        [item] = c.get("/api/media?kind=video&language=th", headers=AUTH).json()["items"]
+        assert (item["text_id"], item["video_id"], item["from_name"]) == (first, ID, "Thai Street")
+        assert (item["status"], item["finished_at"], item["readings"], item["marked"]) == (
+            "ready",
+            None,
+            0,
+            False,
+        )
+        assert c.get("/api/media?kind=video&language=pl", headers=AUTH).json() == {"items": []}
+        assert c.get("/api/media?kind=video&limit=0", headers=AUTH).status_code == 422
+        c.post("/api/marks", json={"kind": "video", "items": [ID], "on": True}, headers=AUTH)
+        [item] = c.get("/api/media?kind=video", headers=AUTH).json()["items"]
+        assert item["marked"] is True
+    asyncio.run(settle(e))
+    store.log_reading(e.conn, first, store.Reading(None, True, (), (), None, False, 60), NOW)
+    with TestClient(create_app(e, "open sesame", None)) as c:
+        [item] = c.get("/api/media?kind=video", headers=AUTH).json()["items"]
+        assert (item["status"], item["readings"]) == ("read", 1)
+        assert item["finished_at"].startswith("2026-11-25T09:00")
+
+
+def test_a_videos_publish_day_is_kept_with_it_and_listed_and_a_bad_one_is_dropped() -> None:
+    assert video.published_day("2026-03-14") == "2026-03-14"
+    assert video.published_day(" 2026-03-14T09:00:00-07:00") == "2026-03-14"
+    assert video.published_day("3 years ago") == "" and video.published_day("") == ""
+    e = engine(Translator())
+    other = "AAAAAAAAAAA"
+    with TestClient(create_app(e, "open sesame", None)) as c:
+        c.post(
+            "/api/videos",
+            json={
+                "language": "th",
+                "link": f"https://youtu.be/{ID}",
+                "captions": {**sent(), "published": "2026-03-14"},
+            },
+            headers=AUTH,
+        )
+        c.post(
+            "/api/videos",
+            json={
+                "language": "th",
+                "link": f"https://youtu.be/{other}",
+                "captions": {**sent(), "published": "last week"},
+            },
+            headers=AUTH,
+        )
+        # An app from before it sends none.
+        none = {"language": "th", "link": "https://youtu.be/BBBBBBBBBBB", "captions": sent()}
+        assert c.post("/api/videos", json=none, headers=AUTH).status_code == 202
+        got = {
+            x["video_id"]: x["published"]
+            for x in c.get("/api/media?kind=video", headers=AUTH).json()["items"]
+        }
+    assert got == {ID: "2026-03-14", other: None, "BBBBBBBBBBB": None}
+    assert video_store.of(e.conn, 1) is not None

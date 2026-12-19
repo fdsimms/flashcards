@@ -9113,6 +9113,236 @@
         }
       }
     },
+    "/api/marks": {
+      "post": {
+        "summary": "Set Marks",
+        "description": "Marks videos watched or episodes played, or takes the marks off.",
+        "operationId": "set_marks_api_marks_post",
+        "parameters": [
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MediaMarkIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MarkChangedOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "summary": "List Marks",
+        "description": "Every mark of a kind (of one show's episodes, with `source`), the latest first.",
+        "operationId": "list_marks_api_marks_get",
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "enum": [
+                "video",
+                "episode"
+              ],
+              "type": "string",
+              "title": "Kind"
+            }
+          },
+          {
+            "name": "source",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Source"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MarksOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/media": {
+      "get": {
+        "summary": "Media",
+        "description": "The videos or episodes made into texts that are on the shelf, newest first.",
+        "operationId": "media_api_media_get",
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "enum": [
+                "video",
+                "episode"
+              ],
+              "type": "string",
+              "title": "Kind"
+            }
+          },
+          {
+            "name": "language",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "th",
+                    "es",
+                    "de",
+                    "fr",
+                    "ru",
+                    "el",
+                    "pl",
+                    "nb",
+                    "ja",
+                    "en",
+                    "tok"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Language"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 200,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShelfMediaListOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/vocab-check": {
       "get": {
         "summary": "Get Vocab Check",
@@ -10083,6 +10313,12 @@
             "maxLength": 10000,
             "title": "Description",
             "default": ""
+          },
+          "published": {
+            "type": "string",
+            "maxLength": 40,
+            "title": "Published",
+            "default": ""
           }
         },
         "type": "object",
@@ -10627,6 +10863,11 @@
           "preparing": {
             "type": "boolean",
             "title": "Preparing",
+            "default": false
+          },
+          "marked": {
+            "type": "boolean",
+            "title": "Marked",
             "default": false
           },
           "audio": {
@@ -12436,6 +12677,19 @@
         "type": "object",
         "title": "ListenIn"
       },
+      "MarkChangedOut": {
+        "properties": {
+          "changed": {
+            "type": "integer",
+            "title": "Changed"
+          }
+        },
+        "type": "object",
+        "required": [
+          "changed"
+        ],
+        "title": "MarkChangedOut"
+      },
       "MarkIn": {
         "properties": {
           "text": {
@@ -12466,6 +12720,83 @@
           "reason"
         ],
         "title": "MarkIn"
+      },
+      "MarkOut": {
+        "properties": {
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "item": {
+            "type": "string",
+            "title": "Item"
+          },
+          "marked_at": {
+            "type": "string",
+            "title": "Marked At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "source",
+          "item",
+          "marked_at"
+        ],
+        "title": "MarkOut"
+      },
+      "MarksOut": {
+        "properties": {
+          "marks": {
+            "items": {
+              "$ref": "#/components/schemas/MarkOut"
+            },
+            "type": "array",
+            "title": "Marks"
+          }
+        },
+        "type": "object",
+        "required": [
+          "marks"
+        ],
+        "title": "MarksOut"
+      },
+      "MediaMarkIn": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "video",
+              "episode"
+            ],
+            "title": "Kind"
+          },
+          "source": {
+            "type": "string",
+            "maxLength": 1000,
+            "title": "Source",
+            "default": ""
+          },
+          "items": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 500,
+            "minItems": 1,
+            "title": "Items"
+          },
+          "on": {
+            "type": "boolean",
+            "title": "On"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "items",
+          "on"
+        ],
+        "title": "MediaMarkIn"
       },
       "MissCountOut": {
         "properties": {
@@ -14505,6 +14836,157 @@
         ],
         "title": "ShelfIn"
       },
+      "ShelfMediaListOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ShelfMediaOut"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "ShelfMediaListOut"
+      },
+      "ShelfMediaOut": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "video",
+              "episode"
+            ],
+            "title": "Kind"
+          },
+          "text_id": {
+            "type": "integer",
+            "title": "Text Id"
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "th",
+              "es",
+              "de",
+              "fr",
+              "ru",
+              "el",
+              "pl",
+              "nb",
+              "ja",
+              "en",
+              "tok"
+            ],
+            "title": "Language"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "from_name": {
+            "type": "string",
+            "title": "From Name"
+          },
+          "video_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Video Id"
+          },
+          "feed": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Feed"
+          },
+          "guid": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Guid"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "ready",
+              "read"
+            ],
+            "title": "Status"
+          },
+          "added_at": {
+            "type": "string",
+            "title": "Added At"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "readings": {
+            "type": "integer",
+            "title": "Readings"
+          },
+          "published": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Published"
+          },
+          "marked": {
+            "type": "boolean",
+            "title": "Marked"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "text_id",
+          "language",
+          "title",
+          "from_name",
+          "video_id",
+          "feed",
+          "guid",
+          "status",
+          "added_at",
+          "finished_at",
+          "readings",
+          "published",
+          "marked"
+        ],
+        "title": "ShelfMediaOut"
+      },
       "ShelfOut": {
         "properties": {
           "videos": {
@@ -14513,6 +14995,14 @@
             },
             "type": "array",
             "title": "Videos"
+          },
+          "marked": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Marked",
+            "default": []
           }
         },
         "type": "object",

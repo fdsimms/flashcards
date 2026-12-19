@@ -68,7 +68,10 @@ export function ReadPlaylist({ api, language, playlist, youtube, toolbar, onBack
   const listState = useEpisodeListState();
   const view = videoViewOf(listState, playlist.id);
   // Videos marked watched by hand, kept on the phone: they read Watched even when never prepared.
-  const marked = useWatchedVideos();
+  const phoneMarked = useWatchedVideos();
+  // Videos marked watched from outside the app (the MCP's mark_videos_watched), kept on the server: they read Watched too, but a mark here can't take them back.
+  const [serverMarked, setServerMarked] = useState<ReadonlySet<string>>(new Set());
+  const marked = useMemo(() => (serverMarked.size ? new Set([...phoneMarked, ...serverMarked]) : phoneMarked), [phoneMarked, serverMarked]);
   const archived = useMemo(() => new Set(listState.archived[playlist.id] ?? []), [listState, playlist.id]);
   // The row slid open to Archive; only one at a time.
   const [openId, setOpenId] = useState<string | null>(null);
@@ -78,6 +81,7 @@ export function ReadPlaylist({ api, language, playlist, youtube, toolbar, onBack
   const loadShelf = async () => {
     const got = await api.videoShelf(language, ids);
     setShelf(new Map(got.videos.map((v) => [v.video_id, { textId: v.text_id, preparing: v.preparing, watched: v.watched }])));
+    setServerMarked(new Set(got.marked));
   };
   useEffect(() => { void loadShelf().catch(() => undefined); }, [language, ids]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -138,8 +142,8 @@ export function ReadPlaylist({ api, language, playlist, youtube, toolbar, onBack
     const length = v.seconds ? videoLength(v.seconds) : null;
     const isArchived = archived.has(v.id);
     const isWatched = !!have?.watched || marked.has(v.id);
-    // The server's Watched (a finished reading) can't be taken back from here, only a mark made on this phone.
-    const canUnmark = marked.has(v.id);
+    // The server's Watched (a finished reading, or a mark made outside the app) can't be taken back from here, only a mark made on this phone.
+    const canUnmark = phoneMarked.has(v.id) && !serverMarked.has(v.id);
     const markWatched = (on: boolean) => { setVideoWatched(v.id, on); haptic.tap(); };
     const menu = () => {
       const watchedOption = isWatched ? (canUnmark ? 'Mark as Unwatched' : null) : 'Mark as Watched';

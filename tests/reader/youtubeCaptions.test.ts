@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { Refusal } from '../../src/core/failure';
-import { chooseTrack, fetchVideoCaptions, parseCues, playabilityRefusal, trackMatches } from '../../src/reader/youtubeCaptions';
+import { chooseTrack, fetchVideoCaptions, parseCues, playabilityRefusal, publishedDay, trackMatches } from '../../src/reader/youtubeCaptions';
 
 const ID = 'dQw4w9WgXcQ';
 const XML = '<?xml version="1.0"?><transcript><text start="1.5" dur="2">Dzie&amp;#39;n dobry</text><text start="4">Co podać?</text></transcript>';
@@ -57,6 +57,16 @@ test("sends the video's description for the translation to use, or an empty one"
   const described = { ...playing(track), videoDetails: { title: 'Kawa', author: 'Easy Polish', shortDescription: 'Two teachers talk.' } };
   expect((await fetchVideoCaptions(youtube(described).impl, ID, 'pl', 'Polish')).description).toBe('Two teachers talk.');
   expect((await fetchVideoCaptions(youtube(playing(track)).impl, ID, 'pl', 'Polish')).description).toBe('');
+});
+
+test("sends the day the video was published, from YouTube's own details, or an empty one", async () => {
+  const track = [{ baseUrl: 'u', languageCode: 'pl' }];
+  const dated = { ...playing(track), microformat: { playerMicroformatRenderer: { publishDate: '2026-03-14T09:30:00-07:00', uploadDate: '2026-03-13' } } };
+  expect((await fetchVideoCaptions(youtube(dated).impl, ID, 'pl', 'Polish')).published).toBe('2026-03-14');
+  expect((await fetchVideoCaptions(youtube(playing(track)).impl, ID, 'pl', 'Polish')).published).toBe('');
+  expect(publishedDay({ uploadDate: '2026-03-13' })).toBe('2026-03-13');
+  expect(publishedDay({ publishDate: '3 years ago' })).toBe('');
+  expect(publishedDay(undefined)).toBe('');
 });
 
 test('uses the known key when the watch page cannot be read', async () => {

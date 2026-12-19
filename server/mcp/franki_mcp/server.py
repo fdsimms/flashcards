@@ -7,7 +7,7 @@ from mcp.server.mcpserver import MCPServer
 from franki_speech.commons import Commons
 
 from . import audits as audits_module
-from . import crams, forms, frames, frequency, known_words, lint, native, pronunciation, skills, stress, tiers, tools, week
+from . import crams, forms, frames, frequency, known_words, lint, media, native, pronunciation, skills, stress, tiers, tools, week
 from . import reader as reader_tools
 from .audits import AuditStore
 from .collection import CollectionManager
@@ -36,6 +36,8 @@ def build_server(cm: CollectionManager, speech: SpeechClient | None = None, unim
     tables = unimorph or forms.UniMorph(cm.path.parent.parent / "unimorph")
     forms.register(server, cm, tables, client)
     reader_tools.register(server, client)
+    # Followed videos and shows, and marking videos watched and episodes played.
+    media.register(server, client)
     # The Omnilanguage house style: its guide, its lint and the cards a note no longer makes.
     lint.register(server, cm)
     # IPA for the Pronunciation field, from the same server.

@@ -71,6 +71,8 @@ class Captions:
     cues: tuple[Cue, ...]
     # The start of the video's description, links taken out: context for translating it.
     description: str = ""
+    # The day it was published, as YYYY-MM-DD; empty when the phone didn't send it.
+    published: str = ""
 
     @property
     def seconds(self) -> int:
@@ -230,6 +232,12 @@ def describe(description: str) -> str:
     return words if len(words) <= MAX_DESCRIPTION else words[:MAX_DESCRIPTION].rstrip() + "…"
 
 
+def published_day(text: str) -> str:
+    """The YYYY-MM-DD at the start of a date YouTube gave, or '' when it isn't one."""
+    found = re.match(r"\d{4}-\d{2}-\d{2}", text.strip())
+    return found.group(0) if found else ""
+
+
 def from_phone(
     video: str,
     title: str,
@@ -237,6 +245,7 @@ def from_phone(
     generated: bool,
     cues: Iterable[tuple[float, float, str]],
     description: str = "",
+    published: str = "",
 ) -> Captions:
     """The subtitles the phone read from YouTube as `Captions`. Cue text arrives as YouTube wrote it,
     entities and any <i> marks included, so it's read here the way a cue always is."""
@@ -250,4 +259,5 @@ def from_phone(
         generated,
         tuple(timed(plain)),
         describe(description),
+        published_day(published),
     )

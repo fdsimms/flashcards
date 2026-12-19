@@ -6,7 +6,7 @@ from typing import Annotated
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field, StringConstraints, model_validator
 
-from franki_reader import auto_store, video, video_store
+from franki_reader import auto_store, media_store, video, video_store
 from franki_reader.engine import NotAvailable
 from franki_reader.languages import HIDDEN_LANGUAGES, LANGUAGES, Code
 from franki_reader.routes.context import AppContext
@@ -33,6 +33,8 @@ class CaptionsIn(BaseModel):
     # The start of the video's description, which the translation is told about it. An app from before
     # this sent none, and the video is then translated from its title and channel alone.
     description: str = Field("", max_length=10_000)
+    # The day it was published ("2026-03-14", from YouTube's own details); an app from before this sent none.
+    published: str = Field("", max_length=40)
 
 
 class VideoIn(BaseModel):
@@ -75,6 +77,9 @@ class ShelfOut(BaseModel):
     """Which of the videos asked about are on the shelf already."""
 
     videos: list[ShelfVideoOut]
+    # Which of the ids asked about are marked watched from outside the app (media_store.py), whether
+    # or not they're on the shelf. Not a reading: `watched` above is only a finished one.
+    marked: list[str] = []
 
 
 class VideoAddedOut(BaseModel):
@@ -166,6 +171,7 @@ def router(ctx: AppContext) -> APIRouter:
             sent.generated,
             ((c.start, c.duration, c.text) for c in sent.cues),
             sent.description,
+            sent.published,
         )
 
     @routes.post("/api/videos/shelf", dependencies=authed, response_model=ShelfOut)
@@ -174,11 +180,13 @@ def router(ctx: AppContext) -> APIRouter:
         language_of(body.language)
         have = video_store.added(engine.conn, body.ids, body.language)
         done = video_store.watched(engine.conn, [t for t, _ in have.values()])
+        marked = media_store.marked(engine.conn, "video", "", body.ids)
         return ShelfOut(
             videos=[
                 ShelfVideoOut(video_id=i, text_id=t, preparing=p, watched=t in done)
                 for i, (t, p) in have.items()
-            ]
+            ],
+            marked=[i for i in dict.fromkeys(body.ids) if i in marked],
         )
 
     @routes.get("/api/videos/follows", dependencies=authed, response_model=VideoFollowsOut)
