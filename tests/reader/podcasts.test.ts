@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { canPick, episodeDetail, KNOWN_BATCH, KNOWN_MOST, knownBatches, episodeRowDetail, followedIn, isLink, MAX_FOLLOWS, newEpisodeGuids, newEpisodesLabel, newestWithTranscript, parseFollows, parseShows, REMEMBERED_SHOWS, readAlongAsk, rememberShow, transcribeAsk, transcriptsLabel, unfollowed, type RememberedShow } from '../../src/reader/podcasts';
+import { canPick, episodeDetail, KNOWN_BATCH, KNOWN_MOST, knownBatches, episodeRowDetail, followedIn, isLink, MAX_FOLLOWS, newEpisodeGuids, newEpisodesLabel, newestWithTranscript, parseFollows, parseShows, REMEMBERED_SHOWS, readAlongAsk, rememberShow, showPlayFrom, transcribeAsk, transcriptsLabel, unfollowed, type RememberedShow } from '../../src/reader/podcasts';
 
 const show = (feed: string, usedAt = 1): RememberedShow => ({ title: feed, author: '', feed, artwork: '', usedAt });
 
@@ -128,5 +128,24 @@ describe("scoring a show's episodes", () => {
     expect(batches.flat()).toContain(`e${KNOWN_MOST}`);
     expect(batches.flat()).not.toContain(`e${KNOWN_MOST + 1}`);
     expect(knownBatches([], new Set())).toEqual([]);
+  });
+});
+
+describe("a show page's Play", () => {
+  const ep = (guid: string, audio = 'https://x/a.mp3', marked = false) => ({ guid, audio, marked });
+  const places: Record<string, { at: number; finished: boolean; updatedAt: number }> = {
+    b: { at: 300, finished: false, updatedAt: 10 },
+    c: { at: 120, finished: false, updatedAt: 20 },
+    a: { at: 0, finished: true, updatedAt: 30 },
+  };
+  it('resumes the episode started most lately and not finished', () => {
+    expect(showPlayFrom([ep('a'), ep('b'), ep('c')], (g) => places[g])).toEqual({ episode: ep('c'), resume: true });
+  });
+  it('plays the newest not yet played when none is started', () => {
+    expect(showPlayFrom([ep('a'), ep('d', 'https://x/d.mp3', true), ep('e')], (g) => places[g])).toEqual({ episode: ep('e'), resume: false });
+  });
+  it('leaves out an episode with no audio, and has nothing when none can play', () => {
+    expect(showPlayFrom([ep('c', '')], (g) => places[g])).toBeNull();
+    expect(showPlayFrom([], () => undefined)).toBeNull();
   });
 });

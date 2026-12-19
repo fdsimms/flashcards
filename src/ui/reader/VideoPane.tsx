@@ -18,10 +18,12 @@ export type Media = {
  * player, without its own subtitles, in a web view (`playerHtml`). The screen drives it through
  * `bind` and hears its time, whether it plays, and any error it reports.
  */
-export function VideoPane({ id, autoplay = false, fill = false, bind, onTime, onPlaying, onEnded, onError }: {
+export function VideoPane({ id, autoplay = false, start, fill = false, bind, onTime, onPlaying, onEnded, onError }: {
   id: string;
   /** Starts playing at once (the next video of a playlist). */
   autoplay?: boolean;
+  /** Where it starts, in seconds: a video whose lines came ready while it played goes on from there. */
+  start?: number;
   /** Theater mode: the same player fills its parent instead of sitting at 16:9, so it keeps playing and doesn't reload. */
   fill?: boolean;
   bind: (media: Media) => void;
@@ -64,7 +66,7 @@ export function VideoPane({ id, autoplay = false, fill = false, bind, onTime, on
     <View style={fill ? [StyleSheet.absoluteFill, { backgroundColor: c.videoBack }] : { width: '100%', aspectRatio: 16 / 9, backgroundColor: c.videoBack }}>
       <WebView
         ref={web}
-        source={{ html: playerHtml(id, autoplay), baseUrl: PLAYER_ORIGIN }}
+        source={{ html: playerHtml(id, autoplay, start), baseUrl: PLAYER_ORIGIN }}
         originWhitelist={['*']}
         javaScriptEnabled
         allowsInlineMediaPlayback
