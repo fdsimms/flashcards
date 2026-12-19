@@ -804,6 +804,11 @@ def connect(path: Path | str) -> sqlite3.Connection:
     conn.execute("PRAGMA journal_mode=WAL")
     conn.execute("PRAGMA foreign_keys=ON")
     conn.executescript(_SCHEMA)
+    if conn.execute("SELECT 1 FROM meta WHERE key = 'nb_ipa_style'").fetchone() is None:
+        # Norwegian IPA Claude wrote before it was asked for word tone and the Norwegian vowels
+        # (19 December 2026, ai_ipa._STYLE) is asked again; the rest of the languages' stays.
+        conn.execute("DELETE FROM word_ipa WHERE language = 'nb'")
+        conn.execute("INSERT INTO meta (key, value) VALUES ('nb_ipa_style', '1')")
     listen_columns = {r[1] for r in conn.execute("PRAGMA table_info(listens)")}
     if "key" not in listen_columns:
         # The app's own id for a listen, so one sent twice is counted once; none before it sent one.

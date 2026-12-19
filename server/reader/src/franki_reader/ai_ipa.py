@@ -52,7 +52,13 @@ _STYLE = {
     "es": "neutral Latin American Spanish, in slashes, like /toɾˈniʝo/",
     "fr": "standard French, in slashes, with syllable dots, like /tʁɑ̃.pe/",
     "el": "standard Modern Greek, in slashes, like /puθeˈna/",
-    "nb": "East Norwegian (Bokmål), in slashes, like /kɾɔpː/",
+    "nb": (
+        "East Norwegian (Bokmål), in slashes, as Wiktionary writes it: the word tone before the "
+        "stressed syllable (² for tone 2, which every two-syllable word has unless it is tone 1, and "
+        "none on a one-syllable word), the vowels /ʉ/ (u) and /ʏ/ (y) where they are spoken, a short "
+        "vowel before a doubled consonant and a long one before a single, like /²fjæːrə/, /²fɪnːə/ "
+        "and /kɾɔpː/"
+    ),
     "th": "in slashes, with tone marks as Wiktionary's Thai entries have, like /tʰɔːn˧/",
     "en": "General American, in slashes, with stress marked, like /təˈmeɪ.toʊ/",
 }
