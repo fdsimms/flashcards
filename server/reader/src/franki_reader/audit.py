@@ -454,22 +454,26 @@ def grammar_page(conn: sqlite3.Connection, kind: str, page_id: str) -> dict[str,
         }
     if kind == "point":
         kept = store.get_grammar_lesson(conn, page_id)
-        if kept is None:
-            return None
         point = grammar.POINTS.get(page_id)
+        if kept is None and point is None:
+            return None
         updated = conn.execute(
             "SELECT updated_at FROM grammar_lessons WHERE point_id = ?", (page_id,)
         ).fetchone()
+        # A point nobody has opened has no lesson of Claude's yet, but the catalog's own
+        # explanation is still what the app teaches from, so it is read here either way.
         return {
             "kind": "point",
             "id": page_id,
             "language": point.language if point else None,
             "title": _point_name(page_id),
-            "status": kept.status,
-            "note": kept.note,
+            "status": kept.status if kept else "catalog",
+            "note": kept.note if kept else "",
             "point_note": point.note if point else "",
             "point_example": point.example if point else "",
-            "examples": kept.examples,
+            "point_explanation": point.explanation if point else "",
+            "point_related": list(point.related) if point else [],
+            "examples": kept.examples if kept else [],
             "at": _instant(updated[0] if updated else None),
         }
     return None
