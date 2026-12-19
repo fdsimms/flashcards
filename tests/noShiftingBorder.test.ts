@@ -14,7 +14,6 @@ const APP = join(ROOT, 'src', 'app');
 const CHOSEN_WIDTH = /borderWidth: [^,}]*\?/;
 
 const EXEMPT: Record<string, string> = {
-  'src/ui/SkillDrill.tsx': 'rating buttons whose label is centered',
   'src/ui/StatsCalendar.tsx': 'a day cell of a fixed size, its number centered',
   'src/ui/StagePopup.tsx': 'set once per popup (a stage up or down), never changed while it shows',
   'src/ui/FromZeroCards.tsx': 'a step number centered in a circle',
