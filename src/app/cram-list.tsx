@@ -25,6 +25,7 @@ export default function CramListRoute() {
         return true;
       } : undefined}
       retry={reader.api ? queue.retry : undefined}
+      acceptDraft={reader.api ? queue.acceptDraft : undefined}
       onEditNote={(noteId, onClose) => openNoteEditor({ noteId }, () => onClose())}
     />
   );

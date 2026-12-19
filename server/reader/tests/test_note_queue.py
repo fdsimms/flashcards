@@ -635,7 +635,7 @@ def thai_answer(entry: str, **over: Any) -> dict[str, Any]:
     base = {
         "meaning": "so, therefore",
         "context": f"เขาเหนื่อย<b>{entry}</b>นอน",
-        "romanization": "khǎo nùeai <b>jueng</b> nɔɔn",
+        "romanization": "khǎo nùeai <b>jueng</b> naawn",
         "transliteration": "jueng",
     }
     return filled(entry, **{**base, **over})
@@ -644,7 +644,7 @@ def thai_answer(entry: str, **over: Any) -> dict[str, Any]:
 def test_a_word_refused_only_for_its_romanization_keeps_the_rest_as_a_draft() -> None:
     conn = conn_with(("จึง", ""), language="th")
     # Stray markup in the romanization, and a bolded copy of it that tripped the check before.
-    bad = thai_answer("จึง", romanization="khǎo nùeai <i>jueng</i> nɔɔn")
+    bad = thai_answer("จึง", romanization="khǎo nùeai <i>jueng</i> naawn")
     assert check(bad, {"จึง": ""}, "th") is None
     assert run(conn, Writer(lambda lang, asked: [bad])) == 0
     (note,) = store.queued_notes(conn)
@@ -652,12 +652,19 @@ def test_a_word_refused_only_for_its_romanization_keeps_the_rest_as_a_draft() ->
     assert note.draft is not None
     fields = note.draft["fields"]
     assert fields["Meaning"] == "so, therefore" and fields["Transliteration"] == "jueng"
-    assert fields["ContextRomanized"] == "khǎo nùeai <i>jueng</i> nɔɔn"
+    assert fields["ContextRomanized"] == "khǎo nùeai <i>jueng</i> naawn"
     # It waits for the owner instead of being asked again by itself.
     assert not retrying(note)
     writer = Writer()
     run(conn, writer, NOW + RETRY_AFTER * 5)
     assert writer.calls == []
+
+
+def test_bold_tags_copied_into_the_romanization_are_taken_off_not_refused() -> None:
+    got = check(thai_answer("จึง"), {"จึง": ""}, "th")
+    assert got is not None
+    assert got[1]["ContextRomanized"] == "khǎo nùeai jueng naawn"
+    assert got[1]["Transliteration"] == "jueng"
 
 
 def test_a_word_refused_for_anything_else_gets_no_draft() -> None:

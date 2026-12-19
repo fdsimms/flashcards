@@ -661,8 +661,10 @@ def checked(
         return None, "the word wasn't in bold in the example sentence"
     fields = {"Meaning": meaning, "Context": context, "ContextTranslation": translation}
     if language in ROMANIZED:
-        romanization = _plain(raw.get("romanization"), MAX_SENTENCE)
-        transliteration = _plain(raw.get("transliteration"), MAX_MEANING)
+        # Claude often bolds the word in the romanization as it did in the sentence: the tags aren't
+        # part of it, so they're taken off rather than failing the word for them.
+        romanization = _plain(_unbolded(raw.get("romanization")), MAX_SENTENCE)
+        transliteration = _plain(_unbolded(raw.get("transliteration")), MAX_MEANING)
         if not romanization or not transliteration:
             return None, "the romanization was missing or had stray characters"
         if language == "th":
@@ -720,12 +722,15 @@ def checked(
     return (entry, fields), ""
 
 
+def _unbolded(value: object) -> object:
+    """`value` without <b> and </b> when it's text, else as it is."""
+    return value.replace("<b>", "").replace("</b>", "") if isinstance(value, str) else value
+
+
 def _draft_text(value: object, limit: int) -> str:
     """Claude's romanization as it was written, for the owner to judge: on one line, without the bold
     tags it may have copied from the sentence, and cut to what a field holds."""
-    if not isinstance(value, str):
-        return ""
-    return " ".join(value.replace("<b>", "").replace("</b>", "").split())[:limit]
+    return " ".join(value.split())[:limit] if isinstance(value := _unbolded(value), str) else ""
 
 
 def romanization_draft(

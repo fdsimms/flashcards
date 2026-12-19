@@ -13,7 +13,7 @@ import { deleteNotesTitle } from '../../core/selection';
 import type { Card, Note } from '../../core/types';
 import type { Api, QueuedNote } from '../../reader/api';
 import { LANGUAGES } from '../../reader/languages';
-import { isRetrying, queuedFor } from '../../reader/noteQueue';
+import { hasDraft, isRetrying, queuedFor } from '../../reader/noteQueue';
 import type { AppRepo } from '../AppContext';
 import { haptic } from '../haptics';
 import { HoldStrip } from '../HoldUndo';
@@ -53,6 +53,8 @@ export function CramWordList(props: {
   approve?: (note: QueuedNote) => Promise<boolean>;
   /** Asks Claude again for a note that couldn't be filled in. */
   retry?: (id: number) => Promise<void>;
+  /** Makes a word's draft (its note written but for the romanization) its note, ready to review, and returns it (`hasDraft`). */
+  acceptDraft?: (id: number) => Promise<QueuedNote | undefined>;
 }) {
   const { repo, id } = props;
   const c = useTheme();
@@ -158,10 +160,33 @@ export function CramWordList(props: {
     setProblem(undefined);
     props.retry?.(note.id).catch((e) => setProblem(failureText(e, { what: `Couldn't ask Claude again for ${note.entry}.`, next: 'Try again.' })));
   };
+  /** Uses the draft as Claude wrote it (it then shows as ready to review), or, with `edit`, opens it in the editor to fix. */
+  const useDraft = async (note: QueuedNote, edit: boolean) => {
+    setProblem(undefined);
+    try {
+      const ready = await props.acceptDraft?.(note.id);
+      if (ready && edit) await approveRequest(ready);
+    } catch (e) {
+      setProblem(failureText(e, { what: `Couldn't use the romanization for ${note.entry}.`, next: 'Try again.' }));
+    }
+  };
   const stopShowing = (text: string) => void keep(withoutRequest(cram, text), "Couldn't change the cram.");
   const requestMenu = (text: string, note?: QueuedNote) => {
     haptic.tap();
     if (note?.state === 'ready' && props.approve) { void approveRequest(note); return; }
+    if (note && hasDraft(note) && props.approve && props.acceptDraft) {
+      const romanized = [note.draft?.transliteration, note.draft?.romanization].map((x) => x || 'Missing').join('\n');
+      showActionSheet(
+        { title: text, message: `${note.error.replace(/ Try again\.$/, '')}\n${romanized}`, options: ['Use it', 'Edit', ...(props.retry ? ['Try again'] : []), 'Stop showing it here', 'Cancel'], destructiveButtonIndex: props.retry ? 3 : 2, cancelButtonIndex: props.retry ? 4 : 3 },
+        (i) => {
+          if (i === 0) void useDraft(note, false);
+          else if (i === 1) void useDraft(note, true);
+          else if (props.retry && i === 2) retryRequest(note);
+          else if (i === (props.retry ? 3 : 2)) stopShowing(text);
+        },
+      );
+      return;
+    }
     if (note?.state === 'failed' && !isRetrying(note) && props.approve) {
       showActionSheet(
         { title: text, message: note.error || "Claude couldn't write a card for this.", options: ['Fill in by hand', ...(props.retry ? ['Try again'] : []), 'Stop showing it here', 'Cancel'], destructiveButtonIndex: props.retry ? 2 : 1, cancelButtonIndex: props.retry ? 3 : 2 },
@@ -302,6 +327,7 @@ export function CramWordList(props: {
               const note = queuedFor(props.queued ?? [], r.text);
               const badge = note?.state === 'ready' ? { text: 'Ready to review', color: c.accentInk, fill: c.accentFill }
                 : note && isRetrying(note) ? { text: 'Trying again', color: c.textSecondary, fill: c.fill }
+                : note && hasDraft(note) ? { text: 'Check romanization', color: c.warningInk, fill: c.warningFill }
                 : note?.state === 'failed' ? { text: "Couldn't write", color: c.danger, fill: c.dangerFill }
                 : { text: 'Being written', color: c.textSecondary, fill: c.fill };
               return <NavRow key={`asked-${r.text}`} first={!shown.length && !phrases.length && i === 0} label={r.text} detail={r.english} badge={badge} onPress={() => requestMenu(r.text, note)} />;
