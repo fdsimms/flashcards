@@ -133,16 +133,17 @@ export function FormsDrill({ repo, readerApi, request, onDone, onOpenGrammar }: 
 
   const play = (p: FormPrompt) => { if (p.say) { void stopSpeechIfRunning().then(() => speech.sayWord(p.say!.text, p.say!.lang)); } };
 
-  /** "Almost" counted as right: its row is marked right, so no miss is left to ask it again or show in the history. */
-  const countIt = async () => {
-    if (!current || current.verdict !== 'almost' || current.counted || busy.current) return;
+  /** A typed answer marked correct, or taken back: its rows turn right or wrong, so no miss is left to ask it again or show in the history. */
+  const markCorrect = async (correct: boolean) => {
+    if (!current || current.verdict === 'right' || current.counted === correct || busy.current) return;
     busy.current = true;
     try {
-      for (const record of current.records) await repo.countPractice(record);
+      // An accent slip is logged right already: taking the mark back leaves it so.
+      for (const record of current.records) await repo.markPractice(record, correct || current.verdict === 'almost');
       haptic.success();
-      setAnswered((a) => a.map((x, i) => (i === index ? { ...x, counted: true } : x)));
+      setAnswered((a) => a.map((x, i) => (i === index ? { ...x, counted: correct } : x)));
     } catch (e) {
-      Alert.alert("Couldn't count it as right", failureText(e, { next: 'Try again.' }));
+      Alert.alert(correct ? "Couldn't mark it correct" : "Couldn't undo that", failureText(e, { next: 'Try again.' }));
     } finally {
       busy.current = false;
     }
@@ -249,7 +250,7 @@ export function FormsDrill({ repo, readerApi, request, onDone, onOpenGrammar }: 
             <Question prompt={prompt} reveal={current ? prompt.answers[0] : undefined} />
           </View>
         )}
-        back={current ? <Feedback answered={current} picked={picking} onCount={countIt} onOpenGrammar={onOpenGrammar} /> : undefined}
+        back={current ? <Feedback answered={current} picked={picking} onMark={markCorrect} onOpenGrammar={onOpenGrammar} /> : undefined}
       />
     </Screen>
     </View>
@@ -339,7 +340,7 @@ export function ChoiceButton({ label, state, onPress, speech }: { label: string;
   );
 }
 
-function Feedback({ answered, picked, onCount, onOpenGrammar }: { answered: Answered; picked: boolean; onCount: () => void; onOpenGrammar?: (id: string) => void }) {
+function Feedback({ answered, picked, onMark, onOpenGrammar }: { answered: Answered; picked: boolean; onMark: (correct: boolean) => void; onOpenGrammar?: (id: string) => void }) {
   const answer = answered.prompt.answers[0];
   // Which of the word's forms a wrong answer was, so the contrast being drilled is named.
   const given = answered.verdict === 'wrong' ? formGiven(answered.given, answered.prompt) : undefined;
@@ -352,14 +353,21 @@ function Feedback({ answered, picked, onCount, onOpenGrammar }: { answered: Answ
       </View>
     );
   }
+  if (answered.counted) {
+    return (
+      <View style={{ gap: space.s }}>
+        <View style={{ alignItems: 'center' }}><Status tone="good">{`Marked correct: ${answer}`}</Status></View>
+        <Button label="Undo" variant="tinted" size="small" onPress={() => onMark(false)} style={{ marginTop: space.xs }} />
+        {grammar}
+      </View>
+    );
+  }
   if (answered.verdict === 'almost') {
     return (
       <View style={{ gap: space.s }}>
-        <View style={{ alignItems: 'center' }}><Status tone="warn">{answered.counted ? `Counted as right: ${answer}` : `Almost: ${answer}`}</Status></View>
+        <View style={{ alignItems: 'center' }}><Status tone="warn">{`Almost: ${answer}`}</Status></View>
         <Help>Only an accent or a mark differs, and that can make it a different form.</Help>
-        {answered.counted ? null : (
-          <Button label="Count it as right" variant="tinted" size="small" onPress={onCount} style={{ marginTop: space.xs }} />
-        )}
+        <Button label="Mark correct" variant="tinted" size="small" onPress={() => onMark(true)} style={{ marginTop: space.xs }} />
         {grammar}
       </View>
     );
@@ -370,6 +378,7 @@ function Feedback({ answered, picked, onCount, onOpenGrammar }: { answered: Answ
       {!picked && !given && answered.given.trim() ? <Help>{`You typed ${answered.given.trim()}`}</Help> : null}
       {given ? <Help>{`${answered.given.trim()} is ${given}.`}</Help> : null}
       {answered.prompt.answers.length > 1 ? <Help>{`Also right: ${answered.prompt.answers.slice(1).join(', ')}`}</Help> : null}
+      {picked ? null : <Button label="Mark correct" variant="tinted" size="small" onPress={() => onMark(true)} style={{ marginTop: space.xs }} />}
       {grammar}
     </View>
   );
@@ -430,7 +439,7 @@ function Summary({ answered, notice }: { answered: Answered[]; notice?: string }
                   <Text style={{ ...type.subhead, color: c.textSecondary, width: 130 }}>{asked}</Text>
                   <View style={{ flex: 1, gap: space.xs }}>
                     <Text style={{ ...type.headline, color: c.text }}>{a.prompt.answers[0]}</Text>
-                    {a.verdict === 'almost' && a.counted ? <Text style={{ ...type.footnote, color: c.warning }}>Missed the accent, but marked right</Text> : null}
+                    {a.counted ? <Text style={{ ...type.footnote, color: c.warning }}>{a.verdict === 'almost' ? 'Missed the accent, but marked right' : 'Marked correct'}</Text> : null}
                     {!isRight(a) ? <Text style={{ ...type.footnote, color: c.danger }}>{a.given.trim() ? `You answered “${a.given}”` : "You didn't know it"}</Text> : null}
                   </View>
                   <Icon name={isRight(a) ? 'checkmark' : 'xmark'} size={18} color={isRight(a) ? c.countDue : c.danger} weight="bold" />

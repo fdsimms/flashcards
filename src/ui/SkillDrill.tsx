@@ -59,6 +59,8 @@ export interface Drill { step: DrillStep; language: Language; months?: number[];
   tenses?: readonly string[];
   practice?: readonly PracticeRecord[];
   onPractice?: (record: PracticeRecord) => void;
+  /** A typed answer marked correct, or taken back: its kept record turns right or wrong. */
+  onMark?: (record: PracticeRecord, correct: boolean) => void;
 }
 
 /**
@@ -98,7 +100,7 @@ interface DrillState {
   /** Which word fits: the word tapped (its index in the set), which is the answer to the question. */
   picked?: number;
   /** A tense card: what was typed for this question and how it was judged, "almost" counted as right once the learner says so. */
-  typed?: { given: string; verdict: Verdict; counted?: boolean };
+  typed?: { given: string; verdict: Verdict; counted?: boolean; record?: PracticeRecord };
   /** Each marked question's verdict, with `results`: a tense card's accent slips outline Hard. */
   verdicts: Verdict[];
   /** The state at each earlier mark, newest last, so Back can return to a marked question to look at it again. */
@@ -209,13 +211,18 @@ export function useSkillDrill(showing: string | undefined, drill: Drill | undefi
       }
       if (live.question.kind !== 'tense') return;
       const verdict = checkTense(text, live.question);
-      drill.onPractice?.(tenseRecord(live.question, verdict, text.trim(), new Date()));
-      setState({ ...live, shown: true, typed: { given: text.trim(), verdict }, times: [...live.times, Date.now() - live.askedAt], spoken: [...live.spoken, false] });
+      const record = tenseRecord(live.question, verdict, text.trim(), new Date());
+      drill.onPractice?.(record);
+      setState({ ...live, shown: true, typed: { given: text.trim(), verdict, record }, times: [...live.times, Date.now() - live.askedAt], spoken: [...live.spoken, false] });
     },
-    /** A tense card's "almost" counted as right: the slip doesn't outline Hard. Its practice record already counts it as right. */
-    countIt: () => {
-      if (!live?.typed || live.typed.verdict !== 'almost') return;
-      setState({ ...live, typed: { ...live.typed, counted: true } });
+    /**
+     * A typed answer marked correct, or taken back (a miss, or an accent slip): it counts as right in the rating the card
+     * outlines and in its kept practice record. Only the learner's tap does this.
+     */
+    markCorrect: (correct: boolean) => {
+      if (!live?.typed || live.typed.verdict === 'right' || !!live.typed.counted === correct) return;
+      if (live.typed.record) drill?.onMark?.(live.typed.record, correct || live.typed.verdict === 'almost');
+      setState({ ...live, typed: { ...live.typed, counted: correct } });
     },
     /** Which of the verb's other forms a wrong typed answer was ("imperfect · yo"). */
     typedForm: live?.typed && live.typed.verdict === 'wrong' && live.question.kind === 'tense' ? tenseGiven(live.typed.given, live.question) : undefined,
@@ -567,7 +574,7 @@ function ContrastFace({ skill, say }: { skill: SkillDrillState; say: (text: stri
 
 /**
  * A tense question's sentence (the note's example with the form taken out, filled in once answered) and, once the typed
- * answer is checked, what it was: right, almost (with Count it as right), or not quite, with the form it was instead.
+ * answer is checked, what it was: right, almost or not quite (the form it was instead), each with Mark correct.
  */
 function TenseFace({ skill }: { skill: SkillDrillState }) {
   const c = useTheme();
@@ -590,21 +597,23 @@ function TenseFace({ skill }: { skill: SkillDrillState }) {
       {typed ? (
         // On the review card, which is the same color as a Card, so the result takes the quieter fill and a visible edge to read as its own block.
         <Card style={{ gap: space.xs, backgroundColor: c.fill, borderColor: c.raisedEdge }}>
-          {typed.verdict === 'right' ? <Text accessibilityLanguage={speech} style={{ ...type.headline, color: c.goodInk }}>{`Right: ${q.answers[0]}`}</Text> : typed.verdict === 'almost' ? (
+          {typed.verdict === 'right' ? <Text accessibilityLanguage={speech} style={{ ...type.headline, color: c.goodInk }}>{`Right: ${q.answers[0]}`}</Text> : typed.counted ? (
             <>
-              <Text accessibilityLanguage={speech} style={{ ...type.headline, color: c.warningInk }}>{typed.counted ? `Counted as right: ${q.answers[0]}` : `Almost: ${q.answers[0]}`}</Text>
-              <Help>Only an accent or a mark differs, and that can make it a different form.</Help>
-              {typed.counted ? null : <Button label="Count it as right" variant="tinted" size="small" onPress={() => { haptic.select(); skill.countIt(); }} style={{ marginTop: space.xs }} />}
+              <Text accessibilityLanguage={speech} style={{ ...type.headline, color: c.goodInk }}>{`Marked correct: ${q.answers[0]}`}</Text>
+              <Help>{`You typed ${typed.given}`}</Help>
+              <Button label="Undo" variant="tinted" size="small" onPress={() => { haptic.select(); skill.markCorrect(false); }} style={{ marginTop: space.xs }} />
             </>
           ) : (
             <>
-              <Text accessibilityLanguage={speech} style={{ ...type.headline, color: c.danger }}>{`Not quite: ${q.answers[0]}`}</Text>
-              {q.takes || !skill.typedForm ? <Help>{`You typed ${typed.given}`}</Help> : null}
-              {q.takes ? <Help>{skill.typedForm ? `${q.takes} You had the ${skill.typedForm}.` : q.takes}</Help> : skill.typedForm ? <Help>{`${typed.given} is ${skill.typedForm}.`}</Help> : null}
-              {q.irregular && skill.drill.newVerbCard?.(q.noteId) ? <Help>{`${q.entry} gets a card of its own, so its irregular forms come back on their own schedule.`}</Help> : null}
+              <Text accessibilityLanguage={speech} style={{ ...type.headline, color: typed.verdict === 'almost' ? c.warningInk : c.danger }}>{`${typed.verdict === 'almost' ? 'Almost' : 'Not quite'}: ${q.answers[0]}`}</Text>
+              {typed.verdict === 'almost' ? <Help>Only an accent or a mark differs, and that can make it a different form.</Help> : null}
+              {typed.verdict === 'wrong' && (q.takes || !skill.typedForm) ? <Help>{`You typed ${typed.given}`}</Help> : null}
+              {typed.verdict === 'wrong' && q.takes ? <Help>{skill.typedForm ? `${q.takes} You had the ${skill.typedForm}.` : q.takes}</Help> : typed.verdict === 'wrong' && skill.typedForm ? <Help>{`${typed.given} is ${skill.typedForm}.`}</Help> : null}
+              {typed.verdict === 'wrong' && q.irregular && skill.drill.newVerbCard?.(q.noteId) ? <Help>{`${q.entry} gets a card of its own, so its irregular forms come back on their own schedule.`}</Help> : null}
+              <Button label="Mark correct" variant="tinted" size="small" onPress={() => { haptic.select(); skill.markCorrect(true); }} style={{ marginTop: space.xs }} />
             </>
           )}
-          {typed.verdict !== 'right' && q.answers.length > 1 ? <Help>{`Also right: ${q.answers.slice(1).join(', ')}`}</Help> : null}
+          {typed.verdict !== 'right' && !typed.counted && q.answers.length > 1 ? <Help>{`Also right: ${q.answers.slice(1).join(', ')}`}</Help> : null}
         </Card>
       ) : null}
     </View>
