@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Alert } from 'react-native';
 import { addNotesRecorded } from '../anki/changeUndo';
 import { saveNote } from '../anki/noteService';
-import { runningCramTags } from '../core/cram';
+import { meaningOf, runningCramTags } from '../core/cram';
 import { untiered } from '../core/deckTree';
 import { failureText } from '../core/failure';
 import { readerLanguageOf } from '../core/leechHint';
@@ -29,11 +29,19 @@ export interface QuickCollection {
   /** The language a word added to `deck` is spoken in: the deck's own from Deck options, else its name's (`speechLangFor`). */
   speechTagOf(deck: string): string | undefined;
   /**
-   * The deck that already has `entry` as the first field of a `model` note (in the same language, for a
+   * The note that already has `entry` as the first field of a `model` note (in the same language, for a
    * word), else undefined: the check `saveNote` refuses a duplicate by (`duplicateOf`), asked of the notes
-   * whose first field matches, so the row says so before Add is tapped.
+   * whose first field matches, so the row says so before Add is tapped, and shows and opens that note.
    */
-  inDeck(deck: string, model: string, word: QuickWord): string | undefined;
+  inDeck(deck: string, model: string, word: QuickWord): QuickExisting | undefined;
+}
+
+/** The note a typed word is already in: where it is, and what it means, for the row to show. */
+export interface QuickExisting {
+  noteId: string;
+  deck: string;
+  /** The note's meaning as plain text; empty when it has none. */
+  meaning: string;
 }
 
 export interface QuickSaved {
@@ -118,7 +126,7 @@ export function useQuickAddNotes(): { collection: QuickCollection | null; proble
         const fields = { [first]: editTextToField(word.entry), ...(second ? { [second]: editTextToField(word.meaning) } : {}) };
         const key = duplicateKey(fields[first]);
         const there = key ? duplicateOf(keysOf(model).get(key) ?? [], { deck, model, fields }, first) : undefined;
-        return there ? untiered(there.deck) : undefined;
+        return there ? { noteId: there.id, deck: untiered(there.deck), meaning: meaningOf(there) } : undefined;
       },
     };
   }, [notes, types, filtered, rows, own]);
@@ -133,7 +141,7 @@ export function useQuickAddNotes(): { collection: QuickCollection | null; proble
     const drafts = words.map((w) => {
       const fields = { ...start, [word]: editTextToField(w.entry), [meaning]: editTextToField(w.meaning) };
       const tags = runningCramTags(crams, all, readerLanguageOf({ id: '', deck, model, fields, tags: [] }), new Date(), dayStartsAtHour);
-      return { w, draft: { deck, model, fields, tags, allowDuplicate: w.anyway } };
+      return { w, draft: { deck, model, fields, tags } };
     });
     // The words added are one change on Undo (src/anki/changeUndo.ts), with their recordings once made.
     const { result: added, change } = await addNotesRecorded(repo, drafts.flatMap((d) => d.draft.tags), async () => {
