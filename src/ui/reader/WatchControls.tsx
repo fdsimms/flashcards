@@ -1,5 +1,6 @@
 import React from 'react';
 import { View } from 'react-native';
+import { rateLabel } from '../../reader/prefs';
 import { haptic } from '../haptics';
 import { Icon, Tappable, Text } from '../kit';
 import { MIN_TAP, radius, space, type, useTheme } from '../theme';
@@ -40,7 +41,7 @@ function ControlButton({ icon, text, label, on = false, disabled = false, onPres
  * podcast puts the row in its player, above the play button; a video puts it under the picture.
  */
 export function WatchControls({ slowRate, slow, onSlow, looping, loopDisabled, onLoop, shadowOn, shadowDisabled, onShadow, searching, onSearch, hidden, onHidden, english, onEnglish, onTheater, theaterDisabled }: {
-  /** The speed the slow button switches to, shown on it ("0.75×"). */
+  /** The speed Slower switches to. The button shows the speed now playing: "1×", or this when `slow`. */
   slowRate: number;
   slow: boolean;
   onSlow: () => void;
@@ -65,7 +66,7 @@ export function WatchControls({ slowRate, slow, onSlow, looping, loopDisabled, o
       {onTheater ? <ControlButton icon="arrow.up.left.and.arrow.down.right" label="Theater" disabled={theaterDisabled} onPress={onTheater} /> : null}
       <ControlButton icon="repeat.1" label="Loop line" on={looping} disabled={loopDisabled} onPress={onLoop} />
       <ControlButton icon="person.wave.2.fill" label="Shadow" on={shadowOn} disabled={shadowDisabled} onPress={onShadow} />
-      <ControlButton text={`${slowRate}×`} label={`Slower, ${slowRate} times`} on={slow} onPress={onSlow} />
+      <ControlButton text={rateLabel(slow ? slowRate : 1)} label={`Slower, ${slowRate} times`} on={slow} onPress={onSlow} />
       <ControlButton icon="magnifyingglass" label="Search" on={searching} onPress={onSearch} />
       <ControlButton icon="eye.slash" label="Hide text" on={hidden} onPress={onHidden} />
       <ControlButton icon="captions.bubble.fill" label="English" on={english} onPress={onEnglish} />

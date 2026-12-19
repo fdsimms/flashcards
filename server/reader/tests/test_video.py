@@ -67,6 +67,28 @@ def test_a_long_thai_cue_is_cut_at_spaces_and_a_run_with_none_at_the_limit() -> 
     assert [len(c.text) for c in unbroken] == [60, 60, 10]
 
 
+def test_thai_cues_are_run_together_and_cut_between_words_with_their_own_times() -> None:
+    # A cue ended mid-word: วัน | อังคาร. Neither the cue's edge nor the limit may be where a line ends.
+    cues = [
+        Cue(32_000, 38_000, "ครูหญิงคะวันนี้วันนี้วันอะไรคะวันนี้วัน"),
+        Cue(38_000, 45_000, "อังคารค่ะวันอังคาร"),
+        Cue(45_000, 50_000, "วันที่เท่าไหร่คะวันที่"),
+    ]
+    lines = video.lines_of(cues, "th")
+    assert "".join(c.text for c in lines) == "".join(c.text for c in cues)
+    assert all(len(c.text) <= 70 for c in lines)
+    assert not lines[0].text.endswith("วัน") or len(lines) == 1
+    assert lines[0].start_ms == 32_000 and lines[-1].end_ms == 50_000
+    assert all(a.end_ms == b.start_ms for a, b in itertools.pairwise(lines))
+    # A long unspaced run is cut between words, never inside one.
+    long = video.lines_of([Cue(0, 9000, "ช่วงนี้ฝนตก" * 20)], "th")
+    assert len(long) > 1 and all(len(c.text) <= 70 for c in long)
+    assert all(c.text.startswith("ช่วงนี้") and c.text.endswith("ฝนตก") for c in long)
+    # A new speaker starts a line of their own.
+    turned = video.lines_of([Cue(0, 1000, "สวัสดีค่ะ"), Cue(1000, 2000, "สวัสดีครับ", True)], "th")
+    assert [c.text for c in turned] == ["สวัสดีค่ะ", "สวัสดีครับ"] and turned[1].turn
+
+
 def test_fragments_join_into_lines_until_a_sentence_ends() -> None:
     cues = [
         Cue(0, 1000, "no i wtedy"),
@@ -340,9 +362,12 @@ def test_a_video_is_translated_with_what_it_is_and_the_lines_before_each_run() -
         kept = video_store.of(e.conn, text_id)
         assert kept is not None
         assert (kept.title, kept.description) == ("Is it poisonous?", "A talk.")
-        assert len(kept.turns) == len(kept.times) and [
-            i for i, t in enumerate(kept.turns) if t
-        ] == [5]
+        # Thai cues run together, so the new speaker's line is not the cue's number.
+        lines = video.lines_of(LONG_CUES, "th")
+        assert len(kept.turns) == len(kept.times) == len(lines)
+        assert [i for i, t in enumerate(kept.turns) if t] == [
+            i for i, c in enumerate(lines) if c.turn
+        ]
 
     asyncio.run(scenario())
     first, second = translator.contexts[0], translator.contexts[1]
@@ -352,7 +377,8 @@ def test_a_video_is_translated_with_what_it_is_and_the_lines_before_each_run() -
         "Is it poisonous?",
         "Kruu Noon",
     )
-    assert first.before == () and first.turns[5] and not first.turns[0]
+    turn = next(i for i, c in enumerate(video.lines_of(LONG_CUES, "th")) if c.turn)
+    assert first.before == () and first.turns[turn] and not first.turns[0]
     assert len(first.turns) == len(translator.asked[0])
     # The second run sees the end of the first with its English.
     assert [line for line, _ in second.before] == translator.asked[0][-6:]

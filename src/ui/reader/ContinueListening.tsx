@@ -1,7 +1,7 @@
 import { useRouter } from 'expo-router';
 import React from 'react';
 import { View } from 'react-native';
-import { continueListening, placeItem, placeLabel } from '../../reader/episodePlaces';
+import { continueListening, placeItem, placeKey, placeLabel } from '../../reader/episodePlaces';
 import { inChip, type ListenChip } from '../../reader/listenLanguages';
 import { Group, NavRow, Text } from '../kit';
 import { space, type, useTheme } from '../theme';
@@ -15,9 +15,10 @@ import { useEpisodePlaces } from './useEpisodePlaces';
  * finished, the one played last first (episodePlaces.ts). A tap plays it from where it stopped in Up
  * Next and opens Now Playing; a touch and hold offers Play Next, Play Later and its download, as its
  * show's list does. Nothing shows until an episode has been started. Only the chip's language is
- * listed (`chip`, Listen's language chips), or every language on All.
+ * listed (`chip`, Listen's language chips), or every language on All. An episode that can be read along
+ * with already (`readAlong`, from `readAlongKeys`) says so in a green tag.
  */
-export function ContinueListening({ chip }: { chip: ListenChip }) {
+export function ContinueListening({ chip, readAlong }: { chip: ListenChip; readAlong: ReadonlySet<string> }) {
   const c = useTheme();
   const router = useRouter();
   const queue = useAudioQueue();
@@ -32,13 +33,17 @@ export function ContinueListening({ chip }: { chip: ListenChip }) {
         {started.map((p, i) => {
           const mark = downloadActions.mark(p.feed, p.guid, placeLabel(p));
           const item = placeItem(p);
+          const tags = [
+            ...(readAlong.has(placeKey(p)) ? [{ text: 'Read along', icon: 'text.alignleft' as const, color: c.goodInk, fill: c.goodFill }] : []),
+            ...(mark ? [{ text: mark.text, accessibilityLabel: mark.spoken, icon: mark.icon, color: c.accentInk, fill: c.accentFill }] : []),
+          ];
           return (
             <NavRow
               key={`${p.feed}#${p.guid}`}
               first={i === 0}
               label={p.title}
               artwork={p.artwork}
-              badge={mark ? { text: mark.text, accessibilityLabel: mark.spoken, icon: mark.icon, color: c.accentInk, fill: c.accentFill } : undefined}
+              badge={tags.length ? tags : undefined}
               detail={p.show}
               onPress={() => { queue.playNow(item); router.push('/now-playing'); }}
               onLongPress={() => queueMenu(item, downloadActions.extras(item))}

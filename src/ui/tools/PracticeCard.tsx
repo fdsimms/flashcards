@@ -12,6 +12,8 @@ import { SwipeCard, type CardMotion } from '../SwipeCard';
 import { hairline, radius, smooth, space, type, useTheme } from '../theme';
 import { useSoundingButton } from '../useSoundingButton';
 import { AnswerContent, Status, type Answer } from './ToolScreen';
+import type { ListenCheck } from './Listen';
+import { MarkCorrect } from '../MarkCorrect';
 import { READABLE_WIDTH } from '../../core/wide';
 
 /**
@@ -144,10 +146,12 @@ export function ListenPrompt({ label, hint, onPlay, wave, children }: { label: s
 }
 
 /** What a listening check came to, under the card's divider: right, or what it was; then how it's said, with the rule after a miss. */
-export function ListenBack({ right, wrong, answer, rule, onPlay }: { right: boolean; wrong: string; answer: Answer; rule: string | undefined; onPlay: (p: Phrase) => void }) {
+export function ListenBack({ right, wrong, answer, rule, onPlay, listen }: { right: boolean; wrong: string; answer: Answer; rule: string | undefined; onPlay: (p: Phrase) => void; /** The check, for Mark correct on a wrong answer. */ listen?: Pick<ListenCheck, 'verdict' | 'markCorrect'> }) {
+  const marked = !!listen?.verdict?.marked;
   return (
     <View style={{ gap: space.m }}>
-      <View style={{ alignItems: 'center' }}>{right ? <Status tone="good">Right.</Status> : <Status tone="bad">{wrong}</Status>}</View>
+      <View style={{ alignItems: 'center' }}>{marked ? <Status tone="good">Marked correct.</Status> : right ? <Status tone="good">Right.</Status> : <Status tone="bad">{wrong}</Status>}</View>
+      {listen && (marked || !right) ? <MarkCorrect saysMarked={false} marked={marked} onMark={listen.markCorrect} /> : null}
       <AnswerContent centered answer={answer} rule={right ? undefined : rule} onPlay={onPlay} />
     </View>
   );

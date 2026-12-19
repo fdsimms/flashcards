@@ -61,7 +61,12 @@ export function DateTool({ tool, repo, params }: ToolScreenProps) {
     marks.mark(datePatterns(date, parts), right);
     if (!right) retries.missed(scope, asked(drawn), drawn);
   };
-  const quiz = useDateQuiz({ mode, language, date, parts, saying, sayer: DATE_SAYERS[language], speak: answer.speak, next, onResult: mark });
+  // A typed answer marked correct takes its miss back (and its retry); taking that back counts the miss again.
+  const markedCorrect = (correct: boolean) => {
+    marks.markCorrect(datePatterns(date, parts), correct);
+    if (correct) retries.forgiven(scope, asked(drawn)); else retries.missed(scope, asked(drawn), drawn);
+  };
+  const quiz = useDateQuiz({ mode, language, date, parts, saying, sayer: DATE_SAYERS[language], speak: answer.speak, next, onResult: mark, onMarked: markedCorrect });
 
   const swipeOn = useSwipeSetting(repo);
   const motion = useRef<CardMotion | null>(null);

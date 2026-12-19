@@ -81,6 +81,9 @@ export interface Repo {
   /** Whether a card's romanization and translation show without a tap. Off by default; this phone's own. */
   showCardHints(): Promise<boolean>;
   saveShowCardHints(on: boolean): Promise<void>;
+  /** Whether the answer side shows the word's reading and pronunciation without a tap, the rest of the hints still waiting for one. On unless turned off; this phone's own. */
+  showAnswerReading(): Promise<boolean>;
+  saveShowAnswerReading(on: boolean): Promise<void>;
   /** Whether a new word's first answer side asks for the learner's own hook (`asksOwnHook`). On unless turned off. */
   askOwnHook(): Promise<boolean>;
   saveAskOwnHook(on: boolean): Promise<void>;
@@ -104,12 +107,14 @@ export interface Repo {
   saveFontSettings(settings: FontSettings): Promise<void>;
   /** Logs one answered forms practice prompt. Franki's own: never written to Anki. */
   addPractice(record: PracticeRecord): Promise<void>;
-  /** Marks a logged prompt right (by note, form and time): an "almost" the user chose to count, so no miss is left behind. */
-  countPractice(record: PracticeRecord): Promise<void>;
+  /** Sets a logged prompt right or wrong (by note, form and time): a typed answer the user marked correct, or took back, so no miss is left behind. */
+  markPractice(record: PracticeRecord, correct: boolean): Promise<void>;
   /** Forms practice logged at or after `since` (all of it without), oldest first. */
   listPractice(since?: Date): Promise<PracticeRecord[]>;
   /** Grammar drills' answers (src/core/grammarDrills.ts): Franki's own, never sent to Anki. */
   addGrammarAnswer(answer: GrammarAnswer): Promise<void>;
+  /** Sets a logged grammar answer right or wrong (by point, drill and time): a typed answer the user marked correct, or took back. */
+  markGrammarAnswer(answer: GrammarAnswer, correct: boolean): Promise<void>;
   listGrammarAnswers(): Promise<GrammarAnswer[]>;
   /** Words linked as ones the learner mixes up (src/core/confusedPairs.ts): Franki's own, never sent to Anki. Earliest first. */
   listConfusedPairs(): Promise<ConfusedPair[]>;
@@ -145,6 +150,7 @@ export class MemoryRepo implements Repo {
   answerButtonsSetting: string | null = null;
   swipeToRateSetting = false;
   showCardHintsSetting = false;
+  showAnswerReadingSetting = true;
   askOwnHookSetting = true;
   showSenseCountSetting = true;
   showGenderCueSetting = false;
@@ -294,6 +300,8 @@ export class MemoryRepo implements Repo {
   async saveGestures(json: string) { this.gesturesSetting = json; }
   async showCardHints() { return this.showCardHintsSetting; }
   async saveShowCardHints(on: boolean) { this.showCardHintsSetting = on; }
+  async showAnswerReading() { return this.showAnswerReadingSetting; }
+  async saveShowAnswerReading(on: boolean) { this.showAnswerReadingSetting = on; }
   async askOwnHook() { return this.askOwnHookSetting; }
   async saveAskOwnHook(on: boolean) { this.askOwnHookSetting = on; }
   async showSenseCount() { return this.showSenseCountSetting; }
@@ -309,9 +317,9 @@ export class MemoryRepo implements Repo {
   async fontSettings() { return this.fontSettingsValue; }
   async saveFontSettings(settings: FontSettings) { this.fontSettingsValue = settings; }
   async addPractice(record: PracticeRecord) { this.practice.push({ ...record }); }
-  async countPractice(record: PracticeRecord) {
+  async markPractice(record: PracticeRecord, correct: boolean) {
     for (const p of this.practice) {
-      if (p.noteId === record.noteId && p.key === record.key && p.practicedAt === record.practicedAt) p.correct = true;
+      if (p.noteId === record.noteId && p.key === record.key && p.practicedAt === record.practicedAt) p.correct = correct;
     }
   }
   async listPractice(since?: Date) {
@@ -320,6 +328,11 @@ export class MemoryRepo implements Repo {
       .sort((a, b) => a.practicedAt.localeCompare(b.practicedAt));
   }
   async addGrammarAnswer(answer: GrammarAnswer) { this.grammarAnswers.push({ ...answer }); }
+  async markGrammarAnswer(answer: GrammarAnswer, correct: boolean) {
+    for (const a of this.grammarAnswers) {
+      if (a.pointId === answer.pointId && a.drillId === answer.drillId && a.answeredAt === answer.answeredAt) a.correct = correct;
+    }
+  }
   async listGrammarAnswers() { return [...this.grammarAnswers].sort((a, b) => a.answeredAt.localeCompare(b.answeredAt)); }
   async listConfusedPairs() { return [...this.confusedPairs].sort((x, y) => x.linkedAt.localeCompare(y.linkedAt)); }
   async saveConfusedPair(pair: ConfusedPair) {

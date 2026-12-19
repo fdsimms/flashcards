@@ -2,6 +2,8 @@ import { NativeTabs } from 'expo-router/native-tabs';
 import React from 'react';
 import { useApp } from '../../ui/AppContext';
 import { ReaderMiniPlayer } from '../../ui/reader/ReaderMiniPlayer';
+import { useVideoPill } from '../../ui/reader/useVideoPlace';
+import { VideoMiniPlayer } from '../../ui/reader/VideoMiniPlayer';
 import { useInboxDriver, useInboxItems } from '../../ui/inboxStore';
 import { useAudioQueue } from '../../ui/useAudioQueue';
 import { useHomeShortcuts } from '../../ui/useHomeShortcuts';
@@ -25,12 +27,14 @@ export default function TabsLayout() {
   const waiting = useInboxItems().length;
   // Up Next has something playing or waiting to (useAudioQueue).
   const audio = useAudioQueue();
-  const playing = audio.queue.now !== null && !audio.hidden;
+  // The last video watched, when Up Next isn't what was last played: a way back to Watch (VideoMiniPlayer).
+  const video = useVideoPill(audio);
+  const playing = video !== null || (audio.queue.now !== null && !audio.hidden);
   return (
     // On iOS 26 the bar shrinks as a list scrolls down and comes back on scrolling up; on iPad it can become a sidebar.
     <NativeTabs minimizeBehavior="onScrollDown" sidebarAdaptable>
       {/* While Up Next has something playing, or paused where it stopped: a pill above the tab bar, on every tab (iOS 26). */}
-      {playing ? <NativeTabs.BottomAccessory><ReaderMiniPlayer /></NativeTabs.BottomAccessory> : null}
+      {playing ? <NativeTabs.BottomAccessory>{video ? <VideoMiniPlayer place={video} /> : <ReaderMiniPlayer />}</NativeTabs.BottomAccessory> : null}
       <NativeTabs.Trigger name="(today)">
         <NativeTabs.Trigger.Label>Today</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf={{ default: 'sun.max', selected: 'sun.max.fill' }} md="today" />
