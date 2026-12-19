@@ -115,6 +115,20 @@ window.franki={seek:function(s){if(player)player.seekTo(s,true);},rate:function(
 </script></body></html>`;
 }
 
+/**
+ * Run in the player's page and the YouTube frame inside it before they load: the page always reports
+ * itself visible and never hears that it was hidden, so the player doesn't pause itself when the app
+ * goes to the background. Together with the background audio session this lets the sound play on with
+ * the screen locked; whether YouTube's player honors it can only be seen on a phone.
+ */
+export const KEEP_PLAYING_JS = `(function(){try{
+var d=document;
+Object.defineProperty(d,'hidden',{configurable:true,get:function(){return false;}});
+Object.defineProperty(d,'visibilityState',{configurable:true,get:function(){return 'visible';}});
+['visibilitychange','webkitvisibilitychange'].forEach(function(t){d.addEventListener(t,function(e){e.stopImmediatePropagation();},true);});
+window.addEventListener('pagehide',function(e){e.stopImmediatePropagation();},true);
+}catch(e){}})();true;`;
+
 /** A message from the player's page, read leniently: anything else is null. */
 export type PlayerMessage = { type: 'ready' } | { type: 'time'; ms: number; durationMs?: number } | { type: 'state'; state: number } | { type: 'error'; code: number };
 

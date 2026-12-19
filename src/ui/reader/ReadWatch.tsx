@@ -311,9 +311,8 @@ export function ReadWatch({ api, textId, at, list, autoplay = false, onSwitch, o
   if (!text) {
     return (
       <Screen title="Watch" largeTitle={false}>
-        <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, flexGrow: 1, padding: space.l }}>
-          {error ? <ErrorNote message={error} onRetry={() => void load()} /> : <Loading />}
-        </ScrollView>
+        {/* Not in a ScrollView: its automatic header inset pushes the content down, so the spinner sat below the middle. */}
+        <Loading error={error} onRetry={() => void load()} />
       </Screen>
     );
   }

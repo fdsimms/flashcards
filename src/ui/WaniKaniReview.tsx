@@ -742,11 +742,17 @@ export function WaniKaniReview({ wanikani, onDone, onOptions }: { wanikani: Wani
     const done = study.session.finished.length;
     // Time on the items still standing (an undone one has left `finished`), as the Anki summary adds up its answers.
     const sessionMs = study.session.finished.reduce((sum, id) => sum + (itemMs.current.get(id) ?? 0), 0);
-    // While the counts are read again for the lessons that follow, there is nothing to tap.
+    // While the counts are read again for the lessons that follow, the footer says so, so leaving now isn't mistaken for
+    // having nothing left to do. Done stays, in the place Start lessons will take over, so nothing moves when it arrives.
     const checking = kind === 'reviews' && !advanced;
     // Lessons are offered once the reviews are done; they begin on a tap, and the screen stays until they're loaded.
     const lessonsNext = kind === 'reviews' && advanced && next.lessons > 0;
-    const footer = checking ? undefined : lessonsNext ? (
+    const footer = checking ? (
+      <>
+        <Button label="Start lessons" busy busyLabel="Checking for lessons" onPress={() => {}} />
+        <Button label="Done" variant="secondary" onPress={onDone} />
+      </>
+    ) : lessonsNext ? (
       <>
         <Button label="Start lessons" busy={lessonsOnly} onPress={() => setLessonsOnly(true)} />
         <Button label="Done" variant="secondary" onPress={onDone} />

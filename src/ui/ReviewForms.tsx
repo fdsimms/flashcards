@@ -61,6 +61,8 @@ export function useReviewForms(repo: Repo, input: {
     practice,
     /** A practice answer just kept (a tense card's), so the next round, and what's been seen, count it. */
     practiced: useCallback((record: PracticeRecord) => setPractice((p) => [...p, record]), []),
+    /** A kept answer marked correct (or taken back): the same row, as `repo.markPractice` changes it. */
+    marked: useCallback((record: PracticeRecord, correct: boolean) => setPractice((p) => p.map((x) => (x.noteId === record.noteId && x.key === record.key && x.practicedAt === record.practicedAt ? { ...x, correct } : x))), []),
     /** Tells the hook which card is on screen, and whether its answer is shown. */
     showing: useCallback((next: { card?: Card; note?: Note; revealed: boolean }) => {
       setShown((prev) => (prev.card === next.card && prev.note === next.note && prev.revealed === next.revealed ? prev : next));
