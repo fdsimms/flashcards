@@ -1,5 +1,6 @@
 // The shelf's cards in words, and the small decisions the shelf and the reader's end view make
 // (docs/read-and-listen/architecture.md, Shelf). Pure, so they're tested.
+import { episodeKey } from './audioQueue';
 import type { Form, GrammarList, Length, Shelf, ShelfStory, ShelfText, Suggestion } from './api';
 
 // About how long a line takes to read and listen to, at a learner's pace with the audio.
@@ -164,4 +165,14 @@ export function surprisePick(ideas: Suggestion[], random: () => number): string 
   const pool = ideas.slice(0, SURPRISE_POOL);
   if (pool.length === 0) return null;
   return pool[Math.min(pool.length - 1, Math.floor(random() * pool.length))].name;
+}
+
+/**
+ * The podcast episodes that can be read along with already, as `episodeKey`s: Listen's Continue
+ * listening tags them. An episode whose text has no feed or guid (from a server older than them) can't be matched and isn't in it.
+ */
+export function readAlongKeys(texts: readonly Pick<ShelfText, 'podcast'>[]): Set<string> {
+  const keys = new Set<string>();
+  for (const t of texts) if (t.podcast?.feed && t.podcast.guid) keys.add(episodeKey(t.podcast.feed, t.podcast.guid));
+  return keys;
 }
