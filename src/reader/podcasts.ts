@@ -165,3 +165,23 @@ export function knownBatches(episodes: readonly { guid: string; transcript: bool
   for (let i = 0; i < todo.length; i += KNOWN_BATCH) out.push(todo.slice(i, i + KNOWN_BATCH));
   return out;
 }
+
+/**
+ * Where a show page's Play button starts (docs/read-and-listen/architecture.md, "A show's page"): the
+ * episode started most lately and not finished (Resume), else the newest not yet played (Play). Episodes
+ * come newest first, as the feed lists them; one with no audio can't be played. Null when nothing can.
+ */
+export function showPlayFrom<E extends { guid: string; audio?: string | null; marked?: boolean }>(
+  episodes: readonly E[],
+  place: (guid: string) => { at: number; finished: boolean; updatedAt: number } | undefined,
+): { episode: E; resume: boolean } | null {
+  let started: { episode: E; at: number } | null = null;
+  for (const e of episodes) {
+    const p = place(e.guid);
+    if (!e.audio || !p || p.finished || p.at <= 0) continue;
+    if (!started || p.updatedAt > started.at) started = { episode: e, at: p.updatedAt };
+  }
+  if (started) return { episode: started.episode, resume: true };
+  const next = episodes.find((e) => e.audio && !e.marked && !place(e.guid)?.finished);
+  return next ? { episode: next, resume: false } : null;
+}

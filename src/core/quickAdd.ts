@@ -10,8 +10,6 @@ import { toKana } from './kana';
 export interface QuickWord {
   entry: string;
   meaning: string;
-  /** Add it though the deck already has it (the row's "Add anyway"). */
-  anyway?: boolean;
 }
 
 /**
@@ -88,7 +86,8 @@ export function asTyped(text: string, speechTag: string | undefined, final = fal
  * Where a word on the list stands:
  * - `add`: it will be added (queued, or saved to the deck);
  * - `spell`: typed in Latin letters, and Claude will find how it's really written;
- * - `inDeck`: the deck already has it (`inDeck` names where), so it isn't counted unless "Add anyway";
+ * - `inDeck`: the deck already has it (`inDeck` names where), so it isn't added; its row shows the note
+ *   that's there and opens it;
  * - `needsMeaning`: saved without Claude, a word needs its meaning;
  * - `needsScript`: saved without Claude, a word in Latin letters for a language with its own script
  *   would go in as typed, so it's refused with the reason instead.
@@ -97,7 +96,7 @@ export type WordState = 'add' | 'spell' | 'inDeck' | 'needsMeaning' | 'needsScri
 
 export function wordState(word: QuickWord, opts: { filled: boolean; speechTag?: string; inDeck?: string }): WordState {
   const latin = inLatinLetters(word.entry, opts.speechTag);
-  if (opts.inDeck && !word.anyway) return 'inDeck';
+  if (opts.inDeck) return 'inDeck';
   if (opts.filled) return latin ? 'spell' : 'add';
   if (latin) return 'needsScript';
   if (!word.meaning) return 'needsMeaning';

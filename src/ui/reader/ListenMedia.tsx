@@ -131,8 +131,9 @@ export function ListenWatch({ api, media, only }: { api: Api; media: ListenMedia
   };
   // Adding starts in the chip's language, or the flag's on All.
   const add = (kind: 'video' | 'podcast') => router.push({ pathname: '/read-write', params: { kind, ...(chip === 'all' ? {} : { language: chip }) } });
-  const openShow = (s: PodcastFollow) => router.push({ pathname: '/read-write', params: { kind: 'podcast', feed: s.feed, language: s.language } });
-  const openFollow = (f: VideoFollow) => router.push({ pathname: '/read-write', params: { kind: 'video', follow: followKey(f.kind, f.source), language: f.language } });
+  // A followed show, channel or playlist opens as a page of its own, in the language it was followed in.
+  const openShow = (s: PodcastFollow) => router.push({ pathname: '/show', params: { feed: s.feed, language: s.language } });
+  const openFollow = (f: VideoFollow) => router.push({ pathname: f.kind === 'channel' ? '/channel' : '/playlist', params: { id: f.source, language: f.language } });
   const watch = (id: number) => router.push({ pathname: '/watch', params: { text: String(id) } });
 
   const videos = only === 'videos';

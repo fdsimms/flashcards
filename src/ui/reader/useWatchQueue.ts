@@ -3,20 +3,27 @@ import type { Api } from '../../reader/api';
 import { queuePosition, watchQueue, type QueueItem, type QueuePosition, type ShelfEntry, type WatchList } from '../../reader/watchPlaylist';
 import { useWatchListState } from './watchList';
 import { useEpisodeListState } from './useEpisodeView';
+import { useWatchedVideos } from './useWatchedVideos';
 
-/** What Watch's playlist bar and list show: the videos of the list that can be played, and where the one playing is. */
+/** What Watch's playlist bar and list show: the list's videos, and where the one playing is. */
 export type WatchQueue = { list: WatchList; queue: QueueItem[]; position: QueuePosition | null };
+
+/** How often the queue asks again while a video of it is being prepared, so Watch hears when its lines are ready. */
+const PREPARING_POLL_MS = 5000;
 
 /**
  * The queue for the list Watch was opened from, or null when it wasn't opened from one (or `listId` isn't
- * the list held). The server says which of its videos are on the shelf (`/api/videos/shelf`), read again
- * each time the video playing changes, so one just read to the end shows as watched. A read that fails
- * keeps the last answer, and the bar stays hidden until there is one.
+ * the list held). Every video of the list is in it; the server says which have a text (`/api/videos/shelf`),
+ * read again each time the video playing changes (so one just read to the end shows as watched), every few
+ * seconds while one is being prepared, and when `refresh` changes. A read that fails keeps the last answer,
+ * and the bar stays hidden until there is one.
  */
-export function useWatchQueue(api: Api | null, listId: string | undefined): WatchQueue | null {
+export function useWatchQueue(api: Api | null, listId: string | undefined, refresh = 0): WatchQueue | null {
   const { list, now } = useWatchListState();
   const archived = useEpisodeListState().archived;
+  const marked = useWatchedVideos();
   const [shelf, setShelf] = useState<Map<string, ShelfEntry> | null>(null);
+  const [tick, setTick] = useState(0);
   const active = list && listId && list.id === listId ? list : null;
   const language = now?.language;
   const videoId = now?.videoId ?? null;
@@ -29,12 +36,19 @@ export function useWatchQueue(api: Api | null, listId: string | undefined): Watc
       () => undefined,
     );
     return () => { current = false; };
-  }, [api, active, language, videoId]);
+  }, [api, active, language, videoId, refresh, tick]);
+
+  const preparing = !!shelf && [...shelf.values()].some((s) => s.preparing);
+  useEffect(() => {
+    if (!preparing) return;
+    const timer = setInterval(() => setTick((t) => t + 1), PREPARING_POLL_MS);
+    return () => clearInterval(timer);
+  }, [preparing]);
 
   const hidden = active ? archived[active.id] : undefined;
   return useMemo(() => {
     if (!active || !shelf) return null;
-    const queue = watchQueue(active, (id) => shelf.get(id), new Set(hidden ?? []), videoId);
+    const queue = watchQueue(active, (id) => shelf.get(id), new Set(hidden ?? []), marked, videoId);
     return { list: active, queue, position: queuePosition(queue, videoId) };
-  }, [active, shelf, hidden, videoId]);
+  }, [active, shelf, hidden, marked, videoId]);
 }

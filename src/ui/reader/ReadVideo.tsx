@@ -1,13 +1,13 @@
 import { router } from 'expo-router';
 import React, { useEffect, useState } from 'react';
-import { Alert, Keyboard, ScrollView, View } from 'react-native';
+import { Keyboard, ScrollView, View } from 'react-native';
 import { type Api, ApiError, type GlossLanguage, type VideoFollowKind, type VideoPreview } from '../../reader/api';
 import { flaggedName, glossInfo, TEXT_LANGUAGE_ORDER } from '../../reader/languages';
 import { coverageNote, costText, moreNewWords, newWordsTitle, percentKnown } from '../../reader/ownText';
 import { prefs } from '../../reader/storage';
-import { videoIdOf, videoLength, videoThumbnailUrl } from '../../reader/video';
+import { videoIdOf, videoLength } from '../../reader/video';
 import { fetchVideoCaptions, type VideoCaptions } from '../../reader/youtubeCaptions';
-import { fetchPlaylist, playlistIdOf, type Playlist } from '../../reader/youtubePlaylist';
+import { playlistIdOf } from '../../reader/youtubePlaylist';
 import { channelLinkOf, newVideosLabel, resolveChannel } from '../../reader/youtubeChannel';
 import { followKey, followKindLabel } from '../../reader/videoFollows';
 import { failureText, Refusal } from '../../core/failure';
@@ -15,12 +15,10 @@ import { shareSource, type SharedItem } from '../../core/shareInbox';
 import { haptic } from '../haptics';
 import { Button, Card, ErrorNote, Field, Group, Help, Meter, NavRow, Screen, Select, Text } from '../kit';
 import { radius, readable, space, type, useTheme } from '../theme';
+import { useOpenOnce } from '../useOpenOnce';
 import { useKeyboardScroll } from '../useKeyboardScroll';
-import { ReadPlaylist } from './ReadPlaylist';
 import { youtubeFetch } from './youtubeFetch';
-import { ReadChannel } from './ReadChannel';
-import { AutoPrepareRow } from './AutoPrepareRow';
-import { type FollowDetails, useFollowedVideos } from './useFollowedVideos';
+import { useFollowedVideos } from './useFollowedVideos';
 
 /**
  * A YouTube video to watch with its subtitles (docs/read-and-listen/architecture.md, "Videos";
@@ -28,20 +26,19 @@ import { type FollowDetails, useFollowedVideos } from './useFollowedVideos';
  * subtitles in the language from YouTube on the phone (youtubeCaptions.ts), sends them to the server
  * and shows what adding it would give: its length, how much is known, the words that aren't, and
  * what translating it costs. Add to Listen puts it on Listen's Videos row, where it opens on Watch.
- * A playlist's link lists its videos (ReadPlaylist) and a channel's its videos and playlists
- * (ReadChannel), either of which can be followed; the ones followed are listed here, and `open` opens
- * one (Listen's Following). Off until Settings, Reading and listening, Videos turns it on, since the
- * phone then asks YouTube. `toolbar` is the sheet's Cancel.
+ * A playlist's or a channel's link opens its page (the `playlist` and `channel` routes, VideoPages.tsx),
+ * where its videos play as a playlist and either can be followed; the ones followed are listed here too.
+ * This sheet closes first, since a screen pushed from a sheet isn't reliably shown over the one beneath.
+ * Off until Settings, Reading and listening, Videos turns it on, since the phone then asks YouTube.
+ * `toolbar` is the sheet's Cancel.
  */
-export function ReadVideo({ api, language: readerLanguage, shared, open, toolbar, onDone }: { api: Api; language: GlossLanguage; shared?: SharedItem; /** A followed channel or playlist to open, from Listen. */ open?: { kind: VideoFollowKind; source: string }; toolbar: React.ReactNode; onDone: () => void }) {
+export function ReadVideo({ api, language: readerLanguage, shared, toolbar, onDone }: { api: Api; language: GlossLanguage; shared?: SharedItem; toolbar: React.ReactNode; onDone: () => void }) {
   const c = useTheme();
   const [language, setLanguage] = useState<GlossLanguage>(readerLanguage);
   const [footerHeight, setFooterHeight] = useState(0);
   const [link, setLink] = useState(shared?.url ?? shared?.text ?? '');
   const [preview, setPreview] = useState<{ language: GlossLanguage; link: string; found: VideoPreview; captions: VideoCaptions } | null>(null);
-  const [busy, setBusy] = useState<'check' | 'add' | 'playlist' | 'channel' | null>(null);
-  const [playlist, setPlaylist] = useState<{ list: Playlist; fresh: ReadonlySet<string> } | null>(null);
-  const [channelId, setChannelId] = useState<string | null>(null);
+  const [busy, setBusy] = useState<'check' | 'add' | 'channel' | null>(null);
   const [error, setError] = useState<string | null>(null);
   const { scrollProps, bottomPadding } = useKeyboardScroll();
   const name = glossInfo(language).name;
@@ -70,66 +67,35 @@ export function ReadVideo({ api, language: readerLanguage, shared, open, toolbar
     }
   };
 
-  // A playlist's link lists its videos, read on the phone for the same reason the subtitles are.
-  const openPlaylist = async (id = listId) => {
-    if (busy || !id) return;
+  // A playlist's or channel's page, in `lang`: this sheet closes first, then the page opens over Listen.
+  const openPage = useOpenOnce((kind: VideoFollowKind, id: string, lang: GlossLanguage) => {
     Keyboard.dismiss();
-    setBusy('playlist');
-    setError(null);
-    try {
-      const list = await fetchPlaylist(youtubeFetch(), id);
-      setPlaylist({ list, fresh: follows.opened('playlist', id, list.videos.map((v) => v.id)) });
-    } catch (e) {
-      setError(failureText(e, { what: "Couldn't open the playlist.", next: 'Try again.' }));
-    } finally {
-      setBusy(null);
-    }
-  };
+    onDone();
+    router.push({ pathname: kind === 'channel' ? '/channel' : '/playlist', params: { id, language: lang } });
+  });
 
-  // A channel's link is looked up to the channel (a handle needs YouTube to say whose it is).
+  // A channel's link is looked up to the channel first (a handle needs YouTube to say whose it is).
   const openChannel = async () => {
     if (busy || !channelLink) return;
     Keyboard.dismiss();
     setBusy('channel');
     setError(null);
     try {
-      setChannelId(await resolveChannel(youtubeFetch(), link));
+      const id = await resolveChannel(youtubeFetch(), link);
+      openPage('channel', id, language);
     } catch (e) {
       setError(failureText(e, { what: "Couldn't open the channel.", next: 'Try again.' }));
-    } finally {
       setBusy(null);
     }
   };
-
-  // A followed channel or playlist, in the language its videos are read in.
-  const openFollow = (kind: VideoFollowKind, source: string) => {
-    const follow = follows.followOf(kind, source);
-    if (follow) setLanguage(follow.language);
-    if (kind === 'channel') setChannelId(source);
-    else void openPlaylist(source);
-  };
+  const openPlaylist = () => { if (listId && !busy) openPage('playlist', listId, language); };
 
   // A playlist or a channel shared to Franki opens at once, as a shared podcast link opens its show.
   useEffect(() => {
     if (!on || !shared) return;
-    if (playlistIdOf(link)) void openPlaylist();
+    if (playlistIdOf(link)) openPlaylist();
     else if (channelLinkOf(link)) void openChannel();
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  // One opened from Listen waits for the list, so its new videos are listed apart.
-  const openedFollow = React.useRef(false);
-  useEffect(() => {
-    if (!on || !open || !follows.loaded || openedFollow.current) return;
-    openedFollow.current = true;
-    openFollow(open.kind, open.source);
-  }, [follows.loaded]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  const toggleFollow = (details: FollowDetails, ids: readonly string[]) => {
-    const what = details.kind === 'channel' ? 'channel' : 'playlist';
-    const was = !!follows.followOf(details.kind, details.source);
-    follows.toggle(details, ids).then(() => haptic.tap(), (e: unknown) => {
-      Alert.alert(was ? `Couldn't unfollow the ${what}` : `Couldn't follow the ${what}`, e instanceof ApiError ? e.message : failureText(e, { next: 'Try again.' }));
-    });
-  };
 
   const add = async () => {
     if (busy || !current || !preview) return;
@@ -156,31 +122,8 @@ export function ReadVideo({ api, language: readerLanguage, shared, open, toolbar
     );
   }
 
-  if (playlist) {
-    const { list } = playlist;
-    const details: FollowDetails = { kind: 'playlist', source: list.id, language, title: list.title, author: list.videos[0]?.channel ?? '', thumbnail: list.videos[0] ? videoThumbnailUrl(list.videos[0].id) : '' };
-    return (
-      <ReadPlaylist
-        api={api}
-        language={language}
-        playlist={list}
-        youtube={youtubeFetch()}
-        toolbar={toolbar}
-        follow={{ what: 'playlist', followed: !!follows.followOf('playlist', list.id), onToggle: () => toggleFollow(details, list.videos.map((v) => v.id)) }}
-        fresh={playlist.fresh}
-        intro={follows.followOf('playlist', list.id) ? <Group><AutoPrepareRow first kind="playlist" source={list.id} language={language} there={list.videos.map((v) => v.id)} /></Group> : undefined}
-        onBack={() => setPlaylist(null)}
-        onDone={onDone}
-      />
-    );
-  }
-
-  if (channelId) {
-    return <ReadChannel api={api} language={language} channelId={channelId} youtube={youtubeFetch()} follows={follows} toggle={toggleFollow} toolbar={toolbar} onBack={() => setChannelId(null)} onDone={onDone} />;
-  }
-
   const footer = listId
-    ? <Button label="Open playlist" onPress={() => void openPlaylist()} busy={busy === 'playlist'} busyLabel="Opening" disabled={busy !== null} />
+    ? <Button label="Open playlist" onPress={openPlaylist} disabled={busy !== null} />
     : channelLink
     ? <Button label="Open channel" onPress={() => void openChannel()} busy={busy === 'channel'} busyLabel="Opening" disabled={busy !== null} />
     : current
@@ -231,7 +174,7 @@ export function ReadVideo({ api, language: readerLanguage, shared, open, toolbar
                   label={f.title}
                   detail={newVideosLabel(follows.counts[followKey(f.kind, f.source)] ?? 0) ?? followKindLabel(f.kind)}
                   disabled={busy !== null}
-                  onPress={() => openFollow(f.kind, f.source)}
+                  onPress={() => openPage(f.kind, f.source, f.language)}
                 />
               ))}
             </Group>

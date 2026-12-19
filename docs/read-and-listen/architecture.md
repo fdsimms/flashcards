@@ -362,7 +362,7 @@ answers aren't kept.
   Claude with words from the text it could have used and what it left out.
 - **A picture of the word, first on the meaning-to-word card** (21 November 2026, the owner, after a trial of drawn icons and two mocks; the Icon field, `src/core/noteIcon.ts`, `renderOmnilanguage` in `src/core/cards.ts`). A note for a thing that can be pictured may hold a picture in `Icon`: one emoji where an emoji shows exactly the thing, else a Tabler icon (MIT) whose own name is exactly the thing, kept as its SVG path data joined by `|` for a 24 by 24 box (24 November 2026, the owner: a drawing Claude made up is never a picture, since an approximate one such as a stadium for a running track teaches the wrong thing, so a thing with neither stays without one; `server/speech/franki_speech/icons.py`, the set built by `scripts/build_tabler_icons.py`, `note_queue.py`'s `icon_name` and the MCP's `tabler:` names). It shows in two places. With the meaning on the forward and listening cards' answer sides, where the learner meets the picture with what it stands for. And as the headline of the reverse card's front, with the English behind a Show meaning tap, so the word is recalled from the thing itself and not by translating. Never on a front that asks for the meaning. Beside the English on a prompt it would only be decoration (the owner's own question, and what studies of pictures added to a translation find). Of twelve icons drawn in the trial, four could be read as something else; the owner judged them clear enough once the meaning has been seen with them, which is why the answer side shows the picture too, and a reverse card waits for the forward card to settle anyway (`heldReverseCards`). Only path data is kept, never markup, so nothing needs sanitizing: the app (`parsePicture`), the note queue and the MCP's lint (`is_emoji`, `is_drawing`) each take one emoji or path data and nothing else.
 - **A card's answer side shows a line from the learner's reading** (21 November 2026, the owner, from a mock: under the note's sentence, not in place of it; `reading_lines.py`, `POST /api/reading-lines`, `src/reader/readingLines.ts`, `useReadingLines`). A card showed the one example sentence saved on its note, the same at every review, and a word is learned from meeting it in several contexts. Review asks once a session, one call a language, for lines from texts read to the end that use each card's word (up to 5 a word, one a text, the latest read first; a line uses a word when a token is its deck entry, `Checker.entry_of`). The answer side shows one in a box labeled "From your reading: <text's title>", right after the note's own example, and they take turns by the card's answer count, so each review shows the next. No translation is shown with it: the line is from a text written at the learner's level, and the word's meaning is on the card. It's read-only on the server and never a rating, kept only for the session, and absent when Read & Listen is signed out or out of reach.
-- **The home shows the week's time in each language** (21 November 2026, the owner, from a mock of two versions; `ReadInputTime.tsx`, `src/reader/inputTime.ts`, `GET /api/input-time`). With several languages on rotation, one can go a week or more with almost no input and nothing said so. The This week card has one bar a language for the last 7 days, split into reading and listening, most time first, and "Last read N days ago" under a language with none. Reading is the time logged on texts read; listening is the time on texts played with their words hidden plus the length of each lesson played to the end, plus each text heard again for as long as it played (`listens.seconds`, sent by the app with the listen; 28 November 2026, from #837). It reports only and sets no goal, as the progress card does, and nothing reads it to steer a text. Hidden with fewer than two languages read, and when the server can't be reached.
+- **The home shows the week's time in each language** (21 November 2026, the owner, from a mock of two versions; `ReadInputTime.tsx`, `src/reader/inputTime.ts`, `GET /api/input-time`). With several languages on rotation, one can go a week or more with almost no input and nothing said so. The This week card has one bar a language for the last 7 days, split into reading and listening, most time first, and "Last read N days ago" under a language with none. Reading is the time logged on texts read; listening is the time on texts played with their words hidden plus the length of each lesson played to the end, plus each text heard again for as long as it played (`listens.seconds`, sent by the app with the listen; 28 November 2026, from #837). Reading and listening are the time the text was in front of the learner or playing, not the time since it opened (`activeTime.ts`: the clock stops with the app in the background and nothing sounding, or with the audio paused), and one text counts for at most an hour, which the server also applies to readings an older app logged as the whole time a text sat open (`MAX_SESSION_SECONDS`; 19 December 2026, after a week showed 8 h 37 min of Thai). It reports only and sets no goal, as the progress card does, and nothing reads it to steer a text. Hidden with fewer than two languages read, and when the server can't be reached.
 - **Sentences work in the grammar being practiced** (21 November 2026, the owner; `sentences.py`). A grammar point was only ever recognized: its drills are multiple choice, and Forms practice is typed forms. The request for a batch of sentences now names the points set to Practice and asks for about a third of the sentences to be built on one, where the word allows it. Prompt only: no sentence is dropped for using none. Which point a sentence uses is found in code when it's served (`grammar_of`, the texts' finders), so the tool can say "Grammar you're practicing: ..." on the answer side, and a sentence written before the point was chosen counts too. Since 28 November 2026 case and aspect have finders too (docs/grammar.md, "Case and aspect"), so every catalog point practiced can be named; a single sentence the finders leave out (книги, which may be a plural) just isn't.
 - **Sentences** (`sentences.py`, `POST /api/sentences`, the Practice tab's Sentences tool): an
   English sentence built around a word, to say or type, then compared with the sentence written for
@@ -2234,7 +2234,7 @@ video (`EpisodePane.tsx` in place of `VideoPane.tsx`).
 - **Off until turned on** (Settings, Reading and listening, Podcasts; `prefs.podcasts`), a switch of
   its own since it reaches other places than Videos: the server asks Apple's directory and a show's
   feed, and the phone plays the episode from the show's own site. With it on, Listen has a Podcasts
-  row whose Add opens A podcast (`ReadPodcast.tsx`), and Shows you follow, and an Apple Podcasts link shared to Franki opens it (`kind: 'podcast'`,
+  row whose Add opens A podcast (`ReadPodcast.tsx`, which finds a show; picking one opens its page, `ShowPage.tsx`), and Shows you follow, and an Apple Podcasts link shared to Franki opens it (`kind: 'podcast'`,
   `ShareViewController.isPodcast`).
 - **Finding a show** (`podcast.py`): Apple's directory (the iTunes Search API, no key) searched in
   the language's own storefront, the first eight results' feeds read to say whether their latest
@@ -2278,11 +2278,11 @@ Decided 29 November 2026, the owner choosing from a mock (podcasts and playlists
 shows kept on the phone, nothing prepared without a tap). A show or a playlist is listed whole, and an
 episode or video is translated and glossed only when asked for, so a course costs what is picked.
 
-- **Nothing is made until it's picked.** A list holds every episode or video as it is; Select several
-  (episodes) or ticking rows (a playlist's videos) picks up to `MAX_BATCH` (20), Check asks what each
+- **Nothing is made until it's picked.** A list holds every episode or video as it is; picking several
+  ("Playlists, channels and shows as pages") and Read along checks up to `MAX_BATCH` (20): it asks what each
   would give (`/api/podcasts/preview`, `/api/videos/preview`, which pay for nothing), the total price is
   shown (`BatchReview`), and Prepare adds them one after another (`usePrepareBatch`). One that can't be
-  checked or added is left out with the reason and never stops the rest. A one-episode tap still opens
+  checked or added is left out with the reason and never stops the rest. An episode opened from its row still has
   its own check and its Transcribe, as before.
 - **A row says where its text stands** (`itemState`): on the shelf (opens on Watch), being prepared (the
   text is still `pending`; the list asks again every 5 seconds), or not asked for. The server says which:
@@ -2300,7 +2300,7 @@ episode or video is translated and glossed only when asked for, so a course cost
   playlist's own link (`youtube.com/playlist?list=`) into A video; a watch link that names a playlist
   is still that video, and automatic mixes (`RD`) can't be listed. A playlist shared to Franki is `kind: 'video'` (`ShareViewController.isVideo` accepts a `/playlist` link with a `list`) and opens its list at once, and a channel's link opens the channel ("Following channels and playlists").
 - **Following** (decided 30 November 2026, the owner choosing from a mock: rows, and opening a show clears
-  its count). A Follow button in the header of a show's episode list keeps it on the server
+  its count). Follow, in the ⋯ menu of a show's page, keeps it on the server
   (`podcast_follows`, up to `MAX_FOLLOWS` = 40, named from its own feed), so it is on every device; the
   phone keeps a copy (`podcast-follows.json`) for when the server can't be reached, replaced each time
   it is read. Followed shows are listed under Following, before Used before (which holds the last
@@ -2377,12 +2377,12 @@ Decided 8 December 2026, the owner choosing from a mock (a row of controls above
 header menu; the full set of filters; archive kept on the phone; each show remembering its choice).
 
 - **A show's list has Sort and Filter** (`EpisodeViewBar.tsx`, the rules in `src/reader/episodeView.ts`),
-  each opening the system's sheet of choices, beside Select several. Sort is Newest first (the
+  each opening the system's sheet of choices. Sort is Newest first (the
   default), Oldest first, Easiest first (by how much you'd know, below), Shortest first or Longest
   first; an episode with no date, length or score goes last either way. Filter is All episodes, Not played (anything not played to its end, so one in progress
   is still there), In progress, Played, Downloaded, On Listen (prepared) or Archived. A filter that's
-  on is filled, and "23 of 31 episodes" says the list is short. Select several picks from what the
-  view shows, and its controls are hidden while selecting.
+  on is filled, and "23 of 31 episodes" says the list is short. Select's All picks what the view
+  shows.
 - **Archive hides an episode from its show's list**, for episodes that are done with. A touch and hold
   offers Archive or Unarchive, and so does a swipe on the row. Archived episodes are out of every
   filter but Archived, which lists only them. Archiving a downloaded episode asks whether to remove the
@@ -2393,8 +2393,7 @@ header menu; the full set of filters; archive kept on the phone; each show remem
   does the row's swipe (Played or Unplayed beside Archive; a full swipe still archives) and Now Playing
   (`setPlayed` in `useAudioQueue.ts`: it stops the episode first, since stopping keeps the place it stopped
   at and the mark must come after). It is a mark on the phone, never a rating.
-- **A playlist's or a channel's videos have the same bar** (`ReadPlaylist.tsx`, which lists both), without
-  Select several since a video list is always being picked from. Sort is As listed (YouTube's order, the
+- **A playlist's or a channel's videos have the same bar** (`VideoList.tsx`, which lists both). Sort is As listed (YouTube's order, the
   default), Reverse order, Shortest first or Longest first; a video's date isn't read, so there is no date
   sort. Filter is All videos, Not watched, Watched, On Listen, Not prepared or Archived, from the shelf
   (`/api/videos/shelf`). A video can also be marked watched by hand, from its swipe (Watched beside Archive)
@@ -2471,7 +2470,7 @@ background as well as with Franki open (the owner's choice, over open-only, for 
   Download, which asks first), from its show's list, a prepared cover, Continue listening and
   Downloads. On cellular with Only on Wi-Fi on it asks first, with the size at about 1 MB a minute, as
   a lesson does. It comes from the show's own site, as playing does: no server and no cost.
-- **Download new episodes**, a switch on a followed show's list (`ShowAutoDownload`), keeps its newest
+- **Download new episodes**, in the ⋯ menu of a followed show's page, keeps its newest
   three not yet played (`KEEP_NEWEST`, `planShow` in `src/reader/episodeDownloads.ts`). An automatic
   download that drops out of the three is deleted, unless it's started and not finished; one made by a
   tap is never deleted by a show. Unfollowing a show turns it off; turning it off keeps what's there.
@@ -2499,17 +2498,17 @@ background as well as with Franki open (the owner's choice, over open-only, for 
 Decided 8 December 2026, the third of the four steps in "Playing an episode", from the same mock (a
 channel's Videos and Playlists, Follow in its header, and a Following row of covers on Listen).
 
-- **A channel's link opens the channel** (A video, `ReadChannel.tsx`): `youtube.com/@name`, `/channel/UC...`,
+- **A channel's link opens the channel** (the `channel` route, `ChannelPage` in `VideoPages.tsx`): `youtube.com/@name`, `/channel/UC...`,
   `/c/name` or a bare `@name`, looked up to its channel (`resolveChannel`, YouTube's `navigation/resolve_url`)
   and shared to Franki too (`ShareViewController.isVideo`). It lists the newest videos from the channel's
   Videos tab (about 30, with their lengths; live streams and premieres yet to air are left out) and, on its
-  Playlists tab, its playlists, each opening as a pasted playlist does. Picking, checking and preparing are
-  the playlist's (`ReadPlaylist`), so nothing is translated without its price shown. All of it is read by
+  Playlists tab, its playlists, each opening as a pasted playlist does. Its videos are listed as a playlist's
+  (`VideoList.tsx`), so nothing is translated without its price shown. All of it is read by
   the phone (`youtubeChannel.ts`) through the same unofficial browse route as a playlist, since YouTube
-  refuses the server; a failure is a `Refusal` saying so. A video can't be played before it's prepared:
-  it plays only in YouTube's player on Watch, which needs its text, and the screen says it can't be
+  refuses the server; a failure is a `Refusal` saying so. Any video plays on Watch, prepared or not
+  ("Playlists, channels and shows as pages"), in YouTube's player only, and the screen says it can't be
   downloaded or played locked.
-- **Follow** in the header of a channel's or a playlist's list keeps it on the server (`video_follows`,
+- **Follow**, in the ⋯ menu of a channel's or a playlist's page, keeps it on the server (`video_follows`,
   `video_store.py`, up to `MAX_FOLLOWS` = 40), with the phone's copy (`video-follows.json`) for when the
   server can't be reached, as a show's is. The server can't reach YouTube, so the phone sends what it's
   called and its picture, and the language its videos are read in (the one picked on A video), which
@@ -2522,7 +2521,7 @@ channel's Videos and Playlists, Follow in its header, and a Following row of cov
   its new videos apart ("New since you last looked") and moves `seen` to what's listed now, the feed's
   ids included, so a video the feed lists and the Videos tab doesn't (a live stream) isn't counted again.
 - **Listen's Videos page** heads with Following, a cover for each channel and playlist with its count of
-  new videos ("2 new videos"); a tap opens it (`/read-write?kind=video&follow=channel:UC...`). A video
+  new videos ("2 new videos"); a tap opens its page (`/channel?id=UC...`, `/playlist?id=PL...`). A video
   watched to the end says Watched in a list (`/api/videos/shelf`'s `watched`, from the reading log).
 - A followed channel or playlist can prepare its new videos without a tap ("Preparing automatically").
 - **Marked watched or played from outside the app** (the MCP's `mark_videos_watched` and `mark_episodes_played`,
@@ -2549,8 +2548,8 @@ new episodes for reading along on a followed show, and a monthly limit), with vi
 (the owner's choice). It is the one exception to "the owner asks for each text": the switch on a show,
 channel or playlist is the asking, for each new one.
 
-- **The switch** (`AutoPrepareRow`) is on a followed show's list, under Download new episodes, and on a
-  followed channel's or playlist's list. It is the server's (`auto_sources`, `auto_store.py`), off at
+- **The switch** (`useAutoPrepareSwitch`, Prepare new episodes or videos automatically) is in the ⋯ menu
+  of a followed show's, channel's or playlist's page. It is the server's (`auto_sources`, `auto_store.py`), off at
   first; unfollowing turns it off. What's out when it's turned on is never prepared: a show's episodes in
   its feed then, read by the server, and a channel's or playlist's videos listed then (`there`, sent by
   the phone). Only what comes out after.
@@ -2574,9 +2573,45 @@ channel or playlist is the asking, for each new one.
   which are new and how many there's room for (`/api/auto-prepare/new-videos`, at most three a source),
   reads their subtitles as a tap does, and sends them (`/api/auto-prepare/video`), where the limit is
   decided. A video with no subtitles in the language is sent as refused, so it isn't read again. Not in
-  the background task: the switch's hint says new videos are prepared the next time Franki is opened.
+  the background task: the switch's subtitle says new videos are prepared when Franki is next open.
 - Nothing about it rates a card or writes to the collection; a prepared one goes on the shelf as a
   tapped one does.
+
+## Playlists, channels and shows as pages
+
+Decided 19 December 2026, the owner choosing from a mock ("Playlists should be their own page, not a
+sheet, and the focus should be on having it be a nice, normal playlist watching experience first. You
+should not HAVE to generate transcripts for every video"; podcasts in the same change; Shuffle kept;
+swipe to select several "à la dundundun").
+
+- **A playlist, a channel and a show are pages pushed on the stack** (the `playlist`, `channel` and `show`
+  routes; `VideoPages.tsx`, `VideoList.tsx`, `ShowPage.tsx`), never inside the add sheet. A video's sheet
+  (A video) and a podcast's (A podcast) only find one: picking it closes the sheet and pushes its page,
+  since a full screen isn't reliably shown over a sheet. Listen's Following, Now Playing and
+  `franki://podcast` open the pages directly.
+- **Any video plays, prepared or not.** A tap on a row opens Watch with the video (`watchTarget`): a
+  prepared one opens its text as before (`ReadWatch`), any other plays in YouTube's player
+  (`WatchVideo.tsx`) with Up next under it. Reading along is optional, one video at a time: Read along
+  (`ReadAlongCard.tsx`) checks its subtitles and shows how much you'd know and the price, and Prepare adds
+  it. Once its lines are ready Watch switches to the text at the same second (`playerHtml`'s `start`), so
+  watching isn't interrupted.
+- **The playlist plays as a playlist.** Play starts at the first video not watched (`firstToPlay`), Shuffle
+  plays the list in a shuffled order (`shuffledIds`, held with the list), and the queue holds every video
+  but the archived (`watchQueue`), prepared or not, so the next one plays when one ends. The bar under
+  Watch says where it is ("2 of 206").
+- **Selecting several** (`useRowSelection`, `SelectionBar.tsx`, `PaintSelection.tsx`, from dundundun's
+  `RowSelection`): a swipe to the left on a row (a full swipe picks it at once), Select in the row's menu, or
+  Select videos (episodes) in the header's ⋯ menu starts it. Each row then has a circle, a finger run down
+  the circles' column picks a run (`paintSelect.ts`), and All in the header picks what the view shows. The
+  bar acts on them all: a playlist's Watched, Archive, Read along and More (Mark as Unwatched, Unarchive); a
+  show's Played, Archive, Download, Read along and More (Remove Download, Mark as Unplayed, Unarchive).
+  Read along checks up to `MAX_BATCH` with the total price first, as before; episodes with no transcript
+  are left out and the alert says so (one alone asks to transcribe it).
+- **A page's header ⋯ menu** holds what used to be switches above the list: Follow or Stop following, and
+  once followed Prepare new ones automatically and, for a show, Download new episodes; a playlist's also
+  Open in YouTube.
+- **A show's page leads with listening.** Resume (the episode in progress most recently) or Play (the
+  newest not played) under its cover (`showPlayFrom`), and each row's play button, as before.
 
 ## The speaker's voice
 
@@ -3421,7 +3456,8 @@ music app"), from a mock: one queue of texts and audio lessons, played through o
   and its meaning as a note of the deck's usual type when Add is tapped (`useQuickAddNotes`, the type the
   note editor would start with, `startModelFor`), and that tap is the approval, since only what the owner
   typed is saved. A word the deck already has says so on its row before Add, by the key `saveNote`
-  refuses it by (`duplicateKey`), with Add anyway.
+  refuses it by (`duplicateKey`). It isn't added: the row shows the meaning of the note that's there and
+  Open note, which opens it in the note editor over Quick add, so the words typed stay on the list.
 - **A word typed the way it sounds** (in Latin letters for a language with its own script, romanized
   loosely, or misspelled) is queued as typed, and Claude gives its `spelling` and the other words it could
   be (`alternatives`, at most three; none when the owner gave a meaning, which says which word was meant).
