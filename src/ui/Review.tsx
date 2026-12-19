@@ -122,7 +122,7 @@ import { addPendingHint, removePendingHint, removePendingHintForCard, type Pendi
 import { asksEarlyHint, canAddMnemonic, hasMnemonic, mnemonicQuestion, type MnemonicQuestion } from '../core/leechHint';
 import { PLAY_BUTTON_CLEARANCE, PlayButton, playButtonScrollInsets } from './PlayButton';
 import { missReasonsFor, missReminder } from '../core/misses';
-import { AgainSplit, MissReminder } from './MissMarks';
+import { askMissReason, MissReminder } from './MissMarks';
 import { useMissMarks } from './useMissMarks';
 import { CONFUSED_REASON } from '../core/confusedPairs';
 import { canLinkConfused, ConfusedLinkSheet, ConfusedRow } from './ConfusedLink';
@@ -1708,6 +1708,9 @@ export function Review({ repo, deck, onAnswered, practice, StepsList, suggestHin
     { r: 4, label: 'Easy', color: c.easy },
   ] as { r: RatingValue; label: string; color: string; on?: string }[]).filter((b) => shown.includes(b.r));
 
+  // Hard and Easy, when turned on, and Again's reasons (src/core/misses.ts) are the More menu's: a sense marked as missed already says what went wrong.
+  const askReason = missReasons.length > 0 && !senseMarks.miss;
+
   // A word typed wrong (Type it, or a template card's type-in box) is a miss, whatever it felt like (`typedMiss`); a
   // spoken one only when it was nothing like the word (`spokenMiss`), since the recognizer mishears.
   const typedWrong = revealed && !!typed.trim() && (
@@ -1716,6 +1719,18 @@ export function Review({ repo, deck, onAnswered, practice, StepsList, suggestHin
   // With a sense marked as missed, or the word typed wrong, Again is outlined as the rating that fits; the tap still decides.
   // A noun's word right with its article or an extra missed outlines Hard (`nounRating`), since the word was recalled.
   const suggested = suggestedRating ?? (senseMarks.miss ? 1 : revealed && nounCheck ? nounRating(nounCheck, shown.includes(2)) : typedWrong ? 1 : undefined);
+  // More's menu: Hard and Easy as the buttons setting allows, then Again with a reason. A suggested Hard or Easy outlines More and is named in the menu.
+  const moreRatings = buttons.filter((b) => b.r === 2 || b.r === 4);
+  const moreOptions = [
+    ...moreRatings.map((b) => ({ label: `${b.label}${showIntervals && intervals?.[b.r] ? ` (${intervals[b.r]})` : ''}${suggested === b.r ? ', suggested' : ''}`, run: () => rate(b.r) })),
+    ...(askReason ? [{ label: 'Again, and say what went wrong', run: () => askMissReason(missReasons, (miss) => rate(1, miss)) }] : []),
+  ];
+  const suggestedInMore = moreRatings.some((b) => b.r === suggested);
+  const openMore = () => {
+    haptic.tap();
+    const options = [...moreOptions.map((o) => o.label), 'Cancel'];
+    showActionSheet({ title: 'More answers', options, cancelButtonIndex: options.length - 1 }, (i) => { if (i < moreOptions.length) moreOptions[i].run(); });
+  };
   // A skill drill goes back through its own questions instead (the Last answer line's Undo), and re-shows its answer on its own.
   const canFlipBack = revealed && !drill && (!!rendered || !!page);
   // The typed-answer box is up with the keyboard: its return key checks the answer, so the Check button goes (`typingUp`).
@@ -1738,20 +1753,23 @@ export function Review({ repo, deck, onAnswered, practice, StepsList, suggestHin
     </Reveal>
   ) : revealed ? (
     <Reveal rise={6} style={{ flexDirection: 'row', gap: space.s }}>
-      {buttons.map((b) => b.r === 1 && missReasons.length && !senseMarks.miss ? (
-        <AgainSplit key={b.r} interval={showIntervals ? intervals?.[1] : undefined} reasons={missReasons} suggested={suggested === 1} onAnswer={(miss) => rate(1, miss)} />
-      ) : (
+      {/* Again and Good are the buttons; Hard and Easy, and Again's reasons, are behind More, so Good is the one to reach for. */}
+      {buttons.filter((b) => b.r === 1 || b.r === 3).map((b) => (
         <Tappable
           key={b.r}
           onPress={() => rate(b.r)}
+          // Pressing and holding Again asks what went wrong; a sense marked as missed already says.
+          onLongPress={b.r === 1 && askReason ? () => askMissReason(missReasons, (miss) => rate(1, miss)) : undefined}
           accessibilityRole="button"
           accessibilityLabel={`${b.label}${showIntervals ? `, next in ${intervals?.[b.r] ?? ''}` : ''}${suggested === b.r ? ', suggested' : ''}`}
+          accessibilityHint={b.r === 1 && askReason ? 'Touch and hold to say what went wrong' : undefined}
           scaleTo={0.95}
           dimTo={0.85}
           // After a skill card's drill, the rating it suggests is outlined and the others quieter; the tap is still the learner's.
           restOpacity={suggestedRating && suggestedRating !== b.r ? 0.55 : 1}
           style={{
-            flex: 1, minHeight: FOOTER_BUTTON_HEIGHT, borderRadius: radius.m + 2, ...smooth,
+            // Good is twice as wide as Again.
+            flex: b.r === 3 ? 2 : 1, minHeight: FOOTER_BUTTON_HEIGHT, borderRadius: radius.m + 2, ...smooth,
             alignItems: 'center', justifyContent: 'center', gap: space.xs, backgroundColor: b.color,
             // The border is always there, transparent unless suggested, so outlining a button doesn't change its size.
             borderWidth: 3, borderColor: suggested === b.r ? c.text : 'transparent',
@@ -1762,6 +1780,24 @@ export function Review({ repo, deck, onAnswered, practice, StepsList, suggestHin
           <Text style={{ ...type.headline, color: b.on ?? c.onRating }}>{b.label}</Text>
         </Tappable>
       ))}
+      {moreOptions.length ? (
+        <Tappable
+          onPress={openMore}
+          accessibilityRole="button"
+          accessibilityLabel={suggestedInMore ? 'More answers, one is suggested' : 'More answers'}
+          scaleTo={0.95}
+          dimTo={0.85}
+          restOpacity={suggestedRating && !suggestedInMore ? 0.55 : 1}
+          style={{
+            width: FOOTER_BUTTON_HEIGHT, minHeight: FOOTER_BUTTON_HEIGHT, borderRadius: radius.m + 2, ...smooth,
+            alignItems: 'center', justifyContent: 'center', backgroundColor: c.surface,
+            // Always there, so outlining it for a suggested Hard or Easy doesn't change its size.
+            borderWidth: 3, borderColor: suggestedInMore ? c.text : 'transparent',
+          }}
+        >
+          <Icon name="ellipsis" size={22} color={c.text} weight="bold" />
+        </Tappable>
+      ) : null}
     </Reveal>
   ) : drill && skill.question ? (
     <SkillDrillFooter skill={skill} onFinished={reveal} say={sayPhrase} keyboardUp={keyboard > 0} />
