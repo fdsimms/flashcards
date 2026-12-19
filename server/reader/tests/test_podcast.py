@@ -567,3 +567,28 @@ def test_a_browser_requests_redirect_to_the_servers_own_network_is_refused() -> 
 
     with pytest.raises(PodcastRefused, match="public internet"):
         asyncio.run(refusing(PATREON, browser).feed(PATREON))
+
+
+def test_marking_episodes_played_is_listed_with_the_show_and_is_not_a_reading() -> None:
+    e = engine()
+    p = source(Web(FEED_BODY))
+    body: dict[str, Any] = {"language": "pl", "feed": FEED, "guid": "new"}
+    with TestClient(create_app(e, "open sesame", None, podcasts=p)) as c:
+        c.post("/api/podcasts", json=body, headers=AUTH)
+        listed = c.post("/api/podcasts/episodes", json={"link": FEED}, headers=AUTH).json()
+        assert [x["marked"] for x in listed["episodes"]] == [False, False]
+        mark = {"kind": "episode", "source": FEED, "items": ["new", "gone"], "on": True}
+        assert c.post("/api/marks", json=mark, headers=AUTH).json() == {"changed": 2}
+        listed = c.post(
+            "/api/podcasts/episodes", json={"link": FEED, "language": "pl"}, headers=AUTH
+        ).json()
+        assert {x["guid"]: x["marked"] for x in listed["episodes"]}["new"] is True
+        assert sum(x["marked"] for x in listed["episodes"]) == 1
+        [item] = c.get("/api/media?kind=episode&language=pl", headers=AUTH).json()["items"]
+        assert (item["feed"], item["guid"], item["marked"]) == (FEED, "new", True)
+        # Another show's episode with the same guid is not marked.
+        other = c.get("/api/marks?kind=episode&source=https://other.example/x.xml", headers=AUTH)
+        assert other.json() == {"marks": []}
+        off = {**mark, "on": False}
+        assert c.post("/api/marks", json=off, headers=AUTH).json() == {"changed": 2}
+    assert e.conn.execute("SELECT COUNT(*) FROM readings").fetchone() == (0,)

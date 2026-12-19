@@ -44,6 +44,8 @@ export type ViewContext = {
   place: (guid: string) => EpisodePlace | undefined;
   downloaded: (guid: string) => boolean;
   archived: ReadonlySet<string>;
+  /** Marked played from outside the app (the MCP's mark_episodes_played), which the server keeps: it counts as played with no place on the phone. */
+  marked: (guid: string) => boolean;
   /** How much of the episode the deck knows (`/api/podcasts/known`), for Easiest first; undefined until it's scored, or when it can't be. */
   known: (guid: string) => number | undefined;
 };
@@ -57,11 +59,12 @@ export function matchesFilter(e: ViewEpisode, filter: EpisodeFilter, ctx: ViewCo
   if (filter === 'archived') return archived;
   if (archived) return false;
   const place = ctx.place(e.guid);
+  const played = !!place?.finished || ctx.marked(e.guid);
   switch (filter) {
     case 'all': return true;
-    case 'unplayed': return !place?.finished;
-    case 'progress': return !!place && !place.finished;
-    case 'played': return !!place?.finished;
+    case 'unplayed': return !played;
+    case 'progress': return !!place && !played;
+    case 'played': return played;
     case 'downloaded': return ctx.downloaded(e.guid);
     case 'listen': return e.text_id != null && !e.preparing;
   }

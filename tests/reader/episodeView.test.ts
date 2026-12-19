@@ -4,7 +4,7 @@ import type { EpisodePlace } from '../../src/reader/episodePlaces';
 
 const ep = (guid: string, published: string | null, seconds: number | null, extra: Partial<ViewEpisode> = {}): ViewEpisode => ({ guid, published, seconds, ...extra });
 const place = (finished: boolean): EpisodePlace => ({ kind: 'episode', feed: 'f', guid: 'x', title: 't', show: 's', artwork: '', audio: 'a', language: 'th', seconds: 600, at: finished ? 0 : 100, duration: 600, finished, updatedAt: 1 });
-const ctx = (over: Partial<ViewContext> = {}): ViewContext => ({ place: () => undefined, downloaded: () => false, archived: new Set(), known: () => undefined, ...over });
+const ctx = (over: Partial<ViewContext> = {}): ViewContext => ({ place: () => undefined, downloaded: () => false, archived: new Set(), marked: () => false, known: () => undefined, ...over });
 const guids = (list: ViewEpisode[]) => list.map((e) => e.guid);
 
 const list = [
@@ -41,6 +41,15 @@ describe('episode view', () => {
     expect(run('played')).toEqual(['new']);
     expect(run('progress')).toEqual(['mid']);
     expect(run('unplayed')).toEqual(['mid', 'old', 'undated']);
+  });
+
+  it('counts an episode marked played outside the app as played, even in progress or with no place', () => {
+    const places: Record<string, EpisodePlace> = { mid: place(false) };
+    const c = ctx({ place: (g) => places[g], marked: (g) => g === 'mid' || g === 'old' });
+    const run = (filter: 'unplayed' | 'progress' | 'played') => guids(viewEpisodes(list, { sort: 'newest', filter }, c));
+    expect(run('played')).toEqual(['mid', 'old']);
+    expect(run('progress')).toEqual([]);
+    expect(run('unplayed')).toEqual(['new', 'undated']);
   });
 
   it('filters downloaded and on-Listen episodes', () => {

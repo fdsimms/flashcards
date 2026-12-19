@@ -6,7 +6,7 @@ from typing import Annotated
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field, StringConstraints, model_validator
 
-from franki_reader import auto_store, video, video_store
+from franki_reader import auto_store, media_store, video, video_store
 from franki_reader.engine import NotAvailable
 from franki_reader.languages import HIDDEN_LANGUAGES, LANGUAGES, Code
 from franki_reader.routes.context import AppContext
@@ -75,6 +75,9 @@ class ShelfOut(BaseModel):
     """Which of the videos asked about are on the shelf already."""
 
     videos: list[ShelfVideoOut]
+    # Which of the ids asked about are marked watched from outside the app (media_store.py), whether
+    # or not they're on the shelf. Not a reading: `watched` above is only a finished one.
+    marked: list[str] = []
 
 
 class VideoAddedOut(BaseModel):
@@ -174,11 +177,13 @@ def router(ctx: AppContext) -> APIRouter:
         language_of(body.language)
         have = video_store.added(engine.conn, body.ids, body.language)
         done = video_store.watched(engine.conn, [t for t, _ in have.values()])
+        marked = media_store.marked(engine.conn, "video", "", body.ids)
         return ShelfOut(
             videos=[
                 ShelfVideoOut(video_id=i, text_id=t, preparing=p, watched=t in done)
                 for i, (t, p) in have.items()
-            ]
+            ],
+            marked=[i for i in dict.fromkeys(body.ids) if i in marked],
         )
 
     @routes.get("/api/videos/follows", dependencies=authed, response_model=VideoFollowsOut)

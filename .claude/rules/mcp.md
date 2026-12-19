@@ -130,6 +130,13 @@ and never the server's files, so searches, note adds, scheduling and sync behave
   in one config value (`frankiFsrsOptimize`, `src/anki/fsrsAuto.ts`) until the learner applies them in the app or keeps the
   current ones. `save_params` keeps the weights it replaced there as the preset's last change, which `revert` goes back to.
   Only the server writes that value (a sync replaces a config value whole), so the app asks the route to `dismiss` and `revert`.
+- **Videos and podcasts are marked through Read & Listen's server** (`media.py`, from `/api/marks`, `/api/media` and the
+  follows routes): `mark_videos_watched` and `mark_episodes_played` write `media_marks`, which is never a reading, so a
+  mark can't reach the reading log, the level or FSRS (`tests/reader/noGrading.test.ts` holds for the app; the server
+  tests assert `readings` stays empty). A video or an episode watched to its end in Watch is left alone and reported
+  as `finished_in_watch`. The followed list holds only the video ids the phone listed when it last opened a playlist
+  (`seen`), so a playlist's titles are known only for the ones prepared. Preparing, transcribing and turning
+  Preparing automatically on all cost money or need the phone's captions, so they have no tool here.
 - **`INSTRUCTIONS` stays short** (a client may cut long server instructions off mid-sentence, and
   did): what applies to every tool goes there, and a tool's own rules go in its description.
 - **Its packages are pinned with hashes**: `requirements.in` names the direct ones, and

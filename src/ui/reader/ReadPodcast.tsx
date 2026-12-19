@@ -571,7 +571,7 @@ function EpisodeList({ api, language, listed, fresh, picked, batch, busy, onPick
           return <CheckboxRow key={e.guid} first={i === 0} label={e.title} detail={[note, detail].filter(Boolean).join('\n')} checked={picked.has(e.guid)} disabled={!can && !transcribable} onPress={() => (transcribable ? onOpen(e) : onPick(e.guid))} />;
         }
         // Downloaded, Played, or how much is left, as its own tag rather than one more part of the detail line.
-        const mark = markOf(listed.show.feed, e.guid, placeLabel(placeOf(places, listed.show.feed, e.guid)));
+        const mark = markOf(listed.show.feed, e.guid, e.marked ? 'Played' : placeLabel(placeOf(places, listed.show.feed, e.guid)));
         const markTag = mark ? [{ text: mark.text, accessibilityLabel: mark.spoken, icon: mark.icon, color: mark.quiet ? c.textSecondary : c.accentInk, fill: mark.quiet ? c.fill : c.accentFill }] : [];
         // How much of it the deck knows, first, once the server has scored it.
         const share = known.get(e.guid);
@@ -608,7 +608,7 @@ function EpisodeList({ api, language, listed, fresh, picked, batch, busy, onPick
       })}
     </Group>
   );
-  const shown = viewEpisodes(listed.episodes, view, { place: (guid) => placeOf(places, listed.show.feed, guid), downloaded: isDownloaded, archived, known: (guid) => known.get(guid) ?? undefined });
+  const shown = viewEpisodes(listed.episodes, view, { place: (guid) => placeOf(places, listed.show.feed, guid), downloaded: isDownloaded, archived, marked: (guid) => listed.episodes.some((x) => x.guid === guid && x.marked), known: (guid) => known.get(guid) ?? undefined });
   const newOnes = shown.filter((e) => fresh.has(e.guid));
   const earlier = shown.filter((e) => !fresh.has(e.guid));
   return (

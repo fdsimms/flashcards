@@ -2525,6 +2525,15 @@ channel's Videos and Playlists, Follow in its header, and a Following row of cov
   new videos ("2 new videos"); a tap opens it (`/read-write?kind=video&follow=channel:UC...`). A video
   watched to the end says Watched in a list (`/api/videos/shelf`'s `watched`, from the reading log).
 - A followed channel or playlist can prepare its new videos without a tap ("Preparing automatically").
+- **Marked watched or played from outside the app** (the MCP's `mark_videos_watched` and `mark_episodes_played`,
+  `server/mcp/franki_mcp/media.py`; decided 19 December 2026, the owner: "mark videos in my Thai playlist as
+  watched via the MCP"). The server keeps them in `media_marks` (`media_store.py`, `POST /api/marks`): a video by
+  its YouTube id, an episode by its show's feed and guid, so it works for a video never prepared. A mark is never
+  a reading, because a reading counts toward the reading log, its minutes, the level and the listening schedule,
+  and a mark says nothing about time spent. The app reads them (`/api/videos/shelf`'s `marked`, `/api/podcasts/episodes`'
+  `marked`) and lists them as Watched and Played, in the Watched, Not watched, Played and Not played filters and
+  Hide watched, like Watch's Finished: a mark on this phone is the only one its swipe can take back. The phone's
+  own marks (`watched-videos.json`) and episode places stay on the phone, so the MCP can't see them.
 
 ## Preparing automatically
 

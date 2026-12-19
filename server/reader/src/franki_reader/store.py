@@ -527,6 +527,19 @@ CREATE TABLE IF NOT EXISTS video_follows (
     PRIMARY KEY (kind, source)
 );
 
+-- Videos marked watched and episodes marked played from outside the app (media_store.py, the MCP's
+-- mark_videos_watched and mark_episodes_played): a video by its YouTube id (`source` is ''), an
+-- episode by its show's feed and its guid. Kept apart from `readings` on purpose: a mark is never a
+-- reading, so it adds nothing to the reading log, its minutes or the level, and it works for a video
+-- or an episode that was never prepared. The app lists a marked one as Watched or Played.
+CREATE TABLE IF NOT EXISTS media_marks (
+    kind TEXT NOT NULL,
+    source TEXT NOT NULL,
+    item TEXT NOT NULL,
+    marked_at TEXT NOT NULL,
+    PRIMARY KEY (kind, source, item)
+);
+
 -- Automatic preparing (auto_prepare.py, auto_store.py). `auto_sources`: the followed shows (kind
 -- 'podcast', by feed), channels and playlists whose new episodes and videos are prepared without a tap,
 -- in `language`. `auto_considered`: each episode (by guid) or video (by id) already decided on, and how
