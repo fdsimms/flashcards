@@ -249,3 +249,57 @@ def test_claude_ipa_keeps_the_usage_of_an_answer_it_cant_use(
     with pytest.raises(IpaFailed) as failed:
         finish(write("es", [("carenaje", "El carenaje.")]))
     assert failed.value.usage.output_tokens == 900  # the call is still paid for
+
+
+def pronunciation_client(writer: Any) -> tuple[TestClient, Engine]:
+    conn = store.connect(":memory:")
+    engine = Engine(conn, None, None, lambda: NOW, random.Random(1), write_ipa=writer)
+    return started(create_app(engine, "open sesame")), engine
+
+
+def ask_pronunciations(c: TestClient, ask_claude: bool) -> dict[str, Any]:
+    # viktig and fjerde have no entry in the Norwegian table, tre has one.
+    body = {
+        "entries": [
+            {"language": "nb", "entry": "viktig", "line": "Det er viktig."},
+            {"language": "nb", "entry": "sjekke inn"},
+            {"language": "nb", "entry": "fjerde"},
+            {"language": "nb", "entry": "tre"},
+        ],
+        "ask_claude": ask_claude,
+    }
+    return c.post("/api/pronunciations", json=body, headers=AUTH).json()  # type: ignore[no-any-return]
+
+
+def test_a_deck_entry_is_asked_of_claude_only_when_asked_to_and_only_once() -> None:
+    writer = Writer(ipa="ˈʋɪkːtɪ")
+    c, _ = pronunciation_client(writer)
+
+    plain = ask_pronunciations(c, False)
+    assert plain["claude"] == "not asked" and writer.asked == []
+    assert [p and p["source"] for p in plain["pronunciations"]] == [None, None, None, "wiktionary"]
+
+    answer = ask_pronunciations(c, True)
+    # A phrase and a word the table has aren't asked about; a word with no line is asked by itself.
+    assert writer.asked == [[("viktig", "Det er viktig."), ("fjerde", "fjerde")]]
+    assert answer["claude"] == "ok"
+    sources = [p and p["source"] for p in answer["pronunciations"]]
+    assert sources == ["ai", None, "ai", "wiktionary"]
+    assert answer["pronunciations"][0]["ipa"] == "/ˈʋɪkːtɪ/"
+
+    ask_pronunciations(c, True)
+    assert len(writer.asked) == 1  # written already: no second call
+
+
+def test_a_pronunciation_with_no_claude_on_the_server_says_so() -> None:
+    c, _ = pronunciation_client(None)
+    answer = ask_pronunciations(c, True)
+    assert answer["claude"] == "off"
+    assert [p and p["source"] for p in answer["pronunciations"]] == [None, None, None, "wiktionary"]
+
+
+def test_a_failed_call_is_reported_and_leaves_the_words_empty() -> None:
+    c, _ = pronunciation_client(Writer(fail=True))
+    answer = ask_pronunciations(c, True)
+    assert answer["claude"] == "failed"
+    assert [p and p["source"] for p in answer["pronunciations"]] == [None, None, None, "wiktionary"]

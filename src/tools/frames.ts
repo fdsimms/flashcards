@@ -24,6 +24,11 @@ import { THAI_ENDINGS, THAI_FRAMES } from './thai/frames';
  * To add a frame: one entry in `FRAMES`, then a line for it in each language's file that says it
  * (src/tools/thai/frames.ts). A language without a line for a frame simply doesn't offer it, and
  * tests/tools/frames.test.ts fails on a pattern for an unknown frame, a missing gap or a missing romanization.
+ *
+ * A grammar point whose definition names several constructions (server/reader grammar_points.json: Norwegian
+ * Future is skal and kommer til å, Greek θα is will and would) needs a frame for each one worth learning. A point
+ * practiced by only one of them teaches the learner that the other doesn't exist: the lesson says both, the
+ * cards drill one.
  */
 
 /** What kind of word a slot takes. A note joins one with the tag `cat::<id>` (`categoryTag`). */

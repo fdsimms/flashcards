@@ -35,7 +35,7 @@ def notes(desktop, fields: str = FIELDS) -> list[int]:
     )["notes"]
 
 
-def reader_answering(by_entry: dict[str, dict[str, str]] | None):
+def reader_answering(by_entry: dict[str, dict[str, str]] | None, claude: str = "ok"):
     """Read & Listen's /api/pronunciations: `by_entry` for each entry asked (None: out of reach), and what it was asked."""
     asked: list[dict] = []
 
@@ -44,7 +44,7 @@ def reader_answering(by_entry: dict[str, dict[str, str]] | None):
         asked.append(body)
         if by_entry is None:
             return httpx.Response(502)
-        return httpx.Response(200, json={"pronunciations": [by_entry.get(e["entry"]) for e in body["entries"]]})
+        return httpx.Response(200, json={"pronunciations": [by_entry.get(e["entry"]) for e in body["entries"]], "claude": claude})
 
     client = ReaderClient(ReaderSettings("http://reader", "pw"), httpx.AsyncClient(transport=httpx.MockTransport(handler)))
     return client, asked
@@ -97,7 +97,7 @@ async def test_a_thai_entry_goes_with_its_transliteration(cm, desktop):
         done = await call(c, "fill_pronunciation", dry_run=False)
         # Checked against the romanization, so it isn't tagged as unverified.
         assert (await call(c, "find_notes", query="tag:ipa-unverified"))["total"] == 0
-    assert asked[-1]["entries"] == [{"language": "th", "entry": "ส่วนใหญ่", "reading": "sùan-yài"}]
+    assert asked[-1]["entries"] == [{"language": "th", "entry": "ส่วนใหญ่", "reading": "sùan-yài", "line": ""}]
     assert done["filled"] == [{"note_id": nid, "word": "ส่วนใหญ่", "ipa": "/sua̯n˨˩.jaj˨˩/", "source": "parts"}]
     out = desktop.run("sync", "+", "fields", f"nid:{nid}")["fields"][str(nid)]
     assert out["Pronunciation"] == "/sua̯n˨˩.jaj˨˩/"
@@ -197,6 +197,35 @@ async def test_an_english_entry_is_asked_for_as_en(cm, desktop):
     reader, asked = reader_answering({"cachinnation": {"ipa": "/kækɪˈneɪʃ(ə)n/", "source": "wiktionary"}})
     async with Client(build_server(cm, reader=reader)) as c:
         done = await call(c, "fill_pronunciation", dry_run=False)
-    assert asked[-1]["entries"] == [{"language": "en", "entry": "cachinnation", "reading": ""}]
+    assert asked[-1]["entries"] == [{"language": "en", "entry": "cachinnation", "reading": "", "line": ""}]
     assert done["other_languages"] == {} and done["written"] == 1
     assert desktop.run("sync", "+", "fields", f"nid:{nid}")["fields"][str(nid)]["Pronunciation"] == "/kækɪˈneɪʃ(ə)n/"
+
+
+async def test_a_word_no_table_has_goes_with_its_example_for_claude_to_write(cm, desktop):
+    note = lambda **f: json.dumps(f)  # noqa: E731
+    nid = desktop.run(
+        "add-notetype", "Omnilanguage", "Entry,Meaning,Language,Context,Pronunciation",
+        "+", "add-fields-note", "Omnilanguage", "Norsk",
+        note(Entry="fjerde", Meaning="fourth", Language="norwegian", Context="Bursdagen min er den <b>fjerde</b> mars.<br>Andre linje."),
+        "+", "sync",
+    )["notes"][0]
+    reader, asked = reader_answering({"fjerde": {"ipa": "/²fjæːɾə/", "source": "ai"}})
+    async with Client(build_server(cm, reader=reader)) as c:
+        done = await call(c, "fill_pronunciation", dry_run=False)
+        assert done["claude_ipa"] == "ok"
+        assert (await call(c, "find_notes", query="tag:ipa-unverified"))["total"] == 1
+    assert asked[-1]["ask_claude"] is True
+    assert asked[-1]["entries"] == [{"language": "nb", "entry": "fjerde", "reading": "", "line": "Bursdagen min er den fjerde mars."}]
+    assert desktop.run("sync", "+", "fields", f"nid:{nid}")["fields"][str(nid)]["Pronunciation"] == "/²fjæːɾə/"
+
+
+async def test_ask_claude_can_be_turned_off_and_a_server_without_a_key_is_reported(cm, desktop):
+    notes(desktop)
+    reader, asked = reader_answering(ANSWERS, claude="off")
+    async with Client(build_server(cm, reader=reader)) as c:
+        off = await call(c, "fill_pronunciation", ask_claude=False)
+        assert asked[-1]["ask_claude"] is False
+        keyless = await call(c, "fill_pronunciation")
+    assert asked[-1]["ask_claude"] is True and keyless["claude_ipa"] == "off"
+    assert off["claude_ipa"] == "off"  # whatever the server answered; the tool doesn't hide it
