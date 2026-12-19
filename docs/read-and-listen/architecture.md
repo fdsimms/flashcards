@@ -2223,6 +2223,15 @@ the YouTube app. A YouTube video's subtitles, read under the video as it plays (
   player (`EpisodePane`), which is at the bottom with the lines above it, since the lines are what is
   read and the player is what the thumb reaches; it has its own play button, so the floating one is
   video only.
+- **The mini player is the way back to the last video** (19 December 2026, the owner choosing from a
+  mock). A video plays only in YouTube's player on Watch, so it can't be in Up Next, and leaving
+  Watch used to lose the place. Watch keeps the video's id, title, channel, list and second
+  (`src/reader/videoPlace.ts`, `video-place.json` on the phone, one video, written every 5 seconds
+  while it plays and as Watch closes; `useKeepVideoPlace`). The bottom accessory then shows
+  `VideoMiniPlayer` instead of Up Next's pill (`useVideoPill`): the thumbnail, title and channel, with
+  no Play. A tap on it, or its button, opens Watch on that video from that second, playing; the X
+  forgets the video. It shows until Up Next plays something again, and the last 30 seconds of a video
+  or its first 10 (for a video not kept before) aren't kept, as for an episode.
 - Podcasts came next (below).
 
 ## Podcasts
