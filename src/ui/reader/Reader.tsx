@@ -17,7 +17,7 @@ import { firstLine, paragraphs, playableNear, rangeOf } from '../../reader/playb
 import { nextInOrder, playOrder, stepLength, upNextOrder, type LengthStep } from '../../reader/shelf';
 import { shelfCards } from '../../reader/downloads';
 import { untranslated, UNTRANSLATED_NOTE } from '../../reader/ownText';
-import { answerQuiz, formatDuration, heard, isFlagged, listenedOnly, lookUp, startSession, toggleFlag, toLog, type Session } from '../../reader/session';
+import { activeSeconds, answerQuiz, formatDuration, heard, isFlagged, listenedOnly, lookUp, setActive, startSession, toggleFlag, toLog, type Session } from '../../reader/session';
 import { locate, phraseRange, phrasePart, phraseText, type PhrasePick } from '../../reader/phrase';
 import { choicesView, holdsPlayAll } from '../../reader/choices';
 import { buildCheck, loggedScore, type CheckPicks, type CheckQuestion } from '../../reader/check';
@@ -376,6 +376,17 @@ export function Reader({ api, playerHost, source, settings, onSettings, onPlayWo
     return () => sub.remove();
   }, []);
 
+  // The time logged for a text is the time it was in front of the learner or sounding, not the time
+  // since it opened: left open in the background with nothing playing, the clock stops (activeTime.ts).
+  const [front, setFront] = useState(AppState.currentState === 'active');
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (state) => setFront(state === 'active'));
+    return () => sub.remove();
+  }, []);
+  useEffect(() => {
+    setSession((s) => (s ? setActive(s, front || sounding, Date.now()) : s));
+  }, [front, sounding, session?.textId]);
+
   useEffect(() => { load(); }, [source]); // eslint-disable-line react-hooks/exhaustive-deps -- loads once per source
 
   // A line has played to its end (or has no sound): once every line has, the words appear.
@@ -413,7 +424,7 @@ export function Reader({ api, playerHost, source, settings, onSettings, onPlayWo
     if (!text || source.kind !== 'past' || listenLogged.current) return;
     listenLogged.current = true;
     try {
-      await api.logListen(text.id, session ? (Date.now() - session.startedAt) / 1000 : undefined);
+      await api.logListen(text.id, session ? activeSeconds(session, Date.now()) : undefined);
     } catch {
       // Not counted: it's offered again, which is the better way to be wrong.
     }
@@ -648,7 +659,7 @@ export function Reader({ api, playerHost, source, settings, onSettings, onPlayWo
     // Only when the phrase or the drag changes: the text sits still under the popup.
   }, [phraseKey, phraseDrag.dragging]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const seconds = session ? Math.round((Date.now() - session.startedAt) / 1000) : 0;
+  const seconds = session ? activeSeconds(session, Date.now()) : 0;
   const hasAudio = text ? firstLine(text.lines) !== null : false;
   // A wide window (an iPad in landscape) keeps the tapped word in a panel beside the text while it's being read.
   const wordPanel = sidePanelFits(windowWidth) && !!text && !!session && !ended && !listenOnly;

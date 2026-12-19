@@ -1,6 +1,7 @@
 // One reading of one text: what was looked up, what was marked unknown, and how long it took.
 // Pure, so it's tested; the reader screen holds one of these in state.
 import type { ReaderText, ReadingLog } from './api';
+import { countedSeconds, running, setRunning, type Stopwatch } from './activeTime';
 import type { Quiz } from './guess';
 
 /** A quiz as it was answered: its four choices and the one picked (null for "I don't know"), so a second tap on the word shows the same record instead of asking again. */
@@ -8,7 +9,8 @@ export type QuizAnswer = { quiz: Quiz; picked: number | null };
 
 export type Session = {
   textId: number;
-  startedAt: number;
+  /** Time the text was in front of the learner or playing (activeTime.ts), not the time since it opened. */
+  watch: Stopwatch;
   glossed: string[];
   flagged: string[];
   quizRight: string[]; // words answered right in the meaning quiz
@@ -19,7 +21,7 @@ export type Session = {
 };
 
 export function startSession(text: ReaderText, now: number): Session {
-  return { textId: text.id, startedAt: now, glossed: [], flagged: [], quizRight: [], quizWrong: [], quizAnswers: {}, audioSpeed: null, listenOnly: false };
+  return { textId: text.id, watch: running(now), glossed: [], flagged: [], quizRight: [], quizWrong: [], quizAnswers: {}, audioSpeed: null, listenOnly: false };
 }
 
 export function lookUp(session: Session, word: string): Session {
@@ -50,6 +52,17 @@ export function listenedOnly(session: Session): Session {
   return session.listenOnly ? session : { ...session, listenOnly: true };
 }
 
+/** The app went to the background with nothing playing (`on` false), or came back, or sound started or stopped. */
+export function setActive(session: Session, on: boolean, now: number): Session {
+  const watch = setRunning(session.watch, on, now);
+  return watch === session.watch ? session : { ...session, watch };
+}
+
+/** How long the text has been read or listened to, in whole seconds. */
+export function activeSeconds(session: Session, now: number): number {
+  return countedSeconds(session.watch, now);
+}
+
 export function isFlagged(session: Session, word: string): boolean {
   return session.flagged.includes(word);
 }
@@ -69,7 +82,7 @@ export function toLog(
     words_flagged: session.flagged,
     audio_speed: session.audioSpeed,
     listen_only: session.listenOnly,
-    seconds: Math.max(0, Math.round((now - session.startedAt) / 1000)),
+    seconds: activeSeconds(session, now),
   };
 }
 
