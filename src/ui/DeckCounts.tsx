@@ -26,17 +26,21 @@ export function DeckTotalsCard({ totals: t, compact = false, waiting, waitingPar
 }) {
   const c = useTheme();
   const column = compact ? 52 : 64;
-  const heldRow = (key: string, label: string, n: { notes: number; cards: number } | undefined) => (n?.cards ? (
+  const heldRow = (key: string, label: string, hint: string, n: { notes: number; cards: number } | undefined) => (n?.cards ? (
     <View key={key} accessible accessibilityLabel={`${label}: ${n.notes} notes, ${n.cards} cards`} style={{ flexDirection: 'row', alignItems: 'center', gap: space.m }}>
       <View style={{ flex: 1 }}>
         <Text style={{ ...type.body, color: c.text }}>{label}</Text>
-        {compact ? null : <Text style={{ ...type.footnote, color: c.textSecondary }}>Of the new cards, held back for now. AnkiMobile and Anki show them.</Text>}
+        {compact ? null : <Text style={{ ...type.footnote, color: c.textSecondary }}>{hint}</Text>}
       </View>
       <Text style={{ ...type.body, color: c.text, width: column, textAlign: 'right', fontVariant: ['tabular-nums'] }}>{n.notes.toLocaleString()}</Text>
       <Text style={{ ...type.body, color: c.text, width: column, textAlign: 'right', fontVariant: ['tabular-nums'] }}>{n.cards.toLocaleString()}</Text>
     </View>
   ) : null);
-  const heldRows = [heldRow('waiting', 'Waiting for their word', waiting), heldRow('waitingParts', 'Waiting for their parts', waitingParts), heldRow('waitingSeries', 'Waiting for the word before', waitingSeries)].filter((r) => r !== null);
+  const heldRows = [
+    heldRow('waiting', 'Waiting for the main card', "Included in New. Reverse and listening cards start once you know the word's main card well.", waiting),
+    heldRow('waitingParts', 'Waiting for their parts', 'Included in New. Compound words start once you know each of their parts.', waitingParts),
+    heldRow('waitingSeries', 'Waiting for the word before', 'Included in New. Months, numbers and the like start once the word before has been studied.', waitingSeries),
+  ].filter((r) => r !== null);
   return (
     <Card>
       <View style={{ flexDirection: 'row', gap: space.m }}>
@@ -91,7 +95,7 @@ export function DeckCounts({ row, repo }: { row?: DeckRow; repo: Pick<Repo, 'lis
         {!t ? <Help>This deck isn't in the deck list. Go back and open it again.</Help> : (
           <>
             <DeckTotalsCard totals={t} waiting={waiting?.deck === deck ? waiting : undefined} waitingParts={waitingParts?.deck === deck ? waitingParts : undefined} waitingSeries={waitingSeries?.deck === deck ? waitingSeries : undefined} />
-            {waiting && waiting.deck === deck && waiting.cards ? <Help>{"New reverse and listening cards wait until their word's own card is scheduled far enough out (Deck options), then come in as new cards."}</Help> : null}
+            {waiting && waiting.deck === deck && waiting.cards ? <Help>{"A word's reverse and listening cards wait until its main card is scheduled far enough out (Deck options). Then they come up as new cards."}</Help> : null}
             {waitingParts && waitingParts.deck === deck && waitingParts.cards ? <Help>A compound word's new cards wait until each of its parts is a card you know, then come in as new cards.</Help> : null}
             {waitingSeries && waitingSeries.deck === deck && waitingSeries.cards ? <Help>Months, days of the week, numbers and ordinals come in order. Each new card waits until the word before it has been started.</Help> : null}
             <Help>A note shows under each state its cards are in, so the totals can add up to more than the deck's notes.</Help>
