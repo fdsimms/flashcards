@@ -1126,8 +1126,12 @@ for all of it: **Answer by speaking** (Settings, Speaking), off until turned on.
   otherwise (`renderCard`). The MCP's `fill_pronunciation` fills the field for notes already in the deck,
   from `/api/pronunciations` (`ipa.ipa_of_entry`, the same lookup a text's token gets, so a card and the
   popup agree; a Thai note sends its Transliteration for `parts` to be checked against): previewed first, never over a field with anything in it, and a note whose IPA is `ai`
-  is tagged `ipa-unverified`. It reads only and never asks Claude for a word's IPA, so it costs nothing.
-  A daily fill for notes added since (`set_pronunciation_auto_fill`) is off until the owner turns it on.
+  is tagged `ipa-unverified`. A single word the tables lack (most of Norwegian's: Wiktionary's Bokmål entries
+  mostly have no pronunciation) is written by Claude from the note's example sentence when the call sets `ask_claude`
+  (the MCP's default, 19 December 2026, by the owner's decision): the cheap model, a few cents a batch, kept in `word_ipa`
+  so a word is asked once, and the response's `claude` says "off" (no key on the server) or "failed" (the call failed, or one
+  did within `FAILURE_COOLDOWN`) so the MCP can tell the owner. A phrase is never asked. Without `ask_claude` it reads only and costs nothing.
+  A daily fill for notes added since (`set_pronunciation_auto_fill`) is off until the owner turns it on, and asks Claude too.
   The field is in `omnilanguageFieldNames`, after Forms, where `add_field` puts it: the live note type
   needs it too (`add_field`, which makes every device download the whole collection once, so sync every
   device first), or a TSV with no `#columns` header maps by position onto a field that isn't there.

@@ -7,6 +7,7 @@ from fastapi import APIRouter, BackgroundTasks, HTTPException
 from pydantic import BaseModel, Field
 
 from franki_reader import (
+    ai_ipa,
     ask_card,
     aspect,
     conjugation,
@@ -16,7 +17,7 @@ from franki_reader import (
     store,
     wanikani_senses,
 )
-from franki_reader.coverage import Checker
+from franki_reader.coverage import Checker, is_word
 from franki_reader.ipa import ipa_of_entry
 from franki_reader.languages import Code
 from franki_reader.mnemonics import (
@@ -48,10 +49,25 @@ class PronunciationIn(BaseModel):
     # The note's KanaReading for Japanese, which the IPA is written from (Sudachi's when empty), and its
     # Transliteration for Thai, which a compound's IPA put together from its parts is checked against.
     reading: str = Field(default="", max_length=200)
+    # The note's example sentence, which tells Claude which word it is and where the stress falls
+    # when `ask_claude` is set.
+    line: str = Field(default="", max_length=400)
 
 
 class PronunciationsIn(BaseModel):
     entries: list[PronunciationIn] = Field(max_length=MAX_PRONUNCIATIONS)
+    # Have Claude write the IPA of a single word the tables have none for (a few cents a batch).
+    ask_claude: bool = False
+
+
+class PronunciationOut(BaseModel):
+    ipa: str
+    source: str
+
+
+class PronunciationsOut(BaseModel):
+    pronunciations: list[PronunciationOut | None]
+    claude: Literal["not asked", "ok", "off", "failed"]
 
 
 class MnemonicIn(BaseModel):
@@ -343,16 +359,40 @@ def router(ctx: AppContext) -> APIRouter:
         return {"forms": [conjugation.form_lines(v.entry, v.reading) for v in body.verbs]}
 
     @routes.post("/api/pronunciations", dependencies=authed)
-    def pronunciations(body: PronunciationsIn) -> dict[str, list[dict[str, str] | None]]:
+    async def pronunciations(body: PronunciationsIn) -> PronunciationsOut:
         """Each entry's IPA and where it's from (ipa.SOURCE_*), or None when there is none to show (a
         phrase, a word the table lacks, a Thai compound whose parts don't agree with its
-        romanization): the MCP's fill_pronunciation asks here. Reads only: it never
-        asks Claude for a word's IPA, so it costs nothing, and uses the IPA Claude already wrote for texts."""
-        found: list[dict[str, str] | None] = []
-        for e in body.entries:
-            result = ipa_of_entry(e.entry, e.language, e.reading, engine.ai_ipa(e.language))
-            found.append({"ipa": result[0], "source": result[1]} if result else None)
-        return {"pronunciations": found}
+        romanization): the MCP's fill_pronunciation asks here. It asks Claude for a word's IPA only
+        when `ask_claude` is set, and then only for a single word the tables lack, once (ai_ipa.py);
+        `claude` says how that went: "not asked", "ok", "off" (no key on the server) or "failed"."""
+
+        def lookup(e: PronunciationIn) -> tuple[str, str] | None:
+            return ipa_of_entry(e.entry, e.language, e.reading, engine.ai_ipa(e.language))
+
+        results = [lookup(e) for e in body.entries]
+        claude: Literal["not asked", "ok", "off", "failed"] = "not asked"
+        if body.ask_claude:
+            claude = "ok"
+            for language in {e.language for e in body.entries}:
+                wanted = [
+                    ai_ipa.Wanted(e.entry.strip(), e.line.strip() or e.entry.strip())
+                    for e, found in zip(body.entries, results, strict=True)
+                    if e.language == language
+                    and found is None
+                    and is_word(e.entry)
+                    and " " not in e.entry.strip()
+                    and not any(c.isdigit() for c in e.entry)
+                ]
+                outcome = await engine.fill_entry_ipa(language, wanted)
+                if outcome != "ok":
+                    claude = outcome
+            results = [lookup(e) for e in body.entries]
+        return PronunciationsOut(
+            pronunciations=[
+                PronunciationOut(ipa=r[0], source=r[1]) if r else None for r in results
+            ],
+            claude=claude,
+        )
 
     @routes.post("/api/reading-lines", dependencies=authed)
     async def reading_lines_route(body: ReadingLinesIn) -> dict[str, Any]:

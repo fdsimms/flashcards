@@ -6453,7 +6453,7 @@
     "/api/pronunciations": {
       "post": {
         "summary": "Pronunciations",
-        "description": "Each entry's IPA and where it's from (ipa.SOURCE_*), or None when there is none to show (a\nphrase, a word the table lacks, a Thai compound whose parts don't agree with its\nromanization): the MCP's fill_pronunciation asks here. Reads only: it never\nasks Claude for a word's IPA, so it costs nothing, and uses the IPA Claude already wrote for texts.",
+        "description": "Each entry's IPA and where it's from (ipa.SOURCE_*), or None when there is none to show (a\nphrase, a word the table lacks, a Thai compound whose parts don't agree with its\nromanization): the MCP's fill_pronunciation asks here. It asks Claude for a word's IPA only\nwhen `ask_claude` is set, and then only for a single word the tables lack, once (ai_ipa.py);\n`claude` says how that went: \"not asked\", \"ok\", \"off\" (no key on the server) or \"failed\".",
         "operationId": "pronunciations_api_pronunciations_post",
         "parameters": [
           {
@@ -6489,24 +6489,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "additionalProperties": {
-                    "type": "array",
-                    "items": {
-                      "anyOf": [
-                        {
-                          "type": "object",
-                          "additionalProperties": {
-                            "type": "string"
-                          }
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    }
-                  },
-                  "title": "Response Pronunciations Api Pronunciations Post"
+                  "$ref": "#/components/schemas/PronunciationsOut"
                 }
               }
             }
@@ -13987,6 +13970,12 @@
             "maxLength": 200,
             "title": "Reading",
             "default": ""
+          },
+          "line": {
+            "type": "string",
+            "maxLength": 400,
+            "title": "Line",
+            "default": ""
           }
         },
         "type": "object",
@@ -13995,6 +13984,24 @@
           "entry"
         ],
         "title": "PronunciationIn"
+      },
+      "PronunciationOut": {
+        "properties": {
+          "ipa": {
+            "type": "string",
+            "title": "Ipa"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ipa",
+          "source"
+        ],
+        "title": "PronunciationOut"
       },
       "PronunciationsIn": {
         "properties": {
@@ -14005,6 +14012,11 @@
             "type": "array",
             "maxItems": 100,
             "title": "Entries"
+          },
+          "ask_claude": {
+            "type": "boolean",
+            "title": "Ask Claude",
+            "default": false
           }
         },
         "type": "object",
@@ -14012,6 +14024,40 @@
           "entries"
         ],
         "title": "PronunciationsIn"
+      },
+      "PronunciationsOut": {
+        "properties": {
+          "pronunciations": {
+            "items": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/PronunciationOut"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Pronunciations"
+          },
+          "claude": {
+            "type": "string",
+            "enum": [
+              "not asked",
+              "ok",
+              "off",
+              "failed"
+            ],
+            "title": "Claude"
+          }
+        },
+        "type": "object",
+        "required": [
+          "pronunciations",
+          "claude"
+        ],
+        "title": "PronunciationsOut"
       },
       "QuestionIn": {
         "properties": {

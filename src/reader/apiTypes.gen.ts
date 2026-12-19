@@ -1856,8 +1856,9 @@ export interface paths {
          * Pronunciations
          * @description Each entry's IPA and where it's from (ipa.SOURCE_*), or None when there is none to show (a
          *     phrase, a word the table lacks, a Thai compound whose parts don't agree with its
-         *     romanization): the MCP's fill_pronunciation asks here. Reads only: it never
-         *     asks Claude for a word's IPA, so it costs nothing, and uses the IPA Claude already wrote for texts.
+         *     romanization): the MCP's fill_pronunciation asks here. It asks Claude for a word's IPA only
+         *     when `ask_claude` is set, and then only for a single word the tables lack, once (ai_ipa.py);
+         *     `claude` says how that went: "not asked", "ok", "off" (no key on the server) or "failed".
          */
         post: operations["pronunciations_api_pronunciations_post"];
         delete?: never;
@@ -4343,11 +4344,38 @@ export interface components {
              * @default
              */
             reading: string;
+            /**
+             * Line
+             * @default
+             */
+            line: string;
+        };
+        /** PronunciationOut */
+        PronunciationOut: {
+            /** Ipa */
+            ipa: string;
+            /** Source */
+            source: string;
         };
         /** PronunciationsIn */
         PronunciationsIn: {
             /** Entries */
             entries: components["schemas"]["PronunciationIn"][];
+            /**
+             * Ask Claude
+             * @default false
+             */
+            ask_claude: boolean;
+        };
+        /** PronunciationsOut */
+        PronunciationsOut: {
+            /** Pronunciations */
+            pronunciations: (components["schemas"]["PronunciationOut"] | null)[];
+            /**
+             * Claude
+             * @enum {string}
+             */
+            claude: "not asked" | "ok" | "off" | "failed";
         };
         /** QuestionIn */
         QuestionIn: {
@@ -9061,11 +9089,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: ({
-                            [key: string]: string;
-                        } | null)[];
-                    };
+                    "application/json": components["schemas"]["PronunciationsOut"];
                 };
             };
             /** @description Validation Error */

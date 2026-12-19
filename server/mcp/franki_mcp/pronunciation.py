@@ -7,13 +7,16 @@ Japanese written by rule from the note's KanaReading, and the IPA Claude wrote f
 table has none. So a card shows what the reader's word popup shows for the same word. The server
 does the lookup; this module finds the notes with an empty field and writes what comes back.
 
-A field that already holds anything is never overwritten: a correction made in Anki stays. A note
-whose IPA was written by Claude gets the tag `ipa-unverified`, so it can be found and checked.
+A word no table has is, unless `ask_claude` is off, written by Claude from the note's example sentence
+(a few cents a batch, and asked once per word: Read & Listen keeps the answer). A field that already
+holds anything is never overwritten: a correction made in Anki stays. A note whose IPA was written by
+Claude gets the tag `ipa-unverified`, so it can be found and checked.
 """
 
 from __future__ import annotations
 
 import logging
+import re
 from dataclasses import dataclass
 from typing import Any
 
@@ -72,6 +75,7 @@ class Candidate:
     word: str
     code: str
     reading: str = ""  # a Japanese word's KanaReading, a Thai word's Transliteration
+    line: str = ""  # the note's first example sentence, which tells Claude which word it is
 
 
 @dataclass
@@ -91,11 +95,18 @@ class Planned:
 
 @dataclass
 class FillPlan:
+    # "not asked", "ok", "off" (no Claude key on the server) or "failed": how asking Claude for the words no table has went.
+    claude: str
     filled: list[Planned]
     not_found: list[str]
     unsupported: dict[str, int]
     # Words that have IPA beyond the limit, for the next call.
     remaining: int
+
+
+def first_example(context: str) -> str:
+    """The note's first example sentence as plain text (a Context with numbered senses has one a line)."""
+    return _plain(re.split(r"<br\s*/?>|\n", context, maxsplit=1)[0])
 
 
 def code_of(language: str, deck: str) -> str:
@@ -134,21 +145,33 @@ def survey(col: Collection, query: str = "") -> Survey:
         reading = _plain(note[reading_field]) if reading_field in note else ""
         if code == "ja" and reading:
             reading = omnilanguage.first_reading(note[reading_field])
-        candidates.append(Candidate(nid, word, code, reading))
+        line = first_example(note["Context"]) if "Context" in note else ""
+        candidates.append(Candidate(nid, word, code, reading, line))
     return Survey(candidates, unsupported)
 
 
-async def lookup(reader: ReaderClient, candidates: list[Candidate]) -> list[dict[str, str] | None]:
-    """Read & Listen's IPA for each candidate, in order (None where it has none to show)."""
+async def lookup(
+    reader: ReaderClient, candidates: list[Candidate], ask_claude: bool
+) -> tuple[list[dict[str, str] | None], str]:
+    """Read & Listen's IPA for each candidate, in order (None where it has none to show), and how asking
+    Claude went ("not asked", "ok", or what went wrong: "off" with no key on the server, "failed")."""
     found: list[dict[str, str] | None] = []
+    claude = "not asked"
     for start in range(0, len(candidates), MAX_PER_CALL):
         batch = candidates[start : start + MAX_PER_CALL]
-        body = {"entries": [{"language": c.code, "entry": c.word, "reading": c.reading} for c in batch]}
-        found += (await reader.post("/api/pronunciations", body))["pronunciations"]
-    return found
+        body = {
+            "entries": [{"language": c.code, "entry": c.word, "reading": c.reading, "line": c.line} for c in batch],
+            "ask_claude": ask_claude,
+        }
+        answer = await reader.post("/api/pronunciations", body)
+        found += answer["pronunciations"]
+        said = answer.get("claude", "not asked")
+        if claude in ("not asked", "ok"):
+            claude = said
+    return found, claude
 
 
-def plan(survey_: Survey, found: list[dict[str, str] | None], limit: int | None) -> FillPlan:
+def plan(survey_: Survey, found: list[dict[str, str] | None], limit: int | None, claude: str = "not asked") -> FillPlan:
     """What filling would write. `limit` counts the notes that have IPA, so words the tables lack
     (which stay empty and would come first every time) never use up a batch."""
     filled: list[Planned] = []
@@ -159,7 +182,7 @@ def plan(survey_: Survey, found: list[dict[str, str] | None], limit: int | None)
         else:
             not_found.append(c.word)
     chosen = filled if limit is None else filled[:limit]
-    return FillPlan(chosen, not_found, survey_.unsupported, len(filled) - len(chosen))
+    return FillPlan(claude, chosen, not_found, survey_.unsupported, len(filled) - len(chosen))
 
 
 def apply(col: Collection, fill: FillPlan) -> int:
@@ -187,10 +210,13 @@ class FillResult:
     written: int
 
 
-async def fill(cm: CollectionManager, reader: ReaderClient, query: str, limit: int | None, dry_run: bool) -> FillResult:
+async def fill(
+    cm: CollectionManager, reader: ReaderClient, query: str, limit: int | None, dry_run: bool, ask_claude: bool = True
+) -> FillResult:
     """Finds the notes (a read), asks Read & Listen for their IPA, then writes it (unless `dry_run`)."""
     found_notes = await cm.read(lambda col: survey(col, query))
-    planned = plan(found_notes, await lookup(reader, found_notes.candidates), limit)
+    found, claude = await lookup(reader, found_notes.candidates, ask_claude)
+    planned = plan(found_notes, found, limit, claude)
     if dry_run or not planned.filled:
         return FillResult(planned, 0)
     return FillResult(planned, await cm.write(lambda col: apply(col, planned)))
@@ -217,15 +243,19 @@ def register(server: MCPServer, cm: CollectionManager, reader: ReaderClient) -> 
     """The pronunciation tool: fill_pronunciation (a batch, previewed first)."""
 
     @server.tool(annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False, openWorldHint=False))
-    async def fill_pronunciation(query: str = "", limit: int = 20, dry_run: bool = True) -> dict[str, Any]:
+    async def fill_pronunciation(
+        query: str = "", limit: int = 20, dry_run: bool = True, ask_claude: bool = True
+    ) -> dict[str, Any]:
         """Fills the Pronunciation field (IPA) of Omnilanguage notes that have it empty, for Franki to
         show on a card, from Read & Listen's server: Wiktionary's pronunciations (Thai, Spanish,
         German, French, Russian, Greek, Polish, Norwegian, English), a Thai compound or phrase put together
         from its words' entries when it agrees with the note's Transliteration syllable for syllable
         and tone for tone (source "parts"), Japanese written by rule from the note's KanaReading
         (approximate: no pitch accent), and IPA Claude wrote for a text where Wiktionary has none,
-        which is tagged ipa-unverified. Phrases and words with no entry are left empty and listed in
-        not_found. Needs Read & Listen running. `query` narrows the notes (Anki's search
+        which is tagged ipa-unverified. With ask_claude (the default), a single word no table has is
+        written by Claude from the note's example sentence, a few cents a batch, and asked once per
+        word; claude_ipa says "off" when the server has no Claude key and "failed" when the call failed
+        (those words stay in not_found). Phrases are left empty and listed in not_found. Needs Read & Listen running. `query` narrows the notes (Anki's search
         syntax, e.g. "deck:Polski"); `limit` is how many notes, up to 100, counting only notes that
         have IPA to write. With dry_run (the default) nothing is written: show the user the first
         lines and the not_found count, and write only once they agree. A field that has anything in
@@ -233,7 +263,7 @@ def register(server: MCPServer, cm: CollectionManager, reader: ReaderClient) -> 
         if not 1 <= limit <= MAX_PER_CALL:
             raise ToolError(f"limit must be between 1 and {MAX_PER_CALL}.")
         try:
-            result = await fill(cm, reader, query, limit, dry_run)
+            result = await fill(cm, reader, query, limit, dry_run, ask_claude)
         except MissingField as e:
             raise ToolError(MissingField.MESSAGE) from e
         except ToolError:
@@ -252,6 +282,7 @@ def register(server: MCPServer, cm: CollectionManager, reader: ReaderClient) -> 
             "other_languages": planned.unsupported,
             "remaining": planned.remaining,
             "auto_fill": auto,
+            "claude_ipa": planned.claude,
             "source": "Wiktionary (CC BY-SA 4.0) via Read & Listen, a Thai compound from its parts' entries; "
             "Japanese by rule from the kana reading; "
             f"IPA written by Claude is tagged {UNVERIFIED_TAG}",
