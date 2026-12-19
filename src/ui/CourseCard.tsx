@@ -4,7 +4,7 @@ import { ActivityIndicator, Animated, Easing, LayoutAnimation, View } from 'reac
 import { hasThai, thaiRoomOver } from '../core/script';
 import { LANGUAGES } from '../reader/languages';
 import { rehearsalParams } from '../reader/situations';
-import { checkCourseRow, courseRows, courseSummary, lessonRow, unitLesson, unitPlace, wordsToAdd, type CourseRow } from '../tools/courseCard';
+import { checkCourseRow, courseRows, courseSummary, lessonRow, unitLesson, unitPlace, wordsStudied, wordsToAdd, type CourseRow } from '../tools/courseCard';
 import { unitShare, type CourseProgress } from '../tools/courses';
 import { checkRow, levelsPassed } from '../tools/unitCheck';
 import { useUnitChecks } from '../tools/unitCheckStorage';
@@ -64,12 +64,18 @@ function CourseSummary({ course }: { course: CourseProgress }) {
   const check = checkRow(course, useUnitChecks());
   const lines = courseSummary(unit, check);
   const title = unit ? `Unit ${course.current! + 1}: ${unit.unit.title}` : 'Every unit is done';
+  const studied = unit ? wordsStudied(unit) : '';
   return (
-    <Tappable onPress={() => router.push({ pathname: '/course', params: { language: course.language } })} accessibilityRole="button" accessibilityLabel={[`${name} course`, title, ...lines].join('. ')} scaleTo={1}>
+    <Tappable onPress={() => router.push({ pathname: '/course', params: { language: course.language } })} accessibilityRole="button" accessibilityLabel={[`${name} course`, title, ...(unit ? [`${studied} words studied`] : []), ...lines].join('. ')} scaleTo={1}>
       <View style={{ flexDirection: 'row', gap: space.m, alignItems: 'center', paddingHorizontal: space.l, paddingVertical: space.m, borderTopWidth: hairline, borderTopColor: c.border }}>
         <View style={{ flex: 1, gap: space.xs }}>
-          <Text style={{ ...type.overline, color: c.textSecondary }}>{name}</Text>
-          <Text style={{ ...type.body, color: c.text }}>{title}</Text>
+          <View style={{ flexDirection: 'row', gap: space.m, alignItems: 'baseline' }}>
+            <Text style={{ ...type.body, color: c.text, flex: 1 }} numberOfLines={1}>
+              <Text style={{ ...type.overline, color: c.textSecondary }}>{`${name}  `}</Text>
+              {title}
+            </Text>
+            {unit ? <Text style={{ ...type.footnote, color: c.textSecondary }}>{studied}</Text> : null}
+          </View>
           {unit ? <Meter value={unitShare(unit)} color={c.accent} label={`${Math.round(unitShare(unit) * 100)}% of this unit`} /> : null}
           {lines.map((l) => <Text key={l} style={{ ...type.footnote, color: c.textSecondary }}>{l}</Text>)}
         </View>
