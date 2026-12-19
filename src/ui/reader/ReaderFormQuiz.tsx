@@ -141,15 +141,15 @@ export function ReaderFormQuiz({ api, language, textId, line, word, before, afte
 
           <View style={{ gap: space.xs }}>
             <Text style={{ ...type.overline, color: c.textSecondary }}>Dictionary form</Text>
-            <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: space.s }}>
-              <Text style={{ ...type.cardBack, color: c.accent }}>{word.lemma}</Text>
-              {word.gloss ? (
-                <View style={{ backgroundColor: c.fill, borderRadius: radius.pill, paddingHorizontal: space.m, paddingVertical: space.xs }}>
-                  <Text style={{ ...type.subhead, color: c.textSecondary }}>{word.gloss}</Text>
-                </View>
-              ) : null}
-            </View>
+            <Text style={{ ...type.cardBack, color: c.accent }}>{word.lemma}</Text>
           </View>
+
+          {word.gloss ? (
+            <View style={{ gap: space.xs }}>
+              <Text style={{ ...type.overline, color: c.textSecondary }}>Meaning in the line</Text>
+              <Text style={{ ...type.body, color: c.text }}>{word.gloss}</Text>
+            </View>
+          ) : null}
 
           <View
             style={{
