@@ -1,7 +1,9 @@
 import React, { useCallback, useEffect, useRef } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { WebView, type WebViewMessageEvent } from 'react-native-webview';
-import { ENDED, parsePlayerMessage, PLAYER_ORIGIN, playerErrorText, playerHtml, PLAYING } from '../../reader/video';
+import { setAudioModeAsync } from 'expo-audio';
+import { ENDED, KEEP_PLAYING_JS, parsePlayerMessage, PLAYER_ORIGIN, playerErrorText, playerHtml, PLAYING } from '../../reader/video';
+import { idleMode, LISTENING_MODE } from '../listeningAudio';
 import { useTheme } from '../theme';
 import { useOutputWake } from '../useOutputWake';
 
@@ -50,6 +52,12 @@ export function VideoPane({ id, autoplay = false, start, fill = false, bind, onT
     });
   }, [bind, call, wake]);
 
+  // Plays on with the screen locked while the video is open, then lets other apps' sound mix again.
+  useEffect(() => {
+    setAudioModeAsync(LISTENING_MODE).catch(() => undefined);
+    return () => { setAudioModeAsync(idleMode()).catch(() => undefined); };
+  }, []);
+
   const onMessage = (e: WebViewMessageEvent) => {
     const m = parsePlayerMessage(e.nativeEvent.data);
     if (!m) return;
@@ -71,6 +79,8 @@ export function VideoPane({ id, autoplay = false, start, fill = false, bind, onT
         javaScriptEnabled
         allowsInlineMediaPlayback
         mediaPlaybackRequiresUserAction={false}
+        injectedJavaScriptBeforeContentLoaded={KEEP_PLAYING_JS}
+        injectedJavaScriptBeforeContentLoadedForMainFrameOnly={false}
         allowsFullscreenVideo={false}
         onMessage={onMessage}
         style={{ backgroundColor: 'transparent' }}
