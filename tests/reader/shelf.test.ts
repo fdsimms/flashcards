@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { GrammarList, Shelf, ShelfText } from '../../src/reader/api';
-import { cardDetail, episodeLabel, grammarStepNote, hasPracticeRoom, isWatched, makingByTab, minutesFor, ownByTab, nextInOrder, playMinutes, playOrder, reasonLabel, upNextOrder, stepGrammarUses, stepLength, surprisePick, upNextSummary, watchedCover } from '../../src/reader/shelf';
+import { cardDetail, episodeLabel, grammarStepNote, hasPracticeRoom, isWatched, makingByTab, minutesFor, ownByTab, nextInOrder, playMinutes, playOrder, readAlongKeys, reasonLabel, upNextOrder, stepGrammarUses, stepLength, surprisePick, upNextSummary, watchedCover } from '../../src/reader/shelf';
 
 const text = (over: Partial<ShelfText> = {}): ShelfText => ({
   id: 1, title: 'At the stall', topic: 'Food stall', topic_id: 1, form: 'dialogue', lines: 8,
@@ -152,5 +152,17 @@ describe('makingByTab', () => {
     expect(split.videos).toHaveLength(1);
     expect(split.episodes).toHaveLength(1);
     expect(split.read).toHaveLength(1);
+  });
+});
+
+describe('readAlongKeys', () => {
+  const ep = (feed?: string, guid?: string) => text({ podcast: { show: 'S', title: 'T', artwork: '', ...(feed ? { feed } : {}), ...(guid ? { guid } : {}) } as ShelfText['podcast'] });
+
+  it('names each prepared episode by the key Continue listening matches', () => {
+    expect([...readAlongKeys([ep('f1', 'g1'), ep('f2', 'g2')])]).toEqual(['episode:f1#g1', 'episode:f2#g2']);
+  });
+
+  it('leaves out a video and an episode without a feed or guid', () => {
+    expect(readAlongKeys([text(), ep(undefined, 'g'), ep('f')]).size).toBe(0);
   });
 });

@@ -15,7 +15,7 @@ import { prefs } from '../../reader/storage';
 import { shadowTick } from '../../reader/shadow';
 import { lineAt, loopBack, searchLines, VIDEO_RATES, videoLength, youtubeLink, type VideoRate } from '../../reader/video';
 import { saidAs } from '../../reader/wordAudio';
-import { wrapGroups } from '../../reader/wordLayout';
+import { besideNumber, wrapGroups } from '../../reader/wordLayout';
 import { haptic } from '../haptics';
 import { Button, ErrorNote, Field, Help, Icon, Loading, Screen, Tappable, Text } from '../kit';
 import { MIN_TAP, radius, readable, space, type, useTheme } from '../theme';
@@ -451,6 +451,7 @@ export function ReadWatch({ api, textId, at, list, autoplay = false, onSwitch, o
                           <WordView
                             key={m}
                             word={word}
+                            besideNumber={besideNumber(l.words, word)}
                             textStyle={textStyle}
                             grammar={null}
                             flagged={false}

@@ -2184,7 +2184,11 @@ the YouTube app. A YouTube video's subtitles, read under the video as it plays (
   Translate again. Every other screen stays portrait.
 - **Cues become lines with their times.** Sound marks ([Music], ♪, >>) go; a cue too short to read
   alone and not ending a sentence is joined with the next, up to a longest line (`lines_of`), which
-  is what automatic subtitles need. Each line's start and end are kept beside the text
+  is what automatic subtitles need. Thai is the exception (19 December 2026, the owner): a cue ends
+  where the timing says, even inside วันอังคาร (Tuesday), and the dictionary reads วัน + อังคาร as two
+  words, so a cue's edge can't be trusted. Its cues are run together until a sentence ends or a new
+  speaker starts, then cut between words at the longest line (`_thai_lines`), each line timed by where
+  its first word falls in its cue. Each line's start and end are kept beside the text
   (`video_texts`, `video_store.py`).
 - **A video is translated knowing what it is** (29 November 2026). Subtitles rarely say who is
   speaking, and the translator, given only the lines, read two teachers' greetings as one person's.

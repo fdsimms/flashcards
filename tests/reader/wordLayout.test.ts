@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Word } from '../../src/reader/api';
-import { wrapGroups } from '../../src/reader/wordLayout';
+import { besideNumber, wrapGroups } from '../../src/reader/wordLayout';
 
 const w = (text: string): Word => ({
   text,
@@ -35,5 +35,21 @@ describe('wrapGroups', () => {
     expect(texts(wrapGroups(tokens('¿', '¿', 'qué', '?', '!')))).toEqual(['¿¿qué?!']);
     expect(texts(wrapGroups(tokens('?')))).toEqual(['?']);
     expect(wrapGroups([])).toEqual([]);
+  });
+});
+
+describe('besideNumber', () => {
+  const line = tokens('อายุ', ' ', '20', ' ', 'ปี', ' ', 'นะ');
+  it('is true for a space next to a number, on either side', () => {
+    expect(besideNumber(line, line[1])).toBe(true);
+    expect(besideNumber(line, line[3])).toBe(true);
+  });
+  it('is false for a space between two words, and for a word', () => {
+    expect(besideNumber(line, line[5])).toBe(false);
+    expect(besideNumber(line, line[2])).toBe(false);
+  });
+  it('reads decimals and times as numbers', () => {
+    const l = tokens('เวลา', ' ', '10:30');
+    expect(besideNumber(l, l[1])).toBe(true);
   });
 });
