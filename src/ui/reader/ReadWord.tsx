@@ -1,7 +1,7 @@
 import React from 'react';
 import { Pressable, View, type GestureResponderEvent, type ViewInstance } from 'react-native';
 import type { TextGrammar, Word } from '../../reader/api';
-import { wordFontSize, type ReadFont } from '../../reader/fonts';
+import { spaceWidth, wordBaselineShift, wordFontSize, type ReadFont } from '../../reader/fonts';
 import type { HideableMark } from '../../reader/marks';
 import { slotWidth, type SlotView } from '../../reader/formQuiz';
 import { haptic } from '../haptics';
@@ -39,8 +39,10 @@ function PhraseBar() {
 
 export type ReadTextStyle = { fontSize: number; lineHeight: number; font: ReadFont };
 
-export function WordView({ word, grammar, textStyle, flagged, highlighted, named, selected, heard = false, hidden = [], phrasePart = null, playing = false, spoken = false, slot = null, onPress, onLongPress, viewRef }: {
+export function WordView({ word, besideNumber = false, grammar, textStyle, flagged, highlighted, named, selected, heard = false, hidden = [], phrasePart = null, playing = false, spoken = false, slot = null, onPress, onLongPress, viewRef }: {
   word: Word;
+  /** A space with a number on a side (`besideNumber`, wordLayout.ts): drawn narrower in Thai. */
+  besideNumber?: boolean;
   grammar: TextGrammar | null;
   textStyle: ReadTextStyle;
   flagged: boolean;
@@ -75,15 +77,16 @@ export function WordView({ word, grammar, textStyle, flagged, highlighted, named
     // border), not given a computed height: the font can measure a word's Text a little taller than
     // its lineHeight, and a gap at lineHeight + 4.5 then sat about a point shorter, so the phrase's
     // bar stepped up at every space.
+    const gap = spaceWidth(textStyle.font, textStyle.fontSize, besideNumber);
     const textBox = { fontSize: wordFontSize(textStyle.font, textStyle.fontSize, word.text), lineHeight: textStyle.lineHeight, fontFamily: textStyle.font.fontFamily };
     const piece = word.text.trim()
       ? <Text style={{ ...textBox, color: c.text }}>{word.text}</Text>
-      : <View style={{ width: textStyle.fontSize * 0.3 }} />;
+      : <View style={{ width: gap }} />;
     if (!phrasePart && !playing) return piece;
     const filled = phrasePart || playing;
     const boxed = word.text.trim()
       ? <Text style={{ ...textBox, color: c.text, borderBottomWidth: 1.5, borderBottomColor: 'transparent' }}>{word.text}</Text>
-      : <Text style={{ ...textBox, width: textStyle.fontSize * 0.3, borderBottomWidth: 1.5, borderBottomColor: 'transparent' }}>{' '}</Text>;
+      : <Text style={{ ...textBox, width: gap, borderBottomWidth: 1.5, borderBottomColor: 'transparent' }}>{' '}</Text>;
     return (
       <View style={[
         filled ? { backgroundColor: phrasePart ? c.accentFill : c.fill, paddingVertical: 1.5 } : null,
@@ -95,6 +98,7 @@ export function WordView({ word, grammar, textStyle, flagged, highlighted, named
   }
   if (slot === 'open') return <QuizSlot word={word} textStyle={textStyle} onPress={onPress} />;
   const ringed = selected;
+  const shift = wordBaselineShift(textStyle.font, textStyle.fontSize, word.text);
   const stretch = word.stretch && !hidden.includes('stretch');
   const showFlag = flagged && !hidden.includes('marked');
   const role = grammar && !hidden.includes(grammar.role === 'practice' ? 'practice' : grammar.role === 'avoid' ? 'avoid' : 'known') ? grammar.role : null;
@@ -144,6 +148,8 @@ export function WordView({ word, grammar, textStyle, flagged, highlighted, named
       <Text
         style={[
           { fontSize: wordFontSize(textStyle.font, textStyle.fontSize, word.text), lineHeight: textStyle.lineHeight, fontFamily: textStyle.font.fontFamily, color: stretch ? c.accent : c.text },
+          // A number drawn smaller than the Thai is moved down so the two share a baseline (wordBaselineShift).
+          shift ? { transform: [{ translateY: shift }] } : null,
           stretch ? textStyle.font.emphasis : null,
           // Every word has the same transparent bottom border so a row stays aligned; the visible
           // underline is drawn below, as a line under the glyphs rather than under the line box.

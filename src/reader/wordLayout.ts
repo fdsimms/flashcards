@@ -40,3 +40,12 @@ export function wrapGroups(words: Word[]): Word[][] {
   flush();
   return groups;
 }
+
+const NUMBER = /^[0-9][0-9.,:]*$/;
+
+/** Whether `word` is a space with a number on either side: Thai captions put one there, which reads too wide (`spaceWidth`). */
+export function besideNumber(words: Word[], word: Word): boolean {
+  if (!isBlank(word)) return false;
+  const i = words.indexOf(word);
+  return i >= 0 && [words[i - 1], words[i + 1]].some((n) => n !== undefined && NUMBER.test(n.text));
+}

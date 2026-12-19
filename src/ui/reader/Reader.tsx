@@ -24,7 +24,7 @@ import { buildCheck, loggedScore, type CheckPicks, type CheckQuestion } from '..
 import { tapMode } from '../../reader/guess';
 import { allHeard, listensFirst, listensNeeded } from '../../reader/listenFirst';
 import { prefs, savePrefs } from '../../reader/storage';
-import { wrapGroups } from '../../reader/wordLayout';
+import { besideNumber, wrapGroups } from '../../reader/wordLayout';
 import { haptic } from '../haptics';
 import { ReadRecap } from './ReadRecap';
 import { Reveal } from '../motion';
@@ -856,6 +856,7 @@ export function Reader({ api, playerHost, source, settings, onSettings, onPlayWo
                             <WordView
                               key={m}
                               word={word}
+                              besideNumber={besideNumber(l.words, word)}
                               textStyle={readStyle(text, readingFont, textSize)}
                               grammar={grammarOf(text, word)}
                               flagged={isFlagged(session, word.text)}
@@ -923,6 +924,7 @@ export function Reader({ api, playerHost, source, settings, onSettings, onPlayWo
                           <WordView
                             key={k}
                             word={word}
+                            besideNumber={besideNumber(line.words, word)}
                             textStyle={readStyle(text, readingFont, textSize)}
                             grammar={grammarOf(text, word)}
                             flagged={isFlagged(session, word.text)}
