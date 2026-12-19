@@ -16,7 +16,7 @@ import { WorkingLine } from './WorkingMark';
 import { ListeningNote, SpeakButton } from './SpeakButton';
 import { MIN_TAP, readable, space, type, useTheme } from './theme';
 import { useKeyboardScroll } from './useKeyboardScroll';
-import type { QuickCollection, QuickSaved } from './useQuickAddNotes';
+import type { QuickCollection, QuickExisting, QuickSaved } from './useQuickAddNotes';
 import { useSpokenAnswer } from './useSpokenAnswer';
 
 /** A deck Quick add can add to, and how. */
@@ -43,9 +43,10 @@ type Mode = 'one' | 'list';
  * way it sounds gets its real spelling, and "Don't know the word?" finds a word from its meaning; nothing
  * reaches the deck until each note is saved in the note editor. Without Claude each word needs its
  * meaning and is saved as a note when Add is tapped (`useQuickAddNotes`), which is the approval. Either
- * way a word the deck already has says so before Add, by the same check the save refuses it by.
+ * way a word the deck already has isn't added: its row says so before Add, by the same check the save
+ * refuses it by, shows the meaning it has, and opens the note.
  */
-export function QuickAdd({ decks, initial, initialWords, note, collection, onQueue, onSave, onLookUp, onDeckChosen, onDone }: {
+export function QuickAdd({ decks, initial, initialWords, note, collection, onQueue, onSave, onLookUp, onOpenNote, onDeckChosen, onDone }: {
   decks: QuickAddDeck[];
   initial: string;
   /** Words already on the list: shared from another app (src/core/shareInbox.ts). */
@@ -58,6 +59,8 @@ export function QuickAdd({ decks, initial, initialWords, note, collection, onQue
   onSave: (deck: string, words: QuickWord[]) => Promise<QuickSaved>;
   /** Words for a meaning, from Claude; absent while Read & Listen is off. */
   onLookUp?: (deck: string, meaning: string) => Promise<FoundWord[]>;
+  /** Opens a note the deck already has, from a word's row; the words typed stay on the list. */
+  onOpenNote: (noteId: string) => void;
   /** The deck words were just added to, so the next Quick add starts there. */
   onDeckChosen?: (deck: string) => void;
   onDone: () => void;
@@ -96,7 +99,7 @@ export function QuickAdd({ decks, initial, initialWords, note, collection, onQue
 
   const listed = useMemo(() => parseWordList(listText), [listText]);
   const shown = mode === 'one' ? words : listed.words;
-  const states = shown.map((w) => wordState(w, { filled, speechTag, inDeck: collection.inDeck(deck, model, w) }));
+  const states = shown.map((w) => wordState(w, { filled, speechTag, inDeck: collection.inDeck(deck, model, w)?.deck }));
   const toAdd = shown.filter((_, i) => counts(states[i]));
   const tooMany = filled && toAdd.length > MAX_QUEUED;
   const changed = words.length > 0 || listText.trim() !== '' || text.trim() !== '';
@@ -139,11 +142,6 @@ export function QuickAdd({ decks, initial, initialWords, note, collection, onQue
   const remove = (entry: string) => {
     setWords((list) => list.filter((w) => w.entry !== entry));
     setRefused((r) => Object.fromEntries(Object.entries(r).filter(([e]) => e !== entry)));
-  };
-
-  const addAnyway = (entry: string) => {
-    haptic.tap();
-    setWords((list) => list.map((w) => (w.entry === entry ? { ...w, anyway: true } : w)));
   };
 
   const paste = async () => {
@@ -322,16 +320,16 @@ export function QuickAdd({ decks, initial, initialWords, note, collection, onQue
                 state={states[i]}
                 filled={filled}
                 language={language}
-                inDeck={collection.inDeck(deck, model, w)}
+                existing={collection.inDeck(deck, model, w)}
                 refusal={refused[w.entry]}
                 onRemove={() => remove(w.entry)}
-                onAnyway={() => addAnyway(w.entry)}
+                onOpen={onOpenNote}
               />
             ))}
           </Group>
         ) : null}
 
-        {mode === 'list' ? <ListNotes words={shown} states={states} repeated={listed.repeated} language={language} inDeck={(e) => collection.inDeck(deck, model, { entry: e, meaning: '' })} /> : null}
+        {mode === 'list' ? <ListNotes words={shown} states={states} repeated={listed.repeated} language={language} inDeck={(e) => collection.inDeck(deck, model, { entry: e, meaning: '' })?.deck} /> : null}
         {tooMany ? <ErrorNote message={`That's ${toAdd.length} words. Add up to ${MAX_QUEUED} at a time.`} /> : null}
         {problem ? <ErrorNote message={problem} /> : null}
 
@@ -350,9 +348,9 @@ export function QuickAdd({ decks, initial, initialWords, note, collection, onQue
 }
 
 /** What a word's row says under it, by where it stands. */
-function stateLine(word: QuickWord, state: WordState, filled: boolean, language: string | undefined, inDeck: string | undefined): string {
+function stateLine(word: QuickWord, state: WordState, filled: boolean, language: string | undefined, existing: QuickExisting | undefined): string {
   switch (state) {
-    case 'inDeck': return `Already in ${deckShortName(inDeck ?? '')}.`;
+    case 'inDeck': return `Already in ${deckShortName(existing?.deck ?? '')}.`;
     case 'spell': return `In Latin letters. Claude finds how it's spelled in ${language ?? "the deck's language"}.`;
     case 'needsMeaning': return 'Needs a meaning.';
     case 'needsScript': return `Type it in ${language ? `${language} letters` : 'its own script'}, or turn on Read & Listen to have Claude spell it.`;
@@ -360,19 +358,19 @@ function stateLine(word: QuickWord, state: WordState, filled: boolean, language:
   }
 }
 
-function WordRow({ word, first, state, filled, language, inDeck, refusal, onRemove, onAnyway }: {
+function WordRow({ word, first, state, filled, language, existing, refusal, onRemove, onOpen }: {
   word: QuickWord;
   first: boolean;
   state: WordState;
   filled: boolean;
   language: string | undefined;
-  inDeck: string | undefined;
+  existing: QuickExisting | undefined;
   refusal?: string;
   onRemove: () => void;
-  onAnyway: () => void;
+  onOpen: (noteId: string) => void;
 }) {
   const c = useTheme();
-  const line = refusal ?? stateLine(word, state, filled, language, inDeck);
+  const line = refusal ?? stateLine(word, state, filled, language, existing);
   const color = refusal || state === 'needsMeaning' || state === 'needsScript' ? c.danger : state === 'inDeck' ? c.warningInk : c.textSecondary;
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: MIN_TAP + space.m, paddingLeft: space.l }}>
@@ -380,8 +378,11 @@ function WordRow({ word, first, state, filled, language, inDeck, refusal, onRemo
       <View style={{ flex: 1, gap: space.xs, paddingVertical: space.s }}>
         <Text style={{ ...type.body, color: c.text }}>{word.entry}</Text>
         {line ? <Text style={{ ...type.footnote, color }}>{line}</Text> : null}
-        {state === 'inDeck' && !refusal ? (
-          <TextButton label="Add anyway" accessibilityLabel={`Add ${word.entry} anyway`} onPress={onAnyway} style={{ alignSelf: 'flex-start' }} />
+        {state === 'inDeck' && !refusal && existing ? (
+          <>
+            {existing.meaning ? <Text style={{ ...type.body, color: c.text }}>{existing.meaning}</Text> : null}
+            <TextButton label="Open note" accessibilityLabel={`Open the note for ${word.entry}`} onPress={() => onOpen(existing.noteId)} style={{ alignSelf: 'flex-start' }} />
+          </>
         ) : null}
       </View>
       <CloseButton label={`Remove ${word.entry}`} onPress={onRemove} />

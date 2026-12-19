@@ -822,7 +822,7 @@ export function Button(props: {
 }
 
 /**
- * A button that is only words in the gold ink ("Show English", "Add anyway", "More ideas"): for a
+ * A button that is only words in the gold ink ("Show English", "Open note", "More ideas"): for a
  * small action beside content, where a `Button` would be too heavy. 44 tall, with an optional
  * symbol before the words and a chevron after them for something that opens and closes.
  * `busyLabel` replaces the words, beside the turning mark, while a request runs. It sets no

@@ -3421,7 +3421,8 @@ music app"), from a mock: one queue of texts and audio lessons, played through o
   and its meaning as a note of the deck's usual type when Add is tapped (`useQuickAddNotes`, the type the
   note editor would start with, `startModelFor`), and that tap is the approval, since only what the owner
   typed is saved. A word the deck already has says so on its row before Add, by the key `saveNote`
-  refuses it by (`duplicateKey`), with Add anyway.
+  refuses it by (`duplicateKey`). It isn't added: the row shows the meaning of the note that's there and
+  Open note, which opens it in the note editor over Quick add, so the words typed stay on the list.
 - **A word typed the way it sounds** (in Latin letters for a language with its own script, romanized
   loosely, or misspelled) is queued as typed, and Claude gives its `spelling` and the other words it could
   be (`alternatives`, at most three; none when the owner gave a meaning, which says which word was meant).

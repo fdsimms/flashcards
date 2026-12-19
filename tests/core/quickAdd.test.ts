@@ -78,11 +78,10 @@ describe('asTyped', () => {
 describe('wordState', () => {
   const ru = 'ru-RU';
 
-  it('with Claude: a word is added, one in Latin letters is spelled, one in the deck waits for Add anyway', () => {
+  it('with Claude: a word is added, one in Latin letters is spelled, one in the deck is not added', () => {
     expect(wordState({ entry: 'огурец', meaning: '' }, { filled: true, speechTag: ru })).toBe('add');
     expect(wordState({ entry: 'ogurets', meaning: '' }, { filled: true, speechTag: ru })).toBe('spell');
     expect(wordState({ entry: 'стол', meaning: '' }, { filled: true, speechTag: ru, inDeck: 'Русский' })).toBe('inDeck');
-    expect(wordState({ entry: 'стол', meaning: '', anyway: true }, { filled: true, speechTag: ru, inDeck: 'Русский' })).toBe('add');
   });
 
   it('without Claude: a word needs its meaning and its own script', () => {
