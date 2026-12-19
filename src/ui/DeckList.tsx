@@ -194,7 +194,7 @@ export function DeckList(props: {
         <Stack.Toolbar.MenuAction icon="line.3.horizontal.decrease.circle" onPress={p.onNewFilteredDeck}>New filtered deck</Stack.Toolbar.MenuAction>
         {p.canEdit ? <Stack.Toolbar.MenuAction icon="arrow.up.arrow.down" onPress={p.startEditing}>Edit decks</Stack.Toolbar.MenuAction> : null}
         <Stack.Toolbar.MenuAction icon="chart.bar" onPress={p.onStats}>Stats</Stack.Toolbar.MenuAction>
-        <Stack.Toolbar.MenuAction icon="character.magnify" onPress={p.onLookUp}>Look up a word</Stack.Toolbar.MenuAction>
+        <Stack.Toolbar.MenuAction icon="text.magnifyingglass" onPress={p.onLookUp}>Look up a word</Stack.Toolbar.MenuAction>
         {p.sync ? <Stack.Toolbar.MenuAction icon="arrow.triangle.2.circlepath" disabled={p.sync.busy} onPress={p.sync.tap}>{p.sync.busy ? 'Syncing' : 'Sync now'}</Stack.Toolbar.MenuAction> : null}
         <Stack.Toolbar.MenuAction icon="gearshape" onPress={p.onSettings}>Decks settings</Stack.Toolbar.MenuAction>
       </Stack.Toolbar.Menu> : null}
