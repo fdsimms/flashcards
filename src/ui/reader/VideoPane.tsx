@@ -88,3 +88,9 @@ export function VideoPane({ id, autoplay = false, start, fill = false, bind, onT
     </View>
   );
 }
+
+/** The player's place while Watch reads where the video stopped (useVideoStart), so it starts once, from there. */
+export function VideoPaneBlank({ fill = false }: { fill?: boolean }) {
+  const c = useTheme();
+  return <View style={fill ? [StyleSheet.absoluteFill, { backgroundColor: c.videoBack }] : { width: '100%', aspectRatio: 16 / 9, backgroundColor: c.videoBack }} />;
+}
