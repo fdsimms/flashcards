@@ -1,6 +1,7 @@
 """SQLite storage: the lexicon snapshot, topics, generated texts, the reading log, the difficulty
 setting and the owner's settings. Only the latest lexicon snapshot is kept (docs/read-and-listen/architecture.md, Lexicon)."""
 
+import hashlib
 import json
 import logging
 import sqlite3
@@ -18,6 +19,7 @@ from franki_reader.difficulty import EASIER_FLOOR, STANDARD_FLOOR, Difficulty, n
 from franki_reader.gateway import AnkiUnavailable
 from franki_reader.generator import MODEL, Choice, Form, Generated, Line
 from franki_reader.genre import Genre
+from franki_reader.ipa_styles import STYLE as IPA_STYLE
 from franki_reader.languages import (
     HIDDEN_LANGUAGES,
     LANGUAGES,
@@ -810,25 +812,22 @@ class Reading:
     recognition: Recognition | None = None
 
 
-# The languages whose style for the IPA Claude writes (ai_ipa._STYLE) was tightened after some was
-# kept, each with the `meta` key that says the kept IPA was cleared once. Adding a language here
-# clears what it has kept the next time the server starts. Norwegian: 19 December 2026 (word tone and
-# its vowels), Spanish and Greek: 19 December 2026 (stress before the syllable's consonant; γρ, -ημα).
-RESTYLED_IPA = {"nb": "nb_ipa_style", "es": "es_ipa_style", "el": "el_ipa_style"}
-
-
 def connect(path: Path | str) -> sqlite3.Connection:
     # One connection shared by the async handlers, which all run on the event loop's thread.
     conn = sqlite3.connect(path, check_same_thread=False)
     conn.execute("PRAGMA journal_mode=WAL")
     conn.execute("PRAGMA foreign_keys=ON")
     conn.executescript(_SCHEMA)
-    for language, style_key in RESTYLED_IPA.items():
-        if conn.execute("SELECT 1 FROM meta WHERE key = ?", (style_key,)).fetchone() is None:
-            # IPA Claude wrote before its style for the language was tightened (RESTYLED_IPA) is
-            # asked again; the other languages' stays.
+    for language, style in IPA_STYLE.items():
+        # What Claude wrote for a language is kept under the style it was asked in (ipa_styles.py):
+        # a style that changed since clears what it kept, so those words are asked again. A database
+        # with no record is taken to be on the current style, which clears nothing.
+        key, digest = f"ipa_style:{language}", hashlib.sha256(style.encode()).hexdigest()
+        kept = conn.execute("SELECT value FROM meta WHERE key = ?", (key,)).fetchone()
+        if kept is not None and kept[0] != digest:
             conn.execute("DELETE FROM word_ipa WHERE language = ?", (language,))
-            conn.execute("INSERT INTO meta (key, value) VALUES (?, '1')", (style_key,))
+        if kept is None or kept[0] != digest:
+            conn.execute("INSERT OR REPLACE INTO meta (key, value) VALUES (?, ?)", (key, digest))
     listen_columns = {r[1] for r in conn.execute("PRAGMA table_info(listens)")}
     if "key" not in listen_columns:
         # The app's own id for a listen, so one sent twice is counted once; none before it sent one.
