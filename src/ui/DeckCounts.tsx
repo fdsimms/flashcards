@@ -37,9 +37,9 @@ export function DeckTotalsCard({ totals: t, compact = false, waiting, waitingPar
     </View>
   ) : null);
   const heldRows = [
-    heldRow('waiting', 'Waiting for their word', "Part of New. Reverse and listening cards that come in once their word is learned.", waiting),
-    heldRow('waitingParts', 'Waiting for their parts', 'Part of New. Compound words that come in once you know each part.', waitingParts),
-    heldRow('waitingSeries', 'Waiting for the word before', 'Part of New. Cards that come in once the word before them is started.', waitingSeries),
+    heldRow('waiting', 'Waiting for the main card', "Included in New. Reverse and listening cards start once you know the word's main card well.", waiting),
+    heldRow('waitingParts', 'Waiting for their parts', 'Included in New. Compound words start once you know each of their parts.', waitingParts),
+    heldRow('waitingSeries', 'Waiting for the word before', 'Included in New. Months, numbers and the like start once the word before has been studied.', waitingSeries),
   ].filter((r) => r !== null);
   return (
     <Card>
@@ -95,7 +95,7 @@ export function DeckCounts({ row, repo }: { row?: DeckRow; repo: Pick<Repo, 'lis
         {!t ? <Help>This deck isn't in the deck list. Go back and open it again.</Help> : (
           <>
             <DeckTotalsCard totals={t} waiting={waiting?.deck === deck ? waiting : undefined} waitingParts={waitingParts?.deck === deck ? waitingParts : undefined} waitingSeries={waitingSeries?.deck === deck ? waitingSeries : undefined} />
-            {waiting && waiting.deck === deck && waiting.cards ? <Help>{"New reverse and listening cards wait until their word's own card is scheduled far enough out (Deck options), then come in as new cards."}</Help> : null}
+            {waiting && waiting.deck === deck && waiting.cards ? <Help>{"A word's reverse and listening cards wait until its main card is scheduled far enough out (Deck options). Then they come up as new cards."}</Help> : null}
             {waitingParts && waitingParts.deck === deck && waitingParts.cards ? <Help>A compound word's new cards wait until each of its parts is a card you know, then come in as new cards.</Help> : null}
             {waitingSeries && waitingSeries.deck === deck && waitingSeries.cards ? <Help>Months, days of the week, numbers and ordinals come in order. Each new card waits until the word before it has been started.</Help> : null}
             <Help>A note shows under each state its cards are in, so the totals can add up to more than the deck's notes.</Help>
