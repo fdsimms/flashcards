@@ -561,6 +561,10 @@ export function Review({ repo, deck, onAnswered, practice, StepsList, suggestHin
     forms.practiced(record);
     repo.addPractice(record).catch((e) => Alert.alert("Couldn't save this answer", failureText(e, { next: 'Your rating for the card still counts. Forms practice won\'t know about this answer.' })));
   }, [repo, forms.practiced]); // eslint-disable-line react-hooks/exhaustive-deps
+  const markPractice = useCallback((record: PracticeRecord, correct: boolean) => {
+    forms.marked(record, correct);
+    repo.markPractice(record, correct).catch((e) => Alert.alert("Couldn't save this change", failureText(e, { next: 'Your rating for the card still counts. Forms practice won\'t know about it.' })));
+  }, [repo, forms.marked]); // eslint-disable-line react-hooks/exhaustive-deps
   // Whether a verb (noun) missed on an irregular form gets a card of its own in `deck`: it adds them on its own, and the word has none yet.
   const newVerbCard = (deck: string, kind: WordCardKind) => {
     if (!verbCardsAuto(deck, kind)) return () => false;
@@ -575,7 +579,7 @@ export function Review({ repo, deck, onAnswered, practice, StepsList, suggestHin
       const verb = verbNote && tenseVerbOf(verbNote);
       if (!cards || !verb) return undefined;
       const tenses = verbCardTenses(verbCard.language, runningTenses(notes.values(), cards, skillLanguageDeck(note!.deck), verbCard.kind), verbCard.kind);
-      return irregularQuestions(verbCard.language, verb, tenses).length ? { step: verbStep(verb.noteId, verb.entry, verbCard.kind), language: verbCard.language, verbs: [verb], tenses, practice: forms.practice, onPractice: keepPractice } : undefined;
+      return irregularQuestions(verbCard.language, verb, tenses).length ? { step: verbStep(verb.noteId, verb.entry, verbCard.kind), language: verbCard.language, verbs: [verb], tenses, practice: forms.practice, onPractice: keepPractice, onMark: markPractice } : undefined;
     }
     const found = note ? drillOfTags(note.tags) : undefined;
     // A sentence frame's slot takes the deck's words tagged with a category it accepts; a card with too few to draw a round from (a deck edited since it was released) shows as a plain card, not a drill that repeats a word.
@@ -596,7 +600,7 @@ export function Review({ repo, deck, onAnswered, practice, StepsList, suggestHin
     if (found && isFormStep(found.step)) {
       if (!cards) return undefined;
       const verbs = tenseVerbs(notes.values(), cards, skillLanguageDeck(note!.deck));
-      return tenseVerbCount(found.language, found.step.tense, verbs) >= TENSE_KEEP_VERBS ? { ...found, verbs, practice: forms.practice, onPractice: keepPractice, newVerbCard: newVerbCard(skillLanguageDeck(note!.deck), found.step.group === 'declension' ? 'noun' : 'verb') } : undefined;
+      return tenseVerbCount(found.language, found.step.tense, verbs) >= TENSE_KEEP_VERBS ? { ...found, verbs, practice: forms.practice, onPractice: keepPractice, onMark: markPractice, newVerbCard: newVerbCard(skillLanguageDeck(note!.deck), found.step.group === 'declension' ? 'noun' : 'verb') } : undefined;
     }
     // Articles and adjectives ask the learner's nouns and adjectives; with too few (a deck edited since) it shows as a plain card.
     if (found?.step.group === 'articles') {
