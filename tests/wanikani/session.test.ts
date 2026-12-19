@@ -224,26 +224,15 @@ describe('undo', () => {
     queue: [{ assignmentId: 1, kind: 'meaning' }, { assignmentId: 1, kind: 'reading' }, { assignmentId: 2, kind: 'meaning' }],
   }, { meaning: true, reading: true });
 
-  it('keeps a typed miss when its answer is undone, since the right answer was shown', () => {
+  it('takes back a typed miss with its answer, so answering it right after a typo is a pass', () => {
     const start = typedStudy();
     let study = studyAnswer(start, false, at, first).study;
     study = studyUndo(study)!;
-    // Back to the same question, in the same place, with the miss still counted.
-    expect(study.session.queue).toEqual(start.session.queue);
-    expect(study.session.progress[1]).toMatchObject({ wrongMeaning: 1, wrongReading: 0, meaning: false });
-    // Answered right now, the item still goes to WaniKani with the miss.
+    expect(study.session).toEqual(start.session);
     study = studyAnswer(study, true, at, first).study;
     study = studyAnswer(study, true, at, first).study;
-    expect(study.held).toMatchObject({ assignmentId: 1, wrongMeaning: 1, wrongReading: 0 });
-  });
-
-  it('keeps every typed miss when undoing back over several answers', () => {
-    let study = typedStudy();
-    study = studyAnswer(study, false, at, first).study; // vocab's meaning
-    study = studyAnswer(study, false, at, first).study; // vocab's reading
-    study = studyUndo(studyUndo(study)!)!;
-    expect(study.session.progress[1]).toMatchObject({ wrongMeaning: 1, wrongReading: 1 });
-    expect(study.session.queue).toEqual(typedStudy().session.queue);
+    expect(study.held).toMatchObject({ assignmentId: 1, wrongMeaning: 0, wrongReading: 0 });
+    expect(missedItems(study.session)).toEqual([]);
   });
 
   it('does not count a typed miss that was shown but not yet answered when undo goes back past it', () => {
@@ -252,20 +241,6 @@ describe('undo', () => {
     study = studyUndo(study)!;
     expect(currentQuestion(study.session)).toEqual({ assignmentId: 1, kind: 'meaning' });
     expect(study.session.progress[1]).toMatchObject({ meaning: false, wrongMeaning: 0, wrongReading: 0 });
-  });
-
-  it('keeps a miss only for the kind that was typed when meanings are rated and readings typed', () => {
-    const mixed = () => startStudy({
-      ...buildSession([vocab, radical], { mode: 'apart' }, first),
-      queue: [{ assignmentId: 1, kind: 'meaning' }, { assignmentId: 1, kind: 'reading' }, { assignmentId: 2, kind: 'meaning' }],
-    }, { meaning: false, reading: true });
-    // A rated meaning Again is taken back with the undo.
-    let study = studyUndo(studyAnswer(mixed(), false, at, first).study)!;
-    expect(study.session.progress[1]).toMatchObject({ wrongMeaning: 0, wrongReading: 0 });
-    // A typed reading miss stays counted.
-    study = studyAnswer(mixed(), true, at, first).study;
-    study = studyUndo(studyAnswer(study, false, at, first).study)!;
-    expect(study.session.progress[1]).toMatchObject({ wrongMeaning: 0, wrongReading: 1 });
   });
 
   it('takes back a rated Again, which may have been a mistaken tap', () => {

@@ -19,8 +19,7 @@ import { asksReading, type Assignment, type Subject } from './subjects';
  *
  * Undo: WaniKani can't take an answer back, so the latest finished item's answer is held here and
  * sent only when the next answer is given or the session closes (`Study`). Until then every answer
- * since the last one sent can be undone. A typed answer that was wrong stays a miss when it's
- * undone (`Study.typed`): its right answer has been shown, so undo would otherwise turn it into a pass.
+ * since the last one sent can be undone, and undoing a miss takes it back (a typo, a slip of the keys).
  */
 
 export type QuestionKind = 'meaning' | 'reading' | 'both' | 'lesson';
@@ -326,11 +325,7 @@ export interface Study {
   held: Outcome | null;
   /** Sessions to go back to, newest last; none past the last outcome sent. */
   history: Session[];
-  /**
-   * Which questions are typed. Undoing a typed answer keeps its miss (it is the checker's
-   * verdict and its right answer was shown). Rated answers are the user's own call, so undoing
-   * Again takes the miss back too, for a mistaken tap.
-   */
+  /** Which questions are typed. */
   typed: TypedKinds;
 }
 
@@ -384,25 +379,13 @@ export function canUndo(study: Study): boolean {
 
 /**
  * Takes back the latest answer, and drops the held outcome it made. Null when there's nothing to undo.
- * When the question undone was typed, every item keeps the misses it has now, so it comes back with
- * its miss still counted. A question judged wrong but not answered yet (typing, before Next) isn't
- * a miss: undoing past it asks it fresh, since the learner may have been about to mark it right.
+ * The miss goes with it, typed or rated: the learner undoes a typed answer to fix a typo, and
+ * answering it right then is a pass, as on WaniKani when an answer is corrected.
  */
 export function studyUndo(study: Study): Study | null {
   if (!study.history.length) return null;
   const back = study.history[study.history.length - 1];
-  const undone = back.queue[0];
-  const kept = undone && isTyped(study.typed, undone.kind) ? withMisses(back.progress, study.session.progress) : back.progress;
-  const session = kept === back.progress ? back : { ...back, progress: kept };
-  return { ...study, session, held: null, history: study.history.slice(0, -1) };
-}
-
-/** `progress` with each item's miss counts taken from `now`. Misses only ever go up, so these are the most. */
-function withMisses(progress: Record<number, Progress>, now: Record<number, Progress>): Record<number, Progress> {
-  return Object.fromEntries(Object.entries(progress).map(([id, p]) => {
-    const n = now[Number(id)];
-    return [id, n ? { ...p, wrongMeaning: n.wrongMeaning, wrongReading: n.wrongReading } : p];
-  }));
+  return { ...study, session: back, held: null, history: study.history.slice(0, -1) };
 }
 
 /**
