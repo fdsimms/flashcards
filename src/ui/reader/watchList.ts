@@ -1,18 +1,18 @@
 import { useSyncExternalStore } from 'react';
 import type { GlossLanguage } from '../../reader/api';
-import type { WatchList } from '../../reader/watchPlaylist';
+import type { QueueItem, WatchList } from '../../reader/watchPlaylist';
 
 /**
  * The playlist or channel list a video was opened from, and which video Watch is playing from it, held in
- * memory while Watch is open (docs/read-and-listen/architecture.md, "Playlists"). The list screen sets it
- * when a prepared video is opened, so Watch's playlist bar and list need no request to YouTube; a Watch
- * restored without it has no bar. Nothing here is kept on the phone.
+ * memory while Watch is open (docs/read-and-listen/architecture.md, "Playlists, channels and shows as pages"). The playlist page sets it
+ * when a video is played (with Shuffle's order, if any), so Watch's playlist bar and list need no request
+ * to YouTube; a Watch restored without it has no bar. Nothing here is kept on the phone.
  */
 type State = { list: WatchList | null; now: { videoId: string; language: GlossLanguage } | null };
 
 let state: State = { list: null, now: null };
 const listeners = new Set<() => void>();
-const picks = new Set<(textId: number) => void>();
+const picks = new Set<(item: QueueItem) => void>();
 
 function set(next: State) {
   state = next;
@@ -22,14 +22,14 @@ function set(next: State) {
 /** The list Watch is about to open a video from. */
 export const setWatchList = (list: WatchList) => set({ list, now: state.list?.id === list.id ? state.now : null });
 
-/** The video Watch is playing from the list, once its text is read. */
+/** The video Watch is playing from the list. */
 export const setWatchNow = (now: State['now']) => set({ ...state, now });
 
-/** A row of the list sheet was tapped: Watch, behind the sheet, switches to that text. */
-export const pickWatchText = (textId: number) => { for (const p of picks) p(textId); };
+/** A row of the list sheet was tapped: Watch, behind the sheet, switches to that video. */
+export const pickWatchVideo = (item: QueueItem) => { for (const p of picks) p(item); };
 
 /** Watch hears a row tapped in the list sheet. */
-export function onWatchPick(listener: (textId: number) => void): () => void {
+export function onWatchPick(listener: (item: QueueItem) => void): () => void {
   picks.add(listener);
   return () => { picks.delete(listener); };
 }

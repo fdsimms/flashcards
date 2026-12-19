@@ -1,5 +1,9 @@
 import React from 'react';
 import { ActivityIndicator, Image, View } from 'react-native';
+import type { QueueItem } from '../../reader/watchPlaylist';
+import { videoStatus } from '../../reader/watchPlaylist';
+import { usePaintSelectionRow } from '../PaintSelection';
+import { SelectionDot } from '../SelectionBar';
 import { videoThumbnailUrl } from '../../reader/video';
 import { haptic } from '../haptics';
 import { HoverPressable } from '../hover';
@@ -25,71 +29,60 @@ export function VideoThumb({ id, length, children }: { id: string; length: strin
   );
 }
 
-/** Where a listed video stands: not asked for, being prepared, or on the shelf (Listen). */
-export type VideoRowState = 'new' | 'preparing' | 'ready';
-
 /**
  * One video of a playlist or channel, laid out as YouTube's own list is (docs/read-and-listen/architecture.md,
  * "Playlists"): its thumbnail with the length on it, two lines of title, then the channel (or the date a
- * channel's video came out) and, only when there is one, where it stands. A video not yet asked for
- * is picked with the circle on its thumbnail; one on the shelf opens on Watch. The ⋮ opens what a swipe
- * or a touch and hold does, so it can be found without either.
+ * channel's video came out) and, only when there is one, where it stands (watched, ready to read along,
+ * being prepared). A tap plays it on Watch, with its lines or without. The ⋮ opens what a touch and hold
+ * does, so it can be found without one. While selecting several, a tap picks it and the ⋮ makes way for
+ * the selection dot, which a drag down the column paints (PaintSelectionProvider).
  */
-export function VideoRow({ id, title, byline, length, state, watched, picked, pickable, onPress, onLongPress, onMenu }: {
-  id: string;
-  title: string;
+export function VideoRow({ video, byline, length, selecting, selected, onPress, onLongPress, onMenu }: {
+  video: Pick<QueueItem, 'id' | 'title' | 'textId' | 'preparing' | 'watched'>;
   byline: string;
   /** "21:54", or null when YouTube gave no length (a live stream). */
   length: string | null;
-  state: VideoRowState;
-  watched: boolean;
-  picked: boolean;
-  /** Whether a video not yet asked for can be picked now (the batch holds a limited number). */
-  pickable: boolean;
+  selecting: boolean;
+  selected: boolean;
   onPress: () => void;
   onLongPress: () => void;
   onMenu: () => void;
 }) {
   const c = useTheme();
-  const status = state === 'preparing' ? 'Being prepared' : watched ? 'Watched' : state === 'ready' ? 'On Listen' : null;
-  const disabled = state === 'preparing' || (state === 'new' && !picked && !pickable);
-  const label = [title, byline, status, length].filter(Boolean).join('. ');
+  const paintRef = usePaintSelectionRow(video.id);
+  const status = videoStatus(video);
+  const label = [video.title, byline, status, length].filter(Boolean).join('. ');
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'flex-start', paddingLeft: space.l, paddingRight: space.xs, paddingVertical: space.s, gap: space.m }}>
+    <View ref={paintRef} style={{ flexDirection: 'row', alignItems: 'flex-start', paddingLeft: space.l, paddingRight: space.xs, paddingVertical: space.s, gap: space.m }}>
       <HoverPressable
         onPress={() => { haptic.tap(); onPress(); }}
-        onLongPress={onLongPress}
-        disabled={disabled}
-        accessibilityRole={state === 'new' ? 'checkbox' : 'button'}
-        accessibilityState={state === 'new' ? { checked: picked, disabled } : { disabled }}
+        onLongPress={selecting ? undefined : onLongPress}
+        accessibilityRole={selecting ? 'checkbox' : 'button'}
+        accessibilityState={selecting ? { checked: selected } : undefined}
         accessibilityLabel={label}
+        accessibilityHint={selecting ? undefined : 'Plays it'}
         style={({ pressed }) => ({ flex: 1, flexDirection: 'row', gap: space.m, opacity: pressed ? 0.75 : 1 })}
       >
-        <VideoThumb id={id} length={length}>
-          {state === 'preparing' ? (
+        <VideoThumb id={video.id} length={length}>
+          {video.preparing ? (
             <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center', backgroundColor: c.videoScrim }}>
               <ActivityIndicator color={c.videoInk} />
             </View>
           ) : null}
-          {state === 'new' ? (
-            <View style={{ position: 'absolute', left: space.xs + 2, top: space.xs + 2, width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: picked ? c.accent : c.videoInk, backgroundColor: picked ? c.accent : c.videoScrim, opacity: pickable || picked ? 1 : 0.5 }}>
-              {picked ? <Icon name="checkmark" size={13} color={c.onAccent} weight="bold" /> : null}
-            </View>
-          ) : null}
-          {watched && state !== 'preparing' ? (
+          {video.watched && !video.preparing ? (
             <View style={{ position: 'absolute', left: space.xs + 2, bottom: space.xs + 2, width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: c.videoScrim }}>
               <Icon name="checkmark" size={12} color={c.videoInk} weight="bold" />
             </View>
           ) : null}
         </VideoThumb>
         <View style={{ flex: 1, gap: 2, paddingTop: 1 }}>
-          <Text numberOfLines={2} style={{ ...type.subhead, fontWeight: '500', color: c.text }}>{title}</Text>
+          <Text numberOfLines={2} style={{ ...type.subhead, fontWeight: '500', color: video.watched ? c.textSecondary : c.text }}>{video.title}</Text>
           {byline ? <Text numberOfLines={1} style={{ ...type.footnote, color: c.textSecondary }}>{byline}</Text> : null}
-          {status ? <Text style={{ ...type.footnote, color: state === 'ready' && !watched ? c.goodInk : c.textSecondary }}>{status}</Text> : null}
+          {status ? <Text style={{ ...type.footnote, color: status === 'Ready to read along' ? c.goodInk : c.textSecondary }}>{status}</Text> : null}
         </View>
       </HoverPressable>
-      {state === 'preparing' ? <View style={{ width: 44 }} /> : (
-        <Tappable onPress={onMenu} accessibilityRole="button" accessibilityLabel={`More for ${title}`} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
+      {selecting ? <SelectionDot selected={selected} /> : (
+        <Tappable onPress={onMenu} accessibilityRole="button" accessibilityLabel={`More for ${video.title}`} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
           <Icon name="ellipsis" size={18} color={c.textSecondary} />
         </Tappable>
       )}
