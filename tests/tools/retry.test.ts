@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { nextQuestion, noRetries, queueMiss, RETRY_AFTER_MAX, RETRY_AFTER_MIN, type Retries } from '../../src/tools/retry';
+import { dropMiss, nextQuestion, noRetries, queueMiss, RETRY_AFTER_MAX, RETRY_AFTER_MIN, type Retries } from '../../src/tools/retry';
 
 /**
  * A session of numbered questions: fresh ones are drawn 100, 101, 102..., and `missed` says which
@@ -84,5 +84,17 @@ describe('a missed question coming back', () => {
     }
     expect(seen).not.toContain(1);
     expect(r.scope).toBe('ru');
+  });
+});
+
+describe('dropMiss', () => {
+  it('takes a miss back out, so a marked-correct answer is not handed back and can be queued again', () => {
+    let retries = queueMiss(noRetries<number>('pl'), 'pl', '1', 1, () => 0);
+    retries = dropMiss(retries, 'pl', '1');
+    expect(retries.queue).toEqual([]);
+    expect(nextQuestion(retries, 'pl', undefined, () => 9).item).toBe(9);
+    expect(queueMiss(retries, 'pl', '1', 1, () => 0).queue).toHaveLength(1);
+    // Another scope is left alone.
+    expect(dropMiss(retries, 'ru', '1')).toBe(retries);
   });
 });

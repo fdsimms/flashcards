@@ -31,6 +31,13 @@ export function useMarks(tool: ToolId, language: Language) {
         // After the stored tallies are in, so a mark made while they load isn't overwritten by them.
         loadToolMarks().then(() => saveToolMarks(recordMark(toolMarks(), list, patterns, right, Date.now())));
       },
+      /**
+       * A typed answer the learner marked correct (or took back): the miss it logged is taken off and a right one put on
+       * (two marks), or the reverse. Tallied only, never counted again toward Today's plan.
+       */
+      markCorrect: (patterns: string[], correct: boolean) => {
+        for (let i = 0; i < 2; i++) loadToolMarks().then(() => saveToolMarks(recordMark(toolMarks(), list, patterns, correct, Date.now())));
+      },
     };
   }, [tool, language]);
 }

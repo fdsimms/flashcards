@@ -18,8 +18,10 @@ export function useSpeakEach(on: boolean, key: string, language: string, phrase:
 }
 
 export interface ListenCheck {
-  /** How the check of this question went, or null before it. */
-  verdict: { right: boolean } | null;
+  /** How the check of this question went (right once the learner marked it correct), or null before it. */
+  verdict: { right: boolean; marked: boolean } | null;
+  /** The learner's own override on a wrong answer, or taking it back. */
+  markCorrect: (correct: boolean) => void;
   /** Records the check (once per question, at the first: `onResult`). */
   check: (right: boolean) => void;
   /** Try again: unchecked, still marked. */
@@ -28,16 +30,22 @@ export interface ListenCheck {
   reset: () => void;
 }
 
-/** A listening question's check, for the question `key`. `onResult` hears its first check. */
-export function useListenCheck(key: string, onResult: (right: boolean) => void): ListenCheck {
-  const [checked, setChecked] = useState<{ key: string; right: boolean } | null>(null);
+/** A listening question's check, for the question `key`. `onResult` hears its first check, `onMarked` a wrong typed answer marked correct (or taken back); a check that isn't typed (a clock set) has none. */
+export function useListenCheck(key: string, onResult: (right: boolean) => void, onMarked?: (correct: boolean) => void): ListenCheck {
+  const [checked, setChecked] = useState<{ key: string; right: boolean; marked: boolean } | null>(null);
   const resulted = useRef<string | null>(null);
-  const verdict = checked?.key === key ? checked : null;
+  const here = checked?.key === key ? checked : null;
+  const verdict = here ? { right: here.right || here.marked, marked: here.marked } : null;
   return {
     verdict,
+    markCorrect: (correct) => {
+      if (!here || here.right || here.marked === correct) return;
+      setChecked({ ...here, marked: correct });
+      onMarked?.(correct);
+    },
     check: (right) => {
       if (verdict) return;
-      setChecked({ key, right });
+      setChecked({ key, right, marked: false });
       if (resulted.current !== key) {
         resulted.current = key;
         onResult(right);

@@ -143,6 +143,7 @@ import { stripExpected } from '../core/typeAnswer';
 import { useSpokenAnswer } from './useSpokenAnswer';
 import { languageName } from '../core/voices';
 import { TypedDiff } from './TypedDiff';
+import { MarkCorrect } from './MarkCorrect';
 import { SessionMissList, useSessionMisses, type PracticeRequest } from './SessionMisses';
 import { useNewWordsStep } from './useNewWords';
 import { reviewMenu } from './ReviewMenu';
@@ -665,6 +666,8 @@ export function Review({ repo, deck, onAnswered, practice, StepsList, suggestHin
   const noteType = note && current?.kind.startsWith('t') && !isOmnilanguage(note) ? noteTypes.get(note.model) : undefined;
   // What's typed into a {{type:}} card's box, compared on the back once the answer is shown.
   const [typed, setTyped] = useState('');
+  // The learner marked the typed answer correct: the suggested rating becomes Good. Starts off with each showing.
+  const [markedRight, setMarkedRight] = useState(false);
   // The box sits in the footer, so the screen is padded by the keyboard's height while it's up (`keyboardPadding`).
   const insets = useSafeAreaInsets();
   const header = useHeaderInset();
@@ -843,6 +846,7 @@ export function Review({ repo, deck, onAnswered, practice, StepsList, suggestHin
   useEffect(() => {
     if (revealed) return;
     setTyped(flippedFrom.current === showing ? keptTyped.current ?? '' : '');
+    setMarkedRight(false);
     keptTyped.current = undefined;
   }, [showing, revealed]);
   // Type it (activeRecall.ts): the box a reverse card's word is typed into, opened from beside Show answer.
@@ -1685,11 +1689,18 @@ export function Review({ repo, deck, onAnswered, practice, StepsList, suggestHin
     ? <SpeakButton spoken={spoken} />
     : rendered && canRecordYourself(rendered) ? <RecordMicButton rec={self} label="Record" /> : null;
   const asksHook = !!rendered && ownHook.on && asksOwnHook(note, current, noteCards(current, cards));
+  // A word typed wrong (Type it, or a template card's type-in box) is a miss, whatever it felt like (`typedMiss`); a
+  // spoken one only when it was nothing like the word (`spokenMiss`), since the recognizer mishears.
+  const typedMissed = revealed && !!typed.trim() && (
+    typing && typeItWord ? (spokenIn ? spokenMiss : typedMiss)(compareTypedAnswer(typeItAnswers(note, current), typed, rendered?.speechLang))
+      : typeInExpected && !spokenIn ? typedMiss(compareTyped(stripExpected(typeInExpected), typed)) : false);
+  const typedWrong = typedMissed && !markedRight;
   // Under the answer: what was typed against the word, the offer to show the card sooner, and the hook.
   const extras = revealed ? (
     <>
       {slow && slowRule && slowMs !== undefined ? <Text style={{ ...type.footnote, color: c.textSecondary, textAlign: 'center' }}>{slowAnswerLine(slowRule, slowMs)}</Text> : null}
       {typing && typeItWord ? <TypedDiff comparison={compareTypedAnswer(typeItAnswers(note, current), typedWord, rendered?.speechLang)} showExpected={false} lang={rendered?.speechLang} typedLabel={spokenIn ? 'You said' : 'Yours'} /> : null}
+      {typedMissed ? <MarkCorrect marked={markedRight} onMark={setMarkedRight} /> : null}
       {nounCheck ? <NounParts parts={nounCheck.parts} lang={rendered?.speechLang} /> : null}
       {typing && typeItWord && spokenIn ? <Text style={{ ...type.footnote, color: c.textSecondary }}>{spokenAnswerNote(rendered?.speechLang)}</Text> : null}
       <AnswerExtras
@@ -1715,14 +1726,9 @@ export function Review({ repo, deck, onAnswered, practice, StepsList, suggestHin
   // Hard and Easy, when turned on, and Again's reasons (src/core/misses.ts) are the More menu's: a sense marked as missed already says what went wrong.
   const askReason = missReasons.length > 0 && !senseMarks.miss;
 
-  // A word typed wrong (Type it, or a template card's type-in box) is a miss, whatever it felt like (`typedMiss`); a
-  // spoken one only when it was nothing like the word (`spokenMiss`), since the recognizer mishears.
-  const typedWrong = revealed && !!typed.trim() && (
-    typing && typeItWord ? (spokenIn ? spokenMiss : typedMiss)(compareTypedAnswer(typeItAnswers(note, current), typed, rendered?.speechLang))
-      : typeInExpected && !spokenIn ? typedMiss(compareTyped(stripExpected(typeInExpected), typed)) : false);
   // With a sense marked as missed, or the word typed wrong, Again is outlined as the rating that fits; the tap still decides.
   // A noun's word right with its article or an extra missed outlines Hard (`nounRating`), since the word was recalled.
-  const suggested = suggestedRating ?? (senseMarks.miss ? 1 : revealed && nounCheck ? nounRating(nounCheck, shown.includes(2)) : typedWrong ? 1 : undefined);
+  const suggested = suggestedRating ?? (senseMarks.miss ? 1 : revealed && nounCheck ? nounRating(nounCheck, shown.includes(2)) : typedWrong ? 1 : typedMissed ? 3 : undefined);
   // More's menu: Hard and Easy as the buttons setting allows, then Again with a reason. A suggested Hard or Easy outlines More and is named in the menu.
   const moreRatings = buttons.filter((b) => b.r === 2 || b.r === 4);
   const moreOptions = [

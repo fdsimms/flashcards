@@ -433,6 +433,9 @@ export async function openRepo(name = 'flashcards.db'): Promise<Repo & BackupSto
         a.pointId, a.drillId, a.kind, a.correct ? 1 : 0, a.answeredAt,
       );
     },
+    async markGrammarAnswer(a, correct) {
+      await db.runAsync('UPDATE grammar_answers SET correct = ? WHERE point_id = ? AND drill_id = ? AND answered_at = ?', correct ? 1 : 0, a.pointId, a.drillId, a.answeredAt);
+    },
     async listGrammarAnswers() {
       const rows = await db.getAllAsync<{ point_id: string; drill_id: string; kind: string; correct: number; answered_at: string }>(
         'SELECT point_id, drill_id, kind, correct, answered_at FROM grammar_answers ORDER BY answered_at',

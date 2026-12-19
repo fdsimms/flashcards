@@ -7,6 +7,7 @@ import type { CalendarDate, DateParts, DateSaying } from '../../tools/date';
 import { acceptedForms, dateOptions, quizCalendarStart, sameDate, usualSpelling, type DateMode, type DateOption } from '../../tools/dateQuiz';
 import type { Phrase } from '../../tools/phrase';
 import { haptic } from '../haptics';
+import { MarkCorrect } from '../MarkCorrect';
 import { AnswerChoice, answerStateOf } from '../AnswerChoice';
 import { Field, Text } from '../kit';
 import { space, type, useTheme } from '../theme';
@@ -42,6 +43,9 @@ export interface DateQuiz {
   setTyped: (text: string) => void;
   checked: Check | null;
   check: () => void;
+  /** The typed answer was marked correct by the learner. */
+  marked: boolean;
+  markCorrect: (correct: boolean) => void;
   /** Try again: unchecked, still marked. */
   retry: () => void;
   options: DateOption[];
@@ -59,7 +63,7 @@ export interface DateQuiz {
   tap: (d: CalendarDate) => void;
 }
 
-export function useDateQuiz({ mode, language, date, parts, saying, sayer, speak, next, onResult }: {
+export function useDateQuiz({ mode, language, date, parts, saying, sayer, speak, next, onResult, onMarked }: {
   mode: DateMode;
   language: Language;
   date: CalendarDate;
@@ -71,6 +75,8 @@ export function useDateQuiz({ mode, language, date, parts, saying, sayer, speak,
   next: () => void;
   /** How the question went: once per question, at its first answer, so Try again can't count it twice. Asking for the answer counts as missed. */
   onResult: (right: boolean) => void;
+  /** The typed answer marked correct, or taken back: the miss `onResult` counted is undone, or counted again. */
+  onMarked: (correct: boolean) => void;
 }): DateQuiz {
   const question = `${mode}|${language}|${date.year}-${date.month}-${date.day}|${parts.weekday}|${parts.year}`;
   const resulted = useRef<string | null>(null);
@@ -83,6 +89,7 @@ export function useDateQuiz({ mode, language, date, parts, saying, sayer, speak,
   const [checked, setChecked] = useKeyedState<Check | null>(question, null);
   const [picked, setPicked] = useKeyedState<number | null>(question, null);
   const [revealed, setRevealed] = useKeyedState(question, false);
+  const [marked, setMarked] = useKeyedState(question, false);
   const [view, setView] = useKeyedState<CalendarDate>(question, quizCalendarStart(date, parts, today()));
   const [tapped, setTapped] = useKeyedState<CalendarDate | null>(question, null);
 
@@ -124,7 +131,13 @@ export function useDateQuiz({ mode, language, date, parts, saying, sayer, speak,
     speak(saying.everyday);
   };
 
-  return { language, typed, setTyped, checked, check, retry: () => setChecked(null), options, correct, picked, choose, revealed, reveal, view, setView, tapped, tap };
+  const markCorrect = (correct: boolean) => {
+    if (!checked || checked.verdict === 'exact' || marked === correct) return;
+    setMarked(correct);
+    onMarked(correct);
+  };
+
+  return { language, typed, setTyped, checked, check, retry: () => setChecked(null), marked, markCorrect, options, correct, picked, choose, revealed, reveal, view, setView, tapped, tap };
 }
 
 /** The date as the question when it's shown as text: the weekday (or "Date"), the day and month, and the year when it's said. */
@@ -205,7 +218,9 @@ export function TypeBack({ quiz, saying, rule, onPlay }: { quiz: DateQuiz; sayin
   return (
     <View style={{ gap: space.m }}>
       <View style={{ alignItems: 'center' }}>
-        {checked.verdict === 'exact' ? (
+        {quiz.marked ? (
+          <Status tone="good">Marked correct.</Status>
+        ) : checked.verdict === 'exact' ? (
           <Status tone="good">Right.</Status>
         ) : checked.verdict === 'close' ? (
           <Status tone="warn">{`Close. ${checked.differing} ${checked.differing === 1 ? 'letter differs' : 'letters differ'}.`}</Status>
@@ -213,6 +228,7 @@ export function TypeBack({ quiz, saying, rule, onPlay }: { quiz: DateQuiz; sayin
           <Status tone="bad">Not quite. The letters that differ are marked.</Status>
         )}
       </View>
+      {checked.verdict !== 'exact' ? <MarkCorrect saysMarked={false} marked={quiz.marked} onMark={quiz.markCorrect} /> : null}
       {checked.verdict !== 'exact' && checked.typed.length ? (
         <Block title="Your answer"><Marked speech={LANGUAGES[quiz.language].speech} segments={checked.typed} color={c.danger} /></Block>
       ) : null}

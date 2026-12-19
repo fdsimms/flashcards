@@ -247,6 +247,11 @@ describe('repo', () => {
     await repo.addGrammarAnswer(answer(true, 11));
     await repo.addGrammarAnswer(answer(false, 10));
     expect((await repo.listGrammarAnswers()).map((a) => a.correct)).toEqual([false, true]);
+    // A typed answer marked correct changes that answer's own row, and taking it back changes it again.
+    await repo.markGrammarAnswer(answer(false, 10), true);
+    expect((await repo.listGrammarAnswers()).map((a) => a.correct)).toEqual([true, true]);
+    await repo.markGrammarAnswer(answer(false, 10), false);
+    expect((await repo.listGrammarAnswers()).map((a) => a.correct)).toEqual([false, true]);
     await repo.saveGrammarHintsDismissed({ 'es.preterite': '2026-11-11T09:00' });
     expect(await repo.grammarHintsDismissed()).toEqual({ 'es.preterite': '2026-11-11T09:00' });
   });

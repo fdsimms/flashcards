@@ -1,5 +1,5 @@
 import { useMemo, useRef } from 'react';
-import { nextQuestion, noRetries, queueMiss, type Retries } from '../../tools/retry';
+import { dropMiss, nextQuestion, noRetries, queueMiss, type Retries } from '../../tools/retry';
 
 /**
  * A tool's missed questions, to hand each back once a few questions later (retry.ts). Held in a
@@ -13,6 +13,8 @@ export function useRetries<T>(start?: Retries<T>) {
   return useMemo(() => ({
     /** A miss of `item`, which `key` tells from other questions. */
     missed: (scope: string, key: string, item: T) => { held.current = queueMiss(held.current, scope, key, item); },
+    /** `key`'s miss taken back, because the learner marked that answer correct. */
+    forgiven: (scope: string, key: string) => { held.current = dropMiss(held.current, scope, key); },
     /** The question after the one keyed `currentKey`: a missed one that's due, else `draw`'s. */
     next: (scope: string, currentKey: string | undefined, draw: () => T): T => {
       const { item, retries } = nextQuestion(held.current, scope, currentKey, draw);

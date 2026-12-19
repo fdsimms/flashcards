@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { LANGUAGES } from '../reader/languages';
+import { MarkCorrect } from './MarkCorrect';
 import { drillAnswer, orderReadings, orderWords } from '../tools/skills';
 import { romanLanguage } from '../core/script';
 import { haptic } from './haptics';
@@ -47,12 +48,14 @@ export function HeardFace({ skill, say }: { skill: SkillDrillState; say: Say }) 
       </View>
     );
   }
-  const right = skill.typed?.verdict === 'right';
+  const marked = !!skill.typed?.counted;
+  const right = skill.typed?.verdict === 'right' || marked;
   return (
     <View style={{ alignItems: 'center', gap: space.s }}>
-      <Status tone={right ? 'good' : 'bad'}>{right ? 'Right.' : 'Not quite.'}</Status>
+      <Status tone={right ? 'good' : 'bad'}>{marked ? 'Marked correct.' : right ? 'Right.' : 'Not quite.'}</Status>
       <Text selectable maxFontSizeMultiplier={1.5} style={{ ...type.largeTitle, fontSize: 44, color: c.text, fontVariant: ['tabular-nums'], textAlign: 'center' }}>{question.n}</Text>
       {right || !skill.typed ? null : <Text style={{ ...type.subhead, color: c.textSecondary, textAlign: 'center' }}>{`You typed ${skill.typed.given}.`}</Text>}
+      {skill.typed && skill.typed.verdict !== 'right' ? <MarkCorrect saysMarked={false} marked={marked} onMark={skill.markCorrect} /> : null}
       <PlayButton label="Play the number again" size={44} onPress={play} />
     </View>
   );

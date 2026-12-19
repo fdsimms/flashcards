@@ -110,6 +110,8 @@ export interface Repo {
   listPractice(since?: Date): Promise<PracticeRecord[]>;
   /** Grammar drills' answers (src/core/grammarDrills.ts): Franki's own, never sent to Anki. */
   addGrammarAnswer(answer: GrammarAnswer): Promise<void>;
+  /** Sets a logged grammar answer right or wrong (by point, drill and time): a typed answer the user marked correct, or took back. */
+  markGrammarAnswer(answer: GrammarAnswer, correct: boolean): Promise<void>;
   listGrammarAnswers(): Promise<GrammarAnswer[]>;
   /** Words linked as ones the learner mixes up (src/core/confusedPairs.ts): Franki's own, never sent to Anki. Earliest first. */
   listConfusedPairs(): Promise<ConfusedPair[]>;
@@ -320,6 +322,11 @@ export class MemoryRepo implements Repo {
       .sort((a, b) => a.practicedAt.localeCompare(b.practicedAt));
   }
   async addGrammarAnswer(answer: GrammarAnswer) { this.grammarAnswers.push({ ...answer }); }
+  async markGrammarAnswer(answer: GrammarAnswer, correct: boolean) {
+    for (const a of this.grammarAnswers) {
+      if (a.pointId === answer.pointId && a.drillId === answer.drillId && a.answeredAt === answer.answeredAt) a.correct = correct;
+    }
+  }
   async listGrammarAnswers() { return [...this.grammarAnswers].sort((a, b) => a.answeredAt.localeCompare(b.answeredAt)); }
   async listConfusedPairs() { return [...this.confusedPairs].sort((x, y) => x.linkedAt.localeCompare(y.linkedAt)); }
   async saveConfusedPair(pair: ConfusedPair) {

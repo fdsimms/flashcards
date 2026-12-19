@@ -5,7 +5,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { failureText } from '../../core/failure';
 import { checkAnswer } from '../../core/forms';
 import { grammarPoint, noteWithExample } from '../../core/grammar';
-import { DRILL_QUESTIONS, drillPrompts, missingNote, type DrillPrompt } from '../../core/grammarDrills';
+import { DRILL_QUESTIONS, drillPrompts, missingNote, type DrillPrompt, type GrammarAnswer } from '../../core/grammarDrills';
+import { MarkCorrect } from '../MarkCorrect';
 import type { Repo } from '../../db/repo';
 import { ApiError, type Api } from '../../reader/api';
 import { sendGrammarAnswers } from '../reader/useGrammarRotation';
@@ -28,8 +29,13 @@ interface Answered {
   prompt: DrillPrompt;
   given: string;
   right: boolean;
+  /** The answer as logged, so marking it correct (or taking that back) changes that row. */
+  logged: GrammarAnswer;
+  /** The learner marked this typed answer correct. */
+  marked?: boolean;
   /** Typed with only an accent or a mark off: shown, but counted wrong, since that can be another form. */
   almost: boolean;
+  picked: boolean;
 }
 
 /**
@@ -150,13 +156,27 @@ export function GrammarDrill({ api, repo, points, count = DRILL_QUESTIONS, onDon
     try {
       const verdict = picked ? (given === prompt.answer ? 'right' : 'wrong') : checkAnswer(given, [prompt.answer]);
       const right = verdict === 'right';
-      await repo.addGrammarAnswer({ pointId: prompt.pointId, drillId: drillId.current, kind: prompt.kind, correct: right, answeredAt: new Date().toISOString() });
+      const logged: GrammarAnswer = { pointId: prompt.pointId, drillId: drillId.current, kind: prompt.kind, correct: right, answeredAt: new Date().toISOString() };
+      await repo.addGrammarAnswer(logged);
       if (right) haptic.right(); else haptic.wrong();
-      setAnswered((a) => [...a, { prompt, given, right, almost: verdict === 'almost' }]);
+      setAnswered((a) => [...a, { prompt, given, right, logged, almost: verdict === 'almost', picked }]);
       answeredIndex.current = index;
       say(prompt);
     } catch (e) {
       Alert.alert("Couldn't save this answer", failureText(e, { next: 'The question is still here: answer it again.' }));
+    } finally {
+      busy.current = false;
+    }
+  };
+  /** A typed answer marked correct, or taken back: its logged row and the round's count follow. */
+  const markCorrect = async (correct: boolean) => {
+    if (!current || current.picked || current.right !== !!current.marked || busy.current) return;
+    busy.current = true;
+    try {
+      await repo.markGrammarAnswer(current.logged, correct);
+      setAnswered((a) => a.map((x, i) => (i === index ? { ...x, right: correct, marked: correct } : x)));
+    } catch (e) {
+      Alert.alert(correct ? "Couldn't mark it correct" : "Couldn't undo that", failureText(e, { next: 'Try again.' }));
     } finally {
       busy.current = false;
     }
@@ -247,11 +267,14 @@ export function GrammarDrill({ api, repo, points, count = DRILL_QUESTIONS, onDon
         back={current ? (
           <View style={{ gap: space.s }}>
             <View style={{ alignItems: 'center' }}>
-              {current.right
-                ? <Status tone="good">Right.</Status>
-                : <Status tone="bad">{`${current.almost ? 'Almost' : 'Not quite'}. It's ${prompt.answer}.`}</Status>}
+              {current.marked
+                ? <Status tone="good">{`Marked correct: ${prompt.answer}`}</Status>
+                : current.right
+                  ? <Status tone="good">Right.</Status>
+                  : <Status tone="bad">{`${current.almost ? 'Almost' : 'Not quite'}. It's ${prompt.answer}.`}</Status>}
             </View>
-            {current.almost ? <Help>Only an accent or a mark differs, but here that changes the form, so it's marked wrong.</Help> : null}
+            {current.picked || (current.right && !current.marked) ? null : <MarkCorrect saysMarked={false} marked={!!current.marked} onMark={markCorrect} />}
+            {current.almost && !current.marked ? <Help>Only an accent or a mark differs, but here that changes the form, so it's marked wrong.</Help> : null}
             {point ? (
               <View style={{ borderTopWidth: hairline, borderTopColor: c.border, paddingTop: space.s, marginTop: space.xs }}>
                 <Text style={{ ...type.footnote, color: c.textSecondary }}>
