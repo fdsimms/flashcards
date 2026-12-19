@@ -74,12 +74,23 @@ _QUOTE_MARKS = re.compile('[«»‹›“”„‟「」『』"]')
 # Thai words Azure's voices misread, each with a respelling it reads correctly, spoken in the word's
 # place with SSML's <sub alias>. Add a word here when a recording gets it wrong. The respellings are
 # unverified against a live key: listen to the re-recorded line and adjust the alias if it's still off.
-# Never put a space in an alias: in Thai the voice reads a space as the end of a clause and pauses
-# (the "long gap" in มะ ม่วง). Split a word with a zero-width space, Thai's invisible word boundary.
+# Never put a space or a zero-width space in an alias: in Thai the voice takes either as the end of a
+# word and pauses (the "long gap" in มะ ม่วง and in มะ\u200bม่วง). The reader finds each spoken word in
+# the line by its text, so an alias that differs from its word is mapped back by `unspelled`.
 THAI_PRONUNCIATIONS = {
-    # Was read "ma mor" instead of "ma muang".
-    "มะม่วง": "มะ\u200bม่วง",
+    # Read "ma mor" as written, and "ma (pause) muang" when split. The long first vowel runs on
+    # into the second syllable with no boundary to stop at.
+    "มะม่วง": "มาม่วง",
 }
+
+
+def unspelled(spoken: str) -> str:
+    """The text a word the voice reported was written as: a respelling (`THAI_PRONUNCIATIONS`)
+    back to its word, any other word as it is."""
+    for word, alias in THAI_PRONUNCIATIONS.items():
+        spoken = spoken.replace(alias, word)
+    return spoken
+
 
 __all__ = [
     "OUTPUT_FORMAT",
@@ -94,6 +105,7 @@ __all__ = [
     "ssml",
     "ssml_parts",
     "text_locale",
+    "unspelled",
 ]
 
 

@@ -17,9 +17,9 @@ from __future__ import annotations
 import unicodedata
 from typing import Any
 
-from franki_speech import WordMark
+from franki_speech import WordMark, unspelled
 
-# Joins a respelling's syllables (franki_speech.THAI_PRONUNCIATIONS) and is no part of the text.
+# Left in a word a voice reports by older recordings (a respelling once joined its syllables with it).
 _ZWSP = "\u200b"
 
 
@@ -31,7 +31,7 @@ def word_times(pieces: list[str], marks: list[WordMark]) -> list[tuple[int, int]
     found: list[tuple[int, int, WordMark]] = []
     at = 0
     for mark in marks:
-        word = unicodedata.normalize("NFC", mark.text.replace(_ZWSP, "")).strip()
+        word = unicodedata.normalize("NFC", unspelled(mark.text.replace(_ZWSP, ""))).strip()
         if not word:
             continue
         i = text.find(word, at)

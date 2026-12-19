@@ -21,6 +21,7 @@ from franki_speech import (
     ssml,
     ssml_parts,
     text_locale,
+    unspelled,
 )
 from franki_speech.sdk import SdkMissing, SdkResult
 
@@ -64,13 +65,18 @@ def test_ssml_runs_a_thai_clause_on_into_its_conjunction() -> None:
 
 def test_ssml_respells_a_thai_word_the_voice_misreads() -> None:
     out = ssml("มะม่วงราคาห้าสิบบาทค่ะ", VOICE)
-    assert "<sub alias='มะ\u200bม่วง'>มะม่วง</sub>ราคา" in out
+    assert "<sub alias='มาม่วง'>มะม่วง</sub>ราคา" in out
     assert "<sub" not in ssml("มะม่วง", "es-MX-JorgeNeural")
 
 
 def test_a_thai_respelling_has_no_space_the_voice_would_pause_at() -> None:
     for alias in THAI_PRONUNCIATIONS.values():
-        assert not any(c.isspace() and c != "\u200b" for c in alias)
+        assert not any(c.isspace() or c == "\u200b" for c in alias)
+
+
+def test_a_respelling_maps_back_to_its_word() -> None:
+    assert unspelled("มาม่วง") == "มะม่วง"
+    assert unspelled("ราคา") == "ราคา"
 
 
 def test_a_japanese_part_says_its_reading_in_the_texts_place() -> None:
@@ -127,7 +133,7 @@ def test_a_multilingual_voice_reading_its_own_language_or_an_unknown_one_gets_no
 def test_thai_read_by_a_multilingual_voice_gets_thais_pauses_and_respellings() -> None:
     out = ssml("มะม่วง ไปไหนครับ", MULTI, language="th-TH")
     assert "<lang xml:lang='th-TH'>" in out
-    assert f"<sub alias='มะ\u200bม่วง'>มะม่วง</sub>{THAI_PAUSE}ไปไหนครับ" in out
+    assert f"<sub alias='มาม่วง'>มะม่วง</sub>{THAI_PAUSE}ไปไหนครับ" in out
     # Without the text's language, the voice's (English) decides, as before.
     assert "<break" not in ssml("มะม่วง ไปไหนครับ", MULTI)
 
