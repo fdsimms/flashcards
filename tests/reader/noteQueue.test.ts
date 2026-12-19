@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { QueuedNote } from '../../src/reader/api';
-import { adoptionFor, alreadyInDeck, approvalDraft, wordInDeck, bannerOf, droppedNotice, counts, firstReady, isRetrying, isWorking, needsChoice, notWorthKeeping, queuedFieldNames, queuedFor, quickAddDecks, reviewTarget, wordQueued } from '../../src/reader/noteQueue';
+import { adoptionFor, alreadyInDeck, approvalDraft, wordInDeck, bannerOf, droppedNotice, counts, firstReady, hasDraft, isRetrying, isWorking, needsChoice, notWorthKeeping, queuedFieldNames, queuedFor, quickAddDecks, reviewTarget, wordQueued } from '../../src/reader/noteQueue';
 import { createNoteQueueStore } from '../../src/reader/noteQueueStore';
 import type { Note } from '../../src/core/types';
 
@@ -12,7 +12,7 @@ describe('the queue', () => {
   const items = [note({ id: 1, state: 'failed' }), note({ id: 2 }), note({ id: 3, state: 'waiting' }), note({ id: 4 })];
 
   it('counts each state and finds the first ready word', () => {
-    expect(counts(items)).toEqual({ ready: 2, waiting: 1, failed: 1 });
+    expect(counts(items)).toEqual({ ready: 2, waiting: 1, check: 0, failed: 1 });
     expect(firstReady(items)?.id).toBe(2);
     expect(firstReady([note({ state: 'waiting' })])).toBeUndefined();
   });
@@ -22,8 +22,16 @@ describe('the queue', () => {
     expect(isRetrying(again)).toBe(true);
     expect(isRetrying(note({ state: 'failed' }))).toBe(false);
     expect(isWorking(again) && isWorking(note({ state: 'waiting' })) && !isWorking(note({ state: 'failed' }))).toBe(true);
-    expect(counts([again, ...items])).toEqual({ ready: 2, waiting: 2, failed: 1 });
+    expect(counts([again, ...items])).toEqual({ ready: 2, waiting: 2, check: 0, failed: 1 });
     expect(bannerOf({ available: true, items: [again] })).toMatchObject({ tone: 'working', message: 'Filling in 1 note' });
+  });
+
+  it('counts a failed word with a draft apart from the failed, and says so on Today', () => {
+    const drafted = note({ id: 6, state: 'failed', draft: { romanization: 'Khao jueng', transliteration: 'jueng' } });
+    expect(hasDraft(drafted) && !hasDraft(note({ state: 'failed' })) && !hasDraft(note())).toBe(true);
+    expect(counts([drafted, ...items])).toEqual({ ready: 2, waiting: 1, check: 1, failed: 1 });
+    expect(bannerOf({ available: true, items: [drafted] })).toMatchObject({ tone: 'waiting', message: '1 note needs a look' });
+    expect(bannerOf({ available: true, items: [drafted, { ...drafted, id: 7 }] })).toMatchObject({ message: '2 notes need a look' });
   });
 
   it("starts a note from the entry and what Claude wrote, in the word's own deck", () => {

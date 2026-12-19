@@ -128,6 +128,13 @@ def router(ctx: AppContext) -> APIRouter:
                     "fields": n.fields,
                     "error": n.error,
                     "retrying": note_queue.retrying(n),
+                    # Only the romanization of a failed word, for the owner to use, edit or have asked again.
+                    "draft": {
+                        "romanization": n.draft["fields"].get("ContextRomanized", ""),
+                        "transliteration": n.draft["fields"].get("Transliteration", ""),
+                    }
+                    if n.draft
+                    else None,
                     "spelling": n.spelling,
                     "alternatives": n.alternatives,
                     "category": n.category,
@@ -203,6 +210,13 @@ def router(ctx: AppContext) -> APIRouter:
         if not store.retry_queued(engine.conn, note_id):
             raise HTTPException(404, "That word isn't waiting to be tried again.")
         start_filling(background)
+        return queue_view()
+
+    @routes.post("/api/note-queue/{note_id}/use-draft", dependencies=authed)
+    async def use_queued_draft(note_id: int) -> dict[str, Any]:
+        """Makes a failed word's draft its note, ready to review, romanization as Claude wrote it."""
+        if not store.accept_draft(engine.conn, note_id):
+            raise HTTPException(404, "That word has no draft to use.")
         return queue_view()
 
     @routes.delete("/api/note-queue/{note_id}", dependencies=authed, status_code=204)

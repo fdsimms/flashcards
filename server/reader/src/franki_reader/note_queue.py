@@ -720,6 +720,36 @@ def checked(
     return (entry, fields), ""
 
 
+def _draft_text(value: object, limit: int) -> str:
+    """Claude's romanization as it was written, for the owner to judge: on one line, without the bold
+    tags it may have copied from the sentence, and cut to what a field holds."""
+    if not isinstance(value, str):
+        return ""
+    return " ".join(value.replace("<b>", "").replace("</b>", "").split())[:limit]
+
+
+def romanization_draft(
+    raw: object, asked: dict[str, str], language: Code, wanikani: frozenset[str] = frozenset()
+) -> tuple[str, dict[str, str]] | None:
+    """The note a word would be had its romanization passed, or None: for a word `checked` refused
+    only because of its romanization (missing, stray characters, outside the deck's scheme, no tones),
+    which the owner can then use as it is, fix in the editor, or have asked again. Every other check
+    still holds, so a word refused for anything else gets no draft. Its romanization fields are
+    Claude's text as written (`_draft_text`), empty when it gave none."""
+    if language not in ROMANIZED or not isinstance(raw, dict):
+        return None
+    # The same answer with a romanization that passes: whatever still fails isn't the romanization's doing.
+    got, _ = checked(
+        {**raw, "romanization": "x", "transliteration": "x"}, asked, language, wanikani
+    )
+    if got is None:
+        return None
+    entry, fields = got
+    fields["ContextRomanized"] = _draft_text(raw.get("romanization"), MAX_SENTENCE)
+    fields["Transliteration"] = _draft_text(raw.get("transliteration"), MAX_MEANING)
+    return entry, fields
+
+
 def category_of(raw: dict[str, Any]) -> str:
     """The category in one checked answer: one of `CATEGORIES`, for a noun, a verb or an adjective only. Anything else is
     left empty, never repaired, so the note is tagged only by something Claude said and the lists agree."""
@@ -796,8 +826,9 @@ def due(note: store.QueuedNote, now: datetime) -> bool:
 
 
 def retrying(note: store.QueuedNote) -> bool:
-    """Whether a failed word will be tried again without the owner asking: it has tries left."""
-    return note.state == "failed" and note.attempts < MAX_ATTEMPTS
+    """Whether a failed word will be tried again without the owner asking: it has tries left, and
+    isn't waiting on the owner's say about its draft."""
+    return note.state == "failed" and note.draft is None and note.attempts < MAX_ATTEMPTS
 
 
 def pending(conn: sqlite3.Connection, now: datetime) -> list[store.QueuedNote]:
@@ -837,6 +868,8 @@ async def fill_pending(
                 store.save_queue_result(conn, n.id, language, None, str(e), now(), failed_cost)
             continue
         results: dict[str, tuple[dict[str, str], Spelled, tuple[str, str]]] = {}
+        # Words refused only for their romanization: the note as it would have been (`romanization_draft`).
+        drafts: dict[str, tuple[dict[str, str], Spelled, tuple[str, str]]] = {}
         why: dict[str, str] = {}
         for x in raw:
             r, reason = checked(x, asked, language, wanikani)
@@ -846,10 +879,14 @@ async def fill_pending(
             elif isinstance(x, dict) and isinstance(x.get("entry"), str):
                 why[x["entry"]] = reason
                 log.warning("Rejected %s note %r: %s", language, x["entry"], reason)
+                if (d := romanization_draft(x, asked, language, wanikani)) is not None:
+                    verdict = keep_of(x) if d[0] in wanikani else ("", "")
+                    drafts[d[0]] = (d[1], spelled(x, d[0], language), verdict)
         cost = used.cost_usd() / len(batch)
         for n in batch:
             result = results.get(n.entry)
-            if result is None:
+            draft = None if result is not None else drafts.get(n.entry)
+            if result is None and draft is None:
                 store.save_queue_result(
                     conn,
                     n.id,
@@ -859,37 +896,57 @@ async def fill_pending(
                     now(),
                     cost,
                 )
+                continue
+            fields, found, (keep, keep_reason) = result or draft or ({}, Spelled("", []), ("", ""))
+            # The owner's meaning for this copy of the word, when two were queued with different ones.
+            # A word written in another form (`spelling`) keeps the meaning written for that form.
+            if not found.spelling or found.spelling.isascii() != n.entry.isascii():
+                fields = {**fields, "Meaning": n.meaning or fields["Meaning"]}
+            if n.wanikani is not None:
+                fields = wanikani_fields(fields, n.wanikani.given, keep, n.entry)
             else:
-                fields, found, (keep, keep_reason) = result
-                # The owner's meaning for this copy of the word, when two were queued with different ones.
-                # A word written in another form (`spelling`) keeps the meaning written for that form.
-                if not found.spelling or found.spelling.isascii() != n.entry.isascii():
-                    fields = {**fields, "Meaning": n.meaning or fields["Meaning"]}
-                if n.wanikani is not None:
-                    fields = wanikani_fields(fields, n.wanikani.given, keep, n.entry)
-                else:
-                    keep, keep_reason = "", ""
-                # A word added from a text keeps the line it was heard in, as the app wrote it.
-                if n.heard is not None:
-                    fields["Source"] = n.heard.source
-                # A meaning of the owner's says which word they meant, so there's nothing to choose.
-                others = [] if n.meaning else found.alternatives
+                keep, keep_reason = "", ""
+            # A word added from a text keeps the line it was heard in, as the app wrote it.
+            if n.heard is not None:
+                fields["Source"] = n.heard.source
+            # A meaning of the owner's says which word they meant, so there's nothing to choose.
+            others = [] if n.meaning else found.alternatives
+            if draft is not None:
                 store.save_queue_result(
                     conn,
                     n.id,
                     language,
-                    fields,
-                    "",
+                    None,
+                    _rejected(why.get(n.entry)),
                     now(),
                     cost,
-                    found.spelling,
-                    others,
-                    found.category,
-                    found.aspect,
-                    keep,
-                    keep_reason,
+                    draft={
+                        "fields": fields,
+                        "spelling": found.spelling,
+                        "alternatives": others,
+                        "category": found.category,
+                        "aspect": found.aspect,
+                        "keep": keep,
+                        "keep_reason": keep_reason,
+                    },
                 )
-                filled += 1
+                continue
+            store.save_queue_result(
+                conn,
+                n.id,
+                language,
+                fields,
+                "",
+                now(),
+                cost,
+                found.spelling,
+                others,
+                found.category,
+                found.aspect,
+                keep,
+                keep_reason,
+            )
+            filled += 1
 
 
 def wanikani_fields(

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useSyncExternalStore } from 'react';
 import { AppState } from 'react-native';
-import { ApiError, type Api, type GlossLanguage, type NoteQueue, type QueueEntry } from '../reader/api';
+import { ApiError, type Api, type GlossLanguage, type NoteQueue, type QueuedNote, type QueueEntry } from '../reader/api';
 import { OfflineError } from '../core/connection';
 import { isOffline } from '../core/held';
 import { notesStillThere } from '../core/noteEditing';
@@ -158,6 +158,15 @@ export function useNoteQueue(api: Api | null) {
     noteQueueStore.set({ queue, error: null });
     schedule();
   }, [api]);
+  /** Makes a word's draft its note, ready to review, and returns it. */
+  const acceptDraft = useCallback(async (id: number): Promise<QueuedNote | undefined> => {
+    if (!api) return undefined;
+    const queue = await api.acceptQueuedDraft(id);
+    supersede();
+    noteQueueStore.set({ queue, error: null });
+    schedule();
+    return queue.items.find((n) => n.id === id);
+  }, [api]);
   const remove = useCallback(async (id: number) => {
     if (!api) return;
     await api.removeQueuedNote(id);
@@ -171,5 +180,5 @@ export function useNoteQueue(api: Api | null) {
   /** Forgets the words taken off as duplicates, once the queue screen has said so. */
   const clearDropped = useCallback(() => { noteQueueStore.set({ dropped: [] }); }, []);
 
-  return { queue: api ? queue : null, error: api ? error : null, dropped: api ? dropped : [], clearDropped, refresh, add, retry, remove };
+  return { queue: api ? queue : null, error: api ? error : null, dropped: api ? dropped : [], clearDropped, refresh, add, retry, acceptDraft, remove };
 }

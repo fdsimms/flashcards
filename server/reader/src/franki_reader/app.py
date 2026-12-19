@@ -180,6 +180,10 @@ marked words, ideas) is in the current language, the `language` setting.
                                       (word_lookup.py, Quick add's "Don't know the word?"): {words:
                                       [{entry, meaning, note}]}; 503 without a Claude key
     POST  /api/note-queue/{id}/retry  a failed word waiting to be filled again
+    POST  /api/note-queue/{id}/use-draft  a failed word whose only refused part was its romanization
+                                      (its item has `draft: {romanization, transliteration}`, and
+                                      isn't tried again by itself): makes the note as Claude wrote it
+                                      ready to review; 404 when it has no draft
     DELETE /api/note-queue/{id}       takes a word off the queue (after the app saves it, or on remove)
     GET   /api/word-suggestions       ?language=: words to add when the deck's new cards run low
                                       (word_suggestions.py): {texts, common, written: [{word, meaning,

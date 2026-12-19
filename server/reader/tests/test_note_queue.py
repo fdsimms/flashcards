@@ -33,6 +33,7 @@ from franki_reader.note_queue import (
     keep_of,
     request_message,
     retrying,
+    romanization_draft,
     spelled,
 )
 
@@ -628,6 +629,75 @@ def test_a_word_that_fails_the_checks_is_failed_with_a_reason_and_the_rest_are_k
     assert ricane.state == "ready"
     assert bouder.state == "failed" and "didn't pass the checks" in bouder.error
     assert "bold" in bouder.error
+
+
+def thai_answer(entry: str, **over: Any) -> dict[str, Any]:
+    base = {
+        "meaning": "so, therefore",
+        "context": f"เขาเหนื่อย<b>{entry}</b>นอน",
+        "romanization": "khǎo nùeai <b>jueng</b> nɔɔn",
+        "transliteration": "jueng",
+    }
+    return filled(entry, **{**base, **over})
+
+
+def test_a_word_refused_only_for_its_romanization_keeps_the_rest_as_a_draft() -> None:
+    conn = conn_with(("จึง", ""), language="th")
+    # Stray markup in the romanization, and a bolded copy of it that tripped the check before.
+    bad = thai_answer("จึง", romanization="khǎo nùeai <i>jueng</i> nɔɔn")
+    assert check(bad, {"จึง": ""}, "th") is None
+    assert run(conn, Writer(lambda lang, asked: [bad])) == 0
+    (note,) = store.queued_notes(conn)
+    assert (note.state, note.fields) == ("failed", {})
+    assert note.draft is not None
+    fields = note.draft["fields"]
+    assert fields["Meaning"] == "so, therefore" and fields["Transliteration"] == "jueng"
+    assert fields["ContextRomanized"] == "khǎo nùeai <i>jueng</i> nɔɔn"
+    # It waits for the owner instead of being asked again by itself.
+    assert not retrying(note)
+    writer = Writer()
+    run(conn, writer, NOW + RETRY_AFTER * 5)
+    assert writer.calls == []
+
+
+def test_a_word_refused_for_anything_else_gets_no_draft() -> None:
+    asked = {"จึง": ""}
+    assert romanization_draft(thai_answer("จึง", meaning=""), asked, "th") is None
+    assert romanization_draft(filled("ricane"), {"ricane": ""}, "fr") is None
+    got = romanization_draft(thai_answer("จึง", transliteration=""), asked, "th")
+    assert got is not None and got[1]["Transliteration"] == ""
+
+
+def test_using_a_draft_makes_the_note_ready_and_trying_again_lets_it_go() -> None:
+    conn = conn_with(("จึง", ""), language="th")
+    bad = thai_answer("จึง", romanization="Khao jueng")
+    run(conn, Writer(lambda lang, asked: [bad]))
+    (note,) = store.queued_notes(conn)
+    assert store.accept_draft(conn, note.id)
+    (ready,) = store.queued_notes(conn)
+    assert (ready.state, ready.draft, ready.error) == ("ready", None, "")
+    assert ready.fields["ContextRomanized"] == "Khao jueng"
+    assert not store.accept_draft(conn, note.id)  # nothing left to use
+    # Trying again instead: the draft is let go and Claude writes it afresh.
+    other = conn_with(("จึง", ""), language="th")
+    run(other, Writer(lambda lang, asked: [bad]))
+    (drafted,) = store.queued_notes(other)
+    assert store.retry_queued(other, drafted.id)
+    (waiting,) = store.queued_notes(other)
+    assert (waiting.state, waiting.draft) == ("waiting", None)
+
+
+def test_the_queue_shows_a_draft_for_use_or_a_retry() -> None:
+    c = queue_client(Writer(lambda lang, asked: [thai_answer("จึง", romanization="Khao jueng")]))
+    add(c, {"entry": "จึง"}, language="th")
+    (item,) = items(c)
+    assert (item["state"], item["retrying"]) == ("failed", False)
+    assert item["draft"] == {"romanization": "Khao jueng", "transliteration": "jueng"}
+    assert c.post(f"/api/note-queue/{item['id']}/use-draft", headers=AUTH).status_code == 200
+    (ready,) = items(c)
+    assert (ready["state"], ready["draft"]) == ("ready", None)
+    assert ready["fields"]["ContextRomanized"] == "Khao jueng"
+    assert c.post(f"/api/note-queue/{ready['id']}/use-draft", headers=AUTH).status_code == 404
 
 
 def test_a_failed_call_fails_its_words_without_ending_the_pass() -> None:

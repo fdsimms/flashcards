@@ -911,6 +911,10 @@ def connect(path: Path | str) -> sqlite3.Connection:
         conn.execute("ALTER TABLE note_queue ADD COLUMN wanikani TEXT NOT NULL DEFAULT ''")
         conn.execute("ALTER TABLE note_queue ADD COLUMN keep TEXT NOT NULL DEFAULT ''")
         conn.execute("ALTER TABLE note_queue ADD COLUMN keep_reason TEXT NOT NULL DEFAULT ''")
+    if "draft" not in queue_columns:
+        # A word whose only refused part was its romanization (JSON, QueuedNote.draft): the note as
+        # Claude wrote it, for the owner to use, edit or have asked again; empty for any other word.
+        conn.execute("ALTER TABLE note_queue ADD COLUMN draft TEXT NOT NULL DEFAULT ''")
     video_columns = {r[1] for r in conn.execute("PRAGMA table_info(video_texts)")}
     if "title" not in video_columns:
         # What translating a video's subtitles was told (own_text.Context), empty before 29 November 2026.
@@ -3961,11 +3965,16 @@ class QueuedNote:
     # its kanji: the front card alone) or "no", and why in a sentence; empty for any other word.
     keep: str = ""
     keep_reason: str = ""
+    # A failed word whose note passed every check but its romanization (note_queue.romanization_draft):
+    # {"fields", "spelling", "alternatives", "category", "aspect", "keep", "keep_reason"}, as a ready
+    # word would have them, with the romanization fields as Claude wrote them. It isn't retried by
+    # itself: the owner uses it (`accept_draft`), edits it or asks again (`retry_queued`).
+    draft: dict[str, Any] | None = None
 
 
 _QUEUE_COLUMNS = (
     "id, language, deck, entry, meaning, state, fields, error, attempts, tried_at, spelling,"
-    " alternatives, learner, heard, category, aspect, wanikani, keep, keep_reason"
+    " alternatives, learner, heard, category, aspect, wanikani, keep, keep_reason, draft"
 )
 
 
@@ -3990,6 +3999,7 @@ def _queued(row: tuple[Any, ...]) -> QueuedNote:
         _wanikani_of(row[16]),
         row[17],
         row[18],
+        json.loads(row[19]) if row[19] else None,
     )
 
 
@@ -4077,13 +4087,46 @@ def delete_queued(conn: sqlite3.Connection, note_id: int) -> bool:
 
 
 def retry_queued(conn: sqlite3.Connection, note_id: int) -> bool:
-    """Puts a failed word back to waiting, with its attempts counted afresh."""
+    """Puts a failed word back to waiting, with its attempts counted afresh (and its draft, if it
+    had one, let go: Claude writes the note again)."""
     with conn:
         return (
             conn.execute(
-                "UPDATE note_queue SET state = 'waiting', error = '', attempts = 0"
+                "UPDATE note_queue SET state = 'waiting', error = '', attempts = 0, draft = ''"
                 " WHERE id = ? AND state = 'failed'",
                 (note_id,),
+            ).rowcount
+            > 0
+        )
+
+
+def accept_draft(conn: sqlite3.Connection, note_id: int) -> bool:
+    """Makes a failed word's draft its note: the word is ready, with the draft's fields as they are,
+    for the owner to review and add like any other. False when the word has no draft (it isn't
+    there, was tried again meanwhile, or never had one)."""
+    row = conn.execute(
+        "SELECT draft FROM note_queue WHERE id = ? AND state = 'failed' AND draft != ''",
+        (note_id,),
+    ).fetchone()
+    if row is None:
+        return False
+    draft = json.loads(row[0])
+    with conn:
+        return (
+            conn.execute(
+                "UPDATE note_queue SET state = 'ready', fields = ?, error = '', draft = '',"
+                " spelling = ?, alternatives = ?, category = ?, aspect = ?, keep = ?, keep_reason = ?"
+                " WHERE id = ? AND state = 'failed' AND draft != ''",
+                (
+                    json.dumps(draft["fields"], ensure_ascii=False),
+                    draft["spelling"],
+                    json.dumps(draft["alternatives"], ensure_ascii=False),
+                    draft["category"],
+                    draft["aspect"],
+                    draft["keep"],
+                    draft["keep_reason"],
+                    note_id,
+                ),
             ).rowcount
             > 0
         )
@@ -4103,15 +4146,17 @@ def save_queue_result(
     aspect: str = "",
     keep: str = "",
     keep_reason: str = "",
+    draft: dict[str, Any] | None = None,
 ) -> None:
-    """What came of one word's turn: its filled fields (ready), or why not (failed). A word still waiting
+    """What came of one word's turn: its filled fields (ready), or why not (failed, with a `draft` when
+    only the romanization was refused). A word still waiting
     or failed only: one the owner removed meanwhile is gone, and a ready one stays as it is. The
     turn's cost is kept either way: in `call_costs` when the word is no longer waiting for it."""
     with conn:
         updated = conn.execute(
             "UPDATE note_queue SET state = ?, fields = ?, error = ?, attempts = attempts + 1,"
             " tried_at = ?, cost_usd = cost_usd + ?, spelling = ?, alternatives = ?, category = ?, aspect = ?,"
-            " keep = ?, keep_reason = ? WHERE id = ? AND state IN ('waiting', 'failed')",
+            " keep = ?, keep_reason = ?, draft = ? WHERE id = ? AND state IN ('waiting', 'failed')",
             (
                 "ready" if fields is not None else "failed",
                 json.dumps(fields or {}, ensure_ascii=False),
@@ -4124,6 +4169,7 @@ def save_queue_result(
                 aspect,
                 keep,
                 keep_reason,
+                json.dumps(draft, ensure_ascii=False) if draft else "",
                 note_id,
             ),
         ).rowcount
