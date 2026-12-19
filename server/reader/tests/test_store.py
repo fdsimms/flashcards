@@ -20,6 +20,8 @@ from franki_reader.store import (
     save_settings,
     save_snapshot,
     save_text,
+    save_word_ipa,
+    word_ipa,
 )
 
 NOW = datetime(2026, 10, 19, 9, 0)
@@ -577,3 +579,21 @@ def test_a_database_from_before_followed_shows_had_a_language_files_them_under_t
     first.close()
     rows = connect(path).execute("SELECT language FROM podcast_follows").fetchall()
     assert rows == [("th",)]
+
+
+def test_norwegian_ipa_written_before_word_tone_was_asked_for_is_asked_again(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    path = tmp_path / "old.db"
+    conn = connect(path)
+    save_word_ipa(conn, "nb", {"huske": "/ˈhuskə/"}, NOW, 0.0)
+    save_word_ipa(conn, "es", {"carenaje": "/kaɾeˈnaxe/"}, NOW, 0.0)
+    conn.execute("DELETE FROM meta WHERE key = 'nb_ipa_style'")  # a database from before the change
+    conn.commit()
+    conn.close()
+
+    conn = connect(path)
+    assert word_ipa(conn, "nb") == {}
+    assert word_ipa(conn, "es") == {"carenaje": "/kaɾeˈnaxe/"}
+
+    save_word_ipa(conn, "nb", {"huske": "/²hʉskə/"}, NOW, 0.0)
+    conn.close()
+    assert word_ipa(connect(path), "nb") == {"huske": "/²hʉskə/"}  # asked once, kept

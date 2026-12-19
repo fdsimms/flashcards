@@ -303,3 +303,9 @@ def test_a_failed_call_is_reported_and_leaves_the_words_empty() -> None:
     answer = ask_pronunciations(c, True)
     assert answer["claude"] == "failed"
     assert [p and p["source"] for p in answer["pronunciations"]] == [None, None, None, "wiktionary"]
+
+
+def test_norwegian_is_asked_for_word_tone_and_its_vowels() -> None:
+    message = request_message("nb", [("huske", "Jeg husker det.")])
+    assert "²" in message and "/ʉ/" in message and "/²fɪnːə/" in message
+    assert ai_ipa._clean("²fjæːrə") == "/²fjæːrə/"  # the tone mark isn't a digit to refuse

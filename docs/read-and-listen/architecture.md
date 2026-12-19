@@ -1163,7 +1163,7 @@ for all of it: **Answer by speaking** (Settings, Speaking), off until turned on.
   mostly have no pronunciation) is written by Claude from the note's example sentence when the call sets `ask_claude`
   (the MCP's default, 19 December 2026, by the owner's decision): the cheap model, a few cents a batch, kept in `word_ipa`
   so a word is asked once, and the response's `claude` says "off" (no key on the server) or "failed" (the call failed, or one
-  did within `FAILURE_COOLDOWN`) so the MCP can tell the owner. A phrase is never asked. Without `ask_claude` it reads only and costs nothing.
+  did within `FAILURE_COOLDOWN`) so the MCP can tell the owner. A phrase is never asked. Norwegian's style asks for the word tone (²) and /ʉ/, /ʏ/, doubled consonants as Wiktionary writes them; the Norwegian answers written before that (19 December 2026) were cleared once (`nb_ipa_style` in `meta`) so they're asked again. Without `ask_claude` it reads only and costs nothing.
   A daily fill for notes added since (`set_pronunciation_auto_fill`) is off until the owner turns it on, and asks Claude too.
   The field is in `omnilanguageFieldNames`, after Forms, where `add_field` puts it: the live note type
   needs it too (`add_field`, which makes every device download the whole collection once, so sync every
