@@ -22,6 +22,7 @@ import { useHeaderInset } from '../useHeaderInset';
 import { useKeyboardScroll } from '../useKeyboardScroll';
 import { keyboardPadding } from '../useKeyboardInset';
 import { PlayPill } from '../PlayButton';
+import { MarkButtons } from './PracticeCard';
 import { stopSpeechIfRunning, usePhoneSpeech } from '../usePhoneSpeech';
 
 /**
@@ -166,17 +167,12 @@ export function ToolScreen({ tool, language, onLanguage, shown, onRandomize, onS
         </Stack.Toolbar>
       )}
       lockGesture={lockGesture}
-      footer={footer ?? (
+      footer={footer ?? (!actions && shown ? <MarkButtons onMark={onMark} /> : (
         <View style={{ flexDirection: 'row', gap: space.s }}>
           {actions ? (
             <>
               {actions.secondary ? <Button variant="secondary" label={actions.secondary.label} style={{ flex: 1 }} onPress={actions.secondary.onPress} /> : null}
               <Button label={actions.primary.label} style={{ flex: 1 }} onPress={actions.primary.onPress} disabled={actions.primary.disabled} />
-            </>
-          ) : shown ? (
-            <>
-              <Button variant="secondary" label="Missed it" style={{ flex: 1 }} onPress={() => onMark(false)} />
-              <Button label="Got it" style={{ flex: 1 }} onPress={() => onMark(true)} />
             </>
           ) : (
             <>
@@ -185,7 +181,7 @@ export function ToolScreen({ tool, language, onLanguage, shown, onRandomize, onS
             </>
           )}
         </View>
-      )}
+      ))}
     >
       {fill ? (
         <View ref={header.ref} onLayout={header.onLayout} style={{ flex: 1, ...header.hold, paddingTop: header.top }}><ToolLanguage.Provider value={language}>{children}</ToolLanguage.Provider></View>
