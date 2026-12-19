@@ -9576,6 +9576,64 @@
         }
       }
     },
+    "/api/note-queue/{note_id}/use-draft": {
+      "post": {
+        "summary": "Use Queued Draft",
+        "description": "Makes a failed word's draft its note, ready to review, romanization as Claude wrote it.",
+        "operationId": "use_queued_draft_api_note_queue__note_id__use_draft_post",
+        "parameters": [
+          {
+            "name": "note_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Note Id"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Use Queued Draft Api Note Queue  Note Id  Use Draft Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/note-queue/{note_id}": {
       "delete": {
         "summary": "Remove Queued Note",

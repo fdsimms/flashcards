@@ -66,15 +66,19 @@ export function quickAddDecks(
 /** A failed word the server is still going to try again (`retrying`, set by the server): shown as waiting, not as failed. */
 export const isRetrying = (n: QueuedNote): boolean => n.state === 'failed' && n.retrying === true;
 
+/** A failed word whose note is written but for its romanization: the owner says whether to use it (the server doesn't try again by itself). */
+export const hasDraft = (n: QueuedNote): boolean => n.state === 'failed' && !!n.draft;
+
 /** Whether a word is still being worked on: waiting for Claude, or failed with tries left. */
 export const isWorking = (n: QueuedNote): boolean => n.state === 'waiting' || isRetrying(n);
 
-/** How many queued words are in each state; a word the server will retry counts as waiting. */
-export function counts(items: QueuedNote[]): { ready: number; waiting: number; failed: number } {
+/** How many queued words are in each state; a word the server will retry counts as waiting, and one with a draft to check apart from the failed. */
+export function counts(items: QueuedNote[]): { ready: number; waiting: number; check: number; failed: number } {
   return {
     ready: items.filter((n) => n.state === 'ready').length,
     waiting: items.filter(isWorking).length,
-    failed: items.filter((n) => n.state === 'failed' && !isRetrying(n)).length,
+    check: items.filter(hasDraft).length,
+    failed: items.filter((n) => n.state === 'failed' && !isRetrying(n) && !hasDraft(n)).length,
   };
 }
 
@@ -227,10 +231,11 @@ export function bannerOf(
   /** The server is down rather than the phone offline: the held words wait for it instead. */
   serverDown = false,
 ): { tone: 'ready' | 'working' | 'waiting' | 'failed'; message: string; hint: string } | null {
-  const { ready, waiting, failed } = counts(queue?.items ?? []);
+  const { ready, waiting, check, failed } = counts(queue?.items ?? []);
   if (ready) return { tone: 'ready', message: `${ready === 1 ? '1 new note' : `${ready} new notes`} written by Claude`, hint: 'Tap to review and add' };
   if (held.refused) return { tone: 'failed', message: `Couldn't send ${words(held.refused)} to Claude`, hint: 'Tap to see why' };
   if (held.waiting) return { tone: 'waiting', message: `${words(held.waiting)} waiting for Claude`, hint: serverDown ? "They'll be sent once your server answers" : "They'll be sent when you're back online" };
+  if (check) return { tone: 'waiting', message: `${check === 1 ? '1 note needs' : `${check} notes need`} a look`, hint: 'Tap to check the romanization' };
   if (waiting) return { tone: 'working', message: `Filling in ${notes(waiting)}`, hint: 'Usually ready in a few minutes' };
   if (failed) return { tone: 'failed', message: `Couldn't fill in ${notes(failed)}`, hint: 'Tap to see why and try again' };
   return null;

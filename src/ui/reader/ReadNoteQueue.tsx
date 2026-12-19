@@ -3,12 +3,12 @@ import { Alert, LayoutAnimation, ScrollView, View } from 'react-native';
 import { failureText } from '../../core/failure';
 import { type NoteQueue, type QueuedNote } from '../../reader/api';
 import type { HeldWords } from '../../reader/heldNotes';
-import { droppedNotice, firstReady, isRetrying, isWorking, needsChoice, notWorthKeeping } from '../../reader/noteQueue';
+import { droppedNotice, firstReady, hasDraft, isRetrying, isWorking, needsChoice, notWorthKeeping } from '../../reader/noteQueue';
 import type { DroppedWord } from '../../reader/noteQueueStore';
 import { haptic } from '../haptics';
 import type { Approval } from '../useApproveQueued';
 import { Button, Card, CloseButton, Divider, EmptyState, ErrorNote, Group, HeaderAction, Help, Icon, Loading, Screen, SectionTitle, Tappable, Text } from '../kit';
-import { MIN_TAP, space, type, useTheme, readable } from '../theme';
+import { MIN_TAP, radius, space, type, useTheme, readable } from '../theme';
 
 /** Time for one note editor to finish closing before the next opens over it. */
 const BETWEEN_EDITORS_MS = 400;
@@ -21,6 +21,9 @@ const STATUS = {
 
 /** A failed word the server will try again by itself: no button, since there's nothing to do yet. */
 const RETRYING = { icon: 'clock', label: 'Trying again' } as const;
+
+/** A failed word whose note is written but for its romanization: the owner decides what to do with it. */
+const CHECK = { icon: 'exclamationmark.triangle.fill', label: 'Check romanization' } as const;
 
 /** A ready note the deck refused when it was approved (a duplicate): shown instead of "Ready". */
 const REFUSED = { icon: 'exclamationmark.triangle.fill', label: 'Not added' } as const;
@@ -43,7 +46,7 @@ function DroppedCard({ line, onDismiss }: { line: string; onDismiss: () => void 
   );
 }
 
-function NoteRow({ note, first, refusal, added, locked, pending, adopting, onOpen, onRetry, onRemove, onStopReviewing }: {
+function NoteRow({ note, first, refusal, added, locked, pending, adopting, onOpen, onRetry, onUseDraft, onEditDraft, onRemove, onStopReviewing }: {
   note: QueuedNote;
   first: boolean;
   /** Why the deck refused this note the last time it was approved; it stays queued, marked, until it's opened or removed. */
@@ -58,6 +61,9 @@ function NoteRow({ note, first, refusal, added, locked, pending, adopting, onOpe
   adopting?: string;
   onOpen: () => void;
   onRetry: () => void;
+  /** A word with a draft: use it as Claude wrote it (it moves to Ready to review), or open it in the editor to fix. */
+  onUseDraft: () => void;
+  onEditDraft: () => void;
   onRemove: () => void;
   /** A WaniKani word judged not worth a card: skip it in WaniKani and take it off the queue. */
   onStopReviewing?: () => void;
@@ -67,8 +73,9 @@ function NoteRow({ note, first, refusal, added, locked, pending, adopting, onOpe
   // A word not worth keeping sits in its own section, which says so: no status beside it, and its two buttons below.
   const unwanted = notWorthKeeping(note);
   const retrying = isRetrying(note);
-  const { icon, label } = added ? ADDED : refusal ? REFUSED : choose ? CHOOSE : retrying ? RETRYING : STATUS[note.state];
-  const color = refusal ? c.danger : choose ? c.warningInk : note.state === 'ready' ? c.good : note.state === 'failed' && !retrying ? c.danger : c.textSecondary;
+  const draft = hasDraft(note) ? note.draft : null;
+  const { icon, label } = added ? ADDED : refusal ? REFUSED : choose ? CHOOSE : draft ? CHECK : retrying ? RETRYING : STATUS[note.state];
+  const color = refusal ? c.danger : choose || draft ? c.warningInk : note.state === 'ready' ? c.good : note.state === 'failed' && !retrying ? c.danger : c.textSecondary;
   const meaning = note.fields.Meaning ?? note.meaning;
   // A word typed the way it sounds shows how it's really written beside it.
   const word = note.spelling ? `${note.entry} → ${note.spelling}` : note.entry;
@@ -78,9 +85,9 @@ function NoteRow({ note, first, refusal, added, locked, pending, adopting, onOpe
       <View style={{ flexDirection: 'row', alignItems: 'center' }}>
         <Tappable
           onPress={() => { haptic.tap(); onOpen(); }}
-          disabled={note.state === 'waiting' || retrying || locked || pending || unwanted}
+          disabled={note.state === 'waiting' || retrying || !!draft || locked || pending || unwanted}
           accessibilityRole="button"
-          accessibilityLabel={`${note.spelling ? `${note.entry}, written ${note.spelling}` : note.entry}. ${meaning ? `${meaning}. ` : ''}${label}. ${note.state === 'ready' ? 'Review' : note.state === 'failed' && !retrying ? 'Fill in by hand' : ''}`}
+          accessibilityLabel={`${note.spelling ? `${note.entry}, written ${note.spelling}` : note.entry}. ${meaning ? `${meaning}. ` : ''}${label}. ${note.state === 'ready' ? 'Review' : note.state === 'failed' && !retrying && !draft ? 'Fill in by hand' : ''}`}
           style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.m, minHeight: MIN_TAP + space.l, paddingVertical: space.m, paddingLeft: space.l }}
         >
           <View style={{ flex: 1, gap: space.xs }}>
@@ -115,9 +122,22 @@ function NoteRow({ note, first, refusal, added, locked, pending, adopting, onOpe
           ) : null}
         </View>
       ) : null}
-      {retrying ? (
-        <View style={{ paddingHorizontal: space.l, paddingBottom: space.m }}>
+      {draft ? (
+        <View style={{ paddingHorizontal: space.l, paddingBottom: space.m, gap: space.s, alignItems: 'flex-start' }}>
+          <DraftLine label="Word" value={draft.transliteration} />
+          <DraftLine label="Sentence" value={draft.romanization} />
+          <Text style={{ ...type.footnote, color: c.textSecondary }}>{note.error.replace(/ Try again\.$/, '')}</Text>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
+            <HeaderAction label="Use it" onPress={onUseDraft} busy={pending} />
+            <HeaderAction label="Edit" onPress={onEditDraft} busy={pending} />
+            <HeaderAction label="Try again" onPress={onRetry} busy={pending} />
+            <HeaderAction label="Remove" onPress={onRemove} busy={pending} />
+          </View>
+        </View>
+      ) : retrying ? (
+        <View style={{ paddingHorizontal: space.l, paddingBottom: space.m, gap: space.s, alignItems: 'flex-start' }}>
           <Text style={{ ...type.footnote, color: c.textSecondary }}>{note.error ? `${note.error.replace(/ Try again\.$/, '')} Claude will try again in a few minutes.` : 'Claude will try again in a few minutes.'}</Text>
+          <HeaderAction label="Try again now" onPress={onRetry} busy={pending} />
         </View>
       ) : note.state === 'failed' ? (
         <View style={{ paddingHorizontal: space.l, paddingBottom: space.m, gap: space.s, alignItems: 'flex-start' }}>
@@ -125,6 +145,17 @@ function NoteRow({ note, first, refusal, added, locked, pending, adopting, onOpe
           <HeaderAction label="Try again" onPress={onRetry} busy={pending} />
         </View>
       ) : null}
+    </View>
+  );
+}
+
+/** One of a draft's two romanizations, as Claude wrote it, in a quiet box; "Missing" when it wrote none. */
+function DraftLine({ label, value }: { label: string; value: string }) {
+  const c = useTheme();
+  return (
+    <View style={{ alignSelf: 'stretch', backgroundColor: c.fill, borderRadius: radius.m, paddingHorizontal: space.m, paddingVertical: space.s, gap: space.xs }}>
+      <Text style={{ ...type.caption, color: c.textTertiary }}>{label.toUpperCase()}</Text>
+      <Text style={{ ...type.body, color: value ? c.text : c.textTertiary }}>{value || 'Missing'}</Text>
     </View>
   );
 }
@@ -152,7 +183,7 @@ function HeldRow({ entry, meaning, deck, first, onRemove }: { entry: string; mea
  * "Approve all" adds every ready note as written, after an alert naming how many. This screen writes
  * nothing to the deck itself: both ways save through its props (CLAUDE.md, Read & Listen).
  */
-export function ReadNoteQueue({ queue, error, dropped, held, adopting, getItems, onReview, onApproveAll, onRetry, onRemove, onStopReviewing, onRemoveHeld, onRefresh }: {
+export function ReadNoteQueue({ queue, error, dropped, held, adopting, getItems, onReview, onApproveAll, onRetry, onAcceptDraft, onRemove, onStopReviewing, onRemoveHeld, onRefresh }: {
   /** Null until the server has answered. */
   queue: NoteQueue | null;
   /** The last problem reaching the server, if the last ask failed. */
@@ -173,6 +204,8 @@ export function ReadNoteQueue({ queue, error, dropped, held, adopting, getItems,
   /** Saves every ready note as it is and takes it off the queue (useApproveQueued); the alert asking first is this screen's. */
   onApproveAll: (notes: QueuedNote[], onProgress: (done: number, id: number, saved: boolean) => void) => Promise<Approval>;
   onRetry: (id: number) => Promise<void>;
+  /** Makes a word's draft its note, ready to review, and returns it (undefined if the server has no such word). */
+  onAcceptDraft: (id: number) => Promise<QueuedNote | undefined>;
   onRemove: (id: number) => Promise<void>;
   onRefresh: () => void;
 }) {
@@ -290,8 +323,9 @@ export function ReadNoteQueue({ queue, error, dropped, held, adopting, getItems,
   const sections = [
     { key: 'ready', title: 'Ready to review', rows: readyRows },
     { key: 'unwanted', title: 'Not worth keeping', rows: freeze ? [] : items.filter(notWorthKeeping) },
+    { key: 'check', title: 'Needs a look', rows: items.filter(hasDraft) },
     { key: 'waiting', title: 'Filling in', rows: items.filter(isWorking) },
-    { key: 'failed', title: "Couldn't fill in", rows: items.filter((x) => x.state === 'failed' && !isRetrying(x)) },
+    { key: 'failed', title: "Couldn't fill in", rows: items.filter((x) => x.state === 'failed' && !isRetrying(x) && !hasDraft(x)) },
   ].filter((s) => s.rows.length);
   const ready = freeze ? freeze.notes[0] : firstReady(items);
   // Approve all skips the notes the deck just refused; Review still opens them, to change the word.
@@ -346,10 +380,16 @@ export function ReadNoteQueue({ queue, error, dropped, held, adopting, getItems,
                   onOpen={() => review(note, note.state === 'ready' && !notWorthKeeping(note))}
                   onStopReviewing={() => act(note.id, `Couldn't stop reviewing ${note.entry}.`, () => onStopReviewing(note))}
                   onRetry={() => act(note.id, `Couldn't ask Claude again for ${note.entry}.`, () => onRetry(note.id))}
+                  onUseDraft={() => act(note.id, `Couldn't use the romanization for ${note.entry}.`, async () => { await onAcceptDraft(note.id); })}
+                  onEditDraft={() => act(note.id, `Couldn't open ${note.entry}.`, async () => {
+                    const ready = await onAcceptDraft(note.id);
+                    if (ready) void review(ready, false);
+                  })}
                   onRemove={() => act(note.id, `Couldn't remove ${note.entry} from the queue.`, () => onRemove(note.id))}
                 />
               ))}
             </Group>
+            {section.key === 'check' ? <Help>{"Claude wrote these notes, but its romanization didn't pass the checks. Use it moves the note to Ready to review as written. Edit opens it so you can fix the romanization. Try again asks Claude to write it again."}</Help> : null}
             {section.key === 'unwanted' ? <Help>{"Claude doesn't think these are worth a card, even to help with a kanji. Stop reviewing takes the word out of your WaniKani reviews. Keep it opens it in the note editor."}</Help> : null}
           </View>
         ))}

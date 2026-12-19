@@ -716,6 +716,11 @@ export type QueuedNote = {
   /** A failed word the server will try again by itself, so there's nothing for the owner to do yet. Absent from a server before it. */
   retrying?: boolean;
   /**
+   * A failed word whose only refused part was its romanization: what Claude wrote for it, for the owner to use,
+   * edit or have asked again (`hasDraft`). Null for any other word, absent from a server before it.
+   */
+  draft?: { romanization: string; transliteration: string } | null;
+  /**
    * How the entry is really written, once it's ready, when it was typed the way it sounds (in Latin
    * letters, romanized loosely or misspelled); empty otherwise. Absent from a server before it.
    */
@@ -880,6 +885,8 @@ export function createApi(
     queueNotes: async (language: GlossLanguage, deck: string, entries: QueueEntry[], particle?: 'khrap' | 'kha') =>
       (await send('POST', '/api/note-queue', { language, deck, entries, ...(language === 'th' && particle ? { particle } : {}) })).json() as Promise<NoteQueue>,
     retryQueuedNote: async (id: number) => (await send('POST', `/api/note-queue/${id}/retry`)).json() as Promise<NoteQueue>,
+    // A word with a draft becomes ready as Claude wrote it (`hasDraft`).
+    acceptQueuedDraft: async (id: number) => (await send('POST', `/api/note-queue/${id}/use-draft`)).json() as Promise<NoteQueue>,
     // After the note is saved in the editor, or when the owner removes the word.
     removeQueuedNote: (id: number) => call<void>('DELETE', `/api/note-queue/${id}`),
     // Words for a meaning typed in English, asked when the owner sends one.

@@ -15,7 +15,7 @@ import { useReviewQueued } from '../ui/useReviewQueued';
 /** The queued notes, opened from the deck list's card: review what Claude filled in, one note at a time. */
 export default function ReadNoteQueueRoute() {
   const { reader, repo, wanikani } = useApp();
-  const { queue, error, dropped, clearDropped, refresh, retry, remove, add } = useNoteQueue(reader.api);
+  const { queue, error, dropped, clearDropped, refresh, retry, acceptDraft, remove, add } = useNoteQueue(reader.api);
   const review = useReviewQueued(add);
   const adopt = useAdoptQueued(remove);
   // A WaniKani word the collection already has a note for is confirmed by an alert that updates that note; any other opens in the editor.
@@ -54,6 +54,7 @@ export default function ReadNoteQueueRoute() {
       onReview={onReview}
       onApproveAll={approveAll}
       onRetry={retry}
+      onAcceptDraft={acceptDraft}
       onRemove={remove}
       onStopReviewing={async (note) => {
         if (note.wanikani_id) wanikani.skipQueued(note.wanikani_id, note.entry, note.fields.Meaning ?? note.meaning);
