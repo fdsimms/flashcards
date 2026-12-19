@@ -126,6 +126,8 @@ export function ReadPlaylist({ api, language, playlist, youtube, toolbar, onBack
     ? <Button label={prepareLabel(batch.checked.length)} onPress={() => void prepare()} />
     : <Button label={picked.size ? `Check ${picked.size}` : 'Pick videos'} onPress={checkPicked} busy={busy} busyLabel={batch.phase === 'adding' ? 'Preparing' : 'Checking'} disabled={!picked.size || batch.phase !== 'idle'} />;
   const left = skippedNote(batch.skipped);
+  // The whole list, whatever the view leaves out: a row's Watched is the shelf's or a mark, as in `row`.
+  const watchedCount = playlist.videos.filter((v) => shelf.get(v.id)?.watched || marked.has(v.id)).length;
   const shown = viewVideos(playlist.videos, view, { shelf: (id) => shelf.get(id), archived, marked });
   const newOnes = fresh?.size ? shown.filter((v) => fresh.has(v.id)) : [];
   const rest = newOnes.length ? shown.filter((v) => !fresh?.has(v.id)) : shown;
@@ -223,7 +225,7 @@ export function ReadPlaylist({ api, language, playlist, youtube, toolbar, onBack
               <Help>{`Pick the videos to read along with. Their ${name} subtitles are read on this phone, and videos without them are left out when checked.`}</Help>
               {playlist.truncated ? <Help>{`Only the first ${playlist.videos.length} videos are listed.`}</Help> : null}
             </Card>
-            <EpisodeViewBar sort={view.sort} filter={view.filter} sorts={VIDEO_SORTS} filters={VIDEO_FILTERS} defaultFilter="all" onSort={(sort) => setVideoView(playlist.id, { ...view, sort })} onFilter={(filter) => setVideoView(playlist.id, { ...view, filter })} hideWatched={{ on: view.hideWatched, onToggle: () => setVideoView(playlist.id, { ...view, hideWatched: !view.hideWatched }) }} shown={shown.length} total={playlist.videos.length} noun="videos" />
+            <EpisodeViewBar sort={view.sort} filter={view.filter} sorts={VIDEO_SORTS} filters={VIDEO_FILTERS} defaultFilter="all" onSort={(sort) => setVideoView(playlist.id, { ...view, sort })} onFilter={(filter) => setVideoView(playlist.id, { ...view, filter })} hideWatched={{ on: view.hideWatched, onToggle: () => setVideoView(playlist.id, { ...view, hideWatched: !view.hideWatched }) }} progress={{ done: watchedCount, total: playlist.videos.length, verb: 'watched' }} shown={shown.length} total={playlist.videos.length} noun="videos" />
             {picked.size ? <TextButton label={`${view.filter === 'archived' ? 'Unarchive' : 'Archive'} ${picked.size}`} icon={view.filter === 'archived' ? 'tray.and.arrow.up' : 'archivebox'} onPress={archivePicked} /> : null}
             {left ? <Help>{left}</Help> : null}
             {newOnes.length ? (

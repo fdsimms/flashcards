@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { countLine, DEFAULT_VIDEO_VIEW, DEFAULT_VIEW, emptyLine, EMPTY_LIST_STATE, parseListState, viewEpisodes, viewOf, viewVideos, videoViewOf, withArchived, withVideoView, withView, ARCHIVED_KEPT, type ViewContext, type ViewEpisode } from '../../src/reader/episodeView';
+import { countLine, progressLine, DEFAULT_VIDEO_VIEW, DEFAULT_VIEW, emptyLine, EMPTY_LIST_STATE, parseListState, viewEpisodes, viewOf, viewVideos, videoViewOf, withArchived, withVideoView, withView, ARCHIVED_KEPT, type ViewContext, type ViewEpisode } from '../../src/reader/episodeView';
 import type { EpisodePlace } from '../../src/reader/episodePlaces';
 
 const ep = (guid: string, published: string | null, seconds: number | null, extra: Partial<ViewEpisode> = {}): ViewEpisode => ({ guid, published, seconds, ...extra });
@@ -71,6 +71,9 @@ describe('episode view', () => {
     expect(emptyLine('archived')).toBe('No episodes are archived.');
     expect(emptyLine('played')).toBe('No episodes match this filter.');
     expect(countLine(2, 9, 'videos')).toBe('2 of 9 videos');
+    expect(progressLine(157, 206, 'watched')).toBe('157 of 206 watched');
+    expect(progressLine(0, 12, 'played')).toBe('0 of 12 played');
+    expect(progressLine(0, 0, 'watched')).toBeNull();
     expect(emptyLine('all', 'video')).toBe('Every video is archived.');
     expect(emptyLine('all', 'video', true)).toBe('Every video is watched or archived.');
   });

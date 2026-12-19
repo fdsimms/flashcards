@@ -1,19 +1,19 @@
 import React from 'react';
 import { View } from 'react-native';
-import { countLine } from '../../reader/episodeView';
+import { countLine, progressLine } from '../../reader/episodeView';
 import { showActionSheet } from '../actionSheet';
 import { haptic } from '../haptics';
-import { Chip, Help, TextButton } from '../kit';
-import { space } from '../theme';
+import { Chip, Help, Meter, TextButton } from '../kit';
+import { space, useTheme } from '../theme';
 
 type Option<T extends string> = { value: T; label: string };
 
 /**
  * The line above a show's episodes, or a playlist's or channel's videos: Sort and Filter (each a system
  * sheet of its choices), Select several beside them where the list has it, and "23 of 31 episodes"
- * under while the view leaves some out. A filter that's on is filled, so it's plain why the list is short.
+ * under while the view leaves some out. `progress` adds a bar and "157 of 206 watched" above that, for the whole list. A filter that's on is filled, so it's plain why the list is short.
  */
-export function EpisodeViewBar<S extends string, F extends string>({ sort, filter, sorts, filters, defaultFilter, onSort, onFilter, shown, total, noun = 'episodes', selectDisabled, onSelect, hideWatched }: {
+export function EpisodeViewBar<S extends string, F extends string>({ sort, filter, sorts, filters, defaultFilter, onSort, onFilter, shown, total, noun = 'episodes', selectDisabled, onSelect, hideWatched, progress }: {
   sort: S;
   filter: F;
   sorts: readonly Option<S>[];
@@ -30,7 +30,10 @@ export function EpisodeViewBar<S extends string, F extends string>({ sort, filte
   onSelect?: () => void;
   /** A switch that leaves watched videos out of the list, for a video list. */
   hideWatched?: { on: boolean; onToggle: () => void };
+  /** How many of the whole list are watched or played, whatever the view shows. */
+  progress?: { done: number; total: number; verb: 'watched' | 'played' };
 }) {
+  const c = useTheme();
   const choose = <T extends string>(title: string, options: readonly Option<T>[], current: T, pick: (v: T) => void) => {
     haptic.select();
     showActionSheet(
@@ -41,6 +44,7 @@ export function EpisodeViewBar<S extends string, F extends string>({ sort, filte
   const sortText = sorts.find((o) => o.value === sort)?.label ?? sorts[0].label;
   const filterText = filters.find((o) => o.value === filter)?.label ?? filters[0].label;
   const count = countLine(shown, total, noun);
+  const done = progress ? progressLine(progress.done, progress.total, progress.verb) : null;
   return (
     <View style={{ gap: space.xs }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: space.s }}>
@@ -49,6 +53,8 @@ export function EpisodeViewBar<S extends string, F extends string>({ sort, filte
         {hideWatched ? <Chip label="Hide watched" icon="eye.slash" selected={hideWatched.on} accessibilityLabel={hideWatched.on ? 'Hide watched videos, on' : 'Hide watched videos, off'} accessibilityState={{ selected: hideWatched.on }} onPress={() => { haptic.select(); hideWatched.onToggle(); }} /> : null}
       </View>
       {onSelect ? <TextButton label="Select several" icon="checkmark.circle" onPress={onSelect} disabled={selectDisabled} /> : null}
+      {progress && done ? <Meter value={progress.done / progress.total} color={c.good} label={done} /> : null}
+      {done ? <Help>{done}</Help> : null}
       {count ? <Help>{count}</Help> : null}
     </View>
   );

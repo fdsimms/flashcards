@@ -608,6 +608,8 @@ function EpisodeList({ api, language, listed, fresh, picked, batch, busy, onPick
       })}
     </Group>
   );
+  // The whole list, whatever the view leaves out: Played is a mark or a finished listen, as in `rows`.
+  const playedCount = listed.episodes.filter((e) => e.marked || placeOf(places, listed.show.feed, e.guid)?.finished).length;
   const shown = viewEpisodes(listed.episodes, view, { place: (guid) => placeOf(places, listed.show.feed, guid), downloaded: isDownloaded, archived, marked: (guid) => listed.episodes.some((x) => x.guid === guid && x.marked), known: (guid) => known.get(guid) ?? undefined });
   const newOnes = shown.filter((e) => fresh.has(e.guid));
   const earlier = shown.filter((e) => !fresh.has(e.guid));
@@ -619,7 +621,7 @@ function EpisodeList({ api, language, listed, fresh, picked, batch, busy, onPick
           <TextButton label="Cancel" onPress={onStopSelecting} />
         </>
       ) : (
-        <EpisodeViewBar sort={view.sort} filter={view.filter} sorts={SORTS} filters={FILTERS} defaultFilter="all" onSort={(sort) => onView({ ...view, sort })} onFilter={(filter) => onView({ ...view, filter })} shown={shown.length} total={listed.episodes.length} selectDisabled={busy} onSelect={onSelect} />
+        <EpisodeViewBar sort={view.sort} filter={view.filter} sorts={SORTS} filters={FILTERS} defaultFilter="all" onSort={(sort) => onView({ ...view, sort })} onFilter={(filter) => onView({ ...view, filter })} progress={{ done: playedCount, total: listed.episodes.length, verb: 'played' }} shown={shown.length} total={listed.episodes.length} selectDisabled={busy} onSelect={onSelect} />
       )}
       {left ? <Help>{left}</Help> : null}
       {newOnes.length ? (
