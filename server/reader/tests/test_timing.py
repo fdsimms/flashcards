@@ -70,7 +70,7 @@ def test_a_respelling_is_found_as_the_line_spells_it() -> None:
     assert word_times(
         ["มะม่วง", "ราคา"],
         [
-            WordMark("มะ\u200bม่วง", 0, 500),
+            WordMark("มาม่วง", 0, 500),
             WordMark("ราคา", 500, 900),
         ],
     ) == [(0, 500), (500, 900)]

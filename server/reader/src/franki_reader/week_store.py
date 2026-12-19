@@ -11,6 +11,7 @@ from datetime import UTC, datetime
 
 from franki_reader import grammar, journal
 from franki_reader.languages import Code
+from franki_reader.store import MAX_SESSION_SECONDS
 
 
 @dataclass(frozen=True)
@@ -101,9 +102,9 @@ def week_time(conn: sqlite3.Connection, language: Code, start: datetime, end: da
     window = (start.isoformat(), end.isoformat(), language)
     reading = listening = 0
     for listen_only, seconds in conn.execute(
-        """SELECT r.listen_only, COALESCE(SUM(r.seconds), 0) FROM readings r JOIN texts x ON x.id = r.text_id
+        """SELECT r.listen_only, COALESCE(SUM(MIN(r.seconds, ?)), 0) FROM readings r JOIN texts x ON x.id = r.text_id
            WHERE r.logged_at >= ? AND r.logged_at < ? AND x.language = ? GROUP BY r.listen_only""",
-        window,
+        (MAX_SESSION_SECONDS, *window),
     ):
         if listen_only:
             listening += int(seconds)
@@ -115,9 +116,9 @@ def week_time(conn: sqlite3.Connection, language: Code, start: datetime, end: da
         window,
     ).fetchone()
     (again,) = conn.execute(
-        """SELECT COALESCE(SUM(l.seconds), 0) FROM listens l JOIN texts x ON x.id = l.text_id
+        """SELECT COALESCE(SUM(MIN(l.seconds, ?)), 0) FROM listens l JOIN texts x ON x.id = l.text_id
            WHERE l.seconds IS NOT NULL AND l.listened_at >= ? AND l.listened_at < ? AND x.language = ?""",
-        window,
+        (MAX_SESSION_SECONDS, *window),
     ).fetchone()
     (speaking,) = conn.execute(
         "SELECT COALESCE(SUM(seconds), 0) FROM speaking WHERE at >= ? AND at < ? AND language = ?",

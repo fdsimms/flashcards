@@ -10,7 +10,7 @@ import pytest
 from franki_speech import WordMark
 from scripted import BAD, ENTRIES, IN_RANGE, WITHOUT_KIN, ScriptedModel
 
-from franki_reader import store, xray, xray_spellings
+from franki_reader import store, week_store, xray, xray_spellings
 from franki_reader.difficulty import Difficulty
 from franki_reader.engine import (
     MISSED_FLOOR,
@@ -1067,6 +1067,32 @@ def test_input_time_totals_reading_and_listening_by_language() -> None:
     ]
     # Past the window nothing is counted, and the last reading is still known.
     assert store.input_time(e.conn, NOW + timedelta(days=1)) == [store.InputTime("th", 0, 0, NOW)]
+
+
+def test_input_time_counts_no_more_than_an_hour_for_one_reading() -> None:
+    # An older app logged the whole time a text sat open, so one reading could say 9 hours.
+    clock = Clock()
+    e = engine(ScriptedModel(IN_RANGE), clock=clock)
+    topic = store.add_topic(e.conn, "Food stall", NOW)
+    first = run(lambda: fetch(e, topic.id))
+    e.record_reading(first.id, Reading(None, True, (), (), 1.0, False, 9 * 3600))
+    second = run(lambda: fetch(e, topic.id))
+    e.record_reading(second.id, Reading(None, True, (), (), 1.0, True, 5 * 3600))  # words hidden
+    store.log_listen(e.conn, first.id, NOW, "a", 3 * 3600)
+    since, until = NOW - timedelta(days=7), NOW + timedelta(days=1)
+
+    assert store.input_time(e.conn, since) == [
+        store.InputTime("th", store.MAX_SESSION_SECONDS, 2 * store.MAX_SESSION_SECONDS, NOW)
+    ]
+    assert store.reading_seconds(e.conn, since, until) == 2 * store.MAX_SESSION_SECONDS
+    assert store.reading_seconds_by_language(e.conn, since, until) == {
+        "th": 2 * store.MAX_SESSION_SECONDS
+    }
+    week = week_store.week_time(e.conn, "th", since, until)
+    assert (week.reading_seconds, week.listening_seconds) == (
+        store.MAX_SESSION_SECONDS,
+        2 * store.MAX_SESSION_SECONDS,
+    )
 
 
 # ==== Stretch words setting ====
