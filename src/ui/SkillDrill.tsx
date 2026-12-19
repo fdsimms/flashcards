@@ -19,6 +19,7 @@ import { haptic } from './haptics';
 import { ListeningNote, SpeakButton } from './SpeakButton';
 import { useSpokenAnswer } from './useSpokenAnswer';
 import { Button, Card, Field, Help, Icon, SectionTitle, Tag, Tappable, Text, TextButton } from './kit';
+import { FOOTER_BUTTON_HEIGHT } from './ReviewFooter';
 import { Reveal } from './motion';
 import { radius, smooth, space, type, useTheme } from './theme';
 import { ClockFace } from './tools/ClockFace';
@@ -638,7 +639,7 @@ function MissedSentence({ question }: { question: DrillQuestion }) {
   );
 }
 
-/** The footer while the drill runs: Show answer, then Missed it and Got it, outlined so they don't read as Again and Good. */
+/** The footer while the drill runs: Show answer, then Missed it and Got it, filled like Review's Again and Good. */
 export function SkillDrillFooter({ skill, onFinished, say, keyboardUp }: { skill: SkillDrillState; onFinished: () => void; say: (text: string, speech: string) => void; /** The keyboard is up (Review's own reading of it), so a typed footer shrinks in the same layout pass as the card. */ keyboardUp: boolean }) {
   const c = useTheme();
   const { drill, question } = skill;
@@ -696,7 +697,7 @@ export function SkillDrillFooter({ skill, onFinished, say, keyboardUp }: { skill
       </View>
     );
   }
-  // After a spoken answer, the mark it suggests is filled in its color's quiet tint.
+  // After a spoken answer, the mark it suggests is outlined and the other quieter, as Review's suggested rating is.
   const hint = skill.heard ? skill.heard.right : undefined;
   const mark = (right: boolean) => {
     haptic.select();
@@ -704,16 +705,19 @@ export function SkillDrillFooter({ skill, onFinished, say, keyboardUp }: { skill
   };
   return (
     <View style={{ flexDirection: 'row', gap: space.s }}>
-      {[{ right: false, label: 'Missed it', edge: c.again, fill: c.dangerFill }, { right: true, label: 'Got it', edge: c.good, fill: c.goodFill }].map((b) => (
+      {[{ right: false, label: 'Missed it', color: c.again }, { right: true, label: 'Got it', color: c.good }].map((b) => (
         <Tappable
           key={b.label}
           onPress={() => mark(b.right)}
           accessibilityRole="button"
           accessibilityLabel={b.label}
-          scaleTo={0.96}
-          style={{ flex: 1, minHeight: 60, borderRadius: radius.m + 2, ...smooth, alignItems: 'center', justifyContent: 'center', borderWidth: hint === b.right ? 3 : 1.5, borderColor: b.edge, backgroundColor: hint === b.right ? b.fill : c.surface }}
+          scaleTo={0.95}
+          dimTo={0.85}
+          restOpacity={hint !== undefined && hint !== b.right ? 0.55 : 1}
+          // The border is always there, transparent unless suggested, so outlining a button doesn't change its size.
+          style={{ flex: 1, minHeight: FOOTER_BUTTON_HEIGHT, borderRadius: radius.m + 2, ...smooth, alignItems: 'center', justifyContent: 'center', backgroundColor: b.color, borderWidth: 3, borderColor: hint === b.right ? c.text : 'transparent' }}
         >
-          <Text style={{ ...type.headline, color: c.text }}>{b.label}</Text>
+          <Text style={{ ...type.headline, color: c.onRating }}>{b.label}</Text>
         </Tappable>
       ))}
     </View>
