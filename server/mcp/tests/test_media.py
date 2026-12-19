@@ -177,6 +177,15 @@ async def test_marks_episodes_played_by_guid_or_through_one_or_all_of_the_feed()
         # The feed lists newest first, so "through" an episode is it and every older one.
         got = await call(c, "mark_episodes_played", show="cze", through_guid="g2")
         assert (got["changed"], got["already"], got["guids"]) == (1, 1, ["g2"])
+        # From the show's first episode up to the one named, and the range says which.
+        assert got["range"] == {"count": 2, "first": {"guid": "g1", "title": "One", "published": "2026-12-01T00:00:00+00:00"},
+                                "last": {"guid": "g2", "title": "Two", "published": "2026-12-02T00:00:00+00:00"}}
+        # Not including the one named: only what came before it.
+        fake.marked_guids.clear()
+        got = await call(c, "mark_episodes_played", show="cze", through_guid="g2", inclusive=False)
+        assert (got["guids"], got["range"]["count"], got["range"]["last"]["guid"]) == (["g1"], 1, "g1")
+        assert "no episodes to change" in await call_error(c, "mark_episodes_played", show="cze", through_guid="g1", inclusive=False)
+        fake.marked_guids = {"g1", "g2"}
         got = await call(c, "mark_episodes_played", show="cze", all_episodes=True, played=False)
         assert (got["changed"], got["guids"]) == (2, ["g2", "g1"])
         assert "exactly one" in await call_error(c, "mark_episodes_played", show="cze")

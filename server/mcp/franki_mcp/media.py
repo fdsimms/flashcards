@@ -331,18 +331,20 @@ def register(server: MCPServer, client: ReaderClient) -> None:
         guids: list[str] | None = None,
         through_guid: str | None = None,
         all_episodes: bool = False,
+        inclusive: bool = True,
         language: str | None = None,
         played: bool = True,
     ) -> dict[str, Any]:
         """Marks a followed show's episodes played in Franki (or takes the mark off with `played`
         false). `show` is its title or part of it, or a feed address with `language`. Name the
-        episodes one of three ways: `guids` (from list_podcast_episodes), `through_guid` (that episode
-        and every older one in the feed, as "mark older as played"), or `all_episodes` for the whole
-        feed. Franki then shows them as Played and counts them under its Played filter. It's a mark and
+        episodes one of three ways: `guids` (from list_podcast_episodes), `through_guid` (every episode
+        from the show's first up to that one, in publication order, that one included unless `inclusive`
+        is false; episodes with no date count as the oldest), or `all_episodes` for the whole feed. Franki then shows them as Played and counts them under its Played filter. It's a mark and
         never a reading: it adds nothing to the reading log, and an episode listened to the end in Watch
         stays played whatever is done here (`finished_in_watch`). A Played mark made on the phone is
-        unaffected. Returns `changed`, `already`, `finished_in_watch` and the `guids` changed. Mark the
-        whole feed only when the user asked for it."""
+        unaffected. Returns `changed`, `already`, `finished_in_watch`, the `guids` changed and `range`: the
+        `first` (oldest) and `last` (newest) episode chosen, with `title`, `published` and the `count`, to
+        check against what the user meant. Mark the whole feed only when the user asked for it."""
         if sum([guids is not None, through_guid is not None, all_episodes]) != 1:
             raise ToolError("Give exactly one of guids, through_guid and all_episodes.")
         found = await resolve_show(show, language)
@@ -357,11 +359,17 @@ def register(server: MCPServer, client: ReaderClient) -> None:
         elif through_guid is not None:
             if through_guid not in in_feed:
                 raise ToolError(f"{through_guid!r} isn't in {listed['show']['title']}'s feed. Nothing was changed.")
-            chosen = in_feed[in_feed.index(through_guid) :]
+            # The feed is newest first, so the episodes up to this one are it and everything after it.
+            at = in_feed.index(through_guid)
+            chosen = in_feed[at:] if inclusive else in_feed[at + 1 :]
         else:
             chosen = in_feed
         if not chosen:
-            raise ToolError("There are no episodes to change.")
+            raise ToolError("There are no episodes to change: it is the show's first episode, and inclusive is false.")
+        by_guid = {e["guid"]: e for e in listed["episodes"]}
+        # The feed is newest first: the last of the chosen is the oldest.
+        in_order = [g for g in in_feed if g in set(chosen)]
+        oldest, newest = by_guid[in_order[-1]], by_guid[in_order[0]]
         finished = {e["guid"] for e in listed["episodes"] if e["finished_at"]}
         marked = {e["guid"] for e in listed["episodes"] if e["marked"]}
         todo = [g for g in chosen if g not in finished] if played else chosen
@@ -374,6 +382,11 @@ def register(server: MCPServer, client: ReaderClient) -> None:
             "finished_in_watch": len([g for g in chosen if g in finished]),
             "guids": [g for g in todo if (g not in marked) == played],
             "played": played,
+            "range": {
+                "count": len(chosen),
+                "first": {"guid": oldest["guid"], "title": oldest["title"], "published": oldest["published"]},
+                "last": {"guid": newest["guid"], "title": newest["title"], "published": newest["published"]},
+            },
         }
 
     @server.tool(annotations=READ)
