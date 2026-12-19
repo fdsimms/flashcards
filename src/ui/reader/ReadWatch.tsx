@@ -28,7 +28,7 @@ import { useReadingFont } from './useReadingFont';
 import { useHeaderInset } from '../useHeaderInset';
 import { useReaderPlayerHost } from '../useReaderPlayer';
 import { EpisodePane } from './EpisodePane';
-import { useKeepVideoPlace } from './useVideoPlace';
+import { useKeepVideoPlace, useVideoStart } from './useVideoPlace';
 import { useWatchEpisode } from './useWatchEpisode';
 import { useWatchPlaylist } from './useWatchPlaylist';
 import { WatchPlaylistBar } from './WatchPlaylistBar';
@@ -37,7 +37,7 @@ import { WatchControls } from './WatchControls';
 import { ShadowPanel } from './ShadowPanel';
 import { useShadowing } from './useShadowing';
 import { useTheater } from './useTheater';
-import { VideoPane, type Media } from './VideoPane';
+import { VideoPane, VideoPaneBlank, type Media } from './VideoPane';
 import { WATCH_PLAY_CLEARANCE, WatchPlayButton } from './WatchPlayButton';
 import { WatchTheater } from './WatchTheater';
 import { HeardWordNote } from './HeardWordNote';
@@ -159,6 +159,7 @@ export function ReadWatch({ api, textId, at, list, autoplay = false, onSwitch, o
   shadowNow.current = shadow;
 
   // Where the video is is kept as it plays, for the mini player's way back to it (useKeepVideoPlace).
+  const begin = useVideoStart(text?.video?.id, at);
   const keepTime = useKeepVideoPlace(text?.video ? { id: text.video.id, textId: text.id, title: text.title, channel: text.video.channel, language: text.language, list: list ?? null } : null);
 
   // The player's time: a shadowed line stops at its end, a looped line goes back to its start, and
@@ -391,7 +392,7 @@ export function ReadWatch({ api, textId, at, list, autoplay = false, onSwitch, o
     >
       <StatusBar hidden={theater.on} />
       <View ref={header.ref} onLayout={header.onLayout} style={{ flex: 1, ...header.hold, paddingTop: theater.on ? 0 : header.top }}>
-      {video ? <VideoPane id={video.id} autoplay={autoplay} start={at} fill={theater.on} bind={bind} onTime={onTime} onPlaying={setPlaying} onEnded={playlist.onEnded} onError={setPlayerError} /> : null}
+      {video ? (begin.ready ? <VideoPane id={video.id} autoplay={autoplay} start={begin.start} fill={theater.on} bind={bind} onTime={onTime} onPlaying={setPlaying} onEnded={playlist.onEnded} onError={setPlayerError} /> : <VideoPaneBlank fill={theater.on} />) : null}
       <View style={{ ...readable, flex: 1, width: '100%', display: theater.on ? 'none' : 'flex' }}>
         {video ? <View style={{ paddingHorizontal: space.l, paddingVertical: space.s }}>{controls}</View> : null}
         {playerError && video ? (

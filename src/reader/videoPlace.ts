@@ -1,7 +1,8 @@
-// The last video watched, and where it stopped (docs/read-and-listen/architecture.md, "Videos"): kept
-// on the phone so the mini player can take the learner back to it, from that second. A video plays in
+// Where each video watched stopped (docs/read-and-listen/architecture.md, "Videos"): kept on the phone
+// so a video starts again where it stopped however it is opened (its list, Listen, Today's plan, or
+// the mini player), and so the mini player can take the learner back to the last one. A video plays in
 // YouTube's own player on Watch, so it can't play in Up Next; this is only the way back. Pure, so it's
-// tested; useVideoPlace.ts keeps it in the documents folder. Nothing here grades a card.
+// tested; useVideoPlace.ts keeps the list in the documents folder. Nothing here grades a card.
 import type { GlossLanguage } from './api';
 import { clock } from './lessons';
 
@@ -25,23 +26,34 @@ export type VideoPlace = {
 /** What Watch knows about the video it is playing. */
 export type WatchedVideo = Omit<VideoPlace, 'at' | 'duration'>;
 
-/** Under this many seconds in, a video hasn't really been started: it doesn't replace the last one. */
+/** The most videos whose place is kept; the oldest go first. */
+export const VIDEO_PLACES_KEPT = 100;
+
+/** Under this many seconds in, a video not kept before hasn't really been started: it isn't kept. */
 export const VIDEO_STARTED_AFTER = 10;
 
 /** Within this many seconds of the end counts as finished: nothing is left to go back to. */
 export const VIDEO_FINISHED_WITHIN = 30;
 
 /**
- * The place to keep after `video` reached `at` seconds (of `duration` when the player knows it):
- * null once it's near its end, `before` unchanged for a tap on Play stopped in the first seconds.
+ * The list with `video`'s place at `at` seconds (of `duration` when the player knows it), newest
+ * first. Within `VIDEO_FINISHED_WITHIN` of the end it has no place: nothing is left to go back to, and
+ * it starts from the beginning. A place in the first few seconds of a video not kept before isn't kept,
+ * so tapping Play and stopping at once leaves no trace.
  */
-export function keepVideoPlace(before: VideoPlace | null, video: WatchedVideo, at: number, duration: number | null): VideoPlace | null {
-  const same = before?.id === video.id;
-  const known = duration && duration > 0 ? duration : same ? before.duration : null;
-  if (known !== null && at >= known - VIDEO_FINISHED_WITHIN) return null;
-  if (at < VIDEO_STARTED_AFTER && !same) return before;
-  return { ...video, at: Math.max(0, at), duration: known };
+export function keepVideoPlace(list: readonly VideoPlace[], video: WatchedVideo, at: number, duration: number | null): VideoPlace[] {
+  const before = list.find((p) => p.id === video.id);
+  const known = duration && duration > 0 ? duration : before?.duration ?? null;
+  const others = list.filter((p) => p.id !== video.id);
+  if (known !== null && at >= known - VIDEO_FINISHED_WITHIN) return others;
+  if (!before && at < VIDEO_STARTED_AFTER) return [...list];
+  return [{ ...video, at: Math.max(0, at), duration: known }, ...others].slice(0, VIDEO_PLACES_KEPT);
 }
+
+export const videoPlaceOf = (list: readonly VideoPlace[], id: string): VideoPlace | undefined => list.find((p) => p.id === id);
+
+/** Where a video starts: where it stopped, or the beginning when it has no place. */
+export const videoStartAt = (place: VideoPlace | undefined): number => place?.at ?? 0;
 
 /** The route params Watch opens it with: its text when it has one, else the bare video, from where it stopped, playing. */
 export function watchParams(place: VideoPlace): Record<string, string> {
@@ -58,8 +70,8 @@ export function videoPlaceLine(place: VideoPlace): string {
   return place.duration ? `${clock(place.at)} of ${clock(place.duration)}` : clock(place.at);
 }
 
-/** The kept place, read leniently: anything unreadable is no place. */
-export function parseVideoPlace(raw: unknown): VideoPlace | null {
+/** One kept place, read leniently: anything unreadable is no place. */
+function parseVideoPlace(raw: unknown): VideoPlace | null {
   if (!raw || typeof raw !== 'object') return null;
   const o = raw as Record<string, unknown>;
   if (typeof o.id !== 'string' || !o.id || typeof o.title !== 'string' || typeof o.language !== 'string' || typeof o.at !== 'number') return null;
@@ -73,4 +85,19 @@ export function parseVideoPlace(raw: unknown): VideoPlace | null {
     at: Math.max(0, o.at),
     duration: typeof o.duration === 'number' && o.duration > 0 ? o.duration : null,
   };
+}
+
+/** What the file keeps: the places, newest first, and whether the mini player shows the first (its X hides it). */
+export type VideoFile = { places: VideoPlace[]; pill: boolean };
+
+export function parseVideoFile(raw: unknown): VideoFile {
+  const o = raw && typeof raw === 'object' ? raw as Record<string, unknown> : {};
+  const seen = new Set<string>();
+  const places = (Array.isArray(o.places) ? o.places : []).flatMap((x): VideoPlace[] => {
+    const p = parseVideoPlace(x);
+    if (!p || seen.has(p.id)) return [];
+    seen.add(p.id);
+    return [p];
+  }).slice(0, VIDEO_PLACES_KEPT);
+  return { places, pill: o.pill !== false };
 }

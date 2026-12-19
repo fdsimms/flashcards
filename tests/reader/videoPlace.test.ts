@@ -1,33 +1,43 @@
 import { describe, expect, it } from 'vitest';
-import { keepVideoPlace, parseVideoPlace, videoPlaceLine, watchParams, type VideoPlace, type WatchedVideo } from '../../src/reader/videoPlace';
+import { keepVideoPlace, parseVideoFile, videoPlaceLine, videoPlaceOf, videoStartAt, VIDEO_PLACES_KEPT, watchParams, type VideoPlace, type WatchedVideo } from '../../src/reader/videoPlace';
 
 const video: WatchedVideo = { id: 'abc123', textId: 7, title: 'Ordering street food', channel: 'Thai Lessons', language: 'th', list: null };
 const other: WatchedVideo = { ...video, id: 'zzz999', title: 'Another' };
 
 describe("a video's place", () => {
-  it('is kept with how far in it is and its length', () => {
-    expect(keepVideoPlace(null, video, 477, 1931)).toMatchObject({ id: 'abc123', at: 477, duration: 1931 });
+  it('is kept with how far in it is and its length, newest first, once', () => {
+    let list = keepVideoPlace([], video, 477, 1931);
+    list = keepVideoPlace(list, other, 60, 600);
+    list = keepVideoPlace(list, video, 500, null);
+    expect(list.map((p) => [p.id, p.at, p.duration])).toEqual([['abc123', 500, 1931], ['zzz999', 60, 600]]);
   });
 
-  it('keeps the length it knew when the player has not said it again', () => {
-    const before = keepVideoPlace(null, video, 100, 1931);
-    expect(keepVideoPlace(before, video, 200, null)?.duration).toBe(1931);
+  it("isn't kept for a tap on Play stopped in the first seconds, and leaves the others alone", () => {
+    const before = keepVideoPlace([], other, 300, 1200);
+    expect(keepVideoPlace([], video, 4, 1931)).toEqual([]);
+    expect(keepVideoPlace(before, video, 4, 1931)).toEqual(before);
   });
 
-  it("isn't kept for a tap on Play stopped in the first seconds, and leaves the last video's place alone", () => {
-    const before = keepVideoPlace(null, other, 300, 1200);
-    expect(keepVideoPlace(null, video, 4, 1931)).toBeNull();
-    expect(keepVideoPlace(before, video, 4, 1931)).toBe(before);
+  it('goes back near the start for a video that was already kept', () => {
+    const list = keepVideoPlace(keepVideoPlace([], video, 300, 1931), video, 2, 1931);
+    expect(videoPlaceOf(list, 'abc123')?.at).toBe(2);
   });
 
-  it('goes back to the start for the same video once it was already kept', () => {
-    const before = keepVideoPlace(null, video, 300, 1931);
-    expect(keepVideoPlace(before, video, 2, 1931)?.at).toBe(2);
+  it('is dropped within the last half minute, and then starts from the beginning', () => {
+    const list = keepVideoPlace(keepVideoPlace([], video, 300, 1931), video, 1910, 1931);
+    expect(list).toEqual([]);
+    expect(videoStartAt(videoPlaceOf(list, 'abc123'))).toBe(0);
   });
 
-  it('is dropped within the last half minute: nothing is left to go back to', () => {
-    const before = keepVideoPlace(null, video, 300, 1931);
-    expect(keepVideoPlace(before, video, 1910, 1931)).toBeNull();
+  it('starts where it stopped', () => {
+    expect(videoStartAt(videoPlaceOf(keepVideoPlace([], video, 300, 1931), 'abc123'))).toBe(300);
+  });
+
+  it('keeps only the latest few', () => {
+    let list: VideoPlace[] = [];
+    for (let i = 0; i < VIDEO_PLACES_KEPT + 5; i++) list = keepVideoPlace(list, { ...video, id: `v${i}` }, 100, 1000);
+    expect(list).toHaveLength(VIDEO_PLACES_KEPT);
+    expect(list[0].id).toBe(`v${VIDEO_PLACES_KEPT + 4}`);
   });
 });
 
@@ -60,13 +70,17 @@ describe('the line under the title', () => {
 
 describe('the kept file', () => {
   it('reads back what was written', () => {
-    const place: VideoPlace = { ...video, list: 'channel:UC1', at: 12, duration: 90 };
-    expect(parseVideoPlace(JSON.parse(JSON.stringify(place)))).toEqual(place);
+    const file = { places: [{ ...video, list: 'channel:UC1', at: 12, duration: 90 }], pill: false };
+    expect(parseVideoFile(JSON.parse(JSON.stringify(file)))).toEqual(file);
   });
 
-  it('drops anything unreadable', () => {
-    expect(parseVideoPlace(null)).toBeNull();
-    expect(parseVideoPlace([])).toBeNull();
-    expect(parseVideoPlace({ id: 'x', title: 'T' })).toBeNull();
+  it('shows the pill unless it was closed, and drops anything unreadable', () => {
+    expect(parseVideoFile(null)).toEqual({ places: [], pill: true });
+    expect(parseVideoFile({ places: [{ id: 'x', title: 'T' }, 5, null] })).toEqual({ places: [], pill: true });
+  });
+
+  it('keeps one place for a video', () => {
+    const p = { ...video, at: 5, duration: null };
+    expect(parseVideoFile({ places: [p, { ...p, at: 9 }] }).places).toHaveLength(1);
   });
 });

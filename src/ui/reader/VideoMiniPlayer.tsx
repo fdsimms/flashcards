@@ -7,13 +7,13 @@ import { videoPlaceLine, watchParams, type VideoPlace } from '../../reader/video
 import { haptic } from '../haptics';
 import { Icon, Tappable, Text } from '../kit';
 import { MIN_TAP, radius, smooth, space, type, useTheme } from '../theme';
-import { clearVideoPlace } from './useVideoPlace';
+import { hideVideoPill } from './useVideoPlace';
 
 /**
  * What the tab bar's bottom accessory holds after a video was watched and Up Next isn't playing
  * (useVideoPill): the video's thumbnail, title and channel, as ReaderMiniPlayer shows an episode. A video
  * plays only in YouTube's player on Watch, so there is no Play here: the pill and its button take the
- * learner back to Watch, from where the video stopped, playing. The X forgets the video. Drawn on the
+ * learner back to Watch, from where the video stopped, playing. The X hides it until another video is watched. Drawn on the
  * system's glass like ReaderMiniPlayer; the compact form (`inline`) keeps only the title.
  */
 export function VideoMiniPlayer({ place }: { place: VideoPlace }) {
@@ -52,7 +52,7 @@ export function VideoMiniPlayer({ place }: { place: VideoPlace }) {
       </Tappable>
       {compact ? null : (
         <Tappable
-          onPress={() => { haptic.tap(); clearVideoPlace(); }}
+          onPress={() => { haptic.tap(); hideVideoPill(); }}
           accessibilityRole="button"
           accessibilityLabel="Close player"
           scaleTo={0.9}
