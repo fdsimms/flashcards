@@ -6,10 +6,10 @@ import pytest
 from fake_anki import FakeDeck, card, note
 
 from franki_reader.gateway import AnkiUnavailable, with_timeout
+from franki_reader.ipa_styles import STYLE as IPA_STYLE
 from franki_reader.languages import LANGUAGES, Language
 from franki_reader.lexicon import Entry
 from franki_reader.store import (
-    RESTYLED_IPA,
     Settings,
     add_topic,
     connect,
@@ -582,27 +582,32 @@ def test_a_database_from_before_followed_shows_had_a_language_files_them_under_t
     assert rows == [("th",)]
 
 
-@pytest.mark.parametrize("restyled", ["nb", "es", "el"])
-def test_ipa_written_before_a_languages_style_was_tightened_is_asked_again(  # type: ignore[no-untyped-def]
-    tmp_path, restyled: str
+def test_a_languages_ipa_is_asked_again_when_its_style_changes(  # type: ignore[no-untyped-def]
+    tmp_path, monkeypatch
 ) -> None:
     path = tmp_path / "old.db"
     conn = connect(path)
-    kept = {"nb": "huske", "es": "carenaje", "el": "κόσμημα", "de": "Wartung"}
+    kept = {"es": "carenaje", "el": "κόσμημα", "de": "Wartung"}
     for language, word in kept.items():
         save_word_ipa(conn, language, {word: "/rough/"}, NOW, 0.0)  # type: ignore[arg-type]
-    conn.execute(
-        "DELETE FROM meta WHERE key = ?", (RESTYLED_IPA[restyled],)
-    )  # from before the change
+    conn.close()
+
+    # The same styles on the next start: nothing is cleared, and a database with no record is not either.
+    conn = connect(path)
+    conn.execute("DELETE FROM meta WHERE key LIKE 'ipa_style:%'")
     conn.commit()
     conn.close()
-
     conn = connect(path)
-    assert word_ipa(conn, restyled) == {}  # type: ignore[arg-type]
     for language, word in kept.items():
-        if language != restyled:
-            assert word_ipa(conn, language) == {word: "/rough/"}  # type: ignore[arg-type]
-
-    save_word_ipa(conn, restyled, {kept[restyled]: "/better/"}, NOW, 0.0)  # type: ignore[arg-type]
+        assert word_ipa(conn, language) == {word: "/rough/"}  # type: ignore[arg-type]
     conn.close()
-    assert word_ipa(connect(path), restyled) == {kept[restyled]: "/better/"}  # type: ignore[arg-type]  # asked once, kept
+
+    # One language's style is edited: only its words are asked again, once.
+    monkeypatch.setitem(IPA_STYLE, "es", IPA_STYLE["es"] + ", and a new rule")
+    conn = connect(path)
+    assert word_ipa(conn, "es") == {}
+    assert word_ipa(conn, "el") == {"κόσμημα": "/rough/"}
+    assert word_ipa(conn, "de") == {"Wartung": "/rough/"}
+    save_word_ipa(conn, "es", {"carenaje": "/better/"}, NOW, 0.0)
+    conn.close()
+    assert word_ipa(connect(path), "es") == {"carenaje": "/better/"}

@@ -316,3 +316,10 @@ def test_spanish_and_greek_are_asked_to_put_the_stress_before_the_syllable() -> 
     assert "/kaɾeˈnaxe/" in es and "never /kaɾenˈaxe/" in es
     el = request_message("el", [("περιγραφή", "Η περιγραφή.")])
     assert "/periɣraˈfi/" in el and "/ˈkozmima/" in el
+
+
+def test_invisible_characters_are_taken_out_of_an_ipa() -> None:
+    # Claude wrote a combining grapheme joiner into καθρέφτης: it shows nothing and can't be corrected.
+    assert ai_ipa._clean("/kaθˈrefti\u034fs/") == "/kaθˈreftis/"
+    assert ai_ipa._clean("/ˈa\u200bb/") == "/ˈab/"
+    assert ai_ipa._clean("/\u034f/") == ""

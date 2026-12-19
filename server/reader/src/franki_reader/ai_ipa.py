@@ -30,6 +30,7 @@ from franki_reader.claude_errors import NoAnswer, answer_text, didnt_answer
 from franki_reader.coverage import Checker, is_word, segment_line, text_names
 from franki_reader.generator import CHEAP_MODEL, Usage, usage_of
 from franki_reader.ipa import ipa_of, table
+from franki_reader.ipa_styles import STYLE
 from franki_reader.languages import LANGUAGES, Code
 from franki_reader.store import StoredText
 
@@ -39,37 +40,13 @@ log = logging.getLogger(__name__)
 MAX_WORDS = 150
 MAX_IPA = 60  # characters
 MAX_TOKENS = 8000
+# Characters with nothing to see that Claude sometimes writes into an IPA (a combining grapheme joiner
+# came out inside καθρέφτης): taken out, since a note can't show them and nobody could correct them.
+_INVISIBLE = re.compile("[\u00ad\u034f\u200b-\u200f\u2060\ufeff]")
 
 _SYSTEM = """\
 You write IPA for {language} words, for a learner reading a short text. Each word is listed with the line \
 it appears in, so you can tell which word it is (a homograph, where the stress falls)."""
-
-# What each language's IPA looks like, as its Wiktionary entries write it.
-_STYLE = {
-    "ru": "in square brackets, with stress marked (ˈ) and vowels reduced as spoken, like [ˈdomʲɪ]",
-    "pl": "in slashes, with syllable dots, like /ˈkɔ.ʂu.la/",
-    "de": "standard German, in slashes, like /ˈʁuːm/",
-    "es": (
-        "Castilian Spanish, as Wiktionary writes it (c before e or i, and z, are /θ/), in slashes, with "
-        "the stress mark ˈ right before the stressed syllable's first consonant, so the consonant "
-        "follows it: /kaɾeˈnaxe/ and /konfoɾˈmaɾse/, never /kaɾenˈaxe/ or /konfoɾmˈaɾse/, like /toɾˈniʝo/"
-    ),
-    "fr": "standard French, in slashes, with syllable dots, like /tʁɑ̃.pe/",
-    "el": (
-        "standard Modern Greek, in slashes, with the stress mark ˈ right before the stressed syllable "
-        "like /puθeˈna/; γ is /ɣ/ before a consonant or a back vowel and /ʝ/ before a front vowel "
-        "(/periɣraˈfi/, /ʝitoˈɲa/), and the ending -ημα is /-ima/ (/ˈkozmima/)"
-    ),
-    "nb": (
-        "East Norwegian (Bokmål), in slashes, as Wiktionary writes it: the word tone before the "
-        "stressed syllable (² for tone 2, which every two-syllable word has unless it is tone 1, and "
-        "none on a one-syllable word), the vowels /ʉ/ (u) and /ʏ/ (y) where they are spoken, a short "
-        "vowel before a doubled consonant and a long one before a single, like /²fjæːrə/, /²fɪnːə/ "
-        "and /kɾɔpː/"
-    ),
-    "th": "in slashes, with tone marks as Wiktionary's Thai entries have, like /tʰɔːn˧/",
-    "en": "General American, in slashes, with stress marked, like /təˈmeɪ.toʊ/",
-}
 
 _REQUEST = """\
 For each numbered word below, write its IPA {style}. Write the word as it is pronounced in the line, \
@@ -162,7 +139,7 @@ def _clean(value: object) -> str:
     marker inside, or too long. It is wrapped in slashes when it carries no brackets of its own."""
     if not isinstance(value, str):
         return ""
-    value = value.strip()
+    value = _INVISIBLE.sub("", value.strip())
     if not value or len(value) > MAX_IPA or re.search(r"[\s|*—\d]", value):
         return ""
     if value[0] in "/[" and value[-1] in "/]" and len(value) > 1:
@@ -175,7 +152,7 @@ def _clean(value: object) -> str:
 
 def request_message(language: Code, asked: list[tuple[str, str]]) -> str:
     return _REQUEST.format(
-        style=_STYLE.get(language, "in slashes"),
+        style=STYLE.get(language, "in slashes"),
         words="\n".join(f"{n}. {word} | {line}" for n, (word, line) in enumerate(asked, 1)),
     )
 
