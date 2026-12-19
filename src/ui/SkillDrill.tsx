@@ -18,7 +18,6 @@ import { studyDayKey } from '../core/day';
 import { haptic } from './haptics';
 import { ListeningNote, SpeakButton } from './SpeakButton';
 import { useSpokenAnswer } from './useSpokenAnswer';
-import { useKeyboardInset } from './useKeyboardInset';
 import { Button, Card, Field, Help, Icon, SectionTitle, Tag, Tappable, Text, TextButton } from './kit';
 import { FOOTER_BUTTON_HEIGHT } from './ReviewFooter';
 import { Reveal } from './motion';
@@ -641,7 +640,7 @@ function MissedSentence({ question }: { question: DrillQuestion }) {
 }
 
 /** The footer while the drill runs: Show answer, then Missed it and Got it, filled like Review's Again and Good. */
-export function SkillDrillFooter({ skill, onFinished, say }: { skill: SkillDrillState; onFinished: () => void; say: (text: string, speech: string) => void }) {
+export function SkillDrillFooter({ skill, onFinished, say, keyboardUp }: { skill: SkillDrillState; onFinished: () => void; say: (text: string, speech: string) => void; /** The keyboard is up (Review's own reading of it), so a typed footer shrinks in the same layout pass as the card. */ keyboardUp: boolean }) {
   const c = useTheme();
   const { drill, question } = skill;
   const speech = drill ? LANGUAGES[drill.language].speech : undefined;
@@ -677,7 +676,7 @@ export function SkillDrillFooter({ skill, onFinished, say }: { skill: SkillDrill
       </View>
     );
   }
-  if (question.kind === 'tense') return <TenseFooter skill={skill} onFinished={onFinished} />;
+  if (question.kind === 'tense') return <TenseFooter skill={skill} onFinished={onFinished} keyboardUp={keyboardUp} />;
   if (question.kind === 'heard') return <HeardFooter skill={skill} onFinished={onFinished} say={say} />;
   if (!skill.shown) {
     return (
@@ -726,10 +725,11 @@ export function SkillDrillFooter({ skill, onFinished, say }: { skill: SkillDrill
 }
 
 /** A tense card's footer: the answer typed and checked, then Next (See how you did on the last question). */
-function TenseFooter({ skill, onFinished }: { skill: SkillDrillState; onFinished: () => void }) {
+function TenseFooter({ skill, onFinished, keyboardUp }: { skill: SkillDrillState; onFinished: () => void; keyboardUp: boolean }) {
   const [text, setText] = useState('');
   // With the keyboard up the field is all the footer holds: the keyboard's return key checks, and the card keeps the room (Review's `typingUp`).
-  const keyboardUp = useKeyboardInset(undefined, false) > 0;
+  // `keyboardUp` comes from Review's own listener, not a second one here: two listeners rendered separately, so the layout
+  // animation Review starts for the card covered only one of them and the footer's label and button vanished in a jump of their own.
   const { drill, question } = skill;
   // A new question starts with an empty field.
   useEffect(() => { setText(''); }, [question]);
