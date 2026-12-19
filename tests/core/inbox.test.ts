@@ -44,7 +44,7 @@ describe('newSkillCards', () => {
 describe('inboxItems', () => {
   it('lists new weights before skill cards, one row each', () => {
     const proposal = { preset_id: 7 } as FsrsProposal;
-    const items = inboxItems([proposal], [skill(150), skill(151)], { baseline: 100, seen: {} });
+    const items = inboxItems([proposal], [skill(150), skill(151)], { baseline: 100, seen: {} }, { ready: 0, failed: 0 });
     expect(items.map((i) => i.key)).toEqual(['fsrs:7', 'skills:Polski']);
     expect(items[1]).toMatchObject({ kind: 'skills', count: 2 });
   });
@@ -57,5 +57,14 @@ describe('newSkillSearch', () => {
   it('reaches back far enough to include the day of the last look', () => {
     const q = newSkillSearch(at(2026, 11, 9, 9), new Date(2026, 11, 12, 15), 4);
     expect(Number(/added:(\d+)/.exec(q)?.[1])).toBeGreaterThanOrEqual(4);
+  });
+});
+
+describe('inboxItems and the note queue', () => {
+  const seen = { baseline: 100, seen: {} };
+  it('adds one row for finished notes and one for failed ones, only when there are some', () => {
+    expect(inboxItems([], [], seen, { ready: 0, failed: 0 })).toEqual([]);
+    expect(inboxItems([], [], seen, { ready: 4, failed: 0 })).toEqual([{ kind: 'notes', key: 'notes:ready', count: 4 }]);
+    expect(inboxItems([], [], seen, { ready: 2, failed: 1 }).map((i) => i.key)).toEqual(['notes:ready', 'notes:failed']);
   });
 });

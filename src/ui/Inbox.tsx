@@ -10,6 +10,8 @@ import { Button, Card, Icon, Screen, Text } from './kit';
 import { readable, space, type, useTheme } from './theme';
 import { showFsrsResult } from './useFsrsServer';
 
+const ROW_ICON = { fsrs: 'slider.horizontal.3', skills: 'rectangle.stack', notes: 'sparkles', 'notes-failed': 'exclamationmark.triangle.fill' } as const;
+
 /**
  * Needs a look (src/core/inbox.ts): one row per source, each opening the screen that already exists and
  * clearing itself once the learner has been there. New weights go when they're applied or declined; a
@@ -29,6 +31,9 @@ export function Inbox() {
     router.push({ pathname: '/browse', params: { deck: item.deck, search: newSkillSearch(item.since, new Date(), dayStartsAtHour) } });
   };
 
+  // The note queue's screen is a full screen too: close this sheet first, as `lookThrough` does.
+  const openQueue = () => { router.back(); router.push('/read-note-queue'); };
+
   return (
     <Screen title="Needs a look" largeTitle={false}>
       <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, padding: space.l, gap: space.m, flexGrow: 1 }}>
@@ -36,17 +41,22 @@ export function Inbox() {
           <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: space.s, paddingHorizontal: space.xl }}>
             <Icon name="checkmark.circle" size={40} color={c.textTertiary} />
             <Text style={{ ...type.headline, color: c.text, textAlign: 'center' }}>Nothing to look at</Text>
-            <Text style={{ ...type.subhead, color: c.textSecondary, textAlign: 'center' }}>New FSRS weights and skill cards the server adds will show up here.</Text>
+            <Text style={{ ...type.subhead, color: c.textSecondary, textAlign: 'center' }}>New FSRS weights, skill cards and the notes Claude writes will show up here.</Text>
           </View>
         ) : items.map((item) => (
           <Card key={item.key} style={{ gap: space.m }}>
             <View style={{ flexDirection: 'row', gap: space.m }}>
-              <Icon name={item.kind === 'fsrs' ? 'slider.horizontal.3' : 'rectangle.stack'} size={22} color={c.accent} />
+              <Icon name={ROW_ICON[item.kind]} size={22} color={item.kind === 'notes-failed' ? c.warning : c.accent} />
               <View style={{ flex: 1 }}>
                 {item.kind === 'fsrs' ? (
                   <>
                     <Text style={{ ...type.callout, color: c.text }}>{`New FSRS weights for ${decksPhrase(item.proposal.decks_sharing_it.map(deckShortName))}`}</Text>
                     <Text style={{ ...type.footnote, color: c.textSecondary }}>Found by the monthly check. Nothing changes until you apply them.</Text>
+                  </>
+                ) : item.kind === 'notes' || item.kind === 'notes-failed' ? (
+                  <>
+                    <Text style={{ ...type.callout, color: c.text }}>{item.kind === 'notes' ? `${item.count === 1 ? '1 new note' : `${item.count} new notes`} written by Claude` : `Couldn't fill in ${item.count === 1 ? '1 note' : `${item.count} notes`}`}</Text>
+                    <Text style={{ ...type.footnote, color: c.textSecondary }}>{item.kind === 'notes' ? 'Nothing is added until you approve it.' : 'Open them to see why and try again.'}</Text>
                   </>
                 ) : (
                   <>
@@ -61,6 +71,12 @@ export function Inbox() {
                 size="small" variant="tinted" label="Compare"
                 accessibilityLabel={`Compare the new FSRS weights for ${decksPhrase(item.proposal.decks_sharing_it.map(deckShortName))}`}
                 onPress={() => { router.back(); showFsrsResult(item.proposal.decks_sharing_it[0], 'optimize', item.proposal, { found: true }); }}
+              />
+            ) : item.kind === 'notes' || item.kind === 'notes-failed' ? (
+              <Button
+                size="small" variant="tinted" label={item.kind === 'notes' ? 'Review notes' : 'See why'}
+                accessibilityLabel={item.kind === 'notes' ? 'Review the new notes Claude wrote' : "See why Claude couldn't fill in some notes"}
+                onPress={openQueue}
               />
             ) : (
               <View style={{ flexDirection: 'row', gap: space.s }}>

@@ -5,9 +5,11 @@ import { SKILL_TAG, SKILLS_SUBDECK } from './skillTag';
 import type { Note } from './types';
 
 /**
- * "Needs a look": the things that arrived while the learner was away and want an answer. Two sources,
- * one row each (never a row per card): new FSRS weights the server's monthly check found, and skill
- * cards the server's hourly job added (server/mcp/franki_mcp/skills.py).
+ * "Needs a look": the things that arrived while the learner was away and want an answer. Three sources,
+ * one row each (never a row per card): new FSRS weights the server's monthly check found, skill
+ * cards the server's hourly job added (server/mcp/franki_mcp/skills.py), and the notes Claude has
+ * written for the note queue (or couldn't). The queue's rows clear themselves as the notes are added or
+ * removed, so nothing here is kept for them.
  *
  * The weights clear themselves, since an Apply or a Keep current weights takes the proposal out of the
  * collection (src/anki/fsrsAuto.ts). Skill cards have no such state in the collection, so what has been
@@ -24,7 +26,12 @@ export interface SeenSkills {
 
 export type InboxItem =
   | { kind: 'fsrs'; key: string; proposal: FsrsProposal }
-  | { kind: 'skills'; key: string; deck: string; count: number; since: number };
+  | { kind: 'skills'; key: string; deck: string; count: number; since: number }
+  | { kind: 'notes'; key: string; count: number }
+  | { kind: 'notes-failed'; key: string; count: number };
+
+/** What the note queue holds, as `counts` in src/reader/noteQueue.ts says (a word the server will retry isn't failed). */
+export interface QueuedCounts { ready: number; failed: number }
 
 /** The saved copy, or a fresh one whose baseline is `now`. Anything that isn't a number is dropped. */
 export function parseSeen(raw: unknown, now: number): SeenSkills {
@@ -56,11 +63,13 @@ export function newSkillCards(notes: Iterable<Note>, seen: SeenSkills): { deck: 
     .sort((a, b) => b.count - a.count || a.deck.localeCompare(b.deck));
 }
 
-/** Every row of the inbox: new weights first, then each deck's new skill cards. */
-export function inboxItems(ready: readonly FsrsProposal[], notes: Iterable<Note>, seen: SeenSkills): InboxItem[] {
+/** Every row of the inbox: new weights first, then each deck's new skill cards, then the note queue's finished and failed words. */
+export function inboxItems(ready: readonly FsrsProposal[], notes: Iterable<Note>, seen: SeenSkills, queued: QueuedCounts): InboxItem[] {
   return [
     ...ready.map((proposal): InboxItem => ({ kind: 'fsrs', key: `fsrs:${proposal.preset_id}`, proposal })),
     ...newSkillCards(notes, seen).map((s): InboxItem => ({ kind: 'skills', key: `skills:${s.deck}`, ...s })),
+    ...(queued.ready ? [{ kind: 'notes', key: 'notes:ready', count: queued.ready } as const] : []),
+    ...(queued.failed ? [{ kind: 'notes-failed', key: 'notes:failed', count: queued.failed } as const] : []),
   ];
 }
 

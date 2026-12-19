@@ -1,4 +1,4 @@
-import { Stack } from 'expo-router';
+import { Stack, useRouter } from 'expo-router';
 import type { BackupStatus } from '../db/backup';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, RefreshControl, ScrollView, View } from 'react-native';
@@ -7,6 +7,7 @@ import { todayProgress } from '../core/todaySummary';
 import { EmptyDeckCard } from './EmptyDeckCard';
 import { groupByTopLevel, NoDecksCard, WarningBanner, type DeckAction } from './DeckList';
 import { DeckRowLink } from './DeckRowView';
+import { useInboxItems } from './inboxStore';
 import { useStableCallback } from './useStableCallback';
 import { steadyBuild, type SteadyCache } from '../core/steady';
 import { Group, Icon, Loading, Screen, Text } from './kit';
@@ -144,6 +145,8 @@ export function Today(props: {
   const header = useHeaderInset();
   const { banner: vocabReady } = useVocabReady();
   const noteQueue = useNoteQueueBanner();
+  const router = useRouter();
+  const waiting = useInboxItems().length;
   const shared = useSharedBanner();
   const vacation = useVacationBanner();
   // A card that goes away (notes reviewed, a cram finished) fades out and the ones below slide up.
@@ -173,8 +176,15 @@ export function Today(props: {
   const toolbar = steadyBuild(toolbarCache.current, {
     sync: props.sync ? { busy: syncTap.busy, tap: syncTap.tap } : undefined,
     accent: c.accent, onLookUp: props.onLookUp, onSettings: props.onSettings,
+    inbox: waiting, openInbox: () => router.push('/inbox'),
   }, (p) => (
     <Stack.Toolbar placement="right">
+      {/* Needs a look (Inbox.tsx), as on Decks, only while something is waiting. */}
+      {p.inbox > 0 ? (
+        <Stack.Toolbar.Button icon="tray" accessibilityLabel={`Needs a look, ${p.inbox} ${p.inbox === 1 ? 'item' : 'items'}`} onPress={p.openInbox}>
+          <Stack.Toolbar.Badge>{String(p.inbox)}</Stack.Toolbar.Badge>
+        </Stack.Toolbar.Button>
+      ) : null}
       {p.sync ? (
         <Stack.Toolbar.Button icon="arrow.triangle.2.circlepath" selected={p.sync.busy} tintColor={p.sync.busy ? p.accent : undefined} accessibilityLabel={p.sync.busy ? 'Syncing' : 'Sync now'} onPress={p.sync.tap} />
       ) : null}

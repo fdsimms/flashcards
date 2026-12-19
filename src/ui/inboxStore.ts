@@ -1,5 +1,7 @@
 import { Paths } from 'expo-file-system';
 import { useEffect, useSyncExternalStore } from 'react';
+import { counts } from '../reader/noteQueue';
+import { noteQueueStore } from '../reader/noteQueueStore';
 import type { FsrsProposal } from '../core/fsrsFit';
 import { inboxItems, markSkillsSeen, parseSeen, skillLanguageDeck, type InboxItem, type SeenSkills } from '../core/inbox';
 import type { Note } from '../core/types';
@@ -10,7 +12,7 @@ import { useFsrsAuto } from './useFsrsAuto';
 /**
  * "Needs a look" (src/core/inbox.ts has the rules), one copy for every screen: the Decks toolbar's
  * button, the Decks tab's badge and the list itself. `useInboxDriver` (mounted once, in the tab layout)
- * reads the sources after each sync and feeds them in; everything else only reads. What has been looked
+ * reads the sources after each sync (and the note queue as it changes) and feeds them in; everything else only reads. What has been looked
  * at is this phone's own, kept in the documents folder.
  */
 
@@ -23,7 +25,8 @@ let items: InboxItem[] = [];
 const listeners = new Set<() => void>();
 
 function recompute() {
-  items = seen ? inboxItems(ready, skillNotes, seen) : [];
+  const queue = counts(noteQueueStore.get().queue?.items ?? []);
+  items = seen ? inboxItems(ready, skillNotes, seen, { ready: queue.ready, failed: queue.failed }) : [];
   listeners.forEach((l) => l());
 }
 
@@ -53,6 +56,8 @@ export async function markSkillsLookedAt(deck: string): Promise<void> {
 export function useInboxDriver() {
   const { repo, syncing } = useApp();
   const { ready: proposals } = useFsrsAuto();
+  // The note queue's words finishing (or being approved) changes the rows without a sync.
+  useEffect(() => noteQueueStore.subscribe(recompute), []);
   useEffect(() => {
     if (syncing) return;
     let live = true;
