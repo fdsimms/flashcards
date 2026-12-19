@@ -167,13 +167,16 @@ function MarkedText({ text, segments, style, c, tones }: { text: string; segment
  * its kanji, and the sentence's words with theirs; the "Show reading" line goes, as it says the same.
  * With `contrast`, the "not this word" box under the Sense has its Add, remove and open (SenseContrastBox).
  */
-export function Side({ side, which, revealed, genderCue, showHints, thaiSize = DEFAULT_THAI_TEXT_SIZE, gloss, speakSentence, speechLang, furigana, wordRuns, onEditField, onEditing, contrast, senseMarking }: {
+export function Side({ side, which, revealed, genderCue, showHints, openWordReading, thaiSize = DEFAULT_THAI_TEXT_SIZE, gloss, speakSentence, speechLang, furigana, wordRuns, onEditField, onEditing, contrast, senseMarking }: {
   side: RenderedSide; which: 'front' | 'back';
   /** Whether the answer is showing, given on the front: its word then takes the colors kept for the answer (a Thai word's consonant classes). */
   revealed?: boolean;
   /** The setting that underlines a noun's English prompt in its gender's color (`genderCue` on the block; Settings, Decks and cards). */
   genderCue?: boolean;
-  showHints: boolean; thaiSize?: ThaiTextSize; gloss?: SentenceGloss[] | null;
+  showHints: boolean;
+  /** Given on the back: the word's reading and pronunciation show without a tap, though the rest of the hints (an example's romanization and translation) still wait for one (`showAnswerReading`). */
+  openWordReading?: boolean;
+  thaiSize?: ThaiTextSize; gloss?: SentenceGloss[] | null;
   /** `fromSource`: the "From" box's line, which plays its clip where the note has one (`RenderedCard.sourceAudioFile`). */
   speakSentence?: (text: string, fromSource?: boolean) => void;
   /** The card's language, so Japanese text takes Japanese's face (script.ts). */
@@ -207,7 +210,7 @@ export function Side({ side, which, revealed, genderCue, showHints, thaiSize = D
   // after it, drawn only while it is open.
   // Furigana over the word already shows the reading, so the reading line with its pitch accent drawn needs no tap.
   const furiganaShown = !!furigana && !!wordRuns;
-  const behindTap = (b: Block) => !!b.tapLabel && !(b.role === 'reading' && furiganaShown);
+  const behindTap = (b: Block) => !!b.tapLabel && !(b.role === 'reading' && furiganaShown) && !(openWordReading && (b.role === 'reading' || b.role === 'pronunciation'));
   const { groups, bars } = useMemo(() => {
     const out: Item[][] = [];
     const bars = new Set<Item[]>();
@@ -227,7 +230,7 @@ export function Side({ side, which, revealed, genderCue, showHints, thaiSize = D
       out.push([{ b, i }]);
     });
     return { groups: out, bars };
-  }, [side.blocks, furiganaShown, showHints, revealed]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [side.blocks, furiganaShown, showHints, revealed, openWordReading]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // A block that shows a whole note field, with its edit icon when the card lets it be edited.
   const editable = (b: Block, node: React.ReactElement) => (b.field && onEditField

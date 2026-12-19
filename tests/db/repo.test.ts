@@ -25,6 +25,13 @@ describe('repo', () => {
     expect(await repo.showCardHints()).toBe(true);
   });
 
+  it("shows the answer's reading and pronunciation without a tap until the setting is turned off", async () => {
+    const repo = new MemoryRepo();
+    expect(await repo.showAnswerReading()).toBe(true);
+    await repo.saveShowAnswerReading(false);
+    expect(await repo.showAnswerReading()).toBe(false);
+  });
+
   it('shows the number of meanings on a card\'s front until the setting is turned off', async () => {
     const repo = new MemoryRepo();
     expect(await repo.showSenseCount()).toBe(true);
