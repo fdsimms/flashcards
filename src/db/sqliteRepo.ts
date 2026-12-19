@@ -413,10 +413,10 @@ export async function openRepo(name = 'flashcards.db'): Promise<Repo & BackupSto
         p.noteId, p.key, p.correct ? 1 : 0, p.practicedAt, p.given ?? null,
       );
     },
-    async countPractice(p) {
+    async markPractice(p, correct) {
       await db.runAsync(
-        'UPDATE form_practice SET correct = 1 WHERE note_id = ? AND form_key = ? AND practiced_at = ?',
-        p.noteId, p.key, p.practicedAt,
+        'UPDATE form_practice SET correct = ? WHERE note_id = ? AND form_key = ? AND practiced_at = ?',
+        correct ? 1 : 0, p.noteId, p.key, p.practicedAt,
       );
     },
     async listPractice(since) {

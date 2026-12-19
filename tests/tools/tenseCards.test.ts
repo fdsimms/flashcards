@@ -122,6 +122,20 @@ describe('answering', () => {
     // Only a preposition the entry itself ends with is ignored.
     expect(checkTense('se internaron en', { ...internarse, entry: 'internarse' })).toBe('wrong');
   });
+  it('accepts the person the card shows, typed before the form', () => {
+    const preter = { ...q, entry: 'prêter', person: 'il', answers: ['prête'], otherForms: [{ text: 'prêtes', name: 'present · tu' }] };
+    expect(checkTense('il prête', preter)).toBe('right');
+    expect(checkTense('Il  Prête', preter)).toBe('right');
+    expect(checkTense('il prete', preter)).toBe('almost');
+    expect(checkTense('il prêtes', preter)).toBe('wrong');
+    expect(tenseGiven('il prêtes', preter)).toBe('present · tu');
+    // Only the person the card shows is ignored.
+    expect(checkTense('elle prête', preter)).toBe('wrong');
+    const espérer = { ...preter, person: 'je', answers: ["j'espère"] };
+    expect(checkTense("j'espère", espérer)).toBe('right');
+    expect(checkTense('je espère', { ...espérer, answers: ['espère'] })).toBe('right');
+    expect(checkTense("j'espère", { ...espérer, answers: ['espère'] })).toBe('right');
+  });
   it('outlines Good for all right, Hard for a slip or one miss, Again for more', () => {
     expect(tenseRating(['right', 'right', 'right', 'right'])).toBe(3);
     expect(tenseRating(['right', 'almost', 'right', 'right'])).toBe(2);
