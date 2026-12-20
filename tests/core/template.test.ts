@@ -258,6 +258,16 @@ describe('cardDocument', () => {
   });
 });
 
+describe('a side with an image', () => {
+  const page = (html: string, extra: Record<string, unknown> = {}) => cardDocument(html, { css: '', ord: 0, dark: false, autoplay: false, ...extra });
+  it('stays hidden until its images are in, so Show answer places it once instead of shifting and scrolling', () => {
+    expect(page('<img src="flag.svg"><hr id="answer">Barbados')).toContain('<html class="hold">');
+  });
+  it('shows a side with no image at once', () => {
+    expect(page('<div>kot</div><hr id="answer">cat')).not.toContain('class="hold"');
+  });
+});
+
 describe('autoplay', () => {
   it("holds a deck's own <audio autoplay> and <video autoplay> until the page is shown", () => {
     expect(holdMediaAutoplay('<audio src="a.mp3" autoplay></audio>')).toBe('<audio src="a.mp3" data-autoplay></audio>');

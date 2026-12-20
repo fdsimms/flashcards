@@ -517,13 +517,18 @@ export function cardDocument(
   const thai = opts.thai && !ja && /[\u0e00-\u0e7f]/.test(text) ? opts.thai : undefined;
   const thaiCss = thai ? `html[lang="th"] body.card { font-size: ${thai.fontSize}px; line-height: ${(thai.lineHeight / thai.fontSize).toFixed(2)}; }` : '';
   const lang = ja ? ' lang="ja"' : thai ? ' lang="th"' : '';
-  return `<!doctype html><html${lang}><head><meta charset="utf-8">${base}
+  // A side with an image stays hidden until its images are in (HOLD_SCRIPT below): laid out before they load it paints
+  // in the wrong place, shifts when they do (the body centers its content), then scrolls to the answer, three frames
+  // of jitter on Show answer. Hidden, WebKit leaves the previous page showing until this one has something to paint.
+  const hold = /<img\b/i.test(html) && !math;
+  return `<!doctype html><html${lang}${hold ? ' class="hold"' : ''}><head><meta charset="utf-8">${base}
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
 html { height: 100%; }
 body { margin: 0; padding: ${opts.underPill ? PILL_CLEARANCE_PX : 16}px 16px 16px; min-height: 100%; box-sizing: border-box; display: flex; flex-direction: column; justify-content: center; font-family: -apple-system, system-ui, ${ja ? `"${JAPANESE_FONT}", ` : ''}sans-serif; font-size: 20px; text-align: center;
   background: ${colors.background}; color: ${colors.text}; }
 img { max-width: 100%; height: auto; }
+html.hold #qa { visibility: hidden; }
 #qa:has(#answer) .${SKILL_ASK_CLASS} { display: none !important; }
 .cloze { font-weight: bold; color: ${colors.cloze}; }
 /* A play button is a round control in the page's own text color, not a link's default blue, fixed in the card's bottom right corner as Review's own Play button is, so it is under the thumb whatever the card's length. A deck's own CSS, after this, can restyle it. */
@@ -582,6 +587,16 @@ function showAnswer() {
 }
 showAnswer();
 window.addEventListener('load', showAnswer);
+// Placed once its images are in, then shown; a broken or slow one doesn't keep the card hidden past a second and a half.
+(function () {
+  var root = document.documentElement;
+  if (!root || !root.classList.contains('hold')) return;
+  function release() { if (!root.classList.contains('hold')) return; showAnswer(); root.classList.remove('hold'); }
+  Promise.all(Array.prototype.map.call(document.images, function (img) {
+    return img.complete ? 0 : new Promise(function (done) { img.addEventListener('load', done); img.addEventListener('error', done); });
+  })).then(release);
+  setTimeout(release, 1500);
+})();
 window.startAutoplay = function () {
   if (autoplayed) return;
   autoplayed = true;
