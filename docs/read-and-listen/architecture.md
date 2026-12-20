@@ -2309,6 +2309,11 @@ video (`EpisodePane.tsx` in place of `VideoPane.tsx`).
   kept in `podcast_transcripts` so an episode is never paid for twice, and the cost goes in
   `call_costs` ("transcribe"). Then it's checked and added as any episode. Podcasts only: a video
   without subtitles would need its audio taken from YouTube, which its terms don't allow.
+  A phrase can run to half a minute in Thai, so a phrase that comes with its words' times is cut into
+  cues at the pauses between them (`podcast.cues_of`, `WORD_GAP_MS`, `WORD_GROUP_CHARS`), and a line
+  starts when Azure heard its first word, not at a time shared out by length (20 December 2026). A
+  transcript kept before that has only whole phrases and keeps the shared-out times; the shape of the
+  words in Azure's answer is unverified until a live call.
 - **Feeds are untrusted.** Read with defusedxml (no entity expansion), size-capped (15 MB a feed, 5 MB
   a transcript), and only from a public web address, redirects included (`public_url`), so a feed
   can't be pointed at the server's own network.

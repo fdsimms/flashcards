@@ -18,7 +18,7 @@ import json
 import re
 import shutil
 import time
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Sequence
 from dataclasses import dataclass
 from datetime import datetime
 from email.utils import parsedate_to_datetime
@@ -28,7 +28,7 @@ from urllib.parse import parse_qs, urlparse
 import httpx
 from curl_cffi.requests import AsyncSession, RequestsError
 from defusedxml import ElementTree
-from franki_speech.transcribe import Transcription
+from franki_speech.transcribe import Transcription, Word
 
 from franki_reader.languages import Code
 from franki_reader.video import Cue, clean_cue, describe
@@ -70,9 +70,46 @@ _TAG = re.compile(r"<[^>]+>")
 Transcribe = Callable[[str, str], Awaitable[Transcription]]
 
 
-def cues_of(found: Transcription) -> list[Cue]:
-    """Azure's phrases as cues, cleaned as a transcript's are."""
-    return [Cue(p.start_ms, p.end_ms, t) for p in found.phrases if (t := clean_cue(p.text))]
+# Azure's words are grouped into one cue at a pause this long, or before a group passes this many
+# characters, so a line starts at a time Azure measured rather than one shared out by length.
+WORD_GAP_MS = 350
+WORD_GROUP_CHARS = 36
+# Written with no space between words (video.lines_of joins them the same way).
+_UNSPACED = ("th", "ja")
+
+
+def _word_cues(words: Sequence[Word], gap: str) -> list[Cue]:
+    cues: list[Cue] = []
+    group: list[Word] = []
+
+    def close() -> None:
+        if group and (text := clean_cue(gap.join(w.text for w in group))):
+            cues.append(Cue(group[0].start_ms, max(group[-1].end_ms, group[0].start_ms), text))
+        group.clear()
+
+    for w in words:
+        size = sum(len(x.text) for x in group)
+        if group and (
+            w.start_ms - group[-1].end_ms >= WORD_GAP_MS or size + len(w.text) > WORD_GROUP_CHARS
+        ):
+            close()
+        group.append(w)
+    close()
+    return cues
+
+
+def cues_of(found: Transcription, language: Code) -> list[Cue]:
+    """Azure's phrases as cues, cleaned as a transcript's are. A phrase that came with its words'
+    times is cut into short groups at the pauses between them: in a language with no spaces a
+    phrase can run to half a minute, and its lines would start at guesses."""
+    gap = "" if language in _UNSPACED else " "
+    cues: list[Cue] = []
+    for p in found.phrases:
+        if p.words:
+            cues.extend(_word_cues(p.words, gap))
+        elif t := clean_cue(p.text):
+            cues.append(Cue(p.start_ms, p.end_ms, t))
+    return cues
 
 
 class PodcastRefused(ValueError):

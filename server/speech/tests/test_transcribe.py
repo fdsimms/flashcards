@@ -4,7 +4,7 @@ import json
 import httpx
 import pytest
 
-from franki_speech.transcribe import Phrase, TranscribeFailed, cost_usd, parse, transcribe
+from franki_speech.transcribe import Phrase, TranscribeFailed, Word, cost_usd, parse, transcribe
 
 ANSWER = {
     "durationMilliseconds": 9000,
@@ -86,3 +86,24 @@ def test_an_answer_that_is_not_json_is_a_refusal() -> None:
     )
     with pytest.raises(TranscribeFailed, match="can't read"):
         asyncio.run(transcribe(http, "k", "r", "https://x.example.com/a.mp3", "pl-PL"))
+
+
+def test_reads_each_words_time_and_leaves_out_one_it_cannot_read() -> None:
+    found = parse(
+        {
+            "phrases": [
+                {
+                    "offsetMilliseconds": 0,
+                    "durationMilliseconds": 1500,
+                    "text": "ตัวผู้ ตัวเมีย",
+                    "words": [
+                        {"text": "ตัวเมีย", "offsetMilliseconds": 800, "durationMilliseconds": 600},
+                        {"text": "ตัวผู้", "offsetMilliseconds": 0, "durationMilliseconds": 700},
+                        {"text": " ", "offsetMilliseconds": 700, "durationMilliseconds": 50},
+                        {"text": "x", "offsetMilliseconds": "soon"},
+                    ],
+                }
+            ]
+        }
+    )
+    assert found.phrases[0].words == (Word(0, 700, "ตัวผู้"), Word(800, 1400, "ตัวเมีย"))

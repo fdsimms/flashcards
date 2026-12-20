@@ -152,7 +152,7 @@ class AutoPreparer:
             found = await self.transcribe(episode.audio, speech_locale(language) or language)
         except TranscribeFailed as e:
             return str(e)
-        cues = podcast.cues_of(found)
+        cues = podcast.cues_of(found, language)
         cost = transcribe_cost(found.duration_ms / 1000)
         store.save_call_cost(conn, "transcribe", language, clock(), cost)
         auto_store.spend(conn, clock(), transcribe_usd=cost)

@@ -9,7 +9,7 @@ from typing import Any
 import httpx
 import pytest
 from fastapi.testclient import TestClient
-from franki_speech.transcribe import Phrase, TranscribeFailed, Transcription
+from franki_speech.transcribe import Phrase, TranscribeFailed, Transcription, Word
 from scripted import ENTRIES
 from test_own_text import AUTH, NOW, Translator, settle
 
@@ -592,3 +592,38 @@ def test_marking_episodes_played_is_listed_with_the_show_and_is_not_a_reading() 
         off = {**mark, "on": False}
         assert c.post("/api/marks", json=off, headers=AUTH).json() == {"changed": 2}
     assert e.conn.execute("SELECT COUNT(*) FROM readings").fetchone() == (0,)
+
+
+def test_a_phrase_with_word_times_is_cut_at_its_pauses() -> None:
+    words = (
+        Word(0, 500, "ตัวผู้"),
+        Word(520, 1000, "ตัวเมีย"),
+        Word(2000, 2400, "กับ"),
+        Word(2400, 3000, "สัตว์"),
+    )
+    found = Transcription(3000, (Phrase(0, 3000, "ตัวผู้ตัวเมียกับสัตว์", words),))
+    cues = podcast.cues_of(found, "th")
+    assert [(c.start_ms, c.end_ms, c.text) for c in cues] == [
+        (0, 1000, "ตัวผู้ตัวเมีย"),
+        (2000, 3000, "กับสัตว์"),
+    ]
+    # A spaced language keeps its spaces, and a phrase with no word times is kept whole.
+    assert (
+        podcast.cues_of(
+            Transcription(900, (Phrase(0, 900, "a b", (Word(0, 400, "a"), Word(450, 900, "b"))),)),
+            "pl",
+        )[0].text
+        == "a b"
+    )
+    assert podcast.cues_of(Transcription(900, (Phrase(10, 900, "a  b"),)), "pl") == [
+        Cue(10, 900, "a b")
+    ]
+
+
+def test_a_long_run_of_words_with_no_pause_is_cut_by_length() -> None:
+    words = tuple(Word(i * 300, i * 300 + 290, "กา" * 3) for i in range(20))
+    found = Transcription(6000, (Phrase(0, 6000, "".join(w.text for w in words), words),))
+    cues = podcast.cues_of(found, "th")
+    assert len(cues) > 1
+    assert all(len(c.text) <= podcast.WORD_GROUP_CHARS for c in cues)
+    assert [c.start_ms for c in cues] == sorted(c.start_ms for c in cues)
