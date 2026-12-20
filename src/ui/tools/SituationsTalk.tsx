@@ -20,6 +20,7 @@ import { haptic } from '../haptics';
 import { Button, ErrorNote, Help, Icon, Screen, Tappable, Text, TextInput } from '../kit';
 import { hairline, MIN_TAP, radius, smooth, space, type, useTheme } from '../theme';
 import { useTrackedPlayer } from '../useSoundingButton';
+import { startIdleSession } from '../listeningAudio';
 import { useOutputWake } from '../useOutputWake';
 import { useHeaderInset } from '../useHeaderInset';
 import { useKeyboardScroll } from '../useKeyboardScroll';
@@ -124,6 +125,8 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
     }
     // Bluetooth headphones that have been quiet lose the start of the next sound (useOutputWake).
     await wake();
+    if (saying.current !== mine) return;
+    await startIdleSession();
     if (saying.current !== mine) return;
     player.replace(api.situationAudio(key));
     player.setPlaybackRate(stretch, 'high');

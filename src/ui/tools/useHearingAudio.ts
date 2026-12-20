@@ -7,6 +7,7 @@ import type { Api, Language } from '../../reader/api';
 import { mediaFileUri } from '../../media/mediaFiles';
 import { LANGUAGES } from '../../reader/languages';
 import { allWords, clipName, hearingVoices, HEARING, needsRecording, spokenText, type HearingWord } from '../../tools/hearing';
+import { startIdleSession } from '../listeningAudio';
 import { useOutputWake } from '../useOutputWake';
 import { stopSpeechIfRunning, usePhoneSpeech } from '../usePhoneSpeech';
 import { trackPlayer } from '../useSoundingButton';
@@ -137,6 +138,8 @@ export function useHearingAudio(repo: Repo, api: Api | null, language: Language,
     if (own) {
       await wake();
       if (mine !== latest.current) return { kind: 'voice', index: 0, of: 1 };
+      await startIdleSession();
+      if (mine !== latest.current) return { kind: 'voice', index: 0, of: 1 };
       if (!player.current) {
         player.current = createAudioPlayer(null, { keepAudioSessionActive: true });
         untrack.current = trackPlayer(player.current);
@@ -157,6 +160,8 @@ export function useHearingAudio(repo: Repo, api: Api | null, language: Language,
       if (file) {
         // Bluetooth headphones that have been quiet lose the start of the next sound, all of a word.
         await wake();
+        if (mine !== latest.current) return { kind: 'voice', index, of: list.length };
+        await startIdleSession();
         if (mine !== latest.current) return { kind: 'voice', index, of: list.length };
         if (!player.current) {
           player.current = createAudioPlayer(null, { keepAudioSessionActive: true });

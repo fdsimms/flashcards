@@ -38,6 +38,7 @@ import { useHeaderInset } from './useHeaderInset';
 /** How opaque the answer flash starts on WaniKani's saturated subject-colored card (Review's neutral card uses the default). */
 const WK_FLASH_PEAK = 0.8;
 import { useMiniCram } from './useMiniCram';
+import { startIdleSession } from './listeningAudio';
 import { useOutputWake } from './useOutputWake';
 import { trackPlayer } from './useSoundingButton';
 import { StagePopup } from './StagePopup';
@@ -258,6 +259,8 @@ export function WaniKaniReview({ wanikani, onDone, onOptions }: { wanikani: Wani
     // Bluetooth headphones that have been quiet lose the start of the next sound, all of a word (useOutputWake).
     const mine = ++playSeq.current;
     await wake();
+    if (mine !== playSeq.current) return;
+    await startIdleSession();
     if (mine !== playSeq.current) return;
     if (!player.current) {
       player.current = createAudioPlayer(null, { keepAudioSessionActive: true });

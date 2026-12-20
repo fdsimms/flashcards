@@ -7,6 +7,7 @@ import type { Api, AzureVoice } from '../reader/api';
 import { isMultilingual, voiceNotes, voiceTag } from '../reader/storyCast';
 import { CheckRow, Help, Text } from './kit';
 import { useTheme } from './theme';
+import { startIdleSession } from './listeningAudio';
 import { useOutputWake } from './useOutputWake';
 
 /**
@@ -61,6 +62,8 @@ export function useAzureSample(api: Api | null) {
       }
       // Bluetooth headphones that have been quiet lose the start of the next sound (useOutputWake).
       await wake();
+      if (mine !== latest.current) return;
+      await startIdleSession();
       if (mine !== latest.current) return;
       player.current ??= createAudioPlayer();
       player.current.replace({ uri: file.uri });
