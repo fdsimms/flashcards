@@ -5,6 +5,7 @@ import { anchorClip, questionClip, wavBytes } from '../../tools/ear/clip';
 import type { EarQuestion } from '../../tools/ear/eq';
 import { useOutputWake } from '../useOutputWake';
 import { stopSpeechIfRunning } from '../usePhoneSpeech';
+import { startIdleSession } from '../listeningAudio';
 import { trackPlayer } from '../useSoundingButton';
 
 /** Where a question's sound is written to play: the caches folder, so iOS may clear it, and a question is made again when it's missing. */
@@ -39,6 +40,8 @@ export function useEarAudio() {
     }
     // Bluetooth headphones that have been quiet lose the start of the next sound.
     await wake();
+    if (mine !== latest.current) return;
+    await startIdleSession();
     if (mine !== latest.current) return;
     if (!player.current) {
       player.current = createAudioPlayer(null, { keepAudioSessionActive: true });

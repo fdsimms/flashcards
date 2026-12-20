@@ -1,4 +1,4 @@
-import type { AudioMode } from 'expo-audio';
+import { setAudioModeAsync, type AudioMode } from 'expo-audio';
 import { mutesInSilentMode } from './soundPrefs';
 
 /**
@@ -26,3 +26,10 @@ export function idleMode(): Partial<AudioMode> {
     interruptionMode: 'mixWithOthers',
   };
 }
+
+/**
+ * Sets the idle session (`idleMode`) before a sound a player starts on its own: a native player doesn't set the
+ * session, so whatever was set last decides whether it's heard with the silent switch on (the reader's session
+ * plays in Silent Mode, a notification or call can end the session). Review's `useReviewSound` does the same before each sound.
+ */
+export const startIdleSession = () => setAudioModeAsync(idleMode()).catch(() => undefined);

@@ -13,6 +13,7 @@ import { Button, ErrorNote, Group, Help, Loading, Screen, SwitchRow, Text } from
 import { WorkingLine } from './WorkingMark';
 import { haptic } from './haptics';
 import { readable, space, type, useTheme } from './theme';
+import { startIdleSession } from './listeningAudio';
 import { useOutputWake } from './useOutputWake';
 import { PlayDot } from './PlayCircle';
 
@@ -86,6 +87,7 @@ export function DeckNative({ deck, api, recorder }: { deck: string; api: Api; re
       const uri = mediaFileUri(name);
       if (!uri) return;
       await wake();
+      await startIdleSession();
       player.current ??= createAudioPlayer();
       player.current.replace({ uri });
       player.current.play();

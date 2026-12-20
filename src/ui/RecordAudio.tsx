@@ -1,5 +1,6 @@
 import { createAudioPlayer, type AudioPlayer } from 'expo-audio';
 import React, { useEffect, useRef, useState } from 'react';
+import { startIdleSession } from './listeningAudio';
 import { useOutputWake } from './useOutputWake';
 import { Alert } from 'react-native';
 import { makeRecording, recordNote, sendRecording, type RecordDeps, type Recording } from '../anki/recordService';
@@ -100,6 +101,7 @@ export function RecordAudio({ recorder, note, settings, onRecorded }: {
       if (uri) {
         // Bluetooth headphones that have been quiet lose the start of the next sound (useOutputWake).
         await wake();
+        await startIdleSession();
         player.current ??= createAudioPlayer();
         player.current.replace({ uri });
         player.current.play();
