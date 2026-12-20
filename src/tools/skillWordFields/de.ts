@@ -78,5 +78,5 @@ export const DE_WORD_FIELDS: Record<string, Record<string, string>> = {
   'Euro': { Context: 'Das Brot kostet zwei <b>Euro</b>.', ContextTranslation: 'The bread costs two euros.', Register: 'neutral', Gender: 'm', Plural: 'Euro', Genitive: 'des Euros' },
   'um': { Context: 'Wir treffen uns <b>um</b> sechs Uhr.', ContextTranslation: "We are meeting at six o'clock.", Register: 'neutral', Notes: 'With a time it means at: um sechs Uhr, um halb sechs.' },
   'Film': { Context: 'Der <b>Film</b> war sehr spannend.', ContextTranslation: 'The movie was very exciting.', Register: 'neutral', Gender: 'm', Plural: 'Filme', Genitive: 'des Films' },
-  'beginnen': { Context: 'Der Unterricht <b>beginnt</b> um acht Uhr.', ContextTranslation: "The class starts at eight o'clock.", Register: 'neutral', KeyForms: 'pattern: Strong verb.<br>present: beginnt<br>past: begann<br>perfect: hat begonnen' },
+  'beginnen': { Context: 'Der Unterricht <b>beginnt</b> um acht Uhr.', ContextTranslation: "The class starts at eight o'clock.", Register: 'neutral', KeyForms: 'pattern: Strong verb.<br>present: beginnt<br>past: begann<br>perfect: hat begonnen', VerbClass: 'strong', Auxiliary: 'haben' },
 };

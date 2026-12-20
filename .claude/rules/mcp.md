@@ -137,6 +137,9 @@ and never the server's files, so searches, note adds, scheduling and sync behave
   as `finished_in_watch`. The followed list holds only the video ids the phone listed when it last opened a playlist
   (`seen`), so a playlist's titles and release dates are known only for the ones prepared (a date is sent by the app since 19 December 2026). Preparing, transcribing and turning
   Preparing automatically on all cost money or need the phone's captions, so they have no tool here.
+- **A routine with steps and "never" rules is a skill** (`agent_skills.py`), served as a `skill://franki/<name>/SKILL.md` resource and by `get_franki_skill`
+  for a client that doesn't list resources. `tests/test_agent_skills.py` fails when a skill names a tool the server lacks. The one-line rule
+  stays in `INSTRUCTIONS`; the skill holds the steps.
 - **`INSTRUCTIONS` stays short** (a client may cut long server instructions off mid-sentence, and
   did): what applies to every tool goes there, and a tool's own rules go in its description.
 - **Its packages are pinned with hashes**: `requirements.in` names the direct ones, and

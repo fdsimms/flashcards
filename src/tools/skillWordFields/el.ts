@@ -69,5 +69,5 @@ export const EL_WORD_FIELDS: Record<string, Record<string, string>> = {
   'λεπτό': { Context: 'Το λεωφορείο θα έρθει σε πέντε <b>λεπτά</b>.<br>Το καραμελάκι κοστίζει είκοσι <b>λεπτά</b>.', ContextTranslation: 'The bus will come in five minutes.<br>The candy costs twenty cents.', Register: 'neutral', ContextLabels: 'minute<br>cent', Gender: 'n', Plural: 'λεπτά' },
   'σε': { Context: 'Το τρένο φεύγει <b>στις</b> οκτώ.', ContextTranslation: "The train leaves at eight o'clock.", Register: 'neutral', Notes: 'Joins with the article: στις before an hour, στη before μία.' },
   'ταινία': { Context: 'Η <b>ταινία</b> ήταν πολύ ωραία.', ContextTranslation: 'The movie was very nice.', Register: 'neutral', Gender: 'f', Plural: 'ταινίες' },
-  'αρχίζω': { Context: 'Το μάθημα <b>αρχίζει</b> στις εννιά.', ContextTranslation: "The class starts at nine o'clock.", Register: 'neutral' },
+  'αρχίζω': { Context: 'Το μάθημα <b>αρχίζει</b> στις εννιά.', ContextTranslation: "The class starts at nine o'clock.", Register: 'neutral', KeyForms: 'pattern: Verb in -ω.<br>past: άρχισα', VerbClass: 'active' },
 };

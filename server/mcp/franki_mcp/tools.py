@@ -511,6 +511,8 @@ instructions off, so each tool's own description holds its details.
 - Sentence frames: patterns with a slot ("I want to go to the ___") drilled with the user's own words, which
   a note joins with a cat:: tag (note_guide). list_frames, suggest_frames, add_frames and remove_frames
   read and change them; suggest_frames says how to write one, and the user approves each before it is saved.
+- Step-by-step guides (study-session, flagged-cards, words-from-media) are skill://franki/ resources
+  and get_franki_skill's answer: read the one that fits before starting that routine.
 """
 
 
