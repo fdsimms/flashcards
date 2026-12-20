@@ -2187,15 +2187,23 @@ export function Review({ repo, deck, onAnswered, practice, StepsList, suggestHin
       {(page && !drill) || aheadPage ? (
         // A template card's answer swipes too: the pan claims only a clearly sideways drag (SwipeCard), so the page still scrolls.
         <SwipeCard enabled={swipeOn && revealed && !!page && !drill && !board.on && swipeShown.length > 0} offstage={!page || !!drill} language={cardLanguage} cardKey={`${current.id}:${turn}`} shown={swipeShown} words={swipeWords} motion={page && !drill ? cardMotion : offstageMotion} onRate={onSwipe}>
-          {/* One WebView for both sides, so Show answer loads the back into it with the front still showing, rather than
-              blanking the card while a new one starts. Keyed to the card and the answers given, so a card shown
+          {/* Each side has its WebView, the back loaded out of sight, so Show answer swaps them with nothing left to load (a typed
+              answer's card keeps one, loading its back with the front still showing). Keyed to the card and the answers given, so a card shown
               again (after Again, or an undo) starts fresh instead of showing its back while its front loads.
-              The second, hidden, is keyed as the next card will be once this one is answered: when that card comes
+              The last, hidden, is keyed as the next card's front will be once this one is answered: when that card comes
               up, React keeps that WebView, already loaded, and shows it. While a native or drill card is on screen
               this card is offstage and holds only that second one, in the same place, so it's kept the same way. */}
           {[
-            page && !drill ? <CardWebView key={`${current.id}:${turn}`} html={revealed ? page.back : page.front} onShown={timing.on ? () => timing.shown(`${current.id}:${turn}`) : undefined} onMessage={onPageMessage} onTap={revealed && answerTapsOff ? undefined : tapAt} onLookUp={pageLookUp.onLookUp} replay={replay} /> : null,
-            ahead && aheadPage ? <CardWebView key={`${ahead.id}:${turn + 1}`} hidden html={aheadPage.front} onMessage={onPageMessage} onTap={tapAt} /> : null,
+            ...(page && !drill ? (page.typeAnswer
+              // A typed answer's back holds what was typed, so it can't load ahead: the one WebView loads it on Show answer.
+              ? [<CardWebView key={`${current.id}:${turn}:front`} html={revealed ? page.back : page.front} onShown={timing.on ? () => timing.shown(`${current.id}:${turn}`) : undefined} onMessage={onPageMessage} onTap={revealed && answerTapsOff ? undefined : tapAt} onLookUp={pageLookUp.onLookUp} replay={replay} />]
+              // The back loads out of sight while the question is up, so Show answer swaps the two pages instead of navigating one: a page that loads
+              // after the tap flickers and jumps (blank frames, then a layout settling), whether or not it has an image.
+              : [
+                <CardWebView key={`${current.id}:${turn}:front`} hidden={revealed} html={page.front} onShown={timing.on ? () => timing.shown(`${current.id}:${turn}`) : undefined} onMessage={onPageMessage} onTap={tapAt} onLookUp={pageLookUp.onLookUp} replay={replay} />,
+                <CardWebView key={`${current.id}:${turn}:back`} hidden={!revealed} html={page.back} onShown={timing.on ? () => timing.shown(`${current.id}:${turn}`) : undefined} onMessage={onPageMessage} onTap={answerTapsOff ? undefined : tapAt} onLookUp={pageLookUp.onLookUp} replay={replay} />,
+              ]) : []),
+            ahead && aheadPage ? <CardWebView key={`${ahead.id}:${turn + 1}:front`} hidden html={aheadPage.front} onMessage={onPageMessage} onTap={tapAt} /> : null,
           ]}
           {pageLookUp.popover}
           {page && !drill ? boardLayer : null}
