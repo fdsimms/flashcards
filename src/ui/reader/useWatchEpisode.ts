@@ -36,8 +36,9 @@ export function useWatchEpisode(text: ReaderText | null, at: number | undefined)
     onPlace: (seconds: number, duration: number | null) => keepEpisodePlace(episode, seconds, duration),
     onLeave: (seconds: number, duration: number | null, playing: boolean) => {
       keepEpisodePlace(episode, seconds, duration);
-      // Up Next starts it from the place just kept.
+      // Up Next starts it from the place just kept, or, paused, holds it in the mini player for Play.
       if (playing) queue.playNow(episode);
+      else queue.setNow(episode);
     },
   };
 }

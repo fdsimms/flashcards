@@ -77,6 +77,8 @@ export interface AudioQueueHost {
   /** Why the last item couldn't start, written for a person; null when it did. */
   problem: string | null;
   playNow: (item: QueueItem) => void;
+  /** Puts `item` in the mini player without playing it; its Play starts it from where it stopped. */
+  setNow: (item: QueueItem) => void;
   playNext: (item: QueueItem) => void;
   playLater: (item: QueueItem) => void;
   remove: (key: string) => void;
@@ -394,6 +396,16 @@ function useAudioQueueHost(): AudioQueueHost {
     if (now) void start(now);
   }, [carryingNow, host, keep, start, unhide, update]);
 
+  // Makes `item` the one in the mini player without playing it: it waits, paused, for Play.
+  const setNow = useCallback((item: QueueItem) => {
+    unhide(item);
+    const current = queueRef.current.now;
+    if (current && keyOf(current) === keyOf(item)) return;
+    if (carryingNow(current)) host.stop();
+    update((q) => queueNow(q, item));
+    keep(item);
+  }, [carryingNow, host, keep, unhide, update]);
+
   const playNext = useCallback((item: QueueItem) => { unhide(item); update((q) => queueNext(q, item)); keep(item); }, [keep, unhide, update]);
   const playLater = useCallback((item: QueueItem) => { unhide(item); update((q) => queueLater(q, item)); keep(item); }, [keep, unhide, update]);
 
@@ -516,9 +528,9 @@ function useAudioQueueHost(): AudioQueueHost {
     speed,
     problem,
     hidden, dismiss,
-    playNow, playNext, playLater, remove, move, clear, toggle, next, previous, setPlayed, setRepeat, setKeepPlaying, sleep, setSleep, setRate,
+    playNow, setNow, playNext, playLater, remove, move, clear, toggle, next, previous, setPlayed, setRepeat, setKeepPlaying, sleep, setSleep, setRate,
     podcastRate, nextPodcastRate: stepPodcastRate,
-  }), [queue, live, host.mini, speed?.rate, speed?.slowOffered, problem, hidden, dismiss, playNow, playNext, playLater, remove, move, clear, toggle, next, previous, setPlayed, setRepeat, setKeepPlaying, sleep, setSleep, setRate, podcastRate, stepPodcastRate]); // eslint-disable-line react-hooks/exhaustive-deps -- `speed` is read through its parts
+  }), [queue, live, host.mini, speed?.rate, speed?.slowOffered, problem, hidden, dismiss, playNow, setNow, playNext, playLater, remove, move, clear, toggle, next, previous, setPlayed, setRepeat, setKeepPlaying, sleep, setSleep, setRate, podcastRate, stepPodcastRate]); // eslint-disable-line react-hooks/exhaustive-deps -- `speed` is read through its parts
 }
 
 const Queue = createContext<AudioQueueHost | null>(null);
