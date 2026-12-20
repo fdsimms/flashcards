@@ -5,7 +5,9 @@ Azure fetches the audio itself from `audioUrl`, so nothing is downloaded here. O
 shape (the region host, the api-version, the multipart `definition` with `audioUrl` and `locales`,
 and the response's `phrases` with `offsetMilliseconds` and `durationMilliseconds`) is taken from
 Microsoft's fast transcription page and unverified until the first call with a live key.
-`USD_PER_HOUR` is an estimate for the screen, not read from a bill.
+`USD_PER_HOUR` is an estimate for the screen, not read from a bill. Each phrase's `words` (their
+own `offsetMilliseconds` and `durationMilliseconds`) are read the same way and are just as unverified:
+a phrase with none is kept whole, so a different shape costs precision, not the transcript.
 """
 
 import json
@@ -26,10 +28,20 @@ class TranscribeFailed(Exception):
 
 
 @dataclass(frozen=True)
+class Word:
+    start_ms: int
+    end_ms: int
+    text: str
+
+
+@dataclass(frozen=True)
 class Phrase:
     start_ms: int
     end_ms: int
     text: str
+    # When each word was said. Azure's phrases can run to half a minute in a language written without
+    # spaces, so these are what a line's start is worked out from. Empty when Azure sent none.
+    words: tuple[Word, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -41,6 +53,24 @@ class Transcription:
 def cost_usd(seconds: float) -> float:
     """About what transcribing `seconds` of audio costs, rounded to the cent."""
     return round(max(0.0, seconds) / 3600 * USD_PER_HOUR, 2)
+
+
+def _words(raw: Any) -> tuple[Word, ...]:
+    """A phrase's words with their times, in order; any that can't be read are left out."""
+    found: list[Word] = []
+    for w in raw if isinstance(raw, list) else []:
+        if not isinstance(w, dict):
+            continue
+        text = " ".join(str(w.get("text", "")).split())
+        try:
+            start = int(w.get("offsetMilliseconds", 0))
+            length = int(w.get("durationMilliseconds", 0))
+        except (TypeError, ValueError):
+            continue
+        if text:
+            found.append(Word(start, start + max(0, length), text))
+    found.sort(key=lambda w: w.start_ms)
+    return tuple(found)
 
 
 def parse(body: Any) -> Transcription:
@@ -58,7 +88,7 @@ def parse(body: Any) -> Transcription:
         except (TypeError, ValueError):
             continue
         if text:
-            phrases.append(Phrase(start, start + max(0, length), text))
+            phrases.append(Phrase(start, start + max(0, length), text, _words(p.get("words"))))
     phrases.sort(key=lambda p: p.start_ms)
     try:
         duration = int(body.get("durationMilliseconds") or (phrases[-1].end_ms if phrases else 0))

@@ -344,7 +344,7 @@ def router(ctx: AppContext) -> APIRouter:
         locale = speech_locale(language) or language
         try:
             found = await transcribe(episode.audio, locale)
-            cues = podcast.cues_of(found)
+            cues = podcast.cues_of(found, language)
             if not cues:
                 raise TranscribeFailed("Azure heard no words in this episode in that language.")
             cost = transcribe_cost(found.duration_ms / 1000)
