@@ -52,6 +52,6 @@ export const JA_WORD_FIELDS: Record<string, Record<string, string>> = {
   '年': { Context: '友達は日本に二<b>年</b>住んでいます。', ContextTranslation: 'My friend has lived in Japan for two years.', Register: 'neutral', KanaReading: 'ねん' },
   '円': { Context: 'このお茶は百五十<b>円</b>です。', ContextTranslation: 'This tea is 150 yen.', Register: 'neutral', KanaReading: 'えん' },
   '映画': { Context: '昨日、<b>映画</b>を見ました。', ContextTranslation: 'I watched a movie yesterday.', Register: 'neutral', KanaReading: 'えいが' },
-  '始まる': { Context: '授業は九時に<b>始まります</b>。', ContextTranslation: "Class starts at nine o'clock.", Register: 'neutral', KanaReading: 'はじまる', Notes: 'Something starts by itself. 始める is to start something.' },
+  '始まる': { Context: '授業は九時に<b>始まります</b>。', ContextTranslation: "Class starts at nine o'clock.", Register: 'neutral', KanaReading: 'はじまる', Notes: 'Something starts by itself. 始める is to start something.', VerbClass: 'godan' },
   'に': { Context: '会議は十時<b>に</b>始まります。', ContextTranslation: "The meeting starts at ten o'clock.", Register: 'neutral', Notes: 'After a time of day it means at: 六時に.' },
 };

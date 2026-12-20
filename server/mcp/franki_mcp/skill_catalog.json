@@ -8091,7 +8091,8 @@
         "Context": "Le cours <b>commence</b> à neuf heures.",
         "ContextTranslation": "The class starts at nine o'clock.",
         "Register": "neutral",
-        "KeyForms": "pattern: Verb in -er. The c takes a cedilla before a and o: nous commençons."
+        "KeyForms": "pattern: Verb in -er. The c takes a cedilla before a and o: nous commençons.",
+        "Auxiliary": "avoir"
        },
        "tags": [
         "skill::words"
@@ -10859,7 +10860,9 @@
         "Context": "Der Unterricht <b>beginnt</b> um acht Uhr.",
         "ContextTranslation": "The class starts at eight o'clock.",
         "Register": "neutral",
-        "KeyForms": "pattern: Strong verb.<br>present: beginnt<br>past: begann<br>perfect: hat begonnen"
+        "KeyForms": "pattern: Strong verb.<br>present: beginnt<br>past: begann<br>perfect: hat begonnen",
+        "VerbClass": "strong",
+        "Auxiliary": "haben"
        },
        "tags": [
         "skill::words"
@@ -14311,7 +14314,9 @@
         "GenerateReverse": "y",
         "Context": "Το μάθημα <b>αρχίζει</b> στις εννιά.",
         "ContextTranslation": "The class starts at nine o'clock.",
-        "Register": "neutral"
+        "Register": "neutral",
+        "KeyForms": "pattern: Verb in -ω.<br>past: άρχισα",
+        "VerbClass": "active"
        },
        "tags": [
         "skill::words"
@@ -17597,7 +17602,8 @@
         "ContextTranslation": "Class starts at nine o'clock.",
         "Register": "neutral",
         "KanaReading": "はじまる",
-        "Notes": "Something starts by itself. 始める is to start something."
+        "Notes": "Something starts by itself. 始める is to start something.",
+        "VerbClass": "godan"
        },
        "tags": [
         "skill::words"
@@ -23051,7 +23057,8 @@
         "ContextTranslation": "The movie starts at eight p.m.",
         "Register": "neutral",
         "KeyForms": "pattern: Imperfective verb. The perfective is zacząć.",
-        "Notes": "Zaczynać się means to start by itself; zaczynać something is to start it."
+        "Notes": "Zaczynać się means to start by itself; zaczynać something is to start it.",
+        "AspectPartner": "zacząć"
        },
        "tags": [
         "skill::words"
@@ -27479,7 +27486,8 @@
         "ContextTranslation": "The class starts at nine o'clock.",
         "Register": "neutral",
         "KeyForms": "pattern: Imperfective verb. The perfective is начаться.",
-        "Notes": "Means to start by itself. Начинать is to start something."
+        "Notes": "Means to start by itself. Начинать is to start something.",
+        "AspectPartner": "начаться"
        },
        "tags": [
         "skill::words"

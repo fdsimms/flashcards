@@ -93,5 +93,5 @@ export const RU_WORD_FIELDS: Record<string, Record<string, string>> = {
   'в': { Context: 'Занятие начинается <b>в</b> девять часов.', ContextTranslation: "The class starts at nine o'clock.", Register: 'neutral', Sense: 'at a time, not inside', Notes: 'With a time it means at: в шесть часов. Half past takes the prepositional: в половине седьмого.' },
   'сейчас': { Context: 'Я <b>сейчас</b> дома.', ContextTranslation: 'I am at home now.', Register: 'neutral' },
   'фильм': { Context: 'Вчера мы смотрели хороший <b>фильм</b>.', ContextTranslation: 'Yesterday we watched a good movie.', Register: 'neutral', Gender: 'm', KeyForms: 'pattern: Masculine inanimate.<br>genitive: фильма<br>plural: фильмы' },
-  'начинаться': { Context: 'Урок <b>начинается</b> в девять часов.', ContextTranslation: "The class starts at nine o'clock.", Register: 'neutral', KeyForms: 'pattern: Imperfective verb. The perfective is начаться.', Notes: 'Means to start by itself. Начинать is to start something.' },
+  'начинаться': { Context: 'Урок <b>начинается</b> в девять часов.', ContextTranslation: "The class starts at nine o'clock.", Register: 'neutral', KeyForms: 'pattern: Imperfective verb. The perfective is начаться.', Notes: 'Means to start by itself. Начинать is to start something.', AspectPartner: 'начаться' },
 };
