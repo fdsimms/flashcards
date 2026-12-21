@@ -14,6 +14,7 @@ import { Reveal } from './motion';
 import { space, useTheme, readable } from './theme';
 import { TOOL_SCREENS } from './tools';
 import { useAppLanguage } from './useAppLanguage';
+import { usePullToSearch } from './spotlight/usePullToSearch';
 
 /** The Practice tab: small drills outside the decks (src/tools/tools.ts), one row each. */
 export function Practice({ onOpen, onCram, onSettings, readerApi, studied }: {
@@ -23,6 +24,7 @@ export function Practice({ onOpen, onCram, onSettings, readerApi, studied }: {
 }) {
   const c = useTheme();
   const quiet = useQuiet();
+  const pullToSearch = usePullToSearch();
   const problem = useConnectionProblem();
   const [saved, setLanguage] = useAppLanguage();
   const toolbarCache = useRef<SteadyCache<React.ReactNode>>({});
@@ -53,7 +55,7 @@ export function Practice({ onOpen, onCram, onSettings, readerApi, studied }: {
       title="Practice"
       toolbar={toolbar}
     >
-      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingBottom: space.xl, gap: SECTION_GAP }}>
+      <ScrollView refreshControl={pullToSearch} contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingBottom: space.xl, gap: SECTION_GAP }}>
         {/* Crams are about the decks' own words, in any language, so they sit apart from the tools. */}
         <Group>
           <NavRow first icon={{ name: 'calendar', color: c.accent }} label="Cram" detail="Plan and practice for a day you'll speak the language, e.g. a lesson or a trip." onPress={onCram} />

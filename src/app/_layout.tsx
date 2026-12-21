@@ -76,6 +76,8 @@ function RootStack() {
       {/* The tab bar's player opens Now Playing as a sheet, and its Up Next button the queue over it. */}
       <Stack.Screen name="now-playing" options={{ presentation: 'formSheet', sheetAllowedDetents: [1], sheetGrabberVisible: true }} />
       <Stack.Screen name="up-next" options={{ presentation: 'formSheet', sheetAllowedDetents: [0.65, 1], sheetInitialDetentIndex: 0, sheetGrabberVisible: true }} />
+      {/* The pull-down search: a card over the tab it was pulled from, which stays in sight behind it. */}
+      <Stack.Screen name="spotlight" options={{ presentation: 'transparentModal', animation: 'fade', headerShown: false, contentStyle: { backgroundColor: 'transparent' } }} />
     </Stack>
   );
 }

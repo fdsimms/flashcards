@@ -18,7 +18,7 @@ export interface SyncProp {
 const MIN_SYNC_SHOWN_MS = 1200;
 
 /**
- * The sync button and pull-to-sync of Today and Decks. `also` reads anything else again with it
+ * The sync button of Today and Decks. `also` reads anything else again with it
  * (WaniKani's counts). `shown` is for the pill, which answers a tap: a sync at launch or on
  * returning to the app runs quietly, the button disabled while it runs (`busy`).
  */
@@ -26,9 +26,6 @@ export function useSyncTap(sync: SyncProp | undefined, also?: () => Promise<unkn
   // A tap shows "Syncing" for at least MIN_SYNC_SHOWN_MS, so a sync that has nothing to do or
   // finishes at once still visibly did something.
   const [tapped, setTapped] = useState(false);
-  // The pull-down spinner is for a pull-down only. Tied to every sync, the one at launch scrolled
-  // the list to show the spinner, and the large title flashed open and snapped shut.
-  const [pulling, setPulling] = useState(false);
   const busy = !!sync && (sync.syncing || tapped);
   const tap = async () => {
     if (!sync || busy) return;
@@ -40,11 +37,7 @@ export function useSyncTap(sync: SyncProp | undefined, also?: () => Promise<unkn
       setTapped(false);
     }
   };
-  const pull = async () => {
-    setPulling(true);
-    try { await Promise.all([sync?.onSync(), also?.()]); } finally { setPulling(false); }
-  };
-  return { shown: !!sync && tapped, busy, tap, pulling, pull };
+  return { shown: !!sync && tapped, busy, tap };
 }
 
 /**

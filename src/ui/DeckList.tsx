@@ -2,7 +2,7 @@ import { Stack, useRouter } from 'expo-router';
 import type { BackupStatus } from '../db/backup';
 import React, { useMemo, useRef, useState } from 'react';
 import { steadyBuild, type SteadyCache } from '../core/steady';
-import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 import { siblingStep, type DeckMove } from '../core/deckOrder';
 import { isInDeck, shownDeckRows, type DeckRow } from '../core/deckTree';
 import { useDeckDrag } from './DeckDrag';
@@ -16,6 +16,7 @@ import { useHeaderInset } from './useHeaderInset';
 import { useStableCallback } from './useStableCallback';
 import { DeckPanel } from './DeckPanel';
 import { SIDE_PANEL_WIDTH, twoColumnsFit } from '../core/wide';
+import { usePullToSearch } from './spotlight/usePullToSearch';
 import { SyncingPill, useSyncTap, type SyncProp } from './syncTap';
 import { radius, smooth, space, type, useTheme, readable } from './theme';
 import { DeckChip, DeckRowLink, DeckRowView } from './DeckRowView';
@@ -113,7 +114,7 @@ export function DeckList(props: {
   onToggleCollapsed?: (deck: string) => void;
   /**
    * A deck that isn't Anki's (WaniKani, WaniKaniDeck.tsx), shown above the Anki decks and counted
-   * in today's totals. `refresh` reads its counts again: on a pull, and with the sync button.
+   * in today's totals. `refresh` reads its counts again with the sync button.
    */
   extra?: { node: React.ReactNode; due: number; fresh: number; refresh: () => Promise<unknown> };
 }) {
@@ -129,6 +130,7 @@ export function DeckList(props: {
   // Edit mode: rows show a delete button and a handle to drag them by, and don't open.
   const [editing, setEditing] = useState(false);
   const syncTap = useSyncTap(props.sync, props.extra?.refresh);
+  const pullToSearch = usePullToSearch(editing);
   const toolbarCache = useRef<SteadyCache<React.ReactNode>>({});
   const backup = props.sync ? undefined : props.backup;
   // A screen with room for it (measured, since the iPad's sidebar takes part of the window) shows the deck picked beside the list.
@@ -187,8 +189,8 @@ export function DeckList(props: {
       ) : null}
       {!p.editing ? <Stack.Toolbar.Button icon="plus" accessibilityLabel="Quick add words" onPress={p.onQuickAdd} /> : null}
       {!p.editing ? <Stack.Toolbar.Button icon="magnifyingglass" accessibilityLabel="Browse and search notes" onPress={p.onBrowse} /> : null}
-      {/* What's used less often than adding to or opening a deck, so the bar keeps three buttons. Pulling the
-          list down syncs too, and so does tapping the sync line under it. */}
+      {/* What's used less often than adding to or opening a deck, so the bar keeps three buttons.
+          Tapping the sync line under the list syncs too. */}
       {!p.editing ? <Stack.Toolbar.Menu icon="ellipsis.circle" accessibilityLabel="More: new deck, edit decks, stats, look up a word, sync or settings">
         <Stack.Toolbar.MenuAction icon="rectangle.stack.badge.plus" onPress={p.onNewDeck}>New deck</Stack.Toolbar.MenuAction>
         <Stack.Toolbar.MenuAction icon="line.3.horizontal.decrease.circle" onPress={p.onNewFilteredDeck}>New filtered deck</Stack.Toolbar.MenuAction>
@@ -213,13 +215,7 @@ export function DeckList(props: {
         style={wide ? { marginRight: SIDE_PANEL_WIDTH } : undefined}
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={readable}
-        // Pull down to sync, when sync is on, and to read WaniKani's counts again. Always mounted:
-        // sync's settings load a moment after the screen opens, and a refresh control added then
-        // moved the content down and showed the large title that had been scrolled out of view at
-        // launch. With neither, a pull does nothing.
-        refreshControl={(
-          <RefreshControl refreshing={syncTap.pulling} onRefresh={syncTap.pull} tintColor={c.textSecondary} />
-        )}
+        refreshControl={pullToSearch}
       >
         {/* Everything in one view, which a drag measures the rows against and draws its card in. */}
         <View {...drag.contentProps} style={{ paddingHorizontal: space.l, paddingBottom: space.xl, gap: space.m }}>

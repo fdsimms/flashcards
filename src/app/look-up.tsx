@@ -7,12 +7,12 @@ import { shareInbox } from '../ui/shareInbox';
 import { DECKS_PATH } from '../ui/tabPaths';
 import { useCardGlossing } from '../ui/useCardGlossing';
 
-/** Look up, as a sheet from Today's magnifier, Decks' menu or a word shared from another app (`shared`, useShareInbox). */
+/** Look up, as a sheet from Today's magnifier, Decks' menu, the pull-down search (`text`) or a word shared from another app (`shared`, useShareInbox). */
 export default function LookUpRoute() {
   const router = useRouter();
   const { repo, reader } = useApp();
   const glossing = useCardGlossing(repo);
-  const { shared: sharedId } = useLocalSearchParams<{ shared?: string }>();
+  const { shared: sharedId, text } = useLocalSearchParams<{ shared?: string; text?: string }>();
   // A word shared to look up: kept until this sheet closes.
   const shared = shareInbox.get(sharedId);
   const done = () => {
@@ -22,7 +22,7 @@ export default function LookUpRoute() {
   return (
     <LookUp
       glossing={glossing}
-      initial={shared?.text}
+      initial={shared?.text ?? text}
       readerLanguage={reader.settings?.language}
       toolbar={(
         <Stack.Toolbar placement="left">

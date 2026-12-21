@@ -134,3 +134,13 @@ export function searchSettings(query: string, entries: readonly SettingsEntry[] 
     return words.every((w) => have.some((h) => h.startsWith(w)));
   });
 }
+
+/** Where choosing a found setting goes: its own screen, or the page it's on, with its id so the screen scrolls to its row (`useSettingFocus`). */
+export function settingTarget(e: SettingsEntry): { path: string; params: Record<string, string> } {
+  return e.route ? { path: e.route, params: { setting: e.id } } : { path: '/settings-page', params: { page: e.page, setting: e.id } };
+}
+
+/** The page a found setting is on, as its row says it. */
+export function settingPageTitle(e: SettingsEntry): string {
+  return e.page === 'settings' ? 'Settings' : e.page === 'deck' ? 'Deck options' : settingsPage(e.page)!.title;
+}

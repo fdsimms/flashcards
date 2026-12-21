@@ -10,6 +10,7 @@ import { Help, Screen, Segments } from '../kit';
 import { readable, space } from '../theme';
 import { ListenWatch, useListenMedia } from './ListenMedia';
 import { ReadLessons } from './ReadLessons';
+import { usePullToSearch } from '../spotlight/usePullToSearch';
 
 /**
  * The Listen tab (the `lessons` route holds the header; docs/read-and-listen/architecture.md, "Read
@@ -26,6 +27,7 @@ export function ListenTab({ api, language, toolbar, onOpen }: {
   onOpen: (lesson: AudioLesson) => void;
 }) {
   const media = useListenMedia(api, language);
+  const pullToSearch = usePullToSearch();
   const [last, setLast] = useState<ListenPage>(() => prefs().listenPage);
   useFocusEffect(useCallback(() => setLast(prefs().listenPage), []));
   const offered = lessonsOffered(language);
@@ -47,7 +49,7 @@ export function ListenTab({ api, language, toolbar, onOpen }: {
   if (!offered) {
     return (
       <Screen title="Listen" toolbar={toolbar(page)}>
-        <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingTop: space.m, paddingBottom: space.l, gap: space.l }}>
+        <ScrollView refreshControl={pullToSearch} contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingTop: space.m, paddingBottom: space.l, gap: space.l }}>
           {segments}
           {watch ? <View style={{ marginHorizontal: -space.l }}>{watch}</View> : null}
           <Help>{`There are no audio lessons in ${LANGUAGES[language].name}. Choose another language from the flag at the top.`}</Help>

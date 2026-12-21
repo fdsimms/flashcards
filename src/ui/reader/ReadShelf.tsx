@@ -1,7 +1,7 @@
 import { Stack, useFocusEffect } from 'expo-router';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { steadyBuild, type SteadyCache } from '../../core/steady';
-import { RefreshControl, ScrollView, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { ApiError, type Api, type GlossLanguage, type Language, type PastText, type Settings, type Shelf, type ShelfText, type StoryListItem } from '../../reader/api';
 import { bannerLine, bannerOverline, pastMeta, readBefore, seasonProgress, storyCoverMeta } from '../../reader/browse';
 import { flaggedName, glossInfo, isGlossOnly, isKnownLanguage, spokenLanguage } from '../../reader/languages';
@@ -32,6 +32,7 @@ import { SavedMark } from './SavedMark';
 import { pastItem, shelfItem } from '../../reader/audioQueue';
 import { useQueueMenu } from '../useQueueMenu';
 import { useNoteQueueBanner } from '../NoteQueueBanner';
+import { usePullToSearch } from '../spotlight/usePullToSearch';
 
 /**
  * The Read tab, Read & Listen's home: one language's texts as rows of covers, like a streaming app's
@@ -90,9 +91,9 @@ export function ReadShelf({ api, knownLanguage, onPlayWord, onOpen, onGrammarLes
   onReview: (deck: string) => void;
 }) {
   const c = useTheme();
+  const pullToSearch = usePullToSearch();
   const [shelf, setShelf] = useState<Shelf | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [refreshing, setRefreshing] = useState(false);
   // Undefined when the count couldn't be read (offline), so the row stops waiting for it.
   const [markedCount, setMarkedCount] = useState<number | null | undefined>(null);
   const noteQueue = useNoteQueueBanner();
@@ -134,7 +135,7 @@ export function ReadShelf({ api, knownLanguage, onPlayWord, onOpen, onGrammarLes
       setError(null);
     } catch (e) {
       if (started !== loadSeq.current) return;
-      setError(e instanceof ApiError ? e.message : "Couldn't load your texts. Pull down to try again.");
+      setError(e instanceof ApiError ? e.message : "Couldn't load your texts.");
     }
     // The server answers for its language at the moment it's asked, so a request that crossed a
     // language switch comes back for the old one: it's dropped, not shown under the new shelf.
@@ -148,12 +149,6 @@ export function ReadShelf({ api, knownLanguage, onPlayWord, onOpen, onGrammarLes
     const id = setTimeout(load, POLL_MS);
     return () => clearTimeout(id);
   }, [shelf, busy, load]);
-
-  const refresh = async () => {
-    setRefreshing(true);
-    await load();
-    setRefreshing(false);
-  };
 
   // Switches are sent one after another, so the server ends on the language picked last, and only
   // the last one shows its outcome: picking A, then B before A's answer, leaves B on screen.
@@ -279,11 +274,11 @@ export function ReadShelf({ api, knownLanguage, onPlayWord, onOpen, onGrammarLes
         contentInsetAdjustmentBehavior="automatic"
         // The rows of covers run to the screen's edges, so the gutter is on everything else instead.
         contentContainerStyle={{ ...readable, paddingTop: space.m, paddingBottom: space.xl, gap: space.l }}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}
+        refreshControl={pullToSearch}
       >
         {error || actionError || !shelf ? (
           <View style={{ paddingHorizontal: space.l, gap: space.m }}>
-            {error ? <ErrorNote message={error} onRetry={refresh} /> : null}
+            {error ? <ErrorNote message={error} onRetry={load} /> : null}
             {actionError ? <ErrorNote message={actionError} /> : null}
             {!shelf && !error ? <SkeletonList /> : null}
           </View>

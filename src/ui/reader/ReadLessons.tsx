@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useHeaderHeight } from 'expo-router/react-navigation';
-import { Alert, RefreshControl, ScrollView, View, type ScrollViewInstance } from 'react-native';
+import { Alert, ScrollView, View, type ScrollViewInstance } from 'react-native';
 import { ApiError, type Api, type AudioLesson, type Language, type LessonReview } from '../../reader/api';
 import { anyMaking, lessonDetail, POLL_MS, reviewMinutes, reviewSource } from '../../reader/lessons';
 import { DEFAULT_LISTEN_COUNT, LISTEN_MIN, listenMinutes, listenSummary } from '../../core/listenWords';
@@ -15,6 +15,7 @@ import { useLessonDownloads } from './useLessonDownloads';
 import { lessonItem } from '../../reader/audioQueue';
 import { useQueueMenu } from '../useQueueMenu';
 import { space, readable, useTheme } from '../theme';
+import { usePullToSearch } from '../spotlight/usePullToSearch';
 
 /**
  * The Listen tab's Lessons page (ListenTab owns the tabs): audio lessons
@@ -38,7 +39,7 @@ export function ReadLessons({ api, language, toolbar, top, page, onOpen }: {
   const c = useTheme();
   const [lessons, setLessons] = useState<AudioLesson[] | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [refreshing, setRefreshing] = useState(false);
+  const pullToSearch = usePullToSearch();
   const router = useRouter();
   // The review on offer.
   const [review, setReview] = useState<LessonReview | null>(null);
@@ -120,7 +121,7 @@ export function ReadLessons({ api, language, toolbar, top, page, onOpen }: {
         contentInsetAdjustmentBehavior="automatic"
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingBottom: space.l, gap: space.m }}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }} />}
+        refreshControl={pullToSearch}
       >
         {top}
         {page ? (
