@@ -51,7 +51,8 @@ export function WeeklyTest({ language }: { language: Language }) {
   const asking = sitting.practice || (due?.state === 'open' && !kept);
   const count = asking ? due?.questions ?? TEST_QUESTIONS[tests?.prefs.length ?? 'short'] : 0;
   const listening = !!tests?.prefs.listening && !quiet;
-  const drawn = useWeeklyTestQuestions({ collection, language, deck, week, count, listening, sitting: sitting.n });
+  const typing = tests?.prefs.typing ?? true;
+  const drawn = useWeeklyTestQuestions({ collection, language, deck, week, count, listening, typing, sitting: sitting.n });
   const questions = sitting.only ?? drawn.questions;
 
   const [at, setAt] = useState(0);

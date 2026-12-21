@@ -28,8 +28,8 @@ describe('settings', () => {
   it('reads what was saved, and the defaults for anything else', () => {
     expect(parseTestPrefs(null)).toEqual(DEFAULT_TEST_PREFS);
     expect(parseTestPrefs('nope')).toEqual(DEFAULT_TEST_PREFS);
-    expect(parseTestPrefs(JSON.stringify({ languages: { es: 'weekly', pl: 'fortnightly', xx: 'weekly', de: 'daily' }, length: 'full', listening: false })))
-      .toEqual({ languages: { es: 'weekly', pl: 'fortnightly' }, length: 'full', listening: false });
+    expect(parseTestPrefs(JSON.stringify({ languages: { es: 'weekly', pl: 'fortnightly', xx: 'weekly', de: 'daily' }, length: 'full', listening: false, typing: false })))
+      .toEqual({ languages: { es: 'weekly', pl: 'fortnightly' }, length: 'full', listening: false, typing: false });
   });
 
   it("says in Settings which languages it's on in", () => {
@@ -140,7 +140,7 @@ describe('questions', () => {
     ];
     const written: WrittenTest = { passage: null, mistakes: [{ before: 'Ayer ', wrong: 'vamos', right: 'fuimos', after: '.', english: 'We went.', point: 'es.preterite' }] };
     const sources = drawSources({
-      language: 'es', languageName: 'Spanish', steps, fillers: [], verbs: [], particle: 'khrap', speaker: null, dayStartsAtHour: 4, listening: true,
+      language: 'es', languageName: 'Spanish', steps, fillers: [], verbs: [], particle: 'khrap', speaker: null, dayStartsAtHour: 4, listening: true, typing: true,
       gaps: [{ kind: 'gap', id: 1, point: 'es.preterite', before: 'Ayer ', answer: 'fui', after: '.', english: 'I went.', wrong: ['iba', 'voy', 'iré'], hint: '' }],
       written,
     }, seeded());
@@ -150,6 +150,20 @@ describe('questions', () => {
     expect(sources.gaps).toHaveLength(1);
     expect(sources.mistakes).toHaveLength(1);
     expect(sources.passage).toEqual([]);
+  });
+
+  it('leaves out every question answered by typing when typing is off', () => {
+    const steps = [
+      { id: 'contrast-es-for', group: 'contrast' as const, title: 'por / para', language: 'es' as const, set: 'es-for', selfCheck: '' },
+    ];
+    const written: WrittenTest = { passage: null, mistakes: [{ before: 'Ayer ', wrong: 'vamos', right: 'fuimos', after: '.', english: 'We went.', point: 'es.preterite' }] };
+    const sources = drawSources({
+      language: 'es', languageName: 'Spanish', steps, fillers: [], verbs: [], particle: 'khrap', speaker: null, dayStartsAtHour: 4, listening: true, typing: false,
+      gaps: [{ kind: 'gap', id: 1, point: 'es.preterite', before: 'Ayer ', answer: 'fui', after: '.', english: 'I went.', wrong: ['iba', 'voy', 'iré'], hint: '' }],
+      written,
+    }, seeded());
+    expect([...sources.forms, ...sources.say, ...sources.heard, ...sources.mistakes]).toEqual([]);
+    expect(sources.fits.length + sources.gaps.length).toBeGreaterThan(0);
   });
 });
 
