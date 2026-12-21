@@ -22,7 +22,7 @@ import type { AppRepo } from './AppContext';
 import { guardedFetch, useBackOnline } from './connection';
 import { FORCED_AGAIN_MS, useWaniKaniStats } from './useWaniKaniStats';
 
-/** The deck list asks again at most this often; opening WaniKani or pulling to sync asks right away. */
+/** The deck list asks again at most this often; opening WaniKani or tapping sync asks right away. */
 const COUNTS_EVERY_MS = 60_000;
 /** The offline copy is made again at most this often, unless a session just closed or the app just opened. */
 const COPY_EVERY_MS = 10 * 60_000;

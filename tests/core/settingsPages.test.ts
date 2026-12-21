@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DECK_OPTIONS_LIST, SETTINGS_ENTRIES, SETTINGS_PAGES, searchSettings, settingsPage } from '../../src/core/settingsPages';
+import { DECK_OPTIONS_LIST, SETTINGS_ENTRIES, SETTINGS_PAGES, searchSettings, settingPageTitle, settingTarget, settingsPage } from '../../src/core/settingsPages';
 
 describe('settings pages', () => {
   it('gives every entry a unique id and a page that exists', () => {
@@ -47,5 +47,16 @@ describe('settings pages', () => {
 
   it("sends a deck's options to the list of decks, since they need a deck", () => {
     for (const e of SETTINGS_ENTRIES.filter((x) => x.page === 'deck')) expect(e.route, e.id).toBe(DECK_OPTIONS_LIST);
+  });
+});
+
+describe('settingTarget and settingPageTitle', () => {
+  it('open a setting’s own screen, or its page', () => {
+    for (const e of SETTINGS_ENTRIES) {
+      const to = settingTarget(e);
+      expect(to.path).toBe(e.route ?? '/settings-page');
+      expect(to.params.setting).toBe(e.id);
+      expect(settingPageTitle(e)).toBeTruthy();
+    }
   });
 });

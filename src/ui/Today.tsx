@@ -1,7 +1,7 @@
 import { Stack, useRouter } from 'expo-router';
 import type { BackupStatus } from '../db/backup';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, Easing, RefreshControl, ScrollView, View } from 'react-native';
+import { Animated, Easing, ScrollView, View } from 'react-native';
 import { deckListTotals, todayDeckRows, type DeckRow } from '../core/deckTree';
 import { todayProgress } from '../core/todaySummary';
 import { EmptyDeckCard } from './EmptyDeckCard';
@@ -18,6 +18,7 @@ import { NoteQueueCard, useNoteQueueBanner } from './NoteQueueBanner';
 import { QuietCard } from './QuietCard';
 import { WeekCard } from './WeekCard';
 import { SharedCard, useSharedBanner } from './SharedBanner';
+import { usePullToSearch } from './spotlight/usePullToSearch';
 import { SyncingPill, useSyncTap, type SyncProp } from './syncTap';
 import { hairline, radius, smooth, space, type, useTheme } from './theme';
 import { TodaySkeleton } from './TodaySkeleton';
@@ -155,6 +156,7 @@ export function Today(props: {
   // The deck whose row is slid open on its Options action; one at a time.
   const [openDeck, setOpenDeck] = useState<string | null>(null);
   const syncTap = useSyncTap(props.sync, props.extra?.refresh);
+  const pullToSearch = usePullToSearch();
   const toolbarCache = useRef<SteadyCache<React.ReactNode>>({});
   // Stable, so a tap on one row redraws that row and not the whole list (DeckRowLink is memoized).
   const onOpenChange = useStableCallback((deck: string, open: boolean) => setOpenDeck(open ? deck : null));
@@ -204,8 +206,7 @@ export function Today(props: {
         contentInsetAdjustmentBehavior="automatic"
         // Two columns at most (TodayColumns narrows it to one where they don't fit).
         contentContainerStyle={{ width: '100%', maxWidth: TWO_COLUMNS_WIDTH, alignSelf: 'center' }}
-        // Always mounted, as on Decks: one added once sync's settings load moved the content down.
-        refreshControl={<RefreshControl refreshing={syncTap.pulling} onRefresh={syncTap.pull} tintColor={c.textSecondary} />}
+        refreshControl={pullToSearch}
       >
         {/* One fade for the whole screen, the first time it shows (ready). The columns keep their own width and margins (TodayColumns). */}
         <Reveal>

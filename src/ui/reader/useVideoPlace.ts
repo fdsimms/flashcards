@@ -67,6 +67,12 @@ function subscribe(listener: () => void) {
   return () => { listeners.delete(listener); };
 }
 
+/** Every video with a place, the last watched first. */
+export function useVideoPlaces(): readonly VideoPlace[] {
+  useEffect(() => { void loadVideoPlaces(); }, []);
+  return useSyncExternalStore(subscribe, () => state.places);
+}
+
 /**
  * The video the mini player takes the learner back to, or null while Up Next's pill shows instead
  * (it plays again), it was closed, or there is none. Called once, by the tab layout.

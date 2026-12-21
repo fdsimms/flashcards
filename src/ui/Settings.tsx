@@ -2,7 +2,7 @@ import { Stack, useFocusEffect } from 'expo-router';
 import React, { useCallback, useState } from 'react';
 import { ScrollView } from 'react-native';
 import type { SFSymbol } from 'expo-symbols';
-import { DECK_OPTIONS_LIST, SETTINGS_PAGES, searchSettings, type SettingsEntry, type SettingsPageId } from '../core/settingsPages';
+import { DECK_OPTIONS_LIST, SETTINGS_PAGES, searchSettings, settingPageTitle, settingTarget, type SettingsEntry, type SettingsPageId } from '../core/settingsPages';
 import type { BackupStatus } from '../db/backup';
 import type { Repo } from '../db/repo';
 import { useFontSettings } from './AppFont';
@@ -54,9 +54,10 @@ export function Settings({ repo, backup, wanikaniOn, onAnki, onBackup, onWaniKan
 
   const pageColors: Record<SettingsPageId, string> = { today: c.orange, decks: c.indigo, read: c.easy, lessons: c.rose, practice: c.teal };
   const found = searchSettings(query);
-  // The setting's id goes along, so the screen it's on scrolls to its row (`useSettingFocus`).
-  const open = (e: SettingsEntry) => (e.route ? onOpen(`${e.route}?setting=${e.id}`) : onPage(e.page, e.id));
-  const pageTitle = (e: SettingsEntry) => (e.page === 'settings' ? 'Settings' : e.page === 'deck' ? 'Deck options' : SETTINGS_PAGES.find((p) => p.id === e.page)?.title);
+  const open = (e: SettingsEntry) => {
+    if (e.route) onOpen(`${settingTarget(e).path}?setting=${e.id}`);
+    else onPage(e.page, e.id);
+  };
 
   return (
     <Screen title="Settings">
@@ -65,7 +66,7 @@ export function Settings({ repo, backup, wanikaniOn, onAnki, onBackup, onWaniKan
         {query.trim() ? (
           found.length ? (
             <Group>
-              {found.map((e, i) => <NavRow key={e.id} first={i === 0} label={e.label} detail={pageTitle(e)} onPress={() => open(e)} />)}
+              {found.map((e, i) => <NavRow key={e.id} first={i === 0} label={e.label} detail={settingPageTitle(e)} onPress={() => open(e)} />)}
             </Group>
           ) : <Help>No setting matches "{query.trim()}".</Help>
         ) : (
