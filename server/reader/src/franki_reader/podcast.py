@@ -13,6 +13,7 @@ Nothing here grades a card or writes the collection.
 """
 
 import asyncio
+import html
 import ipaddress
 import json
 import re
@@ -270,6 +271,11 @@ def _text(node: Any, tag: str) -> str:
     return (found.text or "").strip() if found is not None and found.text else ""
 
 
+def plain(name: str) -> str:
+    """A show's or episode's name, decoded once more: some feeds encode their "&" twice."""
+    return html.unescape(name)
+
+
 def _seconds(raw: str) -> int | None:
     """itunes:duration: seconds, or H:MM:SS / MM:SS."""
     if not raw:
@@ -336,7 +342,7 @@ def parse_feed(body: bytes, url: str) -> Feed:
         episodes.append(
             Episode(
                 guid=guid,
-                title=_text(item, "title") or "An episode",
+                title=plain(_text(item, "title")) or "An episode",
                 published=_date(_text(item, "pubDate")),
                 seconds=_seconds(_text(item, f"{{{_ITUNES_NS}}}duration")),
                 audio=audio,
@@ -349,8 +355,8 @@ def parse_feed(body: bytes, url: str) -> Feed:
     episodes.sort(key=lambda e: e.published or datetime.min, reverse=True)
     return Feed(
         url=url,
-        title=_text(channel, "title") or "A podcast",
-        author=_text(channel, f"{{{_ITUNES_NS}}}author"),
+        title=plain(_text(channel, "title")) or "A podcast",
+        author=plain(_text(channel, f"{{{_ITUNES_NS}}}author")),
         artwork=artwork,
         episodes=tuple(episodes),
     )

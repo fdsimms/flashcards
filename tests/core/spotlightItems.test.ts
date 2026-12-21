@@ -2,7 +2,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { DeckRow } from '../../src/core/deckTree';
-import { deckItems, followItems, SCREENS, screenItems, settingItems, shelfTextItems } from '../../src/core/spotlightItems';
+import { deckItems, followItems, listVideoItems, SCREENS, screenItems, settingItems, shelfTextItems } from '../../src/core/spotlightItems';
 import type { PodcastFollow, ShelfText, VideoFollow } from '../../src/reader/api';
 
 const APP = join(__dirname, '../../src/app');
@@ -60,6 +60,16 @@ describe('shelfTextItems', () => {
     const [video, text] = shelfTextItems([{ ...base, video: { channel: 'C' } } as ShelfText, { ...base, id: 2 } as ShelfText], 'th');
     expect(video).toMatchObject({ group: 'listen', go: { path: '/watch', params: { text: '1' } } });
     expect(text).toMatchObject({ group: 'read', go: { path: '/reader' } });
+  });
+});
+
+describe('listVideoItems', () => {
+  it('opens a video with its text when it has one, and shares that row’s id', () => {
+    const follow = { kind: 'playlist', source: 'PL1', title: 'Easy Thai', language: 'th' } as VideoFollow;
+    const videos = [{ id: 'aaaaaaaaaaa', title: 'One', channel: '', seconds: 1 }, { id: 'bbbbbbbbbbb', title: 'Two', channel: '', seconds: 1 }];
+    const [bare, added] = listVideoItems(follow, videos, new Map([['bbbbbbbbbbb', { textId: 7, preparing: false }]]));
+    expect(bare).toMatchObject({ id: 'video:aaaaaaaaaaa', detail: 'Easy Thai', go: { path: '/watch', params: { video: 'aaaaaaaaaaa', language: 'th' } } });
+    expect(added).toMatchObject({ id: 'text:7', go: { params: { text: '7' } } });
   });
 });
 

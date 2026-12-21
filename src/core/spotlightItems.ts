@@ -7,6 +7,8 @@ import { placeItem, placeLabel, type EpisodePlace } from '../reader/episodePlace
 import { glossInfo, LANGUAGES } from '../reader/languages';
 import { videoThumbnailUrl } from '../reader/video';
 import { watchParams, type VideoPlace } from '../reader/videoPlace';
+import { watchTarget } from '../reader/watchPlaylist';
+import type { PlaylistVideo } from '../reader/youtubePlaylist';
 import type { CourseProgress } from '../tools/courses';
 import { TOOLS } from '../tools/tools';
 import type { Cram } from './cram';
@@ -77,6 +79,24 @@ export function videoPlaceItems(places: readonly VideoPlace[]): SpotItem[] {
     return {
       id: p.textId !== null ? `text:${p.textId}` : `video:${p.id}`, group: 'listen', title: p.title, detail: p.channel || 'Video', keywords: ['video', 'youtube'],
       icon: 'play.rectangle.fill', tint: 'video', art: videoThumbnailUrl(p.id), go, quick: { kind: 'play', label: `Resume ${p.title}`, go },
+    };
+  });
+}
+
+/**
+ * A followed playlist's or channel's videos, as YouTube lists them. One already added has a text
+ * (`texts`, by video id), and is opened with it.
+ */
+export function listVideoItems(follow: VideoFollow, videos: readonly PlaylistVideo[], texts: ReadonlyMap<string, { textId: number | null; preparing: boolean }>): SpotItem[] {
+  return videos.map((v) => {
+    const text = texts.get(v.id) ?? { textId: null, preparing: false };
+    const target = watchTarget({ id: v.id, ...text });
+    const go = { type: 'push' as const, path: '/watch', params: { ...target, language: follow.language, play: '1' } };
+    return {
+      // The same id as the shelf's or the place's row for it, so it's listed once.
+      id: 'text' in target ? `text:${target.text}` : `video:${v.id}`, group: 'listen', title: v.title, detail: follow.title,
+      keywords: ['video', 'youtube', v.channel], icon: 'play.rectangle.fill', tint: 'video', art: videoThumbnailUrl(v.id), go,
+      quick: { kind: 'play', label: `Play ${v.title}`, go },
     };
   });
 }

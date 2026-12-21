@@ -59,6 +59,13 @@ HTML_TAG = '<podcast:transcript url="https://cdn.example.com/a.html" type="text/
 JSON_TAG = '<podcast:transcript url="https://cdn.example.com/a.json" type="application/json"/>'
 
 
+def test_a_name_encoded_twice_is_decoded() -> None:
+    body = rss(item("1", "Mon, 05 Jan 2026 10:00:00 GMT")).replace(
+        "Polski z Anią".encode(), b"Kawa &amp;amp; ciasto"
+    )
+    assert podcast.parse_feed(body, FEED).title == "Kawa & ciasto"
+
+
 def test_only_public_web_addresses_are_read() -> None:
     assert (
         podcast.public_url(" https://feeds.example.com/a.xml ") == "https://feeds.example.com/a.xml"

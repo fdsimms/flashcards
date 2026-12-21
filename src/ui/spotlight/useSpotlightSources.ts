@@ -12,14 +12,17 @@ import { loadFollowsCopy, saveFollowsCopy } from '../../reader/podcastStorage';
 import { ownByTab } from '../../reader/shelf';
 import { prefs } from '../../reader/storage';
 import { loadVideoFollowsCopy, saveVideoFollowsCopy } from '../../reader/videoFollowStorage';
+import { fetchChannel } from '../../reader/youtubeChannel';
+import { fetchPlaylist, type PlaylistVideo } from '../../reader/youtubePlaylist';
 import { studiedLanguages } from '../../tools/tools';
 import { useApp } from '../AppContext';
 import { useEpisodePlaces } from '../reader/useEpisodePlaces';
 import { useVideoPlaces } from '../reader/useVideoPlace';
+import { youtubeFetch } from '../reader/youtubeFetch';
 import { useCoursesIn } from '../useCourses';
 import { useCollection, useCrams } from '../useCrams';
 
-/** A followed show's feed is read at most this often while searching. */
+/** A followed show's feed or video list is read at most this often while searching. */
 const FEED_FOR_MS = 30 * 60 * 1000;
 const feeds = new Map<string, { at: number; got: Promise<PodcastEpisodes> }>();
 
@@ -31,6 +34,38 @@ export function showFeed(api: Api, language: GlossLanguage, feed: string): Promi
   feeds.set(key, { at: Date.now(), got });
   got.catch(() => { if (feeds.get(key)?.got === got) feeds.delete(key); });
   return got;
+}
+
+type Listed = { videos: PlaylistVideo[]; texts: Map<string, { textId: number | null; preparing: boolean }> };
+const lists = new Map<string, { at: number; got: Promise<Listed> }>();
+
+/** A followed playlist's videos, or a channel's newest, with which of them already have a text. */
+function followedList(api: Api, follow: VideoFollow): Promise<Listed> {
+  const key = `${follow.kind} ${follow.source} ${follow.language}`;
+  const have = lists.get(key);
+  if (have && Date.now() - have.at < FEED_FOR_MS) return have.got;
+  const got = (follow.kind === 'playlist' ? fetchPlaylist(youtubeFetch(), follow.source) : fetchChannel(youtubeFetch(), follow.source)).then(async ({ videos }) => {
+    // Unread, a video still opens and plays; only its lines are found on Watch.
+    const shelf = await api.videoShelf(follow.language, videos.map((v) => v.id)).catch(() => null);
+    return { videos, texts: new Map(shelf?.videos.map((v) => [v.video_id, { textId: v.text_id, preparing: v.preparing }])) };
+  });
+  lists.set(key, { at: Date.now(), got });
+  got.catch(() => { if (lists.get(key)?.got === got) lists.delete(key); });
+  return got;
+}
+
+/** The followed playlists' and channels' videos, read once something is being searched for. */
+function useLists(api: Api | null, follows: VideoFollow[], wanted: boolean): Map<string, Listed> {
+  const [read, setRead] = useState<Map<string, Listed>>(new Map());
+  useEffect(() => {
+    if (!api || !wanted) return;
+    let live = true;
+    for (const f of follows) {
+      followedList(api, f).then((got) => { if (live) setRead((m) => new Map(m).set(f.source, got)); }, () => undefined);
+    }
+    return () => { live = false; };
+  }, [api, follows, wanted]);
+  return read;
 }
 
 type Served = {
@@ -113,6 +148,7 @@ export function useSpotlightSources(typed: string) {
   const { text } = parseSpotQuery(typed);
   const served = useServed(reader.api);
   const fed = useFeeds(reader.api, served.shows, text.length > 1);
+  const listed = useLists(reader.api, served.videos, text.length > 1);
   const places = useEpisodePlaces();
   const videoPlaces = useVideoPlaces();
   const collection = useCollection(repo);
@@ -146,13 +182,15 @@ export function useSpotlightSources(typed: string) {
         const own = ownByTab(shelf);
         return items.shelfTextItems([...(shelf.story?.next ? [shelf.story.next] : []), ...shelf.texts, ...own.read, ...(on.videos ? own.videos : []), ...(on.podcasts ? own.episodes : [])], language);
       }),
+      // After the shelf, whose row for an added video says more.
+      ...served.videos.flatMap((f) => (listed.has(f.source) ? items.listVideoItems(f, listed.get(f.source)!.videos, listed.get(f.source)!.texts) : [])),
       ...items.lessonItems(served.lessons),
       ...items.storyItems(served.stories),
       ...items.bookItems(served.books),
       ...items.pastTextItems(served.past),
       ...(hasReader ? items.grammarItems(studied.flatMap((l) => grammarPointsFor(l))) : []),
     ];
-  }, [places, videoPlaces, served, fed, studied, hasReader]);
+  }, [places, videoPlaces, served, fed, listed, studied, hasReader]);
 
   const byNote = useMemo(() => {
     const map = new Map<string, Card[]>();

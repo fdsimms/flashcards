@@ -1,9 +1,10 @@
 """The podcast episode a text was made from (podcast.py), kept beside the text. The table is in
 store.py's schema (`podcast_texts`)."""
 
+import html
 import json
 import sqlite3
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime
 
 from franki_reader.languages import Code
@@ -130,7 +131,11 @@ def follows(conn: sqlite3.Connection) -> list[Followed]:
         "SELECT feed, title, author, artwork, seen_guid, language FROM podcast_follows"
         " ORDER BY followed_at, feed"
     )
-    return [Followed(*row) for row in rows]
+    # Decoded here too (podcast.plain), for a show followed while its name was kept encoded.
+    return [
+        replace(show, title=html.unescape(show.title), author=html.unescape(show.author))
+        for show in (Followed(*row) for row in rows)
+    ]
 
 
 def follow(conn: sqlite3.Connection, show: Followed, now: datetime) -> None:
