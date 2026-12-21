@@ -22,13 +22,13 @@ type Gap = Extract<DrillQuestionIn, { kind: 'gap' }>;
  * drills' gaps and the week's passage and mistakes from Read & Listen's server when it's on and can be reached, and
  * without them when it can't. Drawn again for each `sitting`. `waiting` says what it's doing until they're ready.
  */
-export function useWeeklyTestQuestions(input: { collection: { notes: Note[]; cards: Card[]; loaded: boolean }; language: Language; deck: string | undefined; week: string; count: number; listening: boolean; sitting: number }): { questions: TestQuestion[] | null; waiting: string } {
+export function useWeeklyTestQuestions(input: { collection: { notes: Note[]; cards: Card[]; loaded: boolean }; language: Language; deck: string | undefined; week: string; count: number; listening: boolean; typing: boolean; sitting: number }): { questions: TestQuestion[] | null; waiting: string } {
   const { reader } = useApp();
   const api = reader.api;
   const { collection } = input;
   const [questions, setQuestions] = useState<TestQuestion[] | null>(null);
   const [waiting, setWaiting] = useState('Getting your test ready');
-  const { language, deck, week, count, listening, sitting } = input;
+  const { language, deck, week, count, listening, typing, sitting } = input;
   const loaded = collection.loaded && count > 0;
 
   useEffect(() => {
@@ -67,6 +67,7 @@ export function useWeeklyTestQuestions(input: { collection: { notes: Note[]; car
         speaker: speakerForms(),
         dayStartsAtHour: reader.dayStartsAtHour,
         listening,
+        typing,
         gaps,
         written,
       });

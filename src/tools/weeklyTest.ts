@@ -40,9 +40,11 @@ export interface TestPrefs {
   length: TestLength;
   /** Questions that play a sentence to type. Off, a test needs no sound. */
   listening: boolean;
+  /** Questions answered by typing (verb forms, sentences to say or hear, mistakes to fix). Off, every question is a pick. */
+  typing: boolean;
 }
 
-export const DEFAULT_TEST_PREFS: TestPrefs = { languages: {}, length: 'short', listening: true };
+export const DEFAULT_TEST_PREFS: TestPrefs = { languages: {}, length: 'short', listening: true, typing: true };
 
 const isRecord = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 
@@ -65,6 +67,7 @@ export function parseTestPrefs(raw: string | null): TestPrefs {
     languages,
     length: saved.length === 'full' ? 'full' : 'short',
     listening: typeof saved.listening === 'boolean' ? saved.listening : DEFAULT_TEST_PREFS.listening,
+    typing: typeof saved.typing === 'boolean' ? saved.typing : DEFAULT_TEST_PREFS.typing,
   };
 }
 
@@ -392,6 +395,8 @@ export interface DrawInput {
   speaker: Speaker | null;
   dayStartsAtHour: number;
   listening: boolean;
+  /** Off, the kinds answered by typing are left out (`TYPED_KINDS`). */
+  typing: boolean;
   /** The grammar drills' stock, and the week's questions the server wrote (none offline). */
   gaps: readonly Extract<DrillQuestionIn, { kind: 'gap' }>[];
   written: WrittenTest | null;
@@ -449,6 +454,12 @@ export function drawSources(input: DrawInput, random: Random = Math.random): Tes
   sources.gaps = input.gaps.map((g) => gapQuestion(g, random));
   if (input.written?.passage) sources.passage = passageQuestions(input.written.passage, random);
   sources.mistakes = (input.written?.mistakes ?? []).map(mistakeQuestion);
+  if (!input.typing) {
+    sources.forms = [];
+    sources.say = [];
+    sources.heard = [];
+    sources.mistakes = [];
+  }
   return {
     ...sources,
     fits: shuffled(sources.fits, random),

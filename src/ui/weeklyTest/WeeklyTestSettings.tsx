@@ -70,9 +70,10 @@ export function WeeklyTestSettings() {
           />
           <Help>{`${TEST_QUESTIONS[prefs.length]} questions, about ${TEST_MINUTES[prefs.length]} minutes.`}</Help>
         </Section>
-        <Section footer={<Help>Turn off to take a test without sound.</Help>}>
+        <Section footer={<><Help>Turn off Listening questions to take a test without sound.</Help><Help>Turn off Typed questions to answer every question by picking. Listening questions are typed, so they stop too.</Help></>}>
           <Group>
             <SwitchRow first label="Listening questions" value={prefs.listening} onValueChange={(listening) => void save({ ...prefs, listening })} />
+            <SwitchRow label="Typed questions" value={prefs.typing} onValueChange={(typing) => void save({ ...prefs, typing })} />
           </Group>
         </Section>
       </ScrollView>
