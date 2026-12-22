@@ -2170,8 +2170,14 @@ shows followed were seen only inside A podcast. The tabs now split by where atte
   and **Podcasts** (`ListenMedia.tsx`, built from `ArtworkGrid.tsx`; laid out like Pocket Casts, 8 December
   2026, the owner's choice) are a search field that opens Find, then the shows or channels followed as a
   three-across grid of their artwork with a dot for new ones, then the own texts with a video (thumbnails,
-  two across) or an episode (rows) (`ownByTab`). A touch and hold on a followed show lists its newest
-  episodes to play now, and Move to another language (`useShowEpisodesMenu`). A followed show belongs to one language
+  two across) or an episode (rows) (`ownByTab`). A touch and hold on any of these, and on Continue
+  listening, lifts it and opens iOS's context menu (`HoldMenu`, `ListenItems.tsx`; 22 December 2026,
+  the owner's choice, from a mock, over the action sheet other lists use): a followed show's newest
+  episodes to play now, Move to another language and Stop following; a followed channel's or
+  playlist's newest videos (`newestListed`), Open in YouTube and Stop following; an added video's Open
+  in YouTube and Remove; an added episode's Play Now, Play Next, Play Later, download and Remove. The
+  menu is built before it opens, so newest episodes and videos are listed only once the feed has been
+  read (none offline). A followed show belongs to one language
   (`podcast_follows.language`, Thai for those followed before it had one); the follows of every language are one library, and
   language chips under the Videos / Podcasts control (`ListenLanguageChips`, `listenLanguages.ts`, 18 December 2026, the owner,
   from a mock) narrow Videos and Podcasts together: the flag's language to begin with and again when the flag changes, All for every
@@ -2395,7 +2401,7 @@ preparing within a monthly limit come after it.
   sends each episode's `audio` with the list for this, and a prepared episode's text says which episode
   it is (`podcast.feed`, `podcast.guid`). A prepared episode's cover on Listen's Podcasts page offers
   the same three on a touch and hold, from the shelf card's own `podcast` (show, artwork, audio, feed
-  and guid). An episode that won't load from the show's site stops the queue with "Couldn't play the
+  and guid), with its download and Remove. An episode that won't load from the show's site stops the queue with "Couldn't play the
   episode from the show's site. Check your connection, then try again.", as a lesson that won't load
   now says too.
 - **A tap on an episode's row opens the episode** (`EpisodeDetail.tsx`, a step of `ReadPodcast.tsx`), with

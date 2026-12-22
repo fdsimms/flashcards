@@ -127,6 +127,7 @@ export function ReadGrammarLesson({ api, id, glossing, onSay, onPractice }: {
           {lesson?.note ? <ErrorNote message={lesson.note} onRetry={rewriting ? undefined : () => { void rewrite(); }} /> : null}
           {ready ? (
             <GrammarExamples
+              language={point.language}
               generation={shown.current.generation}
               examples={lesson.examples.map((ex) => ({ line: ex.line, english: ex.english, words: ex.words, onPlay: () => { void play(ex); } }))}
             />

@@ -3,7 +3,7 @@ import { SymbolView, type SFSymbol } from 'expo-symbols';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator, Animated, Image, LayoutAnimation, Pressable, StyleSheet, Switch, Text as RNText, TextInput as RNTextInput, useColorScheme, useWindowDimensions, View,
-  type AccessibilityState, type PressableProps, type StyleProp, type TextInputInstance, type TextInputProps, type TextStyle, type ViewStyle,
+  type AccessibilityState, type PressableProps, type StyleProp, type TextInputInstance, type TextInputProps, type TextStyle, type ViewStyle, type GestureResponderEvent,
 } from 'react-native';
 import { Host, Picker, Text as SwiftText } from '@expo/ui/swift-ui';
 import { accessibilityLabel, pickerStyle, tag } from '@expo/ui/swift-ui/modifiers';
@@ -435,7 +435,8 @@ export function NavRow({ label, value, detail, badge, facts, loading, making, wo
   making?: StageStep[];
   /** Something is being made for it in the background, with no steps to show (a series' next episode): a turning mark for the chevron, `detail` saying what. The row stays tappable. */
   working?: boolean;
-  onPress: () => void;
+  /** Gets the press's event, which a row inside a link (HoldMenu) hands on to it. */
+  onPress: (e: GestureResponderEvent) => void;
   /** A menu of more things to do with it (Up Next's Play Next and Play Later). */
   onLongPress?: () => void;
   first?: boolean;

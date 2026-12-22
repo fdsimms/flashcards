@@ -1,11 +1,12 @@
 import React from 'react';
 import { View } from 'react-native';
 import { compareTyped } from '../../core/typedCompare';
-import type { JournalCheck, JournalSentence } from '../../reader/api';
+import type { JournalCheck, JournalSentence, Language } from '../../reader/api';
 import { firstTry, journalHeadline } from '../../reader/journal';
 import { haptic } from '../haptics';
 import { Icon, Tappable, Text } from '../kit';
 import { radius, smooth, space, type, useTheme } from '../theme';
+import { TapSentence } from '../TapSentence';
 import { TypedDiff } from '../TypedDiff';
 import { PlayDot } from '../PlayCircle';
 
@@ -74,19 +75,23 @@ export function JournalFirstTry({ check, lang }: { check: JournalCheck; lang?: s
 }
 
 /** One sentence corrected: what was written against the fix, its English, and each mistake's reason and kind. */
-function CorrectedSentence({ sentence, lang, onKind }: { sentence: JournalSentence; lang?: string; onKind: (kind: string, group: string) => void }) {
+function CorrectedSentence({ sentence, language, lang, onKind }: { sentence: JournalSentence; language: Language; lang?: string; onKind: (kind: string, group: string) => void }) {
   const c = useTheme();
   if (sentence.verdict === 'right') {
     return (
       <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space.s }}>
-        <Text style={{ ...type.body, color: c.text, flex: 1 }} accessibilityLanguage={lang}>{sentence.corrected}</Text>
+        <View style={{ flex: 1 }}>
+          <TapSentence language={language} english={sentence.english ?? ''} style={{ ...type.body, color: c.text }} segments={[{ text: sentence.corrected, marked: false }]}>
+            <Text style={{ ...type.body, color: c.text }} accessibilityLanguage={lang}>{sentence.corrected}</Text>
+          </TapSentence>
+        </View>
         <Icon name="checkmark" size={15} color={c.goodInk} />
       </View>
     );
   }
   return (
     <View style={{ gap: space.s }}>
-      <TypedDiff comparison={compareTyped(sentence.corrected, sentence.written)} showExpected size="body" lang={lang} expectedLabel="Corrected" showLine={false} />
+      <TypedDiff comparison={compareTyped(sentence.corrected, sentence.written)} showExpected size="body" lang={lang} expectedLabel="Corrected" showLine={false} tap={{ language, english: sentence.english ?? '' }} />
       {sentence.english ? <Text style={{ ...type.footnote, color: c.textSecondary }}>{sentence.english}</Text> : null}
       {sentence.mistakes.map((m, i) => (
         <View key={i} style={{ gap: space.xs }}>
@@ -107,8 +112,9 @@ function CorrectedSentence({ sentence, lang, onKind }: { sentence: JournalSenten
 }
 
 /** The whole check: the headline, every sentence corrected, and a button reading the corrected entry aloud. */
-export function JournalCorrections({ check, lang, onPlay, onKind }: {
+export function JournalCorrections({ check, language, lang, onPlay, onKind }: {
   check: JournalCheck;
+  language: Language;
   lang?: string;
   onPlay?: () => void;
   /** A mistake's kind tapped: its practice (Which case, a grammar point's page). */
@@ -124,7 +130,7 @@ export function JournalCorrections({ check, lang, onPlay, onKind }: {
         ) : null}
       </View>
       <View style={{ backgroundColor: c.surface, borderColor: c.border, borderWidth: 1, borderRadius: radius.m, ...smooth, padding: space.m, gap: space.l }}>
-        {check.sentences.map((s, i) => <CorrectedSentence key={i} sentence={s} lang={lang} onKind={onKind} />)}
+        {check.sentences.map((s, i) => <CorrectedSentence key={i} sentence={s} language={language} lang={lang} onKind={onKind} />)}
       </View>
     </View>
   );

@@ -5,7 +5,8 @@ import { inChip, type ListenChip } from '../../reader/listenLanguages';
 import { Group, NavRow, Text } from '../kit';
 import { space, type, useTheme } from '../theme';
 import { useAudioQueue } from '../useAudioQueue';
-import { useQueueMenu } from '../useQueueMenu';
+import { useQueueActions } from '../useQueueMenu';
+import { HoldMenu } from './HoldMenu';
 import { useEpisodeDownloadActions } from './useEpisodeDownloadActions';
 import { useEpisodePlaces } from './useEpisodePlaces';
 import { useOpenPlayer } from './useOpenPlayer';
@@ -13,7 +14,7 @@ import { useOpenPlayer } from './useOpenPlayer';
 /**
  * The Podcasts page's Continue listening ("Playing an episode"): the podcast episodes started and not
  * finished, the one played last first (episodePlaces.ts). A tap plays it from where it stopped in Up
- * Next and opens Now Playing; a touch and hold offers Play Next, Play Later and its download, as its
+ * Next and opens Now Playing; a touch and hold's menu offers Play Next, Play Later and its download, as its
  * show's list does. Nothing shows until an episode has been started. Only the chip's language is
  * listed (`chip`, Listen's language chips), or every language on All. An episode that can be read along
  * with already (`readAlong`, from `readAlongKeys`) says so in a green tag.
@@ -21,7 +22,7 @@ import { useOpenPlayer } from './useOpenPlayer';
 export function ContinueListening({ chip, readAlong }: { chip: ListenChip; readAlong: ReadonlySet<string> }) {
   const c = useTheme();
   const queue = useAudioQueue();
-  const queueMenu = useQueueMenu();
+  const queueActions = useQueueActions();
   const openPlayer = useOpenPlayer();
   const downloadActions = useEpisodeDownloadActions();
   const started = continueListening(inChip(useEpisodePlaces(), chip));
@@ -38,16 +39,23 @@ export function ContinueListening({ chip, readAlong }: { chip: ListenChip; readA
             ...(mark ? [{ text: mark.text, accessibilityLabel: mark.spoken, icon: mark.icon, color: c.accentInk, fill: c.accentFill }] : []),
           ];
           return (
-            <NavRow
+            <HoldMenu
               key={`${p.feed}#${p.guid}`}
-              first={i === 0}
-              label={p.title}
-              artwork={p.artwork}
-              badge={tags.length ? tags : undefined}
-              detail={p.show}
-              onPress={() => { queue.playNow(item); openPlayer(item); }}
-              onLongPress={() => queueMenu(item, downloadActions.extras(item))}
-            />
+              href="/now-playing"
+              actions={queueActions(item, downloadActions.extras(item))}
+            >
+              {/* Its own tap, not the link's: which player opens is known only when tapped (useOpenPlayer). */}
+              {() => (
+                <NavRow
+                  first={i === 0}
+                  label={p.title}
+                  artwork={p.artwork}
+                  badge={tags.length ? tags : undefined}
+                  detail={p.show}
+                  onPress={() => { queue.playNow(item); openPlayer(item); }}
+                />
+              )}
+            </HoldMenu>
           );
         })}
       </Group>

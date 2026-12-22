@@ -27,7 +27,7 @@ type Laid = { y?: number; width?: number };
  * the line between them, so the sentence shows where it splits. The card's own word keeps its
  * highlight. Tapping a word only shows it: nothing is graded or written (reader/cardGlosses.ts).
  */
-export function CardSentence({ gloss, segments, style, furigana, center, classes, newWords }: {
+export function CardSentence({ gloss, segments, style, furigana, center, classes, newWords, markStyle }: {
   gloss: SentenceGloss; segments?: Segment[]; style: TextStyle;
   /** Centered, for a headword's parts (it is set in the middle of the card, as the word is). */
   center?: boolean;
@@ -35,10 +35,13 @@ export function CardSentence({ gloss, segments, style, furigana, center, classes
   classes?: ClassSpan[];
   /** The furigana setting, once the answer shows: each word's reading (its gloss's `translit`) over its kanji. */
   furigana?: FuriganaSetting;
-  /** Words not studied yet (a cram line's), whose dots are drawn in the new-card blue. */
+  /** Words not studied yet (a cram line's) or not in the deck (a practice sentence's), whose dots are drawn in the new-card blue. */
   newWords?: string[];
+  /** How the highlighted word is drawn, in place of a card's gold highlight. */
+  markStyle?: TextStyle;
 }) {
   const c = useTheme();
+  const marked: TextStyle = markStyle ?? { color: c.accentInk, backgroundColor: c.accentFill, fontWeight: '600' };
   const pieces = sentencePieces(gloss.words, segments);
   const breaks = wordBreaks(pieces);
   // Where each part starts in the whole text, to cut the headword's class colors at the same places.
@@ -108,13 +111,13 @@ export function CardSentence({ gloss, segments, style, furigana, center, classes
                   ? shownRuns(furiganaRuns(piece.word.text, piece.word.translit, furigana.readings), furigana.mode, furigana.learned, piece.word.text, piece.word.lemma ?? undefined)
                   : null;
                 if (runs && hasRuby(runs)) {
-                  const marked = piece.parts.some((p) => p.marked);
-                  return <Ruby runs={runs} style={{ ...style, ...(marked ? { color: c.accentInk, backgroundColor: c.accentFill, fontWeight: '600' } : {}) }} rubyColor={c.textSecondary} />;
+                  const hasMark = piece.parts.some((p) => p.marked);
+                  return <Ruby runs={runs} style={{ ...style, ...(hasMark ? marked : {}) }} rubyColor={c.textSecondary} />;
                 }
                 return (
                   <Text style={style}>
                     {piece.parts.map((p, k) => (p.marked
-                      ? <Text key={k} style={{ color: c.accentInk, backgroundColor: c.accentFill, fontWeight: '600' }}>{p.text}</Text>
+                      ? <Text key={k} style={marked}>{p.text}</Text>
                       : classes
                         ? <React.Fragment key={k}>{classSpansBetween(classes, partStarts[i][k], partStarts[i][k] + p.text.length).map((s, n) => (s.cls ? <Text key={n} style={{ color: CLASS_COLORS[s.cls] }}>{s.text}</Text> : s.text))}</React.Fragment>
                         : p.text))}
