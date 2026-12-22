@@ -11,12 +11,12 @@ from zoneinfo import ZoneInfo
 import httpx
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from franki_speech.transcribe import Transcription
+from franki_speech.transcribe import TranscribeFailed, Transcription
 from test_own_text import AUTH, NOW, settle
 from test_podcast import FEED, VTT_TAG, Azure, Web, engine, item, rss, source
 from test_video import CHANNEL, ID, sent
 
-from franki_reader import auto_store, store
+from franki_reader import auto_prepare, auto_store, store
 from franki_reader.app import create_app
 from franki_reader.podcast import Podcasts
 from franki_reader.study_day import study_month_start
@@ -306,3 +306,44 @@ def test_an_episode_added_by_a_tap_while_the_pass_reads_its_transcript_is_made_o
     asyncio.run(scenario())
     assert len(texts(e)) == 1
     assert auto_store.considered(e.conn, "podcast", FEED)["new"] == "prepared"
+
+
+def test_an_episode_of_unknown_length_is_only_transcribed_when_the_longest_would_fit() -> None:
+    for limit, asked, outcome in (
+        (4.99, 0, auto_prepare.LEFT_NO_LENGTH),
+        (6.0, 1, "prepared"),
+    ):
+        e = engine()
+        web = Web(rss(OLD))
+        p = source(web)
+        azure = Azure()
+        app = create_app(e, "open sesame", None, podcasts=p, transcribe=azure)
+        followed(app)
+        with TestClient(app) as c:
+            c.patch("/api/settings", json={"auto_prepare_usd": limit}, headers=AUTH)
+            unknown = item("unknown", "Wed, 26 Nov 2026 07:00:00 GMT", duration="")
+            web.feed = rss(unknown, NEW, OLD)
+            p._feeds.clear()
+            asyncio.run(e_pass(c, e))
+        assert len(azure.asked) == asked
+        decided = auto_store.considered(e.conn, "podcast", FEED)
+        # Left or not, it doesn't stop the pass from going on to the next one.
+        assert (decided["unknown"], decided["new"]) == (outcome, "prepared")
+
+
+def test_a_transcription_that_heard_nothing_still_counts_against_the_limit() -> None:
+    class Silent(Azure):
+        async def __call__(self, audio_url: str, locale: str) -> Transcription:
+            raise TranscribeFailed("Azure heard no words in this episode in that language.", 600)
+
+    e = engine()
+    web = Web(rss(OLD))
+    p = source(web)
+    app = create_app(e, "open sesame", None, podcasts=p, transcribe=Silent())
+    followed(app)
+    with TestClient(app) as c:
+        web.feed = rss(BARE, OLD)
+        p._feeds.clear()
+        asyncio.run(e_pass(c, e))
+        assert c.get("/api/auto-prepare", headers=AUTH).json()["spent_usd"] == 0.17
+    assert texts(e) == []

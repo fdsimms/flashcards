@@ -13,6 +13,7 @@ import asyncio
 import logging
 from dataclasses import dataclass
 
+from franki_speech.transcribe import MAX_SECONDS as LONGEST_TRANSCRIBED
 from franki_speech.transcribe import TranscribeFailed
 from franki_speech.transcribe import cost_usd as transcribe_cost
 
@@ -28,6 +29,7 @@ log = logging.getLogger(__name__)
 PER_PASS = 3
 
 LEFT_TOO_LONG = "It's longer than episodes that can be added."
+LEFT_NO_LENGTH = "Its show doesn't say how long it is, and transcribing a long one could go over this month's limit."
 LEFT_NO_TRANSCRIPT = "It has no transcript, and Azure isn't set up to make one."
 
 
@@ -124,8 +126,9 @@ class AutoPreparer:
         if cues is None:
             if self.transcripts is None:
                 return LEFT_NO_TRANSCRIPT
-            if not self.budget().fits(transcribe_cost(episode.seconds or 0)):
-                return auto_store.LIMIT
+            # An episode whose feed doesn't say how long it is could be the longest Azure takes.
+            if not self.budget().fits(transcribe_cost(episode.seconds or LONGEST_TRANSCRIBED)):
+                return auto_store.LIMIT if episode.seconds else LEFT_NO_LENGTH
             try:
                 cues = await self.transcripts.make(
                     language,

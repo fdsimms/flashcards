@@ -20,11 +20,17 @@ API_VERSION = "2025-10-15"
 # What an hour of audio costs to transcribe, as an estimate (Azure's pricing page didn't show it).
 USD_PER_HOUR = 1.0
 # Azure's own limits: under five hours and 500 MB; a long episode takes a while.
+MAX_SECONDS = 5 * 60 * 60
 TIMEOUT_SECONDS = 600.0
 
 
 class TranscribeFailed(Exception):
-    """Azure couldn't transcribe the recording, said for the learner."""
+    """Azure couldn't transcribe the recording, said for the learner. `seconds` is how much of it was
+    transcribed, and so billed, all the same."""
+
+    def __init__(self, message: str, seconds: float = 0.0) -> None:
+        super().__init__(message)
+        self.seconds = seconds
 
 
 @dataclass(frozen=True)
@@ -145,5 +151,7 @@ async def transcribe(
         ) from e
     found = parse(body)
     if not found.phrases:
-        raise TranscribeFailed("Azure heard no words in this episode in that language.")
+        raise TranscribeFailed(
+            "Azure heard no words in this episode in that language.", found.duration_ms / 1000
+        )
     return found

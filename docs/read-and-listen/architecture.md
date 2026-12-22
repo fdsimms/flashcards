@@ -2314,7 +2314,8 @@ video (`EpisodePane.tsx` in place of `VideoPane.tsx`).
 - **Transcribe** (28 November 2026, the owner, from a mock with each recommendation picked): an
   episode with no transcript of its own shows its price to transcribe (`transcribe_usd`, at
   `franki_speech.transcribe.USD_PER_HOUR`, an estimate of about $1 an hour that Azure's pricing page
-  didn't confirm), and a tap asks first with the length and the price. The server has Azure's fast
+  didn't confirm), and a tap asks first with the length and the price. One whose feed gives no length
+  has no price to show, so it isn't offered, and the server refuses it. The server has Azure's fast
   transcription fetch the episode's audio itself (`audioUrl`, so nothing is downloaded), in the
   background, and the app asks `/api/podcasts/transcript` until it's ready; the phrases become cues,
   kept in `podcast_transcripts` so an episode is never paid for twice (a tap on Transcribe and
@@ -2646,7 +2647,9 @@ channel or playlist is the asking, for each new one.
   started by the app's lifespan), at most three a show a pass (`PER_PASS`), so a season put out at once
   goes a few at a time. One with no transcript of its own is transcribed by Azure first when it's set
   up, as Transcribe does, inside the limit; without Azure it's left with that reason. Longer than two
-  hours (`MAX_EPISODE_SECONDS`) it's left, as a tap would be.
+  hours (`MAX_EPISODE_SECONDS`) it's left, as a tap would be. One whose feed doesn't say how long it is
+  counts as the longest Azure takes (five hours, about $5) when the limit is checked, and is left with
+  that reason when so long a one wouldn't fit (22 December 2026: counted as free, it went past any limit).
 - **Videos are prepared from the phone while Franki is open**, since YouTube refuses the server: at
   launch and on coming back, at most every half hour (`runAutoVideos`, called by `EpisodeAutoDownloads`
   while Videos is on), the phone lists each channel and playlist set to (`listedNow`), asks the server

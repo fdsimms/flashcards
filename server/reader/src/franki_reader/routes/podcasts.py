@@ -375,7 +375,14 @@ def router(ctx: AppContext) -> APIRouter:
         episode = feed.episode(body.guid)
         if episode is None:
             raise HTTPException(422, "That episode isn't in the show's feed any more.")
-        if episode.seconds and episode.seconds > MAX_SECONDS:
+        if not episode.seconds:
+            # The app shows no price for one of these, so it offers no Transcribe either.
+            raise HTTPException(
+                422,
+                "This show doesn't say how long the episode is, so what transcribing it would cost"
+                " isn't known. Try another episode.",
+            )
+        if episode.seconds > MAX_SECONDS:
             raise HTTPException(
                 422,
                 f"Episodes up to {MAX_SECONDS // 60} minutes can be transcribed. Try a shorter one.",

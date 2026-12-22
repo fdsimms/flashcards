@@ -80,6 +80,16 @@ def test_no_words_heard_is_a_refusal() -> None:
         asyncio.run(transcribe(http, "k", "r", "https://x.example.com/a.mp3", "pl-PL"))
 
 
+def test_no_words_heard_says_how_much_was_billed() -> None:
+    quiet = {"durationMilliseconds": 600_000, "phrases": []}
+    http = httpx.AsyncClient(
+        transport=httpx.MockTransport(lambda _: httpx.Response(200, json=quiet))
+    )
+    with pytest.raises(TranscribeFailed) as e:
+        asyncio.run(transcribe(http, "k", "r", "https://x.example.com/a.mp3", "pl-PL"))
+    assert e.value.seconds == 600
+
+
 def test_an_answer_that_is_not_json_is_a_refusal() -> None:
     http = httpx.AsyncClient(
         transport=httpx.MockTransport(lambda _: httpx.Response(200, content=b"<html>"))

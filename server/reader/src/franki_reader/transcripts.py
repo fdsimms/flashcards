@@ -40,11 +40,21 @@ class Transcripts:
             kept = podcast_store.transcript(conn, feed.url, episode.guid)
             if kept is not None:
                 return kept
-            found = await self.transcribe(episode.audio, speech_locale(language) or language)
-            cost = transcribe_cost(found.duration_ms / 1000)
-            store.save_call_cost(conn, "transcribe", language, clock(), cost)
-            if spend is not None:
-                spend(cost)
+
+            def paid(seconds: float) -> float:
+                cost = transcribe_cost(seconds)
+                store.save_call_cost(conn, "transcribe", language, clock(), cost)
+                if spend is not None:
+                    spend(cost)
+                return cost
+
+            try:
+                found = await self.transcribe(episode.audio, speech_locale(language) or language)
+            except TranscribeFailed as e:
+                if e.seconds:
+                    paid(e.seconds)
+                raise
+            cost = paid(found.duration_ms / 1000)
             cues = podcast.cues_of(found, language)
             if not cues:
                 raise TranscribeFailed("Azure heard no words in this episode in that language.")
