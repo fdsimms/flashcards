@@ -1764,6 +1764,24 @@ export function Review({ repo, deck, onAnswered, practice, StepsList, suggestHin
   ) : revealed ? (
     <Reveal rise={6} style={{ flexDirection: 'row', gap: space.s }}>
       {/* Again and Good are the buttons; Hard and Easy, and Again's reasons, are behind More, so Good is the one to reach for. */}
+      {moreOptions.length ? (
+        <Tappable
+          onPress={openMore}
+          accessibilityRole="button"
+          accessibilityLabel={suggestedInMore ? 'More answers, one is suggested' : 'More answers'}
+          scaleTo={0.95}
+          dimTo={0.85}
+          restOpacity={suggestedRating && !suggestedInMore ? 0.55 : 1}
+          style={{
+            width: FOOTER_BUTTON_HEIGHT, minHeight: FOOTER_BUTTON_HEIGHT, borderRadius: radius.m + 2, ...smooth,
+            alignItems: 'center', justifyContent: 'center', backgroundColor: c.surface,
+            // Always there, so outlining it for a suggested Hard or Easy doesn't change its size.
+            borderWidth: 3, borderColor: suggestedInMore ? c.text : 'transparent',
+          }}
+        >
+          <Icon name="ellipsis" size={22} color={c.text} weight="bold" />
+        </Tappable>
+      ) : null}
       {buttons.filter((b) => b.r === 1 || b.r === 3).map((b) => (
         <Tappable
           key={b.r}
@@ -1790,24 +1808,6 @@ export function Review({ repo, deck, onAnswered, practice, StepsList, suggestHin
           <Text style={{ ...type.headline, color: b.on ?? c.onRating }}>{b.label}</Text>
         </Tappable>
       ))}
-      {moreOptions.length ? (
-        <Tappable
-          onPress={openMore}
-          accessibilityRole="button"
-          accessibilityLabel={suggestedInMore ? 'More answers, one is suggested' : 'More answers'}
-          scaleTo={0.95}
-          dimTo={0.85}
-          restOpacity={suggestedRating && !suggestedInMore ? 0.55 : 1}
-          style={{
-            width: FOOTER_BUTTON_HEIGHT, minHeight: FOOTER_BUTTON_HEIGHT, borderRadius: radius.m + 2, ...smooth,
-            alignItems: 'center', justifyContent: 'center', backgroundColor: c.surface,
-            // Always there, so outlining it for a suggested Hard or Easy doesn't change its size.
-            borderWidth: 3, borderColor: suggestedInMore ? c.text : 'transparent',
-          }}
-        >
-          <Icon name="ellipsis" size={22} color={c.text} weight="bold" />
-        </Tappable>
-      ) : null}
     </Reveal>
   ) : drill && skill.question ? (
     <SkillDrillFooter skill={skill} onFinished={reveal} say={sayPhrase} keyboardUp={keyboard > 0} />
