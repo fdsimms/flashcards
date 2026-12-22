@@ -7,6 +7,9 @@ tests/core/template.test.ts, from the `anki` package at the sync server's ANKI_V
   and image occlusion clozes included);
 - cardgen: whether a normal note type's template makes a card for a note's fields and tags;
 - conditionals: what {{#Field}} / {{^Field}} do with a field's value;
+- filters: what {{furigana:}}, {{kana:}} and {{kanji:}} make of a field, sounds and &nbsp; included;
+- braces: a field or section written with three braces;
+- clozeConditionals: what {{#c1}} / {{^c1}} show on each card of a cloze note;
 - imageOcclusion: both sides of each card of Image Occlusion notes, with Anki's stock note type.
 
     <venv>/bin/python tests/fixtures/anki/make-template-vectors.py
@@ -116,6 +119,22 @@ FIELDS = {
 
 CONDITIONAL = ["", "&nbsp;", " ", "<br>", " ", " ", "<div></div>", "<img src=x.png>"]
 
+# (value) for the furigana, kana and kanji filters.
+READINGS = [
+    "日本[にほん]",
+    "食[た]べる[sound:a.mp3]",
+    "食べる[sound:a.mp3] 本[ほん]",
+    "[sound:a.mp3]",
+    "私[わたし]は&nbsp;犬[いぬ]",
+    "a&nbsp;b",
+    "私[わたし]は 犬[いぬ]が 好[す]き",
+    "a<br>漢字[かんじ]",
+]
+
+BRACES = ["{{{A}}}", "{{{ A }}}", "{{{text:A}}}", "{{{{A}}}}", "{{{#A}}}in{{{/A}}}", "{{{#B}}}in{{{/B}}}out"]
+
+CLOZE_CONDITIONALS = "{{cloze:Text}}|{{#c1}}one{{/c1}}{{^c1}}not one{{/c1}}|{{#c2}}two {{Back Extra}}{{/c2}}|{{^c3}}not three{{/c3}}"
+
 
 def cloze_vectors(col: Collection) -> list:
     mm = col.models
@@ -200,6 +219,65 @@ def conditional_vectors(col: Collection) -> list:
     return out
 
 
+def rendered(col: Collection, name: str, fronts: list, fields: dict) -> list:
+    """The question side of a normal note type's cards, one per front (each after "x", so it always makes a card)."""
+    mm = col.models
+    nt = mm.new(name)
+    for f in fields:
+        mm.add_field(nt, mm.new_field(f))
+    for i, front in enumerate(fronts):
+        t = mm.new_template(f"T{i}")
+        t["qfmt"] = "{{X}}" + front
+        t["afmt"] = "x"
+        mm.add_template(nt, t)
+    mm.add(nt)
+    n = col.new_note(mm.by_name(name))
+    for k, v in fields.items():
+        n[k] = v
+    col.add_note(n, 1)
+    out = []
+    for c in sorted(n.cards(), key=lambda c: c.ord):
+        r = c.render_output(reload=True)
+        text = r.question_text
+        # The reviewer's markers for the sounds, back as the field has them.
+        for i, tag in enumerate(r.question_av_tags):
+            text = text.replace(f"[anki:play:q:{i}]", f"[sound:{tag.filename}]")
+        out.append(text)
+    return out
+
+
+def filter_vectors(col: Collection) -> list:
+    out = []
+    for i, value in enumerate(READINGS):
+        fronts = ["{{%s:A}}" % f for f in ("furigana", "kana", "kanji")]
+        furigana, kana, kanji = rendered(col, f"Filter {i}", fronts, {"X": "x", "A": value})
+        out.append({"value": value, "furigana": furigana, "kana": kana, "kanji": kanji})
+    return out
+
+
+def brace_vectors(col: Collection) -> list:
+    fronts = rendered(col, "Braces", BRACES, {"X": "x", "A": "a", "B": ""})
+    return [{"template": t, "front": f} for t, f in zip(BRACES, fronts, strict=True)]
+
+
+def cloze_conditional_vectors(col: Collection) -> dict:
+    mm = col.models
+    nt = mm.copy(mm.by_name("Cloze"))
+    nt["name"] = "Cloze conditionals"
+    nt["tmpls"][0]["qfmt"] = CLOZE_CONDITIONALS
+    nt["tmpls"][0]["afmt"] = CLOZE_CONDITIONALS
+    mm.update_dict(nt)
+    n = col.new_note(mm.by_name("Cloze conditionals"))
+    n["Text"] = "{{c1::Lima}} {{c2::Peru}}"
+    n["Back Extra"] = "extra"
+    col.add_note(n, 1)
+    cards = {}
+    for c in sorted(n.cards(), key=lambda c: c.ord):
+        r = c.render_output(reload=True)
+        cards[str(c.ord)] = {"front": r.question_text, "back": r.answer_text}
+    return {"template": CLOZE_CONDITIONALS, "fields": dict(n.items()), "cards": cards}
+
+
 def image_occlusion_vectors(col: Collection) -> dict:
     col._backend.add_image_occlusion_notetype()
     nt = col.models.by_name("Image Occlusion")
@@ -226,7 +304,8 @@ def main() -> None:
     col = Collection(os.path.join(d, "c.anki2"))
     try:
         out = {"cloze": cloze_vectors(col), "cardgen": cardgen_vectors(col), "conditionals": conditional_vectors(col),
-               "imageOcclusion": image_occlusion_vectors(col)}
+               "imageOcclusion": image_occlusion_vectors(col), "filters": filter_vectors(col), "braces": brace_vectors(col),
+               "clozeConditionals": cloze_conditional_vectors(col)}
     finally:
         col.close()
     path = os.path.join(os.path.dirname(__file__), "template-vectors.json")

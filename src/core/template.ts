@@ -17,7 +17,7 @@ import type { Note, NoteType } from './types';
  * WebView; `cardDocument` wraps it with the note type's CSS.
  *
  * Covered: {{Field}}, {{#Field}}...{{/Field}}, {{^Field}}...{{/Field}}, the special fields
- * (FrontSide, Tags, Type, Deck, Subdeck, Card), and the filters text, hint, cloze, cloze-only,
+ * (FrontSide, Tags, Type, Deck, Subdeck, Card), a cloze card's own {{#c1}} and {{^c1}}, and the filters text, hint, cloze, cloze-only,
  * furigana, kana, kanji and tts (read aloud, src/core/tts.ts). An unknown filter passes the value through, as
  * Anki does for add-on filters it can't run. {{type:Field}} (and type:cloze:, type:nc:) asks for
  * the answer to be typed, as Anki's reviewer does it: see `renderTemplateCard`.
@@ -55,9 +55,13 @@ function stripHtml(html: string): string {
   return html.replace(/<[^>]*>/g, '').replace(/&nbsp;/g, ' ');
 }
 
-/** "漢字[かんじ]" -> ruby; Anki's furigana filter. A leading space separates readings. */
+/**
+ * "漢字[かんじ]" -> ruby; Anki's furigana filter. A leading space separates readings, a no-break one
+ * (&nbsp;, which Anki's editor often writes) included, and a [sound:...] after a word isn't its reading.
+ */
 function furigana(text: string, mode: 'furigana' | 'kana' | 'kanji'): string {
-  return text.replace(/ ?([^ >]+?)\[(.+?)\]/g, (_, base: string, reading: string) => {
+  return text.replace(/&nbsp;/g, ' ').replace(/ ?([^ >]+?)\[(.+?)\]/g, (whole, base: string, reading: string) => {
+    if (reading.startsWith('sound:')) return whole;
     if (mode === 'kana') return reading;
     if (mode === 'kanji') return base;
     return `<ruby><rb>${base}</rb><rt>${reading}</rt></ruby>`;
@@ -94,7 +98,8 @@ function specialField(name: string, ctx: RenderContext): string | undefined {
     // As rslib's notetype/render.rs: "flag1" to "flag7", empty with no flag, for a template's CSS class.
     case 'CardFlag': return ctx.card?.flag ? `flag${ctx.card.flag}` : '';
     case 'CardID': return ctx.card ? ctx.card.ankiId ?? ctx.card.id : '';
-    default: return undefined;
+    // On a cloze note's card N, "cN" counts as filled, so {{#c1}} shows its content on card 1 alone.
+    default: return ctx.noteType.kind === 'cloze' && name === `c${ctx.ord + 1}` ? '1' : undefined;
   }
 }
 
@@ -120,7 +125,8 @@ export function renderTemplate(template: string, ctx: RenderContext): string {
     out += template.slice(i, open);
     const close = template.indexOf('}}', open + 2);
     if (close < 0) { out += template.slice(open); break; }
-    const tag = template.slice(open + 2, close).trim();
+    // As rslib: {{{Field}}} is {{Field}} and a "}" left as text.
+    const tag = template.slice(open + 2, close).replace(/^\{+/, '').trim();
     i = close + 2;
 
     const section = /^([#^])(.+)$/.exec(tag);
@@ -152,7 +158,7 @@ export function renderTemplate(template: string, ctx: RenderContext): string {
 }
 
 function findSectionEnd(template: string, from: number, field: string): { start: number; after: number } {
-  const tagRe = /\{\{\s*([#^/])\s*([^}]+?)\s*\}\}/g;
+  const tagRe = /\{\{+\s*([#^/])\s*([^}]+?)\s*\}\}/g;
   tagRe.lastIndex = from;
   let depth = 1;
   for (let m = tagRe.exec(template); m; m = tagRe.exec(template)) {
