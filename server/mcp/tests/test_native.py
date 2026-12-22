@@ -105,7 +105,7 @@ def test_the_setting_is_off_until_turned_on_and_thai_and_greek_stay_off_unless_c
 async def test_previews_then_keeps_the_recording_with_its_credit(native_client, cm, wiki, german_deck):
     await set_native(cm, {"on": True})
     note = await hund(native_client)
-    preview = await call(native_client, "add_native_recordings", note_ids=[note["note_id"]])
+    preview = await call(native_client, "add_native_recordings", note_ids=[note["note_id"]] * 2)
     assert preview["preview"] and preview["found"] == 1 and preview["kept"] == 0
     assert preview["results"][0]["recording"]["speaker"] == "Natschi"
     assert (await hund(native_client))["fields"]["Audio"] == "[sound:azure.mp3]"

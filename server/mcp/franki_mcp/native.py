@@ -219,6 +219,7 @@ def register(server: MCPServer, cm: CollectionManager, recorder: NativeRecorder)
           A preview looks up any language: a result with `off` is one the setting leaves off, to show
           the user what turning it on would give.
         - A note with a native recording already is skipped unless `overwrite`."""
+        note_ids = list(dict.fromkeys(note_ids))  # a note listed twice is one note
         if len(note_ids) > MAX_NOTES:
             raise ToolError(f"Up to {MAX_NOTES} notes a call; send the rest in another.")
         # A preview looks up whatever the setting, so the user can see what turning it on would give.

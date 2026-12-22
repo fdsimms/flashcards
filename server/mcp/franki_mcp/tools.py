@@ -61,6 +61,8 @@ from .speech import (
 
 MAX_NOTES_PER_CALL = 100
 MAX_AUDIO_NOTES_PER_CALL = 10
+# Azure recordings kept in memory until they're saved in a note (`add_tts_audio`), the oldest dropped first.
+MAX_UNSAVED_RECORDINGS = 50
 MAX_LINKED_AUDIO_PER_CALL = 50
 MAX_LEVEL_NOTES_PER_CALL = 20
 FILTER_ORDERS = {name.lower(): value for name, value in DeckProto.Filtered.SearchTerm.Order.items()}
@@ -2012,6 +2014,10 @@ def register(server: MCPServer, cm: CollectionManager, speech: SpeechClient | No
             raise ToolError("Audio needs an Azure Speech key. Set AZURE_SPEECH_KEY and AZURE_SPEECH_REGION in server/.env and restart the MCP.")
         return speech
 
+    # Recordings Azure has made (and charged for) that no note holds yet, by what was asked of it: a save
+    # that fails, the sync server out of reach for one, uses them when it's tried again.
+    unsaved: dict[tuple[Any, ...], bytes] = {}
+
     @server.tool(annotations=READ)
     async def list_voices(locale: str | None = None) -> dict[str, Any]:
         """Azure's voices, or those for one language ("th", "th-TH", "pl", "de-DE"). Pass a voice's
@@ -2072,6 +2078,7 @@ def register(server: MCPServer, cm: CollectionManager, speech: SpeechClient | No
           The slashes or brackets around it are left out; a note with none there is skipped.
         - `preview` returns the text each note would be read as, recording nothing.
         """
+        note_ids = list(dict.fromkeys(note_ids))  # a note listed twice is one note
         if len(note_ids) > MAX_AUDIO_NOTES_PER_CALL:
             raise ToolError(f"Up to {MAX_AUDIO_NOTES_PER_CALL} notes a call; send the rest in another.")
         if not 0.5 <= rate <= 2.0:
@@ -2161,16 +2168,24 @@ def register(server: MCPServer, cm: CollectionManager, speech: SpeechClient | No
 
         client = _speech()
         audio: dict[int, bytes] = {}
+        asked_as: dict[int, tuple[Any, ...]] = {}
         for p in plans:
             if "error" in p:
                 continue
+            asked = (p["text"], voice, rate, language, p.get("reading"), p.get("ipa"))
+            made = unsaved.get(asked)
+            if made is None:
+                try:
+                    made = await client.synthesize(*asked)
+                except SpeechError as e:
+                    p["error"] = str(e)
+                    continue
+                unsaved[asked] = made
+                while len(unsaved) > MAX_UNSAVED_RECORDINGS:
+                    del unsaved[next(iter(unsaved))]
+            audio[p["note_id"]], asked_as[p["note_id"]] = made, asked
             try:
-                audio[p["note_id"]] = await client.synthesize(p["text"], voice, rate, language, p.get("reading"), p.get("ipa"))
-            except SpeechError as e:
-                p["error"] = str(e)
-                continue
-            try:
-                audio[p["note_id"]] = await normalize_loudness(audio[p["note_id"]])
+                audio[p["note_id"]] = await normalize_loudness(made)
             except LoudnessError as e:
                 # Saved as Azure made it, and said so: a recording at its own level beats none.
                 p["warning"] = f"Saved without leveling its loudness: {e}"
@@ -2202,6 +2217,9 @@ def register(server: MCPServer, cm: CollectionManager, speech: SpeechClient | No
             return plans
 
         results = await cm.write(save, media=True)
+        for r in results:
+            if "audio" in r:
+                unsaved.pop(asked_as[r["note_id"]], None)
         return {"added": sum(1 for r in results if "audio" in r), "results": results}
 
     @server.tool(annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False, openWorldHint=True))
@@ -2365,6 +2383,7 @@ def register(server: MCPServer, cm: CollectionManager, speech: SpeechClient | No
         folder (other notes may use it); delete_media removes it once nothing does.
         - `preview` measures each file and reports what would change, changing nothing.
         """
+        note_ids = list(dict.fromkeys(note_ids))  # a note listed twice is one note
         if len(note_ids) > MAX_LEVEL_NOTES_PER_CALL:
             raise ToolError(f"Up to {MAX_LEVEL_NOTES_PER_CALL} notes a call; send the rest in another.")
 
