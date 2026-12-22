@@ -32,6 +32,15 @@ describe('the words of a line', () => {
     expect(wordsOfLine('Ma kota', idx).map((n) => n.id)).toEqual(['b', 'a']);
   });
 
+  it("doesn't take a note's counting word or article for the word", () => {
+    const place: Note = { ...omniNote({ Entry: 'สถานที่', Meaning: 'place', Language: 'thai', Classifier: 'แห่ง, ที่' }), id: 'p', tags: [] };
+    expect(wordsOfLine('ที่บ้าน', lineWordIndex([place], 'th'))).toEqual([]);
+    const dog: Note = { ...omniNote({ Entry: 'Hund', Meaning: 'dog', Language: 'German', Gender: 'm', Plural: 'Hunde' }), id: 'h', deck: 'Deutsch', tags: [] };
+    const idx = lineWordIndex([dog], 'de');
+    expect(wordsOfLine('Der Mann ist hier.', idx)).toEqual([]);
+    expect(wordsOfLine('Zwei Hunde.', idx).map((n) => n.id)).toEqual(['h']);
+  });
+
   it('leaves out other languages and skill cards', () => {
     const idx = lineWordIndex([thai('1', 'ผม'), thai('2', 'เจอ', ['skill']), polish('3', 'ผม')], 'th');
     expect(wordsOfLine('ผมเจอ', idx).map((n) => n.id)).toEqual(['1']);

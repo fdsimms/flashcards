@@ -49,7 +49,7 @@ async def test_a_new_note_is_tidied_refused_or_told_what_it_still_lacks(client, 
     assert "strong" in guide["values"]["VerbClass"] and "Entry:" in guide["every_note"]
     out = await call(client, "add_notes", notes=[
         {"deck": "Deutsch", "note_type": "Omnilanguage", "fields": {**GOOD, "Entry": "der Tisch", "Meaning": "a table / a desk", "GenerateReverse": "yes"},
-         "tags": ["noun", "furniture", "cat::thing"]},
+         "tags": ["noun", "furniture", "cat::thing", "en::count"]},
         {"deck": "Deutsch", "note_type": "Omnilanguage", "fields": {**GOOD, "Entry": "Stuhl", "Meaning": "chair", "Register": "posh",
                                                                  "Context": "Der Stuhl ist alt."}},
         {"deck": "Deutsch", "note_type": "Omnilanguage", "fields": {**GOOD, "Entry": "gehen", "Meaning": "to go", "PartOfSpeech": "verb", "Gender": "",
@@ -63,7 +63,7 @@ async def test_a_new_note_is_tidied_refused_or_told_what_it_still_lacks(client, 
     assert [line.split(":")[0] for line in third["still_to_fill"]] == ["KeyForms", "VerbClass", "Auxiliary"]
     note = (await call(client, "get_notes", note_ids=[first["note_id"]]))["notes"][0]
     assert note["fields"]["Entry"] == "Tisch" and note["fields"]["Meaning"] == "table; desk"
-    assert note["fields"]["GenerateReverse"] == "y" and note["tags"] == ["cat::thing", "furniture"]
+    assert note["fields"]["GenerateReverse"] == "y" and note["tags"] == ["cat::thing", "en::count", "furniture"]
     # A deliberate exception goes in as written.
     odd = await call(client, "add_notes", allow_nonstandard=True, notes=[
         {"deck": "Deutsch", "note_type": "Omnilanguage", "fields": {**GOOD, "Entry": "Stuhl", "Register": "posh"}}])

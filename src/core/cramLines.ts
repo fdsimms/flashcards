@@ -1,6 +1,6 @@
 import type { Language } from '../reader/api';
 import { cramNotes, cramTag, textKey, type Cram, type PracticeLine } from './cram';
-import { formsOf, headword } from './forms';
+import { formsOf, headword, isFormOfWord } from './forms';
 import { wordIndex } from './highlight';
 import { readerLanguageOf } from './leechHint';
 import { isLiveLeech } from './leechRecovery';
@@ -33,7 +33,7 @@ function spellingsOf(note: Note): string[] {
     }
   };
   add(headword(note));
-  for (const form of formsOf(note).forms) for (const answer of form.answers) add(answer);
+  for (const form of formsOf(note).forms.filter(isFormOfWord)) for (const answer of form.answers) add(answer);
   return [...out];
 }
 

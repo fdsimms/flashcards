@@ -27,6 +27,7 @@ from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 
 from franki_speech.icons import icon_drawing, similar_names, tabler_name_of
+from franki_speech.notes import OTHER_SENSE
 from franki_speech.thai_romanization import (
     LETTERS_ADVICE, THAI_SCHEME, TONELESS_ADVICE, is_toneless, letters_wrong, tone_mismatch,
 )
@@ -85,8 +86,6 @@ MAX_SENSES = 3  # distinct senses a Meaning numbers
 MAX_GLOSSES = 3  # glosses to one sense
 MAX_MEANING = 80
 MAX_CONTRAST_WORDS = 2  # words SenseContrast gives for one excluded sense
-# Notes saying the word has a meaning besides the one glossed ("Also means \"to cough\"", "can also mean").
-_OTHER_SENSE = re.compile(r"\b(?:also\s+means?|also\s+meaning|can\s+(?:also\s+)?mean|another\s+meaning|other\s+meanings?)\b", re.IGNORECASE)
 
 
 @dataclass(frozen=True)
@@ -148,6 +147,11 @@ LANGUAGE_NAMES = {
 
 # The tags a sentence frame's slot is found by (src/tools/frames.ts FRAME_CATEGORIES, and cat::none for a word no frame takes).
 CATEGORY_TAGS = ("cat::place", "cat::thing", "cat::food", "cat::activity", "cat::action", "cat::person", "cat::quality", "cat::time", "cat::task", "cat::feeling", "cat::none")
+# How a noun behaves in English (src/tools/englishNouns.ts ENGLISH_NOUNS): a sentence frame leaves out a noun without
+# its en:: tag. tests/tools/frameCategories.test.ts keeps the list the app's.
+ENGLISH_NOUN_TAGS = ("en::count", "en::mass", "en::plural", "en::group", "en::name")
+# The frame categories that take a noun.
+NOUN_CATEGORY_TAGS = ("cat::place", "cat::thing", "cat::food", "cat::activity", "cat::person", "cat::time")
 
 # What a rule is about, for lint's report and the guide. A rule with a fix says so in `fixable`.
 RULES: dict[str, str] = {
@@ -191,6 +195,7 @@ RULES: dict[str, str] = {
     "pos-in-tags": "A tag repeats the part of speech",
     "source-tag": "A source:: tag is not the title in lowercase words joined by hyphens",
     "category-tag": "A cat:: tag is not one of the frame categories",
+    "english-noun-missing": "A noun a sentence frame could take with no en:: tag saying how it behaves in English",
     "category-missing": "A noun or verb with no cat:: tag saying which sentence-frame slot it fits, or that none does",
     "language-missing": "Language is empty",
     "gender-missing": "A noun without Gender",
@@ -563,6 +568,15 @@ def problems(fields: Mapping[str, str], tags: Sequence[str] = ()) -> list[Proble
         add("category-missing", "tags", "gap",
             f'Tag the kind of word a sentence frame can take: {", ".join(CATEGORY_TAGS[:-1])}, or cat::none when none fits.')  # fmt: skip
 
+    # A frame puts the meaning into an English sentence, so a noun says how it behaves there. A verb doesn't
+    # ("to swim").
+    verb_meaning = re.match(r"(?i)\s*(?:1[.)]\s*)?to\s", plain(raw("Meaning")))
+    if any(t.lower() in NOUN_CATEGORY_TAGS for t in cats) and not verb_meaning and "skill::words" not in tags:
+        if not any(t.lower() in ENGLISH_NOUN_TAGS for t in tags):
+            add("english-noun-missing", "tags", "gap",
+                "Tag how the English meaning's noun behaves, or no sentence frame uses the word: en::count (a doctor, two "
+                "mangoes), en::mass (some rice), en::plural (socks, siblings), en::group (a family) or en::name (Bangkok, Monday).")  # fmt: skip
+
     # -- Entry --
     if entry != raw("Entry"):
         add("entry-markup", "Entry", "format", "Entry is plain text: no bold, no line breaks.", {"Entry": _escape(entry)})
@@ -874,7 +888,7 @@ def problems(fields: Mapping[str, str], tags: Sequence[str] = ()) -> list[Proble
             add("em-dash", name, "format", "No em dashes: use a period, colon, comma or parentheses.")
     if "already known" in txt("Notes").lower():
         add("notes-already-known", "Notes", "format", 'Never write "already known": say what the part means, or leave it out.')
-    if _OTHER_SENSE.search(txt("Notes")) and not (lang and lang.definition):
+    if OTHER_SENSE.search(txt("Notes")) and not (lang and lang.definition):
         # Notes sits below the gloss, so a second meaning written there is not seen as one and cannot be marked as missed.
         add("notes-other-sense", "Notes", "review",
             'Notes says the word also means something else. A meaning worth knowing goes in Meaning as its own numbered line '
@@ -1069,8 +1083,11 @@ Etymology: the real origin, or a cognate or false friend in a language the learn
   unless it fits), cat::time for a unit of time (year, week, hour, "time" as in last time), or cat::task for a
   verb for something you do and finish (eat, pay, order, arrive), or cat::feeling for an adjective for how a
   person feels (tired, happy, hungry, nervous), which takes that tag and not cat::quality ("tag:cat::*" lists them). A noun or verb no frame takes (a month, an abstract word,
-  a rare verb) gets cat::none, so lint_notes can tell it from one that was never looked at. When Meaning with "the" or "any" in front reads wrong in
-  the English prompt ("I need the water"), an eng:: tag gives the whole phrase, underscores for spaces
+  a rare verb) gets cat::none, so lint_notes can tell it from one that was never looked at. A noun with one of those
+  tags also says how its English meaning behaves, since no frame uses it without: en::count (a doctor, two mangoes),
+  en::mass (some rice, never "a rice"), en::plural (only ever plural: socks, siblings), en::group (one of them is
+  several people: a family) or en::name (no article: Bangkok, Monday, yesterday). Judge the first sense of Meaning.
+  When the words the frame would say still read wrong, an eng:: tag gives the whole phrase, underscores for spaces
   (eng::some_water, eng::open_it). A verb that needs an object (delete, open, buy; not go, wait, sleep) also gets a
   trans tag, so a Sentence frames card says "I'm going to delete it." and not "I'm going to delete.". A false friend of English, a word that looks like an English word but means
   something else (German Gift, poison; Spanish embarazada, pregnant), gets a false-friend:: tag with the

@@ -7,7 +7,7 @@ import { omniNote } from '../support/fixtures';
 
 const THAI = '👅 Languages::🐘 ภาษาไทย';
 
-const word = (id: string, tags: string[], deck = THAI): Note => ({ ...omniNote({ Entry: `คำ${id}`, Meaning: `word ${id}` }), id, deck, tags });
+const word = (id: string, tags: string[], deck = THAI): Note => ({ ...omniNote({ Entry: `คำ${id}`, Meaning: `word ${id}` }), id, deck, tags: [...tags, 'en::count'] });
 const skill = (id: string, step: string): Note => ({ ...omniNote({ Entry: step, Meaning: '' }), id, deck: `${THAI}::Skills`, tags: ['skill', `skill::drill::${step}`, 'skill::lang::th'] });
 const card = (noteId: string, over: { state?: number; scheduledDays?: number; suspended?: boolean } = {}): Card =>
   ({ id: `c-${noteId}`, noteId, suspended: over.suspended ?? false, retired: false, sched: { state: over.state ?? 0, scheduledDays: over.scheduledDays ?? 0 } }) as unknown as Card;
