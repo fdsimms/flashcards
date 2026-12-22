@@ -677,7 +677,7 @@ function slotEnglish(f: FrameFiller, saying: SlotSaying): { slot: RegExp; text: 
     if (!f.noun) return undefined;
     const plural = saying.inflect === 'plural';
     // A gloss may carry its own article ("a table"), which the sentence's replaces.
-    const phrase = nounPhrase(template, sense.replace(/^(?:a|an|the)\s+(?=\S)/i, ''), f.noun, matched.includes('person') || matched.includes('place'), plural);
+    const phrase = nounPhrase(template, bareSense(sense).replace(/^(?:a|an|the)\s+(?=\S)/i, ''), f.noun, matched.includes('person') || matched.includes('place'), plural);
     if (phrase === undefined) return undefined;
     return f.english ? { slot: /(\b(?:a|the|any) )?\{\}/i, text: shape(f.english) } : { slot: /(\b(?:a|the|any) )?\{\}/i, text: phrase };
   }
@@ -688,9 +688,12 @@ function slotEnglish(f: FrameFiller, saying: SlotSaying): { slot: RegExp; text: 
   // preposition left hanging ("to wait for"). Other frames keep it ("I like to swim.").
   const stripped = saying.verb ? bareVerbPhrase(sense) : sense;
   // A verb that takes an object gets one ("I'm going to delete it."), unless the frame already has its own ("I'll {} it for you.").
-  const bare = saying.verb ? withGloss(stripped, f.transitive && !/\bit\b/.test(template)) : afterPreposition(template, stripped);
+  const bare = saying.verb ? withGloss(stripped, f.transitive && !/\bit\b/.test(template)) : afterPreposition(template, verbal ? stripped : bareSense(stripped));
   return { slot: /\{\}/, text: shape(bare) };
 }
+
+/** A noun's or an adjective's sense without its notes in parentheses ("teacher (male)", "grape(s)"), which no sentence says. */
+const bareSense = (sense: string): string => sense.replace(/\s*\([^()]*\)/g, '').trim() || sense;
 
 const sayableInEnglish = (f: FrameFiller, saying: SlotSaying): boolean => slotEnglish(f, saying) !== undefined;
 
