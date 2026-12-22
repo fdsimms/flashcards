@@ -10,7 +10,7 @@ import type { GlossLanguage } from '../reader/api';
 import { TapSentence } from './TapSentence';
 
 /** One line of a comparison: matched text plain, the rest picked out (red and struck through where typed, green where missed). */
-function Parts({ parts, style, typed, lang }: { parts: DiffPart[]; style: TextStyle; typed: boolean; lang?: string }) {
+export function Parts({ parts, style, typed, lang }: { parts: DiffPart[]; style: TextStyle; typed: boolean; lang?: string }) {
   const c = useTheme();
   return (
     <Text style={style} accessibilityLanguage={lang}>

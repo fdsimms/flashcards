@@ -2,7 +2,7 @@ import { Stack, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { View, useColorScheme } from 'react-native';
 import { failureText } from '../../core/failure';
-import type { Language, SituationFocus } from '../../reader/api';
+import type { Correction, Language, SituationFocus } from '../../reader/api';
 import { LANGUAGES } from '../../reader/languages';
 import { Button, ErrorNote, Group, Loading, NavRow, Text, TextButton, TextInput } from '../kit';
 import type { CardMotion } from '../SwipeCard';
@@ -13,10 +13,11 @@ import { ToolScreen } from './ToolScreen';
 import { HandsFreeStart } from './HandsFreeBar';
 import type { Api } from './SituationsTalk';
 import { JustTalkCard } from './JustTalkCard';
+import { FromLastTime } from './SituationEarlier';
 import type { Memory } from '../../reader/justTalk';
 import { loadMemory } from '../../reader/justTalkStorage';
 
-export function PickScene({ tool, api, language, onLanguage, heardOnly, onHeardOnly, focus, onStart, onJustTalk }: {
+export function PickScene({ tool, api, language, onLanguage, heardOnly, onHeardOnly, focus, earlier, onStart, onJustTalk }: {
   tool: ToolScreenProps['tool'];
   api: Api;
   language: Language;
@@ -24,6 +25,8 @@ export function PickScene({ tool, api, language, onLanguage, heardOnly, onHeardO
   heardOnly: boolean;
   onHeardOnly: (on: boolean) => void;
   focus?: SituationFocus;
+  /** What was corrected last time, which the conversation brings back. */
+  earlier: readonly Correction[];
   /** `handsFree`: Talk hands-free was tapped rather than Start. */
   onStart: (scene: string, handsFree: boolean) => void;
   /** Just talk, above the scenes (JustTalkCard); left out when the scenes practice a grammar topic. */
@@ -92,6 +95,7 @@ export function PickScene({ tool, api, language, onLanguage, heardOnly, onHeardO
       {scene ? (
         <TextButton label="Pick a scene instead" onPress={() => setTyping(false)} />
       ) : null}
+      <FromLastTime language={language} earlier={earlier} />
     </View>
   ) : (
     <View style={{ gap: space.m, alignItems: 'center' }}>
@@ -105,6 +109,7 @@ export function PickScene({ tool, api, language, onLanguage, heardOnly, onHeardO
         ) : null}
         <TextButton label="Type your own" onPress={() => setTyping(true)} />
       </View>
+      {earlier.length ? <View style={{ alignSelf: 'stretch', paddingTop: space.m }}><FromLastTime language={language} earlier={earlier} /></View> : null}
     </View>
   );
 

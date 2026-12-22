@@ -4,6 +4,7 @@
 // mistake offers, and the entries held on the phone while the server can't be reached. Nothing here grades
 // a card or writes a note.
 import { studyDayStart } from '../core/day';
+import { hasDrill } from '../core/grammarDrills';
 import type { JournalCheck, JournalEntry, JournalKind, JournalSentence, Language } from './api';
 
 /** The longest entry the server checks (journal.py, `MAX_ENTRY`). */
@@ -90,6 +91,21 @@ export const asksAnotherTry = (entry: Pick<JournalEntry, 'tries' | 'check'>): bo
 export function kindPractice(kind: Pick<JournalKind, 'group' | 'point'>, caseLanguages: readonly Language[], language: Language): 'cases' | 'point' | null {
   if (kind.group.startsWith('case:') && caseLanguages.includes(language)) return 'cases';
   return kind.point ? 'point' : null;
+}
+
+/** The grammar drill for a kind of mistake that is a point with one of its own in Practice's Grammar, or null. */
+export function kindDrill(kind: Pick<JournalKind, 'point'>): string | null {
+  return kind.point && hasDrill(kind.point) ? kind.point : null;
+}
+
+/** How often, on a kind's card: "Once", "Twice", "5 times". */
+export const timesText = (n: number): string => (n === 1 ? 'Once' : n === 2 ? 'Twice' : `${n} times`);
+
+const SOURCES: Record<JournalKind['source'], string> = { journal: 'Journal', situations: 'Situations', sentences: 'Sentences' };
+
+/** Where and when a mistake was last made: "Situations, December 19", in study days as `writtenWhen` counts them. */
+export function mistakeWhere(kind: Pick<JournalKind, 'source' | 'at'>, dayStartsAtHour: number): string {
+  return `${SOURCES[kind.source]}, ${studyDayStart(new Date(kind.at), dayStartsAtHour).toLocaleDateString('en-US', { month: 'long', day: 'numeric' })}`;
 }
 
 /**

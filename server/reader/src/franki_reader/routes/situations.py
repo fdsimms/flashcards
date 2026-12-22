@@ -1,5 +1,6 @@
 """Situations: a conversation with Claude in a scene (situations.py)."""
 
+from dataclasses import replace
 from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, HTTPException
@@ -8,6 +9,7 @@ from pydantic import BaseModel, Field, StringConstraints
 
 from franki_reader import clips as clips_module
 from franki_reader import (
+    corrections,
     situations,
     store,
 )
@@ -17,6 +19,7 @@ from franki_reader.languages import (
 from franki_reader.reader import render_sentence
 from franki_reader.register import Register
 from franki_reader.routes.context import NO_CLAUDE, AppContext
+from franki_reader.routes.views import instant
 from franki_reader.speaker import Speaker, learner_of
 from franki_reader.suggestions import suggest
 
@@ -68,6 +71,9 @@ class SituationIn(BaseModel):
     ] = Field(default_factory=list, max_length=situations.MAX_MEMORY)
     # Just talk: whether the feedback also says what to remember from this conversation.
     remember: bool = False
+    # What was corrected before and is brought back in this conversation: ids from /api/corrections,
+    # as the app showed them before it. One that isn't there any more is left out.
+    earlier: list[int] = Field(default_factory=list, max_length=corrections.MAX_EARLIER)
     # Thai only: the learner's polite ending, khrap (a man's) or kha (a woman's), the same choice
     # audio lessons use. The learner's own lines are judged and corrected as that speaker's.
     particle: Literal["khrap", "kha"] | None = None
@@ -117,6 +123,21 @@ class SituationIn(BaseModel):
         )
 
 
+class CorrectionOut(BaseModel):
+    id: int
+    source: Literal["situations", "sentences"]
+    # The kind of mistake it was, as the Mistakes page names it.
+    name: str
+    written: str
+    corrected: str
+    note: str
+    at: str
+
+
+class CorrectionsOut(BaseModel):
+    corrections: list[CorrectionOut]
+
+
 class SlowClipIn(BaseModel):
     language: Code
     gender: Literal["male", "female"]
@@ -142,12 +163,36 @@ def router(ctx: AppContext) -> APIRouter:
     ) -> tuple[str | None, int]:
         return await clips_module.speak_clip(engine, clips, language, gender, line, slow)
 
+    def conversation_of(body: SituationIn) -> situations.Conversation:
+        conversation = body.conversation(store.load_settings(engine.conn).register)
+        earlier = corrections.by_ids(engine.conn, body.language, body.earlier)
+        return replace(conversation, earlier=earlier)
+
+    @routes.get("/api/corrections", dependencies=authed, response_model=CorrectionsOut)
+    async def corrections_to_say(language: Code) -> CorrectionsOut:
+        """Lines corrected in Situations and Sentences in the last 60 days and not said right since,
+        the newest of each kind of mistake first: what the next scene brings back. Reads only."""
+        return CorrectionsOut(
+            corrections=[
+                CorrectionOut(
+                    id=c.id,
+                    source=c.source,
+                    name=c.name,
+                    written=c.written,
+                    corrected=c.corrected,
+                    note=c.note,
+                    at=instant(c.at),
+                )
+                for c in corrections.to_bring_back(engine.conn, language, engine.clock())
+            ]
+        )
+
     @routes.post("/api/situations/turn", dependencies=authed)
     async def situation_turn(body: SituationIn) -> dict[str, Any]:
         """Never writes to Anki or grades a card: it only reads the snapshot of the deck."""
         if play is None:
             raise HTTPException(503, NO_CLAUDE.replace("check your writing", "play a situation"))
-        conversation = body.conversation(store.load_settings(engine.conn).register)
+        conversation = conversation_of(body)
         if conversation.lines and conversation.roles is None:
             raise HTTPException(422, "A conversation under way needs its `roles`.")
         if conversation.friend and conversation.roles is None:
@@ -191,9 +236,11 @@ def router(ctx: AppContext) -> APIRouter:
 
     @routes.post("/api/situations/feedback", dependencies=authed)
     async def situation_feedback(body: SituationIn) -> dict[str, Any]:
+        """The learner's lines checked, and the ones that needed a fix kept (corrections.py): `kept`
+        is how many. Never grades a card."""
         if give_feedback is None:
             raise HTTPException(503, NO_CLAUDE)
-        conversation = body.conversation(store.load_settings(engine.conn).register)
+        conversation = conversation_of(body)
         if not any(ln.speaker == "you" for ln in conversation.lines):
             raise HTTPException(422, "There are no lines of yours to check yet.")
         try:
@@ -205,7 +252,18 @@ def router(ctx: AppContext) -> APIRouter:
             engine.conn, "situations", body.language, engine.clock(), used.cost_usd()
         )
         _, lexicon = engine.snapshot(body.language)
-        return situations.clean_feedback(answer, conversation, lexicon)
+        out = situations.clean_feedback(answer, conversation, lexicon)
+        now = engine.clock()
+        kept = corrections.keep(
+            engine.conn,
+            body.language,
+            "situations",
+            situations.corrections_of(out, conversation),
+            now,
+        )
+        outcomes = {e["id"]: e["outcome"] for e in out.get("earlier", [])}
+        corrections.settle(engine.conn, conversation.earlier, outcomes, kept, now)
+        return {**out, "kept": len(kept)}
 
     @routes.post("/api/situations/slow", dependencies=authed)
     async def situation_slow(body: SlowClipIn) -> dict[str, str | None]:

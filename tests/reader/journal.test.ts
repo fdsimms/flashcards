@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { grammarPointsFor } from '../../src/core/grammar';
 import type { JournalCheck, JournalMistake, JournalSentence } from '../../src/reader/api';
 import {
   afterEntriesSent,
@@ -9,11 +10,14 @@ import {
   holdEntry,
   JOURNAL_MAX,
   journalHeadline,
+  kindDrill,
   kindPractice,
   markedParts,
+  mistakeWhere,
   parseDrafts,
   parseHeldEntries,
   preview,
+  timesText,
   withDraft,
   writtenWhen,
   type HeldEntry,
@@ -83,6 +87,18 @@ describe('what the check says', () => {
     expect(kindPractice({ group: 'case:genitive', point: null }, ['pl', 'ru'], 'es')).toBeNull();
     expect(kindPractice({ group: 'pl.past', point: 'pl.past' }, ['pl'], 'pl')).toBe('point');
     expect(kindPractice({ group: 'word_order', point: null }, ['pl'], 'pl')).toBeNull();
+  });
+  it('offers the grammar drill only for a point with one', () => {
+    const withDrill = grammarPointsFor('pl').find((p) => !p.wordNamed)!.id;
+    expect(kindDrill({ point: withDrill })).toBe(withDrill);
+    expect(kindDrill({ point: 'xx.none' })).toBeNull();
+    expect(kindDrill({ point: null })).toBeNull();
+  });
+  it('says how often, and where and when it was last made', () => {
+    expect([1, 2, 3].map(timesText)).toEqual(['Once', 'Twice', '3 times']);
+    expect(mistakeWhere({ source: 'situations', at: '2026-12-19T14:00' }, 4)).toBe('Situations, December 19');
+    // 1 AM is still the day before's.
+    expect(mistakeWhere({ source: 'journal', at: '2026-12-19T01:00' }, 4)).toBe('Journal, December 18');
   });
 
   it('shortens an entry to one line for the list', () => {

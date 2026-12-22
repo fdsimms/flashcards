@@ -1127,9 +1127,9 @@ export interface paths {
         };
         /**
          * Journal Home
-         * @description The language's entries, newest first; the kinds of mistake their first checks found in
-         *     the last `days` days (0: all of them), most frequent first; and the study day's idea, with
-         *     a few of the words being learned. Reads only.
+         * @description The language's entries, newest first; the kinds of mistake their first checks, Situations
+         *     and Sentences found in the last `days` days (0: all of them), most frequent first; and the
+         *     study day's idea, with a few of the words being learned. Reads only.
          */
         get: operations["journal_home_api_journal_get"];
         put?: never;
@@ -1333,6 +1333,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/corrections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Corrections To Say
+         * @description Lines corrected in Situations and Sentences in the last 60 days and not said right since,
+         *     the newest of each kind of mistake first: what the next scene brings back. Reads only.
+         */
+        get: operations["corrections_to_say_api_corrections_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/situations/turn": {
         parameters: {
             query?: never;
@@ -1362,7 +1383,11 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Situation Feedback */
+        /**
+         * Situation Feedback
+         * @description The learner's lines checked, and the ones that needed a fix kept (corrections.py): `kept`
+         *     is how many. Never grades a card.
+         */
         post: operations["situation_feedback_api_situations_feedback_post"];
         delete?: never;
         options?: never;
@@ -2036,8 +2061,8 @@ export interface paths {
          * Get Week
          * @description A study week in a language, from `start` (the phone's start of its study week, an ISO time
          *     with its offset) for seven days: time spent reading, listening and speaking, the phone's
-         *     misses (reasons given on Again, Forms practice), and the grammar points and journal
-         *     corrections missed most.
+         *     misses (reasons given on Again, Forms practice), the grammar points missed most, and what
+         *     the journal, Situations and Sentences corrected.
          */
         get: operations["get_week_api_week_get"];
         put?: never;
@@ -3024,6 +3049,11 @@ export interface components {
             reference: string;
             /** Speaker */
             speaker?: ("masculine" | "feminine") | null;
+            /**
+             * Keep
+             * @default false
+             */
+            keep: boolean;
         };
         /**
          * AutoOut
@@ -3289,6 +3319,31 @@ export interface components {
         ConjugationsIn: {
             /** Verbs */
             verbs: components["schemas"]["VerbIn"][];
+        };
+        /** CorrectionOut */
+        CorrectionOut: {
+            /** Id */
+            id: number;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "situations" | "sentences";
+            /** Name */
+            name: string;
+            /** Written */
+            written: string;
+            /** Corrected */
+            corrected: string;
+            /** Note */
+            note: string;
+            /** At */
+            at: string;
+        };
+        /** CorrectionsOut */
+        CorrectionsOut: {
+            /** Corrections */
+            corrections: components["schemas"]["CorrectionOut"][];
         };
         /** CueIn */
         CueIn: {
@@ -3783,6 +3838,15 @@ export interface components {
             written: string;
             /** Corrected */
             corrected: string;
+            /** Note */
+            note: string;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "journal" | "situations" | "sentences";
+            /** At */
+            at: string;
         };
         /** JournalMissesOut */
         JournalMissesOut: {
@@ -4820,6 +4884,8 @@ export interface components {
              * @default false
              */
             remember: boolean;
+            /** Earlier */
+            earlier?: number[];
             /** Particle */
             particle?: ("khrap" | "kha") | null;
             /** Speaker */
@@ -5233,6 +5299,10 @@ export interface components {
             grammar: components["schemas"]["GrammarMissesOut"][];
             /** Journal */
             journal: components["schemas"]["JournalMissesOut"][];
+            /** Situations */
+            situations: components["schemas"]["JournalMissesOut"][];
+            /** Sentences */
+            sentences: components["schemas"]["JournalMissesOut"][];
         };
         /** WeeklyTestIn */
         WeeklyTestIn: {
@@ -8178,6 +8248,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": string[];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    corrections_to_say_api_corrections_get: {
+        parameters: {
+            query: {
+                language: "th" | "es" | "de" | "fr" | "ru" | "el" | "pl" | "nb" | "ja" | "en" | "tok";
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CorrectionsOut"];
                 };
             };
             /** @description Validation Error */

@@ -24,18 +24,24 @@
  "misses": {
   "cards": { "ending": 4, "gender": 2, "meaning": 1 },
   "forms": { "endings": 3, "gender": 0 },
-  "grammar": [{ "point": "pl.aspect", "name": "Verb aspect", "misses": 9 }],
+  "grammar": [{ "point": "pl.aspect", "name": "Verb aspect", "misses": 11 }],
   "journal": [
    { "kind": "case:instrumental", "name": "Instrumental ending", "point": null, "count": 2 },
    { "kind": "pl.aspect", "name": "Verb aspect", "point": "pl.aspect", "count": 1 },
    { "kind": "word_order", "name": "Word order", "point": null, "count": 1 }
   ],
+  "situations": [
+   { "kind": "word_order", "name": "Word order", "point": null, "count": 3 }
+  ],
+  "sentences": [
+   { "kind": "case:genitive", "name": "Genitive ending", "point": null, "count": 1 }
+  ],
   "expected": [
-   { "key": "grammar:pl.aspect", "label": "Verb aspect", "count": 10, "sources": ["grammar", "journal"] },
-   { "key": "endings", "label": "Endings", "count": 9, "sources": ["cards", "forms", "journal"] },
+   { "key": "grammar:pl.aspect", "label": "Verb aspect", "count": 12, "sources": ["grammar", "journal"] },
+   { "key": "endings", "label": "Endings", "count": 10, "sources": ["cards", "forms", "journal", "sentences"] },
+   { "key": "journal:word_order", "label": "Word order", "count": 4, "sources": ["journal", "situations"] },
    { "key": "gender", "label": "Gender", "count": 2, "sources": ["cards"] },
-   { "key": "meaning", "label": "Meanings", "count": 1, "sources": ["cards"] },
-   { "key": "journal:word_order", "label": "Word order", "count": 1, "sources": ["journal"] }
+   { "key": "meaning", "label": "Meanings", "count": 1, "sources": ["cards"] }
   ]
  }
 }

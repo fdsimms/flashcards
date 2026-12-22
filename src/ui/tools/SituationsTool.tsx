@@ -3,7 +3,7 @@ import { ScrollView } from 'react-native';
 import type { SituationFeedback, SituationFocus } from '../../reader/api';
 import { useApp } from '../AppContext';
 import type { RegisterLevel } from '../../reader/registerLevel';
-import { rehearsalOf, startChat, startFriendChat, type Chat, type Partner } from '../../reader/situations';
+import { rehearsalOf, startChat, startFriendChat, withEarlier, type Chat, type Partner } from '../../reader/situations';
 import type { Language } from '../../reader/api';
 import { memorySent } from '../../reader/justTalk';
 import { loadMemory } from '../../reader/justTalkStorage';
@@ -11,6 +11,7 @@ import { Screen } from '../kit';
 import { space, readable } from '../theme';
 import type { ToolScreenProps } from './index';
 import { NeedsReadAndListen } from './NeedsReadAndListen';
+import { useEarlier } from './SituationEarlier';
 import { SituationRehearse } from './SituationRehearse';
 import { useToolLanguage } from './ToolScreen';
 import { PickScene } from './SituationsPickScene';
@@ -23,8 +24,9 @@ import { Talk } from './SituationsTalk';
  * who plays the other person from the deck's words, each of their lines spoken by the phone's voice (or
  * by an Azure voice, a setting in Read & Listen's). Finish
  * asks for feedback on each of the owner's lines and words worth adding. The conversation lives here and
- * goes to the server with each turn; nothing is kept, and nothing grades a card or writes a note (Add
- * only puts a word in the note queue, for the note editor).
+ * goes to the server with each turn; what needed a fix is kept for the Mistakes page and brought back before
+ * the next one (SituationEarlier.tsx). Nothing grades a card or writes a note (Add only puts a word in the
+ * note queue, for the note editor).
  */
 export function SituationsTool({ tool, repo, readerApi, params, onClose }: ToolScreenProps) {
   const [language, setLanguage] = useToolLanguage(tool);
@@ -46,12 +48,14 @@ export function SituationsTool({ tool, repo, readerApi, params, onClose }: ToolS
   const [sceneRegister, setSceneRegister] = useState<RegisterLevel | undefined>(rehearsal?.register);
   const [partner, setPartner] = useState<Partner>(rehearsal?.partner ?? 'scene');
   const settingsRegister = useApp().reader.settings?.register;
+  // What was corrected last time, shown before a conversation and brought back in it.
+  const { earlier, reload } = useEarlier(readerApi, chat?.language ?? (rehearsal && !other ? rehearsal.language : language));
   // Just talk: a call with the language's friend, sent what they remember, read fresh for each call.
   const callFriend = async (l: Language, hands: boolean) => {
     const memory = await loadMemory();
     setFeedback(null);
     setHandsFree(hands);
-    setChat(startFriendChat(l, memorySent(memory, l), memory.on));
+    setChat(withEarlier(startFriendChat(l, memorySent(memory, l), memory.on), earlier));
   };
 
   if (!readerApi) {
@@ -73,7 +77,8 @@ export function SituationsTool({ tool, repo, readerApi, params, onClose }: ToolS
         onRegister={setSceneRegister}
         partner={partner}
         onPartner={setPartner}
-        onStart={(hands) => { setFeedback(null); setHandsFree(hands); setChat(startChat(rehearsal.language, rehearsal.scene, focus, rehearsal.words, sceneRegister, partner, rehearsal.prepared)); }}
+        onStart={(hands) => { setFeedback(null); setHandsFree(hands); setChat(withEarlier(startChat(rehearsal.language, rehearsal.scene, focus, rehearsal.words, sceneRegister, partner, rehearsal.prepared), earlier)); }}
+        earlier={earlier}
         onPickOther={() => setOther(true)}
       />
     );
@@ -88,7 +93,8 @@ export function SituationsTool({ tool, repo, readerApi, params, onClose }: ToolS
         heardOnly={heardOnly}
         onHeardOnly={setHeardOnly}
         focus={focus}
-        onStart={(scene, hands) => { setFeedback(null); setHandsFree(hands); setChat(startChat(language, scene, focus)); }}
+        onStart={(scene, hands) => { setFeedback(null); setHandsFree(hands); setChat(withEarlier(startChat(language, scene, focus), earlier)); }}
+        earlier={earlier}
         onJustTalk={focus ? undefined : (hands) => void callFriend(language, hands)}
       />
     );
@@ -103,8 +109,9 @@ export function SituationsTool({ tool, repo, readerApi, params, onClose }: ToolS
       heardOnly={heardOnly}
       handsFree={handsFree}
       feedback={feedback}
-      onFeedback={setFeedback}
-      onAgain={() => { if (chat.friend) { void callFriend(chat.language, handsFree); return; } setFeedback(null); setChat(startChat(chat.language, chat.scene, chat.focus, chat.words, chat.register, chat.partner, chat.prepared)); }}
+      // The feedback kept and settled corrections: the next conversation brings back what's left.
+      onFeedback={(f) => { setFeedback(f); if (f) reload(); }}
+      onAgain={() => { if (chat.friend) { void callFriend(chat.language, handsFree); return; } setFeedback(null); setChat(withEarlier(startChat(chat.language, chat.scene, chat.focus, chat.words, chat.register, chat.partner, chat.prepared), earlier)); }}
       onDone={onClose}
     />
   );

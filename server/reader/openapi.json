@@ -4020,7 +4020,7 @@
     "/api/journal": {
       "get": {
         "summary": "Journal Home",
-        "description": "The language's entries, newest first; the kinds of mistake their first checks found in\nthe last `days` days (0: all of them), most frequent first; and the study day's idea, with\na few of the words being learned. Reads only.",
+        "description": "The language's entries, newest first; the kinds of mistake their first checks, Situations\nand Sentences found in the last `days` days (0: all of them), most frequent first; and the\nstudy day's idea, with a few of the words being learned. Reads only.",
         "operationId": "journal_home_api_journal_get",
         "parameters": [
           {
@@ -4832,6 +4832,75 @@
         }
       }
     },
+    "/api/corrections": {
+      "get": {
+        "summary": "Corrections To Say",
+        "description": "Lines corrected in Situations and Sentences in the last 60 days and not said right since,\nthe newest of each kind of mistake first: what the next scene brings back. Reads only.",
+        "operationId": "corrections_to_say_api_corrections_get",
+        "parameters": [
+          {
+            "name": "language",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "enum": [
+                "th",
+                "es",
+                "de",
+                "fr",
+                "ru",
+                "el",
+                "pl",
+                "nb",
+                "ja",
+                "en",
+                "tok"
+              ],
+              "type": "string",
+              "title": "Language"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CorrectionsOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/situations/turn": {
       "post": {
         "summary": "Situation Turn",
@@ -4894,6 +4963,7 @@
     "/api/situations/feedback": {
       "post": {
         "summary": "Situation Feedback",
+        "description": "The learner's lines checked, and the ones that needed a fix kept (corrections.py): `kept`\nis how many. Never grades a card.",
         "operationId": "situation_feedback_api_situations_feedback_post",
         "parameters": [
           {
@@ -6957,7 +7027,7 @@
     "/api/week": {
       "get": {
         "summary": "Get Week",
-        "description": "A study week in a language, from `start` (the phone's start of its study week, an ISO time\nwith its offset) for seven days: time spent reading, listening and speaking, the phone's\nmisses (reasons given on Again, Forms practice), and the grammar points and journal\ncorrections missed most.",
+        "description": "A study week in a language, from `start` (the phone's start of its study week, an ISO time\nwith its offset) for seven days: time spent reading, listening and speaking, the phone's\nmisses (reasons given on Again, Forms practice), the grammar points missed most, and what\nthe journal, Situations and Sentences corrected.",
         "operationId": "get_week_api_week_get",
         "parameters": [
           {
@@ -10153,6 +10223,11 @@
               }
             ],
             "title": "Speaker"
+          },
+          "keep": {
+            "type": "boolean",
+            "title": "Keep",
+            "default": false
           }
         },
         "type": "object",
@@ -10856,6 +10931,69 @@
           "verbs"
         ],
         "title": "ConjugationsIn"
+      },
+      "CorrectionOut": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "situations",
+              "sentences"
+            ],
+            "title": "Source"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "written": {
+            "type": "string",
+            "title": "Written"
+          },
+          "corrected": {
+            "type": "string",
+            "title": "Corrected"
+          },
+          "note": {
+            "type": "string",
+            "title": "Note"
+          },
+          "at": {
+            "type": "string",
+            "title": "At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "source",
+          "name",
+          "written",
+          "corrected",
+          "note",
+          "at"
+        ],
+        "title": "CorrectionOut"
+      },
+      "CorrectionsOut": {
+        "properties": {
+          "corrections": {
+            "items": {
+              "$ref": "#/components/schemas/CorrectionOut"
+            },
+            "type": "array",
+            "title": "Corrections"
+          }
+        },
+        "type": "object",
+        "required": [
+          "corrections"
+        ],
+        "title": "CorrectionsOut"
       },
       "CueIn": {
         "properties": {
@@ -12279,6 +12417,23 @@
           "corrected": {
             "type": "string",
             "title": "Corrected"
+          },
+          "note": {
+            "type": "string",
+            "title": "Note"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "journal",
+              "situations",
+              "sentences"
+            ],
+            "title": "Source"
+          },
+          "at": {
+            "type": "string",
+            "title": "At"
           }
         },
         "type": "object",
@@ -12291,7 +12446,10 @@
           "was",
           "now",
           "written",
-          "corrected"
+          "corrected",
+          "note",
+          "source",
+          "at"
         ],
         "title": "JournalKindOut"
       },
@@ -15590,6 +15748,14 @@
             "title": "Remember",
             "default": false
           },
+          "earlier": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "maxItems": 4,
+            "title": "Earlier"
+          },
           "particle": {
             "anyOf": [
               {
@@ -16748,6 +16914,20 @@
             },
             "type": "array",
             "title": "Journal"
+          },
+          "situations": {
+            "items": {
+              "$ref": "#/components/schemas/JournalMissesOut"
+            },
+            "type": "array",
+            "title": "Situations"
+          },
+          "sentences": {
+            "items": {
+              "$ref": "#/components/schemas/JournalMissesOut"
+            },
+            "type": "array",
+            "title": "Sentences"
           }
         },
         "type": "object",
@@ -16757,7 +16937,9 @@
           "speaking_seconds",
           "misses",
           "grammar",
-          "journal"
+          "journal",
+          "situations",
+          "sentences"
         ],
         "title": "WeekOut"
       },

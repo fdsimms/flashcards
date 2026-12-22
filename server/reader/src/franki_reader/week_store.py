@@ -1,11 +1,12 @@
 """A study week, for the app's weekly review (src/core/week.ts; docs/read-and-listen/architecture.md,
 "Weekly review"): time spent reading, listening and speaking in a language over [start, end), and
 what went wrong most: the reasons given on Again and Forms practice misses (sent by the phone,
-`add_misses`), grammar drills and the journal. Speaking time and the phone's misses are kept for it
+`add_misses`), grammar drills, the journal, and what Situations and Sentences corrected. Speaking time and the phone's misses are kept for it
 alone; the rest is read from what's already kept."""
 
 import sqlite3
 from collections import Counter
+from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import UTC, datetime
 
@@ -165,12 +166,35 @@ def journal_misses(
     conn: sqlite3.Connection, language: Code, start: datetime, end: datetime
 ) -> list[JournalMisses]:
     """The journal's corrections in [start, end), counted by kind (a case ending by its case), most first."""
-    out = []
-    for grp, kind, count in conn.execute(
+    rows = conn.execute(
         """SELECT grp, kind, COUNT(*) FROM journal_mistakes WHERE language = ? AND at >= ? AND at < ?
            GROUP BY grp, kind""",
         (language, start.isoformat(), end.isoformat()),
-    ):
+    )
+    return _by_kind(rows)
+
+
+def correction_misses(
+    conn: sqlite3.Connection, language: Code, start: datetime, end: datetime
+) -> dict[str, list[JournalMisses]]:
+    """What Situations and Sentences corrected in [start, end) (corrections.py), by where it was made,
+    each counted as the journal's are."""
+    window = (language, start.isoformat(), end.isoformat())
+    return {
+        source: _by_kind(
+            conn.execute(
+                """SELECT grp, kind, COUNT(*) FROM corrections
+                   WHERE source = ? AND language = ? AND at >= ? AND at < ? GROUP BY grp, kind""",
+                (source, *window),
+            )
+        )
+        for source in ("situations", "sentences")
+    }
+
+
+def _by_kind(rows: Iterable[tuple[str, str, int]]) -> list[JournalMisses]:
+    out = []
+    for grp, kind, count in rows:
         case = grp[5:] if grp.startswith("case:") else None
         point = kind if kind not in journal.GENERAL and kind in grammar.POINTS else None
         out.append(JournalMisses(grp, journal.kind_name(kind, case), point, int(count)))

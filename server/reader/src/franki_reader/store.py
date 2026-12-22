@@ -637,7 +637,23 @@ CREATE TABLE IF NOT EXISTS journal_mistakes (
     now TEXT NOT NULL,
     written TEXT NOT NULL,
     corrected TEXT NOT NULL,
-    at TEXT NOT NULL
+    at TEXT NOT NULL,
+    -- Why it changed, for the Mistakes page's example.
+    note TEXT NOT NULL DEFAULT ''
+);
+-- Lines corrected in Situations and Sentences (corrections.py): `source` is which, `grp` what it's
+-- counted under, `done_at` when it stopped being brought back (said right since, or made again).
+CREATE TABLE IF NOT EXISTS corrections (
+    id INTEGER PRIMARY KEY,
+    language TEXT NOT NULL,
+    source TEXT NOT NULL,
+    grp TEXT NOT NULL,
+    kind TEXT NOT NULL,
+    written TEXT NOT NULL,
+    corrected TEXT NOT NULL,
+    note TEXT NOT NULL,
+    at TEXT NOT NULL,
+    done_at TEXT
 );
 
 -- Grammar points Claude wrote once a language's catalog was nearly all practiced or known
@@ -975,6 +991,9 @@ def connect(path: Path | str) -> sqlite3.Connection:
     if "published" not in video_columns:
         # The day the video was published (YYYY-MM-DD, from the phone); empty before 19 December 2026.
         conn.execute("ALTER TABLE video_texts ADD COLUMN published TEXT NOT NULL DEFAULT ''")
+    if "note" not in {r[1] for r in conn.execute("PRAGMA table_info(journal_mistakes)")}:
+        # Why the journal's mistake changed; empty before 22 December 2026.
+        conn.execute("ALTER TABLE journal_mistakes ADD COLUMN note TEXT NOT NULL DEFAULT ''")
     if "language" not in {r[1] for r in conn.execute("PRAGMA table_info(podcast_follows)")}:
         # Shows followed before they had a language were all Thai, as everything from before Spanish was.
         conn.execute("ALTER TABLE podcast_follows ADD COLUMN language TEXT NOT NULL DEFAULT 'th'")

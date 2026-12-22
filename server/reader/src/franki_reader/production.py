@@ -2,8 +2,9 @@
 language): their own way of saying a Sentences prompt (Check mine) or a cram's line (Check and
 save), and a sentence pattern of their own (New frame's Check with Claude).
 
-Asked only on the owner's tap, one call each, never ahead of time, and the answer isn't kept: what
-it cost goes in `call_costs` as "production". Nothing here grades a card. The app shows the answer;
+Asked only on the owner's tap, one call each, never ahead of time, and the answer isn't kept, except
+that a Sentences attempt's first correction is (corrections.py): what it cost goes in `call_costs` as
+"production". Nothing here grades a card. The app shows the answer;
 the owner marks a sentence Missed it or Got it themselves, or nothing at all.
 """
 
@@ -82,6 +83,14 @@ SCHEMA: dict[str, Any] = {
 }
 
 
+KIND_FIELDS = ("kind", "case", "governor")
+KIND_SCHEMA: dict[str, Any] = {
+    **SCHEMA,
+    "properties": {**SCHEMA["properties"], **{k: {"type": "string"} for k in KIND_FIELDS}},
+    "required": [*SCHEMA["required"], *KIND_FIELDS],
+}
+
+
 class ProductionFailed(Exception):
     """Written to be shown as it is. `usage` is what the failed call was billed for, when Claude
     answered at all: the caller keeps it (store.save_call_cost)."""
@@ -101,6 +110,9 @@ class AttemptRequest:
     reference: str = ""  # translate: the sentence written for it
     # Whose forms the learner uses about themselves (speaker.py); None when they haven't said.
     learner: Learner | None = None
+    # The sentence that asks for the kind of its mistake (corrections.kind_ask), when the correction
+    # is kept; empty asks for none.
+    kind_ask: str = ""
 
 
 # The checked answer, and what asking for it cost.
@@ -278,10 +290,16 @@ async def ask_structured(
 def claude_attempt(client: anthropic.AsyncAnthropic) -> CheckAttempt:
     async def check(request: AttemptRequest) -> tuple[dict[str, Any], Usage]:
         system = FRAME_SYSTEM if request.kind == "frame" else TRANSLATE_SYSTEM
-        answer, used = await ask_structured(client, system, attempt_message(request), SCHEMA)
+        schema = SCHEMA if not request.kind_ask else KIND_SCHEMA
+        answer, used = await ask_structured(
+            client, system + request.kind_ask, attempt_message(request), schema
+        )
         cleaned = clean_attempt(answer, request)
         if cleaned is None:
             raise ProductionFailed("Claude didn't check this. Try again in a moment.", used)
+        if request.kind_ask and cleaned["verdict"] != "right":
+            # As Claude named it: the route keeps it (corrections.py) and answers with what it kept.
+            cleaned["kind"] = {k: answer.get(k) for k in KIND_FIELDS}
         return cleaned, used
 
     return check

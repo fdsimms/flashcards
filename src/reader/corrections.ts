@@ -1,66 +1,76 @@
-// Corrections kept from a rehearsal (Situations, started from a cram): the lines of the owner's that
-// needed a fix, kept on the phone when they tap Keep these, so Theme ideas can aim at what they keep
-// getting wrong. Pure, so it's tested; kept in the documents folder (correctionsStorage.ts). Nothing here
-// grades a card, writes a note or leaves the phone except as a line of what to aim at in a theme request.
-import type { Language, SituationFeedback } from './api';
+// Corrections brought back (docs/read-and-listen/architecture.md, "Mistakes that come back"): each line that
+// needed a fix in Situations or Sentences is kept by the server (corrections.py) as its check comes back. The
+// next scene shows a couple before it starts, Claude gives a chance to say each right, and How it went says
+// whether that happened. Theme ideas aim at them too. Pure, so it's tested; nothing here grades a card, and a
+// correction never becomes one.
+import type { Correction, EarlierOutcome, Language } from './api';
 
+/** How many come back before a scene: few enough to hold in mind while talking. */
+export const BRING_BACK = 2;
+/** A correction kept on the phone is dropped after this many days, as the server stops bringing its own back. */
+export const KEPT_DAYS = 60;
+/** The most lines of corrections a theme request carries, and the longest one (the server's `MAX_WEAK_CHARS`). */
+export const KEPT_LINES_MAX = 4;
+export const KEPT_LINE_CHARS = 120;
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** The line under the ones shown before a scene. */
+export const chanceLine = (n: number): string => (n === 1 ? 'Claude will give you a chance to use it.' : 'Claude will give you a chance to use both.');
+
+/** Under the lines checked: how many of them are on the Mistakes page now. */
+export const keptLine = (n: number): string => (n === 1 ? '1 correction kept in Mistakes.' : `${n} corrections kept in Mistakes.`);
+
+/** How one went, in How it went. */
+export function outcomeLine(outcome: EarlierOutcome['outcome']): string {
+  switch (outcome) {
+    case 'right': return 'You got it right this time.';
+    case 'missed': return 'You missed it again. It comes back next time.';
+    case 'unused': return "It didn't come up. It comes back next time.";
+  }
+}
+
+/** The corrections shown before a conversation with how each went, in the order they were shown; none for an older server's answer. */
+export function outcomesOf(shown: readonly Correction[], outcomes: readonly EarlierOutcome[] | undefined): { correction: Correction; outcome: EarlierOutcome['outcome'] }[] {
+  return shown.flatMap((correction) => {
+    const found = outcomes?.find((o) => o.id === correction.id);
+    return found ? [{ correction, outcome: found.outcome }] : [];
+  });
+}
+
+/** What to tell the theme request about: a line for each of the newest corrections, at most `KEPT_LINES_MAX`. */
+export function correctionLines(list: readonly { said: string; corrected: string; at: number }[]): string[] {
+  return [...list]
+    .sort((a, b) => b.at - a.at)
+    .slice(0, KEPT_LINES_MAX)
+    .map((c) => `Mistake in a conversation: said "${c.said}", corrected to "${c.corrected}"`.slice(0, KEPT_LINE_CHARS));
+}
+
+// ==== Kept on the phone ====
+
+/**
+ * A correction kept with Keep these, before the server kept them itself (22 December 2026). Nothing adds to
+ * these any more; they're read until they're `KEPT_DAYS` old, since they were kept for the theme ideas.
+ */
 export interface KeptCorrection {
   language: Language;
   /** The owner's line as they said it. */
   said: string;
   /** The same line with only its mistakes fixed. */
   corrected: string;
-  note: string;
   /** When it was kept, epoch ms. */
   at: number;
 }
 
-/** The most corrections kept, across languages; the oldest go first. */
-export const MAX_KEPT = 30;
-/** A correction not looked at in this many days is dropped: what was wrong once is no guide for ever. */
-export const KEPT_DAYS = 60;
-/** The most lines of kept corrections a theme request carries, and the longest one (the server's `MAX_WEAK_CHARS`). */
-export const KEPT_LINES_MAX = 4;
-export const KEPT_LINE_CHARS = 120;
-
-const DAY_MS = 24 * 60 * 60 * 1000;
-
-/** The lines of a rehearsal with a fix worth keeping: not right, with a correction that differs from what was said. `mine` holds the owner's lines by index. */
-export function keepable(feedback: SituationFeedback, mine: ReadonlyMap<number, string>): Pick<KeptCorrection, 'said' | 'corrected' | 'note'>[] {
-  const out: Pick<KeptCorrection, 'said' | 'corrected' | 'note'>[] = [];
-  for (const l of feedback.lines) {
-    const said = (mine.get(l.index) ?? '').replace(/\s+/g, ' ').trim();
-    const corrected = l.corrected.replace(/\s+/g, ' ').trim();
-    if (l.verdict !== 'right' && said && corrected && corrected !== said) out.push({ said, corrected, note: l.note.trim() });
-  }
-  return out;
-}
-
-/** The list with `items` kept for `language`: newest first, one already kept not kept twice, the old dropped, at most `MAX_KEPT`. */
-export function keep(list: readonly KeptCorrection[], language: Language, items: readonly Pick<KeptCorrection, 'said' | 'corrected' | 'note'>[], now: number): KeptCorrection[] {
-  const seen = new Set<string>();
-  const key = (c: Pick<KeptCorrection, 'language' | 'said' | 'corrected'>) => `${c.language}\n${c.said}\n${c.corrected}`;
-  const fresh = items.map((i) => ({ ...i, language, at: now }));
-  const out: KeptCorrection[] = [];
-  for (const c of [...fresh, ...list]) {
-    if (now - c.at >= KEPT_DAYS * DAY_MS || seen.has(key(c))) continue;
-    seen.add(key(c));
-    out.push(c);
-  }
-  return out.slice(0, MAX_KEPT);
-}
-
-/** What to tell the theme request about `language`'s kept corrections: a line for each of the newest, at most `KEPT_LINES_MAX`. */
-export function keptLines(list: readonly KeptCorrection[], language: Language, now: number): string[] {
-  return list
-    .filter((c) => c.language === language && now - c.at < KEPT_DAYS * DAY_MS)
-    .sort((a, b) => b.at - a.at)
-    .slice(0, KEPT_LINES_MAX)
-    .map((c) => `Mistake in a rehearsal: said "${c.said}", corrected to "${c.corrected}"`.slice(0, KEPT_LINE_CHARS));
-}
-
 export function parseKept(raw: unknown): KeptCorrection[] {
   if (!Array.isArray(raw)) return [];
-  return raw.filter((c): c is KeptCorrection => typeof c?.language === 'string' && typeof c?.said === 'string' && typeof c?.corrected === 'string'
-    && typeof c?.note === 'string' && typeof c?.at === 'number');
+  return raw.filter((c): c is KeptCorrection => typeof c?.language === 'string' && typeof c?.said === 'string' && typeof c?.corrected === 'string' && typeof c?.at === 'number');
+}
+
+/** `language`'s corrections for the theme ideas: the server's, and any still kept on the phone. */
+export function themeCorrections(server: readonly Correction[], phone: readonly KeptCorrection[], language: Language, now: number): { said: string; corrected: string; at: number }[] {
+  return [
+    ...server.map((c) => ({ said: c.written, corrected: c.corrected, at: Date.parse(c.at) })),
+    ...phone.filter((c) => c.language === language && now - c.at < KEPT_DAYS * DAY_MS),
+  ];
 }

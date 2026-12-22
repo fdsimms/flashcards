@@ -242,9 +242,11 @@ export type Register = 'casual' | 'neutral' | 'formal' | 'slang';
 // the mistakes fixed, and theirs as written when it's right. Never kept, never graded.
 export type WritingVerdict = 'right' | 'almost' | 'wrong';
 // `hints` say where each mistake is and what kind, never the fix: shown before the correction, for another try (absent from an older server).
-export type WritingCheck = { verdict: WritingVerdict; corrected: string; english: string; notes: string[]; hints?: string[] };
+// `mistake`: what kind it was, when the correction was kept (a Sentences attempt's first check, `keep`).
+export type WritingCheck = { verdict: WritingVerdict; corrected: string; english: string; notes: string[]; hints?: string[]; mistake?: LineMistake };
 export type WritingRequest =
-  | { kind: 'translate'; language: Language; attempt: string; english: string; reference: string }
+  // `keep`: a Sentences attempt's first check, whose correction is kept in Mistakes.
+  | { kind: 'translate'; language: Language; attempt: string; english: string; reference: string; keep?: boolean }
   // A sentence pattern with ___ where a word goes (New frame): `meaning` names the kinds of word that fill it.
   | { kind: 'frame'; language: Language; attempt: string; english: string; meaning: string };
 // A native speaker's recording of a word, found on Wikimedia Commons (server/reader routes/native.py).
@@ -286,16 +288,22 @@ export type SentencePrompt = { id: number; word: string; meaning: string; senten
 export type SentenceWait = 'writing' | 'capped' | 'no_words' | 'no_key';
 
 // Situations (server/reader situations.py): a scene talked through with Claude. The app holds the conversation
-// and sends it with each turn; the server keeps nothing. `roles` come with the first turn and go back with every
+// and sends it with each turn; the server keeps only the lines that needed a fix (`Correction`). `roles` come with the first turn and go back with every
 // one after it.
 export type SituationRoles = { you: string; them: string; name: string; gender: 'male' | 'female' };
 export type SituationLine = { speaker: 'them' | 'you'; text: string; /* one of theirs that asked the learner to say the line before it again */ repeat?: boolean };
 // `focus`: a grammar topic the scene practices (Your topics), so the other person uses it and the feedback comments on it.
 export type SituationFocus = { title: string; lead: string };
-export type SituationConversation = { language: Language; scene: string; roles: SituationRoles | null; lines: SituationLine[]; focus?: SituationFocus; /* words from a cram being rehearsed, each "word (meaning)", for the other person to work in */ words?: string[]; /* how casual or formal the other person's lines are; the server's Settings register when left out */ register?: RegisterLevel; /* 'tutor': the other person is the learner's own tutor in a lesson; 'friend': Just talk, a friend catching up, its roles set from the first turn; left out, whoever the scene calls for */ partner?: 'tutor' | 'friend'; /* Just talk: what the friend remembers about the learner, and whether the feedback says what to remember next */ memory?: string[]; remember?: boolean; /* what the learner prepared (a cram's talking points, labeled lines), for the tutor to steer by */ prepared?: string[]; /* Thai only: the learner's polite ending, so their own lines are judged as a man's or a woman's */ particle?: 'khrap' | 'kha' };
+export type SituationConversation = { language: Language; scene: string; roles: SituationRoles | null; lines: SituationLine[]; focus?: SituationFocus; /* words from a cram being rehearsed, each "word (meaning)", for the other person to work in */ words?: string[]; /* how casual or formal the other person's lines are; the server's Settings register when left out */ register?: RegisterLevel; /* 'tutor': the other person is the learner's own tutor in a lesson; 'friend': Just talk, a friend catching up, its roles set from the first turn; left out, whoever the scene calls for */ partner?: 'tutor' | 'friend'; /* Just talk: what the friend remembers about the learner, and whether the feedback says what to remember next */ memory?: string[]; remember?: boolean; /* corrections brought back in this conversation, by id (`Correction`) */ earlier?: number[]; /* what the learner prepared (a cram's talking points, labeled lines), for the tutor to steer by */ prepared?: string[]; /* Thai only: the learner's polite ending, so their own lines are judged as a man's or a woman's */ particle?: 'khrap' | 'kha' };
 // One of their lines: its words split and glossed as a text's are, the words that count as unknown, whether it
 // ends the scene, and its recording's key (null without one).
 export type SituationTurn = { line: string; english: string; words: Word[]; unknown: string[]; done: boolean; /* they asked the learner to say the last line again: they couldn't make out what it meant */ repeat?: boolean; audio: string | null; /* null when not recorded: Azure's voices are off, or it failed */ roles?: SituationRoles };
+/** A line corrected in Situations or Sentences and not said right since (server/reader corrections.py), which the next scene brings back. */
+export type Correction = Schemas['CorrectionOut'];
+/** How one brought back went: said right, missed again, or never needed. */
+export type EarlierOutcome = { id: number; outcome: 'right' | 'missed' | 'unused' };
+/** What a corrected line's mistake was, named as the journal's are (`JournalMistake`). */
+export type LineMistake = Pick<JournalMistake, 'kind' | 'name' | 'case' | 'governor'>;
 export type SituationFeedback = {
   lines: {
     index: number; verdict: WritingVerdict; corrected: string; note: string;
@@ -303,8 +311,14 @@ export type SituationFeedback = {
     heard?: string;
     /** The English of what the line says as Claude read it, even when it was wrong; '' when none came back. Missing from an older server. */
     meant?: string;
+    /** What kind of mistake it had, null for a right line; missing from an older server. */
+    mistake?: LineMistake | null;
   }[];
   words: { word: string; english: string; why: 'asked' | 'heard' }[];
+  /** How each correction brought back in this conversation went (`earlier`); missing from an older server, or with none. */
+  earlier?: EarlierOutcome[];
+  /** How many of these lines were kept in Mistakes; missing from an older server. */
+  kept?: number;
   /** Just talk with its memory on: what the friend will remember from this conversation, each a sentence to the learner. */
   remember?: string[];
 };
@@ -1258,6 +1272,8 @@ export function createApi(
     sentences: (language: Language, count: number) =>
       call<{ sentences: SentencePrompt[]; wait: SentenceWait | null }>('POST', '/api/sentences', { language, count }),
     // A take of the owner's (base64 WAV) scored against the text it should say. The take isn't kept.
+    // What the next scene brings back: lines corrected in Situations and Sentences and not said right since.
+    corrections: (language: Language) => call<Schemas['CorrectionsOut']>('GET', `/api/corrections?language=${language}`).then((got) => got.corrections),
     situationScenes: (language: Language) => call<string[]>('GET', `/api/situations/scenes?language=${language}`),
     // `speak` false asks for no recording: the app reads the line with the phone's voice (the Azure voices setting is off).
     situationTurn: (conversation: SituationConversation, speak = true) => call<SituationTurn>('POST', '/api/situations/turn', { ...conversation, speak }),

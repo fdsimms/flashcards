@@ -401,11 +401,12 @@ a paragraph or more on anything, kept over time.
   comparable. A case ending also names the case it should be in and the word that decides it.
 - **The counts are the first check's mistakes** (`journal_mistakes`), the ones made before any hint,
   so trying again never changes them. The tool shows the three most frequent of the last 60 days;
-  Mistakes shows them all, 60 days or all time, each with its latest example.
+  Mistakes shows them all, 60 days or all time, each with its latest example. Both count what Situations
+  and Sentences corrected too ("Mistakes that come back").
 - **What they steer** (the owner, 27 November 2026, after the mock's "counts as a miss in the drill
   that practices it" turned out not to hold for grammar, whose drills keep no miss tallies): a case
   ending counts as a miss in Which case, under its case and the governor that took it
-  (`mistakePatterns` in src/tools/cases.ts, only on a first check), and Which case joins Today's extras
+  (`markCaseMistakes`, `mistakePatterns` in src/tools/cases.ts, only on a first check), and Which case joins Today's plan's drills
   (`EXTRA_TOOLS`), so a language whose writing keeps getting cases wrong is offered it there. A
   practiced point with a recent mistake isn't rotated out (Grammar, Rotation). Any other point offers
   Use it in texts, a tap that sets it to Practice. Nothing touches a card's schedule.
@@ -421,6 +422,32 @@ a paragraph or more on anything, kept over time.
   a bracket the entry has), with Add to deck, which goes through the note queue as Situations' words do.
 - **The day's idea** is one of `journal.IDEAS`, the same all study day, with up to three of the words
   being learned (`pick_stretch`, never one waiting for its review). Writing about it is optional.
+
+## Mistakes that come back
+
+22 December 2026, the owner, from a mock (the audit's idea 4, option A). Claude corrected each line in Situations and
+Sentences, and then the correction was gone: nothing said whether it was made again, and the weekly focus counted the
+journal's mistakes only.
+
+- **Kept by themselves, on the server** (`corrections.py`, the `corrections` table), as each check comes back: every line
+  of a conversation's feedback that needed a fix (Just talk's too), and a Sentences attempt's first check (`keep` on
+  `POST /api/production/check`; a second try would count the same mistake twice, as in the journal). The same check asks
+  Claude for the mistake's kind from the journal's own list (`kind_ask`), so all three count together. A line with no
+  mistake to name (an English word asked for in [brackets]) isn't kept. A line written in Latin letters is kept as it was
+  heard, in the language's script. Asking for the same feedback again within ten minutes doesn't keep it twice.
+- **Shown before the next conversation, then given a chance** (`GET /api/corrections`, `SituationEarlier.tsx`): the newest
+  of each kind first, two at a time (`BRING_BACK`), from the last 60 days. Their ids go with each turn (`earlier`), and the
+  prompt asks the other person to say something whose natural answer needs the same structure, never to quote, list or
+  correct them, and to leave one out when nothing leads to it.
+- **How it went says what happened to each**: said right (it stops coming back), missed again (the newer correction takes
+  its place) or it didn't come up (it comes back next time). Claude judges it with the feedback, and one it says nothing
+  usable of counts as not having come up.
+- **Mistakes and the week count all three** (`journal_store.tallies`, `week_store.correction_misses`): each kind says where
+  and when it was last made. A case ending counts as a miss in Which case from any of them.
+- **Rows are never deleted**, so All time and an earlier week's review keep their counts; 60 days only limits what's
+  brought back.
+- **Not a card, not a rating.** A round of its own (fix your old sentences, option B) was turned down as too close to Say it
+  back, which the owner had taken out.
 
 ## From zero
 
@@ -659,7 +686,7 @@ Situations mode, made live. A scene (one of the topic ideas, `suggestions.py`, b
 typed in English) talked through with Claude, who plays the other person from the deck's words; the
 Practice tab's Situations tool (`src/ui/tools/SituationsTool.tsx`).
 
-- **Nothing is kept on the server** (`situations.py`). The app holds the conversation
+- **Only the corrections are kept on the server** (`situations.py`; "Mistakes that come back"). The app holds the conversation
   (`src/reader/situations.ts`) and sends all of it with each turn (`POST /api/situations/turn`); the
   first turn also chooses the two parts, a first name and a gender for the other person, which the app
   sends back from then on. At most 40 lines.
@@ -715,7 +742,7 @@ Duolingo's video call, whose partner remembers what you tell them. A card above 
 - **Call** starts hands-free when Answer by speaking is on for the language; Type instead doesn't.
   Feedback, words to add and the time counted are Situations' own.
 - **Memory is kept on the phone, not the server** (`justTalkStorage.ts`, a file in the documents
-  folder), so the server still keeps nothing of a conversation. Up to `MEMORY_MAX` (20) sentences a
+  folder), so the server still keeps nothing of a conversation but its corrections. Up to `MEMORY_MAX` (20) sentences a
   language, written to the learner ("You spent last weekend in Kraków."), are sent with each turn
   (`memory`) and put in the cached system prompt. With it on (`remember`), the feedback call also
   returns up to five new ones (`clean_remember`: none already remembered, no em dash), kept as they
@@ -940,7 +967,7 @@ Talking points for a lesson with a tutor (19 November 2026, the owner: from a vi
 - **A rehearsal talks with your tutor by default** (made neutral on 30 November 2026, above; 22 November 2026, the owner: for cram themes "it's usually going to be me talking to my tutor"). Left to itself, Claude picked a part for the theme (a race volunteer for "Race day and my time"). The Rehearse start screen now has Your tutor / A scene; Your tutor is the default (`rehearsalOf` reads `partner`, anything but `scene` is the tutor) and `SituationIn.partner: "tutor"` makes the prompt cast Claude as the learner's tutor asking about the theme (`Conversation.tutor`). It is sent only when chosen, so Practice's scene picker is unchanged, and Play it again keeps it.
 - **The tutor steers by the talking points** (22 November 2026, the owner's product pass). A rehearsal used to get only a title and words, so "rehearse this theme with your tutor" was a general chat. Rehearse now sends the talking points as labeled lines (`preparedLines`: "Topic", "You'll say", "You ask", "They may ask you ... (your answer: ...)"; `prepared` on `SituationIn`, up to `MAX_PREPARED`), only when the partner is the tutor, and the turn's prompt gives the tutor the list as background, not a script (23 November 2026, the owner: a reply to a made-up story about being chased jumped straight to the next prepared question, "felt pretty forced"): follow what the learner actually says, ask an expected question only once the conversation reaches that topic on its own, never steer back to the list or try to cover all of it, and never read it out. The scene is the one talking point's title, else what the cram is for (`talkScene`), and the words go shakiest first (`practiceOrder`).
 - **The talking points reach the lesson and Listen** (22 November 2026, the owner's product pass; mocked and picked). Lesson mode shows them first, one open at a time, with what you'll say, then the tutor's questions with your answers, then You could ask them checked off as asked (`CramTalk.asked`), then Questions about the language (the typed ones, formerly Ask my tutor), then the word tiles, with the jot field in the footer. Listen's audio lesson teaches up to `LESSON_TALK_LINES` of the learner's own lines (each talking point's first line to say, then its first answer, then its first question, then the rest) and then the words, missed and not-yet-solid first (`cramLessonPhrases`), set in `talkScene`; the lesson counts as made for the words and lines it was given (`lessonIsCurrent`). On the cram's Talking points screen (`CramTalks`) a talking point is folded to what it holds, and its ⋯ menu edits one of its lines to say (Read & Listen's writing check writes the English and offers a correction, `LineEditor`, `withTalkLine`) or removes it.
-- **Keep these** (`src/reader/corrections.ts`, `correctionsStorage.ts`). After a rehearsal's How it went, "Keep these" stores the lines that needed a fix (what was said, the correction, the note) in `kept-corrections.json` in the documents folder, on the phone only, up to 30, none older than 60 days, and only when tapped. Theme ideas adds the newest four for the language to what Practice has been missing, as lines like `Mistake in a rehearsal: said "X", corrected to "Y"` (`combineWeakSpots`: Practice's up to four first). Those lines go to Claude with the theme request, as the lines already do in Situations. Nothing is added to the deck or graded.
+- **What it corrected aims the next theme ideas** (`themeCorrections`, `src/reader/corrections.ts`): the newest four corrections kept from Situations and Sentences ("Mistakes that come back") join what Practice has been missing, as lines like `Mistake in a conversation: said "X", corrected to "Y"` (`combineWeakSpots`: Practice's up to four first). A Keep these button used to store them on the phone, for a rehearsal only; the phone's old file is still read until its corrections are 60 days old. Nothing is added to the deck or graded.
 - **Talk it through in English** (22 November 2026, the owner: "use English to figure out what I want to say during a cram session") **became planning's first step** (29 November 2026, the owner, from the review below: talking points and Talk it through took the same input to similar ends, with nothing linking them). `CramSay.tsx` (the `cram-say` route) opens on one box, "What happened, or what you'd want to say" (with the dictation mic), and **Have Claude ask me instead**, one short English question at a time (`POST /api/cram/say/ask`, up to `SAY_QUESTIONS`, plain text, not checked beyond its length; cheap model, cost kept as "cram_say"). **Write my talking points** sends what was said as `said` to `POST /api/cram/themes`, which writes one talking point from it alone (`SAID` and `SAID_SAYS` in `cram_themes.py`; one kept, and one with nothing to say dropped), checked against the learner's lexicon and gender as ideas are. The result shows with Comfortable/Stretch and **Change what I said**; **Keep these** saves it and what was said, and hands its words and the new ones it needs to the words step (`planned`, `themeStore.ts`). With the box left blank, the button is **Get ideas**. The old `/api/cram/say/lines` (lines with their missing words, and a summary) went: what it found is now the talking point's lines and new words. The chat lives in memory only. Nothing here grades or writes.
 - **Hands-free** (28 November 2026, the owner, from a mock with each recommendation picked). Talk hands-free, beside Start on the scene screen and the rehearsal screen, turns a scene into a spoken back-and-forth: their line plays, the microphone opens by itself in the scene's language, a pause of about a second ends the owner's line, and the line waits `REVIEW_MS` (2 seconds, a bar) before it's sent, so a misheard word can be fixed with a tap, which puts it in the box to type and send. Holding Say it in English listens in English and puts the word in [brackets], which the turn already handles as a typed one. The loop is `src/reader/handsFree.ts` (pure, tested) run by `useHandsFree` (`src/ui/tools/`): their line counts as over once the sound tracker (`sounding`) has gone quiet after it began, or after `SOUND_START_MS` if it never began; `MAX_SILENT` (2) openings in a row that hear nothing pause it. It needs Answer by speaking (without it the button opens Settings, Speaking), keeps the screen awake while it runs (`expo-keep-awake`), and pauses when the app goes to the background, where iOS opens no microphone. Heard only works as it does for typing. It costs what typing does: one turn a line, and Azure only when it's on for Situations.
 - **No personal data as a seed**: a journal or the calendar is never sent; the seeds are the deck, the rounds and Practice only.

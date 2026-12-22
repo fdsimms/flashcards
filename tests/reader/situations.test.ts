@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import type { SituationTurn } from '../../src/reader/api';
+import type { Correction, SituationTurn } from '../../src/reader/api';
 import {
-  bracketed, canFinish, canSend, conversationOf, lineParts, MAX_LINE, MAX_LINES, rehearsalOf, rehearsalParams, REHEARSAL_WORD_MAX, REHEARSAL_WORDS_MAX, PREPARED_LINE_MAX, PREPARED_MAX, startChat, startFriendChat, withMine, withoutMine, withTheirs,
+  bracketed, canFinish, canSend, conversationOf, lineParts, MAX_LINE, MAX_LINES, rehearsalOf, rehearsalParams, REHEARSAL_WORD_MAX, REHEARSAL_WORDS_MAX, PREPARED_LINE_MAX, PREPARED_MAX, startChat, startFriendChat, withEarlier, withMine, withoutMine, withTheirs,
 } from '../../src/reader/situations';
 
 const roles = { you: 'a customer', them: 'the vendor', name: 'Noi', gender: 'female' as const };
@@ -23,6 +23,13 @@ describe('a conversation', () => {
       roles,
       lines: [{ speaker: 'them', text: 'รับอะไรดีคะ' }, { speaker: 'you', text: 'ขอ [mango] ค่ะ' }, { speaker: 'them', text: 'ได้ค่ะ' }],
     });
+  });
+
+  it('sends the corrections it brings back by id, and nothing about them with none', () => {
+    const one: Correction = { id: 7, source: 'situations', name: 'Word order', written: 'a', corrected: 'b', note: '', at: '2026-12-20T10:00:00' };
+    expect(conversationOf(withEarlier(startChat('th', 'x'), [one])).earlier).toEqual([7]);
+    expect(conversationOf(withEarlier(startFriendChat('th', [], false), [one])).earlier).toEqual([7]);
+    expect(conversationOf(withEarlier(startChat('th', 'x'), []))).not.toHaveProperty('earlier');
   });
 
   it('sends which of their lines asked the owner to say it again, so the server can cap them', () => {

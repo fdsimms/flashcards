@@ -121,6 +121,9 @@ export function WeekReview({ repo, api, decks }: {
       forms: fromServer?.forms ?? formsMisses(data.practice, mine, data.start, end),
       grammar: summary?.grammar ?? [],
       journal: summary?.journal ?? [],
+      // Missing from an older server.
+      situations: summary?.situations ?? [],
+      sentences: summary?.sentences ?? [],
     });
   }, [data, language, week, end?.getTime(), summary]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -217,7 +220,7 @@ export function WeekReview({ repo, api, decks }: {
                   <Text style={{ ...type.footnote, color: c.textSecondary }}>{`${t.count} ${t.count === 1 ? 'miss' : 'misses'} · ${sourcesText(t.sources)}`}</Text>
                 </View>
               )) : <Text style={{ ...type.subhead, color: c.textSecondary }}>Nothing marked as missed this week.</Text>}
-              <Help>From the reasons you gave on Again, forms practice{api ? ', grammar drills and your journal' : ''}.</Help>
+              <Help>From the reasons you gave on Again, forms practice{api ? ', grammar drills, your journal, Situations and Sentences' : ''}.</Help>
             </Card>
             {latest ? (
               <Card style={{ gap: space.s }}>

@@ -3,9 +3,10 @@ who plays the other person using words from the owner's deck. The owner's lines 
 (an English word in [brackets] where they don't know one), and at the end Claude says what to fix
 in each and which words are worth adding.
 
-Nothing is kept on the server: the app holds the conversation and sends it with each turn, and
-Claude is asked only when the owner sends a line (one call a turn, never ahead of time). Nothing
-here grades a card or writes a note; a word to add goes to the note queue only on the owner's tap,
+The app holds the conversation and sends it with each turn, and Claude is asked only when the owner
+sends a line (one call a turn, never ahead of time). The only thing kept on the server is each line
+that needed a fix, with its correction (corrections.py), so the next scene can give the learner a
+chance to say it right (`earlier`) and its feedback can say whether they did. Nothing here grades a card or writes a note; a word to add goes to the note queue only on the owner's tap,
 and into the deck only when they save it in the note editor.
 
 Just talk (`friend`) is the same conversation with no scene: the app's friend for the language,
@@ -29,6 +30,15 @@ from anthropic.types.beta import BetaMessageParam, BetaOutputConfigParam, BetaTe
 
 from franki_reader import speaker
 from franki_reader.claude_errors import CUT_OFF, CutOff, NoAnswer, answer_text, didnt_answer
+from franki_reader.corrections import (
+    KIND_PROPERTIES,
+    OUTCOMES,
+    Correction,
+    NewCorrection,
+    Outcome,
+    kind_ask,
+    mistake_of,
+)
 from franki_reader.coverage import Checker, is_word
 from franki_reader.gender import wrong_gender_words
 from franki_reader.generator import MODEL, Usage, usage_of
@@ -180,8 +190,12 @@ FEEDBACK_SCHEMA: dict[str, Any] = {
                     "note": {"type": "string"},
                     "heard": {"type": "string"},
                     "meant": {"type": "string"},
+                    **KIND_PROPERTIES,
                 },
-                "required": ["index", "verdict", "corrected", "note", "heard", "meant"],
+                "required": [
+                    *("index", "verdict", "corrected", "note", "heard", "meant"),
+                    *KIND_PROPERTIES,
+                ],
                 "additionalProperties": False,
             },
         },
@@ -204,15 +218,31 @@ FEEDBACK_SCHEMA: dict[str, Any] = {
 }
 
 
-# Just talk with its memory on: the feedback also says what to remember about the learner.
-REMEMBER_SCHEMA: dict[str, Any] = {
-    **FEEDBACK_SCHEMA,
-    "properties": {
-        **FEEDBACK_SCHEMA["properties"],
-        "remember": {"type": "array", "items": {"type": "string"}},
-    },
-    "required": [*FEEDBACK_SCHEMA["required"], "remember"],
-}
+def feedback_schema(conversation: "Conversation") -> dict[str, Any]:
+    """The feedback's shape: also what to remember (Just talk with its memory on), and how each
+    earlier mistake went when there are any."""
+    extra: dict[str, Any] = {}
+    if conversation.friend and conversation.remember:
+        extra["remember"] = {"type": "array", "items": {"type": "string"}}
+    if conversation.earlier:
+        extra["earlier"] = {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "number": {"type": "integer"},
+                    "outcome": {"type": "string", "enum": list(OUTCOMES)},
+                },
+                "required": ["number", "outcome"],
+                "additionalProperties": False,
+            },
+        }
+    return {
+        **FEEDBACK_SCHEMA,
+        "properties": {**FEEDBACK_SCHEMA["properties"], **extra},
+        "required": [*FEEDBACK_SCHEMA["required"], *extra],
+    }
+
 
 _REMEMBER = (
     f" Then give `remember`: up to {MAX_NEW_MEMORY} things the learner told their friend about"
@@ -286,6 +316,9 @@ class Conversation:
     memory: tuple[str, ...] = ()
     # Whether the feedback also says what to remember from this conversation.
     remember: bool = False
+    # What was corrected in earlier practice and not said right since, shown to the learner before
+    # this conversation: the other person gives them a chance to say each again.
+    earlier: tuple[Correction, ...] = ()
 
 
 # One of their lines as Claude wrote it: {line, english, glosses, done}, plus the roles on the
@@ -296,6 +329,13 @@ GiveFeedback = Callable[[Conversation], Awaitable[tuple[dict[str, Any], Usage]]]
 
 def _focus_text(focus: Focus) -> str:
     return f"{focus.title} ({focus.lead})" if focus.lead else focus.title
+
+
+def _earlier_list(earlier: tuple[Correction, ...]) -> str:
+    return "\n".join(
+        f"{i}. {c.written} -> {c.corrected}{f' ({c.note})' if c.note else ''}"
+        for i, c in enumerate(earlier, 1)
+    )
 
 
 def play_intro(conversation: Conversation) -> str:
@@ -321,6 +361,15 @@ def play_intro(conversation: Conversation) -> str:
             f"The learner is practicing this structure: {_focus_text(conversation.focus)}. Use it "
             "naturally in your own lines where the scene allows, and phrase your questions so the "
             "learner has a natural chance to use it too. Never name it or explain it during the scene."
+        )
+    if conversation.earlier:
+        notes.append(
+            "The learner got these wrong in earlier conversations (what they said, then how it is "
+            f"said):\n{_earlier_list(conversation.earlier)}\n"
+            "Give them a natural chance to say each one right this time: at a moment that fits, say "
+            "or ask something whose natural answer calls for the same structure or word, one at a "
+            "time and not all at the start. Never quote these lines, never mention or correct the "
+            "mistakes, and leave one out when nothing in the conversation leads to it."
         )
     if conversation.words:
         listed = "; ".join(conversation.words)
@@ -414,7 +463,17 @@ def feedback_system(conversation: Conversation) -> str:
         text += f" {judged}"
     if conversation.friend and conversation.remember:
         text += _REMEMBER
-    return text
+    if conversation.earlier:
+        text += (
+            " The learner got these wrong in earlier practice, and their partner tried to give them"
+            " a chance to say each one right (what they said then, and how it is said):\n"
+            f"{_earlier_list(conversation.earlier)}\n"
+            "Give `earlier`: for each, its `number` and its `outcome` in this conversation:"
+            ' "right" when a line of the learner\'s used the same structure or word correctly,'
+            ' "missed" when one got the same thing wrong again (even if another line had it right),'
+            ' and "unused" when none of their lines needed it.'
+        )
+    return text + kind_ask(conversation.language, "each of the learner's lines")
 
 
 def word_list(entries: list[Entry]) -> str:
@@ -680,6 +739,9 @@ def clean_feedback(
                 # Empty when it is only the line again, so the screen shows it only when it adds something.
                 "heard": "" if heard == " ".join(own.split()) else heard,
                 "meant": meant.strip()[:MAX_CHARS] if isinstance(meant, str) else "",
+                "mistake": None
+                if verdict == "right"
+                else mistake_of(item, heard or own, conversation.language),
             }
         )
     words: list[dict[str, str]] = []
@@ -708,7 +770,41 @@ def clean_feedback(
     }
     if conversation.friend and conversation.remember:
         out["remember"] = clean_remember(answer.get("remember"), conversation.memory)
+    if conversation.earlier:
+        out["earlier"] = [
+            {"id": i, "outcome": outcome}
+            for i, outcome in earlier_outcomes(answer.get("earlier"), conversation.earlier).items()
+        ]
     return out
+
+
+def earlier_outcomes(raw: Any, earlier: tuple[Correction, ...]) -> dict[int, Outcome]:
+    """How each earlier mistake went, by its id. One Claude said nothing usable of never came up."""
+    said: dict[int, Outcome] = {}
+    for item in raw if isinstance(raw, list) else []:
+        if not isinstance(item, dict):
+            continue
+        outcome = next((o for o in OUTCOMES if o == item.get("outcome")), None)
+        number = item.get("number")
+        if outcome and isinstance(number, int) and number not in said:
+            said[number] = outcome
+    return {c.id: said.get(i, "unused") for i, c in enumerate(earlier, 1)}
+
+
+def corrections_of(feedback: dict[str, Any], conversation: Conversation) -> list[NewCorrection]:
+    """The lines worth keeping from cleaned feedback: those with a mistake Claude named. A line
+    written in Latin letters is kept as it was heard, in the language's script, since the mistake is
+    in what was said and not in how it was spelled."""
+    return [
+        NewCorrection(
+            ln["heard"] or conversation.lines[ln["index"]].text,
+            ln["corrected"],
+            ln["note"],
+            ln["mistake"],
+        )
+        for ln in feedback["lines"]
+        if ln["mistake"] is not None
+    ]
 
 
 def clean_remember(raw: Any, memory: tuple[str, ...]) -> list[str]:
@@ -797,9 +893,7 @@ def claude_feedback(client: anthropic.AsyncAnthropic) -> GiveFeedback:
     async def give(conversation: Conversation) -> tuple[dict[str, Any], Usage]:
         messages = [{"role": "user", "content": feedback_message(conversation)}]
         system = feedback_system(conversation)
-        schema = (
-            REMEMBER_SCHEMA if conversation.friend and conversation.remember else FEEDBACK_SCHEMA
-        )
+        schema = feedback_schema(conversation)
         return await _ask(client, system, messages, schema, FEEDBACK_TOKENS)
 
     return give

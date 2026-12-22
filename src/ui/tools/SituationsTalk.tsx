@@ -10,8 +10,7 @@ import { useReadingFont } from '../reader/useReadingFont';
 import { LANGUAGES } from '../../reader/languages';
 import { useSpeakingTime } from '../useSpeakingTime';
 import { canFinish, canSend, conversationOf, withMine, withoutMine, withTheirs, type Chat } from '../../reader/situations';
-import { keep, keepable } from '../../reader/corrections';
-import { loadKept, saveKept } from '../../reader/correctionsStorage';
+import { outcomesOf } from '../../reader/corrections';
 import { isSlow, NORMAL_RATE, SLOW_RATE } from '../../reader/playbackRate';
 import { speedFor } from '../../reader/prefs';
 import { loadParticle } from '../speakerPref';
@@ -33,7 +32,8 @@ import { HoldToTalk, ListeningNote } from '../SpeakButton';
 import { usePhoneSpeech } from '../usePhoneSpeech';
 import { useSpokenAnswer } from '../useSpokenAnswer';
 import { useWordInDeck } from '../useWordInDeck';
-import { SituationKeep, type KeepState } from './SituationKeep';
+import { HowEarlierWent } from './SituationEarlier';
+import { markCaseMistakes } from '../caseMistakes';
 import { CardSurface } from '../SwipeCard';
 import { MissingKeyboardNote } from '../useMissingKeyboard';
 import { HandsFreeBar } from './HandsFreeBar';
@@ -89,7 +89,6 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
   const [problem, setProblem] = useState<{ message: string; retry?: () => void } | null>(null);
   const [added, setAdded] = useState<Record<string, 'adding' | 'added' | 'failed'>>({});
   const [deck, setDeck] = useState<string | null | undefined>(undefined);
-  const [keptState, setKeptState] = useState<KeepState>('idle');
   // Just talk: what the friend took from this call, kept as the feedback arrives; one forgotten here leaves the list.
   const [remembered, setRemembered] = useState<string[]>([]);
   // Counts requests: an answer that comes back after the screen moved on (Finish, Again, Back) is dropped.
@@ -203,6 +202,7 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
       if (asking.current !== mine) return;
       setDeck(settings?.decks?.[chat.language] ?? null);
       if (chat.friend?.remember && got.remember?.length) void remember(got.remember);
+      markCaseMistakes(chat.language, got.lines.map((l) => l.mistake));
       onFeedback(got);
       // Today's plan's Speak item (src/tools/plan.ts).
       recordPlanItem('speak', chat.language);
@@ -295,19 +295,6 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
   );
   if (feedback) {
     const mine = new Map(chat.lines.flatMap((l, i) => (l.speaker === 'you' ? [[i, l.text] as const] : [])));
-    const keepable_ = keepable(feedback, mine);
-    // Kept only when tapped: a rehearsal's mistakes shape the next theme ideas (src/reader/corrections.ts).
-    const keepThese = async () => {
-      if (keptState === 'saving' || keptState === 'kept') return;
-      setKeptState('saving');
-      try {
-        saveKept(keep(await loadKept(), chat.language, keepable_, Date.now()));
-        setKeptState('kept');
-        haptic.success();
-      } catch {
-        setKeptState('failed');
-      }
-    };
     return (
       <Screen
         title="How it went"
@@ -322,9 +309,9 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
         <View ref={header.ref} onLayout={header.onLayout} style={{ flex: 1, ...header.hold, paddingTop: header.top }}>
           <CardSurface>
             <ScrollView contentContainerStyle={{ padding: space.xl, gap: space.m }}>
+              <HowEarlierWent language={chat.language} outcomes={outcomesOf(chat.earlier ?? [], feedback.earlier)} />
               <SituationResult feedback={feedback} mine={mine} language={chat.language} look={look} lang={info.speech} added={added} inDeck={(word) => wordInDeck(deck ?? undefined, word)} onAdd={deck ? (w) => void add(w) : null} />
               {chat.friend ? <JustTalkRemember language={chat.language} texts={remembered} onForget={(t) => void forgetOne(t)} /> : null}
-              {chat.words && keepable_.length ? <SituationKeep count={keepable_.length} state={keptState} onKeep={() => void keepThese()} /> : null}
             </ScrollView>
           </CardSurface>
         </View>

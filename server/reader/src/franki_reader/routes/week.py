@@ -66,6 +66,15 @@ class WeekOut(BaseModel):
     misses: list[MissCountOut]
     grammar: list[GrammarMissesOut]
     journal: list[JournalMissesOut]
+    # What Situations and Sentences corrected, each counted as the journal's.
+    situations: list[JournalMissesOut]
+    sentences: list[JournalMissesOut]
+
+
+def _misses_out(misses: list[week_store.JournalMisses]) -> list[JournalMissesOut]:
+    return [
+        JournalMissesOut(kind=j.kind, name=j.name, point=j.point, count=j.count) for j in misses
+    ]
 
 
 def router(ctx: AppContext) -> APIRouter:
@@ -95,8 +104,8 @@ def router(ctx: AppContext) -> APIRouter:
     async def get_week(language: Code, start: str) -> WeekOut:
         """A study week in a language, from `start` (the phone's start of its study week, an ISO time
         with its offset) for seven days: time spent reading, listening and speaking, the phone's
-        misses (reasons given on Again, Forms practice), and the grammar points and journal
-        corrections missed most."""
+        misses (reasons given on Again, Forms practice), the grammar points missed most, and what
+        the journal, Situations and Sentences corrected."""
         try:
             at = datetime.fromisoformat(start)
         except ValueError as e:
@@ -104,6 +113,7 @@ def router(ctx: AppContext) -> APIRouter:
         begin = at.astimezone(UTC).replace(tzinfo=None) if at.tzinfo else at
         end = begin + timedelta(days=WEEK_DAYS)
         time = week_store.week_time(engine.conn, language, begin, end)
+        corrected = week_store.correction_misses(engine.conn, language, begin, end)
         return WeekOut(
             reading_seconds=time.reading_seconds,
             listening_seconds=time.listening_seconds,
@@ -116,10 +126,9 @@ def router(ctx: AppContext) -> APIRouter:
                 GrammarMissesOut(point=g.point, name=g.name, misses=g.misses, asked=g.asked)
                 for g in week_store.grammar_misses(engine.conn, language, begin, end)
             ],
-            journal=[
-                JournalMissesOut(kind=j.kind, name=j.name, point=j.point, count=j.count)
-                for j in week_store.journal_misses(engine.conn, language, begin, end)
-            ],
+            journal=_misses_out(week_store.journal_misses(engine.conn, language, begin, end)),
+            situations=_misses_out(corrected["situations"]),
+            sentences=_misses_out(corrected["sentences"]),
         )
 
     return routes

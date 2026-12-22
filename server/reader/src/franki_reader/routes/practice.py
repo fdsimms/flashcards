@@ -6,6 +6,7 @@ from fastapi import APIRouter, BackgroundTasks, HTTPException
 from pydantic import BaseModel, Field
 
 from franki_reader import (
+    corrections,
     grammar,
     production,
     sentences,
@@ -29,6 +30,9 @@ class AttemptIn(BaseModel):
     # Speaking about yourself (speaker.py): the learner's own forms, checked by them. Left out, not
     # chosen yet (or an older app), and a form of either is right.
     speaker: Speaker | None = None
+    # A Sentences attempt's first check: its correction is kept (corrections.py), so it can be
+    # brought back in a scene. Left out for a second try, a pattern or a cram's line.
+    keep: bool = False
 
 
 class SentencesIn(BaseModel):
@@ -68,6 +72,9 @@ def router(ctx: AppContext) -> APIRouter:
             body.english.strip(),
             body.reference.strip(),
             learner_of(body.language, body.speaker, None),
+            corrections.kind_ask(body.language, "the learner's writing")
+            if body.keep and body.kind == "translate"
+            else "",
         )
         try:
             answer, used = await check_attempt(request)
@@ -78,6 +85,12 @@ def router(ctx: AppContext) -> APIRouter:
         store.save_call_cost(
             engine.conn, "production", body.language, engine.clock(), used.cost_usd()
         )
+        mistake = corrections.mistake_of(answer.pop("kind", None), request.attempt, body.language)
+        if mistake is not None:
+            note = answer["notes"][0] if answer["notes"] else ""
+            found = corrections.NewCorrection(request.attempt, answer["corrected"], note, mistake)
+            if corrections.keep(engine.conn, body.language, "sentences", [found], engine.clock()):
+                answer["mistake"] = mistake
         return answer
 
     def practiced(language: Code) -> tuple[str, ...]:
