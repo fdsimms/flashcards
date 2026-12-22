@@ -6,7 +6,7 @@ import { answeredRight, type TestQuestion } from '../../tools/weeklyTest';
 import { haptic } from '../haptics';
 import { HoverPressable } from '../hover';
 import { answerLook, Button, Card, Icon, Tappable, Text, TextInput } from '../kit';
-import { space, type, useTheme } from '../theme';
+import { radius, smooth, space, type, useTheme } from '../theme';
 
 /**
  * One question of a weekly test: picked from its choices or typed, then the answer shown with why. Its English is shown from
@@ -38,10 +38,10 @@ export function TestQuestionView({ q, language, onAnswer, onNext, onPlay, onOpen
   };
 
   const gap = q.before !== undefined || q.after !== undefined;
-  const filled = answered && gap ? `${q.before ?? ''}${q.answer}${q.after ?? ''}` : undefined;
-  // Shown with the question, since it says which word is asked for (a Thai sentence often reads right with more than
-  // one). A sentence to type as heard shows it only once answered.
-  const english = q.english ? <Text style={{ ...type.subhead, color: c.textSecondary }}>{q.english}</Text> : null;
+  const sentenceShown = gap || !!q.lines?.length || !!q.speak;
+  // Under the sentence from the start, since it says which word is asked for (a Thai sentence often reads right with
+  // more than one). A sentence to type as heard shows it only once answered.
+  const translation = q.english && (answered || !q.speak) ? <Text selectable style={{ ...type.body, color: c.textSecondary }}>{q.english}</Text> : null;
   const point = q.topic.key.startsWith('grammar:') ? q.topic.key.slice('grammar:'.length) : undefined;
 
   return (
@@ -53,14 +53,22 @@ export function TestQuestionView({ q, language, onAnswer, onNext, onPlay, onOpen
           {q.context?.map((line, i) => <Text key={i} style={{ ...type.body, color: c.textSecondary }}>{line}</Text>)}
         </Card>
       ) : null}
-      {gap ? (
-        <Text style={{ ...type.headline, color: c.text }}>{filled ?? `${q.before ?? ''}______${q.after ?? ''}`}</Text>
+      {sentenceShown || translation ? (
+        <View style={{ gap: space.xs }}>
+          {gap ? (
+            <Text style={{ ...type.headline, color: c.text }}>
+              {q.before}
+              {answered ? <Text style={{ fontWeight: '700', color: c.goodInk }}>{q.answer}</Text> : '______'}
+              {q.after}
+            </Text>
+          ) : null}
+          {q.lines?.map((line, i) => <Text key={i} style={{ ...(i === 0 ? type.headline : type.body), color: i === 0 ? c.text : c.textSecondary }}>{line}</Text>)}
+          {q.speak && onPlay ? (
+            <Button label="Play it again" variant="secondary" icon="speaker.wave.2" onPress={() => onPlay(q.speak!)} />
+          ) : null}
+          {translation}
+        </View>
       ) : null}
-      {q.lines?.map((line, i) => <Text key={i} style={{ ...(i === 0 ? type.headline : type.body), color: i === 0 ? c.text : c.textSecondary }}>{line}</Text>)}
-      {q.speak && onPlay ? (
-        <Button label="Play it again" variant="secondary" icon="speaker.wave.2" onPress={() => onPlay(q.speak!)} />
-      ) : null}
-      {q.speak ? null : english}
 
       {q.choices ? (
         <View style={{ gap: space.s }}>
@@ -107,8 +115,18 @@ export function TestQuestionView({ q, language, onAnswer, onNext, onPlay, onOpen
             <Text style={{ ...type.headline, color: right ? c.goodInk : c.danger }}>{right ? 'Right' : 'Not quite'}</Text>
           </View>
           {right || q.choices ? null : <Text style={{ ...type.body, color: c.text }}>{`Answer: ${q.answer}`}</Text>}
-          {q.speak ? english : null}
-          {q.reason ? <Text style={{ ...type.subhead, color: c.textSecondary }}>{q.reason}</Text> : null}
+          {q.reason ? (
+            <View style={{ gap: space.xs, backgroundColor: c.fill, borderRadius: radius.m, ...smooth, padding: space.m }}>
+              {q.kind === 'fits' ? (
+                <View accessible style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs }}>
+                  <Text style={{ ...type.overline, color: c.textSecondary }}>Why</Text>
+                  {/* Apart from the overline, which would capitalize a Polish or Spanish word. */}
+                  <Text style={{ ...type.subhead, fontWeight: '600', color: c.text }}>{q.answer}</Text>
+                </View>
+              ) : null}
+              <Text selectable style={{ ...type.body, color: c.text }}>{q.reason}</Text>
+            </View>
+          ) : null}
           {!right && point && onOpenPoint ? (
             <Tappable onPress={() => onOpenPoint(point)} accessibilityRole="link" style={{ alignSelf: 'flex-start', paddingVertical: space.xs }}>
               <Text style={{ ...type.subhead, color: c.accentInk, fontWeight: '600' }}>{`Open ${q.topic.label}`}</Text>

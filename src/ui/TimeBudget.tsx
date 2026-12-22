@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ScrollView, View } from 'react-native';
-import { goalTarget, type GoalFit, type GoalResult } from '../core/dailyGoal';
+import { goalTarget, type GoalFit, type GoalResult, meanLoad } from '../core/dailyGoal';
 import type { DeckRow } from '../core/deckTree';
 import { failureText } from '../core/failure';
 import { BUDGET_LEVELS, BUDGET_WEIGHTS, budgetCandidates, budgetCardLoads, budgetKey, budgetLoads, DEFAULT_BUDGET_LEVEL, DEFAULT_BUDGET_MINUTES, levelOf, parseBudgetMinutes, type BudgetLevel, type TimeBudget as Budget } from '../core/timeBudget';
@@ -75,7 +75,7 @@ export function TimeBudget({ repo, decks, onChanged }: { repo: Repo & AnkiLink; 
   // The decks together as one tuning, for the same chart a deck's own goal shows.
   const together: GoalResult | undefined = tunedAll && budget ? {
     unit: 'minutes', ...(budget.fit === 'average' ? { fit: 'average' as const } : {}), day: tunings[0].day, goal: budget.minutes, value: 0, over: tunings.some((t) => t.over),
-    newToday: tunings.reduce((n, t) => n + t.newToday, 0), loads: budgetLoads(tunings), cardLoads: budgetCardLoads(tunings),
+    newToday: tunings.reduce((n, t) => n + t.newToday, 0), averagedDays: tunings[0].averagedDays, loads: budgetLoads(tunings), cardLoads: budgetCardLoads(tunings),
   } : undefined;
   const borrowed = tunings.filter((t) => t.seconds?.borrowed).length;
   const candidates = budget ? budgetCandidates(decks, budget, (d) => goalTarget(d, settings.get(d), params) === 'anki') : [];
@@ -114,7 +114,7 @@ export function TimeBudget({ repo, decks, onChanged }: { repo: Repo & AnkiLink; 
                 <View style={{ paddingHorizontal: space.l }}>
                   <Help>
                     {budget.fit === 'average'
-                      ? 'The next 30 days average out at the total. Some days take longer.'
+                      ? 'The days average out at the total, over the next 30 days or until the new cards start to run out. Some days take longer.'
                       : 'None of the next 30 days goes over the total. One busy day can hold new cards back.'}
                   </Help>
                 </View>
@@ -139,8 +139,8 @@ export function TimeBudget({ repo, decks, onChanged }: { repo: Repo & AnkiLink; 
                 {[...budget.decks].map(([deck, weight], i) => {
                   const t = settings.get(deck)?.goalTuned;
                   const mine = t && t.budget === budgetKey(budget) ? t : undefined;
-                  const average = mine ? Math.round(mine.loads.reduce((n, v) => n + v, 0) / Math.max(1, mine.loads.length)) : undefined;
-                  const cardsAverage = mine?.cardLoads?.length ? Math.round(mine.cardLoads.reduce((n, v) => n + v, 0) / mine.cardLoads.length) : undefined;
+                  const average = mine ? Math.round(meanLoad(mine.loads, mine.averagedDays)) : undefined;
+                  const cardsAverage = mine?.cardLoads?.length ? Math.round(meanLoad(mine.cardLoads, mine.averagedDays)) : undefined;
                   return (
                     <View key={deck}>
                       <PickerRow

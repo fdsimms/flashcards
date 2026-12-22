@@ -1,12 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { View } from 'react-native';
-import { ApiError, type Api, type DifficultyLevel } from '../../reader/api';
+import { type Api, type DifficultyLevel } from '../../reader/api';
 import { levelOf, newWordsStepNote, stepLevel, type NewWordsStep } from '../../reader/difficulty';
-import { ErrorNote, Help, Segments, Text } from '../kit';
-import { space, type, useTheme } from '../theme';
+import type { Steer } from '../../reader/steer';
+import { Help } from '../kit';
+import { ReadSteerRow, useSteer } from './ReadSteerRow';
 
 /** What the dial keeps across a remount, owned by the reader and cleared when a new text loads. */
-export type NewWordsMemory = { base: DifficultyLevel | null; step: NewWordsStep };
+export type NewWordsMemory = { base: DifficultyLevel | null; steer: Steer<NewWordsStep> };
 
 /**
  * The New words row of the end view's "For the next ones" card, beside Length and Grammar: Fewer or
@@ -17,13 +17,10 @@ export type NewWordsMemory = { base: DifficultyLevel | null; step: NewWordsStep 
  * view and so remount this.
  */
 export function ReadNewWordsDial({ api, memory }: { api: Api; memory: React.MutableRefObject<NewWordsMemory> }) {
-  const c = useTheme();
   const base = useRef<DifficultyLevel | null>(memory.current.base);
   const [ready, setReady] = useState(base.current !== null);
-  const [step, setStep] = useState<NewWordsStep>(memory.current.step);
-  const [error, setError] = useState<string | null>(null);
-  // A later tap's answer is the one to keep, so an earlier one that fails last is dropped.
-  const seq = useRef(0);
+  const state = useSteer(memory.current.steer);
+  const { step } = state;
 
   useEffect(() => {
     // The drills replace the end view, so this remounts after one: the reader's `memory` holds
@@ -43,33 +40,15 @@ export function ReadNewWordsDial({ api, memory }: { api: Api; memory: React.Muta
   const from = base.current;
   if (!ready || !from) return null;
 
-  const choose = async (next: NewWordsStep) => {
-    const before = step;
-    const mine = ++seq.current;
-    setStep(next);
-    memory.current.step = next;
-    setError(null);
-    try {
-      await api.setDifficulty(stepLevel(from, next));
-    } catch (e) {
-      if (mine !== seq.current) return;
-      setStep(before);
-      memory.current.step = before;
-      setError(e instanceof ApiError ? e.message : "Couldn't change that. Try again.");
-    }
-  };
-
   const note = newWordsStepNote(from, stepLevel(from, step), step);
   return (
-    <View style={{ gap: space.xs }}>
-      <Text style={{ ...type.footnote, color: c.textSecondary }}>New words</Text>
-      <Segments<NewWordsStep>
-        options={[{ value: 'fewer', label: 'Fewer' }, { value: 'same', label: 'Same' }, { value: 'more', label: 'More' }]}
-        value={step}
-        onChange={choose}
-      />
+    <ReadSteerRow<NewWordsStep>
+      label="New words"
+      options={[{ value: 'fewer', label: 'Fewer' }, { value: 'same', label: 'Same' }, { value: 'more', label: 'More' }]}
+      state={state}
+      onChange={(next) => void memory.current.steer.choose(next, () => api.setDifficulty(stepLevel(from, next)))}
+    >
       {note ? <Help>{note}</Help> : null}
-      {error ? <ErrorNote message={error} /> : null}
-    </View>
+    </ReadSteerRow>
   );
 }

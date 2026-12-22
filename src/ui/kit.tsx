@@ -315,12 +315,12 @@ export function Screen(props: {
       : withHome;
   }, [props.toolbar, home, problem, props.offlineButton]); // eslint-disable-line react-hooks/exhaustive-deps
   const largeTitle = !!props.title && props.largeTitle !== false && !props.leadingTitle;
-  // An inline title the header cuts short becomes a button that opens it in full (`TitleCard`). `cut` comes from
+  // An inline title the header cuts short becomes a button that opens it in full (`TitleCard`). `cutTitle` comes from
   // measuring the title against the header's room (`TitleProbe`); a title that fits keeps the native one.
-  const [cut, setCut] = useState(false);
+  const [cutTitle, setCutTitle] = useState<string | null>(null);
   const [titleOpen, setTitleOpen] = useState(false);
   const watchTitle = !!props.title && !largeTitle && !props.leadingTitle && !props.hideHeader;
-  const titleTappable = watchTitle && cut;
+  const titleTappable = watchTitle && cutTitle === props.title;
   useEffect(() => { if (!titleTappable) setTitleOpen(false); }, [titleTappable]);
   const openTitle = useCallback(() => setTitleOpen(true), []);
   const options = useMemo(
@@ -346,7 +346,7 @@ export function Screen(props: {
   const head = (
     <>
       <Stack.Screen options={options} />
-      {watchTitle ? <TitleProbe title={props.title ?? ''} onCut={setCut} /> : null}
+      {watchTitle ? <TitleProbe key={props.title} title={props.title ?? ''} onCut={(cut) => setCutTitle(cut ? props.title ?? null : null)} /> : null}
       {leading}
       {toolbar}
     </>

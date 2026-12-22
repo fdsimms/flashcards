@@ -1,6 +1,6 @@
 import { Paths } from 'expo-file-system';
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { keepVideoPlace, parseVideoFile, videoPlaceOf, videoStartAt, type VideoPlace, type WatchedVideo } from '../../reader/videoPlace';
+import { keepVideoPlace, parseVideoFile, videoPlaceOf, videoShare, videoStartAt, type VideoPlace, type WatchedVideo } from '../../reader/videoPlace';
 import { readJsonSafely, writeJsonSafely } from '../../media/safeJson';
 import type { useAudioQueue } from '../useAudioQueue';
 
@@ -71,6 +71,12 @@ function subscribe(listener: () => void) {
 export function useVideoPlaces(): readonly VideoPlace[] {
   useEffect(() => { void loadVideoPlaces(); }, []);
   return useSyncExternalStore(subscribe, () => state.places);
+}
+
+/** How far into the video `id` the learner stopped, 0 to 1, or null (videoShare). */
+export function useVideoShare(id: string): number | null {
+  const places = useVideoPlaces();
+  return videoShare(videoPlaceOf(places, id));
 }
 
 /**

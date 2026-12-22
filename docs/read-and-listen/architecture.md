@@ -1564,6 +1564,9 @@ Added on 26 October 2026 at the owner's request: grammar to practice or avoid, f
   (`PUT /api/difficulty`, the same setting as Settings, Read & Listen) one level, Easier 3 new words in
   100, Standard 5, Harder 7, held at the ends. Nothing new on the server, and a rating still moves
   nothing; the check after reading can still step the level by itself.
+- **The card says what is saved** (owner's report, 22 December 2026: it wasn't clear when or if the
+  choices were saved). Each of the three rows saves on the tap, shows "Saving…" and then "Saved", and
+  goes back to the last saved choice if the server refuses (`src/reader/steer.ts`). No Save button.
 - **Generate, then verify, as for coverage.** The request names the points to practice and avoid,
   and the server finds them in the draft. A practiced point used fewer than twice, or an avoided one
   used at all, sends the draft back with the words named ("Don't use the Preterite; this draft has:
@@ -2282,6 +2285,8 @@ the YouTube app. A YouTube video's subtitles, read under the video as it plays (
   places are read, as an episode does), unless it was opened at a second. A video's last part counts as
   finished (`reachedEnd`, below) and it starts from the beginning; the first 10 of one not kept before aren't
   kept, so a tap on Play and a Stop leaves nothing, as for an episode.
+  A video with a place shows a bar along the foot of its picture wherever that picture is listed (`VideoThumb`,
+  `videoShare`; 22 December 2026, the owner choosing from a mock).
   The bottom accessory shows `VideoMiniPlayer` for the latest one instead of Up Next's pill
   (`useVideoPill`): the thumbnail, title and channel, with no Play. A tap on it, or its button, opens
   Watch on that video from that second, playing. The X hides it until another video is watched (the
@@ -2681,8 +2686,11 @@ swipe to select several "à la dundundun").
   Shuffle.
 - **Selecting several** (`useRowSelection`, `SelectionBar.tsx`, `PaintSelection.tsx`, from dundundun's
   `RowSelection`): a swipe to the left on a row (a full swipe picks it at once), Select in the row's menu, or
-  Select videos (episodes) in the header's ⋯ menu starts it. Each row then has a circle, a finger run down
-  the circles' column picks a run (`paintSelect.ts`), and All in the header picks what the view shows. The
+  Select videos (episodes) in the header's ⋯ menu starts it. Each row then has a circle, a finger held on
+  the circles' column and then dragged picks a run (`paintSelect.ts`; one that moves at once scrolls, the
+  owner's choice, 22 December 2026, since claiming the touch as it landed made scrolls pick rows), and All
+  in the header picks what the view shows. Both lists draw their rows as the end comes near
+  (`useRenderWindow`), since a whole feed at once made starting to select slow. The
   bar acts on them all: a playlist's Watched, Archive, Read along and More (Mark as Unwatched, Unarchive); a
   show's Played, Archive, Download, Read along and More (Remove Download, Mark as Unplayed, Unarchive).
   Read along checks up to `MAX_BATCH` with the total price first, as before; episodes with no transcript
@@ -2692,6 +2700,9 @@ swipe to select several "à la dundundun").
   Open in YouTube.
 - **A show's page leads with listening.** Resume (the episode in progress most recently) or Play (the
   newest not played) under its cover (`showPlayFrom`), and each row's play button, as before.
+- **An episode's row** (the owner's pick from a mock, 22 December 2026): the date over the name, which
+  has the row's full width, and under it a play button saying the length, the time left or Played
+  (`playPill`, `EpisodeRow`). The price to transcribe is on the episode's page, not the row.
 
 ## The speaker's voice
 

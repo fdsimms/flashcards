@@ -132,6 +132,13 @@ const JA_MONTH_READINGS = ['いちがつ', 'にがつ', 'さんがつ', 'しが�
 /** What an order card says under its name: where the list starts, since a week starts on Sunday in some calendars and Monday in others. */
 export const orderStart = (list: OrderList, language: Language): string => `Say all ${list === 'months' ? 12 : 7} in order, starting with ${list === 'months' ? 'January' : weekStart(language).name}.`;
 
+/** The button that shows the next name of an order card's list, `named` of them shown so far: the first one by its name ("Show January"). */
+export const orderNextLabel = (list: OrderList, language: Language, named: number): string =>
+  named ? `Next ${list === 'months' ? 'month' : 'day'}` : `Show ${list === 'months' ? 'January' : weekStart(language).name}`;
+
+/** An order card's names as right or wrong, one each: the ones the learner tapped as missed are wrong. What its rating is suggested from. */
+export const orderResults = (count: number, missed: readonly number[]): boolean[] => Array.from({ length: count }, (_, i) => !missed.includes(i));
+
 export const ORDER_STEPS: OrderStep[] = [
   { id: 'order-months', group: 'order', title: 'Months', list: 'months', selfCheck: 'Say the 12 months in order aloud, starting with January.' },
   { id: 'order-weekdays', group: 'order', title: 'Weekdays', list: 'weekdays', selfCheck: 'Say the 7 days of the week in order aloud, from the day your calendar starts on.' },
