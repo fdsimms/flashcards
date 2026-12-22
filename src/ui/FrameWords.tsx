@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { ScrollView, View } from 'react-native';
+import { ENGLISH_NOUN_TAG_PREFIX, ENGLISH_NOUNS } from '../tools/englishNouns';
 import { CATEGORY_LABELS, CATEGORY_TAG_PREFIX, categoryTag, FRAME_CATEGORIES, framesIn, MIN_FILLERS, NO_CATEGORY } from '../tools/frames';
 import { frameWordCounts, languageOfDeck, type FrameWordCounts } from '../tools/skills';
 import { useApp } from './AppContext';
@@ -7,15 +8,28 @@ import { Card, Group, Help, NavRow, Screen, Section, SECTION_GAP, Text } from '.
 import { WorkingLine } from './WorkingMark';
 import { hairline, readable, space, type, useTheme } from './theme';
 
-/** How many untagged words the list shows. */
+/** How many untagged words a list shows. */
 const SHOWN = 60;
+
+function WordList({ words }: { words: FrameWordCounts['untagged'] }) {
+  const c = useTheme();
+  return (
+    <Card style={{ gap: 0, paddingVertical: space.xs }}>
+      {words.slice(0, SHOWN).map((w, i) => (
+        <Text key={w.id} selectable style={{ ...type.body, color: c.text, paddingVertical: space.s, borderTopWidth: i ? hairline : 0, borderTopColor: c.border }}>{w.text}</Text>
+      ))}
+      {words.length > SHOWN ? <Text style={{ ...type.footnote, color: c.textSecondary, paddingVertical: space.s }}>{`and ${words.length - SHOWN} more`}</Text> : null}
+    </Card>
+  );
+}
 
 const capitalized = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 /**
  * Words for frames, from the Sentence frames screen: for each kind of word a frame's slot takes, how many words
  * the deck has tagged with it and how many of those are known (a review a week or more out), which is what a frame
- * counts. Then the nouns and verbs nobody has tagged yet, which no frame uses (`frameWordCounts`).
+ * counts. Then the nouns and verbs nobody has tagged yet, and the nouns with no `en::` tag, neither of which a frame uses
+ * (`frameWordCounts`).
  */
 export function FrameWords({ deck }: { deck: string }) {
   const c = useTheme();
@@ -23,6 +37,7 @@ export function FrameWords({ deck }: { deck: string }) {
   const found = useMemo(() => languageOfDeck(deck), [deck]);
   const [counts, setCounts] = useState<FrameWordCounts | undefined>();
   const [showList, setShowList] = useState(false);
+  const [showUnlabeled, setShowUnlabeled] = useState(false);
   useEffect(() => {
     if (!found) return undefined;
     let live = true;
@@ -71,14 +86,18 @@ export function FrameWords({ deck }: { deck: string }) {
                   disabled={!counts.untagged.length}
                 />
               </Group>
-              {showList ? (
-                <Card style={{ gap: 0, paddingVertical: space.xs }}>
-                  {counts.untagged.slice(0, SHOWN).map((w, i) => (
-                    <Text key={w.id} selectable style={{ ...type.body, color: c.text, paddingVertical: space.s, borderTopWidth: i ? hairline : 0, borderTopColor: c.border }}>{w.text}</Text>
-                  ))}
-                  {counts.untagged.length > SHOWN ? <Text style={{ ...type.footnote, color: c.textSecondary, paddingVertical: space.s }}>{`and ${counts.untagged.length - SHOWN} more`}</Text> : null}
-                </Card>
-              ) : null}
+              {showList ? <WordList words={counts.untagged} /> : null}
+            </Section>
+            <Section footer={<Help>{`A frame puts a noun into an English sentence, so it uses one only once its note says which kind it is: ${ENGLISH_NOUNS.map((n) => `${ENGLISH_NOUN_TAG_PREFIX}${n}`).join(', ')}.`}</Help>}>
+              <Group>
+                <NavRow
+                  first
+                  label={`${counts.unlabeled.length} ${counts.unlabeled.length === 1 ? 'noun needs' : 'nouns need'} an English noun tag`}
+                  onPress={() => setShowUnlabeled((v) => !v)}
+                  disabled={!counts.unlabeled.length}
+                />
+              </Group>
+              {showUnlabeled ? <WordList words={counts.unlabeled} /> : null}
             </Section>
           </>
         )}

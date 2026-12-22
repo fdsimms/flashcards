@@ -12,7 +12,7 @@ import { Button, Divider, ErrorNote, Group, Icon, Meter, NavRow, PageTitle, Scre
 import { MIN_TAP, radius, space, type, useTheme, readable } from '../theme';
 import type { CardGlossing, SentenceGloss } from '../useCardGlosses';
 import { lessonAudioMode } from '../useLessonTurns';
-import { beginListening, NO_CONTROLS, setListeningLoop, type ListeningControls } from '../listeningActivity';
+import { endListening } from '../listeningActivity';
 import { useReaderPlayerHost } from '../useReaderPlayer';
 import { useAudioQueue } from '../useAudioQueue';
 import { LessonTranscript } from './LessonTranscript';
@@ -94,7 +94,7 @@ export function ReadLesson({ api, lesson, onDeleted, onAddToDeck, onPlayWord, on
     const resumed = host.resumeLesson(lesson.id);
     owned.current = resumed;
     setMine(resumed);
-    if (resumed) showActivity(); else host.lessonLoop.clear(lesson.id);
+    if (!resumed) host.lessonLoop.clear(lesson.id);
     return () => {
       starting.current = { seq: starting.current.seq + 1, pending: false };
       if (!owned.current) return;
@@ -106,9 +106,6 @@ export function ReadLesson({ api, lesson, onDeleted, onAddToDeck, onPlayWord, on
     };
   }, [lesson.id]); // eslint-disable-line react-hooks/exhaustive-deps -- the host and its player are stable; the lesson is what changes
 
-  // The lock screen's and Dynamic Island's activity, with this screen answering its buttons (through the ref, so they act on the latest render).
-  const buttons = useRef<ListeningControls>(NO_CONTROLS);
-  const showActivity = () => beginListening({ kind: 'lesson', title: lesson.title, detail: '', looping: host.lessonLoop.isOn(lesson.id) }, () => buttons.current);
   const looping = host.lessonLoop.isOn(lesson.id);
 
   const takeOver = async () => {
@@ -124,7 +121,8 @@ export function ReadLesson({ api, lesson, onDeleted, onAddToDeck, onPlayWord, on
     // too while a microphone setting needs it. The player host turns both off when the lesson stops.
     await setAudioModeAsync(lessonAudioMode(turns.wantsRecording())).catch(() => undefined);
     player.setActiveForLockScreen(true, { title: lesson.title, artist: 'Franki', albumTitle: 'Audio lessons' });
-    showActivity();
+    // A text's Live Activity goes: a lesson has only iOS's own Now Playing card.
+    endListening();
     if (resumeAt > 0) {
       await player.seekTo(resumeAt).catch(() => undefined);
       waits.moved();
@@ -185,17 +183,7 @@ export function ReadLesson({ api, lesson, onDeleted, onAddToDeck, onPlayWord, on
   };
   const toggleLoop = () => {
     haptic.select();
-    const on = host.lessonLoop.toggle(lesson.id);
-    // The activity is this lesson's only once it plays; before that, another one may be carrying on.
-    if (owned.current) setListeningLoop(on);
-  };
-
-  buttons.current = {
-    startOver: () => { void startOver(); },
-    previous: () => skip(-SKIP_SECONDS),
-    toggle: () => { void toggle(); },
-    next: () => skip(SKIP_SECONDS),
-    loop: toggleLoop,
+    host.lessonLoop.toggle(lesson.id);
   };
 
   const confirmDelete = () => {

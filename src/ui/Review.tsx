@@ -802,12 +802,10 @@ export function Review({ repo, deck, onAnswered, practice, StepsList, suggestHin
   );
 
   // The card's sounds: its recording or the phone's voice, the example sentence, {{tts:}} tags and Record yourself (useReviewSound.ts).
-  const { player, recordingUri, self, speak, sayPhrase, speechLang, speakSentence, readAloud, stopCarried } = useReviewSound({ repo, rendered, current, quiet });
+  const { player, recordingUri, self, speak, sayPhrase, speechLang, speakSentence, readAloud, stopCarried, playPageSide } = useReviewSound({ repo, rendered, current, quiet });
   const pageAudio = page && (revealed ? page.backAudio : page.frontAudio);
   useEffect(() => {
-    if (!pageAudio) return;
-    if (pageAudio.hasSound || !pageAudio.tts.length || !autoplay) Speech.stop();
-    else readAloud(pageAudio.tts);
+    if (pageAudio) playPageSide({ ...pageAudio, revealed }, autoplay);
   }, [current?.id, revealed, autoplay]); // eslint-disable-line react-hooks/exhaustive-deps
   // A template card's sounds, as its page reports them (`pageAudioMessage`), for Auto Advance's "Wait for audio".
   const pageSound = useRef({ playing: false, endedAt: 0 });
@@ -1766,6 +1764,24 @@ export function Review({ repo, deck, onAnswered, practice, StepsList, suggestHin
   ) : revealed ? (
     <Reveal rise={6} style={{ flexDirection: 'row', gap: space.s }}>
       {/* Again and Good are the buttons; Hard and Easy, and Again's reasons, are behind More, so Good is the one to reach for. */}
+      {moreOptions.length ? (
+        <Tappable
+          onPress={openMore}
+          accessibilityRole="button"
+          accessibilityLabel={suggestedInMore ? 'More answers, one is suggested' : 'More answers'}
+          scaleTo={0.95}
+          dimTo={0.85}
+          restOpacity={suggestedRating && !suggestedInMore ? 0.55 : 1}
+          style={{
+            width: FOOTER_BUTTON_HEIGHT, minHeight: FOOTER_BUTTON_HEIGHT, borderRadius: radius.m + 2, ...smooth,
+            alignItems: 'center', justifyContent: 'center', backgroundColor: c.surface,
+            // Always there, so outlining it for a suggested Hard or Easy doesn't change its size.
+            borderWidth: 3, borderColor: suggestedInMore ? c.text : 'transparent',
+          }}
+        >
+          <Icon name="ellipsis" size={22} color={c.text} weight="bold" />
+        </Tappable>
+      ) : null}
       {buttons.filter((b) => b.r === 1 || b.r === 3).map((b) => (
         <Tappable
           key={b.r}
@@ -1792,24 +1808,6 @@ export function Review({ repo, deck, onAnswered, practice, StepsList, suggestHin
           <Text style={{ ...type.headline, color: b.on ?? c.onRating }}>{b.label}</Text>
         </Tappable>
       ))}
-      {moreOptions.length ? (
-        <Tappable
-          onPress={openMore}
-          accessibilityRole="button"
-          accessibilityLabel={suggestedInMore ? 'More answers, one is suggested' : 'More answers'}
-          scaleTo={0.95}
-          dimTo={0.85}
-          restOpacity={suggestedRating && !suggestedInMore ? 0.55 : 1}
-          style={{
-            width: FOOTER_BUTTON_HEIGHT, minHeight: FOOTER_BUTTON_HEIGHT, borderRadius: radius.m + 2, ...smooth,
-            alignItems: 'center', justifyContent: 'center', backgroundColor: c.surface,
-            // Always there, so outlining it for a suggested Hard or Easy doesn't change its size.
-            borderWidth: 3, borderColor: suggestedInMore ? c.text : 'transparent',
-          }}
-        >
-          <Icon name="ellipsis" size={22} color={c.text} weight="bold" />
-        </Tappable>
-      ) : null}
     </Reveal>
   ) : drill && skill.question ? (
     <SkillDrillFooter skill={skill} onFinished={reveal} say={sayPhrase} keyboardUp={keyboard > 0} />
@@ -2177,11 +2175,11 @@ export function Review({ repo, deck, onAnswered, practice, StepsList, suggestHin
       {queue && !typingUp ? <ProgressBar value={progressRef.current} style={{ marginHorizontal: space.l, marginTop: space.s }} /> : null}
       {timing.line && !typingUp ? <Text style={{ ...type.caption, color: c.textSecondary, textAlign: 'center', marginHorizontal: space.l, marginTop: space.s }}>{timing.line}</Text> : null}
       {drill && skill.question && skill.lesson ? (
-        <CardFontScope font={cardFont} scale={textScale(textSize)}><SkillLessonPage skill={skill} say={sayPhrase} onAsk={askClaude} /></CardFontScope>
+        <CardFontScope font={cardFont} scale={textScale(textSize)}><SkillLessonPage romanShown={showHints} skill={skill} say={sayPhrase} onAsk={askClaude} /></CardFontScope>
       ) : null}
       {drill && skill.question && !skill.lesson ? (
         <SwipeCard enabled={swipeOn && revealed && !board.on && swipeShown.length > 0} language={cardLanguage} cardKey={`${current.id}:${turn}`} shown={swipeShown} words={swipeWords} motion={cardMotion} onRate={onSwipe}>
-          <CardFontScope font={cardFont} scale={textScale(textSize)}><SkillDrillCard skill={skill} revealed={revealed} say={sayPhrase} /></CardFontScope>
+          <CardFontScope font={cardFont} scale={textScale(textSize)}><SkillDrillCard skill={skill} revealed={revealed} say={sayPhrase} romanShown={showHints} /></CardFontScope>
           {boardLayer}
         </SwipeCard>
       ) : null}

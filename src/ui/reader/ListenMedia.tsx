@@ -37,8 +37,9 @@ const MAKING_POLL_MS = 3000;
  *
  * Follows are kept in every language, and the language chips (`chip`, src/reader/listenLanguages.ts)
  * choose which are listed: the flag's language to begin with, again whenever the flag changes, or
- * every language on All. The videos and episodes added are each language's own shelf, so the
- * other languages' are read beside the flag's (`api.shelf(language)`, which writes nothing).
+ * every language on All. The videos and episodes added are each language's own shelf, so each is
+ * asked for by language (`api.shelf(language)`, which writes nothing): the flag's, read again as soon
+ * as the flag changes without waiting for the server's language to follow, and the others' beside it.
  */
 export function useListenMedia(api: Api, language: GlossLanguage) {
   const problem = useConnectionProblem();
@@ -50,26 +51,27 @@ export function useListenMedia(api: Api, language: GlossLanguage) {
     let live = true;
     setOn({ videos: prefs().videos, podcasts: prefs().podcasts });
     setVisits((v) => v + 1);
-    api.shelf().then((s) => { if (live) setShelf(s); }, () => { if (live) setShelf(null); });
+    api.shelf(language).then((s) => { if (live) setShelf(s); }, () => { if (live) setShelf(null); });
     return () => { live = false; };
-  }, [api]));
-  const making = shelf ? makingByTab(shelf) : { videos: [], episodes: [] };
+  }, [api, language]));
+  // The last flag's shelf is still held until the new one is read, and none of it is listed.
+  const own = shelf?.language === language ? shelf : null;
+  const making = own ? makingByTab(own) : { videos: [], episodes: [] };
   const busy = making.videos.length + making.episodes.length > 0;
   // Asks again while something is being made. A failed read leaves the shelf as it was and tries again next time.
   useEffect(() => {
     if (!busy) return;
     let live = true;
-    const id = setTimeout(() => { api.shelf().then((s) => { if (live) setShelf(s); }, () => undefined); }, MAKING_POLL_MS);
+    const id = setTimeout(() => { api.shelf(language).then((s) => { if (live) setShelf(s); }, () => undefined); }, MAKING_POLL_MS);
     return () => { live = false; clearTimeout(id); };
-  }, [api, shelf, busy]);
-  const shelfLanguage = shelf?.language ?? language;
+  }, [api, language, shelf, busy]);
   const { followed: allFollowed, setFollowed, counts, newest: newestEpisodes } = useFollowedShows(api, on.podcasts, visits);
   const videoFollowing = useFollowedVideos(api, on.videos, visits);
   const { follows: allVideoFollows, counts: videoCounts, newest: newestVideos } = videoFollowing;
   const followedLanguages = [...(on.podcasts ? allFollowed : []), ...(on.videos ? allVideoFollows : [])].map((f) => f.language);
   // The other languages' shelves, read each time the tab shows, for what was added in a language nothing is followed in. One that can't be read leaves its rows out.
   const [others, setOthers] = useState<Partial<Record<GlossLanguage, Shelf>>>({});
-  const toRead = shelfLanguagesToRead(shelfLanguage, followedLanguages, shelf?.languages ?? []).join(',');
+  const toRead = shelfLanguagesToRead(language, followedLanguages, shelf?.languages ?? []).join(',');
   useEffect(() => {
     setOthers({});
     if (!toRead) return;
@@ -79,12 +81,14 @@ export function useListenMedia(api: Api, language: GlossLanguage) {
     }
     return () => { live = false; };
   }, [api, toRead, visits]);
-  const shelves = [...(shelf ? [{ language: shelfLanguage, shelf }] : []), ...TEXT_LANGUAGE_ORDER.flatMap((l) => (others[l] && l !== shelfLanguage ? [{ language: l, shelf: others[l]! }] : []))];
-  const languages = chipLanguages(shelfLanguage, [...followedLanguages, ...watchedLanguages(shelves, on)]);
-  // The chip picked, for the flag it was picked under: a new flag starts on its own language again.
+  const shelves = [...(own ? [{ language, shelf: own }] : []), ...TEXT_LANGUAGE_ORDER.flatMap((l) => (others[l] && l !== language ? [{ language: l, shelf: others[l]! }] : []))];
+  const languages = chipLanguages(language, [...followedLanguages, ...watchedLanguages(shelves, on)]);
+  // The chip picked, for the flag it was picked under: a new flag starts on its own language, and so
+  // does going back to an earlier one.
   const [picked, setPicked] = useState<{ flag: GlossLanguage; chip: ListenChip } | null>(null);
-  const chip = shownChip(picked && picked.flag === shelfLanguage ? picked.chip : null, languages, shelfLanguage);
-  const pickChip = (next: ListenChip) => setPicked({ flag: shelfLanguage, chip: next });
+  if (picked && picked.flag !== language) setPicked(null);
+  const chip = shownChip(picked?.flag === language ? picked.chip : null, languages, language);
+  const pickChip = (next: ListenChip) => setPicked({ flag: language, chip: next });
   // Listen lists the shows of the chip's languages; moving one (`moveShow`) sends it to another language.
   const followed = inChip(allFollowed, chip);
   const moveShow = (moved: PodcastFollow) => {
@@ -115,7 +119,7 @@ export function useListenMedia(api: Api, language: GlossLanguage) {
   // Adding needs the server, so offline there's no Add and no empty row offering one.
   const canAdd = !problem && shelf !== null;
   // What is being made is the flag's own shelf's, and shows only where that language is listed.
-  const makingShown = shown.some((x) => x.language === shelfLanguage);
+  const makingShown = shown.some((x) => x.language === language);
   const makingVideos = makingShown ? making.videos : [];
   const makingEpisodes = makingShown ? making.episodes : [];
   return { api, on, followed, moveShow, unfollow, counts, newestEpisodes, videoFollows, unfollowVideos, videoCounts, newestVideos, removeText, videos, episodes, makingVideos, makingEpisodes, canAdd, problem, languages, chip, pickChip };

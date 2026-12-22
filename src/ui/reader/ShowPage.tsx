@@ -27,6 +27,7 @@ import { showActionSheet } from '../actionSheet';
 import { EpisodeDetail } from './EpisodeDetail';
 import { episodeDownloads, useEpisodeDownloads } from './episodeDownloadStore';
 import { ShowEpisodeList, shownEpisodes, type Episode } from './ShowEpisodeList';
+import { UpNextCard } from './UpNextCard';
 import { useAutoPrepareSwitch } from './useAutoPrepareSwitch';
 import { useEpisodeDownloadActions } from './useEpisodeDownloadActions';
 import { useEpisodeKnown } from './useEpisodeKnown';
@@ -335,6 +336,8 @@ function ShowBody({ api, language, first, shows, guid, at }: { api: Api; languag
   const removal = opened?.audio ? downloadActions.extras(episodeItem(listed.show, { ...opened, audio: opened.audio }, language))[0] : undefined;
   const shownGuids = shownEpisodes(listed, view, places, archived, isDownloaded, known).map((e) => e.guid);
   const allPicked = shownGuids.length > 0 && shownGuids.every((g) => select.selected.has(g));
+  // The whole list, whatever the view leaves out: Played is a mark or a finished listen, as in each row's tag.
+  const playedCount = listed.episodes.filter((e) => e.marked || placeOf(places, feed, e.guid)?.finished).length;
   const start = showPlayFrom(listed.episodes.filter((e) => !archived.has(e.guid)), (g) => placeOf(places, feed, g));
   const play = (e: Episode) => { queue.playNow(itemOf(e)); router.push('/now-playing'); };
 
@@ -416,8 +419,8 @@ function ShowBody({ api, language, first, shows, guid, at }: { api: Api; languag
                   <Text style={{ ...type.footnote, color: c.textSecondary }}>{`${listed.episodes.length} episodes`}</Text>
                 </View>
               ) : null}
-              {start && !select.selecting && batch.phase === 'idle' ? (
-                <Button icon="play.fill" label={start.resume ? 'Resume' : 'Play'} hint={start.episode.title} onPress={() => play(start.episode)} />
+              {batch.phase === 'idle' ? (
+                <UpNextCard next={start && !select.selecting ? { title: start.episode.title, playLabel: start.resume ? 'Resume' : 'Play', onPlay: () => play(start.episode) } : undefined} progress={{ done: playedCount, total: listed.episodes.length, verb: 'played' }} />
               ) : null}
               <ShowEpisodeList
                 listed={listed}

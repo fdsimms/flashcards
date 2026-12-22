@@ -40,6 +40,7 @@ from typing import Any, Protocol, cast
 import anthropic
 from anthropic.types.beta import BetaMessageParam, BetaOutputConfigParam
 from franki_speech.icons import icon_drawing
+from franki_speech.notes import OTHER_SENSE
 from franki_speech.thai_romanization import THAI_SCHEME, is_toneless, letters_wrong, wrong_syllables
 
 from franki_reader import store
@@ -97,6 +98,10 @@ CATEGORIES = (
     "none",
 )
 
+
+# How a noun behaves in English (src/tools/englishNouns.ts ENGLISH_NOUNS), which the app writes as an
+# `en::` tag: a sentence frame leaves out a noun without one. The same test keeps the lists the same.
+ENGLISH_NOUNS = ("count", "mass", "plural", "group", "name")
 
 # What an adjective can be: the two kinds a frame takes an adjective for, or none.
 ADJECTIVE_CATEGORIES = ("quality", "feeling", "none")
@@ -380,9 +385,14 @@ expensive, red), "time" (a unit of time: a year, a week, an hour, a time as in "
 adjective for how a person feels: tired, happy, hungry, nervous). "none" when no \
 sentence of that kind takes it (an abstract noun, a rare verb, a \
 name) and for every other part of speech
+- english_noun: only for a noun, how the first sense of your English meaning behaves in an English \
+sentence: "count" (a doctor, two mangoes), "mass" (some rice, never "a rice"), "plural" (only ever \
+plural: socks, pants, siblings), "group" (one of them is several people: a family, a team) or "name" \
+(takes no article: Bangkok, Monday, yesterday). An empty string for every other part of speech
 - notes: one short line of what helps remember or use the entry: how it differs from a near word, a \
-common compound or collocation with its meaning, a usage restriction. An empty string when there is \
-nothing worth saying; never filler
+common compound or collocation with its meaning, a usage restriction. Never another meaning of the entry \
+(no "also means" or "can also mean"): leave other meanings out. An empty string when there is nothing \
+worth saying; never filler
 - say: "yes" if the learner would plausibly say or write this themselves, in everyday conversation, \
 travel or their own messages; "no" if it is a word to recognize only: literary, technical, dated or \
 rare, or met on signs, menus, forms and in the news
@@ -457,6 +467,7 @@ SCHEMA: dict[str, Any] = {
                     "icon": {"type": "string"},
                     "icon_name": {"type": "string"},
                     "category": {"type": "string", "enum": list(CATEGORIES)},
+                    "english_noun": {"type": "string", "enum": [*ENGLISH_NOUNS, ""]},
                     "say": {"type": "string", "enum": ["yes", "no"]},
                     "hear": {"type": "string", "enum": ["yes", "no"]},
                     "aspect": {"type": "string", "enum": [*ASPECTS, ""]},
@@ -479,6 +490,7 @@ SCHEMA: dict[str, Any] = {
                     "icon",
                     "icon_name",
                     "category",
+                    "english_noun",
                     "say",
                     "hear",
                     "aspect",
@@ -704,7 +716,8 @@ def checked(
     part = _plain(raw.get("part_of_speech"), MAX_REGISTER)
     if part and part.casefold() in PARTS_OF_SPEECH:
         fields["PartOfSpeech"] = part.casefold()
-    if note := _plain(raw.get("notes"), MAX_NOTES):
+    # A second meaning is left out with the line it's in (franki_speech.notes).
+    if (note := _plain(raw.get("notes"), MAX_NOTES)) and not OTHER_SENSE.search(note):
         fields["Notes"] = note
     lines: dict[str, list[str]] = {}
     for extra in EXTRAS.get(language, ()):
@@ -769,6 +782,13 @@ def category_of(raw: dict[str, Any]) -> str:
     return ""
 
 
+def english_noun_of(raw: dict[str, Any]) -> str:
+    """How a noun behaves in English in one checked answer: one of `ENGLISH_NOUNS`, for a noun only, else empty."""
+    part = (_plain(raw.get("part_of_speech"), MAX_REGISTER) or "").casefold()
+    value = (_plain(raw.get("english_noun"), MAX_REGISTER) or "").casefold()
+    return value if part == "noun" and value in ENGLISH_NOUNS else ""
+
+
 def aspect_of(raw: dict[str, Any]) -> str:
     """The aspect in one checked answer, "perfective" or "imperfective", for a verb only; anything else is
     left empty, never repaired, so a note is tagged only by something Claude said."""
@@ -798,6 +818,8 @@ class Spelled:
     category: str = ""
     # A Russian or Polish verb's aspect, which tags the note, else empty.
     aspect: str = ""
+    # How a noun behaves in English (`ENGLISH_NOUNS`), else empty.
+    english_noun: str = ""
 
 
 def spelled(raw: dict[str, Any], entry: str, language: Code) -> Spelled:
@@ -819,7 +841,13 @@ def spelled(raw: dict[str, Any], entry: str, language: Code) -> Spelled:
         if len(alternatives) == MAX_ALTERNATIVES:
             break
     aspect = aspect_of(raw) if language in ASPECT_LANGUAGES else ""
-    return Spelled("" if spelling == entry else spelling, alternatives, category_of(raw), aspect)
+    return Spelled(
+        "" if spelling == entry else spelling,
+        alternatives,
+        category_of(raw),
+        aspect,
+        english_noun_of(raw),
+    )
 
 
 def due(note: store.QueuedNote, now: datetime) -> bool:
@@ -931,6 +959,7 @@ async def fill_pending(
                         "alternatives": others,
                         "category": found.category,
                         "aspect": found.aspect,
+                        "english_noun": found.english_noun,
                         "keep": keep,
                         "keep_reason": keep_reason,
                     },
@@ -950,6 +979,7 @@ async def fill_pending(
                 found.aspect,
                 keep,
                 keep_reason,
+                english_noun=found.english_noun,
             )
             filled += 1
 
