@@ -88,3 +88,15 @@ export function whenQuiet(s: Sounding, maxMs: number): Promise<boolean> {
     timer = setTimeout(() => { off(); resolve(false); }, maxMs);
   });
 }
+
+/**
+ * What the phone's voice does when a template card's side comes up. `read`: the side's {{tts:}} tags, once
+ * what is playing has finished. `stop`: end what is playing, since the page plays a sound of its own or the
+ * answer is showing. `leave`: the side plays nothing by itself, so the word the card before was still
+ * saying finishes, as under a native card.
+ */
+export function pageSideSpeech(side: { revealed: boolean; hasSound: boolean; mediaSound: boolean; tts: number; autoplay: boolean }): 'read' | 'stop' | 'leave' {
+  if (side.autoplay && !side.hasSound && side.tts > 0) return 'read';
+  if (side.revealed || (side.autoplay && (side.hasSound || side.mediaSound))) return 'stop';
+  return 'leave';
+}

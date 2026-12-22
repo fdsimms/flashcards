@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createSounding, whenQuiet } from '../../src/core/sounding';
+import { createSounding, whenQuiet, pageSideSpeech } from '../../src/core/sounding';
 
 describe('sounding', () => {
   it('shows pause on the pressed button while its sound plays', () => {
@@ -99,5 +99,21 @@ describe('sounding', () => {
     const s = createSounding();
     s.begin(() => {});
     expect(await whenQuiet(s, 20)).toBe(false);
+  });
+});
+
+describe('pageSideSpeech', () => {
+  const silent = { revealed: false, hasSound: false, mediaSound: false, tts: 0, autoplay: true };
+  it('lets the previous word finish under a question that plays nothing', () => {
+    expect(pageSideSpeech(silent)).toBe('leave');
+    expect(pageSideSpeech({ ...silent, hasSound: true, tts: 1, autoplay: false })).toBe('leave');
+  });
+  it('reads a side with tags and no recording', () => {
+    expect(pageSideSpeech({ ...silent, tts: 1 })).toBe('read');
+  });
+  it('ends the voice for a page that plays its own sound, and for an answer', () => {
+    expect(pageSideSpeech({ ...silent, hasSound: true })).toBe('stop');
+    expect(pageSideSpeech({ ...silent, mediaSound: true })).toBe('stop');
+    expect(pageSideSpeech({ ...silent, revealed: true })).toBe('stop');
   });
 });
