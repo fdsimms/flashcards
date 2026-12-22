@@ -1,0 +1,74 @@
+import { describe, expect, it } from 'vitest';
+import type { Card, Note } from '../../src/core/types';
+import { newSchedState } from '../../src/core/scheduler';
+import { planSkillRelease } from '../../src/tools/skillRelease';
+
+/** What a review session does to the skill cards when it opens, worked out from the cards and notes (`useSkillRelease` writes it). */
+const NOW = new Date(2026, 10, 11, 12);
+const DECK = 'Polish';
+
+const drill = (id: string, step: string, tags: string[] = []): Note => ({
+  id, deck: `${DECK}::Skills`, model: 'Basic', fields: { Front: step, Back: '' }, tags: ['skill', `skill::drill::${step}`, 'skill::lang::pl', ...tags],
+});
+const food = (id: string, entry: string): Note => ({
+  id, deck: DECK, model: 'Omnilanguage', tags: ['cat::food', 'en::count'],
+  fields: { Entry: entry, Meaning: entry, Language: 'polish', Gender: 'f', Forms: `accusative · singular: ${entry}` },
+});
+const card = (noteId: string, over: Partial<Card> = {}): Card => ({ id: `c-${noteId}`, noteId, kind: 'forward', sched: newSchedState(NOW), ...over } as Card);
+/** A card on review, last scheduled `days` out and due in `dueIn` days. */
+const reviewed = (days: number, dueIn = days): Partial<Card> => ({
+  sched: { ...newSchedState(NOW), state: 2, scheduledDays: days, stability: days, difficulty: 5, reps: 4, due: new Date(2026, 10, 11 + dueIn, 12).toISOString(), lastReview: new Date(2026, 10, 11 + dueIn - days, 12).toISOString() },
+});
+const FOODS = ['zupa', 'kawa', 'herbata', 'woda', 'sałatka'].map((w) => food(w, w));
+
+const plan = (notes: Note[], cards: Card[], paused = false) =>
+  planSkillRelease({ cards, notes: new Map(notes.map((n) => [n.id, n])), paused: () => paused, now: NOW, dayStartsAtHour: 4 });
+const ids = (cards: readonly Card[]) => cards.map((c) => c.id);
+
+describe('planSkillRelease', () => {
+  it('releases a sentence frame once five words it takes are a week out, and not at four', () => {
+    const frame = drill('f', 'frames-pl-how-much');
+    const words = (settled: number) => FOODS.map((n, i) => card(n.id, i < settled ? reviewed(8) : reviewed(3)));
+    expect(plan([frame, ...FOODS], [card('f', { suspended: true }), ...words(4)])).toBeUndefined();
+    expect(ids(plan([frame, ...FOODS], [card('f', { suspended: true }), ...words(5)])!.release)).toEqual(['c-f']);
+  });
+
+  it('holds back a running frame whose words are no longer known, but not at the three it can still ask', () => {
+    const frame = drill('f', 'frames-pl-how-much');
+    const words = (settled: number) => FOODS.map((n, i) => card(n.id, i < settled ? reviewed(8) : reviewed(3)));
+    expect(plan([frame, ...FOODS], [card('f', { suspended: false }), ...words(3)])).toBeUndefined();
+    expect(ids(plan([frame, ...FOODS], [card('f', { suspended: false }), ...words(2)])!.hold)).toEqual(['c-f']);
+  });
+
+  it('leaves the skill cards of a paused deck alone', () => {
+    const frame = drill('f', 'frames-pl-how-much');
+    expect(plan([frame, ...FOODS], [card('f', { suspended: true }), ...FOODS.map((n) => card(n.id, reviewed(8)))], true)).toBeUndefined();
+  });
+
+  it("covers a frame a running grammar point asks, and doesn't release it as well", () => {
+    // "Lubię _" is the accusative point's, so its own card gives way to the point's.
+    const frame = drill('f', 'frames-pl-like');
+    const point = drill('p', 'grammar-pl.accusative');
+    const got = plan([frame, point, ...FOODS], [card('f', { suspended: true }), card('p'), ...FOODS.map((n) => card(n.id, reviewed(8)))])!;
+    expect(ids(got.cover)).toEqual(['c-f']);
+    expect(got.release).toEqual([]);
+  });
+
+  it('takes the covered tag off a frame no point asks', () => {
+    const frame = drill('f', 'frames-pl-how-much', ['skill::covered']);
+    const got = plan([frame, ...FOODS], [card('f', { suspended: true }), ...FOODS.map((n) => card(n.id, reviewed(8)))])!;
+    expect(ids(got.uncover)).toEqual(['c-f']);
+    expect(ids(got.release)).toEqual(['c-f']);
+  });
+
+  it('brings a running drill due more than a week out into the week, but not a frame of one sentence', () => {
+    const numbers = drill('n', 'numbers-10');
+    const words = ['jeden', 'dwa', 'trzy', 'cztery', 'pięć', 'sześć', 'siedem', 'osiem', 'dziewięć', 'dziesięć'].map((w) => food(w, w));
+    const known = words.map((n) => card(n.id, reviewed(8)));
+    const far = (over: Partial<Card>) => ids(plan([numbers, ...words], [card('n', { suspended: false, ...over }), ...known])?.far ?? []);
+    expect(far(reviewed(30, 5))).toEqual([]);
+    expect(far(reviewed(30, 20))).toEqual(['c-n']);
+    const frame = drill('f', 'frames-pl-how-much');
+    expect(plan([frame, ...FOODS], [card('f', { suspended: false, ...reviewed(30, 20) }), ...FOODS.map((n) => card(n.id, reviewed(8)))])).toBeUndefined();
+  });
+});
