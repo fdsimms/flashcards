@@ -8,7 +8,7 @@ import { noCandidatesText, type LessonWordCandidate } from '../../core/lessonWor
 import type { Language } from '../../reader/api';
 import { LANGUAGES } from '../../reader/languages';
 import { haptic } from '../haptics';
-import { Button, Card, ErrorNote, Help, Icon, Screen, Tappable, Text } from '../kit';
+import { Button, Card, ErrorNote, Help, Icon, Screen, Tappable, Text, TextButton } from '../kit';
 import { LoadingRows } from '../Skeleton';
 import { CandidateChips } from './CramBits';
 import { radius, smooth, readable, space, type, useTheme } from '../theme';
@@ -139,9 +139,7 @@ export function CramMakeCards({ repo, id, deckFor, findWords, queue }: {
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s }}>
                 <Text style={{ ...type.headline, color: c.text, flex: 1 }}>{w}</Text>
                 {l?.state === 'found' && !allHave ? (
-                  <Tappable onPress={() => { haptic.select(); setPicks((m) => new Map(m).set(w, at >= 0 ? -1 : l.list.findIndex((cand) => !have(cand)))); }} accessibilityRole="button" accessibilityLabel={at >= 0 ? `Skip ${w}` : `Make a card for ${w}`}>
-                    <Text style={{ ...type.subhead, color: c.accentInk }}>{at >= 0 ? 'Skip' : 'Include'}</Text>
-                  </Tappable>
+                  <TextButton label={at >= 0 ? 'Skip' : 'Include'} accessibilityLabel={at >= 0 ? `Skip ${w}` : `Make a card for ${w}`} onPress={() => setPicks((m) => new Map(m).set(w, at >= 0 ? -1 : l.list.findIndex((cand) => !have(cand))))} />
                 ) : null}
               </View>
               {!l || l.state === 'finding' ? (

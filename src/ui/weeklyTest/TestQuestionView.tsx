@@ -5,7 +5,7 @@ import { LANGUAGES } from '../../reader/languages';
 import { answeredRight, type TestQuestion } from '../../tools/weeklyTest';
 import { haptic } from '../haptics';
 import { HoverPressable } from '../hover';
-import { answerLook, Button, Card, Icon, Tappable, Text, TextInput } from '../kit';
+import { answerLook, Button, Card, Icon, Text, TextInput, TextButton } from '../kit';
 import { space, type, useTheme } from '../theme';
 
 /**
@@ -105,9 +105,7 @@ export function TestQuestionView({ q, language, onAnswer, onNext, onPlay, onOpen
           {q.english ? <Text style={{ ...type.subhead, color: c.textSecondary }}>{q.english}</Text> : null}
           {q.reason ? <Text style={{ ...type.subhead, color: c.textSecondary }}>{q.reason}</Text> : null}
           {!right && point && onOpenPoint ? (
-            <Tappable onPress={() => onOpenPoint(point)} accessibilityRole="link" style={{ alignSelf: 'flex-start', paddingVertical: space.xs }}>
-              <Text style={{ ...type.subhead, color: c.accentInk, fontWeight: '600' }}>{`Open ${q.topic.label}`}</Text>
-            </Tappable>
+            <TextButton label={`Open ${q.topic.label}`} onPress={() => onOpenPoint(point)} style={{ alignSelf: 'flex-start' }} />
           ) : null}
           <Button label={last ? 'See results' : 'Next'} onPress={onNext} />
         </View>

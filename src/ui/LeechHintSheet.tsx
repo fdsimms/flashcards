@@ -2,9 +2,8 @@ import React, { useState } from 'react';
 import { Modal, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { haptic } from './haptics';
-import { Button, ErrorNote, Field, Icon, SheetHeader, Tappable, Text, TextButton } from './kit';
+import { Button, ErrorNote, Field, SheetHeader, Tappable, Text, TextButton } from './kit';
 import { MIN_TAP, radius, space, type, useTheme, smooth } from './theme';
-import { AskingText } from './AskingText';
 import { failureText } from '../core/failure';
 
 /**
@@ -112,12 +111,7 @@ export function LeechHintSheet({ word, translit, gloss, misses, suspended, step,
         )}
         <Field label="Mnemonic" value={hint} onChangeText={setHint} placeholder="e.g. a word it sounds like, or a picture to imagine" multiline autoFocus />
         {suggest ? (
-          <Tappable onPress={ask} disabled={asking} accessibilityRole="button" accessibilityLabel="Suggest mnemonics" accessibilityState={{ busy: asking, disabled: asking }} style={{ flexDirection: 'row', alignItems: 'center', gap: space.s, minHeight: MIN_TAP }}>
-            <Icon name="sparkles" size={18} color={c.accent} />
-            {asking
-              ? <AskingText style={{ ...type.callout, fontWeight: '600', color: c.accent }} />
-              : <Text style={{ ...type.callout, fontWeight: '600', color: c.accent }}>{ideas.length ? 'Suggest more mnemonics' : 'Suggest mnemonics'}</Text>}
-          </Tappable>
+          <TextButton icon="sparkles" label={ideas.length ? 'Suggest more mnemonics' : 'Suggest mnemonics'} busy={asking} busyLabel="Asking Claude" onPress={ask} style={{ alignSelf: 'flex-start' }} />
         ) : null}
         {ideas.map((idea) => (
           <Tappable

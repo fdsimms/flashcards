@@ -11,7 +11,7 @@ import { NORMAL_RATE, SLOW_RATE } from '../../reader/playbackRate';
 import { rateLabel } from '../../reader/prefs';
 import { FLAG_IMAGES } from '../flagImages';
 import { haptic } from '../haptics';
-import { Button, ErrorNote, Help, Icon, Screen, Tappable, Text, TextButton } from '../kit';
+import { Button, ErrorNote, Help, Icon, Screen, Tappable, Text } from '../kit';
 import { MIN_TAP, radius, readable, smooth, space, type, useTheme } from '../theme';
 import { useAudioQueue } from '../useAudioQueue';
 import { useReaderPlayerHost } from '../useReaderPlayer';
@@ -233,9 +233,10 @@ export function NowPlaying() {
         <Button label={lesson ? 'Open the lesson' : episode ? readAlong.label : 'Open in Read'} variant="secondary" disabled={episode ? readAlong.disabled : false} onPress={open} />
         {episode && readAlong.help ? <Help>{readAlong.help}</Help> : null}
         {episode ? (
-          <TextButton
+          <Button
             label={placeOf(places, episode.feed, episode.guid)?.finished ? 'Mark as Unplayed' : 'Mark as Played'}
-            onPress={() => { haptic.tap(); queue.setPlayed(!placeOf(places, episode.feed, episode.guid)?.finished); }}
+            variant="secondary"
+            onPress={() => queue.setPlayed(!placeOf(places, episode.feed, episode.guid)?.finished)}
           />
         ) : null}
         {now.kind === 'text' && now.from === 'shelf' ? <Help>Play a shelf text to the end and it counts as read.</Help> : null}

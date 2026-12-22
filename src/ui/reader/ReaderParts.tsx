@@ -42,7 +42,7 @@ export function LinePlay({ playing, accessibilityLabel, onPress }: { playing: bo
   );
 }
 
-/** A quiet word under a line (Translation, Explain): gray text, a full tap target's height. */
+/** A small gray pill under a line (Translation, Explain), quieter than `TextButton` since every line has them. A full tap target's height. */
 export function LineLink({ label, accessibilityLabel, expanded, onPress }: { label: string; accessibilityLabel: string; expanded?: boolean; onPress: () => void }) {
   const c = useTheme();
   return (
@@ -54,7 +54,9 @@ export function LineLink({ label, accessibilityLabel, expanded, onPress }: { lab
       scaleTo={0.96}
       style={{ minHeight: MIN_TAP, justifyContent: 'center' }}
     >
-      <Text style={{ ...type.footnote, fontWeight: '600', color: expanded ? c.accentInk : c.textSecondary }}>{label}</Text>
+      <View style={{ paddingHorizontal: space.m, paddingVertical: space.xs, borderRadius: radius.pill, backgroundColor: expanded ? c.accentFill : c.fill }}>
+        <Text style={{ ...type.footnote, fontWeight: '600', color: expanded ? c.accentInk : c.textSecondary }}>{label}</Text>
+      </View>
     </Tappable>
   );
 }

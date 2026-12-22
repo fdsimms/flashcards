@@ -822,18 +822,21 @@ export function Button(props: {
 }
 
 /**
- * A button that is only words in the gold ink ("Show English", "Open note", "More ideas"): for a
- * small action beside content, where a `Button` would be too heavy. 44 tall, with an optional
- * symbol before the words and a chevron after them for something that opens and closes.
- * `busyLabel` replaces the words, beside the turning mark, while a request runs. It sets no
- * `alignSelf`: pass one in `style` where it stands alone in a column.
+ * The small button ("Show English", "Open note", "More ideas"): gold words on a faint gold pill, for
+ * an action beside content, where a `Button` would be too heavy. Never words alone, which don't read
+ * as something to press. 44 tall, with an optional symbol before the words and a chevron after them
+ * for something that opens and closes. `busyLabel` replaces the words, beside the turning mark, while
+ * a request runs. `destructive` is for what takes something away: red on a faint red.
+ * `style` places the tap target, which is see-through and can be wider than the pill. It sets no
+ * `alignSelf`: pass one where it stands alone in a column.
  */
-export function TextButton({ label, onPress, icon, chevron, disabled, busy, busyLabel, accessibilityLabel, accessibilityState, style }: {
+export function TextButton({ label, onPress, icon, chevron, destructive, disabled, busy, busyLabel, accessibilityLabel, accessibilityState, style }: {
   label: string;
   onPress: () => void;
   icon?: SFSymbol;
   /** Which way the chevron after the words points: down while closed, up while open. */
   chevron?: 'up' | 'down';
+  destructive?: boolean;
   disabled?: boolean;
   busy?: boolean;
   busyLabel?: string;
@@ -843,6 +846,7 @@ export function TextButton({ label, onPress, icon, chevron, disabled, busy, busy
 }) {
   const c = useTheme();
   const off = disabled || busy;
+  const fg = destructive ? c.danger : c.accentInk;
   return (
     <Tappable
       onPress={() => { haptic.tap(); onPress(); }}
@@ -852,20 +856,22 @@ export function TextButton({ label, onPress, icon, chevron, disabled, busy, busy
       accessibilityState={{ ...accessibilityState, disabled: !!off, busy: !!busy }}
       restOpacity={disabled && !busy ? 0.45 : 1}
       scaleTo={0.97}
-      style={[{ minHeight: MIN_TAP, flexDirection: 'row', alignItems: 'center', gap: space.xs }, style]}
+      style={[{ minHeight: MIN_TAP, flexDirection: 'row', alignItems: 'center' }, style]}
     >
-      {busy && busyLabel ? (
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s }}>
-          <WorkingMark />
-          <Text style={{ ...type.subhead, color: c.textSecondary }}>{busyLabel}</Text>
-        </View>
-      ) : (
-        <>
-          {icon ? <Icon name={icon} size={16} color={c.accentInk} weight="semibold" /> : null}
-          <Text style={{ ...type.subhead, fontWeight: '600', color: c.accentInk, flexShrink: 1 }}>{label}</Text>
-          {chevron ? <Icon name={chevron === 'up' ? 'chevron.up' : 'chevron.down'} size={12} color={c.accentInk} weight="semibold" /> : null}
-        </>
-      )}
+      <View style={{ minHeight: MIN_TAP, flexShrink: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.xs, paddingHorizontal: space.l, paddingVertical: space.s, borderRadius: radius.pill, backgroundColor: destructive ? c.dangerFill : c.accentFill }}>
+        {busy && busyLabel ? (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s }}>
+            <WorkingMark />
+            <Text style={{ ...type.subhead, color: c.textSecondary }}>{busyLabel}</Text>
+          </View>
+        ) : (
+          <>
+            {icon ? <Icon name={icon} size={16} color={fg} weight="semibold" /> : null}
+            <Text style={{ ...type.subhead, fontWeight: '600', color: fg, flexShrink: 1 }}>{label}</Text>
+            {chevron ? <Icon name={chevron === 'up' ? 'chevron.up' : 'chevron.down'} size={12} color={fg} weight="semibold" /> : null}
+          </>
+        )}
+      </View>
     </Tappable>
   );
 }
