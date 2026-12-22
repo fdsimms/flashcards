@@ -157,7 +157,7 @@ export class Franki {
     const notes = [...this.notes.values()];
     const tuned = neverRaisedToday(settings.goalTuned, tune({
       deck: this.deck, goal: settings.dailyGoal, unit: 'minutes', fit: 'ceiling', answers: this.answers, notes, cards: this.cardList, params: this.params,
-      collection: COLLECTION, studied: this.studied, settings: this.settings, held: heldNow(this.cardList, this.holds(now)), now,
+      collection: COLLECTION, studied: this.studied, settings: this.settings, maintained: () => false, held: heldNow(this.cardList, this.holds(now)), now,
     }));
     this.settings.set(this.deck, { ...settings, goalTuned: tuned });
     this.params.set(this.deck, { ...this.params.get(this.deck)!, newPerDay: tuned.value });
@@ -182,7 +182,7 @@ export class Franki {
     const waiting = new Set(drillsFirst ? cards.filter((c) => c.sched.state === 0 && !c.suspended && this.sortOf(c) === 'drill').map((c) => c.noteId) : []);
     return queueInput({
       notes, cards, params: this.params, studied: this.studied, gateFor: () => undefined, ownLimitsFor: (d) => this.settings.get(d), collection: COLLECTION, now,
-      held: heldNow(cards, holds), cramNew: undefined,
+      maintained: () => false, held: heldNow(cards, holds), cramNew: undefined,
       boostFor: drillsFirst && waiting.size ? () => ({ noteIds: waiting, percent: drillsFirst }) : boost,
     });
   }

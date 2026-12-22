@@ -1,7 +1,7 @@
 """Reading speed and understanding by ear, for Your level (ability.py, routes/ability.py)."""
 
 import random
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from fastapi.testclient import TestClient
@@ -23,7 +23,10 @@ START = "2026-12-21T04:00:00-05:00"
 
 def client() -> tuple[TestClient, Engine]:
     conn = store.connect(":memory:")
-    engine = Engine(conn, ScriptedModel(IN_RANGE).ask_for, None, lambda: NOW, random.Random(1))
+    # UTC, so a study day is the date at 4 AM UTC whatever zone the suite runs in.
+    engine = Engine(
+        conn, ScriptedModel(IN_RANGE).ask_for, None, lambda: NOW, random.Random(1), zone=UTC
+    )
     return started(create_app(engine, "open sesame")), engine
 
 
