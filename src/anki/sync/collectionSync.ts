@@ -100,7 +100,19 @@ export async function serverMeta(client: SyncClient): Promise<SyncMeta> {
   return client.call<SyncMeta>('sync/meta', { v: SYNC_VERSION, cv: CLIENT_VERSION });
 }
 
-export async function syncCollection(db: SyncDb, client: SyncClient, now: () => number = Date.now): Promise<SyncOutcome> {
+/**
+ * What Franki's decks still owe the kept collection after a sync changed it: to be read from it again,
+ * or (`download`) replaced with the server's whole copy, because part of what the server sent couldn't be written here.
+ */
+export type OwedRefresh = 'refresh' | 'download';
+
+/**
+ * `owe` is told what the sync will leave owed, while nothing is committed on either side yet, so an app closed
+ * straight after the commit still knows. A sync that then fails owes nothing, and one refresh too many is harmless.
+ */
+export async function syncCollection(
+  db: SyncDb, client: SyncClient, now: () => number = Date.now, owe: (owed: OwedRefresh) => Promise<void> = async () => {},
+): Promise<SyncOutcome> {
   const local = await localMeta(db);
   const remote = await serverMeta(client);
   if (!remote.cont) throw new SyncError('server', remote.msg || 'The server refused to sync.');
@@ -195,6 +207,8 @@ export async function syncCollection(db: SyncDb, client: SyncClient, now: () => 
       if (check.status !== 'ok') {
         throw new SyncError('sanity', `Franki and the server disagree on what the collection holds (Franki ${JSON.stringify(check.c)}, server ${JSON.stringify(check.s)}).`);
       }
+      if (state.needsDownload.length) await owe('download');
+      else if (received) await owe('refresh');
       const newMod = await client.call<number>('sync/finish', {});
       await db.run('UPDATE col SET ls = ?, usn = ?, mod = ?', newMod, serverUsn + 1, newMod);
     });
@@ -538,14 +552,21 @@ export async function prepareForUpload(db: SyncDb, now: () => number = Date.now)
     // without which the table can't be written; Franki never marks a tag as changed anyway.
     for (const t of ['deck_config', 'decks', 'notetypes']) await db.run(`UPDATE ${t} SET usn = 0 WHERE usn != 0`);
     if (await hasUnicase(db)) await db.run('UPDATE tags SET usn = 0 WHERE usn != 0');
+    // Anki leaves these marked. No sync reads a config row's usn, but `unsentEdits` counts it as a change to send.
+    await db.run('UPDATE config SET usn = 0 WHERE usn = -1');
     const ms = now();
     await db.run('UPDATE col SET usn = usn + 1, scm = ?, ls = ?', ms, ms);
   });
 }
 
-/** After a full download (rslib's `full_download`): the collection counts as synced as it stands. */
+/**
+ * After a full download (rslib's `full_download`): the collection counts as synced as it stands. A collection
+ * another device uploaded comes with its config rows still marked unsent, and with a schema time from that
+ * device's clock, which can be ahead of the server's. Neither is a change made here, as `unsentEdits` would count it.
+ */
 export async function markDownloaded(db: SyncDb): Promise<void> {
-  await db.run('UPDATE col SET ls = mod');
+  await db.run('UPDATE config SET usn = 0 WHERE usn = -1');
+  await db.run('UPDATE col SET ls = MAX(mod, scm)');
 }
 
 /** Downloads the server's whole collection (`sync/download`), streamed to `write` as it arrives. */

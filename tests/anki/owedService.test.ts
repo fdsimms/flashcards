@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { OwedAnswer } from '../../src/anki/owedAnswers';
-import { settleOwedAnkiAnswers } from '../../src/anki/owedService';
+import { settleOwedAnkiAnswers, settleOwedRefresh } from '../../src/anki/owedService';
+import type { OwedRefresh } from '../../src/anki/sync/collectionSync';
 import { makeCards } from '../../src/core/cards';
 import type { Card } from '../../src/core/types';
 import { NOW, omniNote } from '../support/fixtures';
@@ -53,5 +54,39 @@ describe('writing the answers owed at launch', () => {
     expect(await settleOwedAnkiAnswers(repo)).toBe(1);
     expect(repo.written).toEqual([2]);
     expect([...repo.left]).toEqual([]);
+  });
+});
+
+describe("reading in a sync's changes at launch, when the app was closed before it did", () => {
+  function owing(owed: OwedRefresh | null) {
+    const calls: string[] = [];
+    return {
+      calls, left: () => owed,
+      lockAnki: async <T,>(fn: () => Promise<T>) => { calls.push('lock'); return fn(); },
+      owedRefresh: async () => owed,
+      setOwedRefresh: async (o: OwedRefresh | null) => { owed = o; },
+    };
+  }
+
+  it('does nothing when nothing is owed', async () => {
+    const repo = owing(null);
+    expect(await settleOwedRefresh(repo, async () => { repo.calls.push('refresh'); })).toBe(false);
+    expect(repo.calls).toEqual(['lock']);
+  });
+
+  it('refreshes while it holds the collection, and only then owes nothing', async () => {
+    const repo = owing('refresh');
+    expect(await settleOwedRefresh(repo, async () => { repo.calls.push(`refresh, owing ${repo.left()}`); })).toBe(true);
+    expect(repo.calls).toEqual(['lock', 'refresh, owing refresh']);
+    expect(repo.left()).toBeNull();
+  });
+
+  it('still owes it after a refresh that failed, and a whole download after any', async () => {
+    const failed = owing('refresh');
+    await expect(settleOwedRefresh(failed, async () => { throw new Error('database scratch is locked'); })).rejects.toThrow('scratch');
+    expect(failed.left()).toBe('refresh');
+    const download = owing('download');
+    expect(await settleOwedRefresh(download, async () => {})).toBe(true);
+    expect(download.left()).toBe('download');
   });
 });

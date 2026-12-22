@@ -1,7 +1,7 @@
 import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate';
 import { describe, expect, it } from 'vitest';
 import { SyncClient, type HttpPost } from '../../../src/anki/sync/client';
-import { mediaAction, pullMedia, pushMedia, syncMedia, type MediaState } from '../../../src/anki/sync/mediaSync';
+import { mediaAction, pullMedia, pushMedia, sameAccount, syncMedia, type MediaState } from '../../../src/anki/sync/mediaSync';
 import type { SyncProgress } from '../../../src/anki/sync/progress';
 import { sha1Hex } from '../../../src/anki/sha1';
 import type { MediaChange } from '../../../src/anki/sync/protocol';
@@ -190,5 +190,24 @@ describe('sending media made here', () => {
     const l = local({ 'rec.mp3': 'AUDIO' }, {}, 0, { 'rec.mp3': 'x' });
     expect(await syncMedia(s.client, l.state, l.folder, 1)).toEqual({ downloaded: 1, deleted: 0, skipped: [], uploaded: 1 });
     expect(l.last()).toBe(2);
+  });
+});
+
+describe('a media position from another server', () => {
+  it('starts again when it is past the server\'s, and keeps the files already here', async () => {
+    const files: Record<string, string> = { 'a.mp3': 'one' };
+    const { client, asked } = server([[['a.mp3', 1, sha1Hex(strToU8('one'))], ['b.mp3', 2, sha1Hex(strToU8('two'))]]], { 'a.mp3': 'one', 'b.mp3': 'two' });
+    const { state, folder } = local(files, { 'a.mp3': sha1Hex(strToU8('one')) }, 500);
+    expect(await pullMedia(client, state, folder, 2)).toMatchObject({ downloaded: 1, deleted: 0 });
+    expect(asked).toEqual([['b.mp3']]);
+    expect(files['b.mp3']).toBe('two');
+    expect(await state.lastUsn()).toBe(2);
+  });
+
+  it('is kept only when signing in again as the same user on the same server', () => {
+    const was = { server: 'https://anki.example/', user: 'me' };
+    expect(sameAccount(was, { ...was })).toBe(true);
+    expect(sameAccount(was, { ...was, user: 'other' })).toBe(false);
+    expect(sameAccount(was, { ...was, server: 'https://new.example/' })).toBe(false);
   });
 });

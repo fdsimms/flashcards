@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Alert, AppState, Keyboard, Pressable, ScrollView, useColorScheme, View, type ViewInstance } from 'react-native';
 import { showActionSheet } from './actionSheet';
 import { flagLabel, flagName, flagNames, noteCards, type CardState } from '../core/cardState';
+import { heldByAnother } from '../anki/ankiLock';
 import { runBulkActionRecorded } from '../anki/browseActionService';
 import { AGENT_FLAG, flagNoteOf, flagReasonOf, withFlagReason, withoutFlag } from '../core/agentFlag';
 import { checkFix, chatFixRequest, fixRequest, withFix, type FixRequest, type FixResponse } from '../core/fixCard';
@@ -1128,8 +1129,7 @@ export function Review({ repo, deck, onAnswered, practice, StepsList, suggestHin
             // which didn't have this answer yet, back over the rows saved above. Saved again now that
             // the collection has it, so both agree. Skipped when nothing else took the lock (the
             // usual case): this answer's own write is the one run counted after `lockAtStart`.
-            const lockNow = repo.ankiLockState();
-            if (lockAtStart.held || lockNow.runs > lockAtStart.runs + 1) {
+            if (heldByAnother(lockAtStart, repo.ankiLockState())) {
               await repo.saveCard(updated);
               for (const b of buried) await repo.saveCard(b);
             }

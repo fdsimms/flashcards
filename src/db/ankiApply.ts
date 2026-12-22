@@ -20,6 +20,9 @@ export const CARD_COLUMNS = [
 const placeholders = (n: number) => Array(n).fill('?').join(', ');
 export const NOTE_UPSERT_SQL = `INSERT OR REPLACE INTO notes (${NOTE_COLUMNS.join(', ')}) VALUES (${placeholders(NOTE_COLUMNS.length)})`;
 export const CARD_UPSERT_SQL = `INSERT OR REPLACE INTO cards (${CARD_COLUMNS.join(', ')}) VALUES (${placeholders(CARD_COLUMNS.length)})`;
+/** Only what `CardState` sets, on the row as it is now: `saveCard` would write the schedule of the copy it was given. */
+export const CARD_STATE_SAVE_SQL = 'UPDATE cards SET suspended = ?, buried_at = ?, flag = ?, anki_mod = ? WHERE id = ?';
+export const cardStateSaveParams = (c: Card): SqlValue[] => [c.suspended ? 1 : 0, c.buriedAt ?? null, c.flag ?? 0, c.ankiMod ?? null, c.id];
 export const CARD_RETIRE_SQL = 'UPDATE cards SET retired = 1 WHERE id = ?';
 export const NOTE_ROWS_SQL = `SELECT ${NOTE_COLUMNS.join(', ')} FROM notes`;
 export const CARD_ROWS_SQL = `SELECT ${CARD_COLUMNS.join(', ')} FROM cards`;

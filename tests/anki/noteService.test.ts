@@ -25,6 +25,7 @@ async function franki(opts: { kept?: boolean } = {}) {
   const store = Object.assign(repo, {
     keptCollection: async () => (opts.kept === false ? null : {}),
     lockAnki: <T,>(fn: () => Promise<T>) => fn(),
+    ankiLockState: () => ({ runs: 0, held: false }),
     withSyncConnection: async <T,>(fn: (db: Awaited<ReturnType<typeof nodeSyncDb>>) => Promise<T>) => {
       const db = await nodeSyncDb(kept);
       try { return await fn(db); } finally { db.close(); }
@@ -196,7 +197,7 @@ describe('suspending, burying and flagging a card', () => {
   it('saves in Franki first, then sends the Anki cards to the kept collection', async () => {
     const repo = new MemoryRepo();
     const sent: unknown[] = [];
-    const store = Object.assign(repo, { setAnkiCardStates: async (changes: unknown[]) => { sent.push(...changes); } });
+    const store = Object.assign(repo, { ankiLockState: () => ({ runs: 0, held: false }), setAnkiCardStates: async (changes: unknown[]) => { sent.push(...changes); } });
     const data = importAnkiJson(buildExport(await readCollectionRows(FIXTURE)), { now: NOW });
     await repo.applyAnkiCollection(data.notes, data.cards);
     const card = data.cards.find((c) => !c.suspended)!;
@@ -209,13 +210,49 @@ describe('suspending, burying and flagging a card', () => {
 
   it("keeps the change in Franki and reports it when Anki's collection can't take it", async () => {
     const repo = new MemoryRepo();
-    const store = Object.assign(repo, { setAnkiCardStates: async () => { throw new Error('locked'); } });
+    const store = Object.assign(repo, { ankiLockState: () => ({ runs: 0, held: false }), setAnkiCardStates: async () => { throw new Error('locked'); } });
     const data = importAnkiJson(buildExport(await readCollectionRows(FIXTURE)), { now: NOW });
     await repo.applyAnkiCollection(data.notes, data.cards);
     const card = data.cards.find((c) => !c.suspended)!;
     const { ankiError } = await setCardStates(store, [card], (s) => ({ ...s, suspended: true }), NOW, 4);
     expect((ankiError as Error).message).toBe('locked');
     expect((await repo.listCards()).find((c) => c.id === card.id)!.suspended).toBe(true);
+  });
+});
+
+describe('a suspend made while something else holds the kept collection', () => {
+  /** Another device's newer answer, read in with the card still unsuspended while the write waits. */
+  async function heldBySync(fail = false) {
+    const repo = new MemoryRepo();
+    const data = importAnkiJson(buildExport(await readCollectionRows(FIXTURE)), { now: NOW });
+    await repo.applyAnkiCollection(data.notes, data.cards);
+    const card = data.cards.find((c) => !c.suspended && c.sched.state === 2)!;
+    const newer = { ...card, sched: { ...card.sched, reps: 99 } };
+    let runs = 0;
+    const store = Object.assign(repo, {
+      ankiLockState: () => ({ runs, held: false }),
+      setAnkiCardStates: async () => {
+        await repo.applyAnkiCollection(data.notes, data.cards.map((c) => (c.id === card.id ? newer : c)));
+        runs = 2; // the sync's turn, then this write's
+        if (fail) throw new Error('locked');
+      },
+    });
+    return { store, card };
+  }
+
+  it('is still made in Franki after, on the newer schedule the sync brought in', async () => {
+    const { store, card } = await heldBySync();
+    const { cards } = await setCardStates(store, [card], (s) => ({ ...s, suspended: true }), NOW, 4);
+    const stored = (await store.listCards()).find((c) => c.id === card.id)!;
+    expect([stored.suspended, stored.sched.reps]).toEqual([true, 99]);
+    expect(cards).toEqual([stored]);
+  });
+
+  it("stays made in Franki when the collection then can't take it", async () => {
+    const { store, card } = await heldBySync(true);
+    const { cards, ankiError } = await setCardStates(store, [card], (s) => ({ ...s, suspended: true }), NOW, 4);
+    expect((ankiError as Error).message).toBe('locked');
+    expect(cards[0]).toMatchObject({ suspended: true, sched: { reps: 99 } });
   });
 });
 
@@ -255,7 +292,7 @@ describe("saving a leech's hint", () => {
 
   it("keeps the hint and reports the card when it can't be unsuspended", async () => {
     const { store, note, card } = await leech();
-    const failing = Object.assign(Object.create(store), { saveCard: async () => { throw new Error('disk full'); } }) as typeof store;
+    const failing = Object.assign(Object.create(store), { saveCardState: async () => { throw new Error('disk full'); } }) as typeof store;
     const r = await saveLeechHint(failing, note, 'a cat on a cot', card, NOW, 4);
     expect((r.cardError as Error).message).toBe('disk full');
     expect((await store.getNote(note.id))!.fields.Mnemonic).toBe('a cat on a cot');

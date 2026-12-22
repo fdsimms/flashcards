@@ -3,11 +3,14 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { SyncClient, type HttpPost } from '../../../src/anki/sync/client';
+import { keptSql } from '../../../src/anki/attachedSql';
 import { setAnkiDeckCollapsed } from '../../../src/anki/deckWrites';
 import { setAnkiNoteTypeLook } from '../../../src/anki/notetypeWrites';
+import { addAnkiPreset, removeAnkiPreset } from '../../../src/anki/presetEdits';
 import { setAnkiPresetMore } from '../../../src/anki/presetWrites';
+import { SCHEMA_CHANGED_SQL } from '../../../src/anki/writeback';
 import { deckConfigJson } from '../../../src/anki/sync/deckConfigRow';
-import { prepareForUpload, syncCollection } from '../../../src/anki/sync/collectionSync';
+import { markDownloaded, prepareForUpload, syncCollection, type OwedRefresh } from '../../../src/anki/sync/collectionSync';
 import type { CardEntry, SyncMeta } from '../../../src/anki/sync/protocol';
 import { zstdUnwrap, zstdWrap } from '../../../src/anki/zstd';
 import { nodeSyncDb } from '../../support/syncDb';
@@ -270,6 +273,94 @@ describe('syncing the kept collection', () => {
       await prepareForUpload(db, () => NOW);
     }
     expect(await dump(a)).toEqual(await dump(b));
+  });
+});
+
+describe('what a sync leaves owed to Franki\'s decks', () => {
+  /** Syncs, noting when something was owed and whether the collection had been committed by then. */
+  async function owedBy(over: Partial<Record<string, Handler>>) {
+    const db = await collection();
+    const col = await colRow(db);
+    const s = fakeServer(quietRoutes(col, over));
+    const owed: { kind: OwedRefresh; mod: number; asked: string }[] = [];
+    const run = syncCollection(db, s.client, () => NOW, async (kind) => { owed.push({ kind, mod: (await colRow(db)).mod, asked: s.paths().at(-1)! }); });
+    return { run, owed, col };
+  }
+  const theirCard = { 'sync/chunk': () => ({ done: true, cards: [[1, 1, 1, 0, 2000, 9, 2, 2, 100, 5, 2500, 42, 0, 0, 0, 0, 0, '{}']] }) };
+
+  it('is said before either side commits, so an app closed right after still knows', async () => {
+    const { run, owed, col } = await owedBy(theirCard);
+    expect(await run).toMatchObject({ kind: 'synced', received: true });
+    expect(owed).toEqual([{ kind: 'refresh', mod: col.mod, asked: 'sync/sanityCheck2' }]);
+  });
+
+  it('is a whole download when something sent couldn\'t be written here, and nothing when nothing came', async () => {
+    const deck = { id: 5, name: 'New', mod: 1, usn: 9, lrnToday: [0, 0], revToday: [0, 0], newToday: [0, 0], timeToday: [0, 0], collapsed: false, browserCollapsed: false, desc: '', dyn: 0, conf: 1, extendNew: 0, extendRev: 0 };
+    const missing = await owedBy({ 'sync/applyChanges': () => ({ models: [], decks: [[deck], []], tags: [] }) });
+    expect(await missing.run).toMatchObject({ kind: 'downloadNeeded' });
+    expect(missing.owed.map((o) => o.kind)).toEqual(['download']);
+    const quiet = await owedBy({});
+    await quiet.run;
+    expect(quiet.owed).toEqual([]);
+  });
+
+  it('commits nothing when it can\'t be kept', async () => {
+    const db = await collection();
+    const col = await colRow(db);
+    const s = fakeServer(quietRoutes(col, theirCard));
+    await expect(syncCollection(db, s.client, () => NOW, async () => { throw new Error('disk full'); })).rejects.toThrow('disk full');
+    expect(await colRow(db)).toEqual(col);
+    expect(s.paths()).not.toContain('sync/finish');
+  });
+});
+
+describe.skipIf(!unicaseExtension())('changes a full download would lose (unsentEdits)', () => {
+  const unsent = async (db: Awaited<ReturnType<typeof collection>>) => Number((await db.first<{ n: number }>(keptSql('main').unsentEdits))!.n);
+  const synced = async () => {
+    const db = await collection({ unicase: true });
+    // Local first, so the config is sent too, as after most days' study.
+    await db.run("UPDATE config SET usn = -1");
+    await db.run('UPDATE col SET mod = mod + 5000');
+    const col = await colRow(db);
+    await syncCollection(db, fakeServer(quietRoutes({ mod: col.mod - 3000, scm: col.scm })).client, () => NOW);
+    return db;
+  };
+
+  it('are none after a sync, an upload or a download', async () => {
+    const db = await synced();
+    expect(await unsent(db)).toBe(0);
+    await db.run('UPDATE config SET usn = -1');
+    await prepareForUpload(db, () => NOW + 1000);
+    expect(await unsent(db)).toBe(0);
+    // As the server hands on a collection Anki uploaded: its config rows still marked, its schema time from a clock ahead.
+    await db.run('UPDATE config SET usn = -1');
+    await db.run('UPDATE col SET ls = 0, scm = mod + 5000');
+    await markDownloaded(db);
+    expect(await unsent(db)).toBe(0);
+  });
+
+  it('count a preset\'s options, a note type\'s look, a setting, and a preset removed that no deck used', async () => {
+    const now = new Date(NOW + 60_000);
+    const preset = await synced();
+    await setAnkiPresetMore(preset, 1, { newMix: 1 }, now);
+    expect(await unsent(preset)).toBe(1);
+    const look = await synced();
+    await look.run('UPDATE notetypes SET usn = -1 WHERE id = (SELECT MIN(id) FROM notetypes)');
+    expect(await unsent(look)).toBe(1);
+    const setting = await synced();
+    await setting.run("INSERT OR REPLACE INTO config (KEY, usn, mtime_secs, val) VALUES ('rollover', -1, 0, ?)", new TextEncoder().encode('5'));
+    expect(await unsent(setting)).toBe(1);
+    const removed = await synced();
+    const id = (await addAnkiPreset(removed, 'Spare', null, now))!;
+    await removed.run('UPDATE deck_config SET usn = 0');
+    await removeAnkiPreset(removed, id, { reschedule: false, today: 0, nextDayStartSecs: 0 }, now);
+    expect(await unsent(removed)).toBe(1);
+  });
+
+  it('count a schema change made on a phone whose clock is behind the server\'s', async () => {
+    const db = await synced();
+    await db.run(SCHEMA_CHANGED_SQL, NOW - 60_000);
+    expect(await unsent(db)).toBe(1);
   });
 });
 

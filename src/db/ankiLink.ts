@@ -1,4 +1,6 @@
 import * as SQLite from 'expo-sqlite';
+import type { AnkiLockState } from '../anki/ankiLock';
+import type { OwedRefresh } from '../anki/sync/collectionSync';
 import { inSchema, keptSql, stripUnicaseIn } from '../anki/attachedSql';
 import { deckAndParents, studiedDelta, studiedOn, withStudied, type DeckStatsRow } from '../anki/deckStats';
 import type { AnkiDeckStudied } from '../core/queue';
@@ -74,8 +76,8 @@ export interface SyncSettings {
 export interface AnkiLink {
   ankiStatus(): Promise<AnkiStatus>;
   /**
-   * Notes, deletions and card changes in the kept collection that a sync hasn't sent yet, besides
-   * answers (`ankiStatus().unsent`): what a full download would also lose. Read only for sync,
+   * Changes in the kept collection that a sync hasn't sent yet (notes, deletions, cards, decks, presets,
+   * note types, settings, a change only a full sync carries), besides answers (`ankiStatus().unsent`): what a full download would also lose. Read only for sync,
    * which marks them sent; without sync ("Send to Anki"), nothing does.
    */
   ankiUnsentEdits(): Promise<number>;
@@ -202,9 +204,12 @@ export interface AnkiLink {
    * that reads it before and after its own `lockAnki` call knows whether anyone else (a sync, an
    * import) held the collection in between, or still did when it first looked.
    */
-  ankiLockState(): { runs: number; held: boolean };
+  ankiLockState(): AnkiLockState;
   /** A connection of its own to the kept collection, for a sync; closed after `fn`. Call inside `lockAnki`. */
   withSyncConnection<T>(fn: (db: SyncDb) => Promise<T>): Promise<T>;
+  /** What the last sync left owed to Franki's decks (`OwedRefresh`), or null. In Franki's own settings, so it's never uploaded. */
+  owedRefresh(): Promise<OwedRefresh | null>;
+  setOwedRefresh(owed: OwedRefresh | null): Promise<void>;
   /** What the media pull remembers between syncs. */
   mediaSyncState(): MediaState;
   /** Forgets it, after a restore puts back a backup's media folder: the next sync checks every file again. */
@@ -214,7 +219,7 @@ export interface AnkiLink {
 }
 
 /** The settings that belong to the kept collection, and so travel with it in a backup (`restoresSetting`). */
-const SETTING = { lastSentId: 'anki_last_sent_revlog_id', lastSentAt: 'anki_last_sent_at' };
+const SETTING = { lastSentId: 'anki_last_sent_revlog_id', lastSentAt: 'anki_last_sent_at', owedRefresh: 'anki_refresh_owed' };
 
 /**
  * This phone's own: not put back by a restore, which shouldn't turn sync on or off or move it to
@@ -663,6 +668,16 @@ export function makeAnkiLink(db: SQLite.SQLiteDatabase, collectionSettings: () =
         await conn.closeAsync();
       }
     },
+
+    async owedRefresh() {
+      const owed = await getSetting(SETTING.owedRefresh);
+      return owed === 'refresh' || owed === 'download' ? owed : null;
+    },
+    // In a transaction of its own, so another's rollback on this connection can't take it back.
+    setOwedRefresh: (owed) => transact(db, async () => {
+      if (owed) await setSetting(SETTING.owedRefresh, owed);
+      else await db.runAsync('DELETE FROM settings WHERE key = ?', SETTING.owedRefresh);
+    }),
 
     mediaSyncState() {
       return {

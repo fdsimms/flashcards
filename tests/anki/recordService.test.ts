@@ -13,6 +13,7 @@ async function franki(notes = [omniNote()]) {
   const store = Object.assign(repo, {
     keptCollection: async () => null,
     lockAnki: <T,>(fn: () => Promise<T>) => fn(),
+    ankiLockState: () => ({ runs: 0, held: false }),
     withSyncConnection: async () => { throw new Error('no collection'); },
   }) as NoteStore & MemoryRepo;
   const files = new Map<string, Uint8Array>();

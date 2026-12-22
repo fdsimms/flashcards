@@ -35,6 +35,7 @@ async function franki(opts: { kept?: boolean } = {}) {
   const store = Object.assign(repo, {
     keptCollection: async () => (opts.kept === false ? null : {}),
     lockAnki: <T,>(fn: () => Promise<T>) => fn(),
+    ankiLockState: () => ({ runs: 0, held: false }),
     withSyncConnection: async <T,>(fn: (db: Awaited<ReturnType<typeof nodeSyncDb>>) => Promise<T>) => {
       const db = await nodeSyncDb(kept);
       try { return await fn(db); } finally { db.close(); }
@@ -45,12 +46,58 @@ async function franki(opts: { kept?: boolean } = {}) {
     try { return db.prepare(q).all(...p) as T[]; } finally { db.close(); }
   };
   const byAnkiId = async (id: string) => (await repo.listCards()).find((c) => c.ankiId === id)!;
-  return { store, sql, byAnkiId };
+  return { store, sql, byAnkiId, kept };
 }
 
 type Sql = Awaited<ReturnType<typeof franki>>['sql'];
 const cardRow = (sql: Sql, id: string) => sql('SELECT * FROM cards WHERE id = ?', Number(id))[0];
 const action = (kind: CardAction['kind'], before: Card[], anki: CardAction['anki']): CardAction => ({ kind, label: 'x', before, anki, afterAnswers: 0 });
+
+describe('while something else holds the kept collection', () => {
+  /** The next lock waits for a refresh first, which reads the collection back over Franki's cards with one card answered since. */
+  async function contended() {
+    const f = await franki();
+    let runs = 0;
+    let refreshFirst = false;
+    const bring = async (newerId: string) => {
+      const data = importAnkiJson(buildExport(await readCollectionRows(f.kept)), { now: NOW });
+      await f.store.applyAnkiCollection(data.notes, data.cards.map((c) => (c.id === newerId ? { ...c, sched: { ...c.sched, reps: 99 } } : c)));
+    };
+    const card = await f.byAnkiId(REVIEW);
+    f.store.ankiLockState = () => ({ runs, held: false });
+    f.store.lockAnki = async (fn) => {
+      if (refreshFirst) { refreshFirst = false; runs++; await bring(card.id); }
+      runs++;
+      return fn();
+    };
+    return { ...f, card, refreshNext: () => { refreshFirst = true; } };
+  }
+
+  it('a suspend is still made in Franki and in Anki, on the newer schedule', async () => {
+    const { store, sql, byAnkiId, card, refreshNext } = await contended();
+    refreshNext();
+    const { cards: [after] } = await setCardStatesUndoable(store, [card], (s) => ({ ...s, suspended: true }), NOW, H);
+    expect(cardRow(sql, REVIEW)).toMatchObject({ queue: -1 });
+    expect(await byAnkiId(REVIEW)).toMatchObject({ suspended: true, sched: { reps: 99 } });
+    expect(after).toEqual(await byAnkiId(REVIEW));
+  });
+
+  it('its undo takes the suspend off and keeps the newer schedule', async () => {
+    const { store, byAnkiId, card, refreshNext } = await contended();
+    const { cards: [after], anki } = await setCardStatesUndoable(store, [card], (s) => ({ ...s, suspended: true }), NOW, H);
+    refreshNext();
+    const restored = await undoCardAction(store, action('state', [card], anki), [after], LATER);
+    expect(await byAnkiId(REVIEW)).toMatchObject({ suspended: false, sched: { reps: 99 } });
+    expect(restored).toEqual([await byAnkiId(REVIEW)]);
+  });
+
+  it('never saves an older schedule than the one stored, even from an older copy of the card', async () => {
+    const { store, byAnkiId, card } = await contended();
+    await store.saveCard({ ...card, sched: { ...card.sched, reps: 50 } });
+    await setCardStatesUndoable(store, [card], (s) => ({ ...s, flag: 2 }), NOW, H);
+    expect(await byAnkiId(REVIEW)).toMatchObject({ flag: 2, sched: { reps: 50 } });
+  });
+});
 
 describe('undo of a bury, suspend or flag', () => {
   it('puts the card back as it was, in Franki and in the kept collection, mod and usn included', async () => {

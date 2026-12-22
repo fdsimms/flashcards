@@ -23,3 +23,19 @@ export async function settleOwedAnkiAnswers(repo: Pick<Repo, 'saveCard'> & Pick<
   }
   return refused;
 }
+
+/**
+ * At launch: reads the kept collection into Franki's decks when a run before this one was closed between a
+ * sync's commit and that refresh (`owedRefresh`), without waiting for a server. Returns whether it did. Run it
+ * after `settleOwedAnkiAnswers`, or the refresh would read the collection without those answers over
+ * their cards. A whole download owed stays owed: only a sync can do it.
+ */
+export async function settleOwedRefresh(repo: Pick<AnkiLink, 'lockAnki' | 'owedRefresh' | 'setOwedRefresh'>, refresh: () => Promise<void>): Promise<boolean> {
+  return repo.lockAnki(async () => {
+    const owed = await repo.owedRefresh();
+    if (!owed) return false;
+    await refresh();
+    if (owed === 'refresh') await repo.setOwedRefresh(null);
+    return true;
+  });
+}

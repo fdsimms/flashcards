@@ -32,6 +32,7 @@ async function franki() {
   const store = Object.assign(repo, {
     keptCollection: async () => ({}),
     lockAnki: <T,>(fn: () => Promise<T>) => fn(),
+    ankiLockState: () => ({ runs: 0, held: false }),
     withSyncConnection: withDb,
     setAnkiCardStates: async (changes: Parameters<AnkiLink['setAnkiCardStates']>[0], now: Date) => {
       await withDb((db) => setAnkiCardStatesUndoable(db, changes.map((c) => ({ cid: Number(c.ankiId), state: c.state })), now));

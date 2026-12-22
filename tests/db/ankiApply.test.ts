@@ -3,9 +3,10 @@ import { DatabaseSync } from 'node:sqlite';
 import { join } from 'node:path';
 import { buildExport } from '../../src/anki/collection';
 import {
-  ankiCollectionPlan, CARD_COLUMNS, CARD_RETIRE_SQL, CARD_ROWS_SQL, CARD_UPSERT_SQL, cardValues, NOTE_COLUMNS, NOTE_ROWS_SQL,
+  ankiCollectionPlan, CARD_COLUMNS, CARD_RETIRE_SQL, CARD_ROWS_SQL, CARD_STATE_SAVE_SQL, CARD_UPSERT_SQL, cardStateSaveParams, cardValues, NOTE_COLUMNS, NOTE_ROWS_SQL,
   NOTE_UPSERT_SQL, noteValues, rowValues,
 } from '../../src/db/ankiApply';
+import { MemoryRepo } from '../../src/db/repo';
 import type { Card, Note } from '../../src/core/types';
 import { importAnkiJson } from '../../src/import/ankiJson';
 import { readCollectionRows } from '../support/ankiRows';
@@ -25,6 +26,25 @@ function frankiTables() {
     ALTER TABLE cards ADD COLUMN preview_due TEXT; ALTER TABLE cards ADD COLUMN flag INTEGER;`);
   return db;
 }
+
+describe('saving only a card\'s state (saveCardState)', () => {
+  it('sets suspended, buried, flag and mod, and leaves the stored schedule and deck, as MemoryRepo does', async () => {
+    const data = importAnkiJson(buildExport(await readCollectionRows(FIXTURE)), { now: NOW });
+    const stored = { ...data.cards[0], sched: { ...data.cards[0].sched, reps: 99 } };
+    const older = { ...data.cards[0], suspended: true, buriedAt: NOW.toISOString(), flag: 3, ankiMod: 12345, deck: 'Elsewhere' };
+    const db = frankiTables();
+    db.prepare(CARD_UPSERT_SQL).run(...cardValues(stored));
+    db.prepare(CARD_STATE_SAVE_SQL).run(...cardStateSaveParams(older));
+    const repo = new MemoryRepo();
+    await repo.saveCard(stored);
+    await repo.saveCardState(older);
+    await repo.saveCardState({ ...older, id: 'gone' });
+    const row = rowValues(db.prepare(CARD_ROWS_SQL).get() as Record<string, unknown>, CARD_COLUMNS);
+    expect(row).toEqual(cardValues({ ...stored, suspended: true, buriedAt: older.buriedAt, flag: 3, ankiMod: 12345 }));
+    expect((await repo.listCards()).map(cardValues)).toEqual([row]);
+    db.close();
+  });
+});
 
 /** What applyAnkiCollection did before: every row rewritten, and the retire done in SQL. */
 function rewriteAll(db: DatabaseSync, notes: Note[], cards: Card[]) {
