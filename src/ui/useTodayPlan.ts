@@ -19,7 +19,7 @@ import { lessonRow, unitLesson } from '../tools/courseCard';
 import { checkOpens, checkRecord, missedPart } from '../tools/unitCheck';
 import { useUnitChecks } from '../tools/unitCheckStorage';
 import {
-  FOCUS_REF, UNIT_READ_WORDS, dayNumberOf, parseCheckRef, parseUnitRef, outcomeOf, pickLanguage, planDay, recordDay, weekDots, withDone, type PlanItem, type PlanKind, type PlanOffer, type PlanPrefs, type PlanState,
+  FOCUS_REF, UNIT_READ_WORDS, dayNumberOf, newWordsDone, parseCheckRef, parseUnitRef, outcomeOf, pickLanguage, planDay, recordDay, weekDots, withDone, type PlanItem, type PlanKind, type PlanOffer, type PlanPrefs, type PlanState,
 } from '../tools/plan';
 import { loadPlan, recordPlanItem, savePlanPrefs, subscribePlan, updatePlanState } from '../tools/planStorage';
 import { loadToolMarks, saveToolPrefs, toolMarks } from '../tools/storage';
@@ -32,6 +32,7 @@ import { useCollection, useCrams } from './useCrams';
 import { useListenWords } from './useListenWords';
 import { useReadWithWords } from './useReadWithWords';
 import { useStudyDay } from './useStudyDay';
+import { useStudyPace } from './useStudyPace';
 import { useUnitLessons } from './useUnitLessons';
 import { useWeekState } from './weekStorage';
 import { markDeckTap } from './useAnswerTiming';
@@ -169,8 +170,15 @@ export function useTodayPlan() {
   const lesson = unit && unitLessons.lessons ? unitLesson(unit, unitLessons.lessons) : undefined;
   const unitWords = useMemo(() => unit?.words.filter((w) => w.started) ?? [], [unit]);
 
+  // The day's plan is kept once made, and made again for a new day, language or length, or when the focus, the cram or the test changes.
+  const focusKey = focus && focusTarget ? focus.key : undefined;
+  const testKey = test?.week;
+  const keep = !!saved && saved.day === day && saved.language === language && saved.minutes === plan?.prefs.minutes && saved.focus === focusKey && saved.cram === cram?.id && saved.test === testKey;
+  // How long the learner's reviews and new words take in the deck, read only when a plan is to be made.
+  const pace = useStudyPace(repo, deck?.deck, collection, { day, dayStartsAtHour: hour, wanted: !keep });
+
   const offer = useMemo<PlanOffer | null>(() => {
-    if (!deck || !language || !shelfIn || words === null || !marksIn || !collection.loaded || !weekly || (unit && !unitLessons.asked)) return null;
+    if (!deck || !language || !shelfIn || pace === undefined || words === null || !marksIn || !collection.loaded || !weekly || (unit && !unitLessons.asked)) return null;
     const s = shelf?.shelf;
     // The text nearest a comfortable read (95% known), and the newest video or episode.
     const read = s?.texts.slice().sort((a, b) => Math.abs(a.coverage - 0.95) - Math.abs(b.coverage - 0.95))[0];
@@ -179,6 +187,8 @@ export function useTodayPlan() {
     return {
       due: deck.due,
       fresh: deck.fresh,
+      secondsPerReview: pace.review,
+      secondsPerNew: pace.new,
       lessons: newLessons(collection.notes, collection.cards, deck.deck),
       ...(read ? { read: { title: read.title, minutes: minutesFor(read.lines), coverage: read.coverage } } : {}),
       ...(watch ? { watch: { id: watch.id, title: watch.title, minutes: minutesFor(watch.lines), what: watch.podcast ? 'podcast' as const : 'video' as const } } : {}),
@@ -195,13 +205,10 @@ export function useTodayPlan() {
         unit: { number: unitIndex + 1, id: unit.unit.id, scene: unit.unit.scene, open: checkOpens(unit), lesson: !lesson?.heard, read: unitWords.length >= UNIT_READ_WORDS },
       } : {}),
     };
-  }, [deck, language, shelfIn, shelf, words, marksIn, collection.loaded, weekly, test, drill, api, focus, focusTarget, check, cram, course, unit, unitIndex, unitLessons.asked, lesson?.heard, unitWords]);
+  }, [deck, language, shelfIn, pace, shelf, words, marksIn, collection.loaded, weekly, test, drill, api, focus, focusTarget, check, cram, course, unit, unitIndex, unitLessons.asked, lesson?.heard, unitWords]);
 
   // The day's items: kept once made, so the list holds still as things are done (reviews done
-  // would otherwise drop out); made again for a new day, language or length.
-  const focusKey = focus && focusTarget ? focus.key : undefined;
-  const testKey = test?.week;
-  const keep = !!saved && saved.day === day && saved.language === language && saved.minutes === plan?.prefs.minutes && saved.focus === focusKey && saved.cram === cram?.id && saved.test === testKey;
+  // would otherwise drop out).
   const items = useMemo<PlanItem[] | null>(() => {
     if (!plan?.prefs.on || !language) return null;
     if (keep && saved) return saved.items;
@@ -218,7 +225,7 @@ export function useTodayPlan() {
     if (!language || !deck) return false;
     switch (item.kind) {
       case 'reviews': return deck.due === 0;
-      case 'new': return deck.fresh === 0;
+      case 'new': return newWordsDone(item, deck.fresh);
       case 'read':
       case 'watch': return (extraState?.reads[language] ?? 0) >= start;
       case 'drill':

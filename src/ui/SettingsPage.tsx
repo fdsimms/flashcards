@@ -107,6 +107,8 @@ function DeckRows({ repo, onOpen }: { repo: Repo & AnkiLink; onOpen: (route: str
   const [hints, setHints] = useState<boolean>();
   const [answerReading, setAnswerReading] = useState<boolean>();
   const [hook, setHook] = useState<boolean>();
+  const [answerFirst, setAnswerFirst] = useState<boolean>();
+  const [listenByItself, setListenByItself] = useState<boolean>();
   const [senseCount, setSenseCount] = useState<boolean>();
   const [genderCue, setGenderCue] = useState<boolean>();
   const [thaiSize, setThaiSize] = useState<ThaiTextSize>();
@@ -121,7 +123,7 @@ function DeckRows({ repo, onOpen }: { repo: Repo & AnkiLink; onOpen: (route: str
     repo.thaiTextSize().then(setThaiSize).catch(() => undefined);
     repo.furiganaMode().then(setFurigana).catch(() => undefined);
   }, [repo]));
-  useEffect(() => { repo.showCardHints().then(setHints); repo.showAnswerReading().then(setAnswerReading); repo.askOwnHook().then(setHook); repo.showSenseCount().then(setSenseCount); repo.showGenderCue().then(setGenderCue); }, [repo]);
+  useEffect(() => { repo.showCardHints().then(setHints); repo.showAnswerReading().then(setAnswerReading); repo.askOwnHook().then(setHook); repo.answerFirst().then(setAnswerFirst); repo.listenByItself().then(setListenByItself); repo.showSenseCount().then(setSenseCount); repo.showGenderCue().then(setGenderCue); }, [repo]);
 
   // Saved first, then shown, so the screen never shows a setting that isn't stored.
   const save = async (write: () => Promise<void>, show: () => void) => {
@@ -141,9 +143,28 @@ function DeckRows({ repo, onOpen }: { repo: Repo & AnkiLink; onOpen: (route: str
       </Group>
       <Section title="Omnilanguage cards">
         <Group>
-          <SettingAnchor id="hints" row>
+          <SettingAnchor id="answerFirst" row>
             <SwitchRow
               first
+              label="Answer before you see it"
+              hint="On a card that shows the English, say the word or type it. Show answer still skips it."
+              value={answerFirst !== false}
+              onValueChange={(on) => save(() => repo.saveAnswerFirst(on), () => setAnswerFirst(on))}
+            />
+          </SettingAnchor>
+          {/* It only changes those cards, so it goes with the switch above. */}
+          {answerFirst !== false ? (
+            <SettingAnchor id="listenByItself" row>
+              <SwitchRow
+                label="Start listening by itself"
+                hint="On those cards, when Answer by speaking is on. It stops when you pause."
+                value={!!listenByItself}
+                onValueChange={(on) => save(() => repo.saveListenByItself(on), () => setListenByItself(on))}
+              />
+            </SettingAnchor>
+          ) : null}
+          <SettingAnchor id="hints" row>
+            <SwitchRow
               label="Show romanization and translation"
               hint="On the answer, without a tap. Romanization on skill cards and Practice too."
               value={!!hints}

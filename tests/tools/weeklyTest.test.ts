@@ -243,7 +243,7 @@ describe('results', () => {
 });
 
 describe("in Today's plan", () => {
-  const offer: PlanOffer = { due: 0, fresh: 0, drill: { tool: 'counting', title: 'Counting', missed: true }, speak: true, write: true };
+  const offer: PlanOffer = { due: 0, fresh: 0, secondsPerReview: 8, secondsPerNew: 20, drill: { tool: 'counting', title: 'Counting', missed: true }, speak: true, write: true };
 
   it("takes the day's drill, Speak or Write's place", () => {
     expect(planDay(DEFAULT_PLAN_PREFS, offer, 0).map((i) => i.kind)).toEqual(['drill']);

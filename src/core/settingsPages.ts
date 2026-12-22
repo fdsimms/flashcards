@@ -86,6 +86,8 @@ export const SETTINGS_ENTRIES: readonly SettingsEntry[] = [
 
   { id: 'answerButtons', page: 'decks', label: 'Answer buttons', keywords: ['again', 'hard', 'good', 'easy', 'rating'], route: '/answer-buttons' },
   { id: 'swipe', page: 'decks', label: 'Taps and swipes', keywords: ['swipe to answer', 'gesture', 'drag', 'tap areas', 'tap zones', 'good', 'again'], route: '/gestures' },
+  { id: 'answerFirst', page: 'decks', label: 'Answer before you see it', keywords: ['say it', 'type it', 'speak', 'show answer', 'recall', 'reverse card', 'english side'] },
+  { id: 'listenByItself', page: 'decks', label: 'Start listening by itself', keywords: ['say it', 'speak', 'microphone', 'hands free', 'automatic', 'answer by speaking'] },
   { id: 'hints', page: 'decks', label: 'Show romanization and translation', keywords: ['romaji', 'hint', 'answer'] },
   { id: 'answerReading', page: 'decks', label: 'Show reading and pronunciation', keywords: ['kana', 'furigana', 'ipa', 'hint', 'answer', 'romaji'] },
   { id: 'hook', page: 'decks', label: 'Ask for your own mnemonic', keywords: ['hook', 'memory hint'] },

@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
-  DEFAULT_PLAN_PREFS, EMPTY_PLAN_STATE, FOCUS_REF, checkRef, dayNumberOf, parseCheckRef, parseUnitRef, unitRef, outcomeOf, parsePlanPrefs, parsePlanState, pickLanguage, planDay, recordDay, recordPlanDone, weekDots, withDone,
+  DEFAULT_PLAN_PREFS, EMPTY_PLAN_STATE, FOCUS_REF, checkRef, dayNumberOf, newWordsDone, parseCheckRef, parseUnitRef, unitRef, outcomeOf, parsePlanPrefs, parsePlanState, pickLanguage, planDay, recordDay, recordPlanDone, weekDots, withDone,
   type PlanOffer, type PlanPrefs,
 } from '../../src/tools/plan';
 
 const prefs = (over: Partial<PlanPrefs> = {}): PlanPrefs => ({ ...DEFAULT_PLAN_PREFS, ...over });
 const OFFER: PlanOffer = {
-  due: 64, fresh: 10,
+  due: 64, fresh: 10, secondsPerReview: 8, secondsPerNew: 20,
   read: { title: 'Na targu', minutes: 6, coverage: 0.94 },
   watch: { id: 7, title: 'W kawiarni', minutes: 12, what: 'podcast' },
   listen: { words: 30, minutes: 9 },
@@ -45,8 +45,8 @@ describe("Today's plan", () => {
     const speak = (day: number) => planDay(prefs(), { ...OFFER, due: 0, fresh: 0, drill: { tool: 'counting', title: 'Counting', missed: false } }, day).at(-1)?.title;
     expect([1, 4, 7].map(speak)).toEqual(['Speak: a Situations scene', 'Speak: Just talk', 'Speak: a Situations scene']);
     // Nothing on offer for a kind: it isn't planned.
-    expect(planDay(prefs(), { due: 0, fresh: 0 }, 0)).toEqual([]);
-    expect(planDay(prefs(), { due: 0, fresh: 0, watch: OFFER.watch }, 0)[0].title).toBe('Listen: W kawiarni');
+    expect(planDay(prefs(), { due: 0, fresh: 0, secondsPerReview: 8, secondsPerNew: 20 }, 0)).toEqual([]);
+    expect(planDay(prefs(), { due: 0, fresh: 0, secondsPerReview: 8, secondsPerNew: 20, watch: OFFER.watch }, 0)[0].title).toBe('Listen: W kawiarni');
   });
 
   it("gives the week's focus the drill's place every day, unless drills are turned off", () => {
@@ -81,7 +81,7 @@ describe("Today's plan", () => {
     expect(takeIn(2, { ...course, unit: { ...unit, open: false } })?.title).toBe('Listen: Your words');
     expect(planDay(prefs(), { ...course, unit: { ...unit, open: false } }, 1).at(-1)).toMatchObject({ title: 'Speak: a Situations scene' });
     // A unit's text and lesson are on offer with nothing on the shelf.
-    expect(takeIn(1, { due: 0, fresh: 0, unit })?.kind).toBe('listen');
+    expect(takeIn(1, { due: 0, fresh: 0, secondsPerReview: 8, secondsPerNew: 20, unit })?.kind).toBe('listen');
     // Speaking: the unit's scene when a scene's turn comes, Just talk otherwise.
     const speak = (day: number) => planDay(prefs(), course, day).at(-1);
     expect(speak(1)).toEqual({ kind: 'speak', title: 'Speak: Situations', detail: 'Ordering coffee and cake at a café', minutes: 8, ref: 'unit:pl-cafe' });
@@ -129,6 +129,50 @@ describe("Today's plan", () => {
     expect(dots.map((d) => d.letter).join('')).toBe('SMTWTFS');
     expect(dots.map((d) => d.outcome)).toEqual([null, null, null, 'part', null, 'all', null]);
     expect(dayNumberOf('2026-03-30') - dayNumberOf('2026-03-28')).toBe(2);
+  });
+});
+
+describe("the day's room", () => {
+  const minutes = (offer: PlanOffer, day = 0) => planDay(prefs(), offer, day).map((i) => [i.kind, i.minutes]);
+
+  it("times reviews at the learner's own pace, which can leave room for the rest", () => {
+    const busy = { ...OFFER, due: 184, fresh: 17 };
+    expect(minutes(busy)).toEqual([['reviews', 25], ['new', 5]]);
+    expect(minutes({ ...busy, secondsPerReview: 6 })).toEqual([['reviews', 19], ['new', 6], ['read', 6]]);
+  });
+
+  it("times new words at the learner's own pace, but not a grammar point's card", () => {
+    const room = { ...OFFER, due: 100, secondsPerReview: 6, fresh: 87 };
+    const words = (over: Partial<PlanOffer>) => planDay(prefs(), { ...room, ...over }, 0)[1].detail;
+    expect(words({ secondsPerNew: 30 })).toBe('30 of 87 left today');
+    expect(words({ secondsPerNew: 15 })).toBe('60 of 87 left today');
+    expect(words({ secondsPerNew: 30, lessons: 2 })).toBe('24 of 87 left today');
+  });
+
+  it('saves room for something to take in before counting new words, however many wait', () => {
+    // 20 minutes left after reviews: five are saved, so 87 waiting words get fifteen of them.
+    const backlog = { ...OFFER, due: 100, secondsPerReview: 6, fresh: 87 };
+    expect(planDay(prefs(), backlog, 0).map((i) => [i.kind, i.detail])).toEqual([
+      ['reviews', '100 cards'], ['new', '45 of 87 left today'], ['read', "A text you'd understand 94% of"],
+    ]);
+    // A short text saves only what it takes, and an episode longer than the room saved runs over as it always has.
+    expect(minutes({ ...backlog, read: { title: 'Krótko', minutes: 2, coverage: 0.9 } })).toEqual([['reviews', 10], ['new', 18], ['read', 2]]);
+    expect(minutes(backlog, 1)).toEqual([['reviews', 10], ['new', 15], ['watch', 12]]);
+    // Nothing to take in: new words get all of it, as they do when what's left is too little to share.
+    expect(minutes({ due: 100, secondsPerReview: 6, secondsPerNew: 20, fresh: 87 })).toEqual([['reviews', 10], ['new', 20]]);
+    expect(minutes({ ...backlog, due: 220 })).toEqual([['reviews', 22], ['new', 8]]);
+  });
+
+  it('counts new words as done once the ones it asked for are, not every one left today', () => {
+    const item = planDay(prefs(), { ...OFFER, due: 100, secondsPerReview: 6, fresh: 87 }, 0)[1];
+    expect(item.leaves).toBe(42);
+    expect([87, 43, 42, 0].map((fresh) => newWordsDone(item, fresh))).toEqual([false, false, true, true]);
+    // All of them planned, or a plan kept from before: done when none are left.
+    const all = planDay(prefs(), OFFER, 0)[1];
+    expect(all).not.toHaveProperty('leaves');
+    expect([1, 0].map((fresh) => newWordsDone(all, fresh))).toEqual([false, true]);
+    const kept = parsePlanState(JSON.stringify({ saved: { day: '2026-12-22', language: 'th', minutes: 30, items: [item] } }));
+    expect(kept.saved?.items).toEqual([item]);
   });
 });
 

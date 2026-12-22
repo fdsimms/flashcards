@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { asksOwnHook, spokenMiss, typedMiss, typeItAnswer, typeItAnswers } from '../../src/core/activeRecall';
+import { asksOwnHook, producedRight, spokenMiss, typedMiss, typeItAnswer, typeItAnswers } from '../../src/core/activeRecall';
 import { compareTyped, compareTypedAnswer, comparisonLine } from '../../src/core/typedCompare';
 import { newSchedState } from '../../src/core/scheduler';
 import type { Card, Note } from '../../src/core/types';
@@ -82,6 +82,20 @@ describe('asksOwnHook', () => {
     expect(asksOwnHook(omniNote({ Mnemonic: 'a book on a bed' }), card('forward'), [])).toBe(false);
     expect(asksOwnHook(omniNote({ Mnemonic: '<br>' }), card('forward'), [])).toBe(true);
     expect(asksOwnHook(basic, { ...card('forward'), noteId: 'b1' }, [])).toBe(false);
+  });
+});
+
+describe('producedRight', () => {
+  it('is the word with every letter and mark, however it was spaced or capitalized', () => {
+    for (const typed of ['canción', 'Canción', 'canción.']) expect(producedRight(compareTyped('canción', typed))).toBe(true);
+    expect(producedRight(compareTyped('ラーメン', 'らーめん'))).toBe(true);
+    expect(producedRight(compareTypedAnswer(typeItAnswers(omniNote({ Entry: 'huske', Language: 'norwegian', PartOfSpeech: 'verb' }), card('reverse')), 'huske', 'nb-NO'))).toBe(true);
+  });
+  it('is not a wrong accent or tone, a wrong letter, or nothing', () => {
+    expect(producedRight(compareTyped('canción', 'cancion'))).toBe(false);
+    expect(producedRight(compareTyped('ซื้อของ', 'ซื่อของ'))).toBe(false);
+    expect(producedRight(compareTyped('esperar', 'esperer'))).toBe(false);
+    expect(producedRight(compareTyped('esperar', ''))).toBe(false);
   });
 });
 

@@ -32,6 +32,14 @@ describe('repo', () => {
     expect(await repo.showAnswerReading()).toBe(false);
   });
 
+  it('asks for the word before the answer until the setting is turned off, and listens by itself only once turned on', async () => {
+    const repo = new MemoryRepo();
+    expect([await repo.answerFirst(), await repo.listenByItself()]).toEqual([true, false]);
+    await repo.saveAnswerFirst(false);
+    await repo.saveListenByItself(true);
+    expect([await repo.answerFirst(), await repo.listenByItself()]).toEqual([false, true]);
+  });
+
   it('shows the number of meanings on a card\'s front until the setting is turned off', async () => {
     const repo = new MemoryRepo();
     expect(await repo.showSenseCount()).toBe(true);

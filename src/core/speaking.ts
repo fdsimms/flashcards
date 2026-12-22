@@ -104,6 +104,16 @@ export function speakingErrorText(code: string): string | undefined {
 }
 
 /**
+ * What was said, once listening ends, for a screen that goes on by itself then (Review's "Answer before you see
+ * it"): the final text, else the last of what was heard so far, since iOS can end on a pause without a final text.
+ * Undefined with nothing heard, or when something cut it off (a call), which leaves half a word: the card stays on its front.
+ */
+export function saidText(heard: { final: string; interim: string; error?: string }): string | undefined {
+  const quiet = !heard.error || heard.error === 'no-speech' || heard.error === 'speech-timeout';
+  return heard.final.trim() || (quiet ? heard.interim.trim() : '') || undefined;
+}
+
+/**
  * Whether the microphone is offered: answering by speaking is on, the language can be heard, and,
  * offline, it's heard on the phone (`onDevice`; null when that can't be told, which keeps it).
  * One heard only by Apple's servers is hidden offline rather than failing after a tap.

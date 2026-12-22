@@ -34,7 +34,7 @@ export function TodayPlanSettings() {
             <SwitchRow first label="Show today's plan" value={prefs.on} onValueChange={(on) => void plan.savePrefs({ ...prefs, on })} />
           </Group>
         </Section>
-        <Section title="Time a day" footer={<Help>Reviews always come first. When they'd fill the time, the plan is just reviews, and new words wait.</Help>}>
+        <Section title="Time a day" footer={<Help>Reviews always come first. They and new words are timed by how long yours usually take. When reviews would fill the time, the plan is just reviews, and new words wait.</Help>}>
           <Segments<PlanMinutes>
             options={PLAN_MINUTES.map((m) => ({ value: m, label: `${m} min` }))}
             value={prefs.minutes}

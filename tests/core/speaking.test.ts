@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bestHeard, canListen, joinSegments, hearingText, recognitionLocale, spokenAnswerNote, speakingErrorText } from '../../src/core/speaking';
+import { bestHeard, canListen, joinSegments, hearingText, recognitionLocale, saidText, spokenAnswerNote, speakingErrorText } from '../../src/core/speaking';
 
 describe('spokenAnswerNote', () => {
   it('mentions tones only for Thai', () => {
@@ -48,6 +48,20 @@ describe('speakingErrorText', () => {
     expect(speakingErrorText('aborted')).toBeUndefined();
     expect(speakingErrorText('no-speech')).toMatch(/^Didn't hear anything/);
     expect(speakingErrorText('something new')).toMatch(/Try again/);
+  });
+});
+
+describe('saidText', () => {
+  it('is the final text, else what was heard so far when it only ended on a pause', () => {
+    expect(saidText({ final: 'ซื้อของ', interim: 'ซื้อ' })).toBe('ซื้อของ');
+    expect(saidText({ final: '', interim: ' ซื้อของ ' })).toBe('ซื้อของ');
+    // iOS can say it heard nothing after words it had already heard.
+    expect(saidText({ final: '', interim: 'ซื้อของ', error: 'no-speech' })).toBe('ซื้อของ');
+  });
+  it('is nothing in silence, or when something cut it off partway', () => {
+    expect(saidText({ final: '', interim: '' })).toBeUndefined();
+    expect(saidText({ final: '', interim: 'ซื้อ', error: 'interrupted' })).toBeUndefined();
+    expect(saidText({ final: '', interim: 'ซื้อ', error: 'network' })).toBeUndefined();
   });
 });
 
