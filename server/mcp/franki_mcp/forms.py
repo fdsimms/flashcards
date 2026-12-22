@@ -55,6 +55,7 @@ verbs in `GERMAN_DATIVE_REFLEXIVES`) and Norwegian (skynder seg).
 
 from __future__ import annotations
 
+import http.client
 import json
 import logging
 import re
@@ -800,7 +801,7 @@ class UniMorph:
     _analogies: dict[str, Analogy] = field(default_factory=dict)
 
     def path(self, code: str) -> Path:
-        p = self.folder / code
+        p = self.folder / f"{code}.tsv"
         if not p.exists():
             self.folder.mkdir(parents=True, exist_ok=True)
             tmp = _part(p)
@@ -810,6 +811,8 @@ class UniMorph:
                 tmp.unlink(missing_ok=True)
                 raise
             tmp.replace(p)
+            # The name it had before a download was checked for being whole: one cut short was kept for good.
+            (self.folder / code).unlink(missing_ok=True)
         return p
 
     def forms_of(self, code: str, lemmas: Iterable[str], pos: str = "V") -> dict[str, list[tuple[str, frozenset[str]]]]:
@@ -1099,10 +1102,17 @@ def kaikki_active_of(page: str) -> str:
 
 
 def _download(url: str, dest: Path) -> None:
+    """Downloads `url` into `dest`, raising OSError when it can't, a connection dropped partway included:
+    a read in pieces ends there as at the end of the file, with only the length left over to tell them apart."""
     log.info("downloading %s", url)
-    with urllib.request.urlopen(url, timeout=120) as r, dest.open("wb") as f:  # noqa: S310 - a fixed https URL
-        while chunk := r.read(1 << 20):
-            f.write(chunk)
+    try:
+        with urllib.request.urlopen(url, timeout=120) as r, dest.open("wb") as f:  # noqa: S310 - a fixed https URL
+            while chunk := r.read(1 << 20):
+                f.write(chunk)
+            if r.length:
+                raise OSError(f"the download stopped {r.length} bytes short")
+    except http.client.HTTPException as e:  # an answer sent in chunks, cut short
+        raise OSError(f"the download stopped partway: {e}") from e
 
 
 # ---- which notes ----
