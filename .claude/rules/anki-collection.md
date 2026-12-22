@@ -112,7 +112,8 @@ Anki's sync protocol (v11), as an Anki client speaks it, against the user's own 
   (`pushMedia` in `mediaSync.ts`). A file joins the pending list only once a note is saved with it,
   and a pending file the server also changed is settled by Anki's rules (`mediaAction`). A file Check
   Media deletes is pending as `PENDING_DELETION` and sent as Anki sends a deletion (`[name, null]`). The
-  live test checks both with Anki's own client.
+  live test checks both with Anki's own client. The phone's media position belongs to one account on one server:
+  signing in to another starts it at 0 (`sameAccount`), as does one past the server's.
 - **Collection upkeep runs on the kept collection as Anki's Tools menu does** (Settings, Decks and cards):
   Check Database (`dbCheck.ts`, rslib dbcheck.rs with its SQL, held to `db-check-vectors.json`; a fix
   only a full sync can carry sets `scm`, as Anki's does), Check Media (`mediaCheck.ts`,

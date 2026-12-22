@@ -80,10 +80,21 @@ export function mediaAction(change: MediaChange, recorded: string | undefined, p
   return 'download';
 }
 
+/** Whether two sign-ins are the same account, whose media changes number on from where the phone left off. */
+export function sameAccount(a: { server: string; user: string }, b: { server: string; user: string }): boolean {
+  return a.server === b.server && a.user === b.user;
+}
+
 export async function pullMedia(client: SyncClient, state: MediaState, folder: MediaFolder, serverUsn: number, onProgress?: (p: SyncProgress) => void): Promise<MediaPullResult> {
   const result: MediaPullResult = { downloaded: 0, deleted: 0, skipped: [] };
   let lastUsn = await state.lastUsn();
   if (lastUsn === serverUsn) return result;
+  if (lastUsn > serverUsn) {
+    // The position came from a server since set up again: this one's changes all number below it, so
+    // they're asked for from the start. A file recorded with the same SHA-1 isn't downloaded again.
+    lastUsn = 0;
+    await state.setLastUsn(0);
+  }
   const pending = await state.pending();
   // Every change the server numbers is one usn, so the work to do is known before the first batch: the usns between here and the server's.
   const startUsn = lastUsn;

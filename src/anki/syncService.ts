@@ -9,7 +9,7 @@ import { hasMedia, readMedia, removeMedia, writeMedia } from '../media/mediaFile
 import { fileSink, keptCollectionFile, workFolder } from './files';
 import { normalizeEndpoint, SyncClient, type HttpPost } from './sync/client';
 import { downloadCollection, markDownloaded, prepareForUpload, uploadCollection, type SqlValue } from './sync/collectionSync';
-import { syncMedia } from './sync/mediaSync';
+import { sameAccount, syncMedia } from './sync/mediaSync';
 import { throttledProgress, type SyncProgress } from './sync/progress';
 import { SyncError } from './sync/protocol';
 import { collectionChanged } from '../core/collectionChanged';
@@ -101,6 +101,8 @@ export async function signIn(repo: AnkiLink, server: string, user: string, passw
   const key = await SyncClient.login(endpoint, user, password, expoPost);
   await SecureStore.setItemAsync(HOST_KEY, key, HOST_KEY_OPTIONS);
   hostKeyMigrated = true;
+  // The media position counts the changes of the server it came from: on another, everything numbered below it would be passed over.
+  if (!sameAccount(await repo.syncSettings(), { server: endpoint, user })) await repo.mediaSyncState().setLastUsn(0);
   await repo.saveSyncSettings({ enabled: true, server: endpoint, user, lastError: null });
 }
 
