@@ -1,4 +1,3 @@
-import { useRouter } from 'expo-router';
 import React from 'react';
 import { View } from 'react-native';
 import { continueListening, placeItem, placeKey, placeLabel } from '../../reader/episodePlaces';
@@ -9,6 +8,7 @@ import { useAudioQueue } from '../useAudioQueue';
 import { useQueueMenu } from '../useQueueMenu';
 import { useEpisodeDownloadActions } from './useEpisodeDownloadActions';
 import { useEpisodePlaces } from './useEpisodePlaces';
+import { useOpenPlayer } from './useOpenPlayer';
 
 /**
  * The Podcasts page's Continue listening ("Playing an episode"): the podcast episodes started and not
@@ -20,9 +20,9 @@ import { useEpisodePlaces } from './useEpisodePlaces';
  */
 export function ContinueListening({ chip, readAlong }: { chip: ListenChip; readAlong: ReadonlySet<string> }) {
   const c = useTheme();
-  const router = useRouter();
   const queue = useAudioQueue();
   const queueMenu = useQueueMenu();
+  const openPlayer = useOpenPlayer();
   const downloadActions = useEpisodeDownloadActions();
   const started = continueListening(inChip(useEpisodePlaces(), chip));
   if (started.length === 0) return null;
@@ -45,7 +45,7 @@ export function ContinueListening({ chip, readAlong }: { chip: ListenChip; readA
               artwork={p.artwork}
               badge={tags.length ? tags : undefined}
               detail={p.show}
-              onPress={() => { queue.playNow(item); router.push('/now-playing'); }}
+              onPress={() => { queue.playNow(item); openPlayer(item); }}
               onLongPress={() => queueMenu(item, downloadActions.extras(item))}
             />
           );

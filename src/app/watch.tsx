@@ -19,7 +19,7 @@ export default function WatchRoute() {
   const { reader, repo } = useApp();
   const miningFor = useMiningFor();
   const playWord = useWordAudio(repo);
-  // `at`: where it starts, in seconds, from Now Playing's Read along, a video whose lines came ready while it played, or the mini player's way back to a video.
+  // `at`: where it starts, in seconds, from a show's page, a video whose lines came ready while it played, or the mini player's way back to a video.
   // `list`: the playlist or channel list it was opened from (watchList.ts), which gives Watch its playlist bar. `play`: starts the video at once (the next one of a list).
   const { text, video, language, at, list, play } = useLocalSearchParams<{ text?: string; video?: string; language?: string; at?: string; list?: string; play?: string }>();
   const navigation = useNavigation();
@@ -32,6 +32,11 @@ export default function WatchRoute() {
     navigation.setParams({ text: String(textId), video: undefined, at: from > 1 ? String(Math.floor(from)) : undefined, play: playing ? '1' : undefined } as never);
   }, [navigation]);
   const onOpenList = () => router.push('/watch-list');
+  // The player moved on: to the next episode's text, or to Now Playing for something with none.
+  const onFollow = useCallback((next: number | null) => {
+    if (next !== null) navigation.setParams({ text: String(next), video: undefined, at: undefined, list: undefined, play: undefined } as never);
+    else { leaveScreen(router, LESSONS_PATH); router.push('/now-playing'); }
+  }, [navigation, router]);
   const textId = Number(text);
   if (reader.api && !text && video && language && isKnownLanguage(language)) {
     return (
@@ -61,6 +66,7 @@ export default function WatchRoute() {
       list={list}
       autoplay={play === '1'}
       onSwitch={onSwitch}
+      onFollow={onFollow}
       onOpenList={onOpenList}
       onPlayWord={playWord}
       miningFor={miningFor}
