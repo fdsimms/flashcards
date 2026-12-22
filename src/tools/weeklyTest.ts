@@ -165,7 +165,7 @@ export interface TestQuestion {
   forms?: { answers: string[]; others: { text: string; name: string }[]; person: string; entry: string };
   /** Played, not shown: typed as heard. */
   speak?: string;
-  /** Shown once answered. */
+  /** Shown with the question; once answered where it's heard (`speak`). */
   english?: string;
   /** One line on why, shown once answered. */
   reason?: string;
