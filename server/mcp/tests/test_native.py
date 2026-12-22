@@ -121,6 +121,21 @@ async def test_previews_then_keeps_the_recording_with_its_credit(native_client, 
     assert again["kept"] == 0 and "already" in again["results"][0]["skipped"]
 
 
+async def test_an_azure_recording_over_a_native_one_takes_its_credit_away(native_client, cm, wiki, german_deck):
+    await set_native(cm, {"on": True})
+    nid = (await hund(native_client))["note_id"]
+    await call(native_client, "add_native_recordings", note_ids=[nid], preview=False)
+    tts = {"note_ids": [nid], "source_fields": ["Entry"], "voice": "de-DE-KatjaNeural"}
+    # Another field's audio, and a note passed over, leave the credit where it is.
+    await call(native_client, "add_tts_audio", target_field="Meaning", overwrite=True, **tts)
+    await call(native_client, "add_tts_audio", target_field="Audio", **tts)
+    assert (await hund(native_client))["fields"]["AudioCredit"].startswith("Natschi")
+    assert (await call(native_client, "add_tts_audio", target_field="Audio", overwrite=True, **tts))["added"] == 1
+    fields = (await hund(native_client))["fields"]
+    assert fields["Audio"].startswith("[sound:franki-tts-") and fields["AudioCredit"] == ""
+    assert (await call(native_client, "add_native_recordings", note_ids=[nid], preview=False))["kept"] == 1
+
+
 async def test_nothing_happens_while_the_setting_is_off(native_client, cm, wiki, german_deck):
     note = await hund(native_client)
     out = await call(native_client, "add_native_recordings", note_ids=[note["note_id"]], preview=False)

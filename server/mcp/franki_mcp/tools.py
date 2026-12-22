@@ -2059,7 +2059,8 @@ def register(server: MCPServer, cm: CollectionManager, speech: SpeechClient | No
           from the text and can guess a short word wrong. Other voices read their own language
           and ignore it.
         - A note whose target field already has audio is skipped unless `overwrite`, which replaces
-          that audio; other text in the field stays.
+          that audio; other text in the field stays. Replacing Audio clears AudioCredit, the credit
+          of the recording replaced.
         - A Japanese Entry (a Japanese voice, or `language` ja-JP) with a KanaReading is recorded
           from that reading wherever Read & Listen's Sudachi reads the kanji otherwise (今日 meant as
           こんにち), and from the kanji as written everywhere else, which keeps the word's pitch.
@@ -2192,6 +2193,10 @@ def register(server: MCPServer, cm: CollectionManager, speech: SpeechClient | No
                 name = col.media.write_data(audio_filename(p["text"], voice, rate, p.get("reading"), p.get("ipa")), audio[p["note_id"]])
                 kept = SOUND.sub("", note[target_field]).strip() if overwrite else note[target_field].strip()
                 note[target_field] = f"{kept} [sound:{name}]" if kept else f"[sound:{name}]"
+                if overwrite and target_field == "Audio" and CREDIT_FIELD in note:
+                    # The credit was the replaced recording's. Left there, it names a speaker who isn't
+                    # heard, and add_native_recordings passes the note over.
+                    note[CREDIT_FIELD] = ""
                 col.update_note(note)
                 p["audio"] = name
             return plans
