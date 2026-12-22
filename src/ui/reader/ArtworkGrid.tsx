@@ -1,5 +1,5 @@
 import React from 'react';
-import { ActivityIndicator, Image, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, Image, useWindowDimensions, View, type GestureResponderEvent } from 'react-native';
 import type { GlossLanguage, TextStage } from '../../reader/api';
 import { currentStep, textSteps } from '../../reader/making';
 import { FLAG_IMAGES } from '../flagImages';
@@ -77,17 +77,16 @@ export function FindField({ label, accessibilityLabel, onPress }: { label: strin
 
 /**
  * A show, channel or playlist followed: its picture as a square, three to a row, with a dot when it
- * has something new. A touch and hold (`onLongPress`) offers more.
+ * has something new.
  */
-export function ArtworkTile({ uri, title, tint, fresh, flag, onPress, onLongPress, accessibilityLabel }: {
+export function ArtworkTile({ uri, title, tint, fresh, flag, onPress, accessibilityLabel }: {
   uri: string;
   title: string;
   tint: string;
   fresh: boolean;
   /** The language's flag, when the page lists several languages together. */
   flag?: LanguageMark;
-  onPress: () => void;
-  onLongPress?: () => void;
+  onPress: (e: GestureResponderEvent) => void;
   accessibilityLabel: string;
 }) {
   const c = useTheme();
@@ -95,12 +94,9 @@ export function ArtworkTile({ uri, title, tint, fresh, flag, onPress, onLongPres
   return (
     <HoverPressable
       hover="lift"
-      onPress={() => { haptic.tap(); onPress(); }}
-      onLongPress={onLongPress ? () => { haptic.select(); onLongPress(); } : undefined}
+      onPress={(e) => { haptic.tap(); onPress(e); }}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
-      accessibilityActions={onLongPress ? [{ name: 'more', label: 'More' }] : undefined}
-      onAccessibilityAction={(e) => { if (e.nativeEvent.actionName === 'more') onLongPress?.(); }}
       style={({ pressed }) => ({ width: size, height: size, borderRadius: radius.m, ...smooth, overflow: 'hidden', backgroundColor: tint, opacity: pressed ? 0.75 : 1 })}
     >
       {uri ? (
@@ -125,17 +121,17 @@ export function VideoTile({ uri, title, subtitle, tint, flag, onPress }: {
   subtitle: string;
   tint: string;
   flag?: LanguageMark;
-  onPress: () => void;
+  onPress: (e: GestureResponderEvent) => void;
 }) {
   const c = useTheme();
   const width = useTileWidth(2);
   return (
     <HoverPressable
       hover="lift"
-      onPress={() => { haptic.tap(); onPress(); }}
+      onPress={(e) => { haptic.tap(); onPress(e); }}
       accessibilityRole="button"
       accessibilityLabel={[title, subtitle, flag?.name].filter(Boolean).join('. ')}
-      style={({ pressed }) => ({ width, gap: space.xs + 2, opacity: pressed ? 0.75 : 1 })}
+      style={({ pressed }) => ({ borderRadius: radius.m, ...smooth, width, gap: space.xs + 2, opacity: pressed ? 0.75 : 1 })}
     >
       <View style={{ width, height: Math.round((width * 9) / 16), borderRadius: radius.m, ...smooth, overflow: 'hidden', backgroundColor: tint }}>
         {uri ? <Image source={{ uri }} accessibilityIgnoresInvertColors style={{ width, height: Math.round((width * 9) / 16) }} /> : null}
@@ -163,26 +159,22 @@ export function MakingTile({ title, stage }: { title: string; stage?: TextStage 
 }
 
 /** An episode added: its show's artwork, its title, then its show and its length, each on its own line. */
-export function EpisodeRow({ uri, title, show, length, tint, flag, onPress, onLongPress }: {
+export function EpisodeRow({ uri, title, show, length, tint, flag, onPress }: {
   uri: string;
   title: string;
   show: string;
   length: string;
   tint: string;
   flag?: LanguageMark;
-  onPress: () => void;
-  onLongPress?: () => void;
+  onPress: (e: GestureResponderEvent) => void;
 }) {
   const c = useTheme();
   return (
     <HoverPressable
-      onPress={() => { haptic.tap(); onPress(); }}
-      onLongPress={onLongPress ? () => { haptic.select(); onLongPress(); } : undefined}
+      onPress={(e) => { haptic.tap(); onPress(e); }}
       accessibilityRole="button"
       accessibilityLabel={[title, show, length, flag?.name].filter(Boolean).join('. ')}
-      accessibilityActions={onLongPress ? [{ name: 'more', label: 'More' }] : undefined}
-      onAccessibilityAction={(e) => { if (e.nativeEvent.actionName === 'more') onLongPress?.(); }}
-      style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: space.m, paddingHorizontal: space.l, paddingVertical: space.s, opacity: pressed ? 0.75 : 1 })}
+      style={({ pressed }) => ({ borderRadius: radius.m, ...smooth, flexDirection: 'row', alignItems: 'center', gap: space.m, paddingHorizontal: space.l, paddingVertical: space.s, opacity: pressed ? 0.75 : 1 })}
     >
       <View style={{ width: 56, height: 56 }}>
         <View style={{ width: 56, height: 56, borderRadius: radius.s, ...smooth, overflow: 'hidden', backgroundColor: tint }}>

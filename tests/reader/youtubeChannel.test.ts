@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { Refusal } from '../../src/core/failure';
-import { channelLinkOf, fetchChannel, listedNow, newVideoIds, newVideosLabel, parseChannel, parseChannelPlaylists, parseFeed, resolveChannel, seenOf } from '../../src/reader/youtubeChannel';
+import { channelLinkOf, fetchChannel, listedNow, listedVideos, newestListed, newVideoIds, newVideosLabel, parseChannel, parseChannelPlaylists, parseFeed, resolveChannel, seenOf } from '../../src/reader/youtubeChannel';
 
 const CHANNEL = 'UCbxb2fqe9oNgglAoYqsYOtQ';
 
@@ -121,6 +121,15 @@ test("a channel's feed lists its newest videos without Shorts, and new ones are 
   expect(newVideosLabel(1)).toBe('1 new video');
   expect(newVideosLabel(3)).toBe('3 new videos');
   await expect(listedNow(async () => new Response('', { status: 404 }), 'channel', CHANNEL)).rejects.toBeInstanceOf(Refusal);
+});
+
+test("a follow's touch and hold lists its newest videos: the top of a channel's feed, the end of a playlist", async () => {
+  const videos = ['a', 'b', 'c', 'd', 'e'].map((id) => ({ id, title: id.toUpperCase() }));
+  expect(newestListed('channel', videos).map((v) => v.id)).toEqual(['a', 'b', 'c', 'd']);
+  expect(newestListed('playlist', videos).map((v) => v.id)).toEqual(['e', 'd', 'c', 'b']);
+  expect(newestListed('playlist', videos.slice(0, 2)).map((v) => v.id)).toEqual(['b', 'a']);
+  const feed = async () => new Response('<feed><entry><yt:videoId>9ckIoiTFgAY</yt:videoId><title>Fish &amp; chips</title></entry></feed>');
+  expect(await listedVideos(feed, 'channel', CHANNEL)).toEqual([{ id: '9ckIoiTFgAY', title: 'Fish & chips' }]);
 });
 
 test('what is kept as seen has each video once and no more than the server keeps', () => {

@@ -253,6 +253,7 @@ export type NativeFind = Schemas['NativeFindOut'];
 export type VideoPreview = Schemas['VideoPreviewOut'];
 export type PodcastShow = Schemas['ShowOut'];
 export type PodcastEpisodes = Schemas['EpisodesOut'];
+export type PodcastEpisode = PodcastEpisodes['episodes'][number];
 export type PodcastPreview = Schemas['PodcastPreviewOut'];
 /** How much of each episode the deck knows, for a show's list (null: it can't be scored). */
 export type EpisodesKnown = Schemas['KnownListOut'];
