@@ -14,8 +14,10 @@ every call takes a lock and runs in a worker thread.
 from __future__ import annotations
 
 import logging
+import os
 import time
 from collections.abc import Callable
+from contextvars import ContextVar
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TypeVar
@@ -43,6 +45,11 @@ CHANGED_CONFIG_SQL = (
 )
 
 
+# What the tool call now running changed without reaching the server: `write` adds why, and
+# server.py's `tell_unsynced` puts it in the call's result. None outside a tool call (the hourly jobs).
+unsynced: ContextVar[list[str] | None] = ContextVar("unsynced", default=None)
+
+
 class SyncProblem(ToolError):
     """The collection couldn't be synced; the message says why and what to do (and reaches the model)."""
 
@@ -66,8 +73,12 @@ class CollectionManager:
         self._lock = anyio.Lock()
         self._synced_at = 0.0
         self._synced_wall = 0.0  # the same moment by the clock, which a setting's mtime_secs is read against
-        # Changes made here that haven't reached the server yet (a sync after them failed).
-        self._unsent = False
+        # Changes made here may not have reached the server yet (a sync after them failed). Kept in a
+        # file too, since a restart would otherwise forget them and let a full sync overwrite them.
+        self._unsent_file = folder / "unsent"
+        self._unsent = self._unsent_file.exists()
+        if self._unsent:
+            self._synced_wall = self._read_unsent()
 
     # ---- the collection ----
 
@@ -92,13 +103,17 @@ class CollectionManager:
         """Runs `fn`, which changes the collection, on an up-to-date copy, then syncs the change."""
         async with self._lock:
             await anyio.to_thread.run_sync(self._sync)
+            # Before the change, so one cut short by a crash is still known to be unsent.
+            await anyio.to_thread.run_sync(self._mark_unsent)
             result = await anyio.to_thread.run_sync(fn, self.col)
-            self._unsent = True
             try:
                 await anyio.to_thread.run_sync(self._sync)
             except SyncProblem as e:
                 # The change is made here and goes out with the next sync that works.
                 log.warning("change made but not synced yet: %s", e)
+                told = unsynced.get()
+                if told is not None:
+                    told.append(str(e))
             if media:
                 await anyio.to_thread.run_sync(self._start_media_sync)
             return result
@@ -128,6 +143,35 @@ class CollectionManager:
             await anyio.to_thread.run_sync(lambda: self._sync(take_server=take_server))
             await anyio.to_thread.run_sync(self._start_media_sync)
             return "Synced."
+
+    # ---- changes not sent yet ----
+
+    def _mark_unsent(self) -> None:
+        """Notes, on disk before it returns, that this copy may hold changes the server lacks. The
+        file holds when the last sync was, which `_has_local_changes` reads settings against: a file
+        left by a crash before anything changed then stops nothing."""
+        self._unsent = True
+        part = self._unsent_file.with_suffix(".part")
+        with part.open("w") as f:
+            f.write(repr(self._synced_wall))
+            f.flush()
+            os.fsync(f.fileno())
+        part.replace(self._unsent_file)
+        folder = os.open(self._unsent_file.parent, os.O_RDONLY)
+        try:
+            os.fsync(folder)
+        finally:
+            os.close(folder)
+
+    def _read_unsent(self) -> float:
+        try:
+            return float(self._unsent_file.read_text())
+        except ValueError:
+            return 0.0
+
+    def _clear_unsent(self) -> None:
+        self._unsent = False
+        self._unsent_file.unlink(missing_ok=True)
 
     # ---- sync ----
 
@@ -174,7 +218,7 @@ class CollectionManager:
                     "server's (the changes made here are lost)."
                 )
             self._full_download(auth)
-        self._unsent = False
+        self._clear_unsent()
         first = self._synced_at == 0.0
         self._synced_at = time.monotonic()
         self._synced_wall = time.time()
@@ -200,7 +244,7 @@ class CollectionManager:
         self.col.close_for_full_sync()
         self.col.full_upload_or_download(auth=auth, server_usn=None, upload=True)
         self.col.reopen(after_full_sync=True)
-        self._unsent = False
+        self._clear_unsent()
         self._synced_at = time.monotonic()
         self._synced_wall = time.time()
 
@@ -210,7 +254,7 @@ class CollectionManager:
         for p in self.path.parent.glob(self.path.name + "*"):
             p.unlink(missing_ok=True)
         self._synced_at = 0.0
-        self._unsent = False
+        self._clear_unsent()
 
     def _full_download(self, auth) -> None:
         log.info("downloading the whole collection from the sync server")

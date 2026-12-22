@@ -18,7 +18,10 @@ and never the server's files, so searches, note adds, scheduling and sync behave
 - **Every tool goes through `CollectionManager.read` / `write`** (`collection.py`): one call at a
   time (the `anki` package isn't thread-safe), a sync before reading, a sync after every change. A
   full sync the server asks for is taken as a download, unless the MCP has changes that never
-  reached the server: then it refuses with the reason rather than overwrite either side.
+  reached the server: then it refuses with the reason rather than overwrite either side. `write`
+  notes that on disk (`unsent`, beside the collection) before the change, so a restart doesn't
+  forget it, and `tell_unsynced` (`server.py`) says in the tool's result when the sync after a
+  change failed: a tool never has to say it itself.
 - **An error the caller can fix raises the SDK's `ToolError`** with what to change; any other
   exception reaches the model as a bare "Error executing tool". Batch tools report each item's
   result or reason rather than failing the whole call.

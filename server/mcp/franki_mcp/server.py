@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+from typing import Any
+
+from mcp.server.context import CallNext, HandlerResult, ServerRequestContext
 from mcp.server.mcpserver import MCPServer
 
 from franki_speech.commons import Commons
@@ -10,10 +13,32 @@ from . import audits as audits_module
 from . import agent_skills, crams, forms, frames, frequency, known_words, lint, media, native, pronunciation, skills, stress, tiers, tools, week
 from . import reader as reader_tools
 from .audits import AuditStore
-from .collection import CollectionManager
+from .collection import CollectionManager, unsynced
 from .downloads import AudioFetcher
 from .reader import ReaderClient, ReaderSettings
 from .speech import SpeechClient
+
+
+async def tell_unsynced(ctx: ServerRequestContext[Any, Any], call_next: CallNext) -> HandlerResult:
+    """Says in a tool's result (or its error) when a change it made hasn't reached the sync server, so
+    no tool has to. Without it, a change waiting for the server's return reads as one already on the
+    user's devices, and an error after one invites making it twice."""
+    if ctx.method != "tools/call":
+        return await call_next(ctx)
+    token = unsynced.set([])
+    try:
+        result = await call_next(ctx)
+        why = unsynced.get()
+    finally:
+        unsynced.reset(token)
+    if not why or not isinstance(result, dict):
+        return result
+    note = (f"The change was made, but it hasn't reached the sync server yet, so it isn't on the user's devices. {why[-1]} "
+            "Don't make the change again: sync_now sends it once the server can be reached.")
+    result = {**result, "content": [*result.get("content", []), {"type": "text", "text": note}]}
+    if isinstance(result.get("structuredContent"), dict):
+        result["structuredContent"] = {**result["structuredContent"], "not_synced_yet": note}
+    return result
 
 
 def build_server(cm: CollectionManager, speech: SpeechClient | None = None, unimorph: forms.UniMorph | None = None,
@@ -22,6 +47,7 @@ def build_server(cm: CollectionManager, speech: SpeechClient | None = None, unim
                  audits: AuditStore | None = None, **kwargs) -> MCPServer:
     """The server with every tool. kwargs go to MCPServer (sign-in settings, for one)."""
     server = MCPServer("Franki", instructions=tools.INSTRUCTIONS, **kwargs)
+    server.middleware.append(tell_unsynced)
     # Read & Listen's server (optional): its costs, word ranks and Japanese readings.
     client = reader or ReaderClient(reader_settings)
     # add_audio_from_url's downloads: a real fetcher unless a test passes a faked one.
