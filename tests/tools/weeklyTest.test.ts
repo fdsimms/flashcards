@@ -5,7 +5,7 @@ import { planDay, parsePlanState, DEFAULT_PLAN_PREFS, type PlanOffer } from '../
 import { drillTags, GRAMMAR_STEPS, TENSE_STEPS } from '../../src/tools/skills';
 import type { TenseQuestion } from '../../src/tools/tenseCards';
 import {
-  answeredRight, buildTest, drawSources, focusOffer, formQuestion, gapQuestion, isTestWeek, lengthFor, mistakeQuestion, parseTestPrefs,
+  answeredRight, buildTest, drawSources, focusOffer, formQuestion, gapQuestion, isTestWeek, lengthFor, mistakeQuestion, parseTestPrefs, questionsFor,
   parseTestResults, passageQuestions, pointCard, previousResult, resultFor, resultOf, stepPoints, studiedSteps, testMinutes,
   testSettingValue, testStatus, topicsByMissed, weekLabel, whichQuestion, withResult, DEFAULT_TEST_PREFS, type TestAnswer, type TestQuestion,
   type TestSources, type WrittenTest,
@@ -28,8 +28,15 @@ describe('settings', () => {
   it('reads what was saved, and the defaults for anything else', () => {
     expect(parseTestPrefs(null)).toEqual(DEFAULT_TEST_PREFS);
     expect(parseTestPrefs('nope')).toEqual(DEFAULT_TEST_PREFS);
-    expect(parseTestPrefs(JSON.stringify({ languages: { es: 'weekly', pl: 'fortnightly', xx: 'weekly', de: 'daily' }, length: 'full', listening: false, typing: false })))
-      .toEqual({ languages: { es: 'weekly', pl: 'fortnightly' }, length: 'full', listening: false, typing: false });
+    expect(parseTestPrefs(JSON.stringify({ languages: { es: 'weekly', pl: 'fortnightly', xx: 'weekly', de: 'daily' }, length: 'full', questions: { es: 'pick', pl: 'type', de: 'sing' } })))
+      .toEqual({ languages: { es: 'weekly', pl: 'fortnightly' }, length: 'full', questions: { es: 'pick', pl: 'type' } });
+  });
+
+  it('carries the old Listening and Typed switches over to every language', () => {
+    const old = (listening: boolean, typing: boolean) => parseTestPrefs(JSON.stringify({ listening, typing }));
+    expect(questionsFor(old(true, false), 'th')).toBe('pick');
+    expect(questionsFor(old(false, true), 'pl')).toBe('type');
+    expect(questionsFor(old(true, true), 'es')).toBe('listen');
   });
 
   it("says in Settings which languages it's on in", () => {

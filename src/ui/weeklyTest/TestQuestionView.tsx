@@ -9,7 +9,8 @@ import { answerLook, Button, Card, Icon, Tappable, Text, TextInput } from '../ki
 import { space, type, useTheme } from '../theme';
 
 /**
- * One question of a weekly test: picked from its choices or typed, then the answer shown with its English and why.
+ * One question of a weekly test: picked from its choices or typed, then the answer shown with why. Its English is shown from
+ * the start, except for a sentence to type as heard.
  * `onAnswer` is told once, when it's answered; `onNext` moves on. `onOpenPoint`, where given, opens the grammar point
  * a missed question was about.
  */
@@ -38,6 +39,9 @@ export function TestQuestionView({ q, language, onAnswer, onNext, onPlay, onOpen
 
   const gap = q.before !== undefined || q.after !== undefined;
   const filled = answered && gap ? `${q.before ?? ''}${q.answer}${q.after ?? ''}` : undefined;
+  // Shown with the question, since it says which word is asked for (a Thai sentence often reads right with more than
+  // one). A sentence to type as heard shows it only once answered.
+  const english = q.english ? <Text style={{ ...type.subhead, color: c.textSecondary }}>{q.english}</Text> : null;
   const point = q.topic.key.startsWith('grammar:') ? q.topic.key.slice('grammar:'.length) : undefined;
 
   return (
@@ -56,6 +60,7 @@ export function TestQuestionView({ q, language, onAnswer, onNext, onPlay, onOpen
       {q.speak && onPlay ? (
         <Button label="Play it again" variant="secondary" icon="speaker.wave.2" onPress={() => onPlay(q.speak!)} />
       ) : null}
+      {q.speak ? null : english}
 
       {q.choices ? (
         <View style={{ gap: space.s }}>
@@ -102,7 +107,7 @@ export function TestQuestionView({ q, language, onAnswer, onNext, onPlay, onOpen
             <Text style={{ ...type.headline, color: right ? c.goodInk : c.danger }}>{right ? 'Right' : 'Not quite'}</Text>
           </View>
           {right || q.choices ? null : <Text style={{ ...type.body, color: c.text }}>{`Answer: ${q.answer}`}</Text>}
-          {q.english ? <Text style={{ ...type.subhead, color: c.textSecondary }}>{q.english}</Text> : null}
+          {q.speak ? english : null}
           {q.reason ? <Text style={{ ...type.subhead, color: c.textSecondary }}>{q.reason}</Text> : null}
           {!right && point && onOpenPoint ? (
             <Tappable onPress={() => onOpenPoint(point)} accessibilityRole="link" style={{ alignSelf: 'flex-start', paddingVertical: space.xs }}>

@@ -83,6 +83,7 @@ export function ReadListening({ voices, setting, onVoices }: {
             />
             <SwitchRow
               label="Lock screen and Dynamic Island controls"
+              hint="While a text plays: previous and next line, Start over and Loop."
               value={listeningActivity}
               onValueChange={(on) => {
                 savePrefs({ listeningActivity: on });

@@ -2,17 +2,17 @@ import type { AudioPlayer } from 'expo-audio';
 import { listeningActivityNative } from '../../modules/listening-activity';
 import { prefs } from '../reader/storage';
 import {
-  activityStep, idleExpired, IDLE_END_MS, kindLabel, parseAction, type Listening, type Sent, type Snapshot,
+  activityStep, idleExpired, IDLE_END_MS, parseAction, type Listening, type Sent, type Snapshot,
 } from '../reader/listeningActivity';
 
 /**
- * The listening Live Activity (lock screen and Dynamic Island) for the shared reader player: an audio
- * lesson or a Read & Listen text playing. What it shows and when it's told something is
- * src/reader/listeningActivity.ts; this is the one place that owns the activity, so the reader, a
- * lesson's screen and the tab bar's mini-player all go through it. They `begin` it with what's
+ * The listening Live Activity (lock screen and Dynamic Island) for the shared reader player: a Read &
+ * Listen text playing. What it shows and when it's told something is
+ * src/reader/listeningActivity.ts; this is the one place that owns the activity, so the reader and the
+ * tab bar's mini-player all go through it. A text `begin`s it with what's
  * playing and who answers the buttons (the latest owner's win: a screen handing over to the
  * mini-player calls `begin` again with the same listening, which keeps the activity and swaps the
- * buttons), and `end` it when they stop.
+ * buttons), and `end` it when they stop, or when a lesson or an episode takes the player.
  *
  * It follows the player through one listener, so a progress tick re-renders nothing. The buttons run
  * in the app's process without opening it (ListeningControlIntent.swift); the app stays alive for
@@ -20,12 +20,12 @@ import {
  */
 
 export interface ListeningControls {
-  /** From the first line, or the lesson's 0:00. */
+  /** From the first line. */
   startOver: () => void;
   previous: () => void;
   toggle: () => void;
   next: () => void;
-  /** Loop on or off: the whole text, or the whole lesson. Its owner tells the activity with `setListeningLoop`. */
+  /** Loop on or off: the whole text. Its owner tells the activity with `setListeningLoop`. */
   loop: () => void;
 }
 
@@ -40,7 +40,6 @@ let player: AudioPlayer | null = null;
 let listening: Listening | null = null;
 let controls: (() => ListeningControls) | null = null;
 let sent: Sent | null = null;
-let skipsBySeconds = false;
 let pausedSince: number | null = null;
 let idleTimer: ReturnType<typeof setTimeout> | null = null;
 let actions: { remove: () => void } | null = null;
@@ -72,7 +71,7 @@ function sync(snap: Snapshot = snapshot()) {
   if (step === null) return;
   try {
     if (step === 'start') {
-      native.start(listening.title, kindLabel(listening.kind), skipsBySeconds, snap.playing, listening.detail, listening.looping, snap.position, snap.duration);
+      native.start(listening.title, snap.playing, listening.detail, listening.looping, snap.position, snap.duration);
     } else {
       native.update(snap.playing, listening.detail, listening.looping, snap.position, snap.duration);
     }
@@ -94,8 +93,6 @@ export function attachListeningPlayer(shared: AudioPlayer) {
   if (player === shared) return;
   player = shared;
   shared.addListener('playbackStatusUpdate', (status) => {
-    // A lesson or an episode that played to its end is over, unless Loop starts it again; a text's line ending is only the next line starting.
-    if (status.didJustFinish && listening && listening.kind !== 'text' && !listening.looping) { end(); return; }
     sync({ playing: status.playing, position: Math.max(0, status.currentTime), duration: Math.max(0, status.duration) });
   });
 }
@@ -108,7 +105,6 @@ export function beginListening(what: Listening, buttons: () => ListeningControls
   if (!native || !prefs().listeningActivity) return;
   listening = what;
   controls = buttons;
-  skipsBySeconds = what.kind !== 'text';
   actions ??= native.addListener('onAction', onAction);
   sync();
 }

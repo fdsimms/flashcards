@@ -3,7 +3,7 @@ import AppIntents
 import SwiftUI
 import WidgetKit
 
-// The lock screen banner and Dynamic Island for an audio lesson or a Read & Listen text that is playing.
+// The lock screen banner and Dynamic Island for a Read & Listen text that is playing.
 // Its buttons are ListeningControlIntent, which runs in the app without opening it. The progress bar
 // runs on its own clock while playing (ProgressView(timerInterval:)), so the app only sends an update
 // when playing starts or stops, a line changes, Loop is turned on or off, or the position jumps.
@@ -34,28 +34,54 @@ private struct Titles: View {
     }
     private var subtitle: String {
         let detail = context.state.detail
-        return detail.isEmpty ? context.attributes.kind : "\(context.attributes.kind) · \(detail)"
+        return detail.isEmpty ? "Read & Listen" : "Read & Listen · \(detail)"
     }
 }
 
+// The line's bar, with the time played on its left and the time left on its right, as iOS's card has
+// them. Text(timerInterval:) takes all the width it's offered, so each time has a fixed one.
 @available(iOS 17.0, *)
 private struct Progress: View {
     let state: ListeningActivityAttributes.ContentState
     var body: some View {
         if state.duration > 0 {
             let position = min(max(state.position, 0), state.duration)
-            if state.playing {
-                let start = state.updatedAt.addingTimeInterval(-position)
-                ProgressView(timerInterval: start...start.addingTimeInterval(state.duration), countsDown: false) {
-                    EmptyView()
-                } currentValueLabel: {
-                    EmptyView()
+            HStack(spacing: 8) {
+                if state.playing {
+                    let start = state.updatedAt.addingTimeInterval(-position)
+                    let range = start...start.addingTimeInterval(state.duration)
+                    Time(text: Text(timerInterval: range, countsDown: false), alignment: .leading)
+                    ProgressView(timerInterval: range, countsDown: false) {
+                        EmptyView()
+                    } currentValueLabel: {
+                        EmptyView()
+                    }
+                    .tint(gold)
+                    Time(text: Text("-") + Text(timerInterval: range, countsDown: true), alignment: .trailing)
+                } else {
+                    Time(text: Text(clock(position)), alignment: .leading)
+                    ProgressView(value: position, total: state.duration).tint(gold)
+                    Time(text: Text("-" + clock(state.duration - position)), alignment: .trailing)
                 }
-                .tint(gold)
-            } else {
-                ProgressView(value: position, total: state.duration).tint(gold)
             }
         }
+    }
+    private func clock(_ seconds: Double) -> String {
+        Duration.seconds(seconds).formatted(.time(pattern: .minuteSecond))
+    }
+}
+
+@available(iOS 17.0, *)
+private struct Time: View {
+    let text: Text
+    let alignment: Alignment
+    var body: some View {
+        text
+            .font(.caption.monospacedDigit())
+            .foregroundStyle(.secondary)
+            .lineLimit(1)
+            .multilineTextAlignment(alignment == .leading ? .leading : .trailing)
+            .frame(width: 42, alignment: alignment)
     }
 }
 
@@ -71,8 +97,9 @@ private struct Controls: View {
             }
             .accessibilityLabel("Start over")
             Button(intent: ListeningControlIntent(action: "previous")) {
-                Image(systemName: context.attributes.skipsBySeconds ? "gobackward.15" : "backward.fill").font(.title2)
+                Image(systemName: "backward.fill").font(.title2)
             }
+            .accessibilityLabel("Previous line")
             Button(intent: ListeningControlIntent(action: "toggle")) {
                 Image(systemName: context.state.playing ? "pause.fill" : "play.fill")
                     .font(.title3)
@@ -81,8 +108,9 @@ private struct Controls: View {
                     .background(gold, in: Circle())
             }
             Button(intent: ListeningControlIntent(action: "next")) {
-                Image(systemName: context.attributes.skipsBySeconds ? "goforward.15" : "forward.fill").font(.title2)
+                Image(systemName: "forward.fill").font(.title2)
             }
+            .accessibilityLabel("Next line")
             // Filled gold while on, as Loop text is in the reader's player bar.
             Button(intent: ListeningControlIntent(action: "loop")) {
                 LoopIcon(size: 24)
