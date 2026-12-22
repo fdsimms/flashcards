@@ -1,5 +1,6 @@
 """The weekly review's side here (week_store.py; docs/read-and-listen/architecture.md, "Weekly review"):
-speaking time sent by the phone, and a week's time and misses in a language."""
+speaking time and the time videos and episodes played, sent by the phone, and a week's time and misses
+in a language."""
 
 from datetime import UTC, datetime, timedelta
 from typing import Literal
@@ -18,6 +19,16 @@ class SpeakingIn(BaseModel):
     language: Code
     # A Situations conversation, or an audio lesson's turns.
     kind: Literal["situation", "lesson"]
+    seconds: int = Field(ge=1, le=4 * 60 * 60)
+    # The phone's id for it: one sent twice is kept once.
+    key: str = Field(min_length=1, max_length=64)
+
+
+class HeardMediaIn(BaseModel):
+    """Time a video or a podcast episode played, sent as it stops."""
+
+    language: Code
+    kind: Literal["video", "podcast"]
     seconds: int = Field(ge=1, le=4 * 60 * 60)
     # The phone's id for it: one sent twice is kept once.
     key: str = Field(min_length=1, max_length=64)
@@ -86,6 +97,14 @@ def router(ctx: AppContext) -> APIRouter:
     async def log_speaking(body: SpeakingIn) -> Response:
         """Keeps time spent speaking, for the weekly review."""
         week_store.log_speaking(
+            engine.conn, body.language, body.kind, body.seconds, body.key, engine.clock()
+        )
+        return Response(status_code=204)
+
+    @routes.post("/api/heard-media", status_code=204, dependencies=authed)
+    async def log_heard(body: HeardMediaIn) -> Response:
+        """Keeps time a video or an episode played, which counts as listening."""
+        week_store.log_heard(
             engine.conn, body.language, body.kind, body.seconds, body.key, engine.clock()
         )
         return Response(status_code=204)

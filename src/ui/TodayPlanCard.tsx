@@ -16,6 +16,7 @@ const ICONS: Record<PlanItem['kind'], React.ComponentProps<typeof Icon>['name']>
   new: 'sparkles',
   read: 'book',
   watch: 'play.rectangle',
+  ear: 'ear',
   listen: 'headphones',
   drill: 'checklist',
   speak: 'bubble.left.and.bubble.right',

@@ -38,6 +38,8 @@ import { useAudioQueue } from '../useAudioQueue';
 import { useWatchPlaylist } from './useWatchPlaylist';
 import { WatchPlaylistBar } from './WatchPlaylistBar';
 import type { QueueItem } from '../../reader/watchPlaylist';
+import { useHeardTime } from '../useHeardTime';
+import { useReadingTime } from './useReadingTime';
 import { WatchControls } from './WatchControls';
 import { ShadowPanel } from './ShadowPanel';
 import { useShadowing } from './useShadowing';
@@ -126,7 +128,9 @@ export function ReadWatch({ api, textId, at, list, autoplay = false, onSwitch, o
   const looped = useRef<number | null>(null);
   looped.current = looping;
   const glossed = useRef(new Set<string>());
-  const opened = useRef(Date.now());
+  // The time it plays is listening, counted here for a video and by Up Next for an episode (useAudioQueue); the rest of it on screen is reading.
+  const readingSeconds = useReadingTime(playing);
+  useHeardTime(api, text?.video ? { language: text.language, kind: 'video' } : null, playing);
   const readingFont = useReadingFont(text?.language ?? 'th');
   // A prepared episode plays on the tab bar's player (EpisodePane). One from a server too old to say
   // which episode it is goes by its audio's address.
@@ -260,7 +264,7 @@ export function ReadWatch({ api, textId, at, list, autoplay = false, onSwitch, o
         words_flagged: [],
         audio_speed: text.podcast ? queue.podcastRate : rate,
         listen_only: false,
-        seconds: Math.round((Date.now() - opened.current) / 1000),
+        seconds: readingSeconds(),
       });
     } catch (e) {
       logged.current = false;

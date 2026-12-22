@@ -49,4 +49,8 @@ describe('holdsPlayAll', () => {
     expect(holdsPlayAll(episode(), false)).toBe(false);
     expect(holdsPlayAll(episode({ choices }), true)).toBe(false);
   });
+  it('waits at a text to listen to first, so its questions can be answered', () => {
+    expect(holdsPlayAll(episode({ reason: 'ear' }), false)).toBe(true);
+    expect(holdsPlayAll(episode({ reason: 'ear' }), true)).toBe(false);
+  });
 });

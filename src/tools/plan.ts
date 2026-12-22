@@ -2,8 +2,8 @@
 // picked from everything Franki has, sized to the time set, in one language, and ticked off from what
 // Franki already records. Reviews come first, they and new words timed at the learner's own pace (`studyPace`, src/core/dailyGoal.ts),
 // then a running cram's step in the language; when they'd fill the time, new words wait. Then new words, with room
-// saved before they're counted for one thing to take in (a text, a video or podcast, or a
-// Your words lesson), or a backlog of new words would fill every day, and one thing to produce (a drill from what's been missed, a Situations scene or Just
+// saved before they're counted for one thing to take in (a text, a video or podcast, an easy text to listen to
+// before its words show (byEar.ts), or a Your words lesson), or a backlog of new words would fill every day, and one thing to produce (a drill from what's been missed, a Situations scene or Just
 // talk, or a journal entry), rotating day by day so the same kind doesn't come up every time; a weekly test due this
 // week (weeklyTest.ts) takes that place until it's taken. A cram's step is due
 // like reviews, so the time set never leaves it out. Grammar is in the reviews: a point is a card
@@ -15,11 +15,12 @@ import type { Language } from '../reader/api';
 import { LANGUAGE_ORDER } from '../reader/languages';
 import { CHECK_PARTS, PART_NAMES, type CheckPart } from './unitCheck';
 
-export type PlanKind = 'reviews' | 'cram' | 'new' | 'read' | 'watch' | 'listen' | 'drill' | 'speak' | 'write' | 'test';
+export type PlanKind = 'reviews' | 'cram' | 'new' | 'read' | 'watch' | 'ear' | 'listen' | 'drill' | 'speak' | 'write' | 'test';
 /** The kinds the learner can leave out (Today's plan settings); reviews and new words are always offered, and the weekly test has settings of its own. */
 export type ChoiceKind = Exclude<PlanKind, 'reviews' | 'new' | 'test'>;
-export const CHOICE_KINDS: readonly ChoiceKind[] = ['cram', 'read', 'watch', 'listen', 'drill', 'speak', 'write'];
-const TAKE_IN: readonly ChoiceKind[] = ['read', 'watch', 'listen'];
+export const CHOICE_KINDS: readonly ChoiceKind[] = ['cram', 'read', 'watch', 'ear', 'listen', 'drill', 'speak', 'write'];
+// In this order, so the two that come from the shelf aren't followed by both kinds of listening.
+const TAKE_IN = ['read', 'ear', 'watch', 'listen'] as const satisfies readonly ChoiceKind[];
 const PRODUCE: readonly ChoiceKind[] = ['drill', 'speak', 'write'];
 
 export const PLAN_MINUTES = [15, 30, 45, 60] as const;
@@ -37,7 +38,7 @@ export const DEFAULT_PLAN_PREFS: PlanPrefs = {
   on: true,
   minutes: 30,
   language: 'auto',
-  kinds: { cram: true, read: true, watch: true, listen: true, drill: true, speak: true, write: true },
+  kinds: { cram: true, read: true, watch: true, ear: true, listen: true, drill: true, speak: true, write: true },
 };
 
 /**
@@ -74,6 +75,8 @@ export interface PlanOffer {
   secondsPerNew: number;
   read?: { title: string; minutes: number; coverage: number };
   watch?: { id: number; title: string; minutes: number; what: 'video' | 'podcast' };
+  /** The easy text waiting to be listened to (`Api.earText`): none in Quiet mode, or until one is written. */
+  ear?: { id: number; title: string; minutes: number };
   listen?: { words: number; minutes: number };
   /** A drill, with why: what was missed in it lately, or none. */
   drill?: { tool: string; title: string; missed: boolean };
@@ -164,7 +167,7 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
 function takeIn(prefs: PlanPrefs, offer: PlanOffer, dayNumber: number): PlanItem | undefined {
   // A course unit under way gives Read and Listen their texts: one on its scene with its words, and its audio lesson.
   const unit = offer.unit;
-  const open = TAKE_IN.filter((k) => prefs.kinds[k] && (offer[k as 'read' | 'watch' | 'listen'] || (k === 'read' && unit?.read) || (k === 'listen' && unit?.open && unit.lesson)));
+  const open = TAKE_IN.filter((k) => prefs.kinds[k] && (offer[k] || (k === 'read' && unit?.read) || (k === 'listen' && unit?.open && unit.lesson)));
   const pick = rotate(open, dayNumber);
   return pick === 'read' && unit?.read
     ? { kind: 'read', title: `Read: ${unit.scene}`, detail: `A text with Unit ${unit.number}'s words`, minutes: MINUTES.unitRead, ref: unitRef(unit.id) }
@@ -172,12 +175,14 @@ function takeIn(prefs: PlanPrefs, offer: PlanOffer, dayNumber: number): PlanItem
       ? { kind: 'read', title: `Read: ${offer.read.title}`, detail: `A text you'd understand ${Math.round(offer.read.coverage * 100)}% of`, minutes: offer.read.minutes }
       : pick === 'watch' && offer.watch
         ? { kind: 'watch', title: `${offer.watch.what === 'podcast' ? 'Listen' : 'Watch'}: ${offer.watch.title}`, detail: `A ${offer.watch.what} on Listen`, minutes: offer.watch.minutes, ref: String(offer.watch.id) }
-        : pick === 'listen' && unit?.open && unit.lesson
-          // Its detail is the lesson's state, filled in as the plan is shown (it's made, then ready).
-          ? { kind: 'listen', title: `Listen: Unit ${unit.number} audio lesson`, detail: unit.scene, minutes: MINUTES.lesson, ref: unitRef(unit.id) }
-          : pick === 'listen' && offer.listen
-            ? { kind: 'listen', title: 'Listen: Your words', detail: `A lesson of ${plural(offer.listen.words, 'word', 'words')} from your deck`, minutes: offer.listen.minutes }
-            : undefined;
+        : pick === 'ear' && offer.ear
+          ? { kind: 'ear', title: `Listen: ${offer.ear.title}`, detail: 'An easy text, by ear first', minutes: offer.ear.minutes, ref: String(offer.ear.id) }
+          : pick === 'listen' && unit?.open && unit.lesson
+            // Its detail is the lesson's state, filled in as the plan is shown (it's made, then ready).
+            ? { kind: 'listen', title: `Listen: Unit ${unit.number} audio lesson`, detail: unit.scene, minutes: MINUTES.lesson, ref: unitRef(unit.id) }
+            : pick === 'listen' && offer.listen
+              ? { kind: 'listen', title: 'Listen: Your words', detail: `A lesson of ${plural(offer.listen.words, 'word', 'words')} from your deck`, minutes: offer.listen.minutes }
+              : undefined;
 }
 
 /**
@@ -255,8 +260,11 @@ export function withDone(items: readonly PlanItem[], done: (kind: PlanKind) => b
   return { items: marked, doneMinutes: marked.reduce((sum, i) => sum + (i.done ? i.minutes : 0), 0) };
 }
 
-/** `state` with a lesson heard, a scene played or an entry written at `now`. */
-export function recordPlanDone(state: PlanState, kind: 'listen' | 'speak' | 'write' | 'focus', language: Language, now: number): PlanState {
+/** The items whose doing is recorded here, having no count of their own elsewhere. */
+export type RecordedKind = 'ear' | 'listen' | 'speak' | 'write' | 'focus';
+
+/** `state` with a lesson or an easy text heard, a scene played or an entry written at `now`. */
+export function recordPlanDone(state: PlanState, kind: RecordedKind, language: Language, now: number): PlanState {
   return { ...state, done: { ...state.done, [`${kind}|${language}`]: now } };
 }
 

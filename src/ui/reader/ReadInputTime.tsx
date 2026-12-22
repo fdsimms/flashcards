@@ -9,7 +9,8 @@ import { radius, space, type, useTheme } from '../theme';
 
 /**
  * The home's This week card: how long each language was read and listened to over the last 7 days
- * (reader/inputTime.ts), one bar a language split into reading and listening, with when a language
+ * (reader/inputTime.ts), one bar a language split into reading and listening (podcasts and videos played are
+ * listening), with when a language
  * that had none was last read. It reports only and sets no goal. Asked each time the home comes
  * into view; a server that can't be reached, or an older one with no such route, shows no card,
  * and so does a learner with one language, who has nothing to compare.
@@ -39,15 +40,16 @@ export function ReadInputTime({ api }: { api: Api }) {
               <Text style={{ ...type.subhead, color: c.text, flexShrink: 1 }}>{row.name}</Text>
               <Text style={{ ...type.subhead, color: c.textSecondary, fontVariant: ['tabular-nums'] }}>{row.total}</Text>
             </View>
-            <View style={{ flexDirection: 'row', height: 8, borderRadius: radius.pill, backgroundColor: c.fill, overflow: 'hidden' }}>
+            {/* The two parts are set apart by a gap as well as by color, for anyone who can't tell the colors apart. */}
+            <View style={{ flexDirection: 'row', gap: row.reading && row.listening ? 2 : 0, height: 8, borderRadius: radius.pill, backgroundColor: c.fill, overflow: 'hidden' }}>
               <View style={{ width: `${row.reading * 100}%`, backgroundColor: c.accent }} />
-              <View style={{ width: `${row.listening * 100}%`, backgroundColor: c.countDue }} />
+              <View style={{ width: `${row.listening * 100}%`, flexShrink: 1, backgroundColor: c.countNew }} />
             </View>
             {row.note ? <Text style={{ ...type.caption, color: c.textSecondary }}>{row.note}</Text> : null}
           </View>
         ))}
         <View style={{ flexDirection: 'row', gap: space.l }}>
-          {([['Reading', c.accent], ['Listening', c.countDue]] as const).map(([label, color]) => (
+          {([['Reading', c.accent], ['Listening', c.countNew]] as const).map(([label, color]) => (
             <View key={label} style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs }}>
               <View style={{ width: 9, height: 9, borderRadius: 3, backgroundColor: color }} />
               <Text style={{ ...type.caption, color: c.textSecondary }}>{label}</Text>

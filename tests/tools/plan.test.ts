@@ -49,6 +49,21 @@ describe("Today's plan", () => {
     expect(planDay(prefs(), { due: 0, fresh: 0, secondsPerReview: 8, secondsPerNew: 20, watch: OFFER.watch }, 0)[0].title).toBe('Listen: W kawiarni');
   });
 
+  it('brings an easy text to listen to in its turn, once one is waiting', () => {
+    const ear = { id: 41, title: 'At the papaya salad stall', minutes: 4 };
+    const quiet = { ...OFFER, due: 0, fresh: 0 };
+    const kinds = (offer: PlanOffer, p = prefs()) => [0, 1, 2, 3].map((d) => planDay(p, offer, d)[0].kind);
+    expect(kinds({ ...quiet, ear })).toEqual(['read', 'ear', 'watch', 'listen']);
+    expect(kinds(quiet)).toEqual(['read', 'watch', 'listen', 'read']);
+    expect(kinds({ ...quiet, ear }, prefs({ kinds: { ...DEFAULT_PLAN_PREFS.kinds, ear: false } }))).toEqual(['read', 'watch', 'listen', 'read']);
+    expect(planDay(prefs(), { ...quiet, ear }, 1)[0]).toEqual({ kind: 'ear', title: 'Listen: At the papaya salad stall', detail: 'An easy text, by ear first', minutes: 4, ref: '41' });
+    // On for plans saved before it, and kept with the day's plan.
+    expect(parsePlanPrefs(JSON.stringify({ kinds: { read: false } })).kinds).toMatchObject({ read: false, ear: true });
+    const item = planDay(prefs(), { ...quiet, ear }, 1)[0];
+    expect(parsePlanState(JSON.stringify({ saved: { day: '2026-12-20', language: 'th', minutes: 30, items: [item] } })).saved?.items).toEqual([item]);
+    expect(recordPlanDone(EMPTY_PLAN_STATE, 'ear', 'th', 5).done).toEqual({ 'ear|th': 5 });
+  });
+
   it("gives the week's focus the drill's place every day, unless drills are turned off", () => {
     const focus = { ...OFFER, due: 0, fresh: 0, focus: { label: 'Endings' } };
     for (const day of [0, 1, 2]) expect(planDay(prefs(), focus, day).at(-1)).toEqual({ kind: 'drill', title: 'Focus: Endings', detail: "This week's focus", minutes: 3, ref: FOCUS_REF });

@@ -346,6 +346,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/ear-text": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ear Text
+         * @description The easy text waiting to be heard in a language, whichever language the reader is on. With
+         *     none waiting, asking starts one being written, for the next time.
+         */
+        post: operations["ear_text_api_ear_text_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/own-texts/preview": {
         parameters: {
             query?: never;
@@ -2029,6 +2050,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/heard-media": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Log Heard
+         * @description Keeps time a video or an episode played, which counts as listening.
+         */
+        post: operations["log_heard_api_heard_media_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/misses": {
         parameters: {
             query?: never;
@@ -3382,6 +3423,27 @@ export interface components {
              */
             count: number;
         };
+        /** EarOut */
+        EarOut: {
+            text: components["schemas"]["EarTextOut"] | null;
+        };
+        /** EarTextIn */
+        EarTextIn: {
+            /**
+             * Language
+             * @enum {string}
+             */
+            language: "th" | "es" | "de" | "fr" | "ru" | "el" | "pl" | "nb" | "ja" | "en" | "tok";
+        };
+        /** EarTextOut */
+        EarTextOut: {
+            /** Id */
+            id: number;
+            /** Title */
+            title: string;
+            /** Lines */
+            lines: number;
+        };
         /** EpisodeIn */
         EpisodeIn: {
             /**
@@ -3734,6 +3796,26 @@ export interface components {
              * @default
              */
             tag: string;
+        };
+        /**
+         * HeardMediaIn
+         * @description Time a video or a podcast episode played, sent as it stops.
+         */
+        HeardMediaIn: {
+            /**
+             * Language
+             * @enum {string}
+             */
+            language: "th" | "es" | "de" | "fr" | "ru" | "el" | "pl" | "nb" | "ja" | "en" | "tok";
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "video" | "podcast";
+            /** Seconds */
+            seconds: number;
+            /** Key */
+            key: string;
         };
         /** JournalCheckIn */
         JournalCheckIn: {
@@ -4597,6 +4679,10 @@ export interface components {
             check_right?: number | null;
             /** Check Asked */
             check_asked?: number | null;
+            /** Ear Right */
+            ear_right?: number | null;
+            /** Ear Asked */
+            ear_asked?: number | null;
             /**
              * Quiz Right
              * @default []
@@ -6170,6 +6256,41 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ear_text_api_ear_text_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EarTextIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EarOut"];
+                };
             };
             /** @description Validation Error */
             422: {
@@ -9509,6 +9630,39 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["SpeakingIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    log_heard_api_heard_media_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HeardMediaIn"];
             };
         };
         responses: {

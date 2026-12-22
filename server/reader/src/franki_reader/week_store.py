@@ -97,9 +97,21 @@ def log_speaking(
         )
 
 
+def log_heard(
+    conn: sqlite3.Connection, language: Code, kind: str, seconds: int, key: str, now: datetime
+) -> None:
+    """Keeps time a video or an episode played; one already kept under `key` is kept once."""
+    with conn:
+        conn.execute(
+            "INSERT OR IGNORE INTO heard_media (language, kind, seconds, at, key) VALUES (?, ?, ?, ?, ?)",
+            (language, kind, seconds, now.isoformat(), key),
+        )
+
+
 def week_time(conn: sqlite3.Connection, language: Code, start: datetime, end: datetime) -> WeekTime:
     """Seconds spent in [start, end), as /api/input-time counts reading and listening (a text heard
-    without reading it, an audio lesson heard to the end, a text heard again), and speaking."""
+    without reading it, an audio lesson heard to the end, a text heard again, a video or an episode
+    played), and speaking."""
     window = (start.isoformat(), end.isoformat(), language)
     reading = listening = 0
     for listen_only, seconds in conn.execute(
@@ -121,11 +133,16 @@ def week_time(conn: sqlite3.Connection, language: Code, start: datetime, end: da
            WHERE l.seconds IS NOT NULL AND l.listened_at >= ? AND l.listened_at < ? AND x.language = ?""",
         (MAX_SESSION_SECONDS, *window),
     ).fetchone()
+    (media,) = conn.execute(
+        "SELECT COALESCE(SUM(seconds), 0) FROM heard_media WHERE at >= ? AND at < ? AND language = ?",
+        window,
+    ).fetchone()
     (speaking,) = conn.execute(
         "SELECT COALESCE(SUM(seconds), 0) FROM speaking WHERE at >= ? AND at < ? AND language = ?",
         window,
     ).fetchone()
-    return WeekTime(reading, listening + int(lessons) // 1000 + int(again), int(speaking))
+    heard = listening + int(lessons) // 1000 + int(again) + int(media)
+    return WeekTime(reading, heard, int(speaking))
 
 
 def _utc(text: str) -> datetime | None:

@@ -189,6 +189,8 @@ describe('reading back', () => {
     expect(parseHeldReader([{ kind: 'lessonHeard', lessonId: 4 }, { kind: 'lessonHeard' }])).toEqual([{ kind: 'lessonHeard', lessonId: 4 }]);
     const log = { language: 'pl', kind: 'situation', seconds: 300, key: 'k' };
     expect(parseHeldReader([{ kind: 'speaking', log }, { kind: 'speaking' }])).toEqual([{ kind: 'speaking', log }]);
+    const heard = { language: 'pl', kind: 'podcast', seconds: 300, key: 'k' };
+    expect(parseHeldReader([{ kind: 'heard', log: heard }, { kind: 'heard' }])).toEqual([{ kind: 'heard', log: heard }]);
   });
 
   it('knows which texts were read offline', () => {

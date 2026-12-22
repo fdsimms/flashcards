@@ -50,8 +50,9 @@ export const choiceText = (gloss: string) => gloss.replace(/\s*\(from [^)]*\)\s*
 
 const isWord = (w: Word) => w.status !== null;
 
-function textQuestions(text: ReaderText, random: Random, count = TEXT_QUESTIONS): CheckQuestion[] {
-  const out: CheckQuestion[] = [];
+/** The text's own questions, up to `count`, each with its choices in a random order. */
+export function textQuestions(text: ReaderText, random: Random, count = TEXT_QUESTIONS): Extract<CheckQuestion, { kind: 'text' }>[] {
+  const out: Extract<CheckQuestion, { kind: 'text' }>[] = [];
   for (const q of text.questions ?? []) {
     if (out.length === count) break;
     if (!text.lines[q.line] || q.choices.length !== CHOICES || !q.choices[q.answer]) continue;

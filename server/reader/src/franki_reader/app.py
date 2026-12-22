@@ -33,6 +33,9 @@ Each route's code is in routes/, one module per area; create_app builds them her
                                       writing | translating | recording | null} while one is
                                       being written in the background, so ask again shortly. With
                                       {words: [...]}, a text written to practice those words
+    POST  /api/ear-text               {language} the easy text waiting to be listened to, for Today's
+                                      plan (by_ear.py): {text: {id, title, lines} or null}; with none
+                                      waiting, one is started for next time
     GET   /api/settings               {stretch_words: "topic" | "any", lines: 6 | 8 | 12,
                                       form: "dialogue" | "story", language: "th" | "es" | ...,
                                       decks: {th: <deck>, es: <deck>, ...},
@@ -77,7 +80,8 @@ marked words, ideas) is in the current language, the `language` setting.
     GET   /api/texts/{id}             one text, in the same shape as /next; reading it again isn't logged
     POST  /api/texts/{id}/reading     logs a session with a text and adjusts difficulty, from its
                                       rating and the check after reading's score (check_right of
-                                      check_asked, both left out when it wasn't taken)
+                                      check_asked, both left out when it wasn't taken); ear_right of
+                                      ear_asked are its questions answered before its words showed
     POST  /api/texts/{id}/choice      {choice} the option picked at the end of a story episode, as an
                                       index into its choices; it can be changed until the episode is
                                       read, which is when the next one is written from it (404 for
@@ -91,6 +95,8 @@ marked words, ideas) is in the current language, the `language` setting.
                                       the last 7 days, most first; it only reports
     POST  /api/speaking               {language, kind: situation|lesson, seconds, key} time spent
                                       speaking, kept once per key, for the weekly review (204)
+    POST  /api/heard-media            {language, kind: video|podcast, seconds, key} time a video or an
+                                      episode played, kept once per key; it counts as listening (204)
     POST  /api/misses                 {misses: [{key, language, source: card|forms, reason, at}]} what went
                                       wrong on the phone, kept once per key, for the weekly review: {saved}
     GET   /api/week?language&start    the study week from `start` (seven days): reading, listening and

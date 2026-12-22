@@ -32,6 +32,7 @@ from franki_speech import Part
 from franki_reader import (
     ai_ipa,
     book_store,
+    by_ear,
     cast,
     comprehension,
     exposure,
@@ -518,7 +519,7 @@ class Engine:
             topic = store.get_topic(self.conn, topic_id, language, include_removed=True)
             if topic is None:
                 raise NotFound(topic_id)
-            if focus:
+            if focus and job.reason != "ear":
                 # The words were just studied: read the deck now, so a card first learned today
                 # counts as known rather than waiting for tomorrow's snapshot.
                 await self.refresh_lexicon(language, force=True)
@@ -532,17 +533,21 @@ class Engine:
             if story and context:
                 context, planning = await self._plan_season(story, context, language)
             request = self._request(
-                (story.about or "an ongoing story") if story else topic.name,
+                (story.about or "an ongoing story")
+                if story
+                else topic.name.removesuffix(by_ear.EAR_TOPIC),
                 entries,
                 difficulty,
                 language,
-                focus,
+                "" if job.reason == "ear" else focus,
                 form="story" if story else job.form,
                 any_words=job.any_words,
                 story=context,
                 about=job.about,
                 genre=story.genre if story else job.genre,
             )
+            if job.reason == "ear":
+                request = by_ear.eased(request)
             # Words due today and not reviewed yet are left out of the list and counted as unknown,
             # so the text doesn't show them before their review (`writing_lexicon`).
             writing, lexicon = self.writing_lexicon(language, keep=request.stretch)
@@ -584,6 +589,8 @@ class Engine:
                         **extra,  # type: ignore[arg-type]
                     )
                 raise
+            if job.reason == "ear":
+                result = by_ear.easy_enough(result)
             # The season's plan was written for this episode, so it counts in what the episode cost.
             result = replace(result, usage=result.usage + planning)
             words = list(result.stretch)
@@ -1499,6 +1506,38 @@ class Engine:
         ).fetchone()
         return self._stages.get((row[0], language, focus_of(words))) if row else None
 
+    # ==== The easy text to listen to ====
+
+    def ear_text(self, language: Code) -> StoredText | None:
+        """The easy text waiting to be heard in a language (by_ear.py), or None, with one being written
+        in the background (started here) when one can be: the language has voices, and enough of its
+        words are known. Quiet about why there is none, since it's offered, never asked for: the plan
+        picks something else that day. One that missed is left a day before the next is tried."""
+        waiting = by_ear.waiting_id(self.conn, language)
+        if waiting is not None:
+            return store.get_text(self.conn, waiting)
+        if self.audio is None or not LANGUAGES[language].speaks:
+            return None
+        if any(key[1:] == (language, by_ear.EAR_FOCUS) for key in self._writing):
+            return None
+        try:
+            self._check_setup(language)
+        except NotAvailable:
+            return None
+        entries, lexicon = self.snapshot(language)
+        common = store.load_settings(self.conn).common_for(language)
+        if not by_ear.enough_words(entries, common) or by_ear.missed_lately(
+            self.conn, language, self.clock()
+        ):
+            return None
+        used = by_ear.used_topics(self.conn, language)
+        name = by_ear.topic_name(lexicon, used, language, self.rng) + by_ear.EAR_TOPIC
+        topic_id = store.check_topic(self.conn, name, self.clock())
+        job = Job(topic_id, language, by_ear.EAR_FOCUS, reason="ear", form="dialogue")
+        if self._idle(job):
+            self._start(job)
+        return None
+
     # ==== Your own texts ====
 
     def own_preview(self, language: Code, text: str, title: str = "") -> own_text.Preview:
@@ -1962,9 +2001,10 @@ class Engine:
         if status == "read":
             return
         text = store.get_text(self.conn, text_id)
-        if text is not None and text.reason == "own":
-            # A pasted text isn't written to the language's level, so how it went says nothing
-            # about that level: logged as read, and the difficulty left as it is (own_text.py).
+        if text is not None and text.reason in ("own", "ear"):
+            # A pasted text isn't written to the language's level, and one to listen to is written
+            # easier than it on purpose, so how it went says nothing about that level: logged as
+            # read, and the difficulty left as it is (own_text.py, by_ear.py).
             store.log_reading(self.conn, text_id, reading, self.clock())
             return
         if text is not None:

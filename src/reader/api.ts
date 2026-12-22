@@ -383,6 +383,7 @@ export type ReaderText = {
   id: number;
   topicId: number;
   title: string;
+  title_english?: string; // '' for a text from before it was written; missing from an older server
   coverage: number;
   stretch: string[];
   roles: Partial<Record<'A' | 'B', string>>; // who each speaker is; empty for older texts and stories
@@ -428,7 +429,8 @@ export type ReaderText = {
 // Why a text is on the shelf: a topic typed in or a surprise ('asked'), the ongoing story, or a
 // text the learner pasted in ('own', server/reader own_text.py). 'due', 'liked' and 'new' are from
 // when the shelf wrote ahead on its own, and are no longer written. '' for texts from before the shelf.
-export type ShelfReason = 'due' | 'liked' | 'new' | 'asked' | 'story' | 'own' | '';
+// 'ear': an easy text to listen to first (byEar.ts), which the plan opens and the shelf never lists.
+export type ShelfReason = 'due' | 'liked' | 'new' | 'asked' | 'story' | 'own' | 'ear' | '';
 
 // A text waiting on the shelf, as its card shows it; its words come with api.text(id).
 export type ShelfText = {
@@ -715,6 +717,9 @@ export type ReadingLog = {
   // The check after reading, when it was taken: answers right, of those asked.
   check_right?: number;
   check_asked?: number;
+  // A text's questions answered before its words showed (byEar.ts): right, of those asked.
+  ear_right?: number;
+  ear_asked?: number;
   // The meaning quiz on a tapped word: the words answered right and wrong (a record only).
   quiz_right?: string[];
   quiz_wrong?: string[];
@@ -784,6 +789,10 @@ export type ChapterPreview = Schemas['ChapterPreviewOut'];
 export type WeekSummary = Schemas['WeekOut'];
 /** Time spent speaking (`POST /api/speaking`): a Situations conversation, or an audio lesson's turns. `key` is its own id, so one sent twice is kept once. */
 export type SpeakingLog = Schemas['SpeakingIn'];
+/** Time a video or a podcast episode played (`POST /api/heard-media`), which counts as listening. `key` is its own id, so one sent twice is kept once. */
+export type HeardLog = Schemas['HeardMediaIn'];
+/** The easy text waiting to be listened to in a language (`POST /api/ear-text`). */
+export type EarText = Schemas['EarTextOut'];
 /** Something gone wrong on the phone, as sent to the server (missSync.ts): `answeredAt` is when, as the phone has it. */
 export type MissRecord = { key: string; language: Language; source: 'card' | 'forms'; reason: string; answeredAt: string };
 /** A chapter not opened yet, being made into texts, ready to read, or read to the end. */
@@ -1010,6 +1019,9 @@ export function createApi(
       onStage?.(((await response.json().catch(() => ({}))) as { stage?: TextStage | null }).stage ?? undefined);
       return null;
     },
+    // The easy text waiting to be listened to in a language, for Today's plan (tools/plan.ts), or null. With none
+    // waiting, asking has the server write one for another day.
+    earText: async (language: Language) => (await call<Schemas['EarOut']>('POST', '/api/ear-text', { language })).text,
     // With `story`, that story's episodes, first to last.
     // Audio lessons, newest first, and the languages the server can make them in. One is asked for by a scene and
     // made in the background (poll `lessons` until it's ready or failed).
@@ -1051,6 +1063,7 @@ export function createApi(
     lessonHeard: (id: number) => call<void>('POST', `/api/lessons/${id}/heard`),
     // Time spent speaking, for the weekly review (src/core/week.ts).
     logSpeaking: (log: SpeakingLog) => call<void>('POST', '/api/speaking', log),
+    logHeard: (log: HeardLog) => call<void>('POST', '/api/heard-media', log),
     // The study week starting at `start` in a language: its time and its grammar and journal misses (src/core/week.ts).
     week: (language: Language, start: Date) => call<WeekSummary>('GET', `/api/week?language=${language}&start=${encodeURIComponent(start.toISOString())}`),
     // Makes the review on offer from the phrases noted (no Claude call); returns its id, made in the background like a lesson.

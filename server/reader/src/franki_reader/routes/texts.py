@@ -80,6 +80,9 @@ class ReadingIn(BaseModel):
     # The check after reading, when it was taken: answers right, of those asked.
     check_right: int | None = Field(default=None, ge=0)
     check_asked: int | None = Field(default=None, ge=1, le=20)
+    # The text's own questions, answered before its words were seen (by_ear.py): right, of those asked.
+    ear_right: int | None = Field(default=None, ge=0)
+    ear_asked: int | None = Field(default=None, ge=1, le=20)
     # The meaning quiz on a tapped word: the words answered right and wrong.
     quiz_right: list[str] = []
     quiz_wrong: list[str] = []
@@ -217,6 +220,9 @@ def router(ctx: AppContext) -> APIRouter:
         checked = right is not None and asked is not None
         if right is not None and asked is not None and right > asked:
             raise HTTPException(422, "check_right can't be more than check_asked.")
+        by_ear = body.ear_right is not None and body.ear_asked is not None
+        if by_ear and (body.ear_right or 0) > (body.ear_asked or 0):
+            raise HTTPException(422, "ear_right can't be more than ear_asked.")
         try:
             engine.record_reading(
                 text_id,
@@ -232,10 +238,16 @@ def router(ctx: AppContext) -> APIRouter:
                     check_asked=asked if checked else None,
                     quiz_right=tuple(body.quiz_right),
                     quiz_wrong=tuple(body.quiz_wrong),
+                    ear_right=body.ear_right if by_ear else None,
+                    ear_asked=body.ear_asked if by_ear else None,
                 ),
             )
         except NotFound as e:
             raise HTTPException(404, "No such text.") from e
+        read = store.get_text(engine.conn, text_id)
+        if read is not None and read.reason == "ear":
+            # The next easy text to listen to, so one is waiting when the plan's turn for it comes.
+            engine.ear_text(read.language)
         background.add_task(engine.top_up)
         return Response(status_code=204)
 

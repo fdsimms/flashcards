@@ -13,6 +13,7 @@ from franki_reader.routes import (
     audit,
     auto_prepare,
     books,
+    by_ear,
     cards,
     clips,
     cram_say,
@@ -50,6 +51,7 @@ from franki_reader.routes import (
 AREAS = (
     health,
     topics,
+    by_ear,
     own_texts,
     books,
     texts,

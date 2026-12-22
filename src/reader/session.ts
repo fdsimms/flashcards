@@ -72,8 +72,11 @@ export function toLog(
   now: number,
   finished: boolean,
   check: { right: number; asked: number } | null = null,
+  /** What was answered by ear, before the words showed (byEar.ts). */
+  ear: { right: number; asked: number } | null = null,
 ): ReadingLog {
   return {
+    ...(ear && ear.asked > 0 ? { ear_right: ear.right, ear_asked: ear.asked } : {}),
     ...(check && check.asked > 0 ? { check_right: check.right, check_asked: check.asked } : {}),
     ...(session.quizRight.length > 0 ? { quiz_right: session.quizRight } : {}),
     ...(session.quizWrong.length > 0 ? { quiz_wrong: session.quizWrong } : {}),

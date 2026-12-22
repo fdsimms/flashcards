@@ -10,10 +10,16 @@ const KIND_LABELS: Record<ChoiceKind, string> = {
   cram: "A cram's next step",
   read: 'A text to read',
   watch: 'A video or podcast from your shelf',
+  ear: 'An easy text to listen to',
   listen: 'A Your words lesson',
   drill: 'A drill from what you missed',
   speak: 'A Situations scene',
   write: 'A journal entry',
+};
+
+/** What a kind is, where its label doesn't say it all. */
+const KIND_NOTES: Partial<Record<ChoiceKind, string>> = {
+  ear: "Written so you know about 98% of its words. Its words stay hidden until you've listened.",
 };
 
 /**
@@ -57,7 +63,7 @@ export function TodayPlanSettings() {
         <Section title="What it can pick" footer={<Help>One thing to take in and one to produce, taking turns by day. A cram's step and grammar points that are due are always added.</Help>}>
           <Group>
             {CHOICE_KINDS.map((k, i) => (
-              <SwitchRow key={k} first={i === 0} label={KIND_LABELS[k]} value={prefs.kinds[k]} onValueChange={(on) => void plan.savePrefs({ ...prefs, kinds: { ...prefs.kinds, [k]: on } })} />
+              <SwitchRow key={k} first={i === 0} label={KIND_LABELS[k]} hint={KIND_NOTES[k]} value={prefs.kinds[k]} onValueChange={(on) => void plan.savePrefs({ ...prefs, kinds: { ...prefs.kinds, [k]: on } })} />
             ))}
           </Group>
         </Section>

@@ -52,7 +52,7 @@ export function withOffline(api: Api, deps: OfflineDeps): Api {
   };
 
   /** Sends now, or holds when the server can't be reached or something for this text is already waiting (so a choice goes before its reading). */
-  const sendOrHold = async (action: Exclude<HeldReaderAction, { kind: 'language' } | { kind: 'lessonHeard' } | { kind: 'speaking' }>, send: () => Promise<void>): Promise<void> => {
+  const sendOrHold = async (action: Exclude<HeldReaderAction, { kind: 'language' } | { kind: 'lessonHeard' } | { kind: 'speaking' } | { kind: 'heard' }>, send: () => Promise<void>): Promise<void> => {
     if (deps.unreachable() || deps.held().some((a) => 'textId' in a && a.textId === action.textId)) return deps.hold(action);
     try {
       await send();
@@ -150,6 +150,17 @@ export function withOffline(api: Api, deps: OfflineDeps): Api {
       if (deps.unreachable()) return deps.hold(action);
       try {
         await api.logSpeaking(log);
+      } catch (e) {
+        if (isOffline(e)) return deps.hold(action);
+        throw e;
+      }
+    },
+    // So can listening: an episode kept on the phone plays with no connection.
+    logHeard: async (log) => {
+      const action = { kind: 'heard' as const, log };
+      if (deps.unreachable()) return deps.hold(action);
+      try {
+        await api.logHeard(log);
       } catch (e) {
         if (isOffline(e)) return deps.hold(action);
         throw e;

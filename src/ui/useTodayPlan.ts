@@ -24,11 +24,13 @@ import {
 import { loadPlan, recordPlanItem, savePlanPrefs, subscribePlan, updatePlanState } from '../tools/planStorage';
 import { loadToolMarks, saveToolPrefs, toolMarks } from '../tools/storage';
 import { COUNTING, toolById } from '../tools/tools';
+import type { ReaderSource } from './reader/Reader';
 import { useApp } from './AppContext';
 import { cramStepNow } from './cram/cramStepNow';
 import { useCramIntroduced } from './cram/useCramIntroduced';
 import { useQuiet } from './quietPrefs';
 import { useCollection, useCrams } from './useCrams';
+import { useEarText } from './useEarText';
 import { useListenWords } from './useListenWords';
 import { useReadWithWords } from './useReadWithWords';
 import { useStudyDay } from './useStudyDay';
@@ -45,7 +47,7 @@ const OPEN_GAP_MS = OPEN_AGAIN_MS;
 /**
  * Today's plan (src/tools/plan.ts) for the Today tab and the end of a review: the language to plan in,
  * what's on offer in it (its deck's reviews and new words, a running cram, the shelf's texts and its
- * videos and podcasts, a Your words lesson, the drill missed most, a scene, an entry, the grammar points
+ * videos and podcasts, an easy text to listen to, a Your words lesson, the drill missed most, a scene, an entry, the grammar points
  * due), the day's items kept once made so the list holds still, and which are done, from what Franki
  * records. Needs Read & Listen's deck settings to know which deck is which language, so it plans
  * nothing while those aren't there. Never touches a card.
@@ -176,9 +178,11 @@ export function useTodayPlan() {
   const keep = !!saved && saved.day === day && saved.language === language && saved.minutes === plan?.prefs.minutes && saved.focus === focusKey && saved.cram === cram?.id && saved.test === testKey;
   // How long the learner's reviews and new words take in the deck, read only when a plan is to be made.
   const pace = useStudyPace(repo, deck?.deck, collection, { day, dayStartsAtHour: hour, wanted: !keep });
+  // The easy text to listen to, asked for only when a plan is to be made, since asking can have one written.
+  const ear = useEarText(api, language, day, !!plan?.prefs.on && plan.prefs.kinds.ear && !keep && !quiet);
 
   const offer = useMemo<PlanOffer | null>(() => {
-    if (!deck || !language || !shelfIn || pace === undefined || words === null || !marksIn || !collection.loaded || !weekly || (unit && !unitLessons.asked)) return null;
+    if (!deck || !language || !shelfIn || ear === undefined || pace === undefined || words === null || !marksIn || !collection.loaded || !weekly || (unit && !unitLessons.asked)) return null;
     const s = shelf?.shelf;
     // The text nearest a comfortable read (95% known), and the newest video or episode.
     const read = s?.texts.slice().sort((a, b) => Math.abs(a.coverage - 0.95) - Math.abs(b.coverage - 0.95))[0];
@@ -192,6 +196,7 @@ export function useTodayPlan() {
       lessons: newLessons(collection.notes, collection.cards, deck.deck),
       ...(read ? { read: { title: read.title, minutes: minutesFor(read.lines), coverage: read.coverage } } : {}),
       ...(watch ? { watch: { id: watch.id, title: watch.title, minutes: minutesFor(watch.lines), what: watch.podcast ? 'podcast' as const : 'video' as const } } : {}),
+      ...(ear ? { ear: { id: ear.id, title: ear.title, minutes: minutesFor(ear.lines) } } : {}),
       ...(api && words.length >= 3 ? { listen: { words: words.length, minutes: listenMinutes(words) } } : {}),
       ...(drill && drillTitle ? { drill: { tool: drill.tool, title: drillTitle, missed: drill.missed } } : {}),
       speak: !!api,
@@ -205,7 +210,7 @@ export function useTodayPlan() {
         unit: { number: unitIndex + 1, id: unit.unit.id, scene: unit.unit.scene, open: checkOpens(unit), lesson: !lesson?.heard, read: unitWords.length >= UNIT_READ_WORDS },
       } : {}),
     };
-  }, [deck, language, shelfIn, pace, shelf, words, marksIn, collection.loaded, weekly, test, drill, api, focus, focusTarget, check, cram, course, unit, unitIndex, unitLessons.asked, lesson?.heard, unitWords]);
+  }, [deck, language, shelfIn, ear, pace, shelf, words, marksIn, collection.loaded, weekly, test, drill, api, focus, focusTarget, check, cram, course, unit, unitIndex, unitLessons.asked, lesson?.heard, unitWords]);
 
   // The day's items: kept once made, so the list holds still as things are done (reviews done
   // would otherwise drop out).
@@ -325,6 +330,10 @@ export function useTodayPlan() {
         return undefined;
       case 'watch':
         router.push({ pathname: '/watch', params: { text: item.ref ?? '' } });
+        return undefined;
+      case 'ear':
+        if (!api) return 'Turn on Read & Listen in Settings to listen to a text.';
+        router.push({ pathname: '/reader', params: { source: JSON.stringify({ kind: 'shelf', textId: Number(item.ref), order: [] } satisfies ReaderSource) } });
         return undefined;
       case 'drill':
         if (parseCheckRef(item.ref)) {
