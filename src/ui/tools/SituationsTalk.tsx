@@ -322,7 +322,7 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
         <View ref={header.ref} onLayout={header.onLayout} style={{ flex: 1, ...header.hold, paddingTop: header.top }}>
           <CardSurface>
             <ScrollView contentContainerStyle={{ padding: space.xl, gap: space.m }}>
-              <SituationResult feedback={feedback} mine={mine} look={look} lang={info.speech} added={added} inDeck={(word) => wordInDeck(deck ?? undefined, word)} onAdd={deck ? (w) => void add(w) : null} />
+              <SituationResult feedback={feedback} mine={mine} language={chat.language} look={look} lang={info.speech} added={added} inDeck={(word) => wordInDeck(deck ?? undefined, word)} onAdd={deck ? (w) => void add(w) : null} />
               {chat.friend ? <JustTalkRemember language={chat.language} texts={remembered} onForget={(t) => void forgetOne(t)} /> : null}
               {chat.words && keepable_.length ? <SituationKeep count={keepable_.length} state={keptState} onKeep={() => void keepThese()} /> : null}
             </ScrollView>

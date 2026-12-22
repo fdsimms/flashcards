@@ -1,7 +1,7 @@
 import React from 'react';
 import { View } from 'react-native';
 import { compareTyped } from '../../core/typedCompare';
-import type { WritingCheck } from '../../reader/api';
+import type { Language, WritingCheck } from '../../reader/api';
 import { verdictLine } from '../../reader/production';
 import { Icon, Text } from '../kit';
 import { radius, smooth, space, type, useTheme } from '../theme';
@@ -15,8 +15,9 @@ import { PlayDot } from '../PlayCircle';
  * notes on what changed, for Sentences' Check mine. Nothing here grades a card. `WritingFirstTry` is
  * the same check before its correction is shown (`asksAnotherTry`).
  */
-export function WritingResult({ check, attempt, lang, onPlay }: {
+export function WritingResult({ check, attempt, language, lang, onPlay }: {
   check: WritingCheck;
+  language: Language;
   attempt: string;
   /** The language's speech tag, for VoiceOver. */
   lang?: string;
@@ -36,7 +37,7 @@ export function WritingResult({ check, attempt, lang, onPlay }: {
       </View>
       <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space.m }}>
         <View style={{ flex: 1 }}>
-          <TypedDiff comparison={comparison} showExpected size="body" lang={lang} expectedLabel="Corrected" showLine={false} />
+          <TypedDiff comparison={comparison} showExpected size="body" lang={lang} expectedLabel="Corrected" showLine={false} tap={{ language, english: check.english ?? '' }} />
         </View>
         {onPlay ? (
           <PlayDot label="Play the corrected version" playing={playing} onPress={() => tap(onPlay)} />

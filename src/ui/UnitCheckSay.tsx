@@ -9,6 +9,7 @@ import { haptic } from './haptics';
 import { Button, ErrorNote, Help, ProgressBar, Text, TextInput } from './kit';
 import { Reveal } from './motion';
 import { hairline, MIN_TAP, radius, readable, smooth, space, type, useTheme } from './theme';
+import { TapSentence } from './TapSentence';
 import { TypedDiff } from './TypedDiff';
 import { ListeningNote, SpeakButton } from './SpeakButton';
 import { useSpokenAnswer } from './useSpokenAnswer';
@@ -115,9 +116,11 @@ export function UnitCheckSay({ api, language, questions, onDone }: {
         ) : (
           <View style={{ gap: space.m, alignSelf: 'stretch' }}>
             {typed.trim() && comparison ? (
-              <TypedDiff comparison={comparison} showExpected size="body" lang={speech} expectedLabel="Right" typedLabel={said ? 'You said' : 'Yours'} />
+              <TypedDiff comparison={comparison} showExpected size="body" lang={speech} expectedLabel="Right" typedLabel={said ? 'You said' : 'Yours'} tap={{ language, english: q.english }} />
             ) : (
-              <Text selectable accessibilityLanguage={speech} style={{ ...type.reading, fontWeight: '600', color: c.text, textAlign: 'center' }}>{q.text}</Text>
+              <TapSentence language={language} english={q.english} style={{ ...type.reading, fontWeight: '600', color: c.text }} center segments={[{ text: q.text, marked: false }]}>
+                <Text selectable accessibilityLanguage={speech} style={{ ...type.reading, fontWeight: '600', color: c.text, textAlign: 'center' }}>{q.text}</Text>
+              </TapSentence>
             )}
             <Text style={{ ...type.headline, color: marked ? c.goodInk : c.warningInk, textAlign: 'center' }}>{marked ? 'Right' : 'Not this time'}</Text>
             {!marked && api && typed.trim() && !byClaude ? (

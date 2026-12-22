@@ -141,7 +141,12 @@ export function parseFeed(xml: string): { id: string; title: string; published: 
  * feed lists only its first videos and a course adds new ones at the end), to count what's new from.
  */
 export async function listedNow(fetchImpl: Fetch, kind: 'channel' | 'playlist', source: string): Promise<string[]> {
-  if (kind === 'playlist') return (await fetchPlaylist(fetchImpl, source)).videos.map((v) => v.id);
+  return (await listedVideos(fetchImpl, kind, source)).map((v) => v.id);
+}
+
+/** `listedNow`'s videos with their titles, for a follow's touch and hold on Listen. */
+export async function listedVideos(fetchImpl: Fetch, kind: 'channel' | 'playlist', source: string): Promise<ListedVideo[]> {
+  if (kind === 'playlist') return (await fetchPlaylist(fetchImpl, source)).videos.map((v) => ({ id: v.id, title: v.title }));
   let response: Response;
   try {
     response = await fetchImpl(`https://www.youtube.com/feeds/videos.xml?channel_id=${encodeURIComponent(source)}`);
@@ -149,7 +154,20 @@ export async function listedNow(fetchImpl: Fetch, kind: 'channel' | 'playlist', 
     throw new Refusal("Couldn't reach YouTube. Check your connection and try again.");
   }
   if (!response.ok) throw new Refusal(FAILED);
-  return parseFeed(await response.text()).map((v) => v.id);
+  return parseFeed(await response.text()).map((v) => ({ id: v.id, title: v.title }));
+}
+
+export type ListedVideo = { id: string; title: string };
+
+/** How many of a followed channel's or show's newest its touch and hold lists. */
+export const NEWEST_IN_MENU = 4;
+
+/**
+ * The videos a follow's touch and hold lists, newest first: a channel's feed already runs that way. A
+ * playlist runs the other way, since a course adds its new videos at the end.
+ */
+export function newestListed(kind: 'channel' | 'playlist', listed: readonly ListedVideo[]): ListedVideo[] {
+  return kind === 'channel' ? listed.slice(0, NEWEST_IN_MENU) : listed.slice(-NEWEST_IN_MENU).reverse();
 }
 
 /** The videos listed now that weren't listed when it was last opened, in the order listed. */

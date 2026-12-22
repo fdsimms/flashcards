@@ -184,6 +184,7 @@ export function SentenceMode({ tool, repo, language, onLanguage, menu }: Pick<To
                   <ContrastSentenceView
                     key={contrastKey(question)}
                     shown={shown}
+                    language={language}
                     answered={answered}
                     verdict={answered ? <ContrastVerdict right={picked === answer} answer={shown.answer.word} /> : undefined}
                   />

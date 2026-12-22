@@ -7,6 +7,7 @@ import { hasThai, romanLanguage } from '../../core/script';
 import { haptic } from '../haptics';
 import { AnswerChoice, answerStateOf } from '../AnswerChoice';
 import { Icon, Tappable, Text } from '../kit';
+import { TapSentence } from '../TapSentence';
 import { radius, smooth, space, type, useTheme } from '../theme';
 import { RuleLine, Status } from './ToolScreen';
 import { RomanizationButton, useRomanShown } from '../Romanization';
@@ -26,7 +27,9 @@ export function ContrastVerdict({ right, answer }: { right: boolean; answer: str
  * the word that fits. The English stays hidden behind Show English until then, so the Thai has to be
  * read; once answered it always shows.
  */
-export function ContrastSentenceView({ shown, answered, verdict, speech }: { shown: ShownSentence; answered: boolean; verdict?: React.ReactNode; /** The sentence's language as a speech tag, so it draws in that language's font. */ speech?: string }) {
+export function ContrastSentenceView({ shown, answered, verdict, language }: { shown: ShownSentence; answered: boolean; verdict?: React.ReactNode; language: Language }) {
+  // The sentence's language as a speech tag, so it draws in that language's font.
+  const speech = LANGUAGES[language].speech;
   const c = useTheme();
   const [peek, setPeek] = useState(false);
   const romanShown = useRomanShown();
@@ -35,13 +38,17 @@ export function ContrastSentenceView({ shown, answered, verdict, speech }: { sho
   return (
     <View style={{ alignSelf: 'stretch', gap: space.l, alignItems: 'center' }}>
       {verdict}
-      <Text selectable accessibilityLanguage={speech} maxFontSizeMultiplier={1.5} style={sentenceStyle}>
-        {shown.before}
-        {answered
-          ? <Text style={{ fontWeight: '700', color: c.goodInk }}>{shown.fill}</Text>
-          : <Text accessibilityLabel="blank" style={{ color: c.textTertiary }}>{GAP_SHOWN}</Text>}
-        {shown.after}
-      </Text>
+      {answered ? (
+        <TapSentence language={language} english={shown.english} style={sentenceStyle} markStyle={{ fontWeight: '700', color: c.goodInk }} center segments={[{ text: shown.before, marked: false }, { text: shown.fill, marked: true }, { text: shown.after, marked: false }]}>
+          <Text selectable accessibilityLanguage={speech} maxFontSizeMultiplier={1.5} style={sentenceStyle}>
+            {shown.before}<Text style={{ fontWeight: '700', color: c.goodInk }}>{shown.fill}</Text>{shown.after}
+          </Text>
+        </TapSentence>
+      ) : (
+        <Text selectable accessibilityLanguage={speech} maxFontSizeMultiplier={1.5} style={sentenceStyle}>
+          {shown.before}<Text accessibilityLabel="blank" style={{ color: c.textTertiary }}>{GAP_SHOWN}</Text>{shown.after}
+        </Text>
+      )}
       {answered && shown.roman && romanShown ? <Text selectable accessibilityLanguage={romanLanguage(shown.roman, speech)} style={{ ...type.subhead, color: c.textBody, textAlign: 'center' }}>{shown.roman}</Text> : null}
       {answered && shown.roman ? <RomanizationButton /> : null}
       {answered || peek ? (

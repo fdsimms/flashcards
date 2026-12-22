@@ -68,7 +68,7 @@ export function JournalMistakes({ api, language }: { api: Api; language: Languag
                 <Text style={{ ...type.footnote, color: c.textSecondary }}>{k.count === 1 ? 'Once' : `${k.count} times`}</Text>
               </View>
               {k.written && k.corrected !== k.written ? (
-                <TypedDiff comparison={compareTyped(k.corrected, k.written)} showExpected size="body" lang={lang} expectedLabel="Corrected" showLine={false} />
+                <TypedDiff comparison={compareTyped(k.corrected, k.written)} showExpected size="body" lang={lang} expectedLabel="Corrected" showLine={false} tap={{ language, english: '' }} />
               ) : null}
               {practice === 'cases' ? (
                 <>

@@ -16,6 +16,7 @@ import { hairline, MIN_TAP, radius, smooth, space, type, useTheme } from '../the
 import { TypedDiff } from '../TypedDiff';
 import { ListeningNote, SpeakButton } from '../SpeakButton';
 import { useSpokenAnswer } from '../useSpokenAnswer';
+import { TapSentence } from '../TapSentence';
 import type { ToolScreenProps } from './index';
 import { NeedsReadAndListen } from './NeedsReadAndListen';
 import { MarkButtons, PracticeCard, useSwipeSetting } from './PracticeCard';
@@ -279,9 +280,11 @@ export function SentencesTool({ tool, repo, readerApi, params }: ToolScreenProps
     const back = shown && comparison ? (
       <View style={{ gap: space.m }}>
         {typed.trim() ? (
-          <TypedDiff comparison={comparison} showExpected size="body" lang={LANGUAGES[language].speech} expectedLabel="The sentence" />
+          <TypedDiff comparison={comparison} showExpected size="body" lang={LANGUAGES[language].speech} expectedLabel="The sentence" tap={{ language, english: prompt.english }} />
         ) : (
-          <Text selectable accessibilityLanguage={LANGUAGES[language].speech} style={{ ...type.reading, fontWeight: '600', color: c.text, textAlign: 'center' }}>{prompt.sentence}</Text>
+          <TapSentence language={language} english={prompt.english} style={{ ...type.reading, fontWeight: '600', color: c.text }} center segments={[{ text: prompt.sentence, marked: false }]}>
+            <Text selectable accessibilityLanguage={LANGUAGES[language].speech} style={{ ...type.reading, fontWeight: '600', color: c.text, textAlign: 'center' }}>{prompt.sentence}</Text>
+          </TapSentence>
         )}
         {typed.trim() && !comparison.exact && !check ? (
           <View style={{ gap: space.xs, alignItems: 'center' }}>
@@ -289,7 +292,7 @@ export function SentencesTool({ tool, repo, readerApi, params }: ToolScreenProps
             <Help>Yours can be right in other words. Claude checks it.</Help>
           </View>
         ) : null}
-        {check ? <WritingResult check={check} attempt={typed.trim()} lang={LANGUAGES[language].speech} /> : null}
+        {check ? <WritingResult check={check} attempt={typed.trim()} language={language} lang={LANGUAGES[language].speech} /> : null}
         {checkError ? <ErrorNote message={checkError} onRetry={checkMine} /> : null}
         {prompt.grammar ? <Help>{`Grammar you're practicing: ${prompt.grammar.name}.`}</Help> : null}
         <Help>A sentence you miss comes back at the end of the round.</Help>

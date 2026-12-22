@@ -128,6 +128,7 @@ export function GrammarTopicPage({ api, id, onSituations, onDeleted }: {
             <View style={{ gap: space.s }}>
               <SectionTitle>Examples</SectionTitle>
               <GrammarExamples
+                language={topic.language}
                 examples={topic.examples.map((e) => ({ ...e, source: { label: 'Written for this topic' } }))}
                 generation={generation}
                 action={{ label: 'More examples', onPress: () => start(() => api.moreTopicExamples(id), "Couldn't get more examples."), busy: busy || writing }}

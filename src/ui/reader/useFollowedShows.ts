@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
-import type { Api, PodcastFollow } from '../../reader/api';
+import type { Api, PodcastEpisode, PodcastFollow } from '../../reader/api';
 import { newEpisodeGuids } from '../../reader/podcasts';
 import { loadFollowsCopy, saveFollowsCopy } from '../../reader/podcastStorage';
+import { NEWEST_IN_MENU } from '../../reader/youtubeChannel';
 
 /**
  * The podcasts followed, and how many new episodes with a transcript each has (by feed), once its
@@ -15,6 +16,8 @@ export function useFollowedShows(api: Api, on: boolean, refresh = 0) {
   const [counts, setCounts] = useState<Record<string, number>>({});
   // Whether the list has been read (from the server or the copy), so a show can wait for it before it opens.
   const [loaded, setLoaded] = useState(false);
+  // Each show's newest episodes that play (by feed), for its touch and hold on Listen.
+  const [newest, setNewest] = useState<Record<string, PodcastEpisode[]>>({});
   useEffect(() => {
     if (!on) return;
     let live = true;
@@ -31,11 +34,13 @@ export function useFollowedShows(api: Api, on: boolean, refresh = 0) {
       setLoaded(true);
       for (const show of list) {
         api.podcastEpisodes(show.language, show.feed).then((got) => {
-          if (live) setCounts((c) => ({ ...c, [show.feed]: newEpisodeGuids(got.episodes, show.seen_guid).length }));
+          if (!live) return;
+          setCounts((c) => ({ ...c, [show.feed]: newEpisodeGuids(got.episodes, show.seen_guid).length }));
+          setNewest((n) => ({ ...n, [show.feed]: got.episodes.filter((e) => e.audio).slice(0, NEWEST_IN_MENU) }));
         }, () => undefined);
       }
     })();
     return () => { live = false; };
   }, [api, on, refresh]);
-  return { followed, setFollowed, counts, setCounts, loaded };
+  return { followed, setFollowed, counts, setCounts, newest, loaded };
 }
