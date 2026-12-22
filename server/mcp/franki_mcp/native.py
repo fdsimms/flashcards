@@ -17,6 +17,7 @@ import hashlib
 from typing import Any
 
 from anki.collection import Collection
+from anki.errors import NotFoundError
 from franki_speech.commons import Commons, CommonsUnavailable, Recording
 from franki_speech.loudness import LoudnessError, normalize_loudness, trim_silence
 from mcp.server.mcpserver import MCPServer
@@ -172,7 +173,11 @@ class NativeRecorder:
             def save(col: Collection) -> None:
                 for i, (filename, audio, rec) in files.items():
                     row = rows[i]
-                    note = col.get_note(row["note_id"])
+                    try:
+                        note = col.get_note(row["note_id"])
+                    except NotFoundError:
+                        row["error"] = "The note was deleted while the recording was fetched."
+                        continue
                     if (note["Audio"], note[CREDIT_FIELD]) != row["was"]:
                         row["error"] = "The note changed while the recording was fetched. Nothing was saved; try again."
                         continue

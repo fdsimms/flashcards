@@ -15,6 +15,7 @@ from mcp import Client
 
 from anki.collection import Collection  # noqa: F401 - first, for the anki package's imports
 from conftest import call
+from franki_mcp import native
 from franki_mcp.native import NATIVE_KEY, wanted
 from franki_mcp.server import build_server
 from franki_speech import SpeechClient
@@ -210,3 +211,17 @@ async def test_add_notes_looks_up_all_its_words_in_one_query(native_client, cm, 
     # One Lingua Libre query and one Commons request for the three words; a download for each found.
     assert wiki.asked.count("lingualibre.org") == 1 and wiki.asked.count("commons.wikimedia.org") == 1
     assert wiki.asked.count("upload.wikimedia.org") == 2
+
+
+async def test_a_note_deleted_while_its_recording_is_fetched_gets_the_reason(native_client, cm, german_deck, monkeypatch):
+    await set_native(cm, {"on": True})
+    note = await hund(native_client)
+    trim = native.trim_silence
+
+    async def deleted_meanwhile(audio: bytes) -> bytes:
+        await cm.write(lambda col: col.remove_notes([note["note_id"]]))
+        return await trim(audio)
+
+    monkeypatch.setattr(native, "trim_silence", deleted_meanwhile)
+    result = await call(native_client, "add_native_recordings", note_ids=[note["note_id"]], overwrite=True, preview=False)
+    assert "deleted" in result["results"][0]["error"]
