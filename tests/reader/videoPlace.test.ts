@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { keepVideoPlace, parseVideoFile, videoPlaceLine, videoPlaceOf, videoShare, videoShareLabel, videoStartAt, VIDEO_PLACES_KEPT, watchParams, type VideoPlace, type WatchedVideo } from '../../src/reader/videoPlace';
+import { isVideoTime, keepVideoPlace, parseVideoFile, videoPlaceLine, videoPlaceOf, videoShare, videoShareLabel, videoStartAt, VIDEO_PLACES_KEPT, watchParams, type VideoPlace, type WatchedVideo } from '../../src/reader/videoPlace';
 
 const video: WatchedVideo = { id: 'abc123', textId: 7, title: 'Ordering street food', channel: 'Thai Lessons', language: 'th', list: null };
 const other: WatchedVideo = { ...video, id: 'zzz999', title: 'Another' };
@@ -10,6 +10,12 @@ describe("a video's place", () => {
     list = keepVideoPlace(list, other, 60, 600);
     list = keepVideoPlace(list, video, 500, null);
     expect(list.map((p) => [p.id, p.at, p.duration])).toEqual([['abc123', 500, 1931], ['zzz999', 60, 600]]);
+  });
+
+  it("isn't taken from the player's 0 before it starts, only from one after", () => {
+    expect(isVideoTime(false, 0)).toBe(false);
+    expect(isVideoTime(false, 477_000)).toBe(true);
+    expect(isVideoTime(true, 0)).toBe(true);
   });
 
   it("isn't kept for a tap on Play stopped in the first seconds, and leaves the others alone", () => {

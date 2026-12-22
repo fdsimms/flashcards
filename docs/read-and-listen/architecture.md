@@ -2286,7 +2286,8 @@ the YouTube app. A YouTube video's subtitles, read under the video as it plays (
   title, channel, list and second (`src/reader/videoPlace.ts`, `video-places.json` on the phone, the
   latest 100, written every 5 seconds while it plays and as Watch closes; `useKeepVideoPlace`). Any
   way of opening a video then starts it there (`useVideoStart`, which holds the player back until the
-  places are read, as an episode does), unless it was opened at a second. A video's last part counts as
+  places are read, as an episode does), unless it was opened at a second. The player's 0 before it starts isn't
+  kept (`isVideoTime`). A video's last part counts as
   finished (`reachedEnd`, below) and it starts from the beginning; the first 10 of one not kept before aren't
   kept, so a tap on Play and a Stop leaves nothing, as for an episode.
   A video with a place shows a bar along the foot of its picture wherever that picture is listed (`VideoThumb`,

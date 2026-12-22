@@ -1,6 +1,6 @@
 import { Paths } from 'expo-file-system';
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { keepVideoPlace, parseVideoFile, videoPlaceOf, videoShare, videoStartAt, type VideoPlace, type WatchedVideo } from '../../reader/videoPlace';
+import { isVideoTime, keepVideoPlace, parseVideoFile, videoPlaceOf, videoShare, videoStartAt, type VideoPlace, type WatchedVideo } from '../../reader/videoPlace';
 import { readJsonSafely, writeJsonSafely } from '../../media/safeJson';
 import type { useAudioQueue } from '../useAudioQueue';
 
@@ -126,6 +126,7 @@ export function useKeepVideoPlace(video: WatchedVideo | null) {
   }, []);
   useEffect(() => () => keep(), [keep]);
   return useCallback((ms: number, durationMs?: number) => {
+    if (!isVideoTime(latest.current !== null, ms)) return;
     latest.current = { seconds: ms / 1000, duration: durationMs ? durationMs / 1000 : latest.current?.duration ?? null };
     const now = Date.now();
     if (now - keptAt.current < KEEP_EVERY_MS) return;
