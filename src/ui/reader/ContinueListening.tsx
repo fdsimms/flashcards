@@ -9,6 +9,7 @@ import { useQueueActions } from '../useQueueMenu';
 import { HoldMenu } from './HoldMenu';
 import { useEpisodeDownloadActions } from './useEpisodeDownloadActions';
 import { useEpisodePlaces } from './useEpisodePlaces';
+import { useOpenPlayer } from './useOpenPlayer';
 
 /**
  * The Podcasts page's Continue listening ("Playing an episode"): the podcast episodes started and not
@@ -22,6 +23,7 @@ export function ContinueListening({ chip, readAlong }: { chip: ListenChip; readA
   const c = useTheme();
   const queue = useAudioQueue();
   const queueActions = useQueueActions();
+  const openPlayer = useOpenPlayer();
   const downloadActions = useEpisodeDownloadActions();
   const started = continueListening(inChip(useEpisodePlaces(), chip));
   if (started.length === 0) return null;
@@ -40,17 +42,17 @@ export function ContinueListening({ chip, readAlong }: { chip: ListenChip; readA
             <HoldMenu
               key={`${p.feed}#${p.guid}`}
               href="/now-playing"
-              onOpen={() => queue.playNow(item)}
               actions={queueActions(item, downloadActions.extras(item))}
             >
-              {(open) => (
+              {/* Its own tap, not the link's: which player opens is known only when tapped (useOpenPlayer). */}
+              {() => (
                 <NavRow
                   first={i === 0}
                   label={p.title}
                   artwork={p.artwork}
                   badge={tags.length ? tags : undefined}
                   detail={p.show}
-                  onPress={open}
+                  onPress={() => { queue.playNow(item); openPlayer(item); }}
                 />
               )}
             </HoldMenu>

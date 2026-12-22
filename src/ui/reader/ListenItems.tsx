@@ -18,6 +18,7 @@ import { ArtworkTile, EpisodeRow, VideoTile, type LanguageMark } from './Artwork
 import { useCoverTint } from './Cover';
 import { HoldMenu, type HoldAction } from './HoldMenu';
 import { useEpisodeDownloadActions } from './useEpisodeDownloadActions';
+import { useOpenPlayer } from './useOpenPlayer';
 
 // Listen's videos, episodes, channels and shows: a tap opens one, and a touch and hold offers what
 // else to do with it (HoldMenu).
@@ -72,8 +73,8 @@ export function ShowTile({ api, show, count, newest, flag, onMoved, onUnfollow }
   onMoved: (show: PodcastFollow) => void;
   onUnfollow: () => void;
 }) {
-  const router = useRouter();
   const queue = useAudioQueue();
+  const openPlayer = useOpenPlayer();
   const tint = useCoverTint(`show:${show.feed}`);
   const fresh = newEpisodesLabel(count);
   const move = (to: GlossLanguage) => {
@@ -82,8 +83,9 @@ export function ShowTile({ api, show, count, newest, flag, onMoved, onUnfollow }
     });
   };
   const play = (e: PodcastEpisode) => {
-    queue.playNow({ kind: 'episode', feed: show.feed, guid: e.guid, title: e.title, show: show.title, artwork: show.artwork, audio: e.audio, language: show.language, seconds: e.seconds });
-    router.push('/now-playing');
+    const item = { kind: 'episode' as const, feed: show.feed, guid: e.guid, title: e.title, show: show.title, artwork: show.artwork, audio: e.audio, language: show.language, seconds: e.seconds };
+    queue.playNow(item);
+    openPlayer(item);
   };
   return (
     <HoldMenu

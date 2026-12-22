@@ -24,6 +24,7 @@ function setup(opts: { unreachable?: boolean; index?: Partial<DownloadIndex>; he
     held: () => held,
     hold: vi.fn(async (a: HeldReaderAction) => { held.push(a); }),
     shelfRead: vi.fn(),
+    learn: vi.fn(),
     stale: vi.fn(),
     lessonsRead: vi.fn(),
     settings: () => SETTINGS,

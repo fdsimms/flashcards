@@ -16,9 +16,10 @@ export function describeProgress(p: Progress): { headline: string; detail: strin
     }
     detail = parts.join(' ');
   }
-  const next = `New texts aim for at least ${percent(p.next.floor)} known words and ${plural(
-    p.next.stretch,
-    'practice word',
-  )}.`;
+  const words = plural(p.next.stretch, 'practice word');
+  const stories = p.next.story_stretch;
+  const next = `New texts aim for at least ${percent(p.next.floor)} known words and ${
+    stories ? `${words} in a dialogue, ${stories} in a story` : words
+  }.`;
   return { headline, detail, next };
 }

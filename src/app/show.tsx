@@ -9,7 +9,7 @@ import { LESSONS_PATH } from '../ui/tabPaths';
 /**
  * A podcast show as a page: `feed` is its feed or an Apple Podcasts link, `language` the one its
  * episodes are read in (the one it was followed in, or picked when it was found), and `guid` (with
- * `at`, seconds in) the episode Now Playing's Read along asks for.
+ * `at`, seconds in) the episode Now Playing's button asks for.
  */
 export default function ShowRoute() {
   const { reader } = useApp();

@@ -546,7 +546,7 @@ def test_progress_counts_finished_texts_and_says_how_hard_the_next_is() -> None:
     empty = c.get("/api/progress", headers=AUTH).json()
     assert empty["finished"] == 0
     assert empty["median_coverage"] is None
-    assert empty["next"] == {"floor": 0.95, "stretch": 2}
+    assert empty["next"] == {"floor": 0.95, "stretch": 3, "story_stretch": 4}
 
     read(c, "about_right", [])
     read(c, "too_hard", [])
@@ -558,7 +558,7 @@ def test_progress_counts_finished_texts_and_says_how_hard_the_next_is() -> None:
     assert progress["median_coverage"] == 0.95
     assert progress["ratings"] == {"too_easy": 0, "about_right": 1, "too_hard": 1, "none": 0}
     # A rating (an older app still sends one) is counted but moves nothing.
-    assert progress["next"] == {"floor": 0.95, "stretch": 2}
+    assert progress["next"] == {"floor": 0.95, "stretch": 3, "story_stretch": 4}
     assert c.get("/api/progress").status_code == 401
 
 
@@ -2054,9 +2054,14 @@ def test_text_difficulty_is_set_for_the_current_language() -> None:
     c = client()
     assert c.put("/api/difficulty", json={"level": "easier"}, headers=AUTH).json() == {
         "floor": 0.97,
-        "stretch": 2,
+        "stretch": 3,
+        "story_stretch": 4,
     }
-    assert c.get("/api/progress", headers=AUTH).json()["next"] == {"floor": 0.97, "stretch": 2}
+    assert c.get("/api/progress", headers=AUTH).json()["next"] == {
+        "floor": 0.97,
+        "stretch": 3,
+        "story_stretch": 4,
+    }
     assert (
         c.put("/api/difficulty", json={"level": "standard"}, headers=AUTH).json()["floor"] == 0.95
     )

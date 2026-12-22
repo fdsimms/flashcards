@@ -12,17 +12,17 @@ type Press = (e: GestureResponderEvent) => void;
 
 /**
  * An item that a tap opens and a touch and hold lifts, with iOS's context menu beside it. `children`
- * draws the item and gives its press `open`, event and all: the link reads it to go to `href`.
- * `onOpen` runs first on a tap. The item itself must not take a long press of its own.
+ * draws the item and gives its press `open`, event and all: the link reads it to go to `href`. An item
+ * whose tap goes somewhere only known then takes its own press instead of `open`. The item itself must
+ * not take a long press of its own.
  */
-export function HoldMenu({ href, onOpen, actions, children }: {
+export function HoldMenu({ href, actions, children }: {
   href: Href;
-  onOpen?: () => void;
   actions: HoldAction[];
   children: (open: Press) => React.ReactElement;
 }) {
   return (
-    <Link href={href} push asChild onPress={onOpen}>
+    <Link href={href} push asChild>
       <Link.Trigger>
         <Held render={children} />
       </Link.Trigger>
