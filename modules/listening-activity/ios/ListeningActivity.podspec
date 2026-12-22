@@ -1,4 +1,4 @@
-# The Live Activity for an audio lesson or a Read & Listen text that is playing.
+# The Live Activity for a Read & Listen text that is playing.
 Pod::Spec.new do |s|
   s.name           = 'ListeningActivity'
   s.version        = '1.0.0'
