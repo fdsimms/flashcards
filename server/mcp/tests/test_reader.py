@@ -158,7 +158,7 @@ async def test_daily_reading_tasks_joins_todays_list_with_the_settings_behind_it
         ],
         "read_and_listen_languages": [
             {"language": "th", "name": "Thai", "waiting": 2, "last_read_at": "2026-12-06T01:00:00Z"},
-            {"language": "pl", "name": "Polish", "waiting": 0, "last_read_at": None},
+            {"language": "pl", "name": "Polish", "waiting": 0, "last_read_at": None, "maintaining": True},
         ],
     }
     settings = {"daily_rotate_count": 1, "daily_tasks": {"th": "rotate", "pl": "off"}}
@@ -174,4 +174,6 @@ async def test_daily_reading_tasks_joins_todays_list_with_the_settings_behind_it
     assert result["rotate_count"] == 1
     assert result["today"] == status["read_and_listen_today"]
     assert [(x["language"], x["mode"]) for x in result["languages"]] == [("th", "rotate"), ("pl", "off")]
+    # Thai's entry is from a server older than Maintaining, which doesn't say.
+    assert [x["maintaining"] for x in result["languages"]] == [False, True]
     assert result["day_ends_at"] == "2026-12-07T09:00:00Z"

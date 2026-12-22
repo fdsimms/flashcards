@@ -8,8 +8,9 @@ import type { Answer } from './stats';
 /**
  * Learning or maintaining, a language at a time (Settings, Languages; the owner's choice from a mock, 22 December
  * 2026). An audit found new cards coming in ten languages at once, most of them with no time beside the cards, so
- * their reviews took the time from the languages being learned. **Maintaining a language stops its new cards and new
- * skill cards and nothing else**: its reviews go on, FSRS never hears of it, and the deck's own limit is never written,
+ * their reviews took the time from the languages being learned. **Maintaining a language stops its new cards, new
+ * skill cards and daily reading tasks (Read & Listen's server leaves it out, read_plan.py) and nothing else** (WaniKani
+ * keeps its own lesson limit): its reviews go on, FSRS never hears of it, and the deck's own limit is never written,
  * so switching back to Learning gives back what was there. It enters the queue through `queueInput`'s required
  * `maintained`, so the deck list and Review agree. A limit set for today alone (Custom Study) and a running cram's
  * words still come, as the learner's own ask.

@@ -1547,6 +1547,7 @@ DUE = DueStatus(
         StudyDay(datetime(2026, 10, 18, 4, 0, tzinfo=UTC), 120, 1500),
         StudyDay(datetime(2026, 10, 19, 4, 0, tzinfo=UTC), 40, 600),
     ],
+    maintained=frozenset({"pl"}),
 )
 STATUS_KEY = {"Authorization": "Bearer status only"}
 
@@ -1577,7 +1578,13 @@ def test_status_says_whats_due_and_whether_a_text_is_waiting() -> None:
         "day_ends_at": "2026-10-20T04:00:00+00:00",
         "read_and_listen": {"language": "th", "name": "Thai", "waiting": 0, "last_read_at": None},
         "read_and_listen_languages": [
-            {"language": code, "name": LANGUAGES[code].name, "waiting": 0, "last_read_at": None}
+            {
+                "language": code,
+                "name": LANGUAGES[code].name,
+                "waiting": 0,
+                "last_read_at": None,
+                "maintaining": code == "pl",
+            }
             for code in LANGUAGES
             if code not in HIDDEN_LANGUAGES
         ],
@@ -1623,6 +1630,7 @@ def test_status_counts_texts_waiting_and_the_last_one_read() -> None:
         "language": "th",
         "name": "Thai",
         **{k: reading[k] for k in ("waiting", "last_read_at")},
+        "maintaining": False,
     }
     assert all(
         x["waiting"] == 0 for x in body["read_and_listen_languages"] if x["language"] != "th"

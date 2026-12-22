@@ -446,6 +446,18 @@ def test_due_counts_reviews_and_learning_as_ankis_deck_list_does(
     assert due.day_ends_at == datetime.fromtimestamp(cutoff, UTC)
 
 
+def test_the_languages_being_maintained_are_read_from_the_collection(
+    desktop: Desktop, deck: AnkiDeck
+) -> None:
+    desktop.add(THAI, "ฉัน", "I; me", ivl=40, due=True)
+    desktop.sync()
+    assert asyncio.run(deck.due()).maintained == frozenset()
+    # As the app writes it (src/anki/maintaining.ts); anything that isn't a day is no choice.
+    desktop.col.set_config("frankiMaintaining", {"pl": "2026-12-22", "de": True, "el": "soon"})
+    desktop.sync()
+    assert asyncio.run(deck.due()).maintained == {"pl"}
+
+
 def test_reading_whats_due_leaves_nothing_to_send(desktop: Desktop, deck: AnkiDeck) -> None:
     desktop.add(THAI, "ฉัน", "I; me", ivl=40, due=True)
     desktop.learning(THAI, "ดี", due_in=600)

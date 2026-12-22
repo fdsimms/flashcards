@@ -122,12 +122,17 @@ def router(ctx: AppContext) -> APIRouter:
                     "name": lang.name,
                     "waiting": ready.get(code, 0),
                     "last_read_at": instant(read_at) if read_at else None,
+                    "maintaining": code in due.maintained,
                 }
             )
 
         # Which languages get a reading task today, decided here (read_plan.py) for the other app to show.
         today = read_plan.today(
-            engine.conn, readings, store.load_settings(engine.conn), naive_utc(day_starts_at)
+            engine.conn,
+            readings,
+            store.load_settings(engine.conn),
+            naive_utc(day_starts_at),
+            due.maintained,
         )
 
         return {

@@ -98,7 +98,7 @@ export function Languages({ repo, decks, onChanged }: { repo: Repo & AnkiLink; d
                 title={`Last week, ${week.range}`}
                 footer={(
                   <Help>
-                    {`Maintaining stops new cards and new skill cards. Reviews go on as they are${easyTextsOn(reader.api, plan) ? ', and an easy text comes every two weeks' : ''}. Today's plan only picks from the languages you're learning. You can switch back at any time.`}
+                    {`Maintaining stops new cards${reader.settings?.daily_tasks ? ', new skill cards and daily reading tasks' : ' and new skill cards'}. Reviews go on as they are${easyTextsOn(reader.api, plan) ? ', and an easy text comes every two weeks' : ''}. Today's plan only picks from the languages you're learning. You can switch back at any time.`}
                   </Help>
                 )}
               >

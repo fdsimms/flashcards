@@ -3245,7 +3245,11 @@ in the current language, with when one was last read to the end. Nothing else le
   waiting (a name order sent German first for two days running, the day dundundun decided this
   itself). A rotating language read to the end today counts as a turn. The picks are kept for the
   study day (`meta.read_plan`), so the list doesn't change as texts are read and written. `done` is
-  whether a text in it was read to the end since the study day began. dundundun shows one task for
+  whether a text in it was read to the end since the study day began. A language being maintained
+  (Settings, Languages; 22 December 2026) gets no task, as if it were Off, and keeps its own choice for
+  when it's being learned again: Today's plan brings it an easy text every two weeks instead. The server
+  reads that from the collection (`status.maintained_languages`), and each language's entry says it in
+  `maintaining`. dundundun shows one task for
   each entry and chooses nothing. The choices are in Settings, Read & Listen, Daily reading tasks
   (`ReadDailyTasks`, `src/reader/dailyTasks.ts`): a menu per language and a stepper for the count.
 - **Its own key.** It opens with the passphrase or with `STATUS_TOKEN` (`READER_STATUS_TOKEN` in

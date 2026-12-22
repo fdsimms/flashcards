@@ -13,6 +13,7 @@ so the counts are for the day in that zone.
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from datetime import UTC, datetime
 
@@ -24,6 +25,8 @@ LEARN_AHEAD_DEFAULT = 1200
 # How many study days `study_days` covers, today included.
 STUDY_DAYS = 7
 DAY_SECONDS = 86400
+# The languages set to Maintaining in Franki, each with the study day it was set (src/anki/maintaining.ts).
+MAINTAINING_KEY = "frankiMaintaining"
 
 
 @dataclass(frozen=True)
@@ -63,6 +66,21 @@ class DueStatus:
     learning_later: list[LearningLater]  # learning cards coming due later this study day, in order
     day_ends_at: datetime  # when Anki's next study day starts (aware, in UTC)
     study_days: list[StudyDay]  # the last STUDY_DAYS study days, oldest first, today last
+    maintained: frozenset[str]  # the codes of the languages being maintained (maintained_languages)
+
+
+def maintained_languages(col: Collection) -> frozenset[str]:
+    """The languages set to Maintaining rather than Learning in Franki (src/core/maintaining.ts),
+    which get no daily reading task (read_plan.py). Read as the app reads it: a code whose value
+    isn't a day is Learning."""
+    raw = col.get_config(MAINTAINING_KEY, {})
+    if not isinstance(raw, dict):
+        return frozenset()
+    return frozenset(
+        str(code)
+        for code, since in raw.items()
+        if isinstance(since, str) and re.fullmatch(r"\d{4}-\d{2}-\d{2}", since)
+    )
 
 
 def study_days(col: Collection, cutoff: int, days: int = STUDY_DAYS) -> list[StudyDay]:
@@ -114,4 +132,5 @@ def read_due(col: Collection, now: int) -> DueStatus:
         later,
         datetime.fromtimestamp(cutoff, UTC),
         study_days(col, cutoff),
+        maintained_languages(col),
     )
