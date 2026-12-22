@@ -20,6 +20,7 @@ from franki_reader.gateway import AnkiUnavailable
 from franki_reader.generator import MODEL, Choice, Form, Generated, Line
 from franki_reader.genre import Genre
 from franki_reader.ipa_styles import STYLE as IPA_STYLE
+from franki_reader.ids import next_id, start_counting
 from franki_reader.languages import (
     HIDDEN_LANGUAGES,
     LANGUAGES,
@@ -262,6 +263,11 @@ CREATE TABLE IF NOT EXISTS written_words (
 );
 -- The note queue (note_queue.py): words the owner typed in the app, for Claude to fill in the other
 -- fields of in the background. `fields` is what passed the checks (Anki field name -> value), and a
+-- The last id given to a row of each table whose rows can be deleted (ids.py), so none is used again.
+CREATE TABLE IF NOT EXISTS last_ids (
+    name TEXT PRIMARY KEY,
+    last INTEGER NOT NULL
+);
 -- row is deleted once the owner saves the note, or removes it, in the app. Nothing here is an Anki note.
 CREATE TABLE IF NOT EXISTS note_queue (
     id INTEGER PRIMARY KEY,
@@ -819,7 +825,9 @@ def connect(path: Path | str) -> sqlite3.Connection:
     conn.execute("PRAGMA foreign_keys=ON")
     conn.executescript(_SCHEMA)
     for language, style in IPA_STYLE.items():
+    existed = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
         # What Claude wrote for a language is kept under the style it was asked in (ipa_styles.py):
+    start_counting(conn, existed)
         # a style that changed since clears what it kept, so those words are asked again. A database
         # with no record is taken to be on the current style, which clears nothing.
         key, digest = f"ipa_style:{language}", hashlib.sha256(style.encode()).hexdigest()
@@ -4129,9 +4137,10 @@ def add_queued(
                 ids.append(there[0])
                 continue
             cursor = conn.execute(
-                "INSERT INTO note_queue (language, deck, entry, meaning, created_at, learner, heard,"
-                " wanikani) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                "INSERT INTO note_queue (id, language, deck, entry, meaning, created_at, learner, heard,"
+                " wanikani) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 (
+                    next_id(conn, "note_queue"),
                     language,
                     deck,
                     entry,
@@ -4389,8 +4398,8 @@ def add_lesson(conn: sqlite3.Connection, language: Code, scene: str, now: dateti
     """A lesson asked for, not yet written: its id."""
     with conn:
         cur = conn.execute(
-            "INSERT INTO lessons (language, scene, created_at) VALUES (?, ?, ?)",
-            (language, scene, now.isoformat()),
+            "INSERT INTO lessons (id, language, scene, created_at) VALUES (?, ?, ?, ?)",
+            (next_id(conn, "lessons"), language, scene, now.isoformat()),
         )
     assert cur.lastrowid is not None
     return cur.lastrowid
@@ -4667,9 +4676,9 @@ def add_grammar_topic(
     """A new page, status writing. The title is as typed; one title is one page per language."""
     with conn:
         cursor = conn.execute(
-            "INSERT INTO grammar_topics (language, title, title_key, created_at)"
-            " VALUES (?, ?, ?, ?)",
-            (language, title, title.casefold(), now.isoformat()),
+            "INSERT INTO grammar_topics (id, language, title, title_key, created_at)"
+            " VALUES (?, ?, ?, ?, ?)",
+            (next_id(conn, "grammar_topics"), language, title, title.casefold(), now.isoformat()),
         )
     topic = get_grammar_topic(conn, int(cursor.lastrowid or 0))
     assert topic is not None

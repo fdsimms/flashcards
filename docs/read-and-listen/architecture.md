@@ -3527,7 +3527,9 @@ music app"), from a mock: one queue of texts and audio lessons, played through o
   only if it was asked for and its fields pass `check` (one sentence, balanced bold, no other markup,
   no `|`, `*` or em dashes); anything else is `failed` with the reason, never repaired, and a failed word
   is tried again after ten minutes, up to three tries, then waits for the owner's Try again. Which
-  words are due is read at each `GET /api/note-queue`, so a server restart picks up where it left off;
+  words are due is read at each `GET /api/note-queue`, so a server restart picks up where it left off; a row's id
+  is never used again once it's removed (`ids.py`, which every table with rows that can be deleted
+  uses), so an answer still on its way can't be filled into the next word;
   the app asks every few seconds only while some word is waiting (`useNoteQueue`, one poller for every
   screen showing the queue). **Nothing here writes an Anki note.** The server can't write notes or media
   to Anki, and the approval rule stands: a ready word opens in the note editor with its fields filled
