@@ -1,5 +1,5 @@
 import type { SyncClient } from './client';
-import { serverMeta, syncCollection, type SyncDb, type SyncOutcome } from './collectionSync';
+import { serverMeta, syncCollection, type OwedRefresh, type SyncDb, type SyncOutcome } from './collectionSync';
 import type { MediaSyncResult } from './mediaSync';
 import type { SyncProgress } from './progress';
 import { SyncError } from './protocol';
@@ -49,6 +49,13 @@ export interface SyncDeps {
   upload(): Promise<void>;
   /** Re-reads the kept collection into Franki's decks after a sync changed it. */
   refresh(): Promise<void>;
+  /**
+   * What an earlier sync left owed (`OwedRefresh`), kept on the phone and never in the collection, which is
+   * uploaded whole. Set before a sync commits and cleared once the refresh or download has worked: the
+   * sync itself is over by then, so the next one sees no changes and would leave Franki's decks stale.
+   */
+  owedRefresh(): Promise<OwedRefresh | null>;
+  setOwedRefresh(owed: OwedRefresh | null): Promise<void>;
   /** Media both ways: the server's changes, then files made here (`syncMedia`). It reports its own counts to `onProgress`. */
   syncMedia(serverUsn: number, onProgress?: (p: SyncProgress) => void): Promise<MediaSyncResult>;
   /** Told which phase the sync is in, and how far along where that's countable. A full download reports its bytes through the same function from `download`. */
@@ -92,10 +99,10 @@ async function syncTheCollection(deps: SyncDeps): Promise<{ report: SyncReport; 
       if (!(await deps.hasCollection())) throw new SyncError('server', "There's no collection on this phone to upload. Sync to download the server's first.");
       deps.onProgress?.({ phase: 'upload' });
       await deps.upload();
+      await settleOwed(deps, false);
     } else {
       if (meta.empty) return { report: { collection: 'serverEmpty', sent: 0 }, mediaUsn: 0 };
-      deps.onProgress?.({ phase: 'download', bytes: 0 });
-      await deps.download();
+      await downloadAll(deps);
     }
     return { report, mediaUsn: meta.media_usn ?? 0 };
   }
@@ -104,22 +111,22 @@ async function syncTheCollection(deps: SyncDeps): Promise<{ report: SyncReport; 
     if (meta.empty) return { report: { collection: 'serverEmpty', sent: 0 }, mediaUsn: 0 };
     outcome = { kind: 'fullSyncRequired', uploadOk: false, downloadOk: true, reason: 'schema', mediaUsn: meta.media_usn ?? 0 };
   } else {
-    outcome = await deps.withCollection((db) => syncCollection(db, deps.client));
+    outcome = await deps.withCollection((db) => syncCollection(db, deps.client, Date.now, deps.setOwedRefresh));
   }
 
   const report: SyncReport = { collection: 'unchanged', sent: 0 };
   switch (outcome.kind) {
     case 'noChanges':
+      if (await settleOwed(deps, true)) report.collection = 'downloaded';
       break;
     case 'synced':
       report.collection = 'synced';
       report.sent = outcome.sent;
-      if (outcome.received) await deps.refresh();
+      if (await settleOwed(deps, true)) report.collection = 'downloaded';
       break;
     case 'downloadNeeded':
       report.sent = outcome.sent;
-      deps.onProgress?.({ phase: 'download', bytes: 0 });
-      await deps.download();
+      await downloadAll(deps);
       report.collection = 'downloaded';
       break;
     case 'fullSyncRequired': {
@@ -131,12 +138,33 @@ async function syncTheCollection(deps: SyncDeps): Promise<{ report: SyncReport; 
       else if (!outcome.uploadOk || (unsent === 0 && edits === 0 && outcome.reason !== 'local')) pick = 'download';
       else pick = await deps.choose({ uploadOk: outcome.uploadOk, downloadOk: outcome.downloadOk, unsent, edits, reason: outcome.reason });
       if (!pick) return { report: { collection: 'cancelled', sent: 0 }, mediaUsn: outcome.mediaUsn };
-      if (pick === 'download') { deps.onProgress?.({ phase: 'download', bytes: 0 }); await deps.download(); report.collection = 'downloaded'; }
-      else { deps.onProgress?.({ phase: 'upload' }); await deps.upload(); report.collection = 'uploaded'; }
+      if (pick === 'download') { await downloadAll(deps); report.collection = 'downloaded'; }
+      else { deps.onProgress?.({ phase: 'upload' }); await deps.upload(); await settleOwed(deps, false); report.collection = 'uploaded'; }
       break;
     }
   }
   return { report, mediaUsn: outcome.mediaUsn };
+}
+
+async function downloadAll(deps: SyncDeps): Promise<void> {
+  deps.onProgress?.({ phase: 'download', bytes: 0 });
+  await deps.download();
+  // Franki's decks were read from the download, whatever was owed before it.
+  if (await deps.owedRefresh()) await deps.setOwedRefresh(null);
+}
+
+/**
+ * Does what this sync, or one before it that was cut short, left owed. Returns whether that was a whole
+ * download. One loses nothing here: after a sync, or one with no changes, everything in Franki is on the
+ * server. After an upload the server's copy is Franki's (`canDownload` false), so its decks are only read again.
+ */
+async function settleOwed(deps: SyncDeps, canDownload: boolean): Promise<boolean> {
+  const owed = await deps.owedRefresh();
+  if (!owed) return false;
+  if (owed === 'download' && canDownload) { await downloadAll(deps); return true; }
+  await deps.refresh();
+  await deps.setOwedRefresh(null);
+  return false;
 }
 
 /**

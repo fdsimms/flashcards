@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { SyncClient } from '../../../src/anki/sync/client';
-import type { SyncOutcome } from '../../../src/anki/sync/collectionSync';
+import type { OwedRefresh, SyncOutcome } from '../../../src/anki/sync/collectionSync';
 import * as collectionSync from '../../../src/anki/sync/collectionSync';
 import { isRetryable, runSync, syncErrorText, type SyncDeps } from '../../../src/anki/sync/runSync';
 import { SyncError } from '../../../src/anki/sync/protocol';
@@ -8,9 +8,14 @@ import type { SyncProgress } from '../../../src/anki/sync/progress';
 
 const client = new SyncClient('https://anki.example', 'k', async () => { throw new Error('no network in this test'); });
 
-function deps(outcome: SyncOutcome | null, over: Partial<SyncDeps> = {}) {
+function deps(outcome: SyncOutcome | null, over: Partial<SyncDeps> = {}, owed: OwedRefresh | null = null) {
   const calls: string[] = [];
-  vi.spyOn(collectionSync, 'syncCollection').mockImplementation(async () => outcome!);
+  // Owes before it commits, as the real one does (collectionSync.test.ts).
+  vi.spyOn(collectionSync, 'syncCollection').mockImplementation(async (_db, _client, _now, owe) => {
+    if (outcome!.kind === 'downloadNeeded') await owe!('download');
+    if (outcome!.kind === 'synced' && outcome!.received) await owe!('refresh');
+    return outcome!;
+  });
   const d: SyncDeps = {
     client,
     lock: async (fn) => { calls.push('lock'); const r = await fn(); calls.push('unlock'); return r; },
@@ -21,11 +26,13 @@ function deps(outcome: SyncOutcome | null, over: Partial<SyncDeps> = {}) {
     download: async () => { calls.push('download'); },
     upload: async () => { calls.push('upload'); },
     refresh: async () => { calls.push('refresh'); },
+    owedRefresh: async () => owed,
+    setOwedRefresh: async (o) => { owed = o; },
     syncMedia: async (usn) => { calls.push(`media ${usn}`); return { downloaded: 1, deleted: 0, skipped: [], uploaded: 0 }; },
     choose: async () => { calls.push('ask'); return null; },
     ...over,
   };
-  return { d, calls };
+  return { d, calls, owed: () => owed };
 }
 
 const full = (over: Partial<Extract<SyncOutcome, { kind: 'fullSyncRequired' }>> = {}): SyncOutcome =>
@@ -45,6 +52,45 @@ describe('one sync, start to finish', () => {
     const a = deps({ kind: 'downloadNeeded', sent: 2, reason: 'a deck was added', mediaUsn: 7 });
     expect(await runSync(a.d)).toMatchObject({ collection: 'downloaded', sent: 2 });
     expect(a.calls).toEqual(['lock', 'download', 'unlock', 'media 7']);
+  });
+
+  it('refreshes at the next sync, which has no changes, when the refresh after one failed', async () => {
+    let failing = true;
+    const a = deps({ kind: 'synced', received: true, sent: 0, mediaUsn: 7 }, {
+      refresh: async () => { if (failing) throw new Error('database scratch is locked'); a.calls.push('refresh'); },
+    });
+    await expect(runSync(a.d)).rejects.toThrow('scratch');
+    expect(a.owed()).toBe('refresh');
+    failing = false;
+    const next = deps({ kind: 'noChanges', mediaUsn: 7 }, {}, a.owed());
+    expect((await runSync(next.d)).collection).toBe('unchanged');
+    expect(next.calls).toEqual(['lock', 'refresh', 'unlock', 'media 7']);
+    expect(next.owed()).toBeNull();
+    await runSync(next.d);
+    expect(next.calls.filter((c) => c === 'refresh')).toHaveLength(1);
+  });
+
+  it('downloads at the next sync when the download one needed never finished', async () => {
+    const a = deps({ kind: 'downloadNeeded', sent: 0, reason: 'a deck was added', mediaUsn: 7 }, { download: async () => { throw new SyncError('network', 'timed out'); } });
+    await expect(runSync(a.d)).rejects.toThrow('timed out');
+    for (const outcome of [{ kind: 'noChanges', mediaUsn: 7 }, { kind: 'synced', received: false, sent: 1, mediaUsn: 7 }] as const) {
+      const next = deps(outcome, {}, a.owed());
+      expect((await runSync(next.d)).collection).toBe('downloaded');
+      expect(next.calls).toEqual(['lock', 'download', 'unlock', 'media 7']);
+      expect(next.owed()).toBeNull();
+    }
+  });
+
+  it('owes nothing more after a full download, only reads the collection again after an upload, and leaves it owed when canceled', async () => {
+    const down = deps(full(), {}, 'refresh');
+    await runSync(down.d);
+    expect([down.calls, down.owed()]).toEqual([['lock', 'download', 'unlock', 'media 7'], null]);
+    const up = deps(full({ downloadOk: false }), {}, 'download');
+    expect((await runSync(up.d)).collection).toBe('uploaded');
+    expect([up.calls, up.owed()]).toEqual([['lock', 'upload', 'refresh', 'unlock', 'media 7'], null]);
+    const canceled = deps(full(), { unsentEdits: async () => 1 }, 'refresh');
+    await runSync(canceled.d);
+    expect(canceled.owed()).toBe('refresh');
   });
 
   it('downloads without asking when nothing here would be lost', async () => {

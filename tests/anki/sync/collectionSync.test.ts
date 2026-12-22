@@ -10,7 +10,7 @@ import { addAnkiPreset, removeAnkiPreset } from '../../../src/anki/presetEdits';
 import { setAnkiPresetMore } from '../../../src/anki/presetWrites';
 import { SCHEMA_CHANGED_SQL } from '../../../src/anki/writeback';
 import { deckConfigJson } from '../../../src/anki/sync/deckConfigRow';
-import { markDownloaded, prepareForUpload, syncCollection } from '../../../src/anki/sync/collectionSync';
+import { markDownloaded, prepareForUpload, syncCollection, type OwedRefresh } from '../../../src/anki/sync/collectionSync';
 import type { CardEntry, SyncMeta } from '../../../src/anki/sync/protocol';
 import { zstdUnwrap, zstdWrap } from '../../../src/anki/zstd';
 import { nodeSyncDb } from '../../support/syncDb';
@@ -273,6 +273,44 @@ describe('syncing the kept collection', () => {
       await prepareForUpload(db, () => NOW);
     }
     expect(await dump(a)).toEqual(await dump(b));
+  });
+});
+
+describe('what a sync leaves owed to Franki\'s decks', () => {
+  /** Syncs, noting when something was owed and whether the collection had been committed by then. */
+  async function owedBy(over: Partial<Record<string, Handler>>) {
+    const db = await collection();
+    const col = await colRow(db);
+    const s = fakeServer(quietRoutes(col, over));
+    const owed: { kind: OwedRefresh; mod: number; asked: string }[] = [];
+    const run = syncCollection(db, s.client, () => NOW, async (kind) => { owed.push({ kind, mod: (await colRow(db)).mod, asked: s.paths().at(-1)! }); });
+    return { run, owed, col };
+  }
+  const theirCard = { 'sync/chunk': () => ({ done: true, cards: [[1, 1, 1, 0, 2000, 9, 2, 2, 100, 5, 2500, 42, 0, 0, 0, 0, 0, '{}']] }) };
+
+  it('is said before either side commits, so an app closed right after still knows', async () => {
+    const { run, owed, col } = await owedBy(theirCard);
+    expect(await run).toMatchObject({ kind: 'synced', received: true });
+    expect(owed).toEqual([{ kind: 'refresh', mod: col.mod, asked: 'sync/sanityCheck2' }]);
+  });
+
+  it('is a whole download when something sent couldn\'t be written here, and nothing when nothing came', async () => {
+    const deck = { id: 5, name: 'New', mod: 1, usn: 9, lrnToday: [0, 0], revToday: [0, 0], newToday: [0, 0], timeToday: [0, 0], collapsed: false, browserCollapsed: false, desc: '', dyn: 0, conf: 1, extendNew: 0, extendRev: 0 };
+    const missing = await owedBy({ 'sync/applyChanges': () => ({ models: [], decks: [[deck], []], tags: [] }) });
+    expect(await missing.run).toMatchObject({ kind: 'downloadNeeded' });
+    expect(missing.owed.map((o) => o.kind)).toEqual(['download']);
+    const quiet = await owedBy({});
+    await quiet.run;
+    expect(quiet.owed).toEqual([]);
+  });
+
+  it('commits nothing when it can\'t be kept', async () => {
+    const db = await collection();
+    const col = await colRow(db);
+    const s = fakeServer(quietRoutes(col, theirCard));
+    await expect(syncCollection(db, s.client, () => NOW, async () => { throw new Error('disk full'); })).rejects.toThrow('disk full');
+    expect(await colRow(db)).toEqual(col);
+    expect(s.paths()).not.toContain('sync/finish');
   });
 });
 

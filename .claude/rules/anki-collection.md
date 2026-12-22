@@ -123,6 +123,10 @@ Anki's sync protocol (v11), as an Anki client speaks it, against the user's own 
   random 64-bit ids that `JSON.parse` would round. Read and write sync JSON only through it.
 - **A sync runs on its own connection to the kept collection, in one transaction, inside
   `lockAnki`**: a failure rolls back every local change and aborts on the server.
+- **What a sync leaves Franki's decks owing is kept before it commits** (`OwedRefresh`, the `anki_refresh_owed`
+  setting, never in the collection, which is uploaded whole): the refresh, or a whole download. After the commit
+  the next sync sees no changes, so an app closed before the refresh would otherwise stay stale. It's settled by
+  the next sync whatever that one brings (`settleOwed`) and at launch (`settleOwedRefresh`), and cleared only once it worked.
 - **A bury, suspend or flag is saved in Franki with `saveCardState`, never `saveCard`**, and again if anything
   else held the collection meanwhile (`statesSavedAgain`): that may have read the collection back without it, and
   may have brought in a newer schedule that an older copy of the card mustn't overwrite.

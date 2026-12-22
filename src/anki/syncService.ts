@@ -240,6 +240,8 @@ async function syncOnce(
       await refreshFromKeptCollection(repo);
       collectionChanged.bump();
     },
+    owedRefresh: () => repo.owedRefresh(),
+    setOwedRefresh: (owed) => repo.setOwedRefresh(owed),
     syncMedia: (usn, report) => syncMedia(client, repo.mediaSyncState(), { exists: hasMedia, write: writeMedia, remove: removeMedia, read: readMedia }, usn, report),
     choose,
     force,
