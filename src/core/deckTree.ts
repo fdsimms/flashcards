@@ -3,7 +3,7 @@ import { nextStudyDayStart, studyDayKey } from './day';
 import { ankiToday, compareDeckNames, DEFAULT_ORDER, gatherNew, inFilteredOrder, isBehind, mix, REVIEW, sortNew, sortReviews, type SortContext } from './order';
 import { aspectPartners, groupPartners } from './aspectPairs';
 import type { CramNewCards } from './cram';
-import { boostCap, RELEASED_FIRST_PERCENT, releasedReverseCards, type Boost } from './priority';
+import { boostCap, DRILLS_FIRST_PERCENT, newDrillCards, RELEASED_FIRST_PERCENT, releasedReverseCards, type Boost } from './priority';
 import { deckTotals, type DeckTotals } from './deckTotals';
 import { isInProgress } from './progress';
 import { isSkillsDeck, skillCardIds } from './skillTag';
@@ -178,6 +178,11 @@ export interface TreeQueueInput {
    * ahead of other new cards, up to `RELEASED_FIRST_PERCENT` of the new room. Without it, nothing comes first.
    */
   releasedFirst?: Set<string>;
+  /**
+   * New drill cards (`newDrillCards`, set by `queueInput`): gathered ahead of the boost and every other new card but a
+   * cram's, up to `DRILLS_FIRST_PERCENT` of the new room. Without it, they wait in line with the rest.
+   */
+  drillsFirst?: Set<string>;
   /**
    * A running cram's new words (`cramNewCards`, set by `queueInput`): `first` are gathered ahead of every other
    * new card and over the daily limit; `introduced` (the cram's cards started today) are left out of the new
@@ -383,16 +388,20 @@ export function treeQueue(root: string, input: TreeQueueInput): Queue {
     : newCards.filter((c) => input.cramNew!.first.has(c.id) && !gatedAt(deckOfCard.get(c.id)!) && !heldBack(c, 'new'));
   const cramNew = sortNew(cramPicked, order.newSortOrder, ctx);
   const cramIds = new Set(cramNew.map((c) => c.id));
-  const boost = previewDeck ? undefined : input.boostFor?.(root);
-  const boosted = boost ? newCards.filter((c) => boost.noteIds.has(c.noteId) && !cramIds.has(c.id)) : [];
   const newRoom = nodes.get(root)!.new;
+  // Then the drill cards released and not started, up to their share: ahead of the boost, since a course's words may take all of it.
+  const drills = previewDeck || rootFiltered ? [] : newCards.filter((c) => input.drillsFirst?.has(c.id) && !cramIds.has(c.id));
+  const drillNew = drills.length ? gatherFresh(drills, boostCap(DRILLS_FIRST_PERCENT, newRoom)) : [];
+  const drillIds = new Set(drillNew.map((c) => c.id));
+  const boost = previewDeck ? undefined : input.boostFor?.(root);
+  const boosted = boost ? newCards.filter((c) => boost.noteIds.has(c.noteId) && !cramIds.has(c.id) && !drillIds.has(c.id)) : [];
   const boostedNew = boosted.length ? gatherFresh(boosted, boostCap(boost!.percent, newRoom)) : [];
   // Then the reverse and listening cards of words already started (`releasedReverseCards`), up to their share of the
   // room, so they don't wait behind every new word in the next tier or deck while the daily limit is small.
   const boostedIds = new Set(boostedNew.map((c) => c.id));
-  const released = previewDeck || rootFiltered ? [] : newCards.filter((c) => input.releasedFirst?.has(c.id) && !boostedIds.has(c.id) && !cramIds.has(c.id));
+  const released = previewDeck || rootFiltered ? [] : newCards.filter((c) => input.releasedFirst?.has(c.id) && !boostedIds.has(c.id) && !cramIds.has(c.id) && !drillIds.has(c.id));
   const releasedNew = released.length ? gatherFresh(released, boostCap(RELEASED_FIRST_PERCENT, newRoom)) : [];
-  const firstNew = [...cramNew, ...boostedNew, ...releasedNew];
+  const firstNew = [...cramNew, ...drillNew, ...boostedNew, ...releasedNew];
   const firstIds = new Set(firstNew.map((c) => c.id));
   const gatheredNew = previewDeck ? [] : [...firstNew, ...gatherFresh(newCards.filter((c) => !firstIds.has(c.id)))];
   // Aspect pairs start together: a new card's partner (the same kind, also new, not left out by a hold or a bury) joins it.
@@ -447,6 +456,11 @@ export function treeQueue(root: string, input: TreeQueueInput): Queue {
     main: pairedMain,
     later: steps.later,
   };
+}
+
+/** A deck's ordinary daily review limit: its Anki settings', else its own from Deck options, else the default. Today-only limits and a vacation are left out. */
+export function reviewLimitOf(deck: string, params: Map<string, DeckParams>, own: Partial<DeckLimits> | undefined): number {
+  return paramsForDeck(deck, params)?.reviewsPerDay ?? ownDefaults(own).reviewsPerDay;
 }
 
 /**
@@ -530,6 +544,7 @@ export function queueInput(a: {
     batchBySubdeck: a.batchBySubdeck,
     partnerOf: aspectPartners(notes),
     releasedFirst: releasedReverseCards(a.cards, notes),
+    drillsFirst: newDrillCards(a.cards, notes),
     cramNew: a.cramNew,
   };
 }
@@ -539,7 +554,11 @@ export interface DeckRow extends DeckNode {
   fresh: number;
   /** Cards that can be studied in the deck and its subdecks. */
   total: number;
-  /** Cards in the deck and its subdecks that were never studied and aren't suspended: all of them, not just today's new cards. */
+  /**
+   * New cards in the deck and its subdecks that can come up: never studied, not suspended and not held back (`held`), a
+   * skill's cards left out. All of them, not just today's. Counted with the reverse cards still waiting for their word,
+   * a deck with nothing left to start said it had weeks of new cards, and Add new words wasn't offered.
+   */
   unstudied: number;
   /** Every card in the deck and its subdecks, suspended or buried too: 0 is a deck with nothing in it yet. Missing from a row kept from before it was counted. */
   cards?: number;
@@ -672,7 +691,7 @@ export function deckRows(input: TreeQueueInput, listed: Iterable<string> = [], p
       all += cards.filter((c) => !c.retired).length;
       const open = studiable(cards);
       total += open.length;
-      unstudied += open.filter((c) => c.sched.state === 0 && !input.skillCards.has(c.id)).length;
+      unstudied += open.filter((c) => c.sched.state === 0 && !input.skillCards.has(c.id) && !input.held?.has(c.id)).length;
     }
     const cap = input.gateFor?.(node.deck);
     const gate = cap === undefined ? undefined : { inProgress: inProgressCount(node.deck, input.cardsByDeck, input.skillCards), cap };

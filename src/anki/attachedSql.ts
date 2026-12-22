@@ -12,6 +12,7 @@ import { NATIVE_RECORDINGS_KEY } from './nativeRecordings';
 import { SKILL_CARDS_KEY } from './skillSettings';
 import { MAINTAINING_KEY } from './maintaining';
 import { SPEAKER_KEY } from './speaker';
+import { GURU_INTERVAL_DAYS } from '../core/progress';
 import { BURY_CARD_SQL, CARD_ROW_SQL, CARD_STATE_SQL, CARD_STATE_UPDATE_SQL, CARD_UPDATE_SQL, COL_MODIFIED_SQL, REVLOG_INSERT_SQL } from './writeback';
 
 /**
@@ -59,6 +60,9 @@ export const keptSql = (schema = 'anki') => ({
     + ` + (SELECT scm > ls FROM ${schema}.col) AS n`,
   revlogUsn: `SELECT usn FROM ${schema}.revlog WHERE id = ?`,
   revlogSince: `SELECT id, cid, ease, ivl, lastIvl, time, type FROM ${schema}.revlog WHERE id >= ? ORDER BY id`,
+  // The cards an answer has put a week or more out since they were last forgotten on purpose (Forget writes a Manual row with no ease factor).
+  settledOnce: `SELECT cid FROM ${schema}.revlog WHERE ivl >= ${GURU_INTERVAL_DAYS} OR (type = 4 AND factor = 0) GROUP BY cid`
+    + ` HAVING MAX(CASE WHEN ivl >= ${GURU_INTERVAL_DAYS} THEN id END) > COALESCE(MAX(CASE WHEN type = 4 AND factor = 0 THEN id END), 0)`,
   // Every deck, for the deck list, which shows a deck with no cards too. Read by scanning, so no collation is needed.
   decks: `SELECT id, name FROM ${schema}.decks NOT INDEXED`,
   // Franki's progress gates (progressGates.ts), a config value Anki keeps without knowing it.

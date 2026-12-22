@@ -47,7 +47,8 @@ export function UnitCheck({ language, unitId, only }: { language: Language; unit
   const router = useRouter();
   const { repo, reader } = useApp();
   const api = reader.api;
-  const course = useCourses().find((p) => p.language === language);
+  const courses = useCourses();
+  const course = courses?.find((p) => p.language === language);
   const index = course?.units.findIndex((u) => u.unit.id === unitId) ?? -1;
   const unit = course && index >= 0 ? course.units[index] : undefined;
   const records = useUnitChecks();
@@ -85,7 +86,7 @@ export function UnitCheck({ language, unitId, only }: { language: Language; unit
 
   const title = index >= 0 ? `Unit ${index + 1} check` : 'Unit check';
   if (!course || !unit) {
-    return <Screen title={title}><ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, padding: space.l }}>{loaded ? <Help>This unit is no longer in your course.</Help> : <Loading />}</ScrollView></Screen>;
+    return <Screen title={title}><ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, padding: space.l }}>{courses ? <Help>This unit is no longer in your course.</Help> : <Loading />}</ScrollView></Screen>;
   }
 
   // ==== Opening ====

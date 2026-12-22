@@ -5,6 +5,7 @@ import { answerTimes, DEFAULT_NEW_SECONDS, DEFAULT_REVIEW_SECONDS, GOAL_DAYS, go
 import type { Answer } from '../../src/core/stats';
 import { forecast, passRate } from '../../src/core/forecast';
 import type { Card, DeckParams, DeckSettings, Note } from '../../src/core/types';
+import { DEFAULT_VACATION } from '../../src/core/vacation';
 import { NOW, omniNote } from '../support/fixtures';
 
 const H = 4;
@@ -74,6 +75,49 @@ describe('tune', () => {
     const notes = notesIn('Polski', 3);
     const r = tune(inputFor('Polski', 500, notes, newCardsOf(notes), new Map([['Polski', { newPerDay: 10, reviewsPerDay: 9999 }]])));
     expect(r.value).toBe(3);
+  });
+});
+
+describe("a review limit too low for the goal", () => {
+  const due = notesIn('Polski', 120);
+  const fresh = notesIn('Polski', 400);
+  const notes = [...due, ...fresh];
+  const cards = [...reviewsDueToday(due), ...newCardsOf(fresh)];
+  const at = (goal: number, reviewsPerDay: number, over: Partial<GoalInput> = {}) =>
+    tune({ ...inputFor('Polski', goal, notes, cards, new Map([['Polski', { newPerDay: 10, reviewsPerDay }]])), ...over });
+
+  it('is said, with the limit the goal has time for, and gone once it is raised to that', () => {
+    const held = at(200, 60);
+    expect(held.reviewLimit).toEqual({ limit: 60, raiseTo: 200 });
+    // The limit, not the goal, is what the month runs into.
+    expect(peak(held.loads)).toBeLessThanOrEqual(60);
+    const raised = at(200, held.reviewLimit!.raiseTo);
+    expect(raised.reviewLimit).toBeUndefined();
+    expect(peak(raised.loads)).toBeLessThanOrEqual(200);
+    expect(held.newToday).toBe(0);
+    expect(raised.newToday).toBeGreaterThan(0);
+  });
+
+  it('works the limit out from the time a review takes for a goal in minutes, to a round number', () => {
+    // 20 minutes at the default 8 seconds is 150 reviews.
+    expect(at(20, 60, { unit: 'minutes' }).reviewLimit).toEqual({ limit: 60, raiseTo: 150 });
+    expect(at(21, 60, { unit: 'minutes' }).reviewLimit).toEqual({ limit: 60, raiseTo: 150 });
+  });
+
+  it('is not said when the goal is no higher than the limit, or its new cards all fit under it', () => {
+    expect(at(60, 60).reviewLimit).toBeUndefined();
+    expect(at(200, 9999).reviewLimit).toBeUndefined();
+  });
+
+  it('is not said when raising the limit would start no more new cards: they ignore it, there are none, or reviews take the whole goal', () => {
+    expect(at(200, 60, { collection: { ...DEFAULT_COLLECTION_SETTINGS, dayStartsAtHour: H, newCardsIgnoreReviewLimit: true } }).reviewLimit).toBeUndefined();
+    expect(at(200, 60, { notes: due, cards: reviewsDueToday(due) }).reviewLimit).toBeUndefined();
+    expect(at(80, 100)).toMatchObject({ over: true });
+    expect(at(80, 100).reviewLimit).toBeUndefined();
+  });
+
+  it('is not said during a vacation, which lowers the limits on purpose', () => {
+    expect(at(200, 60, { vacation: { ...DEFAULT_VACATION, mode: 'light', newPerDeck: 5, from: '2026-11-10' } }).reviewLimit).toBeUndefined();
   });
 });
 

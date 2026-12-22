@@ -53,7 +53,7 @@ export default function TodayRoute() {
   const collection = useCollection(repo);
   const courses = useCoursesIn(collection);
   const coursesOpen = useCoursesOpen();
-  const ready = useTodayReady([loaded, studiedSettled, plan.ready, crams.loaded, collection.loaded, coursesOpen.loaded, useFromZeroLoaded(), useUnitChecksLoaded()]);
+  const ready = useTodayReady([loaded, studiedSettled, plan.ready, crams.loaded, !!courses, coursesOpen.loaded, useFromZeroLoaded(), useUnitChecksLoaded()]);
   return (
     <Today
       decks={decks}
@@ -65,7 +65,7 @@ export default function TodayRoute() {
       // Today's plan, then the weekly tests in other languages (the plan's own is an item in it).
       plan={<><TodayPlanCard plan={plan} /><WeeklyTestsCard courses={courses} except={plan.testLanguage} /></>}
       fromZero={<FromZeroCards collection={collection} />}
-      courses={<CourseCards courses={courses} />}
+      courses={<CourseCards courses={courses ?? []} />}
       backup={backup}
       loadProblem={loadProblem ? { text: loadProblem, onRetry: refresh } : undefined}
       onImport={() => router.push('/anki')}

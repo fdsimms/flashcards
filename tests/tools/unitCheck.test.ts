@@ -17,7 +17,7 @@ const card = (noteId: string, at: 'new' | 'learning' | number): Card => ({
   sched: { state: at === 'new' ? 0 : at === 'learning' ? 1 : 2, scheduledDays: typeof at === 'number' ? at : 0 },
 } as unknown as Card);
 
-const empty = courseProgress('pl', DECK, [], [])!;
+const empty = courseProgress('pl', DECK, [], [], new Set())!;
 /** The course with its units changed as `change` says. */
 const withUnits = (change: (u: UnitProgress, i: number) => Partial<UnitProgress>, current?: number): CourseProgress =>
   ({ ...empty, units: empty.units.map((u, i) => ({ ...u, ...change(u, i) })), current });
@@ -140,7 +140,7 @@ describe('the Say part', () => {
 describe('the Listen and Read parts', () => {
   it('splits the words being studied between the two texts', () => {
     const notes = [word('a', 'cześć'), word('b', 'tak'), word('c', 'nie'), word('d', 'dzień dobry')];
-    const p = courseProgress('pl', DECK, notes, [card('a', 'learning'), card('b', 10), card('c', 'learning'), card('d', 'new')])!;
+    const p = courseProgress('pl', DECK, notes, [card('a', 'learning'), card('b', 10), card('c', 'learning'), card('d', 'new')], new Set())!;
     const listen = partWords(p.units[0], 'listen');
     const read = partWords(p.units[0], 'read');
     expect([...listen, ...read].sort()).toEqual(['cześć', 'nie', 'tak']);

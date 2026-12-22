@@ -42,9 +42,9 @@ export function useLanguageDecks(): { language: Language; deck: string; due: num
 /**
  * The weekly tests this week (src/tools/weeklyTest.ts): each language it's on in whose week it is, open, locked until
  * the day's reviews in it are done, or taken. `courses` are the collection's courses, for a Full test the week a level
- * was finished. Undefined until the settings are read.
+ * was finished. Undefined until the settings and the courses are read, so a Full test isn't first offered as a short one.
  */
-export function useWeeklyTestsDue(courses: readonly CourseProgress[]): { prefs: TestPrefs; tests: DueTest[] } | undefined {
+export function useWeeklyTestsDue(courses: readonly CourseProgress[] | undefined): { prefs: TestPrefs; tests: DueTest[] } | undefined {
   const { reader } = useApp();
   const hour = reader.dayStartsAtHour;
   const day = useStudyDay(hour);
@@ -52,7 +52,7 @@ export function useWeeklyTestsDue(courses: readonly CourseProgress[]): { prefs: 
   const checks = useUnitChecks();
   const languages = useLanguageDecks();
   return useMemo(() => {
-    if (!tests) return undefined;
+    if (!tests || !courses) return undefined;
     const start = studyWeekStart(new Date(), hour);
     const week = weekKey(start);
     const due = languages.flatMap((l): DueTest[] => {

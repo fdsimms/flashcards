@@ -69,7 +69,7 @@ export function ReadLevel({ api, language }: { api: Api; language: GlossLanguage
   const name = glossInfo(language).name;
   const { repo } = useApp();
   const collection = useCollection(repo);
-  const course = useCoursesIn(collection).find((p) => p.language === language);
+  const course = useCoursesIn(collection)?.find((p) => p.language === language);
   return (
     <Screen title="Your level">
       <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingBottom: space.xl, gap: SECTION_GAP }}>
