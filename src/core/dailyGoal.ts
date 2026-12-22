@@ -1,7 +1,8 @@
 import { cardHomeDeck, isInDeck } from './deckTree';
-import { forecastSteps, passRate, PASS_RATE_DAYS, type ForecastInput } from './forecast';
+import { forecastSteps, passRate, PASS_RATE_DAYS, type ForecastDay, type ForecastInput } from './forecast';
 import { addCalendarDays, studyDayKey, studyDayStart } from './day';
 import { studiable } from './queue';
+import { skillCardIds } from './skillTag';
 import type { Answer } from './stats';
 import { paramsForDeck } from './scheduler';
 import type { DeckParams, DeckSettings } from './types';
@@ -25,13 +26,15 @@ import type { DeckParams, DeckSettings } from './types';
  * The goal is either cards a day or minutes a day (`GoalUnit`, `DeckSettings.goalUnit`). A minutes goal
  * prices each forecast day by how long this deck's answers take (`goalSeconds`): the new cards started
  * that day at the seconds a new card takes, everything else at the seconds a review takes, both read from
- * the last 30 days of the deck's own review log. A deck with too few timed answers borrows the whole
+ * the last 30 days of the deck's own review log. A review is timed per card per day, with the repeats after
+ * Again, since the forecast counts a card once a day; skill cards are timed apart from words (`deckSeconds`). A deck with too few timed answers borrows the whole
  * collection's average, then a default, and says so (`GoalSeconds.borrowed`), since a guess shown as a
  * measurement is the one answer a setting can't give.
  *
  * A goal holds either every day to it (`GoalFit` `ceiling`, the default) or the average of the days to it
  * (`average`, `DeckSettings.goalFit`). The search is the same; only the figure compared with the goal changes
- * (`goalLoad`: the busiest day, or the mean). The ceiling is set by the worst day of the month, so one lumpy
+ * (`goalLoad`: the busiest day, or the mean while new cards are still coming in, `averagedDays`, so the light
+ * days after a deck's new cards run out can't make room for heavy ones now). The ceiling is set by the worst day of the month, so one lumpy
  * day can hold a deck to a few new cards while a typical day is far under the goal. The average gives that
  * room back, and some days then run over, since reviews are never held back.
  *
@@ -59,6 +62,11 @@ export const MAX_DAILY_MINUTES = 1440;
 export const MIN_TIMED_REVIEWS = 50;
 /** Timed new cards a deck needs, likewise. */
 export const MIN_TIMED_NEW_CARDS = 10;
+/** The same for skill cards, which there are far fewer of. */
+export const MIN_TIMED_SKILL_REVIEWS = 10;
+export const MIN_TIMED_SKILL_NEW_CARDS = 5;
+/** The fewest days an average is taken over, so one heavy day doesn't decide it. */
+export const MIN_AVERAGED_DAYS = 7;
 /** Seconds a review and a new card take where nothing in the collection has been timed yet. */
 export const DEFAULT_REVIEW_SECONDS = 8;
 export const DEFAULT_NEW_SECONDS = 25;
@@ -90,6 +98,8 @@ export interface GoalResult {
   newToday: number;
   /** Cards (or, for a minutes goal, minutes) expected each day, reviews and new together, today first. */
   loads: number[];
+  /** For an average: how many of `loads`, today first, it was taken over (`averagedDays`). Absent: all of them. */
+  averagedDays?: number;
   /** For a minutes goal: the cards (reviews and new together) behind each day of `loads`, so the screen can say both. Absent for a cards goal, whose `loads` already are cards, and in a tuning saved before this. */
   cardLoads?: number[];
   /** Even with no new cards, some day goes over the goal: new cards are off. */
@@ -117,9 +127,9 @@ export function tunedToday(settings: DeckSettings | undefined, now: Date, daySta
 
 /** What the last `PASS_RATE_DAYS` days of answers say about how long studying takes. */
 export interface AnswerTimes {
-  /** Mean seconds of a review or relearning answer, over the timed ones; undefined with none. */
+  /** Mean seconds a card's review took in a day, its repeats after Again added in; undefined with none. */
   reviewSecs?: number;
-  /** How many timed review answers that is. */
+  /** How many timed reviews that is: cards per study day, not taps. */
   reviews: number;
   /** Mean seconds a new card took in all (its learning answers added up); undefined with none. */
   newSecs?: number;
@@ -129,20 +139,22 @@ export interface AnswerTimes {
 
 /**
  * How long answers took: the mean seconds of a review, and of a new card across all its learning answers
- * (the cost of starting it, not of one tap). An answer with no time (Franki's own row for a card Anki's log
+ * (the cost of starting it, not of one tap). A review is one card on one study day, the relearning answers
+ * after Again included, which is what one card of a forecast day stands for. An answer with no time (Franki's own row for a card Anki's log
  * lacks, `takenMs` 0) is left out, since counting it would pull the mean toward zero. Each time is already
  * capped at the preset's "Maximum answer seconds" (`answerTimeMs`), so a phone put down mid-card isn't in it.
  */
 export function answerTimes(answers: Answer[], now: Date, dayStartsAtHour: number): AnswerTimes {
   const since = addCalendarDays(studyDayStart(now, dayStartsAtHour), -(PASS_RATE_DAYS - 1)).getTime();
   let reviewMs = 0;
-  let reviews = 0;
+  const reviewed = new Set<string>();
   const newMs = new Map<string, number>();
   for (const a of answers) {
     if (a.at.getTime() < since || a.takenMs <= 0) continue;
     if (a.kind === 'learn') newMs.set(a.cardId, (newMs.get(a.cardId) ?? 0) + a.takenMs);
-    else { reviewMs += a.takenMs; reviews++; }
+    else { reviewMs += a.takenMs; reviewed.add(`${a.cardId}\u0000${studyDayKey(a.at, dayStartsAtHour)}`); }
   }
+  const reviews = reviewed.size;
   const newTotal = [...newMs.values()].reduce((n, v) => n + v, 0);
   return {
     reviews, newCards: newMs.size,
@@ -161,8 +173,10 @@ export interface GoalSeconds {
   borrowed: boolean;
   /** Either one is the default, because nothing in the collection has been timed: a guess, not an average. */
   guessed: boolean;
-  /** Timed review answers the deck has in the window, for saying how little it is when borrowed. */
+  /** Timed reviews the deck has in the window, for saying how little it is when borrowed. */
   answers: number;
+  /** The seconds its skill cards are priced at, where it has any. */
+  skill?: { review: number; new: number };
 }
 
 /**
@@ -176,6 +190,26 @@ export function goalSeconds(own: AnswerTimes, all: AnswerTimes): GoalSeconds {
   const review = pick(own.reviewSecs, own.reviews >= MIN_TIMED_REVIEWS, all.reviewSecs, DEFAULT_REVIEW_SECONDS);
   const fresh = pick(own.newSecs, own.newCards >= MIN_TIMED_NEW_CARDS, all.newSecs, DEFAULT_NEW_SECONDS);
   return { review: review.secs, new: fresh.secs, borrowed: !review.own || !fresh.own, guessed: review.guess || fresh.guess, answers: own.reviews };
+}
+
+/**
+ * A deck's seconds from the answers on record: words by `goalSeconds`, and, where the deck has skill cards,
+ * those apart, since a drill takes several times as long as a word and there are too few of them to move a
+ * shared average. Skill cards take the deck's own skill times, else every deck's, else the words' times.
+ */
+export function deckSeconds(answers: Answer[], own: Set<string>, skill: Set<string>, now: Date, dayStartsAtHour: number): GoalSeconds {
+  const times = (keep: (a: Answer) => boolean) => answerTimes(answers.filter(keep), now, dayStartsAtHour);
+  const words = goalSeconds(times((a) => own.has(a.cardId) && !skill.has(a.cardId)), times((a) => !skill.has(a.cardId)));
+  if (![...own].some((id) => skill.has(id))) return words;
+  const mine = times((a) => own.has(a.cardId) && skill.has(a.cardId));
+  const every = times((a) => skill.has(a.cardId));
+  return {
+    ...words,
+    skill: {
+      review: (mine.reviews >= MIN_TIMED_SKILL_REVIEWS ? mine.reviewSecs : undefined) ?? every.reviewSecs ?? words.review,
+      new: (mine.newCards >= MIN_TIMED_SKILL_NEW_CARDS ? mine.newSecs : undefined) ?? every.newSecs ?? words.new,
+    },
+  };
 }
 
 /** What the forecast needs about the whole collection; the deck's own share is cut from it here. */
@@ -194,10 +228,27 @@ export interface GoalInput extends GoalBase {
 
 /** The most cards a day on any of the days played. */
 const peak = (loads: number[]) => loads.reduce((m, v) => Math.max(m, v), 0);
-/** The average cards a day over the days played. */
-const mean = (loads: number[]) => (loads.length ? loads.reduce((n, v) => n + v, 0) / loads.length : 0);
-/** The figure a goal is held to: its busiest day, or its average. */
-export const goalLoad = (loads: number[], fit: GoalFit): number => (fit === 'average' ? mean(loads) : peak(loads));
+/** The mean of the first `days` of them, all by default. */
+export function meanLoad(loads: number[], days = loads.length): number {
+  const kept = loads.slice(0, days);
+  return kept.length ? kept.reduce((n, v) => n + v, 0) / kept.length : 0;
+}
+/**
+ * How many days, today first, an average is taken over: up to the last one that starts at least half as many
+ * new cards as the busiest does, and never under `MIN_AVERAGED_DAYS`. After that the new cards are running out
+ * (a subdeck or two may trickle on), and averaging those light days in let a deck run far over its goal until
+ * then. All of them where no new cards come in at all.
+ */
+export function averagedDays(introduced: number[]): number {
+  const most = peak(introduced);
+  if (most <= 0) return introduced.length;
+  let last = 0;
+  introduced.forEach((n, i) => { if (n * 2 >= most) last = i; });
+  return Math.min(introduced.length, Math.max(MIN_AVERAGED_DAYS, last + 1));
+}
+/** The figure a goal is held to: its busiest day, or its average while new cards are coming in. `introduced` is each day's new cards. */
+export const goalLoad = (loads: number[], fit: GoalFit, introduced: number[]): number =>
+  (fit === 'average' ? meanLoad(loads, averagedDays(introduced)) : peak(loads));
 
 /** A deck's own notes and cards (home deck, subdecks included) out of the collection's, for playing it forward alone. */
 export function deckSlice(input: Pick<GoalBase, 'notes' | 'cards'>, deck: string): { notes: GoalBase['notes']; cards: GoalBase['cards']; own: Set<string> } {
@@ -211,7 +262,7 @@ export function deckSlice(input: Pick<GoalBase, 'notes' | 'cards'>, deck: string
 }
 
 /** One forecast of a deck at a daily new card limit: each day priced in the goal's unit, and for minutes also counted in cards. */
-export interface GoalRun { loads: number[]; cardLoads?: number[]; newToday: number }
+export interface GoalRun { loads: number[]; cardLoads?: number[]; introduced: number[]; newToday: number }
 
 /**
  * Plays a deck forward `GOAL_DAYS` at a daily new card limit and prices each day: in cards, or in minutes
@@ -224,11 +275,17 @@ export function* playDeck(base: GoalBase, deck: string, rate: number, seconds: G
   let step = steps.next();
   while (!step.done) { yield; step = steps.next(); }
   // `introduced` is part of `expected`, so the reviews of a day are the rest of it.
-  const cards = (d: { scheduled: number; expected: number }) => d.scheduled + d.expected;
-  const load = (d: { scheduled: number; expected: number; introduced: number }) =>
-    seconds ? (d.introduced * seconds.new + (cards(d) - d.introduced) * seconds.review) / 60 : cards(d);
+  const cards = (d: ForecastDay) => d.scheduled + d.expected;
+  const load = (d: ForecastDay) => {
+    if (!seconds) return cards(d);
+    // Skill cards are part of both counts; without times of their own they cost what words do.
+    const skill = seconds.skill ?? seconds;
+    const skillReviews = d.skill - d.skillIntroduced;
+    return ((d.introduced - d.skillIntroduced) * seconds.new + d.skillIntroduced * skill.new
+      + (cards(d) - d.introduced - skillReviews) * seconds.review + skillReviews * skill.review) / 60;
+  };
   const days = step.value.days;
-  return { loads: days.map(load), ...(seconds ? { cardLoads: days.map(cards) } : {}), newToday: days[0]?.introduced ?? 0 };
+  return { loads: days.map(load), ...(seconds ? { cardLoads: days.map(cards) } : {}), introduced: days.map((d) => d.introduced), newToday: days[0]?.introduced ?? 0 };
 }
 
 /** The most new cards a day a deck can use in the window: what it has left to start, and no more than its minutes could pay for. */
@@ -248,7 +305,7 @@ export function* tuneSteps(input: GoalInput): Generator<void, GoalResult> {
   const { notes, cards, own } = deckSlice(input, deck);
   const deckAnswers = input.answers.filter((a) => own.has(a.cardId));
   const rate = passRate(deckAnswers, now, h);
-  const seconds = input.unit === 'minutes' ? goalSeconds(answerTimes(deckAnswers, now, h), answerTimes(input.answers, now, h)) : undefined;
+  const seconds = input.unit === 'minutes' ? deckSeconds(input.answers, own, skillCardIds(input.notes, input.cards), now, h) : undefined;
   const base: GoalBase = { ...input, notes, cards };
 
   // No new cards is the least the limit allows, and past what the deck has left to start or the goal
@@ -265,12 +322,13 @@ export function* tuneSteps(input: GoalInput): Generator<void, GoalResult> {
     return r;
   }
   const fits = function* (value: number): Generator<void, boolean> {
-    return goalLoad((yield* run(value)).loads, input.fit) <= goal;
+    const r = yield* run(value);
+    return goalLoad(r.loads, input.fit, r.introduced) <= goal;
   };
   // Minutes are shown to a tenth, which is as fine as the seconds they come from.
   const shown = (loads: number[]) => (seconds ? loads.map((v) => Math.round(v * 10) / 10) : loads);
   const result = (value: number, r: GoalRun, over: boolean): GoalResult =>
-    ({ unit: input.unit, ...(input.fit === 'average' ? { fit: input.fit } : {}), ...(seconds ? { seconds } : {}), day: studyDayKey(now, h), goal, value, newToday: r.newToday, loads: shown(r.loads), ...(r.cardLoads ? { cardLoads: r.cardLoads } : {}), over });
+    ({ unit: input.unit, ...(input.fit === 'average' ? { fit: input.fit, averagedDays: averagedDays(r.introduced) } : {}), ...(seconds ? { seconds } : {}), day: studyDayKey(now, h), goal, value, newToday: r.newToday, loads: shown(r.loads), ...(r.cardLoads ? { cardLoads: r.cardLoads } : {}), over });
 
   if (!(yield* fits(lo))) {
     // Nothing fits, so no new cards.

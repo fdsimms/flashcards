@@ -1,7 +1,8 @@
 import { studyDayKey } from './day';
 import { isInDeck } from './deckTree';
-import { answerTimes, deckSlice, goalLoad, goalSeconds, MAX_DAILY_MINUTES, newCardCeiling, playDeck, type GoalBase, type GoalFit, type GoalResult, type GoalRun } from './dailyGoal';
+import { averagedDays, deckSeconds, deckSlice, goalLoad, MAX_DAILY_MINUTES, newCardCeiling, playDeck, type GoalBase, type GoalFit, type GoalResult, type GoalRun } from './dailyGoal';
 import { passRate } from './forecast';
+import { skillCardIds } from './skillTag';
 import type { Answer } from './stats';
 import type { DeckSettings } from './types';
 
@@ -10,7 +11,7 @@ import type { DeckSettings } from './types';
  * instead of a goal for each. Reviews come first and are never held back: each deck is played forward as
  * its own forecast, and what the budget leaves after every deck's reviews goes to new cards, shared out by
  * a weight per deck. Like a deck's own minutes goal (`src/core/dailyGoal.ts`) it only ever sets each deck's
- * daily new card limit, and it prices a day with each deck's own times (`goalSeconds`).
+ * daily new card limit, and it prices a day with each deck's own times (`deckSeconds`).
  *
  * A weight is a share of the new card time, not of the new card count: one number is searched for, not one
  * per deck, and deck d gets `lambda * weight(d)` seconds of new cards a day, which is
@@ -20,7 +21,7 @@ import type { DeckSettings } from './types';
  * over the decks, stays at or under the total. A deck that has few cards left stops growing and leaves its
  * room to the others. If the reviews alone are over the total on some day (`over`), no deck in the budget
  * gets new cards. The total holds every one of those days to it by default (`GoalFit` `ceiling`), or only their
- * average (`TimeBudget.fit`, `average`), as a deck's own goal can (`src/core/dailyGoal.ts`): some days then run over.
+ * average while new cards are coming in (`TimeBudget.fit`, `average`, `averagedDays`), as a deck's own goal can (`src/core/dailyGoal.ts`): some days then run over.
  *
  * A change to the total, a deck's weight or which decks are in it changes every deck's share, so each deck's
  * tuning is stamped with a key for the whole budget (`budgetKey`) and is current only while that key and the
@@ -127,11 +128,11 @@ export function* tuneBudgetSteps(input: BudgetInput): Generator<void, Map<string
   const h = input.collection.dayStartsAtHour;
   const total = budget.minutes;
   const key = budgetKey(budget);
-  const allTimes = answerTimes(input.answers, now, h);
+  const skill = skillCardIds(input.notes, input.cards);
   const members = [...budget.decks].map(([deck, weight]) => {
     const { notes, cards, own } = deckSlice(input, deck);
     const answers = input.answers.filter((a) => own.has(a.cardId));
-    const seconds = goalSeconds(answerTimes(answers, now, h), allTimes);
+    const seconds = deckSeconds(input.answers, own, skill, now, h);
     return { deck, weight, base: { ...input, notes, cards } as GoalBase, rate: passRate(answers, now, h), seconds, ceiling: newCardCeiling(cards, total, seconds, total) };
   });
   const results = new Map<string, GoalResult>();
@@ -154,19 +155,23 @@ export function* tuneBudgetSteps(input: BudgetInput): Generator<void, Map<string
     for (const m of members) each.set(m.deck, yield* run(m, limitAt(m, lambda)));
     return each;
   }
+  /** Every deck's days added up, of the loads or the new cards. */
+  const together = (each: Map<string, Run>, pick: (r: Run) => number[]) => {
+    const days = Math.max(...[...each.values()].map((r) => pick(r).length));
+    return Array.from({ length: days }, (_, i) => [...each.values()].reduce((n, r) => n + (pick(r)[i] ?? 0), 0));
+  };
   const fits = function* (lambda: number): Generator<void, boolean> {
     const each = yield* playAll(lambda);
-    const days = Math.max(...[...each.values()].map((r) => r.loads.length));
-    // Every deck's day added up, then held to the total as its fit says: the busiest day, or the average.
-    const together = Array.from({ length: days }, (_, i) => [...each.values()].reduce((n, r) => n + (r.loads[i] ?? 0), 0));
-    return goalLoad(together, budget.fit ?? 'ceiling') <= total;
+    // Held to the total as its fit says: the busiest day, or the average while new cards are coming in.
+    return goalLoad(together(each, (r) => r.loads), budget.fit ?? 'ceiling', together(each, (r) => r.introduced)) <= total;
   };
   const finish = function* (lambda: number, over: boolean): Generator<void, Map<string, GoalResult>> {
     const each = yield* playAll(lambda);
+    const averaged = budget.fit === 'average' ? { fit: budget.fit, averagedDays: averagedDays(together(each, (r) => r.introduced)) } : {};
     for (const m of members) {
       const r = each.get(m.deck)!;
       results.set(m.deck, {
-        unit: 'minutes', ...(budget.fit === 'average' ? { fit: 'average' as const } : {}), seconds: m.seconds, budget: key, day: studyDayKey(now, h), goal: total, value: limitAt(m, lambda),
+        unit: 'minutes', ...averaged, seconds: m.seconds, budget: key, day: studyDayKey(now, h), goal: total, value: limitAt(m, lambda),
         newToday: r.newToday, loads: r.loads.map((v) => Math.round(v * 10) / 10), ...(r.cardLoads ? { cardLoads: r.cardLoads } : {}), over,
       });
     }
