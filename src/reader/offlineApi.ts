@@ -39,8 +39,7 @@ export function withOffline(api: Api, deps: OfflineDeps): Api {
     const switched = deps.held().filter((a) => a.kind === 'language').at(-1);
     return switched?.kind === 'language' ? switched.language : deps.settings()?.language ?? null;
   };
-  const shelfOffline = (): Shelf | null => {
-    const lang = language();
+  const shelfOffline = (lang: GlossLanguage | null): Shelf | null => {
     if (!lang) return null;
     const shelf = offlineShelf(deps.index(), readOffline(deps.held()), lang);
     if (shelf) return shelf;
@@ -77,13 +76,14 @@ export function withOffline(api: Api, deps: OfflineDeps): Api {
         throw e;
       }
     },
-    shelf: async (): Promise<Shelf> => {
-      const offline = shelfOffline();
+    shelf: async (asked?: GlossLanguage): Promise<Shelf> => {
+      const offline = shelfOffline(asked ?? language());
       // A language switched to offline isn't the server's yet: its kept texts until the switch is sent.
-      const switched = deps.held().some((a) => a.kind === 'language');
+      // A shelf asked for by language doesn't depend on the server's.
+      const switched = !asked && deps.held().some((a) => a.kind === 'language');
       if ((deps.unreachable() || switched) && offline) return offline;
       try {
-        const shelf = await api.shelf();
+        const shelf = await api.shelf(asked);
         deps.shelfRead(shelf);
         return shelf;
       } catch (e) {

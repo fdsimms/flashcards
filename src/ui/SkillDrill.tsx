@@ -1,9 +1,9 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Pressable, ScrollView, View, type ScrollViewInstance } from 'react-native';
 import { LANGUAGES } from '../reader/languages';
 import type { Language } from '../reader/api';
 import {
-  drawRound, drillAnswer, GROUP_TITLES, heardRight, isSlow, medianMs, missesToCarry, questionKey, questionNote, questionText, suggestedRating, knownAlreadyRating, type DrillQuestion, type DrillStep, isFormStep, type ArticleStep, type ContrastStep, type FramesStep, type GrammarStep,
+  drawRound, drillAnswer, GROUP_TITLES, orderResults, orderWords, heardRight, isSlow, medianMs, missesToCarry, questionKey, questionNote, questionText, suggestedRating, knownAlreadyRating, type DrillQuestion, type DrillStep, isFormStep, type ArticleStep, type ContrastStep, type FramesStep, type GrammarStep,
 } from '../tools/skills';
 import { loadParticle } from './speakerPref';
 import type { Particle } from '../reader/lessons';
@@ -30,12 +30,13 @@ import { READABLE_WIDTH } from '../core/wide';
 import { RoundProgress } from './RoundProgress';
 import { RoundScore } from './RoundScore';
 import { ExplanationTable } from './ExplanationTable';
+import { RomanizationButton, RomanizationProvider, useRomanShown } from './Romanization';
 import { adjectiveQuestions } from '../tools/adjectiveDrills';
 import { aspectRound } from '../tools/aspectExamples';
 import { checkTense, tenseGiven, tenseQuestions, tenseRating, tenseRecord, type TenseVerb } from '../tools/tenseCards';
 import { verbCardQuestions } from '../tools/verbCards';
 import { checkDigits } from '../tools/number';
-import { HeardFace, HeardFooter, OrderAnswer } from './SkillSequenceParts';
+import { HeardFace, HeardFooter, OrderFooter, OrderNames } from './SkillSequenceParts';
 
 /** A drill whose answers are typed forms of words: a tense or case card, a verb or noun card, or articles and adjectives. */
 const isTyped = (step: DrillStep): boolean => isFormStep(step) || step.group === 'verbs' || step.group === 'nouns' || step.group === 'articles' || (step.group === 'numbers' && 'ear' in step);
@@ -45,7 +46,8 @@ import type { PracticeRecord, Verdict } from '../core/forms';
  * A skill card's drill in Review (src/tools/skills.ts): a few questions from its step, each shown,
  * then marked Missed it or Got it, and once the last is marked the card is revealed and the rating
  * buttons come up with one outlined. A drill of one question (a frame that takes its word as written)
- * has no marks: Show answer brings up the rating buttons, as on any card, with none outlined. Those marks are only the drill's: the rating the learner taps
+ * has no marks: Show answer brings up the rating buttons, as on any card, with none outlined. A months or weekdays card
+ * is the exception: its names are shown one at a time, the ones missed are tapped, and a rating is outlined from them. Those marks are only the drill's: the rating the learner taps
  * is what Review answers the card with, as for any card. Review places the pieces; this file holds
  * the drill's state, the card's face and the footer while the drill runs.
  */
@@ -104,6 +106,9 @@ interface DrillState {
   typed?: { given: string; verdict: Verdict; counted?: boolean; record?: PracticeRecord };
   /** Each marked question's verdict, with `results`: a tense card's accent slips outline Hard. */
   verdicts: Verdict[];
+  /** A months or weekdays card: how many names are shown, and which of them (by place) were tapped as missed. */
+  named: number;
+  slipped: number[];
   /** The state at each earlier mark, newest last, so Back can return to a marked question to look at it again. */
   trail: DrillState[];
 }
@@ -150,7 +155,7 @@ export function useSkillDrill(showing: string | undefined, drill: Drill | undefi
   const [claimedFor, setClaimedFor] = useState<string | null>(null);
   const claimed = !!showing && claimedFor === showing;
   const examples = useMemo((): FrameQuestion[] => (!drill || !showing ? [] : drill.step.group === 'grammar' ? lessonExamples(drill.language, (drill.step as GrammarStep).point, drill.fillers ?? []) : drill.step.group === 'frames' ? frameLessonExamples(drill.language, (drill.step as FramesStep).frame, drill.fillers ?? []) : []), [showing, drill?.step.id]); // eslint-disable-line react-hooks/exhaustive-deps
-  const live: DrillState | null = state && state.key === showing ? state : first && showing ? { key: showing, question: first.questions[0], total: first.questions.length, upcoming: first.questions.slice(1), missed: [], shown: false, results: [], verdicts: [], askedAt: first.at, times: [], spoken: [], trail: [] } : null;
+  const live: DrillState | null = state && state.key === showing ? state : first && showing ? { key: showing, question: first.questions[0], total: first.questions.length, upcoming: first.questions.slice(1), missed: [], shown: false, results: [], verdicts: [], askedAt: first.at, times: [], spoken: [], named: 0, slipped: [], trail: [] } : null;
   // One question and no marks: the card is answered like any other, so showing the answer is the end of the drill.
   const single = !!live && live.total === 1;
   const done = !!live && (live.results.length >= live.total || (single && live.shown));
@@ -161,8 +166,23 @@ export function useSkillDrill(showing: string | undefined, drill: Drill | undefi
       heard: heard === undefined ? undefined : { text: heard, right: heardRight(live.question, heard, drill.language, endingOf(drill.language)) },
     });
   };
+  const order = live && drill && live.question.kind === 'order' ? orderWords(live.question.list, drill.language).length : 0;
   return {
     drill,
+    /** A months or weekdays card: the names shown so far, and the places of the ones tapped as missed. */
+    named: live?.named ?? 0,
+    slipped: live?.slipped ?? [],
+    /** Shows the next name; the last one is the end of the drill. */
+    nameNext: () => {
+      if (!live || !order || live.named >= order) return;
+      const named = live.named + 1;
+      setState({ ...live, named, shown: named >= order });
+    },
+    /** A shown name tapped: marked as missed, or the mark taken back. Open until the card is rated. */
+    toggleMissed: (place: number) => {
+      if (!live || place >= live.named) return;
+      setState({ ...live, slipped: live.slipped.includes(place) ? live.slipped.filter((i) => i !== place) : [...live.slipped, place] });
+    },
     /** A grammar point's lesson, while it's on the card (`intro` before the first question, `again` from the results), and its examples. */
     lesson: lesson === 'off' ? undefined : lesson,
     examples,
@@ -198,7 +218,7 @@ export function useSkillDrill(showing: string | undefined, drill: Drill | undefi
     slow: !!drill && done && !single && !isTyped(drill.step) && isSlow(live!.times, drill.step.group, live!.spoken),
     seconds: live ? Math.round((medianMs(live.times) ?? 0) / 1000) : 0,
     /** The rating to outline once the drill is done. */
-    suggested: drill && done && !single ? (isTyped(drill.step) ? tenseRating(live!.verdicts, hardShown) : knownAlreadyRating(suggestedRating(live!.results, live!.times, drill.step.group, hardShown, live!.spoken), claimed && easyShown)) : undefined,
+    suggested: drill && done && order ? suggestedRating(orderResults(order, live!.slipped), [], drill.step.group, hardShown, []) : drill && done && !single ? (isTyped(drill.step) ? tenseRating(live!.verdicts, hardShown) : knownAlreadyRating(suggestedRating(live!.results, live!.times, drill.step.group, hardShown, live!.spoken), claimed && easyShown)) : undefined,
     /** A tense card: what was typed for the question on screen and how it was judged. */
     typed: live?.typed,
     /** A tense card: the answer typed. It's judged and kept in the forms practice history, and the answer is shown. */
@@ -249,7 +269,7 @@ export function useSkillDrill(showing: string | undefined, drill: Drill | undefi
       // A dates drill's next round asks a month missed here first, until it's had right (`nextMonth`).
       if (live.question.kind === 'date') noteDrillMonth(drill.language, drill.step.id, live.question.date.month, right);
       const missed = right ? live.missed : [...live.missed, live.question];
-      setState({ key: live.key, question: last ? live.question : live.upcoming[0], total: live.total, upcoming: last ? [] : live.upcoming.slice(1), missed, shown: false, results, verdicts, askedAt: Date.now(), times: live.times, spoken: live.spoken, trail: [...live.trail, live] });
+      setState({ named: 0, slipped: [], key: live.key, question: last ? live.question : live.upcoming[0], total: live.total, upcoming: last ? [] : live.upcoming.slice(1), missed, shown: false, results, verdicts, askedAt: Date.now(), times: live.times, spoken: live.spoken, trail: [...live.trail, live] });
       return last;
     },
     /** The question marked last and how, while this showing has one: Review's Last answer line is about it instead of the previous card. */
@@ -299,20 +319,23 @@ export type SkillDrillState = ReturnType<typeof useSkillDrill>;
  * A grammar point's or a frame's lesson, as a page of its own rather than on the card: a textbook page reads
  * top to bottom and scrolls, which the card's fixed face never gave a table room to do.
  */
-export function SkillLessonPage({ skill, say, onAsk }: { skill: SkillDrillState; say: (text: string, speech: string) => void; /** Ask Claude about a grammar card's point, from its lesson. */ onAsk?: () => void }) {
+export function SkillLessonPage({ skill, say, onAsk, romanShown }: { skill: SkillDrillState; say: (text: string, speech: string) => void; /** Settings, Show romanization and translation. */ romanShown: boolean; /** Ask Claude about a grammar card's point, from its lesson. */ onAsk?: () => void }) {
   const { drill } = skill;
   if (!drill) return null;
   return (
     <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: space.l, paddingBottom: space.xl, width: '100%', maxWidth: READABLE_WIDTH, alignSelf: 'center' }}>
-      {drill.step.group === 'frames' ? <FrameLesson skill={skill} say={say} /> : <GrammarLesson skill={skill} say={say} onAsk={onAsk} />}
+      <RomanizationProvider always={romanShown} face={drill.step.id}>
+        {drill.step.group === 'frames' ? <FrameLesson skill={skill} say={say} /> : <GrammarLesson skill={skill} say={say} onAsk={onAsk} />}
+      </RomanizationProvider>
     </ScrollView>
   );
 }
 
 /** The card's face: the step's chip, then the question and its answer, or once done, how it went. */
-export function SkillDrillCard({ skill, revealed, say }: { skill: SkillDrillState; revealed: boolean; say: (text: string, speech: string) => void }) {
+export function SkillDrillCard({ skill, revealed, say, romanShown }: { skill: SkillDrillState; revealed: boolean; say: (text: string, speech: string) => void; /** Settings, Show romanization and translation. */ romanShown: boolean }) {
   const c = useTheme();
   const { drill, question } = skill;
+  const scroll = useRef<ScrollViewInstance>(null);
   if (!drill || !question) return null;
   const answer = skill.shown ? drillAnswer(question, drill.language, endingOf(drill.language)) : undefined;
   const right = skill.results.filter(Boolean).length;
@@ -321,8 +344,8 @@ export function SkillDrillCard({ skill, revealed, say }: { skill: SkillDrillStat
   return (
     // The top padding clears the language pill CardSurface draws at the card's top edge in a mixed deck; the chip sits in the flow below it, never pinned to the same spot.
     // Tapping the card shows the answer, as on any card. Not an accessibility element itself: Show answer is the control VoiceOver uses.
-    <Pressable accessible={false} disabled={skill.shown || skill.done || question.kind === 'contrast' || question.kind === 'tense' || question.kind === 'heard'} onPress={() => { haptic.select(); skill.show(); if (answer0 && speech) say(answer0.everyday.text, speech); }} style={{ flex: 1 }}>
-    <ScrollView contentContainerStyle={{ padding: space.xl, paddingTop: space.xxl + space.l, gap: space.xl, flexGrow: 1, justifyContent: 'center', width: '100%', maxWidth: READABLE_WIDTH, alignSelf: 'center' }}>
+    <Pressable accessible={false} disabled={skill.shown || skill.done || question.kind === 'order' || question.kind === 'contrast' || question.kind === 'tense' || question.kind === 'heard'} onPress={() => { haptic.select(); skill.show(); if (answer0 && speech) say(answer0.everyday.text, speech); }} style={{ flex: 1 }}>
+    <ScrollView ref={scroll} contentContainerStyle={{ padding: question.kind === 'order' ? space.l : space.xl, paddingTop: space.xxl + space.l, gap: question.kind === 'order' ? space.m : space.xl, flexGrow: 1, justifyContent: 'center', width: '100%', maxWidth: READABLE_WIDTH, alignSelf: 'center' }}>
       <View style={{ alignSelf: 'center' }}>
         {drill.step.group === 'grammar'
           ? <Tag text={drill.step.title} color={c.violetInk} fill={c.violetFill} icon={GROUP_ICONS.grammar} />
@@ -351,14 +374,16 @@ export function SkillDrillCard({ skill, revealed, say }: { skill: SkillDrillStat
         // Not keyed to the question: a remount dropped the whole face (text and progress bar) to opacity 0 on every Next, which read as a flicker. It fades in once, when the drill opens.
         <Reveal rise={6} duration={140} style={{ alignItems: 'center', gap: space.l }}>
           {skill.single ? null : <View style={{ alignSelf: 'stretch' }}><RoundProgress results={skill.results} total={skill.total} at={skill.results.length} /></View>}
+          <RomanizationProvider always={romanShown} face={`${questionKey(question)} ${skill.results.length}`}>
           {question.kind === 'contrast' ? <ContrastFace key={questionKey(question)} skill={skill} say={say} /> : null}
           {question.kind === 'contrast' ? null : question.kind === 'time' ? <ClockFace time={question.time} size={answer ? 120 : 180} /> : null}
           {question.kind === 'heard' ? <HeardFace skill={skill} say={say} /> : null}
-          {question.kind === 'contrast' || question.kind === 'heard' ? null : <Text selectable accessibilityLanguage={LANGUAGES[drill.language].speech} maxFontSizeMultiplier={1.5} style={{ ...type.largeTitle, fontSize: question.kind === 'time' ? (question.use ? 28 : 34) : question.kind === 'date' || question.kind === 'frame' || question.kind === 'tense' ? 30 : 44, color: c.text, fontVariant: ['tabular-nums'], textAlign: 'center' }}>{questionText(question, drill.language)}</Text>}
+          {question.kind === 'contrast' || question.kind === 'heard' ? null : <Text selectable accessibilityLanguage={LANGUAGES[drill.language].speech} maxFontSizeMultiplier={1.5} style={{ ...type.largeTitle, fontSize: question.kind === 'time' ? (question.use ? 28 : 34) : question.kind === 'date' || question.kind === 'frame' || question.kind === 'tense' || question.kind === 'order' ? 30 : 44, color: c.text, fontVariant: ['tabular-nums'], textAlign: 'center' }}>{questionText(question, drill.language)}</Text>}
           {questionNote(question, drill.language) ? <Text style={{ ...type.reading, color: c.textBody, textAlign: 'center' }}>{questionNote(question, drill.language)}</Text> : null}
           {question.kind === 'tense' ? <TenseFace skill={skill} /> : null}
           {answer && question.kind === 'frame' ? <FrameAnswer question={question} language={drill.language} heard={skill.heard} /> : null}
-          {answer && question.kind !== 'contrast' && question.kind !== 'frame' && question.kind !== 'tense' ? (
+          {question.kind === 'order' ? <OrderNames skill={skill} say={say} scroll={scroll} /> : null}
+          {answer && question.kind !== 'contrast' && question.kind !== 'frame' && question.kind !== 'tense' && question.kind !== 'order' ? (
             <View style={{ alignSelf: 'stretch', gap: space.l }}>
               <View style={{ height: 1, backgroundColor: c.textTertiary, opacity: 0.6 }} />
               {skill.heard ? (
@@ -367,11 +392,10 @@ export function SkillDrillCard({ skill, revealed, say }: { skill: SkillDrillStat
                   <Text accessibilityLanguage={LANGUAGES[drill.language].speech} style={{ ...type.subhead, color: c.textSecondary, textAlign: 'center' }}>{`Heard: ${skill.heard.text || 'nothing'}`}</Text>
                 </View>
               ) : null}
-              {question.kind === 'order'
-                ? <OrderAnswer skill={skill} say={say} />
-                : <ToolLanguage.Provider value={drill.language}><AnswerContent centered answer={answer} onPlay={() => undefined} /></ToolLanguage.Provider>}
+              <ToolLanguage.Provider value={drill.language}><AnswerContent centered answer={answer} onPlay={() => undefined} /></ToolLanguage.Provider>
             </View>
           ) : null}
+          </RomanizationProvider>
         </Reveal>
       )}
     </ScrollView>
@@ -432,12 +456,15 @@ function GrammarLesson({ skill, say, onAsk }: { skill: SkillDrillState; say: (te
 function LessonExamples({ skill, say }: { skill: SkillDrillState; say: (text: string, speech: string) => void }) {
   const c = useTheme();
   const [translated, setTranslated] = useState<readonly number[]>([]);
+  const romanShown = useRomanShown();
   const { drill } = skill;
   if (!drill) return null;
   const speech = LANGUAGES[drill.language].speech;
   return (
     <>
       {skill.examples.length ? <SectionTitle>Examples</SectionTitle> : null}
+      {/* A frame's lesson has its button under the pattern. */}
+      {drill.step.group === 'grammar' && skill.examples.some((q) => frameView(drill.language, q, endingOf(drill.language))?.roman) ? <RomanizationButton /> : null}
       {skill.examples.map((q, i) => {
         const view = frameView(drill.language, q, endingOf(drill.language));
         if (!view) return null;
@@ -449,7 +476,7 @@ function LessonExamples({ skill, say }: { skill: SkillDrillState; say: (text: st
             </Tappable>
             <View style={{ flex: 1, gap: 2 }}>
               <FrameLine view={view} speech={speech} size="headline" />
-              {view.roman ? <Text selectable style={{ ...type.footnote, color: c.textSecondary }}>{`${view.roman.before}${view.roman.slot}${view.roman.after}`}</Text> : null}
+              {view.roman && romanShown ? <Text selectable style={{ ...type.footnote, color: c.textSecondary }}>{`${view.roman.before}${view.roman.slot}${view.roman.after}`}</Text> : null}
               {shown
                 ? <Text selectable style={{ ...type.subhead, color: c.textSecondary }}>{view.english}</Text>
                 : <TextButton label="Show translation" onPress={() => setTranslated([...translated, i])} style={{ alignSelf: 'flex-start' }} />}
@@ -467,6 +494,7 @@ function LessonExamples({ skill, say }: { skill: SkillDrillState; say: (text: st
  */
 function FrameLesson({ skill, say }: { skill: SkillDrillState; say: (text: string, speech: string) => void }) {
   const c = useTheme();
+  const romanShown = useRomanShown();
   const { drill } = skill;
   if (!drill || drill.step.group !== 'frames') return null;
   const head = frameLessonHead(drill.language, (drill.step as FramesStep).frame);
@@ -478,7 +506,8 @@ function FrameLesson({ skill, say }: { skill: SkillDrillState; say: (text: strin
       <View style={{ alignSelf: 'center', alignItems: 'center', gap: space.s }}>
         {skill.lesson === 'intro' ? <Tag text="New frame" color={c.countNew} fill={c.countNewFill} icon={GROUP_ICONS.frames} /> : null}
         <Text accessibilityRole="header" accessibilityLanguage={speech} style={{ ...type.title, color: c.text, textAlign: 'center' }}>{head.before}{blank}{head.after}</Text>
-        {head.roman ? <Text style={{ ...type.callout, color: c.textSecondary, textAlign: 'center' }}>{head.roman.before}{blank}{head.roman.after}</Text> : null}
+        {head.roman && romanShown ? <Text style={{ ...type.callout, color: c.textSecondary, textAlign: 'center' }}>{head.roman.before}{blank}{head.roman.after}</Text> : null}
+        {head.roman ? <RomanizationButton /> : null}
         <Text style={{ ...type.callout, color: c.textSecondary, textAlign: 'center' }}>{head.english}</Text>
       </View>
       {head.lesson ? explanationParagraphs(head.lesson).map((runs, i) => (
@@ -487,7 +516,6 @@ function FrameLesson({ skill, say }: { skill: SkillDrillState; say: (text: strin
         </Text>
       )) : null}
       <LessonExamples skill={skill} say={say} />
-      <Text style={{ ...type.footnote, color: c.textSecondary, textAlign: 'center' }}>The shaded word is the one that changes.</Text>
     </View>
   );
 }
@@ -517,6 +545,7 @@ function AskedSentences({ skill }: { skill: SkillDrillState }) {
 /** A sentence frame's answer: the language's own sentence with the fixed words plain and the slot's word marked, and the same romanized below it. */
 function FrameAnswer({ question, language, heard }: { question: DrillQuestion; language: Language; heard?: { text: string; right: boolean } }) {
   const c = useTheme();
+  const romanShown = useRomanShown();
   if (question.kind !== 'frame') return null;
   const view = frameView(language, question, endingOf(language));
   if (!view) return null;
@@ -533,15 +562,15 @@ function FrameAnswer({ question, language, heard }: { question: DrillQuestion; l
       <Text selectable accessibilityLanguage={speech} maxFontSizeMultiplier={1.5} style={{ ...type.largeTitle, fontSize: 34, color: c.text, textAlign: 'center' }}>
         {view.before}<Text style={{ color: c.accentInk, backgroundColor: c.accentFill }}>{view.slot}</Text>{view.after}
       </Text>
-      {view.roman ? (
+      {view.roman && romanShown ? (
         <Text selectable style={{ ...type.body, color: c.textSecondary, textAlign: 'center' }}>
           {view.roman.before}<Text style={{ color: c.accentInk, fontWeight: '700' }}>{view.roman.slot}</Text>{view.roman.after}
         </Text>
       ) : null}
+      {view.roman ? <RomanizationButton /> : null}
       {view.infinitive ? (
         <Text selectable accessibilityLanguage={speech} style={{ ...type.subhead, color: c.textSecondary, textAlign: 'center' }}>{`Infinitive: ${view.infinitive}`}</Text>
       ) : null}
-      <Text style={{ ...type.footnote, color: c.textSecondary, textAlign: 'center' }}>The shaded word is the one that changes.</Text>
     </View>
   );
 }
@@ -688,6 +717,7 @@ export function SkillDrillFooter({ skill, onFinished, say, keyboardUp }: { skill
   }
   if (question.kind === 'tense') return <TenseFooter skill={skill} onFinished={onFinished} keyboardUp={keyboardUp} />;
   if (question.kind === 'heard') return <HeardFooter skill={skill} onFinished={onFinished} say={say} />;
+  if (question.kind === 'order') return <OrderFooter skill={skill} say={say} />;
   if (!skill.shown) {
     return (
       <View style={{ gap: space.s }}>

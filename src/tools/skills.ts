@@ -28,7 +28,8 @@ import { WEEKDAYS as JA_WEEKDAYS } from './japanese/date';
 import { MONTH_WORDS, stepNeeds, stillNeeded, WEEKDAY_WORDS, wordDrafts, type SkillWordDraft } from './skillWords';
 import { countEnding, knownCountNouns, nounGloss, type CountQuestion } from './counting';
 import { COUNTING, CURRENCY_OF, DATE_SAYERS, MONEY_SAYERS, NUMBER_SAYERS, TIME_SAYERS } from './tools';
-import { CATEGORY_LABELS, ENGLISH_SLOT, GAP, englishOverride, isTransitive, FRAME_CATEGORIES, FRAME_PATTERNS, FRAME_THEMES, FRAMES_STEP_PREFIX, KEEP_FILLERS, MIN_FILLERS, onFramesChanged, speakerForms, givenPattern, FRAMES, withDerivedForms, DERIVED_FORMS, categoriesOf, drawFrameQuestion, fillersFor, frameQuestionKey, frameSaying, frameView, framesIn, type FrameCategory, type FrameFiller, type FrameQuestion, type FrameThemeId } from './frames';
+import { englishNounOf } from './englishNouns';
+import { CATEGORY_LABELS, ENGLISH_SLOT, GAP, englishOverride, isTransitive, lacksEnglishNoun, FRAME_CATEGORIES, FRAME_PATTERNS, FRAME_THEMES, FRAMES_STEP_PREFIX, KEEP_FILLERS, MIN_FILLERS, onFramesChanged, speakerForms, givenPattern, FRAMES, withDerivedForms, DERIVED_FORMS, categoriesOf, drawFrameQuestion, fillersFor, frameQuestionKey, frameSaying, frameView, framesIn, type FrameCategory, type FrameFiller, type FrameQuestion, type FrameThemeId } from './frames';
 import { SLOT_MARK } from './userFrames';
 import { GRAMMAR_QUESTIONS, drawPointQuestion, framePoint, pointFrames, pointMissing, sentenceCount } from './grammarCards';
 import { TENSE_LADDERS, TENSE_QUESTIONS, VERB_QUESTIONS, TENSE_STEP_PREFIX, tenseMissing, tenseSelfCheck, tenseStepId, tenseTitle, tenseVerbs, type TenseQuestion, type TenseVerb } from './tenseCards';
@@ -130,6 +131,13 @@ const JA_MONTH_READINGS = ['いちがつ', 'にがつ', 'さんがつ', 'しが�
 
 /** What an order card says under its name: where the list starts, since a week starts on Sunday in some calendars and Monday in others. */
 export const orderStart = (list: OrderList, language: Language): string => `Say all ${list === 'months' ? 12 : 7} in order, starting with ${list === 'months' ? 'January' : weekStart(language).name}.`;
+
+/** The button that shows the next name of an order card's list, `named` of them shown so far: the first one by its name ("Show January"). */
+export const orderNextLabel = (list: OrderList, language: Language, named: number): string =>
+  named ? `Next ${list === 'months' ? 'month' : 'day'}` : `Show ${list === 'months' ? 'January' : weekStart(language).name}`;
+
+/** An order card's names as right or wrong, one each: the ones the learner tapped as missed are wrong. What its rating is suggested from. */
+export const orderResults = (count: number, missed: readonly number[]): boolean[] => Array.from({ length: count }, (_, i) => !missed.includes(i));
 
 export const ORDER_STEPS: OrderStep[] = [
   { id: 'order-months', group: 'order', title: 'Months', list: 'months', selfCheck: 'Say the 12 months in order aloud, starting with January.' },
@@ -1477,6 +1485,7 @@ export function fillerOf(n: Note, language: Language | undefined): FrameFiller |
   // The line under the slot word: its romanization, or for Japanese its reading in kana.
   const roman = (language === 'ja' ? cardReading(n.fields.KanaReading) : htmlToText(n.fields.Transliteration ?? '')).replace(/\s+/g, ' ').trim();
   const english = englishOverride(n.tags);
+  const noun = englishNounOf(n.tags);
   // The forms of the word this language's patterns ask for (a Japanese verb's te-form), taken from the note's Forms field.
   // A form the field doesn't list is made from one it does (`DERIVED_FORMS`), which is then read too.
   const wanted = new Set(language ? Object.values(FRAME_PATTERNS[language] ?? {}).flatMap((p) => (p.form ? [p.form, ...(DERIVED_FORMS[p.form] ? [DERIVED_FORMS[p.form].from] : [])] : [])) : []);
@@ -1487,7 +1496,7 @@ export function fillerOf(n: Note, language: Language | undefined): FrameFiller |
   // A Thai noun's classifier, for a pattern that counts it (กาแฟสองแก้ว): the first its Classifier field gives.
   const counting = language === 'th' ? thaiCountingWords(text, htmlToText(n.fields.Classifier ?? '')) : [];
   const classifier = counting[0] ? { text: counting[0], ...(THAI_COUNTING_WORDS[counting[0]] ? { roman: THAI_COUNTING_WORDS[counting[0]].roman } : {}) } : undefined;
-  return { id: n.id, text, meaning, categories, ...(roman ? { roman } : {}), ...(english ? { english } : {}), ...(forms ? { forms } : {}), ...(gender ? { gender } : {}), ...(aspect ? { aspect } : {}), ...(transitive ? { transitive } : {}), ...(classifier ? { classifier } : {}) };
+  return { id: n.id, text, meaning, categories, ...(roman ? { roman } : {}), ...(english ? { english } : {}), ...(noun ? { noun } : {}), ...(forms ? { forms } : {}), ...(gender ? { gender } : {}), ...(aspect ? { aspect } : {}), ...(transitive ? { transitive } : {}), ...(classifier ? { classifier } : {}) };
 }
 
 /** `frameFillers` for any language deck, each worked out once. */
@@ -1510,6 +1519,8 @@ export interface FrameWordCounts {
   none: number;
   /** Nouns and verbs with no `cat::` tag at all: never looked at, so no frame uses them. */
   untagged: { id: string; text: string }[];
+  /** Nouns a frame could take but for their missing `en::` tag (englishNouns.ts). */
+  unlabeled: { id: string; text: string }[];
 }
 
 /**
@@ -1522,15 +1533,18 @@ export function frameWordCounts(notes: Iterable<Note>, cards: Iterable<KnownCard
   const byCategory = Object.fromEntries(FRAME_CATEGORIES.map((c) => [c, { known: known.filter((f) => f.categories.includes(c)).length, tagged: 0 }])) as FrameWordCounts['byCategory'];
   let none = 0;
   const untagged: { id: string; text: string }[] = [];
+  const unlabeled: { id: string; text: string }[] = [];
   for (const n of all) {
     const categories = categoriesOf(n.tags);
     for (const c of categories) byCategory[c].tagged++;
     const lower = n.tags.map((t) => t.toLowerCase());
     if (lower.includes('cat::none')) none++;
+    const filler = fillerOf(n, languageOfDeck(deck)?.language);
+    if (filler && lacksEnglishNoun(filler)) unlabeled.push({ id: n.id, text: headword(n) });
     const pos = htmlToText(n.fields.PartOfSpeech ?? '').trim().toLowerCase();
     if (!categories.length && !lower.some((t) => t.startsWith('cat::')) && (pos === 'noun' || pos === 'proper noun' || pos === 'verb')) untagged.push({ id: n.id, text: headword(n) });
   }
-  return { byCategory, none, untagged };
+  return { byCategory, none, untagged, unlabeled };
 }
 
 /** `knownHeadwords` for any language deck, each worked out once. */

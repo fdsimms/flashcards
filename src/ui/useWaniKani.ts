@@ -36,6 +36,8 @@ export interface WaniKaniState {
   user: WaniKaniUser | null;
   /** Reviews up now, and lessons left to offer today (none while the Apprentice limit holds them back); null until read. */
   counts: { reviews: number; lessons: number } | null;
+  /** Lessons up on WaniKani, whatever the limits allow today; 0 until read. */
+  lessonsAvailable: number;
   /** Items at Apprentice as last read; null until read. */
   apprentice: number | null;
   /** Stage counts, the level's progress and the reviews coming up, as last read (kept offline); null until read. */
@@ -464,6 +466,7 @@ export function useWaniKani(repo: AppRepo | null, dayStartsAtHour: number, reade
     on: token === undefined ? null : !!token,
     api, user,
     counts: counts ? { reviews: counts.reviews, lessons: lessonsToday(counts.available, prefs.newPerDay, startedToday, counts.apprentice, prefs.maxApprentice) } : null,
+    lessonsAvailable: counts?.available ?? 0,
     apprentice: counts ? counts.apprentice : null,
     stats, refreshStats,
     problem, prefs, setPrefs, signIn, signOut, refresh, srs, send, changeSynonym, synonymsWithPending, unsent, unsentAssignments, log, productionDeck, production, startedToday, dayStartsAtHour,

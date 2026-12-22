@@ -9,6 +9,7 @@ import { AnswerChoice, answerStateOf } from '../AnswerChoice';
 import { Icon, Tappable, Text } from '../kit';
 import { radius, smooth, space, type, useTheme } from '../theme';
 import { RuleLine, Status } from './ToolScreen';
+import { RomanizationButton, useRomanShown } from '../Romanization';
 
 /**
  * Which word fits' pieces (src/tools/contrasts.ts), shared by its skill card in Review (SkillDrill.tsx)
@@ -28,6 +29,7 @@ export function ContrastVerdict({ right, answer }: { right: boolean; answer: str
 export function ContrastSentenceView({ shown, answered, verdict, speech }: { shown: ShownSentence; answered: boolean; verdict?: React.ReactNode; /** The sentence's language as a speech tag, so it draws in that language's font. */ speech?: string }) {
   const c = useTheme();
   const [peek, setPeek] = useState(false);
+  const romanShown = useRomanShown();
   const thai = hasThai(shown.filled);
   const sentenceStyle = { ...(thai ? { fontSize: 26, lineHeight: 40 } : { fontSize: 24, lineHeight: 34 }), fontWeight: '500' as const, color: c.text, textAlign: 'center' as const };
   return (
@@ -40,7 +42,8 @@ export function ContrastSentenceView({ shown, answered, verdict, speech }: { sho
           : <Text accessibilityLabel="blank" style={{ color: c.textTertiary }}>{GAP_SHOWN}</Text>}
         {shown.after}
       </Text>
-      {answered && shown.roman ? <Text selectable accessibilityLanguage={romanLanguage(shown.roman, speech)} style={{ ...type.subhead, color: c.textBody, textAlign: 'center' }}>{shown.roman}</Text> : null}
+      {answered && shown.roman && romanShown ? <Text selectable accessibilityLanguage={romanLanguage(shown.roman, speech)} style={{ ...type.subhead, color: c.textBody, textAlign: 'center' }}>{shown.roman}</Text> : null}
+      {answered && shown.roman ? <RomanizationButton /> : null}
       {answered || peek ? (
         <Text selectable style={{ ...type.subhead, color: c.textSecondary, textAlign: 'center' }}>{shown.english}</Text>
       ) : (

@@ -5,7 +5,7 @@ import { studyWeekStart, weekKey } from '../../core/week';
 import type { Language } from '../../reader/api';
 import { LANGUAGES } from '../../reader/languages';
 import {
-  TEST_QUESTIONS, lockedText, previousResult, resultFor, resultOf, shownText, type TestAnswer, type TestQuestion, type TestResult,
+  TEST_QUESTIONS, lockedText, previousResult, questionsFor, resultFor, resultOf, shownText, type TestAnswer, type TestQuestion, type TestResult,
 } from '../../tools/weeklyTest';
 import { recordTestResult, useWeeklyTests } from '../../tools/weeklyTestStorage';
 import { useApp } from '../AppContext';
@@ -50,8 +50,9 @@ export function WeeklyTest({ language }: { language: Language }) {
   // Drawn for a sitting that's open: the week's first, once it's unlocked, or a practice one.
   const asking = sitting.practice || (due?.state === 'open' && !kept);
   const count = asking ? due?.questions ?? TEST_QUESTIONS[tests?.prefs.length ?? 'short'] : 0;
-  const listening = !!tests?.prefs.listening && !quiet;
-  const typing = tests?.prefs.typing ?? true;
+  const answered = tests ? questionsFor(tests.prefs, language) : 'listen';
+  const listening = !!tests && answered === 'listen' && !quiet;
+  const typing = answered !== 'pick';
   const drawn = useWeeklyTestQuestions({ collection, language, deck, week, count, listening, typing, sitting: sitting.n });
   const questions = sitting.only ?? drawn.questions;
 

@@ -39,7 +39,7 @@ function PhraseBar() {
 
 export type ReadTextStyle = { fontSize: number; lineHeight: number; font: ReadFont };
 
-export function WordView({ word, besideNumber = false, grammar, textStyle, flagged, highlighted, named, selected, heard = false, hidden = [], phrasePart = null, playing = false, spoken = false, slot = null, onPress, onLongPress, viewRef }: {
+export function WordView({ word, besideNumber = false, grammar, textStyle, flagged, highlighted, named, selected, heard = false, found = false, hidden = [], phrasePart = null, playing = false, spoken = false, slot = null, onPress, onLongPress, viewRef }: {
   word: Word;
   /** A space with a number on a side (`besideNumber`, wordLayout.ts): drawn narrower in Thai. */
   besideNumber?: boolean;
@@ -52,6 +52,8 @@ export function WordView({ word, besideNumber = false, grammar, textStyle, flagg
   selected: boolean;
   /** A word the learner started lately, in a video or an episode (Heard in the wild, src/reader/heardWords.ts): a gold underline. */
   heard?: boolean;
+  /** Holds what the transcript is being searched for (src/reader/transcriptSearch.ts): filled like a highlight. */
+  found?: boolean;
   /** Marks the reader switched off in the key: not drawn, though the word still has them (a tap still shows its grammar). */
   hidden?: readonly HideableMark[];
   /** Where it sits in the selected phrase, if it's in one. */
@@ -106,7 +108,7 @@ export function WordView({ word, besideNumber = false, grammar, textStyle, flagg
   // which is far taller than the letters, so a full-height fill read as a block.
   const bandInset = Math.max(0, (textStyle.lineHeight - textStyle.fontSize * 1.1) / 2);
   // The word being spoken takes the band over a highlight or a name, as it moves on in a moment.
-  const band = ringed || phrasePart ? null : spoken ? c.spoken : slot === 'right' ? c.goodFill : highlighted ? c.highlight : named ? c.nameFill : null;
+  const band = ringed || phrasePart ? null : spoken ? c.spoken : slot === 'right' ? c.goodFill : highlighted || found ? c.highlight : named ? c.nameFill : null;
   const underline: { width: number; style: 'solid' | 'dashed'; color: string } | null = showFlag
     ? { width: 2, style: 'solid', color: c.countNew }
     : role === 'practice' ? { width: 1.5, style: 'solid', color: c.onSpeakerB }

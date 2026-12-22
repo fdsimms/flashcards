@@ -39,6 +39,7 @@ const light = {
   videoGlass: 'rgba(255, 255, 255, 0.16)',
   videoScrim: 'rgba(0, 0, 0, 0.6)',
   videoTrack: 'rgba(255, 255, 255, 0.3)',
+  videoAccent: '#d4b46a',
   accent: '#876a1e',
   /** Text in the accent's gold on `accentFill` (a HeaderAction, a marked word, a practice word's pill): the accent itself is 4:1 there in light mode. */
   accentInk: '#765c18',
@@ -191,6 +192,7 @@ const dark: typeof light = {
   videoGlass: 'rgba(255, 255, 255, 0.16)',
   videoScrim: 'rgba(0, 0, 0, 0.6)',
   videoTrack: 'rgba(255, 255, 255, 0.3)',
+  videoAccent: '#d4b46a',
   accent: '#d4b46a',
   accentInk: '#d4b46a',
   // Gold is light in dark mode, so what sits on it is dark.

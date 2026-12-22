@@ -7,15 +7,18 @@ import { SelectionDot } from '../SelectionBar';
 import { videoThumbnailUrl } from '../../reader/video';
 import { haptic } from '../haptics';
 import { HoverPressable } from '../hover';
-import { Icon, SwipeAction, SwipeToReveal, Tappable, Text } from '../kit';
+import { Icon, Meter, SwipeAction, SwipeToReveal, Tappable, Text } from '../kit';
 import { radius, smooth, space, type, useTheme } from '../theme';
+import { videoShareLabel } from '../../reader/videoPlace';
+import { useVideoShare } from './useVideoPlace';
 
 const THUMB_WIDTH = 148;
 const THUMB_HEIGHT = Math.round((THUMB_WIDTH * 9) / 16);
 
-/** A video's picture with its length on it, and whatever the caller lays over it (a picker, a mark) as `children`. */
+/** A video's picture with its length on it, a bar along its foot when it was stopped partway, and whatever the caller lays over it (a picker, a mark) as `children`. */
 export function VideoThumb({ id, length, children }: { id: string; length: string | null; children?: React.ReactNode }) {
   const c = useTheme();
+  const share = useVideoShare(id);
   return (
     <View style={{ width: THUMB_WIDTH, height: THUMB_HEIGHT, borderRadius: radius.s + 2, ...smooth, overflow: 'hidden', backgroundColor: c.fill }}>
       <Image source={{ uri: videoThumbnailUrl(id) }} accessibilityIgnoresInvertColors style={{ width: THUMB_WIDTH, height: THUMB_HEIGHT }} />
@@ -25,6 +28,7 @@ export function VideoThumb({ id, length, children }: { id: string; length: strin
           <Text style={{ ...type.caption, fontWeight: '600', color: c.videoInk, fontVariant: ['tabular-nums'] }}>{length}</Text>
         </View>
       ) : null}
+      {share !== null ? <Meter value={share} color={c.videoAccent} track={c.videoTrack} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 4, borderRadius: 0 }} /> : null}
     </View>
   );
 }
@@ -35,7 +39,7 @@ export function VideoThumb({ id, length, children }: { id: string; length: strin
  * channel's video came out) and, only when there is one, where it stands (watched, ready to read along,
  * being prepared). A tap plays it on Watch, with its lines or without. The ⋮ opens what a touch and hold
  * does, so it can be found without one. While selecting several, a tap picks it and the ⋮ makes way for
- * the selection dot, which a drag down the column paints (PaintSelectionProvider).
+ * the selection dot, which a held drag down the column paints (PaintSelectionProvider).
  */
 function VideoRow({ video, byline, length, selecting, selected, onPress, onLongPress, onMenu }: {
   video: Pick<QueueItem, 'id' | 'title' | 'textId' | 'preparing' | 'watched'>;
@@ -51,7 +55,8 @@ function VideoRow({ video, byline, length, selecting, selected, onPress, onLongP
   const c = useTheme();
   const paintRef = usePaintSelectionRow(video.id);
   const status = videoStatus(video);
-  const label = [video.title, byline, status, length].filter(Boolean).join('. ');
+  const watched = videoShareLabel(useVideoShare(video.id));
+  const label = [video.title, byline, status, length, watched].filter(Boolean).join('. ');
   return (
     <View ref={paintRef} style={{ flexDirection: 'row', alignItems: 'flex-start', paddingLeft: space.l, paddingRight: space.xs, paddingVertical: space.s, gap: space.m }}>
       <HoverPressable

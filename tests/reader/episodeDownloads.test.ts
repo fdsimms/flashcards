@@ -126,9 +126,9 @@ test('settings read back, and a space not offered falls back', () => {
 
 test("a row's tag says it's downloaded, how far a download has got, and where it stopped", () => {
   expect(downloadMark(null, false, undefined)).toBeNull();
-  expect(downloadMark('Played', false, undefined)).toEqual({ text: 'Played', spoken: 'Played', quiet: true });
-  expect(downloadMark(null, true, undefined)).toEqual({ text: 'Downloaded', spoken: 'Downloaded', icon: 'arrow.down.circle.fill', quiet: true });
-  expect(downloadMark('18 min left', true, undefined)).toEqual({ text: '18 min left', spoken: 'Downloaded. 18 min left', icon: 'arrow.down.circle.fill', quiet: false });
+  expect(downloadMark('Played', false, undefined)).toEqual({ text: 'Played', spoken: 'Played' });
+  expect(downloadMark(null, true, undefined)).toEqual({ text: 'Downloaded', spoken: 'Downloaded', icon: 'arrow.down.circle.fill' });
+  expect(downloadMark('18 min left', true, undefined)).toEqual({ text: '18 min left', spoken: 'Downloaded. 18 min left', icon: 'arrow.down.circle.fill' });
   expect(downloadMark('18 min left', false, 0.456)?.text).toBe('Downloading 46%');
   expect(downloadMark(null, false, null)?.text).toBe('Downloading');
 });

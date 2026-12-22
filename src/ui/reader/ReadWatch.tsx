@@ -13,7 +13,8 @@ import { readFont, scaledFontSize } from '../../reader/fonts';
 import { glossInfo, spokenLanguage } from '../../reader/languages';
 import { prefs } from '../../reader/storage';
 import { shadowTick } from '../../reader/shadow';
-import { lineAt, loopBack, searchLines, VIDEO_RATES, videoLength, youtubeLink, type VideoRate } from '../../reader/video';
+import { lineAt, loopBack, VIDEO_RATES, videoLength, youtubeLink, type VideoRate } from '../../reader/video';
+import { markedPieces, ROMANIZED, searchTranscript } from '../../reader/transcriptSearch';
 import { saidAs } from '../../reader/wordAudio';
 import { besideNumber, wrapGroups } from '../../reader/wordLayout';
 import { haptic } from '../haptics';
@@ -51,7 +52,7 @@ import { recordExtraRead } from '../../tools/extrasStorage';
  * video's subtitles or a podcast episode's transcript, read under it as it plays (server/reader
  * video.py, podcast.py). The video plays in YouTube's own embedded player (VideoPane), the episode
  * from its show's site (EpisodePane); whatever Up Next was playing stops. The line being said is
- * shaded and kept in view (not while Search is on, which shows only the lines holding what was typed), a tap on a line's time jumps there, each line's own play button plays just that line, a floating button pauses and plays the video (a podcast has its own player under the lines, EpisodePane), Loop line plays it again and again,
+ * shaded and kept in view (not while Search is on, which shows only the lines holding what was typed, highlighted: src/reader/transcriptSearch.ts), a tap on a line's time jumps there, each line's own play button plays just that line, a floating button pauses and plays the video (a podcast has its own player under the lines, EpisodePane), Loop line plays it again and again,
  * 0.75× slows the video, and Hide text keeps the lines out of sight to listen first, and English (off until tapped) shows each line's translation. Shadow plays
  * each line once and stops for you to say it back (useShadowing, ShadowPanel). A word's tap
  * opens its gloss, with Add to deck as the reader has it, and holding a word and dragging to the last
@@ -325,8 +326,10 @@ export function ReadWatch({ api, textId, at, list, autoplay = false, onSwitch, o
   const info = glossInfo(language);
   const fontSize = scaledFontSize(info.fontSize, prefs().textSize);
   // Search on: only the lines holding the query, each still known by its place in the whole text so a tap plays from the right time.
-  const matches = searching && query.trim() ? searchLines(text.lines, query) : null;
-  const shown = matches ?? text.lines.map((_, i) => i);
+  const matches = searching && query.trim() ? searchTranscript(text.lines, query, language) : null;
+  const shown = matches?.map((m) => m.line) ?? text.lines.map((_, i) => i);
+  const found = new Map(matches?.map((m) => [m.line, m]));
+  const searchHint = ROMANIZED.includes(language) ? `${info.name}, romanization or English` : language === 'ja' ? `${info.name}, romaji or English` : `${info.name} or English`;
   const textStyle: ReadTextStyle = { fontSize, lineHeight: fontSize * info.lineHeight, font: readFont(language, readingFont) };
   const tap = (word: Word, x: number, y: number) => {
     glossed.current.add(word.text);
@@ -407,7 +410,7 @@ export function ReadWatch({ api, textId, at, list, autoplay = false, onSwitch, o
         {error ? <View style={{ paddingHorizontal: space.l }}><ErrorNote message={error} /></View> : null}
         {searching && !hidden ? (
           <View style={{ paddingHorizontal: space.l, paddingBottom: space.s, gap: space.xs }}>
-            <Field label="Search the transcript" value={query} onChangeText={setQuery} placeholder={`A word in ${info.name}`} autoCapitalize="none" autoCorrect={false} autoFocus returnKeyType="search" clearButtonMode="while-editing" keyboardLanguage={info.speech} />
+            <Field label="Search the transcript" value={query} onChangeText={setQuery} placeholder={searchHint} autoCapitalize="none" autoCorrect={false} autoFocus returnKeyType="search" clearButtonMode="while-editing" keyboardLanguage={info.speech} />
             {matches ? <Help>{matches.length === 0 ? 'No line has that.' : matches.length === 1 ? '1 line' : `${matches.length} lines`}</Help> : null}
           </View>
         ) : null}
@@ -462,6 +465,7 @@ export function ReadWatch({ api, textId, at, list, autoplay = false, onSwitch, o
                             named={false}
                             selected={tapped?.word === word}
                             heard={isHeard(i, word)}
+                            found={found.get(i)?.words.has(l.words.indexOf(word))}
                             phrasePart={phrase && phraseSpan && i >= phraseSpan.from.line && i <= phraseSpan.to.line ? phrasePart(phrase, i, l.words.indexOf(word)) : null}
                             onPress={tap}
                             onLongPress={phraseDrag.begin}
@@ -471,7 +475,11 @@ export function ReadWatch({ api, textId, at, list, autoplay = false, onSwitch, o
                       </View>
                     ))}
                   </View>
-                  {(english || matches) && l.english ? <Text style={{ ...type.footnote, color: c.textSecondary }}>{l.english}</Text> : null}
+                  {(english || matches) && l.english ? (
+                    <Text style={{ ...type.footnote, color: c.textSecondary }}>
+                      {markedPieces(l.english, found.get(i)?.english ?? []).map((piece, p) => (piece.found ? <Text key={p} style={{ backgroundColor: c.highlight, color: c.text }}>{piece.text}</Text> : piece.text))}
+                    </Text>
+                  ) : null}
                 </View>
               </View>
             ); })}

@@ -14,7 +14,7 @@ import { useReadingFont } from './useReadingFont';
 import type { AppFont } from '../../core/fonts';
 import { glossInfo, spokenLanguage } from '../../reader/languages';
 import { firstLine, paragraphs, playableNear, rangeOf } from '../../reader/playback';
-import { nextInOrder, playOrder, stepLength, upNextOrder, type LengthStep } from '../../reader/shelf';
+import { nextInOrder, playOrder, stepLength, upNextOrder, type GrammarStep, type LengthStep } from '../../reader/shelf';
 import { shelfCards } from '../../reader/downloads';
 import { untranslated, UNTRANSLATED_NOTE } from '../../reader/ownText';
 import { activeSeconds, answerQuiz, formatDuration, heard, isFlagged, listenedOnly, lookUp, setActive, startSession, toggleFlag, toLog, type Session } from '../../reader/session';
@@ -37,6 +37,9 @@ import { steadyBuild, type SteadyCache } from '../../core/steady';
 import { ReadChoices } from './ReadChoices';
 import { CheckCard, ReaderCheck } from './ReaderCheck';
 import { usePhraseDrag } from './usePhraseDrag';
+import type { NewWordsStep } from '../../reader/difficulty';
+import { createSteer } from '../../reader/steer';
+import { ReadSteerRow, useSteer } from './ReadSteerRow';
 import { ReadGrammarDial, type GrammarMemory } from './ReadGrammarDial';
 import { ReadNewWordsDial, type NewWordsMemory } from './ReadNewWordsDial';
 import { ReaderFormQuiz } from './ReaderFormQuiz';
@@ -54,7 +57,7 @@ import { LinePitchLine } from './LinePitchLine';
 import { useConnectionProblem } from '../connection';
 import { recordExtraRead } from '../../tools/extrasStorage';
 import type { ReaderPlayerHost } from '../useReaderPlayer';
-import { Button, Card, ErrorNote, HeaderAction, Help, Screen, Segments, Tappable, Text } from '../kit';
+import { Button, Card, ErrorNote, HeaderAction, Help, Screen, Tappable, Text } from '../kit';
 import { MakingCard } from '../MakingCard';
 import { textSteps } from '../../reader/making';
 import { hairline, lift, MIN_TAP, radius, smooth, space, type, useTheme, readable } from '../theme';
@@ -209,11 +212,16 @@ export function Reader({ api, playerHost, source, settings, onSettings, onPlayWo
   // Offline the text and its audio come from the phone, and the reading is held to send later
   // (reader/offlineApi.ts); what needs the server is left out of the end view.
   const problem = useConnectionProblem();
-  const [lengthStep, setLengthStep] = useState<LengthStep>('same');
-  // The New words and Grammar dials remount when a drill replaces the end view; these keep theirs.
-  const newWordsMemory = useRef<NewWordsMemory>({ base: null, step: 'same' });
-  const grammarMemory = useRef<GrammarMemory>({ base: null, step: 'same', list: null });
-  const [steerError, setSteerError] = useState<string | null>(null);
+  // The "For the next ones" rows (reader/steer.ts). The New words and Grammar dials remount when a
+  // drill replaces the end view; these keep theirs.
+  const lengthSteer = useRef(createSteer<LengthStep>('same'));
+  const newWordsMemory = useRef<NewWordsMemory>({ base: null, steer: createSteer<NewWordsStep>('same') });
+  const grammarMemory = useRef<GrammarMemory>({ base: null, steer: createSteer<GrammarStep>('same'), list: null });
+  const lengthRow = useSteer(lengthSteer.current);
+  const newWordsRow = useSteer(newWordsMemory.current.steer);
+  const grammarRow = useSteer(grammarMemory.current.steer);
+  // Once a row has been tapped the card stays through a lost connection, so a failed save is seen.
+  const steered = [lengthRow, newWordsRow, grammarRow].some((r) => r.status !== null || r.failed !== null);
   // A story episode's pick for what happens next (an index into text.choices), and why saving it failed.
   const [chosen, setChosen] = useState<number | null>(null);
   const [choiceError, setChoiceError] = useState<string | null>(null);
@@ -320,10 +328,9 @@ export function Reader({ api, playerHost, source, settings, onSettings, onPlayWo
     setTapped(null);
     setPhrase(null);
     setListenOnly(false);
-    setLengthStep('same');
-    newWordsMemory.current = { base: null, step: 'same' };
-    grammarMemory.current = { base: null, step: 'same', list: null };
-    setSteerError(null);
+    lengthSteer.current = createSteer<LengthStep>('same');
+    newWordsMemory.current = { base: null, steer: createSteer<NewWordsStep>('same') };
+    grammarMemory.current = { base: null, steer: createSteer<GrammarStep>('same'), list: null };
     setChosen(null);
     setChoiceError(null);
     choiceSeq.current++;
@@ -497,14 +504,9 @@ export function Reader({ api, playerHost, source, settings, onSettings, onPlayWo
     else setEnded(true);
   };
 
-  const chooseLength = async (step: LengthStep) => {
-    setLengthStep(step);
-    setSteerError(null);
-    try {
-      onSettings(await api.updateSettings({ lines: stepLength(baseLength.current, step) }));
-    } catch (e) {
-      setSteerError(e instanceof ApiError ? e.message : "Couldn't change that. Try again.");
-    }
+  const chooseLength = (step: LengthStep) => {
+    const lines = stepLength(baseLength.current, step);
+    void lengthSteer.current.choose(step, async () => onSettings(await api.updateSettings({ lines })));
   };
 
   // Finishing a text (Done) logs it once, which also takes it off the ready queue. Backing out
@@ -1051,23 +1053,20 @@ export function Reader({ api, playerHost, source, settings, onSettings, onPlayWo
                 ? "You're offline. This reading is saved on this iPhone and will go through when you're back online."
                 : "Couldn't reach your server. This reading is saved on this iPhone and will go through when the server responds."}</Help>
             ) : null}
-            {source.kind === 'shelf' && !problem ? (
+            {source.kind === 'shelf' && (!problem || steered) ? (
               <Card style={{ gap: space.m }}>
                 <View style={{ gap: space.xs }}>
                   <Text style={{ ...type.headline, color: c.text }}>For the next ones</Text>
-                  <Help>Applies to texts written from now on.</Help>
+                  <Help>Each choice saves when you tap it, for texts written from now on.</Help>
                 </View>
-                <View style={{ gap: space.xs }}>
-                  <Text style={{ ...type.footnote, color: c.textSecondary }}>Length</Text>
-                  <Segments<LengthStep>
-                    options={[{ value: 'shorter', label: 'Shorter' }, { value: 'same', label: 'Same' }, { value: 'longer', label: 'Longer' }]}
-                    value={lengthStep}
-                    onChange={chooseLength}
-                  />
-                </View>
+                <ReadSteerRow<LengthStep>
+                  label="Length"
+                  options={[{ value: 'shorter', label: 'Shorter' }, { value: 'same', label: 'Same' }, { value: 'longer', label: 'Longer' }]}
+                  state={lengthRow}
+                  onChange={chooseLength}
+                />
                 <ReadNewWordsDial api={api} memory={newWordsMemory} />
                 <ReadGrammarDial api={api} memory={grammarMemory} />
-                {steerError ? <ErrorNote message={steerError} /> : null}
               </Card>
             ) : null}
             {source.kind !== 'shelf' ? (

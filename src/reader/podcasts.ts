@@ -107,14 +107,6 @@ type ListedEpisode = { published?: string | null; seconds?: number | null; trans
 /** How an episode's price to transcribe is said: "$0.52". */
 export const transcribePrice = (usd: number): string => `$${usd.toFixed(2)}`;
 
-/** An episode's line in the list: when and how long, and, without a transcript, its price to transcribe or that it has none. */
-export function episodeRowDetail(e: ListedEpisode, now: Date): string {
-  const detail = episodeDetail(e, now);
-  if (e.transcript) return detail;
-    const lead = e.transcribe_usd != null ? `Transcribe for ${transcribePrice(e.transcribe_usd)}` : 'No transcript';
-  return detail ? `${lead}\n${detail}` : lead;
-}
-
 /** Whether an episode can be picked: it has a transcript, or it can be transcribed. */
 export const canPick = (e: ListedEpisode): boolean => e.transcript || e.transcribe_usd != null;
 
@@ -122,7 +114,7 @@ export const canPick = (e: ListedEpisode): boolean => e.transcript || e.transcri
 export function transcribeAsk(e: ListedEpisode): string {
   const price = transcribePrice(e.transcribe_usd ?? 0);
   const lead = e.seconds ? `${Math.max(1, Math.round(e.seconds / 60))} minutes of audio, about ${price}` : `About ${price}`;
-  return `${lead} with Azure. Then you'll see how much of it you'd understand before adding it. A transcript is made once and kept.`;
+  return `${lead} with Azure. You pay when you tap Transcribe, then see how much you'd understand before adding it. A transcript is made once and kept.`;
 }
 
 /** The episode's text when it can be read along now (made, and not being remade), else null. ReadPodcast and Now Playing both open Watch on it. */
@@ -144,7 +136,7 @@ export function readAlongAsk(e: ListedEpisode | undefined): { label: string; hel
   if (e.transcript) return { label: 'Add to Listen', help: "This episode has a transcript. You'll see how much of it you'd understand before adding it.", disabled: false, watch: null };
   if (e.transcribe_usd != null) {
     const price = transcribePrice(e.transcribe_usd);
-    return { label: `Transcribe for reading along (${price})`, help: `This episode has no transcript. Transcribing it costs about ${price}, and you'll confirm before anything is charged.`, disabled: false, watch: null };
+    return { label: `Transcribe for reading along (${price})`, help: 'This episode has no transcript.', disabled: false, watch: null };
   }
   return { label: 'Read along', help: "This episode has no transcript, so it can't be read along.", disabled: true, watch: null };
 }
