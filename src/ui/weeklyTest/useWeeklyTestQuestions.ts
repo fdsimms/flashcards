@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { Language } from '../../reader/api';
 import { LANGUAGES } from '../../reader/languages';
 import type { DrillQuestionIn } from '../../core/grammarDrills';
@@ -20,21 +20,22 @@ type Gap = Extract<DrillQuestionIn, { kind: 'gap' }>;
 /**
  * A weekly test's questions in `language` (src/tools/weeklyTest.ts): drawn from the skill cards studied, with the grammar
  * drills' gaps and the week's passage and mistakes from Read & Listen's server when it's on and can be reached, and
- * without them when it can't. Drawn again for each `sitting`. `waiting` says what it's doing until they're ready.
+ * without them when it can't. Drawn once for each `sitting` and kept until the next, with the `week` they were drawn for,
+ * which the result counts for. `waiting` says what it's doing until they're ready.
  */
-export function useWeeklyTestQuestions(input: { collection: { notes: Note[]; cards: Card[]; loaded: boolean }; language: Language; deck: string | undefined; week: string; count: number; listening: boolean; typing: boolean; sitting: number }): { questions: TestQuestion[] | null; waiting: string } {
+export function useWeeklyTestQuestions(input: { collection: { notes: Note[]; cards: Card[]; loaded: boolean }; language: Language; deck: string | undefined; week: string; count: number; listening: boolean; typing: boolean; sitting: number }): { questions: TestQuestion[] | null; week: string | undefined; waiting: string } {
   const { reader } = useApp();
   const api = reader.api;
   const { collection } = input;
-  const [questions, setQuestions] = useState<TestQuestion[] | null>(null);
+  const [drawn, setDrawn] = useState<{ sitting: number; week: string; questions: TestQuestion[] } | null>(null);
+  const drawnSitting = useRef<number>(undefined);
   const [waiting, setWaiting] = useState('Getting your test ready');
   const { language, deck, week, count, listening, typing, sitting } = input;
   const loaded = collection.loaded && count > 0;
 
   useEffect(() => {
-    if (!loaded) return;
+    if (!loaded || drawnSitting.current === sitting) return;
     let live = true;
-    setQuestions(null);
     (async () => {
       const { notes, cards } = collection;
       const steps = studiedSteps(notes, cards, language);
@@ -71,10 +72,13 @@ export function useWeeklyTestQuestions(input: { collection: { notes: Note[]; car
         gaps,
         written,
       });
-      if (live) setQuestions(buildTest(sources, count));
+      if (!live) return;
+      drawnSitting.current = sitting;
+      setDrawn({ sitting, week, questions: buildTest(sources, count) });
     })();
     return () => { live = false; };
   }, [loaded, sitting]); // eslint-disable-line react-hooks/exhaustive-deps -- drawn once a sitting, not again as the collection is read on focus
 
-  return { questions, waiting };
+  const mine = drawn?.sitting === sitting ? drawn : null;
+  return { questions: mine?.questions ?? null, week: mine?.week, waiting };
 }

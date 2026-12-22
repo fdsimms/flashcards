@@ -577,7 +577,8 @@ phone (Keychain, `weeklyTestStorage.ts`).
 - **When:** from Monday's study day until the week ends, in Today's plan for the plan's language (it takes the
   producing slot: the drill, Speak or Write) and on a Weekly tests card under the plan for the others. **It opens
   once that day's reviews in its language are done** (the owner's choice): until then its row says so and doesn't
-  open. A test skipped isn't carried over. Every two weeks is counted from a fixed Monday, so it doesn't drift.
+  open. One whose questions are on screen stays open whatever comes due (`isTestOpen`), and counts for the week they were
+  drawn in. A test skipped isn't carried over. Every two weeks is counted from a fixed Monday, so it doesn't drift.
 - **Length:** Short (15 questions, about 10 minutes, the default) or Full (30, about 20). In a course language,
   the week a level is finished (every unit of it passed its check) the test is Full; only unit checks decide that
   a level is done, never a test.
