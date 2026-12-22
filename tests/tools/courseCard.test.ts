@@ -4,7 +4,7 @@ import { checkCourseRow, courseRows, courseSummary, courseToolButtons, lessonPhr
 import { COURSES, courseProgress, type UnitProgress } from '../../src/tools/courses';
 
 describe("Today's course card", () => {
-  const p = courseProgress('pl', 'Polski', [], [])!;
+  const p = courseProgress('pl', 'Polski', [], [], new Set())!;
 
   it('lists the words, the grammar, the frames and the scene, saying what each is waiting on', () => {
     const cafe = courseRows(p.units[2]);

@@ -15,7 +15,7 @@ export const RUNWAY_DAYS = 3;
 export interface LowDeck {
   deck: string;
   language: Language;
-  /** New cards never studied and not suspended, in the deck and its subdecks. */
+  /** New cards that can come up, in the deck and its subdecks (`DeckRow.unstudied`). */
   left: number;
   /** The deck's own daily new card limit. */
   perDay: number;

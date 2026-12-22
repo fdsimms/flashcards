@@ -1,4 +1,4 @@
-import { cardHomeDeck, isInDeck } from './deckTree';
+import { cardHomeDeck, isInDeck, reviewLimitOf } from './deckTree';
 import { forecastSteps, passRate, PASS_RATE_DAYS, type ForecastDay, type ForecastInput } from './forecast';
 import { addCalendarDays, studyDayKey, studyDayStart } from './day';
 import { studiable } from './queue';
@@ -6,6 +6,8 @@ import { skillCardIds } from './skillTag';
 import type { Answer } from './stats';
 import { paramsForDeck } from './scheduler';
 import type { DeckParams, DeckSettings } from './types';
+import { vacationPlan } from './vacation';
+import { LIMIT_MAX } from './presetOptions';
 
 /**
  * A deck's daily goal (Deck options, "Keep to a daily goal"): how many cards a day, reviews and new
@@ -37,6 +39,11 @@ import type { DeckParams, DeckSettings } from './types';
  * days after a deck's new cards run out can't make room for heavy ones now). The ceiling is set by the worst day of the month, so one lumpy
  * day can hold a deck to a few new cards while a typical day is far under the goal. The average gives that
  * room back, and some days then run over, since reviews are never held back.
+ *
+ * New cards count toward the deck's review limit (Anki's default is 200 a day), so a limit lower than the goal has
+ * time for leaves new cards out however many the goal sets. The tuning says when that is so (`heldByReviewLimit`,
+ * `GoalResult.reviewLimit`), and the screens offer to raise it. Nothing raises it unasked: it is the learner's own
+ * setting, and the backlog it holds back comes with the new cards.
  *
  * Only the deck's own cards are played forward, for speed: what's left out is other decks' cards on
  * the same preset for the load balancer, and the room other decks use under a parent's limit when
@@ -104,9 +111,14 @@ export interface GoalResult {
   cardLoads?: number[];
   /** Even with no new cards, some day goes over the goal: new cards are off. */
   over: boolean;
+  /** The deck's review limit is what keeps new cards out, not the goal (`heldByReviewLimit`): the limit, and the one the goal has time for. */
+  reviewLimit?: ReviewLimitHold;
   /** The deck is in the time budget and its language is being maintained, so nothing was set (`keptMaintaining`). */
   maintained?: true;
 }
+
+/** A review limit too low for a goal: what it is, and what to raise it to. */
+export interface ReviewLimitHold { limit: number; raiseTo: number }
 
 /** The most a goal can name in a unit. */
 export const maxGoal = (unit: GoalUnit): number => (unit === 'minutes' ? MAX_DAILY_MINUTES : MAX_DAILY_GOAL);
@@ -291,10 +303,10 @@ export interface GoalRun { loads: number[]; cardLoads?: number[]; introduced: nu
 /**
  * Plays a deck forward `GOAL_DAYS` at a daily new card limit and prices each day: in cards, or in minutes
  * where `seconds` is given. A forecast day a time, so a screen can hand the thread back between days.
- * `base` is the deck's own slice (`deckSlice`), `rate` its pass rate.
+ * `base` is the deck's own slice (`deckSlice`), `rate` its pass rate. `reviewsPerDay` tries another review limit too.
  */
-export function* playDeck(base: GoalBase, deck: string, rate: number, seconds: GoalSeconds | undefined, newPerDay: number): Generator<void, GoalRun> {
-  const trial: ForecastInput = { ...base, roots: [deck], passRate: rate, days: GOAL_DAYS, limits: new Map([[deck, { newPerDay }]]) };
+export function* playDeck(base: GoalBase, deck: string, rate: number, seconds: GoalSeconds | undefined, newPerDay: number, reviewsPerDay?: number): Generator<void, GoalRun> {
+  const trial: ForecastInput = { ...base, roots: [deck], passRate: rate, days: GOAL_DAYS, limits: new Map([[deck, { newPerDay, reviewsPerDay }]]) };
   const steps = forecastSteps(trial);
   let step = steps.next();
   while (!step.done) { yield; step = steps.next(); }
@@ -310,6 +322,45 @@ export function* playDeck(base: GoalBase, deck: string, rate: number, seconds: G
   };
   const days = step.value.days;
   return { loads: days.map(load), ...(seconds ? { cardLoads: days.map(cards) } : {}), introduced: days.map((d) => d.introduced), newToday: days[0]?.introduced ?? 0 };
+}
+
+/** The limit offered is a round number, as a person would type one, and never more than the goal has time for. */
+const LIMIT_STEP = 10;
+/** How much further ahead, as a share, the month's new cards have to be for the limit to be worth raising: a card or two isn't. */
+const WORTH_RAISING = 0.1;
+
+/**
+ * What a deck's kept tuning said of its review limit (`GoalResult.reviewLimit`), for the screens: only while the limit is
+ * still the one it was worked out at, since one changed since (in Anki options, or by a sync) isn't what it describes.
+ */
+export function reviewLimitHold(deck: string, settings: DeckSettings | undefined, params: Map<string, DeckParams>): ReviewLimitHold | undefined {
+  const hold = settings?.goalTuned?.reviewLimit;
+  return hold && reviewLimitOf(deck, params, settings) === hold.limit ? hold : undefined;
+}
+
+/**
+ * Whether the deck's review limit, and not its goal, is what keeps new cards out at the limit the tuning chose, and what
+ * to raise it to: as many cards as the goal itself has time for, so a backlog let through is still no more than a
+ * goal's worth a day. Found by playing the month once more with the higher limit and seeing new cards start sooner, so "New cards
+ * ignore review limit" and a deck with nothing left to start need no rule of their own. Sooner, not more: a deck that
+ * runs out within the month starts them all either way. That month is played only when the first one came up short of
+ * the new cards set. `run` is the month as tuned. Not worked out during a vacation, whose limits are lowered on purpose.
+ */
+export function* heldByReviewLimit(a: {
+  base: GoalBase; deck: string; rate: number; seconds: GoalSeconds | undefined; goal: number; newPerDay: number; run: GoalRun;
+}): Generator<void, ReviewLimitHold | undefined> {
+  const { base, deck, seconds } = a;
+  const limit = reviewLimitOf(deck, base.params, base.settings.get(deck));
+  const room = seconds ? (a.goal * 60) / seconds.review : a.goal;
+  const raiseTo = Math.min(LIMIT_MAX, seconds ? Math.floor(room / LIMIT_STEP) * LIMIT_STEP : room);
+  if (a.newPerDay <= 0 || raiseTo <= limit || vacationPlan(base.vacation, base.now, base.collection.dayStartsAtHour)) return undefined;
+  /** The new cards started by the end of each day. */
+  const byDay = (r: GoalRun) => { let n = 0; return r.introduced.map((v) => (n += v)); };
+  const unstarted = newCardCeiling(base.cards, undefined, undefined, Infinity);
+  if (byDay(a.run).every((n, d) => n >= Math.min(a.newPerDay * (d + 1), unstarted))) return undefined;
+  const lifted = yield* playDeck(base, deck, a.rate, seconds, a.newPerDay, raiseTo);
+  const ahead = (r: GoalRun) => byDay(r).reduce((n, v) => n + v, 0);
+  return ahead(lifted) > ahead(a.run) * (1 + WORTH_RAISING) ? { limit, raiseTo } : undefined;
 }
 
 /** The most new cards a day a deck can use in the window: what it has left to start, and no more than its minutes could pay for. */
@@ -370,7 +421,9 @@ export function* tuneSteps(input: GoalInput): Generator<void, GoalResult> {
     if (yield* fits(mid)) good = mid;
     else bad = mid;
   }
-  return result(good, yield* run(good), false);
+  const chosen = yield* run(good);
+  const reviewLimit = yield* heldByReviewLimit({ base, deck, rate, seconds, goal, newPerDay: good, run: chosen });
+  return { ...result(good, chosen, false), ...(reviewLimit ? { reviewLimit } : {}) };
 }
 
 /** The whole search at once (tests; a screen runs `tuneSteps` a day at a time). */

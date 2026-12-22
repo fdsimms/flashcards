@@ -1,6 +1,7 @@
 import { isOmnilanguage } from './cards';
 import { deckLineage, inheritedSetting, isInDeck } from './deckTree';
 import { parseTags } from './noteEditing';
+import { isDrillNote } from './skillTag';
 import type { Card, DeckSettings, Note } from './types';
 
 /**
@@ -29,7 +30,7 @@ export const SKILL_WORDS_TAG = 'skill::words';
  */
 export const SKILL_WORDS_PERCENT = 25;
 
-/** The share of a deck's new cards a course's words may take (`boostFor`, `courseWords`): all of them, so the current unit's words come first. */
+/** The share of a deck's new cards a course's words may take (`boostFor`, `courseWords`): all that `DRILLS_FIRST_PERCENT` leaves, so the current unit's words come first. */
 export const COURSE_WORDS_PERCENT = 100;
 
 const DAY_MS = 86400000;
@@ -153,8 +154,8 @@ export function boostFor(a: { notes: Iterable<Note>; settings: Map<string, DeckS
     if (skillWords.length) {
       result = { noteIds: new Set([...(result?.noteIds ?? []), ...skillWords.map((n) => n.id)]), percent: Math.max(result?.percent ?? 0, SKILL_WORDS_PERCENT) };
     }
-    // A course's words come before every other new card (the course picks which come; the limits still decide how many),
-    // so their share is all of the day's: the boost they join takes it too.
+    // A course's words come before every new card but a waiting drill card (`newDrillCards`): the course picks which come and
+    // the limits still decide how many, so their share is all that's left of the day's, and the boost they join takes it too.
     const courseWords = notes.filter((n) => isInDeck(n.deck, root) && a.courseWords.has(n.id));
     if (courseWords.length) {
       result = { noteIds: new Set([...(result?.noteIds ?? []), ...courseWords.map((n) => n.id)]), percent: COURSE_WORDS_PERCENT };
@@ -213,4 +214,19 @@ export function releasedReverseCards(cards: readonly Card[], notes: Iterable<Not
     if ((c.kind === 'reverse' || c.kind === 'audio') && c.sched.state === 0 && started.has(c.noteId)) out.add(c.id);
   }
   return out;
+}
+
+/**
+ * The share of a day's new-card room that released drill cards (a grammar point, a sentence frame, the time) take
+ * ahead of every other new card (`newDrillCards`). A drill is released once the words it needs are known, a few at a
+ * time, and is what puts those words to use. Behind the course's words, which may take the whole day, and the reverse
+ * and listening cards after them, a released grammar card waited for months at ten new cards a day (sim/README.md).
+ */
+export const DRILLS_FIRST_PERCENT = 30;
+
+/** The new drill cards of any skill (`isDrillNote`). One not released yet is suspended, so it's already out of the queue. */
+export function newDrillCards(cards: readonly Card[], notes: Iterable<Note>): Set<string> {
+  const drills = new Set<string>();
+  for (const n of notes) if (isDrillNote(n)) drills.add(n.id);
+  return new Set(cards.filter((c) => c.sched.state === 0 && drills.has(c.noteId)).map((c) => c.id));
 }

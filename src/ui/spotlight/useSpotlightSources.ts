@@ -164,7 +164,7 @@ export function useSpotlightSources(typed: string) {
 
   const app = useMemo((): SpotItem[] => [
     ...items.deckItems(decks),
-    ...items.courseItems(courses),
+    ...items.courseItems(courses ?? []),
     ...items.cramItems(crams),
     ...items.toolItems(studied),
     ...items.screenItems({ reader: hasReader, wanikani: hasWaniKani, sync: hasSync }),

@@ -105,6 +105,20 @@ describe('tuneBudget', () => {
     expect(budgetLoads([...r.values()])[0]).toBe(10);
   });
 
+  it("says which deck's own review limit is what keeps its new cards out", () => {
+    const due = notesIn('Polski', 120);
+    const fresh = notesIn('Polski', 300);
+    const decks = {
+      Polski: { notes: [...due, ...fresh], cards: [...reviewsDueToday(due), ...newCardsOf(fresh)], weight: BUDGET_WEIGHTS.normal },
+      Thai: base.Thai,
+    };
+    const settings = new Map([['Polski', { newPerDay: 10, reviewsPerDay: 60 }], ['Thai', { newPerDay: 10, reviewsPerDay: 9999 }]]);
+    const r = tuneBudget({ ...input(decks, 30, []), settings });
+    // 30 minutes at the default 8 seconds is 225 reviews.
+    expect(r.get('Polski')!.reviewLimit).toEqual({ limit: 60, raiseTo: 220 });
+    expect(r.get('Thai')!.reviewLimit).toBeUndefined();
+  });
+
   it('has nothing to tune for a budget with no decks', () => {
     expect(tuneBudget(input({}, 30, [])).size).toBe(0);
   });

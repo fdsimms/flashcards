@@ -5,9 +5,9 @@ import { describe, expect, it } from 'vitest';
 import { redoChange, undoChange } from '../../src/anki/changeUndo';
 import { buildExport } from '../../src/anki/collection';
 import type { NoteStore } from '../../src/anki/noteService';
-import { choosePresetRecorded, emptyFilteredDeckRecorded, newPresetRecorded, rebuildFilteredDeckRecorded, renamePresetRecorded, runCustomStudyRecorded, saveCollectionPrefsRecorded, saveDeckOwnRecorded, saveFilteredDeckRecorded, savePresetMoreRecorded, savePresetRecorded, useForSubdecksRecorded } from '../../src/anki/optionsUndo';
+import { choosePresetRecorded, emptyFilteredDeckRecorded, newPresetRecorded, raiseReviewLimitRecorded, rebuildFilteredDeckRecorded, renamePresetRecorded, runCustomStudyRecorded, saveCollectionPrefsRecorded, saveDeckOwnRecorded, saveFilteredDeckRecorded, savePresetMoreRecorded, savePresetRecorded, useForSubdecksRecorded } from '../../src/anki/optionsUndo';
 import { countChooseReschedule, countRemoveReschedule, loadPresets, removePreset } from '../../src/anki/presetsService';
-import { loadPreset } from '../../src/anki/presetService';
+import { loadPreset, saveDeckNewLimit } from '../../src/anki/presetService';
 import { newFilteredDeck } from '../../src/core/filteredDeck';
 import { MemoryRepo } from '../../src/db/repo';
 import { importAnkiJson } from '../../src/import/ankiJson';
@@ -96,6 +96,50 @@ describe('Undo for Anki options, Scheduling and filtered decks', () => {
     expect(own.result.rescheduled).toBe(2);
     expect(own.change!.summary).toBe(`Saved ${THAI}'s own settings and rescheduled 2 cards.`);
     await roundTrip(store, dump, own.change!, beforeOwn);
+  });
+
+  it("takes back a review limit raised for a goal, with the new card limit the goal set after it", async () => {
+    const { store, readIn, dump } = await franki();
+    const settings = async () => (await store.listDeckSettings()).get(THAI);
+    await store.saveDeckSettings(THAI, { dailyGoal: 60, goalUnit: 'minutes' });
+    await saveDeckNewLimit(store, THAI, 71, NOW);
+    const before = await dump();
+    // The tuning, after the raise: the deck's own new card limit in Anki, and its result in Franki's settings.
+    const retune = async () => {
+      expect((await store.listDeckParams()).get(THAI)!.reviewsPerDay).toBe(450);
+      await saveDeckNewLimit(store, THAI, 43, NOW);
+      await store.saveDeckSettings(THAI, { ...(await settings()), newPerDay: 43 });
+    };
+    const { change, problem } = await raiseReviewLimitRecorded(store, THAI, 'anki', 450, { refresh: readIn, retune }, NOW);
+    expect(problem).toBeUndefined();
+    expect(change!.summary).toBe(`Raised ${THAI}'s review limit to 450.`);
+    expect((await store.listDeckParams()).get(THAI)).toMatchObject({ reviewsPerDay: 450, newPerDay: 43 });
+    await roundTrip(store, dump, change!, before);
+    expect(await undoChange(store, change!, LATER)).toBe(true);
+    expect((await settings())!.newPerDay).toBeUndefined();
+  });
+
+  it('keeps the raise on Undo when the goal could not be worked out after it', async () => {
+    const { store, readIn, dump } = await franki();
+    const before = await dump();
+    const failed = new Error('no forecast');
+    const { change, problem } = await raiseReviewLimitRecorded(store, THAI, 'anki', 450, { refresh: readIn, retune: () => Promise.reject(failed) }, NOW);
+    expect(problem).toBe(failed);
+    await roundTrip(store, dump, change!, before);
+  });
+
+  it("raises a deck's own limit from Deck options when it has no preset", async () => {
+    const store = Object.assign(new MemoryRepo(), {
+      keptCollection: async () => null,
+      lockAnki: <T,>(fn: () => Promise<T>) => fn(),
+      ankiLockState: () => ({ runs: 0, held: false }),
+      withSyncConnection: () => Promise.reject(new Error('no collection')),
+    }) as unknown as NoteStore & MemoryRepo;
+    await store.saveDeckSettings('Trivia', { dailyGoal: 300 });
+    const { change } = await raiseReviewLimitRecorded(store, 'Trivia', 'own', 300, { refresh: async () => undefined, retune: async () => undefined }, NOW);
+    expect((await store.listDeckSettings()).get('Trivia')).toEqual({ dailyGoal: 300, reviewsPerDay: 300 });
+    expect(await undoChange(store, change!, LATER)).toBe(true);
+    expect((await store.listDeckSettings()).get('Trivia')).toEqual({ dailyGoal: 300 });
   });
 
   it('takes back a change to the scheduling settings', async () => {

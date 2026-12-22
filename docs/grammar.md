@@ -89,11 +89,13 @@ grammar its goal needs, and its words were picked by how often the language uses
 scene (Polish redone that way on 5 December 2026, with 17 points added for it). It is data written once and checked by the owner,
 never made up on the fly, and it decides only what comes next:
 
-- **Progress is read from the cards each time, never stored.** A word counts once a card of it has
-  settled (`isSettled`); a unit is done at 90% of its words settled and every grammar or frame card
-  it has settled. A point or frame with no card in the deck doesn't hold a unit back.
+- **Progress is read from the cards and their review log each time, never stored.** A word counts once
+  a card of it has settled, and still counts when that card is forgotten later (`hasSettled`), so a
+  finished unit stays finished; a unit is done at 90% of its words settled and every grammar or frame
+  card it has settled. A point or frame with no card in the deck doesn't hold a unit back.
 - **The current unit's words come before other new cards** (`courseWordsIn`, folded into
-  `boostFor`), within the day's limits, and the next unit's start once every word of this one is
+  `boostFor`), after the share kept for waiting grammar and sentence cards (`DRILLS_FIRST_PERCENT`),
+  within the day's limits, and the next unit's start once every word of this one is
   started, not settled, so words keep coming while the grammar catches up (soft gating).
 - **A unit's words the deck lacks are offered first in Suggested words**, under "Next in your course".
 - **Grammar cards are released in course order** (`pointFrames` sorts by `coursePosition`, then the

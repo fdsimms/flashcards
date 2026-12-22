@@ -112,7 +112,7 @@ seen (`heldCards`, `src/core/lookalikes.ts`) are loaded by `loadHeld` for the de
 **Skill cards' reviews sit outside the limits; their new cards share the new limit** (`isSkillNote`, `src/core/skillTag.ts`):
 a note tagged `skill` uses no review room, is offered whatever review room is left, adds no review to today's
 studied counts (`studiedToday`, `answerCounts`), isn't counted by a progress gate (`inProgressCount`) and isn't
-in a deck's `unstudied` count. A *new* skill card takes new room like a word and its first answer counts as
+in a deck's `unstudied` count (nor is a card on hold: "Add new words" is offered by that count, and it has to hold only cards that can come up). A *new* skill card takes new room like a word and its first answer counts as
 introduced, down the whole path, so a skills subdeck can't offer a language deck more new cards than that
 deck's limit. Every
 one of those reads `TreeQueueInput.skillCards` (`skillCardIds`), which is required so a new caller has to decide.
@@ -238,6 +238,11 @@ Reviews are still never limited. A minutes goal is kept under its own config val
 unit beside the card count, so an older app or MCP that reads only `frankiDailyGoals` can't take 20 minutes for 20 cards;
 `setAnkiDailyGoal` writes one and clears the other. Changing the unit starts the goal at that unit's default (a number
 typed for cards means nothing in minutes) and tunes again at once (`tunedToday` compares the unit).
+**A goal says when the deck's review limit is what holds new cards back** (`GoalResult.reviewLimit`, `heldByReviewLimit`): new
+cards count toward it, so Anki's 200 can stop a goal long before its minutes do. The month is played again at the limit the goal
+has time for, and it's said only when new cards would start at least `WORTH_RAISING` sooner. Its button (`raiseReviewLimit`) raises
+the limit for this deck only and tunes again as one change (`raiseReviewLimitRecorded`): both write the deck's row, so a tuning
+recorded apart would make Undo refuse the raise.
 **A goal holds every day to it, or their average** (`DeckSettings.goalFit`, `GoalFit`; Deck options' Every day / On average
 control). The search is the same and only the figure compared with the goal changes (`goalLoad`: the busiest of the `GOAL_DAYS`
 days, or their mean). The mean is taken only while new cards are coming in (`averagedDays`: up to the last day starting half as
@@ -295,7 +300,9 @@ A word not in the deck, suspended, retired or with no forward card never blocks,
 in `src/core/priority.ts`; `TreeQueueInput.releasedFirst`): after Tagged cards first and ahead of every other new card, up to
 half of the day's new room, whatever the gather order or the tier a word sits in. Otherwise a started word's second card waits
 behind every new word in the earlier tiers when the daily limit is small. The cap is what keeps a backlog of them from using
-every slot. Reviews and the preset's mix are untouched.
+every slot. Reviews and the preset's mix are untouched. **Before them, up to `DRILLS_FIRST_PERCENT` (30%) of the room goes to
+grammar and sentence cards never answered** (`newDrillCards`, `TreeQueueInput.drillsFirst`), which otherwise waited weeks behind
+the course's words.
 
 **A cram moves due dates by itself, and only ever earlier** (`src/core/cram.ts`, Practice,
 Cram): until a running cram's day, a review of one of its words (or a day-long learning step) isn't

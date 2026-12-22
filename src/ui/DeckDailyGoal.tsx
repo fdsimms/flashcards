@@ -1,7 +1,7 @@
 import { usePreventRemove } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import { View } from 'react-native';
-import { GOAL_DAYS, goalFitOf, goalUnitOf, parseDailyGoal, type GoalFit, type GoalResult, type GoalSeconds, type GoalTarget, type GoalUnit, meanLoad } from '../core/dailyGoal';
+import { GOAL_DAYS, goalFitOf, goalUnitOf, parseDailyGoal, type GoalFit, type GoalResult, type GoalSeconds, type GoalTarget, type GoalUnit, meanLoad, type ReviewLimitHold } from '../core/dailyGoal';
 import { failureText } from '../core/failure';
 import { NEW_WHILE_MAINTAINING } from '../core/maintaining';
 import { hasGoal, inBudget, type TimeBudget } from '../core/timeBudget';
@@ -9,6 +9,7 @@ import type { DeckSettings } from '../core/types';
 import { Bars } from './StatsBars';
 import { DeckBudgetShare, type BudgetShare } from './DeckBudgetShare';
 import { Card, ErrorNote, Group, Help, Section, Segments, SwitchRow, Text } from './kit';
+import { ReviewLimitNotice } from './ReviewLimitNotice';
 import { NumberRow } from './SettingRows';
 import { WorkingLine } from './WorkingMark';
 import { radius, space, type, useTheme } from './theme';
@@ -27,9 +28,10 @@ const plural = (n: number, one: string, many: string) => `${n.toLocaleString()} 
  * (`onChange`); `retune` works today's value out again once the save has landed and reads the
  * screen back, so the deck list follows. `turnOff` turns the goal off and puts back the value it
  * replaced (`goalTurnedOff`). Turning the goal on turns the progress gate off. A deck in the Anki collection
- * can also choose Shared, which puts it in the daily time budget (`share`, DeckBudgetShare.tsx).
+ * can also choose Shared, which puts it in the daily time budget (`share`, DeckBudgetShare.tsx). `raiseLimit`
+ * raises the deck's review limit when that is what holds new cards back (`hold`), and works today's value out again.
  */
-export function DeckDailyGoal({ settings, maintaining, target, onChange, retune, turnOff, budget, share }: {
+export function DeckDailyGoal({ settings, maintaining, target, onChange, retune, hold, raiseLimit, turnOff, budget, share }: {
   settings: DeckSettings;
   /** The deck's language is being maintained (src/core/maintaining.ts), so the goal sets nothing until it's learned again. */
   maintaining: boolean;
@@ -37,6 +39,9 @@ export function DeckDailyGoal({ settings, maintaining, target, onChange, retune,
   target: GoalTarget | undefined;
   onChange: (patch: Partial<DeckSettings>) => void;
   retune: () => Promise<void>;
+  /** The review limit holding new cards back (`reviewLimitHold`). */
+  hold: ReviewLimitHold | undefined;
+  raiseLimit: (limit: number) => Promise<void>;
   turnOff: () => void;
   /** The daily time budget as it is, or undefined when it is off. */
   budget: TimeBudget | undefined;
@@ -57,14 +62,18 @@ export function DeckDailyGoal({ settings, maintaining, target, onChange, retune,
   const [problem, setProblem] = useState<string>();
   useEffect(() => { if (settings.dailyGoal !== undefined) setText(String(settings.dailyGoal)); }, [settings.dailyGoal]);
 
-  const work = (patch: Partial<DeckSettings>) => {
-    onChange(patch);
+  const run = (job: () => Promise<void>, what?: string) => {
     setRunning((n) => n + 1);
     setProblem(undefined);
-    retune()
-      .catch((e) => setProblem(failureText(e, { what: "Couldn't work out today's value.", next: 'Try again.' })))
+    job()
+      .catch((e) => setProblem(failureText(e, { what, next: 'Try again.' })))
       .finally(() => setRunning((n) => n - 1));
   };
+  const work = (patch: Partial<DeckSettings>) => {
+    onChange(patch);
+    run(retune, "Couldn't work out today's value.");
+  };
+  const raise = (limit: number) => run(() => raiseLimit(limit)); // its failure says what failed (`raiseReviewLimit`)
 
   // Leaving with a goal still being typed saves it (and works its value out behind the screen). A
   // goal that can't be used keeps the screen open with its reason, rather than being dropped.
@@ -119,6 +128,8 @@ export function DeckDailyGoal({ settings, maintaining, target, onChange, retune,
   const tuned = maintaining ? undefined : mode === 'shared'
     ? (settings.goalTuned?.budget !== undefined ? settings.goalTuned : undefined)
     : settings.goalTuned && settings.goalTuned.goal === settings.dailyGoal && (settings.goalTuned.unit ?? 'cards') === unit && (settings.goalTuned.fit ?? 'ceiling') === fit ? settings.goalTuned : undefined;
+  const notice = tuned && hold ? <ReviewLimitNotice hold={hold} unit={mode === 'cards' ? 'cards' : 'minutes'} budget={mode === 'shared'} onRaise={raise} /> : null;
+  const working = <WorkingLine text="Working out today's value" />;
   return (
     <Section footer={on && maintaining ? <Help>{`New cards: ${NEW_WHILE_MAINTAINING}`}</Help> : on && tuned && !busy ? <Help>{summary(tuned, target)}</Help> : undefined}>
       <Group>
@@ -141,7 +152,7 @@ export function DeckDailyGoal({ settings, maintaining, target, onChange, retune,
             value={mode}
             onChange={changeMode}
           />
-          {mode === 'shared' && share ? <DeckBudgetShare settings={settings} budget={budget} tuned={tuned} share={share} /> : (
+          {mode === 'shared' && share ? <DeckBudgetShare settings={settings} budget={budget} tuned={tuned} share={share} notice={busy ? working : problem ? <ErrorNote message={problem} /> : notice} /> : (
             <>
               <Group>
                 <NumberRow
@@ -165,9 +176,9 @@ export function DeckDailyGoal({ settings, maintaining, target, onChange, retune,
                     : `Franki shows the most new cards that keep every one of the next ${GOAL_DAYS} days at or under the goal. One busy day can hold new cards back.`}
                 </Help>
               </View>
-              {busy ? <WorkingLine text="Working out today's value" />
+              {busy ? working
                 : problem ? <ErrorNote message={problem} />
-                : tuned ? <Card><Outcome result={tuned} /></Card> : null}
+                : tuned ? <Card><Outcome result={tuned} notice={notice} /></Card> : null}
             </>
           )}
         </>
@@ -176,8 +187,11 @@ export function DeckDailyGoal({ settings, maintaining, target, onChange, retune,
   );
 }
 
-/** Today's value and the month expected at it, under the goal's line. The daily time budget's screen shows its decks' together with this (TimeBudget.tsx). */
-export function Outcome({ result }: { result: GoalResult }) {
+/**
+ * Today's value and the month expected at it, under the goal's line. The daily time budget's screen shows its decks'
+ * together with this (TimeBudget.tsx). `notice` goes under the figures it explains (ReviewLimitNotice.tsx).
+ */
+export function Outcome({ result, notice }: { result: GoalResult; notice?: React.ReactNode }) {
   const c = useTheme();
   const minutes = result.unit === 'minutes';
   const averaged = result.fit === 'average';
@@ -204,6 +218,7 @@ export function Outcome({ result }: { result: GoalResult }) {
             : `Even with no new cards, ${averaged ? 'about' : 'up to'} ${plural(worst, 'review', 'reviews')} a day ${worst === 1 ? 'is' : 'are'} expected ${averaged ? 'on average ' : ''}over the next ${GOAL_DAYS} days. New cards stay off until that falls to ${result.goal.toLocaleString()}.`}
         </Text>
       ) : null}
+      {notice}
       <Bars
         bars={result.loads.map((value) => ({ value }))}
         describe={(d, i) => [i === 0 ? 'Today' : `In ${plural(i, 'day', 'days')}`, minutes ? `about ${plural(Math.round(d.value), 'minute', 'minutes')}${result.cardLoads?.[i] !== undefined ? `, ${plural(result.cardLoads[i], 'card', 'cards')}` : ''}` : `about ${plural(d.value, 'card', 'cards')}`]}

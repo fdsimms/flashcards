@@ -1,5 +1,5 @@
 import { newLessons } from '../tools/grammarCards';
-import { courseWordsWanted, coursesIn, wordsUnit } from '../tools/courses';
+import { courseWordsWanted, wordsUnit } from '../tools/courses';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { studyDayStart } from '../core/day';
@@ -29,6 +29,7 @@ import { useApp } from './AppContext';
 import { cramStepNow } from './cram/cramStepNow';
 import { useCramIntroduced } from './cram/useCramIntroduced';
 import { useQuiet } from './quietPrefs';
+import { useCoursesIn } from './useCourses';
 import { useCollection, useCrams } from './useCrams';
 import { useEarText } from './useEarText';
 import { useMaintaining } from './maintainingPref';
@@ -145,10 +146,8 @@ export function useTodayPlan() {
   );
 
   // The language's course, if it has one (src/tools/courses.ts).
-  const progress = useMemo(
-    () => (language && collection.loaded ? coursesIn(collection.notes, collection.cards).find((p) => p.language === language) : undefined),
-    [language, collection.loaded, collection.notes, collection.cards],
-  );
+  const courses = useCoursesIn(collection);
+  const progress = useMemo(() => courses?.find((p) => p.language === language), [courses, language]);
 
   // The unit the language's course takes its new words from, for the new words item (`PlanOffer.course`).
   const course = useMemo(() => {
@@ -157,7 +156,7 @@ export function useTodayPlan() {
   }, [progress]);
 
   // The language's weekly test this week (src/tools/weeklyTest.ts), which takes the day's drill, Speak or Write's place until it's taken.
-  const weekly = useWeeklyTestsDue(useMemo(() => (progress ? [progress] : []), [progress]));
+  const weekly = useWeeklyTestsDue(courses);
   const test = weekly?.tests.find((t) => t.language === language);
 
   // A part of a unit check missed in the language, which comes back as the day's drill (`PlanOffer.check`).

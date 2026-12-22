@@ -45,7 +45,8 @@ export function queued<T>(job: () => Promise<T>): Promise<T> {
   return run;
 }
 
-async function tuneOnce(repo: Repo & AnkiLink, deck: string): Promise<GoalResult | undefined> {
+/** `tuneDeck` for a caller already in the queue. */
+export async function tuneOnce(repo: Repo & AnkiLink, deck: string): Promise<GoalResult | undefined> {
   await reviewWrites.idle();
   const now = new Date();
   const [settings, params, collection] = await Promise.all([repo.listDeckSettings(), repo.listDeckParams(), repo.collectionSettings()]);

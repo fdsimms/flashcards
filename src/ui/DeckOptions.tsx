@@ -12,7 +12,7 @@ import { deckHasAspectLanguage } from '../core/aspectCheck';
 import { deckHasForms } from '../core/forms';
 import { deckPresetOf } from '../core/deckPreset';
 import { paramsForDeck } from '../core/scheduler';
-import { goalTarget, goalTurnedOff } from '../core/dailyGoal';
+import { goalTarget, goalTurnedOff, reviewLimitHold } from '../core/dailyGoal';
 import type { DeckParams, DeckSettings, Note } from '../core/types';
 import type { AnkiLink } from '../db/ankiLink';
 import type { Repo } from '../db/repo';
@@ -27,6 +27,7 @@ import { addToBudget, removeFromBudget, setBudgetLevel, turnBudgetOn } from './t
 import { DEFAULT_BUDGET_LEVEL, DEFAULT_BUDGET_MINUTES, hasGoal, inBudget, type TimeBudget } from '../core/timeBudget';
 import { DeckDailyLimits } from './DeckDailyLimits';
 import { dropGateUnderGoal, tuneDeck, turnGoalOff } from './dailyGoals';
+import { raiseReviewLimit } from './raiseReviewLimit';
 import { DeckFontOptions } from './DeckFontOptions';
 import { hasCompounds } from '../core/compoundHold';
 import { DeckFormsPractice, DeckLookalikes, DeckWordRows } from './DeckWordOptions';
@@ -35,6 +36,7 @@ import { useMaintainedDecks } from './maintainingPref';
 import { DECK_OPTION_PAGES, gateValue, goalValue, type DeckOptionPage } from '../core/deckOptionPages';
 import { DeckPriorityOptions } from './DeckPriorityOptions';
 import { DeckRecordings } from './DeckRecordings';
+import { HoldStrip } from './HoldUndo';
 import { Group, Help, Loading, NavRow, Screen, SECTION_GAP, Section, SwitchRow } from './kit';
 import { NumberRow } from './SettingRows';
 import { space, readable } from './theme';
@@ -78,7 +80,7 @@ export function DeckOptions({ repo, deck, page, onPage, onCustomStudy, onSkillCa
   // The daily time budget, which this deck can share instead of keeping a goal of its own.
   const [budget, setBudget] = useState<TimeBudget>();
   const router = useRouter();
-  const { refresh } = useApp();
+  const { refresh, undo } = useApp();
   // Its language is being maintained, so it takes no new cards whatever is set here (src/core/maintaining.ts).
   const maintaining = useMaintainedDecks()(deck);
   const saving = useRef(Promise.resolve());
@@ -107,7 +109,7 @@ export function DeckOptions({ repo, deck, page, onPage, onCustomStudy, onSkillCa
       setCapText(String(s.gateCap ?? DEFAULT_GATE_CAP));
       setInProgress(inProgressCount(deck, groupByDeck(cards, new Map(notes.map((n) => [n.id, n.deck]))), skillCardIds(notes, cards)));
     })().catch((e) => setLoadError(failureText(e, { what: "Couldn't load this deck's options.", next: 'Try again.' })));
-  }, [repo, deck, attempt]);
+  }, [repo, deck, attempt, undo.version]);
 
   // The row page reads everything again when a setting's page over it closes, so its values follow.
   const shownOnce = useRef(false);
@@ -134,6 +136,14 @@ export function DeckOptions({ repo, deck, page, onPage, onCustomStudy, onSkillCa
   const retune = async () => {
     await saving.current;
     try { await tuneDeck(repo, deck); } finally { setAttempt((n) => n + 1); refresh().catch(() => undefined); }
+  };
+
+  // The review limit raised to what the goal has time for, with Undo, and the value worked out again.
+  const raiseLimit = async (limit: number) => {
+    await saving.current;
+    try {
+      await raiseReviewLimit(repo, deck, limit, (change) => undo.record(change, { strip: true }));
+    } finally { setAttempt((n) => n + 1); refresh().catch(() => undefined); }
   };
 
   // The goal off, and what it replaced put back (in Anki too, for its own deck limit), behind the saves before it.
@@ -236,7 +246,7 @@ export function DeckOptions({ repo, deck, page, onPage, onCustomStudy, onSkillCa
   const withThis = settings ? new Map(all).set(deck, settings) : all;
   // One setting's page, or the rows that open them.
   const body = !settings ? null
-    : page === 'goal' ? (goalShown ? <DeckDailyGoal maintaining={maintaining} settings={settings} target={target} onChange={onChange} retune={retune} turnOff={turnGoalOffHere} budget={budget} share={share} /> : null)
+    : page === 'goal' ? (goalShown ? <DeckDailyGoal maintaining={maintaining} settings={settings} target={target} onChange={onChange} retune={retune} hold={reviewLimitHold(deck, settings, params)} raiseLimit={raiseLimit} turnOff={turnGoalOffHere} budget={budget} share={share} /> : null)
     : page === 'gate' ? gateSection
     : page === 'tagged' ? <DeckPriorityOptions deck={deck} notes={allNotes} all={withThis} onChange={onChange} />
     : page === 'fonts' ? <DeckFontOptions deck={deck} scripts={scripts} all={withThis} onChange={onChange} />
@@ -265,7 +275,7 @@ export function DeckOptions({ repo, deck, page, onPage, onCustomStudy, onSkillCa
       </>
     );
   return (
-    <Screen title={page ? DECK_OPTION_PAGES[page] : name}>
+    <Screen title={page ? DECK_OPTION_PAGES[page] : name} floating={undo.offer ? <HoldStrip offer={undo.offer} onUndo={undo.onOffer} /> : undefined}>
       {!settings ? <Loading error={loadError} onRetry={() => setAttempt((n) => n + 1)} /> : (
       <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingBottom: space.l + bottomPadding, gap: SECTION_GAP }} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive" {...scrollProps}>
         {body}
