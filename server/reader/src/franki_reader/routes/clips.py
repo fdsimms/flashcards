@@ -11,6 +11,7 @@ from franki_speech.loudness import LoudnessError, normalize_loudness
 from franki_reader import podcast_store, store, video_store
 from franki_reader.podcast import PodcastRefused
 from franki_reader.routes.context import AppContext
+from franki_reader.whole_file import write_whole
 
 
 def router(ctx: AppContext) -> APIRouter:
@@ -47,8 +48,7 @@ def router(ctx: AppContext) -> APIRouter:
                     raise HTTPException(503, str(e)) from e
                 except LoudnessError as e:
                     raise HTTPException(503, f"Couldn't prepare the line's clip. {e}") from e
-                folder.mkdir(parents=True, exist_ok=True)
-                await asyncio.to_thread(path.write_bytes, audio)
+                await asyncio.to_thread(write_whole, path, audio)
             return Response(await asyncio.to_thread(path.read_bytes), media_type="audio/mpeg")
         if video_store.of(engine.conn, text_id) is not None:
             raise HTTPException(

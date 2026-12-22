@@ -27,6 +27,8 @@ from franki_speech import Part, SpeechClient, SpeechError, WordMark
 from franki_speech.loudness import LoudnessError, trim_trailing_silence
 from franki_speech.transcribe import Transcription, transcribe
 
+from franki_reader.whole_file import write_whole
+
 # How fast Azure speaks the slow recording (1.0 is normal speed): SSML's prosody rate of -35%.
 SLOW_RATE = 0.65
 
@@ -166,8 +168,8 @@ class AudioCache:
             times.unlink(missing_ok=True)
         else:
             marks = [[m.text, m.start, m.end] for m in spoken.marks]
-            _write_whole(times, json.dumps(marks, ensure_ascii=False).encode())
-        _write_whole(path, spoken.audio)
+            write_whole(times, json.dumps(marks, ensure_ascii=False).encode())
+        write_whole(path, spoken.audio)
 
     def has_marks(self, text_id: int, line: int, slow: bool = False) -> bool:
         return self.path(text_id, line, slow).with_suffix(".json").is_file()
@@ -213,10 +215,4 @@ class ClipCache:
                     old.unlink()
             except OSError:
                 pass
-        _write_whole(self.root / f"{key}.mp3", audio)
-
-
-def _write_whole(path: Path, data: bytes) -> None:
-    partial = path.with_name(path.name + ".part")
-    partial.write_bytes(data)
-    partial.replace(path)
+        write_whole(self.root / f"{key}.mp3", audio)
