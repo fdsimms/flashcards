@@ -22,6 +22,7 @@ import { Button, ErrorNote, Field, Help, Icon, Loading, Screen, Tappable, Text }
 import { MIN_TAP, radius, readable, space, type, useTheme } from '../theme';
 import { useConnectionProblem } from '../connection';
 import { GlossPopover, type Tapped } from './GlossPopover';
+import { TranslatingAgain } from './TranslatingAgain';
 import { PhraseExplanation, type PhraseAnchor, type PhraseMining } from './ReaderPhrase';
 import { usePhraseDrag } from './usePhraseDrag';
 import { WordView, type ReadTextStyle } from './ReadWord';
@@ -291,7 +292,7 @@ export function ReadWatch({ api, textId, at, list, autoplay = false, onSwitch, o
     if (!text) return;
     try {
       await api.translateAgain(text.id);
-      // Reading it again picks up `retranslating`, which starts the progress note and its polling.
+      // Reading it again picks up `retranslating`, which starts the progress bar and its polling.
       setText(await api.text(text.id));
     } catch (e) {
       Alert.alert("Couldn't translate again", failureText(e, { next: 'Try again.' }));
@@ -433,11 +434,7 @@ export function ReadWatch({ api, textId, at, list, autoplay = false, onSwitch, o
             {matches ? <Help>{matches.length === 0 ? 'No line has that.' : matches.length === 1 ? '1 line' : `${matches.length} lines`}</Help> : null}
           </View>
         ) : null}
-        {text.retranslating ? (
-          <View style={{ paddingHorizontal: space.l, paddingBottom: space.s }}>
-            <Help>{`Translating again: ${text.retranslating.done} of ${text.retranslating.total} lines. This takes a few minutes, and the new English appears here when it's done.`}</Help>
-          </View>
-        ) : null}
+        {text.retranslating ? <TranslatingAgain {...text.retranslating} /> : null}
         <ShadowPanel shadow={shadow} count={text.lines.length} video={!!video} />
         {hidden ? (
           episode ? (
