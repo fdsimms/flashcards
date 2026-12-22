@@ -77,8 +77,8 @@ zero. Compare it between arms. On its own it says little.
 ## What isn't like the app
 
 - The deck has Anki's default options: 200 reviews a day (new cards included), steps of 1 and 10 minutes and 90%
-  retention, with 10 new cards a day from Start from zero and 20 on its Skills subdeck. Arms with `open` in their name
-  lift the 200, which otherwise ends the hour early once enough words are in review.
+  retention, with 10 new cards a day from Start from zero and 20 on its Skills subdeck. The learner raises the 200 whenever
+  the daily goal offers to, except in `review-60-keeps`.
 - The daily goal is tuned every third day, not daily. Over 24 days both gave much the same run (443 and 456 words
   started, 19 and 18 grammar points), and it takes half the time. `--tune-every 1` is the app.
 - The words' tags in `words.ts` were written for this, not read from real notes, and their forms are placeholders.
@@ -87,4 +87,3 @@ zero. Compare it between arms. On its own it says little.
   in the arms that say so. Every note is well made and complete.
 - Nothing is heard, spoken or shown, so sound, pronunciation and the screens are not tested.
 - Practice from the plan is counted by its minutes, not by what the tool would really ask.
-- Arms marked "What if" change a rule of the app to see what it would be worth.

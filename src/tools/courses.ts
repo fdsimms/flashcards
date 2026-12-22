@@ -2,7 +2,7 @@ import type { Card, Note } from '../core/types';
 import type { Language } from '../reader/api';
 import { isOmnilanguage, speechLangFor } from '../core/cards';
 import { headword } from '../core/forms';
-import { isSettled } from '../core/progress';
+import { hasSettled } from '../core/progress';
 import { GRAMMAR_STEP_PREFIX, SKILL_DRILL_TAG, SKILL_TAG } from '../core/skillTag';
 import { POLISH_COURSE } from './courses/polish';
 import { THAI_COURSE } from './courses/thai';
@@ -85,11 +85,11 @@ export interface CourseWord {
   noteIds: string[];
   /** A card of it has been answered. */
   started: boolean;
-  /** A card of it has settled (`isSettled`): a review a week or more out. */
+  /** A card of it has settled (`hasSettled`): a review a week or more out, now or at some time before it was last forgotten. */
   settled: boolean;
 }
 
-/** Where a unit's grammar point or frame is: no card for it in the deck, its card waiting to be released, new, being learned, or settled. */
+/** Where a unit's grammar point or frame is: no card for it in the deck, its card waiting to be released, new, being learned, or settled (`hasSettled`, so it stays settled once it has been). */
 export type CourseCardState = 'none' | 'waiting' | 'new' | 'learning' | 'settled';
 
 export interface UnitProgress {
@@ -103,7 +103,9 @@ export interface UnitProgress {
   settled: number;
   /**
    * `COURSE_DONE_SHARE` of its words settled, and every point and frame whose card is in the deck. One with no card
-   * ('none': its Skill cards switch is off) doesn't hold the unit back, since nothing in Review could settle it.
+   * ('none': its Skill cards switch is off) doesn't hold the unit back, since nothing in Review could settle it. A word
+   * forgotten later still counts, so a finished unit stays finished: read from the cards as they stand, the course
+   * went back to an earlier unit whenever one of its words slipped.
    */
   done: boolean;
 }
@@ -117,10 +119,10 @@ export interface CourseProgress {
   current?: number;
 }
 
-const cardState = (cards: readonly Card[]): CourseCardState => {
+const cardState = (cards: readonly Card[], once: ReadonlySet<string>): CourseCardState => {
   const live = cards.filter((c) => !c.retired);
   if (!live.length) return 'none';
-  if (live.some((c) => isSettled(c))) return 'settled';
+  if (live.some((c) => hasSettled(c, once))) return 'settled';
   if (live.some((c) => c.sched.state !== 0)) return 'learning';
   return live.every((c) => c.suspended) ? 'waiting' : 'new';
 };
@@ -128,9 +130,10 @@ const cardState = (cards: readonly Card[]): CourseCardState => {
 /**
  * A language's course as the deck stands: each unit's words matched to the notes under `deck` (skill notes left out),
  * and its points' and frames' cards (the skill notes tagged with their step), read the same way the Skill cards screen
- * reads them. Undefined when the language has no course.
+ * reads them. `once` is the cards that have settled at some time (`settledOnce`, src/core/progress.ts). Undefined when the
+ * language has no course.
  */
-export function courseProgress(language: Language, deck: string, notes: readonly Note[], cards: readonly Card[]): CourseProgress | undefined {
+export function courseProgress(language: Language, deck: string, notes: readonly Note[], cards: readonly Card[], once: ReadonlySet<string>): CourseProgress | undefined {
   const units = COURSES[language];
   if (!units) return undefined;
   const byNote = new Map<string, Card[]>();
@@ -150,10 +153,10 @@ export function courseProgress(language: Language, deck: string, notes: readonly
     const ws = unit.words.map(([word, meaning]): CourseWord => {
       const found = words.get(courseKey(word)) ?? [];
       const own = found.flatMap((n) => (byNote.get(n.id) ?? []).filter((c) => !c.retired));
-      return { word, meaning, noteIds: found.map((n) => n.id), started: own.some((c) => c.sched.state !== 0), settled: own.some((c) => isSettled(c)) };
+      return { word, meaning, noteIds: found.map((n) => n.id), started: own.some((c) => c.sched.state !== 0), settled: own.some((c) => hasSettled(c, once)) };
     });
-    const points = unit.points.map((point) => ({ point, state: cardState(steps.get(`${GRAMMAR_STEP_PREFIX}${point}`) ?? []) }));
-    const frames = (unit.frames ?? []).map((frame) => ({ frame, state: cardState(steps.get(frameStepId(language, frame)) ?? []) }));
+    const points = unit.points.map((point) => ({ point, state: cardState(steps.get(`${GRAMMAR_STEP_PREFIX}${point}`) ?? [], once) }));
+    const frames = (unit.frames ?? []).map((frame) => ({ frame, state: cardState(steps.get(frameStepId(language, frame)) ?? [], once) }));
     const settled = ws.filter((w) => w.settled).length;
     return {
       unit, words: ws, points, frames,
@@ -230,17 +233,17 @@ export function courseDeck(notes: Iterable<Note>, language: Language): string | 
   return deck?.length ? deck.join('::') : undefined;
 }
 
-/** Every course's progress in the collection, by language, for the languages with a course and notes. */
-export function coursesIn(notes: Iterable<Note>, cards: readonly Card[]): CourseProgress[] {
+/** Every course's progress in the collection, by language, for the languages with a course and notes. `once` as `courseProgress` takes it. */
+export function coursesIn(notes: Iterable<Note>, cards: readonly Card[], once: ReadonlySet<string>): CourseProgress[] {
   const all = [...notes];
   return (Object.keys(COURSES) as Language[]).flatMap((language) => {
     const deck = courseDeck(all, language);
-    const progress = deck ? courseProgress(language, deck, all, cards) : undefined;
+    const progress = deck ? courseProgress(language, deck, all, cards, once) : undefined;
     return progress ? [progress] : [];
   });
 }
 
-/** The notes every course wants started first (`courseWordsWanted`): what the deck list and Review pass `boostFor` as `courseWords`. */
+/** The notes every course wants started first (`courseWordsWanted`): what the deck list and Review pass `boostFor` as `courseWords`. It asks only which words have started, so it needs no history. */
 export function courseWordsIn(notes: Iterable<Note>, cards: readonly Card[]): Set<string> {
-  return new Set(coursesIn(notes, cards).flatMap((p) => [...courseWordsWanted(p)]));
+  return new Set(coursesIn(notes, cards, new Set()).flatMap((p) => [...courseWordsWanted(p)]));
 }

@@ -1,8 +1,9 @@
 import type { CollectionPrefs } from '../core/collectionPrefs';
 import { CUSTOM_STUDY_DECK, isLimitChange, type CustomStudy } from '../core/customStudy';
+import type { GoalTarget } from '../core/dailyGoal';
 import type { FilteredDeckConfig } from '../core/filteredDeck';
 import type { PresetOptions } from '../core/presetOptions';
-import type { RowScope } from '../db/rowSnapshot';
+import { DECK_TABLES, type RowScope } from '../db/rowSnapshot';
 import { recorded } from './changeUndo';
 import { saveCollectionPrefs } from './collectionPrefsService';
 import { runCustomStudy } from './customStudyService';
@@ -153,6 +154,33 @@ export async function saveDeckOwnRecorded(
     onlyChanged: true,
   }, () => saveDeckOwn(store, deck, change, opts, now),
   (r) => (r.rescheduled ? `Saved ${deck}'s own settings and rescheduled ${cards(r.rescheduled)}.` : `Saved ${deck}'s own settings.`), now);
+}
+
+/**
+ * A deck's review limit raised to what its daily goal has time for (`GoalResult.reviewLimit`), for this deck
+ * only: "This deck only" in Anki (`saveDeckOwn`), or Deck options' own limit for a deck with no preset (`target`).
+ * `retune` works the goal out again as part of the same change, since it writes its new card limit to the same
+ * deck: recorded apart, it would leave Undo refusing the raise as changed since. The raise stands if `retune`
+ * fails, so it still goes on Undo, and the failure comes back as `problem`.
+ */
+export async function raiseReviewLimitRecorded(
+  store: NoteStore, deck: string, target: GoalTarget, limit: number,
+  o: { refresh: () => Promise<void>; retune: () => Promise<unknown> }, now: Date = new Date(),
+) {
+  let problem: unknown;
+  const [params, settings] = await Promise.all([store.listDeckParams(), store.listDeckSettings()]);
+  const { change } = await recorded(store, {
+    label: 'Raise review limit',
+    // Every deck: in the daily time budget, the retune sets the others' new card limits too.
+    franki: { decks: [...new Set([deck, ...params.keys(), ...settings.keys()])], tables: DECK_TABLES },
+    ankiKeys: async (db) => ({ decks: (await db.all<{ id: number }>('SELECT id FROM decks')).map((r) => [Number(r.id)]) }),
+    onlyChanged: true,
+  }, async () => {
+    if (target === 'anki') await saveDeckOwn(store, deck, { reviewLimit: limit }, { reschedule: false, refresh: o.refresh }, now);
+    else await store.saveDeckSettings(deck, { ...(await store.listDeckSettings()).get(deck), reviewsPerDay: limit });
+    await o.retune().catch((e) => { problem = e; });
+  }, () => `Raised ${deck}'s review limit to ${limit.toLocaleString('en-US')}.`, now);
+  return { change, problem };
 }
 
 const rescheduledLine = (n: number) => (n ? ` and rescheduled ${cards(n)}` : '');

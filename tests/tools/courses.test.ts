@@ -25,6 +25,8 @@ const card = (noteId: string, at: 'new' | 'learning' | number, over: Partial<Car
   ...over,
 } as unknown as Card);
 
+/** No card has settled before now. */
+const NEVER: ReadonlySet<string> = new Set();
 const unitWords = (i: number) => POLISH_COURSE[i].words.map(([w]) => w);
 
 describe('each course', () => {
@@ -101,17 +103,17 @@ describe('progress, read from the cards', () => {
     const notes = [word('a', 'Cześć'), word('b', 'tak', `${DECK}::Tier 2`), skill('s', 'grammar-pl.czy')];
     expect(courseDeck(notes, 'pl')).toBe(DECK);
     expect(courseDeck(notes, 'de')).toBeUndefined();
-    const p = courseProgress('pl', DECK, notes, [card('a', 'new'), card('b', 30)])!;
+    const p = courseProgress('pl', DECK, notes, [card('a', 'new'), card('b', 30)], NEVER)!;
     expect(p.units[0].inDeck).toBe(2);
     expect(p.units[0].words.find((w) => w.word === 'cześć')?.noteIds).toEqual(['a']);
     expect(p.units[0].settled).toBe(1);
     expect(p.units[0].points).toEqual([{ point: 'pl.present', state: 'none' }, { point: 'pl.czy', state: 'none' }, { point: 'pl.formal', state: 'none' }]);
-    expect(courseProgress('de', DECK, notes, [])).toBeUndefined();
+    expect(courseProgress('de', DECK, notes, [], NEVER)).toBeUndefined();
   });
 
   it('reads a point or frame card as waiting, new, learning or settled, and none when there is no card', () => {
     const notes = [skill('g', 'grammar-pl.czy'), skill('f', frameStepId('pl', 'want-to'))];
-    const at = (g: Card[], f: Card[]) => { const p = courseProgress('pl', DECK, notes, [...g, ...f])!; return [p.units[0].points.find((x) => x.point === 'pl.czy')!.state, p.units[2].frames[0].state]; };
+    const at = (g: Card[], f: Card[]) => { const p = courseProgress('pl', DECK, notes, [...g, ...f], NEVER)!; return [p.units[0].points.find((x) => x.point === 'pl.czy')!.state, p.units[2].frames[0].state]; };
     expect(at([card('g', 'new', { suspended: true })], [])).toEqual(['waiting', 'none']);
     expect(at([card('g', 'learning')], [card('f', 'new')])).toEqual(['learning', 'new']);
     expect(at([card('g', 3)], [card('f', 9)])).toEqual(['learning', 'settled']);
@@ -122,22 +124,37 @@ describe('progress, read from the cards', () => {
     const settledWords = (n: number) => hello.map((_, i) => card(`w${i}`, i < n ? 10 : 'new'));
     const need = Math.ceil(hello.length * 0.9);
     // Only czy has a card here: a point with none (the present, pan and pani) doesn't hold the unit back.
-    expect(courseProgress('pl', DECK, notes, [...settledWords(need), card('g', 10)])!.units[0].done).toBe(true);
-    expect(courseProgress('pl', DECK, notes, [...settledWords(need - 1), card('g', 10)])!.units[0].done).toBe(false);
-    expect(courseProgress('pl', DECK, notes, [...settledWords(hello.length), card('g', 'learning')])!.units[0].done).toBe(false);
+    expect(courseProgress('pl', DECK, notes, [...settledWords(need), card('g', 10)], NEVER)!.units[0].done).toBe(true);
+    expect(courseProgress('pl', DECK, notes, [...settledWords(need - 1), card('g', 10)], NEVER)!.units[0].done).toBe(false);
+    expect(courseProgress('pl', DECK, notes, [...settledWords(hello.length), card('g', 'learning')], NEVER)!.units[0].done).toBe(false);
     // With no grammar card at all, nothing in Review could settle it, so it doesn't hold the unit back.
-    const noGrammar = courseProgress('pl', DECK, notes.slice(0, -1), settledWords(need))!;
+    const noGrammar = courseProgress('pl', DECK, notes.slice(0, -1), settledWords(need), NEVER)!;
     expect(noGrammar.units[0].done).toBe(true);
     expect(noGrammar.current).toBe(1);
   });
 
+  it('keeps a finished unit finished when a word or its grammar card is forgotten later, but not one reset to new', () => {
+    const notes = [...hello.map((w, i) => word(`w${i}`, w)), skill('g', 'grammar-pl.czy')];
+    const was = [...hello.map((_, i) => card(`w${i}`, 10)), card('g', 10)];
+    const once = new Set(was.map((c) => c.id));
+    const slipped = (n: number, state: number) => was.map((c, i): Card => (i < n || c.noteId === 'g' ? { ...c, sched: { ...c.sched, state, scheduledDays: state === 0 ? 0 : 1 } } : c));
+    const read = (cards: Card[], settled = once) => courseProgress('pl', DECK, notes, cards, settled)!;
+    expect(read(slipped(5, 3)).units[0]).toMatchObject({ done: true, settled: hello.length });
+    expect(read(slipped(5, 3)).current).toBe(1);
+    expect(read(slipped(5, 3)).units[0].points.find((x) => x.point === 'pl.czy')!.state).toBe('settled');
+    // Without the history, the course went back to this unit.
+    expect(read(slipped(5, 3), new Set()).current).toBe(0);
+    // Forget starts a card over.
+    expect(read(slipped(5, 0)).units[0]).toMatchObject({ done: false, settled: hello.length - 5 });
+  });
+
   it("wants the first unit's unstarted words, then the next unit's once every word of it is started", () => {
     const notes = [word('a', 'cześć'), word('b', 'tak'), word('c', 'rodzina'), word('d', 'mama'), word('z', 'zebra')];
-    const first = courseProgress('pl', DECK, notes, [card('a', 'learning'), card('b', 'new'), card('c', 'new'), card('d', 'new'), card('z', 'new')])!;
+    const first = courseProgress('pl', DECK, notes, [card('a', 'learning'), card('b', 'new'), card('c', 'new'), card('d', 'new'), card('z', 'new')], NEVER)!;
     expect(wordsUnit(first)?.unit.id).toBe('pl-hello');
     expect([...courseWordsWanted(first)]).toEqual(['b']);
     // Started is enough: the next unit's words don't wait for these to settle.
-    const next = courseProgress('pl', DECK, notes, [card('a', 'learning'), card('b', 'learning'), card('c', 'new'), card('d', 'new'), card('z', 'new')])!;
+    const next = courseProgress('pl', DECK, notes, [card('a', 'learning'), card('b', 'learning'), card('c', 'new'), card('d', 'new'), card('z', 'new')], NEVER)!;
     expect(wordsUnit(next)?.unit.id).toBe('pl-family');
     expect([...courseWordsWanted(next)].sort()).toEqual(['c', 'd']);
     expect([...courseWordsWanted(undefined)]).toEqual([]);
@@ -146,7 +163,7 @@ describe('progress, read from the cards', () => {
 
   it("offers the words the deck lacks from the current unit on, in course order, and none from a unit that's done", () => {
     const notes = [word('a', 'tak')];
-    const p = courseProgress('pl', DECK, notes, [card('a', 'new')])!;
+    const p = courseProgress('pl', DECK, notes, [card('a', 'new')], NEVER)!;
     const offered = courseSuggestions(p, 1000);
     expect(offered[0]).toEqual({ word: 'cześć', meaning: 'hi; bye', unit: 'Hello' });
     expect(offered.some((w) => w.word === 'tak')).toBe(false);
@@ -159,7 +176,7 @@ describe('progress, read from the cards', () => {
 
   it("measures a unit's words against the share it needs, and its grammar card as one word", () => {
     const notes = [...hello.map((w, i) => word(`w${i}`, w)), skill('g', 'grammar-pl.czy')];
-    const at = (n: number, g: Card) => courseProgress('pl', DECK, notes, [...hello.map((_, i) => card(`w${i}`, i < n ? 10 : 'new')), g])!.units[0];
+    const at = (n: number, g: Card) => courseProgress('pl', DECK, notes, [...hello.map((_, i) => card(`w${i}`, i < n ? 10 : 'new')), g], NEVER)!.units[0];
     expect(unitShare(at(0, card('g', 'new')))).toBe(0);
     const need = Math.ceil(hello.length * 0.9);
     expect(unitShare(at(9, card('g', 10)))).toBeCloseTo(10 / (need + 1));
@@ -169,12 +186,12 @@ describe('progress, read from the cards', () => {
 
   it('counts the grammar points settled, each once', () => {
     const notes = [skill('g', 'grammar-pl.czy'), skill('h', 'grammar-pl.past')];
-    expect(pointsSettled(courseProgress('pl', DECK, notes, [card('g', 10), card('h', 'learning')])!)).toEqual({ settled: 1, of: coursePointOrder('pl').length });
+    expect(pointsSettled(courseProgress('pl', DECK, notes, [card('g', 10), card('h', 'learning')], NEVER)!)).toEqual({ settled: 1, of: coursePointOrder('pl').length });
   });
 
   it('lists a course for each language with one and notes in the collection', () => {
-    expect(coursesIn([word('a', 'tak')], []).map((p) => p.language)).toEqual(['pl']);
-    expect(coursesIn([omniNote({ Language: 'German' })], [])).toEqual([]);
+    expect(coursesIn([word('a', 'tak')], [], NEVER).map((p) => p.language)).toEqual(['pl']);
+    expect(coursesIn([omniNote({ Language: 'German' })], [], NEVER)).toEqual([]);
     expect(Object.keys(COURSES)).toEqual(['pl', 'th']);
   });
 

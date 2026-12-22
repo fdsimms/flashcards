@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { makeCards } from '../../src/core/cards';
-import { GURU_INTERVAL_DAYS, isInProgress, parseGateCap } from '../../src/core/progress';
+import { GURU_INTERVAL_DAYS, hasSettled, isInProgress, parseGateCap, settledInLog, settledOnce } from '../../src/core/progress';
 import { review } from '../../src/core/scheduler';
 import type { Card } from '../../src/core/types';
 import { NOW, omniNote } from '../support/fixtures';
@@ -33,5 +33,45 @@ describe('parseGateCap', () => {
     expect(parseGateCap('12.5')).toEqual({ error: 'Enter a whole number from 1 to 5000.' });
     expect(parseGateCap('0')).toHaveProperty('error');
     expect(parseGateCap('9000')).toHaveProperty('error');
+  });
+});
+
+describe('hasSettled', () => {
+  const [made] = makeCards(omniNote(), NOW);
+  const at = (state: number, scheduledDays: number) => withSched(made, { state, scheduledDays });
+  const once = new Set([made.id]);
+  it('is a card a week or more out now, or one that has been before', () => {
+    expect(hasSettled(at(2, GURU_INTERVAL_DAYS), new Set())).toBe(true);
+    expect(hasSettled(at(2, 2), new Set())).toBe(false);
+    expect(hasSettled(at(2, 2), once)).toBe(true);
+    expect(hasSettled(at(3, 1), once)).toBe(true);
+  });
+  it('is not a card that is new again', () => {
+    expect(hasSettled(at(0, 0), once)).toBe(false);
+  });
+});
+
+describe('settledOnce', () => {
+  it("reads Anki's log for a card in the kept collection, and Franki's own for the rest", () => {
+    const cards = [{ id: 'a', ankiId: '1' }, { id: 'b', ankiId: '2' }, { id: 'c' }];
+    // b was forgotten on another device: Anki's log knows, Franki's doesn't.
+    expect([...settledOnce(cards, new Set(['b', 'c']), new Set(['1']))]).toEqual(['a', 'c']);
+    expect([...settledOnce(cards, new Set(['b', 'c']), undefined)]).toEqual(['b', 'c']);
+  });
+});
+
+describe('settledInLog', () => {
+  const entry = (cardId: string, day: number, days: number, state = 2) => ({
+    cardId, state, reviewedAt: new Date(2026, 9, day, 18).toISOString(), due: new Date(2026, 9, day + days, 18).toISOString(),
+  });
+  it('finds a card once an answer has put it a week out, across a change of clocks too', () => {
+    // The clocks change on October 25 in much of Europe and November 1 in North America.
+    expect([...settledInLog([entry('a', 1, 7), entry('a', 8, 1), entry('b', 1, 6), entry('c', 20, 7), entry('d', 28, 7)])].sort()).toEqual(['a', 'c', 'd']);
+  });
+  it('starts over at an answer to the card as a new one', () => {
+    expect([...settledInLog([entry('a', 1, 9), entry('a', 10, 0, 0)])]).toEqual([]);
+    expect([...settledInLog([entry('a', 1, 9), entry('a', 10, 0, 0), entry('a', 12, 8)])]).toEqual(['a']);
+    // Easy on a new card can settle it at once.
+    expect([...settledInLog([entry('a', 1, 8, 0)])]).toEqual(['a']);
   });
 });

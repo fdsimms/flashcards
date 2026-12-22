@@ -5,6 +5,7 @@ import { DEFAULT_COLLECTION_SETTINGS } from '../core/config';
 import { isLinked, withoutPair, type ConfusedPair } from '../core/confusedPairs';
 import type { Cram } from '../core/cram';
 import type { PracticeRecord } from '../core/forms';
+import { settledInLog } from '../core/progress';
 import type { GrammarAnswer } from '../core/grammarDrills';
 import { DEFAULT_FONT_SETTINGS, type FontSettings } from '../core/fonts';
 import { DEFAULT_THAI_TEXT_SIZE, type ThaiTextSize } from '../core/script';
@@ -54,6 +55,8 @@ export interface Repo {
   deleteReview(id: number): Promise<void>;
   /** Answers logged here at or after `since`, oldest first (for stats). */
   listReviews(since: Date): Promise<ReviewLogEntry[]>;
+  /** The ids of the cards an answer logged here has settled since they were last new (`settledInLog`, src/core/progress.ts). */
+  listSettledOnce(): Promise<Set<string>>;
   /**
    * Every answer logged here on a card that has had a reason chosen (`ReviewLogEntry.miss`), oldest
    * first, with that reason if the answer had one: what a card's "Last time" reminder is read from.
@@ -372,6 +375,9 @@ export class MemoryRepo implements Repo {
     return [...this.reviews].sort(([a], [b]) => a - b)
       .filter(([, r]) => withMiss.has(r.cardId))
       .map(([, r]) => ({ cardId: r.cardId, reviewedAt: r.reviewedAt, ...(r.miss ? { miss: r.miss } : {}) }));
+  }
+  async listSettledOnce() {
+    return settledInLog(this.reviews.values());
   }
   async listReviews(since: Date) {
     return [...this.reviews.values()]

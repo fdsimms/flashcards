@@ -23,6 +23,7 @@ import type { Repo } from './repo';
 import { transact } from './transact';
 import { readRows, writeRows, type RowDb } from './rowSnapshot';
 import { ankiCollectionPlan, CARD_COLUMNS, CARD_RETIRE_SQL, CARD_STATE_SAVE_SQL, CARD_ROWS_SQL, CARD_UPSERT_SQL, NOTE_COLUMNS, NOTE_ROWS_SQL, NOTE_UPSERT_SQL, rowValues, type SqlValue, cardStateSaveParams } from './ankiApply';
+import { SETTLED_IN_LOG_SQL } from './settledSql';
 
 const SCHEMA = `
 PRAGMA journal_mode = WAL;
@@ -618,6 +619,10 @@ export async function openRepo(name = 'flashcards.db'): Promise<Repo & BackupSto
         cardId: r.card_id, rating: r.rating as ReviewLogEntry['rating'], reviewedAt: r.reviewed_at,
         state: r.state, due: r.due, stability: r.stability, difficulty: r.difficulty, interday: !!r.interday, deck: r.deck ?? undefined,
       }));
+    },
+    async listSettledOnce() {
+      const rows = await db.getAllAsync<{ card_id: string }>(SETTLED_IN_LOG_SQL);
+      return new Set(rows.map((r) => r.card_id));
     },
     async listMissAnswers() {
       // Every answer on a card that has had a reason chosen, oldest first: the reminder counts the

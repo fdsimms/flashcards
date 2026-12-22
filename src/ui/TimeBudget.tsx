@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ScrollView, View } from 'react-native';
-import { goalTarget, type GoalFit, type GoalResult, meanLoad } from '../core/dailyGoal';
+import { goalTarget, type GoalFit, type GoalResult, meanLoad, reviewLimitHold } from '../core/dailyGoal';
 import type { DeckRow } from '../core/deckTree';
 import { failureText } from '../core/failure';
 import { BUDGET_LEVELS, BUDGET_WEIGHTS, budgetCandidates, budgetCardLoads, budgetKey, budgetLoads, DEFAULT_BUDGET_LEVEL, DEFAULT_BUDGET_MINUTES, levelOf, parseBudgetMinutes, type BudgetLevel, type TimeBudget as Budget } from '../core/timeBudget';
@@ -9,11 +9,15 @@ import type { AnkiLink } from '../db/ankiLink';
 import type { Repo } from '../db/repo';
 import { Outcome } from './DeckDailyGoal';
 import { Card, ErrorNote, Group, Help, Loading, NavRow, Screen, Section, SECTION_GAP, Segments, SwitchRow, Text, TextButton } from './kit';
+import { HoldStrip } from './HoldUndo';
+import { raiseReviewLimit } from './raiseReviewLimit';
+import { ReviewLimitNotice } from './ReviewLimitNotice';
 import { NumberRow, PickerRow } from './SettingRows';
 import { readable, space, type, useTheme } from './theme';
 import { addToBudget, removeFromBudget, setBudgetFit, setBudgetLevel, setBudgetMinutes, turnBudgetOff, turnBudgetOn } from './timeBudget';
 import { useMaintainedDecks } from './maintainingPref';
 import { useKeyboardScroll } from './useKeyboardScroll';
+import type { UndoState } from './useUndo';
 import { WorkingLine } from './WorkingMark';
 
 const LEVEL_LABEL: Record<BudgetLevel, string> = { less: 'Less', normal: 'Normal', more: 'More' };
@@ -25,9 +29,10 @@ const deckName = (deck: string) => deck.split('::').pop() ?? deck;
  * Settings, Decks and cards, Daily time budget (src/core/timeBudget.ts): one total of minutes a day across the
  * decks in it. Reviews come first; what is left goes to new cards, shared by each deck's weight. Every change
  * is made through `src/ui/timeBudget.ts`, which tunes the decks together afterward, and this screen reads
- * the result back. `decks` is the deck list, for the decks that could be added.
+ * the result back. `decks` is the deck list, for the decks that could be added. A deck whose own review limit
+ * holds its new cards back says so in its row, with a button that raises it.
  */
-export function TimeBudget({ repo, decks, onChanged }: { repo: Repo & AnkiLink; decks: DeckRow[]; onChanged: () => void }) {
+export function TimeBudget({ repo, undo, decks, onChanged }: { repo: Repo & AnkiLink; undo: UndoState; decks: DeckRow[]; onChanged: () => void }) {
   const c = useTheme();
   const { scrollProps, bottomPadding } = useKeyboardScroll();
   const [budget, setBudget] = useState<Budget | undefined | null>(null);
@@ -53,16 +58,19 @@ export function TimeBudget({ repo, decks, onChanged }: { repo: Repo & AnkiLink; 
       setParams(p);
       if (b) setText(String(b.minutes));
     }, (e) => { if (live.current) setLoadError(failureText(e, { what: "Couldn't load the daily time budget.", next: 'Try again.' })); });
-  }, [repo, attempt]);
+  }, [repo, attempt, undo.version]);
 
   // A change goes through the budget's own queue, which tunes the decks together, then the screen and the deck list read back.
-  const run = (job: () => Promise<void>) => {
+  // `what` is empty for a job whose own failure says it (`raiseReviewLimit`).
+  const run = (job: () => Promise<void>, what = "Couldn't change the daily time budget.") => {
     setBusy(true);
     setProblem(undefined);
     job()
-      .catch((e) => { if (live.current) setProblem(failureText(e, { what: "Couldn't change the daily time budget.", next: 'Try again.' })); })
+      .catch((e) => { if (live.current) setProblem(failureText(e, { what, next: 'Try again.' })); })
       .finally(() => { if (live.current) { setBusy(false); setAttempt((n) => n + 1); } onChanged(); });
   };
+
+  const raiseLimit = (deck: string, limit: number) => run(() => raiseReviewLimit(repo, deck, limit, (change) => undo.record(change, { strip: true })), '');
 
   const commit = () => {
     if (!budget) return;
@@ -83,7 +91,7 @@ export function TimeBudget({ repo, decks, onChanged }: { repo: Repo & AnkiLink; 
   const candidates = budget ? budgetCandidates(decks, budget, (d) => goalTarget(d, settings.get(d), params) === 'anki') : [];
 
   return (
-    <Screen title="Daily time budget">
+    <Screen title="Daily time budget" floating={undo.offer ? <HoldStrip offer={undo.offer} onUndo={undo.onOffer} /> : undefined}>
       {budget === null ? <Loading error={loadError} onRetry={() => setAttempt((n) => n + 1)} /> : (
         <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingBottom: space.l + bottomPadding, gap: SECTION_GAP }} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive" {...scrollProps}>
           <Section>
@@ -141,6 +149,7 @@ export function TimeBudget({ repo, decks, onChanged }: { repo: Repo & AnkiLink; 
                 {[...budget.decks].map(([deck, weight], i) => {
                   const t = settings.get(deck)?.goalTuned;
                   const mine = t && t.budget === budgetKey(budget, maintained) ? t : undefined;
+                  const hold = mine && !busy ? reviewLimitHold(deck, settings.get(deck), params) : undefined;
                   const average = mine ? Math.round(meanLoad(mine.loads, mine.averagedDays)) : undefined;
                   const cardsAverage = mine?.cardLoads?.length ? Math.round(meanLoad(mine.cardLoads, mine.averagedDays)) : undefined;
                   return (
@@ -153,6 +162,7 @@ export function TimeBudget({ repo, decks, onChanged }: { repo: Repo & AnkiLink; 
                         value={levelOf(weight)}
                         onChange={(level) => { if (BUDGET_WEIGHTS[level] !== weight) run(() => setBudgetLevel(repo, deck, level)); }}
                       />
+                      {hold ? <ReviewLimitNotice hold={hold} unit="minutes" budget row={deckName(deck)} onRaise={(limit) => raiseLimit(deck, limit)} /> : null}
                       <View style={{ paddingHorizontal: space.l, paddingBottom: space.s }}>
                         <TextButton label="Remove from the budget" onPress={() => run(() => removeFromBudget(repo, deck))} />
                       </View>

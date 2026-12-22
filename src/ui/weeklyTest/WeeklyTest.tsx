@@ -84,7 +84,7 @@ export function WeeklyTest({ language }: { language: Language }) {
   };
 
   const body = (() => {
-    if (!tests || !collection.loaded) return <Loading />;
+    if (!tests || !courses) return <Loading />;
     if (result) {
       const missed = result.questions.filter((x) => answers.some((a) => a.key === x.key && !a.right));
       return (

@@ -14,7 +14,7 @@ import { useWeeklyTestsDue } from './useWeeklyTestsDue';
  * opens once the day's reviews in its language are done. Nothing when there are none; the plan's own language's test
  * is an item in the plan (`except`).
  */
-export function WeeklyTestsCard({ courses, except }: { courses: readonly CourseProgress[]; except?: Language }) {
+export function WeeklyTestsCard({ courses, except }: { courses: readonly CourseProgress[] | undefined; except?: Language }) {
   const c = useTheme();
   const router = useRouter();
   const due = useWeeklyTestsDue(courses);

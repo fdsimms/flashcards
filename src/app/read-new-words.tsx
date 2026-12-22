@@ -9,6 +9,7 @@ import { useApp } from '../ui/AppContext';
 import { deckShortName } from '../ui/deckShortName';
 import { useHeldWords } from '../ui/held';
 import { SuggestedWords } from '../ui/reader/SuggestedWords';
+import { loadSettledOnce } from '../ui/settledOnce';
 import { useNoteQueue } from '../ui/useNoteQueue';
 import { leaveScreen } from '../ui/leaveScreen';
 import { READ_PATH } from '../ui/tabPaths';
@@ -24,10 +25,11 @@ export default function ReadNewWordsRoute() {
   // Only reads: the note editor is the one place a note is saved (CLAUDE.md, Read & Listen).
   const loadDeck = useCallback(async () => {
     const [notes, cards] = await Promise.all([repo.listNotes(), repo.listCards()]);
+    const once = await loadSettledOnce(repo, cards);
     const own = notes.filter((n) => isInDeck(n.deck, deck ?? ''));
     // The language's course, whichever of its decks this is (the Polski deck or one of its Tier subdecks). A deck
     // started from zero has no notes of the language yet, so its course is read on this deck: its first unit comes first.
-    const course = coursesIn(notes, cards).find((p) => p.language === language) ?? (deck && language ? courseProgress(language, deck, notes, cards) : undefined);
+    const course = coursesIn(notes, cards, once).find((p) => p.language === language) ?? (deck && language ? courseProgress(language, deck, notes, cards, once) : undefined);
     return { entries: entryKeys(own.map(headword)), perNote: cardsPerNote(deck ?? '', notes, cards), course: courseSuggestions(course) };
   }, [repo, deck, language]);
   if (!reader.api) return <Redirect href="/read-settings" />;

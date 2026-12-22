@@ -30,7 +30,8 @@ export function tuneBudgetNow(repo: Repo & AnkiLink): Promise<GoalResult[]> {
   return queued(() => tuneBudgetOnce(repo));
 }
 
-async function tuneBudgetOnce(repo: Repo & AnkiLink): Promise<GoalResult[]> {
+/** `tuneBudgetNow` for a caller already in the queue. */
+export async function tuneBudgetOnce(repo: Repo & AnkiLink): Promise<GoalResult[]> {
   await reviewWrites.idle();
   const now = new Date();
   const [budget, settings, params, collection] = await Promise.all([repo.ankiTimeBudget(), repo.listDeckSettings(), repo.listDeckParams(), repo.collectionSettings()]);

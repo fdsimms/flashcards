@@ -112,6 +112,8 @@ export interface AnkiLink {
   markSentToAnki(): Promise<void>;
   /** The kept collection's review log from `since` on: Anki's whole history plus Franki's answers (for stats). */
   ankiReviewLog(since: Date): Promise<RevlogRow[]>;
+  /** Anki's ids of the cards its review log says have settled at least once (`hasSettled`, src/core/progress.ts); undefined without a collection. */
+  ankiSettledOnce(): Promise<Set<string> | undefined>;
   /** Every deck in the kept collection, named as Franki names them ("A::B"); none without one. */
   ankiDecks(): Promise<{ id: number; name: string }[]>;
   /**
@@ -465,6 +467,12 @@ export function makeAnkiLink(db: SQLite.SQLiteDatabase, collectionSettings: () =
       await attach();
       if (!attached) return [];
       return db.getAllAsync<RevlogRow>(SQL.revlogSince, since.getTime());
+    },
+
+    async ankiSettledOnce() {
+      await attach();
+      if (!attached) return undefined;
+      return new Set((await db.getAllAsync<{ cid: number }>(SQL.settledOnce)).map((r) => String(r.cid)));
     },
 
     async ankiDeckStudied(today) {

@@ -9,7 +9,7 @@ import type { RevlogRow } from '../../src/core/stats';
 import type { Card } from '../../src/core/types';
 import { importAnkiJson } from '../../src/import/ankiJson';
 import queueVectors from '../fixtures/anki/queue-vectors.json';
-import { releasedReverseCards } from '../../src/core/priority';
+import { COURSE_WORDS_PERCENT, releasedReverseCards } from '../../src/core/priority';
 import { NOW, omniNote } from '../support/fixtures';
 
 const H = 4;
@@ -294,6 +294,11 @@ describe('deckRows', () => {
       ['Languages', 3],
       ['Languages::Thai', 3],
     ]);
+  });
+  it("leaves a new card that's held back out of the unstudied count: it can't come up yet", () => {
+    const cards = newCards(5);
+    const rows = deckRows({ ...input({ Thai: cards }), held: new Set([cards[0].id, cards[1].id]) });
+    expect(rows[0].unstudied).toBe(3);
   });
   it("gives each deck its own daily new limit: its preset's, else its parent's, else the default, never today's", () => {
     const params = new Map([['Languages', { newPerDay: 15, newLimitToday: { limit: 40, day: '2026-11-11' } }], ['Languages::Polski', { newPerDay: 8 }]]);
@@ -653,6 +658,47 @@ describe('treeQueue, released reverse and listening cards first', () => {
     const ids = treeQueue('Thai', { ...input({ 'Thai::Tier 1': fresh, 'Thai::Tier 3': many }, limits), releasedFirst: releasedReverseCards(many, notes) }).fresh.map((c) => c.id);
     expect(ids.filter((id) => id.endsWith(':reverse'))).toHaveLength(2);
     expect(ids).toHaveLength(4);
+  });
+});
+
+describe('treeQueue, waiting drill cards first', () => {
+  const words = newCards(20).map((c, i) => ({ ...c, position: i }));
+  const drills = newCards(6).map((c, i) => ({ ...c, position: 100 + i }));
+  const course = new Set(words.map((c) => c.noteId));
+  /** A deck whose course words may take the whole day, with `waiting` released drill cards behind them. */
+  const run = (waiting: number, newPerDay: number, over: Partial<TreeQueueInput> = {}) => treeQueue('Polski', {
+    ...input({ Polski: words, 'Polski::Skills': drills.slice(0, waiting) }, { Polski: { newPerDay, reviewsPerDay: 200 }, 'Polski::Skills': { newPerDay: 20, reviewsPerDay: 200 } }),
+    boostFor: () => ({ noteIds: course, percent: COURSE_WORDS_PERCENT }), drillsFirst: new Set(drills.map((c) => c.id)), ...over,
+  }).fresh.map((c) => c.id);
+  const isDrill = (id: string) => drills.some((c) => c.id === id);
+
+  it("take up to 30% of the day's new cards, and the course's words the rest", () => {
+    const ids = run(6, 10);
+    expect(ids).toHaveLength(10);
+    expect(ids.slice(0, 3)).toEqual(drills.slice(0, 3).map((c) => c.id));
+    expect(ids.slice(3)).toEqual(words.slice(0, 7).map((c) => c.id));
+  });
+  it('take only what is waiting, and none of the room when nothing is', () => {
+    expect(run(1, 10).filter(isDrill)).toHaveLength(1);
+    expect(run(0, 10)).toEqual(words.slice(0, 10).map((c) => c.id));
+  });
+  it('take one of a small limit, and never go over it', () => {
+    expect(run(6, 2).map(isDrill)).toEqual([true, false]);
+    expect(run(6, 0)).toEqual([]);
+  });
+  it('without the share, wait behind words that fill the day', () => {
+    expect(run(6, 10, { drillsFirst: undefined }).filter(isDrill)).toEqual([]);
+  });
+  it("still keep to their own deck's limit", () => {
+    const limitsFor = (d: string) => ({ newPerDay: d === 'Polski' ? 10 : 1, reviewsPerDay: 200 });
+    expect(run(6, 10, { limitsFor }).filter(isDrill)).toHaveLength(1);
+  });
+  it('come from queueInput: the new cards of drill notes, not of a skill card that is one fact', () => {
+    const cards = [...newCards(3), ...reviewCards(1, 10)];
+    const tags = [['skill', 'skill::drill::grammar-pl.czy'], ['skill'], [], ['skill', 'skill::drill::time-hours']];
+    const notes = cards.map((c, i) => ({ id: c.noteId, deck: 'Polski', model: 'Basic', fields: { Front: c.noteId, Back: '' }, tags: tags[i] }));
+    const built = queueInput({ cramNew: undefined, maintained: () => false, ownLimitsFor: () => undefined, notes, cards, params: new Map(), studied: new Map(), collection: { ...DEFAULT_COLLECTION_SETTINGS, dayStartsAtHour: H }, now: NOW });
+    expect([...built.drillsFirst!]).toEqual([cards[0].id]);
   });
 });
 
