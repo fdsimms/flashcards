@@ -97,21 +97,27 @@ export function usePhoneSpeech(repo: Repo) {
     await wake();
     if (mine === latestSpeech) say();
   };
+  // Stops the voice for a new request, and says whether that one is still wanted: a newer one, or the screen closing, may have come meanwhile.
+  const afterStop = async (): Promise<boolean> => {
+    const mine = ++latestSpeech;
+    await stopSpeechIfRunning();
+    return mine === latestSpeech;
+  };
   return useMemo(() => ({
     /** An Omnilanguage card's word, in its note's language. */
     sayWord: (text: string, lang: string | undefined, normalSpeed = false) => afterWake(() => speakUntilStarted(text, wordSpeech(voices.current, settings.current, lang, normalSpeed))),
     /** A line of conversation (Situations), in its language: at the chosen speed, or that times `slow` (`SLOW_RATE`) for a slow one. */
     sayLine: async (text: string, lang: string, slow: boolean) => {
-      await stopSpeechIfRunning();
+      if (!(await afterStop())) return;
       await afterWake(() => speakUntilStarted(text, lineSpeech(voices.current, settings.current, lang, slow ? SLOW_RATE : NORMAL_RATE)));
     },
-    /** Drops a retry still waiting on an utterance the voice never started, for a sound that plays instead. */
+    /** Drops a request not spoken yet, or a retry of one the voice never started, for a sound that plays instead. */
     cancelPending: () => { latestSpeech++; },
     /** Stops whatever is being read. */
     stop: () => { latestSpeech++; Speech.stop().catch(() => {}); },
     /** Anki's {{tts}} tags, one after another. */
     readTags: async (tags: TtsTag[]) => {
-      await stopSpeechIfRunning();
+      if (!(await afterStop())) return;
       await afterWake(() => { for (const t of tags) Speech.speak(t.text, speechTracking(tagSpeech(voices.current, settings.current, t))); });
     },
   }), []); // eslint-disable-line react-hooks/exhaustive-deps -- `wake` is stable and the rest are refs
