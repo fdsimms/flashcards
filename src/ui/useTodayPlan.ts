@@ -31,8 +31,8 @@ import { useQuiet } from './quietPrefs';
 import { useCollection, useCrams } from './useCrams';
 import { useListenWords } from './useListenWords';
 import { useReadWithWords } from './useReadWithWords';
-import { useReviewPace } from './useReviewPace';
 import { useStudyDay } from './useStudyDay';
+import { useStudyPace } from './useStudyPace';
 import { useUnitLessons } from './useUnitLessons';
 import { useWeekState } from './weekStorage';
 import { markDeckTap } from './useAnswerTiming';
@@ -174,8 +174,8 @@ export function useTodayPlan() {
   const focusKey = focus && focusTarget ? focus.key : undefined;
   const testKey = test?.week;
   const keep = !!saved && saved.day === day && saved.language === language && saved.minutes === plan?.prefs.minutes && saved.focus === focusKey && saved.cram === cram?.id && saved.test === testKey;
-  // How long the learner's reviews take in the deck, read only when a plan is to be made.
-  const pace = useReviewPace(repo, deck?.deck, collection, { day, dayStartsAtHour: hour, wanted: !keep });
+  // How long the learner's reviews and new words take in the deck, read only when a plan is to be made.
+  const pace = useStudyPace(repo, deck?.deck, collection, { day, dayStartsAtHour: hour, wanted: !keep });
 
   const offer = useMemo<PlanOffer | null>(() => {
     if (!deck || !language || !shelfIn || pace === undefined || words === null || !marksIn || !collection.loaded || !weekly || (unit && !unitLessons.asked)) return null;
@@ -187,7 +187,8 @@ export function useTodayPlan() {
     return {
       due: deck.due,
       fresh: deck.fresh,
-      secondsPerReview: pace,
+      secondsPerReview: pace.review,
+      secondsPerNew: pace.new,
       lessons: newLessons(collection.notes, collection.cards, deck.deck),
       ...(read ? { read: { title: read.title, minutes: minutesFor(read.lines), coverage: read.coverage } } : {}),
       ...(watch ? { watch: { id: watch.id, title: watch.title, minutes: minutesFor(watch.lines), what: watch.podcast ? 'podcast' as const : 'video' as const } } : {}),

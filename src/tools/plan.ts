@@ -1,6 +1,6 @@
 // Today's plan (docs/read-and-listen/architecture.md, "Today's plan"): Today's one list of what to do,
 // picked from everything Franki has, sized to the time set, in one language, and ticked off from what
-// Franki already records. Reviews come first, timed at the learner's own pace (`reviewPace`, src/core/dailyGoal.ts),
+// Franki already records. Reviews come first, they and new words timed at the learner's own pace (`studyPace`, src/core/dailyGoal.ts),
 // then a running cram's step in the language; when they'd fill the time, new words wait. Then new words, with room
 // saved before they're counted for one thing to take in (a text, a video or podcast, or a
 // Your words lesson), or a backlog of new words would fill every day, and one thing to produce (a drill from what's been missed, a Situations scene or Just
@@ -40,9 +40,10 @@ export const DEFAULT_PLAN_PREFS: PlanPrefs = {
   kinds: { cram: true, read: true, watch: true, listen: true, drill: true, speak: true, write: true },
 };
 
-/** About how long things take, for sizing the day (a review's time is the learner's own, `PlanOffer.secondsPerReview`): a new card's first answers take longer than a review. */
-export const SECONDS_PER_NEW = 20;
-/** A new grammar point's card opens with its lesson, then four sentences: about two minutes, not a new word's twenty seconds. */
+/**
+ * About how long things take, for sizing the day. A review's and a new word's times are the learner's own (`PlanOffer`).
+ * A new grammar point's card opens with its lesson, then four sentences: about two minutes, not a new word's seconds.
+ */
 export const SECONDS_PER_LESSON = 120;
 const MINUTES: Record<'cram' | 'drill' | 'speak' | 'write' | 'lesson' | 'unitRead', number> = { cram: 5, drill: 3, speak: 8, write: 8, lesson: 10, unitRead: 5 };
 /** Less time left than this, and nothing more is added. Also the most that's saved for the thing to take in before new words are counted: a longer episode runs over, as it always could. */
@@ -68,8 +69,9 @@ export interface PlanOffer {
   fresh: number;
   /** How many of `fresh` are a grammar point's card (`newLessons`), which take `SECONDS_PER_LESSON` each. They are counted first: the queue gathers skill cards with the rest, and the estimate should not come up short. */
   lessons?: number;
-  /** How long a review takes the learner in this deck (`reviewPace`). */
+  /** How long a review takes the learner in this deck, and a new word in all (`studyPace`). */
   secondsPerReview: number;
+  secondsPerNew: number;
   read?: { title: string; minutes: number; coverage: number };
   watch?: { id: number; title: string; minutes: number; what: 'video' | 'podcast' };
   listen?: { words: number; minutes: number };
@@ -204,7 +206,7 @@ export function planDay(prefs: PlanPrefs, offer: PlanOffer, dayNumber: number): 
   const saved = left >= ROOM_TO_TAKE_IN && room * 2 <= left ? room : 0;
   if (offer.fresh > 0) {
     const lessons = Math.min(offer.lessons ?? 0, offer.fresh);
-    const seconds = (n: number) => Math.min(n, lessons) * SECONDS_PER_LESSON + Math.max(0, n - lessons) * SECONDS_PER_NEW;
+    const seconds = (n: number) => Math.min(n, lessons) * SECONDS_PER_LESSON + Math.max(0, n - lessons) * offer.secondsPerNew;
     let fits = 0;
     while (fits < offer.fresh && seconds(fits + 1) <= (left - saved) * 60) fits++;
     if (fits > 0) {

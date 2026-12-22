@@ -6,7 +6,7 @@ import {
 
 const prefs = (over: Partial<PlanPrefs> = {}): PlanPrefs => ({ ...DEFAULT_PLAN_PREFS, ...over });
 const OFFER: PlanOffer = {
-  due: 64, fresh: 10, secondsPerReview: 8,
+  due: 64, fresh: 10, secondsPerReview: 8, secondsPerNew: 20,
   read: { title: 'Na targu', minutes: 6, coverage: 0.94 },
   watch: { id: 7, title: 'W kawiarni', minutes: 12, what: 'podcast' },
   listen: { words: 30, minutes: 9 },
@@ -45,8 +45,8 @@ describe("Today's plan", () => {
     const speak = (day: number) => planDay(prefs(), { ...OFFER, due: 0, fresh: 0, drill: { tool: 'counting', title: 'Counting', missed: false } }, day).at(-1)?.title;
     expect([1, 4, 7].map(speak)).toEqual(['Speak: a Situations scene', 'Speak: Just talk', 'Speak: a Situations scene']);
     // Nothing on offer for a kind: it isn't planned.
-    expect(planDay(prefs(), { due: 0, fresh: 0, secondsPerReview: 8 }, 0)).toEqual([]);
-    expect(planDay(prefs(), { due: 0, fresh: 0, secondsPerReview: 8, watch: OFFER.watch }, 0)[0].title).toBe('Listen: W kawiarni');
+    expect(planDay(prefs(), { due: 0, fresh: 0, secondsPerReview: 8, secondsPerNew: 20 }, 0)).toEqual([]);
+    expect(planDay(prefs(), { due: 0, fresh: 0, secondsPerReview: 8, secondsPerNew: 20, watch: OFFER.watch }, 0)[0].title).toBe('Listen: W kawiarni');
   });
 
   it("gives the week's focus the drill's place every day, unless drills are turned off", () => {
@@ -81,7 +81,7 @@ describe("Today's plan", () => {
     expect(takeIn(2, { ...course, unit: { ...unit, open: false } })?.title).toBe('Listen: Your words');
     expect(planDay(prefs(), { ...course, unit: { ...unit, open: false } }, 1).at(-1)).toMatchObject({ title: 'Speak: a Situations scene' });
     // A unit's text and lesson are on offer with nothing on the shelf.
-    expect(takeIn(1, { due: 0, fresh: 0, secondsPerReview: 8, unit })?.kind).toBe('listen');
+    expect(takeIn(1, { due: 0, fresh: 0, secondsPerReview: 8, secondsPerNew: 20, unit })?.kind).toBe('listen');
     // Speaking: the unit's scene when a scene's turn comes, Just talk otherwise.
     const speak = (day: number) => planDay(prefs(), course, day).at(-1);
     expect(speak(1)).toEqual({ kind: 'speak', title: 'Speak: Situations', detail: 'Ordering coffee and cake at a café', minutes: 8, ref: 'unit:pl-cafe' });
@@ -141,6 +141,14 @@ describe("the day's room", () => {
     expect(minutes({ ...busy, secondsPerReview: 6 })).toEqual([['reviews', 19], ['new', 6], ['read', 6]]);
   });
 
+  it("times new words at the learner's own pace, but not a grammar point's card", () => {
+    const room = { ...OFFER, due: 100, secondsPerReview: 6, fresh: 87 };
+    const words = (over: Partial<PlanOffer>) => planDay(prefs(), { ...room, ...over }, 0)[1].detail;
+    expect(words({ secondsPerNew: 30 })).toBe('30 of 87 left today');
+    expect(words({ secondsPerNew: 15 })).toBe('60 of 87 left today');
+    expect(words({ secondsPerNew: 30, lessons: 2 })).toBe('24 of 87 left today');
+  });
+
   it('saves room for something to take in before counting new words, however many wait', () => {
     // 20 minutes left after reviews: five are saved, so 87 waiting words get fifteen of them.
     const backlog = { ...OFFER, due: 100, secondsPerReview: 6, fresh: 87 };
@@ -151,7 +159,7 @@ describe("the day's room", () => {
     expect(minutes({ ...backlog, read: { title: 'Krótko', minutes: 2, coverage: 0.9 } })).toEqual([['reviews', 10], ['new', 18], ['read', 2]]);
     expect(minutes(backlog, 1)).toEqual([['reviews', 10], ['new', 15], ['watch', 12]]);
     // Nothing to take in: new words get all of it, as they do when what's left is too little to share.
-    expect(minutes({ due: 100, secondsPerReview: 6, fresh: 87 })).toEqual([['reviews', 10], ['new', 20]]);
+    expect(minutes({ due: 100, secondsPerReview: 6, secondsPerNew: 20, fresh: 87 })).toEqual([['reviews', 10], ['new', 20]]);
     expect(minutes({ ...backlog, due: 220 })).toEqual([['reviews', 22], ['new', 8]]);
   });
 

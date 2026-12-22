@@ -531,10 +531,11 @@ point is a card in Review now, docs/grammar.md, step 8.)
 
 - **Reviews first, then a cram's step, new words, one thing to take in, and one to produce.**
   When reviews would fill the time, new words and the rest wait, but a cram's step is kept, since it's
-  due like reviews. **Reviews are timed at the learner's own pace** (22 December 2026, the owner, from a mock):
+  due like reviews. **Reviews and new words are timed at the learner's own pace** (22 December 2026, the owner, from a mock):
   the mean time of a review in the deck over the last 30 days, its repeats after Again and its skill cards
-  included (`reviewPace`, `src/core/dailyGoal.ts`; the collection's mean, then 8 seconds, for a deck with few timed
-  answers). A fixed 8 seconds overstated the owner's reviews by about a third, which left nothing to read or say on it.
+  included, and all of a new word's learning answers added up, as a minutes goal prices one (`studyPace`,
+  `src/core/dailyGoal.ts`; the collection's mean, then 8 and 25 seconds, for a deck with few timed
+  answers). A grammar point's card stays two minutes, since it opens with a lesson. A fixed 8 seconds overstated the owner's reviews by about a third, which left nothing to read or say on it.
   **Room for the thing to take in is saved before new words are counted**, up to 5 minutes and never more than half of
   what's left, so a backlog of new words can't fill every day. Keeping a slot for speaking or writing every day too was
   offered and not picked: it cost over a third of the week's new words. Taking in is a shelf text nearest 95% known, a video or

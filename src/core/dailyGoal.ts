@@ -212,14 +212,26 @@ export function deckSeconds(answers: Answer[], own: Set<string>, skill: Set<stri
   };
 }
 
+/** How long studying takes the learner in a deck, for sizing Today's plan. */
+export interface StudyPace {
+  /** Seconds a review takes. */
+  review: number;
+  /** Seconds a new word takes in all, its learning answers added up. */
+  new: number;
+}
+
 /**
- * The seconds one of a deck's reviews takes the learner, for sizing Today's plan (src/tools/plan.ts): `goalSeconds`
- * over the deck's answers, skill cards included, since the plan's count of due cards has them in too and each
- * weighs as much here as it comes up.
+ * How long a deck's cards take the learner, for sizing Today's plan (src/tools/plan.ts). A review is `goalSeconds`
+ * over all the deck's answers, skill cards included, since the plan's count of due cards has them in too and each
+ * weighs as much here as it comes up. A new word is what a minutes goal prices one at (`deckSeconds`), skill cards
+ * left out: a drill takes several times as long, and the plan prices a grammar point's card on its own.
  */
-export function reviewPace(input: Pick<GoalBase, 'notes' | 'cards'>, deck: string, answers: Answer[], now: Date, dayStartsAtHour: number): number {
+export function studyPace(input: Pick<GoalBase, 'notes' | 'cards'>, deck: string, answers: Answer[], now: Date, dayStartsAtHour: number): StudyPace {
   const { own } = deckSlice(input, deck);
-  return goalSeconds(answerTimes(answers.filter((a) => own.has(a.cardId)), now, dayStartsAtHour), answerTimes(answers, now, dayStartsAtHour)).review;
+  return {
+    review: goalSeconds(answerTimes(answers.filter((a) => own.has(a.cardId)), now, dayStartsAtHour), answerTimes(answers, now, dayStartsAtHour)).review,
+    new: deckSeconds(answers, own, skillCardIds(input.notes, input.cards), now, dayStartsAtHour).new,
+  };
 }
 
 /** What the forecast needs about the whole collection; the deck's own share is cut from it here. */
