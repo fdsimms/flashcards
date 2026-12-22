@@ -263,9 +263,9 @@ def test_each_language_keeps_its_own_snapshot_and_difficulty() -> None:
     assert [e.text for e in store.load_snapshot(conn)[0]] == ["ฉัน"]
     assert len(store.load_snapshot(conn, "es")[0]) == len(ENTRIES)
 
-    store.save_difficulty(conn, Difficulty(floor=0.97, stretch=1), "es")
+    store.save_difficulty(conn, Difficulty(floor=0.97), "es")
     assert store.load_difficulty(conn) == Difficulty()
-    assert store.load_difficulty(conn, "es") == Difficulty(floor=0.97, stretch=1)
+    assert store.load_difficulty(conn, "es") == Difficulty(floor=0.97)
 
 
 SPANISH_DRAFT = draft(

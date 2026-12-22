@@ -58,6 +58,7 @@ from franki_reader.difficulty import Difficulty, after_reading, nearest_floor
 from franki_reader.gender import full_voices, voice_for
 from franki_reader.generator import (
     MODEL,
+    PRACTICE_WORDS,
     STORY_EFFORT,
     STORY_ENDING_LINES,
     STORY_ENDINGS,
@@ -576,7 +577,7 @@ class Engine:
                         language,
                         _grammar_record(request),
                         focus,
-                        stretch_count=difficulty.stretch,
+                        stretch_count=PRACTICE_WORDS[request.form],
                         dropped_for=[f"No usable answer: {e}"],
                         **extra,  # type: ignore[arg-type]
                     )
@@ -598,7 +599,7 @@ class Engine:
                     language,
                     _grammar_record(request),
                     focus,
-                    stretch_count=difficulty.stretch,
+                    stretch_count=PRACTICE_WORDS[request.form],
                     dropped_for=drop_reasons(result, request),
                     **extra,  # type: ignore[arg-type]
                 )
@@ -632,7 +633,7 @@ class Engine:
                 language,
                 _grammar_record(request),
                 focus,
-                stretch_count=difficulty.stretch,
+                stretch_count=PRACTICE_WORDS[request.form],
                 **extra,  # type: ignore[arg-type]
             )
             if story and context and context.episode == 1:
@@ -707,6 +708,9 @@ class Engine:
             )
         )
 
+        form = form or settings.form
+        count = PRACTICE_WORDS[form]
+
         def request(stretch: list[Entry], choose: int | None = None) -> TextRequest:
             return TextRequest(
                 topic,
@@ -715,7 +719,7 @@ class Engine:
                 floor=difficulty.floor,
                 ceiling=difficulty.ceiling,
                 choose=choose,
-                form=form or settings.form,
+                form=form,
                 language=language,
                 common=settings.common_for(language) if LANGUAGES[language].counts_common else 0,
                 practice=practice,
@@ -742,20 +746,18 @@ class Engine:
                 )
             self.rng.shuffle(studied)
             picked = studied[:STRETCH_CHOICES]
-            return request(picked, min(difficulty.stretch, len(picked)))
+            return request(picked, min(count, len(picked)))
         days = self.snapshot_days(language)
         leeches = settings.leech_words.get(language, False)
         if any_words:
             # The shelf's "due" text: only words already reviewed today (stretch.py).
-            picked = pick_stretch(
-                entries, difficulty.stretch, self.rng, practiced, days, True, today
-            )
+            picked = pick_stretch(entries, count, self.rng, practiced, days, True, today)
             return request(picked)
         if settings.stretch_words == "any":
             return request(
                 pick_stretch(
                     entries,
-                    difficulty.stretch,
+                    count,
                     self.rng,
                     practiced,
                     days,
@@ -766,7 +768,7 @@ class Engine:
         choices = pick_stretch(
             entries, STRETCH_CHOICES, self.rng, practiced, days, today=today, leeches=leeches
         )
-        return request(choices, difficulty.stretch) if choices else request([])
+        return request(choices, count) if choices else request([])
 
     def snapshot_days(self, language: Code) -> int:
         """How many study days ago the language's snapshot was read (0: today), so what it says is

@@ -18,6 +18,7 @@ from franki_reader import (
     store,
 )
 from franki_reader.difficulty import EASIER_FLOOR, HARDER_FLOOR, STANDARD_FLOOR
+from franki_reader.generator import PRACTICE_WORDS
 from franki_reader.languages import (
     LANGUAGES,
     Code,
@@ -342,7 +343,11 @@ def router(ctx: AppContext) -> APIRouter:
         ]
         changed = replace(current, floor=floor)
         store.save_difficulty(engine.conn, changed, language)
-        return {"floor": changed.floor, "stretch": changed.stretch}
+        return {
+            "floor": changed.floor,
+            "stretch": PRACTICE_WORDS["dialogue"],
+            "story_stretch": PRACTICE_WORDS["story"],
+        }
 
     # Before /api/grammar/{point_id}, which would take "level" for a point.
     @routes.put("/api/grammar/level", dependencies=authed)

@@ -213,15 +213,15 @@ export const mayDownloadEpisode = (settings: Pick<EpisodeDownloadSettings, 'wifi
 export const approxBytes = (seconds: number | null): number | null => (seconds ? seconds * 16_000 : null);
 
 /**
- * The tag on an episode's row in its show's list: its download, with where it stopped when that's
+ * An episode's download as its row says it (a show's list, Continue listening): with where it stopped when that's
  * known ("Played", "18 min left"), or just where it stopped. The symbol says it's on this iPhone
  * (filled) or on its way (outlined), and `spoken` says both for VoiceOver.
  */
-export function downloadMark(where: string | null, saved: boolean, progress: number | null | undefined): { text: string; spoken: string; icon?: 'arrow.down.circle.fill' | 'arrow.down.circle'; quiet: boolean } | null {
+export function downloadMark(where: string | null, saved: boolean, progress: number | null | undefined): { text: string; spoken: string; icon?: 'arrow.down.circle.fill' | 'arrow.down.circle' } | null {
   if (progress !== undefined) {
     const text = progress === null ? 'Downloading' : `Downloading ${Math.round(progress * 100)}%`;
-    return { text, spoken: text, icon: 'arrow.down.circle', quiet: false };
+    return { text, spoken: text, icon: 'arrow.down.circle' };
   }
-  if (saved) return { text: where ?? 'Downloaded', spoken: where ? `Downloaded. ${where}` : 'Downloaded', icon: 'arrow.down.circle.fill', quiet: !where || where === 'Played' };
-  return where ? { text: where, spoken: where, quiet: where === 'Played' } : null;
+  if (saved) return { text: where ?? 'Downloaded', spoken: where ? `Downloaded. ${where}` : 'Downloaded', icon: 'arrow.down.circle.fill' };
+  return where ? { text: where, spoken: where } : null;
 }

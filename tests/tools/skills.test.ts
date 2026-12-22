@@ -6,8 +6,7 @@ import {
   retiredGroupCards, isOwnRound, CASE_STEPS,
   CONTRAST_STEPS, FRAMES_STEPS, frameStepPoint, frameFillers, frameSections, frameWordCounts, frameGroupTheme, fillersIn, COUNT_STEPS, DATE_STEPS, DRILL_STEPS, drawQuestion, drawRound, DRILL_QUESTIONS, drillQuestions, missesToCarry, MONEY_STEPS, questionText, drillAnswer, drillOfTags, drillStep, hasDrills, NUMBER_STEPS, questionKey, releasable, SKILL_TAG,
   heardRight, holdable, questionNote, cleanWeeks, coverable, coveringSteps, nextMonth, STOP_SUGGESTED_AFTER, languageOfDeck, missingByCard, skillDrafts, skillFrontKey, skillUpgrades, skillLanguageDeck, skillOffer, skillWordDrafts, stepWaits, knownHeadwords, knownIn, skillGroups, skillSections, suggestedRating, knownAlreadyRating, TIME_STEPS, type SkillCardInfo,
-  countAsk, formsOf, ORDER_STEPS, orderReadings, orderWords, FRAME_LANGUAGES, FRAMES_NONE, framesRowDetail, skillCardOf, type SkillGroup,
-} from '../../src/tools/skills';
+  countAsk, formsOf, ORDER_STEPS, orderReadings, orderWords, FRAME_LANGUAGES, FRAMES_NONE, framesRowDetail, skillCardOf, type SkillGroup, orderNextLabel, orderResults } from '../../src/tools/skills';
 import { applyUserFrames, type UserFrame } from '../../src/tools/userFrames';
 import { LANGUAGE_ORDER, LANGUAGES } from '../../src/reader/languages';
 import type { Language } from '../../src/reader/api';
@@ -1210,5 +1209,23 @@ describe('hearing numbers', () => {
     const answer = drillAnswer({ kind: 'heard', n: 17 }, 'pl');
     expect(answer?.everyday.text).toBe('siedemnaście');
     expect(questionKey({ kind: 'heard', n: 17 })).not.toBe(questionKey({ kind: 'number', question: { kind: 'number', n: 17 } }));
+  });
+});
+
+describe('an order card said one name at a time', () => {
+  it('names the first one on the button, then what comes next', () => {
+    expect(orderNextLabel('months', 'th', 0)).toBe('Show January');
+    expect(orderNextLabel('months', 'th', 3)).toBe('Next month');
+    expect(orderNextLabel('weekdays', 'th', 0)).toBe('Show Sunday');
+    expect(orderNextLabel('weekdays', 'pl', 0)).toBe('Show Monday');
+    expect(orderNextLabel('weekdays', 'pl', 1)).toBe('Next day');
+  });
+
+  it('outlines Good with nothing missed, Hard with one and Again with more', () => {
+    const rating = (missed: number[], hardShown = true) => suggestedRating(orderResults(12, missed), [], 'order', hardShown, []);
+    expect(rating([])).toBe(3);
+    expect(rating([4])).toBe(2);
+    expect(rating([4], false)).toBe(1);
+    expect(rating([4, 9])).toBe(1);
   });
 });

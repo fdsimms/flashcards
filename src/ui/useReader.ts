@@ -6,6 +6,7 @@ import { withOffline } from '../reader/offlineApi';
 import { connection, guardedFetch, useBackOnline } from './connection';
 import { heldReader } from './held';
 import { speakerPref } from './speakerPref';
+import { learnEpisodeTexts } from './reader/episodeTextStore';
 import { downloads } from './reader/readerDownloads';
 
 export interface ReaderState {
@@ -87,6 +88,7 @@ export function useReader(server: string | undefined, dayStartsAtHour: number, s
     // Only the last language switch matters, so an earlier one waiting is dropped, not sent after it.
     hold: (action) => heldReader.update((list) => [...(action.kind === 'language' ? list.filter((a) => a.kind !== 'language') : list), action]),
     shelfRead: downloads.setShelf,
+    learn: learnEpisodeTexts,
     stale: (id) => downloads.dropTexts([id]),
     lessonsRead: (language, lessons) => { downloads.dropLessons(lessonsGone(language, lessons, downloads.get())); downloads.refreshLessons(lessons); },
     settings: () => settingsRef.current,

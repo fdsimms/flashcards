@@ -1000,7 +1000,7 @@ def connect(path: Path | str) -> sqlite3.Connection:
         ("audio_chars", "audio_chars INTEGER NOT NULL DEFAULT 0"),
         # Questions about the text for the check after reading (JSON, comprehension.py).
         ("questions", "questions TEXT NOT NULL DEFAULT '[]'"),
-        # The stretch word count it was written at (Difficulty.stretch; the floor column is the
+        # The stretch word count it was written at (generator.PRACTICE_WORDS; the floor column is the
         # target), so a rating steps from it (difficulty.after_reading). NULL before 13 November 2026.
         ("stretch_count", "stretch_count INTEGER"),
         # The form of its inflected words (JSON, forms.py); NULL until Claude has been asked.
@@ -2949,12 +2949,15 @@ def load_difficulty(conn: sqlite3.Connection, language: Code = "th") -> Difficul
     if raw:
         saved = json.loads(raw)
         saved["floor"] = nearest_floor(saved.get("floor", STANDARD_FLOOR))
+        # Saved with a practice word count before 22 December 2026 (generator.PRACTICE_WORDS now).
+        saved.pop("stretch", None)
         return Difficulty(**saved)
     old = _get_meta(conn, _per_language(_OLD_DIFFICULTY_KEY, language))
     if not old:
         return Difficulty()
     saved = json.loads(old)
     saved["floor"] = EASIER_FLOOR if saved.get("floor", STANDARD_FLOOR) >= 0.96 else STANDARD_FLOOR
+    saved.pop("stretch", None)
     return Difficulty(**saved)
 
 
