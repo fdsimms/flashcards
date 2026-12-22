@@ -2667,6 +2667,10 @@ swipe to select several "à la dundundun").
   plays the list in a shuffled order (`shuffledIds`, held with the list), and the queue holds every video
   but the archived (`watchQueue`), prepared or not, so the next one plays when one ends. The bar under
   Watch says where it is ("2 of 206").
+- **An Up next card sits above the list** (`UpNextCard.tsx`, the owner's choice from a mock, 22 December
+  2026): the video Play starts, Play and Shuffle, and the bar with "0 of 206 watched", with Sort, Filter
+  and Hide watched under the card. A show's page has the same card with Play or Resume, no thumbnail and no
+  Shuffle.
 - **Selecting several** (`useRowSelection`, `SelectionBar.tsx`, `PaintSelection.tsx`, from dundundun's
   `RowSelection`): a swipe to the left on a row (a full swipe picks it at once), Select in the row's menu, or
   Select videos (episodes) in the header's ⋯ menu starts it. Each row then has a circle, a finger run down
