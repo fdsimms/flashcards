@@ -2,23 +2,25 @@ import { useEffect, useState } from 'react';
 import type { Api, GlossLanguage, VideoFollow, VideoFollowKind } from '../../reader/api';
 import { followKey } from '../../reader/videoFollows';
 import { loadVideoFollowsCopy, saveVideoFollowsCopy } from '../../reader/videoFollowStorage';
-import { listedNow, newVideoIds, seenOf } from '../../reader/youtubeChannel';
+import { listedVideos, newestListed, newVideoIds, seenOf, type ListedVideo } from '../../reader/youtubeChannel';
 import { youtubeFetch } from './youtubeFetch';
 
 /** How long what YouTube listed for a follow is used before it's asked again: Listen comes into view often. */
 const LISTED_FOR_MS = 30 * 60 * 1000;
-const listed = new Map<string, { at: number; ids: Promise<string[]> }>();
+const listed = new Map<string, { at: number; videos: Promise<ListedVideo[]> }>();
 
 /** What YouTube lists now for a followed channel (its feed) or playlist, asked at most every half hour. */
-function listedFor(kind: VideoFollowKind, source: string): Promise<string[]> {
+function videosFor(kind: VideoFollowKind, source: string): Promise<ListedVideo[]> {
   const key = followKey(kind, source);
   const have = listed.get(key);
-  if (have && Date.now() - have.at < LISTED_FOR_MS) return have.ids;
-  const ids = listedNow(youtubeFetch(), kind, source);
-  listed.set(key, { at: Date.now(), ids });
-  ids.catch(() => { if (listed.get(key)?.ids === ids) listed.delete(key); });
-  return ids;
+  if (have && Date.now() - have.at < LISTED_FOR_MS) return have.videos;
+  const videos = listedVideos(youtubeFetch(), kind, source);
+  listed.set(key, { at: Date.now(), videos });
+  videos.catch(() => { if (listed.get(key)?.videos === videos) listed.delete(key); });
+  return videos;
 }
+
+const listedFor = async (kind: VideoFollowKind, source: string): Promise<string[]> => (await videosFor(kind, source)).map((v) => v.id);
 
 /** What a channel or playlist is, to follow it: as the screen listing it read it from YouTube. */
 export type FollowDetails = { kind: VideoFollowKind; source: string; language: GlossLanguage; title: string; author: string; thumbnail: string };
@@ -34,6 +36,8 @@ export function useFollowedVideos(api: Api, on: boolean, refresh = 0) {
   const [follows, setFollows] = useState<VideoFollow[]>([]);
   const [counts, setCounts] = useState<Record<string, number>>({});
   const [loaded, setLoaded] = useState(false);
+  // Each follow's newest videos (by `followKey`), for its touch and hold on Listen.
+  const [newest, setNewest] = useState<Record<string, ListedVideo[]>>({});
   useEffect(() => {
     if (!on) return;
     let live = true;
@@ -49,8 +53,11 @@ export function useFollowedVideos(api: Api, on: boolean, refresh = 0) {
       setFollows(list);
       setLoaded(true);
       for (const f of list) {
-        listedFor(f.kind, f.source).then((ids) => {
-          if (live) setCounts((c) => ({ ...c, [followKey(f.kind, f.source)]: newVideoIds(ids, f.seen).length }));
+        videosFor(f.kind, f.source).then((videos) => {
+          if (!live) return;
+          const key = followKey(f.kind, f.source);
+          setCounts((c) => ({ ...c, [key]: newVideoIds(videos.map((v) => v.id), f.seen).length }));
+          setNewest((n) => ({ ...n, [key]: newestListed(f.kind, videos) }));
         }, () => undefined);
       }
     })();
@@ -98,6 +105,6 @@ export function useFollowedVideos(api: Api, on: boolean, refresh = 0) {
     return fresh;
   };
 
-  return { follows, counts, loaded, followOf, toggle, opened };
+  return { follows, counts, newest, loaded, followOf, toggle, opened };
 }
 export type FollowedVideos = ReturnType<typeof useFollowedVideos>;

@@ -6,6 +6,8 @@ import { hasThai, japaneseFont, thaiTextStyle } from '../core/script';
 import { Reveal } from './motion';
 import { space, type, useTheme } from './theme';
 import { useFont } from './AppFont';
+import type { GlossLanguage } from '../reader/api';
+import { TapSentence } from './TapSentence';
 
 /** One line of a comparison: matched text plain, the rest picked out (red and struck through where typed, green where missed). */
 function Parts({ parts, style, typed, lang }: { parts: DiffPart[]; style: TextStyle; typed: boolean; lang?: string }) {
@@ -33,7 +35,7 @@ function Parts({ parts, style, typed, lang }: { parts: DiffPart[]; style: TextSt
  * `showExpected` adds the expected text with what was missed picked out; Review leaves it off when
  * the card itself already shows the word.
  */
-export function TypedDiff({ comparison, showExpected, size = 'title', lang, expectedLabel = 'Expected', typedLabel = 'Yours', showLine = true }: {
+export function TypedDiff({ comparison, showExpected, size = 'title', lang, expectedLabel = 'Expected', typedLabel = 'Yours', showLine = true, tap }: {
   comparison: TypedComparison;
   showExpected: boolean;
   /** The heading over what was typed: "Yours", or "You said" when it was spoken. */
@@ -46,6 +48,8 @@ export function TypedDiff({ comparison, showExpected, size = 'title', lang, expe
   size?: 'title' | 'body';
   /** The text's language, for VoiceOver and Japanese's face. */
   lang?: string;
+  /** The expected text is a practice sentence whose words can be tapped (TapSentence). */
+  tap?: { language: GlossLanguage; english: string };
 }) {
   const c = useTheme();
   const font = useFont();
@@ -55,19 +59,26 @@ export function TypedDiff({ comparison, showExpected, size = 'title', lang, expe
     ...japaneseFont(whole, lang, font),
   };
   const label = { ...type.overline, color: c.textSecondary };
+  const plain = <Parts parts={comparison.expected} typed={false} lang={lang} style={{ ...base, color: c.text, fontWeight: '600' }} />;
+  const expected = tap ? (
+    <TapSentence language={tap.language} english={tap.english} style={{ ...base, color: c.text, fontWeight: '600' }} markStyle={{ color: c.goodInk, backgroundColor: c.goodFill }} segments={comparison.expected.map((p) => ({ text: p.text, marked: p.kind !== 'same' }))}>
+      {plain}
+    </TapSentence>
+  ) : plain;
   return (
     <View style={{ gap: space.s }}>
       {comparison.typed.length ? (
         <Reveal rise={4} style={{ gap: space.xs }}>
           <Text style={label}>{typedLabel}</Text>
-          <Parts parts={comparison.typed} typed lang={lang} style={{ ...base, color: c.text }} />
+          {/* Typed just right, the expected line isn't shown again, so this one is it. */}
+          {tap && comparison.exact ? expected : <Parts parts={comparison.typed} typed lang={lang} style={{ ...base, color: c.text }} />}
         </Reveal>
       ) : null}
       {showExpected && !comparison.exact ? (
         // Follows what was typed, so the eye goes from the mistake to the fix.
         <Reveal rise={4} delay={220} style={{ gap: space.xs }}>
           <Text style={label}>{expectedLabel}</Text>
-          <Parts parts={comparison.expected} typed={false} lang={lang} style={{ ...base, color: c.text, fontWeight: '600' }} />
+          {expected}
         </Reveal>
       ) : null}
       {showLine ? <Reveal rise={0} delay={400}><Text style={{ ...type.footnote, color: comparison.exact || comparison.sameWords ? c.goodInk : c.textSecondary }}>{comparisonLine(comparison)}</Text></Reveal> : null}

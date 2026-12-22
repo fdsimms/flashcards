@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Card, Note } from '../../src/core/types';
 import type { Word } from '../../src/reader/api';
-import { cardLanguage, dotOffsets, glossesOf, glossKey, glossRequests, keptForDisk, MAX_SENTENCES, parseKept, partsKey, sentencePieces, wordBreaks } from '../../src/reader/cardGlosses';
+import { cardLanguage, dotOffsets, glossesOf, glossKey, glossRequests, keptForDisk, MAX_SENTENCES, parseKept, partsKey, sentencePieces, wordBreaks, wordsNotInDeck } from '../../src/reader/cardGlosses';
 
 const DECKS = { th: 'Languages::Thai', es: 'Languages::Spanish' };
 
@@ -143,5 +143,15 @@ describe('glosses kept on the phone', () => {
   it('reads back only what it wrote', () => {
     expect(parseKept([['th:x', []], ['bad'], 3])).toEqual([['th:x', []]]);
     expect(parseKept(null)).toEqual([]);
+  });
+});
+
+describe('wordsNotInDeck', () => {
+  const word = (text: string, status: Word['status'], deck: boolean) => ({ text, status, deck }) as Word;
+
+  it('names the words no deck note has, leaving out names, spaces and punctuation', () => {
+    expect(wordsNotInDeck([
+      word('หิมะ', 'known', true), word('ตก', 'unknown', false), word('มานี', 'name', false), word(' ', null, false), word('เข้าใจ', 'known', false),
+    ])).toEqual(['ตก', 'เข้าใจ']);
   });
 });
