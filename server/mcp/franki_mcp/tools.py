@@ -736,7 +736,12 @@ def register(server: MCPServer, cm: CollectionManager, speech: SpeechClient | No
                 languages[r["note_id"]] = VOICE_CODES.get(_text(col, note["Language"]).strip().lower(), "")
             return voices, languages
 
-        voices, languages = await cm.read(survey)
+        try:
+            voices, languages = await cm.read(survey)
+        except Exception as e:  # noqa: BLE001 - the sync out of reach: the notes stay added
+            for r in rows:
+                r["audio_error"] = f"Couldn't look up which voice to record it with: {e}"
+            return
         groups: dict[tuple[str, float, str | None], list[dict[str, Any]]] = {}
         for r in rows:
             setting = voices.get(languages.get(r["note_id"], ""))
