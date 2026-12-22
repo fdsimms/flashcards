@@ -38,7 +38,16 @@ export function useReviewSound({ repo, rendered, current, quiet }: {
   const phoneSpeech = usePhoneSpeech(repo);
   const wake = useOutputWake();
   const untrackPlayer = useRef<(() => void) | null>(null);
-  useEffect(() => () => { untrackPlayer.current?.(); untrackPlayer.current = null; player.current?.remove(); player.current = null; Speech.stop(); }, []);
+  useEffect(() => () => {
+    // A sound still waiting its turn (for the last card's to finish, for the headphones) is dropped first: stopping what
+    // plays ends that wait, and it would start over the deck list on a player nothing releases.
+    speakSeq.current++;
+    pageSeq.current++;
+    phoneSpeech.cancelPending();
+    untrackPlayer.current?.(); untrackPlayer.current = null;
+    player.current?.remove(); player.current = null;
+    Speech.stop();
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps -- `phoneSpeech` is stable and the rest are refs
 
   /**
    * Plays what `playbackFor` / `autoplayFor` chose: the note's recording when it's allowed and the

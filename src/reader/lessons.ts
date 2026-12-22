@@ -51,6 +51,12 @@ export function atEnd(position: number, duration: number): boolean {
   return duration > 0 && position >= duration - 0.5;
 }
 
+/**
+ * Whether the player's place is one to keep. A recording that hasn't loaded, or never will with no connection,
+ * is at exactly 0, and keeping that would lose where it was left. A text's place is a line, known from the start.
+ */
+export const hasPlace = (at: { kind: 'text' } | { kind: 'lesson' | 'episode'; seconds: number }): boolean => at.kind === 'text' || at.seconds > 0;
+
 /** "Nov 15", from the server's timestamp. */
 export function shortDate(iso: string): string {
   const d = new Date(iso);

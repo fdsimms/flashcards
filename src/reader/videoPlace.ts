@@ -48,6 +48,12 @@ export function keepVideoPlace(list: readonly VideoPlace[], video: WatchedVideo,
   return [{ ...video, at: Math.max(0, at), duration: known }, ...others].slice(0, VIDEO_PLACES_KEPT);
 }
 
+/**
+ * Whether the player's time is a place yet: YouTube's player says 0 until it starts, whatever second it was told to start at,
+ * so nothing is kept before its first time past 0 (`begun`). After that 0 counts, for a video taken back to its start.
+ */
+export const isVideoTime = (begun: boolean, ms: number): boolean => begun || ms > 0;
+
 export const videoPlaceOf = (list: readonly VideoPlace[], id: string): VideoPlace | undefined => list.find((p) => p.id === id);
 
 /** How far into the video its place is, 0 to 1, for the bar on its picture; null with no place or no known length. */

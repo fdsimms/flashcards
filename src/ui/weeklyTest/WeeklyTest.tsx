@@ -5,7 +5,7 @@ import { studyWeekStart, weekKey } from '../../core/week';
 import type { Language } from '../../reader/api';
 import { LANGUAGES } from '../../reader/languages';
 import {
-  TEST_QUESTIONS, lockedText, previousResult, questionsFor, resultFor, resultOf, shownText, type TestAnswer, type TestQuestion, type TestResult,
+  TEST_QUESTIONS, isTestOpen, lockedText, previousResult, questionsFor, resultFor, resultOf, shownText, type TestAnswer, type TestQuestion, type TestResult,
 } from '../../tools/weeklyTest';
 import { recordTestResult, useWeeklyTests } from '../../tools/weeklyTestStorage';
 import { useApp } from '../AppContext';
@@ -15,6 +15,7 @@ import { readable, space, type, useTheme } from '../theme';
 import { useCoursesIn } from '../useCourses';
 import { useCollection } from '../useCrams';
 import { usePhoneSpeech } from '../usePhoneSpeech';
+import { useStudyDay } from '../useStudyDay';
 import { useLanguageDecks, useWeeklyTestsDue } from '../useWeeklyTestsDue';
 import { TestQuestionView } from './TestQuestionView';
 import { useWeeklyTestQuestions } from './useWeeklyTestQuestions';
@@ -34,8 +35,8 @@ export function WeeklyTest({ language }: { language: Language }) {
   const { repo, reader } = useApp();
   const name = LANGUAGES[language].name;
   const hour = reader.dayStartsAtHour;
-  // The week the test was opened in, so one taken across the rollover counts for it.
-  const week = useMemo(() => weekKey(studyWeekStart(new Date(), hour)), [hour]);
+  const day = useStudyDay(hour);
+  const thisWeek = useMemo(() => weekKey(studyWeekStart(new Date(), hour)), [hour, day]); // eslint-disable-line react-hooks/exhaustive-deps -- a new study day can start a new week
   const tests = useWeeklyTests();
   const collection = useCollection(repo);
   const courses = useCoursesIn(collection);
@@ -44,17 +45,20 @@ export function WeeklyTest({ language }: { language: Language }) {
   const quiet = useQuiet().active;
   const speech = usePhoneSpeech(repo);
 
-  const kept = tests ? resultFor(tests.results, language, week) : undefined;
   const [sitting, setSitting] = useState<Sitting>({ n: 1, practice: false });
-  const practice = sitting.practice || !!kept;
-  // Drawn for a sitting that's open: the week's first, once it's unlocked, or a practice one.
-  const asking = sitting.practice || (due?.state === 'open' && !kept);
+  // Drawn for a sitting that's open: the week's first, once it's unlocked (`due` is taken after that), or a practice one.
+  const asking = isTestOpen({ practice: sitting.practice, drawn: false, state: due?.state });
   const count = asking ? due?.questions ?? TEST_QUESTIONS[tests?.prefs.length ?? 'short'] : 0;
   const answered = tests ? questionsFor(tests.prefs, language) : 'listen';
   const listening = !!tests && answered === 'listen' && !quiet;
   const typing = answered !== 'pick';
-  const drawn = useWeeklyTestQuestions({ collection, language, deck, week, count, listening, typing, sitting: sitting.n });
+  const drawn = useWeeklyTestQuestions({ collection, language, deck, week: thisWeek, count, listening, typing, sitting: sitting.n });
   const questions = sitting.only ?? drawn.questions;
+  // The week the questions were drawn in, so a test taken across the rollover counts for it.
+  const week = drawn.week ?? thisWeek;
+  const kept = tests ? resultFor(tests.results, language, week) : undefined;
+  const practice = sitting.practice || !!kept;
+  const open = isTestOpen({ practice: sitting.practice, drawn: !!drawn.questions, state: due?.state });
 
   const [at, setAt] = useState(0);
   const [answers, setAnswers] = useState<TestAnswer[]>([]);
@@ -112,8 +116,8 @@ export function WeeklyTest({ language }: { language: Language }) {
         />
       );
     }
-    if (!due) return <Help>{`There's no ${name} test this week. Turn it on in Settings, Weekly test.`}</Help>;
-    if (due.state === 'locked') return <Help>{`${lockedText(name)}.`}</Help>;
+    if (!open && !due) return <Help>{`There's no ${name} test this week. Turn it on in Settings, Weekly test.`}</Help>;
+    if (!open) return <Help>{`${lockedText(name)}.`}</Help>;
     if (!questions) {
       return (
         <View style={{ gap: space.m }}>

@@ -577,7 +577,8 @@ phone (Keychain, `weeklyTestStorage.ts`).
 - **When:** from Monday's study day until the week ends, in Today's plan for the plan's language (it takes the
   producing slot: the drill, Speak or Write) and on a Weekly tests card under the plan for the others. **It opens
   once that day's reviews in its language are done** (the owner's choice): until then its row says so and doesn't
-  open. A test skipped isn't carried over. Every two weeks is counted from a fixed Monday, so it doesn't drift.
+  open. One whose questions are on screen stays open whatever comes due (`isTestOpen`), and counts for the week they were
+  drawn in. A test skipped isn't carried over. Every two weeks is counted from a fixed Monday, so it doesn't drift.
 - **Length:** Short (15 questions, about 10 minutes, the default) or Full (30, about 20). In a course language,
   the week a level is finished (every unit of it passed its check) the test is Full; only unit checks decide that
   a level is done, never a test.
@@ -2285,7 +2286,8 @@ the YouTube app. A YouTube video's subtitles, read under the video as it plays (
   title, channel, list and second (`src/reader/videoPlace.ts`, `video-places.json` on the phone, the
   latest 100, written every 5 seconds while it plays and as Watch closes; `useKeepVideoPlace`). Any
   way of opening a video then starts it there (`useVideoStart`, which holds the player back until the
-  places are read, as an episode does), unless it was opened at a second. A video's last part counts as
+  places are read, as an episode does), unless it was opened at a second. The player's 0 before it starts isn't
+  kept (`isVideoTime`). A video's last part counts as
   finished (`reachedEnd`, below) and it starts from the beginning; the first 10 of one not kept before aren't
   kept, so a tap on Play and a Stop leaves nothing, as for an episode.
   A video with a place shows a bar along the foot of its picture wherever that picture is listed (`VideoThumb`,

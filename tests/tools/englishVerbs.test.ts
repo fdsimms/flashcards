@@ -77,6 +77,16 @@ describe('the plural', () => {
   it('changes only the last word, and leaves a word with no plural as it is', () => {
     for (const [one, many] of [['glass', 'glasses'], ['box', 'boxes'], ['sandwich', 'sandwiches'], ['cherry', 'cherries'], ['day', 'days'], ['person', 'people'], ['child', 'children'], ['rice', 'rice'], ['ice cream', 'ice creams']]) expect(pluralOf(one), one).toBe(many);
   });
+
+  it.each([
+    ['policeman', 'policemen'], ['businesswoman', 'businesswomen'], ['Frenchman', 'Frenchmen'], ['grandchild', 'grandchildren'], ['knife', 'knives'],
+    ['housewife', 'housewives'], ['leaf', 'leaves'], ['bookshelf', 'bookshelves'], ['thief', 'thieves'], ['wolf', 'wolves'], ['hero', 'heroes'],
+    ['mother-in-law', 'mothers-in-law'], ['series', 'series'],
+  ])('of %s is %s', (one, many) => expect(pluralOf(one)).toBe(many));
+
+  it('is only an added -s for a word that just looks like one of those', () => {
+    for (const w of ['human', 'German', 'Roman', 'talisman', 'shaman', 'roof', 'chief', 'handkerchief', 'belief', 'chef', 'cliff', 'giraffe', 'photo', 'piano', 'cafe']) expect(pluralOf(w)).toBe(`${w}s`);
+  });
 });
 
 describe('the simple past', () => {

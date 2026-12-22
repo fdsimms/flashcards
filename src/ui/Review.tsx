@@ -31,6 +31,7 @@ import { balancerFor, buildLoadSnapshot, forgetCard, loadDayIndex, recordAnswer,
 import { ankiToday, fnvHash, retrievability } from '../core/order';
 import { saveLeechHint, saveNote, type NoteStore } from '../anki/noteService';
 import { forgetCards, setDueDates, type Rescheduled } from '../anki/rescheduleService';
+import { askReplay, NO_REPLAY, replayFor, replayPage } from '../core/replay';
 import { dueDateLabel, type DueDateSpec } from '../core/reschedule';
 import { DEFAULT_THAI_TEXT_SIZE, thaiTextStyle, type ThaiTextSize } from '../core/script';
 import { answerTimeMs, bumpStudied, currentCard, keepSessionOrder, nextUndo, sessionProgress, upNext, type AnswerRecord, type CardAction } from '../core/session';
@@ -316,7 +317,7 @@ export function Review({ repo, deck, onAnswered, practice, StepsList, suggestHin
   const cardFrame = useRef({ x: 0, width: 0 });
   const measureCard = useCallback(() => { cardBox.current?.measureInWindow((x, _y, width) => { cardFrame.current = { x, width }; }); }, []);
   // Replay audio's request to the card's page (CardWebView), counted, with the question's sounds to play first.
-  const [replay, setReplay] = useState<{ key: number; first: string[] }>({ key: 0, first: [] });
+  const [replay, setReplay] = useState(NO_REPLAY);
   // What the menu did to cards (bury, suspend, flag, Set Due Date, Forget), for Undo alongside the answers (`nextUndo`).
   const [actions, setActions] = useState<CardAction[]>([]);
   // A card marked to come back a few more times this session (src/core/miniCram.ts): practice, never a rating.
@@ -1992,7 +1993,7 @@ export function Review({ repo, deck, onAnswered, practice, StepsList, suggestHin
   const replayQuestion = (current && note ? paramsForDeck(cardHomeDeck(current, note.deck), allParams)?.replayQuestion : undefined) ?? true;
   const replayAudio = quiet.active || !current ? undefined
     : page ? (pageAudio?.hasSound || pageAudio?.tts.length ? () => {
-      if (pageAudio.hasSound) setReplay((r) => ({ key: r.key + 1, first: revealed && replayQuestion ? page.frontSounds : [] }));
+      if (pageAudio.hasSound) setReplay((r) => askReplay(r, replayPage(current.id, turn, revealed ? 'back' : 'front'), revealed && replayQuestion ? page.frontSounds : []));
       else readAloud([...(revealed && replayQuestion ? page.frontAudio.tts : []), ...pageAudio.tts]);
     } : undefined)
     : rendered && playbackFor(rendered, revealed) ? () => speak(playbackFor(rendered, revealed)) : undefined;
@@ -2188,7 +2189,8 @@ export function Review({ repo, deck, onAnswered, practice, StepsList, suggestHin
         // A template card's answer swipes too: the pan claims only a clearly sideways drag (SwipeCard), so the page still scrolls.
         <SwipeCard enabled={swipeOn && revealed && !!page && !drill && !board.on && swipeShown.length > 0} offstage={!page || !!drill} language={cardLanguage} cardKey={`${current.id}:${turn}`} shown={swipeShown} words={swipeWords} motion={page && !drill ? cardMotion : offstageMotion} onRate={onSwipe}>
           {/* Each side has its WebView, the back loaded out of sight, so Show answer swaps them with nothing left to load (a typed
-              answer's card keeps one, loading its back with the front still showing). Keyed to the card and the answers given, so a card shown
+              answer's card keeps one, loading its back with the front still showing). A front hidden by Show answer isn't paused: its sound plays on
+              under the answer on purpose (the owner's choice, 22 December 2026). Keyed to the card and the answers given, so a card shown
               again (after Again, or an undo) starts fresh instead of showing its back while its front loads.
               The last, hidden, is keyed as the next card's front will be once this one is answered: when that card comes
               up, React keeps that WebView, already loaded, and shows it. While a native or drill card is on screen
@@ -2196,12 +2198,12 @@ export function Review({ repo, deck, onAnswered, practice, StepsList, suggestHin
           {[
             ...(page && !drill ? (page.typeAnswer
               // A typed answer's back holds what was typed, so it can't load ahead: the one WebView loads it on Show answer.
-              ? [<CardWebView key={`${current.id}:${turn}:front`} html={revealed ? page.back : page.front} onShown={timing.on ? () => timing.shown(`${current.id}:${turn}`) : undefined} onMessage={onPageMessage} onTap={revealed && answerTapsOff ? undefined : tapAt} onLookUp={pageLookUp.onLookUp} replay={replay} />]
+              ? [<CardWebView key={`${current.id}:${turn}:front`} html={revealed ? page.back : page.front} onShown={timing.on ? () => timing.shown(`${current.id}:${turn}`) : undefined} onMessage={onPageMessage} onTap={revealed && answerTapsOff ? undefined : tapAt} onLookUp={pageLookUp.onLookUp} replay={replayFor(replay, replayPage(current.id, turn, revealed ? 'back' : 'front'))} />]
               // The back loads out of sight while the question is up, so Show answer swaps the two pages instead of navigating one: a page that loads
               // after the tap flickers and jumps (blank frames, then a layout settling), whether or not it has an image.
               : [
-                <CardWebView key={`${current.id}:${turn}:front`} hidden={revealed} html={page.front} onShown={timing.on ? () => timing.shown(`${current.id}:${turn}`) : undefined} onMessage={onPageMessage} onTap={tapAt} onLookUp={pageLookUp.onLookUp} replay={replay} />,
-                <CardWebView key={`${current.id}:${turn}:back`} hidden={!revealed} html={page.back} onShown={timing.on ? () => timing.shown(`${current.id}:${turn}`) : undefined} onMessage={onPageMessage} onTap={answerTapsOff ? undefined : tapAt} onLookUp={pageLookUp.onLookUp} replay={replay} />,
+                <CardWebView key={`${current.id}:${turn}:front`} hidden={revealed} html={page.front} onShown={timing.on ? () => timing.shown(`${current.id}:${turn}`) : undefined} onMessage={onPageMessage} onTap={tapAt} onLookUp={pageLookUp.onLookUp} replay={replayFor(replay, replayPage(current.id, turn, 'front'))} />,
+                <CardWebView key={`${current.id}:${turn}:back`} hidden={!revealed} html={page.back} onShown={timing.on ? () => timing.shown(`${current.id}:${turn}`) : undefined} onMessage={onPageMessage} onTap={answerTapsOff ? undefined : tapAt} onLookUp={pageLookUp.onLookUp} replay={replayFor(replay, replayPage(current.id, turn, 'back'))} />,
               ]) : []),
             ahead && aheadPage ? <CardWebView key={`${ahead.id}:${turn + 1}:front`} hidden html={aheadPage.front} onMessage={onPageMessage} onTap={tapAt} /> : null,
           ]}

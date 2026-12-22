@@ -10,7 +10,7 @@ import {
 } from '../reader/audioQueue';
 import { holdsPlayAll } from '../reader/choices';
 import { mayDownload, shelfCardFor } from '../reader/downloads';
-import { atEnd } from '../reader/lessons';
+import { atEnd, hasPlace } from '../reader/lessons';
 import { firstLine } from '../reader/playback';
 import { hasSlow, speedFor } from '../reader/prefs';
 import type { MediaRate } from '../reader/playbackRate';
@@ -300,7 +300,7 @@ function useAudioQueueHost(): AudioQueueHost {
       stopped: (at: Position) => {
         const q = queueRef.current;
         const now = q.now;
-        if (!now) return;
+        if (!now || !hasPlace(at)) return;
         if (at.kind === 'text' && now.kind === 'text' && now.textId === at.textId) {
           update((x) => setResume(x, keyOf(now), at.line > at.first ? at.line : null));
         } else if (at.kind === 'lesson' && now.kind === 'lesson' && now.lesson.id === at.id) {
@@ -339,6 +339,7 @@ function useAudioQueueHost(): AudioQueueHost {
     const timer = setInterval(() => {
       const at = host.position();
       const now = queueRef.current.now;
+      if (at && !hasPlace(at)) return;
       if (at?.kind === 'lesson' && now?.kind === 'lesson' && now.lesson.id === at.id) update((q) => setResume(q, keyOf(now), at.seconds > 1 ? at.seconds : null));
       if (at?.kind === 'episode' && now?.kind === 'episode' && keyOf(now) === at.key) {
         keepEpisodePlace(now, at.seconds, at.duration);

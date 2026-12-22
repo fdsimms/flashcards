@@ -5,6 +5,7 @@ import { planDay, parsePlanState, DEFAULT_PLAN_PREFS, type PlanOffer } from '../
 import { drillTags, GRAMMAR_STEPS, TENSE_STEPS } from '../../src/tools/skills';
 import type { TenseQuestion } from '../../src/tools/tenseCards';
 import {
+  isTestOpen,
   answeredRight, buildTest, drawSources, focusOffer, formQuestion, gapQuestion, isTestWeek, lengthFor, mistakeQuestion, parseTestPrefs, questionsFor,
   parseTestResults, passageQuestions, pointCard, previousResult, resultFor, resultOf, stepPoints, studiedSteps, testMinutes,
   testSettingValue, testStatus, topicsByMissed, weekLabel, whichQuestion, withResult, DEFAULT_TEST_PREFS, type TestAnswer, type TestQuestion,
@@ -64,6 +65,15 @@ describe('when a test is due', () => {
     expect(testStatus(ON, [resultOf('es', '2026-12-07', [], 1)], 'es', WEEK, 0)).toEqual({ state: 'open' });
     const other = isTestWeek('fortnightly', WEEK) ? '2026-12-21' : WEEK;
     expect(testStatus({ ...ON, languages: { es: 'fortnightly' } }, [], 'es', other, 0)).toEqual({ state: 'not-this-week' });
+  });
+
+  it('stays open once its questions are drawn, whatever comes due or if the week ends', () => {
+    expect(isTestOpen({ practice: false, drawn: false, state: 'open' })).toBe(true);
+    for (const state of ['locked', undefined] as const) {
+      expect(isTestOpen({ practice: false, drawn: false, state })).toBe(false);
+      expect(isTestOpen({ practice: false, drawn: true, state })).toBe(true);
+      expect(isTestOpen({ practice: true, drawn: false, state })).toBe(true);
+    }
   });
 
   it('is Full the week a level was finished', () => {
