@@ -16,6 +16,7 @@ import re
 from typing import Any
 
 from anki.collection import Collection  # first: the anki package's modules import each other
+from anki.utils import ids2str
 from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import ToolAnnotations
@@ -74,8 +75,8 @@ def register(server: MCPServer, cm: CollectionManager, client: ReaderClient) -> 
         note stay together in template order. An entry is ranked without its article or gender word
         (ten mężczyzna as mężczyzna). A phrase (an entry of several words) comes first, as one the
         user added on purpose. Words with no place in the language's list of its 10,000 most common
-        go after the ranked ones, in the order they had. Suspended and buried new cards are left alone,
-        and `left_alone` says how many of each.
+        go after the ranked ones, in the order they had. Suspended and buried new cards, and those lent to a
+        filtered deck, are left alone, and `left_alone` says how many of each.
         - `language` is Read & Listen's code: th, es, de, fr, ru, el, pl, nb, ja, en.
         - `field` is the note field that holds the word (Entry, for Omnilanguage).
         - `preview` (the default) changes nothing and returns the first of the new order,
@@ -88,12 +89,16 @@ def register(server: MCPServer, cm: CollectionManager, client: ReaderClient) -> 
             did = deck_id(col, deck)
             name = col.decks.name(did)
             escaped = re.sub(r'([\\"*_])', r"\\\1", name)
-            cids = list(col.find_cards(f'"deck:{escaped}" is:new -is:suspended -is:buried'))
-            # New cards that are left where they are: Anki doesn't offer them today, so they aren't ordered.
+            cids = list(col.find_cards(f'"deck:{escaped}" is:new -is:suspended -is:buried -deck:filtered'))
+            # New cards that are left where they are: Anki doesn't offer them from this deck today, so they
+            # aren't ordered. One in a filtered deck has its place there as its position, not its own.
             left = {
                 "suspended": len(col.find_cards(f'"deck:{escaped}" is:new is:suspended')),
                 "buried": len(col.find_cards(f'"deck:{escaped}" is:new is:buried -is:suspended')),
+                "in_filtered_decks": len(col.find_cards(f'"deck:{escaped}" is:new -is:suspended -is:buried deck:filtered')),
             }
+            if not cids and left["in_filtered_decks"]:
+                raise ToolError(f'"{deck}"\'s new cards are all in a filtered deck. Empty the filtered deck, then order them.')
             if not cids:
                 raise ToolError(f'"{deck}" has no new cards to order.')
             if len(cids) > MAX_CARDS:
@@ -132,13 +137,13 @@ def register(server: MCPServer, cm: CollectionManager, client: ReaderClient) -> 
         def save(col: Collection) -> dict[str, Any]:
             # Anki's reposition keeps the cards it's given in their current order, so each note is
             # placed on its own, one position after the last, starting where the deck's own begin.
-            current = {nid: ids for nid, _, ids in order}
-            ids_now = [i for ids in current.values() for i in ids]
-            start = min(col.get_card(i).due for i in ids_now)
-            position = start
+            # A card may have been studied, suspended, deleted or lent to a filtered deck since.
+            ids = [i for _, _, cards in new_order for i in cards]
+            due = dict(col.db.all(f"select id, due from cards where queue = 0 and odid = 0 and id in {ids2str(ids)}"))
+            position = min(due.values(), default=0)
             moved = 0
-            for nid, _, ids in new_order:
-                still_new = [i for i in ids if col.get_card(i).queue == 0]
+            for _, _, cards in new_order:
+                still_new = [i for i in cards if i in due]
                 if not still_new:
                     continue
                 moved += col.sched.reposition_new_cards(still_new, position, 1, False, False).count
