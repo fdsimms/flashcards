@@ -6,7 +6,7 @@ import { failureText } from '../../core/failure';
 import { emptyLine, VIDEO_FILTERS, VIDEO_SORTS, videoViewOf, viewVideos } from '../../reader/episodeView';
 import { glossInfo } from '../../reader/languages';
 import { MAX_BATCH, prepareLabel, skippedNote } from '../../reader/library';
-import { videoLength, youtubeLink } from '../../reader/video';
+import { videoLength, videoThumbnailUrl, youtubeLink } from '../../reader/video';
 import { firstToPlay, sharedChannel, shuffledIds, watchQueue, watchTarget, type QueueItem, type ShelfEntry, type WatchList } from '../../reader/watchPlaylist';
 import { fetchVideoCaptions } from '../../reader/youtubeCaptions';
 import type { Playlist, PlaylistVideo } from '../../reader/youtubePlaylist';
@@ -20,6 +20,7 @@ import { useOpenOnce } from '../useOpenOnce';
 import { useRowSelection } from '../useRowSelection';
 import { EpisodeViewBar } from './EpisodeViewBar';
 import { BatchProgress, BatchReview } from './LibraryBatch';
+import { UpNextCard } from './UpNextCard';
 import { useAutoPrepareSwitch } from './useAutoPrepareSwitch';
 import { setEpisodesArchived, setVideoView, useEpisodeListState } from './useEpisodeView';
 import type { FollowDetails, FollowedVideos } from './useFollowedVideos';
@@ -273,13 +274,8 @@ export function VideoList({ api, language, list, kind, cover, follows, details, 
               {above}
               {instead ?? (
                 <>
-                  {start && !select.selecting ? (
-                    <View style={{ flexDirection: 'row', gap: space.s }}>
-                      <Button style={{ flex: 1 }} icon="play.fill" label="Play" hint={start.title} onPress={() => play(start)} />
-                      <Button variant="secondary" icon="shuffle" label="Shuffle" onPress={shuffle} />
-                    </View>
-                  ) : null}
-                  <EpisodeViewBar sort={view.sort} filter={view.filter} sorts={VIDEO_SORTS} filters={VIDEO_FILTERS} defaultFilter="all" onSort={(sort) => setVideoView(list.id, { ...view, sort })} onFilter={(filter) => setVideoView(list.id, { ...view, filter })} hideWatched={{ on: view.hideWatched, onToggle: () => setVideoView(list.id, { ...view, hideWatched: !view.hideWatched }) }} progress={{ done: watchedCount, total: list.videos.length, verb: 'watched' }} shown={shown.length} total={list.videos.length} noun="videos" />
+                  <UpNextCard next={start && !select.selecting ? { title: start.title, playLabel: 'Play', thumbnail: videoThumbnailUrl(start.id), onPlay: () => play(start), onShuffle: shuffle } : undefined} progress={{ done: watchedCount, total: list.videos.length, verb: 'watched' }} />
+                  <EpisodeViewBar sort={view.sort} filter={view.filter} sorts={VIDEO_SORTS} filters={VIDEO_FILTERS} defaultFilter="all" onSort={(sort) => setVideoView(list.id, { ...view, sort })} onFilter={(filter) => setVideoView(list.id, { ...view, filter })} hideWatched={{ on: view.hideWatched, onToggle: () => setVideoView(list.id, { ...view, hideWatched: !view.hideWatched }) }} shown={shown.length} total={list.videos.length} noun="videos" />
                   {left ? <Help>{left}</Help> : null}
                   {newOnes.length ? (
                     <View style={{ gap: space.xs }}>
