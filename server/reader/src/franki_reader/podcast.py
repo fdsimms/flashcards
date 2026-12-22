@@ -29,7 +29,7 @@ from urllib.parse import parse_qs, urlparse
 import httpx
 from curl_cffi.requests import AsyncSession, RequestsError
 from defusedxml import ElementTree
-from franki_speech.transcribe import Transcription, Word
+from franki_speech.transcribe import Transcription, Word, temporary_status
 
 from franki_reader.languages import Code
 from franki_reader.video import Cue, clean_cue, describe
@@ -114,7 +114,12 @@ def cues_of(found: Transcription, language: Code) -> list[Cue]:
 
 
 class PodcastRefused(ValueError):
-    """What can't be done, and why, written for the learner."""
+    """What can't be done, and why, written for the learner. `temporary` is that the same thing may
+    work later (a site that is down), which automatic preparing tries again (auto_prepare.py)."""
+
+    def __init__(self, message: str, temporary: bool = False) -> None:
+        super().__init__(message)
+        self.temporary = temporary
 
 
 # A line of an episode cut out as its own clip (a card's SourceAudio, a shadowed line's pitch line):
@@ -441,7 +446,9 @@ async def browser_get(url: str, most: int) -> Answer:
                 chunks.append(chunk)
             return 200, None, b"".join(chunks)
     except RequestsError as e:
-        raise PodcastRefused("Couldn't reach the podcast's site. Try again later.") from e
+        raise PodcastRefused(
+            "Couldn't reach the podcast's site. Try again later.", temporary=True
+        ) from e
 
 
 async def _once(client: httpx.AsyncClient, url: str, user_agent: str, most: int) -> Answer:
@@ -479,7 +486,10 @@ async def _read(
             target = public_url(location)
             continue
         if status != 200:
-            raise PodcastRefused(f"The podcast's site answered {status}. Try again later.")
+            raise PodcastRefused(
+                f"The podcast's site answered {status}. Try again later.",
+                temporary=temporary_status(status),
+            )
         return body
     raise PodcastRefused("The podcast's address redirects too many times.")
 
@@ -499,7 +509,9 @@ class Podcasts:
         try:
             return await _read(self.client, url, self.user_agent, most, self.browser)
         except httpx.HTTPError as e:
-            raise PodcastRefused("Couldn't reach the podcast's site. Try again later.") from e
+            raise PodcastRefused(
+                "Couldn't reach the podcast's site. Try again later.", temporary=True
+            ) from e
 
     async def _itunes(self, path: str, params: dict[str, str]) -> list[dict[str, Any]]:
         try:

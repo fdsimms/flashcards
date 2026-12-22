@@ -13,7 +13,7 @@ from itertools import accumulate
 from pathlib import Path
 from typing import Any, Literal
 
-from franki_reader import grammar, xray
+from franki_reader import auto_store, grammar, xray
 from franki_reader.cast import CastVoice, clean_presets, find
 from franki_reader.comprehension import Question, from_json
 from franki_reader.difficulty import EASIER_FLOOR, STANDARD_FLOOR, Difficulty, nearest_floor
@@ -584,6 +584,17 @@ CREATE TABLE IF NOT EXISTS auto_considered (
     at TEXT NOT NULL,
     PRIMARY KEY (kind, source, item)
 );
+-- An episode a passing failure stopped (a site down, Azure busy), to be tried again (`auto_store.later`):
+-- how many times it has been tried, when last, and why it failed. Gone once it's decided on.
+CREATE TABLE IF NOT EXISTS auto_retries (
+    kind TEXT NOT NULL,
+    source TEXT NOT NULL,
+    item TEXT NOT NULL,
+    tries INTEGER NOT NULL,
+    at TEXT NOT NULL,
+    reason TEXT NOT NULL,
+    PRIMARY KEY (kind, source, item)
+);
 CREATE TABLE IF NOT EXISTS auto_spent (
     id INTEGER PRIMARY KEY,
     at TEXT NOT NULL,
@@ -828,6 +839,8 @@ def connect(path: Path | str) -> sqlite3.Connection:
     existed = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
     conn.executescript(_SCHEMA)
     start_counting(conn, existed)
+    if "auto_retries" not in existed:
+        auto_store.forget_temporary(conn)
     for language, style in IPA_STYLE.items():
         # What Claude wrote for a language is kept under the style it was asked in (ipa_styles.py):
         # a style that changed since clears what it kept, so those words are asked again. A database

@@ -1,11 +1,12 @@
 """What automatic preparing keeps (auto_prepare.py): which followed shows, channels and playlists
 prepare their new episodes and videos, which of those have been decided on, and what it spent this
-month. The tables are in store.py's schema (`auto_sources`, `auto_considered`, `auto_spent`)."""
+month. The tables are in store.py's schema (`auto_sources`, `auto_considered`,
+`auto_retries`, `auto_spent`)."""
 
 import sqlite3
 from collections.abc import Iterable
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Literal
 
 from franki_reader.languages import Code
@@ -18,6 +19,10 @@ SourceKind = Literal["podcast", "channel", "playlist"]
 BEFORE = "before"
 PREPARED = "prepared"
 LIMIT = "limit"
+
+# How long after each failed try an episode a passing failure stopped is tried again. After the last
+# one it's left with its reason, about two and a half days after the first.
+RETRY_AFTER = tuple(timedelta(hours=h) for h in (1, 3, 8, 20, 30))
 
 
 @dataclass(frozen=True)
@@ -89,6 +94,7 @@ def turn_off(conn: sqlite3.Connection, kind: SourceKind, source: str) -> None:
     with conn:
         conn.execute("DELETE FROM auto_sources WHERE kind = ? AND source = ?", (kind, source))
         conn.execute("DELETE FROM auto_considered WHERE kind = ? AND source = ?", (kind, source))
+        conn.execute("DELETE FROM auto_retries WHERE kind = ? AND source = ?", (kind, source))
 
 
 def considered(conn: sqlite3.Connection, kind: SourceKind, source: str) -> dict[str, str]:
@@ -113,6 +119,67 @@ def consider(
             " VALUES (?, ?, ?, ?, ?)",
             (kind, source, item, outcome[:300], now.isoformat()),
         )
+        conn.execute(
+            "DELETE FROM auto_retries WHERE kind = ? AND source = ? AND item = ?",
+            (kind, source, item),
+        )
+
+
+def later(
+    conn: sqlite3.Connection, kind: SourceKind, source: str, item: str, reason: str, now: datetime
+) -> None:
+    """A passing failure stopped this one: it's tried again after a while (`RETRY_AFTER`), and left
+    with `reason` once that has been done enough times."""
+    row = conn.execute(
+        "SELECT tries FROM auto_retries WHERE kind = ? AND source = ? AND item = ?",
+        (kind, source, item),
+    ).fetchone()
+    tries = (row[0] if row else 0) + 1
+    if tries > len(RETRY_AFTER):
+        consider(conn, kind, source, item, reason, now)
+        return
+    with conn:
+        conn.execute(
+            "INSERT OR REPLACE INTO auto_retries (kind, source, item, tries, at, reason)"
+            " VALUES (?, ?, ?, ?, ?, ?)",
+            (kind, source, item, tries, now.isoformat(), reason[:300]),
+        )
+
+
+def waiting(conn: sqlite3.Connection, kind: SourceKind, source: str, now: datetime) -> set[str]:
+    """Those of it that a passing failure stopped and whose next try isn't due yet."""
+    rows = conn.execute(
+        "SELECT item, tries, at FROM auto_retries WHERE kind = ? AND source = ?", (kind, source)
+    )
+    return {
+        item
+        for item, tries, at in rows
+        if now < datetime.fromisoformat(at) + RETRY_AFTER[min(tries, len(RETRY_AFTER)) - 1]
+    }
+
+
+# How a passing failure was worded when it was still taken for a decision, before 22 December 2026.
+_WAS_TEMPORARY = (
+    "Azure is busy transcribing.%",
+    "Couldn't reach Azure to transcribe the episode.%",
+    "Azure refused the key.%",
+    "Azure couldn't transcribe the episode (429%",
+    "Azure couldn't transcribe the episode (5__%",
+    "Couldn't reach the podcast's site.%",
+    "The podcast's site answered 408.%",
+    "The podcast's site answered 429.%",
+    "The podcast's site answered 5__.%",
+)
+
+
+def forget_temporary(conn: sqlite3.Connection) -> None:
+    """Once, when `auto_retries` is added: the episodes left for good by a passing failure before
+    then are new again, so the next pass has another go at them, within the limit."""
+    with conn:
+        for wording in _WAS_TEMPORARY:
+            conn.execute(
+                "DELETE FROM auto_considered WHERE kind = 'podcast' AND outcome LIKE ?", (wording,)
+            )
 
 
 def spend(

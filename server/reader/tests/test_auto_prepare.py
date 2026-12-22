@@ -4,7 +4,8 @@ videos, prepared without a tap within the month's limit."""
 import asyncio
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
-from datetime import datetime
+from datetime import datetime, timedelta
+from pathlib import Path
 from typing import Any
 from zoneinfo import ZoneInfo
 
@@ -347,3 +348,116 @@ def test_a_transcription_that_heard_nothing_still_counts_against_the_limit() -> 
         asyncio.run(e_pass(c, e))
         assert c.get("/api/auto-prepare", headers=AUTH).json()["spent_usd"] == 0.17
     assert texts(e) == []
+
+
+class Clock:
+    """The engine's clock, moved on by hand."""
+
+    def __init__(self) -> None:
+        self.at = NOW
+
+    def __call__(self) -> datetime:
+        return self.at
+
+
+class Flaky(Azure):
+    """Fails its first `times` calls with a passing failure."""
+
+    def __init__(self, times: int) -> None:
+        super().__init__()
+        self.times = times
+        self.calls = 0
+
+    async def __call__(self, audio_url: str, locale: str) -> Transcription:
+        self.calls += 1
+        if self.calls <= self.times:
+            raise TranscribeFailed(BUSY, temporary=True)
+        return await super().__call__(audio_url, locale)
+
+
+BUSY = "Azure is busy transcribing. Try again in a minute."
+
+
+def test_an_episode_azure_was_busy_for_is_tried_again_a_bounded_number_of_times() -> None:
+    for failures, outcome in ((2, "prepared"), (1000, BUSY)):
+        now = Clock()
+        e = engine()
+        e.clock = now
+        web = Web(rss(OLD))
+        p = source(web)
+        azure = Flaky(failures)
+        app = create_app(e, "open sesame", None, podcasts=p, transcribe=azure)
+        followed(app)
+        web.feed = rss(BARE, NEW, OLD)
+        p._feeds.clear()
+        with TestClient(app) as c:
+            asyncio.run(e_pass(c, e))
+            decided = auto_store.considered(e.conn, "podcast", FEED)
+            # The rest of the show goes on without it, and it isn't decided on.
+            assert decided["new"] == "prepared" and "bare" not in decided
+            # Not at once: another pass, or the server restarting, asks for nothing.
+            calls = azure.calls
+            asyncio.run(e_pass(c, e))
+            assert azure.calls == calls
+            for _ in range(100):
+                now.at += timedelta(hours=1)
+                asyncio.run(e_pass(c, e))
+        assert auto_store.considered(e.conn, "podcast", FEED)["bare"] == outcome
+        assert azure.calls == (3 if failures == 2 else len(auto_store.RETRY_AFTER) + 1)
+        assert e.conn.execute("SELECT COUNT(*) FROM auto_retries").fetchone() == (0,)
+
+
+def test_a_transcripts_site_that_is_down_is_tried_again_and_one_that_is_gone_isnt() -> None:
+    for status, again in ((503, True), (429, True), (404, False)):
+        now = Clock()
+        e = engine()
+        e.clock = now
+        web = Web(rss(OLD))
+        down = [True]
+
+        def answer(
+            request: httpx.Request, web: Web = web, down: list[bool] = down, status: int = status
+        ) -> httpx.Response:
+            if down[0] and request.url.path.endswith(".vtt"):
+                return httpx.Response(status)
+            return web(request)
+
+        p = Podcasts(httpx.AsyncClient(transport=httpx.MockTransport(answer)), "test")
+        app = create_app(e, "open sesame", None, podcasts=p)
+        followed(app)
+        web.feed = rss(NEW, OLD)
+        p._feeds.clear()
+        with TestClient(app) as c:
+            asyncio.run(e_pass(c, e))
+            assert ("new" in auto_store.considered(e.conn, "podcast", FEED)) is not again
+            down[0] = False
+            now.at += timedelta(hours=2)
+            asyncio.run(e_pass(c, e))
+        assert len(texts(e)) == int(again)
+
+
+def test_episodes_left_by_a_passing_failure_before_it_was_tried_again_are_new(
+    tmp_path: Path,
+) -> None:
+    db = tmp_path / "reader.db"
+    conn = store.connect(db)
+    outcomes = {
+        "busy": BUSY,
+        "down": "The podcast's site answered 503. Try again later.",
+        "gone": "The podcast's site answered 404. Try again later.",
+        "long": auto_prepare.LEFT_TOO_LONG,
+        "limit": "limit",
+        "made": "prepared",
+    }
+    for item_, outcome in outcomes.items():
+        auto_store.consider(conn, "podcast", FEED, item_, outcome, NOW)
+    # As it was before retries were kept.
+    conn.execute("DROP TABLE auto_retries")
+    conn.commit()
+    conn.close()
+    conn = store.connect(db)
+    assert set(auto_store.considered(conn, "podcast", FEED)) == {"gone", "long", "limit", "made"}
+    # Once only: one decided on since stays decided.
+    auto_store.consider(conn, "podcast", FEED, "busy", BUSY, NOW)
+    conn.close()
+    assert "busy" in auto_store.considered(store.connect(db), "podcast", FEED)

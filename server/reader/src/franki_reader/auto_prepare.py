@@ -6,7 +6,8 @@ The server reads a show's feed itself, once an hour (`run_every`), and transcrib
 transcript of its own when Azure is set up. It can't reach YouTube, so the phone finds a channel's or
 a playlist's new videos and sends their subtitles (`add_video`), and the limit is decided here for
 both. An episode or a video is decided on once (`auto_store.considered`): prepared, left for the
-limit, or left with a reason. One left for the limit isn't tried again next month, so a new month
+limit, or left with a reason. One a passing failure stopped (a site down, Azure busy) isn't decided on
+yet, and is tried again a few times (`auto_store.later`). One left for the limit isn't tried again next month, so a new month
 doesn't start with a backlog. Nothing here rates a card or writes to the collection."""
 
 import asyncio
@@ -31,6 +32,13 @@ PER_PASS = 3
 LEFT_TOO_LONG = "It's longer than episodes that can be added."
 LEFT_NO_LENGTH = "Its show doesn't say how long it is, and transcribing a long one could go over this month's limit."
 LEFT_NO_TRANSCRIPT = "It has no transcript, and Azure isn't set up to make one."
+
+
+@dataclass(frozen=True)
+class Later:
+    """A passing failure stopped an episode, which is worth another try; and why."""
+
+    reason: str
 
 
 @dataclass(frozen=True)
@@ -86,6 +94,7 @@ class AutoPreparer:
         except podcast.PodcastRefused:
             return True
         decided = auto_store.considered(conn, "podcast", source.source)
+        waiting = auto_store.waiting(conn, "podcast", source.source, clock())
         shelf = podcast_store.added(conn, feed.url, source.language)
         done = 0
         for episode in feed.episodes:
@@ -98,7 +107,14 @@ class AutoPreparer:
                     conn, "podcast", source.source, episode.guid, auto_store.PREPARED, clock()
                 )
                 continue
+            if episode.guid in waiting:
+                continue
             outcome = await self._episode(podcasts, source, feed, episode)
+            if isinstance(outcome, Later):
+                auto_store.later(
+                    conn, "podcast", source.source, episode.guid, outcome.reason, clock()
+                )
+                continue
             auto_store.consider(conn, "podcast", source.source, episode.guid, outcome, clock())
             if outcome == auto_store.LIMIT:
                 return False
@@ -112,8 +128,9 @@ class AutoPreparer:
         source: auto_store.Source,
         feed: podcast.Feed,
         episode: podcast.Episode,
-    ) -> str:
-        """Prepares one episode, transcribing it first if it has to; says how it was decided on."""
+    ) -> str | Later:
+        """Prepares one episode, transcribing it first if it has to; says how it was decided on, or
+        that a passing failure leaves that for later."""
         conn, clock, language = self.engine.conn, self.engine.clock, source.language
         if episode.seconds and episode.seconds > podcast.MAX_EPISODE_SECONDS:
             return LEFT_TOO_LONG
@@ -122,7 +139,7 @@ class AutoPreparer:
             try:
                 cues = await podcasts.cues(episode.transcript)
             except podcast.PodcastRefused as e:
-                return str(e)
+                return Later(str(e)) if e.temporary else str(e)
         if cues is None:
             if self.transcripts is None:
                 return LEFT_NO_TRANSCRIPT
@@ -137,7 +154,7 @@ class AutoPreparer:
                     lambda cost: auto_store.spend(conn, clock(), transcribe_usd=cost),
                 )
             except TranscribeFailed as e:
-                return str(e)
+                return Later(str(e)) if e.temporary else str(e)
         if not cues:
             return "Its transcript has no lines."
         seconds = round(cues[-1].end_ms / 1000)

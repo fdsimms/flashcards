@@ -2642,7 +2642,11 @@ channel or playlist is the asking, for each new one.
 - **Each new episode or video is decided on once** (`auto_considered`): prepared, left for the limit, or
   left with the reason (no subtitles in the language, too long). One left for the limit isn't tried
   again next month, so a new month doesn't start by spending its limit on a backlog; it can still be
-  prepared by a tap. One already prepared by a tap counts as prepared and costs nothing.
+  prepared by a tap. One already prepared by a tap counts as prepared and costs nothing. An episode a
+  passing failure stopped (Azure busy or out of reach, a transcript's site down) isn't decided on yet:
+  it's tried again after 1, 3, 8, 20 and 30 hours (`auto_retries`, `auto_store.RETRY_AFTER`), then left
+  with the reason (22 December 2026; before, the first such failure left it for good). Azure taking
+  over ten minutes to answer isn't tried again, since it may have been paid for.
 - **Episodes are prepared by the server**, which reads each show's feed once an hour (`AutoPreparer.run_every`,
   started by the app's lifespan), at most three a show a pass (`PER_PASS`), so a season put out at once
   goes a few at a time. One with no transcript of its own is transcribed by Azure first when it's set

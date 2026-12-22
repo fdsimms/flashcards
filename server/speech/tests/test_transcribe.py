@@ -117,3 +117,27 @@ def test_reads_each_words_time_and_leaves_out_one_it_cannot_read() -> None:
         }
     )
     assert found.phrases[0].words == (Word(0, 700, "ตัวผู้"), Word(800, 1400, "ตัวเมีย"))
+
+
+@pytest.mark.parametrize(
+    ("answer", "temporary"),
+    [
+        (httpx.Response(429), True),
+        (httpx.Response(503), True),
+        (httpx.Response(401), True),
+        (httpx.Response(400, json={"message": "Unsupported audio"}), False),
+        (httpx.ConnectError("no route"), True),
+        # Azure may have transcribed it, and billed it.
+        (httpx.ReadTimeout("slow"), False),
+    ],
+)
+def test_says_which_failures_may_pass(answer: httpx.Response | Exception, temporary: bool) -> None:
+    def respond(_: httpx.Request) -> httpx.Response:
+        if isinstance(answer, Exception):
+            raise answer
+        return answer
+
+    http = httpx.AsyncClient(transport=httpx.MockTransport(respond))
+    with pytest.raises(TranscribeFailed) as e:
+        asyncio.run(transcribe(http, "k", "r", "https://x.example.com/a.mp3", "pl-PL"))
+    assert e.value.temporary is temporary
