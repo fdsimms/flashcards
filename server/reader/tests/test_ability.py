@@ -104,7 +104,7 @@ def test_only_the_latest_texts_are_sent() -> None:
 
 def test_understanding_by_ear_is_counted_by_the_phones_week() -> None:
     c, engine = client()
-    ear = {"reason": "ear", "listen_only": True}
+    ear: dict[str, Any] = {"reason": "ear", "listen_only": True}
     read(engine, datetime(2026, 12, 8, 12), 300, **ear, ear_right=1, ear_asked=3)
     read(engine, datetime(2026, 12, 15, 12), 300, **ear, ear_right=2, ear_asked=3)
     read(engine, datetime(2026, 12, 17, 12), 300, **ear, ear_right=2, ear_asked=2)
