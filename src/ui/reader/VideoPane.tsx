@@ -12,7 +12,6 @@ export type Media = {
   seek: (seconds: number) => void;
   play: () => void;
   pause: () => void;
-  rate: (r: number) => void;
 };
 
 /**
@@ -20,8 +19,10 @@ export type Media = {
  * player, without its own subtitles, in a web view (`playerHtml`). The screen drives it through
  * `bind` and hears its time, whether it plays, and any error it reports.
  */
-export function VideoPane({ id, autoplay = false, start, fill = false, bind, onTime, onPlaying, onEnded, onError }: {
+export function VideoPane({ id, rate, autoplay = false, start, fill = false, bind, onTime, onPlaying, onEnded, onError }: {
   id: string;
+  /** The speed it plays at. */
+  rate: number;
   /** Starts playing at once (the next video of a playlist). */
   autoplay?: boolean;
   /** Where it starts, in seconds: a video whose lines came ready while it played goes on from there. */
@@ -48,9 +49,13 @@ export function VideoPane({ id, autoplay = false, start, fill = false, bind, onT
       seek: (seconds) => call(`window.franki.seek(${Math.max(0, seconds)})`),
       play: () => { void wake().then(() => call('window.franki.play()')); },
       pause: () => call('window.franki.pause()'),
-      rate: (r) => call(`window.franki.rate(${r})`),
     });
   }, [bind, call, wake]);
+
+  // The player starts at 1×, so it's given the speed once it's ready as well as on each change.
+  const rateRef = useRef(rate);
+  rateRef.current = rate;
+  useEffect(() => { call(`window.franki.rate(${rate})`); }, [rate, call]);
 
   // Plays on with the screen locked while the video is open, then lets other apps' sound mix again.
   useEffect(() => {
@@ -67,7 +72,7 @@ export function VideoPane({ id, autoplay = false, start, fill = false, bind, onT
       if (m.state === ENDED) onEnded?.();
     }
     else if (m.type === 'error') onError(playerErrorText(m.code));
-    else if (m.type === 'ready') onError(null);
+    else if (m.type === 'ready') { call(`window.franki.rate(${rateRef.current})`); onError(null); }
   };
 
   return (

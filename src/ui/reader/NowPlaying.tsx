@@ -23,6 +23,7 @@ import { PlayCircle } from '../PlayCircle';
 import { placeOf } from '../../reader/episodePlaces';
 import { useEpisodePlaces } from './useEpisodePlaces';
 import { PlayerExtras, PlayerToggle } from './PlayerExtras';
+import { SpeedMenu } from './SpeedMenu';
 
 /**
  * Now Playing, opened from the tab bar's player: what Up Next is playing (useAudioQueue.ts), with
@@ -33,7 +34,7 @@ import { PlayerExtras, PlayerToggle } from './PlayerExtras';
  * lesson on its own screen from here, which take the player over as they always have.
  *
  * A podcast episode ("Playing an episode") shows its show's artwork and name, skips back 15 and forward
- * 30 seconds, and has a speed button stepping through `PODCAST_RATES`. An episode with its transcript opens Watch in this sheet's place (useOpenPlayer goes there
+ * 30 seconds, and has a speed button opening a menu of speeds (SpeedMenu). An episode with its transcript opens Watch in this sheet's place (useOpenPlayer goes there
  * straight); for any other, Read along opens its show's list at that episode, with its check. Its label and the line
  * under it (only where the button doesn't say it all) follow the episode's state (`readAlongAsk`), read once as Now Playing opens. The show's name under the
  * title opens the show's episode list on its own.
@@ -196,13 +197,15 @@ export function NowPlaying() {
             />
           ) : null}
           {episode ? (
-            <PlayerToggle
-              icon="gauge.with.dots.needle.50percent"
-              label={rateLabel(queue.podcastRate)}
-              on={queue.podcastRate !== 1}
-              accessibilityLabel={`Speed: ${rateLabel(queue.podcastRate)}. Changes to the next speed`}
-              onPress={queue.nextPodcastRate}
-            />
+            <SpeedMenu rate={queue.podcastRate} onRate={queue.setPodcastRate} style={{ flex: 1 }}>
+              <PlayerToggle
+                icon="gauge.with.dots.needle.50percent"
+                label={rateLabel(queue.podcastRate)}
+                on={queue.podcastRate !== 1}
+                accessibilityLabel={`Speed: ${rateLabel(queue.podcastRate)}`}
+                onPress={() => undefined}
+              />
+            </SpeedMenu>
           ) : null}
         </PlayerExtras>
 

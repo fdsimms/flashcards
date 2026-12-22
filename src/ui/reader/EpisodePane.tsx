@@ -80,8 +80,6 @@ export function EpisodePane({ episode, at, bind, onTime, onPlaying, controls }: 
       seek: (to) => media.current.seek(to),
       play: () => media.current.play(),
       pause: () => media.current.pause(),
-      // An episode's speed is the queue's, kept for every episode.
-      rate: () => undefined,
     });
   }, [bind]);
 

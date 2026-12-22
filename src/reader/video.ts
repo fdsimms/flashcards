@@ -3,10 +3,6 @@
 // from the player means, and the page the player runs in. Pure, so it's tested; nothing here grades a
 // card. The server reads a link the same way (server/reader video.py `video_id`).
 
-/** The speeds Watch offers: normal, and slower for following along. */
-export const VIDEO_RATES = [1, 0.75] as const;
-export type VideoRate = (typeof VIDEO_RATES)[number];
-
 /** A looped line starts again once the video is this far past its end, so its last word isn't cut. */
 const LOOP_GRACE_MS = 250;
 
