@@ -34,17 +34,20 @@ export type TestLength = 'short' | 'full';
 export const TEST_QUESTIONS: Record<TestLength, number> = { short: 15, full: 30 };
 export const TEST_MINUTES: Record<TestLength, number> = { short: 10, full: 20 };
 
+/** How a language's test is answered: by picking only; typing too; typing and hearing sentences to type. Listening questions are typed, so there's no choice with sound and no typing. */
+export type TestQuestions = 'pick' | 'type' | 'listen';
+
 export interface TestPrefs {
   /** The languages a test is on in, and how often; a language not here has none. */
   languages: Partial<Record<Language, TestCadence>>;
   length: TestLength;
-  /** Questions that play a sentence to type. Off, a test needs no sound. */
-  listening: boolean;
-  /** Questions answered by typing (verb forms, sentences to say or hear, mistakes to fix). Off, every question is a pick. */
-  typing: boolean;
+  /** The kinds of question in each language's test; a language not here has all of them (`questionsFor`). */
+  questions: Partial<Record<Language, TestQuestions>>;
 }
 
-export const DEFAULT_TEST_PREFS: TestPrefs = { languages: {}, length: 'short', listening: true, typing: true };
+export const DEFAULT_TEST_PREFS: TestPrefs = { languages: {}, length: 'short', questions: {} };
+
+export const questionsFor = (prefs: TestPrefs, language: Language): TestQuestions => prefs.questions[language] ?? 'listen';
 
 const isRecord = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 
@@ -63,12 +66,15 @@ export function parseTestPrefs(raw: string | null): TestPrefs {
       if (c === 'weekly' || c === 'fortnightly') languages[l] = c;
     }
   }
-  return {
-    languages,
-    length: saved.length === 'full' ? 'full' : 'short',
-    listening: typeof saved.listening === 'boolean' ? saved.listening : DEFAULT_TEST_PREFS.listening,
-    typing: typeof saved.typing === 'boolean' ? saved.typing : DEFAULT_TEST_PREFS.typing,
-  };
+  // Saved before the choice was made for each language: Listening and Typed questions were one switch each for all of them.
+  const before: TestQuestions | undefined = saved.typing === false ? 'pick' : saved.listening === false ? 'type' : undefined;
+  const kept = isRecord(saved.questions) ? saved.questions : {};
+  const questions: TestPrefs['questions'] = {};
+  for (const l of LANGUAGE_ORDER) {
+    const q = kept[l] ?? before;
+    if (q === 'pick' || q === 'type' || q === 'listen') questions[l] = q;
+  }
+  return { languages, length: saved.length === 'full' ? 'full' : 'short', questions };
 }
 
 /** The weekly test's row in Settings: the language it's on in, how many, or Off. */
@@ -165,7 +171,7 @@ export interface TestQuestion {
   forms?: { answers: string[]; others: { text: string; name: string }[]; person: string; entry: string };
   /** Played, not shown: typed as heard. */
   speak?: string;
-  /** Shown once answered. */
+  /** Shown with the question; once answered where it's heard (`speak`). */
   english?: string;
   /** One line on why, shown once answered. */
   reason?: string;

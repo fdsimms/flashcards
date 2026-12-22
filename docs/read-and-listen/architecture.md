@@ -583,10 +583,12 @@ phone (Keychain, `weeklyTestStorage.ts`).
   a level is done, never a test.
 - **Questions, with no topic label** so a question doesn't give its grammar away: from the skill cards studied in
   the language (a word set's sentences as Which word fits, a tense's verbs typed and as "Which sentence is right?",
-  a grammar point's or frame's sentences said from the English, and heard and typed while Listening questions is
-  on and Quiet mode off), the grammar drills' stock of gaps, and two kinds the server writes for the week: a short
+  a grammar point's or frame's sentences said from the English, and heard and typed while the language's choice
+  includes listening and Quiet mode is off), the grammar drills' stock of gaps, and two kinds the server writes for the week: a short
   passage with gaps and sentences with one mistake to type corrected. The kinds take turns; the passage's gaps
   stay together in the middle.
+- **Kinds of question, chosen per language:** Pick (nothing typed), Pick, type, or Pick, type, listen (the default).
+  One choice rather than two switches: a listening question is typed, so there is no sound without typing.
 - **The server's part** (`POST /api/weekly-test`) is written in the background, one call a language a week,
   the first time the test asks, on the points the studied cards are about, then kept for the week: starting the
   test or taking it again never waits on Claude for long (the phone waits up to 30 seconds, then goes on
@@ -880,7 +882,7 @@ aloud is never heard by the phone.
   a phrase again, Start over, Loop (19 November 2026, the owner's request: played to its end, the
   lesson starts again from 0:00; `useLessonLoop.ts`, kept on the shared player so it holds in the
   mini-player, off each time a lesson opens unless it's the one playing), the lock screen's controls, and the phrases and conversation behind a row, hidden
-  until asked for so the lesson can be heard first. Background playback is on only once it plays; playing it stops Play all on the mini-player, and only opening it leaves Play all going. **A lesson plays on the reader's shared player** (`useReaderPlayer.tsx`, 18 November 2026, the owner's request): leaving the lesson while it plays hands it to the tab bar's mini-player (title, play or pause, the next item in Up Next, its seek line; back and forward 15 seconds and Stop are on Now Playing since Up Next, below), a tap on the pill opens Now Playing, which opens the lesson where it is (`resumeLesson`), and the reader or another lesson playing takes the player back and stops it. A paused or finished lesson stops on leaving, as the reader does without Play all. The listening Live Activity (lock screen and Dynamic Island, `targets/listening-activity/`) has Start over and Loop on either side of its back, play and forward buttons, for a text or a lesson alike, with Loop filled while on.
+  until asked for so the lesson can be heard first. Background playback is on only once it plays; playing it stops Play all on the mini-player, and only opening it leaves Play all going. **A lesson plays on the reader's shared player** (`useReaderPlayer.tsx`, 18 November 2026, the owner's request): leaving the lesson while it plays hands it to the tab bar's mini-player (title, play or pause, the next item in Up Next, its seek line; back and forward 15 seconds and Stop are on Now Playing since Up Next, below), a tap on the pill opens Now Playing, which opens the lesson where it is (`resumeLesson`), and the reader or another lesson playing takes the player back and stops it. A paused or finished lesson stops on leaving, as the reader does without Play all. The listening Live Activity (lock screen and Dynamic Island, `targets/listening-activity/`) has Start over and Loop on either side of its back, play and forward buttons, with Loop filled while on. **The activity is for Read & Listen texts only** (21 December 2026, the owner): a lesson and a podcast episode have iOS's Now Playing card, which already has their controls, so ours was a second card. They lose Start over and Loop on the lock screen. Its bar is the line's, with the time played and left beside it.
 - **The dialogue is held to words the learner knows** (16 November 2026, the owner: the closing
   dialogue was made of words never taught). It is played first and acted out last, so
   `lesson.unfamiliar_words` checks each line against the deck's checker (`engine.snapshot`: studied
