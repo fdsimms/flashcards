@@ -240,7 +240,9 @@ unit beside the card count, so an older app or MCP that reads only `frankiDailyG
 typed for cards means nothing in minutes) and tunes again at once (`tunedToday` compares the unit).
 **A goal says when the deck's review limit is what holds new cards back** (`GoalResult.reviewLimit`, `heldByReviewLimit`): new
 cards count toward it, so Anki's 200 can stop a goal long before its minutes do. The month is played again at the limit the goal
-has time for, and it's said only when new cards would start at least `WORTH_RAISING` sooner.
+has time for, and it's said only when new cards would start at least `WORTH_RAISING` sooner. Its button (`raiseReviewLimit`) raises
+the limit for this deck only and tunes again as one change (`raiseReviewLimitRecorded`): both write the deck's row, so a tuning
+recorded apart would make Undo refuse the raise.
 **A goal holds every day to it, or their average** (`DeckSettings.goalFit`, `GoalFit`; Deck options' Every day / On average
 control). The search is the same and only the figure compared with the goal changes (`goalLoad`: the busiest of the `GOAL_DAYS`
 days, or their mean). The mean is taken only while new cards are coming in (`averagedDays`: up to the last day starting half as

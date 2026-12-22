@@ -330,6 +330,15 @@ const LIMIT_STEP = 10;
 const WORTH_RAISING = 0.1;
 
 /**
+ * What a deck's kept tuning said of its review limit (`GoalResult.reviewLimit`), for the screens: only while the limit is
+ * still the one it was worked out at, since one changed since (in Anki options, or by a sync) isn't what it describes.
+ */
+export function reviewLimitHold(deck: string, settings: DeckSettings | undefined, params: Map<string, DeckParams>): ReviewLimitHold | undefined {
+  const hold = settings?.goalTuned?.reviewLimit;
+  return hold && reviewLimitOf(deck, params, settings) === hold.limit ? hold : undefined;
+}
+
+/**
  * Whether the deck's review limit, and not its goal, is what keeps new cards out at the limit the tuning chose, and what
  * to raise it to: as many cards as the goal itself has time for, so a backlog let through is still no more than a
  * goal's worth a day. Found by playing the month once more with the higher limit and seeing new cards start sooner, so "New cards

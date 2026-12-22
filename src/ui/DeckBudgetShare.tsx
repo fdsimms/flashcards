@@ -24,14 +24,16 @@ export interface BudgetShare {
 /**
  * The goal section's rows for a deck in the daily time budget (src/core/timeBudget.ts): its weight, how much
  * it got today, and the way to the budget screen where the total and the other decks are. There is no
- * number to type here: the budget sets it.
+ * number to type here: the budget sets it. `notice` is what the goal section has to say about the deck's review
+ * limit (ReviewLimitNotice.tsx), under what the deck gets today.
  */
-export function DeckBudgetShare({ settings, budget, tuned, share }: {
+export function DeckBudgetShare({ settings, budget, tuned, share, notice }: {
   settings: DeckSettings;
   budget: TimeBudget | undefined;
   /** Today's tuning for the budget as it is now; undefined while it is being worked out. */
   tuned: GoalResult | undefined;
   share: BudgetShare;
+  notice?: React.ReactNode;
 }) {
   const c = useTheme();
   return (
@@ -56,6 +58,7 @@ export function DeckBudgetShare({ settings, budget, tuned, share }: {
           {tuned ? ` Today this deck gets ${plural(tuned.value, 'new card', 'new cards')}.` : ''}
         </Text>
       ) : null}
+      {notice}
       <Group>
         <NavRow first label="Open the daily time budget" detail="Settings, Decks and cards" onPress={share.open} />
       </Group>

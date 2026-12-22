@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { makeCards } from '../../src/core/cards';
 import { DEFAULT_COLLECTION_SETTINGS } from '../../src/core/config';
-import { answerTimes, DEFAULT_NEW_SECONDS, DEFAULT_REVIEW_SECONDS, GOAL_DAYS, goalFitOf, goalSeconds, goalTarget, goalUnitOf, MAX_DAILY_GOAL, MAX_DAILY_MINUTES, MIN_TIMED_NEW_CARDS, MIN_TIMED_REVIEWS, MIN_TIMED_SKILL_REVIEWS, MIN_AVERAGED_DAYS, averagedDays, deckSeconds, meanLoad, parseDailyGoal, studyPace, tune, tunedToday, goalTurnedOff, withoutGateUnderGoal, withTuning, keptMaintaining, neverRaisedToday, answeredToday, type GoalInput, type GoalResult } from '../../src/core/dailyGoal';
+import { answerTimes, DEFAULT_NEW_SECONDS, DEFAULT_REVIEW_SECONDS, GOAL_DAYS, goalFitOf, goalSeconds, goalTarget, goalUnitOf, MAX_DAILY_GOAL, MAX_DAILY_MINUTES, MIN_TIMED_NEW_CARDS, MIN_TIMED_REVIEWS, MIN_TIMED_SKILL_REVIEWS, MIN_AVERAGED_DAYS, averagedDays, deckSeconds, meanLoad, parseDailyGoal, studyPace, tune, tunedToday, goalTurnedOff, withoutGateUnderGoal, withTuning, keptMaintaining, neverRaisedToday, answeredToday, reviewLimitHold, type GoalInput, type GoalResult } from '../../src/core/dailyGoal';
 import type { Answer } from '../../src/core/stats';
 import { forecast, passRate } from '../../src/core/forecast';
 import type { Card, DeckParams, DeckSettings, Note } from '../../src/core/types';
@@ -96,6 +96,13 @@ describe("a review limit too low for the goal", () => {
     expect(peak(raised.loads)).toBeLessThanOrEqual(200);
     expect(held.newToday).toBe(0);
     expect(raised.newToday).toBeGreaterThan(0);
+  });
+
+  it('is shown only while the limit is still the one it was worked out at', () => {
+    const settings: DeckSettings = { dailyGoal: 200, reviewsPerDay: 60, goalTuned: at(200, 60) };
+    expect(reviewLimitHold('Polski', settings, new Map())).toEqual({ limit: 60, raiseTo: 200 });
+    expect(reviewLimitHold('Polski', { ...settings, reviewsPerDay: 120 }, new Map())).toBeUndefined();
+    expect(reviewLimitHold('Polski', { ...settings, goalTuned: at(200, 200) }, new Map())).toBeUndefined();
   });
 
   it('works the limit out from the time a review takes for a goal in minutes, to a round number', () => {
