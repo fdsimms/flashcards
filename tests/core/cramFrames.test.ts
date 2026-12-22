@@ -6,8 +6,8 @@ import { FRAMES } from '../../src/tools/frames';
 import { omniNote } from '../support/fixtures';
 
 const word = (id: string, entry: string, meaning: string, roman: string, tags: string[]): Note => ({ ...omniNote({ Entry: entry, Meaning: meaning, Transliteration: roman }), id, tags });
-const market = word('m', 'ตลาด', 'market', 'tà-làat', ['noun', 'cat::place']);
-const soup = word('s', 'ข้าวซอย', 'khao soi', 'khâao-saawi', ['noun', 'cat::food']);
+const market = word('m', 'ตลาด', 'market', 'tà-làat', ['noun', 'cat::place', 'en::count']);
+const soup = word('s', 'ข้าวซอย', 'khao soi', 'khâao-saawi', ['noun', 'cat::food', 'en::mass']);
 
 describe('framePhrases', () => {
   it("fills each frame that takes one of the cram's words, as a phrase marked with its frame", () => {
