@@ -63,6 +63,7 @@
     "test:watch": "vitest",
     "test:tz": "TZ=Pacific/Kiritimati vitest run && TZ=Pacific/Pago_Pago vitest run && TZ=America/St_Johns vitest run",
     "typecheck": "tsc --noEmit",
+    "sim": "rolldown sim/run.ts --platform node -f esm -o node_modules/.cache/sim/run.mjs > /dev/null && node node_modules/.cache/sim/run.mjs",
     "verify": "tsc --noEmit && vitest run && TZ=Pacific/Kiritimati vitest run && git status --short",
     "catalog:skills": "UPDATE_SKILL_CATALOG=1 vitest run tests/tools/skillCatalog.test.ts",
     "catalog:frames": "UPDATE_FRAMES_CATALOG=1 vitest run tests/tools/framesCatalog.test.ts",

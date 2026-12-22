@@ -1,0 +1,31 @@
+import { COURSES } from '../src/tools/courses';
+import { fillersFor, frameSaying, MIN_FILLERS } from '../src/tools/frames';
+import { framesOfPoint } from '../src/tools/grammarCards';
+import { fillersIn } from '../src/tools/skills';
+import type { Card, Note } from '../src/core/types';
+import { newSchedState } from '../src/core/scheduler';
+import type { SimWord } from './wordList';
+
+/**
+ * For each grammar point and sentence of the Polish course, the first unit by whose end the course has taught the five
+ * fitting words its card waits for. A later unit than its own means the card can't start on time however fast anyone
+ * studies. It leans on the simulator's own tags for the words (words.ts), which can differ from a real note's.
+ */
+export function readyBy(list: ReadonlyMap<string, SimWord>): { unit: number; id: string; what: 'point' | 'frame'; ready: number | undefined; have: number }[] {
+  const course = COURSES.pl!;
+  const settled = { ...newSchedState(new Date(2026, 0, 5)), state: 2 as const, scheduledDays: 30 };
+  const upTo = course.map((_, i) => {
+    const words = course.slice(0, i + 1).flatMap((u) => u.words.map(([w]) => list.get(w)!));
+    const notes = words.map((w, n): Note => ({ id: `n${n}`, deck: 'Polish', model: 'Omnilanguage', tags: w.tags, fields: w.fields }));
+    const cards = notes.map((n): Card => ({ id: `c${n.id}`, noteId: n.id, kind: 'forward', suspended: false, retired: false, sched: settled }));
+    return fillersIn(notes, cards)('Polish');
+  });
+  const have = (frames: string[], unit: number) => new Set(frames.flatMap((f) => { const s = frameSaying('pl', f); return s ? fillersFor(upTo[unit], s).map((x) => `${f}|${x.text}`) : []; })).size;
+  return course.flatMap((u, unit) => [
+    ...u.points.map((id) => ({ id, what: 'point' as const, frames: framesOfPoint('pl', id, false) })),
+    ...(u.frames ?? []).map((id) => ({ id, what: 'frame' as const, frames: [id] })),
+  ].map(({ id, what, frames }) => {
+    const ready = course.findIndex((_, i) => have(frames, i) >= MIN_FILLERS);
+    return { unit, id, what, have: have(frames, unit), ready: ready < 0 ? undefined : ready };
+  }));
+}

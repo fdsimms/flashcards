@@ -26,8 +26,8 @@ npm run ios:device   # build the development build in Xcode and install it on a 
 npx expo start       # dev server for that build (no Expo Go; builds are all local, see README)
 npm run typecheck    # tsc --noEmit
 npm test             # vitest, the whole suite in about 3 seconds
-npx vitest run tests/core/queue.test.ts   # one file, while iterating
-npm run test:tz      # the suite in UTC+14, UTC-11 and Newfoundland (half-hour offset, DST)
+npx vitest run tests/core/queue.test.ts   # one file
+npm run test:tz      # the suite in UTC+14, UTC-11 and Newfoundland (DST)
 npm run verify       # the whole verification loop, below
 cd server/reader && uv run ruff check . ../speech && uv run ruff format --check . ../speech && uv run mypy && uv run mypy ../speech && uv run pytest -q && uv run pytest -q ../speech/tests
                      # Read & Listen's server and the shared Azure client: their loop, after any change under server/reader or server/speech
@@ -205,8 +205,9 @@ src/anki     Anki collection packages: reading, writing answers back, packing (p
 server/      a ready-to-run Anki sync server (Docker, Caddy); server/mcp is the MCP for Claude (Python);
              server/reader is Read & Listen's server (Python); server/speech is the Azure client both use
 docs/read-and-listen/   Read & Listen's spec (brief.md) and the decisions since (architecture.md)
-docs/grammar.md        the grammar catalog Read & Listen and the app share, and its plan
+docs/grammar.md        the grammar catalog, and its plan
 tests/       vitest, mirroring src/ (src/core/queue.ts -> tests/core/queue.test.ts)
+sim/         a simulated learner, to test pacing (sim/README.md)
 ```
 
 **Tests mirror source 1:1**, and only pure logic is tested (`src/core`, `src/import`, `src/db`'s
