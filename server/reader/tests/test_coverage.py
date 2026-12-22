@@ -234,3 +234,12 @@ def test_a_name_is_not_joined_to_the_word_before_it() -> None:
 def test_names_are_listed_once_in_order(lexicon: Lexicon) -> None:
     result = check(["~สมชาย~|ไป", "~มาลี~|กับ|~สมชาย~"], lexicon)
     assert result.names == ("สมชาย", "มาลี")
+
+
+def test_a_letter_cut_off_a_name_is_put_back() -> None:
+    # เรม isn't a word, and newmm reads it as เร + ม, so the tap missed the ม.
+    lexicon = Lexicon([])
+    assert lexicon.segment("แล้วเรม ก็คิด") == ["แล้ว", "เรม", " ", "ก็", "คิด"]
+    # A letter written on its own stays on its own, and ณ is a word.
+    assert lexicon.segment("ตัว ม") == ["ตัว", " ", "ม"]
+    assert lexicon.segment("อยู่ณ") == ["อยู่", "ณ"]

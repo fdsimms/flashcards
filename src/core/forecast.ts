@@ -1,3 +1,4 @@
+import { skillCardIds } from './skillTag';
 import { fuzzSeed, LOAD_BALANCE_DAYS } from './ankiFuzz';
 import { addCalendarDays, nextStudyDayStart, studyDayKey, studyDayStart } from './day';
 import { cardHomeDeck, queueInput, treeQueue, type DeckLimits } from './deckTree';
@@ -44,6 +45,10 @@ export interface ForecastDay {
   expected: number;
   /** New cards started that day (part of `expected`). */
   introduced: number;
+  /** Skill cards studied that day (part of `scheduled` and `expected`), which a minutes goal times apart from words. */
+  skill: number;
+  /** New skill cards started that day (part of `skill` and `introduced`). */
+  skillIntroduced: number;
 }
 
 export interface Forecast {
@@ -131,6 +136,7 @@ export function* forecastSteps(input: ForecastInput): Generator<ForecastDay, For
   const cards = input.cards.slice();
   const indexOf = new Map(cards.map((c, i) => [c.id, i]));
   const answered = new Set<string>();
+  const skill = skillCardIds(input.notes, input.cards);
   const presetOf = new Map<string, number | undefined>();
   const paramsOf = (card: Card) => paramsForDeck(cardHomeDeck(card, deckOfNote.get(card.noteId) ?? ''), input.params);
   for (const c of cards) presetOf.set(c.id, paramsOf(c)?.presetId);
@@ -171,7 +177,7 @@ export function* forecastSteps(input: ForecastInput): Generator<ForecastDay, For
         (daysOfNote.get(c.noteId) ?? daysOfNote.set(c.noteId, []).get(c.noteId)!).push(at0);
       }
     }
-    const day: ForecastDay = { key: studyDayKey(dayStart, h), start: dayStart, scheduled: 0, expected: 0, introduced: 0 };
+    const day: ForecastDay = { key: studyDayKey(dayStart, h), start: dayStart, scheduled: 0, expected: 0, introduced: 0, skill: 0, skillIntroduced: 0 };
     for (const root of input.roots) {
       const q = treeQueue(root, tree);
       for (const card of [...q.due, ...q.fresh]) {
@@ -179,6 +185,7 @@ export function* forecastSteps(input: ForecastInput): Generator<ForecastDay, For
         if (i === undefined) continue;
         const wasNew = card.sched.state === 0;
         if (wasNew) { newStarted++; day.introduced++; }
+        if (skill.has(card.id)) { day.skill++; if (wasNew) day.skillIntroduced++; }
         if (!wasNew && !answered.has(card.id)) day.scheduled++; else day.expected++;
         answered.add(card.id);
         const params = paramsOf(card);

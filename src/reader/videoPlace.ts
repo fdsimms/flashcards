@@ -50,6 +50,13 @@ export function keepVideoPlace(list: readonly VideoPlace[], video: WatchedVideo,
 
 export const videoPlaceOf = (list: readonly VideoPlace[], id: string): VideoPlace | undefined => list.find((p) => p.id === id);
 
+/** How far into the video its place is, 0 to 1, for the bar on its picture; null with no place or no known length. */
+export const videoShare = (place: VideoPlace | undefined): number | null =>
+  place?.duration && place.at > 0 ? Math.min(1, place.at / place.duration) : null;
+
+/** The bar as a row's spoken label says it, or null without one. */
+export const videoShareLabel = (share: number | null): string | null => (share === null ? null : `${Math.round(share * 100)}% watched`);
+
 /** Where a video starts: where it stopped, or the beginning when it has no place. */
 export const videoStartAt = (place: VideoPlace | undefined): number => place?.at ?? 0;
 

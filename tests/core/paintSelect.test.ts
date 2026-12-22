@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  isInPaintGutter,
+  paintHitSlop,
   rowIdAtY,
   rowIdsBetween,
   PAINT_GUTTER_WIDTH,
@@ -17,27 +17,17 @@ const rects: PaintRowRect[] = [
 
 const WIDTH = 390;
 
-describe('isInPaintGutter', () => {
-  it('claims touches over the selection-dot column', () => {
-    expect(isInPaintGutter(WIDTH, WIDTH)).toBe(true);
-    expect(isInPaintGutter(WIDTH - 20, WIDTH)).toBe(true);
-    expect(isInPaintGutter(WIDTH - 54, WIDTH)).toBe(true);
-    expect(isInPaintGutter(WIDTH - PAINT_GUTTER_WIDTH, WIDTH)).toBe(true);
+describe('paintHitSlop', () => {
+  it('is the trailing strip of a list as wide as the screen', () => {
+    expect(paintHitSlop(WIDTH, 700)).toEqual({ right: 0, width: PAINT_GUTTER_WIDTH });
   });
 
-  it('leaves touches over the row content to the scroll view', () => {
-    expect(isInPaintGutter(WIDTH - PAINT_GUTTER_WIDTH - 1, WIDTH)).toBe(false);
-    expect(isInPaintGutter(0, WIDTH)).toBe(false);
-    expect(isInPaintGutter(200, WIDTH)).toBe(false);
+  it('moves in to the edge of the centered column on a wide screen', () => {
+    expect(paintHitSlop(1000, 700)).toEqual({ right: -150, width: PAINT_GUTTER_WIDTH });
   });
 
-  it('ignores touches past the container', () => {
-    expect(isInPaintGutter(WIDTH + 5, WIDTH)).toBe(false);
-    expect(isInPaintGutter(-5, WIDTH)).toBe(false);
-  });
-
-  it('stands down until the container has been measured', () => {
-    expect(isInPaintGutter(300, 0)).toBe(false);
+  it('has no margin before the list is measured', () => {
+    expect(paintHitSlop(0, 700)).toEqual({ right: 0, width: PAINT_GUTTER_WIDTH });
   });
 });
 
