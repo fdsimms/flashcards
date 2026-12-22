@@ -9,6 +9,7 @@ import subprocess
 
 import httpx
 import pytest
+from franki_speech.public_web import PublicTransport
 from mcp import Client
 
 from conftest import call, call_error
@@ -34,15 +35,19 @@ def tone(volume: float) -> bytes:
 
 
 class FakeWeb:
-    """The web as the tests need it: each link's answer, and every request made."""
+    """The web as the tests need it: each link's answer, and every request made. A request arrives at
+    the address that was checked, and says which host it's for."""
 
     def __init__(self):
         self.pages: dict[str, httpx.Response] = {}
         self.requests: list[str] = []
 
     def __call__(self, request: httpx.Request) -> httpx.Response:
-        self.requests.append(str(request.url))
-        return self.pages.get(str(request.url), httpx.Response(404))
+        host = request.extensions["sni_hostname"]
+        assert request.url.host in ADDRESSES[host] and request.headers["host"] == host
+        url = str(request.url.copy_with(host=host))
+        self.requests.append(url)
+        return self.pages.get(url, httpx.Response(404))
 
     def audio(self, url: str, data: bytes, kind: str = "audio/mpeg") -> None:
         self.pages[url] = httpx.Response(200, content=data, headers={"content-type": kind})
@@ -63,7 +68,7 @@ def web():
 
 @pytest.fixture
 def fetcher(web):
-    return AudioFetcher(http=httpx.AsyncClient(transport=httpx.MockTransport(web)), resolve=fake_resolve)
+    return AudioFetcher(http=httpx.AsyncClient(transport=PublicTransport(httpx.MockTransport(web), fake_resolve)))
 
 
 @pytest.fixture

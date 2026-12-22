@@ -19,7 +19,8 @@ import json
 import re
 import shutil
 import time
-from collections.abc import Awaitable, Callable, Sequence
+from collections.abc import AsyncIterator, Awaitable, Callable, Sequence
+from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from datetime import datetime
 from email.utils import parsedate_to_datetime
@@ -27,11 +28,14 @@ from typing import Any
 from urllib.parse import parse_qs, urlparse
 
 import httpx
+from curl_cffi import CurlOpt
 from curl_cffi.requests import AsyncSession, RequestsError
 from defusedxml import ElementTree
+from franki_speech.public_web import NotPublic, PublicTransport, port_of, public_addresses
 from franki_speech.transcribe import Transcription, Word, temporary_status
 
 from franki_reader.languages import Code
+from franki_reader.relay import relay
 from franki_reader.video import Cue, clean_cue, describe
 
 MAX_FEED_BYTES = 15_000_000
@@ -44,6 +48,9 @@ FEED_KEEP_SECONDS = 30 * 60
 # The longest episode added at once, in seconds of transcript: a long interview.
 MAX_EPISODE_SECONDS = 2 * 60 * 60
 TIMEOUT = 15.0
+# How many redirects are followed: an episode often goes through several counting services.
+MAX_HOPS = 10
+NOT_PUBLIC = "That address isn't on the public internet."
 
 # Apple's directory is searched in the language's own storefront, so its shows come first.
 _COUNTRIES: dict[str, str] = {
@@ -133,26 +140,40 @@ MAX_CLIP_MS = 20_000
 CLIP_TIMEOUT_SECONDS = 60
 
 
-async def _final_url(client: httpx.AsyncClient, url: str, user_agent: str) -> str:
-    """Where the episode's audio really is, following redirects only to public addresses (as
-    `_read`), so ffmpeg is handed an address already checked."""
+def public_client() -> httpx.AsyncClient:
+    """The client every feed, transcript and episode is read with: one that can't reach the server's
+    own network, however the address is written or wherever its name or a redirect leads."""
+    return httpx.AsyncClient(transport=PublicTransport())
+
+
+@asynccontextmanager
+async def _episode_file(
+    client: httpx.AsyncClient, url: str, user_agent: str, wanted: str | None
+) -> AsyncIterator[httpx.Response]:
+    """The episode's audio, `wanted` of it ("bytes=0-0") or all, following redirects only to public
+    addresses (as `_read`)."""
     target = public_url(url)
-    for _ in range(8):
-        async with client.stream(
-            "GET",
-            target,
-            headers={"User-Agent": user_agent, "Range": "bytes=0-0"},
-            timeout=TIMEOUT,
-        ) as r:
+    # The bytes as they are, since a range of a compressed answer would be of something else.
+    headers = {"User-Agent": user_agent, "Accept-Encoding": "identity"}
+    if wanted:
+        headers["Range"] = wanted
+    for _ in range(MAX_HOPS):
+        async with client.stream("GET", target, headers=headers, timeout=TIMEOUT) as r:
             if r.is_redirect and "location" in r.headers:
                 target = public_url(str(r.url.join(r.headers["location"])))
                 continue
-            if r.status_code not in (200, 206):
-                raise PodcastRefused(
-                    f"The episode's site answered {r.status_code}. Try again later."
-                )
-            return target
+            yield r
+            return
     raise PodcastRefused("The episode's address redirects too many times.")
+
+
+async def _final_url(client: httpx.AsyncClient, url: str, user_agent: str) -> str:
+    """Where the episode's audio really is, so each part ffmpeg asks for doesn't go through every
+    redirect again."""
+    async with _episode_file(client, url, user_agent, "bytes=0-0") as r:
+        if r.status_code not in (200, 206):
+            raise PodcastRefused(f"The episode's site answered {r.status_code}. Try again later.")
+        return str(r.url)
 
 
 def clip_window(start_ms: int, end_ms: int) -> tuple[float, float]:
@@ -162,34 +183,48 @@ def clip_window(start_ms: int, end_ms: int) -> tuple[float, float]:
     return begin / 1000, (stop - begin) / 1000
 
 
+# What an episode's audio may be. ffmpeg would otherwise take a playlist for one, and read whatever
+# addresses it lists.
+_AUDIO_FORMATS = "mp3,aac,mov,ogg,wav,flac,matroska"
+
+
 def episode_clipper(client: httpx.AsyncClient, user_agent: str) -> ClipEpisode:
-    """Cuts a line out of an episode with ffmpeg, which seeks into the remote file with range
-    requests rather than downloading the whole episode. The clip comes back as it is in the
-    episode; the route levels it."""
+    """Cuts a line out of an episode with ffmpeg, which asks for the parts of the file it needs rather
+    than downloading the whole episode. An MP3, which has no exact index, it reads up to the line:
+    `-fflags +fastseek` would jump there, by a guess that can be seconds off. ffmpeg only ever reads from this machine
+    (relay.py): `client` makes the requests, so where they go is checked. The clip comes back as it
+    is in the episode; the route levels it."""
 
     async def clip(url: str, start_ms: int, end_ms: int) -> bytes:
         try:
             final = await _final_url(client, url, user_agent)
         except httpx.HTTPError as e:
             raise PodcastRefused("Couldn't reach the episode's site. Try again later.") from e
+        except NotPublic as e:
+            raise PodcastRefused(NOT_PUBLIC) from e
         exe = shutil.which("ffmpeg")
         if exe is None:
             raise PodcastRefused("ffmpeg isn't installed on the server, so a line can't be cut.")
         begin, length = clip_window(start_ms, end_ms)
-        proc = await asyncio.create_subprocess_exec(
-            exe,
-            *("-hide_banner", "-nostats", "-loglevel", "error"),
-            *("-user_agent", user_agent, "-ss", f"{begin:.3f}", "-i", final),
-            *("-t", f"{length:.3f}", "-vn", "-ac", "1", "-c:a", "libmp3lame", "-b:a", "64k"),
-            *("-f", "mp3", "pipe:1"),
-            stdout=asyncio.subprocess.PIPE,
-            stderr=asyncio.subprocess.PIPE,
-        )
-        try:
-            out, err = await asyncio.wait_for(proc.communicate(), CLIP_TIMEOUT_SECONDS)
-        except TimeoutError as e:
-            proc.kill()
-            raise PodcastRefused("Cutting the line from the episode took too long.") from e
+        async with relay(lambda wanted: _episode_file(client, final, user_agent, wanted)) as here:
+            proc = await asyncio.create_subprocess_exec(
+                exe,
+                *("-hide_banner", "-nostats", "-loglevel", "error"),
+                *("-protocol_whitelist", "http,tcp", "-format_whitelist", _AUDIO_FORMATS),
+                *("-ss", f"{begin:.3f}", "-i", here),
+                *("-t", f"{length:.3f}", "-vn", "-ac", "1", "-c:a", "libmp3lame", "-b:a", "64k"),
+                *("-f", "mp3", "pipe:1"),
+                stdout=asyncio.subprocess.PIPE,
+                stderr=asyncio.subprocess.PIPE,
+            )
+            try:
+                out, err = await asyncio.wait_for(proc.communicate(), CLIP_TIMEOUT_SECONDS)
+            except TimeoutError as e:
+                raise PodcastRefused("Cutting the line from the episode took too long.") from e
+            finally:
+                # Taking too long, or the request given up on.
+                if proc.returncode is None:
+                    proc.kill()
         if proc.returncode != 0 or not out:
             tail = err.decode(errors="replace").strip().splitlines()[-1:] or ["no message"]
             raise PodcastRefused(f"Couldn't cut the line from the episode ({tail[0]}).")
@@ -241,7 +276,9 @@ class Show:
 
 def public_url(url: str) -> str:
     """`url` if it's a web address on the public internet; `PodcastRefused` for anything else (a
-    file, or an address on the server's own network), so a feed can't be used to read the server."""
+    file, or an address on the server's own network), so a feed can't be used to read the server. Only
+    what the address itself says: where its name leads is checked as it's connected to
+    (`public_client`)."""
     parts = urlparse(url.strip())
     host = (parts.hostname or "").lower()
     if parts.scheme not in ("http", "https") or not host:
@@ -249,13 +286,13 @@ def public_url(url: str) -> str:
             "That isn't a web address. Paste the podcast's feed or its Apple Podcasts link."
         )
     if host == "localhost" or host.endswith((".local", ".internal", ".lan")) or "." not in host:
-        raise PodcastRefused("That address isn't on the public internet.")
+        raise PodcastRefused(NOT_PUBLIC)
     try:
         ip = ipaddress.ip_address(host)
     except ValueError:
         return url.strip()
     if not ip.is_global:
-        raise PodcastRefused("That address isn't on the public internet.")
+        raise PodcastRefused(NOT_PUBLIC)
     return url.strip()
 
 
@@ -426,15 +463,26 @@ BrowserGet = Callable[[str, int], Awaitable[Answer]]
 
 async def browser_get(url: str, most: int) -> Answer:
     """One request with Chrome's TLS handshake. Cloudflare-fronted hosts (Patreon's feeds) answer
-    403 to Python's handshake from a server's address, whatever the headers, and 200 to this."""
+    403 to Python's handshake from a server's address, whatever the headers, and 200 to this. curl is
+    told the addresses that were checked, so it doesn't look the name up again."""
+    target = httpx.URL(url)
+    host, port = target.raw_host.decode("ascii"), port_of(target)
+    addresses = await public_addresses(host, port)
+    reached = ",".join(f"[{a}]" if ":" in a else a for a in addresses)
     try:
-        async with AsyncSession() as session:
+        # trust_env: a proxy would look the name up itself.
+        options = {CurlOpt.RESOLVE: [f"{host.rstrip('.')}:{port}:{reached}"]}
+        async with AsyncSession(trust_env=False, curl_options=options) as session:
             r = await session.get(
-                url, impersonate="chrome", timeout=TIMEOUT, allow_redirects=False, stream=True
+                str(target),
+                impersonate="chrome",
+                timeout=TIMEOUT,
+                allow_redirects=False,
+                stream=True,
             )
             location = r.headers.get("location")
             if 300 <= r.status_code < 400 and location:
-                return r.status_code, str(httpx.URL(url).join(location)), b""
+                return r.status_code, str(target.join(location)), b""
             if r.status_code != 200:
                 return r.status_code, None, b""
             chunks: list[bytes] = []
@@ -478,7 +526,7 @@ async def _read(
     """`url`'s body, up to `most` bytes, following redirects only to public addresses. A site that
     answers 403 is asked again as a browser (`browser`), once per address."""
     target = public_url(url)
-    for _ in range(5):
+    for _ in range(MAX_HOPS):
         status, location, body = await _once(client, target, user_agent, most)
         if status == 403 and browser is not None:
             status, location, body = await browser(target, most)
@@ -508,6 +556,8 @@ class Podcasts:
     async def _get(self, url: str, most: int) -> bytes:
         try:
             return await _read(self.client, url, self.user_agent, most, self.browser)
+        except NotPublic as e:
+            raise PodcastRefused(NOT_PUBLIC) from e
         except httpx.HTTPError as e:
             raise PodcastRefused(
                 "Couldn't reach the podcast's site. Try again later.", temporary=True

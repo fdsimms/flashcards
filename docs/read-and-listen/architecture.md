@@ -2328,13 +2328,16 @@ video (`EpisodePane.tsx` in place of `VideoPane.tsx`).
   transcript kept before that has only whole phrases and keeps the shared-out times; the shape of the
   words in Azure's answer is unverified until a live call.
 - **Feeds are untrusted.** Read with defusedxml (no entity expansion), size-capped (15 MB a feed, 5 MB
-  a transcript), and only from a public web address, redirects included (`public_url`), so a feed
-  can't be pointed at the server's own network.
+  a transcript), and only from a public web address, redirects included, so a feed
+  can't be pointed at the server's own network. `public_url` checks what the address says; the name is
+  looked up, checked and connected to by address in `franki_speech.public_web`, which the MCP's
+  `add_audio_from_url` uses too (22 December 2026: a public name leading to a private address got
+  through).
 - **A feed that answers 403 is asked again with Chrome's TLS handshake** (`browser_get`, curl_cffi),
   once per address. Patreon's feeds sit behind Cloudflare, which refuses Python's handshake from a
   server's address whatever the headers while `curl` and a phone get through (18 December 2026).
   Only a 403 triggers it, so every other request stays plain httpx, and its redirects are checked
-  by `public_url` as any other's.
+  as any other's.
 - **It's an own text** as a video's is (`Engine.add_podcast`, sharing `_add_timed` and
   `timed_preview` with videos): cues joined into lines with their times (`video.lines_of`), kept in
   `podcast_texts`, translated and glossed, not recorded (`_make_own_part` skips a text with a video or
@@ -2728,9 +2731,11 @@ and the line as it was said (`src/reader/heardLine.ts`).
   AnkiMobile don't play it on the back; Review's "From" box plays it from its speaker button, in place
   of the phone's voice (`RenderedCard.sourceAudioFile`).
 - **The clip** (`/api/texts/{id}/lines/{line}/clip`, `routes/clips.py`): a podcast's line is cut from
-  the episode on the show's own site by ffmpeg, which seeks with range requests rather than downloading
-  it (`podcast.episode_clipper`, from a public address only, redirects included), from 150 ms before
-  the line to 150 ms after, at most 20 seconds, leveled, and kept on disk. A Read & Listen text's line
+  the episode on the show's own site by ffmpeg, which asks for the parts it needs rather than all of it
+  (`podcast.episode_clipper`; an MP3 has no exact index, so one is read up to the line), from 150 ms before
+  the line to 150 ms after, at most 20 seconds, leveled, and kept on disk. ffmpeg would follow a
+  redirect anywhere, so it reads only from an address on the server itself (`relay.py`), which fetches
+  each part it asks for through the same check as a feed. A Read & Listen text's line
   is its own recording. A video's line has none: YouTube's player doesn't let its sound be taken.
 - **Fetched once the note is saved**, in the background, so nothing is fetched for a word that isn't
   (`useLineClip`, `keepLineClip`): Add to deck, a queued word opened from the queue, and Approve all
