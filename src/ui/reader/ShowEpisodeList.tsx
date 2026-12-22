@@ -1,15 +1,17 @@
 import React, { useState } from 'react';
 import { View } from 'react-native';
 import type { PodcastEpisodes } from '../../reader/api';
-import { placeLabel, placeOf, type EpisodePlace } from '../../reader/episodePlaces';
+import { placeOf, type EpisodePlace } from '../../reader/episodePlaces';
+import { playPill } from '../../reader/episodeRow';
 import { emptyLine, FILTERS, SORTS, viewEpisodes, type EpisodeView } from '../../reader/episodeView';
 import { itemState, skippedNote } from '../../reader/library';
 import { knownTag } from '../../reader/ownText';
-import { canPick, episodeRowDetail } from '../../reader/podcasts';
-import { Group, Help, NavRow, SwipeAction, SwipeToReveal, Text, TextButton } from '../kit';
+import { canPick, episodeDetail } from '../../reader/podcasts';
+import { Group, Help, SwipeAction, SwipeToReveal, Text, TextButton } from '../kit';
 import { PaintRow } from '../PaintSelection';
 import { space, type, useTheme } from '../theme';
 import type { RowSelection } from '../useRowSelection';
+import { EpisodeRow } from './EpisodeRow';
 import { EpisodeViewBar } from './EpisodeViewBar';
 import { BatchProgress, BatchReview } from './LibraryBatch';
 import type { useEpisodeDownloadActions } from './useEpisodeDownloadActions';
@@ -29,7 +31,7 @@ function knownLook(tag: ReturnType<typeof knownTag>, c: ReturnType<typeof useThe
 /**
  * A show's episodes on its page (docs/read-and-listen/architecture.md, "A show's page"): each says how much
  * of it the deck knows, whether it's downloaded, how much is left, and whether it's on Listen or being
- * prepared. A tap opens it (EpisodeDetail), and its play button plays it at once in Up Next. Swiping one
+ * prepared. A tap opens it (EpisodeDetail), and its play button (EpisodeRow) plays it at once in Up Next. Swiping one
  * to the left starts selecting several, with it picked: a tap then picks or drops a row, and its play
  * button makes way for the selection dot, which a drag down the column paints. While a batch is checked
  * or prepared its progress and review show here in place of the list.
@@ -43,12 +45,12 @@ export function ShowEpisodeList({ listed, known, fresh, batch, select, onOpen, p
   batch: ReturnType<typeof usePrepareBatch>;
   select: RowSelection;
   onOpen: (e: Episode) => void;
-  /** Where each episode stopped, for its row's Played or time left. */
+  /** Where each episode stopped, for its play button's Played or time left. */
   places: readonly EpisodePlace[];
   /** Plays it now in Up Next, prepared or not; the menu offers Play Next and Play Later too. */
   onPlay: (e: Episode) => void;
   onMenu: (e: Episode) => void;
-  /** Its row's tag: downloaded or downloading, and where it stopped (useEpisodeDownloadActions). */
+  /** Whether it's downloaded or downloading (useEpisodeDownloadActions). */
   markOf: ReturnType<typeof useEpisodeDownloadActions>['mark'];
   /** The show's sort and filter, and what changes them (kept on the phone, per show). */
   view: EpisodeView;
@@ -77,36 +79,36 @@ export function ShowEpisodeList({ listed, known, fresh, batch, select, onOpen, p
     <Group>
       {items.map((e, i) => {
         const state = itemState({ textId: e.text_id, preparing: e.preparing });
-        const detail = episodeRowDetail(e, now);
-        // Downloaded, Played, or how much is left, as its own tag rather than one more part of the detail line.
-        const mark = markOf(listed.show.feed, e.guid, e.marked ? 'Played' : placeLabel(placeOf(places, listed.show.feed, e.guid)));
-        const markTag = mark ? [{ text: mark.text, accessibilityLabel: mark.spoken, icon: mark.icon, color: mark.quiet ? c.textSecondary : c.accentInk, fill: mark.quiet ? c.fill : c.accentFill }] : [];
-        // How much of it the deck knows, first, once the server has scored it.
+        const pill = playPill({ marked: !!e.marked, place: placeOf(places, listed.show.feed, e.guid), seconds: e.seconds, audio: !!e.audio });
+        // Where it stopped is on the play button, so the mark only says it's on this iPhone or on its way.
+        const mark = markOf(listed.show.feed, e.guid, null);
+        const download = mark ? { text: mark.icon === 'arrow.down.circle' ? mark.text : null, spoken: mark.spoken } : null;
+        // How much of it the deck knows, once the server has scored it.
         const share = known.get(e.guid);
-        const knownTags = share == null ? [] : [knownLook(knownTag(share), c)];
-        const badge = [...knownTags, ...markTag];
         const picked = select.selected.has(e.guid);
-        // While selecting, the play button is the row's selection dot.
-        const trailing = select.selecting
-          ? { action: { icon: picked ? 'checkmark.circle.fill' as const : 'circle' as const, label: picked ? `Deselect ${e.title}` : `Select ${e.title}`, onPress: () => select.toggle(e.guid) } }
-          : e.audio ? { action: { icon: 'play.fill' as const, label: `Play ${e.title}`, onPress: () => onPlay(e) }, onLongPress: () => onMenu(e) } : {};
         // Tapping a row that's slid open closes it; while selecting, a tap picks it.
-        const tap = (go: () => void) => () => {
+        const tap = () => {
           if (openGuid === e.guid) setOpenGuid(null);
           else if (select.selecting) select.toggle(e.guid);
-          else go();
+          else onOpen(e);
         };
-        const status = state === 'preparing' ? 'Being prepared' : state === 'ready' ? 'On Listen' : null;
+        const status = state === 'preparing' ? 'Being prepared' : state === 'ready' ? 'On Listen' : canPick(e) ? null : 'No transcript';
         const row = (
-          <NavRow
+          <EpisodeRow
             first={i === 0}
-            label={e.title}
-            badge={badge}
-            detail={[status, detail].filter(Boolean).join('\n')}
-            working={state === 'preparing' && !select.selecting}
+            title={e.title}
+            date={episodeDetail({ published: e.published }, now)}
+            status={status}
+            pill={pill}
+            known={share == null ? null : knownLook(knownTag(share), c)}
+            download={download}
             disabled={!select.selecting && state === 'idle' && !canPick(e)}
-            onPress={tap(() => onOpen(e))}
-            {...trailing}
+            selecting={select.selecting}
+            picked={picked}
+            onOpen={tap}
+            onPlay={e.audio ? () => onPlay(e) : undefined}
+            onMenu={e.audio ? () => onMenu(e) : undefined}
+            onPick={() => select.toggle(e.guid)}
           />
         );
         const pickThis = () => { setOpenGuid(null); if (select.selecting) select.toggle(e.guid); else select.start(e.guid); };
