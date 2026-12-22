@@ -27,6 +27,7 @@ from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 
 from franki_speech.icons import icon_drawing, similar_names, tabler_name_of
+from franki_speech.notes import OTHER_SENSE
 from franki_speech.thai_romanization import (
     LETTERS_ADVICE, THAI_SCHEME, TONELESS_ADVICE, is_toneless, letters_wrong, tone_mismatch,
 )
@@ -85,8 +86,6 @@ MAX_SENSES = 3  # distinct senses a Meaning numbers
 MAX_GLOSSES = 3  # glosses to one sense
 MAX_MEANING = 80
 MAX_CONTRAST_WORDS = 2  # words SenseContrast gives for one excluded sense
-# Notes saying the word has a meaning besides the one glossed ("Also means \"to cough\"", "can also mean").
-_OTHER_SENSE = re.compile(r"\b(?:also\s+means?|also\s+meaning|can\s+(?:also\s+)?mean|another\s+meaning|other\s+meanings?)\b", re.IGNORECASE)
 
 
 @dataclass(frozen=True)
@@ -874,7 +873,7 @@ def problems(fields: Mapping[str, str], tags: Sequence[str] = ()) -> list[Proble
             add("em-dash", name, "format", "No em dashes: use a period, colon, comma or parentheses.")
     if "already known" in txt("Notes").lower():
         add("notes-already-known", "Notes", "format", 'Never write "already known": say what the part means, or leave it out.')
-    if _OTHER_SENSE.search(txt("Notes")) and not (lang and lang.definition):
+    if OTHER_SENSE.search(txt("Notes")) and not (lang and lang.definition):
         # Notes sits below the gloss, so a second meaning written there is not seen as one and cannot be marked as missed.
         add("notes-other-sense", "Notes", "review",
             'Notes says the word also means something else. A meaning worth knowing goes in Meaning as its own numbered line '

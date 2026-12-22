@@ -30,7 +30,8 @@ SYSTEM = (
     "speakers use it that way; if you are not, say how it works and nothing about how common it "
     "is. If you are not sure of an answer, say so. Do not use em dashes, headings or markdown "
     "(no asterisks, bold or bullet lists): the reply is shown as plain text. When asked for a note "
-    "to keep with the card, write one or two short lines. The learner has the card's answer in "
+    "to keep with the card, write one or two short lines of usage, never another meaning of the "
+    'word (no "also means"). The learner has the card\'s answer in '
     "front of them and decides their own rating."
 )
 
