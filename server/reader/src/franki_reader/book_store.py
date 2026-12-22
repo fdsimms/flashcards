@@ -5,6 +5,8 @@ import sqlite3
 from dataclasses import dataclass
 from datetime import datetime
 
+from franki_reader.ids import next_id
+
 
 @dataclass(frozen=True)
 class Book:
@@ -31,8 +33,8 @@ def add(
 ) -> int:
     with conn:
         cursor = conn.execute(
-            "INSERT INTO books (language, title, author, created_at) VALUES (?, ?, ?, ?)",
-            (language, title, author, now.isoformat()),
+            "INSERT INTO books (id, language, title, author, created_at) VALUES (?, ?, ?, ?, ?)",
+            (next_id(conn, "books"), language, title, author, now.isoformat()),
         )
         book_id = cursor.lastrowid
         assert book_id is not None

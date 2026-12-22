@@ -97,7 +97,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const load = useLoadProblem();
   const { decks, backup, ankiUnsent, firstAddedAt, dayStartsAtHour, refresh, afterSync, takeRead } = useDeckRows(repo, collapse, load);
   useSilentSwitchAudio();
-  useOwedAnswers(repo);
+  useOwedAnswers(repo, refresh);
   const { settings: syncSettings, syncing, sync, reload: reloadSync } = useSync(repo, afterSync);
   useSpeakerPref(repo, syncing);
   useSyncMoments(repo, !!syncSettings?.enabled, sync, refresh);

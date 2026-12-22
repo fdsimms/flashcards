@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { grammarPoint } from '../../src/core/grammar';
+import type { Language } from '../../src/reader/api';
 import { FRAME_PATTERNS, patternForms, builtinFormLabels, fillersFor, frameSaying, frameView, withDerivedForms, type FrameFiller } from '../../src/tools/frames';
 import { GRAMMAR_QUESTIONS, newLessons, drawPointQuestion, framePoint, framesOfPoint, lessonExamples, pointFrames, pointMissing, pointSentences } from '../../src/tools/grammarCards';
 import { coursePointOrder } from '../../src/tools/courses';
@@ -111,6 +112,15 @@ describe('every language with patterns of its own', () => {
     expect(framesOfPoint('th', 'th.future', true)).toEqual(['going-to']);
     expect(framesOfPoint('ja', 'ja.te_iru', true)).toEqual(['right-now', 'was-doing', 'not-right-now']);
     expect(framesOfPoint('de', 'de.subjunctive', true)).toEqual(['would']);
+    // The same frames `pointFrames` lists for every point with a card, and none for a point of another language or no catalog point.
+    for (const language of Object.keys(FRAME_PATTERNS) as Language[]) {
+      for (const p of pointFrames(language)) {
+        expect(framesOfPoint(language, p.point, false)).toEqual(p.base);
+        expect(framesOfPoint(language, p.point, true)).toEqual([...p.base, ...p.later]);
+      }
+    }
+    expect(framesOfPoint('de', 'th.future', true)).toEqual([]);
+    expect(framesOfPoint('th', 'th.nope', true)).toEqual([]);
   });
 
   it('keeps one slot in a point that needs two clauses, with the other clause fixed', () => {

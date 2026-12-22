@@ -47,6 +47,8 @@ export interface Repo {
   /** Every card, or the cards of `deck` and all its subdecks. */
   listCards(deck?: string): Promise<Card[]>;
   saveCard(card: Card): Promise<void>;
+  /** Saves only whether the card is suspended, buried or flagged (`CardState`), leaving its schedule as stored: `card` may be an older copy. */
+  saveCardState(card: Card): Promise<void>;
   /** Logs an answer and returns its id, which `deleteReview` takes to undo it. */
   addReview(entry: ReviewLogEntry): Promise<number>;
   deleteReview(id: number): Promise<void>;
@@ -282,6 +284,10 @@ export class MemoryRepo implements Repo {
     return deck ? all.filter((c) => isInDeck(this.notes.get(c.noteId)?.deck ?? '', deck)) : all;
   }
   async saveCard(card: Card) { this.cards.set(card.id, card); }
+  async saveCardState({ id, suspended, buriedAt, flag, ankiMod }: Card) {
+    const stored = this.cards.get(id);
+    if (stored) this.cards.set(id, { ...stored, suspended, buriedAt, flag, ankiMod });
+  }
   async addReview(entry: ReviewLogEntry) {
     const id = this.nextReviewId++;
     this.reviews.set(id, entry);

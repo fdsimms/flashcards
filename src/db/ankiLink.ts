@@ -1,4 +1,6 @@
 import * as SQLite from 'expo-sqlite';
+import type { AnkiLockState } from '../anki/ankiLock';
+import type { OwedRefresh } from '../anki/sync/collectionSync';
 import { inSchema, keptSql, stripUnicaseIn } from '../anki/attachedSql';
 import { deckAndParents, studiedDelta, studiedOn, withStudied, type DeckStatsRow } from '../anki/deckStats';
 import type { AnkiDeckStudied } from '../core/queue';
@@ -32,6 +34,7 @@ import type { RevlogRow } from '../core/stats';
 import type { CardState } from '../core/cardState';
 import type { Card, CollectionSettings } from '../core/types';
 import { File } from 'expo-file-system';
+import { attachDatabase, detachDatabase } from './attached';
 import { fileUriToPath } from './backup';
 import { decodeOwed, encodeOwed, type AnkiAnswer, type OwedAnswer } from '../anki/owedAnswers';
 import { transact } from './transact';
@@ -73,8 +76,8 @@ export interface SyncSettings {
 export interface AnkiLink {
   ankiStatus(): Promise<AnkiStatus>;
   /**
-   * Notes, deletions and card changes in the kept collection that a sync hasn't sent yet, besides
-   * answers (`ankiStatus().unsent`): what a full download would also lose. Read only for sync,
+   * Changes in the kept collection that a sync hasn't sent yet (notes, deletions, cards, decks, presets,
+   * note types, settings, a change only a full sync carries), besides answers (`ankiStatus().unsent`): what a full download would also lose. Read only for sync,
    * which marks them sent; without sync ("Send to Anki"), nothing does.
    */
   ankiUnsentEdits(): Promise<number>;
@@ -201,9 +204,12 @@ export interface AnkiLink {
    * that reads it before and after its own `lockAnki` call knows whether anyone else (a sync, an
    * import) held the collection in between, or still did when it first looked.
    */
-  ankiLockState(): { runs: number; held: boolean };
+  ankiLockState(): AnkiLockState;
   /** A connection of its own to the kept collection, for a sync; closed after `fn`. Call inside `lockAnki`. */
   withSyncConnection<T>(fn: (db: SyncDb) => Promise<T>): Promise<T>;
+  /** What the last sync left owed to Franki's decks (`OwedRefresh`), or null. In Franki's own settings, so it's never uploaded. */
+  owedRefresh(): Promise<OwedRefresh | null>;
+  setOwedRefresh(owed: OwedRefresh | null): Promise<void>;
   /** What the media pull remembers between syncs. */
   mediaSyncState(): MediaState;
   /** Forgets it, after a restore puts back a backup's media folder: the next sync checks every file again. */
@@ -213,7 +219,7 @@ export interface AnkiLink {
 }
 
 /** The settings that belong to the kept collection, and so travel with it in a backup (`restoresSetting`). */
-const SETTING = { lastSentId: 'anki_last_sent_revlog_id', lastSentAt: 'anki_last_sent_at' };
+const SETTING = { lastSentId: 'anki_last_sent_revlog_id', lastSentAt: 'anki_last_sent_at', owedRefresh: 'anki_refresh_owed' };
 
 /**
  * This phone's own: not put back by a restore, which shouldn't turn sync on or off or move it to
@@ -258,7 +264,7 @@ export function makeAnkiLink(db: SQLite.SQLiteDatabase, collectionSettings: () =
     if (attached || !keptCollectionFile().exists) return;
     attaching ??= (async () => {
       try {
-        await db.runAsync('ATTACH DATABASE ? AS anki', pathOf(keptCollectionFile()));
+        await attachDatabase(db, 'anki', pathOf(keptCollectionFile()));
         // A rollback journal rather than WAL: after every write the file on disk is complete, so it
         // can be packed or backed up without a checkpoint. Anki turns WAL back on when it opens it.
         await db.execAsync('PRAGMA anki.journal_mode = DELETE');
@@ -271,7 +277,7 @@ export function makeAnkiLink(db: SQLite.SQLiteDatabase, collectionSettings: () =
   };
   const detach = async () => {
     if (!attached) return;
-    await db.execAsync('DETACH DATABASE anki');
+    await detachDatabase(db, 'anki');
     attached = false;
   };
 
@@ -280,30 +286,13 @@ export function makeAnkiLink(db: SQLite.SQLiteDatabase, collectionSettings: () =
   // name and file on this connection: the second one's attach or detach failed with "database
   // scratch is locked". So reads wait for each other.
   let scratchQueue: Promise<unknown> = Promise.resolve();
-  // A DETACH can fail ("database scratch is locked") while a write transaction on this shared
-  // connection is open, since the scratch reads enrolled in it. The failed detach left `scratch`
-  // attached for the rest of the app's run, so every later sync failed on its ATTACH with
-  // "database scratch is already in use". So the detach waits out a busy moment, and a read
-  // starts by detaching whatever an earlier one left behind.
-  const detachScratch = async () => {
-    for (let attempt = 0; ; attempt++) {
-      const open = await db.getAllAsync<{ name: string }>('PRAGMA database_list');
-      if (!open.some((d) => d.name === 'scratch')) return;
-      try {
-        await db.execAsync('DETACH DATABASE scratch');
-        return;
-      } catch (e) {
-        if (attempt >= 5) throw e;
-        await new Promise((resolve) => setTimeout(resolve, 200 * (attempt + 1)));
-      }
-    }
-  };
   const readRows = async (collection: File): Promise<CollectionRows> => {
     const scratch = new File(workFolder('anki-read'), 'scratch.anki2');
-    await detachScratch();
+    // Before the copy: a scratch file an earlier failure left attached mustn't be written over.
+    await detachDatabase(db, 'scratch');
     await collection.copy(scratch);
     const p = pathOf(scratch);
-    await db.runAsync('ATTACH DATABASE ? AS scratch', p);
+    await attachDatabase(db, 'scratch', p);
     try {
       await db.execAsync('PRAGMA scratch.journal_mode = DELETE');
       // Only on the scratch copy: Anki's own collation removed so its three collated tables
@@ -312,14 +301,14 @@ export function makeAnkiLink(db: SQLite.SQLiteDatabase, collectionSettings: () =
       await db.execAsync(stripUnicaseIn('scratch'));
       await db.execAsync('PRAGMA writable_schema = OFF');
     } finally {
-      await detachScratch();
+      await detachDatabase(db, 'scratch');
     }
     // Attached again so SQLite reads the edited schema.
-    await db.runAsync('ATTACH DATABASE ? AS scratch', p);
+    await attachDatabase(db, 'scratch', p);
     try {
       return await queryCollectionRows((sql) => db.getAllAsync(inSchema(sql, 'scratch')));
     } finally {
-      await detachScratch();
+      await detachDatabase(db, 'scratch');
       scratch.delete();
     }
   };
@@ -679,6 +668,16 @@ export function makeAnkiLink(db: SQLite.SQLiteDatabase, collectionSettings: () =
         await conn.closeAsync();
       }
     },
+
+    async owedRefresh() {
+      const owed = await getSetting(SETTING.owedRefresh);
+      return owed === 'refresh' || owed === 'download' ? owed : null;
+    },
+    // In a transaction of its own, so another's rollback on this connection can't take it back.
+    setOwedRefresh: (owed) => transact(db, async () => {
+      if (owed) await setSetting(SETTING.owedRefresh, owed);
+      else await db.runAsync('DELETE FROM settings WHERE key = ?', SETTING.owedRefresh);
+    }),
 
     mediaSyncState() {
       return {

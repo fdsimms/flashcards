@@ -36,6 +36,7 @@ async function franki() {
   const store = Object.assign(repo, {
     keptCollection: async () => ({}),
     lockAnki: <T,>(fn: () => Promise<T>) => fn(),
+    ankiLockState: () => ({ runs: 0, held: false }),
     withSyncConnection: async <T,>(fn: (db: Awaited<ReturnType<typeof nodeSyncDb>>) => Promise<T>) => {
       const db = await nodeSyncDb(kept, { unicase: true });
       try { return await fn(db); } finally { db.close(); }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { englishNounOf, englishNounTagOf, type EnglishNoun } from '../../src/tools/englishNouns';
+import { englishNounOf, englishNounTagOf, nounPhrase, type EnglishNoun } from '../../src/tools/englishNouns';
 import { FRAMES, fillersFor, frameSaying, frameView, type FrameCategory, type FrameFiller } from '../../src/tools/frames';
 
 const word = (meaning: string, category: FrameCategory, noun?: EnglishNoun): FrameFiller => ({ id: meaning, text: 'x', meaning, categories: [category], ...(noun ? { noun } : {}) });
@@ -26,6 +26,7 @@ describe('a noun in an English sentence', () => {
     ['visit', word('doctor', 'person', 'count'), "I'm going to see the doctor."],
     ['miss', word('siblings', 'person', 'plural'), 'I miss my siblings.'],
     ['miss', word('mother', 'person', 'count'), 'I miss my mother.'],
+    ['like', word('knife', 'thing', 'count'), 'I like knives.'],
     ['like', word('banana', 'food', 'count'), 'I like bananas.'],
     ['like', word('rice', 'food', 'mass'), 'I like rice.'],
     ['favorite', word('banana', 'food', 'count'), 'The banana is my favorite.'],
@@ -48,6 +49,13 @@ describe('a noun in an English sentence', () => {
       const said = frameSaying('th', f.id) && english(f.id, word(meaning, category, noun));
       if (said) expect(said, f.id).not.toMatch(/\ba [aeio]|\b(a|the|any) (the|a|an|any)\b|\ba (water|pants|Osaka)\b/i);
     }
+  });
+});
+
+describe('calling someone', () => {
+  it('leaves a noun that is only ever plural as it is', () => {
+    expect(nounPhrase('Thank you, {}!', 'parents', 'plural', true, false)).toBe('parents');
+    expect(nounPhrase('Thank you, {}!', 'doctor', 'count', true, false)).toBe('doctor');
   });
 });
 

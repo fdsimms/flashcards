@@ -23,6 +23,10 @@ class Once(Generic[T]):
         # request is waiting on.
         return await asyncio.shield(running)
 
+    def running(self, key: Hashable) -> bool:
+        """Whether a call for `key` is on its way."""
+        return key in self._running
+
     def __bool__(self) -> bool:
         """Whether a call is on its way."""
         return bool(self._running)

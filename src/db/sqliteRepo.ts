@@ -17,11 +17,12 @@ import { makeAnkiLink, type AnkiLink } from './ankiLink';
 import { withCollectionGoals } from '../anki/dailyGoals';
 import { withCollectionBudget } from '../anki/timeBudget';
 import { withCollectionGates } from '../anki/progressGates';
+import { attachDatabase, checkRowsKept, detachDatabase } from './attached';
 import { restorePlan, restoresSetting, sqliteFileKind, type BackupInfo, type BackupProgress } from './backup';
 import type { Repo } from './repo';
 import { transact } from './transact';
 import { readRows, writeRows, type RowDb } from './rowSnapshot';
-import { ankiCollectionPlan, CARD_COLUMNS, CARD_RETIRE_SQL, CARD_ROWS_SQL, CARD_UPSERT_SQL, NOTE_COLUMNS, NOTE_ROWS_SQL, NOTE_UPSERT_SQL, rowValues, type SqlValue } from './ankiApply';
+import { ankiCollectionPlan, CARD_COLUMNS, CARD_RETIRE_SQL, CARD_STATE_SAVE_SQL, CARD_ROWS_SQL, CARD_UPSERT_SQL, NOTE_COLUMNS, NOTE_ROWS_SQL, NOTE_UPSERT_SQL, rowValues, type SqlValue, cardStateSaveParams } from './ankiApply';
 
 const SCHEMA = `
 PRAGMA journal_mode = WAL;
@@ -209,7 +210,7 @@ export async function openRepo(name = 'flashcards.db'): Promise<Repo & BackupSto
     // An automatic backup leaves it out (no table at all, so a restore keeps the files here).
     const files = withMedia ? listMedia() : [];
     if (withMedia) {
-      await db.runAsync('ATTACH DATABASE ? AS backup', path);
+      await attachDatabase(db, 'backup', path);
       try {
         await db.execAsync('CREATE TABLE backup.media (name TEXT PRIMARY KEY, data BLOB NOT NULL)');
         for (const [i, f] of files.entries()) {
@@ -217,8 +218,9 @@ export async function openRepo(name = 'flashcards.db'): Promise<Repo & BackupSto
           // Every 25th file: a screen updating per file would cost more than the copy.
           if ((i + 1) % 25 === 0 || i + 1 === files.length) onProgress?.({ phase: 'media', done: i + 1, total: files.length });
         }
+        await checkRowsKept(db, 'backup.media', files.length);
       } finally {
-        await db.runAsync('DETACH DATABASE backup');
+        await detachDatabase(db, 'backup');
       }
     }
     // The kept Anki collection too, in 1 MB pieces so it never has to be in memory whole: a
@@ -226,17 +228,19 @@ export async function openRepo(name = 'flashcards.db'): Promise<Repo & BackupSto
     const kept = await anki.keptCollection();
     if (kept) {
       onProgress?.({ phase: 'anki', done: 0, total: 1 });
-      await db.runAsync('ATTACH DATABASE ? AS backup', path);
+      await attachDatabase(db, 'backup', path);
       try {
         await db.execAsync('CREATE TABLE backup.anki_collection (seq INTEGER PRIMARY KEY, data BLOB NOT NULL)');
         const src = fileSource(kept);
-        for (let seq = 0; ; seq++) {
+        let pieces = 0;
+        for (; ; pieces++) {
           const chunk = await src.read(1024 * 1024);
           if (chunk === null) break;
-          await db.runAsync('INSERT INTO backup.anki_collection (seq, data) VALUES (?, ?)', seq, chunk);
+          await db.runAsync('INSERT INTO backup.anki_collection (seq, data) VALUES (?, ?)', pieces, chunk);
         }
+        await checkRowsKept(db, 'backup.anki_collection', pieces);
       } finally {
-        await db.runAsync('DETACH DATABASE backup');
+        await detachDatabase(db, 'backup');
       }
     }
     return { media: files.length };
@@ -396,6 +400,9 @@ export async function openRepo(name = 'flashcards.db'): Promise<Repo & BackupSto
             c.ankiMod ?? null, c.filteredDue ?? null, c.previewDue ?? null, c.flag ?? 0,
         JSON.stringify(c.sched), c.sched.state, c.sched.due, c.id,
       );
+    },
+    async saveCardState(c) {
+      await db.runAsync(CARD_STATE_SAVE_SQL, ...cardStateSaveParams(c));
     },
     async addReview(e: ReviewLogEntry) {
       const r = await db.runAsync(
@@ -716,7 +723,7 @@ export async function openRepo(name = 'flashcards.db'): Promise<Repo & BackupSto
       // ATTACH can't run inside a transaction, so it brackets the one that does the work.
       let media = 0;
       const incoming = new File(ankiFolder(), 'restoring.anki2');
-      await db.runAsync('ATTACH DATABASE ? AS backup', path);
+      await attachDatabase(db, 'backup', path);
       try {
         const plan = restorePlan(await columnsOf('main'), await columnsOf('backup'));
         // The kept Anki collection, and the settings that go with it, are the backup's: replaced
@@ -785,7 +792,7 @@ export async function openRepo(name = 'flashcards.db'): Promise<Repo & BackupSto
         }
       } finally {
         if (incoming.exists) incoming.delete(); // left by a failure before it was moved into place
-        await db.runAsync('DETACH DATABASE backup');
+        await detachDatabase(db, 'backup');
         await anki.attachAnki();
       }
       const n = await db.getFirstAsync<{ notes: number; cards: number }>(
@@ -794,12 +801,12 @@ export async function openRepo(name = 'flashcards.db'): Promise<Repo & BackupSto
       return { notes: n?.notes ?? 0, cards: n?.cards ?? 0, media };
     }),
     async sqliteFileKind(path) {
-      await db.runAsync('ATTACH DATABASE ? AS picked', path);
+      await attachDatabase(db, 'picked', path);
       try {
         const rows = await db.getAllAsync<{ name: string }>("SELECT name FROM picked.sqlite_master WHERE type = 'table'");
         return sqliteFileKind(rows.map((r) => r.name));
       } finally {
-        await db.runAsync('DETACH DATABASE picked');
+        await detachDatabase(db, 'picked');
       }
     },
     ...anki,

@@ -112,6 +112,13 @@ export function testStatus(prefs: TestPrefs, results: readonly TestResult[], lan
   return due > 0 ? { state: 'locked' } : { state: 'open' };
 }
 
+/**
+ * Whether the test's screen asks its questions: a practice sitting always, and the week's first try once it's unlocked. One
+ * whose questions are `drawn` stays open whatever comes due, on this phone or from a sync, or if the week ends during it:
+ * locking it then would lose the answers given.
+ */
+export const isTestOpen = (t: { practice: boolean; drawn: boolean; state: TestStatus['state'] | undefined }): boolean => t.practice || t.drawn || t.state === 'open';
+
 /** What a locked test says, here and in Today's plan. */
 export const lockedText = (languageName: string): string => `Opens once today's ${languageName} reviews are done`;
 

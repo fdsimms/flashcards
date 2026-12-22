@@ -149,7 +149,7 @@ describe('oldestAdded', () => {
 
 describe('restoresSetting', () => {
   it('puts back the preferences and the collection\'s own settings', () => {
-    for (const key of ['answer_buttons', 'gestures', 'voices', 'app_font', 'furigana', 'collection_settings', 'anki_last_sent_revlog_id', 'anki_last_sent_at']) {
+    for (const key of ['answer_buttons', 'gestures', 'voices', 'app_font', 'furigana', 'collection_settings', 'anki_last_sent_revlog_id', 'anki_last_sent_at', 'anki_refresh_owed']) {
       expect(restoresSetting(key)).toBe(true);
     }
   });

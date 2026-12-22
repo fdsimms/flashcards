@@ -540,3 +540,26 @@ def test_a_noun_a_frame_could_take_is_asked_how_it_behaves_in_english() -> None:
     assert rules(["cat::activity"], "to swim") == []
     assert rules(["cat::none"]) == []
     assert rules(["cat::quality"]) == []
+
+
+def test_an_entry_with_an_ampersand_is_written_as_html_holds_it():
+    for stored in ("R&amp;B", "R&B"):
+        ready = o.prepare({**GERMAN_NOUN, "Entry": stored}, ["cat::none"])
+        assert (ready.fields["Entry"], ready.tidied, ready.refused) == (stored, [], [])
+    ready = o.prepare({**GERMAN_NOUN, "Entry": "<b>R&amp;B</b>"}, ["cat::none"])
+    assert ready.fields["Entry"] == "R&amp;B" and len(ready.tidied) == 1 and not ready.refused
+
+
+def test_a_meaning_with_an_ampersand_is_left_as_it_is():
+    for meaning in ("research &amp; development", "1. R&amp;B<br>2. salt &amp; pepper"):
+        assert not {r for r in rules({**GERMAN_NOUN, "Meaning": meaning}) if r.startswith("meaning-") and r != "meaning-examples"}
+
+
+def test_a_fix_that_changes_nothing_is_not_offered():
+    for name in ("Context", "Source"):
+        text = "Die <b>Einstellungen</b> sind im <ruby>Menü</ruby>."
+        note = {**GERMAN_NOUN, name: text}
+        (found,) = [p for p in problems(note) if p.rule == f"{name.lower()}-markup"]
+        assert found.fix is None
+        ready = o.prepare(note, ["cat::none"])
+        assert ready.tidied == [] and any("takes only <b> and <br>" in line for line in ready.refused)

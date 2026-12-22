@@ -6,20 +6,22 @@ The server reads a show's feed itself, once an hour (`run_every`), and transcrib
 transcript of its own when Azure is set up. It can't reach YouTube, so the phone finds a channel's or
 a playlist's new videos and sends their subtitles (`add_video`), and the limit is decided here for
 both. An episode or a video is decided on once (`auto_store.considered`): prepared, left for the
-limit, or left with a reason. One left for the limit isn't tried again next month, so a new month
+limit, or left with a reason. One a passing failure stopped (a site down, Azure busy) isn't decided on
+yet, and is tried again a few times (`auto_store.later`). One left for the limit isn't tried again next month, so a new month
 doesn't start with a backlog. Nothing here rates a card or writes to the collection."""
 
 import asyncio
 import logging
 from dataclasses import dataclass
 
+from franki_speech.transcribe import MAX_SECONDS as LONGEST_TRANSCRIBED
 from franki_speech.transcribe import TranscribeFailed
 from franki_speech.transcribe import cost_usd as transcribe_cost
 
 from franki_reader import auto_store, podcast, podcast_store, store, video, video_store
 from franki_reader.engine import Engine, NotAvailable
-from franki_reader.languages import Code, speech_locale
 from franki_reader.study_day import study_month_start
+from franki_reader.transcripts import Transcripts
 
 log = logging.getLogger(__name__)
 
@@ -28,7 +30,15 @@ log = logging.getLogger(__name__)
 PER_PASS = 3
 
 LEFT_TOO_LONG = "It's longer than episodes that can be added."
+LEFT_NO_LENGTH = "Its show doesn't say how long it is, and transcribing a long one could go over this month's limit."
 LEFT_NO_TRANSCRIPT = "It has no transcript, and Azure isn't set up to make one."
+
+
+@dataclass(frozen=True)
+class Later:
+    """A passing failure stopped an episode, which is worth another try; and why."""
+
+    reason: str
 
 
 @dataclass(frozen=True)
@@ -45,11 +55,11 @@ class AutoPreparer:
         self,
         engine: Engine,
         podcasts: podcast.Podcasts | None,
-        transcribe: podcast.Transcribe | None,
+        transcripts: Transcripts | None,
     ) -> None:
         self.engine = engine
         self.podcasts = podcasts
-        self.transcribe = transcribe
+        self.transcripts = transcripts
         self._running = asyncio.Lock()
         self._tasks: set[asyncio.Task[None]] = set()
 
@@ -84,6 +94,7 @@ class AutoPreparer:
         except podcast.PodcastRefused:
             return True
         decided = auto_store.considered(conn, "podcast", source.source)
+        waiting = auto_store.waiting(conn, "podcast", source.source, clock())
         shelf = podcast_store.added(conn, feed.url, source.language)
         done = 0
         for episode in feed.episodes:
@@ -96,7 +107,14 @@ class AutoPreparer:
                     conn, "podcast", source.source, episode.guid, auto_store.PREPARED, clock()
                 )
                 continue
+            if episode.guid in waiting:
+                continue
             outcome = await self._episode(podcasts, source, feed, episode)
+            if isinstance(outcome, Later):
+                auto_store.later(
+                    conn, "podcast", source.source, episode.guid, outcome.reason, clock()
+                )
+                continue
             auto_store.consider(conn, "podcast", source.source, episode.guid, outcome, clock())
             if outcome == auto_store.LIMIT:
                 return False
@@ -110,8 +128,9 @@ class AutoPreparer:
         source: auto_store.Source,
         feed: podcast.Feed,
         episode: podcast.Episode,
-    ) -> str:
-        """Prepares one episode, transcribing it first if it has to; says how it was decided on."""
+    ) -> str | Later:
+        """Prepares one episode, transcribing it first if it has to; says how it was decided on, or
+        that a passing failure leaves that for later."""
         conn, clock, language = self.engine.conn, self.engine.clock, source.language
         if episode.seconds and episode.seconds > podcast.MAX_EPISODE_SECONDS:
             return LEFT_TOO_LONG
@@ -120,16 +139,22 @@ class AutoPreparer:
             try:
                 cues = await podcasts.cues(episode.transcript)
             except podcast.PodcastRefused as e:
-                return str(e)
+                return Later(str(e)) if e.temporary else str(e)
         if cues is None:
-            if self.transcribe is None:
+            if self.transcripts is None:
                 return LEFT_NO_TRANSCRIPT
-            if not self.budget().fits(transcribe_cost(episode.seconds or 0)):
-                return auto_store.LIMIT
-            made = await self._transcript(language, feed, episode)
-            if isinstance(made, str):
-                return made
-            cues = made
+            # An episode whose feed doesn't say how long it is could be the longest Azure takes.
+            if not self.budget().fits(transcribe_cost(episode.seconds or LONGEST_TRANSCRIBED)):
+                return auto_store.LIMIT if episode.seconds else LEFT_NO_LENGTH
+            try:
+                cues = await self.transcripts.make(
+                    language,
+                    feed,
+                    episode,
+                    lambda cost: auto_store.spend(conn, clock(), transcribe_usd=cost),
+                )
+            except TranscribeFailed as e:
+                return Later(str(e)) if e.temporary else str(e)
         if not cues:
             return "Its transcript has no lines."
         seconds = round(cues[-1].end_ms / 1000)
@@ -138,28 +163,12 @@ class AutoPreparer:
         preview = self.engine.timed_preview(language, episode.title, cues, seconds)
         if not self.budget().fits(preview.cost_usd):
             return auto_store.LIMIT
+        # Added by a tap while its transcript was on its way: it's on the shelf, not to be made twice.
+        if episode.guid in podcast_store.added(conn, feed.url, language):
+            return auto_store.PREPARED
         text_id = self.engine.add_podcast(language, feed, episode, cues)
         auto_store.spend(conn, clock(), text_id=text_id, estimate_usd=preview.cost_usd)
         return auto_store.PREPARED
-
-    async def _transcript(
-        self, language: Code, feed: podcast.Feed, episode: podcast.Episode
-    ) -> list[video.Cue] | str:
-        """Has Azure transcribe the episode and keeps it, as the Transcribe button does; or why not."""
-        assert self.transcribe is not None
-        conn, clock = self.engine.conn, self.engine.clock
-        try:
-            found = await self.transcribe(episode.audio, speech_locale(language) or language)
-        except TranscribeFailed as e:
-            return str(e)
-        cues = podcast.cues_of(found, language)
-        cost = transcribe_cost(found.duration_ms / 1000)
-        store.save_call_cost(conn, "transcribe", language, clock(), cost)
-        auto_store.spend(conn, clock(), transcribe_usd=cost)
-        if not cues:
-            return "Azure heard no words in this episode in that language."
-        podcast_store.keep_transcript(conn, feed.url, episode.guid, cues, cost, clock())
-        return cues
 
     def add_video(
         self, source: auto_store.Source, captions: video.Captions

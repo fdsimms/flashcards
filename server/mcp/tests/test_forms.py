@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import http.server
 import io
 import json
+import threading
 import urllib.error
 import urllib.parse
 from pathlib import Path
@@ -485,6 +487,60 @@ def test_kaikki_unreachable_is_not_kept(tmp_path):
     assert u.kaikki_nouns("Polish", ["czas"]) == {}
     assert len(calls) == 2
     assert not list(tmp_path.rglob("*.part"))  # nothing half-written left behind
+
+
+@pytest.fixture
+def cut_short():
+    """A server that drops the connection partway through its answer, until `whole` is set."""
+    state = {"whole": False, "chunked": False}
+    body = "".join(f"machen\tmache{i}\tV\n" for i in range(50)).encode()
+
+    class Handler(http.server.BaseHTTPRequestHandler):
+        protocol_version = "HTTP/1.1"
+
+        def do_GET(self):
+            sent = body if state["whole"] else body[: len(body) // 2]
+            self.send_response(200)
+            self.send_header("Connection", "close")
+            if state["chunked"]:
+                self.send_header("Transfer-Encoding", "chunked")
+                self.end_headers()
+                self.wfile.write(b"%x\r\n" % len(body) + sent)
+            else:
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(sent)
+            self.close_connection = True
+
+        def log_message(self, *args):
+            pass
+
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    yield state, f"http://127.0.0.1:{server.server_port}/", body
+    server.shutdown()
+    server.server_close()
+
+
+@pytest.mark.parametrize("chunked", [False, True])
+def test_a_download_cut_short_is_not_kept(tmp_path, cut_short, chunked):
+    state, url, body = cut_short
+    state["chunked"] = chunked
+    u = forms.UniMorph(tmp_path, fetch=lambda _, dest: forms._download(url, dest))
+    with pytest.raises(OSError, match="the download stopped"):
+        u.path("deu")
+    assert u.kaikki_nouns("Polish", ["czas"]) == {}
+    assert not [p for p in tmp_path.rglob("*") if p.is_file()]
+    if not chunked:
+        state["whole"] = True
+        assert u.path("deu").read_bytes() == body
+
+
+def test_a_file_kept_before_downloads_were_checked_is_fetched_again(tmp_path):
+    (tmp_path / "pol").write_text("but\tbu")  # cut short, with nothing to say so
+    u = forms.UniMorph(tmp_path, fetch=Files())
+    assert u.plurals_of("pol", ["buty"]) == {"buty": "but"}
+    assert not (tmp_path / "pol").exists()
 
 
 def test_a_note_deleted_while_its_forms_are_looked_up_is_passed_over(tmp_path):

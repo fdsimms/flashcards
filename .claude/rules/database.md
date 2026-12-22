@@ -36,5 +36,10 @@ load by path" there). A comment that cites "CLAUDE.md" for one of these sections
   `CREATE TABLE`, which only runs on a fresh install. Each entry is skipped when `PRAGMA table_info`
   shows the column already exists. Don't switch to a `user_version` counter: it has to be kept in
   step by hand and desyncs when tables are recreated without resetting it.
+- **Another database file is attached and detached through `src/db/attached.ts`**, never a bare
+  `ATTACH` or `DETACH` (`tests/noBareAttach.test.ts`): a detach fails while another write's
+  transaction holds the file, and the name then stays in use until the app is restarted. Rows written
+  to an attached file outside `transact` are counted after (`checkRowsKept`), since they go with any
+  open transaction that rolls back.
 - **A one-time backfill is behind a done flag**, or it costs a full table scan on every launch.
 - Dates are ISO strings; booleans are `0`/`1`; `fields`, `tags` and `sched` are JSON text.

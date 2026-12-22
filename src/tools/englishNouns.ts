@@ -64,7 +64,7 @@ export function nounPhrase(template: string, noun: string, kind: EnglishNoun, pe
   if (/^Last $/.test(before)) return kind === 'count' || (kind === 'name' && !/^(?:yesterday|today|tomorrow|tonight|now)$/i.test(noun)) ? noun : undefined;
   if (/^Since $/.test(before)) return kind === 'name' ? noun : kind === 'count' ? `last ${noun}` : undefined;
   // Calling someone: "Thank you, doctor!"
-  if (/, $/.test(before)) return kind === 'plural' ? pluralOf(noun) : noun;
+  if (/, $/.test(before)) return noun;
   if (kind === 'name' || kind === 'mass') return noun;
   // "Is this a mango?"
   if (/\bIs this $/.test(before)) return kind === 'plural' ? undefined : article(noun);

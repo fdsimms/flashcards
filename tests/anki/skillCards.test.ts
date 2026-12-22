@@ -28,6 +28,7 @@ async function franki(opts: { basic?: boolean } = {}) {
   const store = Object.assign(repo, {
     keptCollection: async () => ({}),
     lockAnki: <T,>(fn: () => Promise<T>) => fn(),
+    ankiLockState: () => ({ runs: 0, held: false }),
     withSyncConnection: async <T,>(fn: (db: Awaited<ReturnType<typeof nodeSyncDb>>) => Promise<T>) => {
       const db = await nodeSyncDb(kept, { unicase: true });
       try { return await fn(db); } finally { db.close(); }
@@ -109,6 +110,7 @@ describe('writing the words a skill needs', () => {
     return Object.assign(repo, {
       keptCollection: async () => null,
       lockAnki: <T,>(fn: () => Promise<T>) => fn(),
+      ankiLockState: () => ({ runs: 0, held: false }),
       withSyncConnection: async () => { throw new Error('there is no kept collection'); },
       setAnkiCardStates: async () => {},
     }) as unknown as NoteStore & MemoryRepo & { setAnkiCardStates: (rows: unknown[]) => Promise<void> };

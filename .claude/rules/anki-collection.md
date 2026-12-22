@@ -112,7 +112,8 @@ Anki's sync protocol (v11), as an Anki client speaks it, against the user's own 
   (`pushMedia` in `mediaSync.ts`). A file joins the pending list only once a note is saved with it,
   and a pending file the server also changed is settled by Anki's rules (`mediaAction`). A file Check
   Media deletes is pending as `PENDING_DELETION` and sent as Anki sends a deletion (`[name, null]`). The
-  live test checks both with Anki's own client.
+  live test checks both with Anki's own client. The phone's media position belongs to one account on one server:
+  signing in to another starts it at 0 (`sameAccount`), as does one past the server's.
 - **Collection upkeep runs on the kept collection as Anki's Tools menu does** (Settings, Decks and cards):
   Check Database (`dbCheck.ts`, rslib dbcheck.rs with its SQL, held to `db-check-vectors.json`; a fix
   only a full sync can carry sets `scm`, as Anki's does), Check Media (`mediaCheck.ts`,
@@ -122,6 +123,16 @@ Anki's sync protocol (v11), as an Anki client speaks it, against the user's own 
   random 64-bit ids that `JSON.parse` would round. Read and write sync JSON only through it.
 - **A sync runs on its own connection to the kept collection, in one transaction, inside
   `lockAnki`**: a failure rolls back every local change and aborts on the server.
+- **What a sync leaves Franki's decks owing is kept before it commits** (`OwedRefresh`, the `anki_refresh_owed`
+  setting, never in the collection, which is uploaded whole): the refresh, or a whole download. After the commit
+  the next sync sees no changes, so an app closed before the refresh would otherwise stay stale. It's settled by
+  the next sync whatever that one brings (`settleOwed`) and at launch (`settleOwedRefresh`), and cleared only once it worked.
+- **A bury, suspend or flag is saved in Franki with `saveCardState`, never `saveCard`**, and again if anything
+  else held the collection meanwhile (`statesSavedAgain`): that may have read the collection back without it, and
+  may have brought in a newer schedule that an older copy of the card mustn't overwrite.
+- **A full download asks first when it would lose anything made here** (`unsentEdits` in `attachedSql.ts`). A new
+  kind of change marks its row usn -1, and one only a full sync carries runs `SCHEMA_CHANGED_SQL`, or it's
+  downloaded over without a question. Right after any sync, upload or download the count is 0; the live test checks it.
 - **FSRS Optimize and Evaluate run on the sync server's MCP** (`src/anki/fsrsOptimize.ts`, `POST /franki/fsrs`,
   server/mcp/franki_mcp/fsrs.py), asked only when tapped (Anki options, Scheduling), with the sync key, after a
   sync; Anki's own optimizer runs there, and Apply saves the weights as Anki's deck options do, then the phone

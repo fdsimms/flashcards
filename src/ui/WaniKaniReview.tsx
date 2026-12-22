@@ -497,7 +497,9 @@ export function WaniKaniReview({ wanikani, onDone, onOptions }: { wanikani: Wani
   const later = () => {
     if (!study) return;
     answeredFrom.current = null;
-    setStudy(studyAskLater(study));
+    // From the study as it is now, not this render's: leaving the app with the menu open sends the
+    // held answer, and the older study would bring it back to be sent and logged twice.
+    setStudy((s) => (s ? studyAskLater(s) : s));
     resetQuestion();
   };
 
@@ -530,7 +532,8 @@ export function WaniKaniReview({ wanikani, onDone, onOptions }: { wanikani: Wani
       // The right answer to the item's other question, typed in this box: that question counts as answered
       // when it is still waiting, and this one stays up.
       if (study && v.credit && canCredit(study.session, v.credit)) {
-        setStudy(studyCredit(study, v.credit));
+        const credit = v.credit;
+        setStudy((s) => (s ? studyCredit(s, credit) : s)); // the study as it is now, as `later` does
         setTyped('');
         typedNow.current = '';
         setRetry(v.credit === 'reading' ? 'Counted as the reading. Now type the meaning.' : 'Counted as the meaning. Now type the reading.');
