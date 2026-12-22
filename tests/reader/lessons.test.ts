@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { AudioLesson } from '../../src/reader/api';
-import { anyMaking, atEnd, clock, lessonDetail, lessonsOffered, parseNarrator, particleOf, progressOf, reviewDetail, reviewMinutes, reviewSource, scrubTo, skipTo, stageSteps } from '../../src/reader/lessons';
+import { anyMaking, atEnd, clock, hasPlace, lessonDetail, lessonsOffered, parseNarrator, particleOf, progressOf, reviewDetail, reviewMinutes, reviewSource, scrubTo, skipTo, stageSteps } from '../../src/reader/lessons';
 
 const lesson = (over: Partial<AudioLesson> = {}): AudioLesson => ({
   id: 1, language: 'fr', scene: 'a café', title: 'At the café', state: 'ready', error: '',
@@ -58,6 +58,15 @@ describe('atEnd', () => {
     expect(atEnd(249.8, 250)).toBe(true);
     expect(atEnd(100, 250)).toBe(false);
     expect(atEnd(0, 0)).toBe(false);
+  });
+});
+
+describe('hasPlace', () => {
+  it("is false for a recording that hasn't started, so the place it was left at stays", () => {
+    expect(hasPlace({ kind: 'lesson', seconds: 0 })).toBe(false);
+    expect(hasPlace({ kind: 'episode', seconds: 0 })).toBe(false);
+    expect(hasPlace({ kind: 'episode', seconds: 0.4 })).toBe(true);
+    expect(hasPlace({ kind: 'text' })).toBe(true);
   });
 });
 
