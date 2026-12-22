@@ -97,14 +97,12 @@ export const CONTRAST_SETS: Partial<Record<Language, readonly ContrastSet[]>> = 
 
 export const contrastSetsFor = (language: Language): readonly ContrastSet[] => CONTRAST_SETS[language] ?? [];
 
+/** Every set by its id: looked up for each question drawn, checked and shown. */
+const SET_BY_ID = new Map((Object.entries(CONTRAST_SETS) as [Language, readonly ContrastSet[]][])
+  .flatMap(([language, sets]) => sets.map((set) => [set.id, { set, language }] as const)));
+
 /** A set by its id, and its language. */
-export function contrastSet(id: string): { set: ContrastSet; language: Language } | undefined {
-  for (const [language, sets] of Object.entries(CONTRAST_SETS) as [Language, readonly ContrastSet[]][]) {
-    const set = sets.find((s) => s.id === id);
-    if (set) return { set, language };
-  }
-  return undefined;
-}
+export const contrastSet = (id: string): { set: ContrastSet; language: Language } | undefined => SET_BY_ID.get(id);
 
 /** A set's name: its words, "จน / จนกว่า". */
 export const contrastTitle = (set: ContrastSet): string => set.words.map((w) => w.word).join(' / ');

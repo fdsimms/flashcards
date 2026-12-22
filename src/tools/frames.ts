@@ -539,13 +539,17 @@ export interface FrameSaying { frame: Frame; pattern: FramePattern; english: str
 
 export function frameSaying(language: Language, frameId: string): FrameSaying | undefined {
   const frame = frameById(frameId);
-  const pattern = FRAME_PATTERNS[language]?.[frameId];
-  if (!frame || !pattern) return undefined;
+  return frame && sayingOf(language, frame);
+}
+
+function sayingOf(language: Language, frame: Frame): FrameSaying | undefined {
+  const pattern = FRAME_PATTERNS[language]?.[frame.id];
+  if (!pattern) return undefined;
   return { frame, pattern, english: pattern.english ?? frame.english, slot: pattern.slot ?? frame.slot, kind: pattern.kind ?? frame.kind, verb: pattern.verb ?? frame.verb ?? false, inflect: pattern.inflect ?? frame.inflect, form: pattern.form };
 }
 
 /** The frames a language says, in the order of `FRAMES`. */
-export const framesIn = (language: Language): FrameSaying[] => FRAMES.flatMap((f) => frameSaying(language, f.id) ?? []);
+export const framesIn = (language: Language): FrameSaying[] => FRAMES.flatMap((f) => sayingOf(language, f) ?? []);
 
 /** A word of the learner's that can go in a slot. Kept whole in the question, so a kept round shows the same after the note is edited. */
 export interface FrameFiller {

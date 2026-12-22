@@ -78,9 +78,14 @@ function answersOf(step: DrillStep, language: Language): string {
   let state = 12345;
   const random = () => { state = (state * 16807) % 2147483647; return state / 2147483647; };
   const out = new Set<string>();
+  // A small step draws the same question many times over: its answer is worked out once.
+  const asked = new Set<string>();
   let previous: DrillQuestion | undefined;
   for (let i = 0; i < 4000; i++) {
     previous = drawQuestion(step, previous, random, language);
+    const key = JSON.stringify(previous);
+    if (asked.has(key)) continue;
+    asked.add(key);
     out.add(said(previous, language));
   }
   return [...out].join(' | ');
@@ -151,10 +156,11 @@ describe('the days a learner knows', () => {
 
   it('are exactly the days whose pieces are in the answer: every piece of every day is said', () => {
     for (const l of dayLanguages) {
+      // A day is known when every word it is said with is; one word known at a time shows which pieces a day has.
+      const daysOf = allWords(l).map((word) => ({ word, days: knownDays(l, [word]) }));
       for (let day = 1; day <= 31; day++) {
         const text = said(date(3, day), l);
-        // A day is known when every word it is said with is; one word known at a time shows which pieces a day has.
-        const pieces = allWords(l).filter((w) => knownDays(l, [w]).includes(day));
+        const pieces = daysOf.filter((w) => w.days.includes(day)).map((w) => w.word);
         for (const piece of pieces) expect(text, `${l} day ${day}: ${piece}`).toContain(stem4(piece));
       }
     }

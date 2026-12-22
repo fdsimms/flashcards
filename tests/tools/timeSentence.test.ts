@@ -84,23 +84,31 @@ describe('a time in a sentence', () => {
   });
 
   it('writes a sentence for every language at every minute of the day', () => {
+    // Listed and expected once: an expect for each of the 130,000 checks took longer than the sentences.
+    const wrong: string[] = [];
+    let checked = 0;
     for (const language of LANGUAGE_ORDER.filter(hasTimeSentences)) {
-      for (const use of ['is', 'at'] as const) {
-        for (let h = 0; h < 24; h++) {
-          for (let m = 0; m < 60; m++) {
-            const t: ClockTime = { hour: h, minute: m };
-            const s = sayTimeSentence(language, t, use)!;
+      for (let h = 0; h < 24; h++) {
+        for (let m = 0; m < 60; m++) {
+          const t: ClockTime = { hour: h, minute: m };
+          const alone = TIME_SAYERS[language]!(t).everyday;
+          for (const use of ['is', 'at'] as const) {
+            const { everyday, also } = sayTimeSentence(language, t, use)!;
+            const check = (ok: boolean, what: string) => { if (!ok) wrong.push(`${language} ${use} ${h}:${m} ${what}: ${everyday.text}`); };
             // The time as the language says it alone is in the sentence, except Polish and Russian, which change its case after "at".
-            if (!(use === 'at' && (language === 'pl' || language === 'ru'))) expect(s.everyday.text, `${language} ${use} ${h}:${m}`).toContain(TIME_SAYERS[language]!(t).everyday.text);
-            expect(s.everyday.text.length).toBeGreaterThan(TIME_SAYERS[language]!(t).everyday.text.length);
+            if (!(use === 'at' && (language === 'pl' || language === 'ru'))) check(everyday.text.includes(alone.text), 'lacks the time');
+            check(everyday.text.length > alone.text.length, 'is no longer than the time');
             // The usual way is never repeated among the others, and none is empty.
-            expect(s.also.map((p) => p.text)).not.toContain(s.everyday.text);
-            expect(s.also.every((p) => p.text.length > 0)).toBe(true);
+            check(!also.some((p) => p.text === everyday.text), 'is repeated among the others');
+            check(also.every((p) => p.text.length > 0), 'has an empty one among the others');
             // A reading goes with a sentence whenever the time has one.
-            expect(s.everyday.roman === undefined).toBe(TIME_SAYERS[language]!(t).everyday.roman === undefined);
+            check((everyday.roman === undefined) === (alone.roman === undefined), 'has a reading where the time has none, or lacks one');
+            checked++;
           }
         }
       }
     }
+    expect(wrong).toEqual([]);
+    expect(checked).toBe(LANGUAGE_ORDER.filter(hasTimeSentences).length * 2 * 24 * 60);
   });
 });
