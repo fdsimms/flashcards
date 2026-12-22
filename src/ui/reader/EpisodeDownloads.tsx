@@ -1,4 +1,3 @@
-import { useRouter } from 'expo-router';
 import React from 'react';
 import { Alert, ScrollView } from 'react-native';
 import { SPACE_CHOICES, keptNewestFirst, queuedOf, savedKey, sizeLabel, totalBytes, usageLabel, type EpisodeSpace } from '../../reader/episodeDownloads';
@@ -7,6 +6,7 @@ import { SettingAnchor, SettingFocus, useSettingFocus } from '../settingFocus';
 import { readable, space, type, useTheme } from '../theme';
 import { useAudioQueue } from '../useAudioQueue';
 import { useQueueMenu } from '../useQueueMenu';
+import { useOpenPlayer } from './useOpenPlayer';
 import { episodeDownloads, useEpisodeDownloadSettings, useEpisodeDownloads } from './episodeDownloadStore';
 import { useEpisodeDownloadActions } from './useEpisodeDownloadActions';
 import { AutoPrepareLimit } from './AutoPrepareLimit';
@@ -20,12 +20,12 @@ import { AutoPrepareLimit } from './AutoPrepareLimit';
  */
 export function EpisodeDownloads({ setting }: { setting?: string }) {
   const c = useTheme();
-  const router = useRouter();
   const focus = useSettingFocus(setting);
   const kept = useEpisodeDownloads();
   const settings = useEpisodeDownloadSettings();
   const queue = useAudioQueue();
   const queueMenu = useQueueMenu();
+  const openPlayer = useOpenPlayer();
   const downloadActions = useEpisodeDownloadActions();
   const episodes = keptNewestFirst(kept);
 
@@ -86,7 +86,7 @@ export function EpisodeDownloads({ setting }: { setting?: string }) {
                       artwork={item.artwork}
                       detail={e.show}
                       badge={{ text: sizeLabel(e.bytes), color: c.textSecondary, fill: c.fill }}
-                      onPress={() => { queue.playNow(item); router.push('/now-playing'); }}
+                      onPress={() => { queue.playNow(item); openPlayer(item); }}
                       onLongPress={() => queueMenu(item, downloadActions.extras(item))}
                     />
                   );

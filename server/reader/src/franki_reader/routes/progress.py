@@ -11,6 +11,7 @@ from franki_reader import (
     store,
 )
 from franki_reader.gateway import AnkiUnavailable
+from franki_reader.generator import PRACTICE_WORDS
 from franki_reader.languages import LANGUAGES
 from franki_reader.routes.context import AppContext
 from franki_reader.routes.views import instant
@@ -76,7 +77,11 @@ def router(ctx: AppContext) -> APIRouter:
                 "known_types": done.recognition.known_types,
                 "looked_up_types": done.recognition.looked_up_types,
             },
-            "next": {"floor": difficulty.floor, "stretch": difficulty.stretch},
+            "next": {
+                "floor": difficulty.floor,
+                "stretch": PRACTICE_WORDS["dialogue"],
+                "story_stretch": PRACTICE_WORDS["story"],
+            },
         }
 
     @routes.get("/api/input-time", dependencies=authed)

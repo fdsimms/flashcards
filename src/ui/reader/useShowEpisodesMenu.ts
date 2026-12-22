@@ -1,4 +1,4 @@
-import { useRouter } from 'expo-router';
+import { useOpenPlayer } from './useOpenPlayer';
 import { Alert } from 'react-native';
 import { failureText } from '../../core/failure';
 import type { Api, PodcastFollow } from '../../reader/api';
@@ -18,8 +18,8 @@ const LISTED = 4;
  * the server now has it).
  */
 export function useShowEpisodesMenu(api: Api, onMoved: (show: PodcastFollow) => void) {
-  const router = useRouter();
   const queue = useAudioQueue();
+  const openPlayer = useOpenPlayer();
   const chooseLanguage = (show: PodcastFollow) => {
     const others = TEXT_LANGUAGE_ORDER.filter((l) => l !== show.language);
     showActionSheet(
@@ -44,8 +44,9 @@ export function useShowEpisodesMenu(api: Api, onMoved: (show: PodcastFollow) => 
           const e = listed[i];
           if (!e) return;
           haptic.tap();
-          queue.playNow({ kind: 'episode', feed: show.feed, guid: e.guid, title: e.title, show: show.title, artwork: show.artwork, audio: e.audio, language: show.language, seconds: e.seconds });
-          router.push('/now-playing');
+          const item = { kind: 'episode' as const, feed: show.feed, guid: e.guid, title: e.title, show: show.title, artwork: show.artwork, audio: e.audio, language: show.language, seconds: e.seconds };
+          queue.playNow(item);
+          openPlayer(item);
         },
       );
     } catch (e) {

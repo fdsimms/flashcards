@@ -1739,8 +1739,9 @@ Added on 26 October 2026 at the owner's request: grammar to practice or avoid, f
   lookups of known words, are the better signals. **The number of practice words isn't a difficulty
   setting**: they are words already studied, so they count as known and more of them repeat a few
   words more without making a text harder, while the words outside the deck are what makes it harder
-  (from 95% to 97% about 5 new words in 100 become about 3). Nothing moves the practice word count;
-  a saved one is kept.
+  (from 95% to 97% about 5 new words in 100 become about 3). Nothing moves the practice word count:
+  a dialogue takes up to 3 and a story 4 (`generator.PRACTICE_WORDS`; the owner's choice, 22 December
+  2026, 2 for both before).
   **The cost the owner already found:** at 95% to 98% a text can hold very few words the learner
   hasn't studied, which is why it was lowered on 12 November. The practice words, the grammar
   points and the guess-first prompt are what keep a text from teaching nothing; 95% is as many new
@@ -2404,21 +2405,32 @@ preparing within a monthly limit come after it.
   2026, the owner, from a mock). The ways to read along are Read along when
   the episode is on Listen, Add to Listen when it has a transcript, and "Transcribe for reading along
   ($0.54)" when it has none, which asks first with the price and length, since Azure is paid for it. Play
-  starts the episode and opens Now Playing, from the row's Play button as well, so there is always
+  starts the episode and opens its player, from the row's Play button as well, so there is always
   something on screen saying it plays. Decided 10 December 2026, from a mock.
 - **Controls**: the tab bar's player and Now Playing as for a lesson, with the show's artwork and
   name, a seek line, back 15 and forward 30 seconds (`EPISODE_BACK_SECONDS`, shared with Watch's player),
   the sleep timer, and a speed button stepping through 1×, 1.25×, 1.5× and 0.75× (`prefs.podcastRate`,
   one speed for every episode, apart from a text's Slow). The lock screen shows the show and artwork.
-- **Read along** (Now Playing) opens Watch, a page, from where it is when the episode is on Listen
-  already (`readAlongAsk`'s `watch`, `readableTextId`, the same test ReadPodcast uses). Any other state
-  opens the show's list at that episode as a sheet: its check (and Transcribe first, for one with no
-  transcript), so nothing is paid for without the price being shown, as before.
-  The button's label and the line under it follow the episode's state (`readAlongAsk`, read once as Now
-  Playing opens): Read along, Being prepared, Add to Listen, "Transcribe for reading along ($0.54)", or
-  disabled when it has no transcript. The line is there only where it says something the label doesn't
-  (that there's no transcript, why it's disabled), so a prepared episode shows the button alone. Until the server
-  answers it is a plain Read along with no line, and a tap opens the show at the episode as before.
+- **An episode with its transcript has one player: Watch** (22 December 2026, the owner, from a mock:
+  "I keep clicking out of the read along experience"). Every way to an episode's player goes through
+  `useOpenPlayer` (the mini player, a show's Play, Continue listening, Downloads, search), which opens
+  Watch when the episode has a text and Now Playing when it hasn't. The phone keeps which episodes have
+  one (`src/reader/episodeTexts.ts`, learned from the shelf, a show's list and each text read), so the
+  tap needs no request. Now Playing gives way to Watch if the server says there's a text it didn't know
+  of. With the server out of reach and the text not kept, Now Playing is the player.
+- **Watch plays an episode on the tab bar's player** (`EpisodePane`), not one of its own, so leaving and
+  coming back hand nothing over. Under the lines are Now Playing's controls too: previous and next item,
+  the sleep timer, repeat and Up Next, and the speed button steps through every podcast speed. Hide text
+  puts the artwork where the lines were and stays as it was left (`prefs.episodeTextHidden`). When the
+  queue moves on, Watch follows to the next episode's text (`useFollowPlayer`), or gives way to Now
+  Playing for something with none, and an episode that played to its end is logged as read.
+- **Read along** (Now Playing, for an episode with no text yet) opens the show's list at that episode as
+  a sheet: its check (and Transcribe first, for one with no transcript), so nothing is paid for without
+  the price being shown. Adding stays a button: playing an episode never adds it (the owner's choice, 22
+  December 2026). The button's label and the line under it follow the episode's state (`readAlongAsk`,
+  read once as Now Playing opens): Being prepared, Add to Listen, "Transcribe for reading along
+  ($0.54)", or disabled when it has no transcript. The line is there only where it says something the
+  label doesn't. Until the server answers it is a plain Read along with no line.
 - **Places are kept apart from the queue** (`src/reader/episodePlaces.ts`, `episode-places.json` on the
   phone, the latest 200): every 15 seconds while it plays, when it stops, and on Watch too. Up Next,
   a show's list, Continue listening and Watch all read that one place, and it wins over the queue's own
@@ -2435,10 +2447,10 @@ preparing within a monthly limit come after it.
   so a tap on Play and a Stop leaves nothing behind. A show's list tags each row Played or with the
   minutes left.
 - **Continue listening** heads Listen's Podcasts page: the five episodes started and not
-  finished, the one played last first, each with its show's artwork (the tab bar's player has it too). A tap plays it on and opens Now Playing.
-- **Watch and Up Next hand an episode over.** Opening Watch stops Up Next (`claim`), keeping its place,
-  and Watch starts there. Leaving Watch while it plays carries it on in Up Next from that second, as
-  leaving a lesson that's playing does; leaving it paused keeps the place.
+  finished, the one played last first, each with its show's artwork (the tab bar's player has it too). A tap plays it on and opens its player.
+- **Watch and Up Next are one player for an episode.** Opening Watch while something else plays puts
+  the episode in its place, paused (what was playing goes to the top of Up Next, keeping its place);
+  leaving Watch changes nothing about what's playing. A video still stops Up Next (`claim`).
 - **A link opens a show** (`franki://podcast?feed=...&language=ru`, `src/app/podcast.tsx`), for a dundundun
   task such as the daily language podcast: `feed` is the show's feed or its Apple Podcasts link (encoded),
   and `language` is the one its episodes are read in, for Read along and Download new episodes. It opens
@@ -2555,7 +2567,7 @@ background as well as with Franki open (the owner's choice, over open-only, for 
   automatic ones), Remove after playing (on at first: a day after an episode is finished), and the
   episodes kept. Once full, new episodes wait; a tap still downloads one.
 - **Playing goes to the file when there is one**: Up Next (`playEpisode`'s `source`) and Watch
-  (`useWatchEpisode`, read once as Watch opens). The queue keeps the show's address, never the file's,
+  (read as it starts). The queue keeps the show's address, never the file's,
   so a removed download just streams again.
 - **The pass** (`runEpisodeDownloads`, `src/ui/reader/episodeDownloadRun.ts`) runs with Franki open at
   launch, on coming back, on joining Wi-Fi and when a show or a setting changes (`EpisodeAutoDownloads`),
