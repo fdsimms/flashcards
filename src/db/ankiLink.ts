@@ -32,6 +32,7 @@ import type { RevlogRow } from '../core/stats';
 import type { CardState } from '../core/cardState';
 import type { Card, CollectionSettings } from '../core/types';
 import { File } from 'expo-file-system';
+import { attachDatabase, detachDatabase } from './attached';
 import { fileUriToPath } from './backup';
 import { decodeOwed, encodeOwed, type AnkiAnswer, type OwedAnswer } from '../anki/owedAnswers';
 import { transact } from './transact';
@@ -258,7 +259,7 @@ export function makeAnkiLink(db: SQLite.SQLiteDatabase, collectionSettings: () =
     if (attached || !keptCollectionFile().exists) return;
     attaching ??= (async () => {
       try {
-        await db.runAsync('ATTACH DATABASE ? AS anki', pathOf(keptCollectionFile()));
+        await attachDatabase(db, 'anki', pathOf(keptCollectionFile()));
         // A rollback journal rather than WAL: after every write the file on disk is complete, so it
         // can be packed or backed up without a checkpoint. Anki turns WAL back on when it opens it.
         await db.execAsync('PRAGMA anki.journal_mode = DELETE');
@@ -271,7 +272,7 @@ export function makeAnkiLink(db: SQLite.SQLiteDatabase, collectionSettings: () =
   };
   const detach = async () => {
     if (!attached) return;
-    await db.execAsync('DETACH DATABASE anki');
+    await detachDatabase(db, 'anki');
     attached = false;
   };
 
@@ -280,30 +281,13 @@ export function makeAnkiLink(db: SQLite.SQLiteDatabase, collectionSettings: () =
   // name and file on this connection: the second one's attach or detach failed with "database
   // scratch is locked". So reads wait for each other.
   let scratchQueue: Promise<unknown> = Promise.resolve();
-  // A DETACH can fail ("database scratch is locked") while a write transaction on this shared
-  // connection is open, since the scratch reads enrolled in it. The failed detach left `scratch`
-  // attached for the rest of the app's run, so every later sync failed on its ATTACH with
-  // "database scratch is already in use". So the detach waits out a busy moment, and a read
-  // starts by detaching whatever an earlier one left behind.
-  const detachScratch = async () => {
-    for (let attempt = 0; ; attempt++) {
-      const open = await db.getAllAsync<{ name: string }>('PRAGMA database_list');
-      if (!open.some((d) => d.name === 'scratch')) return;
-      try {
-        await db.execAsync('DETACH DATABASE scratch');
-        return;
-      } catch (e) {
-        if (attempt >= 5) throw e;
-        await new Promise((resolve) => setTimeout(resolve, 200 * (attempt + 1)));
-      }
-    }
-  };
   const readRows = async (collection: File): Promise<CollectionRows> => {
     const scratch = new File(workFolder('anki-read'), 'scratch.anki2');
-    await detachScratch();
+    // Before the copy: a scratch file an earlier failure left attached mustn't be written over.
+    await detachDatabase(db, 'scratch');
     await collection.copy(scratch);
     const p = pathOf(scratch);
-    await db.runAsync('ATTACH DATABASE ? AS scratch', p);
+    await attachDatabase(db, 'scratch', p);
     try {
       await db.execAsync('PRAGMA scratch.journal_mode = DELETE');
       // Only on the scratch copy: Anki's own collation removed so its three collated tables
@@ -312,14 +296,14 @@ export function makeAnkiLink(db: SQLite.SQLiteDatabase, collectionSettings: () =
       await db.execAsync(stripUnicaseIn('scratch'));
       await db.execAsync('PRAGMA writable_schema = OFF');
     } finally {
-      await detachScratch();
+      await detachDatabase(db, 'scratch');
     }
     // Attached again so SQLite reads the edited schema.
-    await db.runAsync('ATTACH DATABASE ? AS scratch', p);
+    await attachDatabase(db, 'scratch', p);
     try {
       return await queryCollectionRows((sql) => db.getAllAsync(inSchema(sql, 'scratch')));
     } finally {
-      await detachScratch();
+      await detachDatabase(db, 'scratch');
       scratch.delete();
     }
   };
