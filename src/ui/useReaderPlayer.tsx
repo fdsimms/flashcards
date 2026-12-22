@@ -411,7 +411,7 @@ function useReaderPlayer(): ReaderPlayerHost {
     show(true);
   }, [onLessonStatus, show, watchLesson, waits, wake]);
 
-  // Played from the show's own site, as Watch plays it (EpisodePane), with its show and artwork on the lock screen.
+  // Played from the show's own site, which Watch drives too (EpisodePane), with its show and artwork on the lock screen.
   const playEpisode = useCallback(async (episode: QueuedEpisode, at: number, rate: number, source?: string | null) => {
     const p = player.current!;
     listener.current?.remove();

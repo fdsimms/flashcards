@@ -1,4 +1,3 @@
-import { useRouter } from 'expo-router';
 import { NativeTabs } from 'expo-router/native-tabs';
 import React, { useState } from 'react';
 import { Image, View } from 'react-native';
@@ -7,6 +6,7 @@ import { clock } from '../../reader/lessons';
 import { haptic } from '../haptics';
 import { Icon, Tappable, Text } from '../kit';
 import { LessonScrubber } from './LessonScrubber';
+import { useOpenPlayer } from './useOpenPlayer';
 import { MIN_TAP, radius, smooth, space, type, useTheme } from '../theme';
 import { useAudioQueue } from '../useAudioQueue';
 import { useReaderPlayerHost } from '../useReaderPlayer';
@@ -22,7 +22,7 @@ import { useReaderPlayerHost } from '../useReaderPlayer';
  */
 export function ReaderMiniPlayer() {
   const c = useTheme();
-  const router = useRouter();
+  const openPlayer = useOpenPlayer();
   const host = useReaderPlayerHost();
   const queue = useAudioQueue();
   const placement = NativeTabs.BottomAccessory.usePlacement();
@@ -65,10 +65,10 @@ export function ReaderMiniPlayer() {
         <Image source={{ uri: episode.artwork }} accessibilityIgnoresInvertColors style={{ width: compact ? 28 : 36, height: compact ? 28 : 36, borderRadius: radius.s, ...smooth }} />
       ) : null}
       <Tappable
-        onPress={() => router.push('/now-playing')}
+        onPress={() => openPlayer(now)}
         accessibilityRole="button"
         accessibilityLabel={`${titleOf(now)}, ${yourTurn ? 'your turn' : subtitle}`}
-        accessibilityHint="Opens Now Playing"
+        accessibilityHint="Opens the player"
         scaleTo={0.98}
         style={{ flex: 1, minHeight: MIN_TAP, justifyContent: 'center' }}
       >

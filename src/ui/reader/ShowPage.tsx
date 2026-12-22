@@ -33,6 +33,7 @@ import { useEpisodeKnown } from './useEpisodeKnown';
 import { finishEpisode, unfinishEpisode, useEpisodePlaces } from './useEpisodePlaces';
 import { setEpisodesArchived, setEpisodeView, useEpisodeListState } from './useEpisodeView';
 import { useFollowedShows } from './useFollowedShows';
+import { useOpenPlayer } from './useOpenPlayer';
 import { usePrepareBatch } from './usePrepareBatch';
 
 /** How often a transcription is asked about while Azure works. */
@@ -51,7 +52,7 @@ type Step = { kind: 'episodes' } | { kind: 'episode'; guid: string } | { kind: '
  * picked by swiping one to the left (or Select episodes in the header's menu), with the bar marking them
  * played, archiving or downloading them, or preparing them (checked first, with the price). The header's
  * menu also follows the show and, once followed, downloads or prepares its new episodes. `feed` is its
- * feed or an Apple Podcasts link; `guid` (with `at`) opens that episode as Now Playing's Read along asks:
+ * feed or an Apple Podcasts link; `guid` (with `at`) opens that episode as Now Playing's button asks:
  * on Watch if it's on Listen, else its check.
  */
 export function ShowPage({ api, language, feed, guid, at }: { api: Api; language: GlossLanguage; feed: string; guid?: string; at?: number }) {
@@ -100,6 +101,7 @@ function ShowBody({ api, language, first, shows, guid, at }: { api: Api; languag
   const [footerHeight, setFooterHeight] = useState(0);
   const queue = useAudioQueue();
   const queueMenu = useQueueMenu();
+  const openPlayer = useOpenPlayer();
   const places = useEpisodePlaces();
   const downloadActions = useEpisodeDownloadActions();
   const downloads = useEpisodeDownloads();
@@ -227,7 +229,7 @@ function ShowBody({ api, language, first, shows, guid, at }: { api: Api; languag
     ]);
   };
 
-  // An Apple Podcasts link to an episode goes straight to its check, and Read along from Now Playing to its episode.
+  // An Apple Podcasts link to an episode goes straight to its check, and Now Playing's button to its episode.
   useEffect(() => {
     const target = first.picked ?? guid;
     if (!target) return;
@@ -342,7 +344,7 @@ function ShowBody({ api, language, first, shows, guid, at }: { api: Api; languag
   // The whole list, whatever the view leaves out: Played is a mark or a finished listen, as in each row's tag.
   const playedCount = listed.episodes.filter((e) => e.marked || placeOf(places, feed, e.guid)?.finished).length;
   const start = showPlayFrom(listed.episodes.filter((e) => !archived.has(e.guid)), (g) => placeOf(places, feed, g));
-  const play = (e: Episode) => { queue.playNow(itemOf(e)); router.push('/now-playing'); };
+  const play = (e: Episode) => { queue.playNow(itemOf(e)); openPlayer(itemOf(e)); };
 
   const toolbar = step.kind !== 'episodes'
     ? (removal?.destructive ? (

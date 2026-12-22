@@ -42,7 +42,7 @@ const KEEP_EVERY_MS = 15_000;
 let stored: AudioQueue = EMPTY_QUEUE;
 let loading: Promise<AudioQueue> | null = null;
 
-function loadQueue(): Promise<AudioQueue> {
+export function loadQueue(): Promise<AudioQueue> {
   loading ??= (async () => {
     try {
       stored = parseQueue(await readJsonSafely(Paths.document, FILE));
@@ -77,6 +77,8 @@ export interface AudioQueueHost {
   /** Why the last item couldn't start, written for a person; null when it did. */
   problem: string | null;
   playNow: (item: QueueItem) => void;
+  /** Play Now from `from` (a line or seconds) in place of where it stopped; undefined keeps that. */
+  playAt: (item: QueueItem, from: number | undefined) => void;
   /** Puts `item` in the mini player without playing it; its Play starts it from where it stopped. */
   setNow: (item: QueueItem) => void;
   playNext: (item: QueueItem) => void;
@@ -381,7 +383,7 @@ function useAudioQueueHost(): AudioQueueHost {
     if (source !== null) downloads.saveText(server, source, hasSlow(prefs(), item.language)).catch(() => undefined);
   }, []);
 
-  const playNow = useCallback((item: QueueItem) => {
+  const playAt = useCallback((item: QueueItem, from: number | undefined) => {
     unhide(item);
     const current = queueRef.current.now;
     if (current && keyOf(current) === keyOf(item) && carryingNow(current)) {
@@ -393,8 +395,9 @@ function useAudioQueueHost(): AudioQueueHost {
     update((q) => queueNow(q, item));
     keep(item);
     const now = queueRef.current.now;
-    if (now) void start(now);
+    if (now) void start(now, from);
   }, [carryingNow, host, keep, start, unhide, update]);
+  const playNow = useCallback((item: QueueItem) => playAt(item, undefined), [playAt]);
 
   // Makes `item` the one in the mini player without playing it: it waits, paused, for Play.
   const setNow = useCallback((item: QueueItem) => {
@@ -528,9 +531,9 @@ function useAudioQueueHost(): AudioQueueHost {
     speed,
     problem,
     hidden, dismiss,
-    playNow, setNow, playNext, playLater, remove, move, clear, toggle, next, previous, setPlayed, setRepeat, setKeepPlaying, sleep, setSleep, setRate,
+    playNow, playAt, setNow, playNext, playLater, remove, move, clear, toggle, next, previous, setPlayed, setRepeat, setKeepPlaying, sleep, setSleep, setRate,
     podcastRate, nextPodcastRate: stepPodcastRate,
-  }), [queue, live, host.mini, speed?.rate, speed?.slowOffered, problem, hidden, dismiss, playNow, setNow, playNext, playLater, remove, move, clear, toggle, next, previous, setPlayed, setRepeat, setKeepPlaying, sleep, setSleep, setRate, podcastRate, stepPodcastRate]); // eslint-disable-line react-hooks/exhaustive-deps -- `speed` is read through its parts
+  }), [queue, live, host.mini, speed?.rate, speed?.slowOffered, problem, hidden, dismiss, playNow, playAt, setNow, playNext, playLater, remove, move, clear, toggle, next, previous, setPlayed, setRepeat, setKeepPlaying, sleep, setSleep, setRate, podcastRate, stepPodcastRate]); // eslint-disable-line react-hooks/exhaustive-deps -- `speed` is read through its parts
 }
 
 const Queue = createContext<AudioQueueHost | null>(null);
