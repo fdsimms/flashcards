@@ -122,6 +122,7 @@ export function HeardFooter({ skill, onFinished, say }: { skill: SkillDrillState
  */
 export function OrderNames({ skill, say, scroll }: { skill: SkillDrillState; say: Say; scroll: RefObject<ScrollViewInstance | null> }) {
   const c = useTheme();
+  const romanShown = useRomanShown();
   const { drill, question, named, slipped } = skill;
   // Where this and its list start, and each row in the list.
   const top = useRef(0);
@@ -135,6 +136,7 @@ export function OrderNames({ skill, say, scroll }: { skill: SkillDrillState; say
   const speech = LANGUAGES[drill.language].speech;
   const names = orderWords(question.list, drill.language);
   const readings = orderReadings(question.list, drill.language);
+  const reading = (i: number) => (romanShown ? readings[i] : undefined);
   const done = named >= names.length;
   const right = orderResults(names.length, slipped).filter(Boolean).length;
   const what = question.list === 'months' ? 'month' : 'day';
@@ -162,7 +164,7 @@ export function OrderNames({ skill, say, scroll }: { skill: SkillDrillState; say
               {shown ? (
                 <>
                   <Text accessibilityLanguage={speech} style={{ ...type.headline, color: missed ? c.danger : c.text, flexShrink: 1 }}>{name}</Text>
-                  <Text accessibilityLanguage={!missed && readings[i] ? romanLanguage(readings[i], speech) : undefined} style={{ ...type.footnote, color: missed ? c.danger : c.textSecondary, flex: 1, textAlign: 'right' }}>{missed ? 'Missed' : readings[i] ?? ''}</Text>
+                  <Text accessibilityLanguage={!missed && reading(i) ? romanLanguage(reading(i)!, speech) : undefined} style={{ ...type.footnote, color: missed ? c.danger : c.textSecondary, flex: 1, textAlign: 'right' }}>{missed ? 'Missed' : reading(i) ?? ''}</Text>
                 </>
               ) : (
                 <View style={{ width: 90, height: space.s, borderRadius: radius.pill, backgroundColor: i === named ? c.border : c.fill }} />
@@ -172,6 +174,7 @@ export function OrderNames({ skill, say, scroll }: { skill: SkillDrillState; say
         })}
       </View>
       {named ? <Text style={{ ...type.footnote, color: c.textSecondary, textAlign: 'center' }}>{done ? `Tap a ${what} to change its mark.` : 'Got one wrong? Tap it.'}</Text> : null}
+      {named && readings.some(Boolean) ? <RomanizationButton /> : null}
       {done ? <View style={{ alignSelf: 'center' }}><PlayButton label="Play the list" size={44} onPress={() => say(names.join(', '), speech)} /></View> : null}
     </View>
   );
