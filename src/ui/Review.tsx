@@ -2176,10 +2176,12 @@ export function Review({ repo, deck, onAnswered, practice, StepsList, suggestHin
       ) : null}
       {queue && !typingUp ? <ProgressBar value={progressRef.current} style={{ marginHorizontal: space.l, marginTop: space.s }} /> : null}
       {timing.line && !typingUp ? <Text style={{ ...type.caption, color: c.textSecondary, textAlign: 'center', marginHorizontal: space.l, marginTop: space.s }}>{timing.line}</Text> : null}
-      {drill && skill.question && skill.lesson ? <SkillLessonPage skill={skill} say={sayPhrase} onAsk={askClaude} /> : null}
+      {drill && skill.question && skill.lesson ? (
+        <CardFontScope font={cardFont} scale={textScale(textSize)}><SkillLessonPage skill={skill} say={sayPhrase} onAsk={askClaude} /></CardFontScope>
+      ) : null}
       {drill && skill.question && !skill.lesson ? (
         <SwipeCard enabled={swipeOn && revealed && !board.on && swipeShown.length > 0} language={cardLanguage} cardKey={`${current.id}:${turn}`} shown={swipeShown} words={swipeWords} motion={cardMotion} onRate={onSwipe}>
-          <SkillDrillCard skill={skill} revealed={revealed} say={sayPhrase} />
+          <CardFontScope font={cardFont} scale={textScale(textSize)}><SkillDrillCard skill={skill} revealed={revealed} say={sayPhrase} /></CardFontScope>
           {boardLayer}
         </SwipeCard>
       ) : null}
