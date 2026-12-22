@@ -565,6 +565,7 @@ from franki_reader.mnemonics import (
 from franki_reader.routes import AREAS
 from franki_reader.routes.context import AppContext
 from franki_reader.study_day import DEFAULT_ROLLOVER
+from franki_reader.transcripts import Transcripts
 from franki_reader.tts import (
     AudioCache,
     ClipCache,
@@ -721,7 +722,8 @@ def create_app(
             count_wrong(source)
             raise HTTPException(401, "Wrong passphrase or status key.")
 
-    auto = AutoPreparer(engine, podcasts, transcribe)
+    transcripts = Transcripts(engine, transcribe) if transcribe else None
+    auto = AutoPreparer(engine, podcasts, transcripts)
     ctx = AppContext(
         engine=engine,
         speech=speech,
@@ -750,7 +752,7 @@ def create_app(
         lessons_dir=lessons_dir,
         commons=commons,
         podcasts=podcasts,
-        transcribe=transcribe,
+        transcripts=transcripts,
         native_dir=native_dir,
         clip_episode=clip_episode,
         clips_dir=clips_dir,

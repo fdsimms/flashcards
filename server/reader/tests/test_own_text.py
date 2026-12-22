@@ -140,6 +140,8 @@ def engine(translator: Translator | None, db: str | Path = ":memory:", **kw: Any
 async def settle(e: Engine) -> None:
     while e._tasks:
         await asyncio.gather(*list(e._tasks))
+        # A task already done is waited for without yielding, and leaves `_tasks` only once it does.
+        await asyncio.sleep(0)
 
 
 def test_previews_coverage_new_words_and_size_against_the_deck() -> None:

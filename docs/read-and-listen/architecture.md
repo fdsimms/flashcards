@@ -2317,7 +2317,8 @@ video (`EpisodePane.tsx` in place of `VideoPane.tsx`).
   didn't confirm), and a tap asks first with the length and the price. The server has Azure's fast
   transcription fetch the episode's audio itself (`audioUrl`, so nothing is downloaded), in the
   background, and the app asks `/api/podcasts/transcript` until it's ready; the phrases become cues,
-  kept in `podcast_transcripts` so an episode is never paid for twice, and the cost goes in
+  kept in `podcast_transcripts` so an episode is never paid for twice (a tap on Transcribe and
+  automatic preparing share one call, `transcripts.py`, when both ask at once), and the cost goes in
   `call_costs` ("transcribe"). Then it's checked and added as any episode. Podcasts only: a video
   without subtitles would need its audio taken from YouTube, which its terms don't allow.
   A phrase can run to half a minute in Thai, so a phrase that comes with its words' times is cut into

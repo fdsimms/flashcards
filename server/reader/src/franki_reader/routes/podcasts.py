@@ -13,7 +13,7 @@ from pydantic import BaseModel, Field
 
 from franki_reader import auto_store, media_store, podcast, podcast_store, store
 from franki_reader.engine import NotAvailable
-from franki_reader.languages import HIDDEN_LANGUAGES, LANGUAGES, Code, speech_locale
+from franki_reader.languages import HIDDEN_LANGUAGES, LANGUAGES, Code
 from franki_reader.routes.context import AppContext
 from franki_reader.routes.views import instant
 from franki_reader.video import Cue
@@ -169,8 +169,8 @@ def router(ctx: AppContext) -> APIRouter:
     authed = ctx.authed
     engine = ctx.engine
     podcasts = ctx.podcasts
-    transcribe = ctx.transcribe
-    # Episodes being transcribed, and why one last failed, by (feed, guid).
+    transcripts = ctx.transcripts
+    # Episodes the learner asked to have transcribed, and why one last failed, by (feed, guid).
     transcribing: set[tuple[str, str]] = set()
     failed: dict[tuple[str, str], str] = {}
     tasks: set[asyncio.Task[None]] = set()
@@ -322,7 +322,7 @@ def router(ctx: AppContext) -> APIRouter:
                     transcribed=e.guid in made,
                     transcribe_usd=(
                         transcribe_cost(e.seconds)
-                        if transcribe is not None
+                        if transcripts is not None
                         and e.transcript is None
                         and e.guid not in made
                         and e.seconds
@@ -339,19 +339,10 @@ def router(ctx: AppContext) -> APIRouter:
         )
 
     async def make_transcript(language: Code, feed: podcast.Feed, episode: podcast.Episode) -> None:
-        assert transcribe is not None
+        assert transcripts is not None
         key = (feed.url, episode.guid)
-        locale = speech_locale(language) or language
         try:
-            found = await transcribe(episode.audio, locale)
-            cues = podcast.cues_of(found, language)
-            if not cues:
-                raise TranscribeFailed("Azure heard no words in this episode in that language.")
-            cost = transcribe_cost(found.duration_ms / 1000)
-            podcast_store.keep_transcript(
-                engine.conn, feed.url, episode.guid, cues, cost, engine.clock()
-            )
-            store.save_call_cost(engine.conn, "transcribe", language, engine.clock(), cost)
+            await transcripts.make(language, feed, episode)
             failed.pop(key, None)
         except TranscribeFailed as e:
             failed[key] = str(e)
@@ -370,7 +361,7 @@ def router(ctx: AppContext) -> APIRouter:
     async def start_transcribe(body: EpisodeIn) -> TranscriptStateOut:
         """Has Azure transcribe an episode with no transcript, in the background; ask
         /api/podcasts/transcript until it's ready. Its cost is kept in `call_costs` ("transcribe")."""
-        if transcribe is None:
+        if transcripts is None:
             raise HTTPException(
                 503,
                 "Azure isn't set up on the server, so it can't transcribe an episode"
@@ -405,7 +396,7 @@ def router(ctx: AppContext) -> APIRouter:
         key = (feed, guid)
         if podcast_store.transcript(engine.conn, feed, guid) is not None:
             return TranscriptStateOut(state="ready")
-        if key in transcribing:
+        if key in transcribing or (transcripts is not None and transcripts.running(feed, guid)):
             return TranscriptStateOut(state="transcribing")
         if key in failed:
             return TranscriptStateOut(state="failed", error=failed[key])
@@ -444,8 +435,13 @@ def router(ctx: AppContext) -> APIRouter:
         if have is not None:
             return PodcastAddedOut(id=have[0])
         feed, episode, cues = await episode_of(body)
+        # Asked again now the feed and transcript have been read: the same episode may have been added
+        # meanwhile, by a second request or by automatic preparing. Nothing is awaited from here on.
+        have = podcast_store.added(engine.conn, feed.url, language).get(episode.guid)
+        if have is not None:
+            return PodcastAddedOut(id=have[0])
         try:
-            text_id = engine.add_podcast(language_of(body.language), feed, episode, cues)
+            text_id = engine.add_podcast(language, feed, episode, cues)
         except NotAvailable as e:
             raise HTTPException(503, str(e)) from e
         return PodcastAddedOut(id=text_id)
