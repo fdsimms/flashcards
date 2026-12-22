@@ -36,6 +36,19 @@ describe('renderTemplate', () => {
     const note: Note = { id: 'n', deck: 'D', model: 'Conditional', tags: [], fields: { A: 'a', B: value } };
     expect(renderTemplateCard(note, nt, 0).front).toBe(front);
   });
+  /** Recorded from the real `anki` 26.09.4 package (tests/fixtures/anki/make-template-vectors.py). */
+  it.each(vectors.filters)('reads the furigana, kana and kanji of $value as Anki does', ({ value, ...expected }) => {
+    const nt: NoteType = { name: 'Filter', kind: 'normal', fields: ['X', 'A'], css: '', templates: [] };
+    const ctx = { note: { id: 'n', deck: 'D', model: 'Filter', tags: [], fields: { X: 'x', A: value } }, noteType: nt, ord: 0, side: 'front' as const };
+    const shown = (filter: string) => renderTemplate(`{{X}}{{${filter}:A}}`, ctx);
+    expect({ furigana: shown('furigana'), kana: shown('kana'), kanji: shown('kanji') }).toEqual(expected);
+  });
+  /** Recorded from the real `anki` 26.09.4 package (tests/fixtures/anki/make-template-vectors.py). */
+  it.each(vectors.braces)('renders $template as Anki does', ({ template, front }) => {
+    const nt: NoteType = { name: 'Braces', kind: 'normal', fields: ['X', 'A', 'B'], css: '', templates: [] };
+    const note: Note = { id: 'n', deck: 'D', model: 'Braces', tags: [], fields: { X: 'x', A: 'a', B: '' } };
+    expect(renderTemplate(`{{X}}${template}`, { note, noteType: nt, ord: 0, side: 'front' })).toBe(front);
+  });
   it('inverts with ^, nests sections, and fills special fields', () => {
     const ctx = { note: peru, noteType: geo, ord: 1, side: 'front' as const };
     expect(renderTemplate('{{^Capital info}}none{{/Capital info}}', ctx)).toBe('none');
@@ -148,6 +161,16 @@ describe('cloze', () => {
     const generated = templateOrdinals({ ...note, fields: { Text: text, 'Back Extra': extra } }, probe);
     // A note with no cloze gets card 1 from Anki, only to show an error on; Franki makes none.
     expect(generated).toEqual(Object.entries(cards).filter(([, c]) => !('empty' in c)).map(([ord]) => Number(ord)));
+  });
+
+  /** Recorded from the real `anki` 26.09.4 package (tests/fixtures/anki/make-template-vectors.py). */
+  it('shows {{#c1}} on card 1 alone, and {{^c1}} on the others, as Anki does', () => {
+    const { template, fields, cards } = vectors.clozeConditionals;
+    const nt: NoteType = { name: 'Cloze', kind: 'cloze', fields: Object.keys(fields), css: '', templates: [{ ord: 0, name: 'Cloze', front: template, back: template }] };
+    for (const [ord, card] of Object.entries(cards)) {
+      const { front, back } = renderTemplateCard({ ...note, fields }, nt, Number(ord));
+      expect({ front, back }).toEqual(card);
+    }
   });
 
   /** Recorded from the real `anki` 26.09.4 package, with its stock Image Occlusion note type. */

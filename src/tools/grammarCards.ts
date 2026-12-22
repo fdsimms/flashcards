@@ -38,11 +38,11 @@ export interface PointFrames { point: string; title: string; base: string[]; lat
 
 /**
  * The grammar point whose card asks a language's pattern for `frameId`, if any: the point the pattern names, when that
- * point has a card (`pointFrames`). A pattern naming a point with no plain sentence yet is still a frame of its own.
+ * point has a card (`framesOfPoint`). A pattern naming a point with no plain sentence yet is still a frame of its own.
  */
 export function framePoint(language: Language, frameId: string): string | undefined {
   const point = FRAME_PATTERNS[language]?.[frameId]?.point;
-  return point && pointFrames(language).some((p) => p.point === point) ? point : undefined;
+  return point && framesOfPoint(language, point, false).length > 0 ? point : undefined;
 }
 
 /**
@@ -67,10 +67,16 @@ export function pointFrames(language: Language): PointFrames[] {
   return [...by.values()].filter((p) => p.base.length > 0).sort((a, b) => course(a.point) - course(b.point) || level(a.point) - level(b.point));
 }
 
-/** The frames a point's card asks: the plain ones, with the later ones once `later` is set. */
+/**
+ * The frames a point's card asks: the plain ones, with the later ones once `later` is set; none for a point with no card
+ * (`pointFrames`). Read for the one point, since every question drawn asks for it and `pointFrames` works out and sorts them all.
+ */
 export function framesOfPoint(language: Language, point: string, later: boolean): string[] {
-  const found = pointFrames(language).find((p) => p.point === point);
-  return found ? [...found.base, ...(later ? found.later : [])] : [];
+  if (grammarPoint(point)?.language !== language) return [];
+  const sayings = framesIn(language).filter((s) => s.pattern.point === point);
+  const base = sayings.filter((s) => !s.pattern.later);
+  if (!base.length) return [];
+  return [...base, ...(later ? sayings.filter((s) => s.pattern.later) : [])].map((s) => s.frame.id);
 }
 
 /** The frames of `ids` that have a word to ask with. */

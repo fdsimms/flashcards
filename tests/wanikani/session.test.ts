@@ -315,6 +315,16 @@ describe('asking later', () => {
     expect(ids(later.session)).toEqual([3, 2]);
     expect(ids(studyUndo(later)!.session)).toEqual([1, 2, 3]);
   });
+  it('asks later from a session whose held answer went out, without holding it again', () => {
+    const answered = studyAnswer(startStudy(inOrder([three(1), three(2), three(3)], [[1, 'meaning'], [2, 'meaning'], [3, 'meaning']])), true, at, first).study;
+    const flushed = studyFlush(answered);
+    expect(flushed.send).toHaveLength(1);
+    const later = studyAskLater(flushed.study);
+    expect(later.held).toBeNull();
+    expect(canUndo(later)).toBe(false);
+    expect(studyFlush(later).send).toEqual([]);
+    expect(ids(later.session)).toEqual([3, 2]);
+  });
 });
 
 describe('the missed list', () => {

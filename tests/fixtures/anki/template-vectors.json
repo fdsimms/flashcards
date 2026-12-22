@@ -6306,5 +6306,98 @@
     }
    }
   ]
+ },
+ "filters": [
+  {
+   "value": "日本[にほん]",
+   "furigana": "x<ruby><rb>日本</rb><rt>にほん</rt></ruby>",
+   "kana": "xにほん",
+   "kanji": "x日本"
+  },
+  {
+   "value": "食[た]べる[sound:a.mp3]",
+   "furigana": "x<ruby><rb>食</rb><rt>た</rt></ruby>べる[sound:a.mp3]",
+   "kana": "xたべる[sound:a.mp3]",
+   "kanji": "x食べる[sound:a.mp3]"
+  },
+  {
+   "value": "食べる[sound:a.mp3] 本[ほん]",
+   "furigana": "x食べる[sound:a.mp3]<ruby><rb>本</rb><rt>ほん</rt></ruby>",
+   "kana": "x食べる[sound:a.mp3]ほん",
+   "kanji": "x食べる[sound:a.mp3]本"
+  },
+  {
+   "value": "[sound:a.mp3]",
+   "furigana": "x[sound:a.mp3]",
+   "kana": "x[sound:a.mp3]",
+   "kanji": "x[sound:a.mp3]"
+  },
+  {
+   "value": "私[わたし]は&nbsp;犬[いぬ]",
+   "furigana": "x<ruby><rb>私</rb><rt>わたし</rt></ruby>は<ruby><rb>犬</rb><rt>いぬ</rt></ruby>",
+   "kana": "xわたしはいぬ",
+   "kanji": "x私は犬"
+  },
+  {
+   "value": "a&nbsp;b",
+   "furigana": "xa b",
+   "kana": "xa b",
+   "kanji": "xa b"
+  },
+  {
+   "value": "私[わたし]は 犬[いぬ]が 好[す]き",
+   "furigana": "x<ruby><rb>私</rb><rt>わたし</rt></ruby>は<ruby><rb>犬</rb><rt>いぬ</rt></ruby>が<ruby><rb>好</rb><rt>す</rt></ruby>き",
+   "kana": "xわたしはいぬがすき",
+   "kanji": "x私は犬が好き"
+  },
+  {
+   "value": "a<br>漢字[かんじ]",
+   "furigana": "xa<br><ruby><rb>漢字</rb><rt>かんじ</rt></ruby>",
+   "kana": "xa<br>かんじ",
+   "kanji": "xa<br>漢字"
+  }
+ ],
+ "braces": [
+  {
+   "template": "{{{A}}}",
+   "front": "xa}"
+  },
+  {
+   "template": "{{{ A }}}",
+   "front": "xa}"
+  },
+  {
+   "template": "{{{text:A}}}",
+   "front": "xa}"
+  },
+  {
+   "template": "{{{{A}}}}",
+   "front": "xa}}"
+  },
+  {
+   "template": "{{{#A}}}in{{{/A}}}",
+   "front": "x}in}"
+  },
+  {
+   "template": "{{{#B}}}in{{{/B}}}out",
+   "front": "x}out"
+  }
+ ],
+ "clozeConditionals": {
+  "template": "{{cloze:Text}}|{{#c1}}one{{/c1}}{{^c1}}not one{{/c1}}|{{#c2}}two {{Back Extra}}{{/c2}}|{{^c3}}not three{{/c3}}",
+  "fields": {
+   "Text": "{{c1::Lima}} {{c2::Peru}}",
+   "Back Extra": "extra"
+  },
+  "cards": {
+   "0": {
+    "front": "<span class=\"cloze\" data-cloze=\"Lima\" data-ordinal=\"1\">[...]</span> <span class=\"cloze-inactive\" data-ordinal=\"2\">Peru</span>|one||not three",
+    "back": "<span class=\"cloze\" data-ordinal=\"1\">Lima</span> <span class=\"cloze-inactive\" data-ordinal=\"2\">Peru</span>|one||not three"
+   },
+   "1": {
+    "front": "<span class=\"cloze-inactive\" data-ordinal=\"1\">Lima</span> <span class=\"cloze\" data-cloze=\"Peru\" data-ordinal=\"2\">[...]</span>|not one|two extra|not three",
+    "back": "<span class=\"cloze-inactive\" data-ordinal=\"1\">Lima</span> <span class=\"cloze\" data-ordinal=\"2\">Peru</span>|not one|two extra|not three"
+   }
+  }
  }
 }
