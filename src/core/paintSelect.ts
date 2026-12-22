@@ -14,23 +14,28 @@ export type PaintRowRect = {
 };
 
 /**
- * Width of the strip along the list's trailing edge where a touch starts painting rather than
- * scrolling: the screen's margin, the row's padding and the dot, with a little slack, stopping short
- * of the title so a scroll started over a row's content behaves as it always has.
+ * Width of the strip along the list's trailing edge where a press can start painting: the screen's
+ * margin, the row's padding and the dot.
  */
-export const PAINT_GUTTER_WIDTH = 64;
+export const PAINT_GUTTER_WIDTH = 80;
+
+/**
+ * How long a finger rests on the dots before it paints. A finger that moves sooner is a scroll, so
+ * scrolling never picks anything.
+ */
+export const PAINT_HOLD_MS = 200;
 
 /** Vertical slack when resolving a touch to a row, so the hairline between rows resolves to the nearer one. */
 export const ROW_HIT_SLOP = 6;
 
 /**
- * Whether a touch starts painting, given its distance from the list's leading edge and the list's
- * width. A width of 0 (not measured yet) answers false: claiming the touch on a guess would take a
- * scroll away from a list that may not be under the finger.
+ * The hit slop that keeps the paint gesture to the dots' strip: the trailing edge of the list's
+ * centered column (`columnWidth` at most, so on an iPad the strip is beside the rows, not out in
+ * the margin). A width of 0 (not measured yet) has no margin.
  */
-export function isInPaintGutter(x: number, containerWidth: number, gutterWidth: number = PAINT_GUTTER_WIDTH): boolean {
-  if (!(containerWidth > 0)) return false;
-  return x <= containerWidth && x >= containerWidth - gutterWidth;
+export function paintHitSlop(containerWidth: number, columnWidth: number): { right: number; width: number } {
+  const margin = Math.max(0, (containerWidth - columnWidth) / 2);
+  return { right: margin ? -margin : 0, width: PAINT_GUTTER_WIDTH };
 }
 
 /**

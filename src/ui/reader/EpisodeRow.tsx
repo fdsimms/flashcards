@@ -9,7 +9,7 @@ import { MIN_TAP, radius, smooth, space, type, useTheme } from '../theme';
 /**
  * One episode in a show's list: when it came out, its name, and under it a play button that says how
  * long it is, how much is left, or Played, with the menu at the far end. The name gets the row's full
- * width. While selecting, the selection dot is at the trailing edge (where a paint drag picks rows,
+ * width. While selecting, the selection dot is at the trailing edge (where a held drag picks rows,
  * src/core/paintSelect.ts) and the rest only shows.
  */
 export function EpisodeRow({ first, title, date, status, pill, known, download, disabled, selecting, picked, onOpen, onPlay, onMenu, onPick }: {

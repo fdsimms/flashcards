@@ -7,7 +7,7 @@ import { SelectionDot } from '../SelectionBar';
 import { videoThumbnailUrl } from '../../reader/video';
 import { haptic } from '../haptics';
 import { HoverPressable } from '../hover';
-import { Icon, Meter, Tappable, Text } from '../kit';
+import { Icon, Meter, SwipeAction, SwipeToReveal, Tappable, Text } from '../kit';
 import { radius, smooth, space, type, useTheme } from '../theme';
 import { videoShareLabel } from '../../reader/videoPlace';
 import { useVideoShare } from './useVideoPlace';
@@ -39,9 +39,9 @@ export function VideoThumb({ id, length, children }: { id: string; length: strin
  * channel's video came out) and, only when there is one, where it stands (watched, ready to read along,
  * being prepared). A tap plays it on Watch, with its lines or without. The ⋮ opens what a touch and hold
  * does, so it can be found without one. While selecting several, a tap picks it and the ⋮ makes way for
- * the selection dot, which a drag down the column paints (PaintSelectionProvider).
+ * the selection dot, which a held drag down the column paints (PaintSelectionProvider).
  */
-export function VideoRow({ video, byline, length, selecting, selected, onPress, onLongPress, onMenu }: {
+function VideoRow({ video, byline, length, selecting, selected, onPress, onLongPress, onMenu }: {
   video: Pick<QueueItem, 'id' | 'title' | 'textId' | 'preparing' | 'watched'>;
   byline: string;
   /** "21:54", or null when YouTube gave no length (a live stream). */
@@ -94,3 +94,44 @@ export function VideoRow({ video, byline, length, selecting, selected, onPress, 
     </View>
   );
 }
+
+/** Wide enough for the Select panel's icon and name. */
+const SWIPE_WIDTH = 92;
+
+/**
+ * A video's row in its list, with the swipe that selects it. Memoized, on plain values and callbacks
+ * that keep their identity, so picking one redraws that row and not the whole list.
+ */
+export const VideoListRow = React.memo(function VideoListRow({ video, byline, length, selecting, selected, open, onOpenChange, onPick, onToggle, onPlay, onMenu }: {
+  video: QueueItem;
+  byline: string;
+  length: string | null;
+  selecting: boolean;
+  selected: boolean;
+  /** Slid open to Select. */
+  open: boolean;
+  onOpenChange: (id: string, open: boolean) => void;
+  /** Swiping it: picks it, starting to select if need be. */
+  onPick: (id: string) => void;
+  onToggle: (id: string) => void;
+  onPlay: (item: QueueItem) => void;
+  onMenu: (id: string) => void;
+}) {
+  // Tapping a row that's slid open closes it, rather than playing or picking the video.
+  const tap = () => {
+    if (open) onOpenChange(video.id, false);
+    else if (selecting) onToggle(video.id);
+    else onPlay(video);
+  };
+  return (
+    <SwipeToReveal
+      open={open}
+      onOpenChange={(to) => onOpenChange(video.id, to)}
+      onFullSwipe={() => onPick(video.id)}
+      width={SWIPE_WIDTH}
+      action={<SwipeAction icon="checkmark.circle" label="Select" accessibilityLabel={`Select ${video.title}`} onPress={() => onPick(video.id)} />}
+    >
+      <VideoRow video={video} byline={byline} length={length} selecting={selecting} selected={selected} onPress={tap} onLongPress={() => onMenu(video.id)} onMenu={() => onMenu(video.id)} />
+    </SwipeToReveal>
+  );
+});

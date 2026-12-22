@@ -2680,8 +2680,11 @@ swipe to select several "à la dundundun").
   Shuffle.
 - **Selecting several** (`useRowSelection`, `SelectionBar.tsx`, `PaintSelection.tsx`, from dundundun's
   `RowSelection`): a swipe to the left on a row (a full swipe picks it at once), Select in the row's menu, or
-  Select videos (episodes) in the header's ⋯ menu starts it. Each row then has a circle, a finger run down
-  the circles' column picks a run (`paintSelect.ts`), and All in the header picks what the view shows. The
+  Select videos (episodes) in the header's ⋯ menu starts it. Each row then has a circle, a finger held on
+  the circles' column and then dragged picks a run (`paintSelect.ts`; one that moves at once scrolls, the
+  owner's choice, 22 December 2026, since claiming the touch as it landed made scrolls pick rows), and All
+  in the header picks what the view shows. Both lists draw their rows as the end comes near
+  (`useRenderWindow`), since a whole feed at once made starting to select slow. The
   bar acts on them all: a playlist's Watched, Archive, Read along and More (Mark as Unwatched, Unarchive); a
   show's Played, Archive, Download, Read along and More (Remove Download, Mark as Unplayed, Unarchive).
   Read along checks up to `MAX_BATCH` with the total price first, as before; episodes with no transcript

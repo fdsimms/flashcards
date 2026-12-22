@@ -1,7 +1,9 @@
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef } from 'react';
-import { PanResponder, View, useWindowDimensions, type StyleProp, type ViewStyle } from 'react-native';
-import { isInPaintGutter, rowIdAtY, rowIdsBetween, type PaintRowRect } from '../core/paintSelect';
+import React, { createContext, useCallback, useContext, useMemo, useRef, useState } from 'react';
+import { View, type StyleProp, type ViewStyle } from 'react-native';
+import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
+import { PAINT_HOLD_MS, paintHitSlop, rowIdAtY, rowIdsBetween, type PaintRowRect } from '../core/paintSelect';
 import { haptic } from './haptics';
+import { readable } from './theme';
 
 type MeasurableView = { measureInWindow?: (callback: (x: number, y: number, width: number, height: number) => void) => void };
 
@@ -23,12 +25,12 @@ export function PaintRow({ id, children }: { id: string; children: React.ReactNo
 }
 
 /**
- * Wraps a list so that, while selecting several, a drag down the column of selection dots at its trailing
- * edge "paints" a run of rows instead of needing a tap each (src/core/paintSelect.ts has the geometry;
- * ported from the owner's todo app). The touch is claimed on touch-down in the capture phase within the
- * gutter, since a native scroll can't be taken back once it starts: a drag started on the dots doesn't
- * scroll, and every other pixel scrolls as before. The first row the finger lands on decides whether the
- * gesture selects or clears. `onPaintingChange` lets the screen turn its list's scrolling off meanwhile.
+ * Wraps a list so that, while selecting several, a press held on the column of selection dots at its
+ * trailing edge and then dragged "paints" a run of rows instead of needing a tap each
+ * (src/core/paintSelect.ts has the geometry). The finger has to rest first (PAINT_HOLD_MS): one that
+ * moves sooner scrolls, on the dots as anywhere else, since a claim on touch-down made every scroll
+ * started near that edge pick rows. The first row the finger lands on decides whether the gesture
+ * selects or clears. `onPaintingChange` lets the screen turn its list's scrolling off meanwhile.
  */
 export function PaintSelectionProvider({ enabled, selected, setSelected, onPaintingChange, style, children }: {
   enabled: boolean;
@@ -38,23 +40,7 @@ export function PaintSelectionProvider({ enabled, selected, setSelected, onPaint
   style?: StyleProp<ViewStyle>;
   children: React.ReactNode;
 }) {
-  const container = useRef<MeasurableView | null>(null);
-  const containerX = useRef(0);
-  const containerWidth = useRef(0);
-  // Where the container sits in the window, read on layout and again when the window resizes (an iPad's
-  // or a Mac's), which can move it without changing its size.
-  const measureContainer = useCallback(() => {
-    container.current?.measureInWindow?.((x, _y, width) => {
-      if (Number.isFinite(x)) containerX.current = x;
-      if (Number.isFinite(width)) containerWidth.current = width;
-    });
-  }, []);
-  const { width: windowWidth, height: windowHeight } = useWindowDimensions();
-  useEffect(() => {
-    const frame = requestAnimationFrame(measureContainer);
-    return () => cancelAnimationFrame(frame);
-  }, [windowWidth, windowHeight, measureContainer]);
-
+  const [width, setWidth] = useState(0);
   const rows = useRef(new Map<string, MeasurableView>());
   // Row bands, sorted top to bottom, measured once per gesture: the list can't scroll while painting.
   const rects = useRef<PaintRowRect[]>([]);
@@ -78,7 +64,7 @@ export function PaintSelectionProvider({ enabled, selected, setSelected, onPaint
   }, []);
   const ctx = useMemo(() => ({ register }), [register]);
 
-  const responder = useMemo(() => {
+  const handlers = useMemo(() => {
     const paintAt = (pageY: number) => {
       const id = rowIdAtY(rects.current, pageY);
       if (id === null) { pendingY.current = pageY; return; }
@@ -133,38 +119,46 @@ export function PaintSelectionProvider({ enabled, selected, setSelected, onPaint
       latest.current.onPaintingChange?.(false);
     };
 
-    return PanResponder.create({
-      onStartShouldSetPanResponderCapture: (e) => latest.current.enabled && isInPaintGutter(e.nativeEvent.pageX - containerX.current, containerWidth.current),
-      onMoveShouldSetPanResponderCapture: () => painting.current,
-      // The list must not take the touch back part-way through a paint.
-      onPanResponderTerminationRequest: () => false,
-      onShouldBlockNativeResponder: () => true,
-      onPanResponderGrant: (e) => {
+    return {
+      start: (pageY: number) => {
         gesture.current += 1;
         painting.current = true;
         paintValue.current = null;
         lastId.current = null;
         painted.current = new Set();
-        pendingY.current = e.nativeEvent.pageY;
+        pendingY.current = pageY;
         latest.current.onPaintingChange?.(true);
         measureRows();
       },
-      onPanResponderMove: (e) => {
+      move: (pageY: number) => {
         if (!painting.current) return;
         // Selecting can end mid-gesture (an action of the bar ran): stop rather than write into it.
         if (!latest.current.enabled) { end(); return; }
-        paintAt(e.nativeEvent.pageY);
+        paintAt(pageY);
       },
-      onPanResponderRelease: end,
-      onPanResponderTerminate: end,
-    });
+      end,
+    };
   }, []);
+
+  // Run on JS, without Reanimated: the handlers read and write this component's refs.
+  const pan = usePanGesture({
+    enabled,
+    runOnJS: true,
+    disableReanimated: true,
+    activateAfterLongPress: PAINT_HOLD_MS,
+    hitSlop: paintHitSlop(width, readable.maxWidth),
+    onActivate: (e) => handlers.start(e.absoluteY),
+    onUpdate: (e) => handlers.move(e.absoluteY),
+    onFinalize: () => handlers.end(),
+  });
 
   return (
     <PaintSelectionContext.Provider value={ctx}>
-      <View ref={container as never} style={[{ flex: 1 }, style]} onLayout={measureContainer} {...responder.panHandlers}>
-        {children}
-      </View>
+      <GestureDetector gesture={pan}>
+        <View collapsable={false} style={[{ flex: 1 }, style]} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
+          {children}
+        </View>
+      </GestureDetector>
     </PaintSelectionContext.Provider>
   );
 }
