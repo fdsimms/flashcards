@@ -168,9 +168,7 @@ export function TroubleCards({ repo, agentFlags, onEditNote, onCardInfo, suggest
       ) : null}
       <Screen title="Trouble cards">
         {!data ? (
-          <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, flexGrow: 1 }}>
-            <Loading error={error} onRetry={reload} />
-          </ScrollView>
+          <Loading error={error} onRetry={reload} />
         ) : (
           <FlatList
             data={rows}

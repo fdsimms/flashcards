@@ -7,7 +7,7 @@ import type { TtsTag } from '../core/tts';
 import type { Card, RenderedCard } from '../core/types';
 import type { Repo } from '../db/repo';
 import { mediaFileUri } from '../media/mediaFiles';
-import { sounding, whenQuiet } from '../core/sounding';
+import { pageSideSpeech, sounding, whenQuiet } from '../core/sounding';
 import { idleMode } from './listeningAudio';
 import { useSoundPrefs } from './soundPrefs';
 import { useSelfRecording } from './useSelfRecording';
@@ -76,7 +76,9 @@ export function useReviewSound({ repo, rendered, current, quiet }: {
   // under this one (`speak`'s `wait`), and showing the answer ends it (`stopCarried`).
   const ownSound = useRef(false);
   useEffect(() => { ownSound.current = false; }, [current?.id]);
-  const stopCarried = useCallback(() => { if (!ownSound.current) sounding.stop(); }, []);
+  // A template card's autoplay waiting for that sound to finish (`playPageSide`); showing the answer or another side drops it.
+  const pageSeq = useRef(0);
+  const stopCarried = useCallback(() => { pageSeq.current++; if (!ownSound.current) sounding.stop(); }, []);
   const speak = useCallback(
     async (what: Playback | undefined, opts?: { wait?: boolean }) => {
       const mine = ++speakSeq.current;
@@ -137,6 +139,8 @@ export function useReviewSound({ repo, rendered, current, quiet }: {
   const sayPhrase = useCallback(async (text: string, speech: string | undefined) => {
     if (quiet.active) return;
     const mine = ++speakSeq.current;
+    // The card's own sound: showing the answer must not end it as the previous card's (`stopCarried`).
+    ownSound.current = true;
     self.stopTake();
     player.current?.pause();
     await stopSpeechIfRunning();
@@ -176,5 +180,12 @@ export function useReviewSound({ repo, rendered, current, quiet }: {
   const readAloud = useCallback((tags: TtsTag[]) => {
     if (!quiet.active) phoneSpeech.readTags(tags);
   }, [phoneSpeech, quiet.active]);
-  return { player, recordingUri, self, speak, stopCarried, sayPhrase, speechLang, speakSentence, readAloud };
+  /** A template card's side came up: see `pageSideSpeech`. */
+  const playPageSide = useCallback((side: { revealed: boolean; hasSound: boolean; mediaSound: boolean; tts: TtsTag[] }, autoplay: boolean) => {
+    const mine = ++pageSeq.current;
+    const does = pageSideSpeech({ ...side, tts: side.tts.length, autoplay });
+    if (does === 'stop') void stopSpeechIfRunning();
+    if (does === 'read') void whenQuiet(sounding, AUTOPLAY_WAIT_MS).then(() => { if (mine === pageSeq.current) readAloud(side.tts); });
+  }, [readAloud]);
+  return { player, recordingUri, self, speak, stopCarried, sayPhrase, speechLang, speakSentence, readAloud, playPageSide };
 }

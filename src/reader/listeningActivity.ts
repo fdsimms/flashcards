@@ -1,22 +1,20 @@
 /**
- * What the listening Live Activity (lock screen and Dynamic Island, while an audio lesson, a podcast
- * episode or a Read & Listen text plays) shows, and when it needs telling something new. Pure; the native side is
+ * What the listening Live Activity (lock screen and Dynamic Island, while a Read & Listen text plays) shows, and when it needs telling something new. Pure; the native side is
  * modules/listening-activity and the wiring is src/ui/listeningActivity.ts.
+ *
+ * Audio lessons and podcast episodes have none: iOS's own Now Playing card already has their controls.
  *
  * The activity draws its progress bar on its own clock while playing, so it is only updated when
  * something it can't work out itself changes: playing starting or stopping, the line, Loop being
  * turned on or off, the length of what's playing, or a jump in the position (a skip, a seek).
  */
 
-export type ListeningKind = 'lesson' | 'episode' | 'text';
-
-/** What's playing, as the activity names it. */
+/** The text playing, as the activity names it. */
 export interface Listening {
-  kind: ListeningKind;
   title: string;
-  /** "Line 4 of 12" for a text, "" for a lesson. */
+  /** "Line 4 of 12". */
   detail: string;
-  /** Loop is on: the whole text, or the whole lesson, starts again when it ends. */
+  /** Loop is on: the whole text starts again when it ends. */
   looping: boolean;
 }
 
@@ -53,18 +51,13 @@ export function parseAction(value: unknown): ListeningAction | null {
   return ACTIONS.find((a) => a === value) ?? null;
 }
 
-/** The activity's name for what kind of thing is playing. */
-export function kindLabel(kind: ListeningKind): string {
-  return kind === 'lesson' ? 'Audio lesson' : kind === 'episode' ? 'Podcast' : 'Read & Listen';
-}
-
 /** "Line n of m" for a text's activity. */
 export function lineDetail(line: { n: number; of: number }): string {
   return `Line ${line.n} of ${line.of}`;
 }
 
 function sameListening(a: Listening, b: Listening): boolean {
-  return a.kind === b.kind && a.title === b.title;
+  return a.title === b.title;
 }
 
 /**

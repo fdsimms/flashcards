@@ -2,7 +2,7 @@ const path = require('path');
 const { withXcodeProject } = require('@expo/config-plugins');
 const { addAppExtensionTarget } = require('./lib/nativeTarget');
 
-// Adds the widget extension that draws the listening Live Activity (an audio lesson or a Read & Listen
+// Adds the widget extension that draws the listening Live Activity (a Read & Listen
 // text playing) on the lock screen and in the Dynamic Island, into the generated Xcode project at
 // prebuild. The target plumbing is ./lib/nativeTarget.js.
 const TARGET_NAME = 'FrankiListening';

@@ -128,6 +128,17 @@ _GLUED = {
 # unknown word. Always read as the two words, which is harmless where it does mean "yes, sir".
 _TWO_WORDS = {"ครับผม": ("ครับ", "ผม")}
 
+# The consonants that are words written alone (ณ "at", ธ "you" to royalty).
+_LETTER_WORDS = frozenset("ณธ")
+
+
+def _stray_letter(token: str) -> bool:
+    """A consonant cut off on its own, which newmm leaves behind a word it half recognized (เรม, a
+    name, as เร + ม)."""
+    return (
+        len(token) == 1 and "ก" <= token <= "ฮ" and token not in "ฤฦ" and token not in _LETTER_WORDS
+    )
+
 
 class Lexicon:
     """Thai: the deck's entries are the dictionary, and only they count as known."""
@@ -158,7 +169,18 @@ class Lexicon:
 
     def segment(self, text: str) -> list[str]:
         tokens = list(word_tokenize(text, custom_dict=self._segmenter, engine="newmm"))
-        return self._fix_ties(tokens)
+        return self._join_stray_letters(self._fix_ties(tokens))
+
+    def _join_stray_letters(self, tokens: list[str]) -> list[str]:
+        """Put a stray consonant back on the Thai word it was written against. After a space or
+        punctuation it stays alone, as a letter being talked about does (ตัว ก)."""
+        out: list[str] = []
+        for token in tokens:
+            if _stray_letter(token) and out and _is_thai(out[-1][-1]):
+                out[-1] += token
+            else:
+                out.append(token)
+        return out
 
     def _fix_ties(self, tokens: list[str]) -> list[str]:
         """newmm prefers the fewest words and breaks a tie toward the shorter first word, so

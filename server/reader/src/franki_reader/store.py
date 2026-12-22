@@ -925,6 +925,10 @@ def connect(path: Path | str) -> sqlite3.Connection:
         # A Russian or Polish verb's aspect, "perfective" or "imperfective", when Claude said (it tags the
         # note, note_queue.aspect_of); empty before 30 November 2026.
         conn.execute("ALTER TABLE note_queue ADD COLUMN aspect TEXT NOT NULL DEFAULT ''")
+    if "english_noun" not in queue_columns:
+        # How a noun behaves in English, when Claude said (it tags the note, note_queue.english_noun_of);
+        # empty before 22 December 2026.
+        conn.execute("ALTER TABLE note_queue ADD COLUMN english_noun TEXT NOT NULL DEFAULT ''")
     if "heard" not in queue_columns:
         # Where a word added from a text was heard (QueuedHeard, as JSON), empty for a typed one and
         # before 28 November 2026.
@@ -4050,11 +4054,14 @@ class QueuedNote:
     # word would have them, with the romanization fields as Claude wrote them. It isn't retried by
     # itself: the owner uses it (`accept_draft`), edits it or asks again (`retry_queued`).
     draft: dict[str, Any] | None = None
+    # How a noun behaves in English (note_queue.ENGLISH_NOUNS), which tags the note; empty when Claude didn't say.
+    english_noun: str = ""
 
 
 _QUEUE_COLUMNS = (
     "id, language, deck, entry, meaning, state, fields, error, attempts, tried_at, spelling,"
-    " alternatives, learner, heard, category, aspect, wanikani, keep, keep_reason, draft"
+    " alternatives, learner, heard, category, aspect, wanikani, keep, keep_reason, draft,"
+    " english_noun"
 )
 
 
@@ -4080,6 +4087,7 @@ def _queued(row: tuple[Any, ...]) -> QueuedNote:
         row[17],
         row[18],
         json.loads(row[19]) if row[19] else None,
+        row[20],
     )
 
 
@@ -4195,7 +4203,8 @@ def accept_draft(conn: sqlite3.Connection, note_id: int) -> bool:
         return (
             conn.execute(
                 "UPDATE note_queue SET state = 'ready', fields = ?, error = '', draft = '',"
-                " spelling = ?, alternatives = ?, category = ?, aspect = ?, keep = ?, keep_reason = ?"
+                " spelling = ?, alternatives = ?, category = ?, aspect = ?, keep = ?, keep_reason = ?,"
+                " english_noun = ?"
                 " WHERE id = ? AND state = 'failed' AND draft != ''",
                 (
                     json.dumps(draft["fields"], ensure_ascii=False),
@@ -4205,6 +4214,7 @@ def accept_draft(conn: sqlite3.Connection, note_id: int) -> bool:
                     draft["aspect"],
                     draft["keep"],
                     draft["keep_reason"],
+                    draft.get("english_noun", ""),
                     note_id,
                 ),
             ).rowcount
@@ -4227,6 +4237,7 @@ def save_queue_result(
     keep: str = "",
     keep_reason: str = "",
     draft: dict[str, Any] | None = None,
+    english_noun: str = "",
 ) -> None:
     """What came of one word's turn: its filled fields (ready), or why not (failed, with a `draft` when
     only the romanization was refused). A word still waiting
@@ -4236,7 +4247,7 @@ def save_queue_result(
         updated = conn.execute(
             "UPDATE note_queue SET state = ?, fields = ?, error = ?, attempts = attempts + 1,"
             " tried_at = ?, cost_usd = cost_usd + ?, spelling = ?, alternatives = ?, category = ?, aspect = ?,"
-            " keep = ?, keep_reason = ?, draft = ? WHERE id = ? AND state IN ('waiting', 'failed')",
+            " keep = ?, keep_reason = ?, draft = ?, english_noun = ? WHERE id = ? AND state IN ('waiting', 'failed')",
             (
                 "ready" if fields is not None else "failed",
                 json.dumps(fields or {}, ensure_ascii=False),
@@ -4250,6 +4261,7 @@ def save_queue_result(
                 keep,
                 keep_reason,
                 json.dumps(draft, ensure_ascii=False) if draft else "",
+                english_noun,
                 note_id,
             ),
         ).rowcount

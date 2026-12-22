@@ -177,7 +177,8 @@ marked words, ideas) is in the current language, the `language` setting.
                                       way it sounds (else empty), and `alternatives`, the other words
                                       it could be ([{spelling, meaning}]), and `category`, which
                                       sentence-frame slot a noun or verb fits (note_queue.CATEGORIES;
-                                      "none" when no frame takes it, else empty). An entry handed off
+                                      "none" when no frame takes it, else empty) and `english_noun`, how a noun
+                                      behaves in English (note_queue.ENGLISH_NOUNS, else empty). An entry handed off
                                       from WaniKani carries `wanikani: {subject_id, given}`, the fields
                                       WaniKani already gives (kept over Claude's); its item comes back
                                       with `wanikani_id`, and once ready, `keep` ("word", "kanji" or

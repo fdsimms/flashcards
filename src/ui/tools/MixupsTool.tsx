@@ -18,6 +18,7 @@ import { ListenPrompt, PracticeCard } from './PracticeCard';
 import { PlayButton, Status, ToolScreen, useToolLanguage, useToolPref } from './ToolScreen';
 import { SentenceMode } from './SentenceMode';
 import { useRetries } from './useRetries';
+import { RomanizationButton, RomanOnly, useRomanShown } from '../Romanization';
 
 /** The four ways, in the header's menu. */
 const MODES: { value: SimilarMode; label: string }[] = [{ value: 'meaning', label: 'By meaning' }, { value: 'ear', label: 'By ear' }, { value: 'pairs', label: 'Your pairs' }, { value: 'sentence', label: 'In a sentence' }];
@@ -133,6 +134,7 @@ export function MixupsTool({ tool, repo, params }: ToolScreenProps) {
           ? <Status tone="good">Right.</Status>
           : <Status tone="bad">{`Incorrect. It's ${question.target.word}.`}</Status>}
         {missed && mode === 'ear' ? <Help>Play each word to compare how they sound.</Help> : null}
+        {question.choices.some((w) => w.roman) ? <RomanizationButton /> : null}
       </View>
     ) : undefined;
     footer = (
@@ -212,6 +214,7 @@ function Choice({ word, state, onPress, onPlay }: {
   onPlay?: () => void;
 }) {
   const c = useTheme();
+  const romanShown = useRomanShown();
   const font = useLanguageFont(word.language);
   const wordStyle = { ...(hasThai(word.word) ? { ...thaiTextStyle('large'), fontSize: 26 } : { ...type.title, fontWeight: '400' as const }), ...japaneseFont(word.word, word.language, font) };
   return (
@@ -221,12 +224,12 @@ function Choice({ word, state, onPress, onPlay }: {
       label={word.word}
       labelStyle={wordStyle}
       lang={LANGUAGES[word.language].speech}
-      accessibilityLabel={`${word.word}${state === 'open' ? '' : `, ${detail(word)}`}`}
+      accessibilityLabel={`${word.word}${state === 'open' ? '' : `, ${detail(romanShown ? word : { ...word, roman: undefined })}`}`}
       trail={onPlay ? <PlayButton label={`Play ${word.word}`} onPress={onPlay} /> : undefined}
     >
       {state === 'open' ? null : (
         <>
-          {word.roman ? <Text accessibilityLanguage={romanLanguage(word.roman, LANGUAGES[word.language].speech)} style={{ ...type.subhead, color: c.textSecondary, marginTop: space.xs }}>{word.roman}</Text> : null}
+          {word.roman ? <RomanOnly><Text accessibilityLanguage={romanLanguage(word.roman, LANGUAGES[word.language].speech)} style={{ ...type.subhead, color: c.textSecondary, marginTop: space.xs }}>{word.roman}</Text></RomanOnly> : null}
           {word.meaning ? <Text style={{ ...type.subhead, color: c.text, marginTop: space.xs }}>{word.meaning}</Text> : null}
         </>
       )}

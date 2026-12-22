@@ -1,7 +1,7 @@
 import ActivityKit
 import Foundation
 
-// The payload of the listening Live Activity (an audio lesson or a Read & Listen text playing).
+// The payload of the listening Live Activity (a Read & Listen text playing).
 // This exact file is compiled into the app (through ListeningActivity.podspec's glob) and copied
 // into the widget extension by plugins/withListeningActivity.js. ActivityKit pairs the activity the
 // app starts with the extension's ActivityConfiguration by this type's name and a Codable round trip
@@ -11,9 +11,9 @@ import Foundation
 struct ListeningActivityAttributes: ActivityAttributes {
     struct ContentState: Codable, Hashable {
         var playing: Bool
-        /// "Line 4 of 12", or "" for a lesson.
+        /// "Line 4 of 12".
         var detail: String
-        /// Loop is on: the whole text or lesson starts again when it ends. Its button is drawn filled.
+        /// Loop is on: the whole text starts again when it ends. Its button is drawn filled.
         var looping: Bool
         /// Seconds into the track as of `updatedAt`.
         var position: Double
@@ -23,8 +23,4 @@ struct ListeningActivityAttributes: ActivityAttributes {
     }
 
     let title: String
-    /// "Audio lesson", "Podcast" or "Read & Listen".
-    let kind: String
-    /// A lesson skips back and forward 15 seconds; a text goes to the previous and next line.
-    let skipsBySeconds: Bool
 }
