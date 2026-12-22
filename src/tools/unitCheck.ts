@@ -113,6 +113,16 @@ export function levelsPassed(p: CourseProgress, records: readonly UnitCheckRecor
   return levels.filter((level) => p.units.filter((u) => u.unit.level === level).every((u) => unitPassed(checkRecord(records, p.language, u.unit.id))));
 }
 
+/** What the learner can do in the language, by its course: each unit whose check is passed, then the unit under way. */
+export interface CanDo { unit: number; goal: string; done: boolean }
+
+export function canDo(p: CourseProgress | undefined, records: readonly UnitCheckRecord[]): CanDo[] {
+  return (p?.units ?? []).flatMap((u, unit) => {
+    const done = unitPassed(checkRecord(records, p!.language, u.unit.id));
+    return done || unit === p?.current ? [{ unit, goal: u.unit.goal, done }] : [];
+  });
+}
+
 /**
  * The part that comes back in Today's plan: the one missed most recently in one of `courses`, with the unit it
  * belongs to. Undefined when no part is waiting to be taken again.

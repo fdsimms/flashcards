@@ -530,6 +530,19 @@ the top of a language's Read & Listen settings, and its page (`ReadLevel.tsx`, t
 route): how many of the 2,000 most common words are studied, the bands they fall in, the share of
 everyday speech they make up, and the trend.
 
+- **It opens with what the learner can do** (22 December 2026, the owner, from a mock; `LevelAbility.tsx`, `src/reader/ability.ts`).
+  An audit found the page measured only how many words had been studied, which goes up whether or not the language can be used.
+  So, ahead of the words: the course's goals (`CourseUnit.goal`, a comment until then), each checked off when its unit check is passed and
+  the unit under way in bold (`canDo`); **reading speed** in words a minute, the middle of the latest texts beside the ones before; **what was
+  understood by ear**, the questions answered before a text's words were seen (Today's plan, the easy text), week by week; and the **words settled**
+  (`isSettled`, a week or more between reviews) out of those studied. The course card says the unit's goal too ("By the end you can").
+  - **Speed comes from the reading log** (`GET /api/ability`, `ability.py`), so it goes back to before the page had it: a text's words over the time it was
+    open, looking words up included, for the last 16 texts read to the end. Texts only listened to, videos and episodes, unit checks, texts under 20 words, and ones left open (under 3
+    words a minute) or skipped through (over 300) are left out. It's split into two halves with the median of each, since one text with half
+    its words looked up would swing a mean, and shown only from 3 texts.
+  - The settled words are counted on the phone (`wordsKnown`'s `settled`), so they show with no connection and before the deck has been read by the server.
+  - None of it steers a text or touches a card.
+
 - **Known is what a text counts as known, less the common-words setting** (`level.py`): a deck entry
   with a studied card, young or mature, and for Japanese the WaniKani words. The setting counts words
   nobody studied, so the figure would say only what the setting says. Each entry is placed by

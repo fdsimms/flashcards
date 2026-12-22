@@ -38,6 +38,11 @@ describe('each course', () => {
       expect(all.filter((w, i) => all.indexOf(w) !== i)).toEqual([]);
     });
 
+    it(`${language}: says what each unit is for, as something the learner can do`, () => {
+      expect(new Set(units.map((u) => u.goal)).size).toBe(24);
+      for (const u of units) expect(u.goal, u.id).toMatch(/^[A-Z][^·—]*\.$/);
+    });
+
     it(`${language}: teaches only points a pattern of its own practices, and frames it says as frames of their own`, () => {
       const patterns = Object.values(BUILTIN_PATTERNS[language] ?? {});
       for (const u of units) {

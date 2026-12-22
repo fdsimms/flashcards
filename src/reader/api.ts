@@ -269,6 +269,8 @@ export type AutoPrepare = Schemas['AutoOut'];
 export type AutoPreparedTexts = Schemas['AutoRecentOut'];
 export type AutoSourceKind = AutoPrepare['sources'][number]['kind'];
 export type Level = Schemas['LevelOut'];
+/** How fast the latest texts were read, and the questions right by ear week by week (`GET /api/ability`, Your level). */
+export type Ability = Schemas['AbilityOut'];
 // The writing journal (server/reader journal.py): an entry checked by Claude sentence by sentence and kept on
 // the server. A mistake's `kind` is a grammar point's id or a general kind ("case", "word_order"); `case` and
 // `governor` say which case a case ending should be and the word that decides it. Never graded.
@@ -1065,6 +1067,7 @@ export function createApi(
     logSpeaking: (log: SpeakingLog) => call<void>('POST', '/api/speaking', log),
     logHeard: (log: HeardLog) => call<void>('POST', '/api/heard-media', log),
     // The study week starting at `start` in a language: its time and its grammar and journal misses (src/core/week.ts).
+    ability: (language: GlossLanguage, start: Date) => call<Ability>('GET', `/api/ability?language=${language}&start=${encodeURIComponent(start.toISOString())}`),
     week: (language: Language, start: Date) => call<WeekSummary>('GET', `/api/week?language=${language}&start=${encodeURIComponent(start.toISOString())}`),
     // Makes the review on offer from the phrases noted (no Claude call); returns its id, made in the background like a lesson.
     makeReview: async (language: Language, narrator?: string, particle?: 'khrap' | 'kha') => {

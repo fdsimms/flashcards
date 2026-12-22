@@ -2,7 +2,7 @@ import type { CourseUnit } from '../courses';
 
 /**
  * Polish, A1 and A2: Franki's own course (docs/grammar.md, "A course for each language"), written once and checked by the
- * owner. Planned goal first, as Thai's is: each unit has one thing the learner can do by its end (the comment above it).
+ * owner. Planned goal first, as Thai's is: each unit has one thing the learner can do by its end (`goal`).
  * Its points are the grammar that goal first needs, so a unit has as many as its goal does. Its words were picked by how
  * often Polish uses them (the reader's frequency list), then by what the scene needs, rather than to a fixed count; most
  * are in the deck already, and the rest are offered first in Suggested words. A point is one the catalog has with a card
@@ -13,9 +13,9 @@ import type { CourseUnit } from '../courses';
 export const POLISH_COURSE: readonly CourseUnit[] = [
   // A1
   {
-    // Goal: Greet people, say your name and where you're from, and ask yes-or-no questions, politely to a stranger.
     id: 'pl-hello',
     title: 'Hello',
+    goal: "Greet people, say your name and where you're from, and ask yes-or-no questions, politely to a stranger.",
     level: 'A1',
     scene: 'Meeting someone for the first time',
     tools: [{ tool: 'sounds' }, { tool: 'hearing' }],
@@ -33,9 +33,9 @@ export const POLISH_COURSE: readonly CourseUnit[] = [
     ],
   },
   {
-    // Goal: Say who is in your family, how old they are, and whose is whose, and call to them.
     id: 'pl-family',
     title: 'Family',
+    goal: 'Say who is in your family, how old they are, and whose is whose, and call to them.',
     level: 'A1',
     scene: 'Showing a friend photos of your family',
     tools: [{ tool: 'cases' }],
@@ -50,9 +50,9 @@ export const POLISH_COURSE: readonly CourseUnit[] = [
     ],
   },
   {
-    // Goal: Order food and drink, ask for what you'd like, and pay.
     id: 'pl-cafe',
     title: 'At a café',
+    goal: "Order food and drink, ask for what you'd like, and pay.",
     level: 'A1',
     scene: 'Ordering coffee and cake at a café',
     tools: [{ tool: 'money' }, { tool: 'numbers' }],
@@ -68,9 +68,9 @@ export const POLISH_COURSE: readonly CourseUnit[] = [
     ],
   },
   {
-    // Goal: Buy food in the amounts you want, ask what they have, and say what's missing.
     id: 'pl-shopping',
     title: 'Food shopping',
+    goal: "Buy food in the amounts you want, ask what they have, and say what's missing.",
     level: 'A1',
     scene: 'Buying food for dinner at a corner shop',
     tools: [{ tool: 'counting' }, { tool: 'cases' }],
@@ -87,9 +87,9 @@ export const POLISH_COURSE: readonly CourseUnit[] = [
     ],
   },
   {
-    // Goal: Show someone around: what's in each room and where things are.
     id: 'pl-home',
     title: 'At home',
+    goal: "Show someone around: what's in each room and where things are.",
     level: 'A1',
     scene: 'Showing a guest around your apartment',
     tools: [{ tool: 'cases' }],
@@ -104,9 +104,9 @@ export const POLISH_COURSE: readonly CourseUnit[] = [
     ],
   },
   {
-    // Goal: Say what you did and on which day.
     id: 'pl-time',
     title: 'Days and time',
+    goal: 'Say what you did and on which day.',
     level: 'A1',
     scene: 'Telling a friend what you did this week',
     tools: [{ tool: 'time' }, { tool: 'dates' }],
@@ -121,9 +121,9 @@ export const POLISH_COURSE: readonly CourseUnit[] = [
     ],
   },
   {
-    // Goal: Ask the way, follow directions, and say where you're going.
     id: 'pl-town',
     title: 'Around town',
+    goal: "Ask the way, follow directions, and say where you're going.",
     level: 'A1',
     scene: 'Asking the way in a new city',
     tools: [{ tool: 'numbers' }],
@@ -139,9 +139,9 @@ export const POLISH_COURSE: readonly CourseUnit[] = [
     ],
   },
   {
-    // Goal: Say what you do, where you work, and what your day there involves.
     id: 'pl-work',
     title: 'Work',
+    goal: 'Say what you do, where you work, and what your day there involves.',
     level: 'A1',
     scene: 'Talking about your job at a party',
     tools: [{ tool: 'mixups' }],
@@ -157,9 +157,9 @@ export const POLISH_COURSE: readonly CourseUnit[] = [
     ],
   },
   {
-    // Goal: Say what you like doing, give your opinion of it, and suggest going out.
     id: 'pl-free-time',
     title: 'Free time',
+    goal: 'Say what you like doing, give your opinion of it, and suggest going out.',
     level: 'A1',
     scene: 'Planning the weekend with a friend',
     tools: [{ tool: 'cases' }],
@@ -174,9 +174,9 @@ export const POLISH_COURSE: readonly CourseUnit[] = [
     ],
   },
   {
-    // Goal: Talk about the people around you: who you know, who you help, who you call.
     id: 'pl-friends',
     title: 'Friends',
+    goal: 'Talk about the people around you: who you know, who you help, who you call.',
     level: 'A1',
     scene: 'Telling a friend about your neighbors',
     tools: [{ tool: 'cases' }],
@@ -192,9 +192,9 @@ export const POLISH_COURSE: readonly CourseUnit[] = [
     ],
   },
   {
-    // Goal: Shop for clothes: point to this one or that one, say if it fits, and choose.
     id: 'pl-clothes',
     title: 'Clothes',
+    goal: 'Shop for clothes: point to this one or that one, say if it fits, and choose.',
     level: 'A1',
     scene: 'Buying a jacket in a clothes shop',
     tools: [{ tool: 'money' }],
@@ -209,9 +209,9 @@ export const POLISH_COURSE: readonly CourseUnit[] = [
     ],
   },
   {
-    // Goal: Talk about the weather now and what it will be like.
     id: 'pl-weather',
     title: 'Weather',
+    goal: 'Talk about the weather now and what it will be like.',
     level: 'A1',
     scene: 'Talking about the weather before a trip',
     tools: [{ tool: 'dates' }],
@@ -227,9 +227,9 @@ export const POLISH_COURSE: readonly CourseUnit[] = [
   },
   // A2
   {
-    // Goal: Describe your usual day in order and how often you do things.
     id: 'pl-routine',
     title: 'A day in my life',
+    goal: 'Describe your usual day in order and how often you do things.',
     level: 'A2',
     scene: 'Telling a new friend about your weekday',
     tools: [{ tool: 'time' }, { tool: 'journal' }],
@@ -245,9 +245,9 @@ export const POLISH_COURSE: readonly CourseUnit[] = [
     ],
   },
   {
-    // Goal: Cook with someone: say what to do, what's needed, and how it tastes.
     id: 'pl-cooking',
     title: 'Cooking',
+    goal: "Cook with someone: say what to do, what's needed, and how it tastes.",
     level: 'A2',
     scene: 'Cooking dinner with a friend',
     tools: [{ tool: 'counting' }],
@@ -262,9 +262,9 @@ export const POLISH_COURSE: readonly CourseUnit[] = [
     ],
   },
   {
-    // Goal: Buy a ticket and get somewhere: when it leaves, how long it takes, where to change.
     id: 'pl-transport',
     title: 'Getting around',
+    goal: 'Buy a ticket and get somewhere: when it leaves, how long it takes, where to change.',
     level: 'A2',
     scene: 'Buying a train ticket to Kraków',
     tools: [{ tool: 'time' }],
@@ -280,9 +280,9 @@ export const POLISH_COURSE: readonly CourseUnit[] = [
     ],
   },
   {
-    // Goal: Talk about trips: where you've been, what you saw, and the best of it.
     id: 'pl-vacation',
     title: 'On vacation',
+    goal: "Talk about trips: where you've been, what you saw, and the best of it.",
     level: 'A2',
     scene: 'Checking in at a hotel by the sea',
     tools: [{ tool: 'dates' }, { tool: 'money' }],
@@ -297,9 +297,9 @@ export const POLISH_COURSE: readonly CourseUnit[] = [
     ],
   },
   {
-    // Goal: Say what hurts, since when, and what you should do about it.
     id: 'pl-health',
     title: 'Health',
+    goal: 'Say what hurts, since when, and what you should do about it.',
     level: 'A2',
     scene: 'Telling a doctor what hurts',
     tools: [{ tool: 'sentences' }],
@@ -314,9 +314,9 @@ export const POLISH_COURSE: readonly CourseUnit[] = [
     ],
   },
   {
-    // Goal: Describe animals and places, saying which one you mean.
     id: 'pl-nature',
     title: 'Animals and nature',
+    goal: 'Describe animals and places, saying which one you mean.',
     level: 'A2',
     scene: 'A walk in the forest with a dog',
     tools: [{ tool: 'hearing' }],
@@ -331,9 +331,9 @@ export const POLISH_COURSE: readonly CourseUnit[] = [
     ],
   },
   {
-    // Goal: Say how you feel and why.
     id: 'pl-feelings',
     title: 'Feelings',
+    goal: 'Say how you feel and why.',
     level: 'A2',
     scene: 'Talking with a friend after a hard week',
     tools: [{ tool: 'journal' }],
@@ -349,9 +349,9 @@ export const POLISH_COURSE: readonly CourseUnit[] = [
     ],
   },
   {
-    // Goal: Describe people and compare them: taller, younger, more fun.
     id: 'pl-people',
     title: 'Describing people',
+    goal: 'Describe people and compare them: taller, younger, more fun.',
     level: 'A2',
     scene: 'Describing a friend you want someone to meet',
     tools: [{ tool: 'mixups' }],
@@ -366,9 +366,9 @@ export const POLISH_COURSE: readonly CourseUnit[] = [
     ],
   },
   {
-    // Goal: Talk about plans and hopes: what you'll do, why, and what you'd do if you could.
     id: 'pl-plans',
     title: 'Plans and wishes',
+    goal: "Talk about plans and hopes: what you'll do, why, and what you'd do if you could.",
     level: 'A2',
     scene: 'Talking about what you would do with a year off',
     tools: [{ tool: 'dates' }, { tool: 'journal' }],
@@ -384,9 +384,9 @@ export const POLISH_COURSE: readonly CourseUnit[] = [
     ],
   },
   {
-    // Goal: Join in a celebration: give wishes and thanks, and know what people do.
     id: 'pl-celebrations',
     title: 'Celebrations',
+    goal: 'Join in a celebration: give wishes and thanks, and know what people do.',
     level: 'A2',
     scene: 'Christmas Eve dinner with a Polish family',
     tools: [{ tool: 'dates' }],
@@ -403,9 +403,9 @@ export const POLISH_COURSE: readonly CourseUnit[] = [
     ],
   },
   {
-    // Goal: Manage a conversation in Polish: ask what a word means, ask people to repeat, say what you know.
     id: 'pl-school',
     title: 'Learning Polish',
+    goal: 'Manage a conversation in Polish: ask what a word means, ask people to repeat, say what you know.',
     level: 'A2',
     scene: 'Your first Polish class',
     tools: [{ tool: 'mixups' }],
@@ -422,9 +422,9 @@ export const POLISH_COURSE: readonly CourseUnit[] = [
     ],
   },
   {
-    // Goal: Tell what happened, in order, and how it ended.
     id: 'pl-story',
     title: 'Telling a story',
+    goal: 'Tell what happened, in order, and how it ended.',
     level: 'A2',
     scene: 'Telling friends what happened on your trip',
     tools: [{ tool: 'journal' }],

@@ -5912,6 +5912,84 @@
         }
       }
     },
+    "/api/ability": {
+      "get": {
+        "summary": "Get Ability",
+        "description": "How fast the language's latest texts were read, and for the study week from `start` (the\nphone's start of its week, an ISO time with its offset) and the seven before it, how many of\nthe questions asked before a text's words were seen were right.",
+        "operationId": "get_ability_api_ability_get",
+        "parameters": [
+          {
+            "name": "language",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "enum": [
+                "th",
+                "es",
+                "de",
+                "fr",
+                "ru",
+                "el",
+                "pl",
+                "nb",
+                "ja",
+                "en",
+                "tok"
+              ],
+              "type": "string",
+              "title": "Language"
+            }
+          },
+          {
+            "name": "start",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Start"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AbilityOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/cram/say/ask": {
       "post": {
         "summary": "Cram Say Ask",
@@ -10125,6 +10203,30 @@
   },
   "components": {
     "schemas": {
+      "AbilityOut": {
+        "properties": {
+          "speeds": {
+            "items": {
+              "$ref": "#/components/schemas/ReadingSpeedOut"
+            },
+            "type": "array",
+            "title": "Speeds"
+          },
+          "by_ear": {
+            "items": {
+              "$ref": "#/components/schemas/EarWeekOut"
+            },
+            "type": "array",
+            "title": "By Ear"
+          }
+        },
+        "type": "object",
+        "required": [
+          "speeds",
+          "by_ear"
+        ],
+        "title": "AbilityOut"
+      },
       "AskCardIn": {
         "properties": {
           "language": {
@@ -11269,6 +11371,29 @@
           "lines"
         ],
         "title": "EarTextOut"
+      },
+      "EarWeekOut": {
+        "properties": {
+          "weeks_ago": {
+            "type": "integer",
+            "title": "Weeks Ago"
+          },
+          "right": {
+            "type": "integer",
+            "title": "Right"
+          },
+          "asked": {
+            "type": "integer",
+            "title": "Asked"
+          }
+        },
+        "type": "object",
+        "required": [
+          "weeks_ago",
+          "right",
+          "asked"
+        ],
+        "title": "EarWeekOut"
       },
       "EpisodeIn": {
         "properties": {
@@ -14950,6 +15075,24 @@
           "words"
         ],
         "title": "ReadingLinesIn"
+      },
+      "ReadingSpeedOut": {
+        "properties": {
+          "day": {
+            "type": "string",
+            "title": "Day"
+          },
+          "words_a_minute": {
+            "type": "number",
+            "title": "Words A Minute"
+          }
+        },
+        "type": "object",
+        "required": [
+          "day",
+          "words_a_minute"
+        ],
+        "title": "ReadingSpeedOut"
       },
       "ReadingsIn": {
         "properties": {

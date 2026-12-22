@@ -102,6 +102,9 @@ marked words, ideas) is in the current language, the `language` setting.
     GET   /api/week?language&start    the study week from `start` (seven days): reading, listening and
                                       speaking seconds, the phone's misses by reason, and grammar points
                                       and journal kinds missed most
+    GET   /api/ability?language&start how fast the latest texts were read, and the questions right by ear
+                                      in the study week from `start` and the seven before it, for
+                                      Your level (ability.py)
     GET   /api/progress               finished texts, coverage and ratings over the last 14 days,
                                       the check after reading's answers over them, how well the
                                       known words were recognized (recognition.py), and the

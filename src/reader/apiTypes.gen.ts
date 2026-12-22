@@ -1677,6 +1677,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/ability": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Ability
+         * @description How fast the language's latest texts were read, and for the study week from `start` (the
+         *     phone's start of its week, an ISO time with its offset) and the seven before it, how many of
+         *     the questions asked before a text's words were seen were right.
+         */
+        get: operations["get_ability_api_ability_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/cram/say/ask": {
         parameters: {
             query?: never;
@@ -3014,6 +3036,13 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AbilityOut */
+        AbilityOut: {
+            /** Speeds */
+            speeds: components["schemas"]["ReadingSpeedOut"][];
+            /** By Ear */
+            by_ear: components["schemas"]["EarWeekOut"][];
+        };
         /** AskCardIn */
         AskCardIn: {
             /** Language */
@@ -3443,6 +3472,15 @@ export interface components {
             title: string;
             /** Lines */
             lines: number;
+        };
+        /** EarWeekOut */
+        EarWeekOut: {
+            /** Weeks Ago */
+            weeks_ago: number;
+            /** Right */
+            right: number;
+            /** Asked */
+            asked: number;
         };
         /** EpisodeIn */
         EpisodeIn: {
@@ -4703,6 +4741,13 @@ export interface components {
             language: "th" | "es" | "de" | "fr" | "ru" | "el" | "pl" | "nb" | "ja" | "en" | "tok";
             /** Words */
             words: string[];
+        };
+        /** ReadingSpeedOut */
+        ReadingSpeedOut: {
+            /** Day */
+            day: string;
+            /** Words A Minute */
+            words_a_minute: number;
         };
         /** ReadingsIn */
         ReadingsIn: {
@@ -8963,6 +9008,40 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LevelOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_ability_api_ability_get: {
+        parameters: {
+            query: {
+                language: "th" | "es" | "de" | "fr" | "ru" | "el" | "pl" | "nb" | "ja" | "en" | "tok";
+                start: string;
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AbilityOut"];
                 };
             };
             /** @description Validation Error */

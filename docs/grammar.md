@@ -84,7 +84,7 @@ point with FSRS, and what it asks is using the point, never recalling a rule.
 Since 5 December 2026 a language can have a course: units in order, each a scene with about twenty
 words, its grammar points and its sentence frames (`src/tools/courses.ts`, Polish's in
 `src/tools/courses/polish.ts` and Thai's in `src/tools/courses/thai.ts`, each 24 units through A2,
-every unit with its goal in a comment). Both were planned goal first: a unit's points are the
+every unit with its `goal`, which the course card and Your level show). Both were planned goal first: a unit's points are the
 grammar its goal needs, and its words were picked by how often the language uses them, then by the
 scene (Polish redone that way on 5 December 2026, with 17 points added for it). It is data written once and checked by the owner,
 never made up on the fly, and it decides only what comes next:
