@@ -3,6 +3,7 @@ import type { Aspect } from '../core/aspectTags';
 import { leadingArticle, type Gender } from '../core/gender';
 import type { Speaker } from '../core/speaker';
 import { inFormOf, type EnglishForm } from './englishVerbs';
+import { afterPreposition, nounPhrase, type EnglishNoun } from './englishNouns';
 import { FRENCH_FRAMES, GERMAN_FRAMES, NORWEGIAN_FRAMES, POLISH_FRAMES, SPANISH_FRAMES } from './latin/frames';
 import { GREEK_FRAMES } from './greek/frames';
 import { pickOther } from './random';
@@ -556,6 +557,8 @@ export interface FrameFiller {
   categories: FrameCategory[];
   /** The note's own English for the sentence (`englishOverride`), used whole in place of the meaning and the prompt's article. */
   english?: string;
+  /** How the word behaves in English as a noun, from its note's `en::` tag (englishNouns.ts). */
+  noun?: EnglishNoun;
   /** The note's Gender field (m, f or n), for a pattern whose words agree with the slot's (`FramePattern.genders`). */
   gender?: Gender;
   /** A verb that takes an object, from its note's `trans` tag: frames say it with "it" (`FramePattern.withObject`). */
@@ -581,9 +584,9 @@ const HELPER_FORMS: readonly string[] = [PERFECT_FORM, 'progressive · gerund'];
  */
 export const reflexiveVerb = (text: string): boolean => /^(?:se |s'|sich )|^\S*[aeií]rse(?: |$)/.test(text);
 
-/** The words of `fillers` that fit a slot taking `slot`: of its kind, with the form it asks for (or the classifier it counts with), not one the pattern skips, not a reflexive verb after a helper verb, not a verb that takes an object where the pattern has no sentence for one, and with a gender the pattern has a sentence for when its words agree. */
-export const fillersFor = (fillers: readonly FrameFiller[], saying: Pick<FrameSaying, 'slot' | 'form'> & Partial<Pick<FrameSaying, 'verb'>> & { pattern: Pick<FramePattern, 'skip' | 'genders' | 'aspect' | 'counted' | 'withObject'> }): FrameFiller[] =>
-  fillers.filter((f) => f.categories.some((c) => saying.slot.includes(c)) && (!saying.form || !!f.forms?.[saying.form]) && !saying.pattern.skip?.includes(f.text)
+/** The words of `fillers` that fit a slot taking `slot`: of its kind, with the form it asks for (or the classifier it counts with), not one the pattern skips, not a reflexive verb after a helper verb, not a verb that takes an object where the pattern has no sentence for one, and with a gender the pattern has a sentence for when its words agree. A noun also needs its `en::` tag, and to read as English there (`slotEnglish`). */
+export const fillersFor = (fillers: readonly FrameFiller[], saying: Pick<FrameSaying, 'slot' | 'form' | 'english' | 'inflect'> & Partial<Pick<FrameSaying, 'verb'>> & { pattern: Pick<FramePattern, 'skip' | 'genders' | 'aspect' | 'counted' | 'withObject'> }): FrameFiller[] =>
+  fillers.filter((f) => f.categories.some((c) => saying.slot.includes(c)) && sayableInEnglish(f, saying) && (!saying.form || !!f.forms?.[saying.form]) && !saying.pattern.skip?.includes(f.text)
     && !(f.transitive && saying.verb && !saying.pattern.withObject)
     && (!saying.pattern.counted || !!f.classifier)
     && (!saying.pattern.aspect || f.aspect === saying.pattern.aspect)
@@ -646,21 +649,69 @@ function withGloss(sense: string, object: boolean | undefined): string {
   return object ? `${verb} it (${gloss})` : sense;
 }
 
+/** The kinds of word that are nouns, unless the meaning says a verb ("to swim"). */
+const NOUN_CATEGORIES: readonly FrameCategory[] = ['place', 'thing', 'food', 'activity', 'person', 'time'];
+
+const verbMeaning = (sense: string): boolean => /^to\s/.test(sense);
+
+/** Whether a word is a noun no frame can use for want of an `en::` tag. */
+export const lacksEnglishNoun = (f: FrameFiller): boolean => !f.noun && !verbMeaning(firstSense(f.meaning)) && f.categories.some((c) => NOUN_CATEGORIES.includes(c));
+
+type SlotSaying = Pick<FrameSaying, 'slot' | 'inflect' | 'english'> & Partial<Pick<FrameSaying, 'verb'>>;
+
 /**
- * The English prompt for a filler: the note's own phrase in place of the slot and its article ("some water"), else the
- * first meaning in the prompt as written (an action's without the "to", so "Can you wait for me?").
+ * What goes in place of the template's slot, and of the article before it, for a filler: undefined when it can't be
+ * said there in English. A noun is worded by `nounPhrase` from its `en::` tag. The note's own `eng::` phrase replaces
+ * the article and the word, but doesn't stand in for the tag.
  */
-function englishFor(template: string, f: FrameFiller, saying: Pick<FrameSaying, 'verb' | 'inflect'>): string {
+function slotEnglish(f: FrameFiller, saying: SlotSaying): { slot: RegExp; text: string } | undefined {
+  const template = saying.english;
   // A function, not the text: a meaning with "$&" in it is not a replacement pattern.
   const shape = (phrase: string) => inFormOf(phrase, saying.inflect);
-  if (f.english) return template.replace(ENGLISH_SLOT, () => shape(f.english!));
   const sense = firstSense(f.meaning);
+  const matched = f.categories.filter((c) => saying.slot.includes(c));
+  const verbal = verbMeaning(sense);
+  // A verb's slot takes an activity only as a verb: "Have fun movie!"
+  if (!verbal && saying.verb && matched.every((c) => NOUN_CATEGORIES.includes(c))) return undefined;
+  if (!verbal && !saying.verb && matched.some((c) => NOUN_CATEGORIES.includes(c))) {
+    if (!f.noun) return undefined;
+    const plural = saying.inflect === 'plural';
+    // A gloss may carry its own article ("a table"), which the sentence's replaces.
+    const phrase = nounPhrase(template, bareSense(sense).replace(/^(?:a|an|the)\s+(?=\S)/i, ''), f.noun, matched.includes('person') || matched.includes('place'), plural);
+    if (phrase === undefined) return undefined;
+    return f.english ? { slot: /(\b(?:a|the|any) )?\{\}/i, text: shape(f.english) } : { slot: /(\b(?:a|the|any) )?\{\}/i, text: phrase };
+  }
+  if (f.english) return { slot: ENGLISH_SLOT, text: shape(f.english) };
+  // "To be on one's phone" needs a person only an `eng::` phrase can give.
+  if (/\bone's\b|\boneself\b/.test(sense)) return undefined;
   // A verb asked in a frame that takes a bare verb reads without its "to" ("Can you wait for me?") and without a
   // preposition left hanging ("to wait for"). Other frames keep it ("I like to swim.").
-  const stripped = saying.verb ? sense.replace(/^to\s+(?=\S)/, '').replace(/\s+(for|to|at|with|on|in|of)$/, '') : sense;
+  const stripped = saying.verb ? bareVerbPhrase(sense) : sense;
   // A verb that takes an object gets one ("I'm going to delete it."), unless the frame already has its own ("I'll {} it for you.").
-  const bare = saying.verb ? withGloss(stripped, f.transitive && !/\bit\b/.test(template)) : stripped;
-  const out = template.replace('{}', () => shape(bare));
+  const bare = saying.verb ? withGloss(stripped, f.transitive && !/\bit\b/.test(template)) : afterPreposition(template, verbal ? stripped : bareSense(stripped));
+  return { slot: /\{\}/, text: shape(bare) };
+}
+
+/** A noun's or an adjective's sense without its notes in parentheses ("teacher (male)", "grape(s)"), which no sentence says. */
+const bareSense = (sense: string): string => sense.replace(/\s*\([^()]*\)/g, '').trim() || sense;
+
+const sayableInEnglish = (f: FrameFiller, saying: SlotSaying): boolean => slotEnglish(f, saying) !== undefined;
+
+/** A verb whose last word is part of it, not a preposition waiting for something: "check in" is not "check". */
+const PHRASAL_VERBS = /^(?:(?:check|log|sign|move|come|drop|fill|hand|go|give|stay|get|sleep|plug|turn) in|(?:turn|put|try|switch|hold|carry|keep|get|log|move|go|come) on)$/;
+
+function bareVerbPhrase(sense: string): string {
+  const verb = sense.replace(/^to\s+(?=\S)/, '');
+  return PHRASAL_VERBS.test(verb) ? verb : verb.replace(/\s+(for|to|at|with|on|in|of)$/, '');
+}
+
+/**
+ * The English prompt for a filler (`slotEnglish`), else the meaning as it is, for a question kept from before its note
+ * could no longer be said there.
+ */
+function englishFor(f: FrameFiller, saying: SlotSaying): string {
+  const said = slotEnglish(f, saying) ?? { slot: ENGLISH_SLOT, text: firstSense(f.meaning) };
+  const out = saying.english.replace(said.slot, () => said.text);
   // A frame that opens with its word ("{} is my favorite.") starts the sentence with a capital.
   return out.charAt(0).toUpperCase() + out.slice(1);
 }
@@ -746,7 +797,7 @@ export function frameView(language: Language, q: FrameQuestion, particle: Partic
   })();
   const slot = lead(said === saying.pattern ? thaiSlot(word.text, saying.pattern, q.filler, false) : word.text);
   return {
-    english: englishFor(saying.english, q.filler, saying),
+    english: englishFor(q.filler, saying),
     before, slot, after: full, roman,
     text: `${before}${slot}${full}`,
     infinitive: saying.verb && form && form.text !== q.filler.text ? q.filler.text : undefined,

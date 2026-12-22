@@ -3,7 +3,7 @@ import { isTransitive, FRAME_THEMES, builtinFrames, replaceFrames, setSpeakerFor
 import { ROMAN_LANGUAGES } from '../../src/tools/userFrames';
 import { CATEGORY_LABELS, FRAME_CATEGORIES, FRAME_PATTERNS, FRAMES, GAP, MIN_FILLERS, categoriesOf, categoryTag, drawFrameQuestion, firstSense, fillersFor, frameById, frameQuestionKey, englishOverride, KEEP_FILLERS, frameSaying, frameView, framesIn, reflexiveVerb, ENDINGS, pointOnlyFrameIds, withDerivedForms, type FrameFiller } from '../../src/tools/frames';
 
-const filler = (id: string, text: string, roman: string, meaning: string, ...categories: FrameFiller['categories']): FrameFiller => ({ id, text, roman, meaning, categories });
+const filler = (id: string, text: string, roman: string, meaning: string, ...categories: FrameFiller['categories']): FrameFiller => ({ id, text, roman, meaning, categories, noun: ['water', 'tea'].includes(meaning) ? 'mass' : 'count' });
 const BANK = filler('1', 'ธนาคาร', 'thá-naa-khaan', 'bank', 'place');
 const MARKET = filler('2', 'ตลาด', 'dtà-làat', 'market', 'place');
 const KEY = filler('3', 'กุญแจ', 'gun-jaae', 'key', 'thing');
@@ -202,7 +202,7 @@ describe('English wording', () => {
 });
 
 describe('the frames added from the deck\'s own phrases', () => {
-  const word = (id: string, text: string, roman: string, meaning: string, category: 'place' | 'thing' | 'food' | 'activity' | 'action' | 'person' | 'quality') => ({ id, text, roman, meaning, categories: [category] });
+  const word = (id: string, text: string, roman: string, meaning: string, category: 'place' | 'thing' | 'food' | 'activity' | 'action' | 'person' | 'quality') => ({ id, text, roman, meaning, categories: [category], noun: ['water', 'rice'].includes(meaning) ? 'mass' as const : 'count' as const });
   const MOTHER = word('m', 'แม่', 'mâae', 'mother', 'person');
   const HOT = word('h', 'ร้อน', 'ráawn', 'hot', 'quality');
   const WATER = word('w', 'น้ำ', 'náam', 'water', 'food');
@@ -212,7 +212,7 @@ describe('the frames added from the deck\'s own phrases', () => {
     expect(frameView('th', { frame: 'is-it', filler: HOT }, 'kha')?.text).toBe('ร้อนไหมคะ');
   });
   it('asks about people, places, food and things', () => {
-    expect(frameView('th', { frame: 'miss', filler: MOTHER })).toMatchObject({ english: 'I miss mother.', text: 'คิดถึงแม่ครับ' });
+    expect(frameView('th', { frame: 'miss', filler: MOTHER })).toMatchObject({ english: 'I miss my mother.', text: 'คิดถึงแม่ครับ' });
     expect(frameView('th', { frame: 'visit', filler: MOTHER })?.text).toBe('ไปหาแม่ครับ');
     expect(frameView('th', { frame: 'worried', filler: MOTHER })?.text).toBe('เป็นห่วงแม่ครับ');
     expect(frameView('th', { frame: 'allergic', filler: WATER })).toMatchObject({ english: "I'm allergic to water.", text: 'แพ้น้ำครับ' });
@@ -250,7 +250,7 @@ describe('the frames added from the deck\'s own phrases', () => {
 });
 
 describe('the time, done-yet and call-in-thai frames', () => {
-  const word = (id: string, text: string, roman: string, meaning: string, category: 'time' | 'task' | 'action' | 'thing') => ({ id, text, roman, meaning, categories: [category] });
+  const word = (id: string, text: string, roman: string, meaning: string, category: 'time' | 'task' | 'action' | 'thing') => ({ id, text, roman, meaning, categories: [category], noun: ['water', 'rice'].includes(meaning) ? 'mass' as const : 'count' as const });
   it('says "last ___" with a unit of time', () => {
     expect(frameView('th', { frame: 'last', filler: word('y', 'ปี', 'bpii', 'year', 'time') })).toMatchObject({ english: 'Last year.', before: '', slot: 'ปี', text: 'ปีที่แล้วครับ' });
     expect(frameView('th', { frame: 'last', filler: word('t', 'ครั้ง', 'khráng', 'time', 'time') })?.english).toBe('Last time.');
@@ -278,7 +278,7 @@ describe('the time, done-yet and call-in-thai frames', () => {
 });
 
 describe('Japanese frames', () => {
-  const bank = { id: 'b', text: '銀行', roman: 'ぎんこう', meaning: 'bank', categories: ['place' as const] };
+  const bank = { id: 'b', text: '銀行', roman: 'ぎんこう', meaning: 'bank', categories: ['place' as const], noun: 'count' as const };
   it('puts the word in the slot with the particle after it, and its reading under it, with no polite ending to add', () => {
     const v = frameView('ja', { frame: 'go-to', filler: bank })!;
     expect(v).toMatchObject({ english: 'I want to go to the bank.', before: '', slot: '銀行', after: 'に行きたいです', text: '銀行に行きたいです' });
@@ -317,7 +317,7 @@ describe('review fixes', () => {
     expect(firstSense('(rare)')).toBe('(rare)');
   });
   it('shows a word with no transliteration as written in the romanization line', () => {
-    const plain = { id: '9', text: 'ธนาคาร', meaning: 'bank', categories: ['place' as const] };
+    const plain = { id: '9', text: 'ธนาคาร', meaning: 'bank', categories: ['place' as const], noun: 'count' as const };
     expect(frameView('th', { frame: 'where-is', filler: plain })?.roman?.slot).toBe('ธนาคาร');
   });
   it('lets a running card keep going on fewer words than release needs, but not fewer than a round', () => {
@@ -435,7 +435,7 @@ describe('words a pattern leaves out', () => {
 });
 
 describe('a frame whose words agree with its word', () => {
-  const word = (text: string, gender: FrameFiller['gender'], meaning = 'coffee', roman?: string): FrameFiller => ({ id: text, text, meaning, categories: ['food'], ...(gender ? { gender } : {}), ...(roman ? { roman } : {}) });
+  const word = (text: string, gender: FrameFiller['gender'], meaning = 'coffee', roman?: string): FrameFiller => ({ id: text, text, meaning, categories: ['food'], noun: 'mass', ...(gender ? { gender } : {}), ...(roman ? { roman } : {}) });
   const saying = (language: 'es' | 'fr' | 'de' | 'el' | 'nb') => frameSaying(language, 'favorite')!;
 
   it('takes only a word with a gender it has a sentence for', () => {
