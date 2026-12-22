@@ -380,7 +380,10 @@ function renderOmnilanguage(note: Note, kind: CardKind, wanted?: string): Render
     pushIf(b, counting.map((w) => countedExample(t(note, 'Entry'), w)).join('\n'), 'Counting', undefined, undefined,
       { role: 'counting', rows: counting.map((w) => {
         const known = THAI_COUNTING_WORDS[w];
-        return { label: w, value: countedExample(t(note, 'Entry'), w), ...(known ? { counts: { roman: known.roman, what: known.counts } } : {}) };
+        return {
+          label: w, value: countedExample(entry, w), ...(w === entry ? { itself: true } : {}),
+          ...(known ? { counts: { roman: known.roman, what: known.counts } } : {}),
+        };
       }) });
     // What kind of word it is and its forms, each under its name (wordGrammar.ts): the verb class is its top line, not a chip.
     const grammar = wordGrammar(note, counting.length > 0, shownForms);

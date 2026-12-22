@@ -146,7 +146,7 @@ Your WaniKani reviews and lessons as one more deck, above the Anki decks: review
 
 **Stats** counts WaniKani answers given in Franki with the rest, and the **WaniKani** chip shows them alone (answers given on wanikani.com aren't included).
 
-**Production cards:** when a WaniKani word reaches Guru, Franki adds an English to Japanese card for it to your Anki deck (an Omnilanguage note with only the Reverse card, with WaniKani's recording and an example sentence, tagged `wanikani`). These are ordinary Anki cards, scheduled by FSRS and synced like the rest; WaniKani never sees them. The deck is chosen in WaniKani's options (the deck named 日本語 to start).
+**Production cards:** when a WaniKani word reaches Guru, Franki adds an English to Japanese card for it to your Anki deck (an Omnilanguage note with only the Reverse card, with WaniKani's recording and an example sentence, tagged `wanikani`). These are ordinary Anki cards, scheduled by FSRS and synced like the rest; WaniKani never sees them. WaniKani's recordings are quieter than the rest, so with the server's MCP on, each is raised to the same loudness within about an hour of its card's first sync. The deck is chosen in WaniKani's options (the deck named 日本語 to start).
 
 ## Installing on your iPhone
 

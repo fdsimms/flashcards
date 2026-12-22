@@ -8,6 +8,7 @@ import pytest
 from franki_speech.loudness import (
     TARGET_LUFS,
     LoudnessError,
+    _measure,
     measure_loudness,
     normalize_loudness,
     trim_trailing_silence,
@@ -55,6 +56,42 @@ async def test_a_quiet_and_a_loud_clip_end_at_the_same_level() -> None:
     assert abs((await measure_loudness(loud) or 0) - (await measure_loudness(quiet) or 0)) > 15
     levels = [await measure_loudness(await normalize_loudness(c)) for c in (quiet, loud)]
     assert all(x is not None and abs(x - TARGET_LUFS) < 1.0 for x in levels)
+
+
+def word_with_a_sharp_start(volume: float) -> bytes:
+    """A tone whose first 5 ms are 18 times louder than the rest, as a t or a k is in a word said alone."""
+    return subprocess.run(
+        [
+            "ffmpeg",
+            "-v",
+            "error",
+            "-f",
+            "lavfi",
+            "-i",
+            "aevalsrc='if(between(t,0.1,0.105),0.9,0.05)*sin(2*PI*300*t)':s=44100:d=0.8",
+            "-af",
+            f"volume={volume}",
+            "-ac",
+            "1",
+            "-f",
+            "mp3",
+            "pipe:1",
+        ],
+        check=True,
+        capture_output=True,
+    ).stdout
+
+
+@pytest.mark.parametrize("volume", [1.0, 0.3])
+async def test_a_clip_with_one_sharp_peak_still_reaches_the_level(volume: float) -> None:
+    # A plain gain would stop with the peak at the ceiling and the word itself several LU too quiet.
+    clip = word_with_a_sharp_start(volume)
+    before = await _measure(clip)
+    raised = TARGET_LUFS - float(before["input_i"])
+    assert float(before["input_tp"]) + raised > 3
+    after = await _measure(await normalize_loudness(clip, sample_rate=44100))
+    assert abs(float(after["input_i"]) - TARGET_LUFS) < 1.0
+    assert float(after["input_tp"]) < 0  # nothing clips
 
 
 def silence() -> bytes:

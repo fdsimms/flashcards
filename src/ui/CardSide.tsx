@@ -13,6 +13,7 @@ import type { ClassSpan } from '../core/thaiClass';
 import { CLASS_COLORS } from '../tools/thai/letters';
 import { registerLook } from '../core/register';
 import type { RenderedSide } from '../core/types';
+import { COUNTS_ITSELF } from '../core/thaiCounting';
 import { haptic } from './haptics';
 import { Icon, Tappable, Text } from './kit';
 import { MIN_TAP, aspectColor, hairline, radius, smooth, space, type, useTheme, type Colors } from './theme';
@@ -380,6 +381,7 @@ export function Side({ side, which, revealed, genderCue, showHints, openWordRead
                     </Text>
                   );
                 })}
+                {(b.rows ?? []).some((r) => r.itself) ? <Text style={{ ...type.subhead, color: c.textSecondary, lineHeight: 21 }}>{COUNTS_ITSELF}</Text> : null}
                 {(b.rows ?? []).filter((r) => r.counts).map((r) => (
                   <Text key={`${r.label}-counts`} style={{ ...type.subhead, color: c.textSecondary, lineHeight: 21 }}>
                     <Text style={{ ...thai, fontSize: type.subhead.fontSize, lineHeight: 21, color: c.text }}>{r.label}</Text>
