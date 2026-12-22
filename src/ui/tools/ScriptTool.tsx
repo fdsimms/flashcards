@@ -21,6 +21,7 @@ import { drawFromBag } from '../../tools/drillSeenStorage';
 import { useHearingAudio } from './useHearingAudio';
 import { useMarks } from './useMarks';
 import { useRetries } from './useRetries';
+import { RomanizationProvider } from '../Romanization';
 
 const MODES: ScriptMode[] = ['tone', 'read', 'consonants', 'vowels'];
 
@@ -154,7 +155,8 @@ export function ScriptTool({ tool, repo, readerApi, params }: ToolScreenProps) {
       </View>
     );
   } else {
-    back = answer.shown && word ? <AnswerContent centered answer={{ everyday: word.answer, also: [] }} rule={answer.missed ? rule : undefined} onPlay={answer.speak} /> : undefined;
+    // Here the romanization is the answer being checked, so it's never behind a tap.
+    back = answer.shown && word ? <RomanizationProvider always><AnswerContent centered answer={{ everyday: word.answer, also: [] }} rule={answer.missed ? rule : undefined} onPlay={answer.speak} /></RomanizationProvider> : undefined;
     footer = <SayFooter shown={answer.shown} missed={answer.missed} onShow={showAnswer} onNext={next} onMark={markAndMove} />;
   }
 

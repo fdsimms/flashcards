@@ -145,7 +145,7 @@ function DeckRows({ repo, onOpen }: { repo: Repo & AnkiLink; onOpen: (route: str
             <SwitchRow
               first
               label="Show romanization and translation"
-              hint="On the answer, without a tap."
+              hint="On the answer, without a tap. Romanization on skill cards and Practice too."
               value={!!hints}
               onValueChange={(on) => save(() => repo.saveShowCardHints(on), () => setHints(on))}
             />

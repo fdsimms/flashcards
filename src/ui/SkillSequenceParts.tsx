@@ -8,6 +8,7 @@ import { haptic } from './haptics';
 import { Button, Field, Icon, Tappable, Text } from './kit';
 import { radius, space, type, useTheme } from './theme';
 import { Status } from './tools/ToolScreen';
+import { RomanizationButton, useRomanShown } from './Romanization';
 import type { SkillDrillState } from './SkillDrill';
 
 /**
@@ -116,6 +117,7 @@ export function HeardFooter({ skill, onFinished, say }: { skill: SkillDrillState
 /** A months or weekdays card's answer: the names in order, one to a line, with the sound of the whole list. */
 export function OrderAnswer({ skill, say }: { skill: SkillDrillState; say: Say }) {
   const c = useTheme();
+  const romanShown = useRomanShown();
   const { drill, question } = skill;
   if (question?.kind !== 'order' || !drill) return null;
   const speech = LANGUAGES[drill.language].speech;
@@ -129,11 +131,12 @@ export function OrderAnswer({ skill, say }: { skill: SkillDrillState; say: Say }
             <Text style={{ ...type.footnote, color: c.textDim, width: 20, textAlign: 'right', fontVariant: ['tabular-nums'] }}>{i + 1}</Text>
             <View>
               <Text selectable accessibilityLanguage={speech} style={{ ...type.title, color: c.text }}>{name}</Text>
-              {readings[i] ? <Text selectable accessibilityLanguage={romanLanguage(readings[i], speech)} style={{ ...type.footnote, color: c.textSecondary }}>{readings[i]}</Text> : null}
+              {readings[i] && romanShown ? <Text selectable accessibilityLanguage={romanLanguage(readings[i], speech)} style={{ ...type.footnote, color: c.textSecondary }}>{readings[i]}</Text> : null}
             </View>
           </View>
         ))}
       </View>
+      {readings.some(Boolean) ? <RomanizationButton /> : null}
       <PlayButton label="Play the list" size={44} onPress={() => say(names.join(', '), speech)} />
     </View>
   );
