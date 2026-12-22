@@ -9,6 +9,12 @@ export interface ThaiCountingWord {
   counts: string;
 }
 
+/**
+ * Under a word that is its own counting word (แบบ, เดือน, ครั้ง), whose "สองแบบ" shows no noun before the
+ * number and would otherwise read as one left out.
+ */
+export const COUNTS_ITSELF = 'This word counts itself: the number goes right before it.';
+
 export const THAI_COUNTING_WORDS: Record<string, ThaiCountingWord> = {
   ตัว: { roman: 'dtua', counts: 'animals, and tables, chairs and clothes' },
   คน: { roman: 'khon', counts: 'people' },

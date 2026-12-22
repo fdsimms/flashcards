@@ -11,7 +11,6 @@ from __future__ import annotations
 
 import base64
 import html
-import os
 import re
 import statistics
 import time
@@ -45,16 +44,12 @@ from .reader import ReaderClient
 if TYPE_CHECKING:
     from .audits import AuditStore
 from .speech import (
-    TARGET_LUFS,
-    TOLERANCE_LU,
     LoudnessError,
     LoudnessUnavailable,
     SpeechClient,
     SpeechError,
     audio_filename,
-    leveled_filename,
     locale_of,
-    measure_loudness,
     normalize_loudness,
     text_locale,
 )
@@ -64,7 +59,6 @@ MAX_AUDIO_NOTES_PER_CALL = 10
 # Azure recordings kept in memory until they're saved in a note (`add_tts_audio`), the oldest dropped first.
 MAX_UNSAVED_RECORDINGS = 50
 MAX_LINKED_AUDIO_PER_CALL = 50
-MAX_LEVEL_NOTES_PER_CALL = 20
 FILTER_ORDERS = {name.lower(): value for name, value in DeckProto.Filtered.SearchTerm.Order.items()}
 SOUND = re.compile(r"\[sound:[^\]]*\]")
 MATURE_DAYS = 21
@@ -2385,100 +2379,3 @@ def register(server: MCPServer, cm: CollectionManager, speech: SpeechClient | No
             return voices
 
         return {"audio_voices": await cm.write(save)}
-
-    @server.tool(annotations=WRITE)
-    async def normalize_audio(
-        note_ids: list[int],
-        field: str | None = None,
-        preview: bool = False,
-    ) -> dict[str, Any]:
-        """Levels the loudness of audio notes already have (up to 20 notes a call), so cards don't
-        play louder or quieter than one another. Each [sound:...] file in `field` (every field when
-        omitted) is measured; one more than 1 LU from the target (-16 LUFS) is replaced in the note
-        by a leveled MP3 copy, and one close enough is left alone. The old file stays in the media
-        folder (other notes may use it); delete_media removes it once nothing does.
-        - `preview` measures each file and reports what would change, changing nothing.
-        """
-        note_ids = list(dict.fromkeys(note_ids))  # a note listed twice is one note
-        if len(note_ids) > MAX_LEVEL_NOTES_PER_CALL:
-            raise ToolError(f"Up to {MAX_LEVEL_NOTES_PER_CALL} notes a call; send the rest in another.")
-
-        def gather(col: Collection) -> list[dict[str, Any]]:
-            out: list[dict[str, Any]] = []
-            media = col.media.dir()
-            for nid in note_ids:
-                try:
-                    note = _get_note(col, nid)
-                    if field is not None:
-                        _check_fields(note.note_type(), {field: ""})
-                except ToolError as e:
-                    out.append({"note_id": nid, "error": str(e)})
-                    continue
-                found = False
-                for f in [field] if field is not None else note.keys():
-                    for name in dict.fromkeys(m[len("[sound:"):-1] for m in SOUND.findall(note[f])):
-                        found = True
-                        if os.path.basename(name) != name:
-                            # A name with a path in it would read outside the media folder.
-                            out.append({"note_id": nid, "field": f, "file": name, "error": "The file name has a path in it, so it isn't in the media folder."})
-                            continue
-                        path = os.path.join(media, name)
-                        entry: dict[str, Any] = {"note_id": nid, "field": f, "file": name}
-                        if not os.path.isfile(path):
-                            entry["error"] = "The file isn't in the media folder."
-                        else:
-                            with open(path, "rb") as fh:
-                                entry["data"] = fh.read()
-                        out.append(entry)
-                if not found:
-                    out.append({"note_id": nid, "error": "The note has no audio" + (f" in {field}." if field else ".")})
-            return out
-
-        items = await cm.read(gather)
-        for it in items:
-            data = it.pop("data", None)
-            if data is None:
-                continue
-            try:
-                lufs = await measure_loudness(data)
-                if lufs is None:
-                    it["status"] = "skipped: nothing to measure (silent or too short)"
-                    continue
-                it["loudness_lufs"] = round(lufs, 1)
-                if abs(lufs - TARGET_LUFS) <= TOLERANCE_LU:
-                    it["status"] = "already at the target level"
-                elif preview:
-                    it["status"] = "would be leveled"
-                else:
-                    rate = 24000 if it["file"].startswith("franki-tts-") else 44100
-                    it["leveled"] = await normalize_loudness(data, sample_rate=rate)
-                    it["new_file"] = leveled_filename(data)
-            except LoudnessError as e:
-                it["error"] = str(e)
-        if preview or not any("leveled" in it for it in items):
-            return {"changed": 0, "results": [{k: v for k, v in it.items() if k != "leveled"} for it in items]}
-
-        def save(col: Collection) -> list[dict[str, Any]]:
-            for it in items:
-                if "leveled" not in it:
-                    continue
-                try:
-                    note = _get_note(col, it["note_id"])
-                except ToolError as e:
-                    it.pop("leveled")
-                    it["error"] = str(e)
-                    continue
-                old = f"[sound:{it['file']}]"
-                if old not in note[it["field"]]:
-                    it["error"] = "The note changed while the audio was being leveled. Nothing was saved; try it again."
-                    continue
-                name = col.media.write_data(it["new_file"], it.pop("leveled"))
-                note[it["field"]] = note[it["field"]].replace(old, f"[sound:{name}]")
-                col.update_note(note)
-                it["new_file"], it["status"] = name, "leveled"
-            return items
-
-        results = await cm.write(save, media=True)
-        for it in results:
-            it.pop("leveled", None)
-        return {"changed": sum(1 for r in results if r.get("status") == "leveled"), "results": results}

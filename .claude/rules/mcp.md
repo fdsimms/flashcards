@@ -114,6 +114,10 @@ and never the server's files, so searches, note adds, scheduling and sync behave
   language it was given. A failed recording never fails the add: it's the result's `audio_error`. A language
   no voice speaks (Toki Pona, `STAND_IN_CODES`) has no Voices row, so its entry is set only through the MCP and
   the phone reads it from there (`STAND_IN_LANGUAGES`, `src/core/recording.ts`; a test keeps the two in step).
+- **Audio is leveled by one function, `normalize_loudness`** (`server/speech`), wherever a server records or downloads
+  it. The phone can't level, so what it saves as it came (WaniKani's recordings) is leveled in the notes by an hourly job
+  (`leveling.py`), which tells them by the phone's file name (`audioFileName`, src/wanikani/production.ts; a test keeps the
+  two in step). A plain gain stops at a clip's highest peak, which leaves a single word well short, so such a clip is limited.
 - **Content audits are judgment checks, remembered per item** (`audits.py`, one TOML file per audit
   in `audit_definitions/`): what's kept is which version of each check passed which content (a hash
   of what the checks read), not when a run happened, so an item added or changed since, or a check

@@ -8,6 +8,10 @@ gain that measurement calls for (`linear=true`, so it's a plain gain and doesn't
 voice's dynamics). A single pass can't do that on a clip of a second or two. -16 LUFS is the
 usual level for spoken audio on a phone.
 
+A plain gain stops where the clip's loudest moment reaches `TRUE_PEAK`, and one word said alone often
+has a sharp peak (a t, a k) far above the rest of it, which left it up to 7 LU short of the target. Such
+a clip goes through a limiter instead (`_limited`): the peak is held at `TRUE_PEAK` while the rest comes up.
+
 Needs the `ffmpeg` program. Where it isn't there, `LoudnessUnavailable` says so and the caller
 decides whether to keep the audio as it was.
 """
@@ -26,6 +30,9 @@ LOUDNESS_RANGE = 11.0
 # A clip already this close to the target (in LU) is left as it is: re-encoding costs quality for
 # a difference nobody hears.
 TOLERANCE_LU = 1.0
+# Holding a peak down takes some loudness with it, so a limited clip is measured and given what it still
+# lacks, from the original each time. Three passes bring speech within half a LU or so.
+LIMITER_PASSES = 3
 TIMEOUT_SECONDS = 60.0
 
 _JSON = re.compile(r"\{[^{}]*\}", re.DOTALL)
@@ -109,21 +116,12 @@ async def measure_loudness(audio: bytes) -> float | None:
     return _lufs((await _measure(audio))["input_i"])
 
 
-async def normalize_loudness(audio: bytes, *, sample_rate: int = 24000) -> bytes:
-    """The clip as mono MP3 at `TARGET_LUFS`. A clip with no measurable loudness comes back as
-    it was, since there is nothing to level."""
-    m = await _measure(audio)
-    if _lufs(m["input_i"]) is None:
-        return audio
-    measured = (
-        f":measured_I={m['input_i']}:measured_TP={m['input_tp']}:measured_LRA={m['input_lra']}"
-        f":measured_thresh={m['input_thresh']}:offset={m['target_offset']}:linear=true"
-    )
-    # loudnorm works at 192 kHz internally, so the output rate is set back here.
+async def _mp3(audio: bytes, filters: str, sample_rate: int) -> bytes:
+    """The clip put through `filters`, as mono MP3."""
     out, _ = await _ffmpeg(
         audio,
         "-af",
-        _filter(measured),
+        filters,
         "-ar",
         str(sample_rate),
         "-ac",
@@ -139,6 +137,39 @@ async def normalize_loudness(audio: bytes, *, sample_rate: int = 24000) -> bytes
     if not out:
         raise LoudnessError("ffmpeg returned no audio.")
     return out
+
+
+async def _limited(audio: bytes, gain: float, sample_rate: int) -> bytes:
+    """The clip raised by `gain` dB, and by what limiting its peaks then took off, with no peak over
+    `TRUE_PEAK`. Limited at 192 kHz, where a peak between two samples shows."""
+    ceiling = 10 ** (TRUE_PEAK / 20)
+    limiter = f"alimiter=limit={ceiling:.4f}:attack=1:release=50:level=disabled"
+    out = audio
+    for _ in range(LIMITER_PASSES):
+        out = await _mp3(audio, f"volume={gain:.2f}dB,aresample=192000,{limiter}", sample_rate)
+        reached = await measure_loudness(out)
+        if reached is None or TARGET_LUFS - reached <= TOLERANCE_LU / 2:
+            break
+        gain += TARGET_LUFS - reached
+    return out
+
+
+async def normalize_loudness(audio: bytes, *, sample_rate: int = 24000) -> bytes:
+    """The clip as mono MP3 at `TARGET_LUFS`. A clip with no measurable loudness comes back as
+    it was, since there is nothing to level."""
+    m = await _measure(audio)
+    loudness, peak = _lufs(m["input_i"]), _lufs(m["input_tp"])
+    if loudness is None:
+        return audio
+    gain = TARGET_LUFS - loudness
+    if peak is not None and peak + gain > TRUE_PEAK:
+        return await _limited(audio, gain, sample_rate)
+    measured = (
+        f":measured_I={m['input_i']}:measured_TP={m['input_tp']}:measured_LRA={m['input_lra']}"
+        f":measured_thresh={m['input_thresh']}:offset={m['target_offset']}:linear=true"
+    )
+    # loudnorm works at 192 kHz internally, so the output rate is set back in `_mp3`.
+    return await _mp3(audio, _filter(measured), sample_rate)
 
 
 # Azure ends each recording with a stretch of silence, which sits between two lines of a reading as
