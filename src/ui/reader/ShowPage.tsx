@@ -21,6 +21,7 @@ import { radius, readable, smooth, space, type, useTheme } from '../theme';
 import { useAudioQueue } from '../useAudioQueue';
 import { useOpenOnce } from '../useOpenOnce';
 import { useQueueMenu } from '../useQueueMenu';
+import { unfollowShow } from './unfollowShow';
 import { useRowSelection } from '../useRowSelection';
 import { showActionSheet } from '../actionSheet';
 import { EpisodeDetail } from './EpisodeDetail';
@@ -155,18 +156,14 @@ function ShowBody({ api, language, first, shows, guid, at }: { api: Api; languag
     setError(null);
     const was = isFollowed;
     try {
-      let next: PodcastFollow[];
       if (was) {
-        await api.unfollowPodcast(feed);
-        next = followed.filter((f) => f.feed !== feed);
-        // Only a followed show downloads its new episodes; what's downloaded stays.
-        episodeDownloads.setAuto(autoShow, false);
+        setFollowed(await unfollowShow(api, followed, autoShow));
       } else {
         const got = await api.followPodcast(feed, newestWithTranscript(listed.episodes) ?? '', language);
-        next = [...followed, got];
+        const next = [...followed, got];
+        setFollowed(next);
+        saveFollowsCopy(next);
       }
-      setFollowed(next);
-      saveFollowsCopy(next);
       haptic.tap();
     } catch (e) {
       Alert.alert(was ? "Couldn't unfollow the show" : "Couldn't follow the show", e instanceof ApiError ? e.message : failureText(e, { next: 'Try again.' }));

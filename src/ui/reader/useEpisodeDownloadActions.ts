@@ -81,9 +81,9 @@ export function useEpisodeDownloadActions() {
     removeMany,
     /** The menu's download action for this episode, after Play Now, Play Next and Play Later. */
     extras(item: QueuedEpisode): MenuExtra[] {
-      if (downloading.has(episodeKey(item.feed, item.guid))) return [{ label: 'Stop Downloading', onPress: () => episodeDownloads.cancel(item.feed, item.guid) }];
-      if (savedOf(kept, item.feed, item.guid)) return [{ label: 'Remove Download', destructive: true, onPress: () => remove(item) }];
-      return [{ label: 'Download', onPress: () => download(item) }];
+      if (downloading.has(episodeKey(item.feed, item.guid))) return [{ label: 'Stop Downloading', icon: 'stop.circle', onPress: () => episodeDownloads.cancel(item.feed, item.guid) }];
+      if (savedOf(kept, item.feed, item.guid)) return [{ label: 'Remove Download', icon: 'trash', destructive: true, onPress: () => remove(item) }];
+      return [{ label: 'Download', icon: 'arrow.down.circle', onPress: () => download(item) }];
     },
     mark: (feed: string, guid: string, where: string | null) =>
       downloadMark(where, !!savedOf(kept, feed, guid), downloading.get(episodeKey(feed, guid))),
