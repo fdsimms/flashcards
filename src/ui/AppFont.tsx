@@ -169,7 +169,17 @@ function usable(s: FontSettings, installed: ReadonlySet<AppFont>): FontSettings 
   return { ...s, font: availableFont(s.font, installed), pool: pool.length ? pool : [availableFont(s.font, installed)] };
 }
 
-/** A card's own font, over the app's, and the size its text is drawn at: what a deck cycling its fonts picked for this card, or the system font when cards don't use the app's. */
+/**
+ * A card's own font, over the app's, and the size its text is drawn at: what a deck cycling its fonts picked for this card, or the system font when cards don't use the app's.
+ * The language fonts are off inside it: `font` already weighs the language's choice below the deck's own (Review's `fontOf`), and text marked
+ * `accessibilityLanguage` would otherwise take the language's font over a deck's.
+ */
 export function CardFontScope({ font, scale = 1, children }: { font: AppFont; /** The reader's Text size as a multiplier (`textScale`): what the card's text is drawn at, over its own sizes. */ scale?: number; children: React.ReactNode }) {
-  return <FontContext.Provider value={font}><TextScale.Provider value={scale}>{children}</TextScale.Provider></FontContext.Provider>;
+  return (
+    <FontContext.Provider value={font}>
+      <LanguageFonts.Provider value={null}>
+        <TextScale.Provider value={scale}>{children}</TextScale.Provider>
+      </LanguageFonts.Provider>
+    </FontContext.Provider>
+  );
 }
