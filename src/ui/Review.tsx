@@ -802,12 +802,10 @@ export function Review({ repo, deck, onAnswered, practice, StepsList, suggestHin
   );
 
   // The card's sounds: its recording or the phone's voice, the example sentence, {{tts:}} tags and Record yourself (useReviewSound.ts).
-  const { player, recordingUri, self, speak, sayPhrase, speechLang, speakSentence, readAloud, stopCarried } = useReviewSound({ repo, rendered, current, quiet });
+  const { player, recordingUri, self, speak, sayPhrase, speechLang, speakSentence, readAloud, stopCarried, playPageSide } = useReviewSound({ repo, rendered, current, quiet });
   const pageAudio = page && (revealed ? page.backAudio : page.frontAudio);
   useEffect(() => {
-    if (!pageAudio) return;
-    if (pageAudio.hasSound || !pageAudio.tts.length || !autoplay) Speech.stop();
-    else readAloud(pageAudio.tts);
+    if (pageAudio) playPageSide({ ...pageAudio, revealed }, autoplay);
   }, [current?.id, revealed, autoplay]); // eslint-disable-line react-hooks/exhaustive-deps
   // A template card's sounds, as its page reports them (`pageAudioMessage`), for Auto Advance's "Wait for audio".
   const pageSound = useRef({ playing: false, endedAt: 0 });
@@ -2176,10 +2174,12 @@ export function Review({ repo, deck, onAnswered, practice, StepsList, suggestHin
       ) : null}
       {queue && !typingUp ? <ProgressBar value={progressRef.current} style={{ marginHorizontal: space.l, marginTop: space.s }} /> : null}
       {timing.line && !typingUp ? <Text style={{ ...type.caption, color: c.textSecondary, textAlign: 'center', marginHorizontal: space.l, marginTop: space.s }}>{timing.line}</Text> : null}
-      {drill && skill.question && skill.lesson ? <SkillLessonPage skill={skill} say={sayPhrase} onAsk={askClaude} /> : null}
+      {drill && skill.question && skill.lesson ? (
+        <CardFontScope font={cardFont} scale={textScale(textSize)}><SkillLessonPage skill={skill} say={sayPhrase} onAsk={askClaude} /></CardFontScope>
+      ) : null}
       {drill && skill.question && !skill.lesson ? (
         <SwipeCard enabled={swipeOn && revealed && !board.on && swipeShown.length > 0} language={cardLanguage} cardKey={`${current.id}:${turn}`} shown={swipeShown} words={swipeWords} motion={cardMotion} onRate={onSwipe}>
-          <SkillDrillCard skill={skill} revealed={revealed} say={sayPhrase} />
+          <CardFontScope font={cardFont} scale={textScale(textSize)}><SkillDrillCard skill={skill} revealed={revealed} say={sayPhrase} /></CardFontScope>
           {boardLayer}
         </SwipeCard>
       ) : null}

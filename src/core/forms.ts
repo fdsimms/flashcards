@@ -216,6 +216,13 @@ const FIELD_FORMS: { field: string; label: string }[] = [
   { field: 'AspectPartner', label: 'aspect pair' },
 ];
 
+/**
+ * Whether a listed form is a way of writing the word itself. The Gender field's answers are articles
+ * and the Classifier field's are counting words: other words that go with this one, so finding one in
+ * a text is not finding the word.
+ */
+export const isFormOfWord = (form: Pick<WordForm, 'key'>): boolean => form.key !== 'field:Gender' && form.key !== 'field:Classifier';
+
 /** The forms a note lists. Empty for a note with none: no suggestion, no drill. */
 export function formsOf(note: Note): NoteForms {
   const forms: WordForm[] = [];
