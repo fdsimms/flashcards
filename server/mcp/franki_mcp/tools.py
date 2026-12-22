@@ -1953,22 +1953,31 @@ def register(server: MCPServer, cm: CollectionManager, speech: SpeechClient | No
 
     # ---- deleting media ----
 
-    def _notes_using(col: Collection, name: str) -> list[int]:
-        # A field holds the name as written in HTML: Anki's editor percent-encodes a space in
+    def _spellings(col: Collection, name: str) -> list[str]:
+        # A field or a template holds the name as written in HTML: Anki's editor percent-encodes a space in
         # <img src> (encode_iri_paths), and an & is &amp; in a field like any other text. Looking
         # for the bare name alone called a file in use unused.
         encoded = col.media.escape_media_filenames(f'<img src="{name}">')[len('<img src="'):-len('">')]
         spellings = {name, encoded, urllib.parse.quote(name)}
-        spellings |= {html.escape(s, quote=False) for s in spellings}
-        likes = ["%" + s.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%" for s in sorted(spellings)]
+        return sorted(spellings | {html.escape(s, quote=False) for s in spellings})
+
+    def _notes_using(col: Collection, name: str) -> list[int]:
+        likes = ["%" + s.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%" for s in _spellings(col, name)]
         where = " or ".join("flds like ? escape '\\'" for _ in likes)
         return col.db.list(f"select id from notes where {where} limit 5", *likes)
+
+    def _note_types_using(col: Collection, name: str) -> list[str]:
+        """The note types whose cards show it from a template or the styling (a logo, a font)."""
+        spellings = [s.lower() for s in _spellings(col, name)]
+        sides = ("qfmt", "afmt", "bqfmt", "bafmt")
+        return [nt["name"] for nt in col.models.all()
+                if any(s in text.lower() for text in [nt["css"], *(t.get(k) or "" for t in nt["tmpls"] for k in sides)] for s in spellings)]
 
     @server.tool(annotations=DESTRUCTIVE)
     async def delete_media(filenames: list[str], even_if_used: bool = False) -> dict[str, Any]:
         """Deletes media files (to Anki's media trash, and from other devices at their next media
-        sync). A file a note still uses is kept unless even_if_used is true, since its card would
-        show a missing image or sound."""
+        sync). A file a note still uses, or a note type's card template or styling, is kept unless
+        even_if_used is true, since the cards would show a missing image, sound or font."""
 
         def run(col: Collection) -> dict[str, Any]:
             results, trash = [], []
@@ -1976,9 +1985,17 @@ def register(server: MCPServer, cm: CollectionManager, speech: SpeechClient | No
                 if not col.media.have(name):
                     results.append({"filename": name, "error": "There's no media file by that name."})
                     continue
-                users = _notes_using(col, name)
-                if users and not even_if_used:
-                    results.append({"filename": name, "error": f"Notes still use it ({', '.join(map(str, users))}). Pass even_if_used to delete it anyway.", "used_by": users})
+                notes, note_types = _notes_using(col, name), _note_types_using(col, name)
+                if (notes or note_types) and not even_if_used:
+                    row: dict[str, Any] = {"filename": name}
+                    users = []
+                    if notes:
+                        users.append(f"Notes still use it ({', '.join(map(str, notes))}).")
+                        row["used_by"] = notes
+                    if note_types:
+                        users.append(f"Note types still use it in their cards ({', '.join(note_types)}).")
+                        row["used_by_note_types"] = note_types
+                    results.append({**row, "error": f"{' '.join(users)} Pass even_if_used to delete it anyway."})
                     continue
                 trash.append(name)
                 results.append({"filename": name, "deleted": True})

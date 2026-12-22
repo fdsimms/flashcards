@@ -537,6 +537,23 @@ async def test_a_file_used_under_its_html_spelling_is_kept(client):
     assert out["deleted"] == 0 and "Notes still use it" in out["results"][0]["error"]
 
 
+async def test_a_file_a_card_template_or_its_styling_uses_is_kept(client, cm):
+    names = [(await call(client, "store_media", filename=n, data_base64=base64.b64encode(b"x").decode()))["filename"]
+             for n in ("_logo 1.png", "_font.ttf", "_spare.png")]
+
+    def use(col):
+        nt = col.models.by_name("Basic")
+        nt["tmpls"][0]["afmt"] += '<img src="_logo%201.png">'
+        nt["css"] += "@font-face { font-family: f; src: url('_font.ttf'); }"
+        col.models.update_dict(nt)
+
+    await cm.write(use)
+    out = await call(client, "delete_media", filenames=names)
+    assert [r.get("used_by_note_types") for r in out["results"]] == [["Basic"], ["Basic"], None] and out["deleted"] == 1
+    assert "Note types still use it in their cards (Basic)" in out["results"][0]["error"]
+    assert (await call(client, "delete_media", filenames=names[:2], even_if_used=True))["deleted"] == 2
+
+
 async def test_cards_come_as_text_unless_html_is_asked_for(client):
     card = (await call(client, "study_next", deck=TRIVIA))["card"]["card_id"]
     plain = await call(client, "present_card", card_id=card, show_answer=True)
