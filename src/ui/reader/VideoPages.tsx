@@ -31,9 +31,7 @@ function Waiting({ title, error, onRetry }: { title: string; error: string | nul
   }
   return (
     <Screen title={title} largeTitle={false}>
-      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, flexGrow: 1, paddingHorizontal: space.l, paddingTop: space.m }}>
-        {error ? <ErrorNote message={error} onRetry={onRetry} /> : <Loading />}
-      </ScrollView>
+      <Loading error={error} onRetry={onRetry} />
     </Screen>
   );
 }

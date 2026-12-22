@@ -82,9 +82,7 @@ export function ShowPage({ api, language, feed, guid, at }: { api: Api; language
   if (!listed) {
     return (
       <Screen title="Podcast" largeTitle={false}>
-        <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, flexGrow: 1, paddingHorizontal: space.l, paddingTop: space.m }}>
-          {error ? <ErrorNote message={error} onRetry={() => setAsked((n) => n + 1)} /> : <Loading />}
-        </ScrollView>
+        <Loading error={error} onRetry={() => setAsked((n) => n + 1)} />
       </Screen>
     );
   }
