@@ -16,6 +16,7 @@ import { MIN_TAP, radius, readable, smooth, space, type, useTheme } from '../the
 import { useAudioQueue } from '../useAudioQueue';
 import { useReaderPlayerHost } from '../useReaderPlayer';
 import { EPISODE_BACK_SECONDS, EPISODE_FORWARD_SECONDS } from '../../reader/podcasts';
+import { SpeedMenu } from './SpeedMenu';
 import { LessonScrubber } from './LessonScrubber';
 import { useEpisodeReadAlong } from './useEpisodeReadAlong';
 import { LineScrubber } from './LineScrubber';
@@ -33,7 +34,7 @@ import { useEpisodePlaces } from './useEpisodePlaces';
  * lesson on its own screen from here, which take the player over as they always have.
  *
  * A podcast episode ("Playing an episode") shows its show's artwork and name, skips back 15 and forward
- * 30 seconds, and has a speed button stepping through `PODCAST_RATES`. Read along opens Watch from where it is
+ * 30 seconds, and has a speed button opening a menu of speeds (SpeedMenu). Read along opens Watch from where it is
  * when the episode is prepared, else its show's list at that episode, with its check. Its label and the line
  * under it (only where the button doesn't say it all) follow the episode's state (`readAlongAsk`), read once as Now Playing opens. The show's name under the
  * title opens the show's episode list on its own.
@@ -211,13 +212,15 @@ export function NowPlaying() {
             />
           ) : null}
           {episode ? (
-            <PlayerToggle
-              icon="gauge.with.dots.needle.50percent"
-              label={rateLabel(queue.podcastRate)}
-              on={queue.podcastRate !== 1}
-              accessibilityLabel={`Speed: ${rateLabel(queue.podcastRate)}. Changes to the next speed`}
-              onPress={queue.nextPodcastRate}
-            />
+            <SpeedMenu rate={queue.podcastRate} onRate={queue.setPodcastRate} style={{ flex: 1 }}>
+              <PlayerToggle
+                icon="gauge.with.dots.needle.50percent"
+                label={rateLabel(queue.podcastRate)}
+                on={queue.podcastRate !== 1}
+                accessibilityLabel={`Speed: ${rateLabel(queue.podcastRate)}`}
+                onPress={() => undefined}
+              />
+            </SpeedMenu>
           ) : null}
           <PlayerToggle icon="moon.zzz" label={sleepLabel(queue.sleep, clockNow)} on={queue.sleep !== null} accessibilityLabel={`Sleep timer: ${queue.sleep ? sleepLabel(queue.sleep, clockNow) : 'off'}`} onPress={chooseSleep} />
           <PlayerToggle

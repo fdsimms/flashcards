@@ -2257,11 +2257,12 @@ the YouTube app. A YouTube video's subtitles, read under the video as it plays (
 - **Watch** plays the video in YouTube's privacy-enhanced embedded player (youtube-nocookie.com, its
   own subtitles off), which posts its time about five times a second; the line being said is shaded
   and kept in view. A line's time jumps there, Loop line plays the current line again and again,
-  0.75× slows the video, Hide text listens first, English shows each line's translation (off until tapped). A word's tap opens the reader's gloss popover with
+  the speed menu slows or speeds it, Hide text listens first, English shows each line's translation (off until tapped). A word's tap opens the reader's gloss popover with
   Add to deck. Finished logs it as read. A video its owner won't let play embedded says so, with Open
   in YouTube. The embed's own ads and tracking come with it, which the owner accepted in the mock.
-- **Watch's controls are one row of icon buttons** (`WatchControls`): Loop line, Shadow, the speed ("1×", or "0.75×" filled
-  while slowed, so it names the speed playing, not the one a tap switches to), Search,
+- **Watch's controls are one row of icon buttons** (`WatchControls`): Loop line, Shadow, the speed (`SpeedMenu`: it shows the speed
+  playing, filled when that isn't 1×, and opens iOS's menu of 0.5×, 0.75×, 1×, 1.25× and 1.5×, the owner's
+  choice from a mock on 22 December 2026; the speed is kept, `prefs.watchRate`, and theater mode has the same button), Search,
   Hide text and English, filled with the accent while on, and Theater first for a video. The owner chose
   them from a mock on 5 December 2026. A video's row sits under the picture. A podcast's sits in its
   player (`EpisodePane`), which is at the bottom with the lines above it, since the lines are what is
@@ -2403,7 +2404,7 @@ preparing within a monthly limit come after it.
   something on screen saying it plays. Decided 10 December 2026, from a mock.
 - **Controls**: the tab bar's player and Now Playing as for a lesson, with the show's artwork and
   name, a seek line, back 15 and forward 30 seconds (`EPISODE_BACK_SECONDS`, shared with Watch's player),
-  the sleep timer, and a speed button stepping through 1×, 1.25×, 1.5× and 0.75× (`prefs.podcastRate`,
+  the sleep timer, and a speed button opening the same menu of speeds as Watch's (`SpeedMenu`; `prefs.podcastRate`,
   one speed for every episode, apart from a text's Slow). The lock screen shows the show and artwork.
 - **Read along** (Now Playing) opens Watch, a page, from where it is when the episode is on Listen
   already (`readAlongAsk`'s `watch`, `readableTextId`, the same test ReadPodcast uses). Any other state

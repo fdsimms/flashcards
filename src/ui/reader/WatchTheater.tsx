@@ -2,10 +2,12 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Pressable, View, type GestureResponderEvent } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { ReaderText, Word } from '../../reader/api';
+import type { MediaRate } from '../../reader/playbackRate';
 import { besideNumber, wrapGroups } from '../../reader/wordLayout';
 import { haptic } from '../haptics';
 import { Icon, Meter, Tappable, Text } from '../kit';
 import { radius, space, type, useTheme } from '../theme';
+import { SpeedCircle } from './SpeedMenu';
 import { WordView, type ReadTextStyle } from './ReadWord';
 
 /**
@@ -77,7 +79,7 @@ function Scrubber({ positionMs, durationMs, onSeek, onTouch }: {
   );
 }
 
-export function WatchTheater({ line, textStyle, tappedWord, isHeard, english, textHidden, playing, looping, loopDisabled, shadowOn, shadowDisabled, slow, positionMs, durationMs, onTapWord, onSeek, onPrev, onNext, onPlayPause, onLoop, onShadow, onSlow, onEnglish, onText, onMore, onExit }: {
+export function WatchTheater({ line, textStyle, tappedWord, isHeard, english, textHidden, playing, looping, loopDisabled, shadowOn, shadowDisabled, rate, positionMs, durationMs, onTapWord, onSeek, onPrev, onNext, onPlayPause, onLoop, onShadow, onRate, onEnglish, onText, onMore, onExit }: {
   /** The line being said, or null before the first. */
   line: Line | null;
   /** Whether a word of the line is one the learner started lately (Heard in the wild): underlined as it is under the video. */
@@ -91,7 +93,7 @@ export function WatchTheater({ line, textStyle, tappedWord, isHeard, english, te
   loopDisabled: boolean;
   shadowOn: boolean;
   shadowDisabled: boolean;
-  slow: boolean;
+  rate: MediaRate;
   positionMs: number;
   durationMs: number;
   onTapWord: (word: Word, x: number, y: number) => void;
@@ -101,7 +103,7 @@ export function WatchTheater({ line, textStyle, tappedWord, isHeard, english, te
   onPlayPause: () => void;
   onLoop: () => void;
   onShadow: () => void;
-  onSlow: () => void;
+  onRate: (rate: MediaRate) => void;
   onEnglish: () => void;
   onText: () => void;
   /** The ⋯ button: what else Watch can do with this text (Translate again). */
@@ -113,21 +115,23 @@ export function WatchTheater({ line, textStyle, tappedWord, isHeard, english, te
   const [shown, setShown] = useState(true);
   // Controls fade after a few quiet seconds of playing; any touch on them starts the count again.
   const [touches, setTouches] = useState(0);
-  const touched = () => { setShown(true); setTouches((n) => n + 1); };
+  // The speed menu says nothing when it closes, so the controls (and the menu with them) stay until the next touch.
+  const [speedOpen, setSpeedOpen] = useState(false);
+  const touched = () => { setShown(true); setSpeedOpen(false); setTouches((n) => n + 1); };
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => {
     if (timer.current) clearTimeout(timer.current);
     // A tapped word's pop-up and a paused video keep them where they are.
-    if (shown && playing && !tappedWord) timer.current = setTimeout(() => setShown(false), HIDE_AFTER_MS);
+    if (shown && playing && !tappedWord && !speedOpen) timer.current = setTimeout(() => setShown(false), HIDE_AFTER_MS);
     return () => { if (timer.current) clearTimeout(timer.current); };
-  }, [shown, playing, tappedWord, touches]);
+  }, [shown, playing, tappedWord, speedOpen, touches]);
 
   const side = { paddingLeft: Math.max(space.xl, insets.left), paddingRight: Math.max(space.xl, insets.right) };
   const bandBottom = shown ? 84 + Math.max(insets.bottom, 0) : space.m + Math.max(insets.bottom, 0);
   return (
     <View style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 }} pointerEvents="box-none">
       <Pressable
-        onPress={() => setShown((s) => !s)}
+        onPress={() => { setSpeedOpen(false); setShown((s) => !s); }}
         accessibilityRole="button"
         accessibilityLabel={shown ? 'Hide controls' : 'Show controls'}
         style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 }}
@@ -167,7 +171,9 @@ export function WatchTheater({ line, textStyle, tappedWord, isHeard, english, te
             <View style={{ flex: 1 }} />
             <IconButton icon="repeat.1" label="Loop line" on={looping} disabled={loopDisabled} onPress={() => { touched(); onLoop(); }} />
             <IconButton icon="person.wave.2.fill" label="Shadow" on={shadowOn} disabled={shadowDisabled} onPress={() => { touched(); onShadow(); }} />
-            <IconButton icon="gauge.with.dots.needle.33percent" label="Slower, 0.75 times" on={slow} onPress={() => { touched(); onSlow(); }} />
+            <View onTouchStart={() => { touched(); setSpeedOpen(true); }}>
+              <SpeedCircle rate={rate} onRate={(r) => { touched(); onRate(r); }} size={34} fill={c.videoGlass} ink={c.videoInk} />
+            </View>
             <IconButton icon="captions.bubble.fill" label="English" on={english} onPress={() => { touched(); onEnglish(); }} />
             <IconButton icon="eye.slash" label="Hide text" on={textHidden} onPress={() => { touched(); onText(); }} />
           </View>

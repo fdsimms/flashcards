@@ -11,9 +11,10 @@ import { locate, phraseRange, phrasePart, phraseText, type PhrasePick } from '..
 import { phraseHeard } from '../../reader/textParts';
 import { readFont, scaledFontSize } from '../../reader/fonts';
 import { glossInfo, spokenLanguage } from '../../reader/languages';
-import { prefs } from '../../reader/storage';
+import { prefs, savePrefs } from '../../reader/storage';
 import { shadowTick } from '../../reader/shadow';
-import { lineAt, loopBack, searchLines, VIDEO_RATES, videoLength, youtubeLink, type VideoRate } from '../../reader/video';
+import { lineAt, loopBack, searchLines, videoLength, youtubeLink } from '../../reader/video';
+import type { MediaRate } from '../../reader/playbackRate';
 import { saidAs } from '../../reader/wordAudio';
 import { besideNumber, wrapGroups } from '../../reader/wordLayout';
 import { haptic } from '../haptics';
@@ -52,7 +53,7 @@ import { recordExtraRead } from '../../tools/extrasStorage';
  * video.py, podcast.py). The video plays in YouTube's own embedded player (VideoPane), the episode
  * from its show's site (EpisodePane); whatever Up Next was playing stops. The line being said is
  * shaded and kept in view (not while Search is on, which shows only the lines holding what was typed), a tap on a line's time jumps there, each line's own play button plays just that line, a floating button pauses and plays the video (a podcast has its own player under the lines, EpisodePane), Loop line plays it again and again,
- * 0.75× slows the video, and Hide text keeps the lines out of sight to listen first, and English (off until tapped) shows each line's translation. Shadow plays
+ * the speed button's menu slows or speeds it (SpeedMenu), and Hide text keeps the lines out of sight to listen first, and English (off until tapped) shows each line's translation. Shadow plays
  * each line once and stops for you to say it back (useShadowing, ShadowPanel). A word's tap
  * opens its gloss, with Add to deck as the reader has it, and holding a word and dragging to the last
  * word of a phrase has Claude explain it, with questions, as in the reader (usePhraseDrag, PhraseExplanation). Finished logs it as read, as the reader
@@ -82,7 +83,7 @@ export function ReadWatch({ api, textId, at, list, autoplay = false, onSwitch, o
   const [line, setLine] = useState(-1);
   const [playing, setPlaying] = useState(false);
   const [looping, setLooping] = useState<number | null>(null);
-  const [rate, setRate] = useState<VideoRate>(1);
+  const [rate, setRate] = useState<MediaRate>(prefs().watchRate);
   const [hidden, setHidden] = useState(false);
   const [english, setEnglish] = useState(false);
   const [searching, setSearching] = useState(false);
@@ -196,7 +197,7 @@ export function ReadWatch({ api, textId, at, list, autoplay = false, onSwitch, o
     if (y !== undefined) scroller.current?.scrollTo({ y: Math.max(0, y - space.xl), animated: true });
   }, [line, hidden, searching]);
 
-  const chooseRate = (r: VideoRate) => { setRate(r); media.current?.rate(r); };
+  const chooseRate = (r: MediaRate) => { setRate(r); savePrefs({ watchRate: r }); };
   const stopOnce = () => { onceNow.current = null; setOnce(null); };
   // A line's own play button: plays that line once and stops at its end; tapped again while it plays, pauses.
   const playOnce = (i: number) => {
@@ -347,12 +348,10 @@ export function ReadWatch({ api, textId, at, list, autoplay = false, onSwitch, o
   const mining = miningFor?.(language);
   const canAdd = tapped && mining && !tapped.word.deck && tapped.word.status !== 'name';
   const phraseSpan = phrase ? phraseRange(phrase) : null;
-  const slowRate = VIDEO_RATES.find((r) => r !== 1) ?? 0.75;
   const controls = (
     <WatchControls
-      slowRate={slowRate}
-      slow={rate === slowRate}
-      onSlow={() => chooseRate(rate === slowRate ? 1 : slowRate)}
+      rate={rate}
+      onRate={chooseRate}
       looping={looping !== null}
       loopDisabled={shadow.on || (looping === null && line < 0)}
       onLoop={toggleLoop}
@@ -395,7 +394,7 @@ export function ReadWatch({ api, textId, at, list, autoplay = false, onSwitch, o
     >
       <StatusBar hidden={theater.on} />
       <View ref={header.ref} onLayout={header.onLayout} style={{ flex: 1, ...header.hold, paddingTop: theater.on ? 0 : header.top }}>
-      {video ? (begin.ready ? <VideoPane id={video.id} autoplay={autoplay} start={begin.start} fill={theater.on} bind={bind} onTime={onTime} onPlaying={setPlaying} onEnded={playlist.onEnded} onError={setPlayerError} /> : <VideoPaneBlank fill={theater.on} />) : null}
+      {video ? (begin.ready ? <VideoPane id={video.id} rate={rate} autoplay={autoplay} start={begin.start} fill={theater.on} bind={bind} onTime={onTime} onPlaying={setPlaying} onEnded={playlist.onEnded} onError={setPlayerError} /> : <VideoPaneBlank fill={theater.on} />) : null}
       <View style={{ ...readable, flex: 1, width: '100%', display: theater.on ? 'none' : 'flex' }}>
         {video ? <View style={{ paddingHorizontal: space.l, paddingVertical: space.s }}>{controls}</View> : null}
         {playerError && video ? (
@@ -478,7 +477,7 @@ export function ReadWatch({ api, textId, at, list, autoplay = false, onSwitch, o
           </ScrollView>
         )}
         {video && !shadow.on ? <WatchPlayButton playing={playing} onPress={togglePlaying} /> : null}
-        {text.podcast ? <EpisodePane episode={text.podcast} title={text.title} bind={bind} onTime={onTime} onPlaying={setPlaying} controls={controls} {...episodePlace} /> : null}
+        {text.podcast ? <EpisodePane episode={text.podcast} title={text.title} rate={rate} bind={bind} onTime={onTime} onPlaying={setPlaying} controls={controls} {...episodePlace} /> : null}
       </View>
       {video && theater.on ? (
         <WatchTheater
@@ -493,7 +492,7 @@ export function ReadWatch({ api, textId, at, list, autoplay = false, onSwitch, o
           loopDisabled={shadow.on || (looping === null && line < 0)}
           shadowOn={shadow.on}
           shadowDisabled={!times.length}
-          slow={rate === 0.75}
+          rate={rate}
           positionMs={position.ms}
           durationMs={position.durationMs}
           onTapWord={tap}
@@ -503,7 +502,7 @@ export function ReadWatch({ api, textId, at, list, autoplay = false, onSwitch, o
           onPlayPause={togglePlaying}
           onLoop={toggleLoop}
           onShadow={() => { setLooping(null); shadow.toggle(); }}
-          onSlow={() => chooseRate(rate === 0.75 ? 1 : 0.75)}
+          onRate={chooseRate}
           onEnglish={() => setEnglish((e) => !e)}
           onText={() => setHidden((h) => !h)}
           onMore={() => showActionSheet(

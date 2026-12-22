@@ -1,14 +1,17 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Linking, ScrollView, View } from 'react-native';
 import type { Api, GlossLanguage } from '../../reader/api';
+import type { MediaRate } from '../../reader/playbackRate';
+import { prefs, savePrefs } from '../../reader/storage';
 import { videoLength, youtubeLink } from '../../reader/video';
 import { isReadable, videoStatus, type QueueItem } from '../../reader/watchPlaylist';
 import { haptic } from '../haptics';
 import { HoverPressable } from '../hover';
 import { Button, ErrorNote, Screen, Text } from '../kit';
-import { readable, space, type, useTheme } from '../theme';
+import { MIN_TAP, readable, space, type, useTheme } from '../theme';
 import { useReaderPlayerHost } from '../useReaderPlayer';
 import { ReadAlongCard } from './ReadAlongCard';
+import { SpeedCircle } from './SpeedMenu';
 import { useKeepVideoPlace, useVideoStart } from './useVideoPlace';
 import { setVideoWatched } from './useWatchedVideos';
 import { useWatchPlaylist } from './useWatchPlaylist';
@@ -50,6 +53,7 @@ export function WatchVideo({ api, videoId, language, list, autoplay, startAt, on
   const [playerError, setPlayerError] = useState<string | null>(null);
   const [shelf, setShelf] = useState<{ textId: number; preparing: boolean } | null>(null);
   const [asked, setAsked] = useState(0);
+  const [rate, setRate] = useState<MediaRate>(prefs().watchRate);
   const media = useRef<Media | null>(null);
   const bind = useCallback((m: Media) => { media.current = m; }, []);
   const at = useRef(0);
@@ -101,6 +105,7 @@ export function WatchVideo({ api, videoId, language, list, autoplay, startAt, on
         {begin.ready ? (
           <VideoPane
             id={videoId}
+            rate={rate}
             autoplay={autoplay}
             start={begin.start}
             bind={bind}
@@ -110,6 +115,9 @@ export function WatchVideo({ api, videoId, language, list, autoplay, startAt, on
             onError={setPlayerError}
           />
         ) : <VideoPaneBlank />}
+        <View style={{ alignItems: 'center', paddingTop: space.s }}>
+          <SpeedCircle rate={rate} onRate={(r) => { setRate(r); savePrefs({ watchRate: r }); }} size={MIN_TAP} fill={c.fill} ink={c.text} />
+        </View>
         <View style={{ ...readable, width: '100%', paddingHorizontal: space.l, paddingTop: space.m, gap: space.m }}>
           {video ? (
             <View style={{ gap: 2 }}>

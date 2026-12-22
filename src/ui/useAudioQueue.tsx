@@ -12,7 +12,8 @@ import { holdsPlayAll } from '../reader/choices';
 import { mayDownload, shelfCardFor } from '../reader/downloads';
 import { atEnd } from '../reader/lessons';
 import { firstLine } from '../reader/playback';
-import { hasSlow, nextPodcastRate, speedFor, type PodcastRate } from '../reader/prefs';
+import { hasSlow, speedFor } from '../reader/prefs';
+import type { MediaRate } from '../reader/playbackRate';
 import { placeOf, startAt } from '../reader/episodePlaces';
 import { prefs, savePrefs } from '../reader/storage';
 import { failureText } from '../core/failure';
@@ -101,8 +102,8 @@ export interface AudioQueueHost {
   setSleep: (timer: SleepTimer | null) => void;
   setRate: (rate: number) => void;
   /** A podcast episode's speed (every episode's), and the speed button's step to the next. */
-  podcastRate: PodcastRate;
-  nextPodcastRate: () => void;
+  podcastRate: MediaRate;
+  setPodcastRate: (rate: MediaRate) => void;
 }
 
 function useAudioQueueHost(): AudioQueueHost {
@@ -126,7 +127,7 @@ function useAudioQueueHost(): AudioQueueHost {
   const starting = useRef(0);
   const keepWhilePlaying = useKeepPlaying();
   // A podcast episode's speed, the same for every episode (prefs.podcastRate).
-  const [podcastRate, setPodcastRate] = useState<PodcastRate>(prefs().podcastRate);
+  const [podcastRate, setPodcastRateState] = useState<MediaRate>(prefs().podcastRate);
   const podcastRateRef = useRef(podcastRate);
   podcastRateRef.current = podcastRate;
 
@@ -507,11 +508,10 @@ function useAudioQueueHost(): AudioQueueHost {
     setRateState(r);
     host.setTextRate(r);
   }, [host]);
-  const stepPodcastRate = useCallback(() => {
-    const r = nextPodcastRate(podcastRateRef.current);
+  const setPodcastRate = useCallback((r: MediaRate) => {
     savePrefs({ podcastRate: r });
     podcastRateRef.current = r;
-    setPodcastRate(r);
+    setPodcastRateState(r);
     host.setEpisodeRate(r);
   }, [host]);
   const speed = queue.now?.kind === 'text'
@@ -529,8 +529,8 @@ function useAudioQueueHost(): AudioQueueHost {
     problem,
     hidden, dismiss,
     playNow, setNow, playNext, playLater, remove, move, clear, toggle, next, previous, setPlayed, setRepeat, setKeepPlaying, sleep, setSleep, setRate,
-    podcastRate, nextPodcastRate: stepPodcastRate,
-  }), [queue, live, host.mini, speed?.rate, speed?.slowOffered, problem, hidden, dismiss, playNow, setNow, playNext, playLater, remove, move, clear, toggle, next, previous, setPlayed, setRepeat, setKeepPlaying, sleep, setSleep, setRate, podcastRate, stepPodcastRate]); // eslint-disable-line react-hooks/exhaustive-deps -- `speed` is read through its parts
+    podcastRate, setPodcastRate,
+  }), [queue, live, host.mini, speed?.rate, speed?.slowOffered, problem, hidden, dismiss, playNow, setNow, playNext, playLater, remove, move, clear, toggle, next, previous, setPlayed, setRepeat, setKeepPlaying, sleep, setSleep, setRate, podcastRate, setPodcastRate]); // eslint-disable-line react-hooks/exhaustive-deps -- `speed` is read through its parts
 }
 
 const Queue = createContext<AudioQueueHost | null>(null);

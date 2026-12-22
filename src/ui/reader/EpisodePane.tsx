@@ -24,9 +24,11 @@ const PLACE_EVERY_MS = 15_000;
  * `startAt` (seconds) is where it starts once it has loaded. The screen drives it through `bind` and
  * hears its time through `onTime`.
  */
-export function EpisodePane({ episode, title, bind, onTime, onPlaying, controls, source, startAt, onPlace, onLeave }: {
+export function EpisodePane({ episode, title, rate, bind, onTime, onPlaying, controls, source, startAt, onPlace, onLeave }: {
   episode: PodcastRef & { audio: string };
   title: string;
+  /** The speed it plays at. */
+  rate: number;
   bind: (media: Media) => void;
   onTime: (ms: number) => void;
   onPlaying: (playing: boolean) => void;
@@ -50,9 +52,10 @@ export function EpisodePane({ episode, title, bind, onTime, onPlaying, controls,
       seek: (seconds) => { void player.seekTo(Math.max(0, seconds)); },
       play: () => { void wake().then(() => player.play()); },
       pause: () => player.pause(),
-      rate: (r) => player.setPlaybackRate(r, 'high'),
     });
   }, [player, bind, wake]);
+
+  useEffect(() => { player.setPlaybackRate(rate, 'high'); }, [player, rate, status.isLoaded]);
 
   // Starts where it stopped, once, as soon as the audio has loaded and the place is known.
   const started = useRef(false);

@@ -19,3 +19,7 @@ export function isSlow(rate: number): boolean {
 export function toRate(saved: unknown): number {
   return typeof saved === 'number' && saved < NORMAL_RATE ? SLOW_RATE : NORMAL_RATE;
 }
+
+/** The speeds a video or a podcast episode offers, slowest first (the speed button's menu). The player stretches the sound itself. */
+export const MEDIA_RATES = [0.5, 0.75, 1, 1.25, 1.5] as const;
+export type MediaRate = (typeof MEDIA_RATES)[number];
