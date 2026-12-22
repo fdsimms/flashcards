@@ -15,6 +15,7 @@ from mcp import Client
 
 from anki.collection import Collection  # noqa: F401 - first, for the anki package's imports
 from conftest import call
+from franki_mcp import native
 from franki_mcp.native import NATIVE_KEY, wanted
 from franki_mcp.server import build_server
 from franki_speech import SpeechClient
@@ -105,7 +106,7 @@ def test_the_setting_is_off_until_turned_on_and_thai_and_greek_stay_off_unless_c
 async def test_previews_then_keeps_the_recording_with_its_credit(native_client, cm, wiki, german_deck):
     await set_native(cm, {"on": True})
     note = await hund(native_client)
-    preview = await call(native_client, "add_native_recordings", note_ids=[note["note_id"]])
+    preview = await call(native_client, "add_native_recordings", note_ids=[note["note_id"]] * 2)
     assert preview["preview"] and preview["found"] == 1 and preview["kept"] == 0
     assert preview["results"][0]["recording"]["speaker"] == "Natschi"
     assert (await hund(native_client))["fields"]["Audio"] == "[sound:azure.mp3]"
@@ -119,6 +120,21 @@ async def test_previews_then_keeps_the_recording_with_its_credit(native_client, 
     # Asked again, it's skipped: the note has its native recording.
     again = await call(native_client, "add_native_recordings", note_ids=[note["note_id"]], preview=False)
     assert again["kept"] == 0 and "already" in again["results"][0]["skipped"]
+
+
+async def test_an_azure_recording_over_a_native_one_takes_its_credit_away(native_client, cm, wiki, german_deck):
+    await set_native(cm, {"on": True})
+    nid = (await hund(native_client))["note_id"]
+    await call(native_client, "add_native_recordings", note_ids=[nid], preview=False)
+    tts = {"note_ids": [nid], "source_fields": ["Entry"], "voice": "de-DE-KatjaNeural"}
+    # Another field's audio, and a note passed over, leave the credit where it is.
+    await call(native_client, "add_tts_audio", target_field="Meaning", overwrite=True, **tts)
+    await call(native_client, "add_tts_audio", target_field="Audio", **tts)
+    assert (await hund(native_client))["fields"]["AudioCredit"].startswith("Natschi")
+    assert (await call(native_client, "add_tts_audio", target_field="Audio", overwrite=True, **tts))["added"] == 1
+    fields = (await hund(native_client))["fields"]
+    assert fields["Audio"].startswith("[sound:franki-tts-") and fields["AudioCredit"] == ""
+    assert (await call(native_client, "add_native_recordings", note_ids=[nid], preview=False))["kept"] == 1
 
 
 async def test_nothing_happens_while_the_setting_is_off(native_client, cm, wiki, german_deck):
@@ -195,3 +211,17 @@ async def test_add_notes_looks_up_all_its_words_in_one_query(native_client, cm, 
     # One Lingua Libre query and one Commons request for the three words; a download for each found.
     assert wiki.asked.count("lingualibre.org") == 1 and wiki.asked.count("commons.wikimedia.org") == 1
     assert wiki.asked.count("upload.wikimedia.org") == 2
+
+
+async def test_a_note_deleted_while_its_recording_is_fetched_gets_the_reason(native_client, cm, german_deck, monkeypatch):
+    await set_native(cm, {"on": True})
+    note = await hund(native_client)
+    trim = native.trim_silence
+
+    async def deleted_meanwhile(audio: bytes) -> bytes:
+        await cm.write(lambda col: col.remove_notes([note["note_id"]]))
+        return await trim(audio)
+
+    monkeypatch.setattr(native, "trim_silence", deleted_meanwhile)
+    result = await call(native_client, "add_native_recordings", note_ids=[note["note_id"]], overwrite=True, preview=False)
+    assert "deleted" in result["results"][0]["error"]

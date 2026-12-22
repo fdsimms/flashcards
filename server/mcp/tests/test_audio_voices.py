@@ -10,6 +10,7 @@ import pytest
 
 from anki.collection import Collection  # noqa: F401 - first, for the anki package's imports
 from conftest import call, call_error
+from franki_mcp.collection import SyncProblem
 from franki_mcp.tools import STAND_IN_CODES
 
 pytestmark = pytest.mark.anyio
@@ -71,6 +72,23 @@ async def test_a_failed_recording_leaves_the_note_added_and_says_why(client, azu
     azure.status = 401
     (result,) = await add(client, note("พัง"))
     assert result["note_id"] and "refused the key" in result["audio_error"] and "audio" not in result
+    assert await audio_of(client, result["note_id"]) == ""
+
+
+async def test_a_sync_failing_after_the_add_still_says_the_note_was_added(client, cm, azure, thai_deck, monkeypatch):
+    await call(client, "set_audio_voice", language="thai", voice=VOICE)
+    real, calls = cm._sync, []
+
+    def sync(**kwargs):
+        calls.append(1)
+        if len(calls) > 2:  # before the add and after it, then never again
+            raise SyncProblem("Couldn't sync with the Anki sync server: down")
+        real(**kwargs)
+
+    with monkeypatch.context() as m:
+        m.setattr(cm, "_sync", sync)
+        (result,) = await add(client, note("คนดู"))
+    assert result["note_id"] and "down" in result["audio_error"] and "audio" not in result
     assert await audio_of(client, result["note_id"]) == ""
 
 

@@ -61,6 +61,8 @@ from .speech import (
 
 MAX_NOTES_PER_CALL = 100
 MAX_AUDIO_NOTES_PER_CALL = 10
+# Azure recordings kept in memory until they're saved in a note (`add_tts_audio`), the oldest dropped first.
+MAX_UNSAVED_RECORDINGS = 50
 MAX_LINKED_AUDIO_PER_CALL = 50
 MAX_LEVEL_NOTES_PER_CALL = 20
 FILTER_ORDERS = {name.lower(): value for name, value in DeckProto.Filtered.SearchTerm.Order.items()}
@@ -736,7 +738,12 @@ def register(server: MCPServer, cm: CollectionManager, speech: SpeechClient | No
                 languages[r["note_id"]] = VOICE_CODES.get(_text(col, note["Language"]).strip().lower(), "")
             return voices, languages
 
-        voices, languages = await cm.read(survey)
+        try:
+            voices, languages = await cm.read(survey)
+        except Exception as e:  # noqa: BLE001 - the sync out of reach: the notes stay added
+            for r in rows:
+                r["audio_error"] = f"Couldn't look up which voice to record it with: {e}"
+            return
         groups: dict[tuple[str, float, str | None], list[dict[str, Any]]] = {}
         for r in rows:
             setting = voices.get(languages.get(r["note_id"], ""))
@@ -1948,22 +1955,31 @@ def register(server: MCPServer, cm: CollectionManager, speech: SpeechClient | No
 
     # ---- deleting media ----
 
-    def _notes_using(col: Collection, name: str) -> list[int]:
-        # A field holds the name as written in HTML: Anki's editor percent-encodes a space in
+    def _spellings(col: Collection, name: str) -> list[str]:
+        # A field or a template holds the name as written in HTML: Anki's editor percent-encodes a space in
         # <img src> (encode_iri_paths), and an & is &amp; in a field like any other text. Looking
         # for the bare name alone called a file in use unused.
         encoded = col.media.escape_media_filenames(f'<img src="{name}">')[len('<img src="'):-len('">')]
         spellings = {name, encoded, urllib.parse.quote(name)}
-        spellings |= {html.escape(s, quote=False) for s in spellings}
-        likes = ["%" + s.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%" for s in sorted(spellings)]
+        return sorted(spellings | {html.escape(s, quote=False) for s in spellings})
+
+    def _notes_using(col: Collection, name: str) -> list[int]:
+        likes = ["%" + s.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%" for s in _spellings(col, name)]
         where = " or ".join("flds like ? escape '\\'" for _ in likes)
         return col.db.list(f"select id from notes where {where} limit 5", *likes)
+
+    def _note_types_using(col: Collection, name: str) -> list[str]:
+        """The note types whose cards show it from a template or the styling (a logo, a font)."""
+        spellings = [s.lower() for s in _spellings(col, name)]
+        sides = ("qfmt", "afmt", "bqfmt", "bafmt")
+        return [nt["name"] for nt in col.models.all()
+                if any(s in text.lower() for text in [nt["css"], *(t.get(k) or "" for t in nt["tmpls"] for k in sides)] for s in spellings)]
 
     @server.tool(annotations=DESTRUCTIVE)
     async def delete_media(filenames: list[str], even_if_used: bool = False) -> dict[str, Any]:
         """Deletes media files (to Anki's media trash, and from other devices at their next media
-        sync). A file a note still uses is kept unless even_if_used is true, since its card would
-        show a missing image or sound."""
+        sync). A file a note still uses, or a note type's card template or styling, is kept unless
+        even_if_used is true, since the cards would show a missing image, sound or font."""
 
         def run(col: Collection) -> dict[str, Any]:
             results, trash = [], []
@@ -1971,9 +1987,17 @@ def register(server: MCPServer, cm: CollectionManager, speech: SpeechClient | No
                 if not col.media.have(name):
                     results.append({"filename": name, "error": "There's no media file by that name."})
                     continue
-                users = _notes_using(col, name)
-                if users and not even_if_used:
-                    results.append({"filename": name, "error": f"Notes still use it ({', '.join(map(str, users))}). Pass even_if_used to delete it anyway.", "used_by": users})
+                notes, note_types = _notes_using(col, name), _note_types_using(col, name)
+                if (notes or note_types) and not even_if_used:
+                    row: dict[str, Any] = {"filename": name}
+                    users = []
+                    if notes:
+                        users.append(f"Notes still use it ({', '.join(map(str, notes))}).")
+                        row["used_by"] = notes
+                    if note_types:
+                        users.append(f"Note types still use it in their cards ({', '.join(note_types)}).")
+                        row["used_by_note_types"] = note_types
+                    results.append({**row, "error": f"{' '.join(users)} Pass even_if_used to delete it anyway."})
                     continue
                 trash.append(name)
                 results.append({"filename": name, "deleted": True})
@@ -1989,6 +2013,10 @@ def register(server: MCPServer, cm: CollectionManager, speech: SpeechClient | No
         if speech is None:
             raise ToolError("Audio needs an Azure Speech key. Set AZURE_SPEECH_KEY and AZURE_SPEECH_REGION in server/.env and restart the MCP.")
         return speech
+
+    # Recordings Azure has made (and charged for) that no note holds yet, by what was asked of it: a save
+    # that fails, the sync server out of reach for one, uses them when it's tried again.
+    unsaved: dict[tuple[Any, ...], bytes] = {}
 
     @server.tool(annotations=READ)
     async def list_voices(locale: str | None = None) -> dict[str, Any]:
@@ -2037,7 +2065,8 @@ def register(server: MCPServer, cm: CollectionManager, speech: SpeechClient | No
           from the text and can guess a short word wrong. Other voices read their own language
           and ignore it.
         - A note whose target field already has audio is skipped unless `overwrite`, which replaces
-          that audio; other text in the field stays.
+          that audio; other text in the field stays. Replacing Audio clears AudioCredit, the credit
+          of the recording replaced.
         - A Japanese Entry (a Japanese voice, or `language` ja-JP) with a KanaReading is recorded
           from that reading wherever Read & Listen's Sudachi reads the kanji otherwise (今日 meant as
           こんにち), and from the kanji as written everywhere else, which keeps the word's pitch.
@@ -2049,6 +2078,7 @@ def register(server: MCPServer, cm: CollectionManager, speech: SpeechClient | No
           The slashes or brackets around it are left out; a note with none there is skipped.
         - `preview` returns the text each note would be read as, recording nothing.
         """
+        note_ids = list(dict.fromkeys(note_ids))  # a note listed twice is one note
         if len(note_ids) > MAX_AUDIO_NOTES_PER_CALL:
             raise ToolError(f"Up to {MAX_AUDIO_NOTES_PER_CALL} notes a call; send the rest in another.")
         if not 0.5 <= rate <= 2.0:
@@ -2138,16 +2168,24 @@ def register(server: MCPServer, cm: CollectionManager, speech: SpeechClient | No
 
         client = _speech()
         audio: dict[int, bytes] = {}
+        asked_as: dict[int, tuple[Any, ...]] = {}
         for p in plans:
             if "error" in p:
                 continue
+            asked = (p["text"], voice, rate, language, p.get("reading"), p.get("ipa"))
+            made = unsaved.get(asked)
+            if made is None:
+                try:
+                    made = await client.synthesize(*asked)
+                except SpeechError as e:
+                    p["error"] = str(e)
+                    continue
+                unsaved[asked] = made
+                while len(unsaved) > MAX_UNSAVED_RECORDINGS:
+                    del unsaved[next(iter(unsaved))]
+            audio[p["note_id"]], asked_as[p["note_id"]] = made, asked
             try:
-                audio[p["note_id"]] = await client.synthesize(p["text"], voice, rate, language, p.get("reading"), p.get("ipa"))
-            except SpeechError as e:
-                p["error"] = str(e)
-                continue
-            try:
-                audio[p["note_id"]] = await normalize_loudness(audio[p["note_id"]])
+                audio[p["note_id"]] = await normalize_loudness(made)
             except LoudnessError as e:
                 # Saved as Azure made it, and said so: a recording at its own level beats none.
                 p["warning"] = f"Saved without leveling its loudness: {e}"
@@ -2170,11 +2208,18 @@ def register(server: MCPServer, cm: CollectionManager, speech: SpeechClient | No
                 name = col.media.write_data(audio_filename(p["text"], voice, rate, p.get("reading"), p.get("ipa")), audio[p["note_id"]])
                 kept = SOUND.sub("", note[target_field]).strip() if overwrite else note[target_field].strip()
                 note[target_field] = f"{kept} [sound:{name}]" if kept else f"[sound:{name}]"
+                if overwrite and target_field == "Audio" and CREDIT_FIELD in note:
+                    # The credit was the replaced recording's. Left there, it names a speaker who isn't
+                    # heard, and add_native_recordings passes the note over.
+                    note[CREDIT_FIELD] = ""
                 col.update_note(note)
                 p["audio"] = name
             return plans
 
         results = await cm.write(save, media=True)
+        for r in results:
+            if "audio" in r:
+                unsaved.pop(asked_as[r["note_id"]], None)
         return {"added": sum(1 for r in results if "audio" in r), "results": results}
 
     @server.tool(annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False, openWorldHint=True))
@@ -2338,6 +2383,7 @@ def register(server: MCPServer, cm: CollectionManager, speech: SpeechClient | No
         folder (other notes may use it); delete_media removes it once nothing does.
         - `preview` measures each file and reports what would change, changing nothing.
         """
+        note_ids = list(dict.fromkeys(note_ids))  # a note listed twice is one note
         if len(note_ids) > MAX_LEVEL_NOTES_PER_CALL:
             raise ToolError(f"Up to {MAX_LEVEL_NOTES_PER_CALL} notes a call; send the rest in another.")
 

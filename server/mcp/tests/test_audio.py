@@ -9,6 +9,8 @@ import pytest
 from mcp import Client
 
 from conftest import call, call_error
+from franki_mcp import tools
+from franki_mcp.collection import SyncProblem
 from franki_mcp.reader import ReaderClient, ReaderSettings
 from franki_mcp.server import build_server
 from franki_mcp.speech import SpeechClient, audio_filename, ssml
@@ -54,6 +56,43 @@ async def test_records_into_the_field_and_reaches_another_device(client, cm, azu
     desktop.run("sync", "+", "media-sync")
     sound = back.split("[sound:")[1].rstrip("]")
     assert (desktop.path.parent / "collection.media" / sound).read_bytes().startswith(b"MP3:")
+
+
+async def test_a_note_listed_twice_is_recorded_once(client, azure):
+    out = await call(client, "add_tts_audio", note_ids=[WATER, WATER], source_fields=["Front"], target_field="Back", voice=VOICE)
+    assert out["added"] == 1 and len(out["results"]) == 1 and len(azure.requests) == 1
+    assert len(await field_audio(client, WATER)) == 1
+    assert len((await call(client, "normalize_audio", note_ids=[WATER, WATER], field="Front"))["results"]) == 1
+
+
+async def test_a_recording_that_couldnt_be_saved_is_used_when_its_tried_again(client, cm, azure, monkeypatch):
+    ask = {"note_ids": [WATER, BOOK], "source_fields": ["Front"], "target_field": "Back", "voice": VOICE}
+
+    async def down(*args, **kwargs):
+        raise SyncProblem("Couldn't sync with the Anki sync server: down")
+
+    with monkeypatch.context() as m:
+        m.setattr(cm, "write", down)
+        assert "down" in await call_error(client, "add_tts_audio", **ask)
+    assert len(azure.requests) == 2
+    assert (await call(client, "add_tts_audio", **ask))["added"] == 2 and len(azure.requests) == 2
+    # Once saved it isn't kept: recording a note again makes a new one.
+    await call(client, "add_tts_audio", overwrite=True, **ask)
+    assert len(azure.requests) == 4
+
+
+async def test_only_the_newest_unsaved_recordings_are_kept(client, cm, azure, monkeypatch):
+    monkeypatch.setattr(tools, "MAX_UNSAVED_RECORDINGS", 1)
+    ask = {"note_ids": [WATER, BOOK], "source_fields": ["Front"], "target_field": "Back", "voice": VOICE}
+
+    async def down(*args, **kwargs):
+        raise SyncProblem("down")
+
+    with monkeypatch.context() as m:
+        m.setattr(cm, "write", down)
+        await call_error(client, "add_tts_audio", **ask)
+    assert (await call(client, "add_tts_audio", **{**ask, "note_ids": [BOOK]}))["added"] == 1 and len(azure.requests) == 2
+    assert (await call(client, "add_tts_audio", **{**ask, "note_ids": [WATER]}))["added"] == 1 and len(azure.requests) == 3
 
 
 async def test_a_multilingual_voice_is_told_the_texts_language(client, azure):

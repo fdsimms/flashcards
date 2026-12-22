@@ -508,6 +508,10 @@ def problems(fields: Mapping[str, str], tags: Sequence[str] = ()) -> list[Proble
     out: list[Problem] = []
 
     def add(rule: str, fld: str, level: str, message: str, fix: Mapping[str, str] | None = None) -> None:
+        # A fix that would leave the note as it is isn't one (Context holding a tag the cleanup doesn't
+        # know): `fix` would apply it again and again, and report each time as a change.
+        if fix is not None and all(value == (" ".join(tags) if name == "tags" else raw(name)) for name, value in fix.items()):
+            fix = None
         out.append(Problem(rule, fld, level, message, fix))
 
     lang = language_of(fields)
@@ -578,7 +582,8 @@ def problems(fields: Mapping[str, str], tags: Sequence[str] = ()) -> list[Proble
                 "mangoes), en::mass (some rice), en::plural (socks, siblings), en::group (a family) or en::name (Bangkok, Monday).")  # fmt: skip
 
     # -- Entry --
-    if entry != raw("Entry"):
+    # A field is HTML, so R&B is stored as R&amp;B, which is what the fix writes too.
+    if raw("Entry") not in (entry, _escape(entry)):
         add("entry-markup", "Entry", "format", "Entry is plain text: no bold, no line breaks.", {"Entry": _escape(entry)})
     if lang and lang.articles and pos != "phrase" and (pos in ("noun", "proper noun") or gender):
         m = re.match(r"(?i)(" + "|".join(map(re.escape, lang.articles)) + r")\s+(\S.*)$", entry)

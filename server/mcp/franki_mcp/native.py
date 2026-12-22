@@ -17,6 +17,7 @@ import hashlib
 from typing import Any
 
 from anki.collection import Collection
+from anki.errors import NotFoundError
 from franki_speech.commons import Commons, CommonsUnavailable, Recording
 from franki_speech.loudness import LoudnessError, normalize_loudness, trim_silence
 from mcp.server.mcpserver import MCPServer
@@ -172,7 +173,11 @@ class NativeRecorder:
             def save(col: Collection) -> None:
                 for i, (filename, audio, rec) in files.items():
                     row = rows[i]
-                    note = col.get_note(row["note_id"])
+                    try:
+                        note = col.get_note(row["note_id"])
+                    except NotFoundError:
+                        row["error"] = "The note was deleted while the recording was fetched."
+                        continue
                     if (note["Audio"], note[CREDIT_FIELD]) != row["was"]:
                         row["error"] = "The note changed while the recording was fetched. Nothing was saved; try again."
                         continue
@@ -219,6 +224,7 @@ def register(server: MCPServer, cm: CollectionManager, recorder: NativeRecorder)
           A preview looks up any language: a result with `off` is one the setting leaves off, to show
           the user what turning it on would give.
         - A note with a native recording already is skipped unless `overwrite`."""
+        note_ids = list(dict.fromkeys(note_ids))  # a note listed twice is one note
         if len(note_ids) > MAX_NOTES:
             raise ToolError(f"Up to {MAX_NOTES} notes a call; send the rest in another.")
         # A preview looks up whatever the setting, so the user can see what turning it on would give.

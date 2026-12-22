@@ -99,8 +99,44 @@ async def test_says_how_many_suspended_and_buried_new_cards_it_leaves_alone(cm, 
     await cm.write(set_up)
     async with client_for(cm, []) as c:
         preview = await call(c, "order_new_by_frequency", deck="Español", language="es")
-    assert preview["left_alone"] == {"suspended": len(ids[esperar]), "buried": 1}
+    assert preview["left_alone"] == {"suspended": len(ids[esperar]), "buried": 1, "in_filtered_decks": 0}
     assert preview["notes"] == 1  # only casa is left to order: each of the others has one card
+
+
+async def test_leaves_cards_lent_to_a_filtered_deck_alone(cm, desktop):
+    esperar, inventadear, casa = omni(desktop)
+
+    def lend(col, search):
+        deck = col.sched.get_or_create_filtered_deck(0)
+        deck.name = f"Lent {search}"
+        del deck.config.search_terms[1:]
+        deck.config.search_terms[0].search = search
+        return col.sched.add_or_update_filtered_deck(deck).id
+
+    await cm.write(lambda col: lend(col, f"nid:{esperar}"))
+    async with client_for(cm, []) as c:
+        preview = await call(c, "order_new_by_frequency", deck="Español", language="es")
+        assert preview["left_alone"]["in_filtered_decks"] == 1 and preview["notes"] == 2
+        done = await call(c, "order_new_by_frequency", deck="Español", language="es", preview=False)
+        assert done["moved"] == 2
+        assert await cm.read(lambda col: [col.get_note(n).cards()[0].due for n in (casa, inventadear)]) == sorted(
+            await cm.read(lambda col: [col.get_note(n).cards()[0].due for n in (casa, inventadear)]))
+
+        # Lent, or deleted, between the reading and the writing: skipped, and the rest are still ordered.
+        write = cm.write
+
+        async def write_after_lending(fn, **kwargs):
+            def change_first(col):
+                lend(col, f"nid:{casa}")
+                return fn(col)
+
+            return await write(change_first, **kwargs)
+
+        cm.write = write_after_lending
+        assert (await call(c, "order_new_by_frequency", deck="Español", language="es", preview=False))["moved"] == 1
+        del cm.write
+        await cm.write(lambda col: lend(col, f"nid:{inventadear}"))
+        assert "all in a filtered deck" in await call_error(c, "order_new_by_frequency", deck="Español", language="es")
 
 
 async def test_says_what_to_fix(cm, desktop):
