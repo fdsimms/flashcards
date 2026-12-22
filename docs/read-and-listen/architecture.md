@@ -1739,8 +1739,9 @@ Added on 26 October 2026 at the owner's request: grammar to practice or avoid, f
   lookups of known words, are the better signals. **The number of practice words isn't a difficulty
   setting**: they are words already studied, so they count as known and more of them repeat a few
   words more without making a text harder, while the words outside the deck are what makes it harder
-  (from 95% to 97% about 5 new words in 100 become about 3). Nothing moves the practice word count;
-  a saved one is kept.
+  (from 95% to 97% about 5 new words in 100 become about 3). Nothing moves the practice word count:
+  a dialogue takes up to 3 and a story 4 (`generator.PRACTICE_WORDS`; the owner's choice, 22 December
+  2026, 2 for both before).
   **The cost the owner already found:** at 95% to 98% a text can hold very few words the learner
   hasn't studied, which is why it was lowered on 12 November. The practice words, the grammar
   points and the guess-first prompt are what keep a text from teaching nothing; 95% is as many new

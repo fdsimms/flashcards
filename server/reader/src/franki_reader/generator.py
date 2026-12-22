@@ -105,6 +105,10 @@ log = logging.getLogger(__name__)
 
 MAX_ATTEMPTS = 3
 MAX_STRETCH = 4
+# How many practice words a text of each form carries (the owner's choice, 22 December 2026; 2 for
+# both before). Not a difficulty (difficulty.py). A story goes wherever its words need it to, so it
+# takes all it may; a dialogue picks up to its count from the ones that fit its topic.
+PRACTICE_WORDS = {"dialogue": 3, "story": 4}
 STRETCH_MIN_USES = 1
 # How a line is said; the app shows it as a chip on the line.
 REGISTERS = ("casual", "neutral", "formal", "slang")
@@ -1316,20 +1320,8 @@ async def generate(ask: Ask, lexicon: Checker, request: TextRequest) -> Generate
         if result.passed:
             return result
         # Fewer grammar problems first, then closer to the target; the later attempt on a tie.
-        rank = (
-            -result.grammar_problems,
-            _closeness(result.coverage.ratio, request),
-            -result.crowded,
-        )
-        if (
-            result.gender_ok
-            and result.names_ok
-            and (
-                best is None
-                or rank
-                >= (-best.grammar_problems, _closeness(best.coverage.ratio, request), -best.crowded)
-            )
-        ):
+        rank = _rank(result, request)
+        if result.gender_ok and result.names_ok and (best is None or rank >= _rank(best, request)):
             best = result
         if attempt < MAX_ATTEMPTS:
             messages.append({"role": "assistant", "content": content})
@@ -1394,6 +1386,17 @@ def _closeness(ratio: float, request: TextRequest) -> float:
     if request.ceiling is None:
         return ratio
     return -max(request.floor - ratio, ratio - request.ceiling, 0.0)
+
+
+def _rank(result: Generated, request: TextRequest) -> tuple[int, float, int, int]:
+    """Orders attempts that all missed, greatest first: fewer grammar problems, then closer to the
+    coverage target, then more practice words, then fewer crowded stretches of new words."""
+    return (
+        -result.grammar_problems,
+        _closeness(result.coverage.ratio, request),
+        len(result.stretch),
+        -result.crowded,
+    )
 
 
 # The languages whose sentence-ending period goes after a closing quotation mark, never before it

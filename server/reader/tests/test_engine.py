@@ -18,7 +18,7 @@ from franki_reader.engine import (
     NotAvailable,
     NotFound,
 )
-from franki_reader.generator import GenerationFailed, Usage
+from franki_reader.generator import PRACTICE_WORDS, GenerationFailed, Usage
 from franki_reader.lexicon import Entry
 from franki_reader.store import Reading, StoredText
 from franki_reader.tts import SLOW_RATE, Spoken
@@ -299,16 +299,18 @@ def test_a_word_due_today_and_not_reviewed_is_left_out_of_a_new_text() -> None:
     assert kept.status("กิน") == "known"
 
 
-def test_a_word_that_came_due_since_the_snapshot_is_not_a_practice_word() -> None:
+def test_a_word_that_came_due_since_the_snapshot_is_not_a_practice_word(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     clock = Clock()
     e = engine(ScriptedModel(IN_RANGE), clock=clock)
     # ข้าวเหนียวมะม่วง was reviewed on the snapshot's day and comes due 5 study days later.
     clock.now = NOW + timedelta(days=2)
-    assert [x.text for x in e._request("x", ENTRIES, Difficulty(stretch=1)).stretch] == [
-        "ข้าวเหนียวมะม่วง"
-    ]
+    monkeypatch.setitem(PRACTICE_WORDS, "dialogue", 1)
+    assert [x.text for x in e._request("x", ENTRIES, Difficulty()).stretch] == ["ข้าวเหนียวมะม่วง"]
     clock.now = NOW + timedelta(days=5)
-    assert e._request("x", ENTRIES, Difficulty(stretch=1)).stretch == ()
+    monkeypatch.setitem(PRACTICE_WORDS, "dialogue", 1)
+    assert e._request("x", ENTRIES, Difficulty()).stretch == ()
 
 
 def test_a_text_asked_for_joins_the_shelf() -> None:
@@ -1098,19 +1100,22 @@ def test_input_time_counts_no_more_than_an_hour_for_one_reading() -> None:
 # ==== Stretch words setting ====
 
 
-def test_by_default_the_model_chooses_stretch_words_from_a_list() -> None:
+def test_by_default_the_model_chooses_stretch_words_from_a_list(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     e = engine(ScriptedModel(IN_RANGE))
-    store.save_difficulty(e.conn, Difficulty(stretch=1))
+    monkeypatch.setitem(PRACTICE_WORDS, "dialogue", 1)
     request = e._request("Food stall", ENTRIES, store.load_difficulty(e.conn))
     assert request.choose == 1
     # Due and young words only; the deck here has just the one.
     assert [w.text for w in request.stretch] == ["ข้าวเหนียวมะม่วง"]
 
 
-def test_set_to_any_the_stretch_words_are_given() -> None:
+def test_set_to_any_the_stretch_words_are_given(monkeypatch: pytest.MonkeyPatch) -> None:
     e = engine(ScriptedModel(IN_RANGE))
     store.save_settings(e.conn, store.Settings(stretch_words="any"))
-    request = e._request("Food stall", ENTRIES, Difficulty(stretch=2))
+    monkeypatch.setitem(PRACTICE_WORDS, "dialogue", 2)
+    request = e._request("Food stall", ENTRIES, Difficulty())
     assert request.choose is None
     assert [w.text for w in request.stretch] == ["ข้าวเหนียวมะม่วง"]
 
@@ -1136,7 +1141,9 @@ def test_stretch_readings_list_the_words_of_texts_read_to_the_end() -> None:
     assert store.stretch_readings(e.conn, NOW - timedelta(days=1), "es") == []
 
 
-def test_a_stretch_word_from_a_text_read_yesterday_is_offered_again_today() -> None:
+def test_a_stretch_word_from_a_text_read_yesterday_is_offered_again_today(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     from datetime import timedelta
 
     from franki_reader.lexicon import Entry
@@ -1153,7 +1160,8 @@ def test_a_stretch_word_from_a_text_read_yesterday_is_offered_again_today() -> N
     assert store.practiced_days(e.conn, NOW.replace(hour=0)) == {}
 
     clock.now = NOW + timedelta(days=1)
-    request = e._request("Food stall", entries, Difficulty(stretch=1))
+    monkeypatch.setitem(PRACTICE_WORDS, "dialogue", 1)
+    request = e._request("Food stall", entries, Difficulty())
     assert request.stretch[0].text == "ข้าวเหนียวมะม่วง"
 
 
@@ -1179,10 +1187,12 @@ def test_a_stretch_word_read_earlier_the_same_study_day_is_not_from_an_earlier_d
 
     monkeypatch.setattr(store, "practiced_days", spy)
     clock.now = datetime(2026, 10, 19, 1, 0)  # 08:00 in Bangkok: the same study day, a new UTC one
-    e._request("Food stall", ENTRIES, Difficulty(stretch=1))
+    monkeypatch.setitem(PRACTICE_WORDS, "dialogue", 1)
+    e._request("Food stall", ENTRIES, Difficulty())
     assert seen == [{}]
     clock.now = datetime(2026, 10, 19, 21, 30)  # 04:30 in Bangkok on the 20th: the next study day
-    e._request("Food stall", ENTRIES, Difficulty(stretch=1))
+    monkeypatch.setitem(PRACTICE_WORDS, "dialogue", 1)
+    e._request("Food stall", ENTRIES, Difficulty())
     assert seen[-1] == {"ข้าวเหนียวมะม่วง": 1}
 
 
@@ -1213,16 +1223,20 @@ def test_the_form_setting_asks_for_a_story_and_the_text_keeps_it() -> None:
 # ==== Texts written to practice chosen words (the app's "Read a text with these words") ====
 
 
-def test_chosen_words_are_offered_as_the_stretch_words() -> None:
+def test_chosen_words_are_offered_as_the_stretch_words(monkeypatch: pytest.MonkeyPatch) -> None:
     e = engine(ScriptedModel(IN_RANGE))
-    request = e._request("Food stall", ENTRIES, Difficulty(stretch=2), "th", "กิน\nครับ")
+    monkeypatch.setitem(PRACTICE_WORDS, "dialogue", 2)
+    request = e._request("Food stall", ENTRIES, Difficulty(), "th", "กิน\nครับ")
     assert sorted(w.text for w in request.stretch) == ["กิน", "ครับ"]
     assert request.choose == 2
 
 
-def test_chosen_words_not_yet_studied_are_left_out_and_none_says_so() -> None:
+def test_chosen_words_not_yet_studied_are_left_out_and_none_says_so(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     e = engine(ScriptedModel(IN_RANGE))
-    request = e._request("Food stall", ENTRIES, Difficulty(stretch=3), "th", "กิน\nทอน\nไม่มี")
+    monkeypatch.setitem(PRACTICE_WORDS, "dialogue", 3)
+    request = e._request("Food stall", ENTRIES, Difficulty(), "th", "กิน\nทอน\nไม่มี")
     assert [w.text for w in request.stretch] == ["กิน"]
     assert request.choose == 1
     with pytest.raises(NotAvailable, match="None of those words are in the Thai word list yet"):
@@ -1606,3 +1620,9 @@ def test_a_series_kept_before_spellings_are_matched_to_the_names_its_lines_mark(
     story = store.get_story(e.conn, story_id)
     assert story is not None
     assert {c["name"]: c["spellings"] for c in story.characters} == {"Noi": ["นก"], "Woman": []}
+
+
+def test_a_story_carries_more_practice_words_than_a_dialogue() -> None:
+    e = engine(ScriptedModel())
+    assert e._request("x", ENTRIES, Difficulty(), form="dialogue").choose == 3
+    assert e._request("x", ENTRIES, Difficulty(), form="story").choose == 4
