@@ -483,7 +483,6 @@ from pathlib import Path
 from typing import Annotated
 
 import anthropic
-import httpx
 from fastapi import Depends, FastAPI, Header, HTTPException, Request
 from franki_speech import SpeechClient
 from franki_speech.commons import Commons
@@ -565,6 +564,7 @@ from franki_reader.mnemonics import (
 from franki_reader.routes import AREAS
 from franki_reader.routes.context import AppContext
 from franki_reader.study_day import DEFAULT_ROLLOVER
+from franki_reader.transcripts import Transcripts
 from franki_reader.tts import (
     AudioCache,
     ClipCache,
@@ -721,7 +721,8 @@ def create_app(
             count_wrong(source)
             raise HTTPException(401, "Wrong passphrase or status key.")
 
-    auto = AutoPreparer(engine, podcasts, transcribe)
+    transcripts = Transcripts(engine, transcribe) if transcribe else None
+    auto = AutoPreparer(engine, podcasts, transcripts)
     ctx = AppContext(
         engine=engine,
         speech=speech,
@@ -750,7 +751,7 @@ def create_app(
         lessons_dir=lessons_dir,
         commons=commons,
         podcasts=podcasts,
-        transcribe=transcribe,
+        transcripts=transcripts,
         native_dir=native_dir,
         clip_episode=clip_episode,
         clips_dir=clips_dir,
@@ -979,7 +980,7 @@ def production_app() -> FastAPI:
         # Podcasts ask Apple's directory and a show's feed only when the learner searches or opens a
         # show, and the app's own setting (off until turned on) decides whether anything is asked.
         podcasts=podcast.Podcasts(
-            httpx.AsyncClient(), "franki-reader-podcasts/1.0", podcast.browser_get
+            podcast.public_client(), "franki-reader-podcasts/1.0", podcast.browser_get
         ),
         # Transcribing an episode with no transcript goes to Azure, only when the learner taps
         # Transcribe and agrees to its price (podcast.py).
@@ -987,7 +988,7 @@ def production_app() -> FastAPI:
         native_dir=settings.audio_dir / "native",
         # A podcast line's clip is cut from the episode on the show's own site, only when the
         # learner adds a word from it or shadows it (routes/clips.py).
-        clip_episode=podcast.episode_clipper(httpx.AsyncClient(), "franki-reader-podcasts/1.0"),
+        clip_episode=podcast.episode_clipper(podcast.public_client(), "franki-reader-podcasts/1.0"),
         clips_dir=settings.audio_dir / "clips",
         write_aspect=write_aspect,
         ask_about_card=ask_about_card,

@@ -34,6 +34,7 @@ from franki_reader.own_text import (
 )
 from franki_reader.store import Reading
 from franki_reader.tts import AudioCache, Spoken
+from franki_reader.video import Captions, Cue
 
 NOW = datetime(2026, 11, 25, 9, 0)
 AUTH = {"Authorization": "Bearer open sesame"}
@@ -139,6 +140,8 @@ def engine(translator: Translator | None, db: str | Path = ":memory:", **kw: Any
 async def settle(e: Engine) -> None:
     while e._tasks:
         await asyncio.gather(*list(e._tasks))
+        # A task already done is waited for without yielding, and leaves `_tasks` only once it does.
+        await asyncio.sleep(0)
 
 
 def test_previews_coverage_new_words_and_size_against_the_deck() -> None:
@@ -485,3 +488,117 @@ def test_a_toki_pona_part_is_translated_again_but_never_recorded(tmp_path: Path)
     [text] = store.own_texts(e.conn, "tok")
     assert [ln.english for ln in text.lines] == ["English 0", "English 1"]
     assert spoken == [] and not audio.has(text.id, 0)
+
+
+def video_of(e: Engine) -> int:
+    """A video's text long enough to be translated in several runs, still being made."""
+    cues = [Cue(i * 2000, i * 2000 + 1900, f"ฉันอยากกินข้าวเหนียวมะม่วงครับ {i}") for i in range(300)]
+    return e.add_video("th", Captions("abcdefghijk", "Food", "Thai Street", True, tuple(cues)))
+
+
+class StopsAt(Translator):
+    """Answers each run with its own number, and at run `stop` never answers (a restart) or fails."""
+
+    def __init__(self, stop: int, fails: bool = False) -> None:
+        super().__init__()
+        self.stop = stop
+        self.fails = fails
+
+    async def __call__(
+        self, language: Code, lines: list[str], context: Context | None = None
+    ) -> tuple[list[str], Usage]:
+        self.asked.append(lines)
+        self.contexts.append(context)
+        if len(self.asked) == self.stop:
+            if self.fails:
+                raise TranslationFailed("No translation (refusal)", Usage(input_tokens=100))
+            await asyncio.Event().wait()
+        return [f"Run {len(self.asked)}: {ln}" for ln in lines], Usage(100, 50)
+
+
+def test_a_long_translation_a_restart_cuts_off_goes_on_from_the_run_it_was_in(
+    tmp_path: Path,
+) -> None:
+    db = tmp_path / "reader.db"
+    first = StopsAt(3)
+    e = engine(first, db)
+
+    async def cut_off() -> int:
+        text_id = video_of(e)
+        while len(first.asked) < 3:
+            await asyncio.sleep(0)
+        for task in list(e._tasks):
+            task.cancel()
+        return text_id
+
+    text_id = asyncio.run(cut_off())
+    kept = sum(len(run) for run in first.asked[:2])
+    assert [bool(x) for x in english_of(e, text_id)].count(True) == kept
+    assert cost_of(e, text_id) == pytest.approx(2 * Usage(100, 50).cost_usd())
+    e.conn.close()
+
+    second = Translator()
+    e = engine(second, db)
+    asyncio.run(e.retry_own_translations())
+    # Only the lines not reached, with the ones before them shown for context.
+    everything = [ln.text for ln in store.own_texts(e.conn, "th")[0].lines]
+    assert [ln for run in second.asked for ln in run] == everything[kept:]
+    context = second.contexts[0]
+    assert context is not None and context.before[-1][0] == everything[kept - 1]
+    assert context.before[-1][1].startswith("Run 2: ")
+    assert all(english_of(e, text_id))
+    asked = len(second.asked)
+    asyncio.run(e.top_up())
+    assert len(second.asked) == asked
+
+
+def test_translating_again_shows_each_run_as_it_comes_and_goes_on_after_a_failure() -> None:
+    e = engine(Translator())
+
+    async def scenario() -> None:
+        text_id = video_of(e)
+        await settle(e)
+        failing = StopsAt(2, fails=True)
+        e.write_translation = failing
+        e.retranslate(text_id)
+        await settle(e)
+        kept = len(failing.asked[0])
+        now = english_of(e, text_id)
+        assert all(x.startswith("Run 1: ") for x in now[:kept])
+        assert all(x.startswith("English ") for x in now[kept:])
+        # Tapped again, it goes on from the run that failed.
+        again = StopsAt(0)
+        e.write_translation = again
+        e.retranslate(text_id)
+        assert e.retranslation(text_id) == (kept, len(now))
+        await settle(e)
+        assert again.asked[0] == failing.asked[1]
+        assert all(x.startswith("Run ") for x in english_of(e, text_id))
+        # Finished, the next tap starts from the first line.
+        e.retranslate(text_id)
+        assert e.retranslation(text_id) == (0, len(now))
+        await settle(e)
+
+    asyncio.run(scenario())
+
+
+def test_a_text_left_half_translated_before_runs_were_kept_is_finished(tmp_path: Path) -> None:
+    db = tmp_path / "reader.db"
+    e = engine(StopsAt(2, fails=True), db)
+
+    async def scenario() -> int:
+        text_id = video_of(e)
+        await settle(e)
+        return text_id
+
+    text_id = asyncio.run(scenario())
+    half = [bool(x) for x in english_of(e, text_id)].count(True)
+    assert 0 < half < len(english_of(e, text_id))
+    e.conn.execute("ALTER TABLE texts DROP COLUMN own_done")
+    e.conn.commit()
+    e.conn.close()
+    translator = Translator()
+    e = engine(translator, db)
+    asyncio.run(e.retry_own_translations())
+    assert all(english_of(e, text_id))
+    assert sum(len(run) for run in translator.asked) == len(english_of(e, text_id)) - half

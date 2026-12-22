@@ -2,17 +2,24 @@
 videos, prepared without a tap within the month's limit."""
 
 import asyncio
-from datetime import datetime
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+from datetime import datetime, timedelta
+from pathlib import Path
 from typing import Any
 from zoneinfo import ZoneInfo
 
+import httpx
+from fastapi import FastAPI
 from fastapi.testclient import TestClient
+from franki_speech.transcribe import TranscribeFailed, Transcription
 from test_own_text import AUTH, NOW, settle
 from test_podcast import FEED, VTT_TAG, Azure, Web, engine, item, rss, source
 from test_video import CHANNEL, ID, sent
 
-from franki_reader import auto_store, store
+from franki_reader import auto_prepare, auto_store, store
 from franki_reader.app import create_app
+from franki_reader.podcast import Podcasts
 from franki_reader.study_day import study_month_start
 
 OLD = item("old", "Mon, 03 Nov 2026 08:00:00 GMT", VTT_TAG)
@@ -189,3 +196,268 @@ def test_spent_counts_a_texts_own_cost_once_its_made_and_its_estimate_until_then
     auto_store.spend(e.conn, NOW, text_id=999, estimate_usd=0.25)  # gone: its estimate
     assert auto_store.spent_since(e.conn, NOW) == 0.75
     assert auto_store.spent_since(e.conn, datetime(2027, 1, 1)) == 0
+
+
+@asynccontextmanager
+async def web_client(app: FastAPI) -> AsyncIterator[httpx.AsyncClient]:
+    """A client on the test's own event loop, for requests that overlap."""
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=app), base_url="http://test", headers=AUTH
+    ) as c:
+        yield c
+
+
+def followed(app: FastAPI) -> None:
+    """The show followed and set to prepare its new episodes."""
+    with TestClient(app) as c:
+        follow = {"feed": FEED, "seen_guid": "", "language": "pl"}
+        c.post("/api/podcasts/follow", json=follow, headers=AUTH)
+        on = {"kind": "podcast", "source": FEED, "language": "pl", "on": True}
+        assert c.post("/api/auto-prepare/source", json=on, headers=AUTH).status_code == 204
+
+
+def slow_source(web: Web) -> Podcasts:
+    """`source`, with a site that takes a moment, so requests asked at once overlap."""
+
+    async def answer(request: httpx.Request) -> httpx.Response:
+        await asyncio.sleep(0.05)
+        return web(request)
+
+    return Podcasts(httpx.AsyncClient(transport=httpx.MockTransport(answer)), "test")
+
+
+class HeldAzure(Azure):
+    """Azure taking its time: each call waits for `gate`."""
+
+    def __init__(self, fail: str = "") -> None:
+        super().__init__(fail)
+        self.gate = asyncio.Event()
+
+    async def __call__(self, audio_url: str, locale: str) -> Transcription:
+        await self.gate.wait()
+        return await super().__call__(audio_url, locale)
+
+
+def test_a_tap_and_the_pass_share_one_transcript_and_one_text() -> None:
+    e = engine()
+    web = Web(rss(OLD))
+    p = source(web)
+    azure = HeldAzure()
+    app = create_app(e, "open sesame", None, podcasts=p, transcribe=azure)
+    followed(app)
+    web.feed = rss(BARE, OLD)
+    p._feeds.clear()
+    body = {"language": "pl", "feed": FEED, "guid": "bare"}
+    which = {"feed": FEED, "guid": "bare"}
+
+    async def scenario() -> None:
+        async with web_client(app) as c:
+            running = asyncio.create_task(app.state.auto.podcasts_pass())
+            while not app.state.auto.transcripts.running(FEED, "bare"):
+                assert not running.done()
+                await asyncio.sleep(0)
+            state = (await c.get("/api/podcasts/transcript", params=which)).json()
+            assert state["state"] == "transcribing"
+            tapped = await c.post("/api/podcasts/transcribe", json=body)
+            assert tapped.json()["state"] == "transcribing"
+            await asyncio.sleep(0)
+            azure.gate.set()
+            await running
+            assert (await c.get("/api/podcasts/transcript", params=which)).json()[
+                "state"
+            ] == "ready"
+            assert (await c.post("/api/podcasts", json=body)).json()["id"] == 1
+            await settle(e)
+
+    asyncio.run(scenario())
+    assert len(azure.asked) == 1
+    assert [t for t, _ in texts(e)] == ["Odcinek bare"]
+
+
+def test_an_episode_added_twice_at_once_is_made_once() -> None:
+    e = engine()
+    app = create_app(e, "open sesame", None, podcasts=slow_source(Web(rss(NEW))))
+    body = {"language": "pl", "feed": FEED, "guid": "new"}
+
+    async def scenario() -> None:
+        async with web_client(app) as c:
+            answers = await asyncio.gather(*(c.post("/api/podcasts", json=body) for _ in range(3)))
+            assert {a.json()["id"] for a in answers} == {1}
+            await settle(e)
+
+    asyncio.run(scenario())
+    assert len(texts(e)) == 1
+
+
+def test_an_episode_added_by_a_tap_while_the_pass_reads_its_transcript_is_made_once() -> None:
+    e = engine()
+    web = Web(rss(OLD))
+    p = slow_source(web)
+    app = create_app(e, "open sesame", None, podcasts=p)
+    followed(app)
+    web.feed = rss(NEW, OLD)
+    p._feeds.clear()
+    body = {"language": "pl", "feed": FEED, "guid": "new"}
+
+    async def scenario() -> None:
+        async with web_client(app) as c:
+            await asyncio.gather(app.state.auto.podcasts_pass(), c.post("/api/podcasts", json=body))
+            await settle(e)
+
+    asyncio.run(scenario())
+    assert len(texts(e)) == 1
+    assert auto_store.considered(e.conn, "podcast", FEED)["new"] == "prepared"
+
+
+def test_an_episode_of_unknown_length_is_only_transcribed_when_the_longest_would_fit() -> None:
+    for limit, asked, outcome in (
+        (4.99, 0, auto_prepare.LEFT_NO_LENGTH),
+        (6.0, 1, "prepared"),
+    ):
+        e = engine()
+        web = Web(rss(OLD))
+        p = source(web)
+        azure = Azure()
+        app = create_app(e, "open sesame", None, podcasts=p, transcribe=azure)
+        followed(app)
+        with TestClient(app) as c:
+            c.patch("/api/settings", json={"auto_prepare_usd": limit}, headers=AUTH)
+            unknown = item("unknown", "Wed, 26 Nov 2026 07:00:00 GMT", duration="")
+            web.feed = rss(unknown, NEW, OLD)
+            p._feeds.clear()
+            asyncio.run(e_pass(c, e))
+        assert len(azure.asked) == asked
+        decided = auto_store.considered(e.conn, "podcast", FEED)
+        # Left or not, it doesn't stop the pass from going on to the next one.
+        assert (decided["unknown"], decided["new"]) == (outcome, "prepared")
+
+
+def test_a_transcription_that_heard_nothing_still_counts_against_the_limit() -> None:
+    class Silent(Azure):
+        async def __call__(self, audio_url: str, locale: str) -> Transcription:
+            raise TranscribeFailed("Azure heard no words in this episode in that language.", 600)
+
+    e = engine()
+    web = Web(rss(OLD))
+    p = source(web)
+    app = create_app(e, "open sesame", None, podcasts=p, transcribe=Silent())
+    followed(app)
+    with TestClient(app) as c:
+        web.feed = rss(BARE, OLD)
+        p._feeds.clear()
+        asyncio.run(e_pass(c, e))
+        assert c.get("/api/auto-prepare", headers=AUTH).json()["spent_usd"] == 0.17
+    assert texts(e) == []
+
+
+class Clock:
+    """The engine's clock, moved on by hand."""
+
+    def __init__(self) -> None:
+        self.at = NOW
+
+    def __call__(self) -> datetime:
+        return self.at
+
+
+class Flaky(Azure):
+    """Fails its first `times` calls with a passing failure."""
+
+    def __init__(self, times: int) -> None:
+        super().__init__()
+        self.times = times
+        self.calls = 0
+
+    async def __call__(self, audio_url: str, locale: str) -> Transcription:
+        self.calls += 1
+        if self.calls <= self.times:
+            raise TranscribeFailed(BUSY, temporary=True)
+        return await super().__call__(audio_url, locale)
+
+
+BUSY = "Azure is busy transcribing. Try again in a minute."
+
+
+def test_an_episode_azure_was_busy_for_is_tried_again_a_bounded_number_of_times() -> None:
+    for failures, outcome in ((2, "prepared"), (1000, BUSY)):
+        now = Clock()
+        e = engine()
+        e.clock = now
+        web = Web(rss(OLD))
+        p = source(web)
+        azure = Flaky(failures)
+        app = create_app(e, "open sesame", None, podcasts=p, transcribe=azure)
+        followed(app)
+        web.feed = rss(BARE, NEW, OLD)
+        p._feeds.clear()
+        with TestClient(app) as c:
+            asyncio.run(e_pass(c, e))
+            decided = auto_store.considered(e.conn, "podcast", FEED)
+            # The rest of the show goes on without it, and it isn't decided on.
+            assert decided["new"] == "prepared" and "bare" not in decided
+            # Not at once: another pass, or the server restarting, asks for nothing.
+            calls = azure.calls
+            asyncio.run(e_pass(c, e))
+            assert azure.calls == calls
+            for _ in range(100):
+                now.at += timedelta(hours=1)
+                asyncio.run(e_pass(c, e))
+        assert auto_store.considered(e.conn, "podcast", FEED)["bare"] == outcome
+        assert azure.calls == (3 if failures == 2 else len(auto_store.RETRY_AFTER) + 1)
+        assert e.conn.execute("SELECT COUNT(*) FROM auto_retries").fetchone() == (0,)
+
+
+def test_a_transcripts_site_that_is_down_is_tried_again_and_one_that_is_gone_isnt() -> None:
+    for status, again in ((503, True), (429, True), (404, False)):
+        now = Clock()
+        e = engine()
+        e.clock = now
+        web = Web(rss(OLD))
+        down = [True]
+
+        def answer(
+            request: httpx.Request, web: Web = web, down: list[bool] = down, status: int = status
+        ) -> httpx.Response:
+            if down[0] and request.url.path.endswith(".vtt"):
+                return httpx.Response(status)
+            return web(request)
+
+        p = Podcasts(httpx.AsyncClient(transport=httpx.MockTransport(answer)), "test")
+        app = create_app(e, "open sesame", None, podcasts=p)
+        followed(app)
+        web.feed = rss(NEW, OLD)
+        p._feeds.clear()
+        with TestClient(app) as c:
+            asyncio.run(e_pass(c, e))
+            assert ("new" in auto_store.considered(e.conn, "podcast", FEED)) is not again
+            down[0] = False
+            now.at += timedelta(hours=2)
+            asyncio.run(e_pass(c, e))
+        assert len(texts(e)) == int(again)
+
+
+def test_episodes_left_by_a_passing_failure_before_it_was_tried_again_are_new(
+    tmp_path: Path,
+) -> None:
+    db = tmp_path / "reader.db"
+    conn = store.connect(db)
+    outcomes = {
+        "busy": BUSY,
+        "down": "The podcast's site answered 503. Try again later.",
+        "gone": "The podcast's site answered 404. Try again later.",
+        "long": auto_prepare.LEFT_TOO_LONG,
+        "limit": "limit",
+        "made": "prepared",
+    }
+    for item_, outcome in outcomes.items():
+        auto_store.consider(conn, "podcast", FEED, item_, outcome, NOW)
+    # As it was before retries were kept.
+    conn.execute("DROP TABLE auto_retries")
+    conn.commit()
+    conn.close()
+    conn = store.connect(db)
+    assert set(auto_store.considered(conn, "podcast", FEED)) == {"gone", "long", "limit", "made"}
+    # Once only: one decided on since stays decided.
+    auto_store.consider(conn, "podcast", FEED, "busy", BUSY, NOW)
+    conn.close()
+    assert "busy" in auto_store.considered(store.connect(db), "podcast", FEED)

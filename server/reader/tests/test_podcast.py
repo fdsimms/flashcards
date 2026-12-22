@@ -364,6 +364,25 @@ def test_a_failed_transcription_says_why_and_without_azure_it_says_so() -> None:
         assert all(x["transcribe_usd"] is None for x in listed["episodes"])
 
 
+def test_an_episode_of_unknown_length_isnt_transcribed_since_its_price_isnt_known() -> None:
+    azure = Azure()
+    web = Web(rss(item("bare", "Mon, 03 Nov 2026 08:00:00 GMT", duration="")))
+    with TestClient(
+        create_app(engine(), "open sesame", None, podcasts=source(web), transcribe=azure)
+    ) as c:
+        [listed] = c.post("/api/podcasts/episodes", json={"link": FEED}, headers=AUTH).json()[
+            "episodes"
+        ]
+        assert listed["transcribe_usd"] is None
+        refused = c.post(
+            "/api/podcasts/transcribe",
+            json={"language": "pl", "feed": FEED, "guid": "bare"},
+            headers=AUTH,
+        )
+        assert refused.status_code == 422 and "how long" in refused.json()["detail"]
+    assert azure.asked == []
+
+
 def test_a_show_says_which_episodes_are_on_the_shelf_and_adding_twice_makes_one() -> None:
     e = engine()
     p = source(Web(FEED_BODY))

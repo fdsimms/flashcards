@@ -9,6 +9,7 @@ from datetime import datetime
 from typing import Any
 
 from franki_reader import journal
+from franki_reader.ids import next_id
 from franki_reader.languages import Code
 
 
@@ -90,9 +91,10 @@ def add(
     """A new entry with its first check, whose mistakes are kept for the counts."""
     with conn:
         cursor = conn.execute(
-            "INSERT INTO journal_entries (language, client_key, prompt, text, check_json, tries,"
-            " created_at, checked_at) VALUES (?, ?, ?, ?, ?, 1, ?, ?)",
+            "INSERT INTO journal_entries (id, language, client_key, prompt, text, check_json, tries,"
+            " created_at, checked_at) VALUES (?, ?, ?, ?, ?, ?, 1, ?, ?)",
             (
+                next_id(conn, "journal_entries"),
                 language,
                 client_key,
                 prompt,

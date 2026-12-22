@@ -107,8 +107,8 @@ CHECK_WINDOW = timedelta(days=7)
 # How many of the newest finished texts are looked through for ones to hear again.
 BACKFILL_TEXTS = 30  # how many recent texts a pass looks through for words with no meaning
 BACKFILL_FORMS = 3  # how many of them a pass picks word forms for (one Claude call each)
-# How many times a pasted text's part is sent to be translated in all, its first run included, before
-# it's left without English (retry_own_translations).
+# How many times in a row a pasted text's part is sent to be translated and gets nowhere, its first run
+# included, before it's left as it is (retry_own_translations).
 OWN_TRANSLATION_TRIES = 3
 # Every attempt was under 85% known words (coverage.MINIMUM), too far off to show.
 MISSED_FLOOR = (
@@ -296,6 +296,8 @@ class Engine:
         # per start (retry_own_translations).
         self._own_retrying = asyncio.Lock()
         self._own_retried: set[int] = set()
+        # Own texts being translated now, so none is sent twice at once.
+        self._translating: set[int] = set()
         # Videos and episodes being translated again (`retranslate`).
         # and how many of each one's lines have their new English so far.
         self._retranslating: dict[int, int] = {}
@@ -1722,21 +1724,21 @@ class Engine:
         await self.make_audio(text)
 
     async def _translate_own(self, text: store.StoredText) -> None:
-        """Translates a pasted text's lines and keeps the English (and what it cost) on the text. A
-        run that fails keeps the English of the runs before it, and lines past those are left as
+        """Translates a pasted text's lines, keeping the English (and what it cost) of each run on the
+        text as it comes. One cut off by a restart, or that failed, part way is gone on with from the
+        first line it didn't reach, so no run is paid for twice; lines past a failure are left as
         they were. Raises only what isn't a failed translation."""
         assert self.write_translation is not None
-        store.count_own_try(self.conn, text.id)
-        # A long text (a video's subtitles are one text however long) is translated a part's worth
-        # at a time; the runs translated before a failure keep their English.
-        english: list[str] = []
-        cost = 0.0
-        earlier = own_text.CONTEXT_LINES
-        lines = [line.text for line in text.lines]
-        about = self.translation_context(text)
+        self._translating.add(text.id)
         try:
-            for chunk in own_text.chunks(lines):
-                at = len(english)
+            at = store.start_own_translation(self.conn, text.id)
+            lines = [line.text for line in text.lines]
+            # The lines before a run with their English, to show the translator.
+            english = [line.english for line in text.lines[:at]]
+            earlier = own_text.CONTEXT_LINES
+            about = self.translation_context(text)
+            # A long text (a video's subtitles are one text however long) goes a part's worth at a time.
+            for chunk in own_text.chunks(lines[at:]):
                 run = about and about.for_run(
                     tuple(about.turns[at : at + len(chunk)]),
                     tuple(
@@ -1744,29 +1746,31 @@ class Engine:
                     ),
                 )
                 got, used = await self.write_translation(text.language, chunk, run)
+                store.save_own_run(self.conn, text.id, at, got, used.cost_usd())
                 english += got
-                cost += used.cost_usd()
+                at += len(chunk)
                 if text.id in self._retranslating:
-                    self._retranslating[text.id] = len(english)
-            store.set_own_translation(self.conn, text.id, english, cost)
+                    self._retranslating[text.id] = at
         except own_text.TranslationFailed as e:
             log.warning("Couldn't translate pasted text %d: %s", text.id, e)
-            store.set_own_translation(self.conn, text.id, english, cost + e.usage.cost_usd())
+            store.add_own_cost(self.conn, text.id, e.usage.cost_usd())
+        finally:
+            self._translating.discard(text.id)
 
     def retranslate(self, text_id: int) -> None:
         """Translates a video's or an episode's lines again, in the background, with what it is
         told now (`translation_context`), for a text made before the translator was given any. The
         English under each line is replaced as its run finishes, and what it costs is added to the
-        text's. Raises KeyError for a text that isn't one, NotAvailable with no Claude key, and
-        `Retranslating` while it already is."""
+        text's. One that stopped part way is gone on with rather than started over. Raises KeyError for a text that isn't one, NotAvailable with no Claude key, and
+        `Retranslating` while it's being translated already."""
         text = store.get_text(self.conn, text_id)
         if text is None or text.reason != "own" or self.translation_context(text) is None:
             raise KeyError(text_id)
         if self.write_translation is None:
             raise NotAvailable("The server has no Claude API key yet.")
-        if text_id in self._retranslating:
+        if text_id in self._retranslating or text_id in self._translating:
             raise Retranslating("This text is already being translated again.")
-        self._retranslating[text_id] = 0
+        self._retranslating[text_id] = store.own_done(self.conn, text_id)
         task = asyncio.create_task(self._retranslate(text))
         self._tasks.add(task)
         task.add_done_callback(self._tasks.discard)
@@ -1855,9 +1859,10 @@ class Engine:
 
     async def retry_own_translations(self) -> None:
         """Translates and records, one at a time and as the first run does, the pasted texts' parts
-        on the shelf or read whose lines have no English: left so by a restart mid-run (the restart
-        makes a pending part ready, `store.connect`), by an error, or by a translation that failed.
-        Each part is tried once per start and `OWN_TRANSLATION_TRIES` times in all, so one that
+        on the shelf or read whose lines have no English, or only some of it: left so by a restart
+        mid-run (the restart makes a pending part ready, `store.connect`), by an error, or by a
+        translation that failed. One that stopped part way goes on from there. Each part is tried
+        once per start and `OWN_TRANSLATION_TRIES` times since it last got anywhere, so one that
         always fails doesn't cost a call every pass. A part that fails doesn't stop the rest, and a
         call while a pass runs does nothing. Never raises: this runs unattended."""
         if self.write_translation is None or self._own_retrying.locked():
@@ -1866,10 +1871,13 @@ class Engine:
             for text_id in store.untranslated_own_texts(self.conn, OWN_TRANSLATION_TRIES):
                 if text_id in self._own_retried:
                     continue
-                self._own_retried.add(text_id)
-                # Removed from the shelf since the list was read: not worth a call.
-                if store.text_status(self.conn, text_id) not in ("ready", "read"):
+                # Being translated by a tap on Translate again, or done by one, or removed from the
+                # shelf, since the list was read: not worth a call.
+                if text_id in self._translating or text_id in self._retranslating:
                     continue
+                if text_id not in store.untranslated_own_texts(self.conn, OWN_TRANSLATION_TRIES):
+                    continue
+                self._own_retried.add(text_id)
                 try:
                     await self._make_own_part(text_id, None)
                 except Exception:

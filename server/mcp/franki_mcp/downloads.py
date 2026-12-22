@@ -5,23 +5,18 @@ dictionary publishes, for a language no Azure voice speaks or where a person's v
 The MCP runs beside the sync server and Read & Listen, so the server must never be talked into
 fetching from them, or from anything else on its own network: a link is fetched only over https,
 from a host whose every address is public, checked again at each redirect, and only an answer that
-says it's audio, up to MAX_BYTES. The address is checked before the request and the request then
-resolves the name again, so a host that changes its answer in between (DNS rebinding) could still
-reach a private address; the https requirement means it would also need a certificate for that
-name, which is why that gap is left open rather than pinning the address.
+says it's audio, up to MAX_BYTES. The address check is `franki_speech.public_web`'s, which Read &
+Listen's podcasts use too: it connects to the very address it checked.
 """
 
 from __future__ import annotations
 
-import asyncio
 import hashlib
-import ipaddress
 import os
-import socket
-from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 
 import httpx
+from franki_speech.public_web import HostNotFound, NotPublic, PublicTransport
 
 MAX_BYTES = 5 * 1024 * 1024
 MAX_REDIRECTS = 3
@@ -48,17 +43,8 @@ EXTENSIONS = {
     "audio/webm": "webm",
 }
 
-Resolver = Callable[[str, int], Awaitable[list[str]]]
-
-
 class DownloadError(Exception):
     """A link that couldn't be fetched, with why, written for the caller."""
-
-
-async def resolve(host: str, port: int) -> list[str]:
-    """Every address `host` resolves to."""
-    infos = await asyncio.get_running_loop().getaddrinfo(host, port, type=socket.SOCK_STREAM)
-    return [str(info[4][0]) for info in infos]
 
 
 @dataclass
@@ -73,14 +59,13 @@ class Download:
 @dataclass
 class AudioFetcher:
     http: httpx.AsyncClient = field(
-        default_factory=lambda: httpx.AsyncClient(timeout=TIMEOUT_SECONDS, follow_redirects=False)
+        default_factory=lambda: httpx.AsyncClient(
+            timeout=TIMEOUT_SECONDS, follow_redirects=False, transport=PublicTransport())
     )
-    # Looks a host's addresses up; tests pass a fake.
-    resolve: Resolver = resolve
 
     async def fetch(self, url: str) -> Download:
         for _ in range(MAX_REDIRECTS + 1):
-            target = await self._checked(url)
+            target = _link(url)
             try:
                 async with self.http.stream("GET", target) as r:
                     if r.is_redirect:
@@ -105,32 +90,26 @@ class AudioFetcher:
                     if not data:
                         raise DownloadError("The link answered with an empty file.")
                     return Download(bytes(data), kind, str(target))
+            except NotPublic as e:
+                raise DownloadError(f"{target.host} is on a private network, so it isn't fetched.") from e
+            except HostNotFound as e:
+                raise DownloadError(f"{target.host} couldn't be found.") from e
             except httpx.HTTPError as e:
                 raise DownloadError(f"The link couldn't be fetched ({type(e).__name__}).") from e
         raise DownloadError(f"The link redirects more than {MAX_REDIRECTS} times.")
 
-    async def _checked(self, url: str) -> httpx.URL:
-        """The link, once it's https to a host whose every address is public."""
-        try:
-            target = httpx.URL(url)
-        except httpx.InvalidURL as e:
-            raise DownloadError("That isn't a link.") from e
-        if target.scheme != "https":
-            raise DownloadError("Only https links are fetched.")
-        host = target.host
-        if not host:
-            raise DownloadError("The link has no host.")
-        try:
-            addresses = await self.resolve(host, target.port or 443)
-        except OSError as e:
-            raise DownloadError(f"{host} couldn't be found.") from e
-        if not addresses:
-            raise DownloadError(f"{host} couldn't be found.")
-        for address in addresses:
-            # A scoped IPv6 address ("fe80::1%eth0") names its interface after the %.
-            if not ipaddress.ip_address(address.split("%")[0]).is_global:
-                raise DownloadError(f"{host} is on a private network, so it isn't fetched.")
-        return target
+
+def _link(url: str) -> httpx.URL:
+    """The link, once it's https. Where its host is gets checked as it's connected to."""
+    try:
+        target = httpx.URL(url)
+    except httpx.InvalidURL as e:
+        raise DownloadError("That isn't a link.") from e
+    if target.scheme != "https":
+        raise DownloadError("Only https links are fetched.")
+    if not target.host:
+        raise DownloadError("The link has no host.")
+    return target
 
 
 def linked_filename(original: bytes, kind: str, url: str, leveled: bool) -> str:

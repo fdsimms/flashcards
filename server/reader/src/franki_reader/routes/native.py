@@ -14,6 +14,7 @@ from pydantic import BaseModel, Field
 from franki_reader import native_store
 from franki_reader.languages import Code
 from franki_reader.routes.context import AppContext
+from franki_reader.whole_file import write_whole
 
 log = logging.getLogger(__name__)
 
@@ -141,8 +142,7 @@ def router(ctx: AppContext) -> APIRouter:
                 raise HTTPException(503, f"Couldn't get the recording. {e}") from e
             except LoudnessError as e:
                 raise HTTPException(503, f"Couldn't prepare the recording. {e}") from e
-            folder.mkdir(parents=True, exist_ok=True)
-            await asyncio.to_thread(path.write_bytes, audio)
+            await asyncio.to_thread(write_whole, path, audio)
         return Response(await asyncio.to_thread(path.read_bytes), media_type="audio/mpeg")
 
     return routes

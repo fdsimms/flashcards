@@ -44,6 +44,7 @@ from franki_reader.generator import Usage
 from franki_reader.lesson_topics import WriteTopics
 from franki_reader.lesson_writer import WriteGiven, WritePlan
 from franki_reader.mnemonics import MakeMnemonics
+from franki_reader.transcripts import Transcripts
 from franki_reader.tts import ClipCache, Speech
 
 NO_CLAUDE = (
@@ -82,7 +83,7 @@ class AppContext:
     lessons_dir: Path | None
     commons: Commons | None
     podcasts: podcast.Podcasts | None
-    transcribe: podcast.Transcribe | None
+    transcripts: Transcripts | None
     native_dir: Path | None
     clip_episode: podcast.ClipEpisode | None
     clips_dir: Path | None

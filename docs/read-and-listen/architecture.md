@@ -1044,7 +1044,10 @@ for all of it: **Answer by speaking** (Settings, Speaking), off until turned on.
   ran in UTC, and `instant()` sends them as UTC.
 - **Always on**, so background work isn't cut off. A compose healthcheck reads `/health`; one that
   stops answering shows as unhealthy and `server/update.sh`, on its 15-minute timer, restarts it
-  (Fly's own check did this before).
+  (Fly's own check did this before). An update counts as deployed only once every service is running,
+  healthy where it has a healthcheck, and has stayed up for half a minute (22 December 2026: a build
+  that worked but crashed as it started was recorded as deployed). Until then each run starts what
+  isn't running and looks again, without rebuilding.
 - **No cron.** When the app is opened, the server refreshes the lexicon if the snapshot is over 24
   hours old, and tops up the queue of ready texts in the background.
 - **Backups.** SQLite on the `reader-data` volume, backed up continuously with Litestream (v0.5.17,
@@ -2141,10 +2144,13 @@ from texts written to the deck toward native material. `server/reader/src/franki
   mid-run made the parts not yet reached ready with no English, `store.connect`, and nothing
   translated them after). Once the server has started (the app's lifespan, `start_own_retry`) and
   in each `top_up`, `retry_own_translations` takes the own texts ready or read whose lines have no
-  English, one at a time, through the first run's own code (`_make_own_part`: the translation and
+  English, or whose translation stopped part way, one at a time, through the first run's own code (`_make_own_part`: the translation and
   its cost, meanings, IPA, forms and audio, none in Toki Pona). Each part is tried once per start
-  and `OWN_TRANSLATION_TRIES` (3) times in all, its first run included (`texts.own_tries`, counted
-  before the call), so one that never translates stops costing a call. A pending part is left to
+  and `OWN_TRANSLATION_TRIES` (3) times since it last got anywhere, its first run included
+  (`texts.own_tries`, counted before the call), so one that never translates stops costing a call.
+  Each run's English and cost are kept as it comes (22 December 2026, `store.save_own_run`), with how
+  many lines are done (`texts.own_done`), so a video's or an episode's translation cut off by a
+  restart, or failed part way, goes on from the run it was in and no run is paid for twice. A pending part is left to
   its first run, and only one retry pass runs at a time.
 - **Its own row on the shelf** (`own` in `/api/shelf`, "Your texts"), never in Up next or Play all,
   which are the texts written for the owner. It comes after them in the reading order (Next, and
@@ -2257,8 +2263,9 @@ the YouTube app. A YouTube video's subtitles, read under the video as it plays (
   at about 20 times a pasted text's per character. A pasted text is unchanged. Videos added before this
   keep their translations until Translate again (the Watch header's ••• menu, `POST
   /api/texts/{id}/translate-again`, `Engine.retranslate`) redoes one in the background: the English
-  under each line is replaced as each run finishes, a failed run leaves the old English, the cost is
-  added to the text's, and a second tap while it runs is refused. While it runs, the text's reply carries `retranslating` (`done` and `total` lines, kept in memory by `Engine.retranslation`), which Watch polls every three seconds to show "Translating again", "12 of 80 lines" and a progress bar (`TranslatingAgain`), and to read the text again when it ends. It uses the title and channel kept
+  under each line is replaced, and its cost added to the text's, as each run finishes; a failed run
+  leaves the old English from there on, to be gone on with ("A part left without English", below), and
+  a second tap while it runs is refused. While it runs, the text's reply carries `retranslating` (`done` and `total` lines, kept in memory by `Engine.retranslation`), which Watch polls every three seconds to show "Translating again", "12 of 80 lines" and a progress bar (`TranslatingAgain`), and to read the text again when it ends. It uses the title and channel kept
   with the video, which for an old one is all there is (no description or turns). An episode's
   context is its title, show and the start of its feed notes (`podcast_texts.description`).
 - **It's an own text** (`reason = 'own'`, on Listen's Videos row, never moving the difficulty), made
@@ -2321,10 +2328,12 @@ video (`EpisodePane.tsx` in place of `VideoPane.tsx`).
 - **Transcribe** (28 November 2026, the owner, from a mock with each recommendation picked): an
   episode with no transcript of its own shows its price to transcribe (`transcribe_usd`, at
   `franki_speech.transcribe.USD_PER_HOUR`, an estimate of about $1 an hour that Azure's pricing page
-  didn't confirm), and a tap asks first with the length and the price. The server has Azure's fast
+  didn't confirm), and a tap asks first with the length and the price. One whose feed gives no length
+  has no price to show, so it isn't offered, and the server refuses it. The server has Azure's fast
   transcription fetch the episode's audio itself (`audioUrl`, so nothing is downloaded), in the
   background, and the app asks `/api/podcasts/transcript` until it's ready; the phrases become cues,
-  kept in `podcast_transcripts` so an episode is never paid for twice, and the cost goes in
+  kept in `podcast_transcripts` so an episode is never paid for twice (a tap on Transcribe and
+  automatic preparing share one call, `transcripts.py`, when both ask at once), and the cost goes in
   `call_costs` ("transcribe"). Then it's checked and added as any episode. Podcasts only: a video
   without subtitles would need its audio taken from YouTube, which its terms don't allow.
   A phrase can run to half a minute in Thai, so a phrase that comes with its words' times is cut into
@@ -2333,13 +2342,16 @@ video (`EpisodePane.tsx` in place of `VideoPane.tsx`).
   transcript kept before that has only whole phrases and keeps the shared-out times; the shape of the
   words in Azure's answer is unverified until a live call.
 - **Feeds are untrusted.** Read with defusedxml (no entity expansion), size-capped (15 MB a feed, 5 MB
-  a transcript), and only from a public web address, redirects included (`public_url`), so a feed
-  can't be pointed at the server's own network.
+  a transcript), and only from a public web address, redirects included, so a feed
+  can't be pointed at the server's own network. `public_url` checks what the address says; the name is
+  looked up, checked and connected to by address in `franki_speech.public_web`, which the MCP's
+  `add_audio_from_url` uses too (22 December 2026: a public name leading to a private address got
+  through).
 - **A feed that answers 403 is asked again with Chrome's TLS handshake** (`browser_get`, curl_cffi),
   once per address. Patreon's feeds sit behind Cloudflare, which refuses Python's handshake from a
   server's address whatever the headers while `curl` and a phone get through (18 December 2026).
   Only a 403 triggers it, so every other request stays plain httpx, and its redirects are checked
-  by `public_url` as any other's.
+  as any other's.
 - **It's an own text** as a video's is (`Engine.add_podcast`, sharing `_add_timed` and
   `timed_preview` with videos): cues joined into lines with their times (`video.lines_of`), kept in
   `podcast_texts`, translated and glossed, not recorded (`_make_own_part` skips a text with a video or
@@ -2658,12 +2670,18 @@ channel or playlist is the asking, for each new one.
 - **Each new episode or video is decided on once** (`auto_considered`): prepared, left for the limit, or
   left with the reason (no subtitles in the language, too long). One left for the limit isn't tried
   again next month, so a new month doesn't start by spending its limit on a backlog; it can still be
-  prepared by a tap. One already prepared by a tap counts as prepared and costs nothing.
+  prepared by a tap. One already prepared by a tap counts as prepared and costs nothing. An episode a
+  passing failure stopped (Azure busy or out of reach, a transcript's site down) isn't decided on yet:
+  it's tried again after 1, 3, 8, 20 and 30 hours (`auto_retries`, `auto_store.RETRY_AFTER`), then left
+  with the reason (22 December 2026; before, the first such failure left it for good). Azure taking
+  over ten minutes to answer isn't tried again, since it may have been paid for.
 - **Episodes are prepared by the server**, which reads each show's feed once an hour (`AutoPreparer.run_every`,
   started by the app's lifespan), at most three a show a pass (`PER_PASS`), so a season put out at once
   goes a few at a time. One with no transcript of its own is transcribed by Azure first when it's set
   up, as Transcribe does, inside the limit; without Azure it's left with that reason. Longer than two
-  hours (`MAX_EPISODE_SECONDS`) it's left, as a tap would be.
+  hours (`MAX_EPISODE_SECONDS`) it's left, as a tap would be. One whose feed doesn't say how long it is
+  counts as the longest Azure takes (five hours, about $5) when the limit is checked, and is left with
+  that reason when so long a one wouldn't fit (22 December 2026: counted as free, it went past any limit).
 - **Videos are prepared from the phone while Franki is open**, since YouTube refuses the server: at
   launch and on coming back, at most every half hour (`runAutoVideos`, called by `EpisodeAutoDownloads`
   while Videos is on), the phone lists each channel and playlist set to (`listedNow`), asks the server
@@ -2738,9 +2756,11 @@ and the line as it was said (`src/reader/heardLine.ts`).
   AnkiMobile don't play it on the back; Review's "From" box plays it from its speaker button, in place
   of the phone's voice (`RenderedCard.sourceAudioFile`).
 - **The clip** (`/api/texts/{id}/lines/{line}/clip`, `routes/clips.py`): a podcast's line is cut from
-  the episode on the show's own site by ffmpeg, which seeks with range requests rather than downloading
-  it (`podcast.episode_clipper`, from a public address only, redirects included), from 150 ms before
-  the line to 150 ms after, at most 20 seconds, leveled, and kept on disk. A Read & Listen text's line
+  the episode on the show's own site by ffmpeg, which asks for the parts it needs rather than all of it
+  (`podcast.episode_clipper`; an MP3 has no exact index, so one is read up to the line), from 150 ms before
+  the line to 150 ms after, at most 20 seconds, leveled, and kept on disk. ffmpeg would follow a
+  redirect anywhere, so it reads only from an address on the server itself (`relay.py`), which fetches
+  each part it asks for through the same check as a feed. A Read & Listen text's line
   is its own recording. A video's line has none: YouTube's player doesn't let its sound be taken.
 - **Fetched once the note is saved**, in the background, so nothing is fetched for a word that isn't
   (`useLineClip`, `keepLineClip`): Add to deck, a queued word opened from the queue, and Approve all
@@ -3549,7 +3569,9 @@ music app"), from a mock: one queue of texts and audio lessons, played through o
   only if it was asked for and its fields pass `check` (one sentence, balanced bold, no other markup,
   no `|`, `*` or em dashes); anything else is `failed` with the reason, never repaired, and a failed word
   is tried again after ten minutes, up to three tries, then waits for the owner's Try again. Which
-  words are due is read at each `GET /api/note-queue`, so a server restart picks up where it left off;
+  words are due is read at each `GET /api/note-queue`, so a server restart picks up where it left off; a row's id
+  is never used again once it's removed (`ids.py`, which every table with rows that can be deleted
+  uses), so an answer still on its way can't be filled into the next word;
   the app asks every few seconds only while some word is waiting (`useNoteQueue`, one poller for every
   screen showing the queue). **Nothing here writes an Anki note.** The server can't write notes or media
   to Anki, and the approval rule stands: a ready word opens in the note editor with its fields filled

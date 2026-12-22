@@ -20,11 +20,23 @@ API_VERSION = "2025-10-15"
 # What an hour of audio costs to transcribe, as an estimate (Azure's pricing page didn't show it).
 USD_PER_HOUR = 1.0
 # Azure's own limits: under five hours and 500 MB; a long episode takes a while.
+MAX_SECONDS = 5 * 60 * 60
 TIMEOUT_SECONDS = 600.0
 
 
 class TranscribeFailed(Exception):
-    """Azure couldn't transcribe the recording, said for the learner."""
+    """Azure couldn't transcribe the recording, said for the learner. `seconds` is how much of it was
+    transcribed, and so billed, all the same; `temporary` is that the same request may work later."""
+
+    def __init__(self, message: str, seconds: float = 0.0, temporary: bool = False) -> None:
+        super().__init__(message)
+        self.seconds = seconds
+        self.temporary = temporary
+
+
+def temporary_status(status: int) -> bool:
+    """Whether an HTTP answer says to try again later, rather than that the request won't work."""
+    return status in (408, 429) or status >= 500
 
 
 @dataclass(frozen=True)
@@ -120,13 +132,17 @@ async def transcribe(
         )
     except httpx.HTTPError as e:
         raise TranscribeFailed(
-            "Couldn't reach Azure to transcribe the episode. Try again later."
+            "Couldn't reach Azure to transcribe the episode. Try again later.",
+            # Azure had the request and took too long to answer: it may have transcribed, and billed,
+            # the episode, so this isn't worth asking for again unattended.
+            temporary=not isinstance(e, httpx.ReadTimeout),
         ) from e
     if r.status_code == 429:
-        raise TranscribeFailed("Azure is busy transcribing. Try again in a minute.")
+        raise TranscribeFailed("Azure is busy transcribing. Try again in a minute.", temporary=True)
     if r.status_code in (401, 403):
         raise TranscribeFailed(
-            "Azure refused the key. Check AZURE_SPEECH_KEY and AZURE_SPEECH_REGION in server/.env."
+            "Azure refused the key. Check AZURE_SPEECH_KEY and AZURE_SPEECH_REGION in server/.env.",
+            temporary=True,
         )
     if r.status_code != 200:
         reason = ""
@@ -135,7 +151,8 @@ async def transcribe(
         except ValueError:
             pass
         raise TranscribeFailed(
-            f"Azure couldn't transcribe the episode ({r.status_code}{': ' + reason if reason else ''})."
+            f"Azure couldn't transcribe the episode ({r.status_code}{': ' + reason if reason else ''}).",
+            temporary=temporary_status(r.status_code),
         )
     try:
         body = r.json()
@@ -145,5 +162,7 @@ async def transcribe(
         ) from e
     found = parse(body)
     if not found.phrases:
-        raise TranscribeFailed("Azure heard no words in this episode in that language.")
+        raise TranscribeFailed(
+            "Azure heard no words in this episode in that language.", found.duration_ms / 1000
+        )
     return found

@@ -7,7 +7,6 @@ grades a card or writes a note.
 """
 
 import logging
-import os
 import sqlite3
 from collections.abc import Awaitable, Callable
 from dataclasses import replace
@@ -24,6 +23,7 @@ from franki_reader.lesson_writer import LessonFailed, WriteGiven, WritePlan
 from franki_reader.register import DEFAULT, Register
 from franki_reader.speaker import voice_of
 from franki_reader.tts import TtsFailed, billed_chars
+from franki_reader.whole_file import write_whole
 
 log = logging.getLogger(__name__)
 
@@ -156,10 +156,7 @@ async def _speak_and_keep(
         # Azure billed each distinct clip once, though not if it failed part way.
         chars = sum(billed_chars(c.text) for c in lesson.clips(steps))
         path = audio_path(lessons_dir, lesson_id)
-        path.parent.mkdir(parents=True, exist_ok=True)
-        tmp = path.with_suffix(".part")
-        tmp.write_bytes(rendered.audio)
-        os.replace(tmp, path)
+        write_whole(path, rendered.audio)
     except (LessonAudioFailed, TtsFailed) as e:
         _keep_cost(conn, language, claude_usd, 0, now)
         store.fail_lesson(conn, lesson_id, _spoken_error(e))
