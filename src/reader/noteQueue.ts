@@ -5,6 +5,7 @@ import { bareNoun, bareVerb, genderOf } from '../core/gender';
 import { duplicateOf, editTextToField } from '../core/noteEditing';
 import type { WordChoice } from '../core/quickAdd';
 import type { Note, NoteType } from '../core/types';
+import { englishNounTagOf } from '../tools/englishNouns';
 import { categoryTagOf } from '../tools/frames';
 import { adoption, type Adoption } from '../wanikani/handoff';
 import { productionTags } from '../wanikani/production';
@@ -96,7 +97,7 @@ export function queuedFor(items: QueuedNote[], text: string): QueuedNote | undef
 
 /**
  * The new note a ready word starts as, for the note editor: the fields Claude wrote under the Entry,
- * and its source::, cat:: and aspect tags when it has them (the part of speech is a field, not a tag). A noun's article is left off
+ * and its source::, cat::, en:: and aspect tags when it has them (the part of speech is a field, not a tag). A noun's article is left off
  * the Entry when its Gender gives that same article (the card shows it from the Gender), and a Norwegian
  * verb's å likewise (the card shows it before a verb). A word typed the way it sounds opens on how it's
  * really written (`spelling`), with what was typed under the Entry, or, when it could be more than one
@@ -110,7 +111,7 @@ export function reviewTarget(note: QueuedNote): { deck: string; model: string; f
   // (`categoryTagOf`), when Claude said, comes too. The part of speech is not a tag: PartOfSpeech holds it,
   // and the MCP's lint (`pos-in-tags`) takes a repeat of it out of the tags.
   // A word handed off from WaniKani is tagged with its subject, which is how WaniKani's side finds its note (handoff.ts).
-  const tags = [note.heard?.tag, categoryTagOf(note.category), aspectTagOf(note.aspect), ...(note.wanikani_id ? productionTags(note.wanikani_id) : [])].filter((t): t is string => !!t);
+  const tags = [note.heard?.tag, categoryTagOf(note.category), englishNounTagOf(note.english_noun), aspectTagOf(note.aspect), ...(note.wanikani_id ? productionTags(note.wanikani_id) : [])].filter((t): t is string => !!t);
   const target = { deck: note.deck, model: QUEUED_MODEL, fields, ...(tags.length ? { tags } : {}) };
   if (needsChoice(note)) {
     const words = [{ entry: word, meaning: note.fields.Meaning ?? note.meaning }, ...(note.alternatives ?? []).map((a) => ({ entry: a.spelling, meaning: a.meaning }))];

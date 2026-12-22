@@ -1,7 +1,7 @@
 import { isOmnilanguage, speechLangFor } from './cards';
 import { studyDayStart } from './day';
 import { inheritedSetting } from './deckTree';
-import { formsOf, headword, withoutArticle, type PracticeRecord } from './forms';
+import { formsOf, headword, withoutArticle, type PracticeRecord, isFormOfWord } from './forms';
 import type { Card, DeckSettings, Note, ReviewLogEntry } from './types';
 import { keyFormValues } from './wordGrammar';
 
@@ -115,8 +115,7 @@ export function lookalikeIndex(notes: Note[]): Map<string, Set<string>> {
     const word = lookalikeForm(headword(n), lang);
     if (!word) continue;
     const forms = new Set<string>();
-    // Gender (an article) and the counting word (a different word that goes with this one) don't look like it.
-    for (const f of formsOf(n).forms) if (f.key !== 'field:Gender' && f.key !== 'field:Classifier') for (const a of f.answers) forms.add(lookalikeForm(a, lang));
+    for (const f of formsOf(n).forms.filter(isFormOfWord)) for (const a of f.answers) forms.add(lookalikeForm(a, lang));
     for (const k of keyFormValues(n.fields.KeyForms)) forms.add(lookalikeForm(k, lang));
     (byLang.get(lang) ?? byLang.set(lang, []).get(lang)!).push({ id: n.id, word, forms });
   }

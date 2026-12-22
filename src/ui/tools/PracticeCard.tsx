@@ -15,6 +15,7 @@ import { AnswerContent, Status, type Answer } from './ToolScreen';
 import type { ListenCheck } from './Listen';
 import { MarkCorrect } from '../MarkCorrect';
 import { READABLE_WIDTH } from '../../core/wide';
+import { useRomanFace } from '../Romanization';
 
 /**
  * A Practice tool built like Review's card: one sheet that fills the space between the header and
@@ -47,6 +48,8 @@ export function PracticeCard({ questionKey, cardKey, swipe, motion, onMark, onTa
   /** The answer, under a divider; none until it's shown. */
   back?: React.ReactNode;
 }) {
+  // Romanization opened on the last question closes on this one.
+  useRomanFace(questionKey);
   const c = useTheme();
   return (
     <View style={{ flex: 1 }}>

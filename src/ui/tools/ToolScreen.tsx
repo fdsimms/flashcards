@@ -24,6 +24,7 @@ import { keyboardPadding } from '../useKeyboardInset';
 import { PlayPill } from '../PlayButton';
 import { MarkButtons } from './PracticeCard';
 import { stopSpeechIfRunning, usePhoneSpeech } from '../usePhoneSpeech';
+import { RomanizationButton, SettingRomanization, useRomanShown } from '../Romanization';
 
 /**
  * What every Practice tool's screen shares: the language menu in the header, Another one and Show
@@ -144,6 +145,7 @@ export function ToolScreen({ tool, language, onLanguage, shown, onRandomize, onS
   const text = useTextFont(language);
   const openSettings = () => router.push({ pathname: '/settings-page', params: { page: 'practice' } });
   return (
+    <SettingRomanization>
     <View style={{ flex: 1, paddingBottom: keyboardPadding(keyboard, insets.bottom) }}>
     <Screen
       title={tool.title}
@@ -192,6 +194,7 @@ export function ToolScreen({ tool, language, onLanguage, shown, onRandomize, onS
       )}
     </Screen>
     </View>
+    </SettingRomanization>
   );
 }
 
@@ -233,12 +236,14 @@ export function AnswerContent({ answer, rule, onPlay, centered }: { answer: Answ
   const c = useTheme();
   const ja = useJapaneseFont();
   const speech = useToolSpeech();
+  const romanShown = useRomanShown();
   return (
     <Reveal style={{ gap: space.m }}>
       <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space.m }}>
         <View style={{ flex: 1, gap: space.xs }}>
           <Text selectable accessibilityLanguage={speech} style={{ ...type.cardBack, color: c.text, textAlign: centered ? 'center' : 'left', ...ja(answer.everyday.text) }}>{answer.everyday.text}</Text>
-          {answer.everyday.roman ? <Text accessibilityLanguage={romanLanguage(answer.everyday.roman, speech)} style={{ ...type.subhead, color: c.textSecondary, textAlign: centered ? 'center' : 'left', ...ja(answer.everyday.roman) }}>{answer.everyday.roman}</Text> : null}
+          {answer.everyday.roman && romanShown ? <Text accessibilityLanguage={romanLanguage(answer.everyday.roman, speech)} style={{ ...type.subhead, color: c.textSecondary, textAlign: centered ? 'center' : 'left', ...ja(answer.everyday.roman) }}>{answer.everyday.roman}</Text> : null}
+          {answer.everyday.roman ? <RomanizationButton /> : null}
         </View>
         {centered ? null : <PlayButton label="Play the answer" onPress={() => onPlay(answer.everyday)} />}
       </View>
@@ -288,27 +293,31 @@ export function Ways({ title, phrases, onPlay }: { title: string; phrases: Phras
   const c = useTheme();
   const ja = useJapaneseFont();
   const speech = useToolSpeech();
+  const romanShown = useRomanShown();
   return (
     <View style={{ gap: space.s, borderTopWidth: hairline, borderTopColor: c.border, paddingTop: space.m }}>
       <Text style={{ ...type.overline, color: c.textSecondary }}>{title}</Text>
-      {phrases.map((p) => (
+      {phrases.map((p) => {
+        const roman = romanShown ? p.roman : undefined;
+        return (
         <Tappable
           key={p.text}
           onPress={() => { haptic.tap(); onPlay(p); }}
           accessibilityRole="button"
-          accessibilityLabel={`Play ${[p.text, p.roman, p.note].filter(Boolean).join(', ')}`}
+          accessibilityLabel={`Play ${[p.text, roman, p.note].filter(Boolean).join(', ')}`}
           scaleTo={0.99}
           style={{ flexDirection: 'row', alignItems: 'center', gap: space.m, minHeight: MIN_TAP }}
         >
           <View style={{ flex: 1, gap: space.xs }}>
             <Text accessibilityLanguage={speech} style={{ ...type.body, color: c.text, ...ja(p.text) }}>{p.text}</Text>
-            {p.roman || p.note ? (
-              <Text style={{ ...type.footnote, color: c.textSecondary, ...ja(p.roman ?? '') }}>{[p.roman, p.note].filter(Boolean).join('\n')}</Text>
+            {roman || p.note ? (
+              <Text style={{ ...type.footnote, color: c.textSecondary, ...ja(roman ?? '') }}>{[roman, p.note].filter(Boolean).join('\n')}</Text>
             ) : null}
           </View>
           <Icon name="speaker.wave.2.fill" size={16} color={c.accent} />
         </Tappable>
-      ))}
+        );
+      })}
     </View>
   );
 }

@@ -14,6 +14,7 @@ import { space, type, useTheme } from '../theme';
 import { CalendarMonth, dateLabel, dateWords } from './CalendarMonth';
 import { RuleLine, Status, Ways } from './ToolScreen';
 import { romanLanguage } from '../../core/script';
+import { RomanizationButton, RomanOnly, useRomanShown } from '../Romanization';
 
 /**
  * Saying dates besides saying it aloud: pick the phrase, type it, or read the phrase and tap the
@@ -213,8 +214,10 @@ export function TypeField({ quiz, language }: { quiz: DateQuiz; language: Langua
 /** Type it, once checked: what was right and what to fix, under the card's divider. */
 export function TypeBack({ quiz, saying, rule, onPlay }: { quiz: DateQuiz; saying: DateSaying | undefined; rule: string | undefined; onPlay: (p: Phrase) => void }) {
   const c = useTheme();
+  const romanShown = useRomanShown();
   const { checked } = quiz;
   if (!checked || !saying) return null;
+  const under = [romanShown ? checked.expected.roman : undefined, checked.expected.note].filter(Boolean).join('\n');
   return (
     <View style={{ gap: space.m }}>
       <View style={{ alignItems: 'center' }}>
@@ -236,9 +239,8 @@ export function TypeBack({ quiz, saying, rule, onPlay }: { quiz: DateQuiz; sayin
         {checked.verdict === 'exact' ? <Marked speech={LANGUAGES[quiz.language].speech} segments={checked.correct} color={c.countDue} /> : (
           <Block title="Correct"><Marked speech={LANGUAGES[quiz.language].speech} segments={checked.correct} color={c.countDue} /></Block>
         )}
-        {checked.expected.roman || checked.expected.note ? (
-          <Text style={{ ...type.subhead, color: c.textSecondary, textAlign: 'center' }}>{[checked.expected.roman, checked.expected.note].filter(Boolean).join('\n')}</Text>
-        ) : null}
+        {under ? <Text style={{ ...type.subhead, color: c.textSecondary, textAlign: 'center' }}>{under}</Text> : null}
+        {checked.expected.roman ? <RomanizationButton /> : null}
       </View>
       {checked.verdict !== 'exact' && rule ? <RuleLine rule={rule} /> : null}
       <Ways title="Also accepted" phrases={acceptedForms(saying).filter((p) => p.text !== checked.expected.text)} onPlay={onPlay} />
@@ -261,7 +263,7 @@ export function PickChoices({ quiz }: { quiz: DateQuiz }) {
           label={o.phrase.text}
           lang={speech}
         >
-          {answered && o.phrase.roman ? <Text accessibilityLanguage={romanLanguage(o.phrase.roman, speech)} style={{ ...type.footnote, color: c.textSecondary }}>{o.phrase.roman}</Text> : null}
+          {answered && o.phrase.roman ? <RomanOnly><Text accessibilityLanguage={romanLanguage(o.phrase.roman, speech)} style={{ ...type.footnote, color: c.textSecondary }}>{o.phrase.roman}</Text></RomanOnly> : null}
         </AnswerChoice>
       ))}
     </View>
@@ -277,6 +279,7 @@ export function PickBack({ quiz, rule }: { quiz: DateQuiz; rule: string | undefi
         {wrong ? <Status tone="bad">{`Incorrect. That phrase is ${dateLabel(wrong.date)}.`}</Status> : <Status tone="good">Right.</Status>}
       </View>
       {wrong && rule ? <RuleLine rule={rule} /> : null}
+      {quiz.options.some((o) => o.phrase.roman) ? <RomanizationButton /> : null}
     </View>
   );
 }
@@ -290,7 +293,7 @@ export function TapFront({ quiz, saying, date, weekStartsOn }: { quiz: DateQuiz;
     <View style={{ gap: space.l, width: '100%' }}>
       <View style={{ gap: space.xs, alignItems: 'center' }}>
         <Text selectable accessibilityLanguage={LANGUAGES[quiz.language].speech} style={{ ...type.cardBack, color: c.text, textAlign: 'center' }}>{saying.everyday.text}</Text>
-        {answered && saying.everyday.roman ? <Text accessibilityLanguage={romanLanguage(saying.everyday.roman, LANGUAGES[quiz.language].speech)} style={{ ...type.subhead, color: c.textSecondary, textAlign: 'center' }}>{saying.everyday.roman}</Text> : null}
+        {answered && saying.everyday.roman ? <><RomanOnly><Text accessibilityLanguage={romanLanguage(saying.everyday.roman, LANGUAGES[quiz.language].speech)} style={{ ...type.subhead, color: c.textSecondary, textAlign: 'center' }}>{saying.everyday.roman}</Text></RomanOnly><RomanizationButton /></> : null}
       </View>
       <CalendarMonth
         date={quiz.view}

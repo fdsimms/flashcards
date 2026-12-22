@@ -39,6 +39,8 @@ import { keyboardPadding, useKeyboardInset } from '../useKeyboardInset';
 import type { CardMotion } from '../SwipeCard';
 import { MarkButtons, PracticeCard, useSwipeSetting } from '../tools/PracticeCard';
 import { LineWordRow } from './LineWords';
+import { useApp } from '../AppContext';
+import { RomanizationButton, RomanizationProvider, RomanOnly } from '../Romanization';
 
 /** Whether a round id is a line's (a talking point's, or a phrase's), not a note's. */
 const isLineId = (id: string) => isLineRoundId(id) || isPhraseRoundId(id);
@@ -82,11 +84,15 @@ export function CramRound({ repo, id, onDone }: { repo: NoteStore; id: string; o
   // Counts answers, so the screen resets for the next showing even when it is the same word again
   // (Missed it on the last word left puts that word straight back).
   const [turn, setTurn] = useState(0);
+  // Settings, Show romanization and translation: whether a card here shows them without a tap, as in Review.
+  const app = useApp();
+  const [showHints, setShowHints] = useState(false);
 
   useEffect(() => {
     repo.listNoteTypes().then(setNoteTypes, () => undefined);
     repo.thaiTextSize().then(setThaiSize, () => undefined);
   }, [repo]);
+  useEffect(() => { app.repo.showCardHints().then(setShowHints, () => undefined); }, [app.repo]);
   // The round is made once, from the words as they are when it opens.
   useEffect(() => {
     if (round || !cram || !collection.loaded) return;
@@ -285,7 +291,7 @@ export function CramRound({ repo, id, onDone }: { repo: NoteStore; id: string; o
         <View style={{ alignItems: 'center', gap: space.s }}>
           {line.kind === 'answer' ? <Text style={{ ...type.overline, color: c.textSecondary, ...centered }}>Your answer, ready</Text> : null}
           <Text accessibilityLanguage={lineSpeech} style={{ ...type.title, color: c.text, ...centered }}>{line.text}</Text>
-          {line.reading ? <Text style={{ ...type.subhead, color: c.textSecondary, ...centered }}>{line.reading}</Text> : null}
+          {line.reading ? <><RomanOnly><Text style={{ ...type.subhead, color: c.textSecondary, ...centered }}>{line.reading}</Text></RomanOnly><RomanizationButton /></> : null}
           {line.kind === 'answer' ? <Text style={{ ...type.subhead, color: c.textSecondary, ...centered }}>{line.english}</Text> : null}
         </View>
         {line.kind === 'answer' && typed.trim() ? <Help>{`${spokenIn ? 'You said' : 'Yours'}: ${typed.trim()}`}</Help> : null}
@@ -306,12 +312,12 @@ export function CramRound({ repo, id, onDone }: { repo: NoteStore; id: string; o
     front = (
       <View style={{ gap: space.m }}>
         <Text style={{ ...type.overline, color: c.textSecondary, ...centered }}>{language ? `Say it in ${languageName(language)}` : 'Say the word'}</Text>
-        <Side key={`${note.id}-front`} side={rendered.front} which="front" revealed={revealed} showHints={revealed} thaiSize={thaiSize} speechLang={rendered.speechLang} />
+        <Side key={`${note.id}-front`} side={rendered.front} which="front" revealed={revealed} showHints={showHints || revealed} thaiSize={thaiSize} speechLang={rendered.speechLang} />
       </View>
     );
     back = revealed ? (
       <View style={{ gap: space.m }}>
-        <Side key={`${note.id}-back`} side={rendered.back} which="back" showHints thaiSize={thaiSize} speechLang={rendered.speechLang} gloss={glossFor(reverse, note)} />
+        <Side key={`${note.id}-back`} side={rendered.back} which="back" showHints={showHints} thaiSize={thaiSize} speechLang={rendered.speechLang} gloss={glossFor(reverse, note)} />
         {comparison ? <TypedDiff comparison={comparison} showExpected={false} lang={rendered.speechLang} typedLabel={spokenIn ? 'You said' : 'Yours'} /> : null}
       </View>
     ) : undefined;
@@ -327,6 +333,7 @@ export function CramRound({ repo, id, onDone }: { repo: NoteStore; id: string; o
   };
   const swipe = swipeOn && revealed;
   return (
+    <RomanizationProvider always={showHints}>
     <View style={{ flex: 1, paddingBottom: revealed ? 0 : keyboardPadding(keyboard, insets.bottom) }}>
     <Screen
       title="Practice"
@@ -365,6 +372,7 @@ export function CramRound({ repo, id, onDone }: { repo: NoteStore; id: string; o
       />
     </Screen>
     </View>
+    </RomanizationProvider>
   );
 }
 
