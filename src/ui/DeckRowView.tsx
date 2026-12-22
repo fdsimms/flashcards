@@ -5,7 +5,7 @@ import { leadingEmoji } from '../core/deckBadge';
 import { sameShownRow } from '../core/deckTree';
 import { tapGuard } from '../core/tapGuard';
 import { useDeckTint } from './useDeckTint';
-import { DISCLOSURE, ROW_PAD } from './deckLayout';
+import { BADGE, badgeSize, DISCLOSURE, guideX, ROW_PAD, rowIndent } from './deckLayout';
 import { haptic } from './haptics';
 import { Icon, SwipeAction, SwipeToReveal, Tappable, Text } from './kit';
 import { RollingNumber, useReduceMotion } from './motion';
@@ -48,18 +48,20 @@ function Stat({ value, label, color, fill }: { value: number; label: string; col
 }
 
 /** The emoji a deck's name starts with, on a soft tile in the deck's own tint (`deckTint`). */
-function DeckBadge({ deck, emoji }: { deck: string; emoji: string }) {
+function DeckBadge({ deck, emoji, size = BADGE }: { deck: string; emoji: string; size?: number }) {
   const tintOf = useDeckTint();
+  const small = size < BADGE;
   return (
-    <View style={{ width: BADGE, height: BADGE, borderRadius: radius.m, ...smooth, backgroundColor: tintOf(deck), alignItems: 'center', justifyContent: 'center' }}>
+    <View style={{ width: size, height: size, borderRadius: small ? radius.s : radius.m, ...smooth, backgroundColor: tintOf(deck), alignItems: 'center', justifyContent: 'center' }}>
       {/* Not scaled with the text size: it's the deck's mark, and a fixed tile has to hold it. */}
-      <Text allowFontScaling={false} style={{ fontSize: 20 }}>{emoji}</Text>
+      <Text allowFontScaling={false} style={{ fontSize: small ? 15 : 20 }}>{emoji}</Text>
     </View>
   );
 }
-const BADGE = 36;
 /** The red minus dot on a deck row while editing; its tap target is MIN_TAP around it. */
 const DELETE_DOT = 22;
+/** How far Edit mode's delete button pushes the rest of a row over, its gap included. */
+const DELETE_LEAD = MIN_TAP - (MIN_TAP - DELETE_DOT) / 2 + space.s;
 
 /** A deck as the small pill that follows the finger while it's dragged (DeckDrag.tsx): its mark and its name. */
 export function DeckChip({ row }: { row: ShownRow }) {
@@ -109,13 +111,10 @@ export function DeckRowView({ row, first, picked = false, toggleSlot = false, de
   const tinted = row.depth === 0 && row.hasSubdecks;
   const base = tinted ? c.fill : c.surface;
   const onWell = tinted ? c.surface : c.fill;
-  // Rows aren't indented, so a deck inside a subdeck says which one. Editing says it for every
-  // subdeck: dragging one sideways moves it between decks, and the list alone doesn't show where.
-  const parts = row.deck.split('::');
-  const inDeck = row.depth >= (editing ? 1 : 2) ? `in ${parts[parts.length - 2]}` : '';
-  // One line under the name, only what words must say (WaniKani's level, or the deck it's in); a deck's
-  // card counts by state are on Deck counts, in its long-press menu.
-  const line = detail ? detail.text : inDeck;
+  const indent = rowIndent(row.depth);
+  // The one line under the name that only words can say (WaniKani's level); a deck's card counts by
+  // state are on Deck counts, in its long-press menu.
+  const line = detail?.text;
   const badge = leadingEmoji(row.name);
   // The line stays short; at the cap it turns warning-colored, and VoiceOver also hears that new cards wait.
   const gateLine = row.gate ? `${row.gate.inProgress} of ${row.gate.cap} in progress` : null;
@@ -133,11 +132,15 @@ export function DeckRowView({ row, first, picked = false, toggleSlot = false, de
       onAccessibilityAction={(e) => onStep?.(e.nativeEvent.actionName === 'moveUp' ? -1 : 1)}
       style={({ pressed }) => ({
         flexDirection: 'row', alignItems: 'center', gap: space.s,
-        minHeight: MIN_TAP + space.xl, paddingVertical: space.m, paddingRight: space.xs, paddingLeft: ROW_PAD,
+        minHeight: MIN_TAP + space.xl, paddingVertical: space.m, paddingRight: space.xs, paddingLeft: ROW_PAD + indent,
         backgroundColor: pressed ? onWell : picked ? c.accentFill : base,
       })}
     >
-      {first ? null : <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: space.l, right: 0, height: hairline, backgroundColor: c.border }} />}
+      {first ? null : <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: space.l + indent, right: 0, height: hairline, backgroundColor: c.border }} />}
+      {/* A line down from each parent's mark that this deck is indented under. */}
+      {Array.from({ length: Math.max(0, row.depth - 1) }, (_, i) => (
+        <View key={i} pointerEvents="none" style={{ position: 'absolute', top: 0, bottom: 0, left: guideX(i + 1) - 1 + (editing ? DELETE_LEAD : 0), width: 2, backgroundColor: c.border }} />
+      ))}
       {editing ? (
         <Tappable
           onPress={() => { haptic.tap(); onDelete?.(); }}
@@ -153,9 +156,9 @@ export function DeckRowView({ row, first, picked = false, toggleSlot = false, de
           </View>
         </Tappable>
       ) : null}
-      {badge.emoji ? <DeckBadge deck={row.deck} emoji={badge.emoji} /> : null}
+      {badge.emoji ? <DeckBadge deck={row.deck} emoji={badge.emoji} size={badgeSize(row.depth)} /> : null}
       <View style={{ flex: 1, gap: space.xs }}>
-        <Text numberOfLines={2} style={{ ...(row.depth === 0 ? type.headline : type.callout), color: c.text }}>{badge.rest}</Text>
+        <Text numberOfLines={2} style={{ ...(row.depth < 2 ? type.headline : type.callout), color: c.text }}>{badge.rest}</Text>
         {line ? <Text style={{ ...type.footnote, color: detail?.warning ? c.warning : c.textSecondary }}>{line}</Text> : null}
         {below}
         {gateLine ? (

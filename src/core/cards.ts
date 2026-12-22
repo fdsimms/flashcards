@@ -296,6 +296,16 @@ export function autoplayFor(card: RenderedCard, revealed: boolean, presetAutopla
 /** The line under a counter's front, on both the forward and the reverse card: which kind of word the card asks for. */
 export const COUNTER_CUE = 'Counter word';
 
+/** A Russian or Polish note's aspect, from its tags (aspectTags.ts). */
+function noteAspect(note: Note): Aspect | undefined {
+  return ASPECT_LANGUAGES.includes(speechLangFor(note)?.slice(0, 2) ?? '') ? aspectOfTags(note.tags) : undefined;
+}
+
+/** The aspect a verb's reverse front names (`ASPECT_CUE`), or undefined when it names none. */
+export function cuesAspect(note: Note): Aspect | undefined {
+  return htmlToText(note.fields.PartOfSpeech ?? '').trim().toLowerCase() === 'verb' ? noteAspect(note) : undefined;
+}
+
 /** The line under a Russian or Polish verb's reverse front: which aspect the answer is. */
 export const ASPECT_CUE: Record<Aspect, string> = { perfective: 'Perfective', imperfective: 'Imperfective' };
 
@@ -332,7 +342,7 @@ function renderOmnilanguage(note: Note, kind: CardKind, wanted?: string): Render
   // A Thai word's syllable-starting consonants by class (thaiClass.ts), colored once the answer shows; only where its tones read certainly.
   const classes = isThai && translit ? thaiClassSpans(entry, translit) : undefined;
   // A Russian or Polish verb's aspect, from its tags: a chip on the answer, its partner in the Grammar box in the other's color.
-  const aspect = ASPECT_LANGUAGES.includes(lang2) ? aspectOfTags(note.tags) : undefined;
+  const aspect = noteAspect(note);
   const pronunciation = t(note, 'Pronunciation');
   // A Russian word with its stress mark (the Stress field, filled by the MCP's fill_stress): on an answer only, since text is never written with it.
   const stressed = t(note, 'Stress');
@@ -462,7 +472,7 @@ function renderOmnilanguage(note: Note, kind: CardKind, wanted?: string): Render
     pushIf(front, wanted ?? '', undefined, undefined, undefined, { role: 'wanted' });
     // A Russian or Polish verb's aspect (czytać or przeczytać, both "to read"): the pair share a meaning, and the
     // synonym line above can't name one that contains the other, so the front says which of the two is wanted.
-    if (aspect && t(note, 'PartOfSpeech').toLowerCase() === 'verb') pushIf(front, ASPECT_CUE[aspect], undefined, undefined, undefined, { role: 'wanted', aspect });
+    if (aspect && cuesAspect(note)) pushIf(front, ASPECT_CUE[aspect], undefined, undefined, undefined, { role: 'wanted', aspect });
     pushIf(front, maskWord(t(note, 'LeechHint'), entry), undefined);
     // The word is the answer, so it's shown with its stress mark where the note has one, and a noun with what the
     // front asked of it on the same line: its article, plural, genitive or classifier (nounAnswer.ts).

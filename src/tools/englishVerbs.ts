@@ -109,7 +109,7 @@ export function graded(phrase: string, superlative: boolean): string {
   return gradeOf(text)[superlative ? 1 : 0];
 }
 
-const PLURAL_IRREGULAR: Readonly<Record<string, string>> = { person: 'people', child: 'children', man: 'men', woman: 'women', foot: 'feet', tooth: 'teeth', mouse: 'mice', fish: 'fish', sheep: 'sheep', rice: 'rice', water: 'water', bread: 'bread', money: 'money' };
+const PLURAL_IRREGULAR: Readonly<Record<string, string>> = { mango: 'mangoes', tomato: 'tomatoes', potato: 'potatoes', person: 'people', child: 'children', man: 'men', woman: 'women', foot: 'feet', tooth: 'teeth', mouse: 'mice', fish: 'fish', sheep: 'sheep', rice: 'rice', water: 'water', bread: 'bread', money: 'money' };
 
 /** A noun's plural, for a frame that counts it ("Two coffees, please."): "glass" is "glasses", "cherry" is "cherries", "ice cream" is "ice creams". Only the last word changes, and a word with no plural ("rice") stays as it is. */
 export function pluralOf(phrase: string): string {

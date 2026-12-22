@@ -9,7 +9,8 @@ import { answerLook, Button, Card, Icon, Tappable, Text, TextInput } from '../ki
 import { radius, smooth, space, type, useTheme } from '../theme';
 
 /**
- * One question of a weekly test: picked from its choices or typed, then the answer shown with its English and why.
+ * One question of a weekly test: picked from its choices or typed, then the answer shown with why. Its English is shown from
+ * the start, except for a sentence to type as heard.
  * `onAnswer` is told once, when it's answered; `onNext` moves on. `onOpenPoint`, where given, opens the grammar point
  * a missed question was about.
  */
@@ -37,9 +38,10 @@ export function TestQuestionView({ q, language, onAnswer, onNext, onPlay, onOpen
   };
 
   const gap = q.before !== undefined || q.after !== undefined;
-  // The translation goes under the sentence it translates: the one above the choices, or, where the choices are the sentences, the right one.
   const sentenceShown = gap || !!q.lines?.length || !!q.speak;
-  const translation = answered && q.english ? <Text selectable style={{ ...type.body, color: c.textSecondary }}>{q.english}</Text> : null;
+  // Under the sentence from the start, since it says which word is asked for (a Thai sentence often reads right with
+  // more than one). A sentence to type as heard shows it only once answered.
+  const translation = q.english && (answered || !q.speak) ? <Text selectable style={{ ...type.body, color: c.textSecondary }}>{q.english}</Text> : null;
   const point = q.topic.key.startsWith('grammar:') ? q.topic.key.slice('grammar:'.length) : undefined;
 
   return (
@@ -51,7 +53,7 @@ export function TestQuestionView({ q, language, onAnswer, onNext, onPlay, onOpen
           {q.context?.map((line, i) => <Text key={i} style={{ ...type.body, color: c.textSecondary }}>{line}</Text>)}
         </Card>
       ) : null}
-      {sentenceShown ? (
+      {sentenceShown || translation ? (
         <View style={{ gap: space.xs }}>
           {gap ? (
             <Text style={{ ...type.headline, color: c.text }}>
@@ -83,7 +85,6 @@ export function TestQuestionView({ q, language, onAnswer, onNext, onPlay, onOpen
                 style={{ ...answerLook(c, state), paddingVertical: space.m, paddingHorizontal: space.l }}
               >
                 <Text style={{ ...type.body, color: c.text }}>{choice}</Text>
-                {!sentenceShown && choice === q.answer ? translation : null}
               </HoverPressable>
             );
           })}

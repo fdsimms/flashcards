@@ -880,7 +880,7 @@ aloud is never heard by the phone.
   a phrase again, Start over, Loop (19 November 2026, the owner's request: played to its end, the
   lesson starts again from 0:00; `useLessonLoop.ts`, kept on the shared player so it holds in the
   mini-player, off each time a lesson opens unless it's the one playing), the lock screen's controls, and the phrases and conversation behind a row, hidden
-  until asked for so the lesson can be heard first. Background playback is on only once it plays; playing it stops Play all on the mini-player, and only opening it leaves Play all going. **A lesson plays on the reader's shared player** (`useReaderPlayer.tsx`, 18 November 2026, the owner's request): leaving the lesson while it plays hands it to the tab bar's mini-player (title, play or pause, the next item in Up Next, its seek line; back and forward 15 seconds and Stop are on Now Playing since Up Next, below), a tap on the pill opens Now Playing, which opens the lesson where it is (`resumeLesson`), and the reader or another lesson playing takes the player back and stops it. A paused or finished lesson stops on leaving, as the reader does without Play all. The listening Live Activity (lock screen and Dynamic Island, `targets/listening-activity/`) has Start over and Loop on either side of its back, play and forward buttons, for a text or a lesson alike, with Loop filled while on.
+  until asked for so the lesson can be heard first. Background playback is on only once it plays; playing it stops Play all on the mini-player, and only opening it leaves Play all going. **A lesson plays on the reader's shared player** (`useReaderPlayer.tsx`, 18 November 2026, the owner's request): leaving the lesson while it plays hands it to the tab bar's mini-player (title, play or pause, the next item in Up Next, its seek line; back and forward 15 seconds and Stop are on Now Playing since Up Next, below), a tap on the pill opens Now Playing, which opens the lesson where it is (`resumeLesson`), and the reader or another lesson playing takes the player back and stops it. A paused or finished lesson stops on leaving, as the reader does without Play all. The listening Live Activity (lock screen and Dynamic Island, `targets/listening-activity/`) has Start over and Loop on either side of its back, play and forward buttons, with Loop filled while on. **The activity is for Read & Listen texts only** (21 December 2026, the owner): a lesson and a podcast episode have iOS's Now Playing card, which already has their controls, so ours was a second card. They lose Start over and Loop on the lock screen. Its bar is the line's, with the time played and left beside it.
 - **The dialogue is held to words the learner knows** (16 November 2026, the owner: the closing
   dialogue was made of words never taught). It is played first and acted out last, so
   `lesson.unfamiliar_words` checks each line against the deck's checker (`engine.snapshot`: studied
@@ -2410,7 +2410,7 @@ preparing within a monthly limit come after it.
   The button's label and the line under it follow the episode's state (`readAlongAsk`, read once as Now
   Playing opens): Read along, Being prepared, Add to Listen, "Transcribe for reading along ($0.54)", or
   disabled when it has no transcript. The line is there only where it says something the label doesn't
-  (the price, why it's disabled), so a prepared episode shows the button alone. Until the server
+  (that there's no transcript, why it's disabled), so a prepared episode shows the button alone. Until the server
   answers it is a plain Read along with no line, and a tap opens the show at the episode as before.
 - **Places are kept apart from the queue** (`src/reader/episodePlaces.ts`, `episode-places.json` on the
   phone, the latest 200): every 15 seconds while it plays, when it stops, and on Watch too. Up Next,
@@ -2667,6 +2667,10 @@ swipe to select several "à la dundundun").
   plays the list in a shuffled order (`shuffledIds`, held with the list), and the queue holds every video
   but the archived (`watchQueue`), prepared or not, so the next one plays when one ends. The bar under
   Watch says where it is ("2 of 206").
+- **An Up next card sits above the list** (`UpNextCard.tsx`, the owner's choice from a mock, 22 December
+  2026): the video Play starts, Play and Shuffle, and the bar with "0 of 206 watched", with Sort, Filter
+  and Hide watched under the card. A show's page has the same card with Play or Resume, no thumbnail and no
+  Shuffle.
 - **Selecting several** (`useRowSelection`, `SelectionBar.tsx`, `PaintSelection.tsx`, from dundundun's
   `RowSelection`): a swipe to the left on a row (a full swipe picks it at once), Select in the row's menu, or
   Select videos (episodes) in the header's ⋯ menu starts it. Each row then has a circle, a finger run down

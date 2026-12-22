@@ -19,6 +19,7 @@ import { drawFromBag } from '../../tools/drillSeenStorage';
 import { useMarks } from './useMarks';
 import { useRetries } from './useRetries';
 import { romanLanguage } from '../../core/script';
+import { RomanizationButton, RomanOnly } from '../Romanization';
 
 const MODES: { value: CountMode; label: string }[] = [{ value: 'say', label: 'Say it' }, { value: 'pick', label: 'Pick' }];
 
@@ -119,7 +120,7 @@ export function CountingTool({ tool, repo, params }: ToolScreenProps) {
         <Text maxFontSizeMultiplier={1.5} style={{ ...type.largeTitle, fontSize: 48, fontVariant: ['tabular-nums'], color: c.text }}>{question?.n}</Text>
         {noun ? <Text selectable accessibilityLanguage={LANGUAGES[language].speech} style={{ ...type.cardFront, color: c.text, flexShrink: 1 }}>{noun.cue.text}</Text> : null}
       </View>
-      {noun?.cue.roman ? <Text accessibilityLanguage={romanLanguage(noun.cue.roman, LANGUAGES[language].speech)} style={{ ...type.subhead, color: c.textSecondary }}>{noun.cue.roman}</Text> : null}
+      {noun?.cue.roman ? <><RomanOnly><Text accessibilityLanguage={romanLanguage(noun.cue.roman, LANGUAGES[language].speech)} style={{ ...type.subhead, color: c.textSecondary }}>{noun.cue.roman}</Text></RomanOnly><RomanizationButton /></> : null}
       {noun ? <Text style={{ ...type.subhead, color: c.text }}>{nounGloss(noun)}</Text> : null}
     </View>
   );
@@ -132,6 +133,8 @@ export function CountingTool({ tool, repo, params }: ToolScreenProps) {
       <View style={{ gap: space.m }}>
         {missedPick ? <Status tone="bad">{`Incorrect. It's ${choiceText(choices[correct], !!counting?.pickByReading)}.`}</Status> : <Status tone="good">Right.</Status>}
         {missedPick && rule ? <RuleLine rule={rule} /> : null}
+        {/* By reading, the choices are the readings themselves, so nothing is hidden. */}
+        {!counting?.pickByReading && choices.some((p) => p.roman) ? <RomanizationButton /> : null}
       </View>
     );
   }
@@ -213,7 +216,7 @@ function Choices({ speech, choices, correct, picked, byReading, onChoose }: {
           label={choiceText(p, byReading)}
           lang={speech}
         >
-          {answered && p.roman ? <Text accessibilityLanguage={byReading ? speech : romanLanguage(p.roman, speech)} style={{ ...type.footnote, color: c.textSecondary }}>{byReading ? p.text : p.roman}</Text> : null}
+          {answered && p.roman ? (byReading ? <Text accessibilityLanguage={byReading ? speech : romanLanguage(p.roman, speech)} style={{ ...type.footnote, color: c.textSecondary }}>{byReading ? p.text : p.roman}</Text> : <RomanOnly><Text accessibilityLanguage={byReading ? speech : romanLanguage(p.roman, speech)} style={{ ...type.footnote, color: c.textSecondary }}>{byReading ? p.text : p.roman}</Text></RomanOnly>) : null}
         </AnswerChoice>
       ))}
     </View>
