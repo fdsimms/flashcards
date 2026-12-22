@@ -3,6 +3,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Alert, Image, Linking, ScrollView, View } from 'react-native';
 import type { Api, GlossLanguage } from '../../reader/api';
 import { failureText } from '../../core/failure';
+import { firstRows } from '../../core/renderWindow';
 import { emptyLine, VIDEO_FILTERS, VIDEO_SORTS, videoViewOf, viewVideos } from '../../reader/episodeView';
 import { glossInfo } from '../../reader/languages';
 import { MAX_BATCH, prepareLabel, skippedNote } from '../../reader/library';
@@ -12,12 +13,14 @@ import { fetchVideoCaptions } from '../../reader/youtubeCaptions';
 import type { Playlist, PlaylistVideo } from '../../reader/youtubePlaylist';
 import { showActionSheet } from '../actionSheet';
 import { haptic } from '../haptics';
-import { Button, Group, Help, Screen, SwipeAction, SwipeToReveal, Text, TextButton } from '../kit';
+import { Button, Group, Help, Screen, Text, TextButton } from '../kit';
 import { PaintSelectionProvider } from '../PaintSelection';
 import { SelectionBar, selectionToolbar } from '../SelectionBar';
 import { radius, readable, smooth, space, type, useTheme } from '../theme';
 import { useOpenOnce } from '../useOpenOnce';
+import { useRenderWindow } from '../useRenderWindow';
 import { useRowSelection } from '../useRowSelection';
+import { useStableCallback } from '../useStableCallback';
 import { EpisodeViewBar } from './EpisodeViewBar';
 import { BatchProgress, BatchReview } from './LibraryBatch';
 import { useAutoPrepareSwitch } from './useAutoPrepareSwitch';
@@ -25,15 +28,12 @@ import { setEpisodesArchived, setVideoView, useEpisodeListState } from './useEpi
 import type { FollowDetails, FollowedVideos } from './useFollowedVideos';
 import { usePrepareBatch } from './usePrepareBatch';
 import { setVideoWatched, useWatchedVideos } from './useWatchedVideos';
-import { VideoRow } from './VideoRow';
+import { VideoListRow } from './VideoRow';
 import { setWatchList } from './watchList';
 import { youtubeFetch } from './youtubeFetch';
 
 /** How often the list asks which videos are done while any is being prepared. */
 const PREPARING_POLL_MS = 5000;
-
-/** Wide enough for the Select panel's icon and name. */
-const SWIPE_WIDTH = 92;
 
 /**
  * A playlist's or a channel's videos as a page (docs/read-and-listen/architecture.md, "Playlists, channels and shows as pages"), watched
@@ -67,6 +67,7 @@ export function VideoList({ api, language, list, kind, cover, follows, details, 
   const [shelf, setShelf] = useState<Map<string, ShelfEntry>>(new Map());
   const batch = usePrepareBatch();
   const select = useRowSelection();
+  const drawn = useRenderWindow();
   // How the list is ordered and narrowed, and which videos are archived out of it (kept on the phone, per list).
   const listState = useEpisodeListState();
   const view = videoViewOf(listState, list.id);
@@ -175,52 +176,44 @@ export function VideoList({ api, language, list, kind, cover, follows, details, 
   const rest = newOnes.length ? shown.filter((v) => !fresh.has(v.id)) : shown;
   const left = skippedNote(batch.skipped);
 
-  const row = (v: PlaylistVideo & { published?: string }) => {
+  const openChange = useStableCallback((id: string, open: boolean) => setOpenId(open ? id : null));
+  const pick = useStableCallback((id: string) => { setOpenId(null); if (select.selecting) select.toggle(id); else select.start(id); });
+  const playItem = useStableCallback((item: QueueItem) => play(item));
+  const menu = useStableCallback((id: string) => {
+    const v = list.videos.find((x) => x.id === id);
+    if (!v) return;
     const item = itemOf(v);
-    const isArchived = archived.has(v.id);
-    const canUnmark = phoneMarked.has(v.id) && !serverMarked.has(v.id) && !shelf.get(v.id)?.watched;
-    const menu = () => {
-      const watchedOption = item.watched ? (canUnmark ? 'Mark as Unwatched' : null) : 'Mark as Watched';
-      const readOption = item.textId === null ? 'Read along' : null;
-      const options = [...(watchedOption ? [watchedOption] : []), isArchived ? 'Unarchive' : 'Archive', ...(readOption ? [readOption] : []), 'Select', 'Cancel'];
-      showActionSheet({ title: v.title, options, cancelButtonIndex: options.length - 1 }, (i) => {
-        const picked = options[i];
-        if (picked === watchedOption) markWatched([v.id], !item.watched);
-        else if (picked === 'Archive' || picked === 'Unarchive') archive([v.id], !isArchived);
-        else if (picked === readOption) readAlong([v.id]);
-        else if (picked === 'Select') select.start(v.id);
-      });
-    };
-    // Tapping a row that's slid open closes it, rather than playing or picking the video.
-    const tap = () => {
-      if (openId === v.id) { setOpenId(null); return; }
-      if (select.selecting) select.toggle(v.id);
-      else play(item);
-    };
-    const pickThis = () => { setOpenId(null); if (select.selecting) select.toggle(v.id); else select.start(v.id); };
-    return (
-      <SwipeToReveal
-        key={v.id}
-        open={openId === v.id}
-        onOpenChange={(open) => setOpenId(open ? v.id : null)}
-        onFullSwipe={pickThis}
-        width={SWIPE_WIDTH}
-        action={<SwipeAction icon="checkmark.circle" label="Select" accessibilityLabel={`Select ${v.title}`} onPress={pickThis} />}
-      >
-        <VideoRow
-          video={item}
-          // A channel's own videos say when they came out; a playlist's say whose they are.
-          byline={v.published || (byChannel ? '' : v.channel)}
-          length={v.seconds ? videoLength(v.seconds) : null}
-          selecting={select.selecting}
-          selected={select.selected.has(v.id)}
-          onPress={tap}
-          onLongPress={menu}
-          onMenu={menu}
-        />
-      </SwipeToReveal>
-    );
-  };
+    const isArchived = archived.has(id);
+    const canUnmark = phoneMarked.has(id) && !serverMarked.has(id) && !shelf.get(id)?.watched;
+    const watchedOption = item.watched ? (canUnmark ? 'Mark as Unwatched' : null) : 'Mark as Watched';
+    const readOption = item.textId === null ? 'Read along' : null;
+    const options = [...(watchedOption ? [watchedOption] : []), isArchived ? 'Unarchive' : 'Archive', ...(readOption ? [readOption] : []), 'Select', 'Cancel'];
+    showActionSheet({ title: v.title, options, cancelButtonIndex: options.length - 1 }, (i) => {
+      const picked = options[i];
+      if (picked === watchedOption) markWatched([id], !item.watched);
+      else if (picked === 'Archive' || picked === 'Unarchive') archive([id], !isArchived);
+      else if (picked === readOption) readAlong([id]);
+      else if (picked === 'Select') select.start(id);
+    });
+  });
+  const row = (v: PlaylistVideo & { published?: string }) => (
+    <VideoListRow
+      key={v.id}
+      video={itemOf(v)}
+      // A channel's own videos say when they came out; a playlist's say whose they are.
+      byline={v.published || (byChannel ? '' : v.channel)}
+      length={v.seconds ? videoLength(v.seconds) : null}
+      selecting={select.selecting}
+      selected={select.selected.has(v.id)}
+      open={openId === v.id}
+      onOpenChange={openChange}
+      onPick={pick}
+      onToggle={select.toggle}
+      onPlay={playItem}
+      onMenu={menu}
+    />
+  );
+  const [newShown, restShown] = firstRows(newOnes, rest, drawn.limit);
 
   const reviewing = batch.phase !== 'idle';
   const allPicked = shownIds.length > 0 && shownIds.every((id) => select.selected.has(id));
@@ -254,7 +247,7 @@ export function VideoList({ api, language, list, kind, cover, follows, details, 
       onFooterLayout={setFooterHeight}
     >
       <PaintSelectionProvider enabled={select.selecting} selected={select.selected} setSelected={select.setSelected} onPaintingChange={select.setPainting}>
-        <ScrollView scrollEnabled={!select.painting} contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingTop: space.m, paddingBottom: space.l + (footer ? footerHeight : 0), gap: space.m }}>
+        <ScrollView scrollEnabled={!select.painting} onScroll={drawn.onScroll} scrollEventThrottle={64} contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingTop: space.m, paddingBottom: space.l + (footer ? footerHeight : 0), gap: space.m }}>
           {batch.phase === 'checking' || batch.phase === 'adding' ? (
             <BatchProgress label={batch.phase === 'checking' ? 'Checking videos' : 'Preparing videos'} done={batch.progress.done} total={batch.progress.total} />
           ) : batch.phase === 'review' ? (
@@ -281,13 +274,13 @@ export function VideoList({ api, language, list, kind, cover, follows, details, 
                   ) : null}
                   <EpisodeViewBar sort={view.sort} filter={view.filter} sorts={VIDEO_SORTS} filters={VIDEO_FILTERS} defaultFilter="all" onSort={(sort) => setVideoView(list.id, { ...view, sort })} onFilter={(filter) => setVideoView(list.id, { ...view, filter })} hideWatched={{ on: view.hideWatched, onToggle: () => setVideoView(list.id, { ...view, hideWatched: !view.hideWatched }) }} progress={{ done: watchedCount, total: list.videos.length, verb: 'watched' }} shown={shown.length} total={list.videos.length} noun="videos" />
                   {left ? <Help>{left}</Help> : null}
-                  {newOnes.length ? (
+                  {newShown.length ? (
                     <View style={{ gap: space.xs }}>
                       <Text style={{ ...type.overline, color: c.textTertiary }}>New since you last looked</Text>
-                      <Group>{newOnes.map(row)}</Group>
+                      <Group>{newShown.map(row)}</Group>
                     </View>
                   ) : null}
-                  {shown.length ? <Group>{rest.map(row)}</Group> : <Help>{emptyLine(view.filter, 'video', view.hideWatched)}</Help>}
+                  {shown.length ? <Group>{restShown.map(row)}</Group> : <Help>{emptyLine(view.filter, 'video', view.hideWatched)}</Help>}
                   {list.truncated ? <Help>{`Only the first ${list.videos.length} videos are listed.`}</Help> : null}
                 </>
               )}

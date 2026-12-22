@@ -21,6 +21,7 @@ import { radius, readable, smooth, space, type, useTheme } from '../theme';
 import { useAudioQueue } from '../useAudioQueue';
 import { useOpenOnce } from '../useOpenOnce';
 import { useQueueMenu } from '../useQueueMenu';
+import { useRenderWindow } from '../useRenderWindow';
 import { useRowSelection } from '../useRowSelection';
 import { showActionSheet } from '../actionSheet';
 import { EpisodeDetail } from './EpisodeDetail';
@@ -105,6 +106,7 @@ function ShowBody({ api, language, first, shows, guid, at }: { api: Api; languag
   const listState = useEpisodeListState();
   const batch = usePrepareBatch();
   const select = useRowSelection();
+  const drawn = useRenderWindow();
   const known = useEpisodeKnown(api, language, feed, listed.episodes);
   const { followed, setFollowed, setCounts } = shows;
   const isFollowed = followed.some((f) => f.feed === feed);
@@ -393,7 +395,7 @@ function ShowBody({ api, language, first, shows, guid, at }: { api: Api; languag
       onFooterLayout={setFooterHeight}
     >
       <PaintSelectionProvider enabled={select.selecting} selected={select.selected} setSelected={select.setSelected} onPaintingChange={select.setPainting}>
-        <ScrollView scrollEnabled={!select.painting} contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingTop: space.m, paddingBottom: space.l + (footer ? footerHeight : 0), gap: space.m }}>
+        <ScrollView scrollEnabled={!select.painting} onScroll={drawn.onScroll} scrollEventThrottle={64} contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingTop: space.m, paddingBottom: space.l + (footer ? footerHeight : 0), gap: space.m }}>
           {error ? <ErrorNote message={error} /> : null}
           {busy === 'check' ? <Loading /> : busy === 'transcribe' ? transcribing : step.kind === 'preview' ? (
             <PodcastPreviewCards preview={step.found} />
@@ -428,6 +430,7 @@ function ShowBody({ api, language, first, shows, guid, at }: { api: Api; languag
                 fresh={fresh}
                 batch={batch}
                 select={select}
+                limit={drawn.limit}
                 onOpen={(e) => { setError(null); setStep({ kind: 'episode', guid: e.guid }); }}
                 places={places}
                 onPlay={play}

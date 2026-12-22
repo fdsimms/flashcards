@@ -315,12 +315,12 @@ export function Screen(props: {
       : withHome;
   }, [props.toolbar, home, problem, props.offlineButton]); // eslint-disable-line react-hooks/exhaustive-deps
   const largeTitle = !!props.title && props.largeTitle !== false && !props.leadingTitle;
-  // An inline title the header cuts short becomes a button that opens it in full (`TitleCard`). `cut` comes from
+  // An inline title the header cuts short becomes a button that opens it in full (`TitleCard`). `cutTitle` comes from
   // measuring the title against the header's room (`TitleProbe`); a title that fits keeps the native one.
-  const [cut, setCut] = useState(false);
+  const [cutTitle, setCutTitle] = useState<string | null>(null);
   const [titleOpen, setTitleOpen] = useState(false);
   const watchTitle = !!props.title && !largeTitle && !props.leadingTitle && !props.hideHeader;
-  const titleTappable = watchTitle && cut;
+  const titleTappable = watchTitle && cutTitle === props.title;
   useEffect(() => { if (!titleTappable) setTitleOpen(false); }, [titleTappable]);
   const openTitle = useCallback(() => setTitleOpen(true), []);
   const options = useMemo(
@@ -346,7 +346,7 @@ export function Screen(props: {
   const head = (
     <>
       <Stack.Screen options={options} />
-      {watchTitle ? <TitleProbe title={props.title ?? ''} onCut={setCut} /> : null}
+      {watchTitle ? <TitleProbe key={props.title} title={props.title ?? ''} onCut={(cut) => setCutTitle(cut ? props.title ?? null : null)} /> : null}
       {leading}
       {toolbar}
     </>
@@ -420,7 +420,7 @@ export function Divider({ inset }: { inset: number }) {
 /** The side of a row's artwork (NavRow's `artwork`), the same 56 as an episode's row in a show's list. */
 const ARTWORK_TILE = 56;
 
-export function NavRow({ label, value, detail, badge, facts, loading, making, working, onPress, onLongPress, first, icon, artwork, disabled, action, indent = 0 }: {
+export function NavRow({ label, value, detail, badge, facts, loading, making, working, onPress, onLongPress, first, icon, artwork, disabled, action, picking, indent = 0 }: {
   label: string;
   /** The setting's current value ("Off", "30 min"), short, at the right before the chevron, as iOS Settings shows one. */
   value?: string;
@@ -446,6 +446,8 @@ export function NavRow({ label, value, detail, badge, facts, loading, making, wo
   disabled?: boolean;
   /** A round button before the chevron, for a second thing the row can do (Past texts' listen). */
   action?: { icon: SFSymbol; label: string; onPress: () => void };
+  /** While selecting several, `action` is the row's selection dot: no chevron, which puts the dot at the edge. */
+  picking?: boolean;
   /** How many steps in from the group's edge the row starts: a subdeck under its parent deck. */
   indent?: number;
 }) {
@@ -505,7 +507,7 @@ export function NavRow({ label, value, detail, badge, facts, loading, making, wo
           <Icon name={action.icon} size={16} color={c.accent} weight="semibold" />
         </Tappable>
       ) : null}
-      {making || working ? <WorkingMark /> : <Icon name="chevron.right" size={14} color={c.textTertiary} weight="semibold" />}
+      {picking ? null : making || working ? <WorkingMark /> : <Icon name="chevron.right" size={14} color={c.textTertiary} weight="semibold" />}
     </Pressable>
     </Hoverable>
   );
