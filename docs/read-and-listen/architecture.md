@@ -583,10 +583,12 @@ phone (Keychain, `weeklyTestStorage.ts`).
   a level is done, never a test.
 - **Questions, with no topic label** so a question doesn't give its grammar away: from the skill cards studied in
   the language (a word set's sentences as Which word fits, a tense's verbs typed and as "Which sentence is right?",
-  a grammar point's or frame's sentences said from the English, and heard and typed while Listening questions is
-  on and Quiet mode off), the grammar drills' stock of gaps, and two kinds the server writes for the week: a short
+  a grammar point's or frame's sentences said from the English, and heard and typed while the language's choice
+  includes listening and Quiet mode is off), the grammar drills' stock of gaps, and two kinds the server writes for the week: a short
   passage with gaps and sentences with one mistake to type corrected. The kinds take turns; the passage's gaps
   stay together in the middle.
+- **Kinds of question, chosen per language:** Pick (nothing typed), Pick, type, or Pick, type, listen (the default).
+  One choice rather than two switches: a listening question is typed, so there is no sound without typing.
 - **The server's part** (`POST /api/weekly-test`) is written in the background, one call a language a week,
   the first time the test asks, on the points the studied cards are about, then kept for the week: starting the
   test or taking it again never waits on Claude for long (the phone waits up to 30 seconds, then goes on
