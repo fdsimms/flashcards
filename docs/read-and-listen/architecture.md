@@ -2680,6 +2680,9 @@ swipe to select several "à la dundundun").
   Open in YouTube.
 - **A show's page leads with listening.** Resume (the episode in progress most recently) or Play (the
   newest not played) under its cover (`showPlayFrom`), and each row's play button, as before.
+- **An episode's row** (the owner's pick from a mock, 22 December 2026): the date over the name, which
+  has the row's full width, and under it a play button saying the length, the time left or Played
+  (`playPill`, `EpisodeRow`). The price to transcribe is on the episode's page, not the row.
 
 ## The speaker's voice
 

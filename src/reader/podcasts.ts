@@ -107,14 +107,6 @@ type ListedEpisode = { published?: string | null; seconds?: number | null; trans
 /** How an episode's price to transcribe is said: "$0.52". */
 export const transcribePrice = (usd: number): string => `$${usd.toFixed(2)}`;
 
-/** An episode's line in the list: when and how long, and, without a transcript, its price to transcribe or that it has none. */
-export function episodeRowDetail(e: ListedEpisode, now: Date): string {
-  const detail = episodeDetail(e, now);
-  if (e.transcript) return detail;
-    const lead = e.transcribe_usd != null ? `Transcribe for ${transcribePrice(e.transcribe_usd)}` : 'No transcript';
-  return detail ? `${lead}\n${detail}` : lead;
-}
-
 /** Whether an episode can be picked: it has a transcript, or it can be transcribed. */
 export const canPick = (e: ListedEpisode): boolean => e.transcript || e.transcribe_usd != null;
 
