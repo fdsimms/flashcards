@@ -342,7 +342,9 @@ to the answer taken (`bestHeard`), since telling homophones apart is the recogni
 hears what was said, not how. A word typed with letters wrong outlines Again (`typedMiss`), as a skill
 drill outlines its rating: Hard on a word that wasn't produced counts as remembered. A spoken one does only when
 even the closest guess shares under a third of the word's letters (`spokenMiss`; the owner's choice, 28 November 2026),
-since the recognizer mishears a word said right.
+since the recognizer mishears a word said right. Typed or said right outlines Good (`producedRight`); a wrong accent or tone alone
+outlines nothing. **A card that shows the English asks for the word first** (Settings, Answer before you see it; `ReviewAsk.tsx`):
+Say it or Type it is the main button and Show answer a quieter one, and a spoken answer shows the back by itself, never a rating.
 
 **A miss reason is a reminder, never an input to scheduling.** Again's menu (`src/core/misses.ts`)
 saves what went wrong in the answer's own review row (`ReviewLogEntry.miss`), which is why undo

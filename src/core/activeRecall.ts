@@ -76,6 +76,14 @@ export function typedMiss(comparison: TypedComparison): boolean {
   return comparison.typed.length > 0 && !comparison.sameLetters;
 }
 
+/**
+ * Whether what was typed or heard was the word: every letter with its marks (spacing, punctuation and which kana
+ * don't count). Review outlines Good then; a wrong accent or tone outlines nothing, since that's the learner's to judge.
+ */
+export function producedRight(comparison: TypedComparison): boolean {
+  return comparison.typed.length > 0 && (comparison.exact || comparison.sameWords || !!comparison.otherKana);
+}
+
 /** A spoken answer shares less than this share of the word's letters before it counts as far off. */
 export const SPOKEN_MISS_SHARE = 1 / 3;
 

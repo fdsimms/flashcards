@@ -89,6 +89,12 @@ export interface Repo {
   /** Whether a new word's first answer side asks for the learner's own hook (`asksOwnHook`). On unless turned off. */
   askOwnHook(): Promise<boolean>;
   saveAskOwnHook(on: boolean): Promise<void>;
+  /** Whether a card that shows the English asks for the word to be said or typed before its answer (src/ui/ReviewAsk.tsx). On unless turned off; this phone's own. */
+  answerFirst(): Promise<boolean>;
+  saveAnswerFirst(on: boolean): Promise<void>;
+  /** Whether such a card starts listening by itself, with Answer by speaking on. Off until turned on; this phone's own. */
+  listenByItself(): Promise<boolean>;
+  saveListenByItself(on: boolean): Promise<void>;
   /** Whether a card's front says how many meanings the answer has (`senseCountLabel`). On unless turned off; this phone's own. */
   showSenseCount(): Promise<boolean>;
   saveShowSenseCount(on: boolean): Promise<void>;
@@ -154,6 +160,8 @@ export class MemoryRepo implements Repo {
   showCardHintsSetting = false;
   showAnswerReadingSetting = true;
   askOwnHookSetting = true;
+  answerFirstSetting = true;
+  listenByItselfSetting = false;
   showSenseCountSetting = true;
   showGenderCueSetting = false;
   answerBySpeakingSetting = false;
@@ -310,6 +318,10 @@ export class MemoryRepo implements Repo {
   async saveShowAnswerReading(on: boolean) { this.showAnswerReadingSetting = on; }
   async askOwnHook() { return this.askOwnHookSetting; }
   async saveAskOwnHook(on: boolean) { this.askOwnHookSetting = on; }
+  async answerFirst() { return this.answerFirstSetting; }
+  async saveAnswerFirst(on: boolean) { this.answerFirstSetting = on; }
+  async listenByItself() { return this.listenByItselfSetting; }
+  async saveListenByItself(on: boolean) { this.listenByItselfSetting = on; }
   async showSenseCount() { return this.showSenseCountSetting; }
   async saveShowSenseCount(on: boolean) { this.showSenseCountSetting = on; }
   async showGenderCue() { return this.showGenderCueSetting; }

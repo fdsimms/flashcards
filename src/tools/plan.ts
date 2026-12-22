@@ -1,8 +1,9 @@
 // Today's plan (docs/read-and-listen/architecture.md, "Today's plan"): Today's one list of what to do,
 // picked from everything Franki has, sized to the time set, in one language, and ticked off from what
-// Franki already records. Reviews come first, then a running cram's step in the language; when they'd
-// fill the time, new words wait. Then new words, one thing to take in (a text, a video or podcast, or a
-// Your words lesson) and one thing to produce (a drill from what's been missed, a Situations scene or Just
+// Franki already records. Reviews come first, timed at the learner's own pace (`reviewPace`, src/core/dailyGoal.ts),
+// then a running cram's step in the language; when they'd fill the time, new words wait. Then new words, with room
+// saved before they're counted for one thing to take in (a text, a video or podcast, or a
+// Your words lesson), or a backlog of new words would fill every day, and one thing to produce (a drill from what's been missed, a Situations scene or Just
 // talk, or a journal entry), rotating day by day so the same kind doesn't come up every time; a weekly test due this
 // week (weeklyTest.ts) takes that place until it's taken. A cram's step is due
 // like reviews, so the time set never leaves it out. Grammar is in the reviews: a point is a card
@@ -39,13 +40,12 @@ export const DEFAULT_PLAN_PREFS: PlanPrefs = {
   kinds: { cram: true, read: true, watch: true, listen: true, drill: true, speak: true, write: true },
 };
 
-/** About how long things take, for sizing the day: a new card's first answers take longer than a review. */
+/** About how long things take, for sizing the day (a review's time is the learner's own, `PlanOffer.secondsPerReview`): a new card's first answers take longer than a review. */
 export const SECONDS_PER_NEW = 20;
 /** A new grammar point's card opens with its lesson, then four sentences: about two minutes, not a new word's twenty seconds. */
 export const SECONDS_PER_LESSON = 120;
-export const DEFAULT_SECONDS_PER_REVIEW = 8;
 const MINUTES: Record<'cram' | 'drill' | 'speak' | 'write' | 'lesson' | 'unitRead', number> = { cram: 5, drill: 3, speak: 8, write: 8, lesson: 10, unitRead: 5 };
-/** Less time left than this, and nothing more is added. */
+/** Less time left than this, and nothing more is added. Also the most that's saved for the thing to take in before new words are counted: a longer episode runs over, as it always could. */
 const ROOM_TO_TAKE_IN = 5;
 const ROOM_TO_PRODUCE = 3;
 
@@ -56,6 +56,8 @@ export interface PlanItem {
   minutes: number;
   /** What it opens beyond its kind: a video's or an episode's text id, a drill's tool, a cram's id. */
   ref?: string;
+  /** New words: how many of the day's new cards are left once the ones it asks for are done. Absent: none, it asks for all of them. */
+  leaves?: number;
   done?: boolean;
 }
 
@@ -66,7 +68,8 @@ export interface PlanOffer {
   fresh: number;
   /** How many of `fresh` are a grammar point's card (`newLessons`), which take `SECONDS_PER_LESSON` each. They are counted first: the queue gathers skill cards with the rest, and the estimate should not come up short. */
   lessons?: number;
-  secondsPerReview?: number;
+  /** How long a review takes the learner in this deck (`reviewPace`). */
+  secondsPerReview: number;
   read?: { title: string; minutes: number; coverage: number };
   watch?: { id: number; title: string; minutes: number; what: 'video' | 'podcast' };
   listen?: { words: number; minutes: number };
@@ -155,15 +158,37 @@ const rotate = <T>(choices: readonly T[], dayNumber: number): T | undefined => (
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
+/** The day's thing to take in, or undefined with none on offer. */
+function takeIn(prefs: PlanPrefs, offer: PlanOffer, dayNumber: number): PlanItem | undefined {
+  // A course unit under way gives Read and Listen their texts: one on its scene with its words, and its audio lesson.
+  const unit = offer.unit;
+  const open = TAKE_IN.filter((k) => prefs.kinds[k] && (offer[k as 'read' | 'watch' | 'listen'] || (k === 'read' && unit?.read) || (k === 'listen' && unit?.open && unit.lesson)));
+  const pick = rotate(open, dayNumber);
+  return pick === 'read' && unit?.read
+    ? { kind: 'read', title: `Read: ${unit.scene}`, detail: `A text with Unit ${unit.number}'s words`, minutes: MINUTES.unitRead, ref: unitRef(unit.id) }
+    : pick === 'read' && offer.read
+      ? { kind: 'read', title: `Read: ${offer.read.title}`, detail: `A text you'd understand ${Math.round(offer.read.coverage * 100)}% of`, minutes: offer.read.minutes }
+      : pick === 'watch' && offer.watch
+        ? { kind: 'watch', title: `${offer.watch.what === 'podcast' ? 'Listen' : 'Watch'}: ${offer.watch.title}`, detail: `A ${offer.watch.what} on Listen`, minutes: offer.watch.minutes, ref: String(offer.watch.id) }
+        : pick === 'listen' && unit?.open && unit.lesson
+          // Its detail is the lesson's state, filled in as the plan is shown (it's made, then ready).
+          ? { kind: 'listen', title: `Listen: Unit ${unit.number} audio lesson`, detail: unit.scene, minutes: MINUTES.lesson, ref: unitRef(unit.id) }
+          : pick === 'listen' && offer.listen
+            ? { kind: 'listen', title: 'Listen: Your words', detail: `A lesson of ${plural(offer.listen.words, 'word', 'words')} from your deck`, minutes: offer.listen.minutes }
+            : undefined;
+}
+
 /**
  * The day's items: reviews first, then new words in the time left, then one thing to take in and one
- * to produce if there's room. `dayNumber` is the study day counted from any fixed day, for the turns.
+ * to produce if there's room. Room for the thing to take in is saved before new words are counted, up to
+ * half of what's left, so however many wait, both fit. `dayNumber` is the study day counted from any fixed
+ * day, for the turns.
  */
 export function planDay(prefs: PlanPrefs, offer: PlanOffer, dayNumber: number): PlanItem[] {
   const items: PlanItem[] = [];
   let left = prefs.minutes;
   if (offer.due > 0) {
-    const minutes = Math.max(1, Math.ceil((offer.due * (offer.secondsPerReview ?? DEFAULT_SECONDS_PER_REVIEW)) / 60));
+    const minutes = Math.max(1, Math.ceil((offer.due * offer.secondsPerReview) / 60));
     items.push({ kind: 'reviews', title: 'Reviews', detail: plural(offer.due, 'card', 'cards'), minutes });
     left -= minutes;
   }
@@ -174,40 +199,25 @@ export function planDay(prefs: PlanPrefs, offer: PlanOffer, dayNumber: number): 
     left -= MINUTES.cram;
   }
   if (left <= 0) return items;
+  const input = takeIn(prefs, offer, dayNumber);
+  const room = input ? Math.min(input.minutes, ROOM_TO_TAKE_IN) : 0;
+  const saved = left >= ROOM_TO_TAKE_IN && room * 2 <= left ? room : 0;
   if (offer.fresh > 0) {
     const lessons = Math.min(offer.lessons ?? 0, offer.fresh);
     const seconds = (n: number) => Math.min(n, lessons) * SECONDS_PER_LESSON + Math.max(0, n - lessons) * SECONDS_PER_NEW;
     let fits = 0;
-    while (fits < offer.fresh && seconds(fits + 1) <= left * 60) fits++;
+    while (fits < offer.fresh && seconds(fits + 1) <= (left - saved) * 60) fits++;
     if (fits > 0) {
       const minutes = Math.max(1, Math.ceil(seconds(fits) / 60));
       // All from the course's unit when it has that many waiting (they come first, `courseWordsIn`): the unit is named.
       const fromUnit = offer.course && fits <= offer.course.words ? `${fits} from Unit ${offer.course.unit}` : undefined;
-      items.push({ kind: 'new', title: 'New words', detail: fromUnit ?? (fits < offer.fresh ? `${fits} of ${offer.fresh} left today` : plural(fits, 'word', 'words')), minutes });
+      items.push({ kind: 'new', title: 'New words', detail: fromUnit ?? (fits < offer.fresh ? `${fits} of ${offer.fresh} left today` : plural(fits, 'word', 'words')), minutes, ...(fits < offer.fresh ? { leaves: offer.fresh - fits } : {}) });
       left -= minutes;
     }
   }
-  if (left >= ROOM_TO_TAKE_IN) {
-    // A course unit under way gives Read and Listen their texts: one on its scene with its words, and its audio lesson.
-    const unit = offer.unit;
-    const open = TAKE_IN.filter((k) => prefs.kinds[k] && (offer[k as 'read' | 'watch' | 'listen'] || (k === 'read' && unit?.read) || (k === 'listen' && unit?.open && unit.lesson)));
-    const pick = rotate(open, dayNumber);
-    const item: PlanItem | undefined = pick === 'read' && unit?.read
-      ? { kind: 'read', title: `Read: ${unit.scene}`, detail: `A text with Unit ${unit.number}'s words`, minutes: MINUTES.unitRead, ref: unitRef(unit.id) }
-      : pick === 'read' && offer.read
-        ? { kind: 'read', title: `Read: ${offer.read.title}`, detail: `A text you'd understand ${Math.round(offer.read.coverage * 100)}% of`, minutes: offer.read.minutes }
-        : pick === 'watch' && offer.watch
-          ? { kind: 'watch', title: `${offer.watch.what === 'podcast' ? 'Listen' : 'Watch'}: ${offer.watch.title}`, detail: `A ${offer.watch.what} on Listen`, minutes: offer.watch.minutes, ref: String(offer.watch.id) }
-          : pick === 'listen' && unit?.open && unit.lesson
-            // Its detail is the lesson's state, filled in as the plan is shown (it's made, then ready).
-            ? { kind: 'listen', title: `Listen: Unit ${unit.number} audio lesson`, detail: unit.scene, minutes: MINUTES.lesson, ref: unitRef(unit.id) }
-            : pick === 'listen' && offer.listen
-              ? { kind: 'listen', title: 'Listen: Your words', detail: `A lesson of ${plural(offer.listen.words, 'word', 'words')} from your deck`, minutes: offer.listen.minutes }
-              : undefined;
-    if (item) {
-      items.push(item);
-      left -= item.minutes;
-    }
+  if (input && (saved || left >= ROOM_TO_TAKE_IN)) {
+    items.push(input);
+    left -= input.minutes;
   }
   if (left >= ROOM_TO_PRODUCE && offer.test) {
     // The week's test is the day's thing to produce: on the day it's taken, it's enough.
@@ -233,6 +243,9 @@ export function planDay(prefs: PlanPrefs, offer: PlanOffer, dayNumber: number): 
   }
   return items;
 }
+
+/** Whether the new words the plan asked for have been started, from the day's new cards left now: those it left out aren't needed for it. */
+export const newWordsDone = (item: Pick<PlanItem, 'leaves'>, fresh: number): boolean => fresh <= (item.leaves ?? 0);
 
 /** The day's plan with what's done marked, and how many minutes of it are done. */
 export function withDone(items: readonly PlanItem[], done: (kind: PlanKind) => boolean): { items: PlanItem[]; doneMinutes: number } {
@@ -297,7 +310,7 @@ export function parsePlanState(raw: string | null): PlanState {
   const s = saved.saved;
   const items = isRecord(s) && Array.isArray(s.items)
     ? s.items.flatMap((i): PlanItem[] => (isRecord(i) && KINDS.includes(i.kind as PlanKind) && typeof i.title === 'string' && typeof i.detail === 'string' && typeof i.minutes === 'number'
-      ? [{ kind: i.kind as PlanKind, title: i.title, detail: i.detail, minutes: i.minutes, ...(typeof i.ref === 'string' ? { ref: i.ref } : {}) }]
+      ? [{ kind: i.kind as PlanKind, title: i.title, detail: i.detail, minutes: i.minutes, ...(typeof i.ref === 'string' ? { ref: i.ref } : {}), ...(typeof i.leaves === 'number' ? { leaves: i.leaves } : {}) }]
       : []))
     : [];
   const language = isRecord(s) ? LANGUAGE_ORDER.find((l) => l === s.language) : undefined;

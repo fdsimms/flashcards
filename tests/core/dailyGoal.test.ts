@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { makeCards } from '../../src/core/cards';
 import { DEFAULT_COLLECTION_SETTINGS } from '../../src/core/config';
-import { answerTimes, DEFAULT_NEW_SECONDS, DEFAULT_REVIEW_SECONDS, GOAL_DAYS, goalFitOf, goalSeconds, goalTarget, goalUnitOf, MAX_DAILY_GOAL, MAX_DAILY_MINUTES, MIN_TIMED_NEW_CARDS, MIN_TIMED_REVIEWS, MIN_TIMED_SKILL_REVIEWS, MIN_AVERAGED_DAYS, averagedDays, deckSeconds, meanLoad, parseDailyGoal, tune, tunedToday, goalTurnedOff, withoutGateUnderGoal, withTuning, neverRaisedToday, answeredToday, type GoalInput, type GoalResult } from '../../src/core/dailyGoal';
+import { answerTimes, DEFAULT_NEW_SECONDS, DEFAULT_REVIEW_SECONDS, GOAL_DAYS, goalFitOf, goalSeconds, goalTarget, goalUnitOf, MAX_DAILY_GOAL, MAX_DAILY_MINUTES, MIN_TIMED_NEW_CARDS, MIN_TIMED_REVIEWS, MIN_TIMED_SKILL_REVIEWS, MIN_AVERAGED_DAYS, averagedDays, deckSeconds, meanLoad, parseDailyGoal, reviewPace, tune, tunedToday, goalTurnedOff, withoutGateUnderGoal, withTuning, neverRaisedToday, answeredToday, type GoalInput, type GoalResult } from '../../src/core/dailyGoal';
 import type { Answer } from '../../src/core/stats';
 import { forecast, passRate } from '../../src/core/forecast';
 import type { Card, DeckParams, DeckSettings, Note } from '../../src/core/types';
@@ -187,6 +187,23 @@ describe('answerTimes', () => {
     expect(t.reviews).toBe(2);
     expect(t.reviewSecs).toBe(303);
     expect(answerTimes([], NOW, H)).toEqual({ reviews: 0, newCards: 0 });
+  });
+});
+
+describe('reviewPace', () => {
+  const mine = newCardsOf(notesIn('Polski::Czasowniki', MIN_TIMED_REVIEWS));
+  const others = newCardsOf(notesIn('ไทย', 10));
+  const notes = [...mine, ...others].map((c) => ({ ...omniNote(), id: c.noteId, deck: mine.includes(c) ? 'Polski::Czasowniki' : 'ไทย' }));
+  const cards = [...mine, ...others];
+  const answers = [...mine.map((c) => reviewAnswer(c.id, 5)), ...others.map((c) => reviewAnswer(c.id, 11))];
+
+  it("is the deck's own time a review, its subdecks' answers included", () => {
+    expect(reviewPace({ notes, cards }, 'Polski', answers, NOW, H)).toBe(5);
+  });
+
+  it("borrows the collection's in a deck with few timed reviews, then the default", () => {
+    expect(reviewPace({ notes, cards }, 'ไทย', answers, NOW, H)).toBe(6);
+    expect(reviewPace({ notes, cards }, 'ไทย', [], NOW, H)).toBe(DEFAULT_REVIEW_SECONDS);
   });
 });
 

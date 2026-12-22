@@ -1,8 +1,8 @@
 import { setAudioModeAsync, type AudioMode } from 'expo-audio';
 import { ExpoSpeechRecognitionModule, useSpeechRecognitionEvent } from 'expo-speech-recognition';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { supportsOnDevice } from '../../modules/speech-on-device';
-import { bestHeard, canListen, joinSegments, recognitionLocale, speakingErrorText } from '../core/speaking';
+import { bestHeard, canListen, joinSegments, recognitionLocale, saidText, speakingErrorText } from '../core/speaking';
 import { useApp } from './AppContext';
 import { useOffline } from './connection';
 import { haptic } from './haptics';
@@ -31,6 +31,11 @@ const playback = (): Partial<AudioMode> => ({ ...idleMode(), allowsRecording: fa
  */
 export function useSpokenAnswer(speechTag: string | undefined, opts: {
   onHeard: (text: string, final: boolean) => void;
+  /**
+   * Called once listening has ended and the audio session is back to playback, with what was said (`saidText`), for a
+   * screen that goes on by itself then. Not called after `cancel`, or when nothing was heard, which sets `problem`.
+   */
+  onSaid?: (text: string) => void;
   expected?: string | readonly string[];
   /** Called before listening starts, so the screen can stop its own audio. */
   onBeforeListen?: () => void;
@@ -51,7 +56,7 @@ export function useSpokenAnswer(speechTag: string | undefined, opts: {
   const id = useRef(0);
   if (!id.current) id.current = nextId++;
   const [on, setOn] = useState(false);
-  const [locale, setLocale] = useState<string | undefined>();
+  const [canHear, setCanHear] = useState<string[]>([]);
   const offline = useOffline();
   const [listening, setListening] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
@@ -72,20 +77,28 @@ export function useSpokenAnswer(speechTag: string | undefined, opts: {
     let live = true;
     repo.answerBySpeaking().then(async (enabled) => {
       if (!live) return;
-      setOn(enabled);
       if (enabled) {
-        const found = recognitionLocale(speechTag, await supportedLocales());
-        if (live) setLocale(found);
+        const found = await supportedLocales();
+        if (!live) return;
+        setCanHear(found);
       }
+      setOn(enabled);
     }).catch(() => undefined);
     return () => { live = false; };
   }, [repo, speechTag]);
+
+  // Worked out from the list each render, so the first card in another language already knows whether it can be heard.
+  const locale = useMemo(() => (on ? recognitionLocale(speechTag, canHear) : undefined), [on, speechTag, canHear]);
+  // What the listening now running has heard, for `onSaid`.
+  const said = useRef<{ final: string; interim: string; error?: string }>({ final: '', interim: '' });
 
   const mine = () => owner === id.current;
   useSpeechRecognitionEvent('result', (e) => {
     if (!mine() || cancelled.current) return;
     const guesses = e.results.map((r) => r.transcript);
     const heard = e.isFinal ? bestHeard(guesses, latest.current.expected) : guesses[0]?.trim() ?? '';
+    const kept = e.isFinal ? heard : bestHeard(guesses, latest.current.expected);
+    if (kept) said.current = { ...said.current, [e.isFinal ? 'final' : 'interim']: kept };
     if (!latest.current.continuous) { latest.current.onHeard(heard, e.isFinal); return; }
     const joined = joinSegments(segments.current.done, segments.current.last, heard);
     segments.current = { done: joined.done, last: joined.last };
@@ -93,6 +106,7 @@ export function useSpokenAnswer(speechTag: string | undefined, opts: {
   });
   useSpeechRecognitionEvent('error', (e) => {
     if (!mine()) return;
+    said.current = { ...said.current, error: e.error };
     const text = speakingErrorText(e.error);
     if (text) setProblem(text);
   });
@@ -106,7 +120,15 @@ export function useSpokenAnswer(speechTag: string | undefined, opts: {
     if (!mine()) return;
     owner = 0;
     setListening(false);
-    setAudioModeAsync({ ...playback(), ...latest.current.mode }).catch(() => undefined);
+    const text = saidText(said.current);
+    const { error } = said.current;
+    const back = setAudioModeAsync({ ...playback(), ...latest.current.mode }).catch(() => undefined);
+    if (!latest.current.onSaid || cancelled.current) return;
+    if (!text) { if (!error) setProblem(speakingErrorText('no-speech') ?? null); return; }
+    // "Didn't hear anything" can come after words that were heard.
+    setProblem(null);
+    // Cancelled, or listening again, in the meantime: this one is no longer wanted.
+    void back.then(() => { if (!cancelled.current && !starting.current && owner === 0) latest.current.onSaid?.(text); });
   });
   // Leaving the screen mid-sentence stops the recognizer it started. This hook's 'end' listener is gone
   // by then, so the audio session is put back here: left allowing recording, it holds Bluetooth
@@ -124,6 +146,7 @@ export function useSpokenAnswer(speechTag: string | undefined, opts: {
     stopAsked.current = false;
     cancelled.current = false;
     segments.current = { done: '', last: '' };
+    said.current = { final: '', interim: '' };
     setProblem(null);
     let permission: { granted: boolean } | null;
     try {

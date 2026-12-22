@@ -531,7 +531,13 @@ point is a card in Review now, docs/grammar.md, step 8.)
 
 - **Reviews first, then a cram's step, new words, one thing to take in, and one to produce.**
   When reviews would fill the time, new words and the rest wait, but a cram's step is kept, since it's
-  due like reviews. Taking in is a shelf text nearest 95% known, a video or
+  due like reviews. **Reviews are timed at the learner's own pace** (22 December 2026, the owner, from a mock):
+  the mean time of a review in the deck over the last 30 days, its repeats after Again and its skill cards
+  included (`reviewPace`, `src/core/dailyGoal.ts`; the collection's mean, then 8 seconds, for a deck with few timed
+  answers). A fixed 8 seconds overstated the owner's reviews by about a third, which left nothing to read or say on it.
+  **Room for the thing to take in is saved before new words are counted**, up to 5 minutes and never more than half of
+  what's left, so a backlog of new words can't fill every day. Keeping a slot for speaking or writing every day too was
+  offered and not picked: it cost over a third of the week's new words. Taking in is a shelf text nearest 95% known, a video or
   podcast on Listen, or a Your words lesson; producing is the drill missed most in the
   language (`drillFor`, `src/tools/extras.ts`: first when something in it was missed lately; never one
   a deck has as skill cards, Counting things only once a counter is known, nothing that needs sound in
@@ -552,8 +558,8 @@ point is a card in Review now, docs/grammar.md, step 8.)
   language of, or always one chosen. Without Read & Listen's deck settings there's no plan.
 - **Kept for the day once made** (`SavedPlan`), so done items stay listed, and made again for a new
   study day, language, length or cram.
-- **Ticked off from what Franki records, wherever it's done:** reviews and new words when the deck has
-  none left; a text or a video or episode by the reads `extras.ts` records (Watch's Finished counts too); a
+- **Ticked off from what Franki records, wherever it's done:** reviews when the deck has
+  none left; new words once the number the plan asked for are started (`newWordsDone`), whatever else is left today; a text or a video or episode by the reads `extras.ts` records (Watch's Finished counts too); a
   drill by its five answers; a lesson heard, a scene finished and an entry checked or held by the plan's
   own record (`recordPlanItem`, called from the lesson player, Situations and the journal). The week's
   dots are each study day's outcome, kept for a fortnight on the phone (Keychain).
@@ -950,6 +956,14 @@ for all of it: **Answer by speaking** (Settings, Speaking), off until turned on.
   Tap to start, stopping by itself on a pause (Review's Type it, Sentences); hold to
   talk in Situations. What's heard fills the box and is compared like typing, the recognizer's guess
   closest to the answer taken (`bestHeard`).
+- **Answer before you see it** (22 December 2026, the owner, from a mock; `src/ui/ReviewAsk.tsx`). On an Omnilanguage card
+  that shows the English, Say it is the main button with Type it beside it, and Show answer is a smaller one under
+  them: recalling a word teaches more than reading it again, and the old footer made reading it the easy choice. When
+  what was said is in (a pause, or Stop), the answer shows by itself with "You said" (`onSaid`, `saidText`); silence or an error leaves the
+  card on its front and says why. The learner still taps the rating: Good is outlined for the word said or typed right,
+  Again as before. Where nothing can be said (Quiet mode, Answer by speaking off, a language iOS can't hear) Type it is the main button. On
+  by default (Settings, Decks and cards). **Start listening by itself**, off by default, opens the microphone once
+  each of those cards is up and the word before has finished sounding.
 - **Score it was removed** (16 November 2026, the owner's decision; don't bring it back without new
   evidence). It sent a Record yourself take to Azure's pronunciation assessment and colored each word
   by its score. Tried on a Thai word said with no tones at all, it gave 100 for sounds, flow and words

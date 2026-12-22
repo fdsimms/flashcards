@@ -212,6 +212,16 @@ export function deckSeconds(answers: Answer[], own: Set<string>, skill: Set<stri
   };
 }
 
+/**
+ * The seconds one of a deck's reviews takes the learner, for sizing Today's plan (src/tools/plan.ts): `goalSeconds`
+ * over the deck's answers, skill cards included, since the plan's count of due cards has them in too and each
+ * weighs as much here as it comes up.
+ */
+export function reviewPace(input: Pick<GoalBase, 'notes' | 'cards'>, deck: string, answers: Answer[], now: Date, dayStartsAtHour: number): number {
+  const { own } = deckSlice(input, deck);
+  return goalSeconds(answerTimes(answers.filter((a) => own.has(a.cardId)), now, dayStartsAtHour), answerTimes(answers, now, dayStartsAtHour)).review;
+}
+
 /** What the forecast needs about the whole collection; the deck's own share is cut from it here. */
 export type GoalBase = Pick<ForecastInput, 'notes' | 'cards' | 'params' | 'collection' | 'studied' | 'settings' | 'vacation' | 'held' | 'now'>;
 

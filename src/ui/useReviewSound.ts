@@ -18,7 +18,7 @@ import { trackPlayer } from './useSoundingButton';
 // How long a recording may take to report playing before Review starts it again on a fresh player.
 const RECORDING_START_WAIT_MS = 900;
 // The longest an autoplay waits for the previous card's sound to finish before it plays anyway.
-const AUTOPLAY_WAIT_MS = 6000;
+export const AUTOPLAY_WAIT_MS = 6000;
 
 /**
  * The sounds of the card Review is showing, kept beside Review rather than inside it: the note's

@@ -130,6 +130,7 @@ import { CONFUSED_REASON } from '../core/confusedPairs';
 import { canLinkConfused, ConfusedLinkSheet, ConfusedRow } from './ConfusedLink';
 import { useConfusedPairs } from './useConfusedPairs';
 import { OwnHookField, TypeItButton, useOwnHook } from './ReviewActive';
+import { AskButtons, AskLine, useListenByItself } from './ReviewAsk';
 import { useFieldEdit } from './useFieldEdit';
 import { useSenseContrast } from './useSenseContrast';
 import { answeredSince } from '../core/senseMarks';
@@ -151,7 +152,7 @@ import { useNewWordsStep } from './useNewWords';
 import { reviewMenu } from './ReviewMenu';
 import { useMiniCram } from './useMiniCram';
 import { NextSteps, type NextStep } from './ReviewNextSteps';
-import { asksOwnHook, nounAnswerOf, spokenMiss, typedMiss, typeItAnswer, typeItAnswers } from '../core/activeRecall';
+import { asksOwnHook, nounAnswerOf, producedRight, spokenMiss, typedMiss, typeItAnswer, typeItAnswers } from '../core/activeRecall';
 import { checkNounTyped, nounRating, typedWordOf } from '../core/nounAnswer';
 import { NounParts } from './NounParts';
 import { compareTyped, compareTypedAnswer } from '../core/typedCompare';
@@ -294,6 +295,8 @@ export function Review({ repo, deck, onAnswered, practice, StepsList, suggestHin
   const [gestures, setGestures] = useState<GestureSettings>(DEFAULT_GESTURES);
   const [showHints, setShowHints] = useState(false);
   const [answerReadingOn, setAnswerReadingOn] = useState(true);
+  // Answer before you see it, and whether it listens by itself (ReviewAsk.tsx).
+  const [askFirst, setAskFirst] = useState({ on: true, listen: false });
   const [senseCountOn, setSenseCountOn] = useState(true);
   // Whether a noun's English prompt is underlined in its gender's color (Settings, Decks and cards).
   const [genderCueOn, setGenderCueOn] = useState(false);
@@ -378,10 +381,10 @@ export function Review({ repo, deck, onAnswered, practice, StepsList, suggestHin
       const now = new Date();
       const cs = await repo.collectionSettings();
       const dayStart = studyDayStart(now, cs.dayStartsAtHour);
-      const [c, n, reviews, revlog, params, types, settings, buttons, swipe, hints, thai, senseCount, gestureJson, cueOn, answerReading] = await Promise.all([
+      const [c, n, reviews, revlog, params, types, settings, buttons, swipe, hints, thai, senseCount, gestureJson, cueOn, answerReading, askOn, askListen] = await Promise.all([
         // Every card, not only this deck's: a gate on a deck above this one counts its whole subtree.
         repo.listCards(), repo.listNotes(), repo.listReviews(dayStart), repo.ankiReviewLog(dayStart),
-        repo.listDeckParams(), repo.listNoteTypes(), repo.listDeckSettings(), repo.answerButtons(), repo.swipeToRate(), repo.showCardHints(), repo.thaiTextSize(), repo.showSenseCount(), repo.gestures(), repo.showGenderCue(), repo.showAnswerReading(),
+        repo.listDeckParams(), repo.listNoteTypes(), repo.listDeckSettings(), repo.answerButtons(), repo.swipeToRate(), repo.showCardHints(), repo.thaiTextSize(), repo.showSenseCount(), repo.gestures(), repo.showGenderCue(), repo.showAnswerReading(), repo.answerFirst(), repo.listenByItself(),
       ]);
       if (stale) return;
       if (writes.current !== seen) { setReloads((k) => k + 1); return; }
@@ -401,6 +404,7 @@ export function Review({ repo, deck, onAnswered, practice, StepsList, suggestHin
       setGestures(gesturesFrom(gestureJson));
       setShowHints(hints);
       setAnswerReadingOn(answerReading);
+      setAskFirst({ on: askOn, listen: askListen });
       setSenseCountOn(senseCount);
       setGenderCueOn(cueOn);
       setThaiSize(thai);
@@ -862,15 +866,20 @@ export function Review({ repo, deck, onAnswered, practice, StepsList, suggestHin
   const typedTag = rendered?.speechLang ?? (typeInExpected ? answerKeyboard(stripExpected(typeInExpected), note ? speechLangFor(note) : undefined) : undefined);
   // The card Answer by speaking started on: its saved audio becomes Record yourself's take only if that is still the card (`self.adopt`).
   const listenedFor = useRef<string | null>(null);
+  // Whether this card's buttons ask for the word first (Say it or Type it, then a quieter Show answer).
+  const asks = askFirst.on && !!rendered && !!note && !!current && !!typeItAnswer(note, current);
+  const saidAnswer = useRef<(text: string) => void>(() => undefined);
   const spoken = useSpokenAnswer(rendered?.speechLang, {
     expected: rendered && note && current ? typeItAnswers(note, current) : undefined,
     onBeforeListen: () => { Keyboard.dismiss(); self.stop(false); listenedFor.current = current?.id ?? null; },
-    onHeard: (text) => { setTyping(true); setSpokenIn(true); setTyped(text); },
+    // Where the card asks first, the box stays away while it listens, and the answer shows once what was said is in.
+    onHeard: (text) => { if (asks && !typing) return; setTyping(true); setSpokenIn(true); setTyped(text); },
+    onSaid: asks ? (text) => saidAnswer.current(text) : undefined,
     // One microphone for both: on a card with a recording to compare against, what's said is also the take.
     keepTake: !!rendered && canRecordYourself(rendered),
     onTake: (uri) => self.adopt(uri, listenedFor.current),
   });
-  useEffect(() => { spoken.cancel(); }, [showing]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { spoken.cancel(); spoken.clearProblem(); }, [showing, quiet.active]); // eslint-disable-line react-hooks/exhaustive-deps
   const ownHook = useOwnHook(repo, showing, useCallback((n: Note) => setNotes((prev) => new Map(prev).set(n.id, n)), []));
   const fieldEdit = useFieldEdit(repo, writes, useCallback((n: Note) => setNotes((prev) => new Map(prev).set(n.id, n)), []));
   // The "not this word" box under an answer's Sense (useSenseContrast.ts).
@@ -1505,6 +1514,11 @@ export function Review({ repo, deck, onAnswered, practice, StepsList, suggestHin
     onAnswer: (r) => autoActs.current.answer(r),
     onBury: () => autoActs.current.bury(),
   });
+  useListenByItself({
+    on: asks && askFirst.listen && spoken.available && !quiet.active, showing, revealed, spoken,
+    // Not over a sheet or a missed card's mnemonic, once a word is being typed or written by hand, or on a front that plays a sound of its own.
+    ready: !revealed && !typing && !board.on && !sheet && !missCover.shown && !(rendered && autoplayFor(rendered, false, autoplay)),
+  });
   // A sheet whose note is gone (or whose cards aren't loaded) can't show, and mustn't hold up the ones behind it.
   useEffect(() => {
     if (sheet && !sheetHost) { sheets.close(sheet.key); sheets.dismissed(sheet.key); }
@@ -1652,9 +1666,12 @@ export function Review({ repo, deck, onAnswered, practice, StepsList, suggestHin
     keptTyped.current = typed;
     setRevealedAt(undefined);
   };
-  const reveal = () => {
+  /** Shows the answer. `said`: what was spoken has just come in, which `typing` doesn't say yet. */
+  const showAnswer = (said: boolean) => {
     timing.revealPressed();
     Keyboard.dismiss();
+    // Still listening: what it would hear is the answer.
+    spoken.cancel();
     // A take made from memory ends here, quietly, so the answer's own recording plays.
     self.stop(false);
     // The previous card's sound, still finishing under this one, ends here instead of delaying the answer's.
@@ -1662,7 +1679,7 @@ export function Review({ repo, deck, onAnswered, practice, StepsList, suggestHin
     // Typed and spoken answers take their own time, so they aren't measured.
     // Turning back to the front and showing the answer again isn't a slower answer: the first measurement stands.
     if (flippedFrom.current === showing) flippedFrom.current = undefined;
-    else setSlowTook({ showing, ms: leftApp.current || typing || !!typeInExpected ? undefined : Date.now() - shownAt.current });
+    else setSlowTook({ showing, ms: leftApp.current || said || typing || !!typeInExpected ? undefined : Date.now() - shownAt.current });
     setRevealedAt(showing);
     // The answer's own side: held if the volume is too loud now, whatever the question's side did.
     // Started after the back has painted: setting up the player runs on the JS thread and held the flip up.
@@ -1675,7 +1692,15 @@ export function Review({ repo, deck, onAnswered, practice, StepsList, suggestHin
       });
     }
   };
+  const reveal = () => showAnswer(false);
   revealSkill.current = reveal;
+  saidAnswer.current = (text) => {
+    if (revealed) return;
+    setTyping(true);
+    setSpokenIn(true);
+    setTyped(text);
+    showAnswer(true);
+  };
   // Type it and the learner's own hook (activeRecall.ts), for a native Omnilanguage card.
   const typeItWord = rendered ? typeItAnswer(note, current) : undefined;
   // A noun's answer has parts (nounAnswer.ts): the word is compared letter by letter as any word is, and its article
@@ -1696,6 +1721,9 @@ export function Review({ repo, deck, onAnswered, practice, StepsList, suggestHin
     typing && typeItWord ? (spokenIn ? spokenMiss : typedMiss)(compareTypedAnswer(typeItAnswers(note, current), typed, rendered?.speechLang))
       : typeInExpected && !spokenIn ? typedMiss(compareTyped(stripExpected(typeInExpected), typed)) : false);
   const typedWrong = typedMissed && !markedRight;
+  // The word typed right (a noun's article and extras too), or heard right: Good is outlined.
+  const typedRight = revealed && typing && !!typeItWord && producedRight(compareTypedAnswer(typeItAnswers(note, current), typedWord, rendered?.speechLang))
+    && (!nounCheck || nounRating(nounCheck) === undefined);
   // Under the answer: what was typed against the word, the offer to show the card sooner, and the hook.
   const extras = revealed ? (
     <>
@@ -1728,8 +1756,8 @@ export function Review({ repo, deck, onAnswered, practice, StepsList, suggestHin
   const askReason = missReasons.length > 0 && !senseMarks.miss;
 
   // With a sense marked as missed, or the word typed wrong, Again is outlined as the rating that fits; the tap still decides.
-  // A noun's word right with its article or an extra missed outlines Hard (`nounRating`), since the word was recalled.
-  const suggested = suggestedRating ?? (senseMarks.miss ? 1 : revealed && nounCheck ? nounRating(nounCheck, shown.includes(2)) : typedWrong ? 1 : typedMissed ? 3 : undefined);
+  // A noun's word right with its article or an extra missed outlines Hard (`nounRating`), since the word was recalled. All of it right outlines Good.
+  const suggested = suggestedRating ?? (senseMarks.miss ? 1 : revealed && nounCheck ? nounRating(nounCheck, shown.includes(2)) ?? (typedRight ? 3 : undefined) : typedWrong ? 1 : typedMissed || typedRight ? 3 : undefined);
   // More's menu: Hard and Easy as the buttons setting allows, then Again with a reason. A suggested Hard or Easy outlines More and is named in the menu.
   const moreRatings = buttons.filter((b) => b.r === 2 || b.r === 4);
   const moreOptions = [
@@ -1746,6 +1774,9 @@ export function Review({ repo, deck, onAnswered, practice, StepsList, suggestHin
   const canFlipBack = revealed && !drill && (!!rendered || !!page);
   // The typed-answer box is up with the keyboard: its return key checks the answer, so the Check button goes (`typingUp`).
   const fieldUp = keyboard > 0 && !revealed && !!(page?.typeAnswer || (typing && typeItWord));
+  // The front of a card that asks for the word first, before anything is typed (ReviewAsk.tsx).
+  const askingFirst = asks && !revealed && !typing;
+  const spokenLanguage = rendered?.speechLang ? languageName(rendered.speechLang.split('-')[0]) : 'the word';
   const footer = revealed && returned ? (
     <Reveal rise={6} style={{ flexDirection: 'row', gap: space.s }}>
       {([{ r: 1, label: 'Missed it', color: c.again }, { r: 3, label: 'Got it', color: c.good }] as const).map((b) => (
@@ -1838,8 +1869,16 @@ export function Review({ repo, deck, onAnswered, practice, StepsList, suggestHin
         />
       ) : null}
       {page?.typeAnswer || (typing && typeItWord) ? <MissingKeyboardNote speechTag={typedTag} /> : null}
-      {typeItWord ? <ListeningNote spoken={spoken} language={rendered?.speechLang ? languageName(rendered.speechLang.split('-')[0]) : 'the word'} /> : null}
-      {typeItWord && !typing ? (
+      {typeItWord && !askingFirst ? <ListeningNote spoken={spoken} language={spokenLanguage} /> : null}
+      {askingFirst ? (
+        <AskButtons
+          spoken={spoken}
+          canSay={spoken.available && !quiet.active}
+          recordMic={footerMic}
+          onType={() => { spoken.cancel(); spoken.clearProblem(); setTyping(true); }}
+          onShow={reveal}
+        />
+      ) : typeItWord && !typing ? (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s }}>
           <TypeItButton onPress={() => setTyping(true)} />
           {footerMic}
@@ -2160,7 +2199,7 @@ export function Review({ repo, deck, onAnswered, practice, StepsList, suggestHin
           {reviewMenu(p.menu)}
         </Stack.Toolbar>
       ))}
-      footer={<ReviewFooter compact={typingUp} kind={drill ? 'drill' : page?.typeAnswer || typeItWord ? 'type' : 'plain'}>{!typingUp && (lineLast || lastAnswer.notice || canFlipBack) ? <LastAnswerLine last={lineLast} notice={lastAnswer.notice} onUndo={undoLine} onChange={changeLine} onFlipBack={canFlipBack ? flipBack : undefined} /> : null}{footer}</ReviewFooter>}
+      footer={<ReviewFooter compact={typingUp} twoRows={asks} kind={drill ? 'drill' : page?.typeAnswer || typeItWord ? 'type' : 'plain'}>{askingFirst && (spoken.listening || spoken.problem) ? <AskLine spoken={spoken} language={spokenLanguage} /> : !typingUp && (lineLast || lastAnswer.notice || canFlipBack) ? <LastAnswerLine last={lineLast} notice={lastAnswer.notice} onUndo={undoLine} onChange={changeLine} onFlipBack={canFlipBack ? flipBack : undefined} /> : null}{footer}</ReviewFooter>}
       floating={volumeWarning !== null ? <VolumeStrip volume={volumeWarning} onQuiet={chooseQuiet} onClose={() => setVolumeClosed(true)} /> : holdOffer.offer ? <HoldStrip offer={holdOffer.offer} onUndo={undoAction} /> : quietStrip.offer ? <HoldStrip offer={quietStrip.offer} onUndo={turnQuietOff} /> : contrast.offer ? <HoldStrip offer={contrast.offer} onUndo={contrast.undo} /> : stopSuggestion.offer ? <SkillStopStrip offer={stopSuggestion.offer} onStop={() => void stopSuggestion.stop()} onDismiss={stopSuggestion.dismiss} /> : null}
     >
       {autoAdvance.on ? <AutoAdvanceChip secsLeft={autoAdvance.secsLeft} reminder={autoAdvance.reminder} onStop={autoAdvance.stop} /> : null}
