@@ -260,6 +260,15 @@ The total and the weights are one collection config value (`frankiTimeBudget`, `
 `changeAnkiTimeBudget`; only a deck in the Anki collection can join (`goalTarget` `anki`), and a deck and its subdeck can't both
 (`budgetCandidates`), or the same cards would be counted twice. The MCP reads it too and counts a deck in the budget as a goal deck.
 
+**A language being maintained takes no new cards** (`src/core/maintaining.ts`, Settings, Languages; the owner's choice from a
+mock, 22 December 2026): no new cards or new skill cards in any deck of that language, its subdecks included, while reviews go on.
+It enters through `queueInput`'s required `maintained` (0 in place of the daily limit, and past a gate), so the deck list, Review
+and the forecast agree. **The deck's own limit, goal and gate are never written for it**, so Learning gives back what was there:
+wherever a limit is set the screen says `NEW_WHILE_MAINTAINING`, a deck in the time budget gets none and its share goes to the
+others (`budgetKey` holds which are maintained), and tuning skips the deck. A Custom Study limit for today and a running cram's words still come, being asked for. It is
+kept by language in the collection (`frankiMaintaining`, `src/anki/maintaining.ts`), which Anki keeps and never applies, and the
+MCP's hourly skill cards read it. Every language starts as Learning. Today's plan brings its easy text (`architecture.md`, Today's plan).
+
 **Vacation mode changes what's offered, never a schedule** (`src/core/vacation.ts`, Settings, Vacation mode): Light scales
 each deck's daily limits (new cards to a count, reviews to a share) and puts reviews likeliest-remembered first
 (`retrievabilityDescending`, as catching up after one does; the owner's choice, 28 November 2026); Paused offers nothing. It enters through `queueInput`, so the deck list and

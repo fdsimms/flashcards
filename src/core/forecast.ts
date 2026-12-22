@@ -69,6 +69,8 @@ export interface ForecastInput {
   studied: Map<string, StudiedToday>;
   settings: Map<string, DeckSettings>;
   vacation?: VacationPrefs;
+  /** Decks in a language being maintained (src/core/maintaining.ts), which take no new cards on any day played, whatever `limits` tries. */
+  maintained: (deck: string) => boolean;
   /** Cards today's queue holds back because a lookalike was seen (`heldCards`). Only today: later days aren't known. */
   held?: Set<string>;
   /** The decks opened as a session: each top-level deck for the whole collection, else the deck chosen. */
@@ -154,7 +156,7 @@ export function* forecastSteps(input: ForecastInput): Generator<ForecastDay, For
     const base = queueInput({
       notes: input.notes, cards, params: input.params, studied: d === 0 ? input.studied : new Map(),
       gateFor: (deck) => input.settings.get(deck)?.gateCap, ownLimitsFor: (deck) => input.settings.get(deck), cramNew: undefined,
-      collection, now: at, vacation: input.vacation, held: d === 0 ? input.held : undefined,
+      collection, now: at, vacation: input.vacation, maintained: input.maintained, held: d === 0 ? input.held : undefined,
     });
     const tree = !input.limits?.size ? base : {
       ...base,
@@ -241,10 +243,10 @@ function definedOnly(o: Partial<DeckLimits> | undefined): Partial<DeckLimits> {
 }
 
 /** A deck's limits as they stand today, which the what-if panel starts from. */
-export function currentLimits(input: Pick<ForecastInput, 'notes' | 'cards' | 'params' | 'collection' | 'studied' | 'settings' | 'vacation' | 'held' | 'now'>, deck: string): DeckLimits {
+export function currentLimits(input: Pick<ForecastInput, 'notes' | 'cards' | 'params' | 'collection' | 'studied' | 'settings' | 'vacation' | 'maintained' | 'held' | 'now'>, deck: string): DeckLimits {
   return queueInput({
     notes: input.notes, cards: input.cards, params: input.params, studied: input.studied,
     gateFor: (d) => input.settings.get(d)?.gateCap, ownLimitsFor: (d) => input.settings.get(d), cramNew: undefined,
-    collection: input.collection, now: input.now, vacation: input.vacation,
+    collection: input.collection, now: input.now, vacation: input.vacation, maintained: input.maintained,
   }).limitsFor(deck);
 }

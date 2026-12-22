@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { saveNote, setCardStates, type NoteStore } from '../anki/noteService';
 import { skillSettingsIn } from '../anki/skillSettings';
+import { maintainedDecks } from '../core/maintaining';
 import { SKILL_LEARNED_TAG } from '../core/skillTag';
 import type { Card, Note, ReviewLogEntry } from '../core/types';
 import { reviewWrites } from '../core/writeQueue';
@@ -16,11 +17,11 @@ import { learnedCandidates, planVerbCards, verbCardDraft, WORD_CARDS, type WordC
  * first-tier verb with irregular forms), releases the waiting ones a couple a day, and sets aside the ones done with
  * (`skill::learned`, suspended). Notes go through `saveNote` and suspension through `setCardStates`, so Anki and sync
  * carry them. `onSaved` gets the cards and notes as written, new ones included, for the open session to take them in.
- * Returns whether a language deck adds verb (noun) cards on their own (skill cards on, automatic, Tenses or Cases on), so a
+ * A language being maintained gets none. Returns whether a language deck adds verb (noun) cards on their own (skill cards on, automatic, Tenses or Cases on), so a
  * tense or case card's miss can say its word gets a card.
  */
 export function useVerbCards(
-  repo: NoteStore & Pick<AnkiLink, 'setAnkiCardStates' | 'ankiSkillSettings'> & Pick<Repo, 'listPractice' | 'listReviews'>,
+  repo: NoteStore & Pick<AnkiLink, 'setAnkiCardStates' | 'ankiSkillSettings' | 'ankiMaintaining'> & Pick<Repo, 'listPractice' | 'listReviews'>,
   cards: Card[] | null, notes: Map<string, Note>, dayStartsAtHour: number,
   onSaved: (cards: Card[], notes: Note[]) => void,
 ) {
@@ -32,10 +33,16 @@ export function useVerbCards(
     if (done.current || !cards || !notes.size) return;
     done.current = true;
     void (async () => {
-      let settings;
-      try { settings = await repo.ankiSkillSettings(); } catch { return; }
+      let settings, maintained;
+      try {
+        settings = await repo.ankiSkillSettings();
+        maintained = maintainedDecks(await repo.ankiMaintaining());
+      } catch { return; }
       const s = settings;
-      setAutoDecks(() => (deck: string, kind: WordCardKind) => { const x = skillSettingsIn(deck, s); return x.on && x.auto && !x.off.includes(WORD_CARDS[kind].group); });
+      const resting = maintained;
+      // A language being maintained gets no new skill cards (src/core/maintaining.ts), so its automatic switch reads as off.
+      const settingsOf = (deck: string) => { const x = skillSettingsIn(deck, s); return resting(deck) ? { ...x, auto: false } : x; };
+      setAutoDecks(() => (deck: string, kind: WordCardKind) => { const x = settingsOf(deck); return x.on && x.auto && !x.off.includes(WORD_CARDS[kind].group); });
       const practice = await repo.listPractice();
       // The review log only for verb and noun cards that could be learned by now, so most sessions read none of it.
       const candidates = new Set(learnedCandidates(notes, cards));
@@ -49,7 +56,7 @@ export function useVerbCards(
       const endPass = startPass('verb cards');
       const plan = planVerbCards({
         notes, cards, practice, now, dayStartsAtHour,
-        settingsOf: (deck) => skillSettingsIn(deck, settings),
+        settingsOf,
         logOf: (id) => logs.get(id) ?? [],
         verbsIn: verbsIn(notes.values(), cards),
         languageOf: (deck) => languageOfDeck(deck)?.language,

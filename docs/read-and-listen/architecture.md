@@ -603,6 +603,14 @@ point is a card in Review now, docs/grammar.md, step 8.)
   score is logged with the reading apart from the check after it (`ear_right` of `ear_asked`), for Your level. Show the text now skips
   the questions, and the ordinary check is then offered after reading. Up Next doesn't count one played to its end as read (`holdsPlayAll`), or its questions would be lost.
   Not picked: making Listen before reading come on by itself for easy texts, since so few are that easy, and only the setting.
+- **Only a language being learned is planned in** (22 December 2026, the owner, from a mock; `src/core/maintaining.ts`,
+  Settings, Languages). A language set to Maintaining takes no new cards, isn't picked, and is left out of the language
+  choices, one chosen earlier falling back to the one with the most to do. So it's still met outside its cards, **its easy
+  text to listen to comes every two weeks as an item of its own beside the plan** (`useMaintainedText`, `PlanState.easy`),
+  the same kind of text as above. Each language has its own day in the two weeks (`easyTextTurn`), one a day at most, and
+  one that isn't heard waits. It's asked for the day before its turn too, so it's written by then. It follows the plan's own
+  switches (the plan on, An easy text to listen to on, not Quiet mode), comes with no language being learned at all, and
+  needs Read & Listen's deck for the language with 100 studied words. When each was last heard is this phone's own record.
 - **A cram's step is an item** while a cram in the day's language runs or waits to be finished (the
   soonest): "Cram: name", whose line is the cram's own Next step (`cramNextStep`, `cramStepText`, as its
   page and card say it) and its day, opening the cram. It's done when the cram's step for today is.

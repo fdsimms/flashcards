@@ -3,6 +3,7 @@ import React, { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { GOAL_DAYS, goalFitOf, goalUnitOf, parseDailyGoal, type GoalFit, type GoalResult, type GoalSeconds, type GoalTarget, type GoalUnit, meanLoad } from '../core/dailyGoal';
 import { failureText } from '../core/failure';
+import { NEW_WHILE_MAINTAINING } from '../core/maintaining';
 import { hasGoal, inBudget, type TimeBudget } from '../core/timeBudget';
 import type { DeckSettings } from '../core/types';
 import { Bars } from './StatsBars';
@@ -28,8 +29,10 @@ const plural = (n: number, one: string, many: string) => `${n.toLocaleString()} 
  * replaced (`goalTurnedOff`). Turning the goal on turns the progress gate off. A deck in the Anki collection
  * can also choose Shared, which puts it in the daily time budget (`share`, DeckBudgetShare.tsx).
  */
-export function DeckDailyGoal({ settings, target, onChange, retune, turnOff, budget, share }: {
+export function DeckDailyGoal({ settings, maintaining, target, onChange, retune, turnOff, budget, share }: {
   settings: DeckSettings;
+  /** The deck's language is being maintained (src/core/maintaining.ts), so the goal sets nothing until it's learned again. */
+  maintaining: boolean;
   /** What the goal sets for this deck (`goalTarget`); undefined hides the section. */
   target: GoalTarget | undefined;
   onChange: (patch: Partial<DeckSettings>) => void;
@@ -113,11 +116,11 @@ export function DeckDailyGoal({ settings, target, onChange, retune, turnOff, bud
   // (the effect above) without going through onChangeText, which would leave a stale reason under a valid number.
   const shownError = error && 'error' in parseDailyGoal(text, unit) ? error : undefined;
 
-  const tuned = mode === 'shared'
+  const tuned = maintaining ? undefined : mode === 'shared'
     ? (settings.goalTuned?.budget !== undefined ? settings.goalTuned : undefined)
     : settings.goalTuned && settings.goalTuned.goal === settings.dailyGoal && (settings.goalTuned.unit ?? 'cards') === unit && (settings.goalTuned.fit ?? 'ceiling') === fit ? settings.goalTuned : undefined;
   return (
-    <Section footer={on && tuned && !busy ? <Help>{summary(tuned, target)}</Help> : undefined}>
+    <Section footer={on && maintaining ? <Help>{`New cards: ${NEW_WHILE_MAINTAINING}`}</Help> : on && tuned && !busy ? <Help>{summary(tuned, target)}</Help> : undefined}>
       <Group>
         <SwitchRow
           first

@@ -4,6 +4,7 @@ import { LANGUAGES } from '../reader/languages';
 import { CHOICE_KINDS, PLAN_MINUTES, type ChoiceKind, type PlanMinutes } from '../tools/plan';
 import { Card, Group, Help, Loading, Screen, Section, SECTION_GAP, Segments, Select, SwitchRow } from './kit';
 import { readable, space } from './theme';
+import { useMaintaining } from './maintainingPref';
 import { useTodayPlan } from './useTodayPlan';
 
 const KIND_LABELS: Record<ChoiceKind, string> = {
@@ -29,6 +30,7 @@ const KIND_NOTES: Partial<Record<ChoiceKind, string>> = {
 export function TodayPlanSettings() {
   const plan = useTodayPlan();
   const prefs = plan.prefs;
+  const maintaining = useMaintaining();
   if (!prefs) return <Screen title="Today's plan"><Loading /></Screen>;
   const auto = 'The one with the most to do';
   const names = plan.languages.map((l) => LANGUAGES[l].name);
@@ -47,12 +49,12 @@ export function TodayPlanSettings() {
             onChange={(minutes) => void plan.savePrefs({ ...prefs, minutes })}
           />
         </Section>
-        <Section title="Language" footer={<Help>The plan is in one language a day, from the decks Read & Listen knows the language of.</Help>}>
+        <Section title="Language" footer={<Help>{`The plan is in one language a day, from the decks Read & Listen knows the language of.${maintaining?.size ? " Languages you're maintaining aren't picked (Settings, Languages)." : ''}`}</Help>}>
           <Card>
             <Select
               label="Plan in"
               options={[auto, ...names]}
-              value={prefs.language === 'auto' ? auto : LANGUAGES[prefs.language].name}
+              value={prefs.language === 'auto' || maintaining?.has(prefs.language) ? auto : LANGUAGES[prefs.language].name}
               onChange={(v) => {
                 const picked = plan.languages.find((l) => LANGUAGES[l].name === v);
                 void plan.savePrefs({ ...prefs, language: picked ?? 'auto' });

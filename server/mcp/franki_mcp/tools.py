@@ -71,6 +71,7 @@ MATURE_DAYS = 21
 # Franki's progress gates (`DeckSettings.gateCap`, src/anki/progressGates.ts): a collection config
 # value mapping a deck's id to its cap, which Anki keeps and syncs though it doesn't know it.
 PROGRESS_GATES_KEY = "frankiProgressGates"
+MAINTAINING_KEY = "frankiMaintaining"  # MAINTAINING_KEY in src/anki/maintaining.ts
 MAX_GATE_CAP = 5000  # MAX_GATE_CAP in src/core/progress.ts
 # Franki's daily goals (`DeckSettings.dailyGoal`, src/anki/dailyGoals.ts): deck id to cards a day, or, in
 # `frankiDailyGoalMinutes`, to minutes a day (its own value so an older reader never takes minutes for cards).
@@ -353,6 +354,16 @@ def _skill_seconds(own: dict[str, Any], everything: dict[str, Any], words: dict[
         "seconds_per_skill_review": pick(own["review_secs"], own["reviews"] >= MIN_TIMED_SKILL_REVIEWS, everything["review_secs"], words["seconds_per_review"]),
         "seconds_per_new_skill_card": pick(own["new_secs"], own["new_cards"] >= MIN_TIMED_SKILL_NEW_CARDS, everything["new_secs"], words["seconds_per_new_card"]),
     }
+
+
+_DAY_KEY = re.compile(r"\d{4}-\d{2}-\d{2}")
+
+
+def maintained_languages(col: Collection) -> dict[str, str]:
+    """The languages set to Maintaining rather than Learning in Franki (src/core/maintaining.ts), each with the study day
+    it was set. Franki stops their new cards itself; here it stops the hourly skill cards (`_work` in skills.py)."""
+    raw = col.get_config(MAINTAINING_KEY, {}) or {}
+    return {k: v for k, v in raw.items() if isinstance(v, str) and _DAY_KEY.fullmatch(v)} if isinstance(raw, dict) else {}
 
 
 def search_text(text: str) -> str:
@@ -1502,7 +1513,11 @@ def register(server: MCPServer, cm: CollectionManager, speech: SpeechClient | No
         how many new cards it has started today, and `new_left` how many Anki would still offer. So
         `new_left` 0 with `new_studied_today` at `new_limit` means today's room is used up, and a
         `new_limit` of 0 means the goal turned new cards off. The goal itself counts only the cards still
-        to study today, not the ones already answered."""
+        to study today, not the ones already answered.
+        `maintaining` is the languages set to Maintaining on Franki's Languages page (language code to the day it was
+        set): Franki offers no new cards in their decks and no new skill cards are added, whatever the limits here say,
+        while their reviews go on. study_next and Anki on a computer still offer them. It is changed in Franki,
+        Settings, Decks and cards, Languages."""
 
         def run(col: Collection) -> dict[str, Any]:
             names = {str(n.id): n.name for n in col.decks.all_names_and_ids()}
@@ -1520,6 +1535,7 @@ def register(server: MCPServer, cm: CollectionManager, speech: SpeechClient | No
                     {"deck": names[i], **goal, "sets": "new cards per day", **_new_cards_today(col, int(i))}
                     for i, goal in goals.items() if i in names
                 ), key=lambda g: g["deck"]),
+                "maintaining": maintained_languages(col),
             }
 
         return await cm.read(run)

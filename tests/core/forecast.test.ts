@@ -25,7 +25,7 @@ function reviewsDue(notes: Note[], dayOffset: number): Card[] {
 }
 function inputFor(notes: Note[], cards: Card[], over: Partial<ForecastInput> = {}): ForecastInput {
   return {
-    notes, cards, params: new Map(), collection: { ...DEFAULT_COLLECTION_SETTINGS, dayStartsAtHour: H }, studied: new Map(), settings: new Map(),
+    notes, cards, params: new Map(), collection: { ...DEFAULT_COLLECTION_SETTINGS, dayStartsAtHour: H }, studied: new Map(), settings: new Map(), maintained: () => false,
     roots: forecastRoots(null, notes.map((x) => x.deck)), passRate: 0.9, now: NOW, days: DAYS, ...over,
   };
 }
@@ -196,6 +196,17 @@ describe('which decks are offered', () => {
     expect(limitDecks(null, decks)).toEqual(['Polski', 'Thai']);
     expect(limitDecks('Thai', decks)).toEqual(['Thai', 'Thai::Food']);
     expect(limitDecks('Polski::Odmiana', decks)).toEqual(['Polski::Odmiana']);
+  });
+});
+
+describe('a language being maintained', () => {
+  it('starts no new cards on any day, whatever limit is tried', () => {
+    const notes = [...notesIn('Polski', 60), ...notesIn('Thai', 60)];
+    const settings = new Map(['Polski', 'Thai'].map((d) => [d, { newPerDay: 2, reviewsPerDay: 200 }]));
+    const input = inputFor(notes, newCardsOf(notes), { settings, maintained: (d) => d === 'Polski' });
+    expect(forecast(input).newStarted).toBe(2 * 30);
+    expect(forecast({ ...input, limits: new Map([['Polski', { newPerDay: 9 }]]) }).newStarted).toBe(2 * 30);
+    expect(currentLimits(input, 'Polski').newPerDay).toBe(0);
   });
 });
 

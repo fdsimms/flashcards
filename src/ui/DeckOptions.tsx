@@ -31,6 +31,7 @@ import { DeckFontOptions } from './DeckFontOptions';
 import { hasCompounds } from '../core/compoundHold';
 import { DeckFormsPractice, DeckLookalikes, DeckWordRows } from './DeckWordOptions';
 import { DeckStudyingRows } from './DeckStudyingRows';
+import { useMaintainedDecks } from './maintainingPref';
 import { DECK_OPTION_PAGES, gateValue, goalValue, type DeckOptionPage } from '../core/deckOptionPages';
 import { DeckPriorityOptions } from './DeckPriorityOptions';
 import { DeckRecordings } from './DeckRecordings';
@@ -78,6 +79,8 @@ export function DeckOptions({ repo, deck, page, onPage, onCustomStudy, onSkillCa
   const [budget, setBudget] = useState<TimeBudget>();
   const router = useRouter();
   const { refresh } = useApp();
+  // Its language is being maintained, so it takes no new cards whatever is set here (src/core/maintaining.ts).
+  const maintaining = useMaintainedDecks()(deck);
   const saving = useRef(Promise.resolve());
 
   useEffect(() => {
@@ -233,7 +236,7 @@ export function DeckOptions({ repo, deck, page, onPage, onCustomStudy, onSkillCa
   const withThis = settings ? new Map(all).set(deck, settings) : all;
   // One setting's page, or the rows that open them.
   const body = !settings ? null
-    : page === 'goal' ? (goalShown ? <DeckDailyGoal settings={settings} target={target} onChange={onChange} retune={retune} turnOff={turnGoalOffHere} budget={budget} share={share} /> : null)
+    : page === 'goal' ? (goalShown ? <DeckDailyGoal maintaining={maintaining} settings={settings} target={target} onChange={onChange} retune={retune} turnOff={turnGoalOffHere} budget={budget} share={share} /> : null)
     : page === 'gate' ? gateSection
     : page === 'tagged' ? <DeckPriorityOptions deck={deck} notes={allNotes} all={withThis} onChange={onChange} />
     : page === 'fonts' ? <DeckFontOptions deck={deck} scripts={scripts} all={withThis} onChange={onChange} />
@@ -246,7 +249,7 @@ export function DeckOptions({ repo, deck, page, onPage, onCustomStudy, onSkillCa
           <NavRow first={!goalShown} label="Limit cards in progress" value={gateValue(settings)} onPress={() => onPage('gate')} />
           {!filtered && hasPreset ? <NavRow label="Anki options" onPress={onAnkiOptions} /> : null}
         </Group>
-        {!filtered && !hasPreset ? <DeckDailyLimits settings={settings} onChange={onChange} newSetByGoal={settings.dailyGoal !== undefined && target === 'own'} /> : null}
+        {!filtered && !hasPreset ? <DeckDailyLimits settings={settings} onChange={onChange} maintaining={maintaining} newSetByGoal={settings.dailyGoal !== undefined && target === 'own'} /> : null}
         {filtered ? null : (
           <Group>
             <NavRow first label="Custom study" onPress={onCustomStudy} />

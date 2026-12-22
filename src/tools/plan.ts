@@ -10,9 +10,15 @@
 // (grammarCards.ts). It took the place of Daily extras and the cram's own card on Today (30 November
 // 2026). A part of a course unit's check that was missed takes the drill's place until it's passed (unitCheck.ts), and a
 // course unit under way gives Read, Listen and a scene's turn of Speak their text, lesson and scene (`PlanOffer.unit`).
+// It is only ever in a language being learned; one being maintained (src/core/maintaining.ts) comes in as an easy text of
+// its own every two weeks (`PlanState.easy`), beside the day's plan.
 // Pure, so it's tested; it never moves a card's schedule.
+import { studyDayKey } from '../core/day';
+import type { DeckTotals } from '../core/deckTotals';
+import { EASY_TEXT_WORDS, type EasyTextInput, type Maintaining } from '../core/maintaining';
 import type { Language } from '../reader/api';
 import { LANGUAGE_ORDER } from '../reader/languages';
+import { languageOfDeck } from './skills';
 import { CHECK_PARTS, PART_NAMES, type CheckPart } from './unitCheck';
 
 export type PlanKind = 'reviews' | 'cram' | 'new' | 'read' | 'watch' | 'ear' | 'listen' | 'drill' | 'speak' | 'write' | 'test';
@@ -60,6 +66,8 @@ export interface PlanItem {
   ref?: string;
   /** New words: how many of the day's new cards are left once the ones it asks for are done. Absent: none, it asks for all of them. */
   leaves?: number;
+  /** Only on a maintained language's easy text, which isn't in the plan's language. */
+  language?: Language;
   done?: boolean;
 }
 
@@ -140,10 +148,15 @@ export function parseCheckRef(ref: string | undefined): { unitId: string; part: 
   return unitId && found ? { unitId, part: found } : undefined;
 }
 
+/** A maintained language's easy text, as Today's plan brought it on `day`. */
+export interface EasyText { day: string; language: Language; id: number; title: string; minutes: number }
+
 export interface PlanState {
   saved?: SavedPlan;
   /** Each study day's outcome, for the week's dots: all done, or part. Kept for a fortnight. */
   days: Record<string, 'all' | 'part'>;
+  /** The easy text of a language being maintained (src/core/maintaining.ts), kept for the study day it was brought on. */
+  easy?: EasyText;
   /** When a lesson was last heard, a scene played, an entry written, by `${kind}|${language}`. */
   done: Record<string, number>;
 }
@@ -268,6 +281,28 @@ export function recordPlanDone(state: PlanState, kind: RecordedKind, language: L
   return { ...state, done: { ...state.done, [`${kind}|${language}`]: now } };
 }
 
+/** What says whose easy text is due (`easyTextOn`): when one was last heard in each language, and whether its deck in `rows` (Read & Listen's) has the words for one. */
+export function easyTextInput(maintaining: Maintaining, state: PlanState, rows: readonly { deck: string; totals?: DeckTotals }[], dayStartsAtHour: number): EasyTextInput {
+  const words = new Map<Language, number>();
+  for (const { deck, totals } of rows) {
+    const language = totals && languageOfDeck(deck)?.language;
+    if (language) words.set(language, Math.max(words.get(language) ?? 0, totals.learning.notes + totals.young.notes + totals.mature.notes));
+  }
+  return {
+    maintaining,
+    heard: (language) => {
+      const at = state.done[`ear|${language}`];
+      return at === undefined ? undefined : studyDayKey(new Date(at), dayStartsAtHour);
+    },
+    enough: (language) => (words.get(language) ?? 0) >= EASY_TEXT_WORDS,
+  };
+}
+
+/** A maintained language's easy text as an item of the day's plan. */
+export const easyTextItem = (text: EasyText, name: string): PlanItem => ({
+  kind: 'ear', title: `Listen: ${text.title}`, detail: `An easy text in ${name}, by ear first`, minutes: text.minutes, ref: String(text.id), language: text.language,
+});
+
 const KEPT_DAYS = 14;
 
 /** `state` with the day's outcome, keeping the latest fortnight. */
@@ -327,7 +362,12 @@ export function parsePlanState(raw: string | null): PlanState {
   const plan = isRecord(s) && typeof s.day === 'string' && typeof s.minutes === 'number' && language
     ? { day: s.day, language, minutes: s.minutes, ...(typeof s.focus === 'string' ? { focus: s.focus } : {}), ...(typeof s.cram === 'string' ? { cram: s.cram } : {}), ...(typeof s.test === 'string' ? { test: s.test } : {}), items }
     : undefined;
-  return { days, done, ...(plan ? { saved: plan } : {}) };
+  const e = saved.easy;
+  const easyIn = isRecord(e) ? LANGUAGE_ORDER.find((l) => l === e.language) : undefined;
+  const easy = isRecord(e) && easyIn && typeof e.day === 'string' && typeof e.id === 'number' && typeof e.title === 'string' && typeof e.minutes === 'number'
+    ? { day: e.day, language: easyIn, id: e.id, title: e.title, minutes: e.minutes }
+    : undefined;
+  return { days, done, ...(plan ? { saved: plan } : {}), ...(easy ? { easy } : {}) };
 }
 
 /** The last seven study days' outcomes, oldest first, for the week's dots: each day's key and its first letter. */

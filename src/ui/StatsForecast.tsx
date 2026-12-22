@@ -10,6 +10,7 @@ import { haptic } from './haptics';
 import { Card as Box, Chip, Help, Icon, Tappable, Text } from './kit';
 import { WorkingLine } from './WorkingMark';
 import { Bars } from './StatsBars';
+import { useMaintainedDecks } from './maintainingPref';
 import { StatFigures, Swatch } from './StatsPieces';
 import { MIN_TAP, radius, smooth, space, type, useTheme } from './theme';
 import { useForecastBase, useForecastRun } from './useForecast';
@@ -138,7 +139,9 @@ function WhatIf({ scope, rows, current, edits, setEdits, base, trial, days }: {
     if (Object.keys(entry).length) next.set(deck, entry); else next.delete(deck);
     return next;
   };
-  const allNew = (to: (n: number) => number) => setEdits(rows.reduce((acc, d) => set(d, 'newPerDay', to(valueOf(d, 'newPerDay')), acc), edits));
+  // A maintained deck takes no new cards whatever is tried, so it isn't offered.
+  const maintained = useMaintainedDecks();
+  const allNew = (to: (n: number) => number) => setEdits(rows.filter((d) => !maintained(d)).reduce((acc, d) => set(d, 'newPerDay', to(valueOf(d, 'newPerDay')), acc), edits));
   // The deck chosen, when its subdecks are listed under it, is the whole of it.
   const label = (deck: string) => (rows.length > 1 && deck === scope ? `${deck.split('::').at(-1)} (whole deck)` : deck.split('::').at(-1)!);
 
@@ -167,10 +170,15 @@ function WhatIf({ scope, rows, current, edits, setEdits, base, trial, days }: {
           <View key={deck} style={{ gap: space.s }}>
             <Text style={{ ...type.headline, color: c.text }} numberOfLines={1}>{label(deck)}</Text>
             <View style={{ flexDirection: 'row', gap: space.m }}>
-              <LimitStepper
+              {maintained(deck) ? (
+                <View style={{ flex: 1, gap: space.xs }}>
+                  <Text style={{ ...type.footnote, color: c.textSecondary }}>New per day</Text>
+                  <Text style={{ ...type.subhead, color: c.textSecondary }}>None while maintaining</Text>
+                </View>
+              ) : <LimitStepper
                 label="New per day" deck={label(deck)} value={valueOf(deck, 'newPerDay')} changed={edits.get(deck)?.newPerDay !== undefined}
                 onStep={(by) => setEdits(set(deck, 'newPerDay', Math.max(0, valueOf(deck, 'newPerDay') + by)))} step={1}
-              />
+              />}
               <LimitStepper
                 label="Reviews per day" deck={label(deck)} value={valueOf(deck, 'reviewsPerDay')} changed={edits.get(deck)?.reviewsPerDay !== undefined}
                 onStep={(by) => setEdits(set(deck, 'reviewsPerDay', Math.max(0, valueOf(deck, 'reviewsPerDay') + by)))} step={REVIEW_STEP}

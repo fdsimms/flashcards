@@ -4,6 +4,7 @@ import { saveDeckOwnRecorded } from '../anki/optionsUndo';
 import { countOwnRescheduled } from '../anki/presetService';
 import { refreshFromKeptCollection } from '../anki/transfer';
 import { goalTarget } from '../core/dailyGoal';
+import { NEW_WHILE_MAINTAINING } from '../core/maintaining';
 import { hasGoal } from '../core/timeBudget';
 import { failureText } from '../core/failure';
 import { ownForm, parseOwnForm, type DeckOwnChange, type OwnForm } from '../core/presetMore';
@@ -12,6 +13,7 @@ import type { AnkiLink } from '../db/ankiLink';
 import type { Repo } from '../db/repo';
 import { HoldStrip } from './HoldUndo';
 import { Button, Group, Help, Loading, Screen, Section, SECTION_GAP } from './kit';
+import { useMaintainedDecks } from './maintainingPref';
 import { NumberRow } from './SettingRows';
 import { readable, space } from './theme';
 import { useKeyboardScroll } from './useKeyboardScroll';
@@ -34,6 +36,7 @@ export function DeckOwnPage({ repo, undo, deck, title }: { repo: Repo & AnkiLink
   const [errors, setErrors] = useState<Partial<OwnForm>>({});
   const [busy, setBusy] = useState(false);
   const [newByGoal, setNewByGoal] = useState(false);
+  const maintaining = useMaintainedDecks()(deck);
 
   useEffect(() => {
     if (preset) { setForm(ownForm(preset.own)); setErrors({}); }
@@ -102,8 +105,8 @@ export function DeckOwnPage({ repo, undo, deck, title }: { repo: Repo & AnkiLink
           <Section title={deck} footer={<Help>Leave a field empty to use the preset's.</Help>}>
             <Group>
               {field('newLimit', 'New cards per day', newByGoal
-                ? { first: true, editable: false, hint: 'Set by your daily goal. Turn the goal off in Deck options to set it yourself.' }
-                : { first: true, placeholder: `Preset's: ${preset.options.newPerDay}` })}
+                ? { first: true, editable: false, hint: maintaining ? NEW_WHILE_MAINTAINING : 'Set by your daily goal. Turn the goal off in Deck options to set it yourself.' }
+                : { first: true, ...(maintaining ? { hint: NEW_WHILE_MAINTAINING } : {}), placeholder: `Preset's: ${preset.options.newPerDay}` })}
               {field('reviewLimit', 'Maximum reviews per day', { placeholder: `Preset's: ${preset.options.reviewsPerDay}` })}
               {field('desiredRetention', 'Desired retention', {
                 keyboard: 'decimal-pad',

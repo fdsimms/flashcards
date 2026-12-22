@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { NEW_PER_DAY, REVIEWS_PER_DAY } from '../core/config';
+import { NEW_WHILE_MAINTAINING } from '../core/maintaining';
 import { LIMIT_MAX, wholeNumber } from '../core/presetOptions';
 import type { DeckSettings } from '../core/types';
 import { Group, Help, Section } from './kit';
@@ -11,11 +12,13 @@ import { NumberRow } from './SettingRows';
  * `queueInput`'s `ownLimitsFor`. A deck with a preset sets them in Anki options instead. Each is typed
  * and saved when its field is left; reviews left empty have no limit (`LIMIT_MAX`, Anki's largest).
  */
-export function DeckDailyLimits({ settings, onChange, newSetByGoal }: {
+export function DeckDailyLimits({ settings, onChange, newSetByGoal, maintaining }: {
   settings: DeckSettings;
   onChange: (patch: Partial<DeckSettings>) => void;
   /** The daily goal sets the new card limit each day (src/core/dailyGoal.ts), so it's shown, not offered. */
   newSetByGoal?: boolean;
+  /** The deck's language is being maintained (src/core/maintaining.ts): the limit is what it goes back to. */
+  maintaining: boolean;
 }) {
   const fresh = settings.newPerDay ?? NEW_PER_DAY;
   const reviews = settings.reviewsPerDay ?? REVIEWS_PER_DAY;
@@ -58,7 +61,7 @@ export function DeckDailyLimits({ settings, onChange, newSetByGoal }: {
           onChangeText={type('fresh')}
           onEndEditing={saveNew}
           editable={!newSetByGoal}
-          hint={newSetByGoal ? 'Set by your daily goal. Turn the goal off to set it yourself.' : undefined}
+          hint={maintaining ? NEW_WHILE_MAINTAINING : newSetByGoal ? 'Set by your daily goal. Turn the goal off to set it yourself.' : undefined}
           error={errors.fresh}
         />
         <NumberRow

@@ -42,7 +42,7 @@ export function TodayPlanCard({ plan }: { plan: Plan }) {
   return (
     <Card style={{ gap: space.m }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s }}>
-        <Text accessibilityRole="header" style={{ ...type.headline, color: c.text, flex: 1 }}>{`Today's ${plan.languageName} plan`}</Text>
+        <Text accessibilityRole="header" style={{ ...type.headline, color: c.text, flex: 1 }}>{plan.languageName ? `Today's ${plan.languageName} plan` : "Today's plan"}</Text>
         <Text style={{ ...type.footnote, color: c.textSecondary, fontVariant: ['tabular-nums'] }}>{`${plan.doneMinutes} of ${plan.planned} min`}</Text>
         <Tappable onPress={() => router.push('/today-plan')} accessibilityRole="button" accessibilityLabel="Today's plan settings" hitSlop={space.m} style={{ padding: space.xs }}>
           <Icon name="gearshape" size={16} color={c.textSecondary} />
@@ -53,7 +53,7 @@ export function TodayPlanCard({ plan }: { plan: Plan }) {
         <View style={{ backgroundColor: c.fill, borderRadius: radius.m, overflow: 'hidden', ...smooth }}>
           {plan.items.map((item, i) => (
             <Tappable
-              key={item.kind}
+              key={`${item.kind}|${item.language ?? ''}`}
               onPress={() => void tap(item)}
               accessibilityRole="button"
               accessibilityLabel={`${item.title}. ${item.detail}. About ${item.minutes} minutes${item.done ? '. Done' : ''}`}

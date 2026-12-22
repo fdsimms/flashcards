@@ -4,6 +4,7 @@ import { countRescheduled } from '../anki/presetService';
 import { savePresetRecorded } from '../anki/optionsUndo';
 import { refreshFromKeptCollection } from '../anki/transfer';
 import { failureText } from '../core/failure';
+import { NEW_WHILE_MAINTAINING } from '../core/maintaining';
 import { parsePresetForm, presetForm, rescheduleQuestion, RETENTION_MAX, RETENTION_MIN, type PresetForm, type PresetOptions } from '../core/presetOptions';
 import type { AnkiLink } from '../db/ankiLink';
 import type { Repo } from '../db/repo';
@@ -11,6 +12,7 @@ import { HoldStrip } from './HoldUndo';
 import { Button, Card, Group, Help, Loading, Screen, Section, SECTION_GAP } from './kit';
 import { FsrsSection } from './FsrsSection';
 import { OptionField } from './OptionField';
+import { useMaintainedDecks } from './maintainingPref';
 import { NumberRow } from './SettingRows';
 import { readable, space } from './theme';
 import { useKeyboardScroll } from './useKeyboardScroll';
@@ -37,6 +39,7 @@ export function PresetOptionsPage({ repo, undo, deck, group, title }: { repo: Re
   const [form, setForm] = useState<PresetForm>();
   const [errors, setErrors] = useState<Partial<PresetForm>>({});
   const [busy, setBusy] = useState(false);
+  const maintaining = useMaintainedDecks()(deck);
 
   useEffect(() => {
     if (preset) { setForm(presetForm(preset.options)); setErrors({}); }
@@ -103,7 +106,7 @@ export function PresetOptionsPage({ repo, undo, deck, group, title }: { repo: Re
           <Section title={`Preset "${preset.presetName}"`} footer={<Help>{appliesTo(preset.decks)}{group === 'limits' ? ' A deck with limits of its own keeps them.' : ''}</Help>}>
           {group === 'limits' ? (
             <Group>
-              {row('newPerDay', 'New cards per day', { first: true })}
+              {row('newPerDay', 'New cards per day', { first: true, ...(maintaining ? { hint: NEW_WHILE_MAINTAINING } : {}) })}
               {row('reviewsPerDay', 'Maximum reviews per day')}
             </Group>
           ) : group === 'steps' ? (

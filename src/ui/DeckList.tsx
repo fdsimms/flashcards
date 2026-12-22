@@ -5,12 +5,15 @@ import { steadyBuild, type SteadyCache } from '../core/steady';
 import { Pressable, ScrollView, View } from 'react-native';
 import { siblingStep, type DeckMove } from '../core/deckOrder';
 import { isInDeck, shownDeckRows, type DeckRow } from '../core/deckTree';
+import { splitMaintained } from '../core/maintaining';
 import { useDeckDrag } from './DeckDrag';
 import { haptic } from './haptics';
 import { HoldStrip } from './HoldUndo';
 import { undoMenu } from './UndoMenu';
 import type { UndoState } from './useUndo';
-import { Button, EmptyState, Group, Help, Icon, Loading, Screen, Tappable, Text } from './kit';
+import { Button, EmptyState, Group, Help, Icon, Loading, Screen, Section, SectionTitle, Tappable, Text } from './kit';
+import { useMaintainedDecks } from './maintainingPref';
+import { useNextEasyText } from './useMaintainedText';
 import { Reveal } from './motion';
 import { useHeaderInset } from './useHeaderInset';
 import { useStableCallback } from './useStableCallback';
@@ -123,12 +126,17 @@ export function DeckList(props: {
   const waiting = useInboxItems().length;
   const header = useHeaderInset();
   const shown = useMemo(() => shownDeckRows(props.decks, props.collapsed ?? new Set()), [props.decks, props.collapsed]);
-  const groups = useMemo(() => groupByTopLevel(shown), [shown]);
+  // Languages being maintained (src/core/maintaining.ts) are listed on their own under the rest, except while editing, where each deck is in its place.
+  const maintained = useMaintainedDecks();
+  const split = useMemo(() => splitMaintained(shown, maintained), [shown, maintained]);
+  const nextEasyText = useNextEasyText();
   const allDecks = useMemo(() => props.decks.map((r) => r.deck), [props.decks]);
   // The deck whose row is slid open on its Options action; one at a time.
   const [openDeck, setOpenDeck] = useState<string | null>(null);
   // Edit mode: rows show a delete button and a handle to drag them by, and don't open.
   const [editing, setEditing] = useState(false);
+  const apart = !editing && split.maintaining.length > 0;
+  const groups = useMemo(() => groupByTopLevel(apart ? split.learning : shown), [apart, split, shown]);
   const syncTap = useSyncTap(props.sync, props.extra?.refresh);
   const pullToSearch = usePullToSearch(editing);
   const toolbarCache = useRef<SteadyCache<React.ReactNode>>({});
@@ -169,7 +177,7 @@ export function DeckList(props: {
     sync: props.sync ? { busy: syncTap.busy, tap: syncTap.tap } : undefined,
     inbox: waiting,
     openInbox: () => router.push('/inbox'),
-    canEdit: groups.length > 0,
+    canEdit: shown.length > 0,
     doneEditing: () => { haptic.tap(); setEditing(false); },
     startEditing: () => { setOpenDeck(null); setEditing(true); },
     onQuickAdd: props.onQuickAdd, onBrowse: props.onBrowse, onSettings: props.onSettings, onNewDeck: props.onNewDeck,
@@ -202,6 +210,22 @@ export function DeckList(props: {
       </Stack.Toolbar.Menu> : null}
     </Stack.Toolbar>
   ));
+  const link = (row: ShownRow, first: boolean, dueOnly = false) => (
+    <DeckRowLink
+      row={row}
+      first={first}
+      dueOnly={dueOnly}
+      toggleSlot={!!props.onToggleCollapsed}
+      open={openDeck === row.deck}
+      picked={pickedRow?.deck === row.deck}
+      onPick={wide ? onPick : undefined}
+      onOpenChange={onOpenChange}
+      onOptions={onOptions}
+      onAction={onAction}
+      onToggle={props.onToggleCollapsed ? onToggle : undefined}
+      onStep={step}
+    />
+  );
   return (
     <Screen
       title="Decks"
@@ -224,7 +248,8 @@ export function DeckList(props: {
             <WarningBanner title="Couldn't load your decks" detail={props.loadProblem.text} action="Tap to try again" hint="Loads the decks again" onPress={props.loadProblem.onRetry} />
           ) : null}
           {props.extra?.node}
-          {groups.length === 0 ? (props.loaded === false ? <Loading /> : (
+          {apart && groups.length ? <SectionTitle>Learning</SectionTitle> : null}
+          {shown.length === 0 ? (props.loaded === false ? <Loading /> : (
             <NoDecksCard onImport={props.onImport} />
           )) : (
             groups.map((g, gi) => (
@@ -245,19 +270,7 @@ export function DeckList(props: {
                         onStep={(by) => step(row.deck, by)}
                       />
                     ) : (
-                    <DeckRowLink
-                      row={row}
-                      first={i === 0}
-                      toggleSlot={!!props.onToggleCollapsed}
-                      open={openDeck === row.deck}
-                      picked={pickedRow?.deck === row.deck}
-                      onPick={wide ? onPick : undefined}
-                      onOpenChange={onOpenChange}
-                      onOptions={onOptions}
-                      onAction={onAction}
-                      onToggle={props.onToggleCollapsed ? onToggle : undefined}
-                      onStep={step}
-                    />
+                    link(row, i === 0)
                     )}
                   </View>
                 ))}
@@ -265,6 +278,11 @@ export function DeckList(props: {
               </Reveal>
             ))
           )}
+          {apart ? (
+            <Section title="Maintaining" footer={<Help>{`No new cards in these.${nextEasyText ? ` ${nextEasyText}` : ''}`}</Help>}>
+              <Group>{split.maintaining.map((row, i) => <View key={row.deck}>{link(row, i === 0, true)}</View>)}</Group>
+            </Section>
+          ) : null}
           {props.sync ? (
             // Today warns when a sync didn't finish; here the line says why, in the warning color.
             // The line already counts the answers not synced yet (syncLine).

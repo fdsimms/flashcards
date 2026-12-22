@@ -12,6 +12,7 @@ import { Card, ErrorNote, Group, Help, Loading, NavRow, Screen, Section, SECTION
 import { NumberRow, PickerRow } from './SettingRows';
 import { readable, space, type, useTheme } from './theme';
 import { addToBudget, removeFromBudget, setBudgetFit, setBudgetLevel, setBudgetMinutes, turnBudgetOff, turnBudgetOn } from './timeBudget';
+import { useMaintainedDecks } from './maintainingPref';
 import { useKeyboardScroll } from './useKeyboardScroll';
 import { WorkingLine } from './WorkingMark';
 
@@ -39,6 +40,7 @@ export function TimeBudget({ repo, decks, onChanged }: { repo: Repo & AnkiLink; 
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string>();
   const [adding, setAdding] = useState(false);
+  const maintained = useMaintainedDecks();
   const live = useRef(true);
   useEffect(() => () => { live.current = false; }, []);
 
@@ -70,7 +72,7 @@ export function TimeBudget({ repo, decks, onChanged }: { repo: Repo & AnkiLink; 
     if (parsed.minutes !== budget.minutes) run(() => setBudgetMinutes(repo, parsed.minutes));
   };
 
-  const tunings = budget ? [...budget.decks.keys()].map((d) => settings.get(d)?.goalTuned).filter((t): t is GoalResult => !!t && t.budget === budgetKey(budget)) : [];
+  const tunings = budget ? [...budget.decks.keys()].map((d) => settings.get(d)?.goalTuned).filter((t): t is GoalResult => !!t && t.budget === budgetKey(budget, maintained)) : [];
   const tunedAll = !!budget && budget.decks.size > 0 && tunings.length === budget.decks.size;
   // The decks together as one tuning, for the same chart a deck's own goal shows.
   const together: GoalResult | undefined = tunedAll && budget ? {
@@ -138,7 +140,7 @@ export function TimeBudget({ repo, decks, onChanged }: { repo: Repo & AnkiLink; 
               <Group>
                 {[...budget.decks].map(([deck, weight], i) => {
                   const t = settings.get(deck)?.goalTuned;
-                  const mine = t && t.budget === budgetKey(budget) ? t : undefined;
+                  const mine = t && t.budget === budgetKey(budget, maintained) ? t : undefined;
                   const average = mine ? Math.round(meanLoad(mine.loads, mine.averagedDays)) : undefined;
                   const cardsAverage = mine?.cardLoads?.length ? Math.round(meanLoad(mine.cardLoads, mine.averagedDays)) : undefined;
                   return (

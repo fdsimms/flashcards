@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { makeCards } from '../../src/core/cards';
 import { DEFAULT_COLLECTION_SETTINGS } from '../../src/core/config';
-import { answerTimes, DEFAULT_NEW_SECONDS, DEFAULT_REVIEW_SECONDS, GOAL_DAYS, goalFitOf, goalSeconds, goalTarget, goalUnitOf, MAX_DAILY_GOAL, MAX_DAILY_MINUTES, MIN_TIMED_NEW_CARDS, MIN_TIMED_REVIEWS, MIN_TIMED_SKILL_REVIEWS, MIN_AVERAGED_DAYS, averagedDays, deckSeconds, meanLoad, parseDailyGoal, studyPace, tune, tunedToday, goalTurnedOff, withoutGateUnderGoal, withTuning, neverRaisedToday, answeredToday, type GoalInput, type GoalResult } from '../../src/core/dailyGoal';
+import { answerTimes, DEFAULT_NEW_SECONDS, DEFAULT_REVIEW_SECONDS, GOAL_DAYS, goalFitOf, goalSeconds, goalTarget, goalUnitOf, MAX_DAILY_GOAL, MAX_DAILY_MINUTES, MIN_TIMED_NEW_CARDS, MIN_TIMED_REVIEWS, MIN_TIMED_SKILL_REVIEWS, MIN_AVERAGED_DAYS, averagedDays, deckSeconds, meanLoad, parseDailyGoal, studyPace, tune, tunedToday, goalTurnedOff, withoutGateUnderGoal, withTuning, keptMaintaining, neverRaisedToday, answeredToday, type GoalInput, type GoalResult } from '../../src/core/dailyGoal';
 import type { Answer } from '../../src/core/stats';
 import { forecast, passRate } from '../../src/core/forecast';
 import type { Card, DeckParams, DeckSettings, Note } from '../../src/core/types';
@@ -26,7 +26,7 @@ function reviewsDueToday(notes: Note[]): Card[] {
 function inputFor(deck: string, goal: number, notes: Note[], cards: Card[], settings: Map<string, DeckSettings>): GoalInput {
   return {
     deck, goal, unit: 'cards', fit: 'ceiling', notes, cards, params: new Map(), collection: { ...DEFAULT_COLLECTION_SETTINGS, dayStartsAtHour: H },
-    studied: new Map(), settings, now: NOW, answers: [],
+    studied: new Map(), settings, maintained: () => false, now: NOW, answers: [],
   };
 }
 const peak = (loads: number[]) => Math.max(...loads);
@@ -387,6 +387,25 @@ describe('neverRaisedToday', () => {
   it('leaves a first tuning before any answers, and a lower value, alone', () => {
     expect(neverRaisedToday(undefined, r('2026-12-08', 8), { any: false, introduced: 0 }).value).toBe(8);
     expect(neverRaisedToday(undefined, r('2026-12-08', 3), { any: true, introduced: 5 }).value).toBe(3);
+  });
+});
+
+describe('a budget deck whose language is being maintained', () => {
+  const r = (day: string, value: number, over: Partial<GoalResult> = {}): GoalResult => ({ day, goal: 30, value, newToday: value, loads: [], over: false, ...over });
+  const none = (day: string) => r(day, 0, { maintained: true });
+
+  it('keeps the tuning for the screens and leaves its own limit alone', () => {
+    expect(keptMaintaining({ budgetWeight: 2, newPerDay: 8, goalReplaced: 12, goalTuned: r('2026-12-07', 6) }, none('2026-12-08')))
+      .toEqual({ budgetWeight: 2, newPerDay: 8, goalReplaced: 12, goalTuned: none('2026-12-08') });
+  });
+
+  it('gets the day back when it is learned again the same day, and no more than it had', () => {
+    const before = keptMaintaining({ goalTuned: r('2026-12-08', 6) }, none('2026-12-08')).goalTuned;
+    expect(neverRaisedToday(before, r('2026-12-08', 9)).value).toBe(6);
+    // Maintained since the day began: nothing was set today, so what's worked out stands.
+    const all = keptMaintaining({ goalTuned: r('2026-12-07', 6) }, none('2026-12-08')).goalTuned;
+    expect(neverRaisedToday(all, r('2026-12-08', 9)).value).toBe(9);
+    expect(neverRaisedToday(all, r('2026-12-08', 9), { any: true, introduced: 0 }).value).toBe(0);
   });
 });
 

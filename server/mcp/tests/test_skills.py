@@ -9,7 +9,7 @@ import pytest
 
 from anki.collection import Collection  # noqa: F401 - first, for the anki package's imports
 from conftest import call, call_error
-from franki_mcp import frames, omnilanguage, skills
+from franki_mcp import frames, omnilanguage, skills, tools
 
 pytestmark = pytest.mark.anyio
 
@@ -226,6 +226,20 @@ async def test_the_hourly_job_adds_only_for_decks_that_are_on_and_automatic(clie
     assert await skills.auto_add(cm) == 0
     await call(client, "set_skill_cards", deck="Thai", on=True)
     assert await skills.auto_add(cm) > 0
+
+
+async def test_a_language_being_maintained_gets_no_skill_cards_by_itself(client, cm, thai):
+    await call(client, "set_skill_cards", deck="Thai", auto=True)
+    # As Franki's Languages page writes it (src/anki/maintaining.ts). Anything that isn't a day is left out, as the app does.
+    await cm.write(lambda col: col.set_config(tools.MAINTAINING_KEY, {"th": "2026-12-22", "pl": "2026-12-01", "ja": 1}))
+    assert await skills.auto_add(cm) == 0
+    assert (await call(client, "get_progress_gates"))["maintaining"] == {"th": "2026-12-22", "pl": "2026-12-01"}
+    state = (await call(client, "skill_cards", deck="Thai"))["decks"][0]
+    assert (state["maintaining"], state["auto"], state["missing"]) == (True, True, ALL)
+    # Back to Learning, and the switch that was on all along does what it did.
+    await cm.write(lambda col: col.set_config(tools.MAINTAINING_KEY, {"pl": "2026-12-01"}))
+    assert (await call(client, "skill_cards", deck="Thai"))["decks"][0]["maintaining"] is False
+    assert await skills.auto_add(cm) == ALL + WORDS
 
 
 async def test_the_words_a_skill_needs_are_added_as_notes_in_the_skills_subdeck(client, cm, thai):

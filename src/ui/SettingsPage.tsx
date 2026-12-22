@@ -13,6 +13,7 @@ import type { PlanPrefs } from '../tools/plan';
 import { loadPlan, subscribePlan } from '../tools/planStorage';
 import { testSettingValue } from '../tools/weeklyTest';
 import { useWeeklyTests } from '../tools/weeklyTestStorage';
+import { useMaintaining } from './maintainingPref';
 import { useToolPref } from './tools/ToolScreen';
 import { answerTimingOn, setAnswerTimingOn } from './useAnswerTiming';
 import { StudyScreenRows } from './StudyScreenRows';
@@ -114,6 +115,7 @@ function DeckRows({ repo, onOpen }: { repo: Repo & AnkiLink; onOpen: (route: str
   const [thaiSize, setThaiSize] = useState<ThaiTextSize>();
   const [timing, setTiming] = useState(answerTimingOn);
   const [furigana, setFurigana] = useState<FuriganaMode>();
+  const maintaining = useMaintaining();
   // The budget's total, or null while it's off; undefined until read.
   const [budget, setBudget] = useState<number | null>();
   // Read each time the page shows: they're changed on screens over this one.
@@ -211,7 +213,8 @@ function DeckRows({ repo, onOpen }: { repo: Repo & AnkiLink; onOpen: (route: str
         <StudyScreenRows onOpen={onOpen} />
       </Section>
       <Group>
-        <NavRow first label="Scheduling" onPress={() => onOpen('/scheduling')} />
+        <NavRow first label="Languages" value={maintaining === undefined ? undefined : maintaining.size ? `${maintaining.size} maintaining` : 'All learning'} onPress={() => onOpen('/languages')} />
+        <NavRow label="Scheduling" onPress={() => onOpen('/scheduling')} />
         <NavRow label="Daily time budget" value={budget === undefined ? undefined : budget === null ? 'Off' : `${budget} min`} onPress={() => onOpen('/time-budget')} />
         <NavRow label="Note types" onPress={() => onOpen('/note-types')} />
         <NavRow label="Deck options" onPress={() => onOpen(DECK_OPTIONS_LIST)} />

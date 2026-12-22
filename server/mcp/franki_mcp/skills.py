@@ -41,7 +41,7 @@ from .collection import CollectionManager
 from .frames import CATALOG as FRAMES_CATALOG
 from .frames import GAP, POINTS, SLOT_MARK, saved_frames
 from .omnilanguage import loose_spelling
-from .tools import READ, WRITE, _deck_id, search_text
+from .tools import READ, WRITE, _deck_id, maintained_languages, search_text
 
 SKILL_CARDS_KEY = "frankiSkillCards"  # SKILL_CARDS_KEY in src/anki/skillSettings.ts
 FIRST_RUN_DELAY = 5 * 60
@@ -446,15 +446,18 @@ def _state(col: Collection, deck_id: int, name: str, language: str) -> dict[str,
         for g in groups
     ]
     return {
-        "deck": name, "language": CATALOG["languages"][language]["name"], "on": s.on, "auto": s.auto, "skills": skills,
+        "deck": name, "language": CATALOG["languages"][language]["name"], "on": s.on, "auto": s.auto,
+        "maintaining": language in maintained_languages(col), "skills": skills,
         "missing": sum(k["missing"] for k in skills if k["on"]),
         "words_missing": len(_missing_words(col, name, language, s.off)),
     }
 
 
 def _work(col: Collection) -> list[tuple[str, str, tuple[str, ...]]]:
-    """The decks whose automatic switch is on, with cards to add: (name, language, skills off)."""
+    """The decks whose automatic switch is on, with cards to add: (name, language, skills off). A language being
+    maintained gets no new skill cards, so its decks are left out until it is being learned again."""
     out = []
+    maintaining = maintained_languages(col)
     raw = col.get_config(SKILL_CARDS_KEY, {}) or {}
     learner = saved_frames(col)
     for key in raw if isinstance(raw, dict) else []:
@@ -463,6 +466,8 @@ def _work(col: Collection) -> list[tuple[str, str, tuple[str, ...]]]:
             continue
         name = deck["name"]
         language = language_of_deck(name)
+        if language in maintaining:
+            continue
         # Words that can't be written (no note type for them) are no work: the pass would change nothing, every hour.
         if language and (_missing(col, language, s.off, learner) or stale_notes(col, name, language) or (_can_write_words(col) and _missing_words(col, name, language, s.off))):
             out.append((name, language, s.off))
@@ -527,6 +532,7 @@ def register(server: MCPServer, cm: CollectionManager) -> None:
         preposition, and a card per grammar point where the language has them (`grammar`: a lesson the first time, then four short
         sentences to say with the deck's own words, spaced by FSRS like a word). Says for each deck its three settings (`on`: the master switch, off means every skill
         card is suspended; `auto`: the server adds missing cards by itself every hour; each skill's `on`),
+        whether its language is `maintaining` (set in Franki: the server adds none until it is being learned again),
         and how many cards each skill still `missing`, and how many `words_missing` (the words the drills
         are said in, such as months, weekdays and Norwegian's day ordinals: the server adds them to the deck too, tagged skill::words, and Franki
         brings some up each day; a drill starts once its words are known, each card's next review a week or more out). Sentence frames count
