@@ -9,6 +9,7 @@ import statistics
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import asdict, dataclass, field, replace
 from datetime import UTC, date, datetime, timedelta, tzinfo
+from itertools import accumulate
 from pathlib import Path
 from typing import Any, Literal
 
@@ -19,8 +20,8 @@ from franki_reader.difficulty import EASIER_FLOOR, STANDARD_FLOOR, Difficulty, n
 from franki_reader.gateway import AnkiUnavailable
 from franki_reader.generator import MODEL, Choice, Form, Generated, Line
 from franki_reader.genre import Genre
-from franki_reader.ipa_styles import STYLE as IPA_STYLE
 from franki_reader.ids import next_id, start_counting
+from franki_reader.ipa_styles import STYLE as IPA_STYLE
 from franki_reader.languages import (
     HIDDEN_LANGUAGES,
     LANGUAGES,
@@ -30,6 +31,7 @@ from franki_reader.languages import (
     with_deck,
 )
 from franki_reader.lexicon import Entry, GrammarCardStage, ReadDeck
+from franki_reader.own_text import chunks
 from franki_reader.recognition import Recognition
 from franki_reader.register import DEFAULT as DEFAULT_REGISTER
 from franki_reader.register import Register
@@ -261,13 +263,13 @@ CREATE TABLE IF NOT EXISTS written_words (
     created_at TEXT NOT NULL,
     PRIMARY KEY (language, word)
 );
--- The note queue (note_queue.py): words the owner typed in the app, for Claude to fill in the other
--- fields of in the background. `fields` is what passed the checks (Anki field name -> value), and a
 -- The last id given to a row of each table whose rows can be deleted (ids.py), so none is used again.
 CREATE TABLE IF NOT EXISTS last_ids (
     name TEXT PRIMARY KEY,
     last INTEGER NOT NULL
 );
+-- The note queue (note_queue.py): words the owner typed in the app, for Claude to fill in the other
+-- fields of in the background. `fields` is what passed the checks (Anki field name -> value), and a
 -- row is deleted once the owner saves the note, or removes it, in the app. Nothing here is an Anki note.
 CREATE TABLE IF NOT EXISTS note_queue (
     id INTEGER PRIMARY KEY,
@@ -823,11 +825,11 @@ def connect(path: Path | str) -> sqlite3.Connection:
     conn = sqlite3.connect(path, check_same_thread=False)
     conn.execute("PRAGMA journal_mode=WAL")
     conn.execute("PRAGMA foreign_keys=ON")
-    conn.executescript(_SCHEMA)
-    for language, style in IPA_STYLE.items():
     existed = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
-        # What Claude wrote for a language is kept under the style it was asked in (ipa_styles.py):
+    conn.executescript(_SCHEMA)
     start_counting(conn, existed)
+    for language, style in IPA_STYLE.items():
+        # What Claude wrote for a language is kept under the style it was asked in (ipa_styles.py):
         # a style that changed since clears what it kept, so those words are asked again. A database
         # with no record is taken to be on the current style, which clears nothing.
         key, digest = f"ipa_style:{language}", hashlib.sha256(style.encode()).hexdigest()
@@ -1025,9 +1027,13 @@ def connect(path: Path | str) -> sqlite3.Connection:
         # The register Claude gave those words in their lines (meanings.py), by lower-case word, one
         # of the reader's four; a word it wasn't sure of is left out.
         ("registers", "registers TEXT NOT NULL DEFAULT '{}'"),
-        # How many times a pasted text's lines have been sent to be translated (own_text.py), so a
-        # part that never translates stops being retried (Engine.retry_own_translations).
+        # How many times a pasted text's lines have been sent to be translated (own_text.py) since that
+        # last got anywhere, so a part that never translates stops being retried
+        # (Engine.retry_own_translations).
         ("own_tries", "own_tries INTEGER NOT NULL DEFAULT 0"),
+        # How many lines the translation of an own text under way, or cut off or failed part way, has
+        # finished (save_own_run), for the next one to go on from; NULL when none is.
+        ("own_done", "own_done INTEGER"),
         # Why a dropped draft was dropped (JSON list of sentences, generator.drop_reasons, or the
         # reason the model's answer was unusable); empty for any other text and for one dropped
         # before 28 November 2026.
@@ -1035,6 +1041,8 @@ def connect(path: Path | str) -> sqlite3.Connection:
     ):
         if column not in texts_columns:
             conn.execute(f"ALTER TABLE texts ADD COLUMN {sql}")
+    if "own_done" not in texts_columns:
+        _find_half_translated(conn)
     readings_columns = {r[1] for r in conn.execute("PRAGMA table_info(readings)")}
     for column in (
         # The check after reading, when it was taken; NULL for readings before it and when it wasn't.
@@ -1651,45 +1659,91 @@ def add_own_topic(conn: sqlite3.Connection, title: str, now: datetime) -> int:
             n += 1
 
 
-def set_own_translation(
-    conn: sqlite3.Connection, text_id: int, english: list[str], cost_usd: float
+def start_own_translation(conn: sqlite3.Connection, text_id: int) -> int:
+    """How many of an own text's lines a translation cut off or failed before had finished, for this
+    one to go on from; 0 for one starting afresh. Counts the try before the call, so an attempt cut
+    short by a restart or an error still counts."""
+    with conn:
+        conn.execute(
+            "UPDATE texts SET own_tries = own_tries + 1, own_done = COALESCE(own_done, 0)"
+            " WHERE id = ?",
+            (text_id,),
+        )
+    return own_done(conn, text_id)
+
+
+def own_done(conn: sqlite3.Connection, text_id: int) -> int:
+    """How many lines a translation that stopped part way had finished; 0 when none has."""
+    row = conn.execute("SELECT own_done FROM texts WHERE id = ?", (text_id,)).fetchone()
+    return int(row[0] or 0) if row else 0
+
+
+def save_own_run(
+    conn: sqlite3.Connection, text_id: int, at: int, english: list[str], cost_usd: float
 ) -> None:
-    """A pasted text's lines with their English (own_text.py), and what translating them cost,
-    added to the text's own cost."""
+    """One run of an own text's translation (own_text.py): the English of its lines from line `at`
+    on, and what it cost, added to the text's own cost. Kept as each run comes, so a restart loses
+    no more than the run it cut off. A run that got somewhere starts the count of tries again, and
+    the last one ends the translation."""
     row = conn.execute("SELECT lines FROM texts WHERE id = ?", (text_id,)).fetchone()
     if row is None:
         return
     lines = json.loads(row[0])
-    for line, translated in zip(lines, english, strict=False):
+    for line, translated in zip(lines[at:], english, strict=False):
         line["english"] = translated
+    done = at + len(english)
     with conn:
         conn.execute(
-            "UPDATE texts SET lines = ?, cost_usd = cost_usd + ? WHERE id = ?",
-            (json.dumps(lines, ensure_ascii=False), cost_usd, text_id),
+            "UPDATE texts SET lines = ?, cost_usd = cost_usd + ?, own_tries = 0, own_done = ?"
+            " WHERE id = ?",
+            (
+                json.dumps(lines, ensure_ascii=False),
+                cost_usd,
+                None if done >= len(lines) else done,
+                text_id,
+            ),
         )
 
 
-def count_own_try(conn: sqlite3.Connection, text_id: int) -> None:
-    """One more time a pasted text's lines were sent to be translated, counted before the call so
-    an attempt cut short by a restart or an error still counts."""
+def add_own_cost(conn: sqlite3.Connection, text_id: int, cost_usd: float) -> None:
+    """What a run that failed after Claude answered cost, added to the text's own."""
     with conn:
-        conn.execute("UPDATE texts SET own_tries = own_tries + 1 WHERE id = ?", (text_id,))
+        conn.execute("UPDATE texts SET cost_usd = cost_usd + ? WHERE id = ?", (cost_usd, text_id))
 
 
 def untranslated_own_texts(conn: sqlite3.Connection, tries: int) -> list[int]:
-    """The pasted texts on the shelf or already read whose lines have no English at all, tried
-    fewer than `tries` times, oldest first. A pending one is left out: its first run has it."""
+    """The own texts on the shelf or already read whose translation stopped part way, or whose lines
+    have no English at all, tried fewer than `tries` times since it last got anywhere, oldest first.
+    A pending one is left out: its first run has it."""
     rows = conn.execute(
-        "SELECT id, lines FROM texts WHERE reason = 'own' AND status IN ('ready', 'read')"
+        "SELECT id, lines, own_done FROM texts WHERE reason = 'own' AND status IN ('ready', 'read')"
         " AND own_tries < ? ORDER BY id",
         (tries,),
     )
     found: list[int] = []
-    for text_id, raw in rows:
+    for text_id, raw, done in rows:
         lines = json.loads(raw)
-        if lines and all(not str(ln.get("english", "")).strip() for ln in lines):
+        if lines and (
+            done is not None or all(not str(ln.get("english", "")).strip() for ln in lines)
+        ):
             found.append(text_id)
     return found
+
+
+def _find_half_translated(conn: sqlite3.Connection) -> None:
+    """Once, when `own_done` is added: own texts whose translation failed part way before then, which
+    were left with English only on the runs before the failure, are marked to go on from there. Only
+    where the English stops exactly at the end of a run: a line can have none of its own."""
+    for text_id, raw in conn.execute(
+        "SELECT id, lines FROM texts WHERE reason = 'own' AND own_done IS NULL"
+    ).fetchall():
+        lines = json.loads(raw)
+        done = max(
+            (i for i, ln in enumerate(lines, 1) if str(ln.get("english", "")).strip()), default=0
+        )
+        ends = accumulate(len(run) for run in chunks([str(ln["text"]) for ln in lines]))
+        if 0 < done < len(lines) and done in ends:
+            conn.execute("UPDATE texts SET own_done = ? WHERE id = ?", (done, text_id))
 
 
 def ready_counts(conn: sqlite3.Connection) -> dict[Code, int]:

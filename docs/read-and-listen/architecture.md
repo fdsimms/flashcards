@@ -2139,10 +2139,13 @@ from texts written to the deck toward native material. `server/reader/src/franki
   mid-run made the parts not yet reached ready with no English, `store.connect`, and nothing
   translated them after). Once the server has started (the app's lifespan, `start_own_retry`) and
   in each `top_up`, `retry_own_translations` takes the own texts ready or read whose lines have no
-  English, one at a time, through the first run's own code (`_make_own_part`: the translation and
+  English, or whose translation stopped part way, one at a time, through the first run's own code (`_make_own_part`: the translation and
   its cost, meanings, IPA, forms and audio, none in Toki Pona). Each part is tried once per start
-  and `OWN_TRANSLATION_TRIES` (3) times in all, its first run included (`texts.own_tries`, counted
-  before the call), so one that never translates stops costing a call. A pending part is left to
+  and `OWN_TRANSLATION_TRIES` (3) times since it last got anywhere, its first run included
+  (`texts.own_tries`, counted before the call), so one that never translates stops costing a call.
+  Each run's English and cost are kept as it comes (22 December 2026, `store.save_own_run`), with how
+  many lines are done (`texts.own_done`), so a video's or an episode's translation cut off by a
+  restart, or failed part way, goes on from the run it was in and no run is paid for twice. A pending part is left to
   its first run, and only one retry pass runs at a time.
 - **Its own row on the shelf** (`own` in `/api/shelf`, "Your texts"), never in Up next or Play all,
   which are the texts written for the owner. It comes after them in the reading order (Next, and
@@ -2249,8 +2252,9 @@ the YouTube app. A YouTube video's subtitles, read under the video as it plays (
   at about 20 times a pasted text's per character. A pasted text is unchanged. Videos added before this
   keep their translations until Translate again (the Watch header's ••• menu, `POST
   /api/texts/{id}/translate-again`, `Engine.retranslate`) redoes one in the background: the English
-  under each line is replaced as each run finishes, a failed run leaves the old English, the cost is
-  added to the text's, and a second tap while it runs is refused. While it runs, the text's reply carries `retranslating` (`done` and `total` lines, kept in memory by `Engine.retranslation`), which Watch polls every three seconds to show "Translating again: 12 of 80 lines" and to read the text again when it ends. It uses the title and channel kept
+  under each line is replaced, and its cost added to the text's, as each run finishes; a failed run
+  leaves the old English from there on, to be gone on with ("A part left without English", below), and
+  a second tap while it runs is refused. While it runs, the text's reply carries `retranslating` (`done` and `total` lines, kept in memory by `Engine.retranslation`), which Watch polls every three seconds to show "Translating again: 12 of 80 lines" and to read the text again when it ends. It uses the title and channel kept
   with the video, which for an old one is all there is (no description or turns). An episode's
   context is its title, show and the start of its feed notes (`podcast_texts.description`).
 - **It's an own text** (`reason = 'own'`, on Listen's Videos row, never moving the difficulty), made

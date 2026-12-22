@@ -409,7 +409,7 @@ def test_translating_a_video_again_replaces_its_english_with_context_and_costs_o
         before = store.get_text(e.conn, text_id)
         assert before is not None
         # Back to how a video added before the translator was told anything is: other English.
-        store.set_own_translation(e.conn, text_id, ["Old"] * len(before.lines), 0.0)
+        store.save_own_run(e.conn, text_id, 0, ["Old"] * len(before.lines), 0.0)
         asked = len(translator.asked)
         assert e.retranslation(text_id) is None
         e.retranslate(text_id)
