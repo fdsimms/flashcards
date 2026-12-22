@@ -111,7 +111,9 @@ async function syncTheCollection(deps: SyncDeps): Promise<{ report: SyncReport; 
     if (meta.empty) return { report: { collection: 'serverEmpty', sent: 0 }, mediaUsn: 0 };
     outcome = { kind: 'fullSyncRequired', uploadOk: false, downloadOk: true, reason: 'schema', mediaUsn: meta.media_usn ?? 0 };
   } else {
-    outcome = await deps.withCollection((db) => syncCollection(db, deps.client, Date.now, deps.setOwedRefresh));
+    // A download still owed from before covers a refresh, which wouldn't cover it.
+    const owe = async (owed: OwedRefresh) => { if (owed === 'download' || !(await deps.owedRefresh())) await deps.setOwedRefresh(owed); };
+    outcome = await deps.withCollection((db) => syncCollection(db, deps.client, Date.now, owe));
   }
 
   const report: SyncReport = { collection: 'unchanged', sent: 0 };

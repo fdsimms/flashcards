@@ -73,7 +73,7 @@ describe('one sync, start to finish', () => {
   it('downloads at the next sync when the download one needed never finished', async () => {
     const a = deps({ kind: 'downloadNeeded', sent: 0, reason: 'a deck was added', mediaUsn: 7 }, { download: async () => { throw new SyncError('network', 'timed out'); } });
     await expect(runSync(a.d)).rejects.toThrow('timed out');
-    for (const outcome of [{ kind: 'noChanges', mediaUsn: 7 }, { kind: 'synced', received: false, sent: 1, mediaUsn: 7 }] as const) {
+    for (const outcome of [{ kind: 'noChanges', mediaUsn: 7 }, { kind: 'synced', received: false, sent: 1, mediaUsn: 7 }, { kind: 'synced', received: true, sent: 0, mediaUsn: 7 }] as const) {
       const next = deps(outcome, {}, a.owed());
       expect((await runSync(next.d)).collection).toBe('downloaded');
       expect(next.calls).toEqual(['lock', 'download', 'unlock', 'media 7']);
