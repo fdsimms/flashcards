@@ -1,11 +1,13 @@
 import React, { useState } from 'react';
 import { View } from 'react-native';
+import type { Language } from '../reader/api';
 import { markedParts } from '../reader/grammar';
 import { haptic } from './haptics';
 import { Button, Card, Icon, Tappable, Text, TextButton } from './kit';
 import { hairline, space, type, useTheme } from './theme';
 import { PlayPill } from './PlayButton';
 import { TranslationRow } from './TranslationRow';
+import { TapSentence } from './TapSentence';
 
 /** One example as a tile shows it: the line, its translation, and where it's from. */
 export interface ExampleTile {
@@ -25,7 +27,8 @@ export interface ExampleTile {
  * The action (Shuffle, or More examples) sits under the tiles. A translation opened stays closed on new
  * lines, since a new `generation` gives every tile a new key.
  */
-export function GrammarExamples({ examples, generation, action }: {
+export function GrammarExamples({ language, examples, generation, action }: {
+  language: Language;
   examples: ExampleTile[];
   /** Changes whenever the examples are swapped for others. */
   generation: number;
@@ -34,14 +37,14 @@ export function GrammarExamples({ examples, generation, action }: {
   return (
     <View style={{ gap: space.m }}>
       {examples.map((e, i) => (
-        <Tile key={`${generation}:${i}`} example={e} />
+        <Tile key={`${generation}:${i}`} example={e} language={language} />
       ))}
       {action ? <Button label={action.label} variant="secondary" onPress={action.onPress} busy={action.busy} /> : null}
     </View>
   );
 }
 
-function Tile({ example: e }: { example: ExampleTile }) {
+function Tile({ example: e, language }: { example: ExampleTile; language: Language }) {
   const c = useTheme();
   const [shown, setShown] = useState(false);
   const source = e.source;
@@ -49,11 +52,15 @@ function Tile({ example: e }: { example: ExampleTile }) {
     <Card style={{ gap: space.m }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.m }}>
         {e.onPlay ? <PlayPill label="Play this line" onPlay={e.onPlay} /> : null}
-        <Text style={{ ...type.callout, color: c.text, lineHeight: 26, flex: 1 }}>
-          {markedParts(e.line, e.words).map((part, j) => (part.marked
-            ? <Text key={j} style={{ textDecorationLine: 'underline', textDecorationColor: c.accent }}>{part.text}</Text>
-            : part.text))}
-        </Text>
+        <View style={{ flex: 1 }}>
+          <TapSentence language={language} english={e.english} style={{ ...type.callout, color: c.text, lineHeight: 26 }} markStyle={{ textDecorationLine: 'underline', textDecorationColor: c.accent }} segments={markedParts(e.line, e.words)}>
+            <Text style={{ ...type.callout, color: c.text, lineHeight: 26 }}>
+              {markedParts(e.line, e.words).map((part, j) => (part.marked
+                ? <Text key={j} style={{ textDecorationLine: 'underline', textDecorationColor: c.accent }}>{part.text}</Text>
+                : part.text))}
+            </Text>
+          </TapSentence>
+        </View>
       </View>
       {shown ? (
         <TranslationRow>

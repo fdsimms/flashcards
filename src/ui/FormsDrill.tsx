@@ -13,6 +13,9 @@ import { Button, Card, EmptyState, Field, HeaderAction, Help, Icon, Loading, Scr
 import { hairline, MIN_TAP, radius, space, type, useTheme, readable } from './theme';
 import { keyboardPadding, useKeyboardInset } from './useKeyboardInset';
 import { TranslationRow } from './TranslationRow';
+import { TapSentence } from './TapSentence';
+import { LANGUAGES } from '../reader/languages';
+import type { Language } from '../reader/api';
 import { stopSpeechIfRunning, usePhoneSpeech } from './usePhoneSpeech';
 import { AnswerChoice } from './AnswerChoice';
 import { useAnswerModeToolbar, type AnswerMode } from './AnswerModeMenu';
@@ -260,6 +263,7 @@ export function FormsDrill({ repo, readerApi, request, onDone, onOpenGrammar }: 
 /** The word (the focus), what's asked about it (small, as context), and the example sentence with a gap where the answer goes. */
 function Question({ prompt, reveal }: { prompt: FormPrompt; reveal?: string }) {
   const c = useTheme();
+  const sentenceLanguage = (Object.keys(LANGUAGES) as Language[]).find((l) => LANGUAGES[l].speech === prompt.say?.lang);
   const asked = [prompt.group, prompt.label].filter(Boolean).join(' · ');
   // The meaning is hidden until asked for: it can give the word away. The question is remounted for each prompt, so it hides again.
   const [showMeaning, setShowMeaning] = useState(false);
@@ -297,16 +301,26 @@ function Question({ prompt, reveal }: { prompt: FormPrompt; reveal?: string }) {
       </View>
       {prompt.sentence ? (
         <View style={{ alignItems: 'center', gap: space.xs, marginTop: space.s }}>
-          <Text
-            // VoiceOver reads the underscores of the gap badly: it says "blank" until the answer fills it.
-            accessibilityLabel={reveal ? undefined : `${prompt.sentence.before} blank ${prompt.sentence.after}`}
-            accessibilityLanguage={prompt.say?.lang}
-            style={{ ...type.title, fontWeight: '600', color: c.text, textAlign: 'center' }}
-          >
-            {prompt.sentence.before}
-            <Text style={{ color: c.accent, textDecorationLine: 'underline' }}>{reveal ?? '_____'}</Text>
-            {prompt.sentence.after}
-          </Text>
+          {reveal && sentenceLanguage ? (
+            <TapSentence language={sentenceLanguage} english={prompt.sentence.translation ?? ''} style={{ ...type.title, fontWeight: '600', color: c.text }} markStyle={{ color: c.accent, textDecorationLine: 'underline' }} center segments={[{ text: prompt.sentence.before, marked: false }, { text: reveal, marked: true }, { text: prompt.sentence.after, marked: false }]}>
+              <Text accessibilityLanguage={prompt.say?.lang} style={{ ...type.title, fontWeight: '600', color: c.text, textAlign: 'center' }}>
+                {prompt.sentence.before}
+                <Text style={{ color: c.accent, textDecorationLine: 'underline' }}>{reveal}</Text>
+                {prompt.sentence.after}
+              </Text>
+            </TapSentence>
+          ) : (
+            <Text
+              // VoiceOver reads the underscores of the gap badly: it says "blank" until the answer fills it.
+              accessibilityLabel={reveal ? undefined : `${prompt.sentence.before} blank ${prompt.sentence.after}`}
+              accessibilityLanguage={prompt.say?.lang}
+              style={{ ...type.title, fontWeight: '600', color: c.text, textAlign: 'center' }}
+            >
+              {prompt.sentence.before}
+              <Text style={{ color: c.accent, textDecorationLine: 'underline' }}>{reveal ?? '_____'}</Text>
+              {prompt.sentence.after}
+            </Text>
+          )}
           {prompt.sentence.translation ? (
             <TranslationRow centered>
               <Text style={{ ...type.subhead, color: c.textSecondary, textAlign: 'center' }}>{prompt.sentence.translation}</Text>

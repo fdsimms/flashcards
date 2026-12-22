@@ -104,6 +104,11 @@ export function glossesOf(request: GlossRequest, answer: Word[][]): Map<string, 
   return out;
 }
 
+/** The words of a sentence that no deck note has, leaving out names, spaces and punctuation: the ones Add to deck is offered on. */
+export function wordsNotInDeck(words: Word[]): string[] {
+  return words.filter((w) => w.status !== null && w.status !== 'name' && !w.deck).map((w) => w.text);
+}
+
 /** A word to tap, a space or a piece of punctuation, with the parts of it the card highlights. */
 export type SentencePiece = { word: Word; parts: Segment[]; tappable: boolean; marked: boolean };
 
