@@ -1043,7 +1043,10 @@ for all of it: **Answer by speaking** (Settings, Speaking), off until turned on.
   ran in UTC, and `instant()` sends them as UTC.
 - **Always on**, so background work isn't cut off. A compose healthcheck reads `/health`; one that
   stops answering shows as unhealthy and `server/update.sh`, on its 15-minute timer, restarts it
-  (Fly's own check did this before).
+  (Fly's own check did this before). An update counts as deployed only once every service is running,
+  healthy where it has a healthcheck, and has stayed up for half a minute (22 December 2026: a build
+  that worked but crashed as it started was recorded as deployed). Until then each run starts what
+  isn't running and looks again, without rebuilding.
 - **No cron.** When the app is opened, the server refreshes the lexicon if the snapshot is over 24
   hours old, and tops up the queue of ready texts in the background.
 - **Backups.** SQLite on the `reader-data` volume, backed up continuously with Litestream (v0.5.17,
