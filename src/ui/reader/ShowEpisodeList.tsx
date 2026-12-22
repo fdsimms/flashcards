@@ -128,14 +128,12 @@ export function ShowEpisodeList({ listed, known, fresh, batch, select, onOpen, p
       })}
     </Group>
   );
-  // The whole list, whatever the view leaves out: Played is a mark or a finished listen, as in each row's tag.
-  const playedCount = listed.episodes.filter((e) => e.marked || placeOf(places, listed.show.feed, e.guid)?.finished).length;
   const shown = shownEpisodes(listed, view, places, archived, isDownloaded, known);
   const newOnes = shown.filter((e) => fresh.has(e.guid));
   const earlier = shown.filter((e) => !fresh.has(e.guid));
   return (
     <>
-      <EpisodeViewBar sort={view.sort} filter={view.filter} sorts={SORTS} filters={FILTERS} defaultFilter="all" onSort={(sort) => onView({ ...view, sort })} onFilter={(filter) => onView({ ...view, filter })} progress={{ done: playedCount, total: listed.episodes.length, verb: 'played' }} shown={shown.length} total={listed.episodes.length} />
+      <EpisodeViewBar sort={view.sort} filter={view.filter} sorts={SORTS} filters={FILTERS} defaultFilter="all" onSort={(sort) => onView({ ...view, sort })} onFilter={(filter) => onView({ ...view, filter })} shown={shown.length} total={listed.episodes.length} />
       {left ? <Help>{left}</Help> : null}
       {newOnes.length ? (
         <>

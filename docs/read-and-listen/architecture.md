@@ -2410,7 +2410,7 @@ preparing within a monthly limit come after it.
   The button's label and the line under it follow the episode's state (`readAlongAsk`, read once as Now
   Playing opens): Read along, Being prepared, Add to Listen, "Transcribe for reading along ($0.54)", or
   disabled when it has no transcript. The line is there only where it says something the label doesn't
-  (the price, why it's disabled), so a prepared episode shows the button alone. Until the server
+  (that there's no transcript, why it's disabled), so a prepared episode shows the button alone. Until the server
   answers it is a plain Read along with no line, and a tap opens the show at the episode as before.
 - **Places are kept apart from the queue** (`src/reader/episodePlaces.ts`, `episode-places.json` on the
   phone, the latest 200): every 15 seconds while it plays, when it stops, and on Watch too. Up Next,
@@ -2667,6 +2667,10 @@ swipe to select several "à la dundundun").
   plays the list in a shuffled order (`shuffledIds`, held with the list), and the queue holds every video
   but the archived (`watchQueue`), prepared or not, so the next one plays when one ends. The bar under
   Watch says where it is ("2 of 206").
+- **An Up next card sits above the list** (`UpNextCard.tsx`, the owner's choice from a mock, 22 December
+  2026): the video Play starts, Play and Shuffle, and the bar with "0 of 206 watched", with Sort, Filter
+  and Hide watched under the card. A show's page has the same card with Play or Resume, no thumbnail and no
+  Shuffle.
 - **Selecting several** (`useRowSelection`, `SelectionBar.tsx`, `PaintSelection.tsx`, from dundundun's
   `RowSelection`): a swipe to the left on a row (a full swipe picks it at once), Select in the row's menu, or
   Select videos (episodes) in the header's ⋯ menu starts it. Each row then has a circle, a finger run down
