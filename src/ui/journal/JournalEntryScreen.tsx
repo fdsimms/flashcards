@@ -210,6 +210,7 @@ export function JournalEntryScreen({ api, onSay, language, entryId, prompt: give
     body = (
       <View style={{ gap: space.m }}>
         <JournalCorrections
+          language={language}
           check={entry.check}
           lang={info.speech}
           onPlay={() => onSay(corrected)}

@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { View } from 'react-native';
 import { compareTyped } from '../../core/typedCompare';
-import type { SituationFeedback, SituationTurn } from '../../reader/api';
+import type { Language, SituationFeedback, SituationTurn } from '../../reader/api';
 import { needsMeaning } from '../../reader/languages';
 import { lineParts } from '../../reader/situations';
 import { haptic } from '../haptics';
@@ -9,6 +9,7 @@ import { Button, Text, TextButton } from '../kit';
 import { WorkingLine } from '../WorkingMark';
 import { hairline, MIN_TAP, radius, smooth, space, type, useTheme } from '../theme';
 import { useSoundingButton } from '../useSoundingButton';
+import { TapSentence } from '../TapSentence';
 import { TypedDiff } from '../TypedDiff';
 import { RoundScore } from '../RoundScore';
 import { PlayDot } from '../PlayCircle';
@@ -112,10 +113,11 @@ export function MyLine({ text, look, lang }: { text: string; look: TextLook; lan
  * Add (to the note queue, filled in there and saved in the note editor: nothing reaches the deck until
  * it's saved).
  */
-export function SituationResult({ feedback, mine, look, lang, added, inDeck, onAdd }: {
+export function SituationResult({ feedback, mine, language, look, lang, added, inDeck, onAdd }: {
   feedback: SituationFeedback;
   /** The owner's lines, by their index in the conversation. */
   mine: Map<number, string>;
+  language: Language;
   look: TextLook;
   lang: string;
   /** Words already put in the queue (or being put there), and any that failed. */
@@ -140,9 +142,11 @@ export function SituationResult({ feedback, mine, look, lang, added, inDeck, onA
           return (
             <View key={l.index} style={{ gap: space.xs, borderTopWidth: i ? hairline : 0, borderTopColor: c.border, paddingTop: i ? space.m : 0 }}>
               {ok ? (
-                <Text accessibilityLanguage={lang} style={{ ...look, color: c.text }}>{own}</Text>
+                <TapSentence language={language} english="" style={{ ...look, color: c.text }} segments={[{ text: own, marked: false }]}>
+                  <Text accessibilityLanguage={lang} style={{ ...look, color: c.text }}>{own}</Text>
+                </TapSentence>
               ) : (
-                <TypedDiff comparison={compareTyped(l.corrected, own)} showExpected size="body" lang={lang} expectedLabel="Corrected" showLine={false} />
+                <TypedDiff comparison={compareTyped(l.corrected, own)} showExpected size="body" lang={lang} expectedLabel="Corrected" showLine={false} tap={{ language, english: '' }} />
               )}
               {l.heard || l.meant ? (
                 <Text style={{ ...type.footnote, color: c.textSecondary }}>
