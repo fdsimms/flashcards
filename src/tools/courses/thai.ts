@@ -2,7 +2,7 @@ import type { CourseUnit } from '../courses';
 
 /**
  * Thai, A1 and A2: Franki's own course (docs/grammar.md, "A course for each language"), written once and checked by the
- * owner. Planned goal first: each unit has one thing the learner can do by its end (the comment above it). Its points are
+ * owner. Planned goal first: each unit has one thing the learner can do by its end (`goal`). Its points are
  * the grammar that goal first needs, from one list of what A2 Thai calls for (46 points, each taught once), so a unit has
  * as many as its goal does. Its words were picked by how often Thai uses them (the reader's th_common.txt), then by
  * what the scene needs, rather than to a fixed count. A point is one the catalog has with a card (a Thai frame pattern
@@ -12,9 +12,9 @@ import type { CourseUnit } from '../courses';
 export const THAI_COURSE: readonly CourseUnit[] = [
   // A1
   {
-    // Goal: Greet someone politely, say who you are and where you're from, and ask yes-or-no questions.
     id: 'th-hello',
     title: 'Hello',
+    goal: "Greet someone politely, say who you are and where you're from, and ask yes-or-no questions.",
     level: 'A1',
     scene: 'Meeting someone for the first time',
     tools: [{ tool: 'sounds' }, { tool: 'hearing', group: 'tones' }],
@@ -32,9 +32,9 @@ export const THAI_COURSE: readonly CourseUnit[] = [
     ],
   },
   {
-    // Goal: Say who is in your family, who you live with, and whose things are whose.
     id: 'th-family',
     title: 'Family',
+    goal: 'Say who is in your family, who you live with, and whose things are whose.',
     level: 'A1',
     scene: 'Showing a friend photos of your family',
     tools: [{ tool: 'script', mode: 'consonants' }, { tool: 'writing' }],
@@ -54,9 +54,9 @@ export const THAI_COURSE: readonly CourseUnit[] = [
     ],
   },
   {
-    // Goal: Order food at a stall, say what you want and don't want, and leave the choice to them.
     id: 'th-street-food',
     title: 'Street food',
+    goal: "Order food at a stall, say what you want and don't want, and leave the choice to them.",
     level: 'A1',
     scene: 'Ordering noodles at a street stall',
     tools: [{ tool: 'script', mode: 'vowels' }, { tool: 'hearing', group: 'vowels' }],
@@ -72,9 +72,9 @@ export const THAI_COURSE: readonly CourseUnit[] = [
     ],
   },
   {
-    // Goal: Buy things in the right quantities, ask prices and bargain a little.
     id: 'th-market',
     title: 'At the market',
+    goal: 'Buy things in the right quantities, ask prices and bargain a little.',
     level: 'A1',
     scene: 'Buying fruit at a market',
     tools: [{ tool: 'numbers' }, { tool: 'money' }, { tool: 'counting' }],
@@ -91,9 +91,9 @@ export const THAI_COURSE: readonly CourseUnit[] = [
     ],
   },
   {
-    // Goal: Say where things are in your home and what people are doing right now.
     id: 'th-home',
     title: 'At home',
+    goal: 'Say where things are in your home and what people are doing right now.',
     level: 'A1',
     scene: 'Showing a guest around your apartment',
     tools: [{ tool: 'script', mode: 'tone' }],
@@ -110,9 +110,9 @@ export const THAI_COURSE: readonly CourseUnit[] = [
     ],
   },
   {
-    // Goal: Make plans: say what you'll do, on which day and at what time, and ask when.
     id: 'th-time',
     title: 'Days and time',
+    goal: "Make plans: say what you'll do, on which day and at what time, and ask when.",
     level: 'A1',
     scene: 'Making plans with a friend for the week',
     tools: [{ tool: 'time' }, { tool: 'dates' }],
@@ -129,9 +129,9 @@ export const THAI_COURSE: readonly CourseUnit[] = [
     ],
   },
   {
-    // Goal: Ask the way, follow directions, and check you've understood.
     id: 'th-town',
     title: 'Around town',
+    goal: "Ask the way, follow directions, and check you've understood.",
     level: 'A1',
     scene: 'Asking the way to the train station',
     tools: [{ tool: 'script', mode: 'read' }, { tool: 'hearing', group: 'consonants' }],
@@ -148,9 +148,9 @@ export const THAI_COURSE: readonly CourseUnit[] = [
     ],
   },
   {
-    // Goal: Take a taxi or train: say where to, how long it takes, and that you're nearly there.
     id: 'th-transport',
     title: 'Getting around',
+    goal: "Take a taxi or train: say where to, how long it takes, and that you're nearly there.",
     level: 'A1',
     scene: 'Taking a taxi to the airport',
     tools: [{ tool: 'numbers' }],
@@ -166,9 +166,9 @@ export const THAI_COURSE: readonly CourseUnit[] = [
     ],
   },
   {
-    // Goal: Say what you do, where, since when, and what you know how to do.
     id: 'th-work',
     title: 'Work',
+    goal: 'Say what you do, where, since when, and what you know how to do.',
     level: 'A1',
     scene: 'Talking about your job at a party',
     tools: [{ tool: 'writing' }],
@@ -184,9 +184,9 @@ export const THAI_COURSE: readonly CourseUnit[] = [
     ],
   },
   {
-    // Goal: Say what you like doing and how often, and suggest doing something together.
     id: 'th-free-time',
     title: 'Free time',
+    goal: 'Say what you like doing and how often, and suggest doing something together.',
     level: 'A1',
     scene: 'Planning the weekend with a friend',
     tools: [{ tool: 'mixups' }],
@@ -202,9 +202,9 @@ export const THAI_COURSE: readonly CourseUnit[] = [
     ],
   },
   {
-    // Goal: Shop for clothes: point to this one or that one, say what's wrong with it, and choose.
     id: 'th-clothes',
     title: 'Clothes and colors',
+    goal: "Shop for clothes: point to this one or that one, say what's wrong with it, and choose.",
     level: 'A1',
     scene: 'Buying a shirt at a night market',
     tools: [{ tool: 'counting' }, { tool: 'money' }],
@@ -220,9 +220,9 @@ export const THAI_COURSE: readonly CourseUnit[] = [
     ],
   },
   {
-    // Goal: Talk about the weather, how it feels, and whether the rain has started yet.
     id: 'th-weather',
     title: 'Weather and seasons',
+    goal: 'Talk about the weather, how it feels, and whether the rain has started yet.',
     level: 'A1',
     scene: 'Talking about the rain before a trip',
     tools: [{ tool: 'dates' }],
@@ -238,9 +238,9 @@ export const THAI_COURSE: readonly CourseUnit[] = [
   },
   // A2
   {
-    // Goal: Describe your day in order and what you have to do.
     id: 'th-routine',
     title: 'A day in my life',
+    goal: 'Describe your day in order and what you have to do.',
     level: 'A2',
     scene: 'Telling a new friend about your weekday',
     tools: [{ tool: 'time' }, { tool: 'journal' }],
@@ -258,9 +258,9 @@ export const THAI_COURSE: readonly CourseUnit[] = [
     ],
   },
   {
-    // Goal: Cook with someone: ask for things, try the taste, and say what you can't eat.
     id: 'th-cooking',
     title: 'Cooking',
+    goal: "Cook with someone: ask for things, try the taste, and say what you can't eat.",
     level: 'A2',
     scene: 'Cooking pad kra pao with a Thai friend',
     tools: [{ tool: 'counting' }],
@@ -276,9 +276,9 @@ export const THAI_COURSE: readonly CourseUnit[] = [
     ],
   },
   {
-    // Goal: Talk about trips: where you've been and what you got to do.
     id: 'th-vacation',
     title: 'On vacation',
+    goal: "Talk about trips: where you've been and what you got to do.",
     level: 'A2',
     scene: 'Checking in at a hotel on an island',
     tools: [{ tool: 'dates' }, { tool: 'money' }],
@@ -294,9 +294,9 @@ export const THAI_COURSE: readonly CourseUnit[] = [
     ],
   },
   {
-    // Goal: Say what hurts, for how long, and whether you can manage.
     id: 'th-health',
     title: 'Health and the body',
+    goal: 'Say what hurts, for how long, and whether you can manage.',
     level: 'A2',
     scene: 'Telling a pharmacist what hurts',
     tools: [{ tool: 'sentences' }],
@@ -312,9 +312,9 @@ export const THAI_COURSE: readonly CourseUnit[] = [
     ],
   },
   {
-    // Goal: Describe animals and places, saying which one you mean.
     id: 'th-nature',
     title: 'Animals and nature',
+    goal: 'Describe animals and places, saying which one you mean.',
     level: 'A2',
     scene: 'A walk in a national park',
     tools: [{ tool: 'counting' }, { tool: 'hearing', group: 'tones' }],
@@ -329,9 +329,9 @@ export const THAI_COURSE: readonly CourseUnit[] = [
     ],
   },
   {
-    // Goal: Say how you feel and what made you feel that way.
     id: 'th-feelings',
     title: 'Feelings',
+    goal: 'Say how you feel and what made you feel that way.',
     level: 'A2',
     scene: 'Talking with a friend after a hard week',
     tools: [{ tool: 'journal' }],
@@ -347,9 +347,9 @@ export const THAI_COURSE: readonly CourseUnit[] = [
     ],
   },
   {
-    // Goal: Describe and compare people: taller, kinder, the funniest.
     id: 'th-people',
     title: 'Describing people',
+    goal: 'Describe and compare people: taller, kinder, the funniest.',
     level: 'A2',
     scene: 'Describing a friend you want someone to meet',
     tools: [{ tool: 'mixups' }],
@@ -364,9 +364,9 @@ export const THAI_COURSE: readonly CourseUnit[] = [
     ],
   },
   {
-    // Goal: Talk about plans and hopes: what you think you'll do, and what you'd do if.
     id: 'th-plans',
     title: 'Plans and wishes',
+    goal: "Talk about plans and hopes: what you think you'll do, and what you'd do if.",
     level: 'A2',
     scene: 'Talking about what you would do with a year off',
     tools: [{ tool: 'dates' }, { tool: 'journal' }],
@@ -383,9 +383,9 @@ export const THAI_COURSE: readonly CourseUnit[] = [
     ],
   },
   {
-    // Goal: Join in a festival: give wishes, say thank you, know what people do.
     id: 'th-festivals',
     title: 'Festivals',
+    goal: 'Join in a festival: give wishes, say thank you, know what people do.',
     level: 'A2',
     scene: 'Songkran with a Thai family',
     tools: [{ tool: 'dates' }],
@@ -402,9 +402,9 @@ export const THAI_COURSE: readonly CourseUnit[] = [
     ],
   },
   {
-    // Goal: Manage a conversation in Thai: ask what a word means, ask people to slow down.
     id: 'th-learning',
     title: 'Learning Thai',
+    goal: 'Manage a conversation in Thai: ask what a word means, ask people to slow down.',
     level: 'A2',
     scene: 'Your first Thai class',
     tools: [{ tool: 'script', mode: 'tone' }, { tool: 'mixups' }],
@@ -421,9 +421,9 @@ export const THAI_COURSE: readonly CourseUnit[] = [
     ],
   },
   {
-    // Goal: Get things done: post, bank, phone, repairs, and say when they're finished.
     id: 'th-errands',
     title: 'Errands',
+    goal: "Get things done: post, bank, phone, repairs, and say when they're finished.",
     level: 'A2',
     scene: 'Sending a parcel at the post office',
     tools: [{ tool: 'money' }, { tool: 'numbers' }],
@@ -440,9 +440,9 @@ export const THAI_COURSE: readonly CourseUnit[] = [
     ],
   },
   {
-    // Goal: Tell what happened: when, why, and what happened to you.
     id: 'th-story',
     title: 'Telling a story',
+    goal: 'Tell what happened: when, why, and what happened to you.',
     level: 'A2',
     scene: 'Telling friends what happened on your trip',
     tools: [{ tool: 'journal' }],

@@ -236,12 +236,11 @@ def _text(raw: object, most: int = MAX_CHARS) -> str:
     return raw.strip()[:most] if isinstance(raw, str) else ""
 
 
-def _mistake(raw: object, written: str, corrected: str, language: Code) -> dict[str, Any] | None:
-    if not isinstance(raw, dict):
-        return None
-    allowed = kinds(language)
+def named_kind(raw: dict[str, Any], written: str, language: Code) -> dict[str, Any]:
+    """A mistake's kind as the app gets it: `kind` from the language's list (anything else is
+    "other"), its name, and for a case ending, the case and the word in `written` that decides it."""
     kind = _text(raw.get("kind"), 80)
-    kind = kind if kind in allowed else "other"
+    kind = kind if kind in kinds(language) else "other"
     named_case = _text(raw.get("case"), 20).casefold()
     case = named_case if named_case in CASES else None
     named_governor = _text(raw.get("governor"), 40)
@@ -250,6 +249,13 @@ def _mistake(raw: object, written: str, corrected: str, language: Code) -> dict[
         if case and named_governor and named_governor.casefold() in written.casefold()
         else None
     )
+    return {"kind": kind, "name": kind_name(kind, case), "case": case, "governor": governor}
+
+
+def _mistake(raw: object, written: str, corrected: str, language: Code) -> dict[str, Any] | None:
+    if not isinstance(raw, dict):
+        return None
+    named = named_kind(raw, written, language)
     was = _text(raw.get("was"))
     if was and was.casefold() not in written.casefold():
         was = ""  # not the learner's words: nothing on screen to mark
@@ -262,13 +268,10 @@ def _mistake(raw: object, written: str, corrected: str, language: Code) -> dict[
     return {
         "was": was,
         "now": now,
-        "kind": kind,
-        "name": kind_name(kind, case),
-        "case": case,
-        "governor": governor,
+        **named,
         "note": note,
         # A hint that names the fix gives way to the kind's name, which can't.
-        "hint": kept[0] if kept else kind_name(kind, case),
+        "hint": kept[0] if kept else named["name"],
     }
 
 

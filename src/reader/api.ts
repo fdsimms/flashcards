@@ -242,9 +242,11 @@ export type Register = 'casual' | 'neutral' | 'formal' | 'slang';
 // the mistakes fixed, and theirs as written when it's right. Never kept, never graded.
 export type WritingVerdict = 'right' | 'almost' | 'wrong';
 // `hints` say where each mistake is and what kind, never the fix: shown before the correction, for another try (absent from an older server).
-export type WritingCheck = { verdict: WritingVerdict; corrected: string; english: string; notes: string[]; hints?: string[] };
+// `mistake`: what kind it was, when the correction was kept (a Sentences attempt's first check, `keep`).
+export type WritingCheck = { verdict: WritingVerdict; corrected: string; english: string; notes: string[]; hints?: string[]; mistake?: LineMistake };
 export type WritingRequest =
-  | { kind: 'translate'; language: Language; attempt: string; english: string; reference: string }
+  // `keep`: a Sentences attempt's first check, whose correction is kept in Mistakes.
+  | { kind: 'translate'; language: Language; attempt: string; english: string; reference: string; keep?: boolean }
   // A sentence pattern with ___ where a word goes (New frame): `meaning` names the kinds of word that fill it.
   | { kind: 'frame'; language: Language; attempt: string; english: string; meaning: string };
 // A native speaker's recording of a word, found on Wikimedia Commons (server/reader routes/native.py).
@@ -267,6 +269,8 @@ export type AutoPrepare = Schemas['AutoOut'];
 export type AutoPreparedTexts = Schemas['AutoRecentOut'];
 export type AutoSourceKind = AutoPrepare['sources'][number]['kind'];
 export type Level = Schemas['LevelOut'];
+/** How fast the latest texts were read, and the questions right by ear week by week (`GET /api/ability`, Your level). */
+export type Ability = Schemas['AbilityOut'];
 // The writing journal (server/reader journal.py): an entry checked by Claude sentence by sentence and kept on
 // the server. A mistake's `kind` is a grammar point's id or a general kind ("case", "word_order"); `case` and
 // `governor` say which case a case ending should be and the word that decides it. Never graded.
@@ -286,16 +290,22 @@ export type SentencePrompt = { id: number; word: string; meaning: string; senten
 export type SentenceWait = 'writing' | 'capped' | 'no_words' | 'no_key';
 
 // Situations (server/reader situations.py): a scene talked through with Claude. The app holds the conversation
-// and sends it with each turn; the server keeps nothing. `roles` come with the first turn and go back with every
+// and sends it with each turn; the server keeps only the lines that needed a fix (`Correction`). `roles` come with the first turn and go back with every
 // one after it.
 export type SituationRoles = { you: string; them: string; name: string; gender: 'male' | 'female' };
 export type SituationLine = { speaker: 'them' | 'you'; text: string; /* one of theirs that asked the learner to say the line before it again */ repeat?: boolean };
 // `focus`: a grammar topic the scene practices (Your topics), so the other person uses it and the feedback comments on it.
 export type SituationFocus = { title: string; lead: string };
-export type SituationConversation = { language: Language; scene: string; roles: SituationRoles | null; lines: SituationLine[]; focus?: SituationFocus; /* words from a cram being rehearsed, each "word (meaning)", for the other person to work in */ words?: string[]; /* how casual or formal the other person's lines are; the server's Settings register when left out */ register?: RegisterLevel; /* 'tutor': the other person is the learner's own tutor in a lesson; 'friend': Just talk, a friend catching up, its roles set from the first turn; left out, whoever the scene calls for */ partner?: 'tutor' | 'friend'; /* Just talk: what the friend remembers about the learner, and whether the feedback says what to remember next */ memory?: string[]; remember?: boolean; /* what the learner prepared (a cram's talking points, labeled lines), for the tutor to steer by */ prepared?: string[]; /* Thai only: the learner's polite ending, so their own lines are judged as a man's or a woman's */ particle?: 'khrap' | 'kha' };
+export type SituationConversation = { language: Language; scene: string; roles: SituationRoles | null; lines: SituationLine[]; focus?: SituationFocus; /* words from a cram being rehearsed, each "word (meaning)", for the other person to work in */ words?: string[]; /* how casual or formal the other person's lines are; the server's Settings register when left out */ register?: RegisterLevel; /* 'tutor': the other person is the learner's own tutor in a lesson; 'friend': Just talk, a friend catching up, its roles set from the first turn; left out, whoever the scene calls for */ partner?: 'tutor' | 'friend'; /* Just talk: what the friend remembers about the learner, and whether the feedback says what to remember next */ memory?: string[]; remember?: boolean; /* corrections brought back in this conversation, by id (`Correction`) */ earlier?: number[]; /* what the learner prepared (a cram's talking points, labeled lines), for the tutor to steer by */ prepared?: string[]; /* Thai only: the learner's polite ending, so their own lines are judged as a man's or a woman's */ particle?: 'khrap' | 'kha' };
 // One of their lines: its words split and glossed as a text's are, the words that count as unknown, whether it
 // ends the scene, and its recording's key (null without one).
 export type SituationTurn = { line: string; english: string; words: Word[]; unknown: string[]; done: boolean; /* they asked the learner to say the last line again: they couldn't make out what it meant */ repeat?: boolean; audio: string | null; /* null when not recorded: Azure's voices are off, or it failed */ roles?: SituationRoles };
+/** A line corrected in Situations or Sentences and not said right since (server/reader corrections.py), which the next scene brings back. */
+export type Correction = Schemas['CorrectionOut'];
+/** How one brought back went: said right, missed again, or never needed. */
+export type EarlierOutcome = { id: number; outcome: 'right' | 'missed' | 'unused' };
+/** What a corrected line's mistake was, named as the journal's are (`JournalMistake`). */
+export type LineMistake = Pick<JournalMistake, 'kind' | 'name' | 'case' | 'governor'>;
 export type SituationFeedback = {
   lines: {
     index: number; verdict: WritingVerdict; corrected: string; note: string;
@@ -303,8 +313,14 @@ export type SituationFeedback = {
     heard?: string;
     /** The English of what the line says as Claude read it, even when it was wrong; '' when none came back. Missing from an older server. */
     meant?: string;
+    /** What kind of mistake it had, null for a right line; missing from an older server. */
+    mistake?: LineMistake | null;
   }[];
   words: { word: string; english: string; why: 'asked' | 'heard' }[];
+  /** How each correction brought back in this conversation went (`earlier`); missing from an older server, or with none. */
+  earlier?: EarlierOutcome[];
+  /** How many of these lines were kept in Mistakes; missing from an older server. */
+  kept?: number;
   /** Just talk with its memory on: what the friend will remember from this conversation, each a sentence to the learner. */
   remember?: string[];
 };
@@ -369,6 +385,7 @@ export type ReaderText = {
   id: number;
   topicId: number;
   title: string;
+  title_english?: string; // '' for a text from before it was written; missing from an older server
   coverage: number;
   stretch: string[];
   roles: Partial<Record<'A' | 'B', string>>; // who each speaker is; empty for older texts and stories
@@ -414,7 +431,8 @@ export type ReaderText = {
 // Why a text is on the shelf: a topic typed in or a surprise ('asked'), the ongoing story, or a
 // text the learner pasted in ('own', server/reader own_text.py). 'due', 'liked' and 'new' are from
 // when the shelf wrote ahead on its own, and are no longer written. '' for texts from before the shelf.
-export type ShelfReason = 'due' | 'liked' | 'new' | 'asked' | 'story' | 'own' | '';
+// 'ear': an easy text to listen to first (byEar.ts), which the plan opens and the shelf never lists.
+export type ShelfReason = 'due' | 'liked' | 'new' | 'asked' | 'story' | 'own' | 'ear' | '';
 
 // A text waiting on the shelf, as its card shows it; its words come with api.text(id).
 export type ShelfText = {
@@ -701,6 +719,9 @@ export type ReadingLog = {
   // The check after reading, when it was taken: answers right, of those asked.
   check_right?: number;
   check_asked?: number;
+  // A text's questions answered before its words showed (byEar.ts): right, of those asked.
+  ear_right?: number;
+  ear_asked?: number;
   // The meaning quiz on a tapped word: the words answered right and wrong (a record only).
   quiz_right?: string[];
   quiz_wrong?: string[];
@@ -770,6 +791,10 @@ export type ChapterPreview = Schemas['ChapterPreviewOut'];
 export type WeekSummary = Schemas['WeekOut'];
 /** Time spent speaking (`POST /api/speaking`): a Situations conversation, or an audio lesson's turns. `key` is its own id, so one sent twice is kept once. */
 export type SpeakingLog = Schemas['SpeakingIn'];
+/** Time a video or a podcast episode played (`POST /api/heard-media`), which counts as listening. `key` is its own id, so one sent twice is kept once. */
+export type HeardLog = Schemas['HeardMediaIn'];
+/** The easy text waiting to be listened to in a language (`POST /api/ear-text`). */
+export type EarText = Schemas['EarTextOut'];
 /** Something gone wrong on the phone, as sent to the server (missSync.ts): `answeredAt` is when, as the phone has it. */
 export type MissRecord = { key: string; language: Language; source: 'card' | 'forms'; reason: string; answeredAt: string };
 /** A chapter not opened yet, being made into texts, ready to read, or read to the end. */
@@ -996,6 +1021,9 @@ export function createApi(
       onStage?.(((await response.json().catch(() => ({}))) as { stage?: TextStage | null }).stage ?? undefined);
       return null;
     },
+    // The easy text waiting to be listened to in a language, for Today's plan (tools/plan.ts), or null. With none
+    // waiting, asking has the server write one for another day.
+    earText: async (language: Language) => (await call<Schemas['EarOut']>('POST', '/api/ear-text', { language })).text,
     // With `story`, that story's episodes, first to last.
     // Audio lessons, newest first, and the languages the server can make them in. One is asked for by a scene and
     // made in the background (poll `lessons` until it's ready or failed).
@@ -1037,7 +1065,9 @@ export function createApi(
     lessonHeard: (id: number) => call<void>('POST', `/api/lessons/${id}/heard`),
     // Time spent speaking, for the weekly review (src/core/week.ts).
     logSpeaking: (log: SpeakingLog) => call<void>('POST', '/api/speaking', log),
+    logHeard: (log: HeardLog) => call<void>('POST', '/api/heard-media', log),
     // The study week starting at `start` in a language: its time and its grammar and journal misses (src/core/week.ts).
+    ability: (language: GlossLanguage, start: Date) => call<Ability>('GET', `/api/ability?language=${language}&start=${encodeURIComponent(start.toISOString())}`),
     week: (language: Language, start: Date) => call<WeekSummary>('GET', `/api/week?language=${language}&start=${encodeURIComponent(start.toISOString())}`),
     // Makes the review on offer from the phrases noted (no Claude call); returns its id, made in the background like a lesson.
     makeReview: async (language: Language, narrator?: string, particle?: 'khrap' | 'kha') => {
@@ -1258,6 +1288,8 @@ export function createApi(
     sentences: (language: Language, count: number) =>
       call<{ sentences: SentencePrompt[]; wait: SentenceWait | null }>('POST', '/api/sentences', { language, count }),
     // A take of the owner's (base64 WAV) scored against the text it should say. The take isn't kept.
+    // What the next scene brings back: lines corrected in Situations and Sentences and not said right since.
+    corrections: (language: Language) => call<Schemas['CorrectionsOut']>('GET', `/api/corrections?language=${language}`).then((got) => got.corrections),
     situationScenes: (language: Language) => call<string[]>('GET', `/api/situations/scenes?language=${language}`),
     // `speak` false asks for no recording: the app reads the line with the phone's voice (the Azure voices setting is off).
     situationTurn: (conversation: SituationConversation, speak = true) => call<SituationTurn>('POST', '/api/situations/turn', { ...conversation, speak }),

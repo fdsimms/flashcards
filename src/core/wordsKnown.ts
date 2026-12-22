@@ -1,5 +1,6 @@
 import { NOTE_LANGUAGES, speechLangFor } from './cards';
 import { retrievability } from './order';
+import { isSettled } from './progress';
 import { isSkillNote } from './skillTag';
 import { MATURE_DAYS } from './stats';
 import type { Card, Note } from './types';
@@ -24,6 +25,8 @@ export interface LanguageWords {
   words: number;
   /** Words with a card that has left the new state. */
   studied: number;
+  /** Words with a card whose reviews are a week or more apart (`isSettled`), for Your level. */
+  settled: number;
   /** Words with a card whose reviews are `MATURE_DAYS` or more apart. */
   mature: number;
   /** About how many of the studied words would be remembered now. */
@@ -38,17 +41,18 @@ const nameOf = (tag: string): string => NOTE_LANGUAGES.find((l) => l.tag === tag
  */
 export function wordsKnown(input: { notes: Note[]; cards: Card[]; now: Date; weightsOf: (card: Card, note: Note) => number[] }): LanguageWords[] {
   const noteOf = new Map(input.notes.map((n) => [n.id, n]));
-  // Per note: whether any card is studied or mature, and its best card's chance of recall.
-  const byNote = new Map<string, { note: Note; tag: string; studied: boolean; mature: boolean; recall: number }>();
+  // Per note: whether any card is studied, settled or mature, and its best card's chance of recall.
+  const byNote = new Map<string, { note: Note; tag: string; studied: boolean; settled: boolean; mature: boolean; recall: number }>();
   for (const card of input.cards) {
     if (card.retired || card.suspended) continue;
     const note = noteOf.get(card.noteId);
     if (!note || isSkillNote(note)) continue;
     const tag = speechLangFor(note);
     if (!tag) continue;
-    const word = byNote.get(note.id) ?? { note, tag, studied: false, mature: false, recall: 0 };
+    const word = byNote.get(note.id) ?? { note, tag, studied: false, settled: false, mature: false, recall: 0 };
     if (card.sched.state !== 0) {
       word.studied = true;
+      if (isSettled(card)) word.settled = true;
       if (card.sched.state === 2 && card.sched.scheduledDays >= MATURE_DAYS) word.mature = true;
       word.recall = Math.max(word.recall, retrievability(card, input.now, input.weightsOf(card, note)) ?? 0);
     }
@@ -56,9 +60,10 @@ export function wordsKnown(input: { notes: Note[]; cards: Card[]; now: Date; wei
   }
   const byLanguage = new Map<string, LanguageWords & { sum: number }>();
   for (const word of byNote.values()) {
-    const l = byLanguage.get(word.tag) ?? { tag: word.tag, name: nameOf(word.tag), words: 0, studied: 0, mature: 0, estimate: 0, sum: 0 };
+    const l = byLanguage.get(word.tag) ?? { tag: word.tag, name: nameOf(word.tag), words: 0, studied: 0, settled: 0, mature: 0, estimate: 0, sum: 0 };
     l.words += 1;
     if (word.studied) { l.studied += 1; l.sum += word.recall; }
+    if (word.settled) l.settled += 1;
     if (word.mature) l.mature += 1;
     byLanguage.set(word.tag, l);
   }

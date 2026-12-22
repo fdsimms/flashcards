@@ -20,6 +20,7 @@ import { failureText } from '../core/failure';
 import { useApp } from './AppContext';
 import { connection } from './connection';
 import { downloads } from './reader/readerDownloads';
+import { useHeardTime } from './useHeardTime';
 import { useReaderPlayerHost, type Carried, type Position } from './useReaderPlayer';
 import { useKeepPlaying } from './reader/useKeepPlaying';
 import { recordPlanItem } from '../tools/planStorage';
@@ -333,6 +334,9 @@ function useAudioQueueHost(): AudioQueueHost {
     const b = began.current;
     if (b) b.watch = setRunning(b.watch, host.mini?.playing ?? false, Date.now());
   }, [host.mini]);
+  // An episode's time is listening, wherever it was started: every one plays here.
+  const episode = host.mini?.kind === 'episode' && queue.now?.kind === 'episode' ? queue.now : null;
+  useHeardTime(api, episode ? { language: episode.language, kind: 'podcast' } : null, !!episode && !!host.mini?.playing);
   const secondsPlaying = (host.mini?.kind === 'lesson' || host.mini?.kind === 'episode') && host.mini.playing;
   useEffect(() => {
     if (!secondsPlaying) return;

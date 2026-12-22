@@ -17,6 +17,7 @@ import { cleanWeeks, drillCapped, DRILL_STEPS, fillersIn, verbsIn, FRAMES_NONE, 
 import { useApp } from './AppContext';
 import { SkillRowView } from './SkillRowView';
 import { HoldStrip } from './HoldUndo';
+import { useMaintainedDecks } from './maintainingPref';
 import { haptic } from './haptics';
 import { Button, Card, EmptyState, Group, Help, NavRow, Screen, Section, SECTION_GAP, SwitchRow, Text } from './kit';
 import { readable, space, type, useTheme } from './theme';
@@ -41,6 +42,8 @@ export function SkillCards({ deck, onDone, onFrames }: { deck: string; onDone: (
   const groups = useMemo(() => (found ? skillGroups(found.language) : []), [found, framesVersion]);
   const framesDetail = useMemo(() => (found ? framesRowDetail(found.language) : undefined), [found, framesVersion]);
   const [settings, setSettings] = useState<SkillSettings>(DEFAULT_SKILL_SETTINGS);
+  // Its language is being maintained, so none are added by themselves (src/core/maintaining.ts).
+  const maintaining = useMaintainedDecks()(deck);
   const [notes, setNotes] = useState<Note[]>([]);
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
   const busy = useRef(false);
@@ -280,6 +283,8 @@ export function SkillCards({ deck, onDone, onFrames }: { deck: string; onDone: (
                 <>
                   {!settings.on ? (
                     <Help>Skill cards are paused. Nothing is added until you turn them back on.</Help>
+                  ) : maintaining && (missing || missingWords) ? (
+                    <Help>{`You're maintaining ${found.name}, so cards you add now wait until you switch to Learning.`}</Help>
                   ) : settings.auto && (missing || missingWords) ? (
                     <Help>{`${addNouns(missing, missingWords)} will be added by your server after your next sync.`}</Help>
                   ) : null}
@@ -290,7 +295,9 @@ export function SkillCards({ deck, onDone, onFrames }: { deck: string; onDone: (
                 <SwitchRow
                   first
                   label="Add new skill cards automatically"
-                  hint="After each sync, your server adds new cards for the skills that are on. When this is off, add them with the button below."
+                  hint={maintaining
+                    ? `None while you're maintaining ${found.name}. They start again when you switch to Learning.`
+                    : 'After each sync, your server adds new cards for the skills that are on. When this is off, add them with the button below.'}
                   value={settings.auto}
                   onValueChange={(auto) => void save({ ...settings, auto })}
                 />

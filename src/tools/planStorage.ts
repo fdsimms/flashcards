@@ -1,6 +1,6 @@
 import * as SecureStore from 'expo-secure-store';
 import type { Language } from '../reader/api';
-import { DEFAULT_PLAN_PREFS, EMPTY_PLAN_STATE, parsePlanPrefs, parsePlanState, recordPlanDone, type PlanPrefs, type PlanState } from './plan';
+import { DEFAULT_PLAN_PREFS, EMPTY_PLAN_STATE, parsePlanPrefs, parsePlanState, recordPlanDone, type PlanPrefs, type PlanState, type RecordedKind } from './plan';
 
 /**
  * Today's plan's settings and its days (plan.ts), kept on this phone in the Keychain like Daily
@@ -54,7 +54,7 @@ export function updatePlanState(change: (s: PlanState) => PlanState): Promise<vo
   return queue;
 }
 
-/** A lesson heard to its end, a Situations scene finished, a journal entry checked, or the week's focus drill opened, in `language`. */
-export function recordPlanItem(kind: 'listen' | 'speak' | 'write' | 'focus', language: Language): void {
+/** A lesson heard to its end, an easy text listened to, a Situations scene finished, a journal entry checked, or the week's focus drill opened, in `language`. */
+export function recordPlanItem(kind: RecordedKind, language: Language): void {
   updatePlanState((s) => recordPlanDone(s, kind, language, Date.now()));
 }

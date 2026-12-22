@@ -346,6 +346,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/ear-text": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ear Text
+         * @description The easy text waiting to be heard in a language, whichever language the reader is on. With
+         *     none waiting, asking starts one being written, for the next time.
+         */
+        post: operations["ear_text_api_ear_text_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/own-texts/preview": {
         parameters: {
             query?: never;
@@ -1127,9 +1148,9 @@ export interface paths {
         };
         /**
          * Journal Home
-         * @description The language's entries, newest first; the kinds of mistake their first checks found in
-         *     the last `days` days (0: all of them), most frequent first; and the study day's idea, with
-         *     a few of the words being learned. Reads only.
+         * @description The language's entries, newest first; the kinds of mistake their first checks, Situations
+         *     and Sentences found in the last `days` days (0: all of them), most frequent first; and the
+         *     study day's idea, with a few of the words being learned. Reads only.
          */
         get: operations["journal_home_api_journal_get"];
         put?: never;
@@ -1333,6 +1354,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/corrections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Corrections To Say
+         * @description Lines corrected in Situations and Sentences in the last 60 days and not said right since,
+         *     the newest of each kind of mistake first: what the next scene brings back. Reads only.
+         */
+        get: operations["corrections_to_say_api_corrections_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/situations/turn": {
         parameters: {
             query?: never;
@@ -1362,7 +1404,11 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Situation Feedback */
+        /**
+         * Situation Feedback
+         * @description The learner's lines checked, and the ones that needed a fix kept (corrections.py): `kept`
+         *     is how many. Never grades a card.
+         */
         post: operations["situation_feedback_api_situations_feedback_post"];
         delete?: never;
         options?: never;
@@ -1623,6 +1669,28 @@ export interface paths {
          *     a language with no frequency list (Toki Pona), 409 before its deck has been read.
          */
         get: operations["get_level_api_level_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ability": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Ability
+         * @description How fast the language's latest texts were read, and for the study week from `start` (the
+         *     phone's start of its week, an ISO time with its offset) and the seven before it, how many of
+         *     the questions asked before a text's words were seen were right.
+         */
+        get: operations["get_ability_api_ability_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2004,6 +2072,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/heard-media": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Log Heard
+         * @description Keeps time a video or an episode played, which counts as listening.
+         */
+        post: operations["log_heard_api_heard_media_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/misses": {
         parameters: {
             query?: never;
@@ -2036,8 +2124,8 @@ export interface paths {
          * Get Week
          * @description A study week in a language, from `start` (the phone's start of its study week, an ISO time
          *     with its offset) for seven days: time spent reading, listening and speaking, the phone's
-         *     misses (reasons given on Again, Forms practice), and the grammar points and journal
-         *     corrections missed most.
+         *     misses (reasons given on Again, Forms practice), the grammar points missed most, and what
+         *     the journal, Situations and Sentences corrected.
          */
         get: operations["get_week_api_week_get"];
         put?: never;
@@ -2948,6 +3036,13 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AbilityOut */
+        AbilityOut: {
+            /** Speeds */
+            speeds: components["schemas"]["ReadingSpeedOut"][];
+            /** By Ear */
+            by_ear: components["schemas"]["EarWeekOut"][];
+        };
         /** AskCardIn */
         AskCardIn: {
             /** Language */
@@ -3024,6 +3119,11 @@ export interface components {
             reference: string;
             /** Speaker */
             speaker?: ("masculine" | "feminine") | null;
+            /**
+             * Keep
+             * @default false
+             */
+            keep: boolean;
         };
         /**
          * AutoOut
@@ -3290,6 +3390,31 @@ export interface components {
             /** Verbs */
             verbs: components["schemas"]["VerbIn"][];
         };
+        /** CorrectionOut */
+        CorrectionOut: {
+            /** Id */
+            id: number;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "situations" | "sentences";
+            /** Name */
+            name: string;
+            /** Written */
+            written: string;
+            /** Corrected */
+            corrected: string;
+            /** Note */
+            note: string;
+            /** At */
+            at: string;
+        };
+        /** CorrectionsOut */
+        CorrectionsOut: {
+            /** Corrections */
+            corrections: components["schemas"]["CorrectionOut"][];
+        };
         /** CueIn */
         CueIn: {
             /** Start */
@@ -3326,6 +3451,36 @@ export interface components {
              * @default 10
              */
             count: number;
+        };
+        /** EarOut */
+        EarOut: {
+            text: components["schemas"]["EarTextOut"] | null;
+        };
+        /** EarTextIn */
+        EarTextIn: {
+            /**
+             * Language
+             * @enum {string}
+             */
+            language: "th" | "es" | "de" | "fr" | "ru" | "el" | "pl" | "nb" | "ja" | "en" | "tok";
+        };
+        /** EarTextOut */
+        EarTextOut: {
+            /** Id */
+            id: number;
+            /** Title */
+            title: string;
+            /** Lines */
+            lines: number;
+        };
+        /** EarWeekOut */
+        EarWeekOut: {
+            /** Weeks Ago */
+            weeks_ago: number;
+            /** Right */
+            right: number;
+            /** Asked */
+            asked: number;
         };
         /** EpisodeIn */
         EpisodeIn: {
@@ -3680,6 +3835,26 @@ export interface components {
              */
             tag: string;
         };
+        /**
+         * HeardMediaIn
+         * @description Time a video or a podcast episode played, sent as it stops.
+         */
+        HeardMediaIn: {
+            /**
+             * Language
+             * @enum {string}
+             */
+            language: "th" | "es" | "de" | "fr" | "ru" | "el" | "pl" | "nb" | "ja" | "en" | "tok";
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "video" | "podcast";
+            /** Seconds */
+            seconds: number;
+            /** Key */
+            key: string;
+        };
         /** JournalCheckIn */
         JournalCheckIn: {
             /**
@@ -3783,6 +3958,15 @@ export interface components {
             written: string;
             /** Corrected */
             corrected: string;
+            /** Note */
+            note: string;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "journal" | "situations" | "sentences";
+            /** At */
+            at: string;
         };
         /** JournalMissesOut */
         JournalMissesOut: {
@@ -4533,6 +4717,10 @@ export interface components {
             check_right?: number | null;
             /** Check Asked */
             check_asked?: number | null;
+            /** Ear Right */
+            ear_right?: number | null;
+            /** Ear Asked */
+            ear_asked?: number | null;
             /**
              * Quiz Right
              * @default []
@@ -4553,6 +4741,13 @@ export interface components {
             language: "th" | "es" | "de" | "fr" | "ru" | "el" | "pl" | "nb" | "ja" | "en" | "tok";
             /** Words */
             words: string[];
+        };
+        /** ReadingSpeedOut */
+        ReadingSpeedOut: {
+            /** Day */
+            day: string;
+            /** Words A Minute */
+            words_a_minute: number;
         };
         /** ReadingsIn */
         ReadingsIn: {
@@ -4820,6 +5015,8 @@ export interface components {
              * @default false
              */
             remember: boolean;
+            /** Earlier */
+            earlier?: number[];
             /** Particle */
             particle?: ("khrap" | "kha") | null;
             /** Speaker */
@@ -5233,6 +5430,10 @@ export interface components {
             grammar: components["schemas"]["GrammarMissesOut"][];
             /** Journal */
             journal: components["schemas"]["JournalMissesOut"][];
+            /** Situations */
+            situations: components["schemas"]["JournalMissesOut"][];
+            /** Sentences */
+            sentences: components["schemas"]["JournalMissesOut"][];
         };
         /** WeeklyTestIn */
         WeeklyTestIn: {
@@ -6100,6 +6301,41 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ear_text_api_ear_text_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EarTextIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EarOut"];
+                };
             };
             /** @description Validation Error */
             422: {
@@ -8191,6 +8427,39 @@ export interface operations {
             };
         };
     };
+    corrections_to_say_api_corrections_get: {
+        parameters: {
+            query: {
+                language: "th" | "es" | "de" | "fr" | "ru" | "el" | "pl" | "nb" | "ja" | "en" | "tok";
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CorrectionsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     situation_turn_api_situations_turn_post: {
         parameters: {
             query?: never;
@@ -8739,6 +9008,40 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LevelOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_ability_api_ability_get: {
+        parameters: {
+            query: {
+                language: "th" | "es" | "de" | "fr" | "ru" | "el" | "pl" | "nb" | "ja" | "en" | "tok";
+                start: string;
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AbilityOut"];
                 };
             };
             /** @description Validation Error */
@@ -9406,6 +9709,39 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["SpeakingIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    log_heard_api_heard_media_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HeardMediaIn"];
             };
         };
         responses: {

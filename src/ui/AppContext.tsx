@@ -11,6 +11,7 @@ import { useQuietRefresh } from './quietPrefs';
 import { useCramCap } from './useCrams';
 import { useDailyGoals } from './dailyGoals';
 import { useTimeBudget } from './timeBudget';
+import { useMaintainingPref } from './maintainingPref';
 import { useSpeakerPref } from './speakerPref';
 import { useCollapsedDecks, type CollapsedDecks } from './useCollapsedDecks';
 import { useConnection } from './connection';
@@ -100,6 +101,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   useOwedAnswers(repo, refresh);
   const { settings: syncSettings, syncing, sync, reload: reloadSync } = useSync(repo, afterSync);
   useSpeakerPref(repo, syncing);
+  useMaintainingPref(repo, syncing);
   useSyncMoments(repo, !!syncSettings?.enabled, sync, refresh);
   useConnection(syncSettings?.enabled ? normalizeEndpoint(syncSettings.server) : undefined);
   const reader = useReader(syncSettings?.enabled ? syncSettings.server : undefined, dayStartsAtHour, syncSettings !== undefined);

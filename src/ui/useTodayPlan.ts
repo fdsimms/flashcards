@@ -24,11 +24,15 @@ import {
 import { loadPlan, recordPlanItem, savePlanPrefs, subscribePlan, updatePlanState } from '../tools/planStorage';
 import { loadToolMarks, saveToolPrefs, toolMarks } from '../tools/storage';
 import { COUNTING, toolById } from '../tools/tools';
+import type { ReaderSource } from './reader/Reader';
 import { useApp } from './AppContext';
 import { cramStepNow } from './cram/cramStepNow';
 import { useCramIntroduced } from './cram/useCramIntroduced';
 import { useQuiet } from './quietPrefs';
 import { useCollection, useCrams } from './useCrams';
+import { useEarText } from './useEarText';
+import { useMaintaining } from './maintainingPref';
+import { useMaintainedText } from './useMaintainedText';
 import { useListenWords } from './useListenWords';
 import { useReadWithWords } from './useReadWithWords';
 import { useStudyDay } from './useStudyDay';
@@ -45,10 +49,11 @@ const OPEN_GAP_MS = OPEN_AGAIN_MS;
 /**
  * Today's plan (src/tools/plan.ts) for the Today tab and the end of a review: the language to plan in,
  * what's on offer in it (its deck's reviews and new words, a running cram, the shelf's texts and its
- * videos and podcasts, a Your words lesson, the drill missed most, a scene, an entry, the grammar points
+ * videos and podcasts, an easy text to listen to, a Your words lesson, the drill missed most, a scene, an entry, the grammar points
  * due), the day's items kept once made so the list holds still, and which are done, from what Franki
  * records. Needs Read & Listen's deck settings to know which deck is which language, so it plans
- * nothing while those aren't there. Never touches a card.
+ * nothing while those aren't there. Only in a language being learned; a maintained one's easy text comes beside it
+ * (`useMaintainedText`). Never touches a card.
  */
 export function useTodayPlan() {
   const router = useRouter();
@@ -72,13 +77,16 @@ export function useTodayPlan() {
   const hour = reader.dayStartsAtHour;
   const day = useStudyDay(hour);
   const readerDecks = reader.settings?.decks;
+  // Only the languages being learned (src/core/maintaining.ts), so none is planned in until that's been read.
+  const maintaining = useMaintaining();
   const languages = useMemo(() => {
-    if (!readerDecks) return [];
+    if (!readerDecks || !maintaining) return [];
     return (Object.entries(readerDecks) as [Language, string][]).flatMap(([language, deck]) => {
+      if (maintaining.has(language)) return [];
       const row = decks.find((d) => d.deck === deck);
       return row && row.total > 0 ? [{ language, deck, due: row.due, fresh: row.fresh }] : [];
     });
-  }, [readerDecks, decks]);
+  }, [readerDecks, decks, maintaining]);
   const language = plan ? pickLanguage(plan.prefs, languages) : null;
   const deck = languages.find((l) => l.language === language);
 
@@ -176,9 +184,11 @@ export function useTodayPlan() {
   const keep = !!saved && saved.day === day && saved.language === language && saved.minutes === plan?.prefs.minutes && saved.focus === focusKey && saved.cram === cram?.id && saved.test === testKey;
   // How long the learner's reviews and new words take in the deck, read only when a plan is to be made.
   const pace = useStudyPace(repo, deck?.deck, collection, { day, dayStartsAtHour: hour, wanted: !keep });
+  // The easy text to listen to, asked for only when a plan is to be made, since asking can have one written.
+  const ear = useEarText(api, language, day, !!plan?.prefs.on && plan.prefs.kinds.ear && !keep && !quiet);
 
   const offer = useMemo<PlanOffer | null>(() => {
-    if (!deck || !language || !shelfIn || pace === undefined || words === null || !marksIn || !collection.loaded || !weekly || (unit && !unitLessons.asked)) return null;
+    if (!deck || !language || !shelfIn || ear === undefined || pace === undefined || words === null || !marksIn || !collection.loaded || !weekly || (unit && !unitLessons.asked)) return null;
     const s = shelf?.shelf;
     // The text nearest a comfortable read (95% known), and the newest video or episode.
     const read = s?.texts.slice().sort((a, b) => Math.abs(a.coverage - 0.95) - Math.abs(b.coverage - 0.95))[0];
@@ -192,6 +202,7 @@ export function useTodayPlan() {
       lessons: newLessons(collection.notes, collection.cards, deck.deck),
       ...(read ? { read: { title: read.title, minutes: minutesFor(read.lines), coverage: read.coverage } } : {}),
       ...(watch ? { watch: { id: watch.id, title: watch.title, minutes: minutesFor(watch.lines), what: watch.podcast ? 'podcast' as const : 'video' as const } } : {}),
+      ...(ear ? { ear: { id: ear.id, title: ear.title, minutes: minutesFor(ear.lines) } } : {}),
       ...(api && words.length >= 3 ? { listen: { words: words.length, minutes: listenMinutes(words) } } : {}),
       ...(drill && drillTitle ? { drill: { tool: drill.tool, title: drillTitle, missed: drill.missed } } : {}),
       speak: !!api,
@@ -205,7 +216,7 @@ export function useTodayPlan() {
         unit: { number: unitIndex + 1, id: unit.unit.id, scene: unit.unit.scene, open: checkOpens(unit), lesson: !lesson?.heard, read: unitWords.length >= UNIT_READ_WORDS },
       } : {}),
     };
-  }, [deck, language, shelfIn, pace, shelf, words, marksIn, collection.loaded, weekly, test, drill, api, focus, focusTarget, check, cram, course, unit, unitIndex, unitLessons.asked, lesson?.heard, unitWords]);
+  }, [deck, language, shelfIn, ear, pace, shelf, words, marksIn, collection.loaded, weekly, test, drill, api, focus, focusTarget, check, cram, course, unit, unitIndex, unitLessons.asked, lesson?.heard, unitWords]);
 
   // The day's items: kept once made, so the list holds still as things are done (reviews done
   // would otherwise drop out).
@@ -263,10 +274,18 @@ export function useTodayPlan() {
     };
   }, [items, done, cramDetail, unit, unitLessons.lessons, test]);
 
+  // The easy text of a language being maintained, when its turn comes: beside the plan, or on its own with no language being learned.
+  const easy = useMaintainedText(api, plan, day, hour, quiet);
+  const all = useMemo(() => {
+    if (!easy?.language) return shown;
+    const heard = (plan?.state.done[`ear|${easy.language}`] ?? 0) >= start;
+    return { items: [...(shown?.items ?? []), { ...easy, done: heard }], doneMinutes: (shown?.doneMinutes ?? 0) + (heard ? easy.minutes : 0) };
+  }, [shown, easy, plan, start]);
+
   // The day's outcome for the week's dots.
-  const outcome = shown ? outcomeOf(shown.items) : null;
+  const outcome = all ? outcomeOf(all.items) : null;
   useEffect(() => {
-    if (!shown || !plan) return;
+    if (!all || !plan) return;
     if ((plan.state.days[day] ?? null) === outcome) return;
     updatePlanState((s) => recordDay(s, day, outcome));
   }, [outcome, day]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -278,7 +297,15 @@ export function useTodayPlan() {
 
   const openedAt = useRef(0);
   const open = useCallback(async (item: PlanItem): Promise<string | undefined> => {
-    if (!language || !deck || Date.now() - openedAt.current < OPEN_GAP_MS) return undefined;
+    if (Date.now() - openedAt.current < OPEN_GAP_MS) return undefined;
+    // An easy text opens in its own language, which for a maintained one isn't the plan's.
+    if (item.kind === 'ear') {
+      if (!api) return 'Turn on Read & Listen in Settings to listen to a text.';
+      openedAt.current = Date.now();
+      router.push({ pathname: '/reader', params: { source: JSON.stringify({ kind: 'shelf', textId: Number(item.ref), order: [] } satisfies ReaderSource) } });
+      return undefined;
+    }
+    if (!language || !deck) return undefined;
     openedAt.current = Date.now();
     // An item from a course unit opens the unit's own text, lesson or scene, with its words being studied.
     const fromUnit = unit && parseUnitRef(item.ref) === unit.unit.id ? unit : undefined;
@@ -370,8 +397,8 @@ export function useTodayPlan() {
 
   return {
     /** Known once the plan's settings are read and, with Read & Listen on, its settings and the shelf too. */
-    ready: !!plan && (!api || !!reader.settings) && (!language || items !== null || !plan.prefs.on),
-    on: !!plan?.prefs.on && !!items,
+    ready: !!plan && !!maintaining && (!api || !!reader.settings) && (!language || items !== null || !plan.prefs.on),
+    on: !!plan?.prefs.on && !!all,
     prefs: plan?.prefs,
     savePrefs,
     language,
@@ -379,10 +406,10 @@ export function useTodayPlan() {
     /** The week's focus in the plan's language, when it has a drill (the weekly review's choice). */
     focus: focusKey ? focus?.label : undefined,
     languages: languages.map((l) => l.language),
-    items: shown?.items ?? [],
+    items: all?.items ?? [],
     minutes: plan?.prefs.minutes ?? 0,
-    doneMinutes: shown?.doneMinutes ?? 0,
-    planned: shown?.items.reduce((sum, i) => sum + i.minutes, 0) ?? 0,
+    doneMinutes: all?.doneMinutes ?? 0,
+    planned: all?.items.reduce((sum, i) => sum + i.minutes, 0) ?? 0,
     week: plan ? weekDots(plan.state, day) : [],
     open,
     /** The cram whose step is an item, so Today doesn't show it a card of its own as well. */
@@ -390,6 +417,6 @@ export function useTodayPlan() {
     /** The language whose weekly test is an item, so the Weekly tests card doesn't show it as well. */
     testLanguage: items?.some((i) => i.kind === 'test') ? language ?? undefined : undefined,
     /** The first item not done yet past reviews and new words, for the end of a review. */
-    next: shown?.items.find((i) => !i.done && i.kind !== 'reviews' && i.kind !== 'new' && !(i.kind === 'test' && test?.state === 'locked')),
+    next: all?.items.find((i) => !i.done && i.kind !== 'reviews' && i.kind !== 'new' && !(i.kind === 'test' && test?.state === 'locked')),
   };
 }

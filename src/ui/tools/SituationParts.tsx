@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { View } from 'react-native';
 import { compareTyped } from '../../core/typedCompare';
 import type { Language, SituationFeedback, SituationTurn } from '../../reader/api';
+import { keptLine } from '../../reader/corrections';
 import { needsMeaning } from '../../reader/languages';
 import { lineParts } from '../../reader/situations';
 import { haptic } from '../haptics';
@@ -161,6 +162,9 @@ export function SituationResult({ feedback, mine, language, look, lang, added, i
         })}
         {feedback.lines.length < mine.size ? (
           <Text style={{ ...type.footnote, color: c.textSecondary }}>{`Claude said nothing about ${mine.size - feedback.lines.length} of your lines.`}</Text>
+        ) : null}
+        {feedback.kept ? (
+          <Text style={{ ...type.footnote, color: c.textSecondary, borderTopWidth: hairline, borderTopColor: c.border, paddingTop: space.m }}>{keptLine(feedback.kept)}</Text>
         ) : null}
       </View>
       {feedback.words.length ? (

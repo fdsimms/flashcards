@@ -10,6 +10,8 @@ import { reviewWrites } from '../core/writeQueue';
 import type { AnkiLink } from '../db/ankiLink';
 import type { Repo } from '../db/repo';
 import { applyTuning, dropGateUnderGoal, queued } from './dailyGoals';
+import { maintainedDecks } from '../core/maintaining';
+import { loadMaintaining } from './maintainingPref';
 import { loadForecastBase } from './useForecast';
 
 /**
@@ -57,7 +59,7 @@ function change(repo: Repo & AnkiLink, job: () => Promise<void>): Promise<void> 
 
 /**
  * Tunes the budget once each study day, and again whenever it is out of date for the budget as it is now
- * (a total or a weight changed on another device and synced in), whenever the deck list is counted again
+ * (a total or a weight changed on another device and synced in, or a language set to Learning or Maintaining), whenever the deck list is counted again
  * (launch, a sync, coming back on a new day), then counts the decks again with what it set. AppContext
  * calls it in one line, beside `useDailyGoals`. A failure is left for the next count.
  */
@@ -66,9 +68,9 @@ export function useTimeBudget(repo: (Repo & AnkiLink) | null, decks: DeckRow[], 
     if (!repo) return;
     let live = true;
     (async () => {
-      const [budget, settings, collection] = await Promise.all([repo.ankiTimeBudget(), repo.listDeckSettings(), repo.collectionSettings()]);
+      const [budget, settings, collection, maintaining] = await Promise.all([repo.ankiTimeBudget(), repo.listDeckSettings(), repo.collectionSettings(), loadMaintaining(repo)]);
       if (!budget?.decks.size) return;
-      const stale = !budgetTunedToday(budget, settings, new Date(), collection.dayStartsAtHour) || [...budget.decks.keys()].some((d) => settings.get(d)?.gateCap !== undefined);
+      const stale = !budgetTunedToday(budget, settings, maintainedDecks(maintaining), new Date(), collection.dayStartsAtHour) || [...budget.decks.keys()].some((d) => settings.get(d)?.gateCap !== undefined);
       if (live && stale && (await tuneBudgetNow(repo).catch(() => [])).length) await refresh();
     })().catch(() => undefined);
     return () => { live = false; };

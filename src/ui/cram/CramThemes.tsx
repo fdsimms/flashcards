@@ -8,7 +8,7 @@ import { combineWeakSpots, themeCounts, themeDeckWords, themesRequest, themesToA
 import { failureText } from '../../core/failure';
 import type { Api, CramTheme } from '../../reader/api';
 import { LANGUAGES } from '../../reader/languages';
-import { keptLines } from '../../reader/corrections';
+import { correctionLines, themeCorrections } from '../../reader/corrections';
 import { loadKept } from '../../reader/correctionsStorage';
 import { loadParticle } from '../speakerPref';
 import { loadToolMarks } from '../../tools/storage';
@@ -94,9 +94,10 @@ export function CramThemes({ repo, api, cramId, onOpen, onUse, onSkip }: {
     setProblem(undefined);
     try {
       const marks = await loadToolMarks();
-      const kept = await loadKept();
+      // What Situations and Sentences corrected lately; the ideas do without it when it can't be read.
+      const [kept, corrected] = await Promise.all([loadKept(), api.corrections(forLanguage).catch(() => [])]);
       const particle = await loadParticle();
-      const weak = combineWeakSpots(weakSpots(marks, forLanguage, Date.now(), (id) => toolById(id)?.title), keptLines(kept, forLanguage, Date.now()));
+      const weak = combineWeakSpots(weakSpots(marks, forLanguage, Date.now(), (id) => toolById(id)?.title), correctionLines(themeCorrections(corrected, kept, forLanguage, Date.now())));
       const already = more && shown ? shown.shown : [];
       // Not this cram's own name: every theme is an angle on it.
       const others = crams.filter((x) => x.id !== cramId);

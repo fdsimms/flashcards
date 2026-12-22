@@ -141,7 +141,7 @@ export function serverMisses(misses: readonly { source: string; reason: string; 
 /** The share of reviews passed, or null with none. */
 export const keptShare = (week: Pick<CardWeek, 'reviews' | 'passed'>): number | null => (week.reviews ? week.passed / week.reviews : null);
 
-export type MissSource = 'cards' | 'grammar' | 'forms' | 'journal';
+export type MissSource = 'cards' | 'grammar' | 'forms' | 'journal' | 'situations' | 'sentences';
 export type MissTheme = { key: string; label: string; count: number; sources: MissSource[] };
 
 /** What each reason given on Again is counted under. Keys not here (none today) keep their own. */
@@ -163,16 +163,28 @@ export const CARD_THEMES: Record<string, { key: string; label: string }> = {
 /** The journal's general kinds that are one of the themes above (server journal.py GENERAL); a case ending by its case is `case:<case>`. */
 export const JOURNAL_THEMES: Record<string, string> = { case: 'endings', gender: 'gender', spelling: 'spelling' };
 
+/** A kind of mistake the journal, Situations or Sentences corrected (server journal.py's kinds), counted. */
+export type Corrected = { kind: string; name: string; point: string | null; count: number };
+
+/** What a corrected mistake is counted under: a grammar point's under that point, a case ending under Endings, or its own kind. */
+export function correctedTheme(c: Pick<Corrected, 'kind' | 'name' | 'point'>): { key: string; label: string } {
+  if (c.point) return { key: `grammar:${c.point}`, label: c.name };
+  const general = JOURNAL_THEMES[c.kind.startsWith('case:') ? 'case' : c.kind];
+  return general ? { key: general, label: Object.values(CARD_THEMES).find((t) => t.key === general)!.label } : { key: `journal:${c.kind}`, label: c.name };
+}
+
 /**
  * Every miss of the week under one name each, most first: the reasons given on Again, grammar drill
- * misses (by point), forms practice misses (endings, or gender), and the journal's corrections (a
- * grammar point's under that point, a case ending under Endings).
+ * misses (by point), forms practice misses (endings, or gender), and what the journal, Situations and
+ * Sentences corrected (`correctedTheme`).
  */
 export function missThemes(input: {
   cards: ReadonlyMap<string, number>;
   forms: { endings: number; gender: number };
   grammar: readonly { point: string; name: string; misses: number }[];
-  journal: readonly { kind: string; name: string; point: string | null; count: number }[];
+  journal: readonly Corrected[];
+  situations: readonly Corrected[];
+  sentences: readonly Corrected[];
 }): MissTheme[] {
   const themes = new Map<string, MissTheme>();
   const add = (key: string, label: string, count: number, source: MissSource) => {
@@ -188,18 +200,18 @@ export function missThemes(input: {
   add('endings', CARD_THEMES.ending.label, input.forms.endings, 'forms');
   add('gender', CARD_THEMES.gender.label, input.forms.gender, 'forms');
   for (const g of input.grammar) add(`grammar:${g.point}`, g.name, g.misses, 'grammar');
-  for (const j of input.journal) {
-    const general = JOURNAL_THEMES[j.kind.startsWith('case:') ? 'case' : j.kind];
-    if (j.point) add(`grammar:${j.point}`, j.name, j.count, 'journal');
-    else if (general) add(general, Object.values(CARD_THEMES).find((t) => t.key === general)!.label, j.count, 'journal');
-    else add(`journal:${j.kind}`, j.name, j.count, 'journal');
+  for (const source of ['journal', 'situations', 'sentences'] as const) {
+    for (const c of input[source]) {
+      const theme = correctedTheme(c);
+      add(theme.key, theme.label, c.count, source);
+    }
   }
   return [...themes.values()].sort((a, b) => b.count - a.count || a.label.localeCompare(b.label));
 }
 
 /** Where each source's misses are, for a theme's line ("grammar drills and cards"). */
 export function sourcesText(sources: readonly MissSource[]): string {
-  const names: Record<MissSource, string> = { cards: 'cards', grammar: 'grammar drills', forms: 'forms practice', journal: 'your journal' };
+  const names: Record<MissSource, string> = { cards: 'cards', grammar: 'grammar drills', forms: 'forms practice', journal: 'your journal', situations: 'Situations', sentences: 'Sentences' };
   const list = sources.map((s) => names[s]);
   return list.length <= 1 ? list.join('') : `${list.slice(0, -1).join(', ')} and ${list[list.length - 1]}`;
 }

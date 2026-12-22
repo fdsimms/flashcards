@@ -388,6 +388,7 @@ def render(
         "id": text.id,
         "topicId": text.topic_id,
         "title": text.title,
+        "title_english": text.title_english,
         "coverage": text.coverage,
         "stretch": list(text.stretch),
         "roles": text.roles,

@@ -44,6 +44,9 @@ describe('words you know', () => {
     const [th] = run([a, b, c], [reviewed(a, 1, 50, 21), reviewed(b, 1, 50, 20), card(c)]);
     expect(th).toMatchObject({ words: 3, studied: 2, mature: 1 });
     expect(wordsParts(th).map(partText)).toEqual(['1 mature', '1 not yet mature', '1 not started']);
+    // Settled is a week or more between reviews, whatever else the word has.
+    const [w] = run([a, b, c], [reviewed(a, 1, 50, 7), reviewed(b, 1, 50, 6), reviewed(b, 1, 50, 9, { id: 'b:reverse', kind: 'reverse' }), reviewed(c, 1, 50, 6)]);
+    expect(w).toMatchObject({ studied: 3, settled: 2, mature: 0 });
     // A card being learned is studied, never mature.
     expect(run([a], [card(a, {}, { state: 1, scheduledDays: 0 })])[0]).toMatchObject({ studied: 1, mature: 0 });
   });

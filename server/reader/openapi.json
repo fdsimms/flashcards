@@ -1082,6 +1082,63 @@
         }
       }
     },
+    "/api/ear-text": {
+      "post": {
+        "summary": "Ear Text",
+        "description": "The easy text waiting to be heard in a language, whichever language the reader is on. With\nnone waiting, asking starts one being written, for the next time.",
+        "operationId": "ear_text_api_ear_text_post",
+        "parameters": [
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EarTextIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EarOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/own-texts/preview": {
       "post": {
         "summary": "Preview",
@@ -4020,7 +4077,7 @@
     "/api/journal": {
       "get": {
         "summary": "Journal Home",
-        "description": "The language's entries, newest first; the kinds of mistake their first checks found in\nthe last `days` days (0: all of them), most frequent first; and the study day's idea, with\na few of the words being learned. Reads only.",
+        "description": "The language's entries, newest first; the kinds of mistake their first checks, Situations\nand Sentences found in the last `days` days (0: all of them), most frequent first; and the\nstudy day's idea, with a few of the words being learned. Reads only.",
         "operationId": "journal_home_api_journal_get",
         "parameters": [
           {
@@ -4832,6 +4889,75 @@
         }
       }
     },
+    "/api/corrections": {
+      "get": {
+        "summary": "Corrections To Say",
+        "description": "Lines corrected in Situations and Sentences in the last 60 days and not said right since,\nthe newest of each kind of mistake first: what the next scene brings back. Reads only.",
+        "operationId": "corrections_to_say_api_corrections_get",
+        "parameters": [
+          {
+            "name": "language",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "enum": [
+                "th",
+                "es",
+                "de",
+                "fr",
+                "ru",
+                "el",
+                "pl",
+                "nb",
+                "ja",
+                "en",
+                "tok"
+              ],
+              "type": "string",
+              "title": "Language"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CorrectionsOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/situations/turn": {
       "post": {
         "summary": "Situation Turn",
@@ -4894,6 +5020,7 @@
     "/api/situations/feedback": {
       "post": {
         "summary": "Situation Feedback",
+        "description": "The learner's lines checked, and the ones that needed a fix kept (corrections.py): `kept`\nis how many. Never grades a card.",
         "operationId": "situation_feedback_api_situations_feedback_post",
         "parameters": [
           {
@@ -5768,6 +5895,84 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/LevelOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/ability": {
+      "get": {
+        "summary": "Get Ability",
+        "description": "How fast the language's latest texts were read, and for the study week from `start` (the\nphone's start of its week, an ISO time with its offset) and the seven before it, how many of\nthe questions asked before a text's words were seen were right.",
+        "operationId": "get_ability_api_ability_get",
+        "parameters": [
+          {
+            "name": "language",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "enum": [
+                "th",
+                "es",
+                "de",
+                "fr",
+                "ru",
+                "el",
+                "pl",
+                "nb",
+                "ja",
+                "en",
+                "tok"
+              ],
+              "type": "string",
+              "title": "Language"
+            }
+          },
+          {
+            "name": "start",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Start"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AbilityOut"
                 }
               }
             }
@@ -6893,6 +7098,56 @@
         }
       }
     },
+    "/api/heard-media": {
+      "post": {
+        "summary": "Log Heard",
+        "description": "Keeps time a video or an episode played, which counts as listening.",
+        "operationId": "log_heard_api_heard_media_post",
+        "parameters": [
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HeardMediaIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/misses": {
       "post": {
         "summary": "Add Misses",
@@ -6957,7 +7212,7 @@
     "/api/week": {
       "get": {
         "summary": "Get Week",
-        "description": "A study week in a language, from `start` (the phone's start of its study week, an ISO time\nwith its offset) for seven days: time spent reading, listening and speaking, the phone's\nmisses (reasons given on Again, Forms practice), and the grammar points and journal\ncorrections missed most.",
+        "description": "A study week in a language, from `start` (the phone's start of its study week, an ISO time\nwith its offset) for seven days: time spent reading, listening and speaking, the phone's\nmisses (reasons given on Again, Forms practice), the grammar points missed most, and what\nthe journal, Situations and Sentences corrected.",
         "operationId": "get_week_api_week_get",
         "parameters": [
           {
@@ -9948,6 +10203,30 @@
   },
   "components": {
     "schemas": {
+      "AbilityOut": {
+        "properties": {
+          "speeds": {
+            "items": {
+              "$ref": "#/components/schemas/ReadingSpeedOut"
+            },
+            "type": "array",
+            "title": "Speeds"
+          },
+          "by_ear": {
+            "items": {
+              "$ref": "#/components/schemas/EarWeekOut"
+            },
+            "type": "array",
+            "title": "By Ear"
+          }
+        },
+        "type": "object",
+        "required": [
+          "speeds",
+          "by_ear"
+        ],
+        "title": "AbilityOut"
+      },
       "AskCardIn": {
         "properties": {
           "language": {
@@ -10153,6 +10432,11 @@
               }
             ],
             "title": "Speaker"
+          },
+          "keep": {
+            "type": "boolean",
+            "title": "Keep",
+            "default": false
           }
         },
         "type": "object",
@@ -10857,6 +11141,69 @@
         ],
         "title": "ConjugationsIn"
       },
+      "CorrectionOut": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "situations",
+              "sentences"
+            ],
+            "title": "Source"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "written": {
+            "type": "string",
+            "title": "Written"
+          },
+          "corrected": {
+            "type": "string",
+            "title": "Corrected"
+          },
+          "note": {
+            "type": "string",
+            "title": "Note"
+          },
+          "at": {
+            "type": "string",
+            "title": "At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "source",
+          "name",
+          "written",
+          "corrected",
+          "note",
+          "at"
+        ],
+        "title": "CorrectionOut"
+      },
+      "CorrectionsOut": {
+        "properties": {
+          "corrections": {
+            "items": {
+              "$ref": "#/components/schemas/CorrectionOut"
+            },
+            "type": "array",
+            "title": "Corrections"
+          }
+        },
+        "type": "object",
+        "required": [
+          "corrections"
+        ],
+        "title": "CorrectionsOut"
+      },
       "CueIn": {
         "properties": {
           "start": {
@@ -10956,6 +11303,97 @@
           "points"
         ],
         "title": "DrillsIn"
+      },
+      "EarOut": {
+        "properties": {
+          "text": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EarTextOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "text"
+        ],
+        "title": "EarOut"
+      },
+      "EarTextIn": {
+        "properties": {
+          "language": {
+            "type": "string",
+            "enum": [
+              "th",
+              "es",
+              "de",
+              "fr",
+              "ru",
+              "el",
+              "pl",
+              "nb",
+              "ja",
+              "en",
+              "tok"
+            ],
+            "title": "Language"
+          }
+        },
+        "type": "object",
+        "required": [
+          "language"
+        ],
+        "title": "EarTextIn"
+      },
+      "EarTextOut": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "lines": {
+            "type": "integer",
+            "title": "Lines"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "lines"
+        ],
+        "title": "EarTextOut"
+      },
+      "EarWeekOut": {
+        "properties": {
+          "weeks_ago": {
+            "type": "integer",
+            "title": "Weeks Ago"
+          },
+          "right": {
+            "type": "integer",
+            "title": "Right"
+          },
+          "asked": {
+            "type": "integer",
+            "title": "Asked"
+          }
+        },
+        "type": "object",
+        "required": [
+          "weeks_ago",
+          "right",
+          "asked"
+        ],
+        "title": "EarWeekOut"
       },
       "EpisodeIn": {
         "properties": {
@@ -11979,6 +12417,56 @@
         "title": "HeardIn",
         "description": "Where a word added from a text was heard (store.QueuedHeard): its note's Source, and the\ntext and line its clip is cut from (both left out when the line has none, as a video's)."
       },
+      "HeardMediaIn": {
+        "properties": {
+          "language": {
+            "type": "string",
+            "enum": [
+              "th",
+              "es",
+              "de",
+              "fr",
+              "ru",
+              "el",
+              "pl",
+              "nb",
+              "ja",
+              "en",
+              "tok"
+            ],
+            "title": "Language"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "video",
+              "podcast"
+            ],
+            "title": "Kind"
+          },
+          "seconds": {
+            "type": "integer",
+            "maximum": 14400.0,
+            "minimum": 1.0,
+            "title": "Seconds"
+          },
+          "key": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Key"
+          }
+        },
+        "type": "object",
+        "required": [
+          "language",
+          "kind",
+          "seconds",
+          "key"
+        ],
+        "title": "HeardMediaIn",
+        "description": "Time a video or a podcast episode played, sent as it stops."
+      },
       "JournalCheckIn": {
         "properties": {
           "language": {
@@ -12279,6 +12767,23 @@
           "corrected": {
             "type": "string",
             "title": "Corrected"
+          },
+          "note": {
+            "type": "string",
+            "title": "Note"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "journal",
+              "situations",
+              "sentences"
+            ],
+            "title": "Source"
+          },
+          "at": {
+            "type": "string",
+            "title": "At"
           }
         },
         "type": "object",
@@ -12291,7 +12796,10 @@
           "was",
           "now",
           "written",
-          "corrected"
+          "corrected",
+          "note",
+          "source",
+          "at"
         ],
         "title": "JournalKindOut"
       },
@@ -14488,6 +14996,31 @@
             ],
             "title": "Check Asked"
           },
+          "ear_right": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ear Right"
+          },
+          "ear_asked": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 20.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ear Asked"
+          },
           "quiz_right": {
             "items": {
               "type": "string"
@@ -14542,6 +15075,24 @@
           "words"
         ],
         "title": "ReadingLinesIn"
+      },
+      "ReadingSpeedOut": {
+        "properties": {
+          "day": {
+            "type": "string",
+            "title": "Day"
+          },
+          "words_a_minute": {
+            "type": "number",
+            "title": "Words A Minute"
+          }
+        },
+        "type": "object",
+        "required": [
+          "day",
+          "words_a_minute"
+        ],
+        "title": "ReadingSpeedOut"
       },
       "ReadingsIn": {
         "properties": {
@@ -15589,6 +16140,14 @@
             "type": "boolean",
             "title": "Remember",
             "default": false
+          },
+          "earlier": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "maxItems": 4,
+            "title": "Earlier"
           },
           "particle": {
             "anyOf": [
@@ -16748,6 +17307,20 @@
             },
             "type": "array",
             "title": "Journal"
+          },
+          "situations": {
+            "items": {
+              "$ref": "#/components/schemas/JournalMissesOut"
+            },
+            "type": "array",
+            "title": "Situations"
+          },
+          "sentences": {
+            "items": {
+              "$ref": "#/components/schemas/JournalMissesOut"
+            },
+            "type": "array",
+            "title": "Sentences"
           }
         },
         "type": "object",
@@ -16757,7 +17330,9 @@
           "speaking_seconds",
           "misses",
           "grammar",
-          "journal"
+          "journal",
+          "situations",
+          "sentences"
         ],
         "title": "WeekOut"
       },

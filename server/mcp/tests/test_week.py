@@ -14,7 +14,7 @@ from mcp import Client
 from conftest import call, call_error
 from franki_mcp.reader import ReaderClient, ReaderSettings
 from franki_mcp.server import build_server
-from franki_mcp.week import WEEK_FOCUS_KEY, card_week, miss_themes, week_range, week_start
+from franki_mcp.week import CORRECTED, WEEK_FOCUS_KEY, card_week, miss_themes, week_range, week_start
 
 # The same vectors the app's weekVectors.test.ts runs, so the two count a week alike.
 VECTORS = json.loads((Path(__file__).parents[3] / "tests" / "fixtures" / "week-vectors.json").read_text(encoding="utf-8"))
@@ -29,7 +29,7 @@ def test_counts_the_cards_week_as_the_app_does():
 
 def test_names_the_misses_as_the_app_does():
     v = VECTORS["misses"]
-    assert miss_themes(v["cards"], v["forms"], v["grammar"], v["journal"]) == v["expected"]
+    assert miss_themes(v["cards"], v["forms"], v["grammar"], {k: v[k] for k in CORRECTED}) == v["expected"]
 
 
 def test_the_week_starts_at_mondays_study_day():

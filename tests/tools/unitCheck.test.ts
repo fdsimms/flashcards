@@ -5,7 +5,7 @@ import { courseProgress, type CourseProgress, type UnitProgress } from '../../sr
 import { POLISH_COURSE } from '../../src/tools/courses/polish';
 import type { FrameFiller } from '../../src/tools/frames';
 import {
-  checkOpens, checkRow, checkUnit, levelsPassed, missedPart, missedParts, parseUnitChecks, partHelp, partsToTake, partWords,
+  canDo, checkOpens, checkRow, checkUnit, levelsPassed, missedPart, missedParts, parseUnitChecks, partHelp, partsToTake, partWords,
   recordPart, saidRight, sayQuestions, textPartQuestions, unitPassed, type UnitCheckRecord,
 } from '../../src/tools/unitCheck';
 import { omniNote } from '../support/fixtures';
@@ -70,6 +70,17 @@ describe('a unit check', () => {
     expect(levelsPassed(empty, [])).toEqual([]);
     expect(levelsPassed(empty, a1)).toEqual(['A1']);
     expect(levelsPassed(empty, a1.slice(1))).toEqual([]);
+  });
+
+  it('checks off what each passed unit is for, then the unit under way', () => {
+    const at = { ...empty, current: 2 };
+    const goal = (i: number) => POLISH_COURSE[i].goal;
+    expect(canDo(at, [])).toEqual([{ unit: 2, goal: goal(2), done: false }]);
+    expect(canDo(at, passAll(passAll([], 'pl-hello'), 'pl-cafe'))).toEqual([{ unit: 0, goal: goal(0), done: true }, { unit: 2, goal: goal(2), done: true }]);
+    // One part passed isn't the unit, and a language with no course has nothing.
+    expect(canDo(at, recordPart([], 'pl', 'pl-hello', 'say', 3, 3, 1)).map((g) => g.unit)).toEqual([2]);
+    expect(canDo({ ...empty, current: undefined }, [])).toEqual([]);
+    expect(canDo(undefined, [])).toEqual([]);
   });
 
   it('brings back the part missed last', () => {

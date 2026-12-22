@@ -75,11 +75,13 @@ export function DeckChip({ row }: { row: ShownRow }) {
   );
 }
 
-export function DeckRowView({ row, first, picked = false, toggleSlot = false, detail, menuHint, below, belowLabel, editing = false, onOpen, onPress, onMenu, onToggle, onDelete, onHandle, onStep }: {
+export function DeckRowView({ row, first, picked = false, dueOnly = false, toggleSlot = false, detail, menuHint, below, belowLabel, editing = false, onOpen, onPress, onMenu, onToggle, onDelete, onHandle, onStep }: {
   row: ShownRow;
   first: boolean;
   /** The deck showing beside the list on a wide screen (DeckPanel.tsx): its row is tinted. */
   picked?: boolean;
+  /** A language being maintained (src/core/maintaining.ts): it takes no new cards, so only its due count shows. */
+  dueOnly?: boolean;
   /** Room at the right edge for the show/hide button, so every row's counts line up whether or not it has subdecks. */
   toggleSlot?: boolean;
   /** The line under the name in place of the card count (WaniKani's level), and its color. */
@@ -127,7 +129,7 @@ export function DeckRowView({ row, first, picked = false, toggleSlot = false, de
       accessibilityRole={editing ? undefined : 'button'}
       accessible={!editing}
       // The label replaces the text inside, so it says the lines under the name too.
-      accessibilityLabel={[`${row.name}: ${row.due} due, ${row.fresh} new`, line, belowLabel, gateLine && atCap ? `${gateLine}, new cards wait` : gateLine].filter(Boolean).join('. ')}
+      accessibilityLabel={[`${row.name}: ${row.due} due${dueOnly ? '' : `, ${row.fresh} new`}`, line, belowLabel, gateLine && atCap ? `${gateLine}, new cards wait` : gateLine].filter(Boolean).join('. ')}
       accessibilityActions={onStep ? [{ name: 'moveUp', label: 'Move up' }, { name: 'moveDown', label: 'Move down' }] : undefined}
       onAccessibilityAction={(e) => onStep?.(e.nativeEvent.actionName === 'moveUp' ? -1 : 1)}
       style={({ pressed }) => ({
@@ -182,7 +184,7 @@ export function DeckRowView({ row, first, picked = false, toggleSlot = false, de
         </Pressable>
       ) : (<>
       <Stat value={row.due} label="due" color={c.countDue} fill={c.goodFill} />
-      <Stat value={row.fresh} label="new" color={c.countNew} fill={c.countNewFill} />
+      {dueOnly ? null : <Stat value={row.fresh} label="new" color={c.countNew} fill={c.countNewFill} />}
       {toggleSlot ? (
         <View style={{ width: DISCLOSURE, alignItems: 'center', justifyContent: 'center' }}>
           {row.hasSubdecks && onToggle ? (
@@ -211,10 +213,11 @@ export function DeckRowView({ row, first, picked = false, toggleSlot = false, de
  * (the Decks tab on a wide screen) a tap picks the deck to show beside the list instead, and the
  * panel's Study button studies it.
  */
-export const DeckRowLink = React.memo(function DeckRowLink({ row, first, toggleSlot, open, picked, onPick, onOpenChange, onOptions, onAction, onToggle, onStep }: {
+export const DeckRowLink = React.memo(function DeckRowLink({ row, first, dueOnly, toggleSlot, open, picked, onPick, onOpenChange, onOptions, onAction, onToggle, onStep }: {
   row: ShownRow;
   first: boolean;
   picked?: boolean;
+  dueOnly?: boolean;
   /** Present only on a wide screen. */
   onPick?: (deck: string) => void;
   toggleSlot: boolean;
@@ -254,6 +257,7 @@ export const DeckRowLink = React.memo(function DeckRowLink({ row, first, toggleS
             row={row}
             first={first}
             picked={picked}
+            dueOnly={dueOnly}
             toggleSlot={toggleSlot}
             onToggle={onToggle ? () => {
               // The rows below slide into place instead of jumping.
@@ -290,5 +294,5 @@ export const DeckRowLink = React.memo(function DeckRowLink({ row, first, toggleS
       </Link>
     </SwipeToReveal>
   );
-}, (a, b) => sameShownRow(a.row, b.row) && a.first === b.first && a.toggleSlot === b.toggleSlot && a.open === b.open && a.picked === b.picked
+}, (a, b) => sameShownRow(a.row, b.row) && a.first === b.first && a.dueOnly === b.dueOnly && a.toggleSlot === b.toggleSlot && a.open === b.open && a.picked === b.picked
   && a.onPick === b.onPick && a.onOpenChange === b.onOpenChange && a.onOptions === b.onOptions && a.onAction === b.onAction && a.onToggle === b.onToggle && a.onStep === b.onStep);

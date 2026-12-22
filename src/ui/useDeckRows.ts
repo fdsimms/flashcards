@@ -15,7 +15,9 @@ import { applyPriorityStamps } from '../db/priorityStamps';
 import { cramNewCards, noteAddedAt } from '../core/cram';
 import { ankiToday } from '../core/order';
 import type { AppRepo } from './AppContext';
+import { maintainedDecks } from '../core/maintaining';
 import { loadHeld } from './lookalikeHold';
+import { loadMaintaining } from './maintainingPref';
 import { loadQuiet } from './quietPrefs';
 import { loadCrams, type CollectionRead } from './useCrams';
 import type { CollapsedDecks } from './useCollapsedDecks';
@@ -69,9 +71,10 @@ export function useDeckRows(repo: AppRepo | null, collapse: CollapsedDecks, load
     const quiet = quietActive(await loadQuiet(), now);
     const held = await loadHeld(repo, { notes, cards, settings, now, dayStartsAtHour: collection.dayStartsAtHour, quiet });
     const vacation = await loadVacation();
+    const maintained = maintainedDecks(await loadMaintaining(repo));
     // A running cram's new words are counted as the review screen offers them (`cramNewCards`).
     const cramNew = cramNewCards({ crams: await loadCrams(repo), notes, cards, introducedToday: introducedTodayCards({ cards, reviews, revlog, now, dayStartsAtHour: collection.dayStartsAtHour }), now, dayStartsAtHour: collection.dayStartsAtHour });
-    const rows = deckRows(queueInput({ notes, cards, params: allParams, studied, cramNew, gateFor: (d) => settings.get(d)?.gateCap, ownLimitsFor: (d) => settings.get(d), collection, now, held, vacation, boostFor: boostFor({ notes, settings, now, slotWords: slotWordsWanted(notes, cards), courseWords: courseWordsIn(notes, cards) }) }), listedDecks(ankiDecks, settings), (d) => settings.get(d)?.position);
+    const rows = deckRows(queueInput({ notes, cards, params: allParams, studied, cramNew, gateFor: (d) => settings.get(d)?.gateCap, ownLimitsFor: (d) => settings.get(d), collection, now, held, vacation, maintained, boostFor: boostFor({ notes, settings, now, slotWords: slotWordsWanted(notes, cards), courseWords: courseWordsIn(notes, cards) }) }), listedDecks(ankiDecks, settings), (d) => settings.get(d)?.position);
     lastRead.current = { notes, cards };
     setDecks(rows);
     snapshot.save(rows, now, collection.dayStartsAtHour);

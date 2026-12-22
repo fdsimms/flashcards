@@ -3,11 +3,11 @@
 // heard through. Listening comes first, with nothing to read along with, and the words then show
 // whether it was understood. Pure, so it's tested; Reader.tsx holds the state.
 
-/** Whether a text opens with its words hidden: the setting is on, and it's a new text (a past one
- * has its own Listen without the text, and Play all is for listening with the screen off) that has
- * audio to listen to. */
-export function listensFirst(on: boolean, sourceKind: 'shelf' | 'topic' | 'past', playAll: boolean, hasAudio: boolean): boolean {
-  return on && hasAudio && sourceKind !== 'past' && !playAll;
+/** Whether a text opens with its words hidden: the setting is on, or it's one written to be listened to
+ * first (`easy`, byEar.ts), and it's a new text (a past one has its own Listen without the text, and Play
+ * all is for listening with the screen off) that has audio to listen to. */
+export function listensFirst(on: boolean, easy: boolean, sourceKind: 'shelf' | 'topic' | 'past', playAll: boolean, hasAudio: boolean): boolean {
+  return (on || easy) && hasAudio && sourceKind !== 'past' && !playAll;
 }
 
 /** How many times each line has to play before the words show: twice with Listen twice on, since a

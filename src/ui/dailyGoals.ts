@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { deckNewLimitOf, saveDeckNewLimit } from '../anki/presetService';
 import { addCalendarDays, studyDayStart } from '../core/day';
-import { answeredToday, deckSlice, goalFitOf, goalTarget, goalTurnedOff, goalUnitOf, neverRaisedToday, tunedToday, tuneSteps, withoutGateUnderGoal, withTuning, type GoalResult } from '../core/dailyGoal';
+import { answeredToday, deckSlice, goalFitOf, goalTarget, goalTurnedOff, goalUnitOf, keptMaintaining, neverRaisedToday, tunedToday, tuneSteps, withoutGateUnderGoal, withTuning, type GoalResult } from '../core/dailyGoal';
 import { budgetKey } from '../core/timeBudget';
 import type { DeckRow } from '../core/deckTree';
 import type { DeckSettings } from '../core/types';
@@ -10,6 +10,8 @@ import { answersFrom } from '../core/stats';
 import { reviewWrites } from '../core/writeQueue';
 import type { AnkiLink } from '../db/ankiLink';
 import type { Repo } from '../db/repo';
+import { maintainedDecks } from '../core/maintaining';
+import { loadMaintaining } from './maintainingPref';
 import { loadForecastBase } from './useForecast';
 
 /**
@@ -49,6 +51,8 @@ async function tuneOnce(repo: Repo & AnkiLink, deck: string): Promise<GoalResult
   const [settings, params, collection] = await Promise.all([repo.listDeckSettings(), repo.listDeckParams(), repo.collectionSettings()]);
   const goal = settings.get(deck)?.dailyGoal;
   if (goal === undefined || !goalTarget(deck, settings.get(deck), params)) return undefined;
+  // A maintained language takes no new cards, so there is nothing to set until it's learned again.
+  if (maintainedDecks(await loadMaintaining(repo))(deck)) return undefined;
   await dropGateUnderGoal(repo, deck, settings.get(deck) ?? {});
   const [notes, cards] = await Promise.all([repo.listNotes(), repo.listCards()]);
   const base = await loadForecastBase(repo, { notes, cards, params, now });
@@ -80,10 +84,15 @@ export async function applyTuning(repo: Repo & AnkiLink, deck: string, tuned: Go
   const target = goalTarget(deck, settings, params);
   // A budget tuning is for the whole budget as it was, so it is dropped when the total or any weight changed while it ran.
   const budget = r.budget !== undefined ? await repo.ankiTimeBudget() : undefined;
+  const maintained = maintainedDecks(await loadMaintaining(repo));
   const current = r.budget !== undefined
-    ? settings.budgetWeight !== undefined && budget !== undefined && budgetKey(budget) === r.budget
-    : settings.dailyGoal === r.goal && goalUnitOf(settings) === (r.unit ?? 'cards') && goalFitOf(settings) === (r.fit ?? 'ceiling');
+    ? settings.budgetWeight !== undefined && budget !== undefined && budgetKey(budget, maintained) === r.budget
+    : !maintained(deck) && settings.dailyGoal === r.goal && goalUnitOf(settings) === (r.unit ?? 'cards') && goalFitOf(settings) === (r.fit ?? 'ceiling');
   if (!current || !target) return undefined;
+  if (r.maintained) {
+    await repo.saveDeckSettings(deck, keptMaintaining(settings, r));
+    return r;
+  }
   r = neverRaisedToday(settings.goalTuned, r, today);
   // What's there before the first tuning is kept, to put back when the goal is turned off (`goalTurnedOff`).
   // Already kept (an earlier tuning here, or on another device): `withTuning` keeps it, so the collection isn't read again.
@@ -121,9 +130,10 @@ export function useDailyGoals(repo: (Repo & AnkiLink) | null, decks: DeckRow[], 
     if (!repo) return;
     let live = true;
     (async () => {
-      const [settings, collection] = await Promise.all([repo.listDeckSettings(), repo.collectionSettings()]);
+      const [settings, collection, maintaining] = await Promise.all([repo.listDeckSettings(), repo.collectionSettings(), loadMaintaining(repo)]);
       const now = new Date();
-      const due = [...settings].filter(([, s]) => s.dailyGoal !== undefined && (s.gateCap !== undefined || !tunedToday(s, now, collection.dayStartsAtHour))).map(([d]) => d);
+      const maintained = maintainedDecks(maintaining);
+      const due = [...settings].filter(([d, s]) => s.dailyGoal !== undefined && !maintained(d) && (s.gateCap !== undefined || !tunedToday(s, now, collection.dayStartsAtHour))).map(([d]) => d);
       let changed = false;
       for (const deck of due) {
         if (!live) return;

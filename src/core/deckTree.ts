@@ -153,6 +153,8 @@ export interface TreeQueueInput {
   boostFor?: (root: string) => Boost | undefined;
   /** A deck's own daily new card limit, not today's: its preset's, else its own from Deck options (`DeckRow.newPerDay`). */
   newPerDayFor?: (deck: string) => number;
+  /** Decks in a language being maintained, which take no new cards (`queueInput`'s `maintained`): asked past a progress gate, which otherwise stands in for the daily limit. */
+  noNew?: (deck: string) => boolean;
   /** Vacation mode, resolved (`vacationPlan`): paused shows nothing, likeliest first overrides the review order. The limits are scaled in `queueInput`. */
   vacation?: VacationPlan;
   /**
@@ -278,6 +280,7 @@ export function treeQueue(root: string, input: TreeQueueInput): Queue {
       let fresh = limits.newPerDay - introduced;
       // Under a progress gate, the gate (on the gated deck, within its own daily limit) or nothing (below it) replaces the daily new limit.
       if (gatedAt(d)) fresh = gateBudget(d, input) ?? Number.POSITIVE_INFINITY;
+      if (input.noNew?.(d)) fresh = 0;
       if (cap) {
         review -= introduced;
         fresh = Math.min(fresh, review);
@@ -474,6 +477,11 @@ export function queueInput(a: {
   ownLimitsFor: (deck: string) => Partial<DeckLimits> | undefined;
   /** Tagged cards first (`boostFor`). */
   boostFor?: (root: string) => Boost | undefined;
+  /**
+   * Whether a deck is in a language being maintained (`maintainedDecks`, src/core/maintaining.ts), which takes no new
+   * cards. Required, so every caller decides.
+   */
+  maintained: (deck: string) => boolean;
   /** Vacation mode's setting (`VacationPrefs`), resolved here so the deck list and the review screen both apply it. */
   vacation?: VacationPrefs;
   /**
@@ -491,16 +499,21 @@ export function queueInput(a: {
   const deckOfNote = new Map(notes.map((n) => [n.id, n.deck]));
   const todayKey = studyDayKey(a.now, a.collection.dayStartsAtHour);
   const vacation = vacationPlan(a.vacation, a.now, a.collection.dayStartsAtHour);
+  // More new cards asked for today (Custom Study) on the deck or one it's in is the learner's own ask, so it stands, as in a vacation.
+  const askedToday = (d: string) => deckLineage(d).some((l) => a.params.get(l)?.newLimitToday?.day === todayKey);
+  const noNew = (d: string) => a.maintained(d) && !askedToday(d);
   return {
+    noNew,
     cardsByDeck: groupByDeck(a.cards, deckOfNote),
     skillCards: skillCardIds(notes, a.cards),
     limitsFor: (d) => {
       const p = paramsForDeck(d, a.params);
       const limits = deckLimits(p, ownDefaults(a.ownLimitsFor(d)), todayKey);
-      return scaleLimits(limits, vacation, { new: p?.newLimitToday?.day === todayKey, review: p?.reviewLimitToday?.day === todayKey });
+      const scaled = scaleLimits(limits, vacation, { new: p?.newLimitToday?.day === todayKey, review: p?.reviewLimitToday?.day === todayKey });
+      return noNew(d) ? { ...scaled, newPerDay: 0 } : scaled;
     },
     paramsFor: (d) => paramsForDeck(d, a.params),
-    newPerDayFor: (d) => paramsForDeck(d, a.params)?.newPerDay ?? ownDefaults(a.ownLimitsFor(d)).newPerDay,
+    newPerDayFor: (d) => (a.maintained(d) ? 0 : paramsForDeck(d, a.params)?.newPerDay ?? ownDefaults(a.ownLimitsFor(d)).newPerDay),
     homeDeckOf: (c) => cardHomeDeck(c, deckOfNote.get(c.noteId) ?? 'Imported'),
     studiedByDeck: a.studied,
     catchUp: true,

@@ -92,6 +92,11 @@ class JournalKindOut(BaseModel):
     now: str
     written: str
     corrected: str
+    # Why the example changed; empty for one from before it was kept.
+    note: str
+    # Where the example was made, and when.
+    source: Literal["journal", "situations", "sentences"]
+    at: str
 
 
 class JournalIdeaWordOut(BaseModel):
@@ -150,9 +155,9 @@ def router(ctx: AppContext) -> APIRouter:
 
     @routes.get("/api/journal", dependencies=authed, response_model=JournalHomeOut)
     async def journal_home(language: Code, days: int = journal.MISTAKE_DAYS) -> JournalHomeOut:
-        """The language's entries, newest first; the kinds of mistake their first checks found in
-        the last `days` days (0: all of them), most frequent first; and the study day's idea, with
-        a few of the words being learned. Reads only."""
+        """The language's entries, newest first; the kinds of mistake their first checks, Situations
+        and Sentences found in the last `days` days (0: all of them), most frequent first; and the
+        study day's idea, with a few of the words being learned. Reads only."""
         now = engine.clock()
         since = now - timedelta(days=days) if days > 0 else None
         entries, _ = engine.snapshot(language)
@@ -175,6 +180,9 @@ def router(ctx: AppContext) -> APIRouter:
                     now=t.now,
                     written=t.written,
                     corrected=t.corrected,
+                    note=t.note,
+                    source=t.source,
+                    at=instant(t.at),
                 )
                 for t in journal_store.tallies(engine.conn, language, since)
             ],

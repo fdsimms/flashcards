@@ -25,6 +25,8 @@ const timed = (cards: Card[], review: number, fresh: number): Answer[] => [
   ...cards.slice(MIN_TIMED_REVIEWS, MIN_TIMED_REVIEWS + MIN_TIMED_NEW_CARDS).map((c) => learnAnswer(c.id, fresh)),
 ];
 
+/** No language maintained. */
+const NONE = () => false;
 const SETTINGS = (...decks: string[]) => new Map(decks.map((d) => [d, { newPerDay: 10, reviewsPerDay: 9999 }]));
 
 function input(decks: Record<string, { notes: Note[]; cards: Card[]; weight: number }>, minutes: number, answers: Answer[]): BudgetInput {
@@ -32,7 +34,7 @@ function input(decks: Record<string, { notes: Note[]; cards: Card[]; weight: num
     budget: { minutes, decks: new Map(Object.entries(decks).map(([d, v]) => [d, v.weight])) },
     notes: Object.values(decks).flatMap((d) => d.notes), cards: Object.values(decks).flatMap((d) => d.cards),
     params: new Map(), collection: { ...DEFAULT_COLLECTION_SETTINGS, dayStartsAtHour: H }, studied: new Map(),
-    settings: SETTINGS(...Object.keys(decks)), now: NOW, answers,
+    settings: SETTINGS(...Object.keys(decks)), maintained: NONE, now: NOW, answers,
   };
 }
 const peak = (loads: number[]) => Math.max(...loads);
@@ -53,7 +55,7 @@ describe('tuneBudget', () => {
     const together = budgetLoads([...r.values()]);
     expect(peak(together)).toBeLessThanOrEqual(40.1);
     expect(r.get('Polski')!.value).toBeGreaterThan(0);
-    expect(r.get('Polski')).toMatchObject({ unit: 'minutes', goal: 40, over: false, budget: budgetKey(i.budget) });
+    expect(r.get('Polski')).toMatchObject({ unit: 'minutes', goal: 40, over: false, budget: budgetKey(i.budget, NONE) });
     // The value is the most that fits, not just one that does: two more new cards a day in each deck goes over on some day.
     const daysAt = (d: 'Polski' | 'Thai') => {
       const own = base[d];
@@ -108,27 +110,52 @@ describe('tuneBudget', () => {
   });
 });
 
+describe('a deck in the budget whose language is being maintained', () => {
+  const polski = notesIn('Polski', 200);
+  const thai = notesIn('Thai', 200);
+  const decks = {
+    Polski: { notes: polski, cards: newCardsOf(polski), weight: BUDGET_WEIGHTS.normal },
+    Thai: { notes: thai, cards: newCardsOf(thai), weight: BUDGET_WEIGHTS.normal },
+  };
+  const answers = [...timed(decks.Polski.cards, 3, 14), ...timed(decks.Thai.cards, 3, 14)];
+
+  it('gets no new cards, and leaves their time to the others', () => {
+    const both = tuneBudget(input(decks, 30, answers));
+    const one = tuneBudget({ ...input(decks, 30, answers), maintained: (d) => d === 'Polski' });
+    expect(one.get('Polski')).toMatchObject({ value: 0, newToday: 0, maintained: true, over: false });
+    expect(one.get('Thai')!.value).toBeGreaterThan(both.get('Thai')!.value);
+    expect(one.get('Thai')).not.toHaveProperty('maintained');
+    expect(peak(budgetLoads([...one.values()]))).toBeLessThanOrEqual(30.1);
+  });
+
+  it('has the whole budget worked out again when a language is set to Maintaining or back', () => {
+    const { budget } = input(decks, 30, answers);
+    expect(budgetKey(budget, (d) => d === 'Polski')).not.toBe(budgetKey(budget, NONE));
+    expect(budgetKey(budget, (d) => d === 'Deutsch')).toBe(budgetKey(budget, NONE));
+  });
+});
+
 describe('the budget as settings and keys', () => {
   const budget: TimeBudget = { minutes: 45, decks: new Map([['Thai', 2], ['Polski', 1]]) };
-  const tuned = (over: Partial<GoalResult> = {}): GoalResult => ({ unit: 'minutes', day: '2026-11-11', goal: 45, value: 5, newToday: 5, loads: [30], over: false, budget: budgetKey(budget), ...over });
+  const tuned = (over: Partial<GoalResult> = {}): GoalResult => ({ unit: 'minutes', day: '2026-11-11', goal: 45, value: 5, newToday: 5, loads: [30], over: false, budget: budgetKey(budget, NONE), ...over });
 
   it('keys the whole budget, whatever order its decks were added in, and changes with the total or any weight', () => {
-    expect(budgetKey(budget)).toBe(budgetKey({ minutes: 45, decks: new Map([['Polski', 1], ['Thai', 2]]) }));
-    expect(budgetKey({ ...budget, minutes: 50 })).not.toBe(budgetKey(budget));
-    expect(budgetKey({ ...budget, decks: new Map([['Thai', 4], ['Polski', 1]]) })).not.toBe(budgetKey(budget));
-    expect(budgetKey({ ...budget, decks: new Map([['Thai', 2]]) })).not.toBe(budgetKey(budget));
+    expect(budgetKey(budget, NONE)).toBe(budgetKey({ minutes: 45, decks: new Map([['Polski', 1], ['Thai', 2]]) }, NONE));
+    expect(budgetKey({ ...budget, minutes: 50 }, NONE)).not.toBe(budgetKey(budget, NONE));
+    expect(budgetKey({ ...budget, decks: new Map([['Thai', 4], ['Polski', 1]]) }, NONE)).not.toBe(budgetKey(budget, NONE));
+    expect(budgetKey({ ...budget, decks: new Map([['Thai', 2]]) }, NONE)).not.toBe(budgetKey(budget, NONE));
   });
 
   it('is current only when every deck was tuned today for the budget as it is now', () => {
     const settings = new Map<string, DeckSettings>([['Thai', { budgetWeight: 2, goalTuned: tuned() }], ['Polski', { budgetWeight: 1, goalTuned: tuned() }]]);
-    expect(budgetTunedToday(budget, settings, NOW, H)).toBe(true);
+    expect(budgetTunedToday(budget, settings, NONE, NOW, H)).toBe(true);
     // 2 AM on the 12th is still the 11th's study day.
-    expect(budgetTunedToday(budget, settings, new Date(2026, 10, 12, 2), H)).toBe(true);
-    expect(budgetTunedToday(budget, settings, new Date(2026, 10, 12, 12), H)).toBe(false);
-    expect(budgetTunedToday({ ...budget, minutes: 60 }, settings, NOW, H)).toBe(false);
-    expect(budgetTunedToday(budget, new Map([...settings, ['Polski', { budgetWeight: 1 }]]), NOW, H)).toBe(false);
+    expect(budgetTunedToday(budget, settings, NONE, new Date(2026, 10, 12, 2), H)).toBe(true);
+    expect(budgetTunedToday(budget, settings, NONE, new Date(2026, 10, 12, 12), H)).toBe(false);
+    expect(budgetTunedToday({ ...budget, minutes: 60 }, settings, NONE, NOW, H)).toBe(false);
+    expect(budgetTunedToday(budget, new Map([...settings, ['Polski', { budgetWeight: 1 }]]), NONE, NOW, H)).toBe(false);
     // A deck tuned for its own goal before it joined is not tuned for the budget.
-    expect(budgetTunedToday(budget, new Map([...settings, ['Polski', { budgetWeight: 1, goalTuned: tuned({ budget: undefined }) }]]), NOW, H)).toBe(false);
+    expect(budgetTunedToday(budget, new Map([...settings, ['Polski', { budgetWeight: 1, goalTuned: tuned({ budget: undefined }) }]]), NONE, NOW, H)).toBe(false);
   });
 
   it('adds each deck’s days up for the budget’s own chart', () => {
@@ -200,7 +227,7 @@ describe('a budget held to the average', () => {
     const a = tuneBudget(every);
     const b = tuneBudget(avg);
     expect(b.get('Polski')!.value).toBeGreaterThan(a.get('Polski')!.value);
-    expect(b.get('Polski')).toMatchObject({ fit: 'average', over: false, budget: budgetKey(avg.budget) });
+    expect(b.get('Polski')).toMatchObject({ fit: 'average', over: false, budget: budgetKey(avg.budget, NONE) });
     expect(a.get('Polski')!.fit).toBeUndefined();
     const together = budgetLoads([...b.values()]);
     expect(mean(together)).toBeLessThanOrEqual(12.1);
@@ -209,8 +236,8 @@ describe('a budget held to the average', () => {
 
   it('is a different budget from the same one held to every day, so tunings are worked out again', () => {
     const budget: TimeBudget = { minutes: 45, decks: new Map([['Thai', 2]]) };
-    expect(budgetKey({ ...budget, fit: 'average' })).not.toBe(budgetKey(budget));
+    expect(budgetKey({ ...budget, fit: 'average' }, NONE)).not.toBe(budgetKey(budget, NONE));
     // An explicit ceiling is the default: a tuning stamped before the average existed stays current.
-    expect(budgetKey({ ...budget, fit: 'ceiling' })).toBe(budgetKey(budget));
+    expect(budgetKey({ ...budget, fit: 'ceiling' }, NONE)).toBe(budgetKey(budget, NONE));
   });
 });

@@ -104,22 +104,25 @@ describe('what was missed most', () => {
     const themes = missThemes({
       cards: new Map([['ending', 4], ['gender', 2], ['meaning', 1]]),
       forms: { endings: 3, gender: 0 },
-      grammar: [{ point: 'pl.aspect', name: 'Verb aspect', misses: 9 }],
+      grammar: [{ point: 'pl.aspect', name: 'Verb aspect', misses: 11 }],
       journal: [
         { kind: 'case:instrumental', name: 'Instrumental ending', point: null, count: 2 },
         { kind: 'pl.aspect', name: 'Verb aspect', point: 'pl.aspect', count: 1 },
         { kind: 'word_order', name: 'Word order', point: null, count: 1 },
       ],
+      situations: [{ kind: 'word_order', name: 'Word order', point: null, count: 3 }],
+      sentences: [{ kind: 'case:genitive', name: 'Genitive ending', point: null, count: 1 }],
     });
     expect(themes.map((t) => [t.key, t.label, t.count, t.sources])).toEqual([
-      ['grammar:pl.aspect', 'Verb aspect', 10, ['grammar', 'journal']],
-      ['endings', 'Endings', 9, ['cards', 'forms', 'journal']],
+      ['grammar:pl.aspect', 'Verb aspect', 12, ['grammar', 'journal']],
+      ['endings', 'Endings', 10, ['cards', 'forms', 'journal', 'sentences']],
+      ['journal:word_order', 'Word order', 4, ['journal', 'situations']],
       ['gender', 'Gender', 2, ['cards']],
       ['meaning', 'Meanings', 1, ['cards']],
-      ['journal:word_order', 'Word order', 1, ['journal']],
     ]);
     expect(sourcesText(['cards', 'forms', 'journal'])).toBe('cards, forms practice and your journal');
     expect(sourcesText(['grammar'])).toBe('grammar drills');
+    expect(sourcesText(['journal', 'situations', 'sentences'])).toBe('your journal, Situations and Sentences');
   });
 });
 

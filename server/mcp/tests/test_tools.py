@@ -280,7 +280,7 @@ async def test_a_deck_can_leave_a_shared_preset(client, desktop):
 
 
 async def test_progress_gates_are_kept_in_the_collection(client, desktop):
-    assert await call(client, "get_progress_gates") == {"time_budget": None, "gates": [], "daily_goals": []}
+    assert await call(client, "get_progress_gates") == {"time_budget": None, "gates": [], "daily_goals": [], "maintaining": {}}
     out = await call(client, "set_progress_gate", decks=[THAI, TRIVIA], cap=40)
     assert out["decks"] == [THAI, TRIVIA]
     assert (await call(client, "get_progress_gates"))["gates"] == [{"deck": THAI, "cap": 40}, {"deck": TRIVIA, "cap": 40}]

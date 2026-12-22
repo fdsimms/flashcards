@@ -2,7 +2,7 @@
 // the other person from the deck's words. The conversation lives here, in the app, and goes to the server with
 // each turn. What's worth keeping in it, and what a line the owner wrote holds. Pure, so it's tested; nothing
 // here grades a card or writes a note.
-import type { Language, SituationConversation, SituationFocus, SituationLine, SituationRoles, SituationTurn } from './api';
+import type { Correction, Language, SituationConversation, SituationFocus, SituationLine, SituationRoles, SituationTurn } from './api';
 import { LANGUAGES } from './languages';
 import type { Particle } from './lessons';
 import { friendRoles, friendScene } from './justTalk';
@@ -33,6 +33,8 @@ export interface Chat {
   partner?: Partner;
   /** What the learner prepared for the day (a cram's talking points, `preparedLines`), for the other person to steer by. */
   prepared?: string[];
+  /** Corrections from earlier practice shown before this conversation (corrections.ts): Claude gives a chance to say each right, and the feedback says how it went. */
+  earlier?: Correction[];
   /** Just talk (justTalk.ts): the other person is the language's friend, with no scene, and these are the things they remember. */
   friend?: { memory: string[]; remember: boolean };
 }
@@ -53,10 +55,13 @@ export function startFriendChat(language: Chat['language'], memory: string[], re
   return { language, scene: friendScene(language), roles: friendRoles(language), lines: [], done: false, friend: { memory, remember } };
 }
 
+/** The chat with the corrections shown before it, which it gives a chance to say right. */
+export const withEarlier = (chat: Chat, earlier: readonly Correction[]): Chat => (earlier.length ? { ...chat, earlier: [...earlier] } : chat);
+
 /** What goes to the server: the scene, the parts, and every line as text. Thai also sends the learner's polite ending, so their own lines are judged as a man's or a woman's. */
 export function conversationOf(chat: Chat, particle?: Particle): SituationConversation {
   const lines: SituationLine[] = chat.lines.map((l) => (l.speaker === 'them' ? { speaker: 'them', text: l.turn.line, ...(l.turn.repeat ? { repeat: true } : {}) } : { speaker: 'you', text: l.text }));
-  return { language: chat.language, scene: chat.scene, roles: chat.roles, lines, ...(chat.focus ? { focus: chat.focus } : {}), ...(chat.words?.length ? { words: chat.words } : {}), ...registerChoice(chat.register), ...(chat.partner === 'tutor' ? { partner: 'tutor' as const } : {}), ...(chat.partner === 'tutor' && chat.prepared?.length ? { prepared: chat.prepared } : {}), ...(chat.language === 'th' && particle ? { particle } : {}), ...(chat.friend ? { partner: 'friend' as const, remember: chat.friend.remember, ...(chat.friend.memory.length ? { memory: chat.friend.memory } : {}) } : {}) };
+  return { language: chat.language, scene: chat.scene, roles: chat.roles, lines, ...(chat.focus ? { focus: chat.focus } : {}), ...(chat.words?.length ? { words: chat.words } : {}), ...(chat.earlier?.length ? { earlier: chat.earlier.map((c) => c.id) } : {}), ...registerChoice(chat.register), ...(chat.partner === 'tutor' ? { partner: 'tutor' as const } : {}), ...(chat.partner === 'tutor' && chat.prepared?.length ? { prepared: chat.prepared } : {}), ...(chat.language === 'th' && particle ? { particle } : {}), ...(chat.friend ? { partner: 'friend' as const, remember: chat.friend.remember, ...(chat.friend.memory.length ? { memory: chat.friend.memory } : {}) } : {}) };
 }
 
 /** The chat with their line added: the parts from a first turn, and whether it ended the scene. */

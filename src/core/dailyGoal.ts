@@ -104,6 +104,8 @@ export interface GoalResult {
   cardLoads?: number[];
   /** Even with no new cards, some day goes over the goal: new cards are off. */
   over: boolean;
+  /** The deck is in the time budget and its language is being maintained, so nothing was set (`keptMaintaining`). */
+  maintained?: true;
 }
 
 /** The most a goal can name in a unit. */
@@ -235,7 +237,7 @@ export function studyPace(input: Pick<GoalBase, 'notes' | 'cards'>, deck: string
 }
 
 /** What the forecast needs about the whole collection; the deck's own share is cut from it here. */
-export type GoalBase = Pick<ForecastInput, 'notes' | 'cards' | 'params' | 'collection' | 'studied' | 'settings' | 'vacation' | 'held' | 'now'>;
+export type GoalBase = Pick<ForecastInput, 'notes' | 'cards' | 'params' | 'collection' | 'studied' | 'settings' | 'vacation' | 'maintained' | 'held' | 'now'>;
 
 export interface GoalInput extends GoalBase {
   deck: string;
@@ -430,8 +432,20 @@ export function answeredToday(answers: Answer[], own: Set<string>, now: Date, da
  * new cards already started, so none more are offered.
  */
 export function neverRaisedToday(prior: GoalResult | undefined, r: GoalResult, today?: { any: boolean; introduced: number }): GoalResult {
-  if (prior && prior.day === r.day) return r.value > prior.value ? { ...r, value: prior.value } : r;
+  // Maintained since the day began: nothing was set today to compare with.
+  const set = prior?.day === r.day && !(prior.maintained && !prior.value) ? prior : undefined;
+  if (set) return r.value > set.value ? { ...r, value: set.value } : r;
   return today?.any && r.value > today.introduced ? { ...r, value: today.introduced } : r;
+}
+
+/**
+ * A maintained deck's settings with the budget's tuning kept for the screens and nothing set, so its limit is what it
+ * was when it's learned again. A value set earlier the same day stays in it, so switching to Maintaining and back
+ * doesn't lose the day's new cards (`neverRaisedToday`).
+ */
+export function keptMaintaining(settings: DeckSettings, r: GoalResult): DeckSettings {
+  const prior = settings.goalTuned;
+  return { ...settings, goalTuned: { ...r, value: prior?.day === r.day ? prior.value : 0 } };
 }
 
 /**

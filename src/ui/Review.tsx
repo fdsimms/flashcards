@@ -82,6 +82,7 @@ import { idleMode } from './listeningAudio';
 import { useSoundPrefs } from './soundPrefs';
 import { useLoudVolume } from './useLoudVolume';
 import { VolumeStrip } from './VolumeStrip';
+import { useMaintainedDecks } from './maintainingPref';
 import { useVacationPrefs } from './vacationPrefs';
 import { useCrams } from './useCrams';
 import { useStudyDay } from './useStudyDay';
@@ -434,6 +435,8 @@ export function Review({ repo, deck, onAnswered, practice, StepsList, suggestHin
   // Words linked as ones that get mixed up (src/core/confusedPairs.ts), and the sheet that links one.
   const confused = useConfusedPairs(repo);
   const vacation = useVacationPrefs();
+  // A language being maintained (src/core/maintaining.ts) offers no new cards.
+  const maintained = useMaintainedDecks();
   // Quiet mode (src/core/quietMode.ts): listening cards are left out of the queue and nothing plays.
   const quiet = useQuiet();
   // Running crams: a review of one of their words isn't put off past the cram's day (src/core/cram.ts).
@@ -451,7 +454,7 @@ export function Review({ repo, deck, onAnswered, practice, StepsList, suggestHin
     if (!cards || settle) return null;
     const started = performance.now();
     const key = `${deck}:${studyDayKey(now, H)}`;
-    const inputs = [notes, allParams, crams, deckSettings, collection, vacation, quiet.active, deckOf];
+    const inputs = [notes, allParams, crams, deckSettings, collection, vacation, maintained, quiet.active, deckOf];
     const prev = built.current;
     // The answers since the last build: back from `cards`, one step at a time, to the cards it was built for.
     const steps: AnswerStep[] = [];
@@ -489,7 +492,7 @@ export function Review({ repo, deck, onAnswered, practice, StepsList, suggestHin
       return cd && studiable([cd]).length && !isBuried(cd, now, H) && !held.has(cd.id) && (cd.sched.state === 0 || (cd.sched.state === 2 && isDue(cd, now, H))) ? cd : undefined;
     };
     const queue = keepSessionOrder(prev?.key === key ? prev.queue : undefined, treeQueue(deck, queueInput({
-      notes: notes.values(), cards, params: allParams, studied, gateFor: (d) => deckSettings.get(d)?.gateCap, ownLimitsFor: (d) => deckSettings.get(d), collection, now, held, vacation, boostFor: boostFor({ notes: notes.values(), settings: deckSettings, now, slotWords: slotWordsWanted(notes.values(), cards), courseWords: courseWordsIn(notes.values(), cards) }), cramNew: cramNewCards({ crams, notes: notes.values(), cards, introducedToday: introduced, now, dayStartsAtHour: H }), batchBySubdeck: inheritedSetting(deck, deckSettings, 'batchBySubdeck'),
+      notes: notes.values(), cards, params: allParams, studied, gateFor: (d) => deckSettings.get(d)?.gateCap, ownLimitsFor: (d) => deckSettings.get(d), collection, now, held, vacation, maintained, boostFor: boostFor({ notes: notes.values(), settings: deckSettings, now, slotWords: slotWordsWanted(notes.values(), cards), courseWords: courseWordsIn(notes.values(), cards) }), cramNew: cramNewCards({ crams, notes: notes.values(), cards, introducedToday: introduced, now, dayStartsAtHour: H }), batchBySubdeck: inheritedSetting(deck, deckSettings, 'batchBySubdeck'),
     })), stillQueued);
     const byDeck = groupByDeck(cards, deckOf);
     built.current = {
@@ -504,7 +507,7 @@ export function Review({ repo, deck, onAnswered, practice, StepsList, suggestHin
     timing.opened('holds', holdsTook);
     timing.opened('queue', performance.now() - started - holdsTook);
     return built.current;
-  }, [cards, notes, allParams, crams, deckSettings, collection, deck, now, vacation, quiet.active, deckOf, settle, finishedFor]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [cards, notes, allParams, crams, deckSettings, collection, deck, now, vacation, maintained, quiet.active, deckOf, settle, finishedFor]); // eslint-disable-line react-hooks/exhaustive-deps
   const finishing = !!rebuilt?.finishing;
   useEffect(() => (finishing ? afterPaint(() => setFinishedFor(cards)) : undefined), [finishing, cards]);
   const queue = settle ? settle.queue : rebuilt?.queue ?? null;

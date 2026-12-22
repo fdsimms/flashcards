@@ -9,7 +9,7 @@ import { connection, useBackOnline } from './connection';
 import type { HeldReaderAction } from '../reader/downloads';
 import { heldJournal, heldReader, heldRecordings, heldWords } from './held';
 import { afterEntriesSent, type HeldEntry } from '../reader/journal';
-import { markCaseMistakes } from './journal/journalWork';
+import { markEntryCases } from './journal/journalWork';
 import { queueWords } from './useNoteQueue';
 import { useRecorder } from './useRecorder';
 
@@ -49,7 +49,7 @@ export function HeldWork() {
       if (server && actions.length) {
         const result = await sendHeld(actions, (a: HeldReaderAction) => (
           a.kind === 'reading' ? server.logReading(a.textId, a.log) : a.kind === 'listen' ? server.logListen(a.textId, a.seconds, a.key)
-            : a.kind === 'choice' ? server.chooseNext(a.textId, a.choice) : a.kind === 'lessonHeard' ? server.lessonHeard(a.lessonId) : a.kind === 'speaking' ? server.logSpeaking(a.log) : server.updateSettings({ language: a.language }).then(() => undefined)
+            : a.kind === 'choice' ? server.chooseNext(a.textId, a.choice) : a.kind === 'lessonHeard' ? server.lessonHeard(a.lessonId) : a.kind === 'speaking' ? server.logSpeaking(a.log) : a.kind === 'heard' ? server.logHeard(a.log) : server.updateSettings({ language: a.language }).then(() => undefined)
         ));
         // One the server refuses has nothing left to do: the text was deleted (404), or its episode
         // was read before the choice arrived (409). Held while this ran are kept as they are.
@@ -70,7 +70,7 @@ export function HeldWork() {
       if (server && entries.length) {
         const result = await sendHeld(entries, async (h: HeldEntry) => {
           const entry = await server.checkJournal({ language: h.language, text: h.text, prompt: h.prompt, entry_id: h.entryId ?? null, key: h.entryId ? null : h.key });
-          markCaseMistakes(entry);
+          markEntryCases(entry);
         });
         const refused = result.refused.map(({ item, error }) => ({ item, problem: failureText(error, { next: 'Open the journal to check it again.' }) }));
         await heldJournal.update((list) => afterEntriesSent(list, entries, result.left, refused));

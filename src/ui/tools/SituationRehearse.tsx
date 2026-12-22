@@ -7,14 +7,16 @@ import { haptic } from '../haptics';
 import { Button, Help, Screen, Segments, Tag, Text } from '../kit';
 import { RegisterPicker } from '../reader/RegisterPicker';
 import { radius, readable, smooth, space, type, useTheme } from '../theme';
+import type { Correction } from '../../reader/api';
 import { HandsFreeStart } from './HandsFreeBar';
+import { FromLastTime } from './SituationEarlier';
 
 /**
  * Situations opened from a cram, a theme or a course unit (Rehearse): the scene is that one's, so there's nothing to
  * pick, and Claude is asked to work its words in where they fit (never to require them). Start begins
  * the conversation (Talk hands-free, with the microphone opening by itself); Pick a different scene goes to the usual scene screen.
  */
-export function SituationRehearse({ title, rehearsal, register, settingsRegister, onRegister, partner, onPartner, onStart, onPickOther }: {
+export function SituationRehearse({ title, rehearsal, register, settingsRegister, onRegister, partner, onPartner, earlier, onStart, onPickOther }: {
   title: string;
   rehearsal: Rehearsal;
   /** This scene's own register: the cram's to begin with, until it's changed here. */
@@ -24,6 +26,8 @@ export function SituationRehearse({ title, rehearsal, register, settingsRegister
   /** Who Claude plays: the person the learner is talking with, who asks about the scene ('tutor'), or a person the scene calls for. */
   partner: Partner;
   onPartner: (partner: Partner) => void;
+  /** What was corrected last time, which this conversation brings back. */
+  earlier: readonly Correction[];
   /** `handsFree`: Talk hands-free was tapped rather than Start. */
   onStart: (handsFree: boolean) => void;
   onPickOther: () => void;
@@ -49,6 +53,7 @@ export function SituationRehearse({ title, rehearsal, register, settingsRegister
           <Help>{partner === 'tutor' ? `Claude is the person you're talking with and asks you about "${rehearsal.scene}".` : `Claude plays a person from "${rehearsal.scene}", and you play the other part.`}</Help>
         </View>
         <RegisterPicker own={register} settings={settingsRegister} onChange={onRegister} />
+        <FromLastTime language={rehearsal.language} earlier={earlier} />
         <Button label="Start" onPress={() => { haptic.tap(); onStart(false); }} />
         <HandsFreeStart speech={LANGUAGES[rehearsal.language].speech} onStart={() => onStart(true)} />
         <Button label="Pick a different scene" variant="secondary" onPress={() => { haptic.tap(); onPickOther(); }} />

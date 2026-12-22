@@ -1,12 +1,13 @@
 """The journal's rows (journal.py; the tables are in store.py's schema, `journal_entries` and
 `journal_mistakes`). An entry keeps its latest text and check; its mistakes are those of its first
-check, the ones made before any hint, so trying again never changes what the counts say."""
+check, the ones made before any hint, so trying again never changes what the counts say. The Mistakes
+page counts what Situations and Sentences corrected too (`tallies`; corrections.py keeps those)."""
 
 import json
 import sqlite3
 from dataclasses import dataclass
 from datetime import datetime
-from typing import Any
+from typing import Any, Literal
 
 from franki_reader import journal
 from franki_reader.ids import next_id
@@ -36,6 +37,10 @@ class Tally:
     now: str
     written: str
     corrected: str
+    # Why it changed; empty for a journal's before it was kept.
+    note: str
+    source: Literal["journal", "situations", "sentences"]  # where it was made
+    at: datetime
 
 
 _COLUMNS = "id, language, prompt, text, check_json, tries, created_at, checked_at"
@@ -107,7 +112,7 @@ def add(
         entry_id = int(cursor.lastrowid or 0)
         conn.executemany(
             "INSERT INTO journal_mistakes (entry_id, language, grp, kind, was, now, written,"
-            " corrected, at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            " corrected, at, note) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             [
                 (
                     entry_id,
@@ -119,6 +124,7 @@ def add(
                     m["written"],
                     m["corrected"],
                     now.isoformat(),
+                    m["note"],
                 )
                 for m in journal.mistakes_of(check)
             ],
@@ -147,12 +153,17 @@ def remove(conn: sqlite3.Connection, entry_id: int) -> bool:
 
 
 def tallies(conn: sqlite3.Connection, language: Code, since: datetime | None) -> list[Tally]:
-    """Each kind of mistake the language's first checks found since `since` (all time with None),
-    the most frequent first, with its latest example."""
+    """Each kind of mistake found in the language since `since` (all time with None), by the journal's
+    first checks, Situations and Sentences, the most frequent first, with its latest example."""
+    window = (language, since.isoformat() if since else "")
     rows = conn.execute(
-        "SELECT grp, kind, was, now, written, corrected FROM journal_mistakes"
-        " WHERE language = ? AND at >= ? ORDER BY at DESC, rowid DESC",
-        (language, since.isoformat() if since else ""),
+        """SELECT grp, kind, was, now, written, corrected, note, 'journal' AS source, at, rowid AS n
+             FROM journal_mistakes WHERE language = ? AND at >= ?
+           UNION ALL
+           SELECT grp, kind, '', '', written, corrected, note, source, at, id AS n
+             FROM corrections WHERE language = ? AND at >= ?
+           ORDER BY at DESC, n DESC""",
+        (*window, *window),
     ).fetchall()
     counts: dict[str, int] = {}
     latest: dict[str, tuple[Any, ...]] = {}
@@ -160,7 +171,12 @@ def tallies(conn: sqlite3.Connection, language: Code, since: datetime | None) ->
         counts[row[0]] = counts.get(row[0], 0) + 1
         latest.setdefault(row[0], row)
     order = sorted(counts, key=lambda g: (-counts[g], list(latest).index(g)))
-    return [Tally(g, latest[g][1], counts[g], *latest[g][2:]) for g in order]
+    out = []
+    for g in order:
+        _, kind, was, now, written, corrected, note, source, at, _ = latest[g]
+        made = datetime.fromisoformat(at)
+        out.append(Tally(g, kind, counts[g], was, now, written, corrected, note, source, made))
+    return out
 
 
 def slips(conn: sqlite3.Connection, point_id: str, since: datetime) -> int:

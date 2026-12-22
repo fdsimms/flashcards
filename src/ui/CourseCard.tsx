@@ -11,7 +11,7 @@ import { useUnitChecks } from '../tools/unitCheckStorage';
 import { useApp } from './AppContext';
 import { CoursePractice } from './CoursePractice';
 import { Card, Icon, Meter, Tappable, Text } from './kit';
-import { hairline, space, type, useTheme } from './theme';
+import { hairline, radius, space, type, useTheme } from './theme';
 import { useReduceMotion } from './motion';
 import { useCoursesOpen } from './coursesOpenStorage';
 import { markDeckTap } from './useAnswerTiming';
@@ -143,9 +143,12 @@ export function CourseCard({ course }: { course: CourseProgress }) {
         {unit ? (
           <>
             <Text style={{ ...type.headline, color: c.text }}>{`Unit ${course.current! + 1}: ${unit.unit.title}`}</Text>
+            <View style={{ gap: space.xs, padding: space.m, marginVertical: space.xs, borderRadius: radius.m, backgroundColor: c.fill }}>
+              <Text style={{ ...type.overline, color: c.textSecondary }}>By the end you can</Text>
+              <Text style={{ ...type.subhead, fontWeight: '600', color: c.text }}>{unit.unit.goal}</Text>
+            </View>
             <Meter value={unitShare(unit)} color={c.accent} label={`${Math.round(unitShare(unit) * 100)}% of this unit`} style={{ marginTop: space.xs }} />
             {place ? <Text style={{ ...type.footnote, color: c.textSecondary }}>{place}</Text> : null}
-            
           </>
         ) : (
           <Text style={{ ...type.headline, color: c.text }}>Every unit is done</Text>

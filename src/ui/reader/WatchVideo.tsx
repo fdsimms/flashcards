@@ -9,6 +9,7 @@ import { haptic } from '../haptics';
 import { HoverPressable } from '../hover';
 import { Button, ErrorNote, Screen, Text } from '../kit';
 import { MIN_TAP, readable, space, type, useTheme } from '../theme';
+import { useHeardTime } from '../useHeardTime';
 import { useReaderPlayerHost } from '../useReaderPlayer';
 import { ReadAlongCard } from './ReadAlongCard';
 import { SpeedCircle } from './SpeedMenu';
@@ -59,6 +60,9 @@ export function WatchVideo({ api, videoId, language, list, autoplay, startAt, on
   const bind = useCallback((m: Media) => { media.current = m; }, []);
   const at = useRef(0);
   const playing = useRef(autoplay);
+  // Playing it is listening, with or without a text (useHeardTime).
+  const [sounding, setSounding] = useState(false);
+  useHeardTime(api, { language, kind: 'video' }, sounding);
   // Up Next's player stops: two sounds would talk over each other.
   const host = useReaderPlayerHost();
   useEffect(() => { host.claim(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -112,7 +116,7 @@ export function WatchVideo({ api, videoId, language, list, autoplay, startAt, on
             start={begin.start}
             bind={bind}
             onTime={(ms, length) => { at.current = ms / 1000; keepTime(ms, length); playlist.onTime(ms, length); }}
-            onPlaying={(on) => { playing.current = on; }}
+            onPlaying={(on) => { playing.current = on; setSounding(on); }}
             onEnded={playlist.onEnded}
             onError={setPlayerError}
           />

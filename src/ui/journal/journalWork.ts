@@ -4,17 +4,14 @@ import { isOffline } from '../../core/held';
 import { readJsonSafely, writeJsonSafely } from '../../media/safeJson';
 import type { Api, JournalEntry, JournalHome, Language } from '../../reader/api';
 import { holdEntry, parseDrafts, type Draft } from '../../reader/journal';
-import { mistakePatterns } from '../../tools/cases';
-import { markList, recordMark } from '../../tools/marks';
-import { loadToolMarks, saveToolMarks, toolMarks } from '../../tools/storage';
+import { markCaseMistakes } from '../caseMistakes';
 import { connection } from '../connection';
 import { heldJournal, persistedList } from '../held';
 
 /**
  * The phone's side of the journal (src/reader/journal.ts): the entry being written in each language, kept
  * as it's typed; the last copy of each language's journal, for opening it offline; checking an entry, or
- * holding it while the server can't be reached; and a first check's case endings marked as misses in Which
- * case. Nothing here grades a card.
+ * holding it while the server can't be reached. Nothing here grades a card.
  */
 
 /** The entry being written in each language. */
@@ -52,25 +49,9 @@ export async function keepHomeCopy(language: Language, home: JournalHome): Promi
   }
 }
 
-/**
- * Marks each case ending a first check found as a miss in Which case for the entry's language
- * (`mistakePatterns`), so it and Today's extras lean toward that case. Only the first check counts, as
- * the server's counts do: a second try shows the same mistakes fixed or not, already counted.
- */
-export function markCaseMistakes(entry: JournalEntry): void {
-  if (entry.tries !== 1 || entry.language === 'tok') return;
-  const language = entry.language;
-  const misses = entry.check.sentences
-    .flatMap((s) => s.mistakes)
-    .map((m) => mistakePatterns(language, m.governor, m.case))
-    .filter((p) => p.length);
-  if (!misses.length) return;
-  const list = markList('cases', language);
-  void loadToolMarks().then(() => {
-    let marks = toolMarks();
-    for (const patterns of misses) marks = recordMark(marks, list, patterns, false, Date.now());
-    saveToolMarks(marks);
-  });
+/** Marks a first check's case endings as misses in Which case. A second try shows the same mistakes, already counted. */
+export function markEntryCases(entry: JournalEntry): void {
+  if (entry.tries === 1 && entry.language !== 'tok') markCaseMistakes(entry.language, entry.check.sentences.flatMap((s) => s.mistakes));
 }
 
 export interface CheckAsk {
@@ -93,7 +74,7 @@ export async function checkOrHold(api: Api, ask: CheckAsk): Promise<JournalEntry
   if (connection.cantReachHome()) return hold();
   try {
     const entry = await api.checkJournal({ language: ask.language, text: ask.text, prompt: ask.prompt, entry_id: ask.entryId ?? null, key: ask.entryId ? null : ask.key });
-    markCaseMistakes(entry);
+    markEntryCases(entry);
     return entry;
   } catch (e) {
     if (isOffline(e)) return hold();

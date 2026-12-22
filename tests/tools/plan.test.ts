@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  DEFAULT_PLAN_PREFS, EMPTY_PLAN_STATE, FOCUS_REF, checkRef, dayNumberOf, newWordsDone, parseCheckRef, parseUnitRef, unitRef, outcomeOf, parsePlanPrefs, parsePlanState, pickLanguage, planDay, recordDay, recordPlanDone, weekDots, withDone,
+  DEFAULT_PLAN_PREFS, EMPTY_PLAN_STATE, FOCUS_REF, checkRef, dayNumberOf, easyTextInput, easyTextItem, newWordsDone, parseCheckRef, parseUnitRef, unitRef, outcomeOf, parsePlanPrefs, parsePlanState, pickLanguage, planDay, recordDay, recordPlanDone, weekDots, withDone,
   type PlanOffer, type PlanPrefs,
 } from '../../src/tools/plan';
 
@@ -47,6 +47,21 @@ describe("Today's plan", () => {
     // Nothing on offer for a kind: it isn't planned.
     expect(planDay(prefs(), { due: 0, fresh: 0, secondsPerReview: 8, secondsPerNew: 20 }, 0)).toEqual([]);
     expect(planDay(prefs(), { due: 0, fresh: 0, secondsPerReview: 8, secondsPerNew: 20, watch: OFFER.watch }, 0)[0].title).toBe('Listen: W kawiarni');
+  });
+
+  it('brings an easy text to listen to in its turn, once one is waiting', () => {
+    const ear = { id: 41, title: 'At the papaya salad stall', minutes: 4 };
+    const quiet = { ...OFFER, due: 0, fresh: 0 };
+    const kinds = (offer: PlanOffer, p = prefs()) => [0, 1, 2, 3].map((d) => planDay(p, offer, d)[0].kind);
+    expect(kinds({ ...quiet, ear })).toEqual(['read', 'ear', 'watch', 'listen']);
+    expect(kinds(quiet)).toEqual(['read', 'watch', 'listen', 'read']);
+    expect(kinds({ ...quiet, ear }, prefs({ kinds: { ...DEFAULT_PLAN_PREFS.kinds, ear: false } }))).toEqual(['read', 'watch', 'listen', 'read']);
+    expect(planDay(prefs(), { ...quiet, ear }, 1)[0]).toEqual({ kind: 'ear', title: 'Listen: At the papaya salad stall', detail: 'An easy text, by ear first', minutes: 4, ref: '41' });
+    // On for plans saved before it, and kept with the day's plan.
+    expect(parsePlanPrefs(JSON.stringify({ kinds: { read: false } })).kinds).toMatchObject({ read: false, ear: true });
+    const item = planDay(prefs(), { ...quiet, ear }, 1)[0];
+    expect(parsePlanState(JSON.stringify({ saved: { day: '2026-12-20', language: 'th', minutes: 30, items: [item] } })).saved?.items).toEqual([item]);
+    expect(recordPlanDone(EMPTY_PLAN_STATE, 'ear', 'th', 5).done).toEqual({ 'ear|th': 5 });
   });
 
   it("gives the week's focus the drill's place every day, unless drills are turned off", () => {
@@ -207,5 +222,28 @@ describe("a new grammar point's card in the day's time", () => {
     expect(only(2)).toMatchObject({ detail: '35 of 60 left today', minutes: 15 });
     // More lessons than new cards counts only the new cards there are.
     expect(planDay(prefs(), { ...OFFER, due: 0, fresh: 1, lessons: 3 }, 0).find((i) => i.kind === 'new')).toMatchObject({ detail: '1 word', minutes: 2 });
+  });
+});
+
+describe('the easy text of a language being maintained', () => {
+  const text = { day: '2026-12-22', language: 'pl' as const, id: 41, title: 'Na dworcu', minutes: 4 };
+
+  it('is kept for the day it was brought on, apart from the plan, and names its language', () => {
+    const state = parsePlanState(JSON.stringify({ ...EMPTY_PLAN_STATE, easy: text }));
+    expect(state.easy).toEqual(text);
+    for (const bad of [{ ...text, language: 'xx' }, { ...text, id: '41' }, 'pl']) expect(parsePlanState(JSON.stringify({ easy: bad }))).not.toHaveProperty('easy');
+    expect(easyTextItem(text, 'Polish')).toEqual({ kind: 'ear', title: 'Listen: Na dworcu', detail: 'An easy text in Polish, by ear first', minutes: 4, ref: '41', language: 'pl' });
+  });
+
+  it('goes by when one was last heard in that language and the words its largest deck has studied', () => {
+    const totals = (learning: number, mature: number) => ({ learning: { notes: learning }, young: { notes: 0 }, mature: { notes: mature } }) as never;
+    const state = recordPlanDone(EMPTY_PLAN_STATE, 'ear', 'pl', new Date(2026, 11, 22, 2).getTime());
+    const input = easyTextInput(new Map([['pl', '2026-12-01']]), state, [
+      { deck: 'Polski', totals: totals(20, 80) }, { deck: 'Polski::Tier 1', totals: totals(20, 40) }, { deck: 'Deutsch', totals: totals(20, 79) }, { deck: 'Thai' },
+    ], 4);
+    // 2 AM on the 22nd is still the 21st's study day.
+    expect(input.heard('pl')).toBe('2026-12-21');
+    expect(input.heard('de')).toBeUndefined();
+    expect((['pl', 'de', 'th'] as const).map((l) => input.enough(l))).toEqual([true, false, false]);
   });
 });

@@ -20,6 +20,9 @@ import { fsrsAutoFromConfig } from '../anki/fsrsAuto';
 import type { FsrsAuto } from '../core/fsrsFit';
 import type { WeekFocus } from '../core/week';
 import { NATIVE_OFF, nativeConfigFromValue, setAnkiNativeRecordings, type NativeRecordingsConfig } from '../anki/nativeRecordings';
+import { maintainingFromConfig, maintainingText, setAnkiMaintaining, withMaintaining } from '../anki/maintaining';
+import { NONE_MAINTAINED, type Maintaining } from '../core/maintaining';
+import type { Language } from '../reader/api';
 import { setAnkiSpeaker, speakerFromValue } from '../anki/speaker';
 import { parseSpeaker, type Speaker } from '../core/speaker';
 import { setAnkiSkillSettings, skillSettingsByName, type SkillSettings } from '../anki/skillSettings';
@@ -190,6 +193,16 @@ export interface AnkiLink {
   ankiSpeaker(): Promise<Speaker | null>;
   /** Saves that choice on this phone and, when there is a kept collection, in it, where a sync carries it. */
   setAnkiSpeaker(speaker: Speaker, now?: Date): Promise<void>;
+  /**
+   * The languages being maintained rather than learned (`src/core/maintaining.ts`), each since the study day it was set:
+   * the collection's value, or this phone's own when the collection has never held one. Read without the lock.
+   */
+  ankiMaintaining(): Promise<Maintaining>;
+  /**
+   * Sets a language to Maintaining since a study day, or with null to Learning, on this phone and, when there is a kept
+   * collection, in it, where a sync carries it. Only that language changes. Returns the choices as saved.
+   */
+  setAnkiMaintaining(language: Language, since: string | null, now?: Date): Promise<Maintaining>;
   /** For backup and restore, which carry the kept collection: let go of the file, and take it back. */
   detachAnki(): Promise<void>;
   attachAnki(): Promise<void>;
@@ -642,6 +655,21 @@ export function makeAnkiLink(db: SQLite.SQLiteDatabase, collectionSettings: () =
       if (!keptCollectionFile().exists) return;
       await lockAnki(() => link.withSyncConnection((c) => setAnkiSpeaker(c, speaker, now)));
     },
+
+    async ankiMaintaining() {
+      await attach();
+      const row = attached ? await db.getFirstAsync<{ val: Uint8Array | string }>(SQL.maintaining) : null;
+      const own = await db.getFirstAsync<{ value: string }>("SELECT value FROM settings WHERE key = 'maintaining'");
+      return maintainingFromConfig(row?.val) ?? maintainingFromConfig(own?.value) ?? NONE_MAINTAINED;
+    },
+
+    setAnkiMaintaining: (language, since, now = new Date()) => lockAnki(async () => {
+      const next = withMaintaining(await link.ankiMaintaining(), language, since);
+      // The collection first: it's the one read back, and the phone's own row stands in only without it.
+      if (keptCollectionFile().exists) await link.withSyncConnection((c) => setAnkiMaintaining(c, next, now));
+      await db.runAsync("INSERT OR REPLACE INTO settings (key, value) VALUES ('maintaining', ?)", maintainingText(next));
+      return next;
+    }),
 
     detachAnki: detach,
     attachAnki: attach,

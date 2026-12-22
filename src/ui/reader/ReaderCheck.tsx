@@ -244,7 +244,8 @@ export function CheckCard({ text, questions, picks, onStart }: {
 }) {
   const c = useTheme();
   const listening = questions.filter((q) => q.kind === 'listen').length;
-  const effect = !canSteer(questions)
+  // A text to listen to first is easier than the reading level on purpose, so it says nothing about it.
+  const effect = text.reason === 'ear' || !canSteer(questions)
     ? ''
     : questions.every(steersDifficulty)
       ? ' Low scores on this text and your last one make new texts a level easier, and high scores a level harder (Settings, Text difficulty).'

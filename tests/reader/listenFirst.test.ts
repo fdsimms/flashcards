@@ -2,12 +2,18 @@ import { expect, test } from 'vitest';
 import { allHeard, listensFirst, listensNeeded } from '../../src/reader/listenFirst';
 
 test('only a new text with audio opens hidden, and only with the setting on', () => {
-  expect(listensFirst(true, 'shelf', false, true)).toBe(true);
-  expect(listensFirst(true, 'topic', false, true)).toBe(true);
-  expect(listensFirst(false, 'shelf', false, true)).toBe(false);
-  expect(listensFirst(true, 'past', false, true)).toBe(false);
-  expect(listensFirst(true, 'shelf', true, true)).toBe(false); // Play all
-  expect(listensFirst(true, 'shelf', false, false)).toBe(false); // nothing to hear
+  expect(listensFirst(true, false, 'shelf', false, true)).toBe(true);
+  expect(listensFirst(true, false, 'topic', false, true)).toBe(true);
+  expect(listensFirst(false, false, 'shelf', false, true)).toBe(false);
+  expect(listensFirst(true, false, 'past', false, true)).toBe(false);
+  expect(listensFirst(true, false, 'shelf', true, true)).toBe(false); // Play all
+  expect(listensFirst(true, false, 'shelf', false, false)).toBe(false); // nothing to hear
+});
+
+test('a text written to be listened to first opens hidden whatever the setting', () => {
+  expect(listensFirst(false, true, 'shelf', false, true)).toBe(true);
+  expect(listensFirst(false, true, 'past', false, true)).toBe(false);
+  expect(listensFirst(false, true, 'shelf', false, false)).toBe(false);
 });
 
 test('the words show once every line with audio has played to its end', () => {

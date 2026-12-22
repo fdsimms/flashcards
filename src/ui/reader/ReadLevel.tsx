@@ -6,12 +6,15 @@ import { ApiError, type Api, type GlossLanguage, type Level } from '../../reader
 import { glossInfo } from '../../reader/languages';
 import { bandLabel, bandShare, CHART_DAYS, chartPoints, levelSummary, speechPercent } from '../../reader/level';
 import { unitPlace } from '../../tools/courseCard';
-import { pointsSettled } from '../../tools/courses';
+import { pointsSettled, type CourseProgress } from '../../tools/courses';
 import { levelsPassed } from '../../tools/unitCheck';
 import { useUnitChecks } from '../../tools/unitCheckStorage';
 import { Card, ErrorNote, Help, Loading, Meter, Screen, Section, SECTION_GAP, Tappable, Text } from '../kit';
-import { useCourses } from '../useCourses';
+import { useApp } from '../AppContext';
+import { useCoursesIn } from '../useCourses';
+import { useCollection } from '../useCrams';
 import { haptic } from '../haptics';
+import { LevelAbility } from './LevelAbility';
 import { radius, readable, space, type, useTheme } from '../theme';
 
 const count = (n: number) => n.toLocaleString('en-US');
@@ -59,21 +62,25 @@ export function LevelCard({ api, language, onOpen }: { api: Api; language: Gloss
   );
 }
 
-/** Your level, in full: the bands, the share of everyday speech, and the trend. */
+/** Your level, in full: what the learner can do (LevelAbility.tsx), then the course, the bands of common words, the share of everyday speech, and the trend. */
 export function ReadLevel({ api, language }: { api: Api; language: GlossLanguage }) {
   const c = useTheme();
   const { level, error, load } = useLevel(api, language);
   const name = glossInfo(language).name;
+  const { repo } = useApp();
+  const collection = useCollection(repo);
+  const course = useCoursesIn(collection).find((p) => p.language === language);
   return (
     <Screen title="Your level">
       <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingBottom: space.xl, gap: SECTION_GAP }}>
-        <CourseLevel language={language} />
+        <LevelAbility api={api} language={language} collection={collection} course={course} />
         {error ? <ErrorNote message={error} onRetry={() => void load()} /> : null}
         {!level && !error ? <Loading /> : null}
         {level === 'none' ? <Help>{`There's nothing to count yet. Your level shows once your ${name} deck has been read, after its next sync.`}</Help> : null}
+        <CourseLevel course={course} />
         {level && level !== 'none' ? (
           <>
-            <Section footer={<Help>{language === 'ja'
+            <Section title="Common words" footer={<Help>{language === 'ja'
               ? "Counts the words you are studying (cards seen at least once) and the ones learned in WaniKani. Common words you've chosen to treat as known aren't included."
               : "Counts the words you are studying (cards seen at least once). Common words you've chosen to treat as known aren't included."}</Help>}
             >
@@ -171,9 +178,8 @@ function Trend({ level }: { level: Level }) {
  * Where the learner is in the language's course (src/tools/courses.ts), when it has one: the unit, the grammar points
  * settled in Review, and the levels whose unit checks have all passed (src/tools/unitCheck.ts), as Franki's check.
  */
-function CourseLevel({ language }: { language: GlossLanguage }) {
+function CourseLevel({ course }: { course: CourseProgress | undefined }) {
   const c = useTheme();
-  const course = useCourses().find((p) => p.language === language);
   const records = useUnitChecks();
   if (!course) return null;
   const unit = course.current === undefined ? undefined : course.units[course.current];

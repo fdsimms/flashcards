@@ -7,7 +7,7 @@ The cards' side is counted here from the collection's review log, which has ever
 as the app counts it (`card_week` mirrors `cardWeek`; both are held to tests/fixtures/week-vectors.json
 by this package's test_week.py and the app's weekVectors.test.ts). Read & Listen's side (time read,
 heard and spoken; the reasons given on Again and Forms practice misses the phone sends; grammar drill
-and journal misses) comes from its server's `GET /api/week`. What each miss is counted under and which
+misses, and what the journal, Situations and Sentences corrected) comes from its server's `GET /api/week`. What each miss is counted under and which
 can be a focus come from `week_catalog.json`, which the app writes out of week.ts (`npm run
 catalog:week`), so there's no second copy of those rules here.
 
@@ -97,8 +97,15 @@ def card_week(rows: list[dict[str, Any]], card_ids: set[int], start: datetime, r
     return out
 
 
-def miss_themes(cards: dict[str, int], forms: dict[str, int], grammar: list[dict[str, Any]], journal: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """Every miss of the week under one name each, most first, as the app's `missThemes` names them."""
+# What the server counts by the journal's kinds of mistake: the journal, and what Situations and Sentences corrected.
+CORRECTED = ("journal", "situations", "sentences")
+
+
+def miss_themes(
+    cards: dict[str, int], forms: dict[str, int], grammar: list[dict[str, Any]], corrected: dict[str, list[dict[str, Any]]]
+) -> list[dict[str, Any]]:
+    """Every miss of the week under one name each, most first, as the app's `missThemes` names them.
+    `corrected` holds each of `CORRECTED`'s list."""
     card_themes: dict[str, dict[str, str]] = CATALOG["cardThemes"]
     labels = {t["key"]: t["label"] for t in card_themes.values()}
     themes: dict[str, dict[str, Any]] = {}
@@ -118,14 +125,15 @@ def miss_themes(cards: dict[str, int], forms: dict[str, int], grammar: list[dict
         add(key, labels[key], forms.get(reason, 0), "forms")
     for g in grammar:
         add(f"grammar:{g['point']}", g["name"], g["misses"], "grammar")
-    for j in journal:
-        general = CATALOG["journalThemes"].get("case" if j["kind"].startswith("case:") else j["kind"])
-        if j["point"]:
-            add(f"grammar:{j['point']}", j["name"], j["count"], "journal")
-        elif general:
-            add(general, labels[general], j["count"], "journal")
-        else:
-            add(f"journal:{j['kind']}", j["name"], j["count"], "journal")
+    for source in CORRECTED:
+        for j in corrected.get(source, []):
+            general = CATALOG["journalThemes"].get("case" if j["kind"].startswith("case:") else j["kind"])
+            if j["point"]:
+                add(f"grammar:{j['point']}", j["name"], j["count"], source)
+            elif general:
+                add(general, labels[general], j["count"], source)
+            else:
+                add(f"journal:{j['kind']}", j["name"], j["count"], source)
     return sorted(themes.values(), key=lambda t: (-t["count"], t["label"].lower()))
 
 
@@ -204,7 +212,7 @@ def register(server: MCPServer, cm: CollectionManager, client: ReaderClient) -> 
                 except ToolError as e:
                     reader_note = str(e)
             again, forms = phone_misses(summary["misses"]) if summary else ({}, {"endings": 0, "gender": 0})
-            themes = miss_themes(again, forms, summary["grammar"] if summary else [], summary["journal"] if summary else [])
+            themes = miss_themes(again, forms, summary["grammar"] if summary else [], {k: summary.get(k, []) for k in CORRECTED} if summary else {})
             focusable = set(CATALOG["focusable"].get(code, []))
             kept = found["focus"].get(code)
             entry: dict[str, Any] = {
@@ -242,7 +250,8 @@ def register(server: MCPServer, cm: CollectionManager, client: ReaderClient) -> 
         answers passed), `new` (new cards started), `reviews`, `days_studied`, `card_minutes` (every
         device's answers, from the review log); with Read & Listen, `reading_minutes`,
         `listening_minutes` and `speaking_minutes`; `missed_most` (the reasons given on Again, Forms
-        practice, grammar drills and the journal, each under one name with its `sources`);
+        practice, grammar drills, the journal and what Situations and Sentences corrected, each under
+        one name with its `sources`);
         `focus_options` (the missed themes with a drill, which set_week_focus takes); and `focus`, the
         focus chosen for this week (`week.this_week`), or null. Read-only."""
         return await gather(language, weeks_back)

@@ -362,7 +362,7 @@ answers aren't kept.
   Claude with words from the text it could have used and what it left out.
 - **A picture of the word, first on the meaning-to-word card** (21 November 2026, the owner, after a trial of drawn icons and two mocks; the Icon field, `src/core/noteIcon.ts`, `renderOmnilanguage` in `src/core/cards.ts`). A note for a thing that can be pictured may hold a picture in `Icon`: one emoji where an emoji shows exactly the thing, else a Tabler icon (MIT) whose own name is exactly the thing, kept as its SVG path data joined by `|` for a 24 by 24 box (24 November 2026, the owner: a drawing Claude made up is never a picture, since an approximate one such as a stadium for a running track teaches the wrong thing, so a thing with neither stays without one; `server/speech/franki_speech/icons.py`, the set built by `scripts/build_tabler_icons.py`, `note_queue.py`'s `icon_name` and the MCP's `tabler:` names). It shows in two places. With the meaning on the forward and listening cards' answer sides, where the learner meets the picture with what it stands for. And as the headline of the reverse card's front, with the English behind a Show meaning tap, so the word is recalled from the thing itself and not by translating. Never on a front that asks for the meaning. Beside the English on a prompt it would only be decoration (the owner's own question, and what studies of pictures added to a translation find). Of twelve icons drawn in the trial, four could be read as something else; the owner judged them clear enough once the meaning has been seen with them, which is why the answer side shows the picture too, and a reverse card waits for the forward card to settle anyway (`heldReverseCards`). Only path data is kept, never markup, so nothing needs sanitizing: the app (`parsePicture`), the note queue and the MCP's lint (`is_emoji`, `is_drawing`) each take one emoji or path data and nothing else.
 - **A card's answer side shows a line from the learner's reading** (21 November 2026, the owner, from a mock: under the note's sentence, not in place of it; `reading_lines.py`, `POST /api/reading-lines`, `src/reader/readingLines.ts`, `useReadingLines`). A card showed the one example sentence saved on its note, the same at every review, and a word is learned from meeting it in several contexts. Review asks once a session, one call a language, for lines from texts read to the end that use each card's word (up to 5 a word, one a text, the latest read first; a line uses a word when a token is its deck entry, `Checker.entry_of`). The answer side shows one in a box labeled "From your reading: <text's title>", right after the note's own example, and they take turns by the card's answer count, so each review shows the next. No translation is shown with it: the line is from a text written at the learner's level, and the word's meaning is on the card. It's read-only on the server and never a rating, kept only for the session, and absent when Read & Listen is signed out or out of reach.
-- **The home shows the week's time in each language** (21 November 2026, the owner, from a mock of two versions; `ReadInputTime.tsx`, `src/reader/inputTime.ts`, `GET /api/input-time`). With several languages on rotation, one can go a week or more with almost no input and nothing said so. The This week card has one bar a language for the last 7 days, split into reading and listening, most time first, and "Last read N days ago" under a language with none. Reading is the time logged on texts read; listening is the time on texts played with their words hidden plus the length of each lesson played to the end, plus each text heard again for as long as it played (`listens.seconds`, sent by the app with the listen; 28 November 2026, from #837). Reading and listening are the time the text was in front of the learner or playing, not the time since it opened (`activeTime.ts`: the clock stops with the app in the background and nothing sounding, or with the audio paused), and one text counts for at most an hour, which the server also applies to readings an older app logged as the whole time a text sat open (`MAX_SESSION_SECONDS`; 19 December 2026, after a week showed 8 h 37 min of Thai). It reports only and sets no goal, as the progress card does, and nothing reads it to steer a text. Hidden with fewer than two languages read, and when the server can't be reached.
+- **The home shows the week's time in each language** (21 November 2026, the owner, from a mock of two versions; `ReadInputTime.tsx`, `src/reader/inputTime.ts`, `GET /api/input-time`). With several languages on rotation, one can go a week or more with almost no input and nothing said so. The This week card has one bar a language for the last 7 days, split into reading and listening, most time first, and "Last read N days ago" under a language with none. Reading is the time logged on texts read; listening is the time on texts played with their words hidden plus the length of each lesson played to the end, plus each text heard again for as long as it played (`listens.seconds`, sent by the app with the listen; 28 November 2026, from #837), plus **the time videos and podcast episodes play** (`POST /api/heard-media`, the `heard_media` table; `useHeardTime.ts`; 22 December 2026, the owner, from an audit): measured on the phone while it plays, sent as it stops and every five minutes, and held while offline. Before it, a video or an episode counted only once marked finished, as reading, by how long its screen had been open, and one played from Listen counted not at all. Now a finished one's reading is only the time its transcript was on screen with it paused (`useReadingTime.ts`), so no minute counts twice. Listening is drawn in blue: the app's gold and green are hard to tell apart. An easy text heard before its words show (Today's plan) counts as listening whole. Reading and listening are the time the text was in front of the learner or playing, not the time since it opened (`activeTime.ts`: the clock stops with the app in the background and nothing sounding, or with the audio paused), and one text counts for at most an hour, which the server also applies to readings an older app logged as the whole time a text sat open (`MAX_SESSION_SECONDS`; 19 December 2026, after a week showed 8 h 37 min of Thai). It reports only and sets no goal, as the progress card does, and nothing reads it to steer a text. Hidden with fewer than two languages read, and when the server can't be reached.
 - **Sentences work in the grammar being practiced** (21 November 2026, the owner; `sentences.py`). A grammar point was only ever recognized: its drills are multiple choice, and Forms practice is typed forms. The request for a batch of sentences now names the points set to Practice and asks for about a third of the sentences to be built on one, where the word allows it. Prompt only: no sentence is dropped for using none. Which point a sentence uses is found in code when it's served (`grammar_of`, the texts' finders), so the tool can say "Grammar you're practicing: ..." on the answer side, and a sentence written before the point was chosen counts too. Since 28 November 2026 case and aspect have finders too (docs/grammar.md, "Case and aspect"), so every catalog point practiced can be named; a single sentence the finders leave out (книги, which may be a plural) just isn't.
 - **Sentences** (`sentences.py`, `POST /api/sentences`, the Practice tab's Sentences tool): an
   English sentence built around a word, to say or type, then compared with the sentence written for
@@ -401,11 +401,12 @@ a paragraph or more on anything, kept over time.
   comparable. A case ending also names the case it should be in and the word that decides it.
 - **The counts are the first check's mistakes** (`journal_mistakes`), the ones made before any hint,
   so trying again never changes them. The tool shows the three most frequent of the last 60 days;
-  Mistakes shows them all, 60 days or all time, each with its latest example.
+  Mistakes shows them all, 60 days or all time, each with its latest example. Both count what Situations
+  and Sentences corrected too ("Mistakes that come back").
 - **What they steer** (the owner, 27 November 2026, after the mock's "counts as a miss in the drill
   that practices it" turned out not to hold for grammar, whose drills keep no miss tallies): a case
   ending counts as a miss in Which case, under its case and the governor that took it
-  (`mistakePatterns` in src/tools/cases.ts, only on a first check), and Which case joins Today's extras
+  (`markCaseMistakes`, `mistakePatterns` in src/tools/cases.ts, only on a first check), and Which case joins Today's plan's drills
   (`EXTRA_TOOLS`), so a language whose writing keeps getting cases wrong is offered it there. A
   practiced point with a recent mistake isn't rotated out (Grammar, Rotation). Any other point offers
   Use it in texts, a tap that sets it to Practice. Nothing touches a card's schedule.
@@ -421,6 +422,32 @@ a paragraph or more on anything, kept over time.
   a bracket the entry has), with Add to deck, which goes through the note queue as Situations' words do.
 - **The day's idea** is one of `journal.IDEAS`, the same all study day, with up to three of the words
   being learned (`pick_stretch`, never one waiting for its review). Writing about it is optional.
+
+## Mistakes that come back
+
+22 December 2026, the owner, from a mock (the audit's idea 4, option A). Claude corrected each line in Situations and
+Sentences, and then the correction was gone: nothing said whether it was made again, and the weekly focus counted the
+journal's mistakes only.
+
+- **Kept by themselves, on the server** (`corrections.py`, the `corrections` table), as each check comes back: every line
+  of a conversation's feedback that needed a fix (Just talk's too), and a Sentences attempt's first check (`keep` on
+  `POST /api/production/check`; a second try would count the same mistake twice, as in the journal). The same check asks
+  Claude for the mistake's kind from the journal's own list (`kind_ask`), so all three count together. A line with no
+  mistake to name (an English word asked for in [brackets]) isn't kept. A line written in Latin letters is kept as it was
+  heard, in the language's script. Asking for the same feedback again within ten minutes doesn't keep it twice.
+- **Shown before the next conversation, then given a chance** (`GET /api/corrections`, `SituationEarlier.tsx`): the newest
+  of each kind first, two at a time (`BRING_BACK`), from the last 60 days. Their ids go with each turn (`earlier`), and the
+  prompt asks the other person to say something whose natural answer needs the same structure, never to quote, list or
+  correct them, and to leave one out when nothing leads to it.
+- **How it went says what happened to each**: said right (it stops coming back), missed again (the newer correction takes
+  its place) or it didn't come up (it comes back next time). Claude judges it with the feedback, and one it says nothing
+  usable of counts as not having come up.
+- **Mistakes and the week count all three** (`journal_store.tallies`, `week_store.correction_misses`): each kind says where
+  and when it was last made. A case ending counts as a miss in Which case from any of them.
+- **Rows are never deleted**, so All time and an earlier week's review keep their counts; 60 days only limits what's
+  brought back.
+- **Not a card, not a rating.** A round of its own (fix your old sentences, option B) was turned down as too close to Say it
+  back, which the owner had taken out.
 
 ## From zero
 
@@ -503,6 +530,19 @@ the top of a language's Read & Listen settings, and its page (`ReadLevel.tsx`, t
 route): how many of the 2,000 most common words are studied, the bands they fall in, the share of
 everyday speech they make up, and the trend.
 
+- **It opens with what the learner can do** (22 December 2026, the owner, from a mock; `LevelAbility.tsx`, `src/reader/ability.ts`).
+  An audit found the page measured only how many words had been studied, which goes up whether or not the language can be used.
+  So, ahead of the words: the course's goals (`CourseUnit.goal`, a comment until then), each checked off when its unit check is passed and
+  the unit under way in bold (`canDo`); **reading speed** in words a minute, the middle of the latest texts beside the ones before; **what was
+  understood by ear**, the questions answered before a text's words were seen (Today's plan, the easy text), week by week; and the **words settled**
+  (`isSettled`, a week or more between reviews) out of those studied. The course card says the unit's goal too ("By the end you can").
+  - **Speed comes from the reading log** (`GET /api/ability`, `ability.py`), so it goes back to before the page had it: a text's words over the time it was
+    open, looking words up included, for the last 16 texts read to the end. Texts only listened to, videos and episodes, unit checks, texts under 20 words, and ones left open (under 3
+    words a minute) or skipped through (over 300) are left out. It's split into two halves with the median of each, since one text with half
+    its words looked up would swing a mean, and shown only from 3 texts.
+  - The settled words are counted on the phone (`wordsKnown`'s `settled`), so they show with no connection and before the deck has been read by the server.
+  - None of it steers a text or touches a card.
+
 - **Known is what a text counts as known, less the common-words setting** (`level.py`): a deck entry
   with a studied card, young or mature, and for Japanese the WaniKani words. The setting counts words
   nobody studied, so the figure would say only what the setting says. Each entry is placed by
@@ -549,6 +589,28 @@ point is a card in Review now, docs/grammar.md, step 8.)
   lesson, asked for when tapped and saying where it's got to, until it's been heard; a scene's turn is the
   unit's scene. The day's plan keeps the unit it was made with (`unitRef`), so its items still open it
   once the next unit is under way.
+- **An easy text to listen to is one of the things to take in** (22 December 2026, the owner, from a mock with
+  three choices; the kind `ear`, "An easy text to listen to" in the plan's settings, on by default). An audit found
+  0 minutes of listening in a week: Listen before reading was the only way to hear a text before its words, it's off by
+  default, and texts are written at the reading level, where only 3 of the last 33 Thai story texts were at 97% known or
+  more. So the plan brings a text written for it (`by_ear.py`): a dialogue on an everyday idea not used lately, at 97% known
+  or more with no ceiling, with no practice words, nothing met lately brought back, and dropped under 95% rather than served as the closest
+  try. **One waits at a time in each language the plan plans in**: the first time the plan asks (`POST /api/ear-text`, once a study
+  day, only when a plan is being made and the switch is on, never in Quiet mode) it's written for another day, and the next one is written as one is heard. So each costs one text and its recording per text heard. A miss is left a day before the next try. It's kept off the shelf, its topic is hidden, and it never moves
+  Text difficulty, since it's easier than that level on purpose. The reader opens it with its words hidden whatever the setting (`listensFirst`), its lines drawn as bars
+  that fill in as they play (`ReaderByEar.tsx`); once every line has played, **the text's own questions are asked before the words show**, in English, since read in
+  the language they'd test reading and give away words, each marked as it's answered. Then the words show with how it went and the line that has each one missed. The
+  score is logged with the reading apart from the check after it (`ear_right` of `ear_asked`), for Your level. Show the text now skips
+  the questions, and the ordinary check is then offered after reading. Up Next doesn't count one played to its end as read (`holdsPlayAll`), or its questions would be lost.
+  Not picked: making Listen before reading come on by itself for easy texts, since so few are that easy, and only the setting.
+- **Only a language being learned is planned in** (22 December 2026, the owner, from a mock; `src/core/maintaining.ts`,
+  Settings, Languages). A language set to Maintaining takes no new cards, isn't picked, and is left out of the language
+  choices, one chosen earlier falling back to the one with the most to do. So it's still met outside its cards, **its easy
+  text to listen to comes every two weeks as an item of its own beside the plan** (`useMaintainedText`, `PlanState.easy`),
+  the same kind of text as above. Each language has its own day in the two weeks (`easyTextTurn`), one a day at most, and
+  one that isn't heard waits. It's asked for the day before its turn too, so it's written by then. It follows the plan's own
+  switches (the plan on, An easy text to listen to on, not Quiet mode), comes with no language being learned at all, and
+  needs Read & Listen's deck for the language with 100 studied words. When each was last heard is this phone's own record.
 - **A cram's step is an item** while a cram in the day's language runs or waits to be finished (the
   soonest): "Cram: name", whose line is the cram's own Next step (`cramNextStep`, `cramStepText`, as its
   page and card say it) and its day, opening the cram. It's done when the cram's step for today is.
@@ -561,7 +623,7 @@ point is a card in Review now, docs/grammar.md, step 8.)
   study day, language, length or cram.
 - **Ticked off from what Franki records, wherever it's done:** reviews when the deck has
   none left; new words once the number the plan asked for are started (`newWordsDone`), whatever else is left today; a text or a video or episode by the reads `extras.ts` records (Watch's Finished counts too); a
-  drill by its five answers; a lesson heard, a scene finished and an entry checked or held by the plan's
+  drill by its five answers; a lesson or an easy text heard, a scene finished and an entry checked or held by the plan's
   own record (`recordPlanItem`, called from the lesson player, Situations and the journal). The week's
   dots are each study day's outcome, kept for a fortnight on the phone (Keychain).
 - **Daily extras is gone** (30 November 2026): its strip, its settings page (languages taking turns,
@@ -659,7 +721,7 @@ Situations mode, made live. A scene (one of the topic ideas, `suggestions.py`, b
 typed in English) talked through with Claude, who plays the other person from the deck's words; the
 Practice tab's Situations tool (`src/ui/tools/SituationsTool.tsx`).
 
-- **Nothing is kept on the server** (`situations.py`). The app holds the conversation
+- **Only the corrections are kept on the server** (`situations.py`; "Mistakes that come back"). The app holds the conversation
   (`src/reader/situations.ts`) and sends all of it with each turn (`POST /api/situations/turn`); the
   first turn also chooses the two parts, a first name and a gender for the other person, which the app
   sends back from then on. At most 40 lines.
@@ -715,7 +777,7 @@ Duolingo's video call, whose partner remembers what you tell them. A card above 
 - **Call** starts hands-free when Answer by speaking is on for the language; Type instead doesn't.
   Feedback, words to add and the time counted are Situations' own.
 - **Memory is kept on the phone, not the server** (`justTalkStorage.ts`, a file in the documents
-  folder), so the server still keeps nothing of a conversation. Up to `MEMORY_MAX` (20) sentences a
+  folder), so the server still keeps nothing of a conversation but its corrections. Up to `MEMORY_MAX` (20) sentences a
   language, written to the learner ("You spent last weekend in Kraków."), are sent with each turn
   (`memory`) and put in the cached system prompt. With it on (`remember`), the feedback call also
   returns up to five new ones (`clean_remember`: none already remembered, no em dash), kept as they
@@ -940,7 +1002,7 @@ Talking points for a lesson with a tutor (19 November 2026, the owner: from a vi
 - **A rehearsal talks with your tutor by default** (made neutral on 30 November 2026, above; 22 November 2026, the owner: for cram themes "it's usually going to be me talking to my tutor"). Left to itself, Claude picked a part for the theme (a race volunteer for "Race day and my time"). The Rehearse start screen now has Your tutor / A scene; Your tutor is the default (`rehearsalOf` reads `partner`, anything but `scene` is the tutor) and `SituationIn.partner: "tutor"` makes the prompt cast Claude as the learner's tutor asking about the theme (`Conversation.tutor`). It is sent only when chosen, so Practice's scene picker is unchanged, and Play it again keeps it.
 - **The tutor steers by the talking points** (22 November 2026, the owner's product pass). A rehearsal used to get only a title and words, so "rehearse this theme with your tutor" was a general chat. Rehearse now sends the talking points as labeled lines (`preparedLines`: "Topic", "You'll say", "You ask", "They may ask you ... (your answer: ...)"; `prepared` on `SituationIn`, up to `MAX_PREPARED`), only when the partner is the tutor, and the turn's prompt gives the tutor the list as background, not a script (23 November 2026, the owner: a reply to a made-up story about being chased jumped straight to the next prepared question, "felt pretty forced"): follow what the learner actually says, ask an expected question only once the conversation reaches that topic on its own, never steer back to the list or try to cover all of it, and never read it out. The scene is the one talking point's title, else what the cram is for (`talkScene`), and the words go shakiest first (`practiceOrder`).
 - **The talking points reach the lesson and Listen** (22 November 2026, the owner's product pass; mocked and picked). Lesson mode shows them first, one open at a time, with what you'll say, then the tutor's questions with your answers, then You could ask them checked off as asked (`CramTalk.asked`), then Questions about the language (the typed ones, formerly Ask my tutor), then the word tiles, with the jot field in the footer. Listen's audio lesson teaches up to `LESSON_TALK_LINES` of the learner's own lines (each talking point's first line to say, then its first answer, then its first question, then the rest) and then the words, missed and not-yet-solid first (`cramLessonPhrases`), set in `talkScene`; the lesson counts as made for the words and lines it was given (`lessonIsCurrent`). On the cram's Talking points screen (`CramTalks`) a talking point is folded to what it holds, and its ⋯ menu edits one of its lines to say (Read & Listen's writing check writes the English and offers a correction, `LineEditor`, `withTalkLine`) or removes it.
-- **Keep these** (`src/reader/corrections.ts`, `correctionsStorage.ts`). After a rehearsal's How it went, "Keep these" stores the lines that needed a fix (what was said, the correction, the note) in `kept-corrections.json` in the documents folder, on the phone only, up to 30, none older than 60 days, and only when tapped. Theme ideas adds the newest four for the language to what Practice has been missing, as lines like `Mistake in a rehearsal: said "X", corrected to "Y"` (`combineWeakSpots`: Practice's up to four first). Those lines go to Claude with the theme request, as the lines already do in Situations. Nothing is added to the deck or graded.
+- **What it corrected aims the next theme ideas** (`themeCorrections`, `src/reader/corrections.ts`): the newest four corrections kept from Situations and Sentences ("Mistakes that come back") join what Practice has been missing, as lines like `Mistake in a conversation: said "X", corrected to "Y"` (`combineWeakSpots`: Practice's up to four first). A Keep these button used to store them on the phone, for a rehearsal only; the phone's old file is still read until its corrections are 60 days old. Nothing is added to the deck or graded.
 - **Talk it through in English** (22 November 2026, the owner: "use English to figure out what I want to say during a cram session") **became planning's first step** (29 November 2026, the owner, from the review below: talking points and Talk it through took the same input to similar ends, with nothing linking them). `CramSay.tsx` (the `cram-say` route) opens on one box, "What happened, or what you'd want to say" (with the dictation mic), and **Have Claude ask me instead**, one short English question at a time (`POST /api/cram/say/ask`, up to `SAY_QUESTIONS`, plain text, not checked beyond its length; cheap model, cost kept as "cram_say"). **Write my talking points** sends what was said as `said` to `POST /api/cram/themes`, which writes one talking point from it alone (`SAID` and `SAID_SAYS` in `cram_themes.py`; one kept, and one with nothing to say dropped), checked against the learner's lexicon and gender as ideas are. The result shows with Comfortable/Stretch and **Change what I said**; **Keep these** saves it and what was said, and hands its words and the new ones it needs to the words step (`planned`, `themeStore.ts`). With the box left blank, the button is **Get ideas**. The old `/api/cram/say/lines` (lines with their missing words, and a summary) went: what it found is now the talking point's lines and new words. The chat lives in memory only. Nothing here grades or writes.
 - **Hands-free** (28 November 2026, the owner, from a mock with each recommendation picked). Talk hands-free, beside Start on the scene screen and the rehearsal screen, turns a scene into a spoken back-and-forth: their line plays, the microphone opens by itself in the scene's language, a pause of about a second ends the owner's line, and the line waits `REVIEW_MS` (2 seconds, a bar) before it's sent, so a misheard word can be fixed with a tap, which puts it in the box to type and send. Holding Say it in English listens in English and puts the word in [brackets], which the turn already handles as a typed one. The loop is `src/reader/handsFree.ts` (pure, tested) run by `useHandsFree` (`src/ui/tools/`): their line counts as over once the sound tracker (`sounding`) has gone quiet after it began, or after `SOUND_START_MS` if it never began; `MAX_SILENT` (2) openings in a row that hear nothing pause it. It needs Answer by speaking (without it the button opens Settings, Speaking), keeps the screen awake while it runs (`expo-keep-awake`), and pauses when the app goes to the background, where iOS opens no microphone. Heard only works as it does for typing. It costs what typing does: one turn a line, and Azure only when it's on for Situations.
 - **No personal data as a seed**: a journal or the calendar is never sent; the seeds are the deck, the rounds and Practice only.

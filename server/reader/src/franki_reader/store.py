@@ -431,6 +431,18 @@ CREATE TABLE IF NOT EXISTS speaking (
     key TEXT NOT NULL UNIQUE
 );
 
+-- Time a video or a podcast episode played (week_store.py), measured on the phone and sent as it
+-- stops. Counted as listening, whether or not its transcript was read along with. `key` is the phone's
+-- id for it, so one sent twice is kept once.
+CREATE TABLE IF NOT EXISTS heard_media (
+    id INTEGER PRIMARY KEY,
+    language TEXT NOT NULL,
+    kind TEXT NOT NULL,
+    seconds INTEGER NOT NULL,
+    at TEXT NOT NULL,
+    key TEXT NOT NULL UNIQUE
+);
+
 -- What went wrong on the phone (week_store.py), sent for the weekly review: the reason given on
 -- Again (`source` card, `reason` a MissReason key, or `sense:2`), and a Forms practice miss (`forms`,
 -- `gender` or `endings`). `key` is the phone's id for it, so one sent twice is kept once; `at` is the
@@ -637,7 +649,23 @@ CREATE TABLE IF NOT EXISTS journal_mistakes (
     now TEXT NOT NULL,
     written TEXT NOT NULL,
     corrected TEXT NOT NULL,
-    at TEXT NOT NULL
+    at TEXT NOT NULL,
+    -- Why it changed, for the Mistakes page's example.
+    note TEXT NOT NULL DEFAULT ''
+);
+-- Lines corrected in Situations and Sentences (corrections.py): `source` is which, `grp` what it's
+-- counted under, `done_at` when it stopped being brought back (said right since, or made again).
+CREATE TABLE IF NOT EXISTS corrections (
+    id INTEGER PRIMARY KEY,
+    language TEXT NOT NULL,
+    source TEXT NOT NULL,
+    grp TEXT NOT NULL,
+    kind TEXT NOT NULL,
+    written TEXT NOT NULL,
+    corrected TEXT NOT NULL,
+    note TEXT NOT NULL,
+    at TEXT NOT NULL,
+    done_at TEXT
 );
 
 -- Grammar points Claude wrote once a language's catalog was nearly all practiced or known
@@ -692,7 +720,9 @@ class Topic:
 # the days the shelf wrote ahead on its own, and are no longer written. "" for texts from before
 # the shelf.
 # "own": a text the learner pasted in to read (own_text.py), not one written for them.
-Reason = Literal["liked", "due", "new", "asked", "story", "own", "check", ""]
+# "check": a course unit's check text; "ear": an easy text to listen to first (by_ear.py). Neither is on
+# the shelf.
+Reason = Literal["liked", "due", "new", "asked", "story", "own", "check", "ear", ""]
 
 
 @dataclass(frozen=True)
@@ -829,6 +859,10 @@ class Reading:
     # How well the known words were recognized in it (recognition.py); None for a reading before it
     # was kept.
     recognition: Recognition | None = None
+    # Its questions answered before its words were seen, for a text heard first (by_ear.py): right, of
+    # those asked. None when none were.
+    ear_right: int | None = None
+    ear_asked: int | None = None
 
 
 def connect(path: Path | str) -> sqlite3.Connection:
@@ -975,6 +1009,9 @@ def connect(path: Path | str) -> sqlite3.Connection:
     if "published" not in video_columns:
         # The day the video was published (YYYY-MM-DD, from the phone); empty before 19 December 2026.
         conn.execute("ALTER TABLE video_texts ADD COLUMN published TEXT NOT NULL DEFAULT ''")
+    if "note" not in {r[1] for r in conn.execute("PRAGMA table_info(journal_mistakes)")}:
+        # Why the journal's mistake changed; empty before 22 December 2026.
+        conn.execute("ALTER TABLE journal_mistakes ADD COLUMN note TEXT NOT NULL DEFAULT ''")
     if "language" not in {r[1] for r in conn.execute("PRAGMA table_info(podcast_follows)")}:
         # Shows followed before they had a language were all Thai, as everything from before Spanish was.
         conn.execute("ALTER TABLE podcast_follows ADD COLUMN language TEXT NOT NULL DEFAULT 'th'")
@@ -1068,6 +1105,9 @@ def connect(path: Path | str) -> sqlite3.Connection:
         "looked_up_tokens",
         "known_types",
         "looked_up_types",
+        # The text's questions answered by ear, before its words were seen (by_ear.py); NULL when none were.
+        "ear_right",
+        "ear_asked",
     ):
         if column not in readings_columns:
             conn.execute(f"ALTER TABLE readings ADD COLUMN {column} INTEGER")
@@ -2066,9 +2106,9 @@ def log_reading(conn: sqlite3.Connection, text_id: int, reading: Reading, now: d
         conn.execute(
             """INSERT INTO readings (text_id, logged_at, language, mode, rating, finished,
                    words_glossed, words_flagged, audio_speed, listen_only, seconds, check_right,
-                   check_asked, quiz_right, quiz_wrong, tokens, known_tokens, looked_up_tokens,
-                   known_types, looked_up_types)
-               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                   check_asked, quiz_right, quiz_wrong, ear_right, ear_asked, tokens, known_tokens,
+                   looked_up_tokens, known_types, looked_up_types)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
             (
                 text_id,
                 now.isoformat(),
@@ -2085,6 +2125,8 @@ def log_reading(conn: sqlite3.Connection, text_id: int, reading: Reading, now: d
                 reading.check_asked,
                 json.dumps(list(reading.quiz_right), ensure_ascii=False),
                 json.dumps(list(reading.quiz_wrong), ensure_ascii=False),
+                reading.ear_right,
+                reading.ear_asked,
                 *(
                     (
                         r.tokens,
@@ -2107,12 +2149,8 @@ def log_reading(conn: sqlite3.Connection, text_id: int, reading: Reading, now: d
 
 def reading_seconds(conn: sqlite3.Connection, start: datetime, end: datetime) -> int:
     """Seconds spent reading and listening between two times (naive UTC, the engine's clock), in
-    every language, as the app logged each session."""
-    row = conn.execute(
-        "SELECT COALESCE(SUM(MIN(seconds, ?)), 0) FROM readings WHERE logged_at >= ? AND logged_at < ?",
-        (MAX_SESSION_SECONDS, start.isoformat(), end.isoformat()),
-    ).fetchone()
-    return int(row[0])
+    every language, as the app logged each session, videos and episodes played included."""
+    return sum(reading_seconds_by_language(conn, start, end).values())
 
 
 def reading_seconds_by_language(
@@ -2123,8 +2161,11 @@ def reading_seconds_by_language(
     return {
         language: int(seconds)
         for language, seconds in conn.execute(
-            """SELECT x.language, SUM(MIN(r.seconds, ?)) FROM readings r JOIN texts x ON x.id = r.text_id
-               WHERE r.logged_at >= ? AND r.logged_at < ? GROUP BY x.language""",
+            """SELECT language, SUM(seconds) FROM (
+                 SELECT x.language, MIN(r.seconds, ?) AS seconds, r.logged_at AS at
+                   FROM readings r JOIN texts x ON x.id = r.text_id
+                 UNION ALL SELECT language, seconds, at FROM heard_media
+               ) WHERE at >= ? AND at < ? GROUP BY language""",
             (MAX_SESSION_SECONDS, start.isoformat(), end.isoformat()),
         )
         if seconds
@@ -2354,7 +2395,7 @@ def input_time(conn: sqlite3.Connection, since: datetime) -> list[InputTime]:
     time logged on texts read (`readings.seconds`), listening the time on texts played with their
     words hidden (`listen_only`) plus the length of each audio lesson played to the end
     (`lessons.heard_at`), plus each text heard again (`listens.seconds`; one sent by an app older
-    than that has none, and isn't counted). Only reports: nothing reads it to steer a text or grade a card."""
+    than that has none, and isn't counted) and the videos and episodes played (`heard_media`). Only reports: nothing reads it to steer a text or grade a card."""
     times: dict[str, list[int]] = {}
     last: dict[str, datetime] = {}
     for language, seconds, listen_only, logged_at, finished in conn.execute(
@@ -2378,6 +2419,11 @@ def input_time(conn: sqlite3.Connection, since: datetime) -> list[InputTime]:
         (since.isoformat(),),
     ):
         times.setdefault(language, [0, 0])[1] += min(int(seconds), MAX_SESSION_SECONDS)
+    for language, seconds in conn.execute(
+        "SELECT language, SUM(seconds) FROM heard_media WHERE at >= ? GROUP BY language",
+        (since.isoformat(),),
+    ):
+        times.setdefault(language, [0, 0])[1] += int(seconds)
     return [
         InputTime(language, reading, listening, last.get(language))
         for language, (reading, listening) in times.items()

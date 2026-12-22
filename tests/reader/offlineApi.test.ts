@@ -228,4 +228,18 @@ describe('withOffline: speaking time', () => {
     await down.api.logSpeaking(log);
     expect(down.held).toEqual([{ kind: 'speaking', log }]);
   });
+
+  it('does the same with the time an episode or a video played', async () => {
+    const heard = { language: 'pl' as const, kind: 'podcast' as const, seconds: 600, key: 'k2' };
+    const sent = setup();
+    await sent.api.logHeard(heard);
+    expect(sent.calls).toEqual(['POST /api/heard-media']);
+    const away = setup({ unreachable: true });
+    await away.api.logHeard(heard);
+    expect(away.calls).toEqual([]);
+    expect(away.held).toEqual([{ kind: 'heard', log: heard }]);
+    const down = setup({ server: 'down' });
+    await down.api.logHeard(heard);
+    expect(down.held).toEqual([{ kind: 'heard', log: heard }]);
+  });
 });

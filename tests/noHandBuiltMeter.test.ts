@@ -19,6 +19,7 @@ const EXEMPT: Record<string, string> = {
   'src/ui/reader/LessonScrubber.tsx': 'a scrubber to drag, with its own thumb',
   'src/ui/reader/LineScrubber.tsx': 'a scrubber to drag, with its own thumb',
   'src/ui/reader/ReadCastKind.tsx': 'a range between two marks on a slider',
+  'src/ui/reader/ReaderByEar.tsx': 'a line whose words are hidden, as long as the line, not a reading',
   'src/ui/reader/ReadInputTime.tsx': 'reading and listening stacked in one bar',
   'src/ui/WordsKnown.tsx': 'mature and young words stacked in one bar',
   'src/ui/reader/ReadLevel.tsx': 'a scale with marks at 90% and 98% that reach past the bar',

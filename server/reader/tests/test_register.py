@@ -1,6 +1,7 @@
 import pytest
 
 from franki_reader import lesson_writer, situations
+from franki_reader.corrections import kind_ask
 from franki_reader.generator import TextRequest, request_message
 from franki_reader.register import DEFAULT, LEVELS, instruction
 from franki_reader.situations import Conversation, feedback_system, play_intro
@@ -40,7 +41,9 @@ def test_a_scene_adds_its_register_to_the_other_persons_lines_and_the_feedback()
     casual = Conversation("th", "A cafe", None, (), register="casual")
     assert "Register for your lines" not in play_intro(plain)
     assert instruction("casual") in play_intro(casual)
-    assert feedback_system(plain) == situations.FEEDBACK_SYSTEM
+    assert feedback_system(plain) == situations.FEEDBACK_SYSTEM + kind_ask(
+        "pl", "each of the learner's lines"
+    )
     assert "casual register" in feedback_system(casual)
 
 

@@ -10,9 +10,11 @@ the routes not converted yet, and a route changed is a good time to convert it.
 """
 
 from franki_reader.routes import (
+    ability,
     audit,
     auto_prepare,
     books,
+    by_ear,
     cards,
     clips,
     cram_say,
@@ -50,6 +52,7 @@ from franki_reader.routes import (
 AREAS = (
     health,
     topics,
+    by_ear,
     own_texts,
     books,
     texts,
@@ -65,6 +68,7 @@ AREAS = (
     situations,
     lessons,
     level,
+    ability,
     cram_say,
     cram_themes,
     cram_words,

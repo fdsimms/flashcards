@@ -79,7 +79,7 @@ export const SETTINGS_ENTRIES: readonly SettingsEntry[] = [
   { id: 'deckRecordings', page: 'deck', label: 'Record audio', keywords: ['recordings', 'azure', 'voice'], route: DECK_OPTIONS_LIST },
   { id: 'deckNativeRecordings', page: 'deck', label: 'Native recordings', keywords: ['native speaker', 'lingua libre', 'wiktionary', 'commons', 'pronunciation'], route: DECK_OPTIONS_LIST },
 
-  { id: 'todayPlan', page: 'today', label: "Today's plan", keywords: ['plan', 'daily', 'minutes', 'goal', 'routine', 'week', 'extras', 'drills', 'cram'], route: '/today-plan' },
+  { id: 'todayPlan', page: 'today', label: "Today's plan", keywords: ['plan', 'daily', 'minutes', 'goal', 'routine', 'week', 'extras', 'drills', 'cram', 'easy text', 'listen first', 'by ear'], route: '/today-plan' },
   { id: 'weeklyTest', page: 'today', label: 'Weekly test', keywords: ['test', 'exam', 'quiz', 'grammar', 'fortnightly', 'every two weeks', 'listening', 'typing', 'questions'], route: '/weekly-test-settings' },
   { id: 'reminder', page: 'today', label: 'Study reminder', keywords: ['notification', 'daily'], route: '/reminder' },
   { id: 'vacation', page: 'today', label: 'Vacation mode', keywords: ['pause', 'break', 'away'], route: '/vacation' },
@@ -100,6 +100,7 @@ export const SETTINGS_ENTRIES: readonly SettingsEntry[] = [
   { id: 'thaiSize', page: 'decks', label: 'Thai text size', keywords: ['script', 'larger', 'bigger'], route: '/thai-text-size' },
   { id: 'furigana', page: 'decks', label: 'Furigana', keywords: ['kanji', 'reading', 'japanese', 'ruby'], route: '/furigana' },
   { id: 'scheduling', page: 'decks', label: 'Scheduling', keywords: ['next day starts', 'day start', 'rollover', 'learn ahead', 'time limit', 'timebox', 'review limit', 'parent limits', 'load balancer'], route: '/scheduling' },
+  { id: 'languages', page: 'decks', label: 'Languages', keywords: ['learning', 'maintaining', 'maintain', 'maintenance', 'pause a language', 'stop new cards', 'new cards', 'too many languages', 'easy text'], route: '/languages' },
   { id: 'timeBudget', page: 'decks', label: 'Daily time budget', keywords: ['minutes a day', 'time limit', 'new cards', 'daily goal', 'weight', 'share', 'languages', 'study time'], route: '/time-budget' },
   { id: 'noteTypes', page: 'decks', label: 'Note types', keywords: ['card types', 'templates', 'styling', 'css', 'front', 'back', 'models', 'layout'], route: '/note-types' },
   { id: 'checkDatabase', page: 'decks', label: 'Check database', keywords: ['check database', 'repair', 'fix', 'corrupt', 'integrity', 'problems'], route: '/check-database' },

@@ -25,7 +25,9 @@ import type { DeckSettings } from './types';
  *
  * A change to the total, a deck's weight or which decks are in it changes every deck's share, so each deck's
  * tuning is stamped with a key for the whole budget (`budgetKey`) and is current only while that key and the
- * study day match (`budgetTunedToday`).
+ * study day match (`budgetTunedToday`). A deck in a language being maintained (src/core/maintaining.ts) gets no
+ * new cards, so its reviews still take their minutes and the rest of the new card time goes to the other decks. That
+ * is part of the key too. Its own limit is left as it is, for when it's being learned again.
  */
 
 /** The weights Deck options and the budget screen offer. Stored as the number, so a later level needs no migration. */
@@ -62,9 +64,9 @@ export const inBudget = (settings: DeckSettings | undefined): boolean => setting
 /** Whether a deck's new card limit is set by a goal of its own or by the budget: either way Franki sets it each study day. */
 export const hasGoal = (settings: DeckSettings | undefined): boolean => settings?.dailyGoal !== undefined || inBudget(settings);
 
-/** A key for the whole budget as tunings were worked out for it: the total, what it holds to and every deck's weight. */
-export function budgetKey(b: TimeBudget): string {
-  const decks = [...b.decks].sort(([a], [c]) => (a < c ? -1 : a > c ? 1 : 0)).map(([deck, weight]) => `${deck}=${weight}`);
+/** A key for the whole budget as tunings were worked out for it: the total, what it holds to, every deck's weight and which of them are maintained. */
+export function budgetKey(b: TimeBudget, maintained: (deck: string) => boolean): string {
+  const decks = [...b.decks].sort(([a], [c]) => (a < c ? -1 : a > c ? 1 : 0)).map(([deck, weight]) => `${deck}=${weight}${maintained(deck) ? ' maintaining' : ''}`);
   // Left out for the default, so a tuning stamped before the average existed is still current.
   return [String(b.minutes), ...(b.fit === 'average' ? ['average'] : []), ...decks].join('|');
 }
@@ -78,8 +80,8 @@ export function parseBudgetMinutes(text: string): { minutes: number } | { error:
 }
 
 /** Whether every deck in the budget has been tuned today for the budget as it is now. */
-export function budgetTunedToday(budget: TimeBudget, settings: Map<string, DeckSettings>, now: Date, dayStartsAtHour: number): boolean {
-  const key = budgetKey(budget);
+export function budgetTunedToday(budget: TimeBudget, settings: Map<string, DeckSettings>, maintained: (deck: string) => boolean, now: Date, dayStartsAtHour: number): boolean {
+  const key = budgetKey(budget, maintained);
   const day = studyDayKey(now, dayStartsAtHour);
   return [...budget.decks.keys()].every((deck) => {
     const t = settings.get(deck)?.goalTuned;
@@ -127,13 +129,13 @@ export function* tuneBudgetSteps(input: BudgetInput): Generator<void, Map<string
   const { budget, now } = input;
   const h = input.collection.dayStartsAtHour;
   const total = budget.minutes;
-  const key = budgetKey(budget);
+  const key = budgetKey(budget, input.maintained);
   const skill = skillCardIds(input.notes, input.cards);
   const members = [...budget.decks].map(([deck, weight]) => {
     const { notes, cards, own } = deckSlice(input, deck);
     const answers = input.answers.filter((a) => own.has(a.cardId));
     const seconds = deckSeconds(input.answers, own, skill, now, h);
-    return { deck, weight, base: { ...input, notes, cards } as GoalBase, rate: passRate(answers, now, h), seconds, ceiling: newCardCeiling(cards, total, seconds, total) };
+    return { deck, weight, base: { ...input, notes, cards } as GoalBase, rate: passRate(answers, now, h), seconds, ceiling: input.maintained(deck) ? 0 : newCardCeiling(cards, total, seconds, total) };
   });
   const results = new Map<string, GoalResult>();
   if (!members.length) return results;
@@ -173,6 +175,7 @@ export function* tuneBudgetSteps(input: BudgetInput): Generator<void, Map<string
       results.set(m.deck, {
         unit: 'minutes', ...averaged, seconds: m.seconds, budget: key, day: studyDayKey(now, h), goal: total, value: limitAt(m, lambda),
         newToday: r.newToday, loads: r.loads.map((v) => Math.round(v * 10) / 10), ...(r.cardLoads ? { cardLoads: r.cardLoads } : {}), over,
+        ...(input.maintained(m.deck) ? { maintained: true as const } : {}),
       });
     }
     return results;

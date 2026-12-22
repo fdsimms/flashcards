@@ -1,11 +1,12 @@
 """A study week, for the app's weekly review (src/core/week.ts; docs/read-and-listen/architecture.md,
 "Weekly review"): time spent reading, listening and speaking in a language over [start, end), and
 what went wrong most: the reasons given on Again and Forms practice misses (sent by the phone,
-`add_misses`), grammar drills and the journal. Speaking time and the phone's misses are kept for it
+`add_misses`), grammar drills, the journal, and what Situations and Sentences corrected. Speaking time and the phone's misses are kept for it
 alone; the rest is read from what's already kept."""
 
 import sqlite3
 from collections import Counter
+from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import UTC, datetime
 
@@ -96,9 +97,21 @@ def log_speaking(
         )
 
 
+def log_heard(
+    conn: sqlite3.Connection, language: Code, kind: str, seconds: int, key: str, now: datetime
+) -> None:
+    """Keeps time a video or an episode played; one already kept under `key` is kept once."""
+    with conn:
+        conn.execute(
+            "INSERT OR IGNORE INTO heard_media (language, kind, seconds, at, key) VALUES (?, ?, ?, ?, ?)",
+            (language, kind, seconds, now.isoformat(), key),
+        )
+
+
 def week_time(conn: sqlite3.Connection, language: Code, start: datetime, end: datetime) -> WeekTime:
     """Seconds spent in [start, end), as /api/input-time counts reading and listening (a text heard
-    without reading it, an audio lesson heard to the end, a text heard again), and speaking."""
+    without reading it, an audio lesson heard to the end, a text heard again, a video or an episode
+    played), and speaking."""
     window = (start.isoformat(), end.isoformat(), language)
     reading = listening = 0
     for listen_only, seconds in conn.execute(
@@ -120,11 +133,16 @@ def week_time(conn: sqlite3.Connection, language: Code, start: datetime, end: da
            WHERE l.seconds IS NOT NULL AND l.listened_at >= ? AND l.listened_at < ? AND x.language = ?""",
         (MAX_SESSION_SECONDS, *window),
     ).fetchone()
+    (media,) = conn.execute(
+        "SELECT COALESCE(SUM(seconds), 0) FROM heard_media WHERE at >= ? AND at < ? AND language = ?",
+        window,
+    ).fetchone()
     (speaking,) = conn.execute(
         "SELECT COALESCE(SUM(seconds), 0) FROM speaking WHERE at >= ? AND at < ? AND language = ?",
         window,
     ).fetchone()
-    return WeekTime(reading, listening + int(lessons) // 1000 + int(again), int(speaking))
+    heard = listening + int(lessons) // 1000 + int(again) + int(media)
+    return WeekTime(reading, heard, int(speaking))
 
 
 def _utc(text: str) -> datetime | None:
@@ -165,12 +183,35 @@ def journal_misses(
     conn: sqlite3.Connection, language: Code, start: datetime, end: datetime
 ) -> list[JournalMisses]:
     """The journal's corrections in [start, end), counted by kind (a case ending by its case), most first."""
-    out = []
-    for grp, kind, count in conn.execute(
+    rows = conn.execute(
         """SELECT grp, kind, COUNT(*) FROM journal_mistakes WHERE language = ? AND at >= ? AND at < ?
            GROUP BY grp, kind""",
         (language, start.isoformat(), end.isoformat()),
-    ):
+    )
+    return _by_kind(rows)
+
+
+def correction_misses(
+    conn: sqlite3.Connection, language: Code, start: datetime, end: datetime
+) -> dict[str, list[JournalMisses]]:
+    """What Situations and Sentences corrected in [start, end) (corrections.py), by where it was made,
+    each counted as the journal's are."""
+    window = (language, start.isoformat(), end.isoformat())
+    return {
+        source: _by_kind(
+            conn.execute(
+                """SELECT grp, kind, COUNT(*) FROM corrections
+                   WHERE source = ? AND language = ? AND at >= ? AND at < ? GROUP BY grp, kind""",
+                (source, *window),
+            )
+        )
+        for source in ("situations", "sentences")
+    }
+
+
+def _by_kind(rows: Iterable[tuple[str, str, int]]) -> list[JournalMisses]:
+    out = []
+    for grp, kind, count in rows:
         case = grp[5:] if grp.startswith("case:") else None
         point = kind if kind not in journal.GENERAL and kind in grammar.POINTS else None
         out.append(JournalMisses(grp, journal.kind_name(kind, case), point, int(count)))

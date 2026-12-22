@@ -271,6 +271,7 @@ def test_feedback_keeps_the_learners_lines_and_words_worth_adding() -> None:
             "note": "Mango is มะม่วง.",
             "heard": "ขอ มะม่วง ครับ",
             "meant": "I would like mango.",
+            "mistake": None,
         },
         # A reading that is only the line again is dropped, and a missing `meant` is empty.
         {
@@ -280,6 +281,7 @@ def test_feedback_keeps_the_learners_lines_and_words_worth_adding() -> None:
             "note": "Fine.",
             "heard": "",
             "meant": "",
+            "mistake": None,
         },
     ]
     assert [w["word"] for w in cleaned["words"]] == ["มะม่วง", "ทุเรียน"]
@@ -517,9 +519,11 @@ def test_feedback_is_cleaned_and_its_cost_kept() -> None:
                 "note": "Good.",
                 "heard": "",
                 "meant": "",
+                "mistake": None,
             }
         ],
         "words": [],
+        "kept": 0,
     }
     only_theirs = {"language": "th", "scene": SCENE, "roles": roles, "lines": lines[:1]}
     assert app.post("/api/situations/feedback", json=only_theirs, headers=AUTH).status_code == 422

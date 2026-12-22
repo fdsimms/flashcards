@@ -36,6 +36,8 @@ export interface CourseUnit {
   id: string;
   /** As Today's card names it: "At a café". */
   title: string;
+  /** What the learner can do by the unit's end, starting with the verb: "Order food at a stall, say what you want". Said on the course card and checked off on Your level once the unit's check is passed. */
+  goal: string;
   /** The CEFR level the unit belongs to, for "A1 done" once every unit of it is. */
   level: 'A1' | 'A2';
   /** A Situations scene for it, in a few words. */
