@@ -31,6 +31,8 @@ describe('a noun in an English sentence', () => {
     ['favorite', word('banana', 'food', 'count'), 'The banana is my favorite.'],
     ['need', word('a table', 'thing', 'count'), 'I want the table.'],
     ['i-have-a', word('an umbrella', 'thing', 'count'), 'I have an umbrella.'],
+    ['i-am-a', word('teacher (male)', 'person', 'count'), "I'm a teacher."],
+    ['is-it', word('orange (color)', 'quality'), 'Is it orange?'],
     ['work-at', word('office', 'place', 'count'), 'I work at an office.'],
     ['where-is', word('Bangkok', 'place', 'name'), 'Where is Bangkok?'],
     ['last', word('week', 'time', 'count'), 'Last week.'],
