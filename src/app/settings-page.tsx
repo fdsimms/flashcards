@@ -2,7 +2,9 @@ import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import React from 'react';
 import { dailyTasksSummary } from '../reader/dailyTasks';
 import { settingsPage } from '../core/settingsPages';
+import { NONE_MAINTAINED } from '../core/maintaining';
 import { useApp } from '../ui/AppContext';
+import { useMaintaining } from '../ui/maintainingPref';
 import { LessonSettingsRows } from '../ui/reader/LessonSettingsRows';
 import { SettingsPage } from '../ui/SettingsPage';
 import { useNarrator } from '../ui/useNarrator';
@@ -16,6 +18,7 @@ export default function SettingsPageRoute() {
   const { repo, reader } = useApp();
   const narrator = useNarrator();
   const particle = useParticle();
+  const maintaining = useMaintaining() ?? NONE_MAINTAINED;
   const info = settingsPage(page);
   const open = (route: string) => router.push(route as never);
   if (!info) return <Redirect href="/settings" />;
@@ -25,7 +28,7 @@ export default function SettingsPageRoute() {
       setting={setting}
       repo={repo}
       readerOn={!!reader.api}
-      dailySummary={dailyTasksSummary(reader.settings)}
+      dailySummary={dailyTasksSummary(reader.settings, maintaining)}
       lessonRows={(
         <LessonSettingsRows
           readerOn={!!reader.api}

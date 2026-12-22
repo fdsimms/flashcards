@@ -2,9 +2,11 @@ import { useFocusEffect } from 'expo-router';
 import React, { useCallback, useRef, useState } from 'react';
 import { ScrollView } from 'react-native';
 import { ApiError, type Api, type DailyTaskMode, type GlossLanguage, type Settings, type SettingsChange } from '../../reader/api';
-import { clampRotateCount, DAILY_MODES, dailyModeOf, ROTATE_COUNT_RANGE } from '../../reader/dailyTasks';
+import { NONE_MAINTAINED } from '../../core/maintaining';
+import { clampRotateCount, DAILY_MODES, dailyModeOf, NO_TASKS_WHILE_MAINTAINING, noTasksIn, ROTATE_COUNT_RANGE } from '../../reader/dailyTasks';
 import { flaggedName, TEXT_LANGUAGE_ORDER } from '../../reader/languages';
 import { ErrorNote, Group, Help, Loading, Screen, Section, SECTION_GAP } from '../kit';
+import { useMaintaining } from '../maintainingPref';
 import { PickerRow, StepperRow } from '../SettingRows';
 import { readable, space } from '../theme';
 
@@ -24,6 +26,7 @@ export function ReadDailyTasks({ api, onSettings }: {
   /** The settings as the server has them, each time they load or change. */
   onSettings: (settings: Settings) => void;
 }) {
+  const maintaining = useMaintaining() ?? NONE_MAINTAINED;
   const [settings, setSettings] = useState<Settings | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
@@ -110,6 +113,7 @@ export function ReadDailyTasks({ api, onSettings }: {
                   <PickerRow
                     key={language}
                     label={flaggedName(language)}
+                    hint={noTasksIn(maintaining, language) ? NO_TASKS_WHILE_MAINTAINING : undefined}
                     options={MODE_OPTIONS}
                     value={dailyModeOf(settings, language)}
                     onChange={(mode) => { if (mode !== MIXED) change({ daily_tasks: { [language]: mode } }); }}

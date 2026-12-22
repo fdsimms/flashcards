@@ -14,6 +14,10 @@ read. A rotating language read to the end today counts as
 one of today's turns, whether or not it was the one picked, and once the turns are filled by what was
 read, a pick still unread is dropped: a day has `rotate_count` rotation tasks, not one more.
 
+A language being maintained (Settings, Languages; status.py `maintained_languages`) is Off whatever its
+mode says: Today's plan brings it an easy text every two weeks instead. Its own mode is kept, so it
+comes back as it was once the language is being learned again.
+
 The picks are kept for the study day (`store.load_read_plan`), so the list stays the same as texts
 are read and written, and changing the count mid-day never takes a language away."""
 
@@ -107,14 +111,21 @@ def today(
     readings: list[Reading],
     settings: store.Settings,
     day_start: datetime,
+    maintained: frozenset[str],
 ) -> list[Entry]:
-    """`plan` for the study day starting at naive-UTC `day_start`, keeping its rotating picks."""
+    """`plan` for the study day starting at naive-UTC `day_start`, keeping its rotating picks. The
+    languages in `maintained` get no task."""
     saved_day, picked = store.load_read_plan(conn)
     if saved_day != day_start:
         picked = []
+    modes: dict[str, Mode] = {
+        code: mode for code, mode in settings.daily_tasks.items() if mode in MODES
+    }
+    for code in maintained:
+        modes[code] = "off"
     entries = plan(
         readings,
-        {code: mode for code, mode in settings.daily_tasks.items() if mode in MODES},
+        modes,
         settings.daily_rotate_count,
         day_start,
         picked,

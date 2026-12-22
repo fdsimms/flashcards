@@ -8,6 +8,10 @@ from franki_reader.read_plan import Reading, plan
 DAY = datetime(2026, 11, 19, 9, 0)  # the study day began at 4 AM Eastern, naive UTC
 
 
+# No language is being maintained.
+NONE: frozenset[str] = frozenset()
+
+
 def lang(code: str, name: str, waiting: int = 1, days_ago: float | None = None) -> Reading:
     """A language, last read `days_ago` days before the day began (negative: since it began)."""
     last = None if days_ago is None else DAY - timedelta(days=days_ago)
@@ -120,14 +124,14 @@ def test_today_keeps_its_picks_across_reads_and_forgets_them_on_a_new_day() -> N
     conn = store.connect(":memory:")
     settings = store.Settings()
     langs = [lang("pl", "Polish", days_ago=6), lang("es", "Spanish", days_ago=3)]
-    assert codes(read_plan.today(conn, langs, settings, DAY)) == ["pl"]
+    assert codes(read_plan.today(conn, langs, settings, DAY, NONE)) == ["pl"]
     # Polish gets read to the end, then Spanish's turn would come: it doesn't, the day already has its one.
     after = [lang("pl", "Polish", days_ago=-0.2), langs[1]]
-    assert codes(read_plan.today(conn, after, settings, DAY)) == ["pl"]
+    assert codes(read_plan.today(conn, after, settings, DAY, NONE)) == ["pl"]
     assert store.load_read_plan(conn) == (DAY, ["pl"])
     # The next study day starts again from what was read.
     tomorrow = DAY + timedelta(days=1)
-    assert codes(read_plan.today(conn, after, settings, tomorrow)) == ["es"]
+    assert codes(read_plan.today(conn, after, settings, tomorrow, NONE)) == ["es"]
 
 
 def test_german_read_last_night_is_not_picked_before_languages_read_longer_ago() -> None:
@@ -139,3 +143,21 @@ def test_german_read_last_night_is_not_picked_before_languages_read_longer_ago()
         lang("es", "Spanish", waiting=1, days_ago=6),
     ]
     assert codes(plan(langs, {}, 1, DAY, [])) == ["el"]
+
+
+def test_a_language_being_maintained_gets_no_task_and_its_turn_goes_to_the_next() -> None:
+    conn = store.connect(":memory:")
+    settings = store.Settings(daily_tasks={"th": "daily"})
+    langs = [
+        lang("th", "Thai", days_ago=1),
+        lang("pl", "Polish", days_ago=6),
+        lang("es", "Spanish", days_ago=3),
+    ]
+    assert codes(read_plan.today(conn, langs, settings, DAY, NONE)) == ["th", "pl"]
+    # Set to Maintaining during the day: Polish's task goes, and Spanish takes the turn. Every day
+    # languages are left out the same way.
+    assert codes(read_plan.today(conn, langs, settings, DAY, frozenset({"pl"}))) == ["th", "es"]
+    assert codes(read_plan.today(conn, langs, settings, DAY, frozenset({"pl", "th"}))) == ["es"]
+    # Its own mode was never changed.
+    tomorrow = DAY + timedelta(days=1)
+    assert codes(read_plan.today(conn, langs, settings, tomorrow, NONE)) == ["th", "pl"]

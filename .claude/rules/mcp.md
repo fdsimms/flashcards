@@ -26,7 +26,7 @@ and never the server's files, so searches, note adds, scheduling and sync behave
   exception reaches the model as a bare "Error executing tool". Batch tools report each item's
   result or reason rather than failing the whole call.
 - **Languages being maintained are read, never set** (`maintained_languages` in `tools.py`; `src/core/maintaining.ts`): the hourly
-  skill card job leaves their decks out, `skill_cards` and `get_progress_gates` report them. `study_next` still offers their new
+  skill card job leaves their decks out, `skill_cards`, `get_progress_gates` and `daily_reading_tasks` report them. `study_next` still offers their new
   cards, as it does past a gate, since it follows Anki's queue.
 - **Studying follows Anki's queue**: Anki only answers the card at the top of it, so `rate_card`
   checks that first, and the server instructions tell Claude to show the answer and get the user's

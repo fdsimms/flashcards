@@ -139,7 +139,8 @@ def register(server: MCPServer, client: ReaderClient) -> None:
         every language's `mode` (Every day = "daily", "rotate" or "off", Settings, Daily reading
         tasks), texts `waiting` and `last_read_at`. A rotating language is picked only once it has
         a text waiting or has been read before, and a rotating language read today fills one of
-        the day's turns. `day_ends_at` is when the study day turns over."""
+        the day's turns. A language with `maintaining` true (Settings, Languages) gets no task
+        whatever its mode. `day_ends_at` is when the study day turns over."""
         status = await get("/api/status")
         settings = await get("/api/settings")
         modes = settings.get("daily_tasks", {})
@@ -154,6 +155,7 @@ def register(server: MCPServer, client: ReaderClient) -> None:
                     "mode": modes.get(x["language"]),
                     "waiting": x["waiting"],
                     "last_read_at": x["last_read_at"],
+                    "maintaining": x.get("maintaining", False),
                 }
                 for x in status.get("read_and_listen_languages", [])
             ],
