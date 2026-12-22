@@ -1,0 +1,75 @@
+import { describe, expect, it } from 'vitest';
+import { englishNounOf, englishNounTagOf, type EnglishNoun } from '../../src/tools/englishNouns';
+import { FRAMES, fillersFor, frameSaying, frameView, type FrameCategory, type FrameFiller } from '../../src/tools/frames';
+
+const word = (meaning: string, category: FrameCategory, noun?: EnglishNoun): FrameFiller => ({ id: meaning, text: 'x', meaning, categories: [category], ...(noun ? { noun } : {}) });
+/** The English of a frame with a word, or null when the frame doesn't take it. */
+const english = (frame: string, w: FrameFiller): string | null =>
+  fillersFor([w], frameSaying('th', frame)!).length ? frameView('th', { frame, filler: w })!.english : null;
+
+describe('a noun in an English sentence', () => {
+  it('is left out until its note says what kind of noun it is', () => {
+    for (const frame of ['do-you-have', 'where-is', 'i-have-a']) expect(english(frame, word('book', 'thing'))).toBeNull();
+  });
+
+  it.each([
+    ['do-you-have', word('book', 'thing', 'count'), 'Do you have any books?'],
+    ['do-you-have', word('sand', 'thing', 'mass'), 'Do you have any sand?'],
+    ['i-have-a', word('umbrella', 'thing', 'count'), 'I have an umbrella.'],
+    ['i-have-a', word('sand', 'thing', 'mass'), null],
+    ['i-have-a', word('socks', 'thing', 'plural'), null],
+    ['on-the-table', word('socks', 'thing', 'plural'), null],
+    ['i-am-a', word('older sister', 'person', 'count'), "I'm an older sister."],
+    ['i-am-a', word('family', 'person', 'group'), null],
+    ['i-am-a', word('siblings', 'person', 'plural'), null],
+    ['i-have-a', word('family', 'person', 'group'), 'I have a family.'],
+    ['visit', word('doctor', 'person', 'count'), "I'm going to see the doctor."],
+    ['miss', word('siblings', 'person', 'plural'), 'I miss my siblings.'],
+    ['miss', word('mother', 'person', 'count'), 'I miss my mother.'],
+    ['like', word('banana', 'food', 'count'), 'I like bananas.'],
+    ['like', word('rice', 'food', 'mass'), 'I like rice.'],
+    ['favorite', word('banana', 'food', 'count'), 'The banana is my favorite.'],
+    ['need', word('a table', 'thing', 'count'), 'I want the table.'],
+    ['i-have-a', word('an umbrella', 'thing', 'count'), 'I have an umbrella.'],
+    ['work-at', word('office', 'place', 'count'), 'I work at an office.'],
+    ['where-is', word('Bangkok', 'place', 'name'), 'Where is Bangkok?'],
+    ['last', word('week', 'time', 'count'), 'Last week.'],
+    ['since', word('week', 'time', 'count'), 'Since last week.'],
+    ['since', word('Monday', 'time', 'name'), 'Since Monday.'],
+  ] as const)('%s: %o', (frame, w, expected) => {
+    expect(english(frame, w)).toBe(expected);
+  });
+
+  it("never says \"a\" before a vowel, or an article with no word after it, in any of the app's frames", () => {
+    const meanings: [string, EnglishNoun][] = [['apple', 'count'], ['water', 'mass'], ['pants', 'plural'], ['family', 'group'], ['Osaka', 'name']];
+    for (const f of FRAMES) for (const category of f.slot) for (const [meaning, noun] of meanings) {
+      const said = frameSaying('th', f.id) && english(f.id, word(meaning, category, noun));
+      if (said) expect(said, f.id).not.toMatch(/\ba [aeio]|\b(a|the|any) (the|a|an|any)\b|\ba (water|pants|Osaka)\b/i);
+    }
+  });
+});
+
+describe('a verb in an English sentence', () => {
+  it('keeps the word that is part of it', () => {
+    expect(english('okay-then', word('to check in', 'task'))).toBe("I'll check in, okay?");
+    expect(english('could-you', word('to wait for', 'action'))).toBe('Could you wait?');
+  });
+
+  it('is an -ing form after a preposition', () => {
+    expect(english('sick-of', word('to swim', 'activity'))).toBe("I'm sick of swimming.");
+  });
+
+  it("is left out when it says \"one's\" and has no phrase of its own", () => {
+    expect(english('like', word("to be on one's phone", 'activity'))).toBeNull();
+    expect(english('like', { ...word("to be on one's phone", 'activity'), english: 'being on my phone' })).toBe('I like being on my phone.');
+  });
+});
+
+describe('the en:: tag', () => {
+  it('is read whatever its case, and written only for a kind there is', () => {
+    expect(englishNounOf(['cat::food', 'EN::Mass'])).toBe('mass');
+    expect(englishNounOf(['eng::some_water'])).toBeUndefined();
+    expect(englishNounTagOf('count')).toBe('en::count');
+    expect(englishNounTagOf('')).toBeUndefined();
+  });
+});
