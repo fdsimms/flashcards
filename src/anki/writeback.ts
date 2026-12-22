@@ -319,6 +319,11 @@ export function revlogParams(r: AnkiRevlogRow): number[] {
  * stamp with the server's to decide whether anything changed, so without it an answer never syncs.
  */
 export const COL_MODIFIED_SQL = 'UPDATE col SET mod = ?';
+/**
+ * Marks a change only a full sync can carry, with the time it was made. Always past the last sync (`ls`, the
+ * server's clock, which this phone's can be behind), so `unsentEdits` can tell it was made here since.
+ */
+export const SCHEMA_CHANGED_SQL = 'UPDATE col SET scm = MAX(?, ls + 1)';
 
 /**
  * Buries a card until the next day as Anki's scheduler does when a sibling is answered: queue -2

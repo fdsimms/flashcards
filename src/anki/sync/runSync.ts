@@ -12,7 +12,7 @@ import { failureText } from '../../core/failure';
  *
  * A full sync replaces one side with the other. Franki only asks when it has to:
  * - Franki has no collection yet, or has nothing of its own the server lacks (no unsent answers,
- *   and no notes or cards changed here and not sent): download, since nothing is lost. This is the first sync after setting the server up. Not when
+ *   and nothing else changed here and not sent, `ankiUnsentEdits`): download, since nothing is lost. This is the first sync after setting the server up. Not when
  *   the kept collection has deck or note type changes of its own (`local`), which a download drops.
  * - The server has no collection yet: upload Franki's.
  * - Otherwise one side's changes will be lost, so the person chooses (or cancels).
@@ -23,7 +23,7 @@ export interface FullSyncQuestion {
   downloadOk: boolean;
   /** Answers given in Franki that aren't on the server yet: what a download would lose. */
   unsent: number;
-  /** Other changes made in Franki and not on the server yet (notes, deletions, card states), which a download loses too. */
+  /** Other changes made in Franki and not on the server yet (`ankiUnsentEdits`), which a download loses too. */
   edits: number;
   reason: 'schema' | 'sanity' | 'local';
 }
@@ -41,7 +41,7 @@ export interface SyncDeps {
   /** Runs `fn` on a connection of its own to the kept collection (inside `lock`). */
   withCollection<T>(fn: (db: SyncDb) => Promise<T>): Promise<T>;
   unsentAnswers(): Promise<number>;
-  /** Notes, deletions and card changes made here and not on the server yet. */
+  /** Changes made here and not on the server yet, besides answers. */
   unsentEdits(): Promise<number>;
   /** Replaces the kept collection with the server's, then refreshes Franki's decks from it. */
   download(): Promise<void>;
@@ -234,7 +234,7 @@ export function fullSyncPrompt(q: FullSyncQuestion): { title: string; message: s
   }[q.reason];
   const lost = [
     q.unsent ? count(q.unsent, 'answer', 'answers') : '',
-    q.edits ? count(q.edits, 'other change', 'other changes') + ' (notes added, edited or deleted, cards suspended, buried or flagged)' : '',
+    q.edits ? count(q.edits, 'other change', 'other changes') + ' (to notes, cards, decks, deck options, note types or settings)' : '',
   ].filter(Boolean);
   const loss = lost.length
     ? ` Downloading loses ${lost.join(' and ')} made in Franki that ${q.unsent + q.edits === 1 ? "isn't" : "aren't"} on the server yet. Uploading replaces what Anki on your other devices has.`

@@ -43,12 +43,19 @@ export const keptSql = (schema = 'anki') => ({
   colModified: COL_MODIFIED_SQL.replace('UPDATE col', `UPDATE ${schema}.col`),
   unsentSince: `SELECT COUNT(*) AS n FROM ${schema}.revlog WHERE id > ? AND usn = -1`,
   // Changes made here and not on the server yet, besides answers: notes added, edited or deleted,
-  // cards suspended, buried, flagged or deleted, decks made, renamed, collapsed or studied in. A sync sets their
-  // usn; only a full download drops them. (Decks NOT INDEXED: their name index needs Anki's collation.)
+  // cards suspended, buried, flagged or deleted, decks made, renamed, collapsed or studied in, presets, note
+  // types, settings kept in the config, and a change only a full sync carries (`SCHEMA_CHANGED_SQL`). A sync sets their
+  // usn; only a full download drops them. (NOT INDEXED: the name indexes need Anki's collation.) Left out: tags,
+  // which can't be read without it and are only added with a note that's counted, and the next new card's
+  // position, which moves with a note or card that's counted.
   unsentEdits: `SELECT (SELECT COUNT(*) FROM ${schema}.notes WHERE usn = -1)`
     + ` + (SELECT COUNT(*) FROM ${schema}.graves WHERE usn = -1)`
     + ` + (SELECT COUNT(*) FROM ${schema}.decks NOT INDEXED WHERE usn = -1)`
-    + ` + (SELECT COUNT(*) FROM ${schema}.cards WHERE usn = -1 AND id NOT IN (SELECT cid FROM ${schema}.revlog WHERE usn = -1)) AS n`,
+    + ` + (SELECT COUNT(*) FROM ${schema}.cards WHERE usn = -1 AND id NOT IN (SELECT cid FROM ${schema}.revlog WHERE usn = -1))`
+    + ` + (SELECT COUNT(*) FROM ${schema}.deck_config NOT INDEXED WHERE usn = -1)`
+    + ` + (SELECT COUNT(*) FROM ${schema}.notetypes NOT INDEXED WHERE usn = -1)`
+    + ` + (SELECT COUNT(*) FROM ${schema}.config WHERE usn = -1 AND KEY <> 'nextPos')`
+    + ` + (SELECT scm > ls FROM ${schema}.col) AS n`,
   revlogUsn: `SELECT usn FROM ${schema}.revlog WHERE id = ?`,
   revlogSince: `SELECT id, cid, ease, ivl, lastIvl, time, type FROM ${schema}.revlog WHERE id >= ? ORDER BY id`,
   // Every deck, for the deck list, which shows a deck with no cards too. Read by scanning, so no collation is needed.

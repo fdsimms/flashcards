@@ -538,14 +538,21 @@ export async function prepareForUpload(db: SyncDb, now: () => number = Date.now)
     // without which the table can't be written; Franki never marks a tag as changed anyway.
     for (const t of ['deck_config', 'decks', 'notetypes']) await db.run(`UPDATE ${t} SET usn = 0 WHERE usn != 0`);
     if (await hasUnicase(db)) await db.run('UPDATE tags SET usn = 0 WHERE usn != 0');
+    // Anki leaves these marked. No sync reads a config row's usn, but `unsentEdits` counts it as a change to send.
+    await db.run('UPDATE config SET usn = 0 WHERE usn = -1');
     const ms = now();
     await db.run('UPDATE col SET usn = usn + 1, scm = ?, ls = ?', ms, ms);
   });
 }
 
-/** After a full download (rslib's `full_download`): the collection counts as synced as it stands. */
+/**
+ * After a full download (rslib's `full_download`): the collection counts as synced as it stands. A collection
+ * another device uploaded comes with its config rows still marked unsent, and with a schema time from that
+ * device's clock, which can be ahead of the server's. Neither is a change made here, as `unsentEdits` would count it.
+ */
 export async function markDownloaded(db: SyncDb): Promise<void> {
-  await db.run('UPDATE col SET ls = mod');
+  await db.run('UPDATE config SET usn = 0 WHERE usn = -1');
+  await db.run('UPDATE col SET ls = MAX(mod, scm)');
 }
 
 /** Downloads the server's whole collection (`sync/download`), streamed to `write` as it arrives. */

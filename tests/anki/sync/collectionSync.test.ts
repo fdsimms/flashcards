@@ -3,11 +3,14 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { SyncClient, type HttpPost } from '../../../src/anki/sync/client';
+import { keptSql } from '../../../src/anki/attachedSql';
 import { setAnkiDeckCollapsed } from '../../../src/anki/deckWrites';
 import { setAnkiNoteTypeLook } from '../../../src/anki/notetypeWrites';
+import { addAnkiPreset, removeAnkiPreset } from '../../../src/anki/presetEdits';
 import { setAnkiPresetMore } from '../../../src/anki/presetWrites';
+import { SCHEMA_CHANGED_SQL } from '../../../src/anki/writeback';
 import { deckConfigJson } from '../../../src/anki/sync/deckConfigRow';
-import { prepareForUpload, syncCollection } from '../../../src/anki/sync/collectionSync';
+import { markDownloaded, prepareForUpload, syncCollection } from '../../../src/anki/sync/collectionSync';
 import type { CardEntry, SyncMeta } from '../../../src/anki/sync/protocol';
 import { zstdUnwrap, zstdWrap } from '../../../src/anki/zstd';
 import { nodeSyncDb } from '../../support/syncDb';
@@ -270,6 +273,56 @@ describe('syncing the kept collection', () => {
       await prepareForUpload(db, () => NOW);
     }
     expect(await dump(a)).toEqual(await dump(b));
+  });
+});
+
+describe.skipIf(!unicaseExtension())('changes a full download would lose (unsentEdits)', () => {
+  const unsent = async (db: Awaited<ReturnType<typeof collection>>) => Number((await db.first<{ n: number }>(keptSql('main').unsentEdits))!.n);
+  const synced = async () => {
+    const db = await collection({ unicase: true });
+    // Local first, so the config is sent too, as after most days' study.
+    await db.run("UPDATE config SET usn = -1");
+    await db.run('UPDATE col SET mod = mod + 5000');
+    const col = await colRow(db);
+    await syncCollection(db, fakeServer(quietRoutes({ mod: col.mod - 3000, scm: col.scm })).client, () => NOW);
+    return db;
+  };
+
+  it('are none after a sync, an upload or a download', async () => {
+    const db = await synced();
+    expect(await unsent(db)).toBe(0);
+    await db.run('UPDATE config SET usn = -1');
+    await prepareForUpload(db, () => NOW + 1000);
+    expect(await unsent(db)).toBe(0);
+    // As the server hands on a collection Anki uploaded: its config rows still marked, its schema time from a clock ahead.
+    await db.run('UPDATE config SET usn = -1');
+    await db.run('UPDATE col SET ls = 0, scm = mod + 5000');
+    await markDownloaded(db);
+    expect(await unsent(db)).toBe(0);
+  });
+
+  it('count a preset\'s options, a note type\'s look, a setting, and a preset removed that no deck used', async () => {
+    const now = new Date(NOW + 60_000);
+    const preset = await synced();
+    await setAnkiPresetMore(preset, 1, { newMix: 1 }, now);
+    expect(await unsent(preset)).toBe(1);
+    const look = await synced();
+    await look.run('UPDATE notetypes SET usn = -1 WHERE id = (SELECT MIN(id) FROM notetypes)');
+    expect(await unsent(look)).toBe(1);
+    const setting = await synced();
+    await setting.run("INSERT OR REPLACE INTO config (KEY, usn, mtime_secs, val) VALUES ('rollover', -1, 0, ?)", new TextEncoder().encode('5'));
+    expect(await unsent(setting)).toBe(1);
+    const removed = await synced();
+    const id = (await addAnkiPreset(removed, 'Spare', null, now))!;
+    await removed.run('UPDATE deck_config SET usn = 0');
+    await removeAnkiPreset(removed, id, { reschedule: false, today: 0, nextDayStartSecs: 0 }, now);
+    expect(await unsent(removed)).toBe(1);
+  });
+
+  it('count a schema change made on a phone whose clock is behind the server\'s', async () => {
+    const db = await synced();
+    await db.run(SCHEMA_CHANGED_SQL, NOW - 60_000);
+    expect(await unsent(db)).toBe(1);
   });
 });
 

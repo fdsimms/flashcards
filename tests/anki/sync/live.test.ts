@@ -2,6 +2,7 @@ import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync,
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { keptSql } from '../../../src/anki/attachedSql';
 import { buildExport } from '../../../src/anki/collection';
 import { deckAndParents, studiedDelta, withStudied, type DeckStatsRow } from '../../../src/anki/deckStats';
 import { decodeMessage, int, uint } from '../../../src/anki/protobuf';
@@ -196,6 +197,11 @@ function franki(server: AnkiServer, collated: boolean) {
         return { doomedNote: doomed.nid };
       });
     },
+    /** What the app would say a full download loses (ankiUnsentEdits), on a connection without the collation, as the app's own is. */
+    async unsentEdits() {
+      const db = await nodeSyncDb(kept);
+      try { return Number((await db.first<{ n: number }>(keptSql('main').unsentEdits))!.n); } finally { db.close(); }
+    },
     /** The rows sync-device.py's dump returns, read with Node's SQLite and Anki's collation. */
     async dump() {
       const db = await sqliteWithUnicase(kept);
@@ -252,6 +258,8 @@ for (const collated of [true, false]) {
       phone.run('sync');
       expect(normalized(await me.dump(), tables)).toEqual(normalized(phone.run('dump').dump as Dump, tables));
       expect(ankiIntegrity(me.kept)).toEqual(['ok']);
+      // All of it is on the server, so a download would lose nothing.
+      expect(await me.unsentEdits()).toBe(0);
     };
 
     beforeAll(async () => {

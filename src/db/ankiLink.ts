@@ -74,8 +74,8 @@ export interface SyncSettings {
 export interface AnkiLink {
   ankiStatus(): Promise<AnkiStatus>;
   /**
-   * Notes, deletions and card changes in the kept collection that a sync hasn't sent yet, besides
-   * answers (`ankiStatus().unsent`): what a full download would also lose. Read only for sync,
+   * Changes in the kept collection that a sync hasn't sent yet (notes, deletions, cards, decks, presets,
+   * note types, settings, a change only a full sync carries), besides answers (`ankiStatus().unsent`): what a full download would also lose. Read only for sync,
    * which marks them sent; without sync ("Send to Anki"), nothing does.
    */
   ankiUnsentEdits(): Promise<number>;

@@ -171,7 +171,10 @@ describe('what a sync says', async () => {
   it('says what a download would lose', () => {
     expect(fullSyncPrompt({ uploadOk: true, downloadOk: true, unsent: 2, edits: 0, reason: 'schema' }).message).toMatch(/loses 2 answers made in Franki that aren't on the server/);
     expect(fullSyncPrompt({ uploadOk: true, downloadOk: true, unsent: 1, edits: 3, reason: 'schema' }).message)
-      .toMatch(/loses 1 answer and 3 other changes \(notes added, edited or deleted, cards suspended, buried or flagged\) made in Franki/);
+      .toMatch(/loses 1 answer and 3 other changes \(to notes, cards, decks, deck options, note types or settings\) made in Franki/);
+    // One that's no note or card: a preset removed.
+    expect(fullSyncPrompt({ uploadOk: true, downloadOk: true, unsent: 0, edits: 1, reason: 'schema' }).message)
+      .toMatch(/loses 1 other change \(to notes, cards, decks, deck options, note types or settings\) made in Franki that isn't on the server/);
     expect(fullSyncPrompt({ uploadOk: true, downloadOk: true, unsent: 0, edits: 0, reason: 'local' }).message).not.toMatch(/loses/);
   });
 });

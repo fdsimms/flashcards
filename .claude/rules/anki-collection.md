@@ -126,6 +126,9 @@ Anki's sync protocol (v11), as an Anki client speaks it, against the user's own 
 - **A bury, suspend or flag is saved in Franki with `saveCardState`, never `saveCard`**, and again if anything
   else held the collection meanwhile (`statesSavedAgain`): that may have read the collection back without it, and
   may have brought in a newer schedule that an older copy of the card mustn't overwrite.
+- **A full download asks first when it would lose anything made here** (`unsentEdits` in `attachedSql.ts`). A new
+  kind of change marks its row usn -1, and one only a full sync carries runs `SCHEMA_CHANGED_SQL`, or it's
+  downloaded over without a question. Right after any sync, upload or download the count is 0; the live test checks it.
 - **FSRS Optimize and Evaluate run on the sync server's MCP** (`src/anki/fsrsOptimize.ts`, `POST /franki/fsrs`,
   server/mcp/franki_mcp/fsrs.py), asked only when tapped (Anki options, Scheduling), with the sync key, after a
   sync; Anki's own optimizer runs there, and Apply saves the weights as Anki's deck options do, then the phone

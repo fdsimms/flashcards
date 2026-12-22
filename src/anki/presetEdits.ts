@@ -2,7 +2,7 @@ import { DECK_CONFIG_FIELDS as F, deckName, readDeckConfig, readDeckKind } from 
 import { decodeMessage, floats, uint, withField, withFields, type Field } from './protobuf';
 import { countRescheduleIn, updateMemoryStates, type RetentionResult } from './retentionWrites';
 import type { SyncDb } from './sync/collectionSync';
-import { COL_MODIFIED_SQL } from './writeback';
+import { COL_MODIFIED_SQL, SCHEMA_CHANGED_SQL } from './writeback';
 
 /**
  * Presets in the kept collection, as Anki's deck options make, rename, assign and remove them
@@ -297,7 +297,7 @@ export async function removeAnkiPreset(db: SyncDb, presetId: number, move: Prese
   await db.transaction(async () => {
     moved = await moveDecks(db, decks, DEFAULT_PRESET_ID, move, now, {});
     await db.run('DELETE FROM deck_config WHERE id = ?', presetId);
-    await db.run('UPDATE col SET scm = ?', now.getTime());
+    await db.run(SCHEMA_CHANGED_SQL, now.getTime());
     await db.run(COL_MODIFIED_SQL, now.getTime());
   });
   return moved;

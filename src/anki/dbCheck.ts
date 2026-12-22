@@ -5,7 +5,7 @@ import { ankiDeckIdOrCreate, humanName, insertNormalDeck, isFiltered } from './d
 import { addCards, ankiNoteType, canonicalTags } from './noteWrites';
 import { hasUnicase, type SyncDb } from './sync/collectionSync';
 import { cleanField, sortFieldAndChecksum } from './sync/noteFields';
-import { COL_MODIFIED_SQL } from './writeback';
+import { COL_MODIFIED_SQL, SCHEMA_CHANGED_SQL } from './writeback';
 
 /**
  * Anki's Check Database (rslib dbcheck.rs, with the SQL it runs from storage/card, storage/revlog and
@@ -301,7 +301,7 @@ export async function checkAnkiDatabase(db: SyncDb, ctx: DbCheckContext): Promis
     if (report.invalidIds) schema = true;
 
     report.schemaChanged = schema;
-    if (schema) await db.run('UPDATE col SET scm = ?', ctx.now.getTime());
+    if (schema) await db.run(SCHEMA_CHANGED_SQL, ctx.now.getTime());
     await db.run(COL_MODIFIED_SQL, ctx.now.getTime());
   });
   return report;
