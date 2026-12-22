@@ -1564,6 +1564,9 @@ Added on 26 October 2026 at the owner's request: grammar to practice or avoid, f
   (`PUT /api/difficulty`, the same setting as Settings, Read & Listen) one level, Easier 3 new words in
   100, Standard 5, Harder 7, held at the ends. Nothing new on the server, and a rating still moves
   nothing; the check after reading can still step the level by itself.
+- **The card says what is saved** (owner's report, 22 December 2026: it wasn't clear when or if the
+  choices were saved). Each of the three rows saves on the tap, shows "Saving…" and then "Saved", and
+  goes back to the last saved choice if the server refuses (`src/reader/steer.ts`). No Save button.
 - **Generate, then verify, as for coverage.** The request names the points to practice and avoid,
   and the server finds them in the draft. A practiced point used fewer than twice, or an avoided one
   used at all, sends the draft back with the words named ("Don't use the Preterite; this draft has:

@@ -1,13 +1,15 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { ApiError, type Api, type GrammarList } from '../../reader/api';
+import type { Steer } from '../../reader/steer';
 import { grammarStepNote, hasPracticeRoom, stepGrammarUses, type GrammarStep } from '../../reader/shelf';
 import { haptic } from '../haptics';
-import { Button, ErrorNote, Help, Segments, Text } from '../kit';
+import { Button, ErrorNote, Help, Text } from '../kit';
+import { ReadSteerRow, useSteer } from './ReadSteerRow';
 import { radius, smooth, space, type, useTheme } from '../theme';
 
 /** What the dial keeps across a remount, owned by the reader and cleared when a new text loads. */
-export type GrammarMemory = { base: number | null; step: GrammarStep; list: GrammarList | null };
+export type GrammarMemory = { base: number | null; steer: Steer<GrammarStep>; list: GrammarList | null };
 
 /**
  * The Grammar row of the end view's "For the next ones" card, beside Length: Simpler or Harder
@@ -23,13 +25,12 @@ export function ReadGrammarDial({ api, memory }: { api: Api; memory: React.Mutab
   // The list is kept with the rest of the memory so a remount after a drill shows the row at once.
   const setList = (l: GrammarList) => { memory.current.list = l; setListState(l); };
   const base = useRef<number | null>(memory.current.base);
-  const [step, setStep] = useState<GrammarStep>(memory.current.step);
+  const state = useSteer(memory.current.steer);
+  const { step } = state;
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   // The point just set to Practice, named in place of the suggestion.
   const [practicing, setPracticing] = useState<string | null>(null);
-  // A later tap's answer is the one to keep, so an earlier one that comes back last is dropped.
-  const seq = useRef(0);
 
   useEffect(() => {
     let alive = true;
@@ -51,21 +52,10 @@ export function ReadGrammarDial({ api, memory }: { api: Api; memory: React.Mutab
   if (!list || !stretch || base.current === null) return null;
   const from = base.current;
 
-  const choose = async (next: GrammarStep) => {
-    const before = step;
-    const mine = ++seq.current;
-    setStep(next);
-    memory.current.step = next;
+  // Saves go in the order tapped (reader/steer.ts), so the last list back is the newest.
+  const choose = (next: GrammarStep) => {
     setError(null);
-    try {
-      const updated = await api.setGrammarStretch(stepGrammarUses(from, next));
-      if (mine === seq.current) setList(updated);
-    } catch (e) {
-      if (mine !== seq.current) return;
-      setStep(before);
-      memory.current.step = before;
-      setError(e instanceof ApiError ? e.message : "Couldn't change that. Try again.");
-    }
+    void memory.current.steer.choose(next, async () => setList(await api.setGrammarStretch(stepGrammarUses(from, next))));
   };
 
   const practice = async () => {
@@ -86,13 +76,12 @@ export function ReadGrammarDial({ api, memory }: { api: Api; memory: React.Mutab
 
   const note = grammarStepNote(from, stepGrammarUses(from, step), step);
   return (
-    <View style={{ gap: space.xs }}>
-      <Text style={{ ...type.footnote, color: c.textSecondary }}>Grammar</Text>
-      <Segments<GrammarStep>
-        options={[{ value: 'simpler', label: 'Simpler' }, { value: 'same', label: 'Same' }, { value: 'harder', label: 'Harder' }]}
-        value={step}
-        onChange={choose}
-      />
+    <ReadSteerRow<GrammarStep>
+      label="Grammar"
+      options={[{ value: 'simpler', label: 'Simpler' }, { value: 'same', label: 'Same' }, { value: 'harder', label: 'Harder' }]}
+      state={state}
+      onChange={choose}
+    >
       {note ? <Help>{note}</Help> : null}
       {step === 'harder' && practicing ? (
         <Help>{`${practicing} will be practiced in the next texts. Change it on the Grammar screen.`}</Help>
@@ -110,6 +99,6 @@ export function ReadGrammarDial({ api, memory }: { api: Api; memory: React.Mutab
         </View>
       ) : null}
       {error ? <ErrorNote message={error} /> : null}
-    </View>
+    </ReadSteerRow>
   );
 }
