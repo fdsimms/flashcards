@@ -1,7 +1,7 @@
 import { usePreventRemove } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import { View } from 'react-native';
-import { GOAL_DAYS, goalFitOf, goalUnitOf, parseDailyGoal, type GoalFit, type GoalResult, type GoalSeconds, type GoalTarget, type GoalUnit } from '../core/dailyGoal';
+import { GOAL_DAYS, goalFitOf, goalUnitOf, parseDailyGoal, type GoalFit, type GoalResult, type GoalSeconds, type GoalTarget, type GoalUnit, meanLoad } from '../core/dailyGoal';
 import { failureText } from '../core/failure';
 import { hasGoal, inBudget, type TimeBudget } from '../core/timeBudget';
 import type { DeckSettings } from '../core/types';
@@ -158,7 +158,7 @@ export function DeckDailyGoal({ settings, target, onChange, retune, turnOff, bud
               <View style={{ paddingHorizontal: space.l }}>
                 <Help>
                   {fit === 'average'
-                    ? `Franki shows the most new cards that keep the average of the next ${GOAL_DAYS} days at the goal. Some days will take longer than the goal.`
+                    ? `Franki shows the most new cards that keep the average day at the goal, over the next ${GOAL_DAYS} days or until the new cards start to run out. Some days will take longer than the goal.`
                     : `Franki shows the most new cards that keep every one of the next ${GOAL_DAYS} days at or under the goal. One busy day can hold new cards back.`}
                 </Help>
               </View>
@@ -177,11 +177,13 @@ export function DeckDailyGoal({ settings, target, onChange, retune, turnOff, bud
 export function Outcome({ result }: { result: GoalResult }) {
   const c = useTheme();
   const minutes = result.unit === 'minutes';
-  const average = Math.round(result.loads.reduce((n, v) => n + v, 0) / Math.max(1, result.loads.length));
   const averaged = result.fit === 'average';
-  const worst = Math.round(averaged ? result.loads.reduce((n, v) => n + v, 0) / Math.max(1, result.loads.length) : Math.max(...result.loads));
+  // An average's figures are over the days it was held to; a ceiling's over every day shown.
+  const days = result.averagedDays ?? result.loads.length;
+  const average = Math.round(meanLoad(result.loads, days));
+  const worst = Math.round(averaged ? meanLoad(result.loads, days) : Math.max(...result.loads));
   // A minutes goal also says how many cards that is, since minutes alone don't say how big a session is.
-  const cardsAverage = minutes && result.cardLoads?.length ? Math.round(result.cardLoads.reduce((n, v) => n + v, 0) / result.cardLoads.length) : undefined;
+  const cardsAverage = minutes && result.cardLoads?.length ? Math.round(meanLoad(result.cardLoads, days)) : undefined;
   return (
     <View style={{ gap: space.m }}>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: space.xl, rowGap: space.s }}>
@@ -189,6 +191,9 @@ export function Outcome({ result }: { result: GoalResult }) {
         <Figure value={average} label={minutes ? 'minutes a day expected' : 'cards a day expected'} color={c.countDue} approximate />
         {cardsAverage !== undefined ? <Figure value={cardsAverage} label="cards a day expected" color={c.countDue} approximate /> : null}
       </View>
+      {days < result.loads.length ? (
+        <Text style={{ ...type.footnote, color: c.textSecondary }}>Averaged over the next {days} days, while new cards last.</Text>
+      ) : null}
       {result.over ? (
         <Text style={{ ...type.subhead, color: c.warningInk, backgroundColor: c.warningFill, borderRadius: radius.m, padding: space.m, overflow: 'hidden' }}>
           {minutes
@@ -204,8 +209,14 @@ export function Outcome({ result }: { result: GoalResult }) {
         goal={result.goal}
       />
       {result.seconds ? <Text style={{ ...type.footnote, color: c.textSecondary }}>{basis(result.seconds)}</Text> : null}
+      {result.seconds?.skill ? <Text style={{ ...type.footnote, color: c.textSecondary }}>{skillBasis(result.seconds.skill)}</Text> : null}
     </View>
   );
+}
+
+/** The seconds skill cards are timed at, apart from words. */
+function skillBasis(s: { review: number; new: number }): string {
+  return `Skill cards: about ${plural(Math.round(s.review), 'second', 'seconds')} a review and ${plural(Math.round(s.new), 'second', 'seconds')} a new card.`;
 }
 
 /** Where a minutes goal's seconds came from, said so a limit that looks off can be traced. */

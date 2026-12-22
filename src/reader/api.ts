@@ -611,7 +611,8 @@ export type Progress = {
   median_coverage: number | null;
   // The check after reading, over the finished texts it was taken with. Missing from a server older than it.
   check?: { texts: number; right: number; asked: number };
-  next: { floor: number; stretch: number };
+  // `story_stretch`: a story's practice words; missing from a server older than it.
+  next: { floor: number; stretch: number; story_stretch?: number };
 };
 
 // A topic idea not yet added. `fit` is the share of its key words the deck knows.
@@ -733,6 +734,8 @@ export type QueuedNote = {
   heard?: QueuedHeard | null;
   /** Which sentence-frame slot a noun or verb fits ("place", "thing", "food", "activity", "action"), or "none"; empty when Claude didn't say, absent from a server before it. */
   category?: string;
+  /** How a noun behaves in English ("count", "mass", "plural", "group", "name"), which tags its note; empty when Claude didn't say, absent from a server before it. */
+  english_noun?: string;
   /** A Russian or Polish verb's aspect ("perfective" or "imperfective"), which tags its note; empty when Claude didn't say, absent from a server before it. */
   aspect?: string;
   /** The WaniKani subject a word handed off at Guru is (src/wanikani/production.ts); null for any other word, absent from a server before it. */

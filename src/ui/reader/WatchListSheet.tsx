@@ -9,6 +9,8 @@ import { HoverPressable } from '../hover';
 import { Help, Icon, Screen, Text } from '../kit';
 import { sheetClose } from '../sheetClose';
 import { readable, space, type, useTheme } from '../theme';
+import { videoPlaceOf, videoShare, videoShareLabel } from '../../reader/videoPlace';
+import { useVideoPlaces } from './useVideoPlace';
 import { VideoThumb } from './VideoRow';
 import { pickWatchVideo, useWatchListState } from './watchList';
 import { useWatchQueue } from './useWatchQueue';
@@ -23,6 +25,7 @@ export function WatchListSheet({ api }: { api: Api | null }) {
   const c = useTheme();
   const router = useRouter();
   const { list, now } = useWatchListState();
+  const places = useVideoPlaces();
   const wq = useWatchQueue(api, list?.id);
   const close = () => router.back();
   const pick = (item: QueueItem) => {
@@ -48,7 +51,7 @@ export function WatchListSheet({ api }: { api: Api | null }) {
                   onPress={() => pick(v)}
                   accessibilityRole="button"
                   accessibilityState={{ selected: playing }}
-                  accessibilityLabel={[v.title, v.channel, playing ? 'Now playing' : status, v.seconds ? videoLength(v.seconds) : null].filter(Boolean).join('. ')}
+                  accessibilityLabel={[v.title, v.channel, playing ? 'Now playing' : status, v.seconds ? videoLength(v.seconds) : null, videoShareLabel(videoShare(videoPlaceOf(places, v.id)))].filter(Boolean).join('. ')}
                   style={({ pressed }) => ({ flexDirection: 'row', gap: space.m, paddingHorizontal: space.l, paddingVertical: space.s, backgroundColor: playing ? c.accentFill : pressed ? c.fill : 'transparent' })}
                 >
                   <VideoThumb id={v.id} length={v.seconds ? videoLength(v.seconds) : null} />

@@ -6,8 +6,7 @@ import {
   retiredGroupCards, isOwnRound, CASE_STEPS,
   CONTRAST_STEPS, FRAMES_STEPS, frameStepPoint, frameFillers, frameSections, frameWordCounts, frameGroupTheme, fillersIn, COUNT_STEPS, DATE_STEPS, DRILL_STEPS, drawQuestion, drawRound, DRILL_QUESTIONS, drillQuestions, missesToCarry, MONEY_STEPS, questionText, drillAnswer, drillOfTags, drillStep, hasDrills, NUMBER_STEPS, questionKey, releasable, SKILL_TAG,
   heardRight, holdable, questionNote, cleanWeeks, coverable, coveringSteps, nextMonth, STOP_SUGGESTED_AFTER, languageOfDeck, missingByCard, skillDrafts, skillFrontKey, skillUpgrades, skillLanguageDeck, skillOffer, skillWordDrafts, stepWaits, knownHeadwords, knownIn, skillGroups, skillSections, suggestedRating, knownAlreadyRating, TIME_STEPS, type SkillCardInfo,
-  countAsk, formsOf, ORDER_STEPS, orderReadings, orderWords, FRAME_LANGUAGES, FRAMES_NONE, framesRowDetail, skillCardOf, type SkillGroup,
-} from '../../src/tools/skills';
+  countAsk, formsOf, ORDER_STEPS, orderReadings, orderWords, FRAME_LANGUAGES, FRAMES_NONE, framesRowDetail, skillCardOf, type SkillGroup, orderNextLabel, orderResults } from '../../src/tools/skills';
 import { applyUserFrames, type UserFrame } from '../../src/tools/userFrames';
 import { LANGUAGE_ORDER, LANGUAGES } from '../../src/reader/languages';
 import type { Language } from '../../src/reader/api';
@@ -19,7 +18,7 @@ import { COUNTING } from '../../src/tools/tools';
 const seq = (values: number[]) => { let i = 0; return () => values[i++ % values.length]; };
 
 /** Words for a frames step to draw from, in every category. */
-const FRAME_FILLERS = ['ธนาคาร', 'ตลาด', 'โรงเรียน', 'น้ำ', 'กุญแจ', 'ร้านกาแฟ'].map((text, i) => ({ id: String(i), text, roman: `w${i}`, meaning: `word ${i}`, categories: [...FRAME_CATEGORIES] as FrameCategory[], gender: (['m', 'f', 'n'] as const)[i % 3], aspect: (['perfective', 'imperfective'] as const)[i % 2], classifier: { text: 'อัน', roman: 'an' }, forms: Object.fromEntries([...JAPANESE_FORM_LABELS, ...Object.values(builtinFormLabels()).flat()].map((label) => [label, { text: `${text}-${label}`, roman: `w${i}-${label}` }])) }));
+const FRAME_FILLERS = ['ธนาคาร', 'ตลาด', 'โรงเรียน', 'น้ำ', 'กุญแจ', 'ร้านกาแฟ'].map((text, i) => ({ id: String(i), text, roman: `w${i}`, meaning: `word ${i}`, noun: 'count' as const, categories: [...FRAME_CATEGORIES] as FrameCategory[], gender: (['m', 'f', 'n'] as const)[i % 3], aspect: (['perfective', 'imperfective'] as const)[i % 2], classifier: { text: 'อัน', roman: 'an' }, forms: Object.fromEntries([...JAPANESE_FORM_LABELS, ...Object.values(builtinFormLabels()).flat()].map((label) => [label, { text: `${text}-${label}`, roman: `w${i}-${label}` }])) }));
 
 describe('skill drills', () => {
   it('gives every step a unique id, and each later step the one before it', () => {
@@ -887,7 +886,7 @@ describe('Sentence frames skill cards', () => {
   const goTo = 'frames-th-go-to';
   const cards = skillDrafts('th', 'Thai', FRAME_THEMES.map((t) => `frames-${t.id}` as const));
   const goToTags = cards.find((d) => d.tags.includes(`${SKILL_TAG}::drill::${goTo}`))!.tags;
-  const place = (id: string, text: string, meaning: string, tags: string[] = ['cat::place']) => ({ id, deck: 'Thai', model: 'Omnilanguage', fields: { Entry: text, Meaning: meaning, Transliteration: `r-${id}` }, tags });
+  const place = (id: string, text: string, meaning: string, tags: string[] = ['cat::place']) => ({ id, deck: 'Thai', model: 'Omnilanguage', fields: { Entry: text, Meaning: meaning, Transliteration: `r-${id}` }, tags: [...tags, 'en::count'] });
   const settled = (noteId: string) => ({ noteId, sched: { state: 2, scheduledDays: 30 } });
 
   it('writes one card per frame Thai says, each suspended and with its pattern on the back', () => {
@@ -926,7 +925,7 @@ describe('Sentence frames skill cards', () => {
     const found = frameFillers(notes as never, cardsOf as never, 'Thai');
     // Skill-tagged, not yet known, no meaning, no category, and another language's deck are all left out.
     expect(found.map((f) => f.text)).toEqual(['ธนาคาร', 'ตลาด', 'น้ำ', 'โรงเรียน']);
-    expect(found[0]).toEqual({ id: '1', text: 'ธนาคาร', meaning: 'bank; to bank', categories: ['place'], roman: 'r-1' });
+    expect(found[0]).toEqual({ id: '1', text: 'ธนาคาร', meaning: 'bank; to bank', categories: ['place'], roman: 'r-1', noun: 'count' });
     expect(fillersIn(notes as never, cardsOf as never)('Thai').length).toBe(4);
   });
 
@@ -1022,7 +1021,7 @@ describe('Sentence frames skill cards', () => {
   });
 
   it('asks for each word in turn, shows the English, and answers in the language with the learner\'s ending', () => {
-    const words = ['ธนาคาร', 'ตลาด', 'โรงเรียน'].map((text, i) => ({ id: String(i), text, roman: `r${i}`, meaning: `m${i}`, categories: ['place' as const] }));
+    const words = ['ธนาคาร', 'ตลาด', 'โรงเรียน'].map((text, i) => ({ id: String(i), text, roman: `r${i}`, meaning: `m${i}`, categories: ['place' as const], noun: 'count' as const }));
     // A frame that takes its word as written asks one sentence; one that asks for a form of the verb asks three, each verb forming it its own way.
     const round = drawRound(drillStep(goTo)!, seq([0.1, 0.5, 0.9]), 'th', undefined, [], [], words);
     expect(round).toHaveLength(1);
@@ -1210,5 +1209,23 @@ describe('hearing numbers', () => {
     const answer = drillAnswer({ kind: 'heard', n: 17 }, 'pl');
     expect(answer?.everyday.text).toBe('siedemnaście');
     expect(questionKey({ kind: 'heard', n: 17 })).not.toBe(questionKey({ kind: 'number', question: { kind: 'number', n: 17 } }));
+  });
+});
+
+describe('an order card said one name at a time', () => {
+  it('names the first one on the button, then what comes next', () => {
+    expect(orderNextLabel('months', 'th', 0)).toBe('Show January');
+    expect(orderNextLabel('months', 'th', 3)).toBe('Next month');
+    expect(orderNextLabel('weekdays', 'th', 0)).toBe('Show Sunday');
+    expect(orderNextLabel('weekdays', 'pl', 0)).toBe('Show Monday');
+    expect(orderNextLabel('weekdays', 'pl', 1)).toBe('Next day');
+  });
+
+  it('outlines Good with nothing missed, Hard with one and Again with more', () => {
+    const rating = (missed: number[], hardShown = true) => suggestedRating(orderResults(12, missed), [], 'order', hardShown, []);
+    expect(rating([])).toBe(3);
+    expect(rating([4])).toBe(2);
+    expect(rating([4], false)).toBe(1);
+    expect(rating([4, 9])).toBe(1);
   });
 });

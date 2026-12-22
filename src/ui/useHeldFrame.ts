@@ -1,8 +1,11 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Animated, Easing, type LayoutChangeEvent } from 'react-native';
 
 /** Longer than the keyboard's slide (about 250 ms), so the one resize comes after it has finished. */
 const SETTLE_MS = 300;
+
+/** How long after being shown a change of size still counts as part of showing it. */
+const SHOWING_MS = 100;
 
 /**
  * For a web view that fills a box whose size animates (the card shrinking as the keyboard comes up).
@@ -14,12 +17,23 @@ const SETTLE_MS = 300;
  *
  * `onLayout` goes on the box (it reports the final size at once, while the box is still animating).
  * `size` is undefined until the first layout: the web view fills the box then.
+ *
+ * A `hidden` page, and one only just shown, takes a new size at once. A page loaded ahead can sit in
+ * a bigger box than the one it's shown in (Review's, while a native card is up), and holding that
+ * size would slide the card's content up as it appears.
  */
-export function useHeldFrame() {
+export function useHeldFrame(hidden: boolean) {
   const [size, setSize] = useState<{ width: number; height: number }>();
   const held = useRef<{ width: number; height: number } | undefined>(undefined);
   const shift = useRef(new Animated.Value(0)).current;
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  // Hidden, or shown less than SHOWING_MS ago.
+  const unseen = useRef(hidden);
+  useLayoutEffect(() => {
+    if (hidden) { unseen.current = true; return; }
+    const shown = setTimeout(() => { unseen.current = false; }, SHOWING_MS);
+    return () => clearTimeout(shown);
+  }, [hidden]);
 
   const onLayout = useCallback((e: LayoutChangeEvent) => {
     const { width, height } = e.nativeEvent.layout;
@@ -30,8 +44,8 @@ export function useHeldFrame() {
       return;
     }
     if (width === now.width && Math.abs(height - now.height) < 0.5) return;
-    // A different width (a rotation) isn't an animation to hide: take it at once.
-    if (width !== now.width) {
+    // A different width (a rotation) isn't an animation to hide, and nobody sees an unseen page move: take it at once.
+    if (width !== now.width || unseen.current) {
       clearTimeout(timer.current);
       shift.stopAnimation();
       shift.setValue(0);

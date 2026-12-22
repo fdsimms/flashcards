@@ -1,4 +1,5 @@
-import { isOmnilanguage, speechLangFor } from './cards';
+import { aspectOfTags, otherAspect } from './aspectTags';
+import { cuesAspect, isOmnilanguage, speechLangFor } from './cards';
 import { headword, withoutArticle } from './forms';
 import { htmlToText } from './html';
 import { sharesStem } from './answerMask';
@@ -89,8 +90,12 @@ function tagsOf(note: Note): string[] {
  * is contained in it, is left out, as it would). Undefined with no synonyms to name, and when the
  * note has a Sense: the card already shows it under the meaning, so a second line that says which
  * word is wanted only repeats it, and naming the other word hands the learner a candidate to rule out.
+ * A synonym in the other aspect of a verb whose front names its aspect is ruled out already, so it
+ * isn't counted: naming it (столкнуться for сталкиваться) would all but spell the answer.
  */
-export function wantedLine(note: Note, synonyms: readonly Note[] | undefined): string | undefined {
+export function wantedLine(note: Note, all: readonly Note[] | undefined): string | undefined {
+  const aspect = cuesAspect(note);
+  const synonyms = aspect ? all?.filter((s) => aspectOfTags(s.tags) !== otherAspect(aspect)) : all;
   if (!synonyms?.length) return undefined;
   if (htmlToText(note.fields.Sense ?? '').trim()) return undefined;
   const own = tagsOf(note);

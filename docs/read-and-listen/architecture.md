@@ -583,10 +583,12 @@ phone (Keychain, `weeklyTestStorage.ts`).
   a level is done, never a test.
 - **Questions, with no topic label** so a question doesn't give its grammar away: from the skill cards studied in
   the language (a word set's sentences as Which word fits, a tense's verbs typed and as "Which sentence is right?",
-  a grammar point's or frame's sentences said from the English, and heard and typed while Listening questions is
-  on and Quiet mode off), the grammar drills' stock of gaps, and two kinds the server writes for the week: a short
+  a grammar point's or frame's sentences said from the English, and heard and typed while the language's choice
+  includes listening and Quiet mode is off), the grammar drills' stock of gaps, and two kinds the server writes for the week: a short
   passage with gaps and sentences with one mistake to type corrected. The kinds take turns; the passage's gaps
   stay together in the middle.
+- **Kinds of question, chosen per language:** Pick (nothing typed), Pick, type, or Pick, type, listen (the default).
+  One choice rather than two switches: a listening question is typed, so there is no sound without typing.
 - **The server's part** (`POST /api/weekly-test`) is written in the background, one call a language a week,
   the first time the test asks, on the points the studied cards are about, then kept for the week: starting the
   test or taking it again never waits on Claude for long (the phone waits up to 30 seconds, then goes on
@@ -880,7 +882,7 @@ aloud is never heard by the phone.
   a phrase again, Start over, Loop (19 November 2026, the owner's request: played to its end, the
   lesson starts again from 0:00; `useLessonLoop.ts`, kept on the shared player so it holds in the
   mini-player, off each time a lesson opens unless it's the one playing), the lock screen's controls, and the phrases and conversation behind a row, hidden
-  until asked for so the lesson can be heard first. Background playback is on only once it plays; playing it stops Play all on the mini-player, and only opening it leaves Play all going. **A lesson plays on the reader's shared player** (`useReaderPlayer.tsx`, 18 November 2026, the owner's request): leaving the lesson while it plays hands it to the tab bar's mini-player (title, play or pause, the next item in Up Next, its seek line; back and forward 15 seconds and Stop are on Now Playing since Up Next, below), a tap on the pill opens Now Playing, which opens the lesson where it is (`resumeLesson`), and the reader or another lesson playing takes the player back and stops it. A paused or finished lesson stops on leaving, as the reader does without Play all. The listening Live Activity (lock screen and Dynamic Island, `targets/listening-activity/`) has Start over and Loop on either side of its back, play and forward buttons, for a text or a lesson alike, with Loop filled while on.
+  until asked for so the lesson can be heard first. Background playback is on only once it plays; playing it stops Play all on the mini-player, and only opening it leaves Play all going. **A lesson plays on the reader's shared player** (`useReaderPlayer.tsx`, 18 November 2026, the owner's request): leaving the lesson while it plays hands it to the tab bar's mini-player (title, play or pause, the next item in Up Next, its seek line; back and forward 15 seconds and Stop are on Now Playing since Up Next, below), a tap on the pill opens Now Playing, which opens the lesson where it is (`resumeLesson`), and the reader or another lesson playing takes the player back and stops it. A paused or finished lesson stops on leaving, as the reader does without Play all. The listening Live Activity (lock screen and Dynamic Island, `targets/listening-activity/`) has Start over and Loop on either side of its back, play and forward buttons, with Loop filled while on. **The activity is for Read & Listen texts only** (21 December 2026, the owner): a lesson and a podcast episode have iOS's Now Playing card, which already has their controls, so ours was a second card. They lose Start over and Loop on the lock screen. Its bar is the line's, with the time played and left beside it.
 - **The dialogue is held to words the learner knows** (16 November 2026, the owner: the closing
   dialogue was made of words never taught). It is played first and acted out last, so
   `lesson.unfamiliar_words` checks each line against the deck's checker (`engine.snapshot`: studied
@@ -1562,6 +1564,9 @@ Added on 26 October 2026 at the owner's request: grammar to practice or avoid, f
   (`PUT /api/difficulty`, the same setting as Settings, Read & Listen) one level, Easier 3 new words in
   100, Standard 5, Harder 7, held at the ends. Nothing new on the server, and a rating still moves
   nothing; the check after reading can still step the level by itself.
+- **The card says what is saved** (owner's report, 22 December 2026: it wasn't clear when or if the
+  choices were saved). Each of the three rows saves on the tap, shows "Saving…" and then "Saved", and
+  goes back to the last saved choice if the server refuses (`src/reader/steer.ts`). No Save button.
 - **Generate, then verify, as for coverage.** The request names the points to practice and avoid,
   and the server finds them in the draft. A practiced point used fewer than twice, or an avoided one
   used at all, sends the draft back with the words named ("Don't use the Preterite; this draft has:
@@ -1734,8 +1739,9 @@ Added on 26 October 2026 at the owner's request: grammar to practice or avoid, f
   lookups of known words, are the better signals. **The number of practice words isn't a difficulty
   setting**: they are words already studied, so they count as known and more of them repeat a few
   words more without making a text harder, while the words outside the deck are what makes it harder
-  (from 95% to 97% about 5 new words in 100 become about 3). Nothing moves the practice word count;
-  a saved one is kept.
+  (from 95% to 97% about 5 new words in 100 become about 3). Nothing moves the practice word count:
+  a dialogue takes up to 3 and a story 4 (`generator.PRACTICE_WORDS`; the owner's choice, 22 December
+  2026, 2 for both before).
   **The cost the owner already found:** at 95% to 98% a text can hold very few words the learner
   hasn't studied, which is why it was lowered on 12 November. The practice words, the grammar
   points and the guess-first prompt are what keep a text from teaching nothing; 95% is as many new
@@ -2274,6 +2280,8 @@ the YouTube app. A YouTube video's subtitles, read under the video as it plays (
   places are read, as an episode does), unless it was opened at a second. A video's last part counts as
   finished (`reachedEnd`, below) and it starts from the beginning; the first 10 of one not kept before aren't
   kept, so a tap on Play and a Stop leaves nothing, as for an episode.
+  A video with a place shows a bar along the foot of its picture wherever that picture is listed (`VideoThumb`,
+  `videoShare`; 22 December 2026, the owner choosing from a mock).
   The bottom accessory shows `VideoMiniPlayer` for the latest one instead of Up Next's pill
   (`useVideoPill`): the thumbnail, title and channel, with no Play. A tap on it, or its button, opens
   Watch on that video from that second, playing. The X hides it until another video is watched (the
@@ -2397,21 +2405,32 @@ preparing within a monthly limit come after it.
   2026, the owner, from a mock). The ways to read along are Read along when
   the episode is on Listen, Add to Listen when it has a transcript, and "Transcribe for reading along
   ($0.54)" when it has none, which asks first with the price and length, since Azure is paid for it. Play
-  starts the episode and opens Now Playing, from the row's Play button as well, so there is always
+  starts the episode and opens its player, from the row's Play button as well, so there is always
   something on screen saying it plays. Decided 10 December 2026, from a mock.
 - **Controls**: the tab bar's player and Now Playing as for a lesson, with the show's artwork and
   name, a seek line, back 15 and forward 30 seconds (`EPISODE_BACK_SECONDS`, shared with Watch's player),
   the sleep timer, and a speed button stepping through 1×, 1.25×, 1.5× and 0.75× (`prefs.podcastRate`,
   one speed for every episode, apart from a text's Slow). The lock screen shows the show and artwork.
-- **Read along** (Now Playing) opens Watch, a page, from where it is when the episode is on Listen
-  already (`readAlongAsk`'s `watch`, `readableTextId`, the same test ReadPodcast uses). Any other state
-  opens the show's list at that episode as a sheet: its check (and Transcribe first, for one with no
-  transcript), so nothing is paid for without the price being shown, as before.
-  The button's label and the line under it follow the episode's state (`readAlongAsk`, read once as Now
-  Playing opens): Read along, Being prepared, Add to Listen, "Transcribe for reading along ($0.54)", or
-  disabled when it has no transcript. The line is there only where it says something the label doesn't
-  (the price, why it's disabled), so a prepared episode shows the button alone. Until the server
-  answers it is a plain Read along with no line, and a tap opens the show at the episode as before.
+- **An episode with its transcript has one player: Watch** (22 December 2026, the owner, from a mock:
+  "I keep clicking out of the read along experience"). Every way to an episode's player goes through
+  `useOpenPlayer` (the mini player, a show's Play, Continue listening, Downloads, search), which opens
+  Watch when the episode has a text and Now Playing when it hasn't. The phone keeps which episodes have
+  one (`src/reader/episodeTexts.ts`, learned from the shelf, a show's list and each text read), so the
+  tap needs no request. Now Playing gives way to Watch if the server says there's a text it didn't know
+  of. With the server out of reach and the text not kept, Now Playing is the player.
+- **Watch plays an episode on the tab bar's player** (`EpisodePane`), not one of its own, so leaving and
+  coming back hand nothing over. Under the lines are Now Playing's controls too: previous and next item,
+  the sleep timer, repeat and Up Next, and the speed button steps through every podcast speed. Hide text
+  puts the artwork where the lines were and stays as it was left (`prefs.episodeTextHidden`). When the
+  queue moves on, Watch follows to the next episode's text (`useFollowPlayer`), or gives way to Now
+  Playing for something with none, and an episode that played to its end is logged as read.
+- **Read along** (Now Playing, for an episode with no text yet) opens the show's list at that episode as
+  a sheet: its check (and Transcribe first, for one with no transcript), so nothing is paid for without
+  the price being shown. Adding stays a button: playing an episode never adds it (the owner's choice, 22
+  December 2026). The button's label and the line under it follow the episode's state (`readAlongAsk`,
+  read once as Now Playing opens): Being prepared, Add to Listen, "Transcribe for reading along
+  ($0.54)", or disabled when it has no transcript. The line is there only where it says something the
+  label doesn't. Until the server answers it is a plain Read along with no line.
 - **Places are kept apart from the queue** (`src/reader/episodePlaces.ts`, `episode-places.json` on the
   phone, the latest 200): every 15 seconds while it plays, when it stops, and on Watch too. Up Next,
   a show's list, Continue listening and Watch all read that one place, and it wins over the queue's own
@@ -2428,10 +2447,10 @@ preparing within a monthly limit come after it.
   so a tap on Play and a Stop leaves nothing behind. A show's list tags each row Played or with the
   minutes left.
 - **Continue listening** heads Listen's Podcasts page: the five episodes started and not
-  finished, the one played last first, each with its show's artwork (the tab bar's player has it too). A tap plays it on and opens Now Playing.
-- **Watch and Up Next hand an episode over.** Opening Watch stops Up Next (`claim`), keeping its place,
-  and Watch starts there. Leaving Watch while it plays carries it on in Up Next from that second, as
-  leaving a lesson that's playing does; leaving it paused keeps the place.
+  finished, the one played last first, each with its show's artwork (the tab bar's player has it too). A tap plays it on and opens its player.
+- **Watch and Up Next are one player for an episode.** Opening Watch while something else plays puts
+  the episode in its place, paused (what was playing goes to the top of Up Next, keeping its place);
+  leaving Watch changes nothing about what's playing. A video still stops Up Next (`claim`).
 - **A link opens a show** (`franki://podcast?feed=...&language=ru`, `src/app/podcast.tsx`), for a dundundun
   task such as the daily language podcast: `feed` is the show's feed or its Apple Podcasts link (encoded),
   and `language` is the one its episodes are read in, for Read along and Download new episodes. It opens
@@ -2548,7 +2567,7 @@ background as well as with Franki open (the owner's choice, over open-only, for 
   automatic ones), Remove after playing (on at first: a day after an episode is finished), and the
   episodes kept. Once full, new episodes wait; a tap still downloads one.
 - **Playing goes to the file when there is one**: Up Next (`playEpisode`'s `source`) and Watch
-  (`useWatchEpisode`, read once as Watch opens). The queue keeps the show's address, never the file's,
+  (read as it starts). The queue keeps the show's address, never the file's,
   so a removed download just streams again.
 - **The pass** (`runEpisodeDownloads`, `src/ui/reader/episodeDownloadRun.ts`) runs with Franki open at
   launch, on coming back, on joining Wi-Fi and when a show or a setting changes (`EpisodeAutoDownloads`),
@@ -2667,10 +2686,17 @@ swipe to select several "à la dundundun").
   plays the list in a shuffled order (`shuffledIds`, held with the list), and the queue holds every video
   but the archived (`watchQueue`), prepared or not, so the next one plays when one ends. The bar under
   Watch says where it is ("2 of 206").
+- **An Up next card sits above the list** (`UpNextCard.tsx`, the owner's choice from a mock, 22 December
+  2026): the video Play starts, Play and Shuffle, and the bar with "0 of 206 watched", with Sort, Filter
+  and Hide watched under the card. A show's page has the same card with Play or Resume, no thumbnail and no
+  Shuffle.
 - **Selecting several** (`useRowSelection`, `SelectionBar.tsx`, `PaintSelection.tsx`, from dundundun's
   `RowSelection`): a swipe to the left on a row (a full swipe picks it at once), Select in the row's menu, or
-  Select videos (episodes) in the header's ⋯ menu starts it. Each row then has a circle, a finger run down
-  the circles' column picks a run (`paintSelect.ts`), and All in the header picks what the view shows. The
+  Select videos (episodes) in the header's ⋯ menu starts it. Each row then has a circle, a finger held on
+  the circles' column and then dragged picks a run (`paintSelect.ts`; one that moves at once scrolls, the
+  owner's choice, 22 December 2026, since claiming the touch as it landed made scrolls pick rows), and All
+  in the header picks what the view shows. Both lists draw their rows as the end comes near
+  (`useRenderWindow`), since a whole feed at once made starting to select slow. The
   bar acts on them all: a playlist's Watched, Archive, Read along and More (Mark as Unwatched, Unarchive); a
   show's Played, Archive, Download, Read along and More (Remove Download, Mark as Unplayed, Unarchive).
   Read along checks up to `MAX_BATCH` with the total price first, as before; episodes with no transcript
@@ -2680,6 +2706,9 @@ swipe to select several "à la dundundun").
   Open in YouTube.
 - **A show's page leads with listening.** Resume (the episode in progress most recently) or Play (the
   newest not played) under its cover (`showPlayFrom`), and each row's play button, as before.
+- **An episode's row** (the owner's pick from a mock, 22 December 2026): the date over the name, which
+  has the row's full width, and under it a play button saying the length, the time left or Played
+  (`playPill`, `EpisodeRow`). The price to transcribe is on the episode's page, not the row.
 
 ## The speaker's voice
 

@@ -341,7 +341,6 @@ function useReaderPlayer(): ReaderPlayerHost {
     setAudioModeAsync(lessonAudioMode(wantsRecording.current())).catch(() => undefined);
     // Playing, or stopped at a pause waiting for the learner, where Play goes on.
     show(player.current!.playing);
-    beginListening({ kind: 'lesson', title: lesson.title, detail: '', looping: lessonLoopNow.current.isOn(lesson.id) }, () => buttons.current);
     setTrackCommands(true);
     queue.current?.carried({ kind: 'lesson', lesson });
   }, [onLessonStatus, show]);
@@ -364,7 +363,7 @@ function useReaderPlayer(): ReaderPlayerHost {
     // The reader's own switch to background playing is undone as it closes; carrying on needs it kept.
     setAudioModeAsync(BACKGROUND_MODE).catch(() => undefined);
     show(true);
-    beginListening({ kind: 'text', title: handoff.title, detail: lineDetail(linePosition(handoff)), looping: handoff.loop }, () => buttons.current);
+    beginListening({ title: handoff.title, detail: lineDetail(linePosition(handoff)), looping: handoff.loop }, () => buttons.current);
     setTrackCommands(true);
     queue.current?.carried({ kind: 'text', handoff });
     // Closed between two lines: the next one is this host's to start, with the lock screen's buttons its own.
@@ -380,7 +379,7 @@ function useReaderPlayer(): ReaderPlayerHost {
     carrying.current = { api, handoff };
     listener.current = player.current!.addListener('playbackStatusUpdate', onStatus);
     setAudioModeAsync(BACKGROUND_MODE).catch(() => undefined);
-    beginListening({ kind: 'text', title: handoff.title, detail: lineDetail(linePosition(handoff)), looping: handoff.loop }, () => buttons.current);
+    beginListening({ title: handoff.title, detail: lineDetail(linePosition(handoff)), looping: handoff.loop }, () => buttons.current);
     void playLine(handoff.current, true);
   }, [onStatus, playLine, watchLesson]);
 
@@ -392,6 +391,7 @@ function useReaderPlayer(): ReaderPlayerHost {
     preloader.current!.clear();
     starting.current++;
     carryingLesson.current = lesson;
+    endListening();
     watchLesson(lesson, api);
     p.replace(api.lessonAudio(lesson.id));
     p.setPlaybackRate(1, 'high');
@@ -409,10 +409,9 @@ function useReaderPlayer(): ReaderPlayerHost {
     if (carryingLesson.current !== lesson) return;
     p.play();
     show(true);
-    beginListening({ kind: 'lesson', title: lesson.title, detail: '', looping: lessonLoopNow.current.isOn(lesson.id) }, () => buttons.current);
   }, [onLessonStatus, show, watchLesson, waits, wake]);
 
-  // Played from the show's own site, as Watch plays it (EpisodePane), with its show and artwork on the lock screen.
+  // Played from the show's own site, which Watch drives too (EpisodePane), with its show and artwork on the lock screen.
   const playEpisode = useCallback(async (episode: QueuedEpisode, at: number, rate: number, source?: string | null) => {
     const p = player.current!;
     listener.current?.remove();
@@ -422,6 +421,7 @@ function useReaderPlayer(): ReaderPlayerHost {
     preloader.current!.clear();
     starting.current++;
     carryingEpisode.current = episode;
+    endListening();
     p.replace({ uri: source ?? episode.audio });
     p.setPlaybackRate(rate, 'high');
     listener.current = p.addListener('playbackStatusUpdate', onEpisodeStatus);
@@ -435,7 +435,6 @@ function useReaderPlayer(): ReaderPlayerHost {
     if (carryingEpisode.current !== episode) return;
     p.play();
     show(true);
-    beginListening({ kind: 'episode', title: episode.title, detail: episode.show, looping: false }, () => buttons.current);
   }, [onEpisodeStatus, show, watchLesson, wake]);
 
   const setEpisodeRate = useCallback((rate: number) => {
@@ -503,10 +502,8 @@ function useReaderPlayer(): ReaderPlayerHost {
     if (to !== null) void playLine(to, true);
   }, [playLine]);
 
-  // The Live Activity's Start over and Loop, for what the mini-player carries on.
+  // The Live Activity's Start over and Loop, for a text the mini-player carries on.
   const startOver = useCallback(() => {
-    if (carryingEpisode.current) { player.current!.seekTo(0).catch(() => undefined); return; }
-    if (carryingLesson.current) { lessonLoopNow.current.startOver(); return; }
     const c = carrying.current;
     if (!c) return;
     const first = firstLine(c.handoff.lines);
@@ -514,8 +511,6 @@ function useReaderPlayer(): ReaderPlayerHost {
   }, [playLine]);
 
   const toggleLoop = useCallback(() => {
-    const lesson = carryingLesson.current;
-    if (lesson) { setListeningLoop(lessonLoopNow.current.toggle(lesson.id)); return; }
     const c = carrying.current;
     if (!c) return;
     c.handoff = { ...c.handoff, loop: !c.handoff.loop };
@@ -523,7 +518,7 @@ function useReaderPlayer(): ReaderPlayerHost {
   }, []);
 
   const stop = useCallback(() => end(true), [end]);
-  // What the Live Activity's buttons do once the mini-player carries on (the reader's and a lesson's screens answer them while open).
+  // What the Live Activity's buttons do once the mini-player carries on (the reader's screen answers them while open).
   const buttons = useRef<ListeningControls>(NO_CONTROLS);
   buttons.current = { startOver, previous: () => skip(-1), toggle, next: () => skip(1), loop: toggleLoop };
 

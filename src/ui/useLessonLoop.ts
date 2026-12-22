@@ -19,7 +19,7 @@ export interface LessonLoop {
 /**
  * Loop for an audio lesson: played to its end, it starts again from 0:00. Kept on the shared player's
  * host, so it holds while the lesson moves between its screen and the tab bar's mini-player, and
- * set from either one or from the Live Activity's Loop button. Held by lesson id: a lesson's
+ * set from either one. Held by lesson id: a lesson's
  * screen opened while another lesson carries on in the mini-player doesn't change that one's.
  */
 export function useLessonLoop(player: AudioPlayer, waits: LessonWaits): LessonLoop {

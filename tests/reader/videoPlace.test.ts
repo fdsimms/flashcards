@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { keepVideoPlace, parseVideoFile, videoPlaceLine, videoPlaceOf, videoStartAt, VIDEO_PLACES_KEPT, watchParams, type VideoPlace, type WatchedVideo } from '../../src/reader/videoPlace';
+import { keepVideoPlace, parseVideoFile, videoPlaceLine, videoPlaceOf, videoShare, videoShareLabel, videoStartAt, VIDEO_PLACES_KEPT, watchParams, type VideoPlace, type WatchedVideo } from '../../src/reader/videoPlace';
 
 const video: WatchedVideo = { id: 'abc123', textId: 7, title: 'Ordering street food', channel: 'Thai Lessons', language: 'th', list: null };
 const other: WatchedVideo = { ...video, id: 'zzz999', title: 'Another' };
@@ -82,5 +82,20 @@ describe('the kept file', () => {
   it('keeps one place for a video', () => {
     const p = { ...video, at: 5, duration: null };
     expect(parseVideoFile({ places: [p, { ...p, at: 9 }] }).places).toHaveLength(1);
+  });
+});
+
+describe("the bar on a video's picture", () => {
+  it('is how far in it stopped', () => {
+    expect(videoShare({ ...video, at: 30, duration: 120 })).toBe(0.25);
+    expect(videoShare({ ...video, at: 130, duration: 120 })).toBe(1);
+    expect(videoShareLabel(0.25)).toBe('25% watched');
+  });
+
+  it('is absent with no place or no length', () => {
+    expect(videoShare(undefined)).toBeNull();
+    expect(videoShare({ ...video, at: 30, duration: null })).toBeNull();
+    expect(videoShare({ ...video, at: 0, duration: 120 })).toBeNull();
+    expect(videoShareLabel(null)).toBeNull();
   });
 });

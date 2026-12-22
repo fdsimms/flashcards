@@ -672,14 +672,30 @@ async def test_the_daily_time_budget_makes_its_decks_goal_decks(client, cm):
     assert [(g["deck"], g["goal"], g["unit"]) for g in out["daily_goals"]] == [(THAI, 120, "cards"), (TRIVIA, 40, "cards")]
 
 
+def test_a_review_is_timed_with_its_repeats_and_skill_cards_apart():
+    rows = [(1, 1, 5000, 10_000), (1, 2, 3000, 20_000), (1, 1, 4000, 10_000 - 86_400_000)]
+    db = type("Db", (), {"all": lambda self, _sql, _since: rows})()
+    from franki_mcp import tools
+
+    times = tools._answer_times(db, "1", 0, 100)
+    # The relearning answer joins the card's review that day; the day before is a second review.
+    assert (times["reviews"], times["review_secs"]) == (2, 6.0)
+    words = {"seconds_per_review": 5.0, "seconds_per_new_card": 18.0}
+    mine = {"reviews": tools.MIN_TIMED_SKILL_REVIEWS, "review_secs": 17.0, "new_cards": 0, "new_secs": None}
+    nothing = {"reviews": 0, "review_secs": None, "new_cards": 0, "new_secs": None}
+    assert tools._skill_seconds(mine, nothing, words) == {"seconds_per_skill_review": 17.0, "seconds_per_new_skill_card": 18.0}
+
+
 async def test_get_time_budget_prices_each_deck_and_borrows_where_it_has_little_timing(client, cm):
     def budget(col):
         ids = {n.name: str(n.id) for n in col.decks.all_names_and_ids()}
         col.set_config("frankiTimeBudget", {"minutes": 45, "decks": {ids[THAI]: 4, ids[TRIVIA]: 2}})
-        # 60 timed reviews of one Thai card, 3 seconds each, in the last 30 days; an untimed one and a manual one are left out.
-        cid = col.find_cards(f'"deck:{THAI}"')[0]
+        # 60 timed reviews of Thai cards, 3 seconds each, in the last 30 days (a review is a card on a study day, so
+        # each card's are a day apart); an untimed one and a manual one are left out.
+        cards = col.find_cards(f'"deck:{THAI}"')
+        cid = cards[0]
         now = int(time.time() * 1000)
-        rows = [(now - 60_000 - k, cid, -1, 3, 1, 1, 2500, 3000, 1) for k in range(60)]
+        rows = [(now - 60_000 - (k // len(cards)) * 86_400_000 - k, cards[k % len(cards)], -1, 3, 1, 1, 2500, 3000, 1) for k in range(60)]
         rows += [(now - 5_000, cid, -1, 3, 1, 1, 2500, 0, 1), (now - 4_000, cid, -1, 0, 1, 1, 2500, 9000, 4)]
         col.db.executemany("insert into revlog (id, cid, usn, ease, ivl, lastIvl, factor, time, type) values (?,?,?,?,?,?,?,?,?)", rows)
         # What any learning answer already in the collection makes a new card cost, which no deck has enough of to use as its own.

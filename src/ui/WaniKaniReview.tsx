@@ -32,6 +32,7 @@ import { CardSurface } from './Review';
 import { useAnswerFlash } from './SwipeCard';
 
 import type { WaniKaniState } from './useWaniKani';
+import { WaniKaniUpcoming } from './WaniKaniUpcoming';
 import { hairline, MIN_TAP, radius, smooth, space, type, useTheme, readable } from './theme';
 import { useHeaderInset } from './useHeaderInset';
 
@@ -775,6 +776,7 @@ export function WaniKaniReview({ wanikani, onDone, onOptions }: { wanikani: Wani
           {droppedNote()}
           {/* Not while `checking`: `next` still holds the counts from before these reviews, and the note would show them and then change. */}
           {!checking && next.held && prefs.maxApprentice !== null ? <LessonsPausedNote apprentice={next.apprentice} limit={prefs.maxApprentice} /> : null}
+          {!checking ? <WaniKaniUpcoming wanikani={wanikani} lessonsOffered={lessonsNext} /> : null}
           <WaniKaniMissList missed={missedItems(study.session)} subjects={subjects} />
           </ScrollView>
         </Reveal>

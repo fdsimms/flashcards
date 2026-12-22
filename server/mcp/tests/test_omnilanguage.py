@@ -528,3 +528,15 @@ def test_kana_readings_parse_and_lint():
     assert o.first_reading("つらい、からい (1)") == "つらい"
     assert o.all_readings("つらい (1)<br>からい (2, 3)") == ["つらい", "からい"]
     assert o.first_reading("") == ""
+
+
+def test_a_noun_a_frame_could_take_is_asked_how_it_behaves_in_english() -> None:
+    def rules(tags: list[str], meaning: str = "table") -> list[str]:
+        fields = {**GERMAN_NOUN, "Meaning": meaning}
+        return [p.rule for p in o.problems(fields, tags) if p.rule == "english-noun-missing"]
+
+    assert rules(["cat::thing"]) == ["english-noun-missing"]
+    assert rules(["cat::thing", "EN::Count"]) == []
+    assert rules(["cat::activity"], "to swim") == []
+    assert rules(["cat::none"]) == []
+    assert rules(["cat::quality"]) == []

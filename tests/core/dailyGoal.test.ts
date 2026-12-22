@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { makeCards } from '../../src/core/cards';
 import { DEFAULT_COLLECTION_SETTINGS } from '../../src/core/config';
-import { answerTimes, DEFAULT_NEW_SECONDS, DEFAULT_REVIEW_SECONDS, GOAL_DAYS, goalFitOf, goalSeconds, goalTarget, goalUnitOf, MAX_DAILY_GOAL, MAX_DAILY_MINUTES, MIN_TIMED_NEW_CARDS, MIN_TIMED_REVIEWS, parseDailyGoal, tune, tunedToday, goalTurnedOff, withoutGateUnderGoal, withTuning, neverRaisedToday, answeredToday, type GoalInput, type GoalResult } from '../../src/core/dailyGoal';
+import { answerTimes, DEFAULT_NEW_SECONDS, DEFAULT_REVIEW_SECONDS, GOAL_DAYS, goalFitOf, goalSeconds, goalTarget, goalUnitOf, MAX_DAILY_GOAL, MAX_DAILY_MINUTES, MIN_TIMED_NEW_CARDS, MIN_TIMED_REVIEWS, MIN_TIMED_SKILL_REVIEWS, MIN_AVERAGED_DAYS, averagedDays, deckSeconds, meanLoad, parseDailyGoal, tune, tunedToday, goalTurnedOff, withoutGateUnderGoal, withTuning, neverRaisedToday, answeredToday, type GoalInput, type GoalResult } from '../../src/core/dailyGoal';
 import type { Answer } from '../../src/core/stats';
 import { forecast, passRate } from '../../src/core/forecast';
 import type { Card, DeckParams, DeckSettings, Note } from '../../src/core/types';
@@ -372,5 +372,55 @@ describe('answeredToday', () => {
   it('treats 2 AM as the previous study day and ignores previews', () => {
     expect(answeredToday([at(new Date(2026, 11, 8, 2), 'a', true)], own, now, 4)).toEqual({ any: false, introduced: 0 });
     expect(answeredToday([at(new Date(2026, 11, 8, 9), 'a', true, { preview: true })], own, now, 4)).toEqual({ any: false, introduced: 0 });
+  });
+});
+
+describe('a review’s seconds', () => {
+  const [card] = newCardsOf(notesIn('Polski', 1));
+  const at = (day: number, secs: number, kind: 'review' | 'relearn') => ({ ...reviewAnswer(card.id, secs), kind, at: new Date(2026, 10, day, 12) });
+
+  it('adds the repeats after Again to the card’s review that day, and counts another day apart', () => {
+    const t = answerTimes([at(9, 5, 'review'), at(9, 3, 'relearn'), at(10, 4, 'review')], NOW, H);
+    expect(t).toMatchObject({ reviews: 2, reviewSecs: 6 });
+  });
+});
+
+describe('deckSeconds', () => {
+  const cards = newCardsOf(notesIn('Polski', MIN_TIMED_REVIEWS + MIN_TIMED_SKILL_REVIEWS));
+  const words = cards.slice(0, MIN_TIMED_REVIEWS);
+  const drills = cards.slice(MIN_TIMED_REVIEWS);
+  const answers = [...words.map((c) => reviewAnswer(c.id, 5)), ...drills.map((c) => reviewAnswer(c.id, 20))];
+  const own = new Set(cards.map((c) => c.id));
+
+  it('times skill cards apart from words', () => {
+    const s = deckSeconds(answers, own, new Set(drills.map((c) => c.id)), NOW, H);
+    expect(s.review).toBe(5);
+    expect(s.skill?.review).toBe(20);
+  });
+
+  it('has no skill times for a deck with no skill cards', () => {
+    expect(deckSeconds(answers, own, new Set(), NOW, H).skill).toBeUndefined();
+  });
+});
+
+describe('averagedDays', () => {
+  const days = (...runs: [number, number][]) => runs.flatMap(([count, n]) => Array<number>(n).fill(count));
+
+  it('stops where the new cards run out, a trickle left over included', () => {
+    expect(averagedDays(days([50, 10], [10, 20]))).toBe(10);
+  });
+
+  it('is never under a week, and is every day where new cards keep coming or never do', () => {
+    expect(averagedDays(days([50, 2], [0, 28]))).toBe(MIN_AVERAGED_DAYS);
+    expect(averagedDays(days([50, 30]))).toBe(30);
+    expect(averagedDays(days([0, 30]))).toBe(30);
+  });
+
+  it('keeps a deck about to run out of new cards at its goal until it does', () => {
+    const notes = notesIn('Polski', 200);
+    const input: GoalInput = { ...inputFor('Polski', 60, notes, newCardsOf(notes), new Map([['Polski', { newPerDay: 10, reviewsPerDay: 9999 }]])), fit: 'average' };
+    const r = tune(input);
+    expect(r.averagedDays).toBeLessThan(GOAL_DAYS);
+    expect(meanLoad(r.loads, r.averagedDays)).toBeLessThanOrEqual(60);
   });
 });

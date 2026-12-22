@@ -315,12 +315,12 @@ export function Screen(props: {
       : withHome;
   }, [props.toolbar, home, problem, props.offlineButton]); // eslint-disable-line react-hooks/exhaustive-deps
   const largeTitle = !!props.title && props.largeTitle !== false && !props.leadingTitle;
-  // An inline title the header cuts short becomes a button that opens it in full (`TitleCard`). `cut` comes from
+  // An inline title the header cuts short becomes a button that opens it in full (`TitleCard`). `cutTitle` comes from
   // measuring the title against the header's room (`TitleProbe`); a title that fits keeps the native one.
-  const [cut, setCut] = useState(false);
+  const [cutTitle, setCutTitle] = useState<string | null>(null);
   const [titleOpen, setTitleOpen] = useState(false);
   const watchTitle = !!props.title && !largeTitle && !props.leadingTitle && !props.hideHeader;
-  const titleTappable = watchTitle && cut;
+  const titleTappable = watchTitle && cutTitle === props.title;
   useEffect(() => { if (!titleTappable) setTitleOpen(false); }, [titleTappable]);
   const openTitle = useCallback(() => setTitleOpen(true), []);
   const options = useMemo(
@@ -346,7 +346,7 @@ export function Screen(props: {
   const head = (
     <>
       <Stack.Screen options={options} />
-      {watchTitle ? <TitleProbe title={props.title ?? ''} onCut={setCut} /> : null}
+      {watchTitle ? <TitleProbe key={props.title} title={props.title ?? ''} onCut={(cut) => setCutTitle(cut ? props.title ?? null : null)} /> : null}
       {leading}
       {toolbar}
     </>
@@ -814,7 +814,7 @@ export function Button(props: {
             {props.icon ? <Icon name={props.icon} size={small ? 15 : 18} color={fg} weight="semibold" /> : null}
             <Text style={{ ...labelType, color: fg, textAlign: 'center', flexShrink: 1 }}>{props.label}</Text>
           </View>
-          {props.hint ? <Text style={{ ...type.caption, color: variant === 'destructive' ? c.danger : c.textSecondary, textAlign: 'center' }}>{props.hint}</Text> : null}
+          {props.hint ? <Text style={{ ...type.caption, color: variant === 'destructive' ? c.danger : variant === 'primary' ? c.onAccent : c.textSecondary, textAlign: 'center' }}>{props.hint}</Text> : null}
         </>
       )}
     </Tappable>
@@ -1206,12 +1206,14 @@ export function Select({ label, options, value, onChange }: { label: string; opt
 }
 
 /** A choice among a few (a deck, a note type): pill-shaped, filled when chosen. */
-export function Chip({ label, icon, selected = false, onPress, disabled, accessibilityLabel, accessibilityLanguage, accessibilityState }: {
+export function Chip({ label, icon, selected = false, tight, onPress, disabled, accessibilityLabel, accessibilityLanguage, accessibilityState }: {
   label: string;
   /** An SF Symbol before the label. */
   icon?: SFSymbol;
   /** A choice that's on. Leave it off for a suggestion that fills something in when tapped (a topic, a question to ask). */
   selected?: boolean;
+  /** Narrower sides, for a row of several that should stay on one line on a phone. */
+  tight?: boolean;
   onPress: () => void;
   disabled?: boolean;
   accessibilityLabel?: string;
@@ -1231,7 +1233,7 @@ export function Chip({ label, icon, selected = false, onPress, disabled, accessi
       scaleTo={0.95}
       hitSlop={{ top: 4, bottom: 4 }}
       style={{
-        minHeight: 36, justifyContent: 'center', flexDirection: icon ? 'row' : undefined, alignItems: icon ? 'center' : undefined, gap: icon ? space.xs : undefined, paddingHorizontal: space.m + 2, paddingVertical: space.xs, borderRadius: radius.pill,
+        minHeight: 36, justifyContent: 'center', flexDirection: icon ? 'row' : undefined, alignItems: icon ? 'center' : undefined, gap: icon ? space.xs : undefined, paddingHorizontal: tight ? space.s + 2 : space.m + 2, paddingVertical: space.xs, borderRadius: radius.pill,
         backgroundColor: selected ? c.accent : c.surface, borderWidth: 1, borderColor: selected ? c.accent : c.controlEdge,
       }}
     >

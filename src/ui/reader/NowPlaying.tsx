@@ -1,10 +1,9 @@
 import { useAudioPlayerStatus, type AudioPlayer } from 'expo-audio';
-import { useRouter } from 'expo-router';
+import { useIsFocused, useRouter } from 'expo-router';
 import type { SFSymbol } from 'expo-symbols';
 import React, { useEffect, useState } from 'react';
 import { Image, ScrollView, View } from 'react-native';
-import { showActionSheet } from '../actionSheet';
-import { itemDetail, keyOf, languageOf, nextRepeat, repeatLabel, sleepIn, sleepLabel, SLEEP_MINUTES, titleOf } from '../../reader/audioQueue';
+import { itemDetail, keyOf, languageOf, titleOf } from '../../reader/audioQueue';
 import { glossInfo } from '../../reader/languages';
 import { clock, SKIP_SECONDS } from '../../reader/lessons';
 import { NORMAL_RATE, SLOW_RATE } from '../../reader/playbackRate';
@@ -23,6 +22,7 @@ import type { ReaderSource } from './Reader';
 import { PlayCircle } from '../PlayCircle';
 import { placeOf } from '../../reader/episodePlaces';
 import { useEpisodePlaces } from './useEpisodePlaces';
+import { PlayerExtras, PlayerToggle } from './PlayerExtras';
 
 /**
  * Now Playing, opened from the tab bar's player: what Up Next is playing (useAudioQueue.ts), with
@@ -33,8 +33,8 @@ import { useEpisodePlaces } from './useEpisodePlaces';
  * lesson on its own screen from here, which take the player over as they always have.
  *
  * A podcast episode ("Playing an episode") shows its show's artwork and name, skips back 15 and forward
- * 30 seconds, and has a speed button stepping through `PODCAST_RATES`. Read along opens Watch from where it is
- * when the episode is prepared, else its show's list at that episode, with its check. Its label and the line
+ * 30 seconds, and has a speed button stepping through `PODCAST_RATES`. An episode with its transcript opens Watch in this sheet's place (useOpenPlayer goes there
+ * straight); for any other, Read along opens its show's list at that episode, with its check. Its label and the line
  * under it (only where the button doesn't say it all) follow the episode's state (`readAlongAsk`), read once as Now Playing opens. The show's name under the
  * title opens the show's episode list on its own.
  */
@@ -47,17 +47,18 @@ export function NowPlaying() {
   const now = queue.queue.now;
   // The line under a finger on the text's scrubber, shown in the label until it lifts.
   const [scrubbing, setScrubbing] = useState<number | null>(null);
-  // The sleep timer's minutes count down on screen.
-  const [clockNow, setClockNow] = useState(Date.now());
-  useEffect(() => {
-    if (queue.sleep?.kind !== 'minutes') return;
-    const timer = setInterval(() => setClockNow(Date.now()), 15_000);
-    return () => clearInterval(timer);
-  }, [queue.sleep]);
-
   const readAlong = useEpisodeReadAlong(now?.kind === 'episode' ? now : null);
   // Emptied (a removal elsewhere, or Clear): nothing to show, so the sheet closes.
   useEffect(() => { if (!now && router.canGoBack()) router.back(); }, [now]); // eslint-disable-line react-hooks/exhaustive-deps
+  // An episode that has its transcript plays on Watch, so this sheet gives way to it, however it was reached.
+  const watch = readAlong.watch;
+  const focused = useIsFocused();
+  useEffect(() => {
+    // Waits while Up Next is over this sheet, which `back` would close instead.
+    if (watch === null || !focused) return;
+    router.back();
+    router.push({ pathname: '/watch', params: { text: String(watch) } });
+  }, [watch, focused]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!now) return <Screen title="Now Playing" largeTitle={false}><View /></Screen>;
 
   const language = languageOf(now);
@@ -74,9 +75,8 @@ export function NowPlaying() {
     else if (now.kind === 'episode') {
       const at = host.position();
       const from = at?.kind === 'episode' && at.key === keyOf(now) ? at.seconds : now.resume ?? 0;
-      // A prepared episode opens Watch itself, a page; the others open the show at it, where the check or the price is.
-      if (readAlong.watch != null) router.push({ pathname: '/watch', params: { text: String(readAlong.watch), at: String(Math.round(from)) } });
-      else router.push({ pathname: '/show', params: { feed: now.feed, guid: now.guid, language: now.language, at: String(Math.round(from)) } });
+      // The show at this episode, where the check or the price is (a prepared one is on Watch already).
+      router.push({ pathname: '/show', params: { feed: now.feed, guid: now.guid, language: now.language, at: String(Math.round(from)) } });
     } else {
       // Where it is now if it's playing, else where Up Next stopped it: the reader plays on from that line.
       const at = host.position();
@@ -92,21 +92,6 @@ export function NowPlaying() {
     if (now.kind !== 'episode') return;
     router.back();
     router.push({ pathname: '/show', params: { feed: now.feed, language: now.language } });
-  };
-
-  const chooseSleep = () => {
-    const options = [...SLEEP_MINUTES.map((m) => `${m} minutes`), 'End of this item', ...(queue.sleep ? ['Turn off'] : []), 'Cancel'];
-    showActionSheet(
-      { title: 'Pause playing after', options, cancelButtonIndex: options.length - 1, ...(queue.sleep ? { destructiveButtonIndex: options.length - 2 } : {}) },
-      (i) => {
-        if (i < SLEEP_MINUTES.length) queue.setSleep(sleepIn(SLEEP_MINUTES[i], Date.now()));
-        else if (i === SLEEP_MINUTES.length) queue.setSleep({ kind: 'item' });
-        else if (queue.sleep && i === SLEEP_MINUTES.length + 1) queue.setSleep(null);
-        else return;
-        setClockNow(Date.now());
-        haptic.tap();
-      },
-    );
   };
 
   const control = (icon: SFSymbol, label: string, onPress: () => void, disabled = false) => (
@@ -200,7 +185,7 @@ export function NowPlaying() {
           {control('forward.fill', 'Next item', queue.next, queue.queue.next.length === 0 && queue.queue.repeat !== 'all')}
         </View>
 
-        <View style={{ flexDirection: 'row', gap: space.s }}>
+        <PlayerExtras>
           {queue.speed?.slowOffered ? (
             <PlayerToggle
               icon="tortoise"
@@ -219,16 +204,7 @@ export function NowPlaying() {
               onPress={queue.nextPodcastRate}
             />
           ) : null}
-          <PlayerToggle icon="moon.zzz" label={sleepLabel(queue.sleep, clockNow)} on={queue.sleep !== null} accessibilityLabel={`Sleep timer: ${queue.sleep ? sleepLabel(queue.sleep, clockNow) : 'off'}`} onPress={chooseSleep} />
-          <PlayerToggle
-            icon={queue.queue.repeat === 'one' ? 'repeat.1' : 'repeat'}
-            label={repeatLabel(queue.queue.repeat)}
-            on={queue.queue.repeat !== 'off'}
-            accessibilityLabel={`${repeatLabel(queue.queue.repeat)}${queue.queue.repeat === 'off' ? ': off' : ''}. Changes to ${repeatLabel(nextRepeat(queue.queue.repeat)).toLowerCase()}${nextRepeat(queue.queue.repeat) === 'off' ? ' off' : ''}`}
-            onPress={() => queue.setRepeat(nextRepeat(queue.queue.repeat))}
-          />
-          <PlayerToggle icon="list.bullet" label="Up Next" on={false} accessibilityLabel={`Up Next: ${queue.queue.next.length} after this`} onPress={() => router.push('/up-next')} />
-        </View>
+        </PlayerExtras>
 
         <Button label={lesson ? 'Open the lesson' : episode ? readAlong.label : 'Open in Read'} variant="secondary" disabled={episode ? readAlong.disabled : false} onPress={open} />
         {episode && readAlong.help ? <Help>{readAlong.help}</Help> : null}
@@ -254,22 +230,5 @@ function LessonTimes({ player, fallback }: { player: AudioPlayer; fallback: numb
       <Text style={{ ...type.caption, color: c.textSecondary, fontVariant: ['tabular-nums'] }}>{clock(status.currentTime)}</Text>
       <Text style={{ ...type.caption, color: c.textSecondary, fontVariant: ['tabular-nums'] }}>{`-${clock(Math.max(0, duration - status.currentTime))}`}</Text>
     </View>
-  );
-}
-
-/** A setting under the controls: a symbol over a short label, tinted while it's on. */
-function PlayerToggle({ icon, label, on, accessibilityLabel, onPress }: { icon: SFSymbol; label: string; on: boolean; accessibilityLabel: string; onPress: () => void }) {
-  const c = useTheme();
-  return (
-    <Tappable
-      onPress={() => { haptic.tap(); onPress(); }}
-      accessibilityRole="button"
-      accessibilityLabel={accessibilityLabel}
-      scaleTo={0.94}
-      style={{ flex: 1, minHeight: MIN_TAP + space.m, borderRadius: radius.m, ...smooth, paddingVertical: space.s, alignItems: 'center', justifyContent: 'center', gap: space.xs, backgroundColor: on ? c.accentFill : 'transparent' }}
-    >
-      <Icon name={icon} size={18} color={on ? c.accentInk : c.textSecondary} />
-      <Text numberOfLines={1} style={{ ...type.caption, color: on ? c.accentInk : c.textSecondary }}>{label}</Text>
-    </Tappable>
   );
 }

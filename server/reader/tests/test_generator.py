@@ -462,6 +462,21 @@ def test_when_every_attempt_misses_the_closest_one_over_the_minimum_is_kept() ->
 CUT_OFF = Usage(100, 4000, 1000, 0)
 
 
+def test_of_equally_close_misses_the_one_with_more_practice_words_is_kept() -> None:
+    from franki_reader.generator import StoryContext
+
+    # A story short of its practice words misses every time; the best attempt isn't the last.
+    both = "*ข้าวเหนียวมะม่วง*|*รับอะไรดี*|ครับ"
+    one = "*ข้าวเหนียวมะม่วง*|ข้าวเหนียวมะม่วง|ครับ"
+    none = "ผม|อยาก|กิน|ครับ"
+    offered = (MANGO, ORDER, ENTRIES[0])
+    request = TextRequest("a stall", offered, choose=3, story=StoryContext(2, "", "Noi's stall"))
+    model = ScriptedModel(draft(one, one), draft(both, both), draft(none, none))
+    result = run(model, request)
+    assert result.passed
+    assert set(result.stretch) == {"ข้าวเหนียวมะม่วง", "รับอะไรดี"}
+
+
 def test_a_revision_that_fails_keeps_the_closest_earlier_draft_and_its_cost() -> None:
     model = ScriptedModel(NEAR, GenerationFailed("The response was cut off", CUT_OFF))
     result = run(model, TextRequest("food", floor=0.95))

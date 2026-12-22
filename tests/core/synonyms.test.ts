@@ -84,6 +84,15 @@ describe('wantedLine', () => {
     expect(wantedLines([free, vacant]).get('a')).toBeUndefined();
     expect(wantedLines([free, vacant]).get('b')).toBe('Not: ฟรี');
   });
+  it("doesn't name a verb's other aspect, which the aspect line already rules out", () => {
+    const verb = (id: string, entry: string, aspect: string) =>
+      ({ ...es(id, entry, 'to face', { Language: 'Russian', PartOfSpeech: 'verb' }), tags: [aspect] });
+    const impf = verb('a', 'сталкиваться', 'imperfective');
+    const pf = verb('b', 'столкнуться', 'perfective');
+    expect(wantedLine(impf, [pf])).toBeUndefined();
+    expect(wantedLine(pf, [impf])).toBeUndefined();
+    expect(wantedLine(impf, [pf, verb('c', 'встречаться', 'imperfective')])).toBe('Not: встречаться');
+  });
   it('is undefined with no synonyms', () => {
     expect(wantedLine(es('a', 'esperar', 'to wait'), [])).toBeUndefined();
     expect(wantedLine(es('a', 'esperar', 'to wait'), undefined)).toBeUndefined();

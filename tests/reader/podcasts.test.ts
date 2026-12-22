@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { canPick, episodeDetail, KNOWN_BATCH, KNOWN_MOST, knownBatches, episodeRowDetail, followedIn, isLink, MAX_FOLLOWS, newEpisodeGuids, newEpisodesLabel, newestWithTranscript, parseFollows, parseShows, REMEMBERED_SHOWS, readAlongAsk, rememberShow, showPlayFrom, transcribeAsk, transcriptsLabel, unfollowed, type RememberedShow } from '../../src/reader/podcasts';
+import { canPick, episodeDetail, KNOWN_BATCH, KNOWN_MOST, knownBatches, followedIn, isLink, MAX_FOLLOWS, newEpisodeGuids, newEpisodesLabel, newestWithTranscript, parseFollows, parseShows, REMEMBERED_SHOWS, readAlongAsk, rememberShow, showPlayFrom, transcribeAsk, transcriptsLabel, unfollowed, type RememberedShow } from '../../src/reader/podcasts';
 
 const show = (feed: string, usedAt = 1): RememberedShow => ({ title: feed, author: '', feed, artwork: '', usedAt });
 
@@ -81,19 +81,14 @@ describe('podcasts', () => {
 });
 
 describe('transcribing an episode', () => {
-  const now = new Date(2026, 10, 28, 12);
-  const published = new Date(2026, 10, 10, 9).toISOString();
-  it('says its price, or that it has none, in the list', () => {
-    expect(episodeRowDetail({ published, seconds: 1860, transcript: false, transcribe_usd: 0.52 }, now)).toBe('Transcribe for $0.52\nNov 10\n31 min');
-    expect(episodeRowDetail({ published, seconds: 1860, transcript: false, transcribe_usd: null }, now)).toBe('No transcript\nNov 10\n31 min');
-    expect(episodeRowDetail({ published, seconds: 1860, transcript: true }, now)).toBe('Nov 10\n31 min');
+  it('can be picked with a transcript or a price', () => {
     expect(canPick({ transcript: false, transcribe_usd: 0.1 })).toBe(true);
     expect(canPick({ transcript: false })).toBe(false);
   });
 
   it('asks with the length and the price', () => {
     expect(transcribeAsk({ seconds: 1860, transcript: false, transcribe_usd: 0.52 })).toBe(
-      "31 minutes of audio, about $0.52 with Azure. Then you'll see how much of it you'd understand before adding it. A transcript is made once and kept.",
+      "31 minutes of audio, about $0.52 with Azure. You pay when you tap Transcribe, then see how much you'd understand before adding it. A transcript is made once and kept.",
     );
     expect(transcribeAsk({ transcript: false, transcribe_usd: 0.2 }).startsWith('About $0.20')).toBe(true);
   });
@@ -107,7 +102,7 @@ describe('Now Playing\'s Read along', () => {
     expect(readAlongAsk({ transcript: true, text_id: 4, preparing: true }).watch).toBeNull();
     const priced = readAlongAsk({ transcript: false, transcribe_usd: 0.54 });
     expect(priced.label).toBe('Transcribe for reading along ($0.54)');
-    expect(priced.help).toContain('$0.54');
+    expect(priced.help).toBe('This episode has no transcript.');
     expect(priced.disabled).toBe(false);
     expect(readAlongAsk({ transcript: false })).toMatchObject({ label: 'Read along', disabled: true });
   });

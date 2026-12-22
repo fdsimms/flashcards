@@ -63,6 +63,6 @@ def test_a_fair_check_or_too_few_answers_change_nothing() -> None:
     assert after_reading(Difficulty(), None, None) == Difficulty()
 
 
-def test_a_check_leaves_the_practice_word_count_and_the_grammar_allowance_alone() -> None:
-    d = after_reading(Difficulty(STANDARD_FLOOR, 3, unset_uses=4), 0, 8)
-    assert (d.floor, d.stretch, d.unset_uses) == (EASIER_FLOOR, 3, 4)
+def test_a_check_leaves_the_grammar_allowance_alone() -> None:
+    d = after_reading(Difficulty(STANDARD_FLOOR, unset_uses=4), 0, 8)
+    assert (d.floor, d.unset_uses) == (EASIER_FLOOR, 4)

@@ -5,6 +5,7 @@ import { failureText } from '../../core/failure';
 import { episodeItem } from '../../reader/audioQueue';
 import { newestEpisodes } from '../../reader/episodeDownloads';
 import { useApp } from '../AppContext';
+import { useOpenPlayer } from '../reader/useOpenPlayer';
 import { useAudioQueue } from '../useAudioQueue';
 import { keepRecent } from './recents';
 import { showFeed } from './useSpotlightSources';
@@ -18,6 +19,7 @@ export function useSpotlightOpen(typed: string) {
   const router = useRouter();
   const { reader, sync, openNoteEditor } = useApp();
   const queue = useAudioQueue();
+  const openPlayer = useOpenPlayer();
   const [problem, setProblem] = useState<string | null>(null);
   const [reading, setReading] = useState(false);
   const busy = useRef(false);
@@ -57,7 +59,7 @@ export function useSpotlightOpen(typed: string) {
         } else {
           queue.playNow(item);
           close();
-          router.push('/now-playing');
+          openPlayer(item);
         }
       } catch (e) {
         if (open.current) setProblem(failureText(e, { what: "Couldn't read the show's episodes.", next: 'Try again.' }));
@@ -74,7 +76,7 @@ export function useSpotlightOpen(typed: string) {
     else if (to.type === 'sync') void sync();
     else {
       queue.playNow(to.item);
-      router.push('/now-playing');
+      openPlayer(to.item);
     }
   };
 

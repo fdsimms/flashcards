@@ -16,7 +16,8 @@ to Harder; the owner's choice, 21 November 2026, so a step easier doesn't stay f
 understood nearly whole don't stay too easy). A rating of a text no longer moves anything: it's a feeling, which tracks fluency more
 than learning, and in a range this narrow a tap on every text bought a point or two. The number of
 practice words isn't a difficulty setting either: they are words the learner has already studied and
-count as known, so more of them repeat a few words more without making a text harder.
+count as known, so more of them repeat a few words more without making a text harder. Each form of
+text has its own count (generator.PRACTICE_WORDS).
 
 A text must land between the target and CEILING_GAP above it, never above MAX_CEILING: one with more
 known words than that is too easy and is revised, which the 95% floor alone never caught.
@@ -51,9 +52,6 @@ CHECK_HIGH = 0.9
 @dataclass(frozen=True)
 class Difficulty:
     floor: float = DEFAULT_FLOOR
-    # How many practice words a text carries (1 to 4, generator.MAX_STRETCH). Not a difficulty: they
-    # are words already studied. Nothing moves it; a saved count is kept.
-    stretch: int = 2
     # How many times a text may use grammar the owner hasn't marked. Not moved by anything here: the
     # Grammar dial on the wrap-up screen sets it (routes/grammar.py, PUT /api/grammar/stretch).
     unset_uses: int = UNSET_USES

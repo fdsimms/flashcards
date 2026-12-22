@@ -28,6 +28,13 @@ test('it reports coverage and the target for new texts', () => {
   expect(describeProgress(p).next).toBe('New texts aim for at least 97% known words and 1 practice word.');
 });
 
+test('it says how many practice words each kind of text takes', () => {
+  const p: Progress = { ...base, next: { floor: 0.95, stretch: 3, story_stretch: 4 } };
+  expect(describeProgress(p).next).toBe(
+    'New texts aim for at least 95% known words and 3 practice words in a dialogue, 4 in a story.',
+  );
+});
+
 test('it reports the check after reading when it was taken', () => {
   const p: Progress = {
     ...base,

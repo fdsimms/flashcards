@@ -1,7 +1,7 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { Alert, AppState, Linking, ScrollView, View, type ScrollViewInstance } from 'react-native';
+import { Alert, AppState, Image, Linking, ScrollView, View, type ScrollViewInstance } from 'react-native';
 import { showActionSheet } from '../actionSheet';
 import { failureText } from '../../core/failure';
 import { type Api, type GlossLanguage, type ReaderText, type Word } from '../../reader/api';
@@ -11,9 +11,10 @@ import { locate, phraseRange, phrasePart, phraseText, type PhrasePick } from '..
 import { phraseHeard } from '../../reader/textParts';
 import { readFont, scaledFontSize } from '../../reader/fonts';
 import { glossInfo, spokenLanguage } from '../../reader/languages';
-import { prefs } from '../../reader/storage';
+import { prefs, savePrefs } from '../../reader/storage';
 import { shadowTick } from '../../reader/shadow';
-import { lineAt, loopBack, searchLines, VIDEO_RATES, videoLength, youtubeLink, type VideoRate } from '../../reader/video';
+import { lineAt, loopBack, VIDEO_RATES, videoLength, youtubeLink, type VideoRate } from '../../reader/video';
+import { markedPieces, ROMANIZED, searchTranscript } from '../../reader/transcriptSearch';
 import { saidAs } from '../../reader/wordAudio';
 import { besideNumber, wrapGroups } from '../../reader/wordLayout';
 import { haptic } from '../haptics';
@@ -29,7 +30,9 @@ import { useHeaderInset } from '../useHeaderInset';
 import { useReaderPlayerHost } from '../useReaderPlayer';
 import { EpisodePane } from './EpisodePane';
 import { useKeepVideoPlace, useVideoStart } from './useVideoPlace';
-import { useWatchEpisode } from './useWatchEpisode';
+import { useFollowPlayer } from './useFollowPlayer';
+import { watchedEpisode } from '../../reader/episodePlaces';
+import { useAudioQueue } from '../useAudioQueue';
 import { useWatchPlaylist } from './useWatchPlaylist';
 import { WatchPlaylistBar } from './WatchPlaylistBar';
 import type { QueueItem } from '../../reader/watchPlaylist';
@@ -50,8 +53,8 @@ import { recordExtraRead } from '../../tools/extrasStorage';
  * Watch (docs/read-and-listen/architecture.md, "Videos" and "Podcasts"): a text made from a YouTube
  * video's subtitles or a podcast episode's transcript, read under it as it plays (server/reader
  * video.py, podcast.py). The video plays in YouTube's own embedded player (VideoPane), the episode
- * from its show's site (EpisodePane); whatever Up Next was playing stops. The line being said is
- * shaded and kept in view (not while Search is on, which shows only the lines holding what was typed), a tap on a line's time jumps there, each line's own play button plays just that line, a floating button pauses and plays the video (a podcast has its own player under the lines, EpisodePane), Loop line plays it again and again,
+ * from its show's site on the tab bar's player (EpisodePane), with Up Next's controls; a video stops whatever Up Next was playing. The line being said is
+ * shaded and kept in view (not while Search is on, which shows only the lines holding what was typed, highlighted: src/reader/transcriptSearch.ts), a tap on a line's time jumps there, each line's own play button plays just that line, a floating button pauses and plays the video (a podcast has its player under the lines, EpisodePane), Loop line plays it again and again,
  * 0.75× slows the video, and Hide text keeps the lines out of sight to listen first, and English (off until tapped) shows each line's translation. Shadow plays
  * each line once and stops for you to say it back (useShadowing, ShadowPanel). A word's tap
  * opens its gloss, with Add to deck as the reader has it, and holding a word and dragging to the last
@@ -59,7 +62,7 @@ import { recordExtraRead } from '../../tools/extrasStorage';
  * does, which takes it off the shelf. Theater turns the phone to landscape with the video filling it and
  * Franki's own subtitles and controls over it (WatchTheater, useTheater). Nothing here grades a card.
  */
-export function ReadWatch({ api, textId, at, list, autoplay = false, onSwitch, onOpenList, onPlayWord, miningFor, onDone }: {
+export function ReadWatch({ api, textId, at, list, autoplay = false, onSwitch, onFollow, onOpenList, onPlayWord, miningFor, onDone }: {
   api: Api;
   textId: number;
   /** The playlist or channel list it was opened from, for the playlist bar (WatchPlaylistBar). */
@@ -68,8 +71,10 @@ export function ReadWatch({ api, textId, at, list, autoplay = false, onSwitch, o
   autoplay?: boolean;
   /** Switches to another video of the list, with its text or without. */
   onSwitch: (item: QueueItem, autoplay: boolean) => void;
+  /** The player moved on from this episode: to another's text, or (null) to something with none. */
+  onFollow: (textId: number | null) => void;
   onOpenList: () => void;
-  /** Where an episode starts, in seconds (Now Playing's Read along), else where it stopped; where a video starts (its lines were ready while it played). */
+  /** Where an episode starts, in seconds (a show's page), else where it stopped; where a video starts (its lines were ready while it played). */
   at?: number;
   onPlayWord: (word: string, language: GlossLanguage, say?: string) => void;
   /** Add to deck, asked with the text's own language; undefined without a deck for it (useMiningFor). */
@@ -121,11 +126,23 @@ export function ReadWatch({ api, textId, at, list, autoplay = false, onSwitch, o
   const glossed = useRef(new Set<string>());
   const opened = useRef(Date.now());
   const readingFont = useReadingFont(text?.language ?? 'th');
-  // A prepared episode starts where it stopped, and carries on in Up Next when Watch is left playing.
-  const episodePlace = useWatchEpisode(text, at);
-  // Up Next's player stops: two sounds would talk over each other.
+  // A prepared episode plays on the tab bar's player (EpisodePane). One from a server too old to say
+  // which episode it is goes by its audio's address.
+  const episode = useMemo(() => {
+    const p = text?.podcast;
+    if (!text || !p) return null;
+    return watchedEpisode(text) ?? watchedEpisode({ ...text, podcast: { ...p, feed: p.audio, guid: `text:${text.id}` } });
+  }, [text?.id]); // eslint-disable-line react-hooks/exhaustive-deps -- the same text read again is the same episode
+  const queue = useAudioQueue();
+  // A video has its own player, so Up Next's stops: two sounds would talk over each other.
   const host = useReaderPlayerHost();
-  useEffect(() => { host.claim(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (text?.video) host.claim(); }, [text?.video?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Hide text stays as it was left for episodes.
+  useEffect(() => { if (text?.podcast) setHidden(prefs().episodeTextHidden); }, [text?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  const toggleHidden = () => {
+    if (text?.podcast) savePrefs({ episodeTextHidden: !hidden });
+    setHidden(!hidden);
+  };
 
   const load = useCallback(async () => {
     setError(null);
@@ -239,7 +256,7 @@ export function ReadWatch({ api, textId, at, list, autoplay = false, onSwitch, o
         finished: true,
         words_glossed: [...glossed.current],
         words_flagged: [],
-        audio_speed: rate,
+        audio_speed: text.podcast ? queue.podcastRate : rate,
         listen_only: false,
         seconds: Math.round((Date.now() - opened.current) / 1000),
       });
@@ -254,6 +271,8 @@ export function ReadWatch({ api, textId, at, list, autoplay = false, onSwitch, o
   // A failure to log it doesn't stop the next video: the Finished button is still there to try again.
   const playlist = useWatchPlaylist({ api, videoId: text?.video?.id, language: text?.language, list, onSwitch, finished: () => { void logFinished().catch(() => undefined); } });
   playlistTime.current = playlist.onTime;
+  // An episode played to its end is read, as a playlist's video is, since the screen moves on to the next.
+  useFollowPlayer(episode, onFollow, () => { void logFinished().catch(() => undefined); });
 
   const finish = async () => {
     if (!text || finishing) return;
@@ -325,8 +344,10 @@ export function ReadWatch({ api, textId, at, list, autoplay = false, onSwitch, o
   const info = glossInfo(language);
   const fontSize = scaledFontSize(info.fontSize, prefs().textSize);
   // Search on: only the lines holding the query, each still known by its place in the whole text so a tap plays from the right time.
-  const matches = searching && query.trim() ? searchLines(text.lines, query) : null;
-  const shown = matches ?? text.lines.map((_, i) => i);
+  const matches = searching && query.trim() ? searchTranscript(text.lines, query, language) : null;
+  const shown = matches?.map((m) => m.line) ?? text.lines.map((_, i) => i);
+  const found = new Map(matches?.map((m) => [m.line, m]));
+  const searchHint = ROMANIZED.includes(language) ? `${info.name}, romanization or English` : language === 'ja' ? `${info.name}, romaji or English` : `${info.name} or English`;
   const textStyle: ReadTextStyle = { fontSize, lineHeight: fontSize * info.lineHeight, font: readFont(language, readingFont) };
   const tap = (word: Word, x: number, y: number) => {
     glossed.current.add(word.text);
@@ -362,7 +383,8 @@ export function ReadWatch({ api, textId, at, list, autoplay = false, onSwitch, o
       searching={searching}
       onSearch={() => { setSearching((on) => !on); setQuery(''); }}
       hidden={hidden}
-      onHidden={() => setHidden((h) => !h)}
+      onHidden={toggleHidden}
+      speed={episode ? { rate: queue.podcastRate, onNext: queue.nextPodcastRate } : undefined}
       english={english}
       onEnglish={() => setEnglish((e) => !e)}
       onTheater={video ? theater.enter : undefined}
@@ -407,7 +429,7 @@ export function ReadWatch({ api, textId, at, list, autoplay = false, onSwitch, o
         {error ? <View style={{ paddingHorizontal: space.l }}><ErrorNote message={error} /></View> : null}
         {searching && !hidden ? (
           <View style={{ paddingHorizontal: space.l, paddingBottom: space.s, gap: space.xs }}>
-            <Field label="Search the transcript" value={query} onChangeText={setQuery} placeholder={`A word in ${info.name}`} autoCapitalize="none" autoCorrect={false} autoFocus returnKeyType="search" clearButtonMode="while-editing" keyboardLanguage={info.speech} />
+            <Field label="Search the transcript" value={query} onChangeText={setQuery} placeholder={searchHint} autoCapitalize="none" autoCorrect={false} autoFocus returnKeyType="search" clearButtonMode="while-editing" keyboardLanguage={info.speech} />
             {matches ? <Help>{matches.length === 0 ? 'No line has that.' : matches.length === 1 ? '1 line' : `${matches.length} lines`}</Help> : null}
           </View>
         ) : null}
@@ -418,7 +440,15 @@ export function ReadWatch({ api, textId, at, list, autoplay = false, onSwitch, o
         ) : null}
         <ShadowPanel shadow={shadow} count={text.lines.length} video={!!video} />
         {hidden ? (
-          <View style={{ padding: space.l }}><Help>The text is hidden so you can listen first. Tap Hide text again to read along.</Help></View>
+          episode ? (
+            <ScrollView contentContainerStyle={{ flexGrow: 1, alignItems: 'center', justifyContent: 'center', gap: space.s, padding: space.l }}>
+              {episode.artwork ? <Image source={{ uri: episode.artwork }} accessibilityIgnoresInvertColors style={{ width: 168, height: 168, borderRadius: radius.xl, backgroundColor: c.fill }} /> : null}
+              <Text style={{ ...type.title, color: c.text, textAlign: 'center' }}>{text.title}</Text>
+              <Text style={{ ...type.subhead, color: c.textSecondary, textAlign: 'center' }}>{episode.show}</Text>
+            </ScrollView>
+          ) : (
+            <View style={{ padding: space.l }}><Help>The text is hidden so you can listen first. Tap Hide text again to read along.</Help></View>
+          )
         ) : (
           <ScrollView ref={scroller} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" scrollEnabled={!phraseDrag.dragging} contentContainerStyle={{ paddingHorizontal: space.l, paddingBottom: space.xl + (video && !shadow.on ? WATCH_PLAY_CLEARANCE : 0), gap: space.xs }}>
             {video?.generated ? <Help>{`These are YouTube's automatic ${info.name} subtitles, so a word may be misheard.`}</Help> : null}
@@ -462,6 +492,7 @@ export function ReadWatch({ api, textId, at, list, autoplay = false, onSwitch, o
                             named={false}
                             selected={tapped?.word === word}
                             heard={isHeard(i, word)}
+                            found={found.get(i)?.words.has(l.words.indexOf(word))}
                             phrasePart={phrase && phraseSpan && i >= phraseSpan.from.line && i <= phraseSpan.to.line ? phrasePart(phrase, i, l.words.indexOf(word)) : null}
                             onPress={tap}
                             onLongPress={phraseDrag.begin}
@@ -471,14 +502,18 @@ export function ReadWatch({ api, textId, at, list, autoplay = false, onSwitch, o
                       </View>
                     ))}
                   </View>
-                  {(english || matches) && l.english ? <Text style={{ ...type.footnote, color: c.textSecondary }}>{l.english}</Text> : null}
+                  {(english || matches) && l.english ? (
+                    <Text style={{ ...type.footnote, color: c.textSecondary }}>
+                      {markedPieces(l.english, found.get(i)?.english ?? []).map((piece, p) => (piece.found ? <Text key={p} style={{ backgroundColor: c.highlight, color: c.text }}>{piece.text}</Text> : piece.text))}
+                    </Text>
+                  ) : null}
                 </View>
               </View>
             ); })}
           </ScrollView>
         )}
         {video && !shadow.on ? <WatchPlayButton playing={playing} onPress={togglePlaying} /> : null}
-        {text.podcast ? <EpisodePane episode={text.podcast} title={text.title} bind={bind} onTime={onTime} onPlaying={setPlaying} controls={controls} {...episodePlace} /> : null}
+        {episode ? <EpisodePane episode={episode} at={at} bind={bind} onTime={onTime} onPlaying={setPlaying} controls={controls} /> : null}
       </View>
       {video && theater.on ? (
         <WatchTheater

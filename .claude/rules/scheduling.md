@@ -229,7 +229,9 @@ whichever device turns it off has the value from before the goal, not one anothe
 **A goal counts cards or minutes** (`DeckSettings.goalUnit`, `GoalUnit`; Deck options' Cards / Minutes control). A minutes
 goal prices each forecast day by the deck's own times (`goalSeconds`): the new cards started that day at the seconds a new
 card takes in all (its learning answers added up), everything else at the seconds a review takes, from the last 30 days'
-review log (`answerTimes`; an answer with no time is left out). A deck with under `MIN_TIMED_REVIEWS` timed reviews or
+review log (`answerTimes`; an answer with no time is left out). A review is timed per card per study day, its relearning
+answers added in, since a forecast day counts a card once; skill cards are timed apart from words (`deckSeconds`), a drill
+taking several times as long and being too few to move a shared average. A deck with under `MIN_TIMED_REVIEWS` timed reviews or
 `MIN_TIMED_NEW_CARDS` timed new cards takes the whole collection's average for that kind, then a default, and Deck options
 says which (`GoalSeconds.borrowed`, `guessed`), since a guess shown as a measurement is a number the learner can't trace.
 Reviews are still never limited. A minutes goal is kept under its own config value (`frankiDailyGoalMinutes`), never as a
@@ -238,7 +240,9 @@ unit beside the card count, so an older app or MCP that reads only `frankiDailyG
 typed for cards means nothing in minutes) and tunes again at once (`tunedToday` compares the unit).
 **A goal holds every day to it, or their average** (`DeckSettings.goalFit`, `GoalFit`; Deck options' Every day / On average
 control). The search is the same and only the figure compared with the goal changes (`goalLoad`: the busiest of the `GOAL_DAYS`
-days, or their mean). Every day is the default, so no day of the month runs over, but one lumpy day can hold a deck to a few new
+days, or their mean). The mean is taken only while new cards are coming in (`averagedDays`: up to the last day starting half as
+many as the busiest, at least `MIN_AVERAGED_DAYS`): averaged over the whole window, a deck about to run out of new cards went
+far over its goal until it did, the empty days after making up the difference. Every day is the default, so no day of the month runs over, but one lumpy day can hold a deck to a few new
 cards while a typical day is far under the goal; On average gives that room back, and some days then run over, since reviews are
 never held back. The average is marked in its own config value (`frankiDailyGoalAverage`, deck id to 1; `dailyGoalAverageDecks`),
 so an older app or MCP that doesn't read it keeps the stricter goal, never a looser one, and `saveDeckSettings` writes it with the

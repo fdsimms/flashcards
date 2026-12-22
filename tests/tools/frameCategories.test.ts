@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { ENGLISH_NOUNS } from '../../src/tools/englishNouns';
 import { FRAME_CATEGORIES, NO_CATEGORY, categoryTagOf } from '../../src/tools/frames';
 
 /**
@@ -24,6 +25,11 @@ describe('the frame categories', () => {
 
   it("are the same in Read & Listen's note drafting", () => {
     expect(list(read('server/reader/src/franki_reader/note_queue.py'), 'CATEGORIES')).toEqual(app);
+  });
+
+  it('come with the same kinds of English noun in all three', () => {
+    expect(list(read('server/mcp/franki_mcp/omnilanguage.py'), 'ENGLISH_NOUN_TAGS')).toEqual(ENGLISH_NOUNS.map((n) => `en::${n}`));
+    expect(list(read('server/reader/src/franki_reader/note_queue.py'), 'ENGLISH_NOUNS')).toEqual([...ENGLISH_NOUNS]);
   });
 
   it('become a tag, and anything else does not', () => {

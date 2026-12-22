@@ -24,6 +24,7 @@ function setup(opts: { unreachable?: boolean; index?: Partial<DownloadIndex>; he
     held: () => held,
     hold: vi.fn(async (a: HeldReaderAction) => { held.push(a); }),
     shelfRead: vi.fn(),
+    learn: vi.fn(),
     stale: vi.fn(),
     lessonsRead: vi.fn(),
     settings: () => SETTINGS,
@@ -65,6 +66,18 @@ describe('withOffline: the shelf', () => {
 
     const offline = setup({ unreachable: true, index: { texts: [saved(2)], shelves: { pl: shelf } } });
     await expect(offline.api.shelf()).resolves.toMatchObject({ texts: [{ id: 2 }] });
+  });
+
+  it('asks for the language named, not the one the server is on', async () => {
+    const shelf: Shelf = { language: 'th', languages: [], texts: [], writing: [], story: null };
+    const { api, calls } = setup({ server: { '/api/shelf?language=th': shelf }, held: [{ kind: 'language', language: 'de' }] });
+    await expect(api.shelf('th')).resolves.toMatchObject({ language: 'th' });
+    expect(calls).toEqual(['GET /api/shelf?language=th']);
+  });
+
+  it('gives the named language\'s kept shelf when the server cannot be reached', async () => {
+    const { api } = setup({ unreachable: true });
+    await expect(api.shelf('th')).resolves.toMatchObject({ language: 'th', texts: [] });
   });
 
   it('gives an empty shelf with nothing kept, so the screen can say so', async () => {

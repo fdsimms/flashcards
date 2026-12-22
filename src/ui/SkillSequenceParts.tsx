@@ -1,13 +1,15 @@
-import React, { useEffect, useState } from 'react';
-import { View } from 'react-native';
+import React, { useEffect, useRef, useState, type RefObject } from 'react';
+import { View, type ScrollViewInstance } from 'react-native';
 import { LANGUAGES } from '../reader/languages';
 import { MarkCorrect } from './MarkCorrect';
-import { drillAnswer, orderReadings, orderWords } from '../tools/skills';
+import { drillAnswer, orderNextLabel, orderReadings, orderResults, orderWords } from '../tools/skills';
 import { romanLanguage } from '../core/script';
 import { haptic } from './haptics';
 import { Button, Field, Icon, Tappable, Text } from './kit';
-import { radius, space, type, useTheme } from './theme';
+import { radius, smooth, space, type, useTheme } from './theme';
+import { FOOTER_BUTTON_HEIGHT } from './ReviewFooter';
 import { Status } from './tools/ToolScreen';
+import { RomanizationButton, useRomanShown } from './Romanization';
 import type { SkillDrillState } from './SkillDrill';
 
 /**
@@ -113,28 +115,82 @@ export function HeardFooter({ skill, onFinished, say }: { skill: SkillDrillState
   );
 }
 
-/** A months or weekdays card's answer: the names in order, one to a line, with the sound of the whole list. */
-export function OrderAnswer({ skill, say }: { skill: SkillDrillState; say: Say }) {
+/**
+ * A months or weekdays card: a numbered place for each name, filled one at a time as the learner says it (OrderFooter's
+ * button). A shown name is tapped to mark it missed. The card scrolls to keep the next place in view, on a small phone
+ * or with larger text.
+ */
+export function OrderNames({ skill, say, scroll }: { skill: SkillDrillState; say: Say; scroll: RefObject<ScrollViewInstance | null> }) {
   const c = useTheme();
-  const { drill, question } = skill;
+  const { drill, question, named, slipped } = skill;
+  // Where this and its list start, and each row in the list.
+  const top = useRef(0);
+  const list = useRef(0);
+  const rows = useRef<number[]>([]);
+  useEffect(() => {
+    const y = rows.current[named];
+    if (named && y !== undefined) scroll.current?.scrollTo({ y: Math.max(0, top.current + list.current + y - 240), animated: true });
+  }, [named, scroll]);
   if (question?.kind !== 'order' || !drill) return null;
   const speech = LANGUAGES[drill.language].speech;
   const names = orderWords(question.list, drill.language);
   const readings = orderReadings(question.list, drill.language);
+  const done = named >= names.length;
+  const right = orderResults(names.length, slipped).filter(Boolean).length;
+  const what = question.list === 'months' ? 'month' : 'day';
   return (
-    <View style={{ alignSelf: 'stretch', alignItems: 'center', gap: space.m }}>
-      <View style={{ gap: space.xs }}>
-        {names.map((name, i) => (
-          <View key={name} style={{ flexDirection: 'row', alignItems: 'baseline', gap: space.m }}>
-            <Text style={{ ...type.footnote, color: c.textDim, width: 20, textAlign: 'right', fontVariant: ['tabular-nums'] }}>{i + 1}</Text>
-            <View>
-              <Text selectable accessibilityLanguage={speech} style={{ ...type.title, color: c.text }}>{name}</Text>
-              {readings[i] ? <Text selectable accessibilityLanguage={romanLanguage(readings[i], speech)} style={{ ...type.footnote, color: c.textSecondary }}>{readings[i]}</Text> : null}
-            </View>
-          </View>
-        ))}
+    <View onLayout={(e) => { top.current = e.nativeEvent.layout.y; }} style={{ alignSelf: 'stretch', gap: space.s }}>
+      {done ? <Status tone={right === names.length ? 'good' : 'bad'}>{right === names.length ? `All ${names.length} right.` : `${right} of ${names.length} right.`}</Status> : null}
+      <View onLayout={(e) => { list.current = e.nativeEvent.layout.y; }}>
+        {names.map((name, i) => {
+          const shown = i < named;
+          const missed = slipped.includes(i);
+          return (
+            <Tappable
+              key={name}
+              onLayout={(e) => { rows.current[i] = e.nativeEvent.layout.y; }}
+              disabled={!shown}
+              onPress={() => { haptic.select(); skill.toggleMissed(i); }}
+              accessibilityRole="button"
+              accessibilityState={{ disabled: !shown, selected: missed }}
+              accessibilityLabel={shown ? `${i + 1}, ${name}${missed ? ', missed' : ''}` : `${i + 1}, not shown yet`}
+              scaleTo={0.98}
+              restOpacity={1}
+              style={{ flexDirection: 'row', alignItems: 'center', gap: space.m, minHeight: 36, paddingVertical: space.xs, paddingHorizontal: space.m, borderRadius: radius.m, ...smooth, backgroundColor: missed ? c.dangerFill : i === named ? c.fill : 'transparent' }}
+            >
+              <Text style={{ ...type.footnote, color: c.textDim, width: 20, textAlign: 'right', fontVariant: ['tabular-nums'] }}>{i + 1}</Text>
+              {shown ? (
+                <>
+                  <Text accessibilityLanguage={speech} style={{ ...type.headline, color: missed ? c.danger : c.text, flexShrink: 1 }}>{name}</Text>
+                  <Text accessibilityLanguage={!missed && readings[i] ? romanLanguage(readings[i], speech) : undefined} style={{ ...type.footnote, color: missed ? c.danger : c.textSecondary, flex: 1, textAlign: 'right' }}>{missed ? 'Missed' : readings[i] ?? ''}</Text>
+                </>
+              ) : (
+                <View style={{ width: 90, height: space.s, borderRadius: radius.pill, backgroundColor: i === named ? c.border : c.fill }} />
+              )}
+            </Tappable>
+          );
+        })}
       </View>
-      <PlayButton label="Play the list" size={44} onPress={() => say(names.join(', '), speech)} />
+      {named ? <Text style={{ ...type.footnote, color: c.textSecondary, textAlign: 'center' }}>{done ? `Tap a ${what} to change its mark.` : 'Got one wrong? Tap it.'}</Text> : null}
+      {done ? <View style={{ alignSelf: 'center' }}><PlayButton label="Play the list" size={44} onPress={() => say(names.join(', '), speech)} /></View> : null}
     </View>
+  );
+}
+
+/** A months or weekdays card's footer: the one button that shows the next name, and says it. */
+export function OrderFooter({ skill, say }: { skill: SkillDrillState; say: Say }) {
+  const { drill, question, named } = skill;
+  if (question?.kind !== 'order' || !drill || skill.shown) return null;
+  const name = orderWords(question.list, drill.language)[named];
+  return (
+    <Button
+      label={orderNextLabel(question.list, drill.language, named)}
+      style={{ minHeight: FOOTER_BUTTON_HEIGHT }}
+      onPress={() => {
+        haptic.select();
+        skill.nameNext();
+        if (name) say(name, LANGUAGES[drill.language].speech);
+      }}
+    />
   );
 }

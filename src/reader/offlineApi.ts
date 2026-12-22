@@ -5,6 +5,7 @@
 import { isOffline } from '../core/held';
 import { ApiError, type Api, type AudioLesson, type GlossLanguage, type Language, type ReaderText, type Settings, type SettingsChange, type Shelf } from './api';
 import { linesWithAudio, offlineShelf, readOffline, type DownloadIndex, type HeldReaderAction } from './downloads';
+import { fromEpisodes, fromShelf, fromText, type EpisodeTexts } from './episodeTexts';
 import { isSlow } from './playbackRate';
 
 export interface OfflineDeps {
@@ -17,6 +18,8 @@ export interface OfflineDeps {
   hold: (action: HeldReaderAction) => Promise<void>;
   /** The shelf as just read from the server, to keep for offline and to download from. */
   shelfRead: (shelf: Shelf) => void;
+  /** Which episodes have a text, as the server just said (episodeTexts.ts). */
+  learn: (change: (map: EpisodeTexts) => EpisodeTexts) => void;
   /** A kept text the server now gives differently (its audio was recorded again): drop the copy. */
   stale: (id: number) => void;
   /** A language's lessons as just read from the server, so kept ones deleted there are dropped and the rest brought up to date. */
@@ -39,8 +42,7 @@ export function withOffline(api: Api, deps: OfflineDeps): Api {
     const switched = deps.held().filter((a) => a.kind === 'language').at(-1);
     return switched?.kind === 'language' ? switched.language : deps.settings()?.language ?? null;
   };
-  const shelfOffline = (): Shelf | null => {
-    const lang = language();
+  const shelfOffline = (lang: GlossLanguage | null): Shelf | null => {
     if (!lang) return null;
     const shelf = offlineShelf(deps.index(), readOffline(deps.held()), lang);
     if (shelf) return shelf;
@@ -70,6 +72,7 @@ export function withOffline(api: Api, deps: OfflineDeps): Api {
       }
       try {
         const fresh = await api.text(id);
+        deps.learn((map) => fromText(map, fresh));
         if (copy && JSON.stringify(copy.text) !== JSON.stringify(fresh)) deps.stale(id);
         return fresh;
       } catch (e) {
@@ -77,19 +80,26 @@ export function withOffline(api: Api, deps: OfflineDeps): Api {
         throw e;
       }
     },
-    shelf: async (): Promise<Shelf> => {
-      const offline = shelfOffline();
+    shelf: async (asked?: GlossLanguage): Promise<Shelf> => {
+      const offline = shelfOffline(asked ?? language());
       // A language switched to offline isn't the server's yet: its kept texts until the switch is sent.
-      const switched = deps.held().some((a) => a.kind === 'language');
+      // A shelf asked for by language doesn't depend on the server's.
+      const switched = !asked && deps.held().some((a) => a.kind === 'language');
       if ((deps.unreachable() || switched) && offline) return offline;
       try {
-        const shelf = await api.shelf();
+        const shelf = await api.shelf(asked);
         deps.shelfRead(shelf);
+        deps.learn((map) => fromShelf(map, shelf));
         return shelf;
       } catch (e) {
         if (offline && isOffline(e)) return offline;
         throw e;
       }
+    },
+    podcastEpisodes: async (lang, link) => {
+      const listed = await api.podcastEpisodes(lang, link);
+      deps.learn((map) => fromEpisodes(map, listed));
+      return listed;
     },
     settings: async (): Promise<Settings> => {
       const copy = deps.settings();

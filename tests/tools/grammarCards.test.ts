@@ -84,7 +84,7 @@ describe('every language with patterns of its own', () => {
   });
 
   it("asks a Polish noun's genitive after nie, and leaves out a word that has none", () => {
-    const kawa: FrameFiller = { id: 'kawa', text: 'kawa', meaning: 'coffee', categories: ['food'], forms: { 'genitive · singular': { text: 'kawy' } } };
+    const kawa: FrameFiller = { id: 'kawa', text: 'kawa', meaning: 'coffee', categories: ['food'], noun: 'mass', forms: { 'genitive · singular': { text: 'kawy' } } };
     expect(said('pl', 'i-have-no', kawa)).toEqual(["I don't have any coffee.", 'Nie mam kawy']);
     expect(said('pl', 'there-is-no', kawa)).toEqual(["There's no coffee.", 'Nie ma kawy']);
     // An activity in "I don't like" is a verb, with no genitive to ask.
