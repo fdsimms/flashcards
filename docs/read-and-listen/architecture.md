@@ -2276,6 +2276,8 @@ the YouTube app. A YouTube video's subtitles, read under the video as it plays (
   places are read, as an episode does), unless it was opened at a second. A video's last part counts as
   finished (`reachedEnd`, below) and it starts from the beginning; the first 10 of one not kept before aren't
   kept, so a tap on Play and a Stop leaves nothing, as for an episode.
+  A video with a place shows a bar along the foot of its picture wherever that picture is listed (`VideoThumb`,
+  `videoShare`; 22 December 2026, the owner choosing from a mock).
   The bottom accessory shows `VideoMiniPlayer` for the latest one instead of Up Next's pill
   (`useVideoPill`): the thumbnail, title and channel, with no Play. A tap on it, or its button, opens
   Watch on that video from that second, playing. The X hides it until another video is watched (the

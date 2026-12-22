@@ -9,11 +9,12 @@ import { Button, ErrorNote, Screen, Text } from '../kit';
 import { readable, space, type, useTheme } from '../theme';
 import { useReaderPlayerHost } from '../useReaderPlayer';
 import { ReadAlongCard } from './ReadAlongCard';
-import { useKeepVideoPlace, useVideoStart } from './useVideoPlace';
+import { useKeepVideoPlace, useVideoPlaces, useVideoStart } from './useVideoPlace';
 import { setVideoWatched } from './useWatchedVideos';
 import { useWatchPlaylist } from './useWatchPlaylist';
 import { useWatchListState } from './watchList';
 import { VideoPane, VideoPaneBlank, type Media } from './VideoPane';
+import { videoPlaceOf, videoShare, videoShareLabel } from '../../reader/videoPlace';
 import { VideoThumb } from './VideoRow';
 import { WatchPlaylistBar } from './WatchPlaylistBar';
 
@@ -86,6 +87,7 @@ export function WatchVideo({ api, videoId, language, list, autoplay, startAt, on
   const queue = playlist.queue?.queue ?? [];
   const index = playlist.bar?.position.index ?? -1;
   const upNext = index >= 0 ? queue.slice(index + 1, index + 1 + UP_NEXT) : [];
+  const places = useVideoPlaces();
   const title = video?.title ?? 'Watch';
   // Where it is is kept as it plays, for the mini player's way back (useKeepVideoPlace).
   const begin = useVideoStart(videoId, startAt);
@@ -132,7 +134,7 @@ export function WatchVideo({ api, videoId, language, list, autoplay, startAt, on
                   key={v.id}
                   onPress={() => { haptic.tap(); playlist.switchTo(v); }}
                   accessibilityRole="button"
-                  accessibilityLabel={[v.title, videoStatus(v), v.seconds ? videoLength(v.seconds) : null].filter(Boolean).join('. ')}
+                  accessibilityLabel={[v.title, videoStatus(v), v.seconds ? videoLength(v.seconds) : null, videoShareLabel(videoShare(videoPlaceOf(places, v.id)))].filter(Boolean).join('. ')}
                   style={({ pressed }) => ({ flexDirection: 'row', gap: space.m, paddingVertical: space.xs, opacity: pressed ? 0.75 : 1 })}
                 >
                   <VideoThumb id={v.id} length={v.seconds ? videoLength(v.seconds) : null} />
