@@ -153,7 +153,7 @@ export function CardWebView({ html, hidden = false, onShown, onMessage, onTap, o
   const view = useRef<WebView<{}>>(null);
   const box = useRef<ViewInstance>(null);
   // The card shrinks and grows with the keyboard: the page is resized once afterwards, not every frame of it (useHeldFrame).
-  const frame = useHeldFrame();
+  const frame = useHeldFrame(hidden);
   // Pages finished loading, counted. Autoplay starts once a page is both loaded and shown, whichever
   // comes last; telling a page that has already started again does nothing (cardDocument).
   const [loads, setLoads] = useState(0);
