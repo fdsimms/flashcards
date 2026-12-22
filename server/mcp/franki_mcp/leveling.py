@@ -4,8 +4,8 @@ that levels WaniKani's recordings as they arrive.
 
 Everything the servers record or download is leveled before it's saved (franki_speech.loudness), but a
 word handed over from WaniKani comes with WaniKani's own recording, which the phone saves as it is
-(`productionService.ts` in src/wanikani) because it has nothing to level it with. Those come 4 to 16 LU
-quieter than every other card, so the job looks for them and puts a leveled copy in each note's Audio.
+(`productionService.ts` in src/wanikani) because it has nothing to level it with. Those come 3 to 16 LU
+under that level, so the job looks for them and puts a leveled copy in each note's Audio.
 """
 
 from __future__ import annotations
