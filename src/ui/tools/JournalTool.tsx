@@ -9,7 +9,7 @@ import { preview, writtenWhen } from '../../reader/journal';
 import { LANGUAGES } from '../../reader/languages';
 import { useHeldJournal, heldJournal } from '../held';
 import { homeCopy, journalDrafts, keepHomeCopy, useJournalDrafts } from '../journal/journalWork';
-import { Button, Card, ErrorNote, Group, Help, Loading, Meter, NavRow, Tappable, Text } from '../kit';
+import { Button, Card, ErrorNote, Group, Help, Loading, Meter, NavRow, Text, TextButton } from '../kit';
 import { space, type, useTheme } from '../theme';
 import type { ToolScreenProps } from './index';
 import { NeedsReadAndListen } from './NeedsReadAndListen';
@@ -84,11 +84,9 @@ export function JournalTool({ tool, repo, readerApi, params }: ToolScreenProps) 
         </Card>
         {shown.kinds.length ? (
           <Card style={{ gap: space.s }}>
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
               <Text style={{ ...type.overline, color: c.textSecondary }}>What you keep getting wrong</Text>
-              <Tappable onPress={() => router.push({ pathname: '/journal-mistakes', params: { language } })} accessibilityRole="button" accessibilityLabel="All your mistakes">
-                <Text style={{ ...type.subhead, color: c.accentInk }}>All</Text>
-              </Tappable>
+              <TextButton label="All" accessibilityLabel="All your mistakes" onPress={() => router.push({ pathname: '/journal-mistakes', params: { language } })} />
             </View>
             {shown.kinds.slice(0, 3).map((k) => (
               <View key={k.group} accessible accessibilityLabel={`${k.name}, ${k.count} times`} style={{ flexDirection: 'row', alignItems: 'center', gap: space.m }}>

@@ -11,7 +11,7 @@ import type { Card, Note } from '../core/types';
 import { LANGUAGES } from '../reader/languages';
 import { linkCandidates, mixupLanguage, mixupSet, searchWords, type MixupWord } from '../tools/mixups';
 import { haptic } from './haptics';
-import { Button, Divider, ErrorNote, Field, Group, Help, Icon, SheetHeader, Tag, Tappable, Text } from './kit';
+import { Button, Divider, ErrorNote, Field, Group, Help, Icon, SheetHeader, Tag, Tappable, Text, TextButton } from './kit';
 import { hairline, MIN_TAP, radius, smooth, space, type, useTheme } from './theme';
 import { useFont } from './AppFont';
 
@@ -156,14 +156,7 @@ export function ConfusedLinkSheet({ note, notes, cards, pairs, visible = true, o
                 <View key={w.noteId}>
                   {i ? <Divider inset={space.m} /> : null}
                   <WordRow word={w} label={`${w.word}, linked`}>
-                    <Tappable
-                      onPress={() => run(() => onUnlink(w.noteId), false)}
-                      accessibilityRole="button"
-                      accessibilityLabel={`Unlink ${w.word}`}
-                      style={{ minHeight: MIN_TAP, justifyContent: 'center', paddingHorizontal: space.s }}
-                    >
-                      <Text style={{ ...type.callout, color: c.danger, fontWeight: '600' }}>Unlink</Text>
-                    </Tappable>
+                    <TextButton label="Unlink" accessibilityLabel={`Unlink ${w.word}`} destructive onPress={() => run(() => onUnlink(w.noteId), false)} />
                   </WordRow>
                 </View>
               ))}

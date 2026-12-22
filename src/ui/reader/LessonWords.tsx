@@ -4,7 +4,7 @@ import { View } from 'react-native';
 import { LESSON_MAX_WORDS } from '../../core/cram';
 import type { LessonWord } from '../../core/lessonWords';
 import { haptic } from '../haptics';
-import { RemovableChip, Tappable, Text, TextButton } from '../kit';
+import { RemovableChip, Text, TextButton } from '../kit';
 import { space, type, useTheme } from '../theme';
 
 /**
@@ -25,11 +25,9 @@ export function LessonWords({ words, onRemove, onClear }: { words: LessonWord[];
               <RemovableChip key={w.text} label={w.text} detail={w.english} onRemove={() => onRemove(w.text)} />
             ))}
           </View>
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
             <Text style={{ ...type.footnote, color: c.textSecondary }}>{`${words.length} of ${LESSON_MAX_WORDS} words`}</Text>
-            <Tappable onPress={() => { haptic.tap(); onClear(); }} accessibilityRole="button" accessibilityLabel="Remove all words">
-              <Text style={{ ...type.footnote, color: c.accentInk }}>Remove all</Text>
-            </Tappable>
+            <TextButton label="Remove all" accessibilityLabel="Remove all words" onPress={onClear} />
           </View>
         </>
       ) : null}
