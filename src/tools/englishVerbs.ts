@@ -109,16 +109,32 @@ export function graded(phrase: string, superlative: boolean): string {
   return gradeOf(text)[superlative ? 1 : 0];
 }
 
-const PLURAL_IRREGULAR: Readonly<Record<string, string>> = { mango: 'mangoes', tomato: 'tomatoes', potato: 'potatoes', person: 'people', child: 'children', man: 'men', woman: 'women', foot: 'feet', tooth: 'teeth', mouse: 'mice', fish: 'fish', sheep: 'sheep', rice: 'rice', water: 'water', bread: 'bread', money: 'money' };
+const PLURAL_IRREGULAR: Readonly<Record<string, string>> = { mango: 'mangoes', tomato: 'tomatoes', potato: 'potatoes', person: 'people', child: 'children', man: 'men', woman: 'women', foot: 'feet', tooth: 'teeth', mouse: 'mice', fish: 'fish', sheep: 'sheep', rice: 'rice', water: 'water', bread: 'bread', money: 'money', goose: 'geese', ox: 'oxen', hero: 'heroes', echo: 'echoes', mosquito: 'mosquitoes', volcano: 'volcanoes', quiz: 'quizzes', deer: 'deer', species: 'species', series: 'series', aircraft: 'aircraft' };
+
+/** Words that end in -man and aren't a man: "humans", "Germans". */
+const NOT_A_MAN = /^(human|superhuman|german|roman|norman|ottoman|shaman|talisman|caiman)$/;
+
+/** The endings whose plural isn't an added -s, on their own or closing a longer word ("policeman", "grandchild", "bookshelf"). Words like "roof", "chief" and "belief" only add one. */
+const PLURAL_ENDINGS: readonly [RegExp, string][] = [[/man$/i, 'men'], [/child$/i, 'children'], [/(wi|li|kni)fe$/i, '$1ves'], [/(lea|loa|shel|sel|hal|cal|wol|thie|scar)f$/i, '$1ves'], [/^elf$/i, 'elves']];
+
+function pluralWord(word: string): string {
+  const w = word.toLowerCase();
+  const irregular = PLURAL_IRREGULAR[w];
+  if (irregular) return irregular;
+  // "mothers-in-law"
+  if (w.endsWith('-in-law')) return `${pluralWord(word.slice(0, -'-in-law'.length))}-in-law`;
+  const ending = NOT_A_MAN.test(w) ? undefined : PLURAL_ENDINGS.find(([end]) => end.test(w));
+  if (ending) return word.replace(ending[0], ending[1]);
+  if (/(s|x|z|ch|sh)$/.test(w)) return `${word}es`;
+  return /[^aeiou]y$/.test(w) ? `${word.slice(0, -1)}ies` : `${word}s`;
+}
 
 /** A noun's plural, for a frame that counts it ("Two coffees, please."): "glass" is "glasses", "cherry" is "cherries", "ice cream" is "ice creams". Only the last word changes, and a word with no plural ("rice") stays as it is. */
 export function pluralOf(phrase: string): string {
   const words = phrase.trim().split(/\s+/);
   const last = words.pop();
   if (!last) return phrase;
-  const w = last.toLowerCase();
-  const plural = PLURAL_IRREGULAR[w] ?? (/(s|x|z|ch|sh)$/.test(w) ? `${last}es` : /[^aeiou]y$/.test(w) ? `${last.slice(0, -1)}ies` : `${last}s`);
-  return [...words, plural].join(' ');
+  return [...words, pluralWord(last)].join(' ');
 }
 
 /** `phrase` in `form`, or as it is when no form is asked. */
