@@ -17,6 +17,7 @@ import { Button, Card, EmptyState, ErrorNote, Field, Help, Loading, Screen, Text
 import { hairline, radius, space, type, useTheme, readable } from '../theme';
 import { keyboardPadding, useKeyboardInset } from '../useKeyboardInset';
 import { TranslationRow } from '../TranslationRow';
+import { TapSentence } from '../TapSentence';
 import { stopSpeechIfRunning, usePhoneSpeech } from '../usePhoneSpeech';
 import { Status } from './ToolScreen';
 import { useAnswerModeToolbar, type AnswerMode } from '../AnswerModeMenu';
@@ -44,7 +45,8 @@ interface Answered {
  * it went. Nothing here touches a card.
  */
 /** The language a prompt's sentence is read in. */
-const promptSpeech = (p: DrillPrompt) => LANGUAGES[grammarPoint(p.pointId)?.language ?? 'es'].speech;
+const promptLanguage = (p: DrillPrompt) => grammarPoint(p.pointId)?.language ?? 'es';
+const promptSpeech = (p: DrillPrompt) => LANGUAGES[promptLanguage(p)].speech;
 
 export function GrammarDrill({ api, repo, points, count = DRILL_QUESTIONS, onDone }: { api: Api; repo: Repo; points: string[]; /** Questions in the round. */ count?: number; onDone: () => void }) {
   // The keyboard's height pads the whole screen, so the field, Check and Next in the footer stay above it.
@@ -239,20 +241,30 @@ export function GrammarDrill({ api, repo, points, count = DRILL_QUESTIONS, onDon
                   <Text style={{ ...type.subhead, color: c.textSecondary }}>{prompt.label}</Text>
                 </View>
               ) : null}
-              <Text
-                // Until it's answered, VoiceOver reads the gap as "blank" rather than the underscores.
-                accessibilityLanguage={promptSpeech(prompt)}
-                accessibilityLabel={prompt.kind === 'which' || current ? undefined : `${prompt.before.trimEnd()} blank ${prompt.after.trimStart()}`.trim()}
-                style={{ ...type.title, fontWeight: '600', color: c.text, textAlign: 'center' }}
-              >
-                {prompt.before}
-                {prompt.kind === 'which' || current ? (
-                  <Text style={{ color: prompt.kind === 'gap' ? c.accent : c.text, textDecorationLine: 'underline', textDecorationColor: c.accent }}>{prompt.middle}</Text>
-                ) : (
-                  <Text style={{ color: c.accent }}>_____</Text>
-                )}
-                {prompt.after}
-              </Text>
+              {current ? (
+                <TapSentence language={promptLanguage(prompt)} english={prompt.english} style={{ ...type.title, fontWeight: '600', color: c.text }} markStyle={{ color: prompt.kind === 'gap' ? c.accent : c.text, textDecorationLine: 'underline', textDecorationColor: c.accent }} center segments={[{ text: prompt.before, marked: false }, { text: prompt.middle, marked: true }, { text: prompt.after, marked: false }]}>
+                  <Text accessibilityLanguage={promptSpeech(prompt)} style={{ ...type.title, fontWeight: '600', color: c.text, textAlign: 'center' }}>
+                    {prompt.before}
+                    <Text style={{ color: prompt.kind === 'gap' ? c.accent : c.text, textDecorationLine: 'underline', textDecorationColor: c.accent }}>{prompt.middle}</Text>
+                    {prompt.after}
+                  </Text>
+                </TapSentence>
+              ) : (
+                <Text
+                  // Until it's answered, VoiceOver reads the gap as "blank" rather than the underscores.
+                  accessibilityLanguage={promptSpeech(prompt)}
+                  accessibilityLabel={prompt.kind === 'which' ? undefined : `${prompt.before.trimEnd()} blank ${prompt.after.trimStart()}`.trim()}
+                  style={{ ...type.title, fontWeight: '600', color: c.text, textAlign: 'center' }}
+                >
+                  {prompt.before}
+                  {prompt.kind === 'which' ? (
+                    <Text style={{ color: c.text, textDecorationLine: 'underline', textDecorationColor: c.accent }}>{prompt.middle}</Text>
+                  ) : (
+                    <Text style={{ color: c.accent }}>_____</Text>
+                  )}
+                  {prompt.after}
+                </Text>
+              )}
               {current || translated === index ? (
                 <TranslationRow centered>
                   <Text style={{ ...type.subhead, color: c.textSecondary, textAlign: 'center' }}>{prompt.english}</Text>

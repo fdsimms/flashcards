@@ -24,6 +24,7 @@ import { Reveal } from './motion';
 import { radius, smooth, space, type, useTheme } from './theme';
 import { ClockFace } from './tools/ClockFace';
 import { AnswerContent, Status, ToolLanguage } from './tools/ToolScreen';
+import { TapSentence } from './TapSentence';
 import { ContrastChoices, ContrastSentenceView, ContrastVerdict } from './tools/ContrastParts';
 import { contrastChip, contrastOf, showSentence } from '../tools/contrasts';
 import { READABLE_WIDTH } from '../core/wide';
@@ -380,13 +381,21 @@ export function SkillDrillCard({ skill, revealed, say }: { skill: SkillDrillStat
 }
 
 /** A frame's sentence with the slot's word shaded, as the answer shows it. */
-function FrameLine({ view, speech, size }: { view: NonNullable<ReturnType<typeof frameView>>; speech: string; size: 'body' | 'headline' }) {
+function FrameLine({ view, language, size }: { view: NonNullable<ReturnType<typeof frameView>>; language: Language; size: 'body' | 'headline' }) {
   const c = useTheme();
+  const style = { ...type[size], color: c.text };
   return (
-    <Text selectable accessibilityLanguage={speech} style={{ ...type[size], color: c.text }}>
-      {view.before}<Text style={{ color: c.accentInk, backgroundColor: c.accentFill }}>{view.slot}</Text>{view.after}
-    </Text>
+    <TapSentence language={language} english={view.english} style={style} segments={frameSegments(view)}>
+      <Text selectable accessibilityLanguage={LANGUAGES[language].speech} style={style}>
+        {view.before}<Text style={{ color: c.accentInk, backgroundColor: c.accentFill }}>{view.slot}</Text>{view.after}
+      </Text>
+    </TapSentence>
   );
+}
+
+/** A frame's sentence as TapSentence takes it, the slot's word marked. */
+function frameSegments(view: NonNullable<ReturnType<typeof frameView>>) {
+  return [{ text: view.before, marked: false }, { text: view.slot, marked: true }, { text: view.after, marked: false }];
 }
 
 /**
@@ -448,7 +457,7 @@ function LessonExamples({ skill, say }: { skill: SkillDrillState; say: (text: st
               <Icon name="speaker.wave.2.fill" size={16} color={c.accentInk} />
             </Tappable>
             <View style={{ flex: 1, gap: 2 }}>
-              <FrameLine view={view} speech={speech} size="headline" />
+              <FrameLine view={view} language={drill.language} size="headline" />
               {view.roman ? <Text selectable style={{ ...type.footnote, color: c.textSecondary }}>{`${view.roman.before}${view.roman.slot}${view.roman.after}`}</Text> : null}
               {shown
                 ? <Text selectable style={{ ...type.subhead, color: c.textSecondary }}>{view.english}</Text>
@@ -497,7 +506,6 @@ function AskedSentences({ skill }: { skill: SkillDrillState }) {
   const c = useTheme();
   const { drill } = skill;
   if (!drill) return null;
-  const speech = LANGUAGES[drill.language].speech;
   return (
     <View style={{ alignSelf: 'stretch', gap: space.s }}>
       {skill.asked.map(({ question, right }, i) => {
@@ -505,7 +513,7 @@ function AskedSentences({ skill }: { skill: SkillDrillState }) {
         if (!view) return null;
         return (
           <View key={i} style={{ flexDirection: 'row', alignItems: 'baseline', gap: space.s }}>
-            <View style={{ flex: 1 }}><FrameLine view={view} speech={speech} size="body" /></View>
+            <View style={{ flex: 1 }}><FrameLine view={view} language={drill.language} size="body" /></View>
             <Text style={{ ...type.footnote, fontWeight: '600', color: right ? c.goodInk : c.danger }}>{right ? 'Got it' : 'Missed it'}</Text>
           </View>
         );
@@ -530,9 +538,11 @@ function FrameAnswer({ question, language, heard }: { question: DrillQuestion; l
           <Text accessibilityLanguage={speech} style={{ ...type.subhead, color: c.textSecondary, textAlign: 'center' }}>{`Heard: ${heard.text || 'nothing'}`}</Text>
         </View>
       ) : null}
-      <Text selectable accessibilityLanguage={speech} maxFontSizeMultiplier={1.5} style={{ ...type.largeTitle, fontSize: 34, color: c.text, textAlign: 'center' }}>
-        {view.before}<Text style={{ color: c.accentInk, backgroundColor: c.accentFill }}>{view.slot}</Text>{view.after}
-      </Text>
+      <TapSentence language={language} english={view.english} style={{ ...type.largeTitle, fontSize: 34, color: c.text }} center segments={frameSegments(view)}>
+        <Text selectable accessibilityLanguage={speech} maxFontSizeMultiplier={1.5} style={{ ...type.largeTitle, fontSize: 34, color: c.text, textAlign: 'center' }}>
+          {view.before}<Text style={{ color: c.accentInk, backgroundColor: c.accentFill }}>{view.slot}</Text>{view.after}
+        </Text>
+      </TapSentence>
       {view.roman ? (
         <Text selectable style={{ ...type.body, color: c.textSecondary, textAlign: 'center' }}>
           {view.roman.before}<Text style={{ color: c.accentInk, fontWeight: '700' }}>{view.roman.slot}</Text>{view.roman.after}
@@ -558,7 +568,7 @@ function ContrastFace({ skill, say }: { skill: SkillDrillState; say: (text: stri
   const answer = found.set.sentences[q.index].answer;
   return (
     <View style={{ alignSelf: 'stretch', gap: space.xl }}>
-      <ContrastSentenceView speech={speech} shown={shown} answered={answered} verdict={answered ? <ContrastVerdict right={skill.picked === answer} answer={shown.answer.word} /> : undefined} />
+      <ContrastSentenceView language={found.language} shown={shown} answered={answered} verdict={answered ? <ContrastVerdict right={skill.picked === answer} answer={shown.answer.word} /> : undefined} />
       <ContrastChoices
         set={found.set}
         language={found.language}
@@ -588,11 +598,17 @@ function TenseFace({ skill }: { skill: SkillDrillState }) {
     <View style={{ alignSelf: 'stretch', gap: space.m }}>
       {q.sentence ? (
         <View style={{ gap: space.xs }}>
-          <Text selectable accessibilityLanguage={speech} style={{ ...type.title, fontWeight: '400', color: c.text, textAlign: 'center' }}>
-            {q.sentence.before}
-            <Text style={{ fontWeight: '700', color: typed ? c.text : c.textTertiary }}>{typed ? q.answers[0] : '___'}</Text>
-            {q.sentence.after}
-          </Text>
+          {typed ? (
+            <TapSentence language={skill.drill.language} english={q.sentence.translation ?? ''} style={{ ...type.title, fontWeight: '400', color: c.text }} markStyle={{ fontWeight: '700', color: c.text }} center segments={[{ text: q.sentence.before, marked: false }, { text: q.answers[0], marked: true }, { text: q.sentence.after, marked: false }]}>
+              <Text selectable accessibilityLanguage={speech} style={{ ...type.title, fontWeight: '400', color: c.text, textAlign: 'center' }}>
+                {q.sentence.before}<Text style={{ fontWeight: '700' }}>{q.answers[0]}</Text>{q.sentence.after}
+              </Text>
+            </TapSentence>
+          ) : (
+            <Text selectable accessibilityLanguage={speech} style={{ ...type.title, fontWeight: '400', color: c.text, textAlign: 'center' }}>
+              {q.sentence.before}<Text style={{ fontWeight: '700', color: c.textTertiary }}>___</Text>{q.sentence.after}
+            </Text>
+          )}
           {q.sentence.translation ? <Text selectable style={{ ...type.reading, color: c.textBody, textAlign: 'center' }}>{q.sentence.translation}</Text> : null}
         </View>
       ) : null}
@@ -643,7 +659,9 @@ function MissedSentence({ question }: { question: DrillQuestion }) {
   if (!shown) return null;
   return (
     <View style={{ alignSelf: 'stretch', gap: space.xs, backgroundColor: c.dangerFill, borderRadius: radius.m, ...smooth, paddingHorizontal: space.m, paddingVertical: space.s }}>
-      <Text selectable accessibilityLanguage={LANGUAGES[found.language].speech} style={{ ...type.body, color: c.text }}>{shown.before}<Text style={{ fontWeight: '700' }}>{shown.fill}</Text>{shown.after}</Text>
+      <TapSentence language={found.language} english={shown.english} style={{ ...type.body, color: c.text }} markStyle={{ fontWeight: '700' }} segments={[{ text: shown.before, marked: false }, { text: shown.fill, marked: true }, { text: shown.after, marked: false }]}>
+        <Text selectable accessibilityLanguage={LANGUAGES[found.language].speech} style={{ ...type.body, color: c.text }}>{shown.before}<Text style={{ fontWeight: '700' }}>{shown.fill}</Text>{shown.after}</Text>
+      </TapSentence>
       <Text selectable style={{ ...type.footnote, color: c.textSecondary }}>{shown.english}</Text>
     </View>
   );

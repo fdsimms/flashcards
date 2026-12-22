@@ -223,6 +223,7 @@ export function ReadGrammarPoint({ api, glossing, practice: phone, id, dayStarts
             <SectionTitle>In your texts</SectionTitle>
             {seen ? <Text style={{ ...type.subhead, color: c.textSecondary, paddingHorizontal: space.l }}>{seen}</Text> : null}
             <GrammarExamples
+              language={point.language}
               examples={(more?.list ?? page.examples).map((e) => ({ line: e.line, english: e.english, words: e.words, source: { title: e.title, onOpen: () => onOpenText(e) } }))}
               generation={more?.generation ?? 0}
               action={canShuffleExamples(page.seen, (more?.list ?? page.examples).length) ? { label: 'Shuffle', onPress: shuffle, busy: shuffling } : undefined}
