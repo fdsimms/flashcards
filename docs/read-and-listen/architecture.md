@@ -2410,7 +2410,7 @@ preparing within a monthly limit come after it.
   The button's label and the line under it follow the episode's state (`readAlongAsk`, read once as Now
   Playing opens): Read along, Being prepared, Add to Listen, "Transcribe for reading along ($0.54)", or
   disabled when it has no transcript. The line is there only where it says something the label doesn't
-  (the price, why it's disabled), so a prepared episode shows the button alone. Until the server
+  (that there's no transcript, why it's disabled), so a prepared episode shows the button alone. Until the server
   answers it is a plain Read along with no line, and a tap opens the show at the episode as before.
 - **Places are kept apart from the queue** (`src/reader/episodePlaces.ts`, `episode-places.json` on the
   phone, the latest 200): every 15 seconds while it plays, when it stops, and on Watch too. Up Next,
