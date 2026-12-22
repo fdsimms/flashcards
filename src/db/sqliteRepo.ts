@@ -21,7 +21,7 @@ import { restorePlan, restoresSetting, sqliteFileKind, type BackupInfo, type Bac
 import type { Repo } from './repo';
 import { transact } from './transact';
 import { readRows, writeRows, type RowDb } from './rowSnapshot';
-import { ankiCollectionPlan, CARD_COLUMNS, CARD_RETIRE_SQL, CARD_ROWS_SQL, CARD_UPSERT_SQL, NOTE_COLUMNS, NOTE_ROWS_SQL, NOTE_UPSERT_SQL, rowValues, type SqlValue } from './ankiApply';
+import { ankiCollectionPlan, CARD_COLUMNS, CARD_RETIRE_SQL, CARD_STATE_SAVE_SQL, CARD_ROWS_SQL, CARD_UPSERT_SQL, NOTE_COLUMNS, NOTE_ROWS_SQL, NOTE_UPSERT_SQL, rowValues, type SqlValue, cardStateSaveParams } from './ankiApply';
 
 const SCHEMA = `
 PRAGMA journal_mode = WAL;
@@ -396,6 +396,9 @@ export async function openRepo(name = 'flashcards.db'): Promise<Repo & BackupSto
             c.ankiMod ?? null, c.filteredDue ?? null, c.previewDue ?? null, c.flag ?? 0,
         JSON.stringify(c.sched), c.sched.state, c.sched.due, c.id,
       );
+    },
+    async saveCardState(c) {
+      await db.runAsync(CARD_STATE_SAVE_SQL, ...cardStateSaveParams(c));
     },
     async addReview(e: ReviewLogEntry) {
       const r = await db.runAsync(

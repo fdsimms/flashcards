@@ -123,6 +123,9 @@ Anki's sync protocol (v11), as an Anki client speaks it, against the user's own 
   random 64-bit ids that `JSON.parse` would round. Read and write sync JSON only through it.
 - **A sync runs on its own connection to the kept collection, in one transaction, inside
   `lockAnki`**: a failure rolls back every local change and aborts on the server.
+- **A bury, suspend or flag is saved in Franki with `saveCardState`, never `saveCard`**, and again if anything
+  else held the collection meanwhile (`statesSavedAgain`): that may have read the collection back without it, and
+  may have brought in a newer schedule that an older copy of the card mustn't overwrite.
 - **FSRS Optimize and Evaluate run on the sync server's MCP** (`src/anki/fsrsOptimize.ts`, `POST /franki/fsrs`,
   server/mcp/franki_mcp/fsrs.py), asked only when tapped (Anki options, Scheduling), with the sync key, after a
   sync; Anki's own optimizer runs there, and Apply saves the weights as Anki's deck options do, then the phone

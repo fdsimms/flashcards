@@ -6,6 +6,7 @@ import { checksDuplicate, duplicateOf, notesStillThere } from '../core/noteEditi
 import { withMnemonic } from '../core/leechHint';
 import type { Card, Note, NoteType } from '../core/types';
 import type { AnkiLink } from '../db/ankiLink';
+import { statesSavedAgain, type AnkiLockState } from './ankiLock';
 import { ankiCollapsedDecks, setAnkiDeckCollapsed } from './deckWrites';
 import type { Repo } from '../db/repo';
 import { omnilanguageKindByOrd } from '../import/models';
@@ -27,6 +28,7 @@ import type { SyncDb } from './sync/collectionSync';
 export interface NoteStore extends Repo {
   keptCollection(): Promise<unknown | null>;
   lockAnki<T>(fn: () => Promise<T>): Promise<T>;
+  ankiLockState(): AnkiLockState;
   withSyncConnection<T>(fn: (db: SyncDb) => Promise<T>): Promise<T>;
 }
 
@@ -283,20 +285,22 @@ export async function deleteNotes(store: NoteStore, noteIds: Iterable<string>, n
 /**
  * Suspends, buries or flags cards: in Franki's tables first, then in the kept collection as Anki
  * writes it (`setAnkiCardStates`), so sync and Send to Anki carry it. The cards come back as saved;
- * `ankiError` says why the collection didn't take the change, which stays made in Franki.
+ * `ankiError` says why the collection didn't take the change, which stays made in Franki
+ * (`statesSavedAgain`: a sync that held the collection meanwhile doesn't undo it).
  */
 export async function setCardStates(
-  store: Pick<Repo, 'saveCard'> & Pick<AnkiLink, 'setAnkiCardStates'>,
+  store: Pick<Repo, 'saveCardState' | 'listCards'> & Pick<AnkiLink, 'setAnkiCardStates' | 'ankiLockState'>,
   targets: Card[], change: (s: CardState) => CardState, now: Date, dayStartsAtHour: number,
 ): Promise<{ cards: Card[]; ankiError?: unknown }> {
   const cards = targets.map((t) => withCardState(t, change(cardStateOf(t, now, dayStartsAtHour)), now));
-  for (const c of cards) await store.saveCard(c);
+  const lockAtStart = store.ankiLockState();
+  for (const c of cards) await store.saveCardState(c);
   try {
     await store.setAnkiCardStates(cards.filter((c) => c.ankiId).map((c) => ({ ankiId: c.ankiId!, state: cardStateOf(c, now, dayStartsAtHour) })), now);
   } catch (e) {
-    return { cards, ankiError: e };
+    return { cards: await statesSavedAgain(store, cards, lockAtStart), ankiError: e };
   }
-  return { cards };
+  return { cards: await statesSavedAgain(store, cards, lockAtStart) };
 }
 
 /**

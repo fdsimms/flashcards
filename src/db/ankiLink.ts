@@ -1,4 +1,5 @@
 import * as SQLite from 'expo-sqlite';
+import type { AnkiLockState } from '../anki/ankiLock';
 import { inSchema, keptSql, stripUnicaseIn } from '../anki/attachedSql';
 import { deckAndParents, studiedDelta, studiedOn, withStudied, type DeckStatsRow } from '../anki/deckStats';
 import type { AnkiDeckStudied } from '../core/queue';
@@ -201,7 +202,7 @@ export interface AnkiLink {
    * that reads it before and after its own `lockAnki` call knows whether anyone else (a sync, an
    * import) held the collection in between, or still did when it first looked.
    */
-  ankiLockState(): { runs: number; held: boolean };
+  ankiLockState(): AnkiLockState;
   /** A connection of its own to the kept collection, for a sync; closed after `fn`. Call inside `lockAnki`. */
   withSyncConnection<T>(fn: (db: SyncDb) => Promise<T>): Promise<T>;
   /** What the media pull remembers between syncs. */

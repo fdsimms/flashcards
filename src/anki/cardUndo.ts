@@ -1,6 +1,7 @@
 import { cardStateOf, withCardState, type CardState } from '../core/cardState';
 import { restoreCard, type CardAction } from '../core/session';
 import type { Card } from '../core/types';
+import { heldByAnother, statesSavedAgain } from './ankiLock';
 import type { NoteStore } from './noteService';
 import type { SyncDb } from './sync/collectionSync';
 import { CARD_STATE_UPDATE_SQL, COL_MODIFIED_SQL, cardStateParams } from './writeback';
@@ -108,42 +109,46 @@ export async function undoAnkiAction(db: SyncDb, u: AnkiActionUndo, now: Date): 
   return true;
 }
 
-type ActionStore = Pick<NoteStore, 'saveCard' | 'keptCollection' | 'lockAnki' | 'withSyncConnection'>;
+type ActionStore = Pick<NoteStore, 'saveCard' | 'saveCardState' | 'listCards' | 'keptCollection' | 'lockAnki' | 'ankiLockState' | 'withSyncConnection'>;
 
 /**
  * Review's bury, suspend and flag: in Franki first, then in the kept collection (as `setCardStates`
  * does), keeping what undoes it there. An `ankiError` means Franki changed and Anki didn't, so
- * there's nothing to undo in Anki (`anki` is undefined).
+ * there's nothing to undo in Anki (`anki` is undefined). `cards` come back as they're now stored (`statesSavedAgain`).
  */
 export async function setCardStatesUndoable(
   store: ActionStore, targets: Card[], change: (s: CardState) => CardState, now: Date, dayStartsAtHour: number,
 ): Promise<{ cards: Card[]; anki?: AnkiActionUndo; ankiError?: unknown }> {
   const cards = targets.map((t) => withCardState(t, change(cardStateOf(t, now, dayStartsAtHour)), now));
-  for (const c of cards) await store.saveCard(c);
+  const lockAtStart = store.ankiLockState();
+  for (const c of cards) await store.saveCardState(c);
   const inAnki = cards.filter((c) => c.ankiId);
   if (!inAnki.length || !(await store.keptCollection())) return { cards };
   try {
     const anki = await store.lockAnki(() => store.withSyncConnection((db) =>
       setAnkiCardStatesUndoable(db, inAnki.map((c) => ({ cid: Number(c.ankiId), state: cardStateOf(c, now, dayStartsAtHour) })), now)));
-    return { cards, anki };
+    return { cards: await statesSavedAgain(store, cards, lockAtStart), anki };
   } catch (e) {
-    return { cards, ankiError: e };
+    return { cards: await statesSavedAgain(store, cards, lockAtStart), ankiError: e };
   }
 }
 
 /**
  * Takes a menu action back: out of the kept collection first (refused once synced, returning null
  * with nothing changed), then each card in Franki as it was (`restoreCard`), over the card as it
- * is now (`live`). Returns the cards as saved.
+ * is now: `live`, or as stored when something else held the collection meanwhile (an import's refresh may
+ * have rewritten it). Returns the cards as saved.
  */
 export async function undoCardAction(store: ActionStore, action: CardAction, live: Card[], now: Date): Promise<Card[] | null> {
+  const lockAtStart = store.ankiLockState();
   if (action.anki && (await store.keptCollection())) {
     const done = await store.lockAnki(() => store.withSyncConnection((db) => undoAnkiAction(db, action.anki!, now)));
     if (!done) return null;
+    if (heldByAnother(lockAtStart, store.ankiLockState())) live = await store.listCards();
   }
   const byId = new Map(live.map((c) => [c.id, c]));
   const kind = action.kind === 'schedule' ? 'schedule' : 'state';
   const restored = action.before.map((b) => restoreCard(byId.get(b.id) ?? b, b, kind));
-  for (const c of restored) await store.saveCard(c);
+  for (const c of restored) await (kind === 'state' ? store.saveCardState(c) : store.saveCard(c));
   return restored;
 }

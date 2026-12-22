@@ -41,6 +41,7 @@ async function franki() {
   const store = Object.assign(repo, {
     keptCollection: async () => ({}),
     lockAnki: <T,>(fn: () => Promise<T>) => fn(),
+    ankiLockState: () => ({ runs: 0, held: false }),
     withSyncConnection: withDb,
   }) as NoteStore & MemoryRepo;
   const sorted = <T,>(rows: T[]) => rows.map((r) => JSON.stringify(r)).sort();

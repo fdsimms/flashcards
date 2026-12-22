@@ -32,7 +32,7 @@ async function franki() {
   const data = reconcileIds(importAnkiJson(buildExport(await readCollectionRows(kept)), { now: NOW }), [], []);
   await repo.saveNoteTypes(data.noteTypes ?? []);
   await repo.applyAnkiCollection(data.notes, data.cards);
-  const store = Object.assign(repo, { keptCollection: async () => ({}), lockAnki: <T,>(fn: () => Promise<T>) => fn(), withSyncConnection: withDb }) as NoteStore & MemoryRepo;
+  const store = Object.assign(repo, { keptCollection: async () => ({}), lockAnki: <T,>(fn: () => Promise<T>) => fn(), ankiLockState: () => ({ runs: 0, held: false }), withSyncConnection: withDb }) as NoteStore & MemoryRepo;
   const dump = () => withDb(async (db) => ({
     cards: (await db.all<{ id: number }>('SELECT * FROM cards ORDER BY id')).map((r) => JSON.stringify(r)),
     graves: await db.all<{ oid: number; type: number; usn: number }>('SELECT oid, type, usn FROM graves ORDER BY oid'),
