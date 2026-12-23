@@ -367,7 +367,10 @@ go"). If the entry came with a meaning from the learner, repeat it unchanged, un
 form of the spelling and that meaning is worded for the form (shouts for a form meaning "he shouts"): \
 then give the same sense worded for the spelling (to shout)
 - context: one natural {language} sentence of 5 to 12 words using the spelling, with the word as it is \
-spelled in the sentence in <b></b> tags (both parts of a split verb), and no other markup
+spelled in the sentence in <b></b> tags (both parts of a split verb), and no other markup. When the \
+entry names a technique or style of language (anaphora, a pun, tmesis, prolix), the sentence uses that \
+technique itself instead of defining it or saying where it's found: "We want <b>anaphora</b>, we want \
+rhythm, we want applause."
 - translation: the sentence in natural English
 - romanization: {romanization}
 - transliteration: {transliteration}
@@ -672,7 +675,10 @@ def checked(
     opens, closes = context.count("<b>"), context.count("</b>")
     if opens == 0 or opens != closes:
         return None, "the word wasn't in bold in the example sentence"
-    fields = {"Meaning": meaning, "Context": context, "ContextTranslation": translation}
+    fields = {"Meaning": meaning, "Context": context}
+    # An English note's sentence has nothing to be translated into (the deck's house style).
+    if language != "en":
+        fields["ContextTranslation"] = translation
     if language in ROMANIZED:
         # Claude often bolds the word in the romanization as it did in the sentence: the tags aren't
         # part of it, so they're taken off rather than failing the word for them.

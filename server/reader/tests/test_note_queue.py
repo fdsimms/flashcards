@@ -337,10 +337,9 @@ def test_languages_with_no_extras_get_only_the_common_fields() -> None:
             language, "x", part_of_speech="noun", gender="m", form_past="x", classifier="x"
         )
         assert set(fields) == {
-            "Meaning", "Context", "ContextTranslation", "Register", "Language", "GenerateReverse",
-            "PartOfSpeech",
+            "Meaning", "Context", "Register", "Language", "GenerateReverse", "PartOfSpeech",
         }  # fmt: skip
-        assert fields["Language"] == {"es": "spanish", "nb": "norwegian", "en": "english"}[language]
+        assert fields["Language"] == "english"
 
 
 def test_toki_pona_words_are_written_like_english_ones_with_the_decks_language_name() -> None:
