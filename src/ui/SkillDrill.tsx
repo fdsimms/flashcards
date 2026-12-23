@@ -28,6 +28,7 @@ import { hairline, radius, smooth, space, type, useTheme } from './theme';
 import { ClockFace } from './tools/ClockFace';
 import { AnswerContent, Status, ToolLanguage } from './tools/ToolScreen';
 import { TapSentence } from './TapSentence';
+import { useGlossAhead } from './useSentenceGloss';
 import { ContrastChoices, ContrastSentenceView, ContrastVerdict } from './tools/ContrastParts';
 import { contrastChip, contrastOf, showSentence } from '../tools/contrasts';
 import { READABLE_WIDTH } from '../core/wide';
@@ -357,6 +358,12 @@ export function SkillDrillCard({ skill, revealed, say, autoSay, prepare, romanSh
   const upcoming = drill && question && question.kind !== 'contrast' && question.kind !== 'order' && question.kind !== 'tense' ? drillAnswer(question, drill.language, endingOf(drill.language))?.everyday.text : undefined;
   const upcomingSpeech = drill ? LANGUAGES[drill.language].speech : undefined;
   useEffect(() => { if (upcoming && upcomingSpeech) prepare(upcoming, upcomingSpeech); }, [upcoming, upcomingSpeech, prepare]);
+  // The sentence the answer will draw with words to tap (FrameAnswer, TenseFace), asked for now. Which word fits asks in ContrastSentenceView.
+  const frame = drill && question?.kind === 'frame' ? frameView(drill.language, question, endingOf(drill.language)) : undefined;
+  const tense = question?.kind === 'tense' ? question : undefined;
+  useGlossAhead(drill?.language,
+    frame ? `${frame.before}${frame.slot}${frame.after}` : tense?.sentence ? `${tense.sentence.before}${tense.answers[0]}${tense.sentence.after}` : '',
+    frame?.english ?? tense?.sentence?.translation ?? '');
   if (!drill || !question) return null;
   const answer = skill.shown ? drillAnswer(question, drill.language, endingOf(drill.language)) : undefined;
   const right = skill.results.filter(Boolean).length;

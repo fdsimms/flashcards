@@ -1,5 +1,5 @@
-import React, { useMemo, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import React, { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Pressable, View, type ViewInstance } from 'react-native';
 import { markWords, talkPieces } from '../../core/cramThemes';
 import type { Language } from '../../reader/api';
 import { scaledFontSize, talkTextStyle, type TextSize } from '../../reader/fonts';
@@ -43,6 +43,12 @@ export function TalkLine({ text, english, language, size, unknown = [], onSay, m
   const pieces = useMemo(() => talkPieces(runs), [runs]);
   // Each marked word's width once laid out, which its dots are spread across.
   const [widths, setWidths] = useState<Record<number, number>>({});
+  const setWidth = (i: number, w: number) => setWidths((prev) => (prev[i] === w ? prev : { ...prev, [i]: w }));
+  // Measured before the first paint, as CardSentence does, so the dots don't follow the words.
+  const marks = useRef<(ViewInstance | null)[]>([]);
+  useLayoutEffect(() => {
+    marks.current.forEach((v, i) => { if (v?.offsetWidth) setWidth(i, v.offsetWidth); });
+  }, [pieces, words]);
   const line = info ? { ...talkTextStyle(info, size, scale), color: muted ? c.textSecondary : c.text } : { ...type.body, color: muted ? c.textSecondary : c.text };
   const glossSize = scaledFontSize(type.footnote.fontSize, size);
   const gloss = { ...type.footnote, fontSize: glossSize, lineHeight: Math.round(glossSize * (type.footnote.lineHeight / type.footnote.fontSize)), color: c.textSecondary };
@@ -70,7 +76,8 @@ export function TalkLine({ text, english, language, size, unknown = [], onSay, m
             return (
               <Pressable
                 key={i}
-                onLayout={(e) => { const w = e.nativeEvent.layout.width; setWidths((prev) => (prev[i] === w ? prev : { ...prev, [i]: w })); }}
+                ref={(v) => { marks.current[i] = v; }}
+                onLayout={(e) => setWidth(i, e.nativeEvent.layout.width)}
                 onPress={() => toggle(p.text)}
                 accessibilityRole="button"
                 accessibilityLabel={`${p.text}, not studied yet. Shows its meaning.`}

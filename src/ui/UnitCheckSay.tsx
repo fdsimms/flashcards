@@ -10,6 +10,7 @@ import { Button, ErrorNote, Help, ProgressBar, Text, TextInput } from './kit';
 import { Reveal } from './motion';
 import { hairline, MIN_TAP, radius, readable, smooth, space, type, useTheme } from './theme';
 import { TapSentence } from './TapSentence';
+import { useGlossAhead } from './useSentenceGloss';
 import { TypedDiff } from './TypedDiff';
 import { ListeningNote, SpeakButton } from './SpeakButton';
 import { useSpokenAnswer } from './useSpokenAnswer';
@@ -46,6 +47,7 @@ export function UnitCheckSay({ api, language, questions, onDone }: {
   const spoken = useSpokenAnswer(speech, { expected: q?.text, onHeard: (heard) => { setTyped(heard); setSaid(true); } });
   useEffect(() => { spoken.cancel(); setTyped(''); setSaid(false); setMarked(null); setByClaude(false); setProblem(null); }, [at]); // eslint-disable-line react-hooks/exhaustive-deps
   const comparison = useMemo(() => (q ? compareTyped(q.text, typed) : null), [q, typed]);
+  useGlossAhead(language, q?.text ?? '', q?.english ?? '');
   if (!q) return null;
 
   const check = () => {

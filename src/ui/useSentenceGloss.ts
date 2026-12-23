@@ -47,3 +47,11 @@ export function useSentenceGloss(language: GlossLanguage, text: string, english:
   const words: Word[] | undefined = on ? (has ? given : kept.get(key)) : undefined;
   return on && words ? { api: on.api, onPlayWord: on.onPlayWord, onAddWord: on.onAddWord, language, words, english } : undefined;
 }
+
+/**
+ * Asks for a sentence's words while its question still shows, so they're there when the answer does
+ * and its dots don't arrive after its words. Nothing is asked for an empty `text`.
+ */
+export function useGlossAhead(language: GlossLanguage | undefined, text: string, english: string): void {
+  useSentenceGloss(language ?? 'th', language ? text : '', english);
+}
