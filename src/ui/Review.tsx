@@ -52,7 +52,9 @@ import type { Card, CollectionSettings, DeckParams, DeckSettings, Note, NoteType
 import type { AnkiLink } from '../db/ankiLink';
 import type { Repo } from '../db/repo';
 import { cardFontsBase } from '../media/cardFonts';
-import { keyboardPadding, useKeyboardInset } from './useKeyboardInset';
+import { keyboardPadding } from './useKeyboardInset';
+import { useReservedKeyboard } from './useReservedKeyboard';
+import { LANGUAGES } from '../reader/languages';
 import { useKeyboardScroll } from './useKeyboardScroll';
 import { downloadedFontsBase } from './fontDownloads';
 import { useAccentDictionary } from './accentDictionaryFile';
@@ -688,10 +690,9 @@ export function Review({ repo, deck, onAnswered, practice, StepsList, suggestHin
   const [typed, setTyped] = useState('');
   // The learner marked the typed answer correct: the suggested rating becomes Good. Starts off with each showing.
   const [markedRight, setMarkedRight] = useState(false);
-  // The box sits in the footer, so the screen is padded by the keyboard's height while it's up (`keyboardPadding`).
+  // A typing box sits in the footer, so the screen is padded by the keyboard's height while it's up (`keyboardPadding`).
   const insets = useSafeAreaInsets();
   const header = useHeaderInset();
-  const keyboard = useKeyboardInset();
   // Editing a card's Notes or Mnemonic in place is the other way the keyboard comes up: the footer stays put under
   // it (padding the screen would lift the buttons and squeeze the card to a sliver), and the card scrolls the box clear.
   const cardScroll = useKeyboardScroll();
@@ -885,6 +886,10 @@ export function Review({ repo, deck, onAnswered, practice, StepsList, suggestHin
   const typeInExpected = page?.typeAnswer?.expected;
   // A template card's answer is read by its script, kanji alone in a Japanese note as Japanese (`answerKeyboard`).
   const typedTag = rendered?.speechLang ?? (typeInExpected ? answerKeyboard(stripExpected(typeInExpected), note ? speechLangFor(note) : undefined) : undefined);
+  // A box that takes focus by itself (a typed card, Type it, a tense drill) has the keyboard's room from its first frame.
+  const tenseBox = !!drill && skill.question?.kind === 'tense' && !skill.lesson && !skill.shown && !skill.done;
+  const boxComing = !revealed && !spokenIn && (drill ? tenseBox : !!page?.typeAnswer || typing);
+  const keyboard = useReservedKeyboard(boxComing ? `${showing}:${skill.results.length}` : '', drill ? LANGUAGES[drill.language].speech : typedTag);
   // The card Answer by speaking started on: its saved audio becomes Record yourself's take only if that is still the card (`self.adopt`).
   const listenedFor = useRef<string | null>(null);
   // Whether this card's buttons ask for the word first (Say it or Type it, then a quieter Show answer).
