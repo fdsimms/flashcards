@@ -21,7 +21,7 @@ export const POLISH_COURSE: readonly CourseUnit[] = [
     scene: 'Meeting someone for the first time',
     tools: [{ tool: 'sounds' }, { tool: 'hearing' }],
     points: ['pl.present', 'pl.czy', 'pl.formal'],
-    frames: ['thanks-for-the'],
+    frames: ['my-name-is', 'im-from', 'thanks-for-the'],
     words: [
       ['cześć', 'hi; bye'], ['dzień dobry', 'good morning; hello'], ['dobry wieczór', 'good evening'],
       ['do widzenia', 'goodbye'], ['proszę', 'please; here you are'], ['dziękuję', 'thank you'],
@@ -32,6 +32,8 @@ export const POLISH_COURSE: readonly CourseUnit[] = [
       ['pisać', 'to write'], ['słuchać', 'to listen'], ['grać', 'to play'], ['polski', 'Polish'],
       ['angielski', 'English'], ['co', 'what'], ['jak', 'how'], ['dobrze', 'well; fine'], ['i', 'and'],
       ['kawa', 'coffee'], ['herbata', 'tea'], ['woda', 'water'], ['książka', 'book'], ['telefon', 'phone'],
+      ['Polska', 'Poland'], ['Warszawa', 'Warsaw'], ['Kraków', 'Krakow'], ['Anglia', 'England'], ['Ameryka', 'America'],
+      ['Kanada', 'Canada'],
     ],
   },
   {

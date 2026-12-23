@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { isTransitive, FRAME_THEMES, builtinFrames, replaceFrames, setSpeakerForms, speakerForms } from '../../src/tools/frames';
+import { COURSES } from '../../src/tools/courses';
 import { ROMAN_LANGUAGES } from '../../src/tools/userFrames';
 import { CATEGORY_LABELS, FRAME_CATEGORIES, FRAME_PATTERNS, FRAMES, GAP, MIN_FILLERS, categoriesOf, categoryTag, drawFrameQuestion, firstSense, fillersFor, frameById, frameQuestionKey, englishOverride, KEEP_FILLERS, frameSaying, frameView, framesIn, reflexiveVerb, ENDINGS, pointOnlyFrameIds, withDerivedForms, type FrameFiller } from '../../src/tools/frames';
 
@@ -521,5 +522,34 @@ describe('a verb that takes an object', () => {
   it('is read from the note\'s trans tag, whatever its case', () => {
     expect(isTransitive(['cat::action', 'Trans'])).toBe(true);
     expect(isTransitive(['cat::action'])).toBe(false);
+  });
+});
+
+describe('introducing yourself', () => {
+  const place = (text: string, genitive: string, meaning: string, noun: 'name' | 'count' = 'name'): FrameFiller => ({ id: text, text, meaning, categories: ['place'], noun, forms: { 'genitive · singular': { text: genitive } } });
+  const PLACES = [place('Polska', 'Polski', 'Poland'), place('Szwecja', 'Szwecji', 'Sweden'), place('bank', 'banku', 'bank', 'count')];
+  const view = (language: 'pl' | 'th', frame: string, filler: FrameFiller) => frameView(language, { frame, filler })!;
+
+  it('says a name with names of its own, whatever the deck has', () => {
+    const names = fillersFor(PLACES, frameSaying('pl', 'my-name-is')!);
+    expect(names.length).toBeGreaterThanOrEqual(MIN_FILLERS);
+    expect(fillersFor([], frameSaying('pl', 'my-name-is')!)).toEqual(names);
+    expect(view('pl', 'my-name-is', names[0])).toMatchObject({ english: 'My name is Anna Nowak.', text: 'Nazywam się Anna Nowak' });
+    const [mali] = fillersFor([], frameSaying('th', 'my-name-is')!);
+    expect(view('th', 'my-name-is', mali)).toMatchObject({ english: 'My name is Mali.', text: 'ชื่อมาลีครับ', roman: { before: 'chûue ', slot: 'maa-lii', after: ' khráp' } });
+  });
+
+  it('is from a country or a city, never a bank, in the genitive and with ze where Polish says it', () => {
+    const saying = frameSaying('pl', 'im-from')!;
+    expect(fillersFor(PLACES, saying).map((f) => f.text)).toEqual(['Polska', 'Szwecja']);
+    expect(view('pl', 'im-from', PLACES[0])).toMatchObject({ english: "I'm from Poland.", text: 'Jestem z Polski' });
+    expect(view('pl', 'im-from', PLACES[1]).text).toBe('Jestem ze Szwecji');
+  });
+
+  it('is in Unit 1 of every course, each of which promises it', () => {
+    for (const [language, units] of Object.entries(COURSES)) {
+      expect(units[0].goal, language).toMatch(/where you're from/);
+      expect(units[0].frames, language).toEqual(expect.arrayContaining(['my-name-is', 'im-from']));
+    }
   });
 });

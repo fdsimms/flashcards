@@ -278,7 +278,7 @@ def frame_groups(language: str, learner: dict[str, Any]) -> list[dict[str, Any]]
             return _FIELD.sub(lambda m: values[m[1]], template)
 
         notes.setdefault(FRAME_GROUP_OF_THEME[frame["theme"]], []).append({
-            "front": fill(FRAME_CARDS["front"]),
+            "front": fill(FRAME_CARDS["frontNames" if p.get("names") else "front"]),
             "back": fill(FRAME_CARDS["backRoman" if roman else "back"]),
             "tags": [fill(t) for t in FRAME_CARDS["tags"]],
             "suspended": FRAME_CARDS["suspended"],

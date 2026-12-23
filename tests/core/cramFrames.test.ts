@@ -16,6 +16,9 @@ describe('framePhrases', () => {
     expect(got.every((p) => p.frame && FRAMES.some((f) => f.id === p.frame))).toBe(true);
     expect(new Set(got.map((p) => p.frame)).size).toBe(got.length);
   });
+  it("offers no sentence that takes none of the cram's words", () => {
+    expect(framePhrases('th', [market, soup], 'khrap', [], 100).map((p) => p.frame)).not.toContain('my-name-is');
+  });
   it('takes a word no earlier frame used, where there is one', () => {
     const got = framePhrases('th', [market, soup], 'khrap');
     // where-is takes a place or a thing; the market went to go-to, but it's the only one that fits.

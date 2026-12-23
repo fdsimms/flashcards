@@ -195,6 +195,9 @@ export const ASPECT_OWN_STEPS: ContrastStep[] = ASPECT_LANGUAGES.map((language):
 /** What a frames card asks of the learner, with the label of the first kind of word its slot takes (`CATEGORY_LABELS`). */
 export const frameSelfCheck = (category: string): string => `Say it aloud with three different ${category} words from your deck.`;
 
+/** The same for a frame said with names of its own (`FramePattern.names`). */
+export const NAMES_SELF_CHECK = 'Say it aloud with your own name, then with a friend\'s.';
+
 /**
  * Frames: a step per frame a language says, each independent (none waits on another), in the order of `FRAMES`. A step's
  * title is its card's front, which Anki and the MCP match a card by, so no two in a language may share one: the slot's
@@ -214,7 +217,7 @@ const framesSteps = (): FramesStep[] => (Object.keys(FRAME_PATTERNS) as Language
       frame: saying.frame.id,
       theme: saying.frame.theme,
       title,
-      selfCheck: frameSelfCheck(CATEGORY_LABELS[saying.slot[0]]),
+      selfCheck: saying.pattern.names ? NAMES_SELF_CHECK : frameSelfCheck(CATEGORY_LABELS[saying.slot[0]]),
     };
   });
 });

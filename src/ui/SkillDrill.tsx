@@ -163,7 +163,13 @@ export function useSkillDrill(showing: string | undefined, drill: Drill | undefi
   // "I know this already" on a new grammar card's lesson: its sentences are asked at once, and all right outlines Easy (`knownAlreadyRating`).
   const [claimedFor, setClaimedFor] = useState<string | null>(null);
   const claimed = !!showing && claimedFor === showing;
-  const examples = useMemo((): FrameQuestion[] => (!drill || !showing ? [] : drill.step.group === 'grammar' ? lessonExamples(drill.language, (drill.step as GrammarStep).point, drill.fillers ?? []) : drill.step.group === 'frames' ? frameLessonExamples(drill.language, (drill.step as FramesStep).frame, drill.fillers ?? []) : []), [showing, drill?.step.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Chosen for the round they open, so every kind of word it asks is shown first (`chooseExamples`).
+  const examples = useMemo((): FrameQuestion[] => {
+    if (!drill || !showing) return [];
+    const asked = (first?.questions ?? []).flatMap((q) => (q.kind === 'frame' ? [q] : []));
+    if (drill.step.group === 'grammar') return lessonExamples(drill.language, (drill.step as GrammarStep).point, drill.fillers ?? [], asked);
+    return drill.step.group === 'frames' ? frameLessonExamples(drill.language, (drill.step as FramesStep).frame, drill.fillers ?? [], asked) : [];
+  }, [showing, drill?.step.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const live: DrillState | null = state && state.key === showing ? state : first && showing ? { key: showing, question: first.questions[0], total: first.questions.length, upcoming: first.questions.slice(1), missed: [], shown: false, results: [], verdicts: [], askedAt: first.at, times: [], spoken: [], named: 0, slipped: [], trail: [] } : null;
   // One question and no marks: the card is answered like any other, so showing the answer is the end of the drill.
   const single = !!live && live.total === 1;

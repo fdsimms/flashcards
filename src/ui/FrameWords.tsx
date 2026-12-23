@@ -61,7 +61,7 @@ export function FrameWords({ deck }: { deck: string }) {
               <Card style={{ gap: 0, paddingVertical: space.xs }}>
                 {FRAME_CATEGORIES.map((cat, i) => {
                   const n = counts.byCategory[cat];
-                  const takes = frames.filter((f) => f.slot.includes(cat)).length;
+                  const takes = frames.filter((f) => !f.pattern.names && f.slot.includes(cat)).length;
                   return (
                     <View key={cat} accessible accessibilityLabel={`${capitalized(CATEGORY_LABELS[cat])}. ${n.known} known of ${n.tagged} tagged. Used by ${takes} frames.`} style={{ flexDirection: 'row', alignItems: 'center', gap: space.m, paddingVertical: space.s, borderTopWidth: i ? hairline : 0, borderTopColor: c.border }}>
                       <View style={{ flex: 1, gap: space.xs }}>

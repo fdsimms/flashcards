@@ -655,7 +655,7 @@ async def test_previews_then_fills_and_the_lines_reach_another_device(forms_clie
     # Spanish has verb tables but no noun tables, so la casa is reported, not skipped silently.
     assert preview["other_languages"] == {"spanish nouns": 1, "thai": 1}
     assert "accusative · singular: <form>" in preview["table"]["polish nouns"]
-    assert preview["auto_fill"] is False
+    assert preview["auto_fill"] == []
 
     # Nothing was written by the preview.
     assert desktop.run("sync", "+", "fields", f"nid:{esperar}")["fields"][str(esperar)]["Forms"] == ""
@@ -703,10 +703,38 @@ async def test_the_daily_fill_runs_only_once_turned_on(cm, desktop, tmp_path):
             tg.start_soon(forms.auto_fill_loop, cm, unimorph, 0, 0.2)
             await anyio.sleep(1)
             assert desktop.run("sync", "+", "fields", f"nid:{esperar}")["fields"][str(esperar)]["Forms"] == ""
-            assert (await call(c, "set_forms_auto_fill", on=True))["auto_fill"] is True
+            assert (await call(c, "set_forms_auto_fill", on=True))["auto_fill"] == sorted(forms.FILL_LANGUAGES.values())
             await anyio.sleep(1.5)
             tg.cancel_scope.cancel()
     assert desktop.run("sync", "+", "fields", f"nid:{esperar}")["fields"][str(esperar)]["Forms"].startswith("present · yo: espero")
+
+
+async def test_the_daily_fill_keeps_to_the_languages_it_is_on_for(cm, desktop, tmp_path):
+    esperar, _, _, czekac, *_ = omni(desktop)
+    unimorph = forms.UniMorph(tmp_path / "unimorph", fetch=Files())
+    async with Client(build_server(cm, unimorph=unimorph)) as c:
+        assert (await call(c, "set_forms_auto_fill", on=True, language="Polski"))["auto_fill"] == ["polish"]
+        assert "aren't filled for Thai" in await call_error(c, "set_forms_auto_fill", on=True, language="Thai")
+        async with anyio.create_task_group() as tg:
+            tg.start_soon(forms.auto_fill_loop, cm, unimorph, 0, 0.2)
+            await anyio.sleep(1.5)
+            tg.cancel_scope.cancel()
+        fields = desktop.run("sync", "+", "fields", f"nid:{esperar} OR nid:{czekac}")["fields"]
+        assert fields[str(czekac)]["Forms"] != "" and fields[str(esperar)]["Forms"] == ""
+        # One language turned off out of all of them, and then all of them off, the one chosen on its own included.
+        await call(c, "set_forms_auto_fill", on=True)
+        assert "polish" not in (await call(c, "set_forms_auto_fill", on=False, language="polish"))["auto_fill"]
+        assert (await call(c, "set_forms_auto_fill", on=False))["auto_fill"] == []
+
+
+def test_reads_the_daily_fill_as_the_app_does():
+    every = frozenset(forms.FILL_LANGUAGES)
+    assert forms.fill_languages(None) == forms.fill_languages(False) == forms.fill_languages("yes") == frozenset()
+    assert forms.fill_languages(True) == every
+    assert forms.fill_languages({"languages": {"pl": True, "de": "yes", "xx": True}}) == {"pl"}
+    assert forms.fill_languages({"on": True, "languages": {"pl": False}}) == every - {"pl"}
+    # Every language with a table to fill from has a code, or the app couldn't turn it on.
+    assert set(forms.FILL_LANGUAGES.values()) == {*forms.TABLES, forms.JAPANESE}
 
 
 def japanese_verbs(desktop) -> list[int]:

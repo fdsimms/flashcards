@@ -4,6 +4,7 @@ import type { Language } from '../../src/reader/api';
 import { FRAME_PATTERNS, patternForms, builtinFormLabels, fillersFor, frameSaying, frameView, withDerivedForms, type FrameFiller } from '../../src/tools/frames';
 import { GRAMMAR_QUESTIONS, newLessons, drawPointQuestion, framePoint, framesOfPoint, lessonExamples, pointFrames, pointMissing, pointSentences } from '../../src/tools/grammarCards';
 import { coursePointOrder } from '../../src/tools/courses';
+import { wordKind } from '../../src/tools/frameLesson';
 import {
   coverable, drawRound, drillCapped, drillOfTags, drillQuestions, fillerOf, frameSections, GRAMMAR_STEPS, FRAMES_STEPS, holdable, missingByCard, questionKey, releasable, uncoverable, skillDrafts, skillGroups, skillSections, stepWaits, type SkillCardInfo,
 } from '../../src/tools/skills';
@@ -283,14 +284,28 @@ describe("a grammar card's sentences", () => {
 
 describe("a point's lesson", () => {
   it('shows up to three different sentences from the plain frames', () => {
-    const examples = lessonExamples('ja', 'ja.te_shimau', VERBS, seeded());
+    const examples = lessonExamples('ja', 'ja.te_shimau', VERBS, [], seeded());
     expect(examples).toHaveLength(3);
     expect(new Set(examples.map((q) => `${q.frame}:${q.filler.id}`)).size).toBe(3);
     expect(examples.every((q) => ['finished-doing', 'by-mistake'].includes(q.frame))).toBe(true);
     expect(new Set(examples.map((q) => q.frame)).size).toBe(2);
     // As many as the words allow, and none without words.
-    expect(lessonExamples('ja', 'ja.tai', VERBS.slice(0, 2), seeded())).toHaveLength(2);
-    expect(lessonExamples('ja', 'ja.tai', [], seeded())).toEqual([]);
+    expect(lessonExamples('ja', 'ja.tai', VERBS.slice(0, 2), [], seeded())).toHaveLength(2);
+    expect(lessonExamples('ja', 'ja.tai', [], [], seeded())).toEqual([]);
+  });
+
+  it('shows each ending the round asks, over the frames that ask it', () => {
+    const thing = (text: string, form: string): FrameFiller => ({ id: text, text, meaning: text, categories: ['thing'], noun: 'count', forms: { 'accusative · singular': { text: form } } });
+    const words = [thing('kawa', 'kawę'), thing('woda', 'wodę'), thing('książka', 'książkę'), thing('telefon', 'telefon'), thing('chleb', 'chleb')];
+    const asked = [{ frame: 'like', filler: words[0] }, { frame: 'can-i-have', filler: words[3] }];
+    for (let seed = 1; seed <= 40; seed++) {
+      const out = lessonExamples('pl', 'pl.accusative', words, asked, seeded(seed));
+      expect(out).toHaveLength(3);
+      expect(new Set(out.map((q) => wordKind('pl', q))).size).toBe(2);
+      expect(new Set(out.map((q) => q.frame)).size).toBe(2);
+      expect(out.map((q) => q.filler.text)).not.toContain('kawa');
+      expect(out.map((q) => q.filler.text)).not.toContain('telefon');
+    }
   });
 });
 

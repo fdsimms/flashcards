@@ -133,7 +133,8 @@ describe('the Say part', () => {
   });
 
   it('asks fewer when there are no words to make them with', () => {
-    expect(sayQuestions('pl', empty, 2, [], [], 'khrap')).toEqual([]);
+    // Unit 1's name sentence brings its own names, and is asked once however many it has.
+    expect(sayQuestions('pl', empty, 2, [], [], 'khrap').map((q) => q.english)).toEqual([expect.stringMatching(/^My name is /)]);
   });
 
   it('counts a sentence said with the same words as right, whatever its case and punctuation', () => {

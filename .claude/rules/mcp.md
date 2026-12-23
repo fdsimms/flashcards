@@ -84,6 +84,9 @@ and never the server's files, so searches, note adds, scheduling and sync behave
   UniMorph's file rather than listed by hand (Japanese excepted), so the app's verb cards know which forms to ask; `fill_forms`
   marks what it fills, and `mark_irregular_forms` marks fields filled before. Polish, Russian and Greek nouns are marked
   the same way (`NOUN_MARKS`, `noun_irregular`), for the app's noun cards. The mark is HTML so an older app reads past it.
+  The daily fill (`auto_fill_loop`) runs for the languages `fill_languages` reads from `frankiFormsAutoFill`: true or false for
+  all of them, or each language's own choice first. The app writes a language's (`src/anki/formsFill.ts`): the switch on
+  Skill cards, and Start from zero, which turns it on only where nobody has decided, so what was turned off stays off.
   A noun's rarely used plurals (a form written with *, or a noun kaikki.org gives as uncountable or whose table leaves the
   cell empty: `RarePlurals`) are never marked silently: both tools leave them unmarked and list them in `rare_plural_skipped`.
   A form the learner turns down for good is wrapped in `<span class="regular">` (`unmark_irregular_forms`), which the app

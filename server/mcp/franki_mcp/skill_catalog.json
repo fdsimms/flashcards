@@ -268,6 +268,8 @@
   "frames-th-too-lazy",
   "frames-th-glad-to",
   "frames-th-thanks-for",
+  "frames-th-my-name-is",
+  "frames-th-im-from",
   "frames-th-thanks-for-the",
   "frames-th-wish-you",
   "frames-th-feel",
@@ -461,6 +463,8 @@
   "frames-pl-dont-like",
   "frames-pl-interested-in",
   "frames-pl-craving",
+  "frames-pl-my-name-is",
+  "frames-pl-im-from",
   "frames-pl-thanks-for-the",
   "frames-pl-wish-you",
   "frames-pl-very",
@@ -1031,6 +1035,7 @@
    "feeling": "feeling"
   },
   "front": "<div><b>{language} · Sentence frames: {title}</b></div><div>Say it aloud with three different {category} words from your deck.</div>",
+  "frontNames": "<div><b>{language} · Sentence frames: {title}</b></div><div>Say it aloud with your own name, then with a friend's.</div>",
   "back": "<div><b>{pattern}</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
   "backRoman": "<div><b>{pattern}</b> ({roman})</div><div>Rate how it went. In Franki this card is a short drill.</div>",
   "tags": [

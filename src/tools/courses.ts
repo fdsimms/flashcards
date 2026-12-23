@@ -63,6 +63,9 @@ export const COURSES: Readonly<Partial<Record<Language, readonly CourseUnit[]>>>
 /** Share of a unit's words that must be answered before the course moves on (`unitMet`), and settled before it is done (WaniKani's rule for a level). */
 export const COURSE_DONE_SHARE = 0.9;
 
+/** Share of a unit's words that keeps it behind a learner who has met a later one (`behind`): under `COURSE_DONE_SHARE`, for the words a unit gains later. */
+const BEHIND_SHARE = 0.75;
+
 /** How a word is compared with a note's headword: lowercased, spaces made one, a trailing "?" or "!" left off. */
 export const courseKey = (word: string): string => word.toLocaleLowerCase().replace(/\s+/g, ' ').replace(/[?!.]+$/, '').trim();
 
@@ -130,6 +133,8 @@ export interface UnitProgress {
    * went back to an earlier unit whenever one of its words slipped.
    */
   done: boolean;
+  /** Not all met, but the learner is past it: most of its words are started and a later unit is met (`BEHIND_SHARE`). */
+  behind?: boolean;
 }
 
 export interface CourseProgress {
@@ -145,12 +150,14 @@ export interface CourseProgress {
  * Whether everything in a unit has been met: nine in ten of its words answered at least once (as many as make a unit
  * done), and every grammar point and frame card it has (`counts`). Its audio lesson, scene and check open then, and the
  * course moves on to the next unit. Waiting for all of it to be learned kept Unit 1 on screen for about six weeks, while the
- * words of Units 2 to 6 were already coming (seen in `npm run sim`). A unit that is done is met.
+ * words of Units 2 to 6 were already coming (seen in `npm run sim`). A unit that is done is met, and so is one that is `behind`.
  */
-export function unitMet(u: Pick<UnitProgress, 'done' | 'words' | 'points' | 'frames' | 'started'>): boolean {
+export function unitMet(u: Pick<UnitProgress, 'done' | 'words' | 'points' | 'frames' | 'started' | 'behind'>): boolean {
   const answered = (p: { state: CourseCardState }) => !counts(p.state) || p.state === 'learning' || p.state === 'settled';
-  return u.done || (u.started >= Math.ceil(u.words.length * COURSE_DONE_SHARE) && [...u.points, ...u.frames].every(answered));
+  return u.done || !!u.behind || (startedShare(u, COURSE_DONE_SHARE) && [...u.points, ...u.frames].every(answered));
 }
+
+const startedShare = (u: Pick<UnitProgress, 'words' | 'started'>, share: number): boolean => u.started >= Math.ceil(u.words.length * share);
 
 const cardState = (cards: readonly Card[], once: ReadonlySet<string>, stopped: ReadonlySet<string>): CourseCardState => {
   const live = cards.filter((c) => !c.retired);
@@ -205,6 +212,11 @@ export function courseProgress(language: Language, deck: string, notes: readonly
       done: settled >= Math.ceil(ws.length * COURSE_DONE_SHARE) && [...points, ...frames].every((p) => p.state === 'settled' || !counts(p.state)),
     };
   });
+  // A unit most of whose words are started, with a later unit met, stays behind the learner. The course changes: a few words
+  // and a card added to Unit 1 would otherwise take someone weeks past it back there. The card still comes in Review, and
+  // the words are still suggested.
+  const lastMet = progress.reduce((last, u, i) => (unitMet(u) ? i : last), -1);
+  progress.forEach((u, i) => { if (i < lastMet && !unitMet(u) && startedShare(u, BEHIND_SHARE)) u.behind = true; });
   const current = progress.findIndex((u) => !unitMet(u));
   return { language, deck, units: progress, current: current < 0 ? undefined : current };
 }

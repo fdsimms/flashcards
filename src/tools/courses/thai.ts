@@ -19,7 +19,7 @@ export const THAI_COURSE: readonly CourseUnit[] = [
     scene: 'Meeting someone for the first time',
     tools: [{ tool: 'sounds' }, { tool: 'hearing', group: 'tones' }],
     points: ['th.particles', 'th.to_be', 'th.yes_no'],
-    frames: ['are-you', 'thanks-for'],
+    frames: ['my-name-is', 'im-from', 'are-you', 'thanks-for'],
     words: [
       ['สวัสดี', 'hello; goodbye'], ['ขอบคุณ', 'thank you'], ['ขอโทษ', 'sorry; excuse me'],
       ['ไม่เป็นไร', "never mind; you're welcome"], ['ครับ', 'polite ending (said by a man)'],
@@ -29,6 +29,8 @@ export const THAI_COURSE: readonly CourseUnit[] = [
       ['สบายดี', 'well; fine'], ['มาจาก', 'to come from'], ['ประเทศ', 'country'], ['เธอ', 'you; she'],
       ['เรา', 'we; I (casual)'], ['ดี', 'good'], ['ไทย', 'Thai'], ['อังกฤษ', 'English; England'], ['ที่นี่', 'here'],
       ['รู้จัก', 'to know (someone)'], ['ยินดี', 'glad; pleased'], ['ทุกคน', 'everyone'], ['เจอกัน', 'see you'],
+      ['ประเทศไทย', 'Thailand'], ['กรุงเทพ', 'Bangkok'], ['เชียงใหม่', 'Chiang Mai'], ['อเมริกา', 'America'],
+      ['ญี่ปุ่น', 'Japan'], ['จีน', 'China'],
     ],
   },
   {
@@ -289,7 +291,7 @@ export const THAI_COURSE: readonly CourseUnit[] = [
       ['กระเป๋า', 'bag'], ['หนังสือเดินทาง', 'passport'], ['นักท่องเที่ยว', 'tourist'], ['ต่างประเทศ', 'abroad'],
       ['สระว่ายน้ำ', 'swimming pool'], ['ชายหาด', 'beach'], ['วันหยุด', 'holiday; day off'], ['พัก', 'to stay; to rest'],
       ['คืน', 'night (of a stay)'], ['เดินทาง', 'to travel'], ['แผนที่', 'map'], ['ไกด์', 'guide'],
-      ['ประทับใจ', 'impressed'], ['วิว', 'view'], ['จังหวัด', 'province'], ['กรุงเทพ', 'Bangkok'],
+      ['ประทับใจ', 'impressed'], ['วิว', 'view'], ['จังหวัด', 'province'],
       ['ที่พัก', 'place to stay'],
     ],
   },

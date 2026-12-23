@@ -162,6 +162,18 @@ describe('progress, read from the cards', () => {
     expect(stopped.units[0].points.find((x) => x.point === 'pl.czy')!.state).toBe('stopped');
   });
 
+  it('leaves behind a unit that gained a card or a few words once a later one is met', () => {
+    const family = COURSES.pl![1].words.map(([w]) => w);
+    const notes = [...hello.map((w, i) => word(`w${i}`, w)), ...family.map((w, i) => word(`f${i}`, w)), skill('new', 'frames-pl-my-name-is')];
+    const read = (known: number, familyState: 'learning' | 'new') => courseProgress('pl', DECK, notes, [
+      ...hello.map((_, i) => card(`w${i}`, i < known ? 'learning' : 'new')), ...family.map((_, i) => card(`f${i}`, familyState)), card('new', 'new')], NEVER)!;
+    const past = read(hello.length - 6, 'learning');
+    expect([past.current, unitMet(past.units[0]), past.units[0].done, unitShare(past.units[0])]).toEqual([2, true, false, 1]);
+    // Still in it: no later unit is met, or too few of its words are known.
+    expect(read(hello.length, 'new').current).toBe(0);
+    expect(read(Math.floor(hello.length / 2), 'learning').current).toBe(0);
+  });
+
   it('keeps a finished unit finished when a word or its grammar card is forgotten later, but not one reset to new', () => {
     const notes = [...hello.map((w, i) => word(`w${i}`, w)), skill('g', 'grammar-pl.czy')];
     const was = [...hello.map((_, i) => card(`w${i}`, 10)), card('g', 10)];

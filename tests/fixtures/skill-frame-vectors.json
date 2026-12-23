@@ -978,6 +978,26 @@
         "suspended": true
        },
        {
+        "front": "<div><b>Thai · Sentence frames: My name is ___.</b></div><div>Say it aloud with your own name, then with a friend's.</div>",
+        "back": "<div><b>ชื่อ___</b> (chûue ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-th-my-name-is",
+         "skill::lang::th"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Thai · Sentence frames: I'm from ___.</b></div><div>Say it aloud with three different place words from your deck.</div>",
+        "back": "<div><b>มาจาก___</b> (maa jàak ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-th-im-from",
+         "skill::lang::th"
+        ],
+        "suspended": true
+       },
+       {
         "front": "<div><b>Thai · Sentence frames: Thank you for the ___.</b></div><div>Say it aloud with three different thing words from your deck.</div>",
         "back": "<div><b>ขอบคุณสำหรับ___</b> (khàawp-khun sǎm-ràp ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
         "tags": [
@@ -3095,6 +3115,26 @@
         "suspended": true
        },
        {
+        "front": "<div><b>Polish · Sentence frames: My name is ___.</b></div><div>Say it aloud with your own name, then with a friend's.</div>",
+        "back": "<div><b>Nazywam się ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-pl-my-name-is",
+         "skill::lang::pl"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Polish · Sentence frames: I'm from ___.</b></div><div>Say it aloud with three different place words from your deck.</div>",
+        "back": "<div><b>Jestem z ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-pl-im-from",
+         "skill::lang::pl"
+        ],
+        "suspended": true
+       },
+       {
         "front": "<div><b>Polish · Sentence frames: Thank you for ___.</b></div><div>Say it aloud with three different thing words from your deck.</div>",
         "back": "<div><b>Dziękuję za ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
         "tags": [
@@ -4445,6 +4485,26 @@
         "tags": [
          "skill",
          "skill::drill::frames-th-thanks-for",
+         "skill::lang::th"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Thai · Sentence frames: My name is ___.</b></div><div>Say it aloud with your own name, then with a friend's.</div>",
+        "back": "<div><b>ชื่อ___</b> (chûue ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-th-my-name-is",
+         "skill::lang::th"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Thai · Sentence frames: I'm from ___.</b></div><div>Say it aloud with three different place words from your deck.</div>",
+        "back": "<div><b>มาจาก___</b> (maa jàak ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-th-im-from",
          "skill::lang::th"
         ],
         "suspended": true
@@ -6611,6 +6671,26 @@
         "tags": [
          "skill",
          "skill::drill::frames-pl-craving",
+         "skill::lang::pl"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Polish · Sentence frames: My name is ___.</b></div><div>Say it aloud with your own name, then with a friend's.</div>",
+        "back": "<div><b>Nazywam się ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-pl-my-name-is",
+         "skill::lang::pl"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Polish · Sentence frames: I'm from ___.</b></div><div>Say it aloud with three different place words from your deck.</div>",
+        "back": "<div><b>Jestem z ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-pl-im-from",
          "skill::lang::pl"
         ],
         "suspended": true

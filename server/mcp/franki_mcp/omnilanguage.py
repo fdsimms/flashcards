@@ -1084,7 +1084,7 @@ Etymology: the real origin, or a cognate or false friend in a language the learn
   that title's tag, "source::" then the title in lowercase words joined by hyphens (source::the-last-train),
   the same tag for every word from it: find_notes "tag:source::*" lists them, and check_words shows it. A noun, or a
   word like "swim" or "dance", that a Sentence frames card can put in a sentence (I want to go to the ___) gets one
-  cat:: tag: cat::place, cat::thing, cat::food, cat::activity, cat::action for a verb a request can start
+  cat:: tag: cat::place (a city or a country too), cat::thing, cat::food, cat::activity, cat::action for a verb a request can start
   with (wait, open, check), cat::person for someone you can miss or visit (a mother, a friend, a doctor), or
   cat::quality for an adjective that can describe a thing (hot, expensive, red; an adjective needs no tag
   unless it fits), cat::time for a unit of time (year, week, hour, "time" as in last time), or cat::task for a
