@@ -543,13 +543,6 @@ export function nextMonth(months: readonly number[], recent: readonly string[], 
   return [...months].sort((a, b) => lastAsked.get(a)! - lastAsked.get(b)!)[0];
 }
 
-/** The questions a card asks when it returns the same day: the ones missed, kept after Again or Hard and dropped after Good or Easy. */
-export function missesToCarry(rating: number, missed: readonly DrillQuestion[], asked: readonly DrillQuestion[] = []): DrillQuestion[] {
-  if (rating > 2) return [];
-  // A one-question showing has no marks, its rating is the answer: Again or Hard keeps that question, since an empty carry would bring the whole round back.
-  return asked.length === 1 ? [...asked] : [...missed];
-}
-
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
