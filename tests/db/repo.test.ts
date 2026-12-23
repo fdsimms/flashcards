@@ -301,3 +301,12 @@ describe('repo', () => {
     expect(await repo.listConfusedPairs()).toEqual([]);
   });
 });
+
+describe('conjugation tables practiced', () => {
+  it('keeps each tense once', async () => {
+    const repo = new MemoryRepo();
+    await repo.saveFormTableDone('pl|past');
+    await repo.saveFormTableDone('pl|past');
+    expect(await repo.formTablesDone()).toEqual(['pl|past']);
+  });
+});

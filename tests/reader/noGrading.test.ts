@@ -91,6 +91,9 @@ const EXEMPT: Record<string, string[]> = {
   // The phone's misses sent to Read & Listen (src/reader/missSync.ts): it reads the review log's reasons given on
   // Again and Forms practice's answers, and sends them. Nothing is written to a card or the collection.
   'the phone\'s misses sent for the weekly review, which only reads the history': ['src/ui/missSync.ts'],
+  // Conjugation practice reads the deck's verbs and imports only the Repo type; the one thing it saves is that a
+  // tense's table was practiced, on the phone. It never answers or writes a card.
+  'conjugation practice, which only reads the deck': ['src/ui/ConjugationPractice.tsx', 'src/ui/useConjugationGate.ts'],
 };
 const ALL_EXEMPT = Object.values(EXEMPT).flat();
 

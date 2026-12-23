@@ -79,6 +79,18 @@ below, the owner's choice from a mock), but it is a skill card: a Basic note tha
 point it is, whose face in Review is a few new sentences to say each time. So the card schedules the
 point with FSRS, and what it asks is using the point, never recalling a rule.
 
+## Conjugation tables
+
+Before a card first asks for a tense's forms (a grammar point's card, a frame whose pattern takes a
+verb form, a tense card), it shows one verb's whole table and waits for the learner to practice it:
+two verbs' tables filled in, then their forms mixed (`src/tools/conjugationTables.ts`,
+`ConjugationPractice.tsx`; the owner chose from a mock, 23 December 2026, after being asked to
+conjugate in sentences with hardly any practice making the forms). Once per language and tense, cards
+already in Review included, and never a rating. The verbs are regular ones of the deck's commonest
+pattern; with fewer than two, nothing waits. Only tenses whose forms differ by person (or, for a past
+in Russian or Polish, by gender) have a table, so Japanese and Norwegian have none. The lesson keeps
+the table, with Practice the forms under it.
+
 ## A course for each language
 
 Since 5 December 2026 a language can have a course: units in order, each a scene with about twenty

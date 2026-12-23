@@ -490,6 +490,22 @@ export async function openRepo(name = 'flashcards.db'): Promise<Repo & BackupSto
     async saveFormsAnswerMode(mode) {
       await db.runAsync("INSERT OR REPLACE INTO settings (key, value) VALUES ('forms_answer_mode', ?)", mode);
     },
+    async formTablesDone() {
+      const r = await db.getFirstAsync<{ value: string }>("SELECT value FROM settings WHERE key = 'form_tables_done'");
+      try {
+        const parsed: unknown = r ? JSON.parse(r.value) : [];
+        return Array.isArray(parsed) ? parsed.filter((k): k is string => typeof k === 'string') : [];
+      } catch {
+        return [];
+      }
+    },
+    async saveFormTableDone(key) {
+      // One statement, so two tables finishing at once can't write over each other.
+      await db.runAsync(
+        "INSERT INTO settings (key, value) VALUES ('form_tables_done', json_array(?)) ON CONFLICT(key) DO UPDATE SET value = CASE WHEN EXISTS (SELECT 1 FROM json_each(settings.value) WHERE json_each.value = ?) THEN settings.value ELSE json_insert(settings.value, '$[#]', ?) END",
+        key, key, key,
+      );
+    },
     async grammarHintsDismissed() {
       const r = await db.getFirstAsync<{ value: string }>("SELECT value FROM settings WHERE key = 'grammar_hints_dismissed'");
       try {
