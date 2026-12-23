@@ -186,6 +186,20 @@ class CorrectionsOut(BaseModel):
     corrections: list[CorrectionOut]
 
 
+class ToTeachOut(BaseModel):
+    language: Code
+    # A grammar point's id, or "case" for an ending, named in `case`.
+    kind: str
+    case: str
+    written: str
+    corrected: str
+    at: str
+
+
+class ToTeachListOut(BaseModel):
+    points: list[ToTeachOut]
+
+
 class SlowClipIn(BaseModel):
     language: Code
     gender: Literal["male", "female"]
@@ -242,6 +256,24 @@ def router(ctx: AppContext) -> APIRouter:
                     at=instant(c.at),
                 )
                 for c in corrections.to_bring_back(engine.conn, language, engine.clock())
+            ]
+        )
+
+    @routes.get("/api/corrections/points", dependencies=authed, response_model=ToTeachListOut)
+    async def corrections_to_teach() -> ToTeachListOut:
+        """The newest mistake on each grammar point and case ending in the last 60 days, in every language, newest
+        first: the app starts the lesson of one whose card hasn't started next. Reads only."""
+        return ToTeachListOut(
+            points=[
+                ToTeachOut(
+                    language=t.language,
+                    kind=t.kind,
+                    case=t.case,
+                    written=t.written,
+                    corrected=t.corrected,
+                    at=instant(t.at),
+                )
+                for t in corrections.to_teach(engine.conn, engine.clock())
             ]
         )
 

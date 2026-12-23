@@ -21,8 +21,8 @@ const reviewed = (days: number, dueIn = days): Partial<Card> => ({
 });
 const FOODS = ['zupa', 'kawa', 'herbata', 'woda', 'sałatka'].map((w) => food(w, w));
 
-const plan = (notes: Note[], cards: Card[], paused = false) =>
-  planSkillRelease({ cards, notes: new Map(notes.map((n) => [n.id, n])), paused: () => paused, now: NOW, dayStartsAtHour: 4 });
+const plan = (notes: Note[], cards: Card[], paused = false, perDay = 1) =>
+  planSkillRelease({ cards, notes: new Map(notes.map((n) => [n.id, n])), paused: () => paused, drills: { perDay: () => perDay }, now: NOW, dayStartsAtHour: 4 });
 const ids = (cards: readonly Card[]) => cards.map((c) => c.id);
 
 describe('planSkillRelease', () => {

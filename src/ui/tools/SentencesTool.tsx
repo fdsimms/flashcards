@@ -8,7 +8,7 @@ import { keptLine } from '../../reader/corrections';
 import { LANGUAGES } from '../../reader/languages';
 import { markLine, roundLine, roundScore, skipLine, startRound, type LineRound } from '../../reader/lineDrill';
 import { splitAtMeaning } from '../../tools/sentenceWord';
-import { markCaseMistakes } from '../caseMistakes';
+import { mistakesFound } from '../mistakesFound';
 import { haptic } from '../haptics';
 import { Button, EmptyState, ErrorNote, Help, Icon, Loading, Tappable, Text, TextInput } from '../kit';
 import type { SFSymbol } from 'expo-symbols';
@@ -156,7 +156,7 @@ export function SentencesTool({ tool, repo, readerApi, params }: ToolScreenProps
       setCheck(got);
       setTries(tried);
       // The first check's correction is on the Mistakes page now, and comes back in Situations.
-      if (got.mistake) { setKept(true); markCaseMistakes(language, [got.mistake]); }
+      if (got.mistake) { setKept(true); mistakesFound(readerApi, language, [got.mistake]); }
       // Right, or a second try: the sentence and the correction show. A first try with mistakes stays for another go.
       if (!shown && !asksAnotherTry(got, tried)) reveal();
     } catch (e) {
