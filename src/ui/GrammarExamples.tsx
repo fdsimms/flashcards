@@ -8,6 +8,8 @@ import { hairline, space, type, useTheme } from './theme';
 import { PlayPill } from './PlayButton';
 import { TranslationRow } from './TranslationRow';
 import { TapSentence } from './TapSentence';
+import { atThaiSize } from '../core/script';
+import { useThaiTextSize } from './useThaiTextSize';
 
 /** One example as a tile shows it: the line, its translation, and where it's from. */
 export interface ExampleTile {
@@ -47,14 +49,16 @@ export function GrammarExamples({ language, examples, generation, action }: {
 function Tile({ example: e, language }: { example: ExampleTile; language: Language }) {
   const c = useTheme();
   const [shown, setShown] = useState(false);
+  const thaiSize = useThaiTextSize();
+  const style = atThaiSize({ ...type.callout, color: c.text, lineHeight: 26 }, e.line, thaiSize);
   const source = e.source;
   return (
     <Card style={{ gap: space.m }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.m }}>
         {e.onPlay ? <PlayPill label="Play this line" onPlay={e.onPlay} /> : null}
         <View style={{ flex: 1 }}>
-          <TapSentence language={language} english={e.english} style={{ ...type.callout, color: c.text, lineHeight: 26 }} markStyle={{ textDecorationLine: 'underline', textDecorationColor: c.accent }} segments={markedParts(e.line, e.words)}>
-            <Text style={{ ...type.callout, color: c.text, lineHeight: 26 }}>
+          <TapSentence language={language} english={e.english} style={style} markStyle={{ textDecorationLine: 'underline', textDecorationColor: c.accent }} segments={markedParts(e.line, e.words)}>
+            <Text style={style}>
               {markedParts(e.line, e.words).map((part, j) => (part.marked
                 ? <Text key={j} style={{ textDecorationLine: 'underline', textDecorationColor: c.accent }}>{part.text}</Text>
                 : part.text))}

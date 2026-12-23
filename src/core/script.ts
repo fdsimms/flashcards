@@ -43,6 +43,16 @@ export function thaiTextStyle(size: ThaiTextSize): { fontSize: number; lineHeigh
   return { fontSize: choice.fontSize, lineHeight: choice.lineHeight, ...thaiVerticalRoom(choice.fontSize) };
 }
 
+/** `base` at the Thai text size setting when `text` has Thai: a lesson's example sentence, a table cell. */
+export function atThaiSize<T extends object>(base: T, text: string, size: ThaiTextSize): T | (T & ReturnType<typeof thaiTextStyle>) {
+  return hasThai(text) ? { ...base, ...thaiTextStyle(size) } : base;
+}
+
+/** `text` cut where Thai starts and stops (spaces inside a Thai phrase stay with it), so Thai in an English sentence can be drawn larger. */
+export function thaiParts(text: string): { text: string; thai: boolean }[] {
+  return text.split(/([\u0E00-\u0E7F]+(?: +[\u0E00-\u0E7F]+)*)/).map((part, i) => ({ text: part, thai: i % 2 === 1 })).filter((p) => p.text);
+}
+
 /** The line height and padding Thai needs at `fontSize`. */
 const thaiRoom = (fontSize: number): { lineHeight: number; paddingTop: number; paddingBottom: number } => ({
   lineHeight: Math.round(fontSize * 1.5),
