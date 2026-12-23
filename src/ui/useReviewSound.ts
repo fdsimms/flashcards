@@ -7,7 +7,7 @@ import type { TtsTag } from '../core/tts';
 import type { Card, RenderedCard } from '../core/types';
 import type { Repo } from '../db/repo';
 import { mediaFileUri } from '../media/mediaFiles';
-import { pageSideSpeech, sounding, whenQuiet } from '../core/sounding';
+import { AUTOPLAY_WAIT_MS, pageSideSpeech, sounding, whenQuiet } from '../core/sounding';
 import { useApp } from './AppContext';
 import { drillClip } from './drillClips';
 import { idleMode } from './listeningAudio';
@@ -19,8 +19,6 @@ import { trackPlayer } from './useSoundingButton';
 
 // How long a recording may take to report playing before Review starts it again on a fresh player.
 const RECORDING_START_WAIT_MS = 900;
-// The longest an autoplay waits for the previous card's sound to finish before it plays anyway.
-export const AUTOPLAY_WAIT_MS = 6000;
 // The longest a drill's answer waits to be recorded before the phone's voice says it (the recording is still kept for next time).
 const DRILL_CLIP_WAIT_MS = 2500;
 
@@ -154,10 +152,15 @@ export function useReviewSound({ repo, rendered, current, quiet }: {
   );
   // A skill drill's spoken answer (SkillDrill.tsx): the language's Azure voice (drillClips.ts), else the phone's voice for
   // `speech`, never over a recording. The card before may have left its clip playing on `player`, which
-  // `phoneSpeech.sayWord` alone doesn't touch, so the two sounded at once.
-  const sayPhrase = useCallback(async (text: string, speech: string | undefined) => {
+  // `phoneSpeech.sayWord` alone doesn't touch, so the two sounded at once. `wait`: a sound nobody asked for (picking
+  // an answer) lets what is playing finish first, as a card's autoplay does; a play button's tap replaces it at once.
+  const sayPhrase = useCallback(async (text: string, speech: string | undefined, opts?: { wait?: boolean }) => {
     if (quiet.active) return;
     const mine = ++speakSeq.current;
+    if (opts?.wait) {
+      await whenQuiet(sounding, AUTOPLAY_WAIT_MS);
+      if (mine !== speakSeq.current) return;
+    }
     // The card's own sound: showing the answer must not end it as the previous card's (`stopCarried`).
     ownSound.current = true;
     self.stopTake();

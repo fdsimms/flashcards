@@ -831,7 +831,7 @@ export function Review({ repo, deck, onAnswered, practice, StepsList, suggestHin
   // The card's sounds: its recording or the phone's voice, the example sentence, {{tts:}} tags and Record yourself (useReviewSound.ts).
   const { player, recordingUri, self, speak, sayPhrase, preparePhrase, speechLang, speakSentence, readAloud, stopCarried, playPageSide } = useReviewSound({ repo, rendered, current, quiet });
   /** What a drill card says without being asked, under the same setting as a card's own sounds. */
-  const autoSayPhrase = (text: string, speech: string) => { if (presetAutoplay) void sayPhrase(text, speech); };
+  const autoSayPhrase = (text: string, speech: string) => { if (presetAutoplay) void sayPhrase(text, speech, { wait: true }); };
   const pageAudio = page && (revealed ? page.backAudio : page.frontAudio);
   useEffect(() => {
     if (pageAudio) playPageSide({ ...pageAudio, revealed }, autoplay);

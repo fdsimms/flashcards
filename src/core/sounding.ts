@@ -70,6 +70,9 @@ export function createSounding(clock: () => number = Date.now): Sounding {
 /** The app's one: every play button and every sound reports here. */
 export const sounding = createSounding();
 
+/** The longest a sound nobody asked for waits for the one before it to finish before it plays anyway. */
+export const AUTOPLAY_WAIT_MS = 6000;
+
 /**
  * Resolves once nothing reported to `s` is playing, or after `maxMs`, whichever comes first, and says
  * whether it was quiet. A sound that starts by itself (a card's autoplay) waits its turn with this

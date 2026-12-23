@@ -121,7 +121,7 @@ export function SentenceMode({ tool, repo, language, onLanguage, menu }: Pick<To
       retries.missed(scope, contrastKey(question), question);
     }
     setTally((t) => (right ? { ...t, right: t.right + 1 } : { ...t, missed: t.missed + 1 }));
-    speech.speak({ text: shown.filled });
+    speech.speakWhenQuiet({ text: shown.filled });
   };
   const next = () => { if (sets) ask(sets, question); };
   const motion = useRef<CardMotion | null>(null);
