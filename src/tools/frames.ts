@@ -656,6 +656,25 @@ const PHRASAL_PARTICLES = /^(?:up|down|out|off|on|over|away|back|apart|together)
  */
 const NAMED_PERSON = /\((?:someone|somebody|a person)\)|\b(?:someone|somebody)\b(?![^()]*\))(?!['’/])/i;
 
+/** A trailing hint that the object is a person: "bring (a person)". */
+const PERSON_GLOSS = /^(?:a person|someone|somebody)$/i;
+
+/** Whether a verb's meaning says its object is a person, so the sentence says "him", not "it". */
+const personObject = (sense: string): boolean => NAMED_PERSON.test(sense) || PERSON_GLOSS.test(sense.match(/\(([^()]+)\)$/)?.[1].trim() ?? '');
+
+/**
+ * The word for "it" a `withObject` sentence has, and the one for "him" that takes its place when the object is a person,
+ * in the languages where the two differ (French "le" and Spanish "lo" are both).
+ */
+export const PERSON_PRONOUNS: Partial<Record<Language, { it: string; him: string }>> = { de: { it: 'es', him: 'ihn' }, pl: { it: 'to', him: 'go' }, nb: { it: 'det', him: 'ham' } };
+
+/** A `withObject` sentence with the pronoun for the verb's object: a person's, when its meaning says it is one. */
+function objectSentence<T extends { text: string }>(language: Language, said: T, filler: FrameFiller): T {
+  const words = PERSON_PRONOUNS[language];
+  if (!words || !personObject(firstSense(filler.meaning))) return said;
+  return { ...said, text: said.text.split(' ').map((w) => (w === words.it ? words.him : w)).join(' ') };
+}
+
 /** A verb phrase with its object, "it" unless given: "pick up" is "pick it up", "delete" is "delete it". */
 function withObject(sense: string, object = 'it'): string {
   const words = sense.trim().split(/\s+/);
@@ -673,7 +692,7 @@ function withObject(sense: string, object = 'it'): string {
 function withGloss(sense: string, object: boolean | undefined): string {
   const m = sense.match(/^(.*?\S)\s*\(([^()]+)\)$/);
   if (object) {
-    if (m && /^(?:a person|someone|somebody)$/i.test(m[2].trim())) return withObject(m[1], 'him');
+    if (m && PERSON_GLOSS.test(m[2].trim())) return withObject(m[1], 'him');
     if (NAMED_PERSON.test(sense)) return sense.replace(NAMED_PERSON, 'him');
   }
   if (!m) return object ? withObject(sense) : sense;
@@ -815,7 +834,7 @@ export function frameView(language: Language, q: FrameQuestion, particle: Partic
   // A pattern whose words agree with the word: the sentence for its gender (`fillersFor` only offers a word with one).
   const agreed = saying.pattern.genders && q.filler.gender ? saying.pattern.genders[q.filler.gender] : undefined;
   // A verb that takes an object: the sentence with its pronoun (`fillersFor` only offers it a pattern that has one).
-  const objected = q.filler.transitive && saying.verb ? saying.pattern.withObject : undefined;
+  const objected = q.filler.transitive && saying.verb && saying.pattern.withObject ? objectSentence(language, saying.pattern.withObject, q.filler) : undefined;
   const said = agreed ?? objected ?? saying.pattern;
   const [patternBefore, after] = cut(said.text);
   const full = `${after}${ending?.text ?? ''}`;
