@@ -71,6 +71,14 @@ def test_reading_speed_is_a_texts_words_over_the_time_it_took() -> None:
     assert ask(c, "de")["speeds"] == []
 
 
+def test_time_hearing_a_text_before_reading_it_isnt_reading_time() -> None:
+    c, engine = client()
+    read(engine, NOW - timedelta(days=1), 500, listened_seconds=300)
+    # Done was tapped before its words ever showed.
+    read(engine, NOW - timedelta(hours=9), 300, listened_seconds=300)
+    assert [s["words_a_minute"] for s in ask(c)["speeds"]] == [30.0]
+
+
 def test_what_isnt_reading_a_text_has_no_speed() -> None:
     c, engine = client()
     at = NOW - timedelta(days=1)

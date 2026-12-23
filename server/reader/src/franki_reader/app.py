@@ -93,7 +93,7 @@ marked words, ideas) is in the current language, the `language` setting.
     GET   /api/input-time             {days, languages: [{language, reading_seconds, listening_seconds,
                                       last_read_at}]} time read and listened to in each language over
                                       the last 7 days, most first; it only reports
-    POST  /api/speaking               {language, kind: situation|lesson, seconds, key} time spent
+    POST  /api/speaking               {language, kind: situation|lesson|talk, seconds, key} time spent
                                       speaking, kept once per key, for the weekly review (204)
     POST  /api/heard-media            {language, kind: video|podcast, seconds, key} time a video or an
                                       episode played, kept once per key; it counts as listening (204)
@@ -404,6 +404,9 @@ marked words, ideas) is in the current language, the `language` setting.
     POST  /api/situations/slow        {language, gender, line} one of their lines spoken slowly: {audio} is the
                                       clip's key, recorded the first time
     GET   /api/situations/audio/{key} a clip of one of the other person's lines (MP3)
+    POST  /api/talk                   {language, topic, text, fix?} a One-minute talk as the phone heard it
+                                      (talk.py): {words: [str], fixes: [{said, corrected,
+                                      corrected_english, note}]}, at most two, none with `fix` false
     POST  /api/lessons                {language, scene, narrator?, particle?} an audio lesson on a scene
                                       (lesson.py), made in the background: {id}. `narrator` is an
                                       English Azure voice (en-US-GuyNeural) for this lesson. every language but Japanese and English (`languages`
@@ -542,6 +545,7 @@ from franki_reader import (
     sentences,
     situations,
     store,
+    talk,
     topic_image,
     vocab_check,
     wanikani_senses,
@@ -643,6 +647,7 @@ def create_app(
     play: situations.Play | None = None,
     give_feedback: situations.GiveFeedback | None = None,
     set_up: situations.SetUp | None = None,
+    check_talk: talk.CheckTalk | None = None,
     write_topic: grammar_topics.WriteTopic | None = None,
     read_topic_image: topic_image.ReadTopic | None = None,
     read_photo: photo_text.ReadPhoto | None = None,
@@ -766,6 +771,7 @@ def create_app(
         play=play,
         give_feedback=give_feedback,
         set_up=set_up,
+        check_talk=check_talk,
         write_topic=write_topic,
         read_topic_image=read_topic_image,
         read_photo=read_photo,
@@ -829,6 +835,7 @@ def production_app() -> FastAPI:
     play: situations.Play | None = None
     give_feedback: situations.GiveFeedback | None = None
     set_up: situations.SetUp | None = None
+    check_talk: talk.CheckTalk | None = None
     write_drills: drills.WriteDrills | None = None
     write_topic: grammar_topics.WriteTopic | None = None
     write_grammar_lesson: grammar_lessons.WriteLesson | None = None
@@ -873,6 +880,7 @@ def production_app() -> FastAPI:
         play = situations.claude_play(client)
         give_feedback = situations.claude_feedback(client)
         set_up = situations.claude_setup(client)
+        check_talk = talk.claude_talk(client)
         write_drills = drills.claude_drills(client)
         write_topic = grammar_topics.claude_topics(client)
         write_grammar_lesson = grammar_lessons.claude_lessons(client)
@@ -991,6 +999,7 @@ def production_app() -> FastAPI:
         play=play,
         give_feedback=give_feedback,
         set_up=set_up,
+        check_talk=check_talk,
         write_topic=write_topic,
         read_topic_image=read_topic_image,
         # A photo's text read by Claude, only when the learner asks for it on a photo in a language

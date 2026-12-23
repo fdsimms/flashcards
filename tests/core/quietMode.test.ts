@@ -68,6 +68,7 @@ describe('needsSound', () => {
   it('names the Practice tools that are nothing without sound', () => {
     expect(needsSound('hearing')).toBe(true);
     expect(needsSound('ear')).toBe(true);
+    expect(needsSound('talk')).toBe(true);
     expect(needsSound('numbers')).toBe(false);
     expect(needsSound('read')).toBe(false);
   });

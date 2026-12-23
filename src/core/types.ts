@@ -222,8 +222,9 @@ export interface RenderedSide {
      * (`wantedLine` in synonyms.ts), `counting` is a Thai noun counted with its counting word (`rows`: label the counting word, value the counted phrase), a `gloss` is a meaning shown under the word it translates,
      * smaller and quieter than that word (the audio card's back), and `reading` is a Japanese word's kana, which the
      * screen leaves out when furigana shows it over the word already, a `sense` is the short line under a meaning that says which sense of it the card means (the Sense field), a `transliteration` is the word's romanization, set larger than an example's, `contrast` is the "not this word" box under an answer's Sense (`rows`: label the English sense the word doesn't cover, value the word that does; senseContrast.ts), `pronunciation` is the word's IPA, which opens what its symbols mean when the language has a guide (ipaGuide.ts), `takes` is what the word takes (a case, a preposition: KeyForms' takes line), a pill under the word on an answer, `asks` is a reverse card's noun prompt as stacked blanks, one per form to give (`rows`: label the form's name, value its blank; nounAnswer.ts), `aspect` heads a Russian or Polish verb's reverse front (the aspect's name, what it means in `detail`), and `falseFriend` the badge on a word that looks like an English one but means something else (falseFriend.ts). an `answerPill` is a skill card's answer as a headline pill (`color` tints it). A block with no role is plain labeled text.
+     * On a listening card that played a sentence (reader/heardSentence.ts), `heard` is that sentence with its word marked, `heardMeaning` and `heardRomanized` go with it, `ask` is the question on its front, and `rate` says what the rating is about.
      */
-    role?: 'answerPill' | 'chips' | 'example' | 'exampleRomanized' | 'exampleTranslation' | 'note' | 'grammar' | 'counting' | 'wanted' | 'gloss' | 'meaning' | 'reading' | 'sense' | 'transliteration' | 'contrast' | 'picture' | 'pronunciation' | 'takes' | 'falseFriend' | 'asks' | 'aspect';
+    role?: 'answerPill' | 'heard' | 'heardMeaning' | 'heardRomanized' | 'ask' | 'rate' | 'chips' | 'example' | 'exampleRomanized' | 'exampleTranslation' | 'note' | 'grammar' | 'counting' | 'wanted' | 'gloss' | 'meaning' | 'reading' | 'sense' | 'transliteration' | 'contrast' | 'picture' | 'pronunciation' | 'takes' | 'falseFriend' | 'asks' | 'aspect';
     /** A `picture` block's emoji or drawing (the note's Icon field, noteIcon.ts); its `text` is what a screen reader says for it. */
     picture?: Picture;
     /** The note field this block shows whole, when the card lets it be edited in place (Mnemonic, Notes; see `editField.ts`). */
@@ -320,6 +321,8 @@ export interface RenderedCard {
    */
   audioFile?: string;
   audioSide?: 'front' | 'back';
+  /** The example sentence a listening card plays in place of its word, once the word is well known (reader/heardSentence.ts). */
+  sentence?: string;
   /**
    * The clip of the line in Source as it was said (the media file named in SourceAudio,
    * src/reader/heardLine.ts): the "From" box's speaker button plays it in place of the phone's voice.
@@ -426,6 +429,8 @@ export interface DeckSettings {
   reverseWaitDays?: number;
   /** The same for a word's new listening card (default 3, `waitSettings`). */
   audioWaitDays?: number;
+  /** Listening cards 21 days or more out play their example sentence instead of the word (default on; `sentencesOn`). */
+  sentenceListening?: boolean;
   /** Ask "imperfective or perfective?" on a Russian or Polish verb's front (default on). */
   aspectCheck?: boolean;
   /** Tagged cards first (`prioritySettings`): the switch. Set on a subdeck, it overrides the deck above. */

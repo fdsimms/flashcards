@@ -1053,7 +1053,7 @@ def clean_remember(raw: Any, memory: tuple[str, ...]) -> list[str]:
     return out[:MAX_NEW_MEMORY]
 
 
-async def _ask(
+async def ask_claude(
     client: anthropic.AsyncAnthropic,
     system: list[BetaTextBlockParam] | str,
     messages: list[dict[str, Any]],
@@ -1117,7 +1117,7 @@ def claude_play(client: anthropic.AsyncAnthropic) -> Play:
             schema = AGAIN_SCHEMA
         else:
             schema = TURN_SCHEMA
-        return await _ask(client, system, messages, schema, MAX_TOKENS)
+        return await ask_claude(client, system, messages, schema, MAX_TOKENS)
 
     return play
 
@@ -1127,7 +1127,7 @@ def claude_feedback(client: anthropic.AsyncAnthropic) -> GiveFeedback:
         messages = [{"role": "user", "content": feedback_message(conversation)}]
         system = feedback_system(conversation)
         schema = feedback_schema(conversation)
-        return await _ask(client, system, messages, schema, FEEDBACK_TOKENS)
+        return await ask_claude(client, system, messages, schema, FEEDBACK_TOKENS)
 
     return give
 
@@ -1135,6 +1135,8 @@ def claude_feedback(client: anthropic.AsyncAnthropic) -> GiveFeedback:
 def claude_setup(client: anthropic.AsyncAnthropic) -> SetUp:
     async def ask(conversation: Conversation) -> tuple[dict[str, Any], Usage]:
         messages = [{"role": "user", "content": "Set the scene."}]
-        return await _ask(client, setup_system(conversation), messages, SETUP_SCHEMA, SETUP_TOKENS)
+        return await ask_claude(
+            client, setup_system(conversation), messages, SETUP_SCHEMA, SETUP_TOKENS
+        )
 
     return ask

@@ -7,6 +7,8 @@ paths:
   - "src/core/html.ts"
   - "src/ui/CardWebView.tsx"
   - "src/ui/CardSide.tsx"
+  - "src/reader/heardSentence.ts"
+  - "src/ui/useHeardSentence.ts"
   - "src/ui/AnkiTransfer.tsx"
   - "src/db/**"
   - "tests/import/**"
@@ -88,3 +90,9 @@ load by path" there). A comment that cites "CLAUDE.md" for one of these sections
   Franki draws it: Anki's own template is unchanged, so AnkiMobile shows the word as before. Type it checks each part
   on its own (`checkNounTyped`): a right word with a missed part outlines Hard (`nounRating`), a missed word Again.
   Thai's classifier skill cards are retired for it (`RETIRED_GROUPS`, set aside by `useSkillRelease`).
+- **A listening card 21 days or more out plays one of its note's example sentences instead of the word** (`readyForSentence`,
+  `src/reader/heardSentence.ts`; 23 December 2026, the owner, from a mock), since a word is easier to catch alone than inside
+  what somebody says. The card's own interval decides, never the written card's, and a miss brings the word back. Only a
+  sentence whose every other word is known is used, and a card without one plays its word. **The learner still rates one word**:
+  the front asks what the sentence means and says so, and the answer marks the word. The Just the word chip plays the word by itself,
+  on either side. Each deck has a switch (Deck options), on by default. Franki alone does this; Anki plays the word.

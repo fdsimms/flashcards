@@ -76,7 +76,7 @@ import { THAI_WRITING } from './thai/writing';
 /** The languages the tools come in: every app language but English, which the app is already in. */
 export const TOOL_LANGUAGES: Language[] = LANGUAGE_ORDER.filter((l) => l !== 'en');
 
-export type ToolId = 'mixups' | 'sounds' | 'hearing' | 'journal' | 'sentences' | 'situations' | 'time' | 'dates' | 'money' | 'numbers' | 'counting' | 'script' | 'writing' | 'grammar' | 'cases' | 'ear';
+export type ToolId = 'mixups' | 'sounds' | 'hearing' | 'journal' | 'sentences' | 'situations' | 'talk' | 'time' | 'dates' | 'money' | 'numbers' | 'counting' | 'script' | 'writing' | 'grammar' | 'cases' | 'ear';
 
 export interface ToolInfo {
   id: ToolId;
@@ -237,6 +237,14 @@ export const TOOLS: ToolInfo[] = [
     id: 'situations',
     title: 'Situations',
     summary: 'Talk your way through a scene. Claude plays the other person.',
+    languages: TOOL_LANGUAGES,
+  },
+  {
+    // The same topic for a minute on three days, to get faster at what can already be said (src/reader/talk.ts,
+    // server/reader talk.py). Needs Read & Listen's server, like Sentences, and Answer by speaking.
+    id: 'talk',
+    title: 'One-minute talk',
+    summary: 'Talk about one topic for a minute, on three different days.',
     languages: TOOL_LANGUAGES,
   },
   {

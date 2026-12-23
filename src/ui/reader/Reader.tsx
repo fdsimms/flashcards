@@ -17,7 +17,7 @@ import { firstLine, paragraphs, playableNear, rangeOf } from '../../reader/playb
 import { nextInOrder, playOrder, stepLength, upNextOrder, type GrammarStep, type LengthStep } from '../../reader/shelf';
 import { shelfCards } from '../../reader/downloads';
 import { untranslated, UNTRANSLATED_NOTE } from '../../reader/ownText';
-import { activeSeconds, answerQuiz, formatDuration, heard, isFlagged, listenedOnly, lookUp, setActive, startSession, toggleFlag, toLog, type Session } from '../../reader/session';
+import { activeSeconds, answerQuiz, formatDuration, heard, isFlagged, listenedOnly, lookUp, setActive, setHidden, startSession, toggleFlag, toLog, type Session } from '../../reader/session';
 import { locate, phraseRange, phrasePart, phraseText, type PhrasePick } from '../../reader/phrase';
 import { textPhrase } from '../../reader/phraseSource';
 import { choicesView, holdsPlayAll } from '../../reader/choices';
@@ -405,6 +405,9 @@ export function Reader({ api, playerHost, source, settings, onSettings, onPlayWo
   useEffect(() => {
     setSession((s) => (s ? setActive(s, front || sounding, Date.now()) : s));
   }, [front, sounding, session?.textId]);
+  useEffect(() => {
+    setSession((s) => (s ? setHidden(s, listenOnly, Date.now()) : s));
+  }, [listenOnly, session?.textId]);
 
   useEffect(() => { load(); }, [source]); // eslint-disable-line react-hooks/exhaustive-deps -- loads once per source
 
@@ -1026,7 +1029,7 @@ export function Reader({ api, playerHost, source, settings, onSettings, onPlayWo
             <View style={{ padding: space.l }}>
               {/* With the words hidden, nothing has been read, so Done waits for some audio to have played. */}
               <Button label="Done" disabled={listenOnly && session.audioSpeed === null} onPress={() => {
-                const end = () => { player.pause(); setCheck(byEar.result ? [] : buildCheck(text, session)); setEnded(true); };
+                const end = () => { player.pause(); if (listenOnly) setSession((s) => (s ? listenedOnly(s) : s)); setCheck(byEar.result ? [] : buildCheck(text, session)); setEnded(true); };
                 // Finishing a story's episode logs it as read, and the server then writes the next
                 // one, so a stray tap on Done is asked about first.
                 if (source.kind === 'shelf' && (text.episode ?? 0) > 0) {

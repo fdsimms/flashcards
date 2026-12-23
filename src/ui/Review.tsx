@@ -10,7 +10,7 @@ import { AGENT_FLAG, flagNoteOf, flagReasonOf, withFlagReason, withoutFlag } fro
 import { checkFix, chatFixRequest, fixRequest, withFix, type FixRequest, type FixResponse } from '../core/fixCard';
 import { accentsOf, withAccentOnReading } from '../core/accentDictionary';
 import { isNorwegian, toneChip, toneMark, tonesOf, withToneChip, withToneMark } from '../core/norwegianTones';
-import { autoplayFor, canRecordYourself, isOmnilanguage, isSilentLanguage, playbackFor, renderCard, speechLangFor } from '../core/cards';
+import { autoplayFor, canRecordYourself, isOmnilanguage, isSilentLanguage, playbackFor, renderCard, speechLangFor, wordPlayback } from '../core/cards';
 import { DEFAULT_COLLECTION_SETTINGS } from '../core/config';
 import { cardDeck, cardHomeDeck, deckCardFonts, groupByDeck, heldDue, inheritedSetting, isInDeck, queueInput, treeQueue, untiered } from '../core/deckTree';
 import { availableFont, availableFonts } from '../core/fontDownloads';
@@ -192,6 +192,10 @@ import { steadyBuild, type SteadyCache } from '../core/steady';
 import { SessionSummary } from './ReviewSessionSummary';
 import { useDrillSound } from './useDrillSound';
 import { useReviewSound } from './useReviewSound';
+import { drillClip } from './drillClips';
+import { withHeardSentence } from '../reader/heardSentence';
+import { JustTheWordChip } from './JustTheWordChip';
+import { useHeardSentence } from './useHeardSentence';
 export { CardSurface };
 
 /** A sheet Review can raise (src/ui/useSheetQueue.ts); the key makes asking twice for the same one a single sheet. */
@@ -788,9 +792,12 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
   const accentDictionary = useAccentDictionary();
   // The Norwegian tone dictionary, shipped in the app: a Norwegian card's back shows its word's tone as a chip.
   const norwegianTones = useNorwegianTones(!!note && isNorwegian(speechLangFor(note)));
+  // A well-known word's listening card plays its example sentence instead of the word (reader/heardSentence.ts).
+  const heard = useHeardSentence({ showing, card: current, note, upcoming: queue?.order, notes, settings: deckSettings, glossFor, prepare: (text, speech) => { void drillClip(repo, glossing?.api ?? null, text, speech); } });
   const rendered = useMemo(() => {
-    const drawn = current && note && !page ? (skillCardOf(note) ?? renderCard(note, current.kind, wanted.get(note.id))) : undefined;
-    if (!drawn) return undefined;
+    const plain = current && note && !page ? (skillCardOf(note) ?? renderCard(note, current.kind, wanted.get(note.id))) : undefined;
+    if (!plain) return undefined;
+    const drawn = heard ? withHeardSentence(plain, heard, htmlToText(note!.fields.Entry ?? '')) : plain;
     const kana = accentDictionary && drawn.speechLang?.startsWith('ja') ? cardReading(note!.fields.KanaReading) : '';
     const accents = kana ? accentsOf(accentDictionary!, htmlToText(note!.fields.Entry ?? ''), kana) : [];
     const entry = htmlToText(note!.fields.Entry ?? '');
@@ -798,7 +805,7 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
     // The tone as a chip on the answer, and written after the word itself (shown on the front once the answer is).
     const back = withToneMark(withToneChip(withAccentOnReading(withReadingLine(drawn.back.blocks, readingLineFor(current!, note!), lineWord(note!)), kana, accents), toneChip(tones)), entry, toneMark(tones));
     return { ...drawn, front: { ...drawn.front, blocks: withToneMark(drawn.front.blocks, entry, toneMark(tones)) }, back: { ...drawn.back, blocks: back } };
-  }, [current, note, page, wanted, readingLineFor, accentDictionary, norwegianTones]);
+  }, [current, note, page, wanted, heard, readingLineFor, accentDictionary, norwegianTones]);
   // A numbered Meaning's senses, tapped as missed on the answer and reminded about next time (src/core/senseMarks.ts).
   const senseMarks = useSenseMarks(showing, rendered, current ? misses.log.get(current.id) : undefined, current ? answeredSince(misses.times.get(current.id), sessionStart.current) : false);
   // The card's word with its reading over its kanji once the answer shows (Settings, Furigana), whichever side it's on.
@@ -1719,7 +1726,8 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
     // Typed and spoken answers take their own time, so they aren't measured.
     // Turning back to the front and showing the answer again isn't a slower answer: the first measurement stands.
     if (flippedFrom.current === showing) flippedFrom.current = undefined;
-    else setSlowTook({ showing, ms: leftApp.current || said || typing || !!typeInExpected ? undefined : Date.now() - shownAt.current });
+    // A sentence takes longer to hear out than the word the deck's limit was set for.
+    else setSlowTook({ showing, ms: leftApp.current || !!heard || said || typing || !!typeInExpected ? undefined : Date.now() - shownAt.current });
     setRevealedAt(showing);
     // The answer's own side: held if the volume is too loud now, whatever the question's side did.
     // Started after the back has painted: setting up the player runs on the JS thread and held the flip up.
@@ -2326,6 +2334,7 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
                   <RecordYourself rec={self} label="Record" size="card" />
                 </View>
               ) : null}
+              {heard && !quiet.active ? <JustTheWordChip onPlay={() => speak(wordPlayback(rendered, revealed))} /> : null}
               {isListeningCard(current) && !quiet.active && !revealed ? <QuietChip onStart={() => startQuietMode(DEFAULT_QUIET_CHOICE)} onChoose={chooseQuiet} /> : null}
               <ReviewPitchLine rec={self} recordingUri={recordingUri} speechLang={speechLang} note={note} />
             </Reveal>
@@ -2350,6 +2359,7 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
             lift={typing ? 0 : aspectCheck.bandHeight}
             onPlay={() => speak(playbackFor(rendered, revealed))}
             speech={rendered.speechLang}
+            label={heard ? 'Play the sentence' : undefined}
           />
         ) : null}
         </View>

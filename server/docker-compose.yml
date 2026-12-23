@@ -20,6 +20,7 @@ services:
   anki:
     build:
       context: .
+      target: sync
       args:
         ANKI_VERSION: ${ANKI_VERSION:-26.09.4}
     restart: unless-stopped
@@ -31,6 +32,29 @@ services:
       MAX_SYNC_PAYLOAD_MEGS: "${MAX_SYNC_PAYLOAD_MEGS:-500}"
     volumes:
       - anki-data:/data
+  # A copy of the collection each night (backup.py; README.md, Backups).
+  backup:
+    build:
+      context: .
+      target: backup
+      args:
+        ANKI_VERSION: ${ANKI_VERSION:-26.09.4}
+    restart: unless-stopped
+    # Python as a container's first process ignores being told to stop, which would hold up every update.
+    init: true
+    logging: *logging
+    <<: *hardened
+    environment:
+      # Which hour is the quiet one depends on the time zone (see .env.example).
+      TZ: ${TZ:-UTC}
+      ANKI_SYNC_ENDPOINT: "http://anki:8080/"
+      ANKI_USER: ${ANKI_USER}
+      ANKI_PASSWORD: ${ANKI_PASSWORD}
+      MAX_SYNC_PAYLOAD_MEGS: "${MAX_SYNC_PAYLOAD_MEGS:-500}"
+    volumes:
+      - anki-backups:/backups
+    depends_on:
+      - anki
   mcp:
     # From this folder, so the MCP and Read & Listen can both copy the shared speech/ package.
     build:
@@ -132,6 +156,7 @@ services:
       - anki
 volumes:
   anki-data:
+  anki-backups:
   mcp-data:
   reader-data:
   caddy-data:

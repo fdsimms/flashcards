@@ -16,7 +16,7 @@ export const POLISH_COURSE: readonly CourseUnit[] = [
   {
     id: 'pl-hello',
     title: 'Hello',
-    goal: "Greet people, say your name and where you're from, and ask yes-or-no questions, politely to a stranger.",
+    goal: "Greet people, say your name and where you're from, ask a stranger yes-or-no questions politely, and say when you don't understand.",
     level: 'A1',
     scene: 'Meeting someone for the first time',
     tools: [{ tool: 'sounds' }, { tool: 'hearing' }],
@@ -25,6 +25,7 @@ export const POLISH_COURSE: readonly CourseUnit[] = [
     words: [
       ['cześć', 'hi; bye'], ['dzień dobry', 'good morning; hello'], ['dobry wieczór', 'good evening'],
       ['do widzenia', 'goodbye'], ['proszę', 'please; here you are'], ['dziękuję', 'thank you'],
+      ['nie rozumiem', "I don't understand"], ['proszę powtórzyć', 'please say that again'],
       ['przepraszam', 'excuse me; sorry'], ['miło mi', 'nice to meet you'], ['jak się masz?', 'how are you?'],
       ['tak', 'yes'], ['nie', 'no; not'], ['być', 'to be'], ['nazywać się', 'to be called'], ['imię', 'first name'],
       ['skąd', 'where from'], ['z', 'from; with'], ['pan', 'sir; you (to a man, politely)'],

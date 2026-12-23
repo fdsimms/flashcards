@@ -17,11 +17,14 @@ export type Session = {
   quizWrong: string[]; // words answered wrong, or given up on
   quizAnswers: Record<string, QuizAnswer>; // each answered word's quiz and pick, the latest answer
   audioSpeed: number | null; // the speed audio last played at, if it played at all
-  listenOnly: boolean; // listened to with the text hidden
+  listenOnly: boolean; // heard, and none of it read
+  /** Seconds heard so far with the words hidden (Listen before reading), and the count of seconds when they were last hidden (null while they show). */
+  listened: number;
+  hiddenFrom: number | null;
 };
 
 export function startSession(text: ReaderText, now: number): Session {
-  return { textId: text.id, watch: running(now), glossed: [], flagged: [], quizRight: [], quizWrong: [], quizAnswers: {}, audioSpeed: null, listenOnly: false };
+  return { textId: text.id, watch: running(now), glossed: [], flagged: [], quizRight: [], quizWrong: [], quizAnswers: {}, audioSpeed: null, listenOnly: false, listened: 0, hiddenFrom: null };
 }
 
 export function lookUp(session: Session, word: string): Session {
@@ -52,6 +55,21 @@ export function listenedOnly(session: Session): Session {
   return session.listenOnly ? session : { ...session, listenOnly: true };
 }
 
+/** The words were hidden (Listen before reading) or shown: time with them hidden is listening. */
+export function setHidden(session: Session, hidden: boolean, now: number): Session {
+  if (hidden === (session.hiddenFrom !== null)) return session;
+  return hidden
+    ? { ...session, hiddenFrom: activeSeconds(session, now) }
+    : { ...session, listened: listenedSeconds(session, now), hiddenFrom: null };
+}
+
+/** How much of the session's time was spent listening with the words hidden, in whole seconds. */
+export function listenedSeconds(session: Session, now: number): number {
+  const seconds = activeSeconds(session, now);
+  if (session.listenOnly) return seconds;
+  return session.listened + (session.hiddenFrom === null ? 0 : seconds - session.hiddenFrom);
+}
+
 /** The app went to the background with nothing playing (`on` false), or came back, or sound started or stopped. */
 export function setActive(session: Session, on: boolean, now: number): Session {
   const watch = setRunning(session.watch, on, now);
@@ -75,6 +93,7 @@ export function toLog(
   /** What was answered by ear, before the words showed (byEar.ts). */
   ear: { right: number; asked: number } | null = null,
 ): ReadingLog {
+  const listened = listenedSeconds(session, now);
   return {
     ...(ear && ear.asked > 0 ? { ear_right: ear.right, ear_asked: ear.asked } : {}),
     ...(check && check.asked > 0 ? { check_right: check.right, check_asked: check.asked } : {}),
@@ -86,6 +105,7 @@ export function toLog(
     audio_speed: session.audioSpeed,
     listen_only: session.listenOnly,
     seconds: activeSeconds(session, now),
+    ...(listened > 0 ? { listened_seconds: listened } : {}),
   };
 }
 

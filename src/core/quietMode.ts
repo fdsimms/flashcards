@@ -75,8 +75,8 @@ export function isListeningCard(card: Pick<Card, 'kind'>): boolean {
   return card.kind === 'audio';
 }
 
-/** The Practice tools that are nothing without sound (ids from tools.ts): Quiet mode turns them off. */
-const SOUND_ONLY_TOOLS: readonly string[] = ['hearing', 'ear'];
+/** The Practice tools that are nothing without sound, played or spoken (ids from tools.ts): Quiet mode turns them off. */
+const SOUND_ONLY_TOOLS: readonly string[] = ['hearing', 'ear', 'talk'];
 
 /** Whether a Practice tool or daily extra can't be done without sound. */
 export function needsSound(toolId: string): boolean {

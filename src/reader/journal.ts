@@ -101,7 +101,7 @@ export function kindDrill(kind: Pick<JournalKind, 'point'>): string | null {
 /** How often, on a kind's card: "Once", "Twice", "5 times". */
 export const timesText = (n: number): string => (n === 1 ? 'Once' : n === 2 ? 'Twice' : `${n} times`);
 
-const SOURCES: Record<JournalKind['source'], string> = { journal: 'Journal', situations: 'Situations', sentences: 'Sentences' };
+const SOURCES: Record<JournalKind['source'], string> = { journal: 'Journal', situations: 'Situations', sentences: 'Sentences', talk: 'One-minute talk' };
 
 /** Where and when a mistake was last made: "Situations, December 19", in study days as `writtenWhen` counts them. */
 export function mistakeWhere(kind: Pick<JournalKind, 'source' | 'at'>, dayStartsAtHour: number): string {

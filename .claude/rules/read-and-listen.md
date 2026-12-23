@@ -58,7 +58,7 @@ they win and this is stale. The rules that must not break:
   the passphrase, the reader's own settings (`src/reader/prefs.ts`, which include whether the deck
   list's counts are shared for dundundun, off by default), today's count of words added to the
   deck (`src/reader/storage.ts`), and Up Next with where each podcast episode stopped
-  (`audioQueue.ts`, `episodePlaces.ts`), where each video stopped, which also gives the mini player its way back to the last one (`videoPlace.ts`), the episodes downloaded (`episodeDownloads.ts`), and Situations' memory: what Just talk's friend remembers (`justTalkStorage.ts`), the scenes done (`sceneHistoryStorage.ts`) and the last conversations with their feedback (`pastConversationsStorage.ts`). For offline use the phone also keeps copies, each replaced when
+  (`audioQueue.ts`, `episodePlaces.ts`), where each video stopped, which also gives the mini player its way back to the last one (`videoPlace.ts`), the episodes downloaded (`episodeDownloads.ts`), and Situations' memory: what Just talk's friend remembers (`justTalkStorage.ts`), the scenes done (`sceneHistoryStorage.ts`) and the last conversations with their feedback (`pastConversationsStorage.ts`), and One-minute talk's topics and recordings (`talkStorage.ts`). For offline use the phone also keeps copies, each replaced when
   the server is read again: the server's settings (`saveSettingsCopy`), card glosses
   and a cram's line glosses (`useCardGlosses`, `useTalkGlosses`, both kept by `keptGlosses.ts`), the shelf's texts with their audio and the lessons downloaded
   (`src/reader/downloads.ts`), and what's done offline until it's sent: words for the note queue
