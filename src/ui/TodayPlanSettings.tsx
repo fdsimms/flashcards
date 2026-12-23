@@ -14,7 +14,7 @@ const KIND_LABELS: Record<ChoiceKind, string> = {
   ear: 'An easy text to listen to',
   listen: 'A Your words lesson',
   drill: 'A drill from what you missed',
-  speak: 'A Situations scene',
+  speak: 'A Situations scene, Just talk or a one-minute talk',
   write: 'A journal entry',
 };
 
