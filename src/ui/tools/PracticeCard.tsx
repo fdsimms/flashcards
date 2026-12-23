@@ -28,7 +28,7 @@ import { useRomanFace } from '../Romanization';
 /** SwipeCard's two directions: Again (left) and Good (right), read here as Missed it and Got it. */
 const MARKS: RatingValue[] = [1, 3];
 
-export function PracticeCard({ questionKey, cardKey, swipe, motion, onMark, onTap, onPlay, speech, front, back }: {
+export function PracticeCard({ questionKey, cardKey, swipe, motion, onMark, onTap, onPlay, speech, edge, front, back }: {
   /** Names the question: each new one fades in. */
   questionKey: string;
   /** Names what a swipe would mark: it changes when the card's state does, so a swipe landing late is dropped. */
@@ -44,6 +44,8 @@ export function PracticeCard({ questionKey, cardKey, swipe, motion, onMark, onTa
   onPlay?: () => void;
   /** The language's voice, for the gear beside the play button. */
   speech?: string;
+  /** `CardSurface`'s colored outline (a cram's verb with an aspect). */
+  edge?: string;
   front: React.ReactNode;
   /** The answer, under a divider; none until it's shown. */
   back?: React.ReactNode;
@@ -53,7 +55,7 @@ export function PracticeCard({ questionKey, cardKey, swipe, motion, onMark, onTa
   const c = useTheme();
   return (
     <View style={{ flex: 1 }}>
-      <SwipeCard enabled={swipe} cardKey={cardKey} shown={MARKS} motion={motion} onRate={async (r) => onMark(r === 3)} words={{ right: 'Got it', left: 'Missed it' }}>
+      <SwipeCard edge={edge} enabled={swipe} cardKey={cardKey} shown={MARKS} motion={motion} onRate={async (r) => onMark(r === 3)} words={{ right: 'Got it', left: 'Missed it' }}>
         {/* Not an accessibility element itself: the card's text stays readable, and Show answer is the control VoiceOver uses. */}
         <Pressable accessible={false} disabled={!onTap} onPress={() => { haptic.select(); onTap?.(); }} style={{ flex: 1 }}>
           <ScrollView

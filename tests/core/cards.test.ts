@@ -705,7 +705,9 @@ describe('cards', () => {
     it("says a Russian or Polish verb's aspect on the reverse front, where its partner has the same meaning", () => {
       const verb = { ...omniNote({ Language: 'Polish', Entry: 'czytać', Meaning: 'to read', PartOfSpeech: 'verb', AspectPartner: 'przeczytać' }), tags: ['imperfective'] };
       const cue = renderCard(verb, 'reverse').front.blocks.find((b) => b.text === 'Imperfective');
-      expect(cue).toMatchObject({ role: 'wanted', aspect: 'imperfective' });
+      expect(cue).toMatchObject({ role: 'aspect', aspect: 'imperfective', detail: 'ongoing, repeated or habitual' });
+      // It heads the front, ahead of the meaning.
+      expect(renderCard(verb, 'reverse').front.blocks.map((b) => b.text).slice(0, 2)).toEqual(['Imperfective', 'to read']);
       expect(renderCard({ ...verb, tags: ['perfective'] }, 'reverse').front.blocks.find((b) => b.text === 'Perfective')).toBeTruthy();
       // Never on the forward front, a noun, an untagged verb or a language without aspect.
       expect(renderCard(verb, 'forward').front.blocks.some((b) => b.text === 'Imperfective')).toBe(false);
