@@ -5,7 +5,9 @@ import { describe, expect, it } from 'vitest';
 import { buildExport } from '../../src/anki/collection';
 import { saveNote, type NoteStore } from '../../src/anki/noteService';
 import { addSkillCards, deleteSkillCards, missingDrafts, missingWordDrafts, setSkillsPaused, setStepStopped, SkillsRefused } from '../../src/anki/skillCards';
+import { saveTakesCheck } from '../../src/anki/takesCards';
 import { skillFrontKey } from '../../src/tools/skills';
+import { takesSentences, uncheckedTakes } from '../../src/tools/takesCards';
 import type { NoteType } from '../../src/core/types';
 import { omnilanguageFieldNames } from '../../src/import/models';
 import { MemoryRepo } from '../../src/db/repo';
@@ -251,5 +253,28 @@ describe('deleting a deck\'s skill cards', () => {
     await addSkillCards(store, { ...add, groups: ['time'] });
     expect((await deleteSkillCards(store, 'Thai', async () => {}, NOW)).result).toBe(5);
     expect(store.notes.size).toBe(before);
+  });
+});
+
+describe('takes cards', () => {
+  const BACK = '<ol><li>One<br><b>mir</b> eins</li><li>Two<br><b>mir</b> zwei</li></ol>';
+  const write = async (store: Awaited<ReturnType<typeof franki>>['store'], word: string, front: string) =>
+    saveNote(store, { deck: 'Thai::Skills', model: 'Basic', fields: { Front: front, Back: BACK }, tags: ['skill', `skill::takes::${word}`, 'skill::lang::th', 'skill::unchecked'] }, NOW);
+
+  it('keeps the ticked sentences, deletes a card with none, and a resume leaves a checked one waiting', async () => {
+    const { store } = await franki();
+    const kept = await write(store, '1', 'one');
+    const dropped = await write(store, '2', 'two');
+    await setSkillsPaused(store, 'Thai', true, NOW, 4);
+    // Unchecked: a resume leaves both suspended.
+    expect(await setSkillsPaused(store, 'Thai', false, NOW, 4)).toBe(0);
+    const [one, two] = uncheckedTakes(await store.listNotes(), 'Thai');
+    expect(await saveTakesCheck(store, [{ note: one.note, keep: one.sentences.slice(1) }, { note: two.note, keep: [] }], NOW)).toEqual({ added: 1, removed: 1 });
+    const saved = await store.getNote(kept.id);
+    expect(takesSentences(saved!.fields.Back).map((x) => x.english)).toEqual(['Two']);
+    expect(saved!.tags).not.toContain('skill::unchecked');
+    expect(await store.getNote(dropped.id)).toBeFalsy();
+    // Checked but never started: Review releases it, not the resume.
+    expect(await setSkillsPaused(store, 'Thai', false, NOW, 4)).toBe(0);
   });
 });

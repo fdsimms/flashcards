@@ -3,7 +3,8 @@ import type { AnkiLink } from '../db/ankiLink';
 import type { Language } from '../reader/api';
 import type { Note, NoteType } from '../core/types';
 import { headword } from '../core/forms';
-import { setAsideOf, SKILL_COVERED_TAG, SKILL_STOPPED_TAG } from '../core/skillTag';
+import { setAsideOf, SKILL_COVERED_TAG, SKILL_STOPPED_TAG, SKILL_UNCHECKED_TAG } from '../core/skillTag';
+import { takesCardOf } from '../tools/takesCards';
 import { drillOfTags, stepWaits, SKILL_NOTE_TYPE, SKILL_TAG, SKILLS_SUBDECK, skillDrafts, skillFrontKey, skillUpgrades, skillWordDrafts, type SkillDraft, type SkillGroup } from '../tools/skills';
 import { knownAmong } from '../tools/knownWords';
 import { SKILL_WORD_NOTE_TYPE, type SkillWordDraft } from '../tools/skillWords';
@@ -153,8 +154,10 @@ export async function setSkillsPaused(store: NoteStore & Pick<AnkiLink, 'setAnki
     const n = notes.get(c.noteId);
     if (!n || c.retired || !!c.suspended === paused) return false;
     const drill = drillOfTags(n.tags);
-    // A step stopped or covered (`setAsideOf`) stays suspended through a resume.
-    return paused || (!setAsideOf(n.tags) && (!drill || !stepWaits(drill.step, drill.language)));
+    // A step stopped or covered (`setAsideOf`) stays suspended through a resume, and so does a takes card not checked
+    // yet, or not started (Review releases those a couple a day).
+    const held = !!takesCardOf(n.tags) && (n.tags.includes(SKILL_UNCHECKED_TAG) || c.sched.state === 0);
+    return paused || (!held && !setAsideOf(n.tags) && (!drill || !stepWaits(drill.step, drill.language)));
   });
   if (!targets.length) return 0;
   await setCardStates(store, targets, (s) => ({ ...s, suspended: paused }), now, dayStartsAtHour);

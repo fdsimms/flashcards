@@ -341,3 +341,48 @@ async def test_an_english_deck_has_skill_cards_once_the_learner_writes_a_frame_f
     await cm.write(lambda col: col.set_config(frames.USER_FRAMES_KEY, LEARNER["frames"]))
     state = (await call(client, "skill_cards", deck="English"))["decks"][0]
     assert [(s["id"], s["missing"]) for s in state["skills"]] == [("frames-order", 1)]
+
+
+async def test_takes_cards_are_added_suspended_and_unchecked_and_a_resume_leaves_them_waiting(client, cm, thai):
+    def word(col):
+        col.decks.id("German")
+        note = col.new_note(col.models.by_name("Basic"))
+        note["Front"] = "einfallen"
+        col.add_note(note, col.decks.id_for_name("German"))
+        nt = col.models.new("Word")
+        for name in ("Entry", "Meaning", "KeyForms"):
+            col.models.add_field(nt, col.models.new_field(name))
+        template = col.models.new_template("Card 1")
+        template["qfmt"], template["afmt"] = "{{Entry}}", "{{Meaning}}"
+        col.models.add_template(nt, template)
+        col.models.add(nt)
+        word = col.new_note(col.models.by_name("Word"))
+        word["Entry"], word["Meaning"], word["KeyForms"] = "gefallen", "to please", "past: gefiel<br>takes: dative object (es gefällt mir)"
+        col.add_note(word, col.decks.id_for_name("German"))
+        card = word.cards()[0]
+        card.type, card.queue, card.ivl, card.due = 2, 2, 30, 1
+        col.update_card(card)
+        return word.id
+
+    nid = await cm.write(word)
+    found = await call(client, "takes_words", deck="German")
+    assert [(w["note_id"], w["entry"], w["takes"]) for w in found["words"]] == [(nid, "gefallen", "dative object (es gefällt mir)")]
+    sentences = [{"english": f"I like it {i}.", "sentence": f"Es gefällt <b>mir</b> {i}."} for i in range(3)]
+    plain = [{**s, "sentence": "Es gefällt mir."} for s in sentences]
+    assert "<b></b>" in await call_error(client, "add_takes_cards", deck="German", cards=[{"note_id": nid, "sentences": plain}])
+    cards = [{"note_id": nid, "sentences": sentences}]
+    assert (await call(client, "add_takes_cards", deck="German", cards=cards))["written"] == 0
+    assert (await call(client, "add_takes_cards", deck="German", cards=cards, dry_run=False))["added"] == 1
+    assert await count(cm, f'"deck:German::Skills" tag:skill::takes::{nid} tag:skill::unchecked is:suspended') == 1
+    assert (await call(client, "takes_words", deck="German"))["words"] == []
+
+    def checked(col):
+        for found_nid in col.find_notes("tag:skill::unchecked"):
+            note = col.get_note(found_nid)
+            note.remove_tag("skill::unchecked")
+            col.update_note(note)
+
+    await cm.write(checked)
+    await call(client, "set_skill_cards", deck="German", on=False)
+    await call(client, "set_skill_cards", deck="German", on=True)
+    assert await count(cm, f"tag:skill::takes::{nid} is:suspended") == 1

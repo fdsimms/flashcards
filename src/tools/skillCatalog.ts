@@ -1,6 +1,6 @@
 import { deckNameLanguage, LANG_TAGS } from '../core/cards';
 import { LANGUAGE_ORDER, LANGUAGES } from '../reader/languages';
-import { GRAMMAR_STEP_PREFIX, SKILL_COVERED_TAG, SKILL_LEARNED_TAG, SKILL_STOPPED_TAG } from '../core/skillTag';
+import { GRAMMAR_STEP_PREFIX, SKILL_COVERED_TAG, SKILL_LEARNED_TAG, SKILL_STOPPED_TAG, SKILL_UNCHECKED_TAG } from '../core/skillTag';
 import type { Language } from '../reader/api';
 import { drillBack, drillFront, drillTags, DRILL_STEPS, FRAME_LANGUAGES, frameGroupId, frameGroupTheme, frameSelfCheck, FRAMES_STEPS, GRAMMAR_SELF_CHECK, GROUP_TITLES, patternRules, SKILL_NOTE_TYPE, SKILL_TAG, SKILLS_SUBDECK, skillDrafts, skillGroups, skillWordDrafts, stepWaits, type SkillGroupInfo } from './skills';
 import { SKILL_WORD_NOTE_TYPE } from './skillWords';
@@ -25,9 +25,11 @@ export interface SkillCatalog {
   wordNoteType: string;
   tag: string;
   subdeck: string;
+  /** A takes card's Front and Back, `{language}` and `{entry}` to fill in (takes.py). */
+  takesCard: { front: string; back: string };
   /** The drill steps that wait on the step before (`DrillStep.after`) or on the deck's words (`stepWaits`): resuming paused skill cards leaves them suspended for Review to release. */
   laterSteps: string[];
-  /** The tags that set a drill step aside (`setAsideOf`): stopped by the learner, or covered by a later step. Resuming leaves those suspended too. */
+  /** The tags that keep a skill card suspended through a resume: one set aside (`setAsideOf`), or with sentences not checked yet (takesCards.ts). */
   setAsideTags: string[];
   /** The names a deck's name is searched for (`deckNameLanguage`), each with its language code, or null for a language with no skill cards. */
   deckKeys: [string, string | null][];
@@ -118,9 +120,14 @@ export function skillCatalog(): SkillCatalog {
     wordNoteType: SKILL_WORD_NOTE_TYPE,
     tag: SKILL_TAG,
     subdeck: SKILLS_SUBDECK,
+    // A takes card's sides with `{language}` and `{entry}` to fill in (takes.py writes them; takesCards.ts reads the list on its Back).
+    takesCard: {
+      front: drillFront('{language}', GROUP_TITLES.takes, '{entry}', 'Say the sentence in the language, using what the word takes.'),
+      back: drillBack('<ol></ol>'),
+    },
     // The steps added suspended, as the app adds them (`stepWaits`): one waits for its turn, its words, or verbs and nouns to ask.
     laterSteps: DRILL_STEPS.filter((s) => LANGUAGE_ORDER.some((l) => stepWaits(s, l))).map((s) => s.id),
-    setAsideTags: [SKILL_STOPPED_TAG, SKILL_COVERED_TAG, SKILL_LEARNED_TAG],
+    setAsideTags: [SKILL_STOPPED_TAG, SKILL_COVERED_TAG, SKILL_LEARNED_TAG, SKILL_UNCHECKED_TAG],
     deckKeys: Object.entries(LANG_TAGS).map(([key, speech]) => [key, languageOfSpeech(speech)]),
     deckExamples: DECK_EXAMPLES.map((deck) => {
       const speech = deckNameLanguage(deck);

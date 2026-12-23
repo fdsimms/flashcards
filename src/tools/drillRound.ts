@@ -72,6 +72,8 @@ export function isDrillQuestion(v: unknown): v is DrillQuestion {
       && Array.isArray(v.answers) && v.answers.length > 0 && v.answers.every((a) => typeof a === 'string')
       && Array.isArray(v.otherForms) && typeof v.irregular === 'boolean'
       && (v.prompt === undefined || typeof v.prompt === 'string') && (v.takes === undefined || typeof v.takes === 'string');
+    // A sentence of a takes card, kept whole in the round.
+    case 'takes': return ['entry', 'takes', 'english', 'html'].every((k) => typeof v[k] === 'string');
     default: return false;
   }
 }

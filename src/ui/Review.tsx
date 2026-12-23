@@ -101,6 +101,7 @@ import { aspectMissing } from '../tools/aspectExamples';
 import type { PracticeRecord } from '../core/forms';
 import { TENSE_KEEP_VERBS, tenseVerbCount, tenseVerbOf, tenseVerbs } from '../tools/tenseCards';
 import { useVerbCards } from './useVerbCards';
+import { takesCardOf, takesSentences, takesWord } from '../tools/takesCards';
 import { irregularQuestions, runningTenses, verbCardOf, verbCardTenses, verbStep, type WordCardKind } from '../tools/verbCards';
 import { pointSentences } from '../tools/grammarCards';
 import { isSettled } from '../core/progress';
@@ -592,6 +593,13 @@ export function Review({ repo, deck, onAnswered, practice, StepsList, suggestHin
       if (!cards || !verb) return undefined;
       const tenses = verbCardTenses(verbCard.language, runningTenses(notes.values(), cards, skillLanguageDeck(note!.deck), verbCard.kind), verbCard.kind);
       return irregularQuestions(verbCard.language, verb, tenses).length ? { step: verbStep(verb.noteId, verb.entry, verbCard.kind), language: verbCard.language, verbs: [verb], tenses, practice: forms.practice, onPractice: keepPractice, onMark: markPractice } : undefined;
+    }
+    // A takes card asks one of its own sentences (takesCards.ts); with none, or its word's takes line gone, it shows as a plain card.
+    const takesCard = note ? takesCardOf(note.tags) : undefined;
+    if (takesCard) {
+      const word = takesWord(notes.get(takesCard.wordNoteId));
+      const sentences = takesSentences(note!.fields.Back ?? '');
+      return word && sentences.length ? { step: { id: `takes-${takesCard.wordNoteId}`, group: 'takes', title: word.entry, selfCheck: '' }, language: takesCard.language, takes: { word, sentences } } : undefined;
     }
     const found = note ? drillOfTags(note.tags) : undefined;
     // A sentence frame's slot takes the deck's words tagged with a category it accepts; a card with too few to draw a round from (a deck edited since it was released) shows as a plain card, not a drill that repeats a word.
