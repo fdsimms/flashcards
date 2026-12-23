@@ -63,6 +63,8 @@ MAX_REPEATS = 3  # times in one conversation the other person may ask the learne
 MAX_MEMORY = 20  # things Just talk's partner remembers about the learner, sent with each turn
 MAX_MEMORY_LINE = 200  # characters in one of them
 MAX_NEW_MEMORY = 5  # things worth remembering that one conversation's feedback may add
+MAX_CHANGED = 200  # characters in what is different when a scene is done again
+MAX_BEFORE = 8  # earlier differences a repeat is told not to use again
 MAX_TOKENS = 3000
 FEEDBACK_TOKENS = 6000
 
@@ -152,6 +154,13 @@ TURN_SCHEMA: dict[str, Any] = {
     },
     "required": ["line", "english", "glosses", "done", "repeat"],
     "additionalProperties": False,
+}
+
+# The first turn of a scene done again: its roles are set, and Claude chooses what is different.
+AGAIN_SCHEMA: dict[str, Any] = {
+    **TURN_SCHEMA,
+    "properties": {"changed": {"type": "string"}, **TURN_SCHEMA["properties"]},
+    "required": ["changed", *TURN_SCHEMA["required"]],
 }
 
 FEEDBACK_SYSTEM = (
@@ -290,6 +299,16 @@ class Focus:
 
 
 @dataclass(frozen=True)
+class Again:
+    """A scene the learner has done before, done again with the same person: one thing is different
+    this time, which Claude chooses on the first turn and the app sends back on every turn after."""
+
+    last: tuple[Line, ...] = ()  # how it went last time, read on the first turn only
+    before: tuple[str, ...] = ()  # what was different the times before, so it isn't used again
+    changed: str = ""  # what is different this time; empty until the first turn chooses it
+
+
+@dataclass(frozen=True)
 class Conversation:
     language: Code
     scene: str
@@ -319,6 +338,9 @@ class Conversation:
     # What was corrected in earlier practice and not said right since, shown to the learner before
     # this conversation: the other person gives them a chance to say each again.
     earlier: tuple[Correction, ...] = ()
+    # Set when the learner is doing this scene again with the same person, whose roles the app sends
+    # from the first turn.
+    again: Again | None = None
 
 
 # One of their lines as Claude wrote it: {line, english, glosses, done}, plus the roles on the
@@ -355,6 +377,15 @@ def play_intro(conversation: Conversation) -> str:
             "Bring one of these up when it fits, as a friend would (asking how something went), "
             "one at a time and not in every line. Never list them, and never say you were told "
             "to remember them."
+        )
+    if conversation.again is not None:
+        # The same words on every turn, so they stay in the cached start: what is different is in the message.
+        notes.append(
+            "The learner has done this situation with you before, and you are the same person in the "
+            "same place. One small thing is different this time, given with the conversation. Let the "
+            "learner find it out while you talk, at the moment it would really come up, and handle it "
+            "as you would in real life. Never announce that something is different, and never say you "
+            "have done this before as practice. Everything else is as it was."
         )
     if conversation.focus is not None:
         notes.append(
@@ -503,10 +534,45 @@ def may_ask_to_repeat(conversation: Conversation) -> bool:
     row, so a second unclear try is answered as well as it can be, and not past `MAX_REPEATS` in
     one conversation, so a rough patch doesn't turn into a string of "say that again".
     """
+    if not conversation.lines:
+        return False  # their first line: the learner has said nothing yet
     theirs = [ln for ln in conversation.lines if ln.speaker == "them"]
     if theirs and theirs[-1].repeat:
         return False
     return sum(ln.repeat for ln in theirs) < MAX_REPEATS
+
+
+def _parts_line(roles: Roles, language: Code) -> str:
+    """Who is who, once the parts are set."""
+    return (
+        f"The learner is {roles.you}. You are {roles.them}, {roles.name}, "
+        f"{'a woman' if roles.gender == 'female' else 'a man'}."
+        + (_THAI_FIT[roles.gender] if language == "th" and roles.gender in _THAI_FIT else "")
+    )
+
+
+def _again_parts(again: Again, roles: Roles) -> list[str]:
+    """The first turn of a scene done again: how it went last time, and one thing to change."""
+    parts: list[str] = []
+    if again.last:
+        parts.append("Last time the conversation went:")
+        parts.extend(
+            f"{roles.name if ln.speaker == 'them' else 'Learner'}: {ln.text}" for ln in again.last
+        )
+    parts.append(
+        "Choose one thing that is different this time and give it as `changed`: a small, everyday "
+        "thing that changes what the learner has to say (what they asked for has run out, it costs "
+        "more, the road is closed, you brought the wrong thing), fitting what they said last time. "
+        f"One short plain English sentence, under {MAX_CHANGED} characters."
+    )
+    if again.before:
+        parts.append("Earlier times it was one of these, so choose something else:")
+        parts.extend(f"- {b}" for b in again.before)
+    parts.append(
+        f"Then say {roles.name}'s first line. Leave the change out of it unless you would really say "
+        "it straight away."
+    )
+    return parts
 
 
 def conversation_message(conversation: Conversation) -> str:
@@ -537,16 +603,13 @@ def conversation_message(conversation: Conversation) -> str:
             f"Start the conversation: say {roles.name}'s first line, a friendly greeting and one "
             "question, asking how the learner is or about something you remember."
         )
+    elif conversation.again is not None and not conversation.lines:
+        parts.append(_parts_line(roles, language))
+        parts.extend(_again_parts(conversation.again, roles))
     else:
-        parts.append(
-            f"The learner is {roles.you}. You are {roles.them}, {roles.name}, "
-            f"{'a woman' if roles.gender == 'female' else 'a man'}."
-            + (
-                _THAI_FIT[roles.gender]
-                if conversation.language == "th" and roles.gender in _THAI_FIT
-                else ""
-            )
-        )
+        parts.append(_parts_line(roles, language))
+        if conversation.again is not None and conversation.again.changed:
+            parts.append(f"What is different this time: {conversation.again.changed}")
         parts.append("The conversation so far:")
         for line in conversation.lines:
             who = roles.name if line.speaker == "them" else "Learner"
@@ -599,6 +662,9 @@ def clean_line(answer: dict[str, Any]) -> dict[str, Any] | None:
         if roles["gender"] not in GENDERS:
             return None
         out["roles"] = {k: cast(str, v).strip()[:80] for k, v in roles.items()}
+    changed = answer.get("changed")
+    if isinstance(changed, str) and changed.strip():
+        out["changed"] = " ".join(changed.split())[:MAX_CHANGED]
     return out
 
 
@@ -883,7 +949,12 @@ def claude_play(client: anthropic.AsyncAnthropic) -> Play:
         ]
         if feedback:
             messages.append({"role": "user", "content": feedback})
-        schema = START_SCHEMA if conversation.roles is None else TURN_SCHEMA
+        if conversation.roles is None:
+            schema = START_SCHEMA
+        elif conversation.again is not None and not conversation.lines:
+            schema = AGAIN_SCHEMA
+        else:
+            schema = TURN_SCHEMA
         return await _ask(client, system, messages, schema, MAX_TOKENS)
 
     return play

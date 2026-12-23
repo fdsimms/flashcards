@@ -47,30 +47,38 @@ const START_RETRIES = 2;
  * Speaks `text`, and speaks it again if the voice never starts. iOS sometimes takes an utterance and
  * stays silent (no start, no error, nothing queued), which showed as a word that didn't autoplay at
  * random. The voice reports `onStart` when it begins, so a request that is neither started nor
- * speaking after a moment was dropped. A newer request, or a stop, ends the retrying.
+ * speaking after a moment was dropped. A newer request, or a stop, ends the retrying. `onEnd` is called
+ * once: true when the voice read it to the end, false when it was stopped, failed or never started.
  */
-function speakUntilStarted(text: string, options: Parameters<typeof speechTracking>[0], retries = START_RETRIES): void {
+function speakUntilStarted(text: string, options: Parameters<typeof speechTracking>[0], onEnd: (whole: boolean) => void = () => undefined, retries = START_RETRIES): void {
   const mine = ++latestSpeech;
+  let ended = false;
+  const end = (whole: boolean) => { if (!ended) { ended = true; onEnd(whole); } };
   const attempt = (left: number) => {
     const tracked = speechTracking(options);
     let heard = false;
+    // The stop before another try is this function's own, not the end of the request.
+    let retrying = false;
     const key = {};
     inFlight.set(key, Date.now());
     const settle = () => { heard = true; inFlight.delete(key); };
     Speech.speak(text, {
       ...tracked,
       onStart: () => { settle(); tracked.onStart?.(); },
-      onDone: () => { settle(); tracked.onDone?.(); },
-      onStopped: () => { settle(); tracked.onStopped?.(); },
-      onError: (e) => { settle(); tracked.onError?.(e); },
+      onDone: () => { settle(); tracked.onDone?.(); end(true); },
+      onStopped: () => { settle(); tracked.onStopped?.(); if (!retrying) end(false); },
+      onError: (e) => { settle(); tracked.onError?.(e); if (!retrying) end(false); },
     });
     setTimeout(async () => {
-      if (heard || left <= 0 || mine !== latestSpeech) return;
+      if (heard) return;
+      if (mine !== latestSpeech) { end(false); return; }
       if (await Speech.isSpeakingAsync().catch(() => true)) return;
-      if (mine !== latestSpeech) return;
+      if (heard) return;
+      if (left <= 0 || mine !== latestSpeech) { end(false); return; }
+      retrying = true;
       await Speech.stop().catch(() => {});
       await new Promise((resolve) => setTimeout(resolve, STOP_POLL_MS));
-      if (mine !== latestSpeech) return;
+      if (mine !== latestSpeech) { end(false); return; }
       attempt(left - 1);
     }, START_WAIT_MS);
   };
@@ -111,6 +119,15 @@ export function usePhoneSpeech(repo: Repo) {
       if (!(await afterStop())) return;
       await afterWake(() => speakUntilStarted(text, lineSpeech(voices.current, settings.current, lang, slow ? SLOW_RATE : NORMAL_RATE)));
     },
+    /** `sayLine`, resolving once the voice stops: true when it read the line to the end, false when something stopped it first or it never started (Compare goes on to the learner's own voice only after the whole line). */
+    sayLineToEnd: (text: string, lang: string, slow: boolean) => new Promise<boolean>((resolve) => {
+      void (async () => {
+        if (!(await afterStop())) { resolve(false); return; }
+        let asked = false;
+        await afterWake(() => { asked = true; speakUntilStarted(text, lineSpeech(voices.current, settings.current, lang, slow ? SLOW_RATE : NORMAL_RATE), resolve); });
+        if (!asked) resolve(false);
+      })();
+    }),
     /** Drops a request not spoken yet, or a retry of one the voice never started, for a sound that plays instead. */
     cancelPending: () => { latestSpeech++; },
     /** Stops whatever is being read. */

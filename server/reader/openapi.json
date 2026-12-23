@@ -4820,6 +4820,7 @@
     "/api/situations/scenes": {
       "get": {
         "summary": "Situation Scenes",
+        "description": "The scenes by name, for an app older than `scene-list`.",
         "operationId": "situation_scenes_api_situations_scenes_get",
         "parameters": [
           {
@@ -4872,6 +4873,75 @@
                     "type": "string"
                   },
                   "title": "Response Situation Scenes Api Situations Scenes Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/situations/scene-list": {
+      "get": {
+        "summary": "Situation Scene List",
+        "description": "Every scene to pick from, best fit to the deck first (Thai), each marked if it's a trip's.",
+        "operationId": "situation_scene_list_api_situations_scene_list_get",
+        "parameters": [
+          {
+            "name": "language",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "enum": [
+                "th",
+                "es",
+                "de",
+                "fr",
+                "ru",
+                "el",
+                "pl",
+                "nb",
+                "ja",
+                "en",
+                "tok"
+              ],
+              "type": "string",
+              "title": "Language"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScenesOut"
                 }
               }
             }
@@ -15179,6 +15249,40 @@
         ],
         "title": "ReviewIn"
       },
+      "SceneOut": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "trip": {
+            "type": "boolean",
+            "title": "Trip"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "trip"
+        ],
+        "title": "SceneOut"
+      },
+      "ScenesOut": {
+        "properties": {
+          "scenes": {
+            "items": {
+              "$ref": "#/components/schemas/SceneOut"
+            },
+            "type": "array",
+            "title": "Scenes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "scenes"
+        ],
+        "title": "ScenesOut"
+      },
       "SearchOut": {
         "properties": {
           "shows": {
@@ -16000,6 +16104,36 @@
         ],
         "title": "ShowOut"
       },
+      "SituationAgain": {
+        "properties": {
+          "last": {
+            "items": {
+              "$ref": "#/components/schemas/SituationLine"
+            },
+            "type": "array",
+            "maxItems": 40,
+            "title": "Last"
+          },
+          "before": {
+            "items": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "type": "array",
+            "maxItems": 8,
+            "title": "Before"
+          },
+          "changed": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Changed",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "title": "SituationAgain",
+        "description": "A scene done again with the same person (its `roles`, sent from the first turn)."
+      },
       "SituationFocus": {
         "properties": {
           "title": {
@@ -16178,6 +16312,16 @@
               }
             ],
             "title": "Speaker"
+          },
+          "again": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SituationAgain"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",

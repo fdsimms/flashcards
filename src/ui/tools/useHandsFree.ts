@@ -17,7 +17,7 @@ const KEEP_AWAKE_TAG = 'situations-hands-free';
  * word in [brackets]. The screen stays awake while it runs, and it pauses when the app leaves the screen,
  * since iOS opens no microphone for an app in the background. `on` false runs nothing.
  */
-export function useHandsFree({ on, speech, onSend, onFix }: {
+export function useHandsFree({ on, speech, onSend, onFix, onTake }: {
   on: boolean;
   /** The scene's language as the recognizer takes it (th-TH). */
   speech: string;
@@ -25,6 +25,8 @@ export function useHandsFree({ on, speech, onSend, onFix }: {
   onSend: (line: string) => boolean;
   /** The line goes in the box to be fixed and sent by hand. */
   onFix: (line: string) => void;
+  /** What the microphone recorded, with the words heard in it ('' for none), each time it closes: the screen's to keep or delete. */
+  onTake: (uri: string, heard: string) => void;
 }) {
   const [state, setState] = useState<HandsFree>(START);
   const stateRef = useRef(state);
@@ -42,10 +44,13 @@ export function useHandsFree({ on, speech, onSend, onFix }: {
   // The scene's microphone was closed by this hook (Pause, a fix, Say it in English), not by a pause in speech.
   const closedOnPurpose = useRef(false);
   const closeTarget = () => { if (target.listening) closedOnPurpose.current = true; target.cancel(); };
-  const latest = useRef({ onSend, onFix });
-  latest.current = { onSend, onFix };
+  const latest = useRef({ onSend, onFix, onTake });
+  latest.current = { onSend, onFix, onTake };
 
   const target = useSpokenAnswer(speech, {
+    keepTake: true,
+    // Comes before `listening` turns off, so the words heard are still this one's.
+    onTake: (uri) => latest.current.onTake(uri, heardFinal.current ?? ''),
     onHeard: (text, final) => {
       if (holdingEnglish.current) return;
       if (final) heardFinal.current = text;

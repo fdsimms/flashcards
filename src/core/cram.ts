@@ -96,6 +96,8 @@ export interface CramPhrase {
   reading?: string;
   /** A sentence frame (src/tools/frames.ts) with one of the cram's words in its slot: the frame's id. */
   frame?: string;
+  /** Set on a line got wrong in Situations (cramMissed.ts): what the learner said, `text` being it said right. */
+  youSaid?: string;
 }
 
 /** A card asked of Claude for the cram (Add, Make a card): the word in the language and its meaning. */
@@ -165,6 +167,9 @@ export interface Cram {
 
 /** The languages a cram can be set to, each with its flag, as the editor's Language list shows them. */
 export const CRAM_LANGUAGE_CHOICES: { code: Language; label: string }[] = LANGUAGE_ORDER.map((code) => ({ code, label: flaggedName(code) }));
+
+/** A route's `language` as one a cram can be in, or undefined. */
+export const cramLanguageParam = (raw: string | undefined): Language | undefined => LANGUAGE_ORDER.find((code) => code === raw);
 
 /** The tag a cram's notes carry. */
 export const cramTag = (cram: Pick<Cram, 'id'>) => `${CRAM_TAG_PREFIX}${cram.id}`;

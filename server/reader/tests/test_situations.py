@@ -19,6 +19,7 @@ from franki_reader.situations import (
     MAX_REPEATS,
     MAX_UNKNOWN,
     REPEAT_MARK,
+    Again,
     Conversation,
     Line,
     Roles,
@@ -843,3 +844,81 @@ def test_the_endpoints_take_just_talks_memory_and_need_its_roles() -> None:
     assert seen[0].memory == () and not seen[0].friend
     too_many = {**body, "roles": roles, "memory": ["x"] * 21}
     assert app.post("/api/situations/turn", json=too_many, headers=AUTH).status_code == 422
+
+
+# ==== A scene done again ====
+
+AGAIN = Again(
+    last=(Line("them", "รับอะไรดีครับ"), Line("you", "ขอกุ้งครับ")),
+    before=("Everything costs a little more today.",),
+)
+
+
+def test_a_scene_done_again_keeps_the_person_and_asks_for_one_change() -> None:
+    from franki_reader.situations import play_intro
+
+    first = Conversation("th", SCENE, ROLES, (), again=AGAIN)
+    message = conversation_message(first)
+    assert "You are the vendor, Noi, a man." in message
+    assert "Learner: ขอกุ้งครับ" in message and "`changed`" in message
+    assert "- Everything costs a little more today." in message
+    assert "Choose the two parts" not in message
+    # From the second turn on, the change is told and last time isn't sent again; the prompt's
+    # cached start is the same on both.
+    changed = replace(AGAIN, changed="The shrimp has run out.")
+    later = Conversation(
+        "th", SCENE, ROLES, (Line("them", "สวัสดีครับ"), Line("you", "ขอกุ้งครับ")), again=changed
+    )
+    message = conversation_message(later)
+    assert "What is different this time: The shrimp has run out." in message
+    assert "Last time" not in message and "`changed`" not in message
+    assert play_intro(first) == play_intro(later) != play_intro(talk(("you", "x")))
+
+
+def test_a_first_line_never_asks_to_say_it_again() -> None:
+    assert not may_ask_to_repeat(Conversation("th", SCENE, ROLES, (), again=AGAIN))
+
+
+def test_claude_is_asked_for_the_change_only_on_the_first_turn() -> None:
+    fake = FakeClient(response("end_turn", json.dumps(TURN)))
+    first = Conversation("th", SCENE, ROLES, (), again=AGAIN)
+    finish(claude_play(fake)(ENTRIES, first, ""))  # type: ignore[arg-type]
+    finish(claude_play(fake)(ENTRIES, replace(first, lines=(Line("you", "x"),)), ""))  # type: ignore[arg-type]
+    schemas = [c["output_config"]["format"]["schema"] for c in fake.calls]
+    assert "changed" in schemas[0]["required"] and "gender" not in schemas[0]["required"]
+    assert "changed" not in schemas[1]["properties"]
+
+
+def test_the_change_goes_to_the_app_which_sends_it_back() -> None:
+    play, seen = playing({**TURN, "changed": " The shrimp has  run out. "}, TURN, TURN, TURN)
+    app = client(play)
+    roles = {"you": "a customer", "them": "the vendor", "name": "Noi", "gender": "male"}
+    last = [{"speaker": "them", "text": "รับอะไรดีครับ"}, {"speaker": "you", "text": "ขอกุ้งครับ"}]
+    body: dict[str, Any] = {
+        "language": "th",
+        "scene": SCENE,
+        "again": {"last": last, "before": ["It costs more today."]},
+    }
+    assert app.post("/api/situations/turn", json=body, headers=AUTH).status_code == 422
+    body["roles"] = roles
+    got = app.post("/api/situations/turn", json=body, headers=AUTH).json()
+    assert got["changed"] == "The shrimp has run out." and "roles" not in got
+    assert seen[0].again == Again(AGAIN.last, ("It costs more today.",), "")
+    body["again"]["changed"] = got["changed"]
+    body["lines"] = last
+    got = app.post("/api/situations/turn", json=body, headers=AUTH).json()
+    assert "changed" not in got
+    assert seen[1].again is not None and seen[1].again.changed == "The shrimp has run out."
+    # A friend's call and a rehearsal have no scene to change.
+    app.post("/api/situations/turn", json={**body, "partner": "tutor"}, headers=AUTH)
+    assert seen[2].again is None
+
+
+def test_the_scene_list_has_every_scene_and_says_which_are_a_trips() -> None:
+    app = client()
+    scenes = app.get("/api/situations/scene-list?language=th", headers=AUTH).json()["scenes"]
+    names = app.get("/api/situations/scenes?language=th", headers=AUTH).json()
+    assert [s["name"] for s in scenes] == names and len(scenes) == 30
+    trip = {s["name"]: s["trip"] for s in scenes}
+    assert trip["Checking into a hotel"] and not trip["Talking about work"]
+    assert app.get("/api/situations/scene-list?language=th").status_code == 401

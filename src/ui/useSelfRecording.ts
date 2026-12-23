@@ -11,18 +11,25 @@ import { useOutputWake } from './useOutputWake';
 
 /**
  * Record yourself (src/core/selfRecording.ts): one take of your own voice for whatever `key`
- * names (a card, a line), played on demand, alone or after the native recording (Compare). The take is a file in the
+ * names (a card, a line), played on demand, alone or after the original (Compare: the native recording, or
+ * the phone's voice where there is none). The take is a file in the
  * caches folder, deleted when the key changes, a new take replaces it, or the screen closes.
  *
  * The audio session allows recording only while a take is being made: iOS's play-and-record
  * category sends Bluetooth headphones into call quality, so `mode` (the screen's own audio mode)
  * is put back as soon as the take stops.
  */
-/** The native recording Compare plays before the take, with the speed it plays at (1 when left out). */
-export interface CompareOriginal {
-  source: AudioSource;
-  rate?: number;
-}
+/**
+ * What Compare plays before the take: a recording, with the speed it plays at (1 when left out), or, where
+ * there is none, the phone's voice, which has no file to hand to a player.
+ */
+export type CompareOriginal =
+  | { source: AudioSource; rate?: number }
+  | {
+    /** Says it, resolving once it ends: true when it was said to the end, false when it was stopped or never started. */
+    say: () => Promise<boolean>;
+    stopSaying: () => void;
+  };
 
 /** What the take's player is doing: the take alone, or Compare's two halves in turn. */
 export type SelfPlaying = 'take' | 'compare-original' | 'compare-take' | null;
@@ -38,12 +45,12 @@ export interface SelfRecording {
   start: () => void;
   /** Ends the take and plays it back, unless `playBack` is false (the screen is about to play something). */
   stop: (playBack?: boolean) => void;
-  /** Whether Compare is offered: there's a take and the screen has a native recording to play before it. */
+  /** Whether Compare is offered: there's a take and the screen has something to play before it. */
   canCompare: boolean;
   playing: SelfPlaying;
   /** Plays the take, or stops it while it plays. */
   playTake: () => void;
-  /** Plays the native recording, then the take, or stops them while they play. */
+  /** Plays the original, then the take, or stops them while they play. */
   compare: () => void;
   /** Stops the take or Compare playing, before the screen plays something else. */
   stopTake: () => void;
@@ -57,7 +64,7 @@ export interface SelfRecording {
 export function useSelfRecording(key: string | null, mode: Partial<AudioMode>, opts: {
   /** Called before recording or playing a take, so the screen can stop its own audio first. */
   onBeforeAudio: () => void;
-  /** What Compare plays before the take, for the key now; null when there's no native recording (no Compare). */
+  /** What Compare plays before the take, for the key now; null when there's nothing to (no Compare). */
   original?: (() => CompareOriginal | Promise<CompareOriginal>) | null;
 }): SelfRecording {
   const [take, setTake] = useState<string | null>(null);
@@ -86,6 +93,16 @@ export function useSelfRecording(key: string | null, mode: Partial<AudioMode>, o
   const playingRef = useRef<SelfPlaying>(null);
   const plays = useRef(0);
   const setPlayingNow = useCallback((to: SelfPlaying) => { playingRef.current = to; setPlaying(to); }, []);
+  // Stops the voice saying Compare's first half, while it does (a recording is stopped with the player).
+  const stopSaying = useRef<(() => void) | null>(null);
+  // Whatever this hook plays, stopped, and anything about to play dropped.
+  const quiet = useCallback(() => {
+    plays.current++;
+    player.pause();
+    stopSaying.current?.();
+    stopSaying.current = null;
+    setPlayingNow(null);
+  }, [player, setPlayingNow]);
   const playUri = useCallback((uri: string) => {
     before.current();
     player.setPlaybackRate(1, 'high');
@@ -161,9 +178,7 @@ export function useSelfRecording(key: string | null, mode: Partial<AudioMode>, o
     try {
       if (!(await microphoneAllowed()) || forKey !== keyRef.current || !mounted.current) return;
       before.current();
-      plays.current++;
-      player.pause();
-      setPlayingNow(null);
+      quiet();
       try {
         // A session that follows the silent switch can't record (idleMode, Mute in Silent Mode), so the take always plays in it.
         await setAudioModeAsync({ ...modeRef.current, playsInSilentMode: true, allowsRecording: true });
@@ -182,14 +197,12 @@ export function useSelfRecording(key: string | null, mode: Partial<AudioMode>, o
     playAfter.current = true;
     setRecording(true);
     limit.current = setTimeout(() => { recorder.stop().then(() => finished.current(), () => finished.current()); }, TAKE_LIMIT_SECONDS * 1000);
-  }, [recorder, player, setPlayingNow]);
+  }, [recorder, quiet]);
 
   // A new card or line starts with no take; one being made for the old one stops and is dropped.
   useEffect(() => {
     if (recordingRef.current) recorder.stop().then(() => finished.current(), () => finished.current());
-    plays.current++;
-    player.pause();
-    setPlayingNow(null);
+    quiet();
     setTake((old) => {
       if (old) remove(old);
       return null;
@@ -210,28 +223,21 @@ export function useSelfRecording(key: string | null, mode: Partial<AudioMode>, o
     if (takeRef.current) remove(takeRef.current);
   }, [recorder]);
 
-  const stopTake = useCallback(() => {
-    plays.current++;
-    player.pause();
-    setPlayingNow(null);
-  }, [player, setPlayingNow]);
   const adopt = useCallback((uri: string, forKey: string | null) => {
     if (forKey === null || forKey !== keyRef.current || recordingRef.current) {
       remove(uri);
       return;
     }
-    plays.current++;
-    player.pause();
-    setPlayingNow(null);
+    quiet();
     setTake((old) => {
       if (old && old !== uri) remove(old);
       return uri;
     });
-  }, [player, setPlayingNow]);
+  }, [quiet]);
   const playTake = () => {
     if (!take) return;
     haptic.tap();
-    if (playingRef.current) { stopTake(); return; }
+    if (playingRef.current) { quiet(); return; }
     const mine = ++plays.current;
     const uri = take;
     void wake().then(() => { if (plays.current === mine) playUri(uri); });
@@ -240,7 +246,7 @@ export function useSelfRecording(key: string | null, mode: Partial<AudioMode>, o
     const load = original.current;
     if (!take || !load) return;
     haptic.tap();
-    if (playingRef.current) { stopTake(); return; }
+    if (playingRef.current) { quiet(); return; }
     const mine = ++plays.current;
     const forKey = keyRef.current;
     // The native recording may be fetched first (a line's audio comes from the server), so a tap or a
@@ -250,6 +256,18 @@ export function useSelfRecording(key: string | null, mode: Partial<AudioMode>, o
       await wake();
       if (plays.current !== mine || forKey !== keyRef.current) return;
       before.current();
+      if ('say' in first) {
+        player.pause();
+        stopSaying.current = first.stopSaying;
+        setPlayingNow('compare-original');
+        const whole = await first.say();
+        // Stopped, or something else was tapped, while it was said.
+        if (plays.current !== mine || forKey !== keyRef.current) return;
+        stopSaying.current = null;
+        if (whole && takeUri.current) playUri(takeUri.current);
+        else setPlayingNow(null);
+        return;
+      }
       player.replace(first.source);
       player.setPlaybackRate(first.rate ?? 1, 'high');
       setPlayingNow('compare-original');
@@ -267,7 +285,7 @@ export function useSelfRecording(key: string | null, mode: Partial<AudioMode>, o
     playing,
     playTake,
     compare,
-    stopTake,
+    stopTake: quiet,
     adopt,
   };
 }

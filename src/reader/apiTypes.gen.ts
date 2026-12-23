@@ -1344,8 +1344,31 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Situation Scenes */
+        /**
+         * Situation Scenes
+         * @description The scenes by name, for an app older than `scene-list`.
+         */
         get: operations["situation_scenes_api_situations_scenes_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/situations/scene-list": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Situation Scene List
+         * @description Every scene to pick from, best fit to the deck first (Thai), each marked if it's a trip's.
+         */
+        get: operations["situation_scene_list_api_situations_scene_list_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -4768,6 +4791,18 @@ export interface components {
             /** Speaker */
             speaker?: ("masculine" | "feminine") | null;
         };
+        /** SceneOut */
+        SceneOut: {
+            /** Name */
+            name: string;
+            /** Trip */
+            trip: boolean;
+        };
+        /** ScenesOut */
+        ScenesOut: {
+            /** Scenes */
+            scenes: components["schemas"]["SceneOut"][];
+        };
         /** SearchOut */
         SearchOut: {
             /** Shows */
@@ -4972,6 +5007,21 @@ export interface components {
             /** Transcripts */
             transcripts?: string | null;
         };
+        /**
+         * SituationAgain
+         * @description A scene done again with the same person (its `roles`, sent from the first turn).
+         */
+        SituationAgain: {
+            /** Last */
+            last?: components["schemas"]["SituationLine"][];
+            /** Before */
+            before?: string[];
+            /**
+             * Changed
+             * @default
+             */
+            changed: string;
+        };
         /** SituationFocus */
         SituationFocus: {
             /** Title */
@@ -5021,6 +5071,7 @@ export interface components {
             particle?: ("khrap" | "kha") | null;
             /** Speaker */
             speaker?: ("masculine" | "feminine") | null;
+            again?: components["schemas"]["SituationAgain"] | null;
         };
         /** SituationLine */
         SituationLine: {
@@ -8414,6 +8465,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": string[];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    situation_scene_list_api_situations_scene_list_get: {
+        parameters: {
+            query: {
+                language: "th" | "es" | "de" | "fr" | "ru" | "el" | "pl" | "nb" | "ja" | "en" | "tok";
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScenesOut"];
                 };
             };
             /** @description Validation Error */

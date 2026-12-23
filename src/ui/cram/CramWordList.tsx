@@ -2,6 +2,7 @@ import { Stack, useRouter } from 'expo-router';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, ScrollView, View } from 'react-native';
 import { showActionSheet } from '../actionSheet';
+import { youSaidText } from '../../core/cramMissed';
 import { cramLanguageOf, cramLines, cramNotes, hasTalkLines, meaningOf, MISSED_MAX, pendingRequests, withoutRequest, wordState, type Cram, type CramPhrase, type WordState } from '../../core/cram';
 import { hasFrames } from '../../core/cramFrames';
 import { lineWordsReport } from '../../core/cramLines';
@@ -318,8 +319,8 @@ export function CramWordList(props: {
                 key={`phrase-${phrase.text}`}
                 first={!shown.length && i === 0}
                 label={phrase.text}
-                detail={[phrase.reading, phrase.english].filter(Boolean).join('\n')}
-                badge={phraseIsUsed(cram, phrase) ? { text: 'Said', color: c.goodInk, fill: c.goodFill } : phrase.frame ? { text: 'Frame', color: c.accentInk, fill: c.accentFill } : { text: 'Phrase', color: c.textSecondary, fill: c.fill }}
+                detail={[phrase.reading, phrase.english, youSaidText(phrase)].filter(Boolean).join('\n')}
+                badge={phraseIsUsed(cram, phrase) ? { text: 'Said', color: c.goodInk, fill: c.goodFill } : phrase.youSaid ? { text: 'To get right', color: c.accentInk, fill: c.accentFill } : phrase.frame ? { text: 'Frame', color: c.accentInk, fill: c.accentFill } : { text: 'Phrase', color: c.textSecondary, fill: c.fill }}
                 onPress={() => phraseMenu(phrase)}
               />
             ))}

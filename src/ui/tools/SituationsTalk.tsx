@@ -38,6 +38,10 @@ import { CardSurface } from '../SwipeCard';
 import { MissingKeyboardNote } from '../useMissingKeyboard';
 import { HandsFreeBar } from './HandsFreeBar';
 import { useHandsFree } from './useHandsFree';
+import { useSituationTakes } from './useSituationTakes';
+import { useCorrectedVoice } from './useCorrectedVoice';
+import { SituationLesson } from './SituationLesson';
+import { missedLines } from '../../core/cramMissed';
 import { recordPlanItem } from '../../tools/planStorage';
 import { forget, withRemembered } from '../../reader/justTalk';
 import { loadMemory, saveMemory } from '../../reader/justTalkStorage';
@@ -70,10 +74,15 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
   const draftRef = useRef(draft);
   draftRef.current = draft;
   const sendWhenHeard = useRef(false);
+  // What was said is kept until How it went, to play back beside a corrected line (useSituationTakes).
+  const takes = useSituationTakes();
+  const heardNow = useRef('');
   const spoken = useSpokenAnswer(info.speech, {
     continuous: true,
-    onBeforeListen: () => { player.pause(); phone.stop(); setDraft(''); },
-    onHeard: (heard) => setDraft(heard),
+    onBeforeListen: () => { player.pause(); phone.stop(); setDraft(''); heardNow.current = ''; },
+    onHeard: (heard) => { setDraft(heard); heardNow.current = heard; },
+    keepTake: true,
+    onTake: (uri) => takes.heard(uri, heardNow.current),
   });
   const holding = spoken.available && !typingMode;
   const [waiting, setWaiting] = useState(false);
@@ -84,6 +93,7 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
     speech: info.speech,
     onSend: (line) => sendText(line),
     onFix: (line) => setDraft(line),
+    onTake: takes.heard,
   });
   // What went wrong, and what Try again does: none when the owner's line went back in the box to send again.
   const [problem, setProblem] = useState<{ message: string; retry?: () => void } | null>(null);
@@ -98,6 +108,7 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
   useTrackedPlayer(player);
   const wake = useOutputWake();
   const phone = usePhoneSpeech(repo);
+  const correctedVoice = useCorrectedVoice({ repo, readerApi: api, language: chat.language });
   const wordInDeck = useWordInDeck(repo);
   useEffect(() => () => { asking.current++; saying.current++; phone.stop(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   // The conversation's time, for the weekly review's speaking time: until its feedback shows.
@@ -157,6 +168,7 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
       if (back) {
         onChat(back.chat);
         setDraft(back.text);
+        takes.back(back.chat.lines.length);
         setProblem({ message: failureText(e, { what: "Couldn't get the next line.", next: 'Your line is back in the box: send it again.' }) });
         hands.failed();
       } else {
@@ -182,6 +194,7 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
     if (!canSend(chat, text) || waiting) return false;
     haptic.tap();
     const next = withMine(chat, text);
+    takes.sent(chat.lines.length, text);
     setDraft('');
     hands.sent();
     onChat(next);
@@ -203,6 +216,7 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
       setDeck(settings?.decks?.[chat.language] ?? null);
       if (chat.friend?.remember && got.remember?.length) void remember(got.remember);
       markCaseMistakes(chat.language, got.lines.map((l) => l.mistake));
+      takes.keepOnly(got.lines.filter((l) => l.verdict !== 'right').map((l) => l.index));
       onFeedback(got);
       // Today's plan's Speak item (src/tools/plan.ts).
       recordPlanItem('speak', chat.language);
@@ -310,7 +324,7 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
           <CardSurface>
             <ScrollView contentContainerStyle={{ padding: space.xl, gap: space.m }}>
               <HowEarlierWent language={chat.language} outcomes={outcomesOf(chat.earlier ?? [], feedback.earlier)} />
-              <SituationResult feedback={feedback} mine={mine} language={chat.language} look={look} lang={info.speech} added={added} inDeck={(word) => wordInDeck(deck ?? undefined, word)} onAdd={deck ? (w) => void add(w) : null} />
+              <SituationResult feedback={feedback} mine={mine} language={chat.language} look={look} lang={info.speech} voice={correctedVoice} takeOf={takes.of} lesson={<SituationLesson language={chat.language} lines={missedLines(feedback.lines, mine)} />} added={added} inDeck={(word) => wordInDeck(deck ?? undefined, word)} onAdd={deck ? (w) => void add(w) : null} />
               {chat.friend ? <JustTalkRemember language={chat.language} texts={remembered} onForget={(t) => void forgetOne(t)} /> : null}
             </ScrollView>
           </CardSurface>
@@ -368,6 +382,7 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
               {chat.roles && !chat.friend ? (
                 <Text style={{ ...type.footnote, color: c.textSecondary, textAlign: 'center' }}>{`You're ${chat.roles.you}. ${name} is ${chat.roles.them}.`}</Text>
               ) : null}
+              {chat.again ? <Text style={{ ...type.footnote, color: c.textSecondary, textAlign: 'center' }}>One thing is different this time.</Text> : null}
               {chat.lines.map((l, i) => (l.speaker === 'them'
                 ? <TheirLine key={i} turn={l.turn} name={name} look={look} lang={info.speech} heardOnly={heardOnly} onPlay={() => void say(l.turn)} lookup={(word, english) => api.wordMeaning(chat.language, word, english)} />
                 : <MyLine key={i} text={l.text} look={look} lang={info.speech} />))}

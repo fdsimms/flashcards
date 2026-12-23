@@ -17,6 +17,7 @@ const tidy = (p: CramPhrase): CramPhrase => ({
   text: p.text.replace(/\s+/g, ' ').trim(),
   english: p.english.replace(/\s+/g, ' ').trim(),
   ...(p.reading?.trim() ? { reading: p.reading.replace(/\s+/g, ' ').trim() } : {}),
+  ...(p.youSaid?.trim() ? { youSaid: p.youSaid.replace(/\s+/g, ' ').trim() } : {}),
 });
 
 /** What adding phrases did: the cram, and how many were added, were already on it, or didn't fit (`MAX_PHRASES`). */
@@ -69,7 +70,7 @@ export function withoutPhrase(cram: Cram, text: string): Cram {
   };
 }
 
-/** The cram with the phrase that had text `was` replaced by `next`, keeping its place and its check mark's meaning (a changed text is a new phrase, so unchecked). */
+/** The cram with the phrase that had text `was` replaced by `next`, keeping its place, what was said wrong for it, and its check mark's meaning (a changed text is a new phrase, so unchecked). */
 export function withPhraseEdited(cram: Cram, was: string, next: CramPhrase): Cram {
   const key = textKey(was);
   const edited = tidy(next);
@@ -78,7 +79,7 @@ export function withPhraseEdited(cram: Cram, was: string, next: CramPhrase): Cra
   if (clash) return cram;
   return {
     ...cram,
-    phrases: (cram.phrases ?? []).map((p) => (phraseKey(p) === key ? edited : p)),
+    phrases: (cram.phrases ?? []).map((p) => (phraseKey(p) === key ? { ...(p.youSaid ? { youSaid: p.youSaid } : {}), ...edited } : p)),
     usedPhrases: (cram.usedPhrases ?? []).filter((k) => k !== key || phraseKey(edited) === key),
   };
 }

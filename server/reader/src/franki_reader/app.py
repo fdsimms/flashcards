@@ -350,8 +350,10 @@ marked words, ideas) is in the current language, the `language` setting.
                                       review. `wait` is null with sentences, else why none:
                                       writing (a call is running or starting), capped (the day's
                                       calls are used), no_words, or no_key
-    GET   /api/situations/scenes      ?language= scenes to pick from for Situations (situations.py):
-                                      everyday situations, best fit to the deck first (Thai)
+    GET   /api/situations/scene-list  ?language= scenes to pick from for Situations (situations.py):
+                                      {scenes: [{name, trip}]}, best fit to the deck first (Thai);
+                                      `trip` marks one that comes up on a trip there
+    GET   /api/situations/scenes      the same scenes, names only, for an older app
     GET   /api/grammar-topics         ?language= "Your topics" (grammar_topics.py): grammar pages
                                       the owner asked for by name, newest first: {topics: [{id,
                                       title, status: writing | ready | failed, created_at}]}.
@@ -381,7 +383,10 @@ marked words, ideas) is in the current language, the `language` setting.
                                       The first turn (no lines) also sets `roles` {you, them, name,
                                       gender}, which the app sends back on every turn after. `audio`
                                       is a clip's key, or null. Nothing is kept: the app holds the
-                                      conversation
+                                      conversation. `again` {last: [{speaker, text}], before,
+                                      changed}: a scene done before, with the same person (`roles`
+                                      from the first turn) and one thing different; the first turn
+                                      answers `changed`, which the app sends back on every turn after
     POST  /api/situations/feedback    {language, scene, roles, lines, focus?} at the end: each of the
                                       owner's lines checked {index, verdict, corrected, note}, and
                                       words worth adding {word, english, why: asked | heard}. With
