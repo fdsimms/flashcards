@@ -17,6 +17,7 @@ import { drillCarryOf, drillRoundFor, keepDrillCarry, keepDrillRound, loadDrillR
 import { studyDayKey } from '../core/day';
 import { haptic } from './haptics';
 import { ListeningNote, SpeakButton } from './SpeakButton';
+import { useAnswerScroll } from './useAnswerScroll';
 import { useSpokenAnswer } from './useSpokenAnswer';
 import { Button, Card, Field, Help, Icon, SectionTitle, Tag, Tappable, Text, TextButton } from './kit';
 import { FOOTER_BUTTON_HEIGHT } from './ReviewFooter';
@@ -354,6 +355,7 @@ export function SkillDrillCard({ skill, revealed, say, autoSay, prepare, romanSh
   const c = useTheme();
   const { drill, question } = skill;
   const scroll = useRef<ScrollViewInstance>(null);
+  const answerScroll = useAnswerScroll(scroll, question ? `${questionKey(question)} ${skill.results.length}` : undefined, skill.shown, space.xxl + space.l);
   // The answer Show answer will say, asked for as the question comes up. A step with its own sentences says something else.
   const upcoming = drill && question && question.kind !== 'contrast' && question.kind !== 'order' && question.kind !== 'tense' ? drillAnswer(question, drill.language, endingOf(drill.language))?.everyday.text : undefined;
   const upcomingSpeech = drill ? LANGUAGES[drill.language].speech : undefined;
@@ -367,7 +369,7 @@ export function SkillDrillCard({ skill, revealed, say, autoSay, prepare, romanSh
     // The top padding clears the language pill CardSurface draws at the card's top edge in a mixed deck; the chip sits in the flow below it, never pinned to the same spot.
     // Tapping the card shows the answer, as on any card. Not an accessibility element itself: Show answer is the control VoiceOver uses.
     <Pressable accessible={false} disabled={skill.shown || skill.done || question.kind === 'order' || question.kind === 'contrast' || question.kind === 'tense' || question.kind === 'heard'} onPress={() => { haptic.select(); skill.show(); if (answer0 && speech) autoSay(answer0.everyday.text, speech); }} style={{ flex: 1 }}>
-    <ScrollView ref={scroll} contentContainerStyle={{ padding: question.kind === 'order' ? space.l : space.xl, paddingTop: space.xxl + space.l, gap: question.kind === 'order' ? space.m : space.xl, flexGrow: 1, justifyContent: 'center', width: '100%', maxWidth: READABLE_WIDTH, alignSelf: 'center' }}>
+    <ScrollView ref={scroll} {...answerScroll.scrollProps} contentContainerStyle={{ padding: question.kind === 'order' ? space.l : space.xl, paddingTop: space.xxl + space.l, gap: question.kind === 'order' ? space.m : space.xl, flexGrow: 1, justifyContent: 'center', width: '100%', maxWidth: READABLE_WIDTH, alignSelf: 'center' }}>
       <View style={{ alignSelf: 'center' }}>
         {drill.step.group === 'grammar'
           ? <Tag text={drill.step.title} color={c.violetInk} fill={c.violetFill} icon={GROUP_ICONS.grammar} />
@@ -403,7 +405,7 @@ export function SkillDrillCard({ skill, revealed, say, autoSay, prepare, romanSh
           {question.kind === 'contrast' || question.kind === 'heard' || question.kind === 'takes' ? null : <Text selectable accessibilityLanguage={LANGUAGES[drill.language].speech} maxFontSizeMultiplier={1.5} style={{ ...type.largeTitle, fontSize: question.kind === 'time' ? (question.use ? 28 : 34) : question.kind === 'date' || question.kind === 'frame' || question.kind === 'tense' || question.kind === 'order' ? 30 : 44, color: c.text, fontVariant: ['tabular-nums'], textAlign: 'center' }}>{questionText(question, drill.language)}</Text>}
           {questionNote(question, drill.language) ? <Text style={{ ...type.reading, color: c.textBody, textAlign: 'center' }}>{questionNote(question, drill.language)}</Text> : null}
           {question.kind === 'tense' ? <TenseFace skill={skill} /> : null}
-          {question.kind === 'takes' ? <TakesFace question={question} language={drill.language} shown={skill.shown} heard={skill.heard} say={say} /> : null}
+          {question.kind === 'takes' ? <TakesFace mark={answerScroll.mark} question={question} language={drill.language} shown={skill.shown} heard={skill.heard} say={say} /> : null}
           {answer && question.kind === 'frame' ? <FrameAnswer question={question} language={drill.language} heard={skill.heard} /> : null}
           {answer && question.kind === 'frame' && speech ? <RoundPlay label="Play the answer" onPress={() => say(answer.everyday.text, speech)} /> : null}
           {/* A frame's lesson again, once its sentence is shown: before that, the pattern would give the answer away. */}
@@ -411,7 +413,7 @@ export function SkillDrillCard({ skill, revealed, say, autoSay, prepare, romanSh
           {question.kind === 'order' ? <OrderNames skill={skill} say={say} scroll={scroll} /> : null}
           {answer && question.kind !== 'contrast' && question.kind !== 'frame' && question.kind !== 'tense' && question.kind !== 'order' && question.kind !== 'takes' ? (
             <View style={{ alignSelf: 'stretch', gap: space.l }}>
-              <View style={{ height: 1, backgroundColor: c.textTertiary, opacity: 0.6 }} />
+              <View {...answerScroll.mark} style={{ height: 1, backgroundColor: c.textTertiary, opacity: 0.6 }} />
               {skill.heard ? (
                 <View style={{ alignItems: 'center', gap: space.xs }}>
                   <Status tone={skill.heard.right ? 'good' : 'bad'}>{skill.heard.right ? 'Right.' : 'Not quite.'}</Status>
@@ -431,7 +433,7 @@ export function SkillDrillCard({ skill, revealed, say, autoSay, prepare, romanSh
 }
 
 /** A takes card: the word and a sentence in English to say in the language, then the sentence, with what the word takes marked and named. */
-function TakesFace({ question, language, shown, heard, say }: { question: DrillQuestion & { kind: 'takes' }; language: Language; shown: boolean; heard?: { text: string; right: boolean }; say: (text: string, speech: string) => void }) {
+function TakesFace({ question, language, shown, heard, say, mark }: { /** Scrolls the answer into view. */ mark: ReturnType<typeof useAnswerScroll>['mark']; question: DrillQuestion & { kind: 'takes' }; language: Language; shown: boolean; heard?: { text: string; right: boolean }; say: (text: string, speech: string) => void }) {
   const c = useTheme();
   const speech = LANGUAGES[language].speech;
   return (
@@ -441,7 +443,7 @@ function TakesFace({ question, language, shown, heard, say }: { question: DrillQ
       <Text style={{ ...type.cardBack, color: c.text, textAlign: 'center' }}>{question.english}</Text>
       {shown ? (
         <View style={{ alignSelf: 'stretch', alignItems: 'center', gap: space.l }}>
-          <View style={{ alignSelf: 'stretch', height: 1, backgroundColor: c.textTertiary, opacity: 0.6 }} />
+          <View {...mark} style={{ alignSelf: 'stretch', height: 1, backgroundColor: c.textTertiary, opacity: 0.6 }} />
           {heard ? (
             <View style={{ alignItems: 'center', gap: space.xs }}>
               <Status tone={heard.right ? 'good' : 'bad'}>{heard.right ? 'Right.' : 'Not quite.'}</Status>

@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { Pressable, ScrollView, View, type ScrollViewInstance } from 'react-native';
 import type { RatingValue } from '../../core/scheduler';
 import type { Repo } from '../../db/repo';
 import type { Phrase } from '../../tools/phrase';
@@ -16,6 +16,7 @@ import type { ListenCheck } from './Listen';
 import { MarkCorrect } from '../MarkCorrect';
 import { READABLE_WIDTH } from '../../core/wide';
 import { useRomanFace } from '../Romanization';
+import { useAnswerScroll } from '../useAnswerScroll';
 
 /**
  * A Practice tool built like Review's card: one sheet that fills the space between the header and
@@ -53,12 +54,16 @@ export function PracticeCard({ questionKey, cardKey, swipe, motion, onMark, onTa
   // Romanization opened on the last question closes on this one.
   useRomanFace(questionKey);
   const c = useTheme();
+  const scroll = useRef<ScrollViewInstance>(null);
+  const answerScroll = useAnswerScroll(scroll, questionKey, !!back, space.xl);
   return (
     <View style={{ flex: 1 }}>
       <SwipeCard edge={edge} enabled={swipe} cardKey={cardKey} shown={MARKS} motion={motion} onRate={async (r) => onMark(r === 3)} words={{ right: 'Got it', left: 'Missed it' }}>
         {/* Not an accessibility element itself: the card's text stays readable, and Show answer is the control VoiceOver uses. */}
         <Pressable accessible={false} disabled={!onTap} onPress={() => { haptic.select(); onTap?.(); }} style={{ flex: 1 }}>
           <ScrollView
+            ref={scroll}
+            {...answerScroll.scrollProps}
             scrollIndicatorInsets={playButtonScrollInsets(!!onPlay)}
             keyboardShouldPersistTaps="handled"
             contentContainerStyle={{ padding: space.xl, paddingBottom: onPlay ? PLAY_BUTTON_CLEARANCE : space.xl, gap: space.xl, flexGrow: 1, justifyContent: 'center', width: '100%', maxWidth: READABLE_WIDTH, alignSelf: 'center' }}
@@ -67,7 +72,7 @@ export function PracticeCard({ questionKey, cardKey, swipe, motion, onMark, onTa
             {back ? (
               <Reveal rise={14} style={{ gap: space.xl }}>
                 {/* Not `border`: the card takes a tint while it's swiped, and `border` is too close to a dark tinted card to show. */}
-                <View style={{ height: hairline, backgroundColor: c.textTertiary, opacity: 0.6 }} />
+                <View {...answerScroll.mark} style={{ height: hairline, backgroundColor: c.textTertiary, opacity: 0.6 }} />
                 {back}
               </Reveal>
             ) : null}

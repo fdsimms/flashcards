@@ -43,6 +43,7 @@ import { DEFAULT_QUIET_CHOICE, isListeningCard, quietEndsText, quietHeldIds, qui
 import { vacationPlan } from '../core/vacation';
 import { wantedLines } from '../core/synonyms';
 import { cardDocument, pageAudioMessage, renderTemplateCard, sideAudio, soundFiles } from '../core/template';
+import { useAnswerScroll } from './useAnswerScroll';
 import { useAutoAdvance } from './useAutoAdvance';
 import { AutoAdvanceChip } from './AutoAdvanceChip';
 import { Whiteboard } from './Whiteboard';
@@ -696,6 +697,8 @@ export function Review({ repo, deck, onAnswered, practice, StepsList, suggestHin
   // Editing a card's Notes or Mnemonic in place is the other way the keyboard comes up: the footer stays put under
   // it (padding the screen would lift the buttons and squeeze the card to a sliver), and the card scrolls the box clear.
   const cardScroll = useKeyboardScroll();
+  // Clear of the language pill at the card's top edge.
+  const answerScroll = useAnswerScroll(cardScroll.scrollProps.ref, showing, revealed, space.xxl + space.xl);
   // The own-hook box on the back is a Mnemonic box too, so it takes the same layout (`typingInCard` below).
   const [hookFocused, setHookFocused] = useState(false);
   const typedShown = revealed ? typed : '';
@@ -2295,7 +2298,7 @@ export function Review({ repo, deck, onAnswered, practice, StepsList, suggestHin
         <SwipeCard edge={cardEdge} enabled={swipeOn && revealed && !fieldEdit.editing && !board.on && swipeShown.length > 0} language={cardLanguage} cardKey={`${current.id}:${turn}`} shown={swipeShown} words={swipeWords} motion={cardMotion} onRate={onSwipe}>
           {/* Tapping the card does what its third is set to (showing the answer, by default). Not an accessibility element itself: the card's text stays readable, and Show answer is the control VoiceOver uses. */}
           <Pressable ref={cardBox} accessible={false} disabled={revealed && answerTapsOff} onLayout={measureCard} onPress={(e) => tapAt(cardFrame.current.width ? (e.nativeEvent.pageX - cardFrame.current.x) / cardFrame.current.width : 0.5)} style={{ flex: 1 }}>
-          <ScrollView {...cardScroll.scrollProps} scrollIndicatorInsets={playButtonScrollInsets(!!playbackFor(rendered, revealed) && !quiet.active)} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: space.xl, paddingTop: space.xxl + space.xl, paddingBottom: (playbackFor(rendered, revealed) && !quiet.active ? PLAY_BUTTON_CLEARANCE : space.xl) + (fieldEdit.editing || hookFocused ? cardScroll.bottomPadding : 0), gap: space.xl, flexGrow: 1, justifyContent: 'center', width: '100%', maxWidth: READABLE_WIDTH, alignSelf: 'center' }}>
+          <ScrollView {...cardScroll.scrollProps} {...answerScroll.scrollProps} scrollIndicatorInsets={playButtonScrollInsets(!!playbackFor(rendered, revealed) && !quiet.active)} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: space.xl, paddingTop: space.xxl + space.xl, paddingBottom: (playbackFor(rendered, revealed) && !quiet.active ? PLAY_BUTTON_CLEARANCE : space.xl) + (fieldEdit.editing || hookFocused ? cardScroll.bottomPadding : 0), gap: space.xl, flexGrow: 1, justifyContent: 'center', width: '100%', maxWidth: READABLE_WIDTH, alignSelf: 'center' }}>
             {/* Keyed to the showing, so each card, and a card shown again, fades in rather than swapping. Quickly: until it's in, the next card reads as slow to arrive. */}
             <Reveal key={showing} rise={6} duration={140} style={{ gap: space.l }}>
               <CardStateChips chip={stateChip(current, { learn: cardParams?.learnSteps ?? DEFAULT_LEARN_STEPS, relearn: cardParams?.relearnSteps ?? DEFAULT_RELEARN_STEPS })} leech={liveLeech} mnemonic={!revealed && hasMnemonic(note)} />
@@ -2321,7 +2324,7 @@ export function Review({ repo, deck, onAnswered, practice, StepsList, suggestHin
             {revealed ? (
               <Reveal rise={14} style={{ gap: space.xl }}>
                 {/* Not `border`: the card takes a tint while it's swiped, and `border` is too close to a dark tinted card to show. */}
-                <View style={{ height: hairline, backgroundColor: c.textTertiary, opacity: 0.6 }} />
+                <View {...answerScroll.mark} style={{ height: hairline, backgroundColor: c.textTertiary, opacity: 0.6 }} />
                 <CardFontScope font={cardFont} english={cardEnglish} scale={textScale(textSize)}><Side key={current.id} side={rendered.back} which="back" showHints={showHints} openWordReading={answerReadingOn} thaiSize={thaiSize} speechLang={speechLang} gloss={note ? glossFor(current, note) : null} speakSentence={speechLang && !isSilentLanguage(speechLang) && !quiet.active ? speakSentence : undefined} furigana={furigana} wordRuns={wordRuns} onEditField={note ? (field, text) => fieldEdit.save(note.id, field, text) : undefined} onEditing={fieldEdit.setEditing} contrast={contrast.actions} senseMarking={senseMarks.marking} /></CardFontScope>
                 {extras}
                 {typing ? null : <AspectQuestion check={aspectCheck} revealed={revealed} inline />}
