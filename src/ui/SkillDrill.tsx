@@ -10,6 +10,8 @@ import type { Particle } from '../reader/lessons';
 import { frameView, type FrameFiller, type FrameQuestion } from '../tools/frames';
 import { lessonExamples } from '../tools/grammarCards';
 import { frameLessonExamples, frameLessonHead } from '../tools/frameLesson';
+import type { Table } from '../tools/conjugationTables';
+import { ConjugationTable } from './ConjugationTable';
 import { grammarPoint } from '../core/grammar';
 import { drillMissedMonths, drillSeenFor, loadDrillSeen, noteDrillAsked, noteDrillMonth } from '../tools/drillSeenStorage';
 import { questionsToAsk } from '../tools/drillRound';
@@ -71,6 +73,8 @@ export interface Drill { step: DrillStep; language: Language; months?: number[];
   /** A takes card: its word and the sentences on it (takesCards.ts). */
   takes?: { word: { entry: string; takes: string }; sentences: readonly TakesSentence[] };
   practice?: readonly PracticeRecord[];
+  /** The conjugation table of the tense this card asks verbs in (useConjugationGate.ts). While `waiting`, the card shows it and asks nothing until the table has been practiced. */
+  table?: { tense: string; table: Table; waiting: boolean; open: () => void };
   onPractice?: (record: PracticeRecord) => void;
   /** A typed answer marked correct, or taken back: its kept record turns right or wrong. */
   onMark?: (record: PracticeRecord, correct: boolean) => void;
@@ -164,7 +168,11 @@ export function useSkillDrill(showing: string | undefined, drill: Drill | undefi
   const [state, setState] = useState<DrillState | null>(null);
   // A grammar point's or a frame's lesson: `intro` before a new card's first question, `again` when it's opened from the results (a frame's, from the card's menu).
   const [lessonState, setLesson] = useState<{ key: string; mode: 'intro' | 'again' | 'off' } | null>(null);
-  const lesson = !drill || !showing || (drill.step.group !== 'grammar' && drill.step.group !== 'frames') ? 'off' : lessonState?.key === showing ? lessonState.mode : drill.lesson ? 'intro' : 'off';
+  const waiting = !!drill?.table?.waiting;
+  const hasLesson = drill?.step.group === 'grammar' || drill?.step.group === 'frames';
+  const lesson = !drill || !showing ? 'off' : waiting ? 'intro' : lessonState?.key === showing ? lessonState.mode : hasLesson && drill.lesson ? 'intro' : 'off';
+  // A card that waited for its table stays on its lesson once the table is done, until its button starts the questions and their timing.
+  useEffect(() => { if (waiting && showing) setLesson({ key: showing, mode: 'intro' }); }, [waiting, showing]);
   // Chosen for the round they open, so every kind of word it asks is shown first (`chooseExamples`).
   const examples = useMemo((): FrameQuestion[] => {
     if (!drill || !showing) return [];
@@ -333,7 +341,7 @@ export function SkillLessonPage({ skill, say, onAsk, romanShown }: { skill: Skil
   return (
     <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: space.l, paddingBottom: space.xl, width: '100%', maxWidth: READABLE_WIDTH, alignSelf: 'center' }}>
       <RomanizationProvider always={romanShown} face={drill.step.id}>
-        {drill.step.group === 'frames' ? <FrameLesson skill={skill} say={say} /> : <GrammarLesson skill={skill} say={say} onAsk={onAsk} />}
+        {drill.step.group === 'frames' ? <FrameLesson skill={skill} say={say} /> : drill.step.group === 'grammar' ? <GrammarLesson skill={skill} say={say} onAsk={onAsk} /> : <TenseLesson skill={skill} />}
       </RomanizationProvider>
     </ScrollView>
   );
@@ -497,7 +505,7 @@ function GrammarLesson({ skill, say, onAsk }: { skill: SkillDrillState; say: (te
     <View style={{ alignSelf: 'stretch', gap: space.m }}>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
         {/* The lesson is drawn outside SwipeCard, so has no language pill: its tag names the language. */}
-        <Tag text={`${skill.lesson === 'intro' ? 'New ' : ''}${LANGUAGES[drill.language].name} grammar`} color={c.countNew} fill={c.countNewFill} icon={GROUP_ICONS.grammar} />
+        <Tag text={`${skill.lesson === 'intro' && drill.lesson ? 'New ' : ''}${LANGUAGES[drill.language].name} grammar`} color={c.countNew} fill={c.countNewFill} icon={GROUP_ICONS.grammar} />
         {point?.jlpt ? <Tag text={`N${point.jlpt}`} color={c.textSecondary} fill={c.fill} /> : null}
       </View>
       <Text accessibilityRole="header" style={{ ...type.largeTitle, color: c.text }}>{drill.step.title}</Text>
@@ -507,9 +515,35 @@ function GrammarLesson({ skill, say, onAsk }: { skill: SkillDrillState; say: (te
           <GrammarExplanation language={drill.language} explanation={point.explanation} glossing={glossing} />
         </>
       ) : null}
+      <TableSection skill={skill} />
       <LessonExamples skill={skill} say={say} />
       {onAsk ? <TextButton label="Ask Claude about this" icon="sparkles" onPress={onAsk} style={{ alignSelf: 'flex-start' }} /> : null}
       {skill.lesson === 'again' ? <Button label="Back to your answers" onPress={skill.closeLesson} /> : null}
+    </View>
+  );
+}
+
+/** The tense's conjugation table on a lesson, with the way into practicing it again once it isn't the card's footer. */
+function TableSection({ skill }: { skill: SkillDrillState }) {
+  const table = skill.drill?.table;
+  if (!table) return null;
+  return (
+    <>
+      <SectionTitle>The forms</SectionTitle>
+      <ConjugationTable table={table.table} />
+      {table.waiting ? null : <TextButton label="Practice the forms" onPress={table.open} style={{ alignSelf: 'flex-start' }} />}
+    </>
+  );
+}
+
+/** What a tense card shows while its table waits to be practiced: it has no lesson of its own. */
+function TenseLesson({ skill }: { skill: SkillDrillState }) {
+  const c = useTheme();
+  if (!skill.drill) return null;
+  return (
+    <View style={{ alignSelf: 'stretch', gap: space.m }}>
+      <Text accessibilityRole="header" style={{ ...type.largeTitle, color: c.text }}>{skill.drill.step.title}</Text>
+      <TableSection skill={skill} />
     </View>
   );
 }
@@ -571,13 +605,14 @@ function FrameLesson({ skill, say }: { skill: SkillDrillState; say: (text: strin
     <View style={{ alignSelf: 'stretch', gap: space.m }}>
       <View style={{ alignSelf: 'center', alignItems: 'center', gap: space.s }}>
         {/* The lesson is drawn outside SwipeCard, so has no language pill: its tag names the language. */}
-        <Tag text={`${skill.lesson === 'intro' ? 'New ' : ''}${LANGUAGES[drill.language].name} frame`} color={c.countNew} fill={c.countNewFill} icon={GROUP_ICONS.frames} />
+        <Tag text={`${skill.lesson === 'intro' && drill.lesson ? 'New ' : ''}${LANGUAGES[drill.language].name} frame`} color={c.countNew} fill={c.countNewFill} icon={GROUP_ICONS.frames} />
         <Text accessibilityRole="header" accessibilityLanguage={speech} style={{ ...type.title, color: c.text, textAlign: 'center' }}>{head.before}{blank}{head.after}</Text>
         {head.roman && romanShown ? <Text style={{ ...type.callout, color: c.textSecondary, textAlign: 'center' }}>{head.roman.before}{blank}{head.roman.after}</Text> : null}
         {head.roman ? <RomanizationButton /> : null}
         <Text style={{ ...type.callout, color: c.textSecondary, textAlign: 'center' }}>{head.english}</Text>
       </View>
       {head.lesson ? <GrammarExplanation language={drill.language} explanation={head.lesson} glossing={glossing} /> : null}
+      <TableSection skill={skill} />
       <LessonExamples skill={skill} say={say} />
     </View>
   );
@@ -780,6 +815,9 @@ export function SkillDrillFooter({ skill, onFinished, autoSay, keyboardUp }: { s
   useEffect(() => { if (skill.shown) spoken.cancel(); }, [skill.shown]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!drill || !question) return null;
   if (skill.lesson) {
+    const table = drill.table;
+    if (table?.waiting) return <Button label="Practice the forms" onPress={() => { haptic.select(); table.open(); }} />;
+    if (drill.step.group !== 'grammar' && drill.step.group !== 'frames') return <Button label="Continue" onPress={() => { haptic.select(); skill.startPractice(); }} />;
     // A frame's lesson ends with Got it before the card, or Back to the card when it was opened from the menu.
     if (drill.step.group === 'frames') return <Button label={skill.lesson === 'again' ? 'Back to the card' : 'Got it'} onPress={() => { haptic.select(); if (skill.lesson === 'again') skill.closeLesson(); else skill.startPractice(); }} />;
     return <Button label={`Practice ${skill.total} ${skill.total === 1 ? 'sentence' : 'sentences'}`} onPress={() => { haptic.select(); skill.startPractice(); }} />;
