@@ -36,6 +36,7 @@ import { useSyncMoments } from './useSyncMoments';
 import { useUserFrames } from './useUserFrames';
 import { useUndo, type UndoState } from './useUndo';
 import { useWaitingRows } from './useWaitingRows';
+import { useCorrectedPoints } from './useCorrectedPoints';
 import { useWrittenPoints } from './useWrittenPoints';
 import { useVacationRefresh } from './vacationPrefs';
 import { useWaniKani, type WaniKaniState } from './useWaniKani';
@@ -106,6 +107,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   useConnection(syncSettings?.enabled ? normalizeEndpoint(syncSettings.server) : undefined);
   const reader = useReader(syncSettings?.enabled ? syncSettings.server : undefined, dayStartsAtHour, syncSettings !== undefined);
   useWrittenPoints(reader.api);
+  useCorrectedPoints(reader.api);
   useAppLanguageSync(reader);
   useCramsReport(reader, repo, dayStartsAtHour);
   useBackupReminder(repo ?? undefined, decks, firstAddedAt, dayStartsAtHour);

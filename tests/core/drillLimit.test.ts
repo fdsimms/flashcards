@@ -16,8 +16,9 @@ const card = (noteId: string, position: number, over: Partial<Card> = {}): Card 
 const NOTES = [note('a', 'Polski::Skills'), note('b', 'Polski::Skills'), note('c', 'Polski::Skills'), note('t', 'Thai::Skills'), note('u', 'Thai::Skills'), note('fact', 'Polski::Skills', ['skill']), note('word', 'Polski', [])];
 const CARDS = NOTES.map((n, i) => card(n.id, i));
 
+const starts = (n: number, rank: (note: Note) => number = () => 0) => ({ perDay: () => n, rank });
 const held = (over: Partial<Parameters<typeof heldDrillCards>[0]> = {}) => [...heldDrillCards({
-  cards: CARDS, notes: NOTES, startedToday: new Set(), held: undefined, limitFor: () => 1, now: NOW, dayStartsAtHour: 4, ...over,
+  cards: CARDS, notes: NOTES, startedToday: new Set(), held: undefined, rules: starts(1), now: NOW, dayStartsAtHour: 4, ...over,
 })].sort();
 
 describe('heldDrillCards', () => {
@@ -35,9 +36,14 @@ describe('heldDrillCards', () => {
     expect(held({ cards: CARDS.map((c) => (c.id === 'a-c' ? { ...c, suspended: true } : c)) })).toEqual(['c-c', 'u-c']);
   });
 
+  it('keeps the first by rank, and the one added first between equals', () => {
+    expect(held({ rules: starts(1, (n) => (n.id === 'c' ? 0 : 1)) })).toEqual(['a-c', 'b-c', 'u-c']);
+    expect(held({ rules: starts(2, (n) => (n.id === 'c' ? 0 : 1)) })).toEqual(['b-c']);
+  });
+
   it('holds every one at 0, and none in a filtered deck', () => {
-    expect(held({ limitFor: () => 0 })).toEqual(['a-c', 'b-c', 'c-c', 't-c', 'u-c']);
-    expect(held({ limitFor: () => 0, cards: CARDS.map((c) => ({ ...c, filteredDeck: 'Custom Study Session' })) })).toEqual([]);
+    expect(held({ rules: starts(0) })).toEqual(['a-c', 'b-c', 'c-c', 't-c', 'u-c']);
+    expect(held({ rules: starts(0), cards: CARDS.map((c) => ({ ...c, filteredDeck: 'Custom Study Session' })) })).toEqual([]);
   });
 });
 
@@ -57,7 +63,7 @@ describe('the limit a deck has', () => {
 
 it('queueInput leaves the drills past the limit out of the queue', () => {
   const input = queueInput({
-    cramNew: undefined, maintained: () => false, ownLimitsFor: () => undefined, drillsFor: () => 1, notes: NOTES, cards: CARDS,
+    cramNew: undefined, maintained: () => false, ownLimitsFor: () => undefined, drills: { perDay: () => 1, rank: () => 0 }, notes: NOTES, cards: CARDS,
     params: new Map(), studied: new Map(), startedToday: new Set<string>(), collection: DEFAULT_COLLECTION_SETTINGS, now: NOW,
   });
   expect(treeQueue('Polski', input).fresh.map((c) => c.id).sort()).toEqual(['a-c', 'fact-c', 'word-c']);
