@@ -1,5 +1,5 @@
 import type { Language } from '../reader/api';
-import type { Aspect } from '../core/aspectTags';
+import { ASPECT_LANGUAGES, type Aspect } from '../core/aspectTags';
 import { beforeWord } from './elision';
 import { leadingArticle, type Gender } from '../core/gender';
 import type { Speaker } from '../core/speaker';
@@ -803,6 +803,8 @@ export interface FrameView {
   text: string;
   /** The slot's verb as the note's headword (its infinitive), when the slot shows a conjugated form of it (ramassera, ramasser). */
   infinitive?: string;
+  /** A Russian or Polish verb's aspect, shown with the English, which mostly reads the same for either ("They finished."). */
+  aspect?: Aspect;
 }
 
 const cut = (pattern: string): [string, string] => {
@@ -859,5 +861,6 @@ export function frameView(language: Language, q: FrameQuestion, particle: Partic
     before, slot, after: full, roman,
     text: `${before}${slot}${full}`,
     infinitive: saying.verb && form && form.text !== q.filler.text ? q.filler.text : undefined,
+    aspect: saying.verb && ASPECT_LANGUAGES.includes(language) ? q.filler.aspect : undefined,
   };
 }

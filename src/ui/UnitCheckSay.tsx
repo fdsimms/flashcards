@@ -5,6 +5,7 @@ import { compareTyped } from '../core/typedCompare';
 import type { Api, Language } from '../reader/api';
 import { LANGUAGES } from '../reader/languages';
 import { PART_QUESTIONS, saidRight, type SayQuestion } from '../tools/unitCheck';
+import { AspectChip } from './AspectChip';
 import { haptic } from './haptics';
 import { Button, ErrorNote, Help, ProgressBar, Text, TextInput } from './kit';
 import { Reveal } from './motion';
@@ -92,6 +93,7 @@ export function UnitCheckSay({ api, language, questions, onDone }: {
         <View style={{ gap: space.s, alignItems: 'center' }}>
           <Text style={{ ...type.overline, color: c.textSecondary }}>{`Say it in ${name}`}</Text>
           <Text selectable style={{ ...type.cardBack, color: c.text, textAlign: 'center' }}>{q.english}</Text>
+          {q.aspect ? <AspectChip aspect={q.aspect} /> : null}
         </View>
         {marked === null ? (
           <View style={{ gap: space.xl, alignItems: 'center', alignSelf: 'stretch' }}>

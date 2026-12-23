@@ -18,6 +18,8 @@ const tidy = (p: CramPhrase): CramPhrase => ({
   english: p.english.replace(/\s+/g, ' ').trim(),
   ...(p.reading?.trim() ? { reading: p.reading.replace(/\s+/g, ' ').trim() } : {}),
   ...(p.youSaid?.trim() ? { youSaid: p.youSaid.replace(/\s+/g, ' ').trim() } : {}),
+  ...(p.frame ? { frame: p.frame } : {}),
+  ...(p.aspect ? { aspect: p.aspect } : {}),
 });
 
 /** What adding phrases did: the cram, and how many were added, were already on it, or didn't fit (`MAX_PHRASES`). */
@@ -79,7 +81,8 @@ export function withPhraseEdited(cram: Cram, was: string, next: CramPhrase): Cra
   if (clash) return cram;
   return {
     ...cram,
-    phrases: (cram.phrases ?? []).map((p) => (phraseKey(p) === key ? { ...(p.youSaid ? { youSaid: p.youSaid } : {}), ...edited } : p)),
+    // The frame and the aspect are the sentence's own, so a changed text drops them.
+    phrases: (cram.phrases ?? []).map((p) => (phraseKey(p) === key ? { ...(p.youSaid ? { youSaid: p.youSaid } : {}), ...(phraseKey(edited) === key && p.frame ? { frame: p.frame } : {}), ...(phraseKey(edited) === key && p.aspect ? { aspect: p.aspect } : {}), ...edited } : p)),
     usedPhrases: (cram.usedPhrases ?? []).filter((k) => k !== key || phraseKey(edited) === key),
   };
 }

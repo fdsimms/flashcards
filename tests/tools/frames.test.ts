@@ -379,6 +379,13 @@ describe('the Grammar words frames', () => {
     expect(frameView('th', { frame: 'most', filler: word('2', 'แพง', 'expensive', 'quality') })?.english).toBe("It's the most expensive.");
   });
 
+  it('names a Russian or Polish verb\'s aspect, which the English does not show', () => {
+    const buy = { ...word('1', 'kupić', 'to buy', 'action', { 'past · on': { text: 'kupił' } }), aspect: 'perfective' as const };
+    expect(frameView('pl', { frame: 'he-did', filler: buy })?.aspect).toBe('perfective');
+    expect(frameView('pl', { frame: 'he-did', filler: { ...buy, aspect: undefined } })?.aspect).toBeUndefined();
+    expect(frameView('fr', { frame: 'he-did', filler: buy })?.aspect).toBeUndefined();
+  });
+
   it('shows the form of a Japanese verb the pattern asks for, with its reading', () => {
     const eat = word('1', '食べる', 'to eat', 'action', { 'te-form · plain': { text: '食べて', roman: 'たべて' }, 'past · plain': { text: '食べた', roman: 'たべた' } });
     const view = frameView('ja', { frame: 'right-now', filler: eat })!;

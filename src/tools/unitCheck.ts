@@ -7,6 +7,7 @@
 // It tests the unit's own goals with what the app can already check, and that is all it does: nothing here or in its
 // screens rates, schedules or writes a card (tests/tools/noGrading.test.ts). The results are kept on the phone
 // (unitCheckStorage.ts); the course's progress is still read from the cards, never from a check.
+import type { Aspect } from '../core/aspectTags';
 import type { Language, ReaderText } from '../reader/api';
 import type { Particle } from '../reader/lessons';
 import { partQuestions, type CheckQuestion, type Random } from '../reader/check';
@@ -132,7 +133,7 @@ export function partHelp(part: CheckPart, u: UnitProgress): string {
 // ==== Say ====
 
 /** A sentence to say: the English shown and the sentence it's checked against. */
-export interface SayQuestion { key: string; english: string; text: string; roman?: string }
+export interface SayQuestion { key: string; english: string; text: string; roman?: string; aspect?: Aspect }
 
 /** One thing Say can ask from: a grammar point's frames or a frame of its own. */
 type Ask = { point: string } | { frame: string };
@@ -167,7 +168,7 @@ export function sayQuestions(language: Language, p: CourseProgress, unit: number
       seen.add(sentenceOf(q));
       previous = q;
       const roman = view.roman ? `${view.roman.before}${view.roman.slot}${view.roman.after}` : undefined;
-      out.push({ key: frameQuestionKey(q), english: view.english, text: view.text, ...(roman ? { roman } : {}) });
+      out.push({ key: frameQuestionKey(q), english: view.english, text: view.text, ...(roman ? { roman } : {}), ...(view.aspect ? { aspect: view.aspect } : {}) });
     }
   }
   return out;

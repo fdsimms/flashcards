@@ -51,7 +51,7 @@ export function framePhrases(language: Language, notes: Note[], particle: Partic
     usedWords.add(filler.id);
     taken.add(phraseKey(view));
     const reading = view.roman ? `${view.roman.before}${view.roman.slot}${view.roman.after}`.replace(/\s+/g, ' ').trim() : undefined;
-    out.push({ text: view.text, english: view.english, ...(reading ? { reading } : {}), frame: saying.frame.id });
+    out.push({ text: view.text, english: view.english, ...(reading ? { reading } : {}), frame: saying.frame.id, ...(view.aspect ? { aspect: view.aspect } : {}) });
   }
   return out;
 }
