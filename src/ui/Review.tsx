@@ -830,6 +830,8 @@ export function Review({ repo, deck, onAnswered, practice, StepsList, suggestHin
 
   // The card's sounds: its recording or the phone's voice, the example sentence, {{tts:}} tags and Record yourself (useReviewSound.ts).
   const { player, recordingUri, self, speak, sayPhrase, preparePhrase, speechLang, speakSentence, readAloud, stopCarried, playPageSide } = useReviewSound({ repo, rendered, current, quiet });
+  /** What a drill card says without being asked, under the same setting as a card's own sounds. */
+  const autoSayPhrase = (text: string, speech: string) => { if (presetAutoplay) void sayPhrase(text, speech); };
   const pageAudio = page && (revealed ? page.backAudio : page.frontAudio);
   useEffect(() => {
     if (pageAudio) playPageSide({ ...pageAudio, revealed }, autoplay);
@@ -1804,7 +1806,7 @@ export function Review({ repo, deck, onAnswered, practice, StepsList, suggestHin
   const spokenLanguage = rendered?.speechLang ? languageName(rendered.speechLang.split('-')[0]) : 'the word';
   // A frame's lesson opened from the answer ends with Back to the card, in the rating buttons' place.
   const footer = revealed && drill?.step.group === 'frames' && skill.lesson ? (
-    <SkillDrillFooter skill={skill} onFinished={reveal} say={sayPhrase} keyboardUp={keyboard > 0} />
+    <SkillDrillFooter skill={skill} onFinished={reveal} autoSay={autoSayPhrase} keyboardUp={keyboard > 0} />
   ) : revealed && returned ? (
     <Reveal rise={6} style={{ flexDirection: 'row', gap: space.s }}>
       {([{ r: 1, label: 'Missed it', color: c.again }, { r: 3, label: 'Got it', color: c.good }] as const).map((b) => (
@@ -1870,7 +1872,7 @@ export function Review({ repo, deck, onAnswered, practice, StepsList, suggestHin
       ))}
     </Reveal>
   ) : drill && skill.question ? (
-    <SkillDrillFooter skill={skill} onFinished={reveal} say={sayPhrase} keyboardUp={keyboard > 0} />
+    <SkillDrillFooter skill={skill} onFinished={reveal} autoSay={autoSayPhrase} keyboardUp={keyboard > 0} />
   ) : (
     <>
       {page?.typeAnswer || (typing && typeItWord) ? (
@@ -2247,7 +2249,7 @@ export function Review({ repo, deck, onAnswered, practice, StepsList, suggestHin
       ) : null}
       {drill && skill.question && !skill.lesson ? (
         <SwipeCard enabled={swipeOn && revealed && !board.on && swipeShown.length > 0} language={cardLanguage} cardKey={`${current.id}:${turn}`} shown={swipeShown} words={swipeWords} motion={cardMotion} onRate={onSwipe}>
-          <CardFontScope font={cardFont} english={cardEnglish} scale={textScale(textSize)}><SkillDrillCard skill={skill} revealed={revealed} say={sayPhrase} prepare={preparePhrase} romanShown={showHints} /></CardFontScope>
+          <CardFontScope font={cardFont} english={cardEnglish} scale={textScale(textSize)}><SkillDrillCard skill={skill} revealed={revealed} say={sayPhrase} autoSay={autoSayPhrase} prepare={preparePhrase} romanShown={showHints} /></CardFontScope>
           {boardLayer}
         </SwipeCard>
       ) : null}

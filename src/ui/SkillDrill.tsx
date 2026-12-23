@@ -350,7 +350,7 @@ export function SkillLessonPage({ skill, say, onAsk, romanShown }: { skill: Skil
 }
 
 /** The card's face: the step's chip, then the question and its answer, or once done, how it went. */
-export function SkillDrillCard({ skill, revealed, say, prepare, romanShown }: { skill: SkillDrillState; revealed: boolean; say: (text: string, speech: string) => void; /** Readies what `say` will be asked for. */ prepare: (text: string, speech: string) => void; /** Settings, Show romanization and translation. */ romanShown: boolean }) {
+export function SkillDrillCard({ skill, revealed, say, autoSay, prepare, romanShown }: { skill: SkillDrillState; revealed: boolean; /** A play button's tap. */ say: (text: string, speech: string) => void; /** A sound nobody asked for, silent when the preset's "Play audio on its own" is off. */ autoSay: (text: string, speech: string) => void; /** Readies what `say` will be asked for. */ prepare: (text: string, speech: string) => void; /** Settings, Show romanization and translation. */ romanShown: boolean }) {
   const c = useTheme();
   const { drill, question } = skill;
   const scroll = useRef<ScrollViewInstance>(null);
@@ -366,7 +366,7 @@ export function SkillDrillCard({ skill, revealed, say, prepare, romanShown }: { 
   return (
     // The top padding clears the language pill CardSurface draws at the card's top edge in a mixed deck; the chip sits in the flow below it, never pinned to the same spot.
     // Tapping the card shows the answer, as on any card. Not an accessibility element itself: Show answer is the control VoiceOver uses.
-    <Pressable accessible={false} disabled={skill.shown || skill.done || question.kind === 'order' || question.kind === 'contrast' || question.kind === 'tense' || question.kind === 'heard'} onPress={() => { haptic.select(); skill.show(); if (answer0 && speech) say(answer0.everyday.text, speech); }} style={{ flex: 1 }}>
+    <Pressable accessible={false} disabled={skill.shown || skill.done || question.kind === 'order' || question.kind === 'contrast' || question.kind === 'tense' || question.kind === 'heard'} onPress={() => { haptic.select(); skill.show(); if (answer0 && speech) autoSay(answer0.everyday.text, speech); }} style={{ flex: 1 }}>
     <ScrollView ref={scroll} contentContainerStyle={{ padding: question.kind === 'order' ? space.l : space.xl, paddingTop: space.xxl + space.l, gap: question.kind === 'order' ? space.m : space.xl, flexGrow: 1, justifyContent: 'center', width: '100%', maxWidth: READABLE_WIDTH, alignSelf: 'center' }}>
       <View style={{ alignSelf: 'center' }}>
         {drill.step.group === 'grammar'
@@ -397,7 +397,7 @@ export function SkillDrillCard({ skill, revealed, say, prepare, romanShown }: { 
         <Reveal rise={6} duration={140} style={{ alignItems: 'center', gap: space.l }}>
           {skill.single ? null : <View style={{ alignSelf: 'stretch' }}><RoundProgress results={skill.results} total={skill.total} at={skill.results.length} /></View>}
           <RomanizationProvider always={romanShown} face={`${questionKey(question)} ${skill.results.length}`}>
-          {question.kind === 'contrast' ? <ContrastFace key={questionKey(question)} skill={skill} say={say} /> : null}
+          {question.kind === 'contrast' ? <ContrastFace key={questionKey(question)} skill={skill} autoSay={autoSay} /> : null}
           {question.kind === 'contrast' ? null : question.kind === 'time' ? <ClockFace time={question.time} size={answer ? 120 : 180} /> : null}
           {question.kind === 'heard' ? <HeardFace skill={skill} say={say} /> : null}
           {question.kind === 'contrast' || question.kind === 'heard' || question.kind === 'takes' ? null : <Text selectable accessibilityLanguage={LANGUAGES[drill.language].speech} maxFontSizeMultiplier={1.5} style={{ ...type.largeTitle, fontSize: question.kind === 'time' ? (question.use ? 28 : 34) : question.kind === 'date' || question.kind === 'frame' || question.kind === 'tense' || question.kind === 'order' ? 30 : 44, color: c.text, fontVariant: ['tabular-nums'], textAlign: 'center' }}>{questionText(question, drill.language)}</Text>}
@@ -647,7 +647,7 @@ function FrameAnswer({ question, language, heard }: { question: DrillQuestion; l
 }
 
 /** Which word fits' question on the card: the sentence with its gap, and once a word is picked, the verdict, the sentence filled in and the rule. The words to pick from sit under it, in the card, where the eye already is. */
-function ContrastFace({ skill, say }: { skill: SkillDrillState; say: (text: string, speech: string) => void }) {
+function ContrastFace({ skill, autoSay }: { skill: SkillDrillState; autoSay: (text: string, speech: string) => void }) {
   const q = skill.question;
   if (q?.kind !== 'contrast') return null;
   const found = contrastOf(q);
@@ -667,7 +667,7 @@ function ContrastFace({ skill, say }: { skill: SkillDrillState; say: (text: stri
         onPick={(i) => {
           if (i === answer) haptic.right(); else haptic.wrong();
           skill.pick(i);
-          say(shown.filled, speech);
+          autoSay(shown.filled, speech);
         }}
       />
     </View>
@@ -758,7 +758,7 @@ function MissedSentence({ question }: { question: DrillQuestion }) {
 }
 
 /** The footer while the drill runs: Show answer, then Missed it and Got it, filled like Review's Again and Good. */
-export function SkillDrillFooter({ skill, onFinished, say, keyboardUp }: { skill: SkillDrillState; onFinished: () => void; say: (text: string, speech: string) => void; /** The keyboard is up (Review's own reading of it), so a typed footer shrinks in the same layout pass as the card. */ keyboardUp: boolean }) {
+export function SkillDrillFooter({ skill, onFinished, autoSay, keyboardUp }: { skill: SkillDrillState; onFinished: () => void; /** Every sound from the footer comes with showing something, so follows "Play audio on its own". */ autoSay: (text: string, speech: string) => void; /** The keyboard is up (Review's own reading of it), so a typed footer shrinks in the same layout pass as the card. */ keyboardUp: boolean }) {
   const c = useTheme();
   const { drill, question } = skill;
   const speech = drill ? LANGUAGES[drill.language].speech : undefined;
@@ -770,7 +770,7 @@ export function SkillDrillFooter({ skill, onFinished, say, keyboardUp }: { skill
     onHeard: (text, final) => {
       if (!final) return;
       skill.heardAnswer(text);
-      if (answer && speech) say(answer.everyday.text, speech);
+      if (answer && speech) autoSay(answer.everyday.text, speech);
     },
   });
   // The card can be tapped to show the answer, which ends any listening the mic button started.
@@ -800,8 +800,8 @@ export function SkillDrillFooter({ skill, onFinished, say, keyboardUp }: { skill
     );
   }
   if (question.kind === 'tense') return <TenseFooter skill={skill} onFinished={onFinished} keyboardUp={keyboardUp} />;
-  if (question.kind === 'heard') return <HeardFooter skill={skill} onFinished={onFinished} say={say} />;
-  if (question.kind === 'order') return <OrderFooter skill={skill} say={say} />;
+  if (question.kind === 'heard') return <HeardFooter skill={skill} onFinished={onFinished} say={autoSay} />;
+  if (question.kind === 'order') return <OrderFooter skill={skill} say={autoSay} />;
   if (!skill.shown) {
     return (
       <View style={{ gap: space.s }}>
@@ -813,7 +813,7 @@ export function SkillDrillFooter({ skill, onFinished, say, keyboardUp }: { skill
             onPress={() => {
               spoken.cancel();
               skill.show();
-              if (answer && speech) say(answer.everyday.text, speech);
+              if (answer && speech) autoSay(answer.everyday.text, speech);
             }}
           />
         </View>
