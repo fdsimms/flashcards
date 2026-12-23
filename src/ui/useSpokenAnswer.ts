@@ -96,8 +96,8 @@ export function useSpokenAnswer(speechTag: string | undefined, opts: {
   useSpeechRecognitionEvent('result', (e) => {
     if (!mine() || cancelled.current) return;
     const guesses = e.results.map((r) => r.transcript);
-    const heard = e.isFinal ? bestHeard(guesses, latest.current.expected) : guesses[0]?.trim() ?? '';
-    const kept = e.isFinal ? heard : bestHeard(guesses, latest.current.expected);
+    const heard = e.isFinal ? bestHeard(guesses, latest.current.expected, speechTag) : guesses[0]?.trim() ?? '';
+    const kept = e.isFinal ? heard : bestHeard(guesses, latest.current.expected, speechTag);
     if (kept) said.current = { ...said.current, [e.isFinal ? 'final' : 'interim']: kept };
     if (!latest.current.continuous) { latest.current.onHeard(heard, e.isFinal); return; }
     const joined = joinSegments(segments.current.done, segments.current.last, heard);
