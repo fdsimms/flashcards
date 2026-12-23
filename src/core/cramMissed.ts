@@ -13,12 +13,14 @@ export type MissedLine = CramPhrase & { youSaid: string };
  * The corrected lines of a conversation's feedback that can go on a cram: a phrase needs its meaning, so one
  * that came with none is left out, and a line corrected to the same words twice is one, the later one.
  */
-export function missedLines(lines: readonly { index: number; verdict: string; corrected: string; meant?: string }[], said: ReadonlyMap<number, string>): MissedLine[] {
+export function missedLines(lines: readonly { index: number; verdict: string; corrected: string; meant?: string; corrected_english?: string }[], said: ReadonlyMap<number, string>): MissedLine[] {
   const found = new Map<string, MissedLine>();
   for (const l of lines) {
     const youSaid = said.get(l.index)?.trim();
-    if (l.verdict === 'right' || !youSaid || !l.corrected.trim() || !l.meant?.trim()) continue;
-    found.set(textKey(l.corrected), { text: l.corrected.trim(), english: l.meant.trim(), youSaid });
+    // What the corrected line means, which can be more than what was said wrong did (an older server sends only that).
+    const english = l.corrected_english?.trim() || l.meant?.trim();
+    if (l.verdict === 'right' || !youSaid || !l.corrected.trim() || !english) continue;
+    found.set(textKey(l.corrected), { text: l.corrected.trim(), english, youSaid });
   }
   return [...found.values()];
 }

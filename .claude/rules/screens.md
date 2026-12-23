@@ -74,7 +74,8 @@ mute it after all, so every session that isn't listening comes from `idleMode()`
 yourself (`useSelfRecording`) and an audio lesson's turns (`useLessonTurns`): a take of your own
 voice to play next to a card's, a line's or a lesson's recording, kept in the caches folder until
 you move on and never saved or synced, and never sent anywhere (a scoring feature was tried and
-removed; `architecture.md`, Speaking). The session allows recording only while a take is made,
+removed; `architecture.md`, Speaking). A take plays from a copy raised to the recordings' loudness (`src/ui/levelTake.ts`), and
+a recognizer that keeps one never uses iOS's measurement mode, which records far too quietly. The session allows recording only while a take is made,
 since iOS's play-and-record category puts Bluetooth headphones into call quality; the one exception
 is a lesson with a microphone setting on, which keeps it for the whole lesson because iOS won't
 start a recording in the background, and Settings, Audio lessons says so. The plugin also allows background audio, which only Read & Listen's

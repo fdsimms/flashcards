@@ -104,6 +104,11 @@ class SituationIn(BaseModel):
     # The scene is one done before, with the same person and one thing different. Ignored for a
     # friend or a rehearsal with the person the learner is talking with, which have no scene to change.
     again: SituationAgain | None = None
+    # What `/api/situations/setup` told a learner who speaks first, sent back with every turn.
+    opening: str = Field(default="", max_length=situations.MAX_OPENING)
+    # The learner went back to a point in a conversation whose feedback they had: their lines before
+    # this one were checked then, so the feedback leaves them out.
+    check_from: int = Field(default=0, ge=0, le=situations.MAX_LINES)
 
     def conversation(self, default: Register) -> situations.Conversation:
         roles = situations.Roles(**self.roles.model_dump()) if self.roles else None
@@ -145,6 +150,8 @@ class SituationIn(BaseModel):
             tuple(m for m in memory if m),
             friend and self.remember,
             again=self.again.model() if self.again and self.partner is None else None,
+            opening=" ".join(self.opening.split()),
+            check_from=self.check_from,
         )
 
 
@@ -156,6 +163,12 @@ class SceneOut(BaseModel):
 
 class ScenesOut(BaseModel):
     scenes: list[SceneOut]
+
+
+class SetupOut(BaseModel):
+    roles: SituationRoles
+    # Where the learner is and why, in English: what they are told before saying the first line.
+    opening: str
 
 
 class CorrectionOut(BaseModel):
@@ -185,6 +198,7 @@ def router(ctx: AppContext) -> APIRouter:
     engine = ctx.engine
     play = ctx.play
     give_feedback = ctx.give_feedback
+    set_up = ctx.set_up
     clips = ctx.clips
     keep_failed_cost = ctx.keep_failed_cost
 
@@ -230,6 +244,22 @@ def router(ctx: AppContext) -> APIRouter:
                 for c in corrections.to_bring_back(engine.conn, language, engine.clock())
             ]
         )
+
+    @routes.post("/api/situations/setup", dependencies=authed, response_model=SetupOut)
+    async def situation_setup(body: SituationIn) -> dict[str, Any]:
+        """Who is who and why the learner is there, before a scene the learner starts. Just talk and a
+        scene done again have their `roles` already, so the app doesn't ask."""
+        if set_up is None:
+            raise HTTPException(503, NO_CLAUDE.replace("check your writing", "play a situation"))
+        try:
+            setup, used = await situations.set_up(set_up, conversation_of(body))
+        except situations.SituationFailed as e:
+            keep_failed_cost("situations", body.language, e.usage)
+            raise HTTPException(503, str(e)) from e
+        store.save_call_cost(
+            engine.conn, "situations", body.language, engine.clock(), used.cost_usd()
+        )
+        return setup
 
     @routes.post("/api/situations/turn", dependencies=authed)
     async def situation_turn(body: SituationIn) -> dict[str, Any]:
@@ -278,7 +308,7 @@ def router(ctx: AppContext) -> APIRouter:
         }
         if "roles" in line:
             out["roles"] = line["roles"]
-        if conversation.again is not None and not conversation.lines and "changed" in line:
+        if situations.chooses_change(conversation) and "changed" in line:
             out["changed"] = line["changed"]
         return out
 
@@ -289,7 +319,7 @@ def router(ctx: AppContext) -> APIRouter:
         if give_feedback is None:
             raise HTTPException(503, NO_CLAUDE)
         conversation = conversation_of(body)
-        if not any(ln.speaker == "you" for ln in conversation.lines):
+        if not situations.to_check(conversation):
             raise HTTPException(422, "There are no lines of yours to check yet.")
         try:
             answer, used = await give_feedback(conversation)

@@ -128,6 +128,17 @@ PHRASE_SYSTEM = (
     "Do not use em dashes." + ENGLISH + CALIBRATION
 )
 
+# For a phrase picked in a Situations conversation (routes/situation_phrases.py), where the learner
+# wrote half the lines.
+CONVERSATION = (
+    " The text is a conversation the learner had to practice the language. The lines by Learner are "
+    "what they said, which can be wrong, and a line that was has its correction beside it. When the "
+    "selected words are in what the learner said and are wrong there, say so and what to say "
+    "instead; never explain them as if they were right. When they are in the correction, say what it "
+    "changed where that helps. If the learner asks whether a line says what they were trying to say, "
+    "compare the two, say plainly when it doesn't, and give what they meant in the language."
+)
+
 PHRASE_SCHEMA: dict[str, Any] = {
     "type": "object",
     "properties": {
@@ -233,6 +244,8 @@ class PhraseRequest:
     # The phrase's last line when it runs on past `index`; `line` and `english` then hold all of
     # them, joined. None for one line.
     through: int | None = None
+    # The text is a conversation the learner had, not one to read.
+    conversation: bool = False
 
 
 # {meaning, points}, and what asking for it cost.
@@ -476,7 +489,11 @@ def clean_phrase(answer: dict[str, Any], phrase: str = "") -> dict[str, Any] | N
 
 def claude_explain_phrase(client: anthropic.AsyncAnthropic) -> ExplainPhrase:
     async def explain(request: PhraseRequest) -> tuple[dict[str, Any], Usage]:
-        system = PHRASE_SYSTEM + (SIMPLE if request.simple else "")
+        system = (
+            PHRASE_SYSTEM
+            + (CONVERSATION if request.conversation else "")
+            + (SIMPLE if request.simple else "")
+        )
         if request.in_language:
             system = in_language(system)
         answer, used = await _ask(

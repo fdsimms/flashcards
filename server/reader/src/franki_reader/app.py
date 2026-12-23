@@ -374,6 +374,10 @@ marked words, ideas) is in the current language, the `language` setting.
                                       they pass (the old stay shown, status "writing", meanwhile)
     POST  /api/grammar-topics/{id}/rewrite   202: lead, explanation and examples written again
     DELETE /api/grammar-topics/{id}   204, also when it's already gone
+    POST  /api/situations/setup       {language, scene, focus?, words?, partner?} before a scene the
+                                      learner starts: {roles, opening}, who is who and where the
+                                      learner is and why, in English. The app sends both back on
+                                      every turn after, the first of which ends with the learner's line
     POST  /api/situations/turn        {language, scene, roles?, lines: [{speaker, text}], focus?}
                                       `focus` {title, lead}: a grammar structure (one of Your
                                       topics) the other person works in and invites the learner to
@@ -390,7 +394,13 @@ marked words, ideas) is in the current language, the `language` setting.
     POST  /api/situations/feedback    {language, scene, roles, lines, focus?} at the end: each of the
                                       owner's lines checked {index, verdict, corrected, note}, and
                                       words worth adding {word, english, why: asked | heard}. With
-                                      `focus`, the notes say how their lines used that structure
+                                      `focus`, the notes say how their lines used that structure.
+                                      `check_from`: the lines before it were checked in an earlier
+                                      try, so they are only read
+    POST  /api/situations/phrase      {language, scene, name, lines, index, corrected?, phrase, simple?,
+                                      in_language?} a phrase in a line of a finished conversation, or
+                                      in its correction, explained as a text's is. Nothing is kept
+    POST  /api/situations/ask         the same with `turns`, ending with a question: {answer}
     POST  /api/situations/slow        {language, gender, line} one of their lines spoken slowly: {audio} is the
                                       clip's key, recorded the first time
     GET   /api/situations/audio/{key} a clip of one of the other person's lines (MP3)
@@ -632,6 +642,7 @@ def create_app(
     write_sentences: sentences.WriteSentences | None = None,
     play: situations.Play | None = None,
     give_feedback: situations.GiveFeedback | None = None,
+    set_up: situations.SetUp | None = None,
     write_topic: grammar_topics.WriteTopic | None = None,
     read_topic_image: topic_image.ReadTopic | None = None,
     read_photo: photo_text.ReadPhoto | None = None,
@@ -754,6 +765,7 @@ def create_app(
         write_sentences=write_sentences,
         play=play,
         give_feedback=give_feedback,
+        set_up=set_up,
         write_topic=write_topic,
         read_topic_image=read_topic_image,
         read_photo=read_photo,
@@ -816,6 +828,7 @@ def production_app() -> FastAPI:
     write_sentences: sentences.WriteSentences | None = None
     play: situations.Play | None = None
     give_feedback: situations.GiveFeedback | None = None
+    set_up: situations.SetUp | None = None
     write_drills: drills.WriteDrills | None = None
     write_topic: grammar_topics.WriteTopic | None = None
     write_grammar_lesson: grammar_lessons.WriteLesson | None = None
@@ -859,6 +872,7 @@ def production_app() -> FastAPI:
         write_sentences = sentences.claude_sentences(client)
         play = situations.claude_play(client)
         give_feedback = situations.claude_feedback(client)
+        set_up = situations.claude_setup(client)
         write_drills = drills.claude_drills(client)
         write_topic = grammar_topics.claude_topics(client)
         write_grammar_lesson = grammar_lessons.claude_lessons(client)
@@ -976,6 +990,7 @@ def production_app() -> FastAPI:
         write_sentences=write_sentences,
         play=play,
         give_feedback=give_feedback,
+        set_up=set_up,
         write_topic=write_topic,
         read_topic_image=read_topic_image,
         # A photo's text read by Claude, only when the learner asks for it on a photo in a language

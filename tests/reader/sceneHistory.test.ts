@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { SituationTurn } from '../../src/reader/api';
 import { BEFORE_MAX, didItText, isScene, lastDoneText, parseSceneHistory, pastOf, pastScene, rightShort, rightText, sceneSections, SCENES_KEPT, withScene, type PastScene } from '../../src/reader/sceneHistory';
-import { conversationOf, startAgain, startChat, startFriendChat, withMine, withTheirs } from '../../src/reader/situations';
+import { conversationOf, startAgain, startChat, startFriendChat, tryAgain, withMine, withTheirs } from '../../src/reader/situations';
 
 const roles = { you: 'a customer', them: 'the vendor', name: 'Noi', gender: 'female' as const };
 const turn = (line: string, over: Partial<SituationTurn> = {}): SituationTurn => ({ line, english: 'x', words: [], unknown: [], done: false, audio: null, ...over });
@@ -26,6 +26,9 @@ describe('a scene done', () => {
     expect(isScene(startFriendChat('th', [], false))).toBe(false);
     expect(isScene(startChat('th', 'x', undefined, []))).toBe(false);
     expect(isScene(startChat('th', 'x', undefined, undefined, undefined, 'tutor'))).toBe(false);
+    // Only the lines since the point it was picked up from were checked, so the first time stands.
+    expect(isScene(tryAgain(chat, 1, { lines: [] })!)).toBe(false);
+    expect(isScene(tryAgain(chat, 1, null)!)).toBe(true);
   });
 
   it('replaces the time before, however it was typed, and goes to the top of its language', () => {
