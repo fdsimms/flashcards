@@ -13,7 +13,7 @@ npm run sim -- course                        # whether each course unit's words 
 
 Options: `--days` (180), `--seed` (1), `--minutes` a day (60), `--tune-every` (3, see "What isn't like the app"),
 `--memory` (lower forgets more), `--twins` and `--practice` (scale the two assumptions a result could rest on).
-An arm at 10 new cards a day takes under a minute for six months. One with a daily goal takes about ten. `npm test` runs
+An arm at 15 new cards a day takes under a minute for six months. One with a daily goal takes about ten. `npm test` runs
 only a few days.
 
 ## What is real and what is made up
@@ -77,7 +77,7 @@ zero. Compare it between arms. On its own it says little.
 ## What isn't like the app
 
 - The deck has Anki's default options: 200 reviews a day (new cards included), steps of 1 and 10 minutes and 90%
-  retention, with 10 new cards a day from Start from zero and 20 on its Skills subdeck. The learner raises the 200 whenever
+  retention, with 15 new cards a day from Start from zero and 20 on its Skills subdeck. The learner raises the 200 whenever
   the daily goal offers to, except in `review-60-keeps`.
 - The daily goal is tuned every third day, not daily. Over 24 days both gave much the same run (443 and 456 words
   started, 19 and 18 grammar points), and it takes half the time. `--tune-every 1` is the app.

@@ -331,6 +331,10 @@ step is its own PR, and each that changes a screen is mocked up for the owner fi
      the deck's words a frame takes skips it. "I'm from" takes a country or a city (a place tagged `en::name`), so Unit 1
      has six of them. Polish **z** and **w** become **ze** and **we** where Polish says them so (`beforeWord`,
      src/tools/elision.ts), in every pattern with either.
+   - **A word of the right kind can still make nonsense of a sentence** ("How much is the sun?", "I wish you a
+     prescription."), as about one in six did over 180 simulated days. `src/tools/oddPairs.ts` lists, by their English, which
+     nouns and verbs don't go in which sentences, and `fillersFor` leaves those out in every language. A new sentence that few
+     things fit gets a rule there, and a word no list names is offered as before.
    - **The forms these ask are filled in by the server**, once a day, for the languages it's turned on for
      (`src/anki/formsFill.ts`). Starting a language from zero turns it on, unless it was turned off, since a sentence or a
      lesson that asks a form waits for words that have one: over 90 simulated days, 28 lessons came with the forms filled

@@ -458,7 +458,7 @@ No server change: it connects what was there.
 
 - **Start from zero** is the empty deck's first choice (`EmptyDeckCard`). It makes the deck Read & Listen's
   deck for the language (asking first when another deck was), sets the language's common-words setting
-  to 0 and keeps the old value, and gives the deck 10 new cards a day where Franki sets its limit
+  to 0 and keeps the old value, and gives the deck 15 new cards a day where Franki sets its limit
   (`setFromZeroNewPerDay`: not under a goal or a gate). The path is the phone's own (Keychain).
 - **The first words** are Suggested words opened with the first 50 ticked. With the setting at 0 they
   start at word 1 (`from_common` starts past it), so the most common words come first. They go through
@@ -1312,8 +1312,10 @@ Thai letters, so none of them is a language here. Each new language works as Spa
   is built by `server/reader/scripts/build_common.py` from wordfreq's 50,000 most common forms,
   each lemmatized with simplemma and its frequency added to its lemma's, so a verb whose use is
   spread over many forms (sentar: sentamos, sentó) still counts. Ranking single forms instead
-  missed llover, sentar and disculpar. The script rebuilds Spanish's list exactly as it was made
-  by hand. Everyday Spanish dialogues measured 100% at 10,000; a sentence of rare words
+  missed llover, sentar and disculpar. wordfreq counts the web, so every list also held English
+  ("the", "of", "http"), single letters and Roman numerals, which counted as known and were offered in
+  Suggested words; the script leaves them out (`stray`, 23 December 2026; `tests/test_common_lists.py`),
+  keeping the language's own (Polish "to" and "on", Norwegian "for"). Everyday Spanish dialogues measured 100% at 10,000; a sentence of rare words
   (ornitorrinco, escabulló, estuario) is flagged. wordfreq writes Greek's final sigma as σ, so the
   script puts ς back before lemmatizing. `server/reader/src/franki_reader/spaced.py` is the
   checker, one for every language but Thai (it was `spanish.py`):

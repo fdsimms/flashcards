@@ -5012,13 +5012,15 @@
     "text": "On właśnie _",
     "lesson": "**Właśnie** plus the past tense means \"just did\": **On właśnie wyszedł**. The past tense changes with gender: **ona właśnie wyszła**.",
     "english": "He's just {}.",
-    "form": "past · on"
+    "form": "past · on",
+    "aspect": "perfective"
    },
    "almost": {
     "text": "On prawie _",
     "lesson": "**Prawie** plus the past tense means \"almost did\": **On prawie upadł**. The past tense changes with gender: **ona prawie upadła**.",
     "english": "He's almost {}.",
-    "form": "past · on"
+    "form": "past · on",
+    "aspect": "perfective"
    }
   },
   "nb": {

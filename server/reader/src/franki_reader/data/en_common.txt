@@ -1,8 +1,9 @@
 # The 10,000 most common English word families, most common first. Built by
 # scripts/build_common.py from wordfreq 3.1.1: each of the 50,000 most common forms
 # (top_n_list("en", 50000)) was lemmatized with simplemma 2.0.0 and its frequency added to
-# its lemma's. A word counts as known for coverage when its lemma is listed within the
-# language's common-words setting (docs/read-and-listen/architecture.md, Languages).
+# its lemma's, leaving out English, single letters and Roman numerals (`stray` there). A word
+# counts as known for coverage when its lemma is listed within the language's common-words
+# setting (docs/read-and-listen/architecture.md, Languages).
 # Rebuild this if simplemma is upgraded, so the lemmas here match the ones it gives at
 # runtime. wordfreq's data is CC BY-SA 4.0: https://github.com/rspeer/wordfreq
 the
@@ -139,7 +140,6 @@ last
 help
 through
 you're
-s
 part
 while
 place
@@ -358,7 +358,6 @@ buy
 idea
 allow
 matter
-d
 return
 share
 court
@@ -389,7 +388,6 @@ eye
 age
 food
 fire
-t
 experience
 health
 important
@@ -459,14 +457,12 @@ medium
 nice
 market
 along
-r
 happy
 heart
 note
 street
 york
 build
-b
 save
 playe
 probably
@@ -492,7 +488,6 @@ site
 series
 special
 attack
-c
 account
 rule
 appear
@@ -582,7 +577,6 @@ center
 fan
 wish
 space
-e
 ready
 education
 available
@@ -671,7 +665,6 @@ performance
 title
 range
 stage
-w
 guess
 piece
 raise
@@ -694,7 +687,6 @@ serve
 explain
 exist
 military
-x
 paper
 throw
 personal
@@ -707,7 +699,6 @@ operation
 trade
 publish
 science
-l
 sport
 inside
 teach
@@ -766,7 +757,6 @@ ball
 wonder
 network
 technology
-n
 patient
 image
 benefit
@@ -816,7 +806,6 @@ region
 island
 forward
 management
-p
 blue
 drug
 difference
@@ -866,7 +855,6 @@ reduce
 attention
 poor
 opportunity
-u
 stick
 color
 natural
@@ -928,7 +916,6 @@ perhaps
 earth
 detail
 defense
-f
 cross
 dark
 tour
@@ -954,7 +941,6 @@ legal
 simply
 super
 hurt
-h
 sister
 ten
 roll
@@ -987,7 +973,6 @@ content
 file
 laugh
 internet
-v
 window
 brown
 sir
@@ -1047,7 +1032,6 @@ affect
 host
 purpose
 addition
-y
 authority
 growth
 ability
@@ -1070,12 +1054,10 @@ recently
 sales
 via
 regard
-g
 crime
 spring
 beginning
 request
-j
 favorite
 fourth
 secret
@@ -1291,7 +1273,6 @@ australian
 civil
 none
 collect
-k
 grade
 spread
 load
@@ -1613,7 +1594,6 @@ audience
 birth
 hang
 basis
-http
 japanese
 christ
 pattern
@@ -2404,7 +2384,6 @@ wet
 partnership
 diamond
 operator
-q
 gap
 gene
 brief
@@ -2814,7 +2793,6 @@ rocket
 palace
 devil
 charm
-z
 brian
 miami
 bullshit
@@ -3099,7 +3077,6 @@ efficient
 electrical
 essentially
 hockey
-https
 hunting
 min
 nervous
@@ -4166,7 +4143,6 @@ affordable
 biology
 briefly
 christopher
-com
 custody
 evans
 gop
@@ -6644,7 +6620,6 @@ violet
 reset
 packer
 reopen
-url
 curb
 niece
 blur
@@ -9150,7 +9125,6 @@ warsaw
 wr
 yi
 zoe
-à
 chimney
 yorker
 pagan
@@ -9226,7 +9200,6 @@ hague
 hc
 herman
 higgins
-html
 hugely
 hypocrisy
 inaccurate
@@ -10005,3 +9978,31 @@ juliet
 karachi
 kickstarter
 kurdish
+lydia
+mackenzie
+madam
+marital
+mayer
+meds
+mma
+nanny
+nineteen
+oc
+outgo
+patriotism
+periodically
+pratt
+raleigh
+readiness
+redundant
+resemblance
+roth
+shes
+slender
+sloppy
+snapchat
+societal
+steele
+superiority
+surreal
+tiffany

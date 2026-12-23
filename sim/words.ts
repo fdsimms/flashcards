@@ -345,7 +345,7 @@ mieszać: vit task cooking +
 piec: vit task cooking
 smakować: vi - -
 smaczny: a quality -
-głodny: a quality states
+głodny: a feeling states
 trzeba: x - modal
 można: x - modal
 pociąg: mc thing vehicles
@@ -445,9 +445,9 @@ cieszyć się: vi action moodverbs
 nienawidzić: vi - -
 płakać: vi action moodverbs
 śmiać się: vi action moodverbs
-uczucie: nc feeling -
-strach: mu feeling -
-radość: fu feeling -
+uczucie: nc thing -
+strach: mu thing -
+radość: fu thing -
 problem: mc thing - +
 przykro mi: x - -
 dlaczego: x - question

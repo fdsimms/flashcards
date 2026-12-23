@@ -291,7 +291,7 @@ Each deck sets the wait for reverse cards (`reverseWaitDays`, default 7, the pro
 the numbers (one to ten, the teens, the tens, a hundred, the hundreds, a thousand) and the ordinals are learned in their own order,
 since frequency tiers and new-card positions order them by how common each word is ("eighty" and "eight hundred" came before "seventy").
 The series are the skills' own word tables (`WORD_SETS` labels in `src/tools/skillWords.ts`), so there is one list of what comes
-after what. A new card of a word with nothing started is held while an earlier word of its series is still unstarted in the same
+after what. A number drill waits for four in five of its set to settle and all of it to be started (`mostOf`, there). A new card of a word with nothing started is held while an earlier word of its series is still unstarted in the same
 top-level deck and language, which leaves the earliest one in, and the next once it's started, from the queue's next build (above).
 A word not in the deck, suspended, retired or with no forward card never blocks, so suspending a word skips it. It enters through
 `held` like the other holds, in `loadHeld` and Review alike, and Deck counts shows what waits (`waitingForSeries`). It has no setting.

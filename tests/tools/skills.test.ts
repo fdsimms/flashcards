@@ -20,7 +20,7 @@ import { COURSES, frameStepId } from '../../src/tools/courses';
 const seq = (values: number[]) => { let i = 0; return () => values[i++ % values.length]; };
 
 /** Words for a frames step to draw from, in every category. */
-const FRAME_FILLERS = ['ธนาคาร', 'ตลาด', 'โรงเรียน', 'น้ำ', 'กุญแจ', 'ร้านกาแฟ'].map((text, i) => ({ id: String(i), text, roman: `w${i}`, meaning: `word ${i}`, noun: i < 4 ? 'count' as const : 'name' as const, categories: [...FRAME_CATEGORIES] as FrameCategory[], gender: (['m', 'f', 'n'] as const)[i % 3], aspect: (['perfective', 'imperfective'] as const)[i % 2], classifier: { text: 'อัน', roman: 'an' }, forms: Object.fromEntries([...JAPANESE_FORM_LABELS, ...Object.values(builtinFormLabels()).flat()].map((label) => [label, { text: `${text}-${label}`, roman: `w${i}-${label}` }])) }));
+const FRAME_FILLERS = ['ธนาคาร', 'ตลาด', 'โรงเรียน', 'น้ำ', 'กุญแจ', 'ร้านกาแฟ', 'โชค', 'สุขภาพ'].map((text, i) => ({ id: String(i), text, roman: `w${i}`, meaning: ['luck', 'health'][i - 6] ?? `word ${i}`, noun: i < 4 ? 'count' as const : i < 6 ? 'name' as const : 'mass' as const, categories: [...FRAME_CATEGORIES] as FrameCategory[], gender: (['m', 'f', 'n'] as const)[i % 3], aspect: (['perfective', 'imperfective'] as const)[i % 2], classifier: { text: 'อัน', roman: 'an' }, forms: Object.fromEntries([...JAPANESE_FORM_LABELS, ...Object.values(builtinFormLabels()).flat()].map((label) => [label, { text: `${text}-${label}`, roman: `w${i}-${label}` }])) }));
 
 describe('skill drills', () => {
   it('gives every step a unique id, and each later step the one before it', () => {
@@ -651,21 +651,25 @@ describe('skill steps that wait for words', () => {
     ]);
     const cards = [{ id: 'c1', noteId: 'n1' }, { id: 'c2', noteId: 'n2' }];
     const asks: string[] = [];
-    const known = (words: string[]) => (deck: string) => { asks.push(deck); return words; };
+    const known = (settled: string[], started = settled) => (deck: string) => { asks.push(deck); return { settled, started }; };
     const months = ['januar', 'februar', 'mars'];
     const weekdays = ['søndag', 'mandag', 'tirsdag', 'onsdag', 'torsdag', 'fredag', 'lørdag'];
     const ordinals = ['første', 'andre', 'tredje', 'fjerde', 'femte', 'sjette', 'sjuende', 'åttende', 'niende', 'tiende'];
     const numberWords = ['en', 'to', 'tre', 'fire', 'fem', 'seks', 'sju', 'åtte', 'ni', 'ti'];
     const yearWords = ['elleve', 'tolv', 'tretten', 'fjorten', 'femten', 'seksten', 'sytten', 'atten', 'nitten', 'tjue', 'tretti', 'førti', 'femti', 'seksti', 'sytti', 'åtti', 'nitti', 'hundre', 'tusen', 'og'];
     expect(missingByCard(cards, notes, known(['januar']), () => [], () => [])).toEqual(new Map([
-      ['c1', ['2 more month names', 'number words', '10 more day ordinals']],
-      ['c2', ['2 more month names', 'weekday names', 'hundre', 'tusen', 'numbers 11 to 19', 'tens', 'og']],
+      ['c1', ['2 more month names', '10 more of the number words', '10 more day ordinals']],
+      ['c2', ['2 more month names', 'weekday names', 'hundre', 'tusen', '9 more of the numbers 11 to 19', '8 more of the tens', 'og']],
     ]));
     expect(asks[0]).toBe('Norsk');
     expect(missingByCard(cards, notes, known([...months, ...numberWords, ...ordinals.slice(0, 4)]), () => [], () => [])).toEqual(new Map([
       ['c1', ['6 more day ordinals']],
-      ['c2', ['weekday names', 'hundre', 'tusen', 'numbers 11 to 19', 'tens', 'og']],
+      ['c2', ['weekday names', 'hundre', 'tusen', '9 more of the numbers 11 to 19', '8 more of the tens', 'og']],
     ]));
+    // Eight of the ten number words settled is enough, once the other two have been started.
+    const eight = [...months, ...numberWords.slice(0, 8), ...ordinals];
+    expect(missingByCard(cards, notes, known(eight, [...months, ...numberWords, ...ordinals]), () => [], () => []).has('c1')).toBe(false);
+    expect(missingByCard(cards, notes, known(eight), () => [], () => []).get('c1')).toEqual(['2 more of the number words']);
     expect(missingByCard(cards, notes, known([...months, ...numberWords, ...ordinals, ...weekdays, ...yearWords]), () => [], () => [])).toEqual(new Map());
   });
 
@@ -680,7 +684,7 @@ describe('skill steps that wait for words', () => {
     const norwegian = knownHeadwords(all as never, cards, skillLanguageDeck('Norsk::Skills'));
     expect(norwegian).toEqual(['januar']);
     const skillNote = note('k', 'Norsk::Skills', '', ['skill', 'skill::drill::dates-day', 'skill::lang::nb']);
-    expect(missingByCard([{ id: 'c', noteId: 'k' }], new Map([['k', skillNote]]), knownIn(all as never, cards), () => [], () => [])).toEqual(new Map([['c', ['2 more month names', 'number words', '10 more day ordinals']]]));
+    expect(missingByCard([{ id: 'c', noteId: 'k' }], new Map([['k', skillNote]]), knownIn(all as never, cards), () => [], () => [])).toEqual(new Map([['c', ['2 more month names', '10 more of the number words', '10 more day ordinals']]]));
     expect(skillLanguageDeck('A::B::Skills')).toBe('A::B');
     expect(skillLanguageDeck('A::B')).toBe('A::B');
   });
@@ -957,9 +961,9 @@ describe('Sentence frames skill cards', () => {
     const few = [place('1', 'ธนาคาร', 'bank'), place('2', 'ตลาด', 'market')];
     for (const n of few) all.set(n.id, n);
     const cs = few.map((n) => settled(n.id));
-    expect(missingByCard([{ id: 'c', noteId: 'k' }], all as never, () => [], fillersIn(few as never, cs as never), () => [])).toEqual(new Map([['c', ['3 more place words']]]));
+    expect(missingByCard([{ id: 'c', noteId: 'k' }], all as never, () => ({ settled: [], started: [] }), fillersIn(few as never, cs as never), () => [])).toEqual(new Map([['c', ['3 more place words']]]));
     const more = [...few, ...['3', '4', '5'].map((i) => place(i, `w${i}`, `m${i}`))];
-    expect(missingByCard([{ id: 'c', noteId: 'k' }], all as never, () => [], fillersIn(more as never, more.map((n) => settled(n.id)) as never), () => []).size).toBe(0);
+    expect(missingByCard([{ id: 'c', noteId: 'k' }], all as never, () => ({ settled: [], started: [] }), fillersIn(more as never, more.map((n) => settled(n.id)) as never), () => []).size).toBe(0);
   });
 
   it('releases frames a couple at a time, in course order, as the ones started take their place', () => {
@@ -1012,11 +1016,11 @@ describe('Sentence frames skill cards', () => {
     const two = four.slice(0, 2);
     const run = (words: typeof four, suspended: boolean | undefined) => {
       const all = new Map<string, unknown>([['k', skill], ...words.map((n) => [n.id, n] as [string, unknown])]);
-      return missingByCard([{ id: 'c', noteId: 'k', suspended }], all as never, () => [], fillersIn(words as never, words.map((n) => settled(n.id)) as never), () => []);
+      return missingByCard([{ id: 'c', noteId: 'k', suspended }], all as never, () => ({ settled: [], started: [] }), fillersIn(words as never, words.map((n) => settled(n.id)) as never), () => []);
     };
     // Four words: a waiting card needs five, a running one keeps going.
-    expect(run(four, true)).toEqual(new Map([['c', ['1 more place words']]]));
-    expect(run(four, undefined)).toEqual(new Map([['c', ['1 more place words']]]));
+    expect(run(four, true)).toEqual(new Map([['c', ['1 more place word']]]));
+    expect(run(four, undefined)).toEqual(new Map([['c', ['1 more place word']]]));
     expect(run(four, false).size).toBe(0);
     // Two words is under a round: it is held back, and told how many more bring it to release.
     expect(run(two, false)).toEqual(new Map([['c', ['3 more place words']]]));

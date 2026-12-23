@@ -174,8 +174,8 @@ export const POLISH_FRAMES: Readonly<Record<string, FramePattern>> = {
   'wish-you': { text: 'Życzę ci _', lesson: '**Życzyć** takes the genitive for what you wish: **Życzę ci szczęścia** (**szczęście** becomes **szczęścia**).', form: 'genitive · singular' },
   // The frame's English names Thai; asked in Polish it is the same question about Polish.
   'call-in-thai': { text: 'Jak się mówi po polsku _?', lesson: '**Jak się mówi po polsku** asks how to say something in Polish. **Po polsku** means "in Polish".', english: 'What do you call the {} in Polish?' },
-  'just': { text: 'On właśnie _', lesson: '**Właśnie** plus the past tense means "just did": **On właśnie wyszedł**. The past tense changes with gender: **ona właśnie wyszła**.', english: "He's just {}.", form: 'past · on' },
-  'almost': { text: 'On prawie _', lesson: '**Prawie** plus the past tense means "almost did": **On prawie upadł**. The past tense changes with gender: **ona prawie upadła**.', english: "He's almost {}.", form: 'past · on' },
+  'just': { text: 'On właśnie _', lesson: '**Właśnie** plus the past tense means "just did": **On właśnie wyszedł**. The past tense changes with gender: **ona właśnie wyszła**.', english: "He's just {}.", form: 'past · on', aspect: 'perfective' },
+  'almost': { text: 'On prawie _', lesson: '**Prawie** plus the past tense means "almost did": **On prawie upadł**. The past tense changes with gender: **ona prawie upadła**.', english: "He's almost {}.", form: 'past · on', aspect: 'perfective' },
 };
 
 // After a modal the infinitive has no å, as in Jeg kan komme.

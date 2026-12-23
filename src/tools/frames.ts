@@ -5,6 +5,7 @@ import { leadingArticle, type Gender } from '../core/gender';
 import type { Speaker } from '../core/speaker';
 import { inFormOf, type EnglishForm } from './englishVerbs';
 import { afterPreposition, nounPhrase, type EnglishNoun, type NounNumber } from './englishNouns';
+import { oddNoun, oddVerb } from './oddPairs';
 import { FRENCH_FRAMES, GERMAN_FRAMES, NORWEGIAN_FRAMES, POLISH_FRAMES, SPANISH_FRAMES } from './latin/frames';
 import { GREEK_FRAMES } from './greek/frames';
 import { pickOther } from './random';
@@ -604,9 +605,9 @@ const HELPER_FORMS: readonly string[] = [PERFECT_FORM, 'progressive · gerund'];
  */
 export const reflexiveVerb = (text: string): boolean => /^(?:se |s'|sich )|^\S*[aeií]rse(?: |$)/.test(text);
 
-/** The words of `fillers` that fit a slot taking `slot`: of its kind, with the form it asks for (or the classifier it counts with), not one the pattern skips, not a name where it takes none, not a reflexive verb after a helper verb, not a verb that takes an object where the pattern has no sentence for one, and with a gender the pattern has a sentence for when its words agree. A noun also needs its `en::` tag, and to read as English there (`slotEnglish`). A pattern with `names` takes those and none of `fillers`, so a caller asking which of the words given fit skips it. */
+/** The words of `fillers` that fit a slot taking `slot`: of its kind, with the form it asks for (or the classifier it counts with), not one the pattern skips, not a name where it takes none, not a reflexive verb after a helper verb, not a verb that takes an object where the pattern has no sentence for one, and with a gender the pattern has a sentence for when its words agree. A noun also needs its `en::` tag, to read as English there (`slotEnglish`), and to make sense there (`oddTogether`). A pattern with `names` takes those and none of `fillers`, so a caller asking which of the words given fit skips it. */
 export const fillersFor = (fillers: readonly FrameFiller[], saying: Pick<FrameSaying, 'slot' | 'form' | 'english' | 'inflect'> & Partial<Pick<FrameSaying, 'verb'>> & { pattern: Pick<FramePattern, 'skip' | 'genders' | 'aspect' | 'counted' | 'withObject' | 'names' | 'commonNouns'> }): FrameFiller[] =>
-  saying.pattern.names?.map((n): FrameFiller => ({ id: `name:${n.text}`, text: n.text, ...(n.roman ? { roman: n.roman } : {}), meaning: n.english ?? n.text, categories: ['person'], noun: 'name' })) ?? fillers.filter((f) => f.categories.some((c) => saying.slot.includes(c)) && sayableInEnglish(f, saying) && (!saying.form || !!f.forms?.[saying.form]) && !saying.pattern.skip?.includes(f.text)
+  saying.pattern.names?.map((n): FrameFiller => ({ id: `name:${n.text}`, text: n.text, ...(n.roman ? { roman: n.roman } : {}), meaning: n.english ?? n.text, categories: ['person'], noun: 'name' })) ?? fillers.filter((f) => f.categories.some((c) => saying.slot.includes(c)) && sayableInEnglish(f, saying) && !oddTogether(f, saying) && (!saying.form || !!f.forms?.[saying.form]) && !saying.pattern.skip?.includes(f.text)
     && !(saying.pattern.commonNouns && f.noun === 'name')
     && !(f.transitive && saying.verb && !saying.pattern.withObject)
     && (!saying.pattern.counted || !!f.classifier)
@@ -718,6 +719,14 @@ function slotEnglish(f: FrameFiller, saying: SlotSaying): { slot: RegExp; text: 
 const bareSense = (sense: string): string => sense.replace(/\s*\([^()]*\)/g, '').trim() || sense;
 
 const sayableInEnglish = (f: FrameFiller, saying: SlotSaying): boolean => slotEnglish(f, saying) !== undefined;
+
+/** Whether the word is of the slot's kind and still makes nonsense of the sentence ("How much is the sun?", oddPairs.ts). */
+function oddTogether(f: FrameFiller, saying: SlotSaying): boolean {
+  const sense = firstSense(f.meaning);
+  if (verbMeaning(sense)) return !!saying.verb && oddVerb(saying.english, sense, !!f.transitive, saying.inflect === 'gerund');
+  const matched = f.categories.filter((c) => saying.slot.includes(c));
+  return matched.some((c) => NOUN_CATEGORIES.includes(c)) && oddNoun(saying.english, sense, matched.every((c) => c === 'thing'));
+}
 
 /** A verb whose last word is part of it, not a preposition waiting for something: "check in" is not "check". */
 const PHRASAL_VERBS = /^(?:(?:check|log|sign|move|come|drop|fill|hand|go|give|stay|get|sleep|plug|turn) in|(?:turn|put|try|switch|hold|carry|keep|get|log|move|go|come) on)$/;

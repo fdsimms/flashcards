@@ -1,9 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Language } from '../../src/reader/api';
 import { DRILL_STEPS, isOwnRound, drawQuestion, drillAnswer, hasDrills, type DrillQuestion, type DrillStep } from '../../src/tools/skills';
-import {
-  DIGIT_WORDS, groupWords, knownDays, knownMonths, MIN_MONTHS, MIN_ORDINALS, MONTH_MEANINGS, MONTH_WORDS, ORDINAL_DAY_WORDS, SKILL_WORD_NOTE_TYPE, stepNeeds, stillNeeded, WEEKDAY_MEANINGS, WEEKDAY_WORDS, WORD_SETS, wordDrafts,
-} from '../../src/tools/skillWords';
+import { DIGIT_WORDS, groupWords, knownDays, knownMonths, MIN_MONTHS, MIN_ORDINALS, MONTH_MEANINGS, MONTH_WORDS, moreWords, mostOf, ORDINAL_DAY_WORDS, SKILL_WORD_NOTE_TYPE, stepNeeds, stillNeeded, WEEKDAY_MEANINGS, WEEKDAY_WORDS, WORD_SETS, wordDrafts } from '../../src/tools/skillWords';
 import { weekdayOf } from '../../src/tools/date';
 import { nichiWord } from '../../src/tools/japanese/numbers';
 import { DATE_SAYERS } from '../../src/tools/tools';
@@ -240,7 +238,7 @@ describe('writing the words as notes', () => {
 
 describe('what a drill step waits for', () => {
   it('is a few months for the first dates step, and all the weekdays as well after it', () => {
-    expect(stepNeeds('dates-day', 'nb').map((n) => [n.label, n.min])).toEqual([['month names', MIN_MONTHS], ['number words', 10], ['day ordinals', MIN_ORDINALS]]);
+    expect(stepNeeds('dates-day', 'nb').map((n) => [n.label, n.min])).toEqual([['month names', MIN_MONTHS], ['number words', 8], ['day ordinals', MIN_ORDINALS]]);
     expect(stepNeeds('dates-day', 'en')).toEqual([]);
     expect(stepNeeds('dates-weekday', 'nb').map((n) => [n.label, n.min])).toEqual([['month names', MIN_MONTHS], ['weekday names', 7]]);
     expect(stepNeeds('dates-day', 'es').map((n) => n.label)).toEqual(['month names', 'number words', 'of', 'first']);
@@ -249,7 +247,7 @@ describe('what a drill step waits for', () => {
 
   it('is the number words, half, a quarter, the currency, a hundred and a thousand for the steps that say them', () => {
     const words = (step: string, l: Language) => stepNeeds(step, l).map((n) => n.words.join(' '));
-    expect(stepNeeds('numbers-10', 'nb').map((n) => [n.label, n.min])).toEqual([['number words', 10]]);
+    expect(stepNeeds('numbers-10', 'nb').map((n) => [n.label, n.min])).toEqual([['number words', 8]]);
     expect(words('numbers-999', 'th')).toEqual(['ร้อย']);
     expect(words('money-10000', 'pl')).toEqual(['tysiąc']);
     expect(words('money-1000', 'nb')).toEqual(['hundre', 'tusen', 'og']);
@@ -276,11 +274,35 @@ describe('what a drill step waits for', () => {
 
   it('says what is still missing, or nothing once there is enough', () => {
     const [months, weekdays] = stepNeeds('dates-weekday', 'nb');
-    expect(stillNeeded(months, ['januar'])).toBe('2 more month names');
-    expect(stillNeeded(months, ['januar', 'februar', 'mars'])).toBeUndefined();
-    expect(stillNeeded(weekdays, ['mandag'])).toBe('weekday names');
-    expect(stillNeeded(weekdays, WEEKDAY_WORDS.nb!.slice())).toBeUndefined();
+    const known = (settled: string[], started = settled) => ({ settled, started });
+    expect(stillNeeded(months, known(['januar']))).toBe('2 more month names');
+    expect(stillNeeded(months, known(['januar', 'mars']))).toBe('1 more month name');
+    expect(stillNeeded(months, known(['januar', 'februar', 'mars']))).toBeUndefined();
+    expect(stillNeeded(weekdays, known(['mandag']))).toBe('weekday names');
+    expect(stillNeeded(weekdays, known(WEEKDAY_WORDS.nb!.slice()))).toBeUndefined();
     const [hundred] = stepNeeds('numbers-999', 'nb');
-    expect(stillNeeded(hundred, ['hund'])).toBe('hundre');
+    expect(stillNeeded(hundred, known(['hund']))).toBe('hundre');
+  });
+
+  it('needs most of a set of numbers settled, and the rest started, so a drill never asks for one never seen', () => {
+    const known = (settled: string[], started = settled) => ({ settled, started });
+    const [digits] = stepNeeds('numbers-10', 'pl');
+    const words = DIGIT_WORDS.pl!.slice();
+    expect(digits.min).toBe(8);
+    expect(stillNeeded(digits, known(words.slice(0, 8), words))).toBeUndefined();
+    expect(stillNeeded(digits, known(words.slice(0, 7), words))).toBe('1 more of the number words');
+    expect(stillNeeded(digits, known(words.slice(0, 8), words.slice(0, 9)))).toBe('1 more of the number words');
+    expect([10, 9, 8, 6, 4].map(mostOf)).toEqual([8, 8, 7, 5, 4]);
+    // The days of the week in order are asked from the whole week.
+    expect(stepNeeds('order-weekdays', 'pl')[0].min).toBe(7);
+    expect(stepNeeds('order-weekdays', 'pl')[0].allStarted).toBeUndefined();
+  });
+});
+
+describe('moreWords', () => {
+  it('says one word as one', () => {
+    expect(moreWords(3, 'month names')).toBe('3 more month names');
+    expect(moreWords(1, 'month names')).toBe('1 more month name');
+    expect(moreWords(1, 'words for a wish (health, luck, success)')).toBe('1 more word for a wish (health, luck, success)');
   });
 });
