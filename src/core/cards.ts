@@ -306,8 +306,11 @@ export function cuesAspect(note: Note): Aspect | undefined {
   return htmlToText(note.fields.PartOfSpeech ?? '').trim().toLowerCase() === 'verb' ? noteAspect(note) : undefined;
 }
 
-/** The line under a Russian or Polish verb's reverse front: which aspect the answer is. */
-export const ASPECT_CUE: Record<Aspect, string> = { perfective: 'Perfective', imperfective: 'Imperfective' };
+/** What heads a Russian or Polish verb's reverse front: which aspect the answer is, and what that aspect means. */
+export const ASPECT_CUE: Record<Aspect, { name: string; gloss: string }> = {
+  perfective: { name: 'Perfective', gloss: 'one whole action, done' },
+  imperfective: { name: 'Imperfective', gloss: 'ongoing, repeated or habitual' },
+};
 
 export function countedExample(entry: string, counter: string): string {
   return `${entry === counter ? '' : entry}${THAI_COUNT_NUMBER}${counter}`;
@@ -461,6 +464,10 @@ function renderOmnilanguage(note: Note, kind: CardKind, wanted?: string): Render
     // A noun's gender, for the screen to underline the English in when the learner turned that on (Settings, Decks and cards).
     const cue = genderOf(t(note, 'Gender'));
     const genderCue = cue ? { genderCue: cue } : {};
+    // A Russian or Polish verb's aspect (czytać or przeczytać, both "to read"): the pair share a meaning, and the
+    // synonym line below can't name one that contains the other, so the front says which of the two is wanted,
+    // ahead of the meaning, so it's read before the word is recalled.
+    if (aspect && cuesAspect(note)) pushIf(front, ASPECT_CUE[aspect].name, undefined, undefined, undefined, { role: 'aspect', aspect, detail: ASPECT_CUE[aspect].gloss });
     if (picture) {
       pushPicture(front);
       pushIf(front, asked, undefined, undefined, SHOW_MEANING, genderCue);
@@ -473,9 +480,6 @@ function renderOmnilanguage(note: Note, kind: CardKind, wanted?: string): Render
     if (noun) pushIf(front, noun.asks.map((a) => `${a.label}: ${a.blank}`).join('\n'), undefined, undefined, undefined, { role: 'asks', rows: noun.asks.map((a) => ({ label: a.label, value: a.blank })) });
     // Which of the words with this meaning is wanted (synonyms.ts), so the other one isn't marked wrong.
     pushIf(front, wanted ?? '', undefined, undefined, undefined, { role: 'wanted' });
-    // A Russian or Polish verb's aspect (czytać or przeczytać, both "to read"): the pair share a meaning, and the
-    // synonym line above can't name one that contains the other, so the front says which of the two is wanted.
-    if (aspect && cuesAspect(note)) pushIf(front, ASPECT_CUE[aspect], undefined, undefined, undefined, { role: 'wanted', aspect });
     pushIf(front, maskWord(t(note, 'LeechHint'), entry), undefined);
     // The word is the answer, so it's shown with its stress mark where the note has one, and a noun with what the
     // front asked of it on the same line: its article, plural, genitive or classifier (nounAnswer.ts).
