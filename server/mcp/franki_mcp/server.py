@@ -10,7 +10,7 @@ from mcp.server.mcpserver import MCPServer
 from franki_speech.commons import Commons
 
 from . import audits as audits_module
-from . import agent_skills, crams, forms, frames, frequency, known_words, lint, media, native, pronunciation, skills, stress, tiers, tools, week
+from . import agent_skills, crams, forms, frames, frequency, known_words, leveling, lint, media, native, pronunciation, skills, stress, tiers, tools, week
 from . import reader as reader_tools
 from .audits import AuditStore
 from .collection import CollectionManager, unsynced
@@ -58,6 +58,7 @@ def build_server(cm: CollectionManager, speech: SpeechClient | None = None, unim
     tools.register(server, cm, speech, client, downloads, recorder, store)
     audits_module.register(server, cm, store, client)
     native.register(server, cm, recorder)
+    leveling.register(server, cm)
     # Wiktionary's inflection tables, kept beside the collection's folder.
     tables = unimorph or forms.UniMorph(cm.path.parent.parent / "unimorph")
     forms.register(server, cm, tables, client)

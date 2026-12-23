@@ -265,6 +265,12 @@ describe('cards', () => {
     expect(back({ Classifier: 'ซอง' }).find((b) => b.role === 'counting')?.rows).toEqual([{ label: 'ซอง', value: 'หนังสือสองซอง' }]);
     // A word that counts itself is shown as "two times", not with its own noun in front.
     expect(back({ Entry: 'ครั้ง', Classifier: 'ครั้ง' }).find((b) => b.role === 'counting')?.rows?.map((r) => r.value)).toEqual(['สองครั้ง']);
+    // Such a word is marked, with or without a description of what it counts, so the box can say so. No other word is.
+    const itself = (over: Record<string, string>) => back(over).find((b) => b.role === 'counting')?.rows?.map((r) => r.itself);
+    expect(itself({ Entry: 'แบบ', Classifier: 'แบบ' })).toEqual([true]);
+    expect(itself({ Entry: 'เดือน', Classifier: 'เดือน' })).toEqual([true]);
+    expect(itself({ Entry: 'คน', Classifier: 'คน, ท่าน' })).toEqual([true, undefined]);
+    expect(itself({ Entry: 'โรงพยาบาล', Classifier: 'แห่ง' })).toEqual([undefined]);
     expect(back({ Entry: 'โรงพยาบาล', Classifier: 'แห่ง' }).some((b) => b.role === 'grammar')).toBe(false);
     // Several counting words each get a line; the other forms stay in the Grammar box.
     const several = back({ Classifier: 'ตัว, คัน', Plural: 'x' });
