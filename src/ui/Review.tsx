@@ -65,7 +65,7 @@ import { textScale } from '../reader/fonts';
 import { CardWebView } from './CardWebView';
 import { FaceWarmup } from './FaceWarmup';
 import { warmupText } from '../core/faceWarmup';
-import { Side } from './CardSide';
+import { Side, useCardEdge } from './CardSide';
 import { CardStateChips } from './CardStateChips';
 import { cueLanguageFor } from '../core/languageCue';
 import { LanguageCue } from './LanguageCue';
@@ -776,6 +776,7 @@ export function Review({ repo, deck, onAnswered, practice, StepsList, suggestHin
   const senseMarks = useSenseMarks(showing, rendered, current ? misses.log.get(current.id) : undefined, current ? answeredSince(misses.times.get(current.id), sessionStart.current) : false);
   // The card's word with its reading over its kanji once the answer shows (Settings, Furigana), whichever side it's on.
   const wordRuns = rendered ? cardWordRuns([...rendered.front.blocks, ...rendered.back.blocks], furigana) : null;
+  const cardEdge = useCardEdge(rendered?.front);
   // The fuzz seed and load balancer for answering the current card, as Anki has them: the buttons show what an answer does.
   const baseContext = (card: Card, when: Date, params = cardParams): AnswerContext => {
     const seed = fuzzSeed(card.ankiId, card.sched.reps) ?? BigInt.asUintN(64, fnvHash(card.id) + BigInt(card.sched.reps));
@@ -1510,7 +1511,7 @@ export function Review({ repo, deck, onAnswered, practice, StepsList, suggestHin
     settings: cardParams?.autoAdvance,
     sideKey: showing ? `${showing}:${revealed ? 'answer' : 'question'}` : undefined,
     revealed,
-    paused: !!sheet || !!missCover.shown,
+    paused: !!sheet || !!missCover.shown || !!skill.lesson,
     // A recording, the phone's voice, or a template card's sound; a short gap between one sound and the next counts as playing.
     audioPlaying: async () => !!player.current?.playing || pageSound.current.playing || Date.now() - pageSound.current.endedAt < 400 || Speech.isSpeakingAsync(),
     onShowAnswer: () => autoActs.current.showAnswer(),
@@ -1780,7 +1781,10 @@ export function Review({ repo, deck, onAnswered, practice, StepsList, suggestHin
   // The front of a card that asks for the word first, before anything is typed (ReviewAsk.tsx).
   const askingFirst = asks && !revealed && !typing;
   const spokenLanguage = rendered?.speechLang ? languageName(rendered.speechLang.split('-')[0]) : 'the word';
-  const footer = revealed && returned ? (
+  // A frame's lesson opened from the answer ends with Back to the card, in the rating buttons' place.
+  const footer = revealed && drill?.step.group === 'frames' && skill.lesson ? (
+    <SkillDrillFooter skill={skill} onFinished={reveal} say={sayPhrase} keyboardUp={keyboard > 0} />
+  ) : revealed && returned ? (
     <Reveal rise={6} style={{ flexDirection: 'row', gap: space.s }}>
       {([{ r: 1, label: 'Missed it', color: c.again }, { r: 3, label: 'Got it', color: c.good }] as const).map((b) => (
         <Tappable
@@ -2260,7 +2264,7 @@ export function Review({ repo, deck, onAnswered, practice, StepsList, suggestHin
         <View style={{ flex: 1 }}>
         {/* Lays the back's faces out while the front shows, so the flip doesn't pay for loading them (src/core/faceWarmup.ts). */}
         {revealed ? null : <FaceWarmup font={cardFont} text={warmupText(rendered.back.blocks)} />}
-        <SwipeCard enabled={swipeOn && revealed && !fieldEdit.editing && !board.on && swipeShown.length > 0} language={cardLanguage} cardKey={`${current.id}:${turn}`} shown={swipeShown} words={swipeWords} motion={cardMotion} onRate={onSwipe}>
+        <SwipeCard edge={cardEdge} enabled={swipeOn && revealed && !fieldEdit.editing && !board.on && swipeShown.length > 0} language={cardLanguage} cardKey={`${current.id}:${turn}`} shown={swipeShown} words={swipeWords} motion={cardMotion} onRate={onSwipe}>
           {/* Tapping the card does what its third is set to (showing the answer, by default). Not an accessibility element itself: the card's text stays readable, and Show answer is the control VoiceOver uses. */}
           <Pressable ref={cardBox} accessible={false} disabled={revealed && answerTapsOff} onLayout={measureCard} onPress={(e) => tapAt(cardFrame.current.width ? (e.nativeEvent.pageX - cardFrame.current.x) / cardFrame.current.width : 0.5)} style={{ flex: 1 }}>
           <ScrollView {...cardScroll.scrollProps} scrollIndicatorInsets={playButtonScrollInsets(!!playbackFor(rendered, revealed) && !quiet.active)} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: space.xl, paddingTop: space.xxl + space.xl, paddingBottom: (playbackFor(rendered, revealed) && !quiet.active ? PLAY_BUTTON_CLEARANCE : space.xl) + (fieldEdit.editing || hookFocused ? cardScroll.bottomPadding : 0), gap: space.xl, flexGrow: 1, justifyContent: 'center', width: '100%', maxWidth: READABLE_WIDTH, alignSelf: 'center' }}>
