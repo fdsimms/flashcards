@@ -421,8 +421,10 @@ def _kaikki_greek(forms: list[tuple[str, set[str]]], voice: str = "") -> Forms:
             if not whole:
                 out.append((f"θα {form}", frozenset({"V", "PFV", "FUT", *person})))
                 out.append((f"να {form}", frozenset({"V", "PFV", "SBJV", *person})))
-        elif not whole and {"imperfective", "imperfect"} <= tags:
-            out.append((form, frozenset({"V", "PFV", "PST", *person})))
+        elif {"imperfective", "imperfect"} <= tags:
+            out.append((form, frozenset({"V", "IPFV", "PST", *person})))
+            if not whole:
+                out.append((form, frozenset({"V", "PFV", "PST", *person})))
         elif {"perfective", "past"} <= tags:
             out.append((form, frozenset({"V", "PFV", "PST", *person})))
         elif {"perfective", "dependent"} <= tags:
@@ -636,11 +638,12 @@ TABLES: dict[str, Language] = {
         _imperative("du", "IMP;SG;2"),
     ), noun_tables=_cases(GERMAN_CASES), determiners=frozenset({"der", "die", "das"}), kaikki="German",
         kaikki_verbs=("German", _kaikki_german), separable=True),
-    # The past is the aorist (έγραψα), and the future and subjunctive are the ones made from its stem (θα γράψω, να γράψω),
+    # The past is the aorist (έγραψα), the imperfect its own lines (έγραφα), and the future and subjunctive are the ones made from its stem (θα γράψω, να γράψω),
     # written with their θα and να as UniMorph has them. UniMorph has about a thousand Greek verbs.
     "greek": Language("ell", tables=(
         _persons("present", "IPFV;PRS", GREEK_PERSONS),
         _persons("past", "PFV;PST", GREEK_PERSONS),
+        _persons("imperfect", "IPFV;PST", GREEK_PERSONS),
         _persons("future", "PFV;FUT", GREEK_PERSONS),
         _persons("subjunctive", "PFV;SBJV", GREEK_PERSONS),
         # With their έχω and είχα, as UniMorph has them (έχω γράψει, είχα γράψει).

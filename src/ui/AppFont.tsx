@@ -1,6 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { StyleSheet, View, type TextStyle } from 'react-native';
 import { availableFont, availableFonts } from '../core/fontDownloads';
+import { englishRuns } from '../core/englishRuns';
 import { DEFAULT_FONT_SETTINGS, languageChoice, launchFont, resolveFontFace, type AppFont, type FontSettings } from '../core/fonts';
 import type { Repo } from '../db/repo';
 import { useFontDownloads, type FontDownloads } from './useFontDownloads';
@@ -33,9 +34,22 @@ const InheritedWeight = createContext<TextStyle['fontWeight']>(undefined);
 /** How much bigger or smaller than its own size a `Text` draws, inside a card (`CardFontScope`'s `scale`). */
 const TextScale = createContext(1);
 const LanguageFonts = createContext<{ settings: FontSettings; installed: ReadonlySet<AppFont> } | null>(null);
+/** Inside a card, the font its Latin letters take (Settings, Font, "English on Thai cards"); undefined is the card's own. */
+const EnglishFont = createContext<AppFont | undefined>(undefined);
 
 type Props = { style?: unknown; children?: React.ReactNode; [key: string]: unknown };
 let patched = false;
+
+/** `children` with each Latin run of its strings wrapped in the English face. Elements are left: a nested `Text` does its own. */
+function withEnglish(Base: React.ComponentType<Props>, children: React.ReactNode, english: AppFont, weight: TextStyle['fontWeight']): React.ReactNode {
+  const face = resolveFontFace(english, weight);
+  // `System` by name, and a face with `normal`: a nested Text otherwise keeps its parent's family and weight.
+  const style: TextStyle = face ? { fontFamily: face, fontWeight: 'normal' } : { fontFamily: 'System', fontWeight: weight ?? 'normal' };
+  return React.Children.map(children, (child) => {
+    if (typeof child !== 'string') return child;
+    return englishRuns(child).map((run, i) => (run.latin ? <Base key={i} style={style}>{run.text}</Base> : run.text));
+  });
+}
 
 /** `props` with the style's `fontSize` and `lineHeight` multiplied, so a card's text grows with its Text size. */
 function scaledProps(props: Props, scale: number): Props {
@@ -64,16 +78,20 @@ function applyPatch() {
       const chosen = languageFonts && typeof tag === 'string' ? languageChoice(languageFonts.settings, tag) : undefined;
       const font = chosen ? availableFont(chosen, languageFonts!.installed) : scoped;
       const inherited = useContext(InheritedWeight);
+      const englishFont = useContext(EnglishFont);
+      const english = isText ? englishFont : undefined;
       // The system font is the default: pass straight through, with no flatten and no extra style.
-      if (font === 'system') return <Base {...props} />;
+      if (font === 'system' && !english) return <Base {...props} />;
       const flat = StyleSheet.flatten(props.style as TextStyle) ?? {};
       // Any opinion about the family stands (Prompt for loopless Thai). `in`, because `fontFamily: undefined` is one too.
       if ('fontFamily' in flat) return <Base {...props} />;
       const weight = flat.fontWeight ?? inherited;
       const fontFamily = resolveFontFace(font, weight);
-      if (!fontFamily) return <Base {...props} />;
+      const children = english ? withEnglish(Base, props.children, english, weight) : props.children;
       // The face is the weight: with `fontWeight` left on, iOS would fake a bold over a bold face.
-      const text = <Base {...props} style={[props.style, { fontFamily, fontWeight: undefined }]} />;
+      const text = fontFamily
+        ? <Base {...props} style={[props.style, { fontFamily, fontWeight: undefined }]}>{children}</Base>
+        : <Base {...props}>{children}</Base>;
       return isText && flat.fontWeight !== undefined ? <InheritedWeight.Provider value={flat.fontWeight}>{text}</InheritedWeight.Provider> : text;
     };
     Object.assign(WithFont, Base); // statics (TextInput.State)
@@ -174,11 +192,20 @@ function usable(s: FontSettings, installed: ReadonlySet<AppFont>): FontSettings 
  * The language fonts are off inside it: `font` already weighs the language's choice below the deck's own (Review's `fontOf`), and text marked
  * `accessibilityLanguage` would otherwise take the language's font over a deck's.
  */
-export function CardFontScope({ font, scale = 1, children }: { font: AppFont; /** The reader's Text size as a multiplier (`textScale`): what the card's text is drawn at, over its own sizes. */ scale?: number; children: React.ReactNode }) {
+export function CardFontScope({ font, english, scale = 1, children }: {
+  font: AppFont;
+  /** The font for the card's English, when it has one of its own (Review's `englishOf`). */
+  english: AppFont | undefined;
+  /** The reader's Text size as a multiplier (`textScale`): what the card's text is drawn at, over its own sizes. */
+  scale?: number;
+  children: React.ReactNode;
+}) {
   return (
     <FontContext.Provider value={font}>
       <LanguageFonts.Provider value={null}>
-        <TextScale.Provider value={scale}>{children}</TextScale.Provider>
+        <EnglishFont.Provider value={english === font ? undefined : english}>
+          <TextScale.Provider value={scale}>{children}</TextScale.Provider>
+        </EnglishFont.Provider>
       </LanguageFonts.Provider>
     </FontContext.Provider>
   );

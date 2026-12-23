@@ -1,9 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { View } from 'react-native';
-import { ASPECT_MISS_RATING, aspectVerdict, type Aspect } from '../core/aspectCheck';
+import { ASPECT_MISS_RATING, aspectVerdict, partnerAspectLine, type Aspect } from '../core/aspectCheck';
+import type { Card, Note } from '../core/types';
 import { haptic } from './haptics';
 import { answerLook, Tappable, Text } from './kit';
-import { MIN_TAP, hairline, radius, space, type, useTheme } from './theme';
+import { MIN_TAP, aspectColor, hairline, radius, space, type, useTheme } from './theme';
 
 /**
  * Review's aspect check (src/core/aspectCheck.ts): the question and its two buttons in their own band
@@ -82,4 +83,11 @@ export function AspectQuestion({ check, revealed, inline = false }: { check: Ret
       </View>
     </View>
   );
+}
+
+/** Under a typed or spoken answer that was the verb in its other aspect: says so (`partnerAspectLine`). */
+export function AspectPartnerTyped({ note, card, answers, typed }: { note: Note; card: Pick<Card, 'kind'>; answers: readonly string[]; typed: string }) {
+  const c = useTheme();
+  const line = partnerAspectLine(note, card, answers, typed);
+  return line ? <Text style={{ ...type.subhead, color: aspectColor(c, line.aspect), textAlign: 'center' }}>{line.text}</Text> : null;
 }

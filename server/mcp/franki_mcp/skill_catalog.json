@@ -90,6 +90,7 @@
   "tense-ru-imperative",
   "tense-el-present",
   "tense-el-past",
+  "tense-el-imperfect",
   "tense-el-future",
   "tense-el-subjunctive",
   "tense-el-perfect",
@@ -471,6 +472,9 @@
   "frames-el-favorite",
   "frames-el-want-to",
   "frames-el-will-do",
+  "frames-el-was-doing",
+  "frames-el-used-to",
+  "frames-el-he-used-to",
   "frames-el-i-did",
   "frames-el-i-have",
   "frames-el-i-had",
@@ -585,6 +589,7 @@
   "grammar-el.past",
   "grammar-el.tha",
   "grammar-el.na",
+  "grammar-el.imperfect",
   "grammar-el.perfect",
   "grammar-el.pluperfect"
  ],
@@ -17200,11 +17205,21 @@
        "suspended": true
       },
       {
-       "front": "<div><b>Greek · Tenses: Past</b></div><div>Say three verbs from your deck in the past, each with a different person, then check them.</div>",
+       "front": "<div><b>Greek · Tenses: Simple past</b></div><div>Say three verbs from your deck in the simple past, each with a different person, then check them.</div>",
        "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
        "tags": [
         "skill",
         "skill::drill::tense-el-past",
+        "skill::lang::el"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Greek · Tenses: Imperfect</b></div><div>Say three verbs from your deck in the imperfect, each with a different person, then check them.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::tense-el-imperfect",
         "skill::lang::el"
        ],
        "suspended": true
