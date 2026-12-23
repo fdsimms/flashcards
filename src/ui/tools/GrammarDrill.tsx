@@ -19,6 +19,7 @@ import { keyboardPadding } from '../useKeyboardInset';
 import { useReservedKeyboard } from '../useReservedKeyboard';
 import { TranslationRow } from '../TranslationRow';
 import { TapSentence } from '../TapSentence';
+import { useGlossAhead } from '../useSentenceGloss';
 import { stopSpeechIfRunning, usePhoneSpeech } from '../usePhoneSpeech';
 import { Status } from './ToolScreen';
 import { useAnswerModeToolbar, type AnswerMode } from '../AnswerModeMenu';
@@ -98,6 +99,8 @@ export function GrammarDrill({ api, repo, points, count = DRILL_QUESTIONS, onDon
   const typing = !!live && !(mode === 'pick' || !live.typable) && answered.length <= index;
   const keyboard = useReservedKeyboard(typing ? String(index) : '', live ? promptSpeech(live) : undefined, false);
 
+  const asking = prompts?.[index];
+  useGlossAhead(asking ? promptLanguage(asking) : undefined, asking ? `${asking.before}${asking.middle}${asking.after}` : '', asking?.english ?? '');
   const title = points.length === 1 ? grammarPoint(points[0])?.name ?? 'Grammar' : 'Grammar';
   if (error) {
     return (

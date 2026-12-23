@@ -16,6 +16,7 @@ import { keyboardPadding } from './useKeyboardInset';
 import { useReservedKeyboard } from './useReservedKeyboard';
 import { TranslationRow } from './TranslationRow';
 import { TapSentence } from './TapSentence';
+import { useGlossAhead } from './useSentenceGloss';
 import { LANGUAGES } from '../reader/languages';
 import type { Language } from '../reader/api';
 import { stopSpeechIfRunning, usePhoneSpeech } from './usePhoneSpeech';
@@ -267,6 +268,7 @@ function Question({ prompt, reveal }: { prompt: FormPrompt; reveal?: string }) {
   const c = useTheme();
   const sentenceLanguage = (Object.keys(LANGUAGES) as Language[]).find((l) => LANGUAGES[l].speech === prompt.say?.lang);
   const asked = [prompt.group, prompt.label].filter(Boolean).join(' · ');
+  useGlossAhead(sentenceLanguage, prompt.sentence ? `${prompt.sentence.before}${prompt.answers[0]}${prompt.sentence.after}` : '', prompt.sentence?.translation ?? '');
   // The meaning is hidden until asked for: it can give the word away. The question is remounted for each prompt, so it hides again.
   const [showMeaning, setShowMeaning] = useState(false);
   return (

@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useLayoutEffect, useRef, useState } from 'react';
 import { PixelRatio, Pressable, View, type GestureResponderEvent, type TextStyle, type ViewInstance, type ViewProps } from 'react-native';
 import { Text } from './kit';
 import { furiganaRuns, hasRuby, shownRuns, type FuriganaSetting } from '../core/furigana';
@@ -78,6 +78,15 @@ export function CardSentence({ gloss, segments, style, furigana, center, classes
     next[i] = { ...old, ...patch };
     return next;
   });
+  // Measured before the first paint, so the dots are drawn in the same frame as the words: onLayout
+  // arrives after it, and only corrects these when the layout changes.
+  const units = useRef<(ViewInstance | null)[]>([]);
+  useLayoutEffect(() => {
+    units.current.forEach((unit, i) => {
+      const word = unit?.firstElementChild as ViewInstance | null | undefined;
+      if (unit && word?.offsetWidth) lay(i, { y: unit.offsetTop, width: word.offsetWidth });
+    });
+  }, [gloss.words]);
   const boxes: (Box | undefined)[] = pieces.map((_, i) => {
     const l = laid[i];
     return l && l.y !== undefined && l.width !== undefined ? { y: l.y, width: l.width } : undefined;
@@ -116,7 +125,7 @@ export function CardSentence({ gloss, segments, style, furigana, center, classes
         const ringed = tapped?.index === i;
         const part = select?.part(i) ?? null;
         return [(
-          <View key={i} onLayout={(e) => lay(i, { y: e.nativeEvent.layout.y })} style={{ flexDirection: 'row', alignItems: 'flex-end' }}>
+          <View key={i} ref={(v) => { units.current[i] = v; }} onLayout={(e) => lay(i, { y: e.nativeEvent.layout.y })} style={{ flexDirection: 'row', alignItems: 'flex-end' }}>
             <Pressable
               ref={select?.wordRef(piece.word)}
               onLayout={(e) => lay(i, { width: e.nativeEvent.layout.width })}

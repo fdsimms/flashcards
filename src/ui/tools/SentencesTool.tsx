@@ -19,6 +19,7 @@ import { TypedDiff } from '../TypedDiff';
 import { ListeningNote, SpeakButton } from '../SpeakButton';
 import { useSpokenAnswer } from '../useSpokenAnswer';
 import { TapSentence } from '../TapSentence';
+import { useGlossAhead } from '../useSentenceGloss';
 import type { ToolScreenProps } from './index';
 import { NeedsReadAndListen } from './NeedsReadAndListen';
 import { MarkButtons, PracticeCard, useSwipeSetting } from './PracticeCard';
@@ -117,6 +118,7 @@ export function SentencesTool({ tool, repo, readerApi, params }: ToolScreenProps
 
   const at = roundLine(round);
   const prompt = loaded && at !== undefined ? loaded.sentences[at] : undefined;
+  useGlossAhead(language, prompt?.sentence ?? '', prompt?.english ?? '');
   // Each sentence starts with an empty box.
   // The sentence can be spoken (Answer by speaking): what's heard fills the box.
   const spoken = useSpokenAnswer(LANGUAGES[language].speech, {
