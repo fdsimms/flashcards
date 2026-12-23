@@ -1034,7 +1034,9 @@ SenseContrast: only beside a Sense or a Meaning bracket that rules out an Englis
   note of its own. Empty when no single word covers the excluded sense.
 Context: one full sentence of 5 to 12 words in an everyday setting, at or below the word's level, with end
   punctuation. The word in <b></b> as the sentence spells it, both parts of a split verb (Franki highlights
-  what's bold). It should stop making sense if another word were swapped in.
+  what's bold). It should stop making sense if another word were swapped in. A word that names a technique or
+  style of language (anaphora, pun, tmesis, prolix) gets a sentence that does it, not one that defines it or
+  says where it's found: "We want <b>anaphora</b>, we want rhythm, we want applause."
 ContextTranslation: the sentence in natural American English, as a person would say it.
 ContextLiteral: only when the word-for-word reading differs from ContextTranslation in a way that teaches
   something about the sentence's structure ("Even though tired, still working." under "I keep working even
