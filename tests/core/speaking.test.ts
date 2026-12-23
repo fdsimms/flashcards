@@ -29,6 +29,25 @@ describe('recognitionLocale', () => {
 });
 
 describe('bestHeard', () => {
+  it('takes a number written as digits in words when those are the answer', () => {
+    expect(bestHeard(['16'], 'dieciséis', 'es-MX')).toBe('dieciséis');
+    expect(bestHeard(['16.'], 'dieciséis', 'es-MX')).toBe('dieciséis.');
+    expect(bestHeard(['21 años'], 'veintiún años', 'es-ES')).toBe('veintiún años');
+    expect(bestHeard(['1.000'], 'mil', 'es-ES')).toBe('mil');
+    expect(bestHeard(['16'], 'seize', 'fr-FR')).toBe('seize');
+    expect(bestHeard(['16'], 'sechzehn', 'de-DE')).toBe('sechzehn');
+    expect(bestHeard(['16'], 'δεκαέξι', 'el-GR')).toBe('δεκαέξι');
+    expect(bestHeard(['16'], ['十六', 'じゅうろく'], 'ja-JP')).toBe('十六');
+    expect(bestHeard(['16'], 'seksten', 'nb-NO')).toBe('seksten');
+    expect(bestHeard(['16'], 'szesnaście', 'pl-PL')).toBe('szesnaście');
+    expect(bestHeard(['16'], 'шестнадцать', 'ru-RU')).toBe('шестнадцать');
+    expect(bestHeard(['16'], 'สิบหก', 'th-TH')).toBe('สิบหก');
+  });
+  it('leaves digits as heard when the words are not the answer', () => {
+    expect(bestHeard(['15'], 'dieciséis', 'es-MX')).toBe('15');
+    expect(bestHeard(['1445'], 'las dos y cuarto', 'es-MX')).toBe('1445');
+    expect(bestHeard(['5512345678'], 'cero', 'es-MX')).toBe('5512345678');
+  });
   it('picks the guess closest to the answer', () => {
     expect(bestHeard(['espera', 'esperar', 'esperas'], 'esperar')).toBe('esperar');
     expect(bestHeard(['Esperar.', 'esperas'], 'esperar')).toBe('Esperar.');
