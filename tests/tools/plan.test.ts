@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
-  DEFAULT_PLAN_PREFS, EMPTY_PLAN_STATE, FOCUS_REF, checkRef, dayNumberOf, easyTextInput, easyTextItem, newWordsDone, parseCheckRef, parseUnitRef, unitRef, outcomeOf, parsePlanPrefs, parsePlanState, pickLanguage, planDay, recordDay, recordPlanDone, weekDots, withDone,
+  DEFAULT_PLAN_PREFS, EMPTY_PLAN_STATE, FOCUS_REF, TALK_REF, checkRef, dayNumberOf, easyTextInput, easyTextItem, newWordsDone, parseCheckRef, parseUnitRef, unitRef, outcomeOf, parsePlanPrefs, parsePlanState, pickLanguage, planDay, recordDay, recordPlanDone, weekDots, withDone,
   type PlanOffer, type PlanPrefs,
 } from '../../src/tools/plan';
+import { CHECK_PARTS } from '../../src/tools/unitCheck';
 
 const prefs = (over: Partial<PlanPrefs> = {}): PlanPrefs => ({ ...DEFAULT_PLAN_PREFS, ...over });
 const OFFER: PlanOffer = {
@@ -51,6 +52,21 @@ describe("Today's plan", () => {
     // Nothing on offer for a kind: it isn't planned.
     expect(planDay(prefs(), { due: 0, fresh: 0, secondsPerReview: 8, secondsPerNew: 20 }, 0)).toEqual([]);
     expect(planDay(prefs(), { due: 0, fresh: 0, secondsPerReview: 8, secondsPerNew: 20, watch: OFFER.watch }, 0)[0].title).toBe('Listen: W kawiarni');
+  });
+
+  it('gives the One-minute talk a turn of speaking, and puts one under way ahead of what can wait', () => {
+    const talk = { title: 'Your weekend', detail: 'One-minute talk, day 1 of 3', waiting: false };
+    const drill = { tool: 'counting', title: 'Counting', missed: false };
+    const last = (day: number, more: Partial<PlanOffer>, p = prefs()) => planDay(p, { ...OFFER, due: 0, fresh: 0, drill, talk, ...more }, day).at(-1);
+    expect([1, 4, 7, 10].map((day) => last(day, {})?.title)).toEqual(['Speak: a Situations scene', 'Speak: Just talk', 'Speak: Your weekend', 'Speak: a Situations scene']);
+    expect(last(7, {})).toEqual({ kind: 'speak', title: 'Speak: Your weekend', detail: 'One-minute talk, day 1 of 3', minutes: 5, ref: TALK_REF });
+    // Its second and third day come up whatever the day's turn is, before a missed drill and the week's focus.
+    const second = { talk: { ...talk, waiting: true }, drill: { ...drill, missed: true }, focus: { label: 'Endings' } };
+    expect([0, 1, 2].map((day) => last(day, second)?.ref)).toEqual([TALK_REF, TALK_REF, TALK_REF]);
+    // A test this week and a missed part of a unit check still come first, and Speak turned off leaves it out.
+    expect(last(0, { ...second, test: { questions: 10, minutes: 5 } })?.kind).toBe('test');
+    expect(last(0, { ...second, check: { unit: 1, unitId: 'pl-hello', part: CHECK_PARTS[0] } })?.kind).toBe('drill');
+    expect(last(0, second, prefs({ kinds: { ...DEFAULT_PLAN_PREFS.kinds, speak: false } }))?.title).toBe('Focus: Endings');
   });
 
   it('brings an easy text to listen to in its turn, once one is waiting', () => {

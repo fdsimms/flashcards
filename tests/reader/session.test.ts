@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import type { ReaderText } from '../../src/reader/api';
-import { activeSeconds, answerQuiz, formatDuration, heard, isFlagged, listenedOnly, lookUp, setActive, startSession, toggleFlag, toLog } from '../../src/reader/session';
+import { activeSeconds, answerQuiz, formatDuration, heard, isFlagged, listenedOnly, lookUp, setActive, setHidden, startSession, toggleFlag, toLog } from '../../src/reader/session';
 
 const QUIZ = { choices: ['a', 'b', 'c', 'd'], answer: 0 };
 const TEXT: ReaderText = { id: 7, topicId: 1, title: 't', coverage: 0.97, stretch: [], roles: {}, form: 'dialogue', language: 'th', grammar: [], lines: [] };
@@ -91,4 +91,21 @@ test('time with the app in the background and nothing playing is left out of the
 
 test('a text left open all day logs the most one text counts for', () => {
   expect(toLog(startSession(TEXT, 0), 9 * 3_600_000, true).seconds).toBe(3_600);
+});
+
+test('time with the words hidden before a text is read is listening', () => {
+  const at = (seconds: number) => seconds * 1000;
+  let s = setHidden(startSession(TEXT, 0), true, 0);
+  // Nothing read yet: all of it so far is listening.
+  expect(toLog(s, at(50), true)).toMatchObject({ seconds: 50, listened_seconds: 50, listen_only: false });
+  // The app was closed for a while with nothing playing, which counts for neither.
+  s = setActive(setActive(s, false, at(60)), true, at(600));
+  s = setHidden(s, false, at(610));
+  expect(toLog(s, at(650), true)).toMatchObject({ seconds: 110, listened_seconds: 70 });
+  expect(setHidden(s, false, at(690))).toBe(s);
+});
+
+test('a text only listened to is all listening, and one only read has none', () => {
+  expect(toLog(listenedOnly(startSession(TEXT, 0)), 30_000, true)).toMatchObject({ seconds: 30, listened_seconds: 30, listen_only: true });
+  expect(toLog(startSession(TEXT, 0), 30_000, true)).not.toHaveProperty('listened_seconds');
 });

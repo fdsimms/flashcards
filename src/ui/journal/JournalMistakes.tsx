@@ -15,7 +15,7 @@ const CASE_LANGUAGE_LIST = Object.keys(CASE_LANGUAGES) as Language[];
 
 /**
  * What you keep getting wrong (src/reader/journal.ts): each kind of mistake Claude's first checks found in the
- * journal, Situations and Sentences, the most frequent first, with its latest example, where it was made and its
+ * journal, Situations, Sentences and One-minute talk, the most frequent first, with its latest example, where it was made and its
  * practice. A case ending offers Which case, where it already counts as a miss; a grammar point offers its drill
  * if it has one, its page and Use it in texts, which sets it to Practice for Read & Listen and Sentences. Nothing
  * here grades a card.
@@ -58,7 +58,7 @@ export function JournalMistakes({ api, language }: { api: Api; language: Languag
       <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingTop: space.m, paddingBottom: space.xl, gap: space.m }}>
         <Segments options={[{ value: 60, label: '60 days' }, { value: 0, label: 'All time' }]} value={days} onChange={setDays} />
         {error ? <ErrorNote message={error} onRetry={() => void load()} /> : !kinds ? <Loading /> : !kinds.length ? (
-          <Help>{days ? 'No mistakes in the last 60 days. What Claude corrects in your journal, Situations and Sentences shows here.' : 'No mistakes yet. What Claude corrects in your journal, Situations and Sentences shows here.'}</Help>
+          <Help>{days ? 'No mistakes in the last 60 days. What Claude corrects in your journal, Situations, Sentences and One-minute talk shows here.' : 'No mistakes yet. What Claude corrects in your journal, Situations, Sentences and One-minute talk shows here.'}</Help>
         ) : kinds.map((k) => {
           const practice = kindPractice(k, CASE_LANGUAGE_LIST, language);
           const state = k.point ? practicing[k.point] : undefined;
@@ -92,7 +92,7 @@ export function JournalMistakes({ api, language }: { api: Api; language: Languag
             </Card>
           );
         })}
-        {kinds?.length ? <Help>{"From your journal, Situations and Sentences. The one you miss most is offered as the week's focus when it has a drill."}</Help> : null}
+        {kinds?.length ? <Help>{"From your journal, Situations, Sentences and One-minute talk. The one you miss most is offered as the week's focus when it has a drill."}</Help> : null}
       </ScrollView>
     </Screen>
   );

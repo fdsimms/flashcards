@@ -63,9 +63,9 @@ export function Practice({ onOpen, onCram, onSettings, readerApi, studied }: {
         <Group>
           {/* A tool that doesn't come in the chosen language isn't listed. */}
           {TOOLS.filter((tool) => tool.languages.includes(language)).map((tool, i) => {
-            // Grammar, Sentences and Situations need Read & Listen's server, so they're off while it can't be reached.
+            // Grammar, Sentences, Situations and One-minute talk need Read & Listen's server, so they're off while it can't be reached.
             // The journal needs it on, but opens offline: an entry written then is held and checked later.
-            const needsServer = tool.id === 'sentences' || tool.id === 'situations' || tool.id === 'grammar';
+            const needsServer = tool.id === 'sentences' || tool.id === 'situations' || tool.id === 'talk' || tool.id === 'grammar';
             const off = (needsServer && (!readerApi || !!problem)) || (tool.id === 'journal' && !readerApi) || (quiet.active && needsSound(tool.id));
             // The rows settle in one after another the first time the tab opens.
             return (

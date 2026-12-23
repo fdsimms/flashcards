@@ -1,7 +1,7 @@
 """A study week, for the app's weekly review (src/core/week.ts; docs/read-and-listen/architecture.md,
 "Weekly review"): time spent reading, listening and speaking in a language over [start, end), and
 what went wrong most: the reasons given on Again and Forms practice misses (sent by the phone,
-`add_misses`), grammar drills, the journal, and what Situations and Sentences corrected. Speaking time and the phone's misses are kept for it
+`add_misses`), grammar drills, the journal, and what Situations, Sentences and One-minute talk corrected. Speaking time and the phone's misses are kept for it
 alone; the rest is read from what's already kept."""
 
 import sqlite3
@@ -10,7 +10,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import UTC, datetime
 
-from franki_reader import grammar, journal
+from franki_reader import corrections, grammar, journal
 from franki_reader.languages import Code
 from franki_reader.store import MAX_SESSION_SECONDS
 
@@ -110,19 +110,16 @@ def log_heard(
 
 def week_time(conn: sqlite3.Connection, language: Code, start: datetime, end: datetime) -> WeekTime:
     """Seconds spent in [start, end), as /api/input-time counts reading and listening (a text heard
-    without reading it, an audio lesson heard to the end, a text heard again, a video or an episode
+    with its words hidden, an audio lesson heard to the end, a text heard again, a video or an episode
     played), and speaking."""
     window = (start.isoformat(), end.isoformat(), language)
-    reading = listening = 0
-    for listen_only, seconds in conn.execute(
-        """SELECT r.listen_only, COALESCE(SUM(MIN(r.seconds, ?)), 0) FROM readings r JOIN texts x ON x.id = r.text_id
-           WHERE r.logged_at >= ? AND r.logged_at < ? AND x.language = ? GROUP BY r.listen_only""",
+    (total, listening) = conn.execute(
+        """SELECT COALESCE(SUM(MIN(r.seconds, ?1)), 0),
+                  COALESCE(SUM(MIN(CASE WHEN r.listen_only THEN r.seconds ELSE r.listened_seconds END, r.seconds, ?1)), 0)
+           FROM readings r JOIN texts x ON x.id = r.text_id
+           WHERE r.logged_at >= ?2 AND r.logged_at < ?3 AND x.language = ?4""",
         (MAX_SESSION_SECONDS, *window),
-    ):
-        if listen_only:
-            listening += int(seconds)
-        else:
-            reading += int(seconds)
+    ).fetchone()
     (lessons,) = conn.execute(
         """SELECT COALESCE(SUM(duration_ms), 0) FROM lessons
            WHERE heard_at IS NOT NULL AND heard_at >= ? AND heard_at < ? AND language = ?""",
@@ -141,8 +138,8 @@ def week_time(conn: sqlite3.Connection, language: Code, start: datetime, end: da
         "SELECT COALESCE(SUM(seconds), 0) FROM speaking WHERE at >= ? AND at < ? AND language = ?",
         window,
     ).fetchone()
-    heard = listening + int(lessons) // 1000 + int(again) + int(media)
-    return WeekTime(reading, heard, int(speaking))
+    heard = int(listening) + int(lessons) // 1000 + int(again) + int(media)
+    return WeekTime(int(total) - int(listening), heard, int(speaking))
 
 
 def _utc(text: str) -> datetime | None:
@@ -194,8 +191,8 @@ def journal_misses(
 def correction_misses(
     conn: sqlite3.Connection, language: Code, start: datetime, end: datetime
 ) -> dict[str, list[JournalMisses]]:
-    """What Situations and Sentences corrected in [start, end) (corrections.py), by where it was made,
-    each counted as the journal's are."""
+    """What Situations, Sentences and One-minute talk corrected in [start, end) (corrections.py), by
+    where it was made, each counted as the journal's are."""
     window = (language, start.isoformat(), end.isoformat())
     return {
         source: _by_kind(
@@ -205,7 +202,7 @@ def correction_misses(
                 (source, *window),
             )
         )
-        for source in ("situations", "sentences")
+        for source in corrections.SOURCES
     }
 
 

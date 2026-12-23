@@ -17,6 +17,7 @@ import { ScriptTool } from './ScriptTool';
 import { SentencesTool } from './SentencesTool';
 import { SoundsTool } from './SoundsTool';
 import { SituationsTool } from './SituationsTool';
+import { TalkTool } from './TalkTool';
 import { GrammarTool } from './GrammarTool';
 import { TimeTool } from './TimeTool';
 import { WritingTool } from './WritingTool';
@@ -49,6 +50,7 @@ export const TOOL_SCREENS: Record<ToolId, {
   journal: { Screen: JournalTool, icon: 'square.and.pencil', color: (c) => c.orange },
   sentences: { Screen: SentencesTool, icon: 'text.bubble.fill', color: (c) => c.hard },
   situations: { Screen: SituationsTool, icon: 'bubble.left.and.bubble.right.fill', color: (c) => c.good },
+  talk: { Screen: TalkTool, icon: 'mic.fill', color: (c) => c.rose },
   time: { Screen: TimeTool, icon: 'clock.fill', color: (c) => c.easy },
   dates: { Screen: DateTool, icon: 'calendar', color: (c) => c.again },
   money: { Screen: MoneyTool, icon: 'banknote.fill', color: (c) => c.good },

@@ -1,7 +1,7 @@
 """The journal's rows (journal.py; the tables are in store.py's schema, `journal_entries` and
 `journal_mistakes`). An entry keeps its latest text and check; its mistakes are those of its first
 check, the ones made before any hint, so trying again never changes what the counts say. The Mistakes
-page counts what Situations and Sentences corrected too (`tallies`; corrections.py keeps those)."""
+page counts what Situations, Sentences and One-minute talk corrected too (`tallies`; corrections.py keeps those)."""
 
 import json
 import sqlite3
@@ -39,7 +39,7 @@ class Tally:
     corrected: str
     # Why it changed; empty for a journal's before it was kept.
     note: str
-    source: Literal["journal", "situations", "sentences"]  # where it was made
+    source: Literal["journal", "situations", "sentences", "talk"]  # where it was made
     at: datetime
 
 
@@ -154,7 +154,7 @@ def remove(conn: sqlite3.Connection, entry_id: int) -> bool:
 
 def tallies(conn: sqlite3.Connection, language: Code, since: datetime | None) -> list[Tally]:
     """Each kind of mistake found in the language since `since` (all time with None), by the journal's
-    first checks, Situations and Sentences, the most frequent first, with its latest example."""
+    first checks, Situations, Sentences and One-minute talk, the most frequent first, with its latest example."""
     window = (language, since.isoformat() if since else "")
     rows = conn.execute(
         """SELECT grp, kind, was, now, written, corrected, note, 'journal' AS source, at, rowid AS n

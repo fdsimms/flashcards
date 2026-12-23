@@ -1,4 +1,4 @@
-"""Corrections kept from Situations and Sentences (corrections.py): what's kept, what the next scene
+"""Corrections kept from Situations, Sentences and One-minute talk (corrections.py): what's kept, what the next scene
 brings back, and where they're counted."""
 
 import json

@@ -16,12 +16,14 @@ import { Card, Help, Icon, Meter, Section, Text } from '../kit';
 import { Swatch } from '../StatsPieces';
 import { space, type, useTheme, radius } from '../theme';
 import { useDayStartsAt } from '../useDayStartsAt';
+import { Headline } from './LevelHeadline';
+import { SpeakingSection } from './LevelSpeaking';
 
 interface Collection { notes: Note[]; cards: DeckCard[] }
 
 /**
  * The top of Your level: what the learner can do with the language, ahead of how many words they know. The
- * course's goals checked off by its unit checks, how fast they read, how much they understand by ear, and the
+ * course's goals checked off by its unit checks, how fast they read and speak, how much they understand by ear, and the
  * words that have settled. A part with nothing behind it isn't shown (no course, an older server), except where
  * a line says how to fill it. It reports only: nothing here rates a card or steers a text. `collection` and
  * `course` come from the page's one read of the cards.
@@ -43,6 +45,7 @@ export function LevelAbility({ api, language, collection, course }: { api: Api; 
     <>
       <CanDoSection course={course} />
       {ability ? <SpeedSection speeds={ability.speeds} /> : null}
+      {spoken ? <SpeakingSection language={spoken} /> : null}
       {ability && spoken ? <EarSection weeks={ability.by_ear} mondayOf={(ago) => shiftWeek(week, -ago, hour)} /> : null}
       {spoken ? <SettledSection language={spoken} collection={collection} /> : null}
     </>
@@ -71,17 +74,6 @@ function CanDoSection({ course }: { course: CourseProgress | undefined }) {
         <Text style={{ ...type.footnote, color: c.textSecondary }}>{"Checked off when you pass the unit's check."}</Text>
       </Card>
     </Section>
-  );
-}
-
-/** A section's big number and what it counts, on one line where they fit. */
-function Headline({ figure, of }: { figure: string; of: string }) {
-  const c = useTheme();
-  return (
-    <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: space.s }}>
-      <Text style={{ ...type.largeTitle, color: c.text, fontVariant: ['tabular-nums'] }}>{figure}</Text>
-      <Text style={{ ...type.subhead, color: c.textSecondary }}>{of}</Text>
-    </View>
   );
 }
 

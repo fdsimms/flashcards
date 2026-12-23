@@ -16,6 +16,9 @@ export const supportedLocales = () => {
   return locales;
 };
 
+/** A minute at the microphone's own rate, in 32-bit samples, is over 10 MB. At this one it's 2, and a voice sounds the same. */
+const SMALL_TAKE = { outputSampleRate: 16000, outputEncoding: 'pcmFormatInt16' } as const;
+
 /** Which hook started the recognizer: there's one recognizer, and every hook hears its events. */
 let owner = 0;
 let nextId = 1;
@@ -47,9 +50,9 @@ export function useSpokenAnswer(speechTag: string | undefined, opts: {
   /**
    * Also keep what was said as a file (Review's Record yourself take, made by the same microphone
    * session so a second recorder never opens it). `onTake` gets the file once listening ends; it is
-   * the screen's to adopt or delete.
+   * the screen's to adopt or delete. 'small': at `SMALL_TAKE`'s size, for one kept for weeks.
    */
-  keepTake?: boolean;
+  keepTake?: boolean | 'small';
   onTake?: (uri: string) => void;
   /** Hands-free: how loud the microphone is, -2 to 10, every `LEVEL_EVERY_MS` while it listens (turnTaking.ts). */
   onLevel?: (level: number) => void;
@@ -170,7 +173,7 @@ export function useSpokenAnswer(speechTag: string | undefined, opts: {
     keeping.current = !!latest.current.keepTake && !!latest.current.onTake;
     setListening(true);
     ExpoSpeechRecognitionModule.start({
-      recordingOptions: keeping.current ? { persist: true } : undefined,
+      recordingOptions: keeping.current ? { persist: true, ...(latest.current.keepTake === 'small' ? SMALL_TAKE : {}) } : undefined,
       lang: locale,
       interimResults: true,
       maxAlternatives: 5,

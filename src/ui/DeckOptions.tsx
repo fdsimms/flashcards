@@ -13,6 +13,7 @@ import { deckHasForms } from '../core/forms';
 import { deckPresetOf } from '../core/deckPreset';
 import { paramsForDeck } from '../core/scheduler';
 import { goalTarget, goalTurnedOff, limitHold, type LimitHold } from '../core/dailyGoal';
+import { isListeningCard } from '../core/quietMode';
 import type { DeckParams, DeckSettings, Note } from '../core/types';
 import type { AnkiLink } from '../db/ankiLink';
 import type { Repo } from '../db/repo';
@@ -73,6 +74,8 @@ export function DeckOptions({ repo, deck, page, onPage, onCustomStudy, onSkillCa
   const [compoundsApply, setCompoundsApply] = useState(false);
   // Whether the deck has reverse or listening cards, which the wait settings are for.
   const [waitApplies, setWaitApplies] = useState(false);
+  // Whether the deck has listening cards, which can play a sentence once their word is known well.
+  const [listeningApplies, setListeningApplies] = useState(false);
   // Whether any word in the deck could get a native recording (`nativeCandidates`), which Native recordings needs.
   const [nativeApplies, setNativeApplies] = useState(false);
   // Every deck's Anki settings, for what a daily goal can set here (`goalTarget`).
@@ -80,7 +83,7 @@ export function DeckOptions({ repo, deck, page, onPage, onCustomStudy, onSkillCa
   // The daily time budget, which this deck can share instead of keeping a goal of its own.
   const [budget, setBudget] = useState<TimeBudget>();
   const router = useRouter();
-  const { refresh, undo } = useApp();
+  const { refresh, undo, reader } = useApp();
   // Its language is being maintained, so it takes no new cards whatever is set here (src/core/maintaining.ts).
   const maintaining = useMaintainedDecks()(deck);
   const saving = useRef(Promise.resolve());
@@ -98,6 +101,7 @@ export function DeckOptions({ repo, deck, page, onPage, onCustomStudy, onSkillCa
       setFormsApply(deckHasForms(deck, notes));
       setCompoundsApply(hasCompounds(deck, notes));
       setWaitApplies(cards.some((c) => c.kind === 'reverse' || c.kind === 'audio'));
+      setListeningApplies(cards.some(isListeningCard));
       setParams(params);
       setBudget(await repo.ankiTimeBudget().catch(() => undefined));
       const nativeConfig = await repo.ankiNativeRecordings().catch(() => null);
@@ -270,7 +274,7 @@ export function DeckOptions({ repo, deck, page, onPage, onCustomStudy, onSkillCa
           </Group>
         )}
         <DeckStudyingRows deck={deck} all={withThis} onChange={onChange} onPage={onPage} />
-        <DeckWordRows deck={deck} formsApply={formsApply} compoundsApply={compoundsApply} waitApplies={waitApplies} aspectApplies={aspectApplies} all={withThis} onChange={onChange} onPage={onPage} />
+        <DeckWordRows deck={deck} formsApply={formsApply} compoundsApply={compoundsApply} waitApplies={waitApplies} sentencesApply={listeningApplies && !!reader.api} aspectApplies={aspectApplies} all={withThis} onChange={onChange} onPage={onPage} />
         {filtered ? null : <DeckRecordings repo={repo} deck={deck} recorder={recorder} />}
       </>
     );

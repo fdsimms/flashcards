@@ -59,7 +59,7 @@ export function SpeakingSettings({ repo, setting }: {
             <SwitchRow
               first
               label="Answer by speaking"
-              hint="A microphone beside Type it, Sentences and Situations. On a card with a recording, you can play yours back beside it."
+              hint="A microphone beside Type it, Sentences and Situations. One-minute talk needs it too. On a card with a recording, you can play yours back beside it."
               value={!!on}
               onValueChange={(v) => void choose(v)}
             />

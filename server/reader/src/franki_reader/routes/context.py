@@ -28,6 +28,7 @@ from franki_reader import (
     sentences,
     situations,
     store,
+    talk,
     topic_image,
     vocab_check,
     wanikani_senses,
@@ -73,6 +74,7 @@ class AppContext:
     play: situations.Play | None
     give_feedback: situations.GiveFeedback | None
     set_up: situations.SetUp | None
+    check_talk: talk.CheckTalk | None
     write_topic: grammar_topics.WriteTopic | None
     write_grammar_lesson: grammar_lessons.WriteLesson | None
     read_topic_image: topic_image.ReadTopic | None

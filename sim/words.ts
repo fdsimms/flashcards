@@ -17,6 +17,8 @@ dobry wieczór: x - greetings
 do widzenia: x - greetings
 proszę: x - -
 dziękuję: x - -
+nie rozumiem: x - -
+proszę powtórzyć: x - -
 przepraszam: x - -
 miło mi: x - greetings
 jak się masz?: x - greetings

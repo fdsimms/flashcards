@@ -19,7 +19,7 @@ import { lessonRow, planUnit, unitLesson } from '../tools/courseCard';
 import { checkRecord, missedPart } from '../tools/unitCheck';
 import { useUnitChecks } from '../tools/unitCheckStorage';
 import {
-  FOCUS_REF, UNIT_READ_WORDS, dayNumberOf, newWordsDone, parseCheckRef, parseUnitRef, outcomeOf, pickLanguage, planDay, recordDay, weekDots, withDone, type PlanItem, type PlanKind, type PlanOffer, type PlanPrefs, type PlanState,
+  FOCUS_REF, TALK_REF, UNIT_READ_WORDS, dayNumberOf, newWordsDone, parseCheckRef, parseUnitRef, outcomeOf, pickLanguage, planDay, recordDay, talkItem, weekDots, withDone, type PlanItem, type PlanKind, type PlanOffer, type PlanPrefs, type PlanState,
 } from '../tools/plan';
 import { loadPlan, recordPlanItem, savePlanPrefs, subscribePlan, updatePlanState } from '../tools/planStorage';
 import { loadToolMarks, saveToolPrefs, toolMarks } from '../tools/storage';
@@ -43,6 +43,7 @@ import { useWeekState } from './weekStorage';
 import { markDeckTap } from './useAnswerTiming';
 import { useWeeklyTestsDue } from './useWeeklyTestsDue';
 import { lockedText } from '../tools/weeklyTest';
+import { useTalkToday } from './tools/useTalkToday';
 
 /** How long after one tap on an item another one is taken as the same tap. */
 const OPEN_GAP_MS = OPEN_AGAIN_MS;
@@ -186,8 +187,11 @@ export function useTodayPlan() {
   // The easy text to listen to, asked for only when a plan is to be made, since asking can have one written.
   const ear = useEarText(api, language, day, !!plan?.prefs.on && plan.prefs.kinds.ear && !keep && !quiet);
 
+  // The One-minute talk (src/reader/talk.ts), a turn of Speak, ahead of the others while its topic is under way. Never in Quiet mode, like Review's microphone.
+  const talk = useTalkToday(api && !quiet ? language : null, day);
+
   const offer = useMemo<PlanOffer | null>(() => {
-    if (!deck || !language || !shelfIn || ear === undefined || pace === undefined || words === null || !marksIn || !collection.loaded || !weekly || (progress && !unitLessons.asked)) return null;
+    if (!deck || !language || !shelfIn || talk === undefined || ear === undefined || pace === undefined || words === null || !marksIn || !collection.loaded || !weekly || (progress && !unitLessons.asked)) return null;
     const s = shelf?.shelf;
     // The text nearest a comfortable read (95% known), and the newest video or episode.
     const read = s?.texts.slice().sort((a, b) => Math.abs(a.coverage - 0.95) - Math.abs(b.coverage - 0.95))[0];
@@ -206,6 +210,7 @@ export function useTodayPlan() {
       ...(drill && drillTitle ? { drill: { tool: drill.tool, title: drillTitle, missed: drill.missed } } : {}),
       speak: !!api,
       write: !!api,
+      ...(talk ? { talk } : {}),
       ...(focus && focusTarget ? { focus: { label: focus.label } } : {}),
       ...(check ? { check } : {}),
       ...(test && test.state !== 'taken' ? { test: { questions: test.questions, minutes: test.minutes } } : {}),
@@ -215,7 +220,7 @@ export function useTodayPlan() {
         unit: { number: unitIndex + 1, id: unit.unit.id, scene: unit.unit.scene, open: unitMet(unit), lesson: !lesson?.heard, read: unitWords.length >= UNIT_READ_WORDS },
       } : {}),
     };
-  }, [deck, language, shelfIn, ear, pace, shelf, words, marksIn, collection.loaded, weekly, test, drill, api, focus, focusTarget, check, cram, course, progress, unit, unitIndex, unitLessons.asked, lesson?.heard, unitWords]);
+  }, [deck, language, shelfIn, ear, pace, shelf, words, talk, marksIn, collection.loaded, weekly, test, drill, api, focus, focusTarget, check, cram, course, progress, unit, unitIndex, unitLessons.asked, lesson?.heard, unitWords]);
 
   // The day's items: kept once made, so the list holds still as things are done (reviews done
   // would otherwise drop out).
@@ -233,6 +238,7 @@ export function useTodayPlan() {
   const start = studyDayStart(new Date(), hour).getTime();
   const done = useCallback((item: PlanItem): boolean => {
     if (!language || !deck) return false;
+    const recorded = () => (plan?.state.done[`${item.kind}|${language}`] ?? 0) >= start;
     switch (item.kind) {
       case 'reviews': return deck.due === 0;
       case 'new': return newWordsDone(item, deck.fresh);
@@ -250,9 +256,11 @@ export function useTodayPlan() {
       // Done when the cram says today's step is (or it's been finished); a cram since gone is done too.
       case 'cram': return !cram || cram.id !== item.ref || cramStep?.kind === 'done' || !!cram.finishedAt;
       case 'test': return test?.state === 'taken';
-      default: return (plan?.state.done[`${item.kind}|${language}`] ?? 0) >= start;
+      // The talk keeps its own days; a scene doesn't stand in for it.
+      case 'speak': return item.ref === TALK_REF ? !!talk?.done : recorded();
+      default: return recorded();
     }
-  }, [language, deck, extraState, plan, start, cram, cramStep?.kind, checks, test?.state]);
+  }, [language, deck, extraState, plan, start, cram, cramStep?.kind, checks, test?.state, talk?.done]);
 
   // A cram's step changes as it's done, so its detail is written as shown.
   const cramDetail = cram && cramStep && language
@@ -267,11 +275,13 @@ export function useTodayPlan() {
       items: marked.items.map((i) => (i.kind === 'cram' && cramDetail ? { ...i, detail: cramDetail }
         // A unit's audio lesson says where it's got to, as its row on the course card does.
         : i.kind === 'listen' && unit && parseUnitRef(i.ref) === unit.unit.id ? { ...i, detail: lessonRow(unit, unitLessons.lessons).detail }
+        // Another topic can have been picked since the plan was made.
+        : i.kind === 'speak' && i.ref === TALK_REF && talk ? { ...talkItem(talk), done: i.done }
         // The weekly test waits for the day's reviews in the language.
         : i.kind === 'test' && !i.done && test?.state === 'locked' ? { ...i, detail: lockedText(LANGUAGES[test.language].name) }
         : i)),
     };
-  }, [items, done, cramDetail, unit, unitLessons.lessons, test]);
+  }, [items, done, cramDetail, unit, unitLessons.lessons, test, talk]);
 
   // The easy text of a language being maintained, when its turn comes: beside the plan, or on its own with no language being learned.
   const easy = useMaintainedText(api, plan, day, hour, quiet);
@@ -371,7 +381,7 @@ export function useTodayPlan() {
       case 'speak':
       case 'write':
         saveToolPrefs({ language });
-        router.push({ pathname: '/tool', params: { id: item.kind === 'speak' ? 'situations' : 'journal' } });
+        router.push({ pathname: '/tool', params: { id: item.kind === 'write' ? 'journal' : item.ref === TALK_REF ? 'talk' : 'situations' } });
         return undefined;
       case 'test':
         if (!test) return 'The weekly test is off in this language. Turn it on in Settings, Weekly test.';

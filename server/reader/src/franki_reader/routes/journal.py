@@ -95,7 +95,7 @@ class JournalKindOut(BaseModel):
     # Why the example changed; empty for one from before it was kept.
     note: str
     # Where the example was made, and when.
-    source: Literal["journal", "situations", "sentences"]
+    source: Literal["journal", "situations", "sentences", "talk"]
     at: str
 
 

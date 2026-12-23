@@ -250,7 +250,10 @@ Franki's (Client, below).
   opt-in and **Show the text now** skips the wait (it is also the way out when a text's audio won't
   play). It applies only to a new text: a past text has its own Listen without the text, and Play all
   is unchanged. **It isn't listen-only in the log:** the reading is logged as an ordinary reading
-  (`listen_only` false), since the words are read once they appear. Lookups can only happen after
+  (`listen_only` false), since the words are read once they appear. **The time before they appear is listening
+  time** (`listened_seconds`, 23 December 2026), in the week's time and in Your level's reading speed, which leaves it out: it had
+  all counted as reading, so an hour heard this way showed as no listening and a slow reader. One whose Done is tapped while the words are still hidden was
+  only listened to, and is logged so. Lookups can only happen after
   the words show, so effective coverage (`recognition.py`) reflects words met after hearing them.
   **Listen twice first** (15 November 2026, a second switch shown with the first, off by default):
   the words wait for every line to play twice (`listensNeeded`, `allHeard` counts each line's plays), the
@@ -436,9 +439,9 @@ Sentences, and then the correction was gone: nothing said whether it was made ag
 journal's mistakes only.
 
 - **Kept by themselves, on the server** (`corrections.py`, the `corrections` table), as each check comes back: every line
-  of a conversation's feedback that needed a fix (Just talk's too), and a Sentences attempt's first check (`keep` on
+  of a conversation's feedback that needed a fix (Just talk's too), a One-minute talk's fixes, and a Sentences attempt's first check (`keep` on
   `POST /api/production/check`; a second try would count the same mistake twice, as in the journal). The same check asks
-  Claude for the mistake's kind from the journal's own list (`kind_ask`), so all three count together. A line with no
+  Claude for the mistake's kind from the journal's own list (`kind_ask`), so they all count together. A line with no
   mistake to name (an English word asked for in [brackets]) isn't kept. A line written in Latin letters is kept as it was
   heard, in the language's script. Asking for the same feedback again within ten minutes doesn't keep it twice.
 - **Shown before the next conversation, then given a chance** (`GET /api/corrections`, `SituationEarlier.tsx`): the newest
@@ -448,7 +451,7 @@ journal's mistakes only.
 - **How it went says what happened to each**: said right (it stops coming back), missed again (the newer correction takes
   its place) or it didn't come up (it comes back next time). Claude judges it with the feedback, and one it says nothing
   usable of counts as not having come up.
-- **Mistakes and the week count all three** (`journal_store.tallies`, `week_store.correction_misses`): each kind says where
+- **Mistakes and the week count them all, the journal's too** (`journal_store.tallies`, `week_store.correction_misses`): each kind says where
   and when it was last made. A case ending counts as a miss in Which case from any of them.
 - **Rows are never deleted**, so All time and an earlier week's review keep their counts; 60 days only limits what's
   brought back.
@@ -543,9 +546,11 @@ everyday speech they make up, and the trend.
   understood by ear**, the questions answered before a text's words were seen (Today's plan, the easy text), week by week; and the **words settled**
   (`isSettled`, a week or more between reviews) out of those studied. The course card says the unit's goal too ("By the end you can").
   - **Speed comes from the reading log** (`GET /api/ability`, `ability.py`), so it goes back to before the page had it: a text's words over the time it was
-    open, looking words up included, for the last 16 texts read to the end. Texts only listened to, videos and episodes, unit checks, texts under 20 words, and ones left open (under 3
+    open, looking words up included and hearing it with its words hidden left out, for the last 16 texts read to the end. Texts only listened to, videos and episodes, unit checks, texts under 20 words, and ones left open (under 3
     words a minute) or skipped through (over 300) are left out. It's split into two halves with the median of each, since one text with half
     its words looked up would swing a mean, and shown only from 3 texts.
+  - **How fast they speak** is beside it (23 December 2026, the owner, from a mock; `LevelSpeaking.tsx`, `speakingSpeed`): the middle of the last three topics
+    finished in One-minute talk, on their third day, beside the three before. It's worked out on the phone, where the talks are, and isn't shown until a topic is finished.
   - The settled words are counted on the phone (`wordsKnown`'s `settled`), so they show with no connection and before the deck has been read by the server.
   - None of it steers a text or touches a card.
 
@@ -588,7 +593,7 @@ point is a card in Review now, docs/grammar.md, step 8.)
   podcast on Listen, or a Your words lesson; producing is the drill missed most in the
   language (`drillFor`, `src/tools/extras.ts`: first when something in it was missed lately; never one
   a deck has as skill cards, Counting things only once a counter is known, nothing that needs sound in
-  Quiet mode), a Situations scene or Just talk (taking turns), or a journal entry. Each takes its turn day by day (`dayNumberOf`),
+  Quiet mode), a Situations scene, Just talk or a One-minute talk (taking turns), or a journal entry. Each takes its turn day by day (`dayNumberOf`),
   among those on offer and turned on. **A language with a course unit under way takes them from the unit**
   (docs/grammar.md, "A course for each language"; 5 December 2026): Read is a text on the unit's scene with
   its words being studied, written when the item is tapped (`useReadWithWords`); Listen is the unit's audio
@@ -596,6 +601,10 @@ point is a card in Review now, docs/grammar.md, step 8.)
   unit's scene. The unit is the oldest open one, not yet done, whose lesson hasn't been heard, else the one under way
   (`planUnit`, 23 December 2026: the course moves on just as a unit's lesson opens). The day's plan keeps the unit it was made with (`unitRef`), so its items still open it
   once the next unit is under way.
+- **A One-minute talk under way goes ahead of the drill and the week's focus** (`talkIsWaiting`, 23 December 2026, the owner, from a mock): its second and third
+  day only help while the last one is fresh, so they don't wait for speaking's turn. The weekly test and a missed part of a unit check still come
+  first, and a topic left for over a week goes back to taking turns, so one given up on doesn't fill every day. It's offered only when the phone
+  can hear the language (`useTalkToday`) and never in Quiet mode, and it's ticked by its own record, so a scene done that day doesn't tick it.
 - **An easy text to listen to is one of the things to take in** (22 December 2026, the owner, from a mock with
   three choices; the kind `ear`, "An easy text to listen to" in the plan's settings, on by default). An audit found
   0 minutes of listening in a week: Listen before reading was the only way to hear a text before its words, it's off by
@@ -638,7 +647,7 @@ point is a card in Review now, docs/grammar.md, step 8.)
   record of what's done. The end of a review shows the plan's next item not done (`PlanNextSteps`, the first row of Keep going) in
   place of Daily extras' card. Nothing moves a schedule.
 - **The week's focus takes the drill's place** (below, "Weekly review"): every day of the week it was
-  chosen in, the producing slot is the focus's drill ("Focus: Endings"), and the card says the focus.
+  chosen in, the producing slot is the focus's drill ("Focus: Endings"; a One-minute talk under way goes first), and the card says the focus.
   It's ticked off once opened that day, since forms practice and the grammar tool keep no count the
   plan can read; choosing a focus makes the day's plan again (`SavedPlan.focus`).
 
@@ -851,8 +860,28 @@ Duolingo's video call, whose partner remembers what you tell them. A card above 
 - **What they remember** (`/just-talk-memory`, also from Settings, Read & Listen, Reading and
   listening): the switch (on by default; off sends and adds nothing), each friend's list with
   forget, and Forget everything.
-- **Today's plan** alternates its Speak item between a scene and Just talk each time it comes round;
-  either opens Situations, where Just talk's card is on top, and a finished call ticks it off.
+- **Today's plan** takes turns with its Speak item between a scene, Just talk and a One-minute talk (below) each time it comes round;
+  the first two open Situations, where Just talk's card is on top, and a finished call ticks it off.
+
+## One-minute talk
+
+23 December 2026, the owner, from a mock, option A (in Today's plan). A comparison with other courses found that Franki practiced saying new
+things but never saying the same thing faster, which is what fluency practice is: repeating one topic, with a little to fix between tries.
+A tool in Practice (`TalkTool.tsx`; the rules in `src/reader/talk.ts`) and a turn of the plan's Speak.
+
+- **One topic, a minute a day, on three different days, then once more six weeks later** (`TALK_DAYS`, `AGAIN_AFTER_DAYS`). One talk a day in each
+  language, however many times the tool is opened. The topics are a fixed list anyone can talk about (`TALK_TOPICS`), with three questions each in English:
+  ideas for what to say, never words in the language. Another topic sets one aside, asking first once a day of it is done.
+- **What's heard isn't shown while they talk**, or they'd read themselves and correct as they go. The screen has the time left, the sound's level and the questions.
+- **A pause never ends it.** Only the minute, Stop, or leaving the app does. iOS closes a microphone that hears nothing for a while, so it's opened again
+  and the pieces are joined (`useTalkMic.ts`, `talkHearing.ts`). Under 20 seconds, or with no words heard, isn't a day.
+- **At most two things to fix** (`MAX_FIXES`, `POST /api/talk`, `talk.py`), after days 1 and 2 only, and shown again before the next day. Claude picks what most got in the
+  way of being understood; more than two aren't used the next day. They're kept with the other corrections ("Mistakes that come back").
+- **The third day compares instead:** words a minute, pauses over 2 seconds, and the first and last recordings to play. The words are split by the server's own
+  tokenizer, as Thai has no spaces, with no Claude call that day. Words a minute comes from what the phone heard, so it's close, not exact.
+- **The recordings stay on the phone** (`talkStorage.ts`), 16 kHz so a minute is about 2 MB, and only while they can still be played: all of a topic's
+  while it's under way, then its third day's until it comes back. What was heard goes to the server to be checked and is dropped after. A talk given with no connection is kept, and checked when the tool next opens.
+- **It needs Answer by speaking** for the language. The time talked counts as speaking (`kind: talk`), and nothing here rates a card.
 
 ## Audio lessons
 

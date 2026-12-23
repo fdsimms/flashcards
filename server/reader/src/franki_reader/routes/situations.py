@@ -173,7 +173,7 @@ class SetupOut(BaseModel):
 
 class CorrectionOut(BaseModel):
     id: int
-    source: Literal["situations", "sentences"]
+    source: corrections.Source
     # The kind of mistake it was, as the Mistakes page names it.
     name: str
     written: str
@@ -228,7 +228,7 @@ def router(ctx: AppContext) -> APIRouter:
 
     @routes.get("/api/corrections", dependencies=authed, response_model=CorrectionsOut)
     async def corrections_to_say(language: Code) -> CorrectionsOut:
-        """Lines corrected in Situations and Sentences in the last 60 days and not said right since,
+        """Lines corrected in Situations, Sentences and One-minute talk in the last 60 days and not said right since,
         the newest of each kind of mistake first: what the next scene brings back. Reads only."""
         return CorrectionsOut(
             corrections=[

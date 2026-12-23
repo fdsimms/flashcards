@@ -4,7 +4,7 @@ import { markList, recordMark } from '../tools/marks';
 import { loadToolMarks, saveToolMarks, toolMarks } from '../tools/storage';
 
 /**
- * Marks each case ending Claude corrected (the journal, Situations, Sentences) as a miss in Which case for the
+ * Marks each case ending Claude corrected (the journal, Situations, Sentences, One-minute talk) as a miss in Which case for the
  * language (`mistakePatterns`), so it and the drill Today's plan picks lean toward that case. The caller sends
  * a first check only, as the server's counts do: a second try shows the same mistakes, already counted. Not a
  * rating, and nothing reaches a card.
