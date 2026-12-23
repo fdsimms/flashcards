@@ -766,7 +766,12 @@ export function SkillDrillFooter({ skill, onFinished, say, keyboardUp }: { skill
   // Answer by speaking (Settings, Speaking): what's heard is checked against every way of saying it, and the answer shown.
   const spoken = useSpokenAnswer(speech, {
     expected: answer ? [answer.everyday.text, ...answer.also.map((p) => p.text)] : undefined,
-    onHeard: (text, final) => { if (final) skill.heardAnswer(text); },
+    // The answer is said as it shows, as for Show answer.
+    onHeard: (text, final) => {
+      if (!final) return;
+      skill.heardAnswer(text);
+      if (answer && speech) say(answer.everyday.text, speech);
+    },
   });
   // The card can be tapped to show the answer, which ends any listening the mic button started.
   useEffect(() => { if (skill.shown) spoken.cancel(); }, [skill.shown]); // eslint-disable-line react-hooks/exhaustive-deps
