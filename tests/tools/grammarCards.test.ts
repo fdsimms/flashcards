@@ -5,7 +5,7 @@ import { FRAME_PATTERNS, patternForms, builtinFormLabels, fillersFor, frameSayin
 import { GRAMMAR_QUESTIONS, newLessons, drawPointQuestion, framePoint, framesOfPoint, lessonExamples, pointFrames, pointMissing, pointSentences } from '../../src/tools/grammarCards';
 import { coursePointOrder } from '../../src/tools/courses';
 import {
-  coverable, drawRound, drillCapped, drillOfTags, drillQuestions, fillerOf, frameSections, GRAMMAR_STEPS, FRAMES_STEPS, holdable, missingByCard, releasable, uncoverable, skillDrafts, skillGroups, skillSections, stepWaits, type SkillCardInfo,
+  coverable, drawRound, drillCapped, drillOfTags, drillQuestions, fillerOf, frameSections, GRAMMAR_STEPS, FRAMES_STEPS, holdable, missingByCard, questionKey, releasable, uncoverable, skillDrafts, skillGroups, skillSections, stepWaits, type SkillCardInfo,
 } from '../../src/tools/skills';
 import type { Note } from '../../src/core/types';
 
@@ -205,6 +205,20 @@ describe("a grammar card's sentences", () => {
     expect(all).toEqual(new Set(['want-to', 'not-want-to', 'wanted-to']));
   });
 
+  it('never asks a sentence twice in a round while there is another to ask', () => {
+    const random = seeded(5);
+    const step = GRAMMAR_STEPS.find((s) => s.point === 'pl.locative')!;
+    // One of its two patterns takes a person and the other a thing: with one thing to say, taking turns asked that sentence twice.
+    const noun = (id: string, kind: string): FrameFiller => ({ id, text: id, meaning: id, english: id, categories: [kind], noun: 'count', forms: { 'locative · singular': { text: `${id}u` } } } as never);
+    const words = [noun('phone', 'thing'), noun('brother', 'person'), noun('son', 'person'), noun('sister', 'person')];
+    for (let i = 0; i < 200; i++) {
+      const keys = drawRound(step, random, 'pl', undefined, [], [], words).map(questionKey);
+      expect(new Set(keys).size).toBe(keys.length);
+    }
+    // With fewer sentences than questions the round is as long as they are.
+    expect(drawRound(step, random, 'pl', undefined, [], [], words.slice(0, 1))).toHaveLength(1);
+  });
+
   it('go round the frames, not the same pattern twice running while there is another', () => {
     const random = seeded(11);
     let previous = drawPointQuestion('ja', 'ja.te_shimau', VERBS, false, undefined, random);
@@ -236,10 +250,16 @@ describe("a grammar card's sentences", () => {
   it('wait for enough words, and say how many more', () => {
     expect(pointSentences('ja', 'ja.tai', VERBS)).toEqual({ have: 5, words: 'action or task words' });
     expect(pointMissing('ja', 'ja.tai', VERBS, false)).toBeUndefined();
-    expect(pointMissing('ja', 'ja.tai', VERBS.slice(0, 3), false)).toBe('2 more action or task words');
+    // A round's four questions, so a card starts on as many sentences as it asks.
+    expect(pointMissing('ja', 'ja.tai', VERBS.slice(0, 4), false)).toBeUndefined();
+    expect(pointMissing('ja', 'ja.tai', VERBS.slice(0, 3), false)).toBe('1 more action or task words');
+    // Two patterns make four sentences from two words, and it still waits for a third word.
+    expect(pointSentences('ja', 'ja.te_shimau', VERBS.slice(0, 2)).have).toBe(4);
+    expect(pointMissing('ja', 'ja.te_shimau', VERBS.slice(0, 2), false)).toMatch(/^1 more /);
+    expect(pointMissing('ja', 'ja.te_shimau', VERBS.slice(0, 3), false)).toBeUndefined();
     // A running card keeps going with three.
     expect(pointMissing('ja', 'ja.tai', VERBS.slice(0, 3), true)).toBeUndefined();
-    expect(pointMissing('ja', 'ja.tai', VERBS.slice(0, 2), true)).toBe('3 more action or task words');
+    expect(pointMissing('ja', 'ja.tai', VERBS.slice(0, 2), true)).toBe('2 more action or task words');
     // A verb with no Forms field fits none of its patterns.
     expect(pointSentences('ja', 'ja.tai', [{ id: '9', text: '行く', meaning: 'to go', categories: ['action'] }]).have).toBe(0);
     expect(drawPointQuestion('ja', 'ja.tai', [], false)).toBeUndefined();
@@ -295,6 +315,49 @@ describe('when a grammar card starts and what it sets aside', () => {
     expect(releasable([state('a', 'grammar-ja.masu', { setAside: 'stopped' }), state('b', 'grammar-ja.past')])).toEqual(['b']);
   });
 
+  it("waits for an earlier unit's point whose words are on their way, and for no other", () => {
+    const pl = (id: string, point: string, over: Partial<Parameters<typeof releasable>[0][number]> = {}) => ({ ...state(id, `grammar-${point}`, over), language: 'pl' as const });
+    const missing = ['2 more person words'];
+    const negation = pl('n', 'pl.negation');
+    // The negative changes the accusative of the unit before it.
+    expect(releasable([pl('a', 'pl.accusative', { missing, coming: true }), negation])).toEqual([]);
+    expect(releasable([pl('a', 'pl.accusative', { missing }), negation])).toEqual(['n']);
+    expect(releasable([pl('a', 'pl.accusative', { missing, coming: true, setAside: 'stopped' }), negation])).toEqual(['n']);
+    expect(releasable([pl('a', 'pl.accusative', { suspended: false, fresh: false }), negation])).toEqual(['n']);
+    // Points of one unit don't hold each other: the present tense and czy are both Unit 1's.
+    expect(releasable([pl('p', 'pl.present', { missing, coming: true }), pl('c', 'pl.czy')])).toEqual(['c']);
+    // Nor in a language with no course.
+    expect(releasable([state('a', 'grammar-ja.masu', { missing, coming: true }), state('b', 'grammar-ja.past')])).toEqual(['b']);
+  });
+
+  it('keeps a typed case or tense drill waiting until its lesson has been answered', () => {
+    const drill = state('d', 'tense-pl-present', { language: 'pl' as never });
+    const lesson = (over: Partial<Parameters<typeof releasable>[0][number]>) => ({ ...state('l', 'grammar-pl.present', over), language: 'pl' as const });
+    expect(releasable([drill])).toEqual(['d']);
+    expect(releasable([drill, lesson({})])).toEqual(['l']);
+    expect(releasable([drill, lesson({ suspended: false, fresh: true })])).toEqual([]);
+    expect(releasable([drill, lesson({ missing: ['1 more action words'], coming: true })])).toEqual([]);
+    expect(releasable([drill, lesson({ suspended: false, fresh: false })])).toEqual(['d']);
+    // Nothing to wait for: a lesson stopped, paused with its deck, or without the words to start.
+    expect(releasable([drill, lesson({ setAside: 'stopped' })])).toEqual(['d']);
+    expect(releasable([drill, lesson({ paused: true })])).toEqual(['d']);
+    expect(releasable([drill, lesson({ missing: ['1 more action words'] })])).toEqual(['d']);
+  });
+
+  it('keeps a sentence that asks for a case waiting for the lesson on it, unless the course teaches the sentence first', () => {
+    const pl = (id: string, stepId: string, over: Partial<Parameters<typeof releasable>[0][number]> = {}) => ({ ...state(id, stepId, over), language: 'pl' as const });
+    const genitive = (over: Partial<Parameters<typeof releasable>[0][number]>) => pl('g', 'grammar-pl.genitive', { missing: ['2 more thing words'], coming: true, ...over });
+    // "Boję się psa": a genitive.
+    const afraid = pl('f', 'frames-pl-afraid-of');
+    expect(releasable([afraid, genitive({})])).toEqual([]);
+    expect(releasable([afraid, genitive({ suspended: false, fresh: false })])).toEqual(['f']);
+    expect(releasable([afraid, genitive({ setAside: 'stopped' })])).toEqual(['f']);
+    expect(releasable([afraid])).toEqual(['f']);
+    // "Dziękuję za kawę" is Unit 1's, two units before the accusative; "Can I?" asks for no case at all.
+    const accusative = pl('a', 'grammar-pl.accusative', { missing: ['2 more thing words'], coming: true });
+    expect(releasable([pl('t', 'frames-pl-thanks-for-the'), pl('c', 'frames-pl-can'), accusative])).toEqual(['t', 'c']);
+  });
+
   it('holds a running card back when its words drop too low', () => {
     expect(holdable([state('a', 'grammar-ja.tai', { suspended: false, missing: ['3 more action or task words'] })])).toEqual(['a']);
     expect(holdable([state('a', 'grammar-ja.tai', { suspended: false })])).toEqual([]);
@@ -322,7 +385,7 @@ describe('when a grammar card starts and what it sets aside', () => {
     const drillNote = (id: string, step: string): Note => ({ id, deck: 'Japanese::Skills', model: 'Basic', fields: {}, tags: ['skill', `skill::drill::${step}`, 'skill::lang::ja'] } as unknown as Note);
     const notes = new Map([['n1', drillNote('n1', 'grammar-ja.tai')]]);
     const cards = [{ id: 'c1', noteId: 'n1', suspended: true }];
-    expect(missingByCard(cards, notes, () => [], () => VERBS.slice(0, 1), () => []).get('c1')).toEqual(['4 more action or task words']);
+    expect(missingByCard(cards, notes, () => [], () => VERBS.slice(0, 1), () => []).get('c1')).toEqual(['3 more action or task words']);
     expect(missingByCard(cards, notes, () => [], () => VERBS, () => []).has('c1')).toBe(false);
   });
 });
@@ -336,6 +399,17 @@ describe('where grammar cards show on Skill cards', () => {
       { title: 'Polite ます form', detail: 'Next in 3 days', meter: 90, locked: false },
       { title: 'Past tense', detail: 'Starts once you know the grammar before it well', locked: true },
     ]);
+  });
+
+  it('says which lesson a typed drill or a sentence waits for', () => {
+    const polish = (step: string, over: Partial<SkillCardInfo> = {}): SkillCardInfo => ({ ...info(step, over), tags: ['skill', `skill::drill::${step}`, 'skill::lang::pl'] });
+    const waiting = { suspended: true, started: false };
+    const rows = (lesson: Partial<SkillCardInfo>) => {
+      const cards = [polish('case-pl-accusative', waiting), polish('frames-pl-visit', waiting), polish('grammar-pl.accusative', lesson)];
+      return [...skillSections(cards).flatMap((s) => s.rows), ...frameSections('pl', cards).flatMap((s) => s.rows)].filter((r) => r.detail.startsWith('Starts once you have seen the lesson'));
+    };
+    expect(rows(waiting).map((r) => r.detail)).toEqual(Array(2).fill('Starts once you have seen the lesson “Accusative”'));
+    expect(rows({ started: true })).toEqual([]);
   });
 
   it("shows a frame's old card as practiced in its point, and leaves out a point's frames that never had one", () => {

@@ -34,6 +34,7 @@ import { ExplanationTable } from './ExplanationTable';
 import { RomanizationButton, RomanizationProvider, useRomanShown } from './Romanization';
 import { adjectiveQuestions } from '../tools/adjectiveDrills';
 import { aspectRound } from '../tools/aspectExamples';
+import { formLabel } from '../tools/personLabels';
 import { checkTense, tenseGiven, tenseQuestions, tenseRating, tenseRecord, type TenseVerb } from '../tools/tenseCards';
 import { verbCardQuestions } from '../tools/verbCards';
 import { takesQuestion, takesSegments, type TakesSentence } from '../tools/takesCards';
@@ -254,7 +255,7 @@ export function useSkillDrill(showing: string | undefined, drill: Drill | undefi
       setState({ ...live, typed: { ...live.typed, counted: correct } });
     },
     /** Which of the verb's other forms a wrong typed answer was ("imperfect · yo"). */
-    typedForm: live?.typed && live.typed.verdict === 'wrong' && live.question.kind === 'tense' ? tenseGiven(live.typed.given, live.question) : undefined,
+    typedForm: live?.typed && live.typed.verdict === 'wrong' && live.question.kind === 'tense' ? formLabel(drill?.language, tenseGiven(live.typed.given, live.question)) : undefined,
     show: () => { if (lesson === 'off') reveal(); },
     /** Which word fits: the word picked, by its index in the set. */
     picked: live?.picked,
@@ -380,7 +381,7 @@ export function SkillDrillCard({ skill, revealed, say, prepare, romanShown }: { 
           {drill.step.group === 'grammar' ? <AskedSentences skill={skill} /> : null}
           {drill.step.group === 'grammar' || drill.step.group === 'frames' ? <TextButton label="See the lesson" onPress={skill.openLesson} /> : null}
           {skill.missed.map((q) => <MissedSentence key={questionKey(q)} question={q} />)}
-          {skill.asked.filter((a) => a.typed?.verdict === 'wrong').map((a) => <MissedForm key={questionKey(a.question)} question={a.question} given={a.typed!.given} />)}
+          {skill.asked.filter((a) => a.typed?.verdict === 'wrong').map((a) => <MissedForm key={questionKey(a.question)} language={drill.language} question={a.question} given={a.typed!.given} />)}
         </Reveal>
       ) : (
         // Not keyed to the question: a remount dropped the whole face (text and progress bar) to opacity 0 on every Next, which read as a flicker. It fades in once, when the drill opens.
@@ -721,12 +722,12 @@ function TenseFace({ skill }: { skill: SkillDrillState }) {
 }
 
 /** A form missed in a tense card, with the answer and what was typed, on the card's back once the drill is done. */
-function MissedForm({ question, given }: { question: DrillQuestion; given: string }) {
+function MissedForm({ language, question, given }: { language: Language; question: DrillQuestion; given: string }) {
   const c = useTheme();
   if (question.kind !== 'tense') return null;
   return (
     <View style={{ alignSelf: 'stretch', gap: space.xs, backgroundColor: c.dangerFill, borderRadius: radius.m, ...smooth, paddingHorizontal: space.m, paddingVertical: space.s }}>
-      <Text selectable style={{ ...type.body, color: c.text }}>{`${questionText(question)}: `}<Text style={{ fontWeight: '700' }}>{question.answers[0]}</Text></Text>
+      <Text selectable style={{ ...type.body, color: c.text }}>{`${questionText(question, language)}: `}<Text style={{ fontWeight: '700' }}>{question.answers[0]}</Text></Text>
       <Text selectable style={{ ...type.footnote, color: c.textSecondary }}>{`You typed ${given}`}</Text>
     </View>
   );

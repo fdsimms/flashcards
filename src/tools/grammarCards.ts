@@ -3,7 +3,7 @@ import { isInDeck } from '../core/deckTree';
 import { GRAMMAR_POINTS, grammarPoint } from '../core/grammar';
 import { GRAMMAR_STEP_PREFIX, SKILL_DRILL_TAG, SKILL_TAG } from '../core/skillTag';
 import type { Note } from '../core/types';
-import { CATEGORY_LABELS, FRAME_PATTERNS, KEEP_FILLERS, MIN_FILLERS, drawFrameQuestion, fillersFor, frameQuestionKey, frameSaying, framesIn, type FrameFiller, type FrameQuestion } from './frames';
+import { CATEGORY_LABELS, FRAME_PATTERNS, KEEP_FILLERS, drawFrameQuestion, fillersFor, frameQuestionKey, frameSaying, framesIn, type FrameFiller, type FrameQuestion } from './frames';
 import { pickOther } from './random';
 import { coursePosition } from './courses';
 
@@ -29,6 +29,11 @@ export function newLessons(notes: Iterable<Pick<Note, 'id' | 'deck' | 'tags'>>, 
 
 /** How many sentences a grammar card asks each time it comes up. */
 export const GRAMMAR_QUESTIONS = 4;
+
+/** How many different sentences a point needs before its card is released: a round that asks none of them twice. */
+export const MIN_SENTENCES = GRAMMAR_QUESTIONS;
+/** And from how many different words, since a point with four patterns could make its round from a single one. */
+export const MIN_WORDS = 3;
 
 /** How many examples a point's lesson shows. */
 export const LESSON_EXAMPLES = 3;
@@ -85,7 +90,7 @@ const usable = (language: Language, ids: readonly string[], fillers: readonly Fr
 
 /**
  * How many different sentences a point's plain frames can make with `fillers`, and the kinds of word they take:
- * what a card is released on (`MIN_FILLERS`) and kept running on (`KEEP_FILLERS`).
+ * what a card is released on (`MIN_SENTENCES`) and kept running on (`KEEP_FILLERS`).
  */
 export function pointSentences(language: Language, point: string, fillers: readonly FrameFiller[]): { have: number; words: string } {
   const sayings = framesOfPoint(language, point, false).flatMap((id) => frameSaying(language, id) ?? []);
@@ -105,19 +110,28 @@ export function sentenceCount(language: Language, point: string, fillers: readon
 /** What a point's card still waits for, said for a person, or undefined when it has enough: a waiting card needs more than a running one, as a frames card does. */
 export function pointMissing(language: Language, point: string, fillers: readonly FrameFiller[], running: boolean): string | undefined {
   const { have, words } = pointSentences(language, point, fillers);
-  return have < (running ? KEEP_FILLERS : MIN_FILLERS) ? `${MIN_FILLERS - have} more ${words}` : undefined;
+  if (running) return have < KEEP_FILLERS ? `${MIN_SENTENCES - have} more ${words}` : undefined;
+  const sayings = framesOfPoint(language, point, false).flatMap((id) => frameSaying(language, id) ?? []);
+  const different = new Set(sayings.flatMap((s) => fillersFor(fillers, s).map((f) => f.id))).size;
+  const short = Math.max(MIN_SENTENCES - have, MIN_WORDS - different);
+  return short > 0 ? `${short} more ${words}` : undefined;
 }
 
 /**
  * A question for a point's card: one of its frames that has a word, not the frame asked just before while there is
- * another, with a word that fits. Undefined when no frame has a word.
+ * another, with a word that fits. Undefined when no frame has a word. `asked` is the round's questions so far
+ * (`frameQuestionKey`): a frame with nothing else to ask gives its turn to one that has, or a frame one word fits would
+ * ask its one sentence every other question.
  */
-export function drawPointQuestion(language: Language, point: string, fillers: readonly FrameFiller[], later: boolean, previous?: FrameQuestion, random: () => number = Math.random): FrameQuestion | undefined {
-  const ids = usable(language, framesOfPoint(language, point, later), fillers);
-  if (!ids.length) return undefined;
+export function drawPointQuestion(language: Language, point: string, fillers: readonly FrameFiller[], later: boolean, previous?: FrameQuestion, random: () => number = Math.random, asked: readonly string[] = []): FrameQuestion | undefined {
+  const all = usable(language, framesOfPoint(language, point, later), fillers);
+  if (!all.length) return undefined;
+  const left = (id: string) => fillers.filter((f) => !asked.includes(frameQuestionKey({ frame: id, filler: f })));
+  const open = asked.length ? all.filter((id) => usable(language, [id], left(id)).length > 0) : all;
+  const ids = open.length ? open : all;
   const last = previous ? ids.indexOf(previous.frame) : -1;
   const frame = ids[pickOther(ids.length, ids.length > 1 && last >= 0 ? last : undefined, random)];
-  return drawFrameQuestion(language, frame, fillers, previous, random);
+  return drawFrameQuestion(language, frame, open.length ? left(frame) : fillers, previous, random);
 }
 
 /**

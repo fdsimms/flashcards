@@ -87,7 +87,7 @@ words, its grammar points and its sentence frames (`src/tools/courses.ts`, Polis
 every unit with its `goal`, which the course card and Your level show). Both were planned goal first: a unit's points are the
 grammar its goal needs, and its words were picked by how often the language uses them, then by the
 scene (Polish redone that way on 5 December 2026, with 17 points added for it). Each Polish unit also has, by its end, the
-five fitting words every grammar and sentence card it teaches waits for (`tests/sim/course.test.ts`): 16 words moved for
+fitting words every grammar and sentence card it teaches waits for (`tests/sim/course.test.ts`): 16 words moved for
 that on 23 December 2026, everyday verbs and things to Unit 1 and linking words to Unit 2. It is data written once and checked by the owner,
 never made up on the fly, and it decides only what comes next:
 
@@ -109,7 +109,14 @@ never made up on the fly, and it decides only what comes next:
 - **Grammar cards are released in course order** (`pointFrames` sorts by `coursePosition`, then the
   catalog's level; the MCP writes their notes in that order from `frames_catalog.json`'s `course`), **and so are
   sentence frames** (`releasable`, by `courseFramePosition`), two unstarted at a time, so a later unit's don't take the
-  place of this one's.
+  place of this one's. A point also waits for an earlier unit's whose words are in the deck and still being learned
+  (`wordsToCome`, `src/tools/lessonFirst.ts`): passing over those taught Unit 4's negative, which has four patterns and so
+  needs few words, before the accusative it changes. Points of one unit don't hold each other. For the same reason the
+  words brought forward are one unit's at a time (`slotWordsWanted`).
+- **A typed case or tense drill starts once its lesson has been answered**, where the deck has that lesson's card
+  (`lessonBefore`; `LESSON_NAMES` holds the points named otherwise), **and so does a sentence that puts its word in one**
+  ("I'm afraid of ___", a genitive), unless the course teaches the sentence first, as a phrase. A drill says a verb's
+  person in English as well (`personLabel`).
 - **Read & Listen's grammar follows the grammar cards** (store.py's `from_cards`;
   docs/read-and-listen/architecture.md, "A course language follows its grammar cards"): a point
   whose card has settled (FSRS stability of a week or more and recall still at 80% or better) is Know
@@ -292,8 +299,9 @@ step is its own PR, and each that changes a screen is mocked up for the owner fi
      ない, 食べたかった) joins once the card has settled, a review a week or more out. A form the
      note's Forms field doesn't list is made from one it does (`DERIVED_FORMS`).
    - **Points start in the catalog's order** (`level`), each once the ones before it have been answered
-     at least once, or can't start for want of words (`releasable`; waiting for a settled review chained points a week apart). A card waits for five sentences its plain
-     frames can make from the deck (`pointMissing`), as a frames card waits for five words.
+     at least once, or can't start for want of words the deck hasn't got (`releasable`; waiting for a settled review chained points a week apart). A card waits for four sentences its plain
+     frames can make from the deck, the number a round asks, from at least three words (`pointMissing`); a frames card waits
+     for five words.
      While either waits, the deck's new words that fit its slots come first in Review, with the
      course's words, or with the skill words' quarter of new cards in a language with no course's words
      waiting (`slotWordsWanted`, `boostFor`), and stop once it has enough.

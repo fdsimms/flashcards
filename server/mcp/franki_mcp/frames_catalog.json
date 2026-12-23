@@ -2090,7 +2090,8 @@
    "english": "I'm {}.",
    "slot": [
     "action",
-    "task"
+    "task",
+    "activity"
    ],
    "kind": "statement",
    "verb": true,
@@ -2244,7 +2245,8 @@
    "theme": "grammar",
    "english": "Where do you {}?",
    "slot": [
-    "action"
+    "action",
+    "activity"
    ],
    "kind": "question",
    "verb": true

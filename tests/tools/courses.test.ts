@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { Card, Note } from '../../src/core/types';
 import { SKILL_DRILL_TAG, SKILL_TAG } from '../../src/core/skillTag';
 import {
-  COURSES, courseDeck, courseKey, courseFramePosition, coursePointOrder, coursePosition, courseProgress, coursesIn, courseSuggestions, courseWordsIn, courseWordsWanted, frameStepId, pointsSettled, unitMet, unitShare, wordsUnit,
+  COURSES, courseUnitOf, courseDeck, courseKey, courseFramePosition, coursePointOrder, coursePosition, courseProgress, coursesIn, courseSuggestions, courseWordsIn, courseWordsWanted, frameStepId, pointsSettled, unitMet, unitShare, wordsUnit,
   type CourseUnit,
 } from '../../src/tools/courses';
 import type { Language } from '../../src/reader/api';
@@ -93,6 +93,18 @@ describe('each course', () => {
     expect(coursePointOrder('pl')).toEqual(byLevel('pl').filter((id) => id !== 'pl.modals'));
     expect(coursePointOrder('th')).toHaveLength(46);
     expect(coursePosition('ja', 'ja.tai')).toBeUndefined();
+  });
+});
+
+describe('the unit a card belongs to', () => {
+  it('is the one that teaches its point or sentence', () => {
+    expect(courseUnitOf('pl', 'grammar-pl.present')).toBe(0);
+    expect(courseUnitOf('pl', 'grammar-pl.accusative')!).toBeLessThan(courseUnitOf('pl', 'grammar-pl.negation')!);
+    const [unit, frame] = COURSES.pl!.flatMap((u, i) => (u.frames ?? []).map((f) => [i, f] as const))[0];
+    expect(courseUnitOf('pl', frameStepId('pl', frame))).toBe(unit);
+    // A drill no unit teaches, and a language with no course.
+    expect(courseUnitOf('pl', 'tense-pl-present')).toBeUndefined();
+    expect(courseUnitOf('ja', 'grammar-ja.tai')).toBeUndefined();
   });
 });
 

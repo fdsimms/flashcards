@@ -37,26 +37,35 @@ const article = (phrase: string): string => (/^(?:hour|honest|honou?r)|^(?!uni|u
 /** A verb that says something about the slot in the singular ("Where is the {}?", "{} makes me happy"), which a plural can't follow. */
 const SINGULAR = /(?:\b(?:is|does)\b|'s)(?: not)?(?: \w+)?(?: the)? \{\}|\{\} (?:is|makes)\b|\bis that \{\}|\bthis \{\}/i;
 
+/** How many the answer's form of a noun says there are (`nounPhrase`). */
+export type NounNumber = 'one' | 'many' | 'either';
+
 /**
  * The words that replace a template's article and slot for a noun, or undefined when this noun can't be said there
  * without bad English. `noun` is the first sense of its meaning, `people` whether it names a person or a place (which
- * a bare slot says as "the doctor", where a thing is said in the plural: "I like mangoes").
+ * a bare slot says as "the doctor", where a thing is said in the plural: "I like mangoes"). `number` is what the answer
+ * says of it: `one` where the language's sentence takes a singular form ("Lubię telefon" is "I like the phone": asked as
+ * "I like phones", a learner who answers with the plural is right and shown as wrong), `many` where it takes the plural,
+ * and `either` where the language's noun doesn't say (Thai, Japanese).
  */
-export function nounPhrase(template: string, noun: string, kind: EnglishNoun, people: boolean, plural: boolean): string | undefined {
+export function nounPhrase(template: string, noun: string, kind: EnglishNoun, people: boolean, number: NounNumber): string | undefined {
   const found = template.match(DETERMINER);
   if (!found) return undefined;
   const determiner = found[1]?.trim().toLowerCase();
   const before = template.slice(0, found.index);
   const several = () => (kind === 'count' || kind === 'group' ? pluralOf(noun) : noun);
   // "Two {}, please."
-  if (plural) return kind === 'count' ? pluralOf(noun) : undefined;
+  if (number === 'many') return kind === 'count' ? pluralOf(noun) : undefined;
   if (kind === 'plural' && SINGULAR.test(template)) return undefined;
   if (determiner === 'a') {
     if (kind === 'group' && /\b(?:I'm|You're|You are) $/.test(before)) return undefined;
     return kind === 'count' || kind === 'group' ? article(noun) : undefined;
   }
-  if (determiner === 'any') return kind === 'name' ? undefined : `any ${several()}`;
+  const counted = kind === 'count' || kind === 'group';
+  if (determiner === 'any') return kind === 'name' ? undefined : number === 'one' && counted ? article(noun) : `any ${several()}`;
   if (determiner === 'the') return kind === 'name' ? noun : `the ${noun}`;
+  // "Is this a mango?" Before the next line, which leaves the article off ("Whose mango is it?", "I'll take this mango").
+  if (/\bIs this $/.test(before) && counted) return article(noun);
   if (/\b(?:this|that|whose) $/i.test(before)) return kind === 'name' || kind === 'plural' ? undefined : noun;
   if (/\bkinds of $/i.test(before)) return kind === 'name' ? undefined : several();
   if (/\bkind of $/i.test(before)) return kind === 'name' ? undefined : noun;
@@ -66,12 +75,15 @@ export function nounPhrase(template: string, noun: string, kind: EnglishNoun, pe
   // Calling someone: "Thank you, doctor!"
   if (/, $/.test(before)) return noun;
   if (kind === 'name' || kind === 'mass') return noun;
-  // "Is this a mango?"
-  if (/\bIs this $/.test(before)) return kind === 'plural' ? undefined : article(noun);
+  // "There's no phone.": "is" takes one of them, whatever the language says.
+  if (/\bThere's no $/i.test(before)) return noun;
   if (people && RELATIVE.test(noun)) return `my ${noun}`;
   if (people && kind === 'plural') return noun;
   if (people || /^\{\} (?:is|makes)\b/.test(template)) return `the ${noun}`;
-  return several();
+  if (number !== 'one') return several();
+  // "No phone, please.", "I'd like a sandwich too.", "I'm afraid of the dog."
+  if (/\bno $/i.test(before)) return noun;
+  return /\b(?:I'd like|I wish you) $/.test(before) ? article(noun) : `the ${noun}`;
 }
 
 /** An activity said as a verb ("to swim") after a preposition: "I'm sick of swimming.", never "sick of to swim". */
