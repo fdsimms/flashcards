@@ -17,6 +17,10 @@ const IRREGULAR: Readonly<Record<string, string>> = {
   lay: 'laid', lead: 'led', light: 'lit', mean: 'meant', quit: 'quit', ring: 'rung', seek: 'sought', shake: 'shaken', shine: 'shone',
   shoot: 'shot', sink: 'sunk', slide: 'slid', spit: 'spat', spread: 'spread', stick: 'stuck', sting: 'stung', strike: 'struck',
   sweep: 'swept', swear: 'sworn', swing: 'swung', tear: 'torn', wind: 'wound',
+  bear: 'borne', beat: 'beaten', become: 'become', bet: 'bet', bind: 'bound', cling: 'clung', creep: 'crept', flee: 'fled', fling: 'flung',
+  forbid: 'forbidden', grind: 'ground', kneel: 'knelt', overcome: 'overcome', shed: 'shed', shrink: 'shrunk', spin: 'spun', split: 'split',
+  spring: 'sprung', stink: 'stunk', strive: 'striven', undergo: 'undergone', upset: 'upset', weep: 'wept', withdraw: 'withdrawn', wring: 'wrung',
+  admit: 'admitted', commit: 'committed', compel: 'compelled', control: 'controlled', occur: 'occurred', permit: 'permitted', prefer: 'preferred', refer: 'referred', regret: 'regretted',
 };
 
 function participleOf(verb: string): string {
@@ -41,6 +45,8 @@ const PAST_IRREGULAR: Readonly<Record<string, string>> = {
   steal: 'stole', rise: 'rose', show: 'showed', lie: 'lay',
   bite: 'bit', blow: 'blew', fly: 'flew', forgive: 'forgave', freeze: 'froze', grow: 'grew', hide: 'hid', ring: 'rang', shake: 'shook',
   sink: 'sank', swear: 'swore', tear: 'tore',
+  bear: 'bore', beat: 'beat', become: 'became', forbid: 'forbade', overcome: 'overcame', shrink: 'shrank', spring: 'sprang', stink: 'stank',
+  strive: 'strove', undergo: 'underwent', withdraw: 'withdrew',
 };
 
 /** Words that make "lie" the one for resting ("lie down": lay, lain). A bare "lie" is telling an untruth: lied. */
@@ -61,6 +67,15 @@ export function pastParticiple(phrase: string): string {
   if (!first) return phrase;
   const participle = first.toLowerCase() === 'lie' ? (isReclining(first, rest) ? 'lain' : 'lied') : participleOf(first);
   return [participle, ...rest].join(' ');
+}
+
+/** The present as "he", "she" or "it" says it: "tries", "goes", "has", "is". Only the first word changes. */
+export function thirdPerson(phrase: string): string {
+  const [first, ...rest] = phrase.trim().split(/\s+/);
+  if (!first) return phrase;
+  const v = first.toLowerCase();
+  const said = v === 'be' ? 'is' : v === 'have' ? 'has' : /(s|x|z|ch|sh|[^aeiou]o)$/.test(v) ? `${v}es` : /[^aeiou]y$/.test(v) ? `${v.slice(0, -1)}ies` : `${v}s`;
+  return [said, ...rest].join(' ');
 }
 
 /** How a frame's English words the slot: as the note's meaning gives it, or put in another form to fit the sentence. */

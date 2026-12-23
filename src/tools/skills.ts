@@ -39,6 +39,7 @@ import { TENSE_LADDERS, TENSE_QUESTIONS, VERB_QUESTIONS, TENSE_STEP_PREFIX, tens
 import { ADJECTIVE_RUNGS, adjectiveMissing } from './adjectiveDrills';
 import { lessonStepId } from './lessonFirst';
 import { personLabel } from './personLabels';
+import { tenseLine } from './tenseCue';
 import { CASE_LADDERS, CASE_STEP_PREFIX, caseMissing, caseSelfCheck, caseStepId, caseTitle } from './caseCards';
 import { ASPECT_LANGUAGES, aspectMissing, aspectOwnId } from './aspectExamples';
 import { IMPERFECTIVE_RULE, PERFECTIVE_RULE } from './contrastBuild';
@@ -574,8 +575,8 @@ export function questionText(q: DrillQuestion, language?: Language): string {
     }
     // The English to say in the language: the answer is the language's own sentence (`drillAnswer`).
     case 'frame': return (language && frameView(language, q)?.english) ?? '';
-    // The verb, the tense and who says it: "tener · preterite · yo (I)".
-    case 'tense': return q.prompt ?? `${q.entry} · ${q.tense} · ${personLabel(language, q.person)}`;
+    // Who says which verb ("yo + tener"); a case or a form that has no person is named in full.
+    case 'tense': return q.prompt ?? tenseLine(language, q) ?? `${q.entry} · ${q.tense} · ${personLabel(language, q.person)}`;
   }
 }
 
