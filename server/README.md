@@ -39,7 +39,13 @@ If you change `ANKI_PASSWORD`, make the key again: with an old key every device'
 
 Check it's running: open `https://<your domain>/health` in a browser. A blank page (rather than an error) means the server is up and the certificate works. If not, `docker compose logs` says why. The first start can take a minute while Caddy gets the certificate.
 
-Your collections and media live in Docker's `anki-data` volume, which survives restarts and upgrades. Anki on your computer keeps its own backups as well.
+Your collections and media live in Docker's `anki-data` volume, which survives restarts and upgrades.
+
+**Backups:** each night at 5 AM (in `.env`'s `TZ`) the server keeps a copy of the collection in the `anki-backups` volume: the last 14, and the first of each month for a year. They undo a bad sync or an upload of the wrong copy. They're on the same disk as the collection, so they don't cover losing the server itself: your phone and computer still have the collection then, and Anki on your computer keeps its own backups. Media isn't in them. A sync running at the moment the copy is made can fail once, and works when tried again.
+
+- See them, and whether last night's worked: `docker compose exec backup ls -l /backups` and `docker compose logs backup`
+- Copy them out of the volume: `docker compose cp backup:/backups ~/franki-backups`, then download them with `scp`
+- Go back to one: on your computer, in Anki, choose File > Import and pick the `.colpkg` file. It replaces the whole collection there. Then sync and choose **Upload**, and on your other devices sync and choose **Download**. Anything done since that copy is lost.
 
 **Keep it up to date on its own:** run `sh install-auto-update.sh` once, in this folder. Every 15 minutes the server then checks GitHub, and when anything in `server/` changed on `main`, it pulls the change and rebuilds. Sync and the MCP are down for a few seconds while it restarts. If a service isn't up five minutes later, that log says which, and it's started and checked again every 15 minutes until it is or a newer change arrives; it doesn't go back to the old version by itself. `journalctl -u franki-update` shows what it did, `sh update.sh` updates right away, and `systemctl disable --now franki-update.timer` turns it off. It only ever fast-forwards: if you edited files here by hand, it stops and says so in that log rather than merge over them (`.env` is yours and never touched). If the repository is private, the server needs a read-only deploy key to fetch it: GitHub's repository settings, Deploy keys.
 
