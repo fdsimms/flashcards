@@ -10,7 +10,7 @@ import type { Particle } from '../reader/lessons';
 import { frameView, type FrameFiller, type FrameQuestion } from '../tools/frames';
 import { lessonExamples } from '../tools/grammarCards';
 import { frameLessonExamples, frameLessonHead } from '../tools/frameLesson';
-import { explanationBlocks, explanationParagraphs, grammarPoint } from '../core/grammar';
+import { grammarPoint } from '../core/grammar';
 import { drillMissedMonths, drillSeenFor, loadDrillSeen, noteDrillAsked, noteDrillMonth } from '../tools/drillSeenStorage';
 import { questionsToAsk } from '../tools/drillRound';
 import { drillCarryOf, drillRoundFor, keepDrillCarry, keepDrillRound, loadDrillRounds } from '../tools/drillRoundStorage';
@@ -21,7 +21,7 @@ import { useSpokenAnswer } from './useSpokenAnswer';
 import { Button, Card, Field, Help, Icon, SectionTitle, Tag, Tappable, Text, TextButton } from './kit';
 import { FOOTER_BUTTON_HEIGHT } from './ReviewFooter';
 import { Reveal } from './motion';
-import { radius, smooth, space, type, useTheme } from './theme';
+import { hairline, radius, smooth, space, type, useTheme } from './theme';
 import { ClockFace } from './tools/ClockFace';
 import { AnswerContent, Status, ToolLanguage } from './tools/ToolScreen';
 import { TapSentence } from './TapSentence';
@@ -30,7 +30,10 @@ import { contrastChip, contrastOf, showSentence } from '../tools/contrasts';
 import { READABLE_WIDTH } from '../core/wide';
 import { RoundProgress } from './RoundProgress';
 import { RoundScore } from './RoundScore';
-import { ExplanationTable } from './ExplanationTable';
+import { GrammarExplanation } from './reader/GrammarExplanation';
+import { useLessonGlossing } from './useLessonGlossing';
+import { atThaiSize } from '../core/script';
+import { useThaiTextSize } from './useThaiTextSize';
 import { RomanizationButton, RomanizationProvider, useRomanShown } from './Romanization';
 import { adjectiveQuestions } from '../tools/adjectiveDrills';
 import { aspectRound } from '../tools/aspectExamples';
@@ -469,7 +472,10 @@ function RoundPlay({ label, onPress }: { label: string; onPress: () => void }) {
 /** A frame's sentence with the slot's word shaded, as the answer shows it. */
 function FrameLine({ view, language, size }: { view: NonNullable<ReturnType<typeof frameView>>; language: Language; size: 'body' | 'headline' }) {
   const c = useTheme();
-  const style = { ...type[size], color: c.text };
+  const thaiSize = useThaiTextSize();
+  const base = { ...type[size], color: c.text };
+  // A lesson's examples are read, not glanced at: Thai takes the Thai text size setting there.
+  const style = size === 'headline' ? atThaiSize(base, view.text, thaiSize) : base;
   return (
     <TapSentence language={language} english={view.english} style={style} segments={frameSegments(view)}>
       <Text selectable accessibilityLanguage={LANGUAGES[language].speech} style={style}>
@@ -492,6 +498,7 @@ function frameSegments(view: NonNullable<ReturnType<typeof frameView>>) {
 function GrammarLesson({ skill, say, onAsk }: { skill: SkillDrillState; say: (text: string, speech: string) => void; onAsk?: () => void }) {
   const c = useTheme();
   const { drill } = skill;
+  const glossing = useLessonGlossing(drill?.language);
   if (!drill || drill.step.group !== 'grammar') return null;
   const point = grammarPoint((drill.step as GrammarStep).point);
   const speech = LANGUAGES[drill.language].speech;
@@ -505,15 +512,7 @@ function GrammarLesson({ skill, say, onAsk }: { skill: SkillDrillState; say: (te
       {point ? (
         <>
           <SectionTitle>About it</SectionTitle>
-          {explanationBlocks(point.explanation).map((block, i) => block.kind === 'table'
-            ? <ExplanationTable key={i} table={block.table} speech={speech} />
-            : block.kind === 'heading'
-            ? <SectionTitle key={i}>{block.text}</SectionTitle>
-            : (
-              <Text key={i} selectable style={{ ...type.callout, color: c.textBody }}>
-                {block.runs.map((run, j) => (run.language ? <Text key={j} accessibilityLanguage={speech} style={{ color: c.text, fontWeight: '600' }}>{run.text}</Text> : run.text))}
-              </Text>
-            ))}
+          <GrammarExplanation language={drill.language} explanation={point.explanation} glossing={glossing} />
         </>
       ) : null}
       <LessonExamples skill={skill} say={say} />
@@ -536,23 +535,28 @@ function LessonExamples({ skill, say }: { skill: SkillDrillState; say: (text: st
       {skill.examples.length ? <SectionTitle>Examples</SectionTitle> : null}
       {/* A frame's lesson has its button under the pattern. */}
       {drill.step.group === 'grammar' && skill.examples.some((q) => frameView(drill.language, q, endingOf(drill.language))?.roman) ? <RomanizationButton /> : null}
-      {skill.examples.map((q, i) => {
-        const view = frameView(drill.language, q, endingOf(drill.language));
-        if (!view) return null;
-        const shown = translated.includes(i);
-        return (
-          <View key={i} style={{ flexDirection: 'row', alignItems: 'center', gap: space.m }}>
-            <RoundPlay label={`Play ${view.text}`} onPress={() => say(view.text, speech)} />
-            <View style={{ flex: 1, gap: 2 }}>
-              <FrameLine view={view} language={drill.language} size="headline" />
-              {view.roman && romanShown ? <Text selectable style={{ ...type.footnote, color: c.textSecondary }}>{`${view.roman.before}${view.roman.slot}${view.roman.after}`}</Text> : null}
-              {shown
-                ? <Text selectable style={{ ...type.subhead, color: c.textSecondary }}>{view.english}</Text>
-                : <TextButton label="Show translation" onPress={() => setTranslated([...translated, i])} style={{ alignSelf: 'flex-start' }} />}
+      <View>
+        {skill.examples.map((q, i) => {
+          const view = frameView(drill.language, q, endingOf(drill.language));
+          if (!view) return null;
+          const shown = translated.includes(i);
+          return (
+            <View key={i}>
+              {i > 0 ? <View style={{ height: hairline, backgroundColor: c.border }} /> : null}
+              <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space.m, paddingVertical: space.l }}>
+                <View><RoundPlay label={`Play ${view.text}`} onPress={() => say(view.text, speech)} /></View>
+                <View style={{ flex: 1, gap: space.s }}>
+                  <FrameLine view={view} language={drill.language} size="headline" />
+                  {view.roman && romanShown ? <Text selectable style={{ ...type.footnote, color: c.textSecondary }}>{`${view.roman.before}${view.roman.slot}${view.roman.after}`}</Text> : null}
+                  {shown
+                    ? <Text selectable style={{ ...type.subhead, color: c.textSecondary }}>{view.english}</Text>
+                    : <TextButton small label="Show translation" onPress={() => setTranslated([...translated, i])} style={{ alignSelf: 'flex-start' }} />}
+                </View>
+              </View>
             </View>
-          </View>
-        );
-      })}
+          );
+        })}
+      </View>
     </>
   );
 }
@@ -565,6 +569,7 @@ function FrameLesson({ skill, say }: { skill: SkillDrillState; say: (text: strin
   const c = useTheme();
   const romanShown = useRomanShown();
   const { drill } = skill;
+  const glossing = useLessonGlossing(drill?.language);
   if (!drill || drill.step.group !== 'frames') return null;
   const head = frameLessonHead(drill.language, (drill.step as FramesStep).frame);
   if (!head) return null;
@@ -579,11 +584,7 @@ function FrameLesson({ skill, say }: { skill: SkillDrillState; say: (text: strin
         {head.roman ? <RomanizationButton /> : null}
         <Text style={{ ...type.callout, color: c.textSecondary, textAlign: 'center' }}>{head.english}</Text>
       </View>
-      {head.lesson ? explanationParagraphs(head.lesson).map((runs, i) => (
-        <Text key={i} selectable style={{ ...type.callout, color: c.textBody }}>
-          {runs.map((run, j) => (run.language ? <Text key={j} accessibilityLanguage={speech} style={{ color: c.text, fontWeight: '600' }}>{run.text}</Text> : run.text))}
-        </Text>
-      )) : null}
+      {head.lesson ? <GrammarExplanation language={drill.language} explanation={head.lesson} glossing={glossing} /> : null}
       <LessonExamples skill={skill} say={say} />
     </View>
   );
