@@ -1,21 +1,18 @@
 import React, { useState } from 'react';
 import { View } from 'react-native';
-import type { Language, SituationFeedback, SituationTurn } from '../../reader/api';
+import type { SituationFeedback, SituationTurn } from '../../reader/api';
 import { keptLine } from '../../reader/corrections';
 import { needsMeaning } from '../../reader/languages';
-import { lineParts } from '../../reader/situations';
+import { lineParts, linesToCheck, type Chat } from '../../reader/situations';
 import { haptic } from '../haptics';
-import { Button, Text, TextButton } from '../kit';
+import { Button, Segments, Tappable, Text, TextButton } from '../kit';
 import { WorkingLine } from '../WorkingMark';
 import { hairline, MIN_TAP, radius, smooth, space, type, useTheme } from '../theme';
 import { useSoundingButton } from '../useSoundingButton';
-import { TapSentence } from '../TapSentence';
 import { RoundScore } from '../RoundScore';
 import { PlayDot } from '../PlayCircle';
-import { CorrectedLine } from './CorrectedLine';
-import type { CorrectedVoice } from './useCorrectedVoice';
-
-type TextLook = { fontSize: number; lineHeight: number; fontFamily?: string };
+import { SituationLineResult, type LineLook, type TextLook } from './SituationLineResult';
+import { SituationWhole } from './SituationWhole';
 
 /**
  * One of their lines in a Situation (SituationsTool.tsx): its words, a word outside the deck picked
@@ -94,37 +91,36 @@ export function TheirLine({ turn, name, look, lang, heardOnly, onPlay, lookup }:
   );
 }
 
-/** One of the owner's lines, an English word asked for in [brackets] set apart. */
-export function MyLine({ text, look, lang }: { text: string; look: TextLook; lang: string }) {
+/** One of the owner's lines, an English word asked for in [brackets] set apart. A tap offers to go back to it (`tryAgain`). */
+export function MyLine({ text, look, lang, onPress }: { text: string; look: TextLook; lang: string; onPress: () => void }) {
   const c = useTheme();
   return (
-    <View style={{ alignSelf: 'flex-end', maxWidth: '88%', backgroundColor: c.accentFill, borderRadius: radius.l, borderBottomRightRadius: radius.s / 2, ...smooth, padding: space.m }}>
+    <Tappable
+      onPress={() => { haptic.tap(); onPress(); }}
+      accessibilityRole="button"
+      accessibilityLabel={text}
+      accessibilityHint="Goes back to this line to say it again"
+      scaleTo={0.99}
+      style={{ alignSelf: 'flex-end', maxWidth: '88%', backgroundColor: c.accentFill, borderRadius: radius.l, borderBottomRightRadius: radius.s / 2, ...smooth, padding: space.m }}
+    >
       <Text accessibilityLanguage={lang} style={{ ...look, color: c.text }}>
         {lineParts(text).map((p, i) => (p.asked
           ? <Text key={i} style={{ ...type.callout, color: c.textSecondary, fontStyle: 'italic' }}>{p.text}</Text>
           : p.text))}
       </Text>
-    </View>
+    </Tappable>
   );
 }
 
 /**
- * How it went, as the body of a card: a ring for how many of the owner's lines were right, each of
- * those lines with Claude's correction against it and a note, then the words worth adding, each with
- * Add (to the note queue, filled in there and saved in the note editor: nothing reaches the deck until
- * it's saved).
+ * How it went, as the body of a card: a ring for how many of the owner's lines were right, then either those
+ * lines alone, each with Claude's correction against it and a note, or the whole conversation (SituationWhole.tsx).
+ * Under the owner's lines come the words worth adding, each with Add (to the note queue, filled in there and
+ * saved in the note editor: nothing reaches the deck until it's saved).
  */
-export function SituationResult({ feedback, mine, language, look, lang, voice, takeOf, lesson, added, inDeck, onAdd }: {
+export function SituationResult({ chat, feedback, lesson, added, inDeck, onAdd, onPlay, onTryAgain, ...line }: LineLook & {
+  chat: Chat;
   feedback: SituationFeedback;
-  /** The owner's lines, by their index in the conversation. */
-  mine: Map<number, string>;
-  language: Language;
-  look: TextLook;
-  lang: string;
-  /** Says the corrected lines aloud. */
-  voice: CorrectedVoice;
-  /** What the owner said for a line, as recorded in the conversation (`useSituationTakes`). */
-  takeOf: (index: number) => string | undefined;
   /** What to do with the corrected lines, under them (SituationLesson.tsx). */
   lesson?: React.ReactNode;
   /** Words already put in the queue (or being put there), and any that failed. */
@@ -133,46 +129,40 @@ export function SituationResult({ feedback, mine, language, look, lang, voice, t
   inDeck: (word: string) => boolean;
   /** Null when there's no deck to add to (an older server). */
   onAdd: ((word: { word: string; english: string }) => void) | null;
+  /** Plays one of their lines. */
+  onPlay: (turn: SituationTurn) => void;
+  /** Goes back to just before the owner's line at this index, to say it again. */
+  onTryAgain: (index: number) => void;
 }) {
   const c = useTheme();
+  const [view, setView] = useState<'yours' | 'whole'>('yours');
+  const { look, lang } = line;
+  const mine = linesToCheck(chat);
   const right = feedback.lines.filter((l) => l.verdict === 'right').length;
+  const switcher = (
+    <Segments<'yours' | 'whole'> options={[{ value: 'yours', label: 'Your lines' }, { value: 'whole', label: 'Whole conversation' }]} value={view} onChange={setView} />
+  );
+  const score = feedback.lines.length ? <RoundScore right={right} asked={feedback.lines.length} what="lines right" /> : null;
+  if (view === 'whole') {
+    return (
+      <View style={{ gap: space.l, width: '100%' }}>
+        {score}
+        {switcher}
+        <SituationWhole chat={chat} feedback={feedback} onPlay={onPlay} onTryAgain={onTryAgain} {...line} />
+      </View>
+    );
+  }
   return (
     <View style={{ gap: space.l, width: '100%' }}>
-      {feedback.lines.length ? (
-        <RoundScore right={right} asked={feedback.lines.length} what="lines right" />
-      ) : null}
+      {score}
+      {switcher}
       <View style={{ gap: space.m }}>
-        <Text style={{ ...type.overline, color: c.textSecondary }}>Your lines</Text>
-        {feedback.lines.map((l, i) => {
-          const own = mine.get(l.index) ?? '';
-          const ok = l.verdict === 'right';
-          const about = (
-            <>
-              {l.heard || l.meant ? (
-                <Text style={{ ...type.footnote, color: c.textSecondary }}>
-                  {'Heard as: '}
-                  {l.heard ? <Text accessibilityLanguage={lang} style={{ ...type.footnote, color: c.text }}>{l.heard}</Text> : null}
-                  {l.heard && l.meant ? ` (“${l.meant}”)` : l.meant ? `“${l.meant}”` : ''}
-                </Text>
-              ) : null}
-              <Text style={{ ...type.footnote, color: ok ? c.countDue : c.textSecondary }}>{l.note}</Text>
-            </>
-          );
-          return (
-            <View key={l.index} style={{ gap: space.xs, borderTopWidth: i ? hairline : 0, borderTopColor: c.border, paddingTop: i ? space.m : 0 }}>
-              {ok ? (
-                <>
-                  <TapSentence language={language} english="" style={{ ...look, color: c.text }} segments={[{ text: own, marked: false }]}>
-                    <Text accessibilityLanguage={lang} style={{ ...look, color: c.text }}>{own}</Text>
-                  </TapSentence>
-                  {about}
-                </>
-              ) : (
-                <CorrectedLine line={l} own={own} language={language} take={takeOf(l.index)} voice={voice}>{about}</CorrectedLine>
-              )}
-            </View>
-          );
-        })}
+        {chat.checkFrom === undefined ? null : <Text style={{ ...type.overline, color: c.textSecondary }}>Your lines, this try</Text>}
+        {feedback.lines.map((l, i) => (
+          <View key={l.index} style={{ gap: space.xs, borderTopWidth: i ? hairline : 0, borderTopColor: c.border, paddingTop: i ? space.m : 0 }}>
+            <SituationLineResult line={l} own={mine.get(l.index) ?? ''} retry={chat.retry} {...line} />
+          </View>
+        ))}
         {feedback.lines.length < mine.size ? (
           <Text style={{ ...type.footnote, color: c.textSecondary }}>{`Claude said nothing about ${mine.size - feedback.lines.length} of your lines.`}</Text>
         ) : null}

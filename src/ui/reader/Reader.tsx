@@ -19,6 +19,7 @@ import { shelfCards } from '../../reader/downloads';
 import { untranslated, UNTRANSLATED_NOTE } from '../../reader/ownText';
 import { activeSeconds, answerQuiz, formatDuration, heard, isFlagged, listenedOnly, lookUp, setActive, startSession, toggleFlag, toLog, type Session } from '../../reader/session';
 import { locate, phraseRange, phrasePart, phraseText, type PhrasePick } from '../../reader/phrase';
+import { textPhrase } from '../../reader/phraseSource';
 import { choicesView, holdsPlayAll } from '../../reader/choices';
 import { buildCheck, loggedScore, type CheckPicks, type CheckQuestion } from '../../reader/check';
 import { tapMode } from '../../reader/guess';
@@ -1161,10 +1162,7 @@ export function Reader({ api, playerHost, source, settings, onSettings, onPlayWo
       {text && phrase && phraseAnchor && !listenOnly && !phraseDrag.dragging ? (
         <PhraseExplanation
           key={`${phraseRange(phrase).from.line}:${phraseRange(phrase).to.line}:${phraseText(text.lines, phrase)}`}
-          api={api}
-          textId={text.id}
-          line={phraseRange(phrase).from.line}
-          toLine={phraseRange(phrase).to.line}
+          source={textPhrase(api, text.id, phraseRange(phrase).from.line, phraseRange(phrase).to.line, phraseText(text.lines, phrase))}
           phrase={phraseText(text.lines, phrase)}
           heard={phraseHeard(text, phrase)}
           anchor={phraseAnchor}

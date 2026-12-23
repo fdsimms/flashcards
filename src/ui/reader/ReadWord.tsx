@@ -25,14 +25,14 @@ export type PhrasePart = 'only' | 'first' | 'middle' | 'last';
  * line (an outline had ends to close at every wrap, and drew open boxes there). Like the selection
  * ring, the bar is an overlay, so the band moves nothing.
  */
-function phraseCorners(part: PhrasePart) {
+export function phraseCorners(part: PhrasePart) {
   const r = radius.s - 2;
   const left = part === 'only' || part === 'first' ? r : 0;
   const right = part === 'only' || part === 'last' ? r : 0;
   return { borderTopLeftRadius: left, borderTopRightRadius: right, borderBottomLeftRadius: 0, borderBottomRightRadius: 0 };
 }
 
-function PhraseBar() {
+export function PhraseBar() {
   const c = useTheme();
   return <View pointerEvents="none" style={{ position: 'absolute', right: 0, bottom: 0, left: 0, height: 2, backgroundColor: c.accent }} />;
 }

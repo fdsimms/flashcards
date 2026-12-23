@@ -2,7 +2,7 @@ import React from 'react';
 import { ScrollView, View } from 'react-native';
 import type { RegisterLevel } from '../../reader/registerLevel';
 import { LANGUAGES } from '../../reader/languages';
-import type { Partner, Rehearsal } from '../../reader/situations';
+import type { Partner, Rehearsal, Starter } from '../../reader/situations';
 import { haptic } from '../haptics';
 import { Button, Help, Screen, Segments, Tag, Text } from '../kit';
 import { RegisterPicker } from '../reader/RegisterPicker';
@@ -10,13 +10,14 @@ import { radius, readable, smooth, space, type, useTheme } from '../theme';
 import type { Correction } from '../../reader/api';
 import { HandsFreeStart } from './HandsFreeBar';
 import { FromLastTime } from './SituationEarlier';
+import { StarterChoice } from './SituationOpening';
 
 /**
  * Situations opened from a cram, a theme or a course unit (Rehearse): the scene is that one's, so there's nothing to
  * pick, and Claude is asked to work its words in where they fit (never to require them). Start begins
  * the conversation (Talk hands-free, with the microphone opening by itself); Pick a different scene goes to the usual scene screen.
  */
-export function SituationRehearse({ title, rehearsal, register, settingsRegister, onRegister, partner, onPartner, earlier, onStart, onPickOther }: {
+export function SituationRehearse({ title, rehearsal, register, settingsRegister, onRegister, partner, onPartner, earlier, starter, onStarter, onStart, onPickOther }: {
   title: string;
   rehearsal: Rehearsal;
   /** This scene's own register: the cram's to begin with, until it's changed here. */
@@ -28,6 +29,9 @@ export function SituationRehearse({ title, rehearsal, register, settingsRegister
   onPartner: (partner: Partner) => void;
   /** What was corrected last time, which this conversation brings back. */
   earlier: readonly Correction[];
+  /** Who says the first line. */
+  starter: Starter;
+  onStarter: (starter: Starter) => void;
   /** `handsFree`: Talk hands-free was tapped rather than Start. */
   onStart: (handsFree: boolean) => void;
   onPickOther: () => void;
@@ -54,6 +58,7 @@ export function SituationRehearse({ title, rehearsal, register, settingsRegister
         </View>
         <RegisterPicker own={register} settings={settingsRegister} onChange={onRegister} />
         <FromLastTime language={rehearsal.language} earlier={earlier} />
+        <StarterChoice starter={starter} onStarter={onStarter} />
         <Button label="Start" onPress={() => { haptic.tap(); onStart(false); }} />
         <HandsFreeStart speech={LANGUAGES[rehearsal.language].speech} onStart={() => onStart(true)} />
         <Button label="Pick a different scene" variant="secondary" onPress={() => { haptic.tap(); onPickOther(); }} />

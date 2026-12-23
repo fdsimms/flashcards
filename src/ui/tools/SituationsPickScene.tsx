@@ -1,4 +1,4 @@
-import { Stack, useFocusEffect, usePreventRemove } from 'expo-router';
+import { router, Stack, useFocusEffect, usePreventRemove } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { View, useColorScheme } from 'react-native';
 import { DAY_STARTS_AT_HOUR } from '../../core/config';
@@ -7,9 +7,12 @@ import type { Correction, Language, SituationFocus } from '../../reader/api';
 import type { Memory } from '../../reader/justTalk';
 import { loadMemory } from '../../reader/justTalkStorage';
 import { LANGUAGES } from '../../reader/languages';
+import { conversationsIn, type PastConversation } from '../../reader/pastConversations';
+import { loadPastConversations } from '../../reader/pastConversationsStorage';
 import { pastScene, sceneSections, type PastScene, type SceneChoice } from '../../reader/sceneHistory';
 import { loadSceneHistory } from '../../reader/sceneHistoryStorage';
-import { Button, ErrorNote, Loading, Text, TextInput } from '../kit';
+import type { Starter } from '../../reader/situations';
+import { Button, ErrorNote, Group, Loading, NavRow, Text, TextInput } from '../kit';
 import type { CardMotion } from '../SwipeCard';
 import { hairline, MIN_TAP, radius, smooth, space, type, useTheme } from '../theme';
 import type { ToolScreenProps } from './index';
@@ -17,6 +20,7 @@ import { HandsFreeStart } from './HandsFreeBar';
 import { JustTalkCard } from './JustTalkCard';
 import { PracticeCard } from './PracticeCard';
 import { FromLastTime } from './SituationEarlier';
+import { StarterChoice } from './SituationOpening';
 import { SituationScenes } from './SituationScenes';
 import { SituationStart } from './SituationStart';
 import type { Api } from './SituationsTalk';
@@ -29,7 +33,7 @@ type Open = { scene: string; fresh?: boolean } | 'own' | null;
  * Where a Situation is picked: Just talk on top, then the scenes (SituationScenes.tsx). A tap opens the scene's
  * start screen over the list, and Back returns to the list.
  */
-export function PickScene({ tool, repo, api, language, onLanguage, heardOnly, onHeardOnly, focus, earlier, onStart, onJustTalk }: {
+export function PickScene({ tool, repo, api, language, onLanguage, heardOnly, onHeardOnly, focus, earlier, starter, onStarter, onStart, onJustTalk }: {
   tool: ToolScreenProps['tool'];
   repo: ToolScreenProps['repo'];
   api: Api;
@@ -40,6 +44,9 @@ export function PickScene({ tool, repo, api, language, onLanguage, heardOnly, on
   focus?: SituationFocus;
   /** What was corrected last time, which the conversation brings back. */
   earlier: readonly Correction[];
+  /** Who says the first line. */
+  starter: Starter;
+  onStarter: (starter: Starter) => void;
   /** `past`: the scene is done again with the person it was done with then. `handsFree`: Talk hands-free was tapped rather than Start. */
   onStart: (scene: string, handsFree: boolean, past?: PastScene) => void;
   /** Just talk, above the scenes (JustTalkCard); left out when the scenes practice a grammar topic. */
@@ -55,6 +62,7 @@ export function PickScene({ tool, repo, api, language, onLanguage, heardOnly, on
   const motion = useRef<CardMotion | null>(null);
   const [memory, setMemory] = useState<Memory | null>(null);
   const [history, setHistory] = useState<PastScene[] | null>(null);
+  const [talks, setTalks] = useState<PastConversation[]>([]);
   const [dayStartsAtHour, setHour] = useState(DAY_STARTS_AT_HOUR);
   useEffect(() => { repo.collectionSettings().then((s) => setHour(s.dayStartsAtHour), () => undefined); }, [repo]);
   // Read again whenever Situations comes back into view, so what was forgotten or kept since shows.
@@ -62,6 +70,7 @@ export function PickScene({ tool, repo, api, language, onLanguage, heardOnly, on
     let live = true;
     void loadMemory().then((m) => { if (live) setMemory(m); });
     void loadSceneHistory().then((h) => { if (live) setHistory(h); });
+    void loadPastConversations().then((p) => { if (live) setTalks(p); });
     return () => { live = false; };
   }, []));
   useEffect(() => {
@@ -125,6 +134,7 @@ export function PickScene({ tool, repo, api, language, onLanguage, heardOnly, on
       fill={open !== null}
       footer={open !== null ? (
         <View style={{ gap: space.s }}>
+          <StarterChoice starter={starter} onStarter={onStarter} />
           <Button label="Start" onPress={() => start(false)} disabled={cannot} />
           <HandsFreeStart speech={speech} disabled={cannot} onStart={() => start(true)} />
         </View>
@@ -140,7 +150,10 @@ export function PickScene({ tool, repo, api, language, onLanguage, heardOnly, on
         <PracticeCard questionKey={card} cardKey={card} swipe={false} motion={motion} onMark={() => {}} front={front} />
       ) : (
         <>
-          {onJustTalk ? <JustTalkCard language={language} memory={memory} onStart={onJustTalk} /> : null}
+          {onJustTalk ? <JustTalkCard language={language} memory={memory} starter={starter} onStarter={onStarter} onStart={onJustTalk} /> : null}
+          {!focus && conversationsIn(talks, language).length ? (
+            <Group><NavRow first label="Past conversations" onPress={() => router.push({ pathname: '/past-conversations', params: { language } })} /></Group>
+          ) : null}
           {error ? <ErrorNote message={error} onRetry={() => setLoads((n) => n + 1)} /> : null}
           {history && (list || error)
             ? <SituationScenes sections={sceneSections(list ?? [], history, language)} focus={focus} now={now} dayStartsAtHour={dayStartsAtHour} onPick={(scene) => setOpen({ scene })} onOwn={() => setOpen('own')} />

@@ -3,10 +3,12 @@ import { View } from 'react-native';
 import type { Language } from '../../reader/api';
 import { FRIENDS, rememberedFor, type Memory } from '../../reader/justTalk';
 import { LANGUAGES } from '../../reader/languages';
+import type { Starter } from '../../reader/situations';
 import { haptic } from '../haptics';
 import { Button, Help, Text, TextButton } from '../kit';
 import { hairline, radius, smooth, space, type, useTheme } from '../theme';
 import { useSpokenAnswer } from '../useSpokenAnswer';
+import { StarterChoice } from './SituationOpening';
 
 const NOTHING = () => undefined;
 
@@ -25,10 +27,13 @@ export function FriendBadge({ language, size }: { language: Language; size: numb
  * started hands-free when Answer by speaking is on for the language. Shows the newest thing the friend
  * remembers, and opens the list of all of it.
  */
-export function JustTalkCard({ language, memory, onStart }: {
+export function JustTalkCard({ language, memory, starter, onStarter, onStart }: {
   language: Language;
   /** Null while it's read. */
   memory: Memory | null;
+  /** Who says the first line. */
+  starter: Starter;
+  onStarter: (starter: Starter) => void;
   /** `handsFree`: Call was tapped rather than Type instead. */
   onStart: (handsFree: boolean) => void;
 }) {
@@ -52,6 +57,7 @@ export function JustTalkCard({ language, memory, onStart }: {
           <Text style={{ ...type.subhead, color: c.textBody }}>{latest.text}</Text>
         </View>
       ) : null}
+      <StarterChoice starter={starter} onStarter={onStarter} name={name} />
       {hearing.available ? (
         <View style={{ flexDirection: 'row', gap: space.s }}>
           <Button variant="secondary" label="Type instead" style={{ flex: 1 }} onPress={() => { haptic.tap(); onStart(false); }} />
