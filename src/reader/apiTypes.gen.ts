@@ -1398,6 +1398,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/corrections/points": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Corrections To Teach
+         * @description The newest mistake on each grammar point and case ending in the last 60 days, in every language, newest
+         *     first: the app starts the lesson of one whose card hasn't started next. Reads only.
+         */
+        get: operations["corrections_to_teach_api_corrections_points_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/situations/setup": {
         parameters: {
             query?: never;
@@ -5497,6 +5518,29 @@ export interface components {
             /** Themes */
             themes: components["schemas"]["ThemeOut"][];
         };
+        /** ToTeachListOut */
+        ToTeachListOut: {
+            /** Points */
+            points: components["schemas"]["ToTeachOut"][];
+        };
+        /** ToTeachOut */
+        ToTeachOut: {
+            /**
+             * Language
+             * @enum {string}
+             */
+            language: "th" | "es" | "de" | "fr" | "ru" | "el" | "pl" | "nb" | "ja" | "en" | "tok";
+            /** Kind */
+            kind: string;
+            /** Case */
+            case: string;
+            /** Written */
+            written: string;
+            /** Corrected */
+            corrected: string;
+            /** At */
+            at: string;
+        };
         /** TopicImageIn */
         TopicImageIn: {
             /**
@@ -8776,6 +8820,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CorrectionsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    corrections_to_teach_api_corrections_points_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ToTeachListOut"];
                 };
             };
             /** @description Validation Error */

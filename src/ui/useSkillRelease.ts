@@ -3,10 +3,11 @@ import { saveNote, setCardStates, type NoteStore } from '../anki/noteService';
 import { skillsPausedIn } from '../anki/skillSettings';
 import { DRILL_MAX_INTERVAL_DAYS, SKILL_COVERED_TAG } from '../core/skillTag';
 import { setDueDates } from '../anki/rescheduleService';
-import type { Card, Note } from '../core/types';
+import type { Card, DeckSettings, Note } from '../core/types';
 import { reviewWrites } from '../core/writeQueue';
 import { startPass } from './busyMonitor';
 import type { AnkiLink } from '../db/ankiLink';
+import { drillRules } from '../tools/drillOrder';
 import { planSkillRelease } from '../tools/skillRelease';
 
 /**
@@ -24,7 +25,7 @@ import { planSkillRelease } from '../tools/skillRelease';
  * a step set aside leaves it, and a card brought into the week can come up in it.
  */
 export function useSkillRelease(
-  repo: NoteStore & Pick<AnkiLink, 'setAnkiCardStates' | 'ankiSkillSettings'>, cards: Card[] | null, notes: Map<string, Note>, dayStartsAtHour: number,
+  repo: NoteStore & Pick<AnkiLink, 'setAnkiCardStates' | 'ankiSkillSettings'>, cards: Card[] | null, notes: Map<string, Note>, deckSettings: Map<string, DeckSettings>, dayStartsAtHour: number,
   onSaved: (cards: Card[], notes: Note[]) => void,
 ) {
   const saved = useRef(onSaved);
@@ -38,7 +39,7 @@ export function useSkillRelease(
       let settings;
       try { settings = await repo.ankiSkillSettings(); } catch { return; }
       const endPass = startPass('skill release');
-      const plan = planSkillRelease({ cards, notes, paused: (deck) => skillsPausedIn(deck, settings), now: new Date(), dayStartsAtHour });
+      const plan = planSkillRelease({ cards, notes, paused: (deck) => skillsPausedIn(deck, settings), drills: drillRules(deckSettings), now: new Date(), dayStartsAtHour });
       endPass();
       if (!plan) return;
       const { release, hold, cover, uncover, far, retired } = plan;
@@ -69,5 +70,5 @@ export function useSkillRelease(
         }
       }).catch(() => undefined); // Nothing to show: what didn't happen is worked out again at the next session.
     })();
-  }, [repo, cards, notes, dayStartsAtHour]);
+  }, [repo, cards, notes, deckSettings, dayStartsAtHour]);
 }

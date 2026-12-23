@@ -5028,6 +5028,53 @@
         }
       }
     },
+    "/api/corrections/points": {
+      "get": {
+        "summary": "Corrections To Teach",
+        "description": "The newest mistake on each grammar point and case ending in the last 60 days, in every language, newest\nfirst: the app starts the lesson of one whose card hasn't started next. Reads only.",
+        "operationId": "corrections_to_teach_api_corrections_points_get",
+        "parameters": [
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ToTeachListOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/situations/setup": {
       "post": {
         "summary": "Situation Setup",
@@ -17512,6 +17559,73 @@
           "themes"
         ],
         "title": "ThemesOut"
+      },
+      "ToTeachListOut": {
+        "properties": {
+          "points": {
+            "items": {
+              "$ref": "#/components/schemas/ToTeachOut"
+            },
+            "type": "array",
+            "title": "Points"
+          }
+        },
+        "type": "object",
+        "required": [
+          "points"
+        ],
+        "title": "ToTeachListOut"
+      },
+      "ToTeachOut": {
+        "properties": {
+          "language": {
+            "type": "string",
+            "enum": [
+              "th",
+              "es",
+              "de",
+              "fr",
+              "ru",
+              "el",
+              "pl",
+              "nb",
+              "ja",
+              "en",
+              "tok"
+            ],
+            "title": "Language"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "case": {
+            "type": "string",
+            "title": "Case"
+          },
+          "written": {
+            "type": "string",
+            "title": "Written"
+          },
+          "corrected": {
+            "type": "string",
+            "title": "Corrected"
+          },
+          "at": {
+            "type": "string",
+            "title": "At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "language",
+          "kind",
+          "case",
+          "written",
+          "corrected",
+          "at"
+        ],
+        "title": "ToTeachOut"
       },
       "TopicImageIn": {
         "properties": {

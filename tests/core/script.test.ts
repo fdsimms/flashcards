@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createElement, Fragment } from 'react';
-import { hasCyrillic, hasThai, inputShowsThai, isThaiLanguage, japaneseFont, romanLanguage, parseThaiTextSize, showsThai, THAI_TEXT_CHOICES, thaiInputRoomOver, thaiRoomOver, thaiTextStyle, withThaiLineHeight, atThaiSize, thaiParts } from '../../src/core/script';
+import { hasCyrillic, hasThai, inputShowsThai, isThaiLanguage, japaneseFont, romanLanguage, parseThaiTextSize, showsThai, THAI_TEXT_CHOICES, thaiInputRoomOver, thaiRoomOver, thaiTextStyle, withThaiLineHeight, atThaiSize, thaiParts, sizedForNestedThai } from '../../src/core/script';
 
 describe('hasThai', () => {
   it('finds Thai script', () => {
@@ -77,6 +77,24 @@ describe('thaiRoomOver', () => {
   it("leaves a percentage padding alone, and a style with no size", () => {
     expect(thaiRoomOver({ fontSize: 17, paddingTop: '5%' })).toEqual({ lineHeight: 26, paddingBottom: 3 });
     expect(thaiRoomOver({ lineHeight: 22 })).toBeNull();
+  });
+});
+
+describe('sizedForNestedThai', () => {
+  const Inline = () => null;
+  const opens = (t: unknown) => t === Inline || t === Fragment;
+  const flatten = (style: unknown) => style as { fontSize?: number; lineHeight?: number } | undefined;
+  const nested = (text: string) => ['when?: ', createElement(Inline, { style: thaiTextStyle('large') } as object, text)];
+
+  it('takes the size of a larger Thai word nested in a smaller line', () => {
+    const flat = sizedForNestedThai({ fontSize: 15, lineHeight: 21 }, nested('เมื่อไหร่'), opens, flatten);
+    expect(flat).toEqual({ fontSize: 22, lineHeight: 34 });
+    expect(thaiRoomOver(flat)).toEqual({ lineHeight: 34, paddingTop: 6, paddingBottom: 4 });
+  });
+
+  it('leaves the line alone for nested text without Thai, or smaller', () => {
+    expect(sizedForNestedThai({ fontSize: 15 }, nested('later'), opens, flatten)).toEqual({ fontSize: 15 });
+    expect(sizedForNestedThai({ fontSize: 34, lineHeight: 50 }, nested('เมื่อ'), opens, flatten)).toEqual({ fontSize: 34, lineHeight: 50 });
   });
 });
 

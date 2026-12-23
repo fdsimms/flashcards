@@ -5,7 +5,6 @@ import { DEFAULT_COLLECTION_SETTINGS } from '../src/core/config';
 import { neverRaisedToday, studyPace, tune, type GoalResult } from '../src/core/dailyGoal';
 import { addCalendarDays, nextStudyDayStart, studyDayStart } from '../src/core/day';
 import { deckRows, queueInput, treeQueue, type DeckRow } from '../src/core/deckTree';
-import { drillsPerDay } from '../src/core/drillLimit';
 import { FROM_ZERO_NEW_PER_DAY } from '../src/core/fromZero';
 import { balancerFor, buildLoadSnapshot, loadDayIndex, recordAnswer, type LoadSnapshot } from '../src/core/loadBalance';
 import { lookalikeIndex, SEEN_LOOKBACK_DAYS, seenEvents, type SeenEvent } from '../src/core/lookalikes';
@@ -23,6 +22,7 @@ import type { Card, DeckParams, DeckSettings, Note, ReviewLogEntry } from '../sr
 import type { Language } from '../src/reader/api';
 import { lowDecks, wordsToTick } from '../src/reader/newWords';
 import { COURSES, courseProgress, courseSuggestions, courseWordsIn, type CourseProgress } from '../src/tools/courses';
+import { drillRules } from '../src/tools/drillOrder';
 import { planSkillRelease } from '../src/tools/skillRelease';
 import { drillOfTags, SKILL_NOTE_TYPE, skillDrafts, skillGroups, type SkillGroup } from '../src/tools/skills';
 import { slotWordsWanted } from '../src/tools/slotWords';
@@ -45,6 +45,8 @@ export interface FrankiSetup {
   languageName: string;
   /** The deck's daily goal in minutes, or none: Start from zero's 15 new cards a day. */
   goalMinutes?: number;
+  /** The deck's New drill cards a day, or the app's own when not given. */
+  drillsPerDay?: number;
   /** Follow the language's course (its words first, in its order). Off, words come most common first. */
   course: boolean;
   /** Take the finished session's offer of skill cards. */
@@ -78,7 +80,7 @@ export class Franki {
   constructor(readonly setup: FrankiSetup, private readonly random: () => number) {
     this.deck = setup.languageName;
     this.params = new Map([[this.deck, { ...PRESET, newPerDay: FROM_ZERO_NEW_PER_DAY }], [`${this.deck}::Skills`, { ...PRESET, newPerDay: 20 }]]);
-    if (setup.goalMinutes) this.settings.set(this.deck, { dailyGoal: setup.goalMinutes, goalUnit: 'minutes' });
+    this.settings.set(this.deck, { ...(setup.goalMinutes ? { dailyGoal: setup.goalMinutes, goalUnit: 'minutes' as const } : {}), ...(setup.drillsPerDay === undefined ? {} : { drillsPerDay: setup.drillsPerDay }) });
   }
 
   private save(note: Omit<Note, 'id'>, word: string | undefined, now: Date, suspended = false): void {
@@ -139,7 +141,7 @@ export class Franki {
   }
 
   private releaseSkills(now: Date): void {
-    const plan = planSkillRelease({ cards: this.cardList, notes: this.notes, paused: () => false, now, dayStartsAtHour: H });
+    const plan = planSkillRelease({ cards: this.cardList, notes: this.notes, paused: () => false, drills: drillRules(this.settings), now, dayStartsAtHour: H });
     if (!plan) return;
     const set = (c: Card, over: Partial<Card>) => this.cards.set(c.id, { ...this.cards.get(c.id)!, ...over });
     const tag = (c: Card, on: boolean) => {
@@ -193,7 +195,7 @@ export class Franki {
     const cards = this.cardList;
     const course = this.setup.course ? courseWordsIn(notes, cards) : new Set<string>();
     return queueInput({
-      notes, cards, params: this.params, studied: this.studied, startedToday: this.startedToday, gateFor: () => undefined, ownLimitsFor: (d) => this.settings.get(d), drillsFor: (d) => drillsPerDay(d, this.settings), collection: COLLECTION, now,
+      notes, cards, params: this.params, studied: this.studied, startedToday: this.startedToday, gateFor: () => undefined, ownLimitsFor: (d) => this.settings.get(d), drills: drillRules(this.settings), collection: COLLECTION, now,
       maintained: () => false, held: heldNow(cards, holds), cramNew: undefined,
       boostFor: boostFor({ notes, settings: this.settings, now, slotWords: slotWordsWanted(notes, cards), courseWords: course }),
     });

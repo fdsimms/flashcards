@@ -2,7 +2,8 @@
 come back"): each line of the learner's that needed a fix, with what kind of mistake it was, kept as the
 answer that found it is given. A couple are brought back in the next scene until they're said right
 (situations.py), the Mistakes page lists them beside the journal's (journal_store.tallies), and the
-weekly review counts them (week_store.correction_misses).
+weekly review counts them (week_store.correction_misses). One on a grammar point whose card hasn't
+started makes that point the app's next lesson (`to_teach`).
 
 They are named with the journal's kinds (journal.py), so one mistake is one mistake wherever it was
 made. Nothing here grades a card or writes a note: a correction is something to say again in a
@@ -17,7 +18,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Any, Literal
 
-from franki_reader import journal
+from franki_reader import grammar, journal
 from franki_reader.languages import Code
 
 Source = Literal["situations", "sentences", "talk"]
@@ -173,6 +174,43 @@ def to_bring_back(
         firsts.setdefault(c.group, c)
     first = list(firsts.values())
     return [*first, *(c for c in rows if c not in first)][:limit]
+
+
+@dataclass(frozen=True)
+class ToTeach:
+    """The newest mistake on one grammar point or case ending in a language."""
+
+    language: Code
+    # A grammar point's id, or "case" with `case` naming the ending.
+    kind: str
+    case: str
+    written: str
+    corrected: str
+    at: datetime
+
+
+def to_teach(conn: sqlite3.Connection, now: datetime) -> list[ToTeach]:
+    """What the app's next grammar lesson could be, in every language: the newest mistake on each grammar
+    point and each case ending in the last `BACK_DAYS`, the newest first. The journal's count too, as on
+    the Mistakes page. One said right since is left out, and so is a general kind ("Word order"), which
+    no lesson teaches."""
+    since = (now - timedelta(days=BACK_DAYS)).isoformat()
+    rows = conn.execute(
+        """SELECT language, grp, kind, written, corrected, at, id AS n
+             FROM corrections WHERE done_at IS NULL AND at >= ?
+           UNION ALL
+           SELECT language, grp, kind, written, corrected, at, rowid AS n
+             FROM journal_mistakes WHERE at >= ?
+           ORDER BY at DESC, n DESC""",
+        (since, since),
+    )
+    found: dict[tuple[str, str], ToTeach] = {}
+    for language, group, kind, written, corrected, at, _ in rows:
+        case = group.removeprefix("case:") if group.startswith("case:") else ""
+        if (case or kind in grammar.POINTS) and (language, group) not in found:
+            made = datetime.fromisoformat(at)
+            found[language, group] = ToTeach(language, kind, case, written, corrected, made)
+    return list(found.values())
 
 
 def settle(

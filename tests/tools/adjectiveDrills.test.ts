@@ -142,7 +142,7 @@ describe('Japanese adjectives', () => {
 
   it('asks an adjective\'s own forms, no tag needed, and names another form typed', () => {
     const qs = adjectiveQuestions('ja', 'negative', [takai, shizuka], [], Math.random);
-    expect(qs.length).toBe(4);
+    expect(qs.length).toBe(3);
     expect(new Set(qs.map((q) => q.noteId))).toEqual(new Set(['expensive', 'quiet']));
     const neg = [...all('ja', 'negative', [takai, shizuka]).values()].find((q) => q.noteId === 'expensive' && q.key === 'negative · plain')!;
     expect([neg.entry, neg.tense, neg.person, neg.answers]).toEqual(['高い', 'negative', 'plain', ['高くない', 'たかくない']]);

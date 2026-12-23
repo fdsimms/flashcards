@@ -3,7 +3,7 @@ import { nextStudyDayStart, studyDayKey, studyDayNumber } from './day';
 import { ankiToday, compareDeckNames, DEFAULT_ORDER, gatherNew, inFilteredOrder, isBehind, mix, REVIEW, sortNew, sortReviews, type SortContext } from './order';
 import { aspectPartners, groupPartners } from './aspectPairs';
 import type { CramNewCards } from './cram';
-import { heldDrillCards } from './drillLimit';
+import { heldDrillCards, type DrillRules } from './drillLimit';
 import { DRILLS_FIRST_PERCENT, newDrillCards, RELEASED_FIRST_PERCENT, releasedReverseCards, SHARE_PHASE, shareOfDay, SKILL_WORDS_TAG, type Boosts } from './priority';
 import { deckTotals, type DeckTotals } from './deckTotals';
 import { isInProgress } from './progress';
@@ -537,8 +537,8 @@ export function queueInput(a: {
    * (`DeckSettings.newPerDay` / `reviewsPerDay`). Required, so every caller decides.
    */
   ownLimitsFor: (deck: string) => Partial<DeckLimits> | undefined;
-  /** How many drill cards a language deck starts a day (`drillsPerDay`). Required, so every caller decides. */
-  drillsFor: (deck: string) => number;
+  /** How many drill cards a language deck starts a day, and which first (`drillRules`). Required, so every caller decides. */
+  drills: DrillRules;
   /** Tagged cards, the skills' words and a course's first (`boostFor`). */
   boostFor?: (root: string) => Boosts | undefined;
   /**
@@ -566,7 +566,7 @@ export function queueInput(a: {
   // More new cards asked for today (Custom Study) on the deck or one it's in is the learner's own ask, so it stands, as in a vacation.
   const askedToday = (d: string) => deckLineage(d).some((l) => a.params.get(l)?.newLimitToday?.day === todayKey);
   const noNew = (d: string) => a.maintained(d) && !askedToday(d);
-  const overDrills = heldDrillCards({ cards: a.cards, notes, startedToday: a.startedToday, held: a.held, limitFor: a.drillsFor, now: a.now, dayStartsAtHour: a.collection.dayStartsAtHour });
+  const overDrills = heldDrillCards({ cards: a.cards, notes, startedToday: a.startedToday, held: a.held, rules: a.drills, now: a.now, dayStartsAtHour: a.collection.dayStartsAtHour });
   return {
     noNew,
     cardsByDeck: groupByDeck(a.cards, deckOfNote),

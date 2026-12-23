@@ -39,6 +39,7 @@ import { TENSE_LADDERS, TENSE_QUESTIONS, VERB_QUESTIONS, TENSE_STEP_PREFIX, tens
 import { ADJECTIVE_RUNGS, adjectiveMissing } from './adjectiveDrills';
 import { lessonStepId } from './lessonFirst';
 import { personLabel } from './personLabels';
+import { tenseLine } from './tenseCue';
 import { CASE_LADDERS, CASE_STEP_PREFIX, caseMissing, caseSelfCheck, caseStepId, caseTitle } from './caseCards';
 import { ASPECT_LANGUAGES, aspectMissing, aspectOwnId } from './aspectExamples';
 import { IMPERFECTIVE_RULE, PERFECTIVE_RULE } from './contrastBuild';
@@ -542,13 +543,6 @@ export function nextMonth(months: readonly number[], recent: readonly string[], 
   return [...months].sort((a, b) => lastAsked.get(a)! - lastAsked.get(b)!)[0];
 }
 
-/** The questions a card asks when it returns the same day: the ones missed, kept after Again or Hard and dropped after Good or Easy. */
-export function missesToCarry(rating: number, missed: readonly DrillQuestion[], asked: readonly DrillQuestion[] = []): DrillQuestion[] {
-  if (rating > 2) return [];
-  // A one-question showing has no marks, its rating is the answer: Again or Hard keeps that question, since an empty carry would bring the whole round back.
-  return asked.length === 1 ? [...asked] : [...missed];
-}
-
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
@@ -574,8 +568,8 @@ export function questionText(q: DrillQuestion, language?: Language): string {
     }
     // The English to say in the language: the answer is the language's own sentence (`drillAnswer`).
     case 'frame': return (language && frameView(language, q)?.english) ?? '';
-    // The verb, the tense and who says it: "tener · preterite · yo (I)".
-    case 'tense': return q.prompt ?? `${q.entry} · ${q.tense} · ${personLabel(language, q.person)}`;
+    // Who says which verb ("yo + tener"); a case or a form that has no person is named in full.
+    case 'tense': return q.prompt ?? tenseLine(language, q) ?? `${q.entry} · ${q.tense} · ${personLabel(language, q.person)}`;
   }
 }
 
@@ -1159,6 +1153,10 @@ export interface SkillCardState {
   fresh?: boolean;
   /** A grammar point's card whose missing words are in the deck, to be learned yet (`wordsToCome`): it will start, so what comes after it waits. */
   coming?: boolean;
+  /** How many grammar points its deck may have waiting to be started: its New drill cards a day (`drillsPerDay`), one when not given. */
+  atOnce?: number;
+  /** A grammar point's place among those the learner was last corrected on, newest first (`correctedPlace`): it starts ahead of its turn. */
+  corrected?: number;
 }
 
 /**
@@ -1202,11 +1200,17 @@ export function releasable(cards: readonly SkillCardState[]): string[] {
     if (step.after) return settled.has(`${c.language}|${step.after}`);
     // A grammar point starts once every point before it in the language has been answered at least once (`fresh` false, so it is being learned or settled), or can't start for want of words (so one stuck point doesn't hold the rest).
     // A later unit's point also waits for one whose words are still being learned (`coming`). A point with one pattern needs four words where one with four needs three, so passing over those taught the Polish negative of Unit 4 first of all, before the accusative of Unit 3 it changes. Points of one unit don't hold each other, or a unit's first lesson could wait on its hardest words.
-    // Waiting for a settled review a week out chained a unit's points one week apart; answering the one before keeps a single new grammar card at a time without that wait.
+    // Waiting for a settled review a week out chained a unit's points one week apart; answering the one before keeps new grammar cards to as many as a day starts (`atOnce`) without that wait.
+    // One the learner was just corrected on doesn't wait its turn: they already try to say it, so its lesson comes next, as many at once as a day starts.
+    if (step.group === 'grammar' && c.corrected !== undefined) {
+      const sooner = cards.filter((o) => o.language === c.language && o.corrected !== undefined && o.id !== c.id && (o.suspended ? o.corrected < c.corrected! && !o.paused && !o.setAside && !o.missing?.length : o.fresh && !o.setAside));
+      if (sooner.length < Math.max(1, c.atOnce ?? 1)) return true;
+    }
     if (step.group === 'grammar') {
       const order = GRAMMAR_STEPS.filter((s) => s.language === c.language).map((s) => s.id);
       const before = new Set(order.slice(0, Math.max(0, order.indexOf(step.id))));
-      return cards.every((o) => o.language !== c.language || !before.has(o.stepId) || !ahead(earlierUnit(o, c) ? o : { ...o, coming: false }));
+      const waiting = cards.filter((o) => o.language === c.language && before.has(o.stepId) && ahead(earlierUnit(o, c) ? o : { ...o, coming: false }));
+      return waiting.length < Math.max(1, c.atOnce ?? 1) && !waiting.some((o) => o.coming && !!o.missing?.length);
     }
     // A language's first tense waits only for verbs, which `missing` has already said it has.
     if (isFormStep(step) || step.group === 'articles') return true;

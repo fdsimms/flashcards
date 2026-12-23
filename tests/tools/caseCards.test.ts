@@ -27,7 +27,7 @@ describe('the case ladders', () => {
   it('are a card per case, each after the one before, the nominative\'s asking the plural', () => {
     expect(CASE_STEPS.filter((s) => s.language === 'pl').map((s) => s.title)).toEqual(['Accusative', 'Genitive', 'Locative', 'Instrumental', 'Dative', 'Nominative plural', 'Vocative']);
     const gen = drillStep(caseStepId('pl', 'genitive'))!;
-    expect([gen.id, gen.after, drillQuestions(gen)]).toEqual(['case-pl-genitive', 'case-pl-accusative', 4]);
+    expect([gen.id, gen.after, drillQuestions(gen)]).toEqual(['case-pl-genitive', 'case-pl-accusative', 3]);
     expect(caseTitle('prepositional')).toBe('Prepositional');
   });
 });
@@ -35,7 +35,7 @@ describe('the case ladders', () => {
 describe('a case card\'s questions', () => {
   it('ask the case in the singular and the plural, and the nominative only in the plural', () => {
     const gen = tenseQuestions('pl', 'genitive', [dom, kot, lampa], [], 4, () => 0.3);
-    expect(gen).toHaveLength(4);
+    expect(gen).toHaveLength(3);
     expect(new Set(gen.map((q) => q.person))).toEqual(new Set(['singular', 'plural']));
     const nom = tenseQuestions('pl', 'nominative', [dom, kot, lampa], [], 4, () => 0.3);
     expect(nom.map((q) => q.key)).toEqual(['nominative · plural', 'nominative · plural', 'nominative · plural']);

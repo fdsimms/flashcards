@@ -13,12 +13,12 @@ import { isNorwegian, toneChip, toneMark, tonesOf, withToneChip, withToneMark } 
 import { autoplayFor, canRecordYourself, isOmnilanguage, isSilentLanguage, playbackFor, renderCard, speechLangFor, wordPlayback } from '../core/cards';
 import { DEFAULT_COLLECTION_SETTINGS } from '../core/config';
 import { cardDeck, cardHomeDeck, deckCardFonts, groupByDeck, heldDue, inheritedSetting, isInDeck, queueInput, treeQueue, untiered } from '../core/deckTree';
-import { drillsPerDay } from '../core/drillLimit';
 import { availableFont, availableFonts } from '../core/fontDownloads';
 import { cardFontFor, englishChoice, isBundled, languageChoice, type AppFont } from '../core/fonts';
 import { failureText, NOT_IN_ANKI, Refusal } from '../core/failure';
 import { cardLanguage as glossCardLanguage } from '../reader/cardGlosses';
 import { boostFor } from '../core/priority';
+import { drillRules } from '../tools/drillOrder';
 import { slotWordsWanted } from '../tools/slotWords';
 import { courseWordsIn } from '../tools/courses';
 import { cardAnswerParams } from '../core/cardParams';
@@ -507,7 +507,7 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
       return cd && studiable([cd]).length && !isBuried(cd, now, H) && !held.has(cd.id) && (cd.sched.state === 0 || (cd.sched.state === 2 && isDue(cd, now, H))) ? cd : undefined;
     };
     const queue = keepSessionOrder(prev?.key === key ? prev.queue : undefined, treeQueue(deck, queueInput({
-      notes: notes.values(), cards, params: allParams, studied, startedToday: introduced, gateFor: (d) => deckSettings.get(d)?.gateCap, ownLimitsFor: (d) => deckSettings.get(d), drillsFor: (d) => drillsPerDay(d, deckSettings), collection, now, held, vacation, maintained, boostFor: boostFor({ notes: notes.values(), settings: deckSettings, now, slotWords: slotWordsWanted(notes.values(), cards), courseWords: courseWordsIn(notes.values(), cards) }), cramNew: cramNewCards({ crams, notes: notes.values(), cards, introducedToday: introduced, now, dayStartsAtHour: H }), batchBySubdeck: inheritedSetting(deck, deckSettings, 'batchBySubdeck'),
+      notes: notes.values(), cards, params: allParams, studied, startedToday: introduced, gateFor: (d) => deckSettings.get(d)?.gateCap, ownLimitsFor: (d) => deckSettings.get(d), drills: drillRules(deckSettings), collection, now, held, vacation, maintained, boostFor: boostFor({ notes: notes.values(), settings: deckSettings, now, slotWords: slotWordsWanted(notes.values(), cards), courseWords: courseWordsIn(notes.values(), cards) }), cramNew: cramNewCards({ crams, notes: notes.values(), cards, introducedToday: introduced, now, dayStartsAtHour: H }), batchBySubdeck: inheritedSetting(deck, deckSettings, 'batchBySubdeck'),
     })), stillQueued);
     const byDeck = groupByDeck(cards, deckOf);
     built.current = {
@@ -658,9 +658,10 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
   const skill = useSkillDrill(showing, gated, current ? String(current.id) : undefined, ratingsShown(answerButtons).includes(2), H);
   // A skill drill of one question has no marks to finish it: once its answer is shown, by the button, a tap on the card or a spoken answer, the card is revealed for rating.
   const revealSkill = useRef<() => void>(() => undefined);
-  useEffect(() => { if (skill.single && skill.shown && !revealed) revealSkill.current(); }, [skill.single, skill.shown, revealed]);
+  // So does one with nothing left to ask today: it goes straight to its rating buttons.
+  useEffect(() => { if ((skill.allDone || (skill.single && skill.shown)) && !revealed) revealSkill.current(); }, [skill.allDone, skill.single, skill.shown, revealed]);
   // What releasing wrote, taken into the open session: a step set aside leaves it, and a drill card brought into the week can come up.
-  useSkillRelease(repo, cards, notes, H, useCallback((saved: Card[], savedNotes: Note[]) => {
+  useSkillRelease(repo, cards, notes, deckSettings, H, useCallback((saved: Card[], savedNotes: Note[]) => {
     if (savedNotes.length) setNotes((prev) => { const next = new Map(prev); for (const n of savedNotes) next.set(n.id, n); return next; });
     const byId = new Map(saved.map((cd) => [cd.id, cd]));
     setCards((prev) => prev && prev.map((cd) => byId.get(cd.id) ?? cd));
@@ -2272,7 +2273,7 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
       {drill && skill.question && skill.lesson ? (
         <CardFontScope font={cardFont} english={cardEnglish} scale={textScale(textSize)}><SkillLessonPage romanShown={showHints} skill={skill} say={drillSound.say} onAsk={askClaude} /></CardFontScope>
       ) : null}
-      {drill && skill.question && !skill.lesson ? (
+      {drill && (skill.allDone || (skill.question && !skill.lesson)) ? (
         <SwipeCard enabled={swipeOn && revealed && !board.on && swipeShown.length > 0} language={cardLanguage} cardKey={`${current.id}:${turn}`} shown={swipeShown} words={swipeWords} motion={cardMotion} onRate={onSwipe}>
           <CardFontScope font={cardFont} english={cardEnglish} scale={textScale(textSize)}><SkillDrillCard skill={skill} revealed={revealed} say={drillSound.say} autoSay={drillSound.autoSay} prepare={preparePhrase} romanShown={showHints} /></CardFontScope>
           {boardLayer}

@@ -113,6 +113,21 @@ export function showsThai(node: unknown, opens: (type: unknown) => boolean): boo
   return false;
 }
 
+/**
+ * `flat` (a text style) with the font size and line height raised to the largest a nested element in
+ * `node` sets for Thai. A line's height comes from the outer `Text`, so a 22 point Thai word inside a
+ * 15 point line is cut to the room 15 points needs unless the outer one is sized for the word.
+ */
+export function sizedForNestedThai(flat: ThaiRoomStyle, node: unknown, opens: (type: unknown) => boolean, flatten: (style: unknown) => ThaiRoomStyle | undefined): ThaiRoomStyle {
+  if (Array.isArray(node)) return node.reduce<ThaiRoomStyle>((out, n) => sizedForNestedThai(out, n, opens, flatten), flat);
+  if (typeof node !== 'object' || node === null || !('type' in node) || !('props' in node) || !opens(node.type)) return flat;
+  const props = node.props as { children?: unknown; style?: unknown } | null;
+  const own = showsThai(props?.children, opens) ? flatten(props?.style) : undefined;
+  const larger = (a: number | undefined, b: number | undefined) => (a === undefined || b === undefined ? a ?? b : Math.max(a, b));
+  const out = own ? { ...flat, fontSize: larger(flat.fontSize, own.fontSize), lineHeight: larger(flat.lineHeight, own.lineHeight) } : flat;
+  return sizedForNestedThai(out, props?.children, opens, flatten);
+}
+
 /** Whether `language` (a speech tag, th-TH, or a bare th) is Thai. */
 export const isThaiLanguage = (language: string | null | undefined): boolean => language?.split(/[-_]/)[0]?.toLowerCase() === 'th';
 
