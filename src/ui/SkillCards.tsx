@@ -1,4 +1,5 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { useFocusEffect } from 'expo-router';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, ScrollView } from 'react-native';
 import { cardHistory } from '../anki/cardHistory';
 import { markSkillsLookedAt } from './inboxStore';
@@ -21,6 +22,7 @@ import { useMaintainedDecks } from './maintainingPref';
 import { haptic } from './haptics';
 import { Button, Card, EmptyState, Group, Help, NavRow, Screen, Section, SECTION_GAP, SwitchRow, Text } from './kit';
 import { readable, space, type, useTheme } from './theme';
+import { takesWordsWithoutCard, uncheckedTakes } from '../tools/takesCards';
 import { categoryTag, MIN_FILLERS, onFramesChanged } from '../tools/frames';
 
 /**
@@ -32,7 +34,7 @@ import { categoryTag, MIN_FILLERS, onFramesChanged } from '../tools/frames';
  * are on, and whether the server adds the cards of those by itself. Nothing is written to the deck
  * until Add now or the server's job; a switch is the approval for the server's.
  */
-export function SkillCards({ deck, onDone, onFrames }: { deck: string; onDone: () => void; /** Opens the Sentence frames screen for the deck. */ onFrames?: () => void }) {
+export function SkillCards({ deck, onDone, onFrames, onTakes }: { deck: string; onDone: () => void; /** Opens the Sentence frames screen for the deck. */ onFrames?: () => void; /** Opens the check of takes sentences (TakesCheck.tsx). */ onTakes: () => void }) {
   const c = useTheme();
   const { repo, refresh, undo } = useApp();
   const found = useMemo(() => languageOfDeck(deck), [deck]);
@@ -78,6 +80,7 @@ export function SkillCards({ deck, onDone, onFrames }: { deck: string; onDone: (
     })().catch(() => { if (live) setSections([]); });
     return () => { live = false; };
   }, [repo, deck, loads, undo.version]);
+  useFocusEffect(useCallback(() => setLoads((n) => n + 1), []));
   const onGroups = groups.filter((g) => !settings.off.includes(g.id)).map((g) => g.id);
   const drafts = useMemo(() => (found ? missingDrafts(notes, found.language, found.name, onGroups) : []), [notes, found, settings.off, framesVersion]);
   const missing = drafts.length;
@@ -85,6 +88,8 @@ export function SkillCards({ deck, onDone, onFrames }: { deck: string; onDone: (
   const missingWords = useMemo(() => (found && canWords ? missingWordDrafts(notes, deck, found.language, onGroups).length : 0), [notes, found, deck, settings.off, canWords, framesVersion]);
   const unwritable = useMemo(() => (found && !canWords ? missingWordDrafts(notes, deck, found.language, onGroups).length : 0), [notes, found, deck, settings.off, canWords, framesVersion]);
   const skillCount = useMemo(() => notes.filter((n) => n.tags.includes(SKILL_TAG) && (n.deck === deck || n.deck.startsWith(`${deck}::`))).length, [notes, deck]);
+  const unchecked = useMemo(() => uncheckedTakes(notes, deck).length, [notes, deck]);
+  const takesWaiting = useMemo(() => takesWordsWithoutCard(notes, deck), [notes, deck]);
   const sample = DRILL_STEPS.find((s) => !settings.off.includes(s.group));
   const subdeck = `${deck.split('::').pop()}::${SKILLS_SUBDECK}`;
 
@@ -173,6 +178,19 @@ export function SkillCards({ deck, onDone, onFrames }: { deck: string; onDone: (
     </Section>
   ) : null;
 
+  // Words that say what they take: the sentences Claude has written wait to be checked, and with none waiting, how to get them.
+  const takesRow = unchecked ? (
+    <Section footer={<Help>Claude wrote these sentences for words that take a case or a preposition. You choose which ones become cards.</Help>}>
+      <Group>
+        <NavRow first label="What your words take" detail={`${unchecked} ${unchecked === 1 ? 'word' : 'words'} to check`} onPress={onTakes} />
+      </Group>
+    </Section>
+  ) : takesWaiting ? (
+    <Section title="What your words take">
+      <Help>{`${takesWaiting} ${takesWaiting === 1 ? 'word says' : 'words say'} which case or preposition ${takesWaiting === 1 ? 'it takes' : 'they take'}. To practice using ${takesWaiting === 1 ? 'it' : 'them'} in sentences, ask Claude, with your Franki connector, to write cards for what your words take.`}</Help>
+    </Section>
+  ) : null;
+
   const add = async () => {
     if (!found || busy.current || !(missing || missingWords)) return;
     busy.current = true;
@@ -224,6 +242,7 @@ export function SkillCards({ deck, onDone, onFrames }: { deck: string; onDone: (
           <>
             <EmptyState icon="square.stack.3d.up" title={`No skill cards for ${found.name} yet`} />
             {framesRow}
+            {takesRow}
           </>
         ) : (
           <>
@@ -235,6 +254,7 @@ export function SkillCards({ deck, onDone, onFrames }: { deck: string; onDone: (
               </Section>
             ))}
             {framesRow}
+            {takesRow}
             <Section title="Skill cards">
               <Group>
                 <SwitchRow

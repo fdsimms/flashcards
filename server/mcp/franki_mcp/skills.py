@@ -31,7 +31,7 @@ from typing import Any
 import anyio
 
 from anki.collection import Collection  # first: the anki package's modules import each other
-from anki.consts import QUEUE_TYPE_SUSPENDED
+from anki.consts import CARD_TYPE_NEW, QUEUE_TYPE_SUSPENDED
 from anki.notes import NoteFieldsCheckResult
 from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
@@ -422,10 +422,12 @@ def set_paused(col: Collection, deck_name: str, paused: bool) -> int:
     for nid in col.find_notes(f'"deck:{search_text(deck_name)}" tag:{TAG} {NOT_WORDS}'):
         note = col.get_note(nid)
         waits = any(t.lower() in later or t.lower() in aside for t in note.tags)
+        # A takes card not started yet waits for Franki's Review, which releases a couple a day.
+        takes = any(t.lower().startswith(f"{TAG}::takes::") for t in note.tags)
         for card in note.cards():
             if paused and card.queue != QUEUE_TYPE_SUSPENDED:
                 ids.append(card.id)
-            elif not paused and card.queue == QUEUE_TYPE_SUSPENDED and not waits:
+            elif not paused and card.queue == QUEUE_TYPE_SUSPENDED and not waits and not (takes and card.type == CARD_TYPE_NEW):
                 ids.append(card.id)
     if ids:
         (col.sched.suspend_cards if paused else col.sched.unsuspend_cards)(ids)

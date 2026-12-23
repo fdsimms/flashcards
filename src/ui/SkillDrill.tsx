@@ -36,6 +36,7 @@ import { adjectiveQuestions } from '../tools/adjectiveDrills';
 import { aspectRound } from '../tools/aspectExamples';
 import { checkTense, tenseGiven, tenseQuestions, tenseRating, tenseRecord, type TenseVerb } from '../tools/tenseCards';
 import { verbCardQuestions } from '../tools/verbCards';
+import { takesQuestion, takesSegments, type TakesSentence } from '../tools/takesCards';
 import { checkDigits } from '../tools/number';
 import { HeardFace, HeardFooter, OrderFooter, OrderNames } from './SkillSequenceParts';
 
@@ -61,6 +62,8 @@ export interface Drill { step: DrillStep; language: Language; months?: number[];
   newVerbCard?: (wordNoteId: string) => boolean;
   /** A verb card: the tenses it asks (`verbCardTenses`). */
   tenses?: readonly string[];
+  /** A takes card: its word and the sentences on it (takesCards.ts). */
+  takes?: { word: { entry: string; takes: string }; sentences: readonly TakesSentence[] };
   practice?: readonly PracticeRecord[];
   onPractice?: (record: PracticeRecord) => void;
   /** A typed answer marked correct, or taken back: its kept record turns right or wrong. */
@@ -75,7 +78,7 @@ let particle: Particle = 'khrap';
 const endingOf = (_language: Language): Particle => particle;
 
 /** The chip's symbol for each kind of drill. */
-const GROUP_ICONS: Record<DrillStep['group'], 'clock' | 'number' | 'calendar' | 'banknote' | 'square.stack.3d.up' | 'text.badge.checkmark' | 'bubble.left.and.bubble.right' | 'text.book.closed' | 'character.cursor.ibeam' | 'textformat.abc' | 'tablecells' | 'textformat'> = { order: 'calendar', articles: 'textformat', verbs: 'textformat.abc', nouns: 'textformat.abc', tenses: 'character.cursor.ibeam', declension: 'tablecells', grammar: 'text.book.closed', time: 'clock', numbers: 'number', dates: 'calendar', money: 'banknote', counting: 'square.stack.3d.up', contrast: 'text.badge.checkmark', frames: 'bubble.left.and.bubble.right' };
+const GROUP_ICONS: Record<DrillStep['group'], 'clock' | 'number' | 'calendar' | 'banknote' | 'square.stack.3d.up' | 'text.badge.checkmark' | 'bubble.left.and.bubble.right' | 'text.book.closed' | 'character.cursor.ibeam' | 'textformat.abc' | 'tablecells' | 'textformat'> = { order: 'calendar', articles: 'textformat', verbs: 'textformat.abc', nouns: 'textformat.abc', tenses: 'character.cursor.ibeam', declension: 'tablecells', grammar: 'text.book.closed', time: 'clock', numbers: 'number', dates: 'calendar', money: 'banknote', counting: 'square.stack.3d.up', contrast: 'text.badge.checkmark', frames: 'bubble.left.and.bubble.right', takes: 'textformat' };
 
 /**
  * What each card's carried misses were before its latest answers, newest last, so an undo puts them
@@ -131,7 +134,11 @@ export function useSkillDrill(showing: string | undefined, drill: Drill | undefi
     // A tense card's round is its verbs' forms, the ones missed lately first (`tenseQuestions`).
     // A verb card's is its verb's irregular forms, missed ones first (`verbCardQuestions`).
     // A case card's and a noun card's are the same, of nouns by case.
-    const questions = isFormStep(drill.step)
+    // A takes card asks one of its sentences, the one not asked for longest.
+    const taken = drill.takes && takesQuestion(drill.takes.word, drill.takes.sentences, drillSeenFor(drill.language, drill.step.id));
+    const questions = drill.step.group === 'takes'
+      ? (taken ? [{ kind: 'takes', ...taken } as DrillQuestion] : [])
+      : isFormStep(drill.step)
       ? tenseQuestions(drill.language, drill.step.tense, drill.verbs ?? [], drill.practice ?? [], dayStartsAtHour, Math.random, undefined, drillSeenFor(drill.language, drill.step.id)).map((q): DrillQuestion => ({ kind: 'tense', ...q }))
       // Articles and adjectives: phrases of the learner's nouns and adjectives (after a preposition), or a Japanese adjective's forms.
       : drill.step.group === 'articles'
@@ -383,15 +390,16 @@ export function SkillDrillCard({ skill, revealed, say, prepare, romanShown }: { 
           {question.kind === 'contrast' ? <ContrastFace key={questionKey(question)} skill={skill} say={say} /> : null}
           {question.kind === 'contrast' ? null : question.kind === 'time' ? <ClockFace time={question.time} size={answer ? 120 : 180} /> : null}
           {question.kind === 'heard' ? <HeardFace skill={skill} say={say} /> : null}
-          {question.kind === 'contrast' || question.kind === 'heard' ? null : <Text selectable accessibilityLanguage={LANGUAGES[drill.language].speech} maxFontSizeMultiplier={1.5} style={{ ...type.largeTitle, fontSize: question.kind === 'time' ? (question.use ? 28 : 34) : question.kind === 'date' || question.kind === 'frame' || question.kind === 'tense' || question.kind === 'order' ? 30 : 44, color: c.text, fontVariant: ['tabular-nums'], textAlign: 'center' }}>{questionText(question, drill.language)}</Text>}
+          {question.kind === 'contrast' || question.kind === 'heard' || question.kind === 'takes' ? null : <Text selectable accessibilityLanguage={LANGUAGES[drill.language].speech} maxFontSizeMultiplier={1.5} style={{ ...type.largeTitle, fontSize: question.kind === 'time' ? (question.use ? 28 : 34) : question.kind === 'date' || question.kind === 'frame' || question.kind === 'tense' || question.kind === 'order' ? 30 : 44, color: c.text, fontVariant: ['tabular-nums'], textAlign: 'center' }}>{questionText(question, drill.language)}</Text>}
           {questionNote(question, drill.language) ? <Text style={{ ...type.reading, color: c.textBody, textAlign: 'center' }}>{questionNote(question, drill.language)}</Text> : null}
           {question.kind === 'tense' ? <TenseFace skill={skill} /> : null}
+          {question.kind === 'takes' ? <TakesFace question={question} language={drill.language} shown={skill.shown} heard={skill.heard} say={say} /> : null}
           {answer && question.kind === 'frame' ? <FrameAnswer question={question} language={drill.language} heard={skill.heard} /> : null}
           {answer && question.kind === 'frame' && speech ? <RoundPlay label="Play the answer" onPress={() => say(answer.everyday.text, speech)} /> : null}
           {/* A frame's lesson again, once its sentence is shown: before that, the pattern would give the answer away. */}
           {answer && question.kind === 'frame' ? <TextButton label="See the lesson" onPress={() => { haptic.select(); skill.openLesson(); }} style={{ alignSelf: 'center' }} /> : null}
           {question.kind === 'order' ? <OrderNames skill={skill} say={say} scroll={scroll} /> : null}
-          {answer && question.kind !== 'contrast' && question.kind !== 'frame' && question.kind !== 'tense' && question.kind !== 'order' ? (
+          {answer && question.kind !== 'contrast' && question.kind !== 'frame' && question.kind !== 'tense' && question.kind !== 'order' && question.kind !== 'takes' ? (
             <View style={{ alignSelf: 'stretch', gap: space.l }}>
               <View style={{ height: 1, backgroundColor: c.textTertiary, opacity: 0.6 }} />
               {skill.heard ? (
@@ -409,6 +417,35 @@ export function SkillDrillCard({ skill, revealed, say, prepare, romanShown }: { 
       )}
     </ScrollView>
     </Pressable>
+  );
+}
+
+/** A takes card: the word and a sentence in English to say in the language, then the sentence, with what the word takes marked and named. */
+function TakesFace({ question, language, shown, heard, say }: { question: DrillQuestion & { kind: 'takes' }; language: Language; shown: boolean; heard?: { text: string; right: boolean }; say: (text: string, speech: string) => void }) {
+  const c = useTheme();
+  const speech = LANGUAGES[language].speech;
+  return (
+    <View style={{ alignSelf: 'stretch', alignItems: 'center', gap: space.l }}>
+      <Text accessibilityLanguage={speech} style={{ ...type.title, color: shown ? c.textSecondary : c.text, textAlign: 'center' }}>{question.entry}</Text>
+      <Text style={{ ...type.subhead, color: c.textSecondary }}>{`Say it in ${LANGUAGES[language].name}`}</Text>
+      <Text style={{ ...type.cardBack, color: c.text, textAlign: 'center' }}>{question.english}</Text>
+      {shown ? (
+        <View style={{ alignSelf: 'stretch', alignItems: 'center', gap: space.l }}>
+          <View style={{ alignSelf: 'stretch', height: 1, backgroundColor: c.textTertiary, opacity: 0.6 }} />
+          {heard ? (
+            <View style={{ alignItems: 'center', gap: space.xs }}>
+              <Status tone={heard.right ? 'good' : 'bad'}>{heard.right ? 'Right.' : 'Not quite.'}</Status>
+              <Text accessibilityLanguage={speech} style={{ ...type.subhead, color: c.textSecondary, textAlign: 'center' }}>{`Heard: ${heard.text || 'nothing'}`}</Text>
+            </View>
+          ) : null}
+          <Text selectable accessibilityLanguage={speech} style={{ ...type.cardBack, color: c.text, textAlign: 'center' }}>
+            {takesSegments(question.html).map((s, i) => <Text key={i} style={s.marked ? { color: c.accentInk } : undefined}>{s.text}</Text>)}
+          </Text>
+          <Tag text={`Takes ${question.takes}`} color={c.accentInk} fill={c.accentFill} />
+          {speech ? <RoundPlay label="Play the answer" onPress={() => say(takesSegments(question.html).map((s) => s.text).join(''), speech)} /> : null}
+        </View>
+      ) : null}
+    </View>
   );
 }
 
