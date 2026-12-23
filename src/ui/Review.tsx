@@ -2173,10 +2173,12 @@ export function Review({ repo, deck, onAnswered, practice, StepsList, suggestHin
   // A question being typed with the keyboard up: the counts, progress bar and Last answer line step aside and the footer is just the field,
   // so the card keeps the room (the keyboard's own key checks the answer). They come back with the answer.
   const typingUp = keyboard > 0 && !revealed && !fieldEdit.editing && !hookFocused;
+  // An answered card drops the keyboard's room in the same frame: the rating buttons appear where they stay, under
+  // the closing keyboard. Padded until it had gone, they appeared above it, then moved down and flickered.
   return (
     <>
     {sheetHost}
-    <View ref={header.ref} onLayout={header.onLayout} style={{ flex: 1, ...header.hold, paddingTop: header.top, paddingBottom: fieldEdit.editing || hookFocused ? 0 : keyboardPadding(keyboard, insets.bottom) }}>
+    <View ref={header.ref} onLayout={header.onLayout} style={{ flex: 1, ...header.hold, paddingTop: header.top, paddingBottom: revealed || fieldEdit.editing || hookFocused ? 0 : keyboardPadding(keyboard, insets.bottom) }}>
     <Screen
       title={title}
       largeTitle={false}
