@@ -120,6 +120,13 @@ function EntryText({ text, gender, classes, stress, c }: { text: string; gender?
   return <><Text style={{ color: genderColor(c, gender) }}>{split.article}</Text>{split.rest}</>;
 }
 
+/** The color of the card's edge: the aspect's, when its front is headed by one (`CardSurface`'s `edge`). */
+export function useCardEdge(front: RenderedSide | undefined): string | undefined {
+  const c = useTheme();
+  const aspect = front?.blocks.find((b) => b.role === 'aspect')?.aspect;
+  return aspect ? aspectColor(c, aspect) : undefined;
+}
+
 /**
  * A chip's colors: the aspect chip in its aspect's, and the Register chip by kind (register.ts): red for a
  * word that can offend, a dashed outline for a dated or bookish one, the accent for a casual one.
@@ -447,13 +454,23 @@ export function Side({ side, which, revealed, genderCue, showHints, openWordRead
             </View>
           );
         }
+        if (b.role === 'aspect' && b.aspect) {
+          // Told apart by the icon's shape as well as the color: arrows going round, or a check.
+          const ink = aspectColor(c, b.aspect);
+          return (
+            <View key={i} accessible accessibilityLabel={`${b.text}: ${b.detail}`} style={{ alignItems: 'center', gap: space.xs }}>
+              <Icon name={b.aspect === 'perfective' ? 'checkmark.circle' : 'repeat'} size={36} weight="semibold" color={ink} />
+              <Text style={{ ...type.title, color: ink, textAlign: 'center' }}>{b.text}</Text>
+              <Text style={{ ...type.footnote, color: c.textSecondary, textAlign: 'center' }}>{b.detail}</Text>
+            </View>
+          );
+        }
         if (b.role === 'wanted') {
           // A hint, not a headline: a small pill under the meaning, "Not" set apart from the words it names.
           const names = b.text.startsWith(NOT_PREFIX);
           const words = names ? b.text.slice(NOT_PREFIX.length) : b.text;
           return (
             <View key={i} style={{ flexDirection: 'row', alignItems: 'center', alignSelf: 'center', gap: space.s - 2, backgroundColor: c.fill, borderRadius: radius.pill, paddingHorizontal: space.m, paddingVertical: space.xs }}>
-              {b.aspect ? <View style={{ width: 8, height: 8, borderRadius: radius.pill, backgroundColor: aspectColor(c, b.aspect) }} /> : null}
               {names ? <Text style={{ ...type.overline, fontSize: 11, color: c.textDim }}>Not</Text> : null}
               <Text style={{ ...(hasThai(words) ? { ...thai, fontSize: 16, lineHeight: 24 } : { ...type.footnote, lineHeight: 18 }), ...ja(words), color: c.textBody }}>{words}</Text>
             </View>
