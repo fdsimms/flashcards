@@ -1,3 +1,4 @@
+import { spelledOut } from './spokenDigits';
 import { compareTypedAnswer } from './typedCompare';
 
 /**
@@ -34,13 +35,19 @@ export function recognitionLocale(tag: string | undefined, locales: readonly str
  * What was heard, from the recognizer's guesses (best first): with an expected answer, the guess
  * closest to it (or to any of them: a Japanese word or its reading, which the recognizer may write
  * in kana), since telling apart two words that sound the same is the recognizer's job, not the
- * learner's; else the first. Empty guesses are skipped.
+ * learner's; else the first. Empty guesses are skipped. A guess written in digits is taken in words when
+ * those are the answer ("16" for dieciséis, `spelledOut`), and left as heard otherwise.
  */
-export function bestHeard(guesses: readonly string[], expected?: string | readonly string[]): string {
+export function bestHeard(guesses: readonly string[], expected?: string | readonly string[], speechTag?: string): string {
   const heard = guesses.map((g) => g.trim()).filter(Boolean);
   const answers = typeof expected === 'string' ? [expected] : expected ?? [];
   if (!heard.length) return '';
   if (!answers.some((a) => a.trim())) return heard[0];
+  // Digits said as the answer: nothing else can be closer.
+  for (const g of heard) {
+    const words = spelledOut(g, speechTag).find((w) => compareTypedAnswer(answers, w).sameWords);
+    if (words) return words;
+  }
   let best = heard[0];
   let bestOff = Infinity;
   for (const g of heard) {
