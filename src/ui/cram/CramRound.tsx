@@ -21,6 +21,7 @@ import { languageName } from '../../core/voices';
 import { LANGUAGES } from '../../reader/languages';
 import { usePhoneSpeech } from '../usePhoneSpeech';
 import { AspectPartnerTyped } from '../AspectCheck';
+import { AspectChip } from '../AspectChip';
 import { Side, useCardEdge } from '../CardSide';
 import { haptic } from '../haptics';
 import { Button, Card as Box, ErrorNote, Field, Help, Screen, Text } from '../kit';
@@ -285,6 +286,7 @@ export function CramRound({ repo, id, onDone }: { repo: NoteStore; id: string; o
         ) : (
           <Text style={{ ...type.title, color: c.text, ...centered }}>{line.english}</Text>
         )}
+        {line.aspect ? <AspectChip aspect={line.aspect} /> : null}
         {line.talk ? <Help>{line.talk}</Help> : null}
       </View>
     );

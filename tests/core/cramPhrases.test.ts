@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cramLessonPhrases, parseCram, phraseLessonLines, phrasesSummary, practiceLabel, preparedLines, type Cram } from '../../src/core/cram';
+import { cramLessonPhrases, cramLines, parseCram, phraseLessonLines, phrasesSummary, practiceLabel, preparedLines, type Cram } from '../../src/core/cram';
 import { addPhrases, isPhraseRoundId, MAX_PHRASES, phrasesNotAddedText, phraseIsUsed, phraseOfRoundId, phraseRoundId, withPhraseEdited, withPhraseUsed, withoutPhrase } from '../../src/core/cramPhrases';
 
 const CLOCK = { now: new Date(2026, 10, 18, 9), dayStartsAtHour: 4 };
@@ -100,5 +100,19 @@ describe('practice with phrases', () => {
   it('sums up a cram of phrases alone', () => {
     expect(phrasesSummary(1)).toBe('1 phrase.');
     expect(phrasesSummary(3)).toBe('3 phrases.');
+  });
+});
+
+describe('a frame sentence', () => {
+  const said = { text: 'Oni skończyli', english: 'They finished.', frame: 'u-they', aspect: 'perfective' as const };
+  it('keeps its frame and aspect when added, and in its practice line', () => {
+    const out = addPhrases(cram(), [said]).cram;
+    expect(out.phrases).toEqual([said]);
+    expect(cramLines({ themes: [], phrases: out.phrases })[0]).toMatchObject({ aspect: 'perfective' });
+  });
+  it('drops them once its text is changed, and keeps them when only the English is', () => {
+    const c = cram({ phrases: [said] });
+    expect(withPhraseEdited(c, said.text, { text: said.text, english: 'They are done.' }).phrases?.[0]).toMatchObject({ frame: 'u-they', aspect: 'perfective' });
+    expect(withPhraseEdited(c, said.text, { text: 'Oni kończyli', english: said.english }).phrases?.[0]).toEqual({ text: 'Oni kończyli', english: said.english });
   });
 });

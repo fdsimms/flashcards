@@ -1,4 +1,5 @@
 import type { Language } from '../reader/api';
+import type { Aspect } from './aspectTags';
 import { isOmnilanguage } from './cards';
 import { addCalendarDays, dayKeyOf, nextStudyDayStart, studyDayKey, studyDayStart } from './day';
 import { headword } from './forms';
@@ -96,6 +97,8 @@ export interface CramPhrase {
   reading?: string;
   /** A sentence frame (src/tools/frames.ts) with one of the cram's words in its slot: the frame's id. */
   frame?: string;
+  /** A frame sentence's Russian or Polish verb's aspect, shown with its English (`FrameView.aspect`). */
+  aspect?: Aspect;
   /** Set on a line got wrong in Situations (cramMissed.ts): what the learner said, `text` being it said right. */
   youSaid?: string;
 }
@@ -882,6 +885,8 @@ export interface PracticeLine {
   question?: CramLine;
   /** A phrase's romanization, where it has one. */
   reading?: string;
+  /** A phrase's verb's aspect (`CramPhrase.aspect`). */
+  aspect?: Aspect;
 }
 
 /** A talking point's line's id in a practice round, which also holds notes' ids: no note id starts "line:". */
@@ -908,7 +913,7 @@ export function cramLines(cram: Pick<Cram, 'themes' | 'phrases'>): PracticeLine[
     for (const e of t.expects ?? []) add({ id: lineRoundId(e.answer.text), kind: 'answer', text: e.answer.text, english: e.answer.english, talk: t.title, question: e.question });
     for (const q of t.questions) add({ id: lineRoundId(q.text), kind: 'ask', text: q.text, english: q.english, talk: t.title });
   }
-  for (const p of cram.phrases ?? []) add({ id: phraseRoundId(p), kind: 'phrase', text: p.text, english: p.english, ...(p.reading ? { reading: p.reading } : {}) });
+  for (const p of cram.phrases ?? []) add({ id: phraseRoundId(p), kind: 'phrase', text: p.text, english: p.english, ...(p.reading ? { reading: p.reading } : {}), ...(p.aspect ? { aspect: p.aspect } : {}) });
   return out;
 }
 
