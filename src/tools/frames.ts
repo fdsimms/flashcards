@@ -650,21 +650,32 @@ const GLOSS_PARTICLES = /^(?:up|down|out|off|on|in|over|away|back|around|about|a
 /** The particles of a phrasal verb that go after its object when it is "it": "pick it up", never "pick up it". */
 const PHRASAL_PARTICLES = /^(?:up|down|out|off|on|over|away|back|apart|together)$/i;
 
-/** A verb phrase with "it" as its object: "pick up" is "pick it up", "delete" is "delete it". */
-function withObject(sense: string): string {
+/**
+ * A meaning's own word for a person as the object, outside a longer parenthesis: "take (someone) along", "give someone
+ * a ride". "someone's" and "someone/something" aren't one.
+ */
+const NAMED_PERSON = /\((?:someone|somebody|a person)\)|\b(?:someone|somebody)\b(?![^()]*\))(?!['’/])/i;
+
+/** A verb phrase with its object, "it" unless given: "pick up" is "pick it up", "delete" is "delete it". */
+function withObject(sense: string, object = 'it'): string {
   const words = sense.trim().split(/\s+/);
   const last = words[words.length - 1];
-  if (words.length < 2 || !PHRASAL_PARTICLES.test(last)) return `${sense} it`;
-  return [...words.slice(0, -1), 'it', last].join(' ');
+  if (words.length < 2 || !PHRASAL_PARTICLES.test(last)) return `${sense} ${object}`;
+  return [...words.slice(0, -1), object, last].join(' ');
 }
 
 /**
  * A verb's meaning in a sentence, with its object when it takes one. A trailing parenthetical is part of the verb when
  * it is a particle ("hang (up)" is "hang up", with an object "hang it up"), and otherwise a hint about which sense is
  * meant, which stays in parentheses after the object ("spend it (money)") so it never splits the verb from its object.
+ * A meaning that says the object is a person gets "him", not "it": "bring (a person)" is "bring him".
  */
 function withGloss(sense: string, object: boolean | undefined): string {
   const m = sense.match(/^(.*?\S)\s*\(([^()]+)\)$/);
+  if (object) {
+    if (m && /^(?:a person|someone|somebody)$/i.test(m[2].trim())) return withObject(m[1], 'him');
+    if (NAMED_PERSON.test(sense)) return sense.replace(NAMED_PERSON, 'him');
+  }
   if (!m) return object ? withObject(sense) : sense;
   const [, verb, gloss] = m;
   if (GLOSS_PARTICLES.test(gloss.trim())) return object ? `${verb} it ${gloss.trim()}` : `${verb} ${gloss.trim()}`;

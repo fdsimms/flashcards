@@ -187,6 +187,15 @@ describe('English wording', () => {
     expect(english('he-did', 'to cut out')).toBe('He cut it out.');
     expect(english('need-to', 'to delete')).toBe('I need to delete it.');
   });
+  it('says "him" for a verb whose object is a person', () => {
+    const verb = (meaning: string) => ({ id: 'v', text: 'x', meaning, categories: ['action' as const], transitive: true });
+    const english = (frame: string, meaning: string) => frameView('fr', { frame, filler: verb(meaning) })?.english;
+    expect(english('he-will', 'to bring (a person)')).toBe("He'll bring him.");
+    expect(english('need-to', 'to pick up (someone)')).toBe('I need to pick him up.');
+    expect(english('he-will', 'to take (someone) along; to take (someone) somewhere')).toBe("He'll take him along.");
+    expect(english('need-to', 'to give someone a ride')).toBe('I need to give him a ride.');
+    expect(english('need-to', 'to drop (hope in someone/something)')).toBe('I need to drop it (hope in someone/something).');
+  });
   it('reads a phrase from a note tag', () => {
     expect(englishOverride(['cat::food', 'eng::some_water'])).toBe('some water');
     expect(englishOverride(['cat::food', 'eng::'])).toBeUndefined();
