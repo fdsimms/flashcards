@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createElement, Fragment } from 'react';
-import { hasCyrillic, hasThai, inputShowsThai, isThaiLanguage, japaneseFont, romanLanguage, parseThaiTextSize, showsThai, THAI_TEXT_CHOICES, thaiInputRoomOver, thaiRoomOver, thaiTextStyle, withThaiLineHeight } from '../../src/core/script';
+import { hasCyrillic, hasThai, inputShowsThai, isThaiLanguage, japaneseFont, romanLanguage, parseThaiTextSize, showsThai, THAI_TEXT_CHOICES, thaiInputRoomOver, thaiRoomOver, thaiTextStyle, withThaiLineHeight, atThaiSize, thaiParts } from '../../src/core/script';
 
 describe('hasThai', () => {
   it('finds Thai script', () => {
@@ -185,5 +185,16 @@ describe('romanLanguage', () => {
 
   it('has nothing to tag without a language', () => {
     expect(romanLanguage('ふたり', undefined)).toBeUndefined();
+  });
+});
+
+describe('Thai at the Thai text size', () => {
+  it('cuts a sentence where Thai starts and stops, keeping a phrase whole', () => {
+    expect(thaiParts('Say อยาก ได้: "I want".')).toEqual([{ text: 'Say ', thai: false }, { text: 'อยาก ได้', thai: true }, { text: ': "I want".', thai: false }]);
+    expect(thaiParts('no Thai')).toEqual([{ text: 'no Thai', thai: false }]);
+  });
+  it('sizes only text with Thai', () => {
+    expect(atThaiSize({ fontSize: 17 }, 'นอน', 'large').fontSize).toBe(22);
+    expect(atThaiSize({ fontSize: 17 }, 'sleep', 'large').fontSize).toBe(17);
   });
 });

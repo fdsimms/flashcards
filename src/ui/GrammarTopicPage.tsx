@@ -1,10 +1,11 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, ScrollView, View } from 'react-native';
 import { failureText } from '../core/failure';
-import { explanationParagraphs } from '../core/grammar';
 import { ApiError, type Api, type GrammarTopic } from '../reader/api';
 import { TOPIC_POLL_MS, topicWriting } from '../reader/topics';
 import { GrammarExamples } from './GrammarExamples';
+import { GrammarExplanation } from './reader/GrammarExplanation';
+import { useGrammarGlossing } from './useGrammarGlossing';
 import { Button, Card, ErrorNote, Group, Help, Loading, NavRow, Screen, SectionTitle, Text } from './kit';
 import { MakingCard } from './MakingCard';
 import { hairline, space, type, useTheme, readable } from './theme';
@@ -25,6 +26,7 @@ export function GrammarTopicPage({ api, id, onSituations, onDeleted }: {
   onDeleted: () => void;
 }) {
   const c = useTheme();
+  const glossing = useGrammarGlossing();
   const [topic, setTopic] = useState<GrammarTopic | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [generation, setGeneration] = useState(0);
@@ -115,13 +117,7 @@ export function GrammarTopicPage({ api, id, onSituations, onDeleted }: {
               <Card style={{ gap: space.m }}>
                 <Text style={{ ...type.headline, color: c.text, lineHeight: 24 }}>{topic.lead}</Text>
                 <View style={{ height: hairline, backgroundColor: c.border }} />
-                {explanationParagraphs(topic.explanation).map((para, i) => (
-                  <Text key={i} style={{ ...type.body, color: c.text, lineHeight: 24 }}>
-                    {para.map((run, j) => (run.language
-                      ? <Text key={j} style={{ fontWeight: '600', color: c.accent }}>{run.text}</Text>
-                      : run.text))}
-                  </Text>
-                ))}
+                <GrammarExplanation language={topic.language} explanation={topic.explanation} glossing={{ api, ...glossing }} />
               </Card>
             </View>
 

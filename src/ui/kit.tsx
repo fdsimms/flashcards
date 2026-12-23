@@ -831,7 +831,9 @@ export function Button(props: {
  * `style` places the tap target, which is see-through and can be wider than the pill. It sets no
  * `alignSelf`: pass one where it stands alone in a column.
  */
-export function TextButton({ label, onPress, icon, chevron, destructive, disabled, busy, busyLabel, accessibilityLabel, accessibilityState, style }: {
+export function TextButton({ label, onPress, icon, chevron, destructive, disabled, busy, busyLabel, accessibilityLabel, accessibilityState, style, small }: {
+  /** A shorter pill, where several stack under text. The tap target stays full size. */
+  small?: boolean;
   label: string;
   onPress: () => void;
   icon?: SFSymbol;
@@ -859,7 +861,7 @@ export function TextButton({ label, onPress, icon, chevron, destructive, disable
       scaleTo={0.97}
       style={[{ minHeight: MIN_TAP, flexDirection: 'row', alignItems: 'center' }, style]}
     >
-      <View style={{ minHeight: MIN_TAP, flexShrink: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.xs, paddingHorizontal: space.l, paddingVertical: space.s, borderRadius: radius.pill, backgroundColor: destructive ? c.dangerFill : c.accentFill }}>
+      <View style={{ minHeight: small ? MIN_TAP - space.s : MIN_TAP, flexShrink: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.xs, paddingHorizontal: space.l, paddingVertical: space.s, borderRadius: radius.pill, backgroundColor: destructive ? c.dangerFill : c.accentFill }}>
         {busy && busyLabel ? (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s }}>
             <WorkingMark />

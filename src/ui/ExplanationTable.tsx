@@ -3,6 +3,8 @@ import { ScrollView, View } from 'react-native';
 import type { ExplanationRun, ExplanationTable as Table } from '../core/grammar';
 import { Text } from './kit';
 import { hairline, radius, space, type, useTheme } from './theme';
+import { atThaiSize } from '../core/script';
+import { useThaiTextSize } from './useThaiTextSize';
 
 /**
  * A table in a grammar explanation (a verb's endings by person): a header row, then rows with every other one
@@ -11,11 +13,12 @@ import { hairline, radius, space, type, useTheme } from './theme';
  */
 export function ExplanationTable({ table, speech }: { table: Table; speech: string }) {
   const c = useTheme();
+  const thaiSize = useThaiTextSize();
   const cell = (runs: ExplanationRun[], key: number, head: boolean, first: boolean) => (
     <Text
       key={key}
       accessibilityLanguage={head || first ? undefined : speech}
-      style={{ ...(head ? type.footnote : type.callout), minWidth: first ? 84 : 92, paddingHorizontal: space.s, paddingVertical: space.s + 2, color: head || first ? c.textSecondary : c.text, fontWeight: head ? '600' : '400' }}
+      style={{ ...atThaiSize(head ? type.footnote : type.callout, runs.map((r) => r.text).join(''), head ? 'normal' : thaiSize), minWidth: first ? 84 : 92, paddingHorizontal: space.s, paddingVertical: space.s + 2, color: head || first ? c.textSecondary : c.text, fontWeight: head ? '600' : '400' }}
     >
       {runs.map((run, i) => (run.language ? <Text key={i} style={{ color: c.accentInk, fontWeight: '700' }}>{run.text}</Text> : run.text))}
     </Text>

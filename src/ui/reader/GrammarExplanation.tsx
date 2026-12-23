@@ -10,6 +10,8 @@ import { explanationGlosses, explanationRequest } from '../../reader/grammarGlos
 import { haptic } from '../haptics';
 import { GlossPopover, type Tapped } from './GlossPopover';
 import { type, useTheme } from '../theme';
+import { thaiLineHeight, thaiSized } from '../ThaiSized';
+import { useThaiTextSize } from '../useThaiTextSize';
 
 /** What a tapped word's popover needs: Read & Listen's server, and what its buttons do (as on a card's sentence, useCardGlosses). */
 export type ExplanationGlossing = {
@@ -26,9 +28,10 @@ export type ExplanationGlossing = {
  * deck), once the server has split and glossed the phrases; until then, and when it can't, they're
  * only highlighted. Tapping only shows a word: nothing is graded or written (reader/grammarGlosses.ts).
  */
-export function GrammarExplanation({ language, explanation, glossing }: { language: Language; explanation: string; glossing: ExplanationGlossing }) {
+export function GrammarExplanation({ language, explanation, glossing }: { language: Language; explanation: string; /** Absent while Read & Listen is off: the words are then only highlighted. */ glossing?: ExplanationGlossing }) {
   const c = useTheme();
-  const { api } = glossing;
+  const thaiSize = useThaiTextSize();
+  const api = glossing?.api;
   const [glosses, setGlosses] = useState<Map<string, Word[]>>(new Map());
   const [tapped, setTapped] = useState<Tapped | null>(null);
   const blocks = useMemo(() => explanationBlocks(explanation), [explanation]);
@@ -38,7 +41,7 @@ export function GrammarExplanation({ language, explanation, glossing }: { langua
   useEffect(() => {
     setGlosses(new Map());
     setTapped(null);
-    if (!request) return;
+    if (!request || !api) return;
     // Dropped when the point changes or the screen is left before the answer comes.
     let current = true;
     api.glosses(request.language, request.sentences).then((answer) => {
@@ -50,36 +53,36 @@ export function GrammarExplanation({ language, explanation, glossing }: { langua
   return (
     <>
       {blocks.map((block, i) => (block.kind === 'table' ? <ExplanationTable key={i} table={block.table} speech={LANGUAGES[language].speech} /> : block.kind === 'heading' ? <SectionTitle key={i}>{block.text}</SectionTitle> : (
-        <Text key={i} style={{ ...type.body, color: c.text, lineHeight: 24 }}>
+        <Text key={i} selectable style={{ ...type.body, color: c.text, lineHeight: thaiLineHeight(block.runs.map((run) => run.text).join(''), thaiSize, 24) }}>
           {block.runs.map((run, j) => {
-            if (!run.language) return run.text;
+            if (!run.language) return <React.Fragment key={j}>{thaiSized(run.text, thaiSize)}</React.Fragment>;
             const words = glosses.get(run.text);
             return (
-              <Text key={j} style={{ fontWeight: '600', color: c.accent }}>
-                {words ? words.map((w, k) => (w.status === null ? w.text : (
+              <Text key={j} accessibilityLanguage={LANGUAGES[language].speech} style={{ fontWeight: '600', color: c.accent }}>
+                {words ? words.map((w, k) => (w.status === null ? <React.Fragment key={k}>{thaiSized(w.text, thaiSize)}</React.Fragment> : (
                   <Text
                     key={k}
                     accessibilityRole="button"
                     accessibilityHint="Shows what this word means"
                     onPress={(e) => { haptic.tap(); setTapped({ word: w, x: e.nativeEvent.pageX, y: e.nativeEvent.pageY }); }}
                   >
-                    {w.text}
+                    {thaiSized(w.text, thaiSize)}
                   </Text>
-                ))) : run.text}
+                ))) : thaiSized(run.text, thaiSize)}
               </Text>
             );
           })}
         </Text>
       )))}
-      <GlossPopover
+      {glossing ? <GlossPopover
         tapped={tapped}
         grammar={null}
-        api={api}
+        api={glossing.api}
         grammarChosen={{}}
         onGrammarChosen={() => undefined}
         flagged={false}
         onToggleFlag={null}
-        onPlay={() => { if (tapped) glossing.onPlayWord(tapped.word.text, language, saidAs(language, tapped.word.text, tapped.word.translit)); }}
+        onPlay={() => { if (tapped) glossing?.onPlayWord(tapped.word.text, language, saidAs(language, tapped.word.text, tapped.word.translit)); }}
         onAddToDeck={tapped && !tapped.word.deck && tapped.word.status !== 'name' ? () => {
           // The popover is a modal, so it closes before the note editor opens over the page.
           const { text, gloss: meaning } = tapped.word;
@@ -88,7 +91,7 @@ export function GrammarExplanation({ language, explanation, glossing }: { langua
           void glossing.onAddWord(text, meaning ?? '', language, pronunciation);
         } : null}
         onClose={() => setTapped(null)}
-      />
+      /> : null}
     </>
   );
 }
