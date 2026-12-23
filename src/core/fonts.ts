@@ -176,9 +176,14 @@ export interface FontSettings {
    * choice too: Russian stays in the system font while the app is in another one.
    */
   languages: Record<string, AppFont>;
+  /**
+   * The font for the English on a language's review cards, by the same codes, for the languages with a
+   * script of their own (`ENGLISH_FONT_LANGUAGES`). No entry: the English is in the card's font.
+   */
+  english: Record<string, AppFont>;
 }
 
-export const DEFAULT_FONT_SETTINGS: FontSettings = { font: DEFAULT_APP_FONT, random: false, pool: [DEFAULT_APP_FONT], onCards: true, languages: {} };
+export const DEFAULT_FONT_SETTINGS: FontSettings = { font: DEFAULT_APP_FONT, random: false, pool: [DEFAULT_APP_FONT], onCards: true, languages: {}, english: {} };
 
 /** Reads the stored value back, falling to the default for anything missing or no longer shipped. */
 export function parseFontSettings(raw: string | null | undefined): FontSettings {
@@ -189,13 +194,20 @@ export function parseFontSettings(raw: string | null | undefined): FontSettings 
   const o = v as Record<string, unknown>;
   const font = isAppFont(o.font) ? o.font : DEFAULT_APP_FONT;
   const pool = Array.isArray(o.pool) ? [...new Set(o.pool.filter(isAppFont))] : [];
-  const languages: Record<string, AppFont> = {};
-  if (o.languages && typeof o.languages === 'object') {
-    for (const [code, id] of Object.entries(o.languages as Record<string, unknown>)) {
-      if (/^[a-z]{2,3}$/.test(code) && isAppFont(id)) languages[code] = id;
+  const languages = fontsByCode(o.languages);
+  const english = Object.fromEntries(Object.entries(fontsByCode(o.english)).filter(([code]) => ENGLISH_FONT_LANGUAGES.includes(code)));
+  return { font, random: o.random === true, pool: pool.length ? pool : [font], onCards: o.onCards !== false, languages, english };
+}
+
+/** A saved font per language code, without the entries that aren't a code and a font. */
+function fontsByCode(value: unknown): Record<string, AppFont> {
+  const out: Record<string, AppFont> = {};
+  if (value && typeof value === 'object') {
+    for (const [code, id] of Object.entries(value as Record<string, unknown>)) {
+      if (/^[a-z]{2,3}$/.test(code) && isAppFont(id)) out[code] = id;
     }
   }
-  return { font, random: o.random === true, pool: pool.length ? pool : [font], onCards: o.onCards !== false, languages };
+  return out;
 }
 
 /** `ru-RU`, `ru` or `RU` as the two-letter code the language settings are keyed by (Norwegian's `no` is `nb`). */
@@ -208,6 +220,23 @@ export function languageCode(tag: string | null | undefined): string | undefined
 const LANGUAGE_SCRIPTS: Record<string, Script[]> = {
   th: ['thai'], ru: ['cyrillic'], uk: ['cyrillic'], bg: ['cyrillic'], sr: ['cyrillic'], el: ['greek'], ja: ['japanese'],
 };
+
+/** The languages whose English can take its own font: their letters tell the two apart. */
+export const ENGLISH_FONT_LANGUAGES = Object.keys(LANGUAGE_SCRIPTS);
+
+/** The font chosen for the English on a language's cards, or undefined when it's in the card's font. */
+export function englishChoice(s: Pick<FontSettings, 'english'>, code: string | null | undefined): AppFont | undefined {
+  const c = languageCode(code);
+  return c ? s.english[c] : undefined;
+}
+
+/** `settings` with `font` for the English on `code`'s cards; none clears the entry. */
+export function withEnglishFont(s: FontSettings, code: string, font: AppFont | undefined): FontSettings {
+  const c = languageCode(code);
+  if (!c || !ENGLISH_FONT_LANGUAGES.includes(c)) return s;
+  const { [c]: _gone, ...rest } = s.english;
+  return { ...s, english: font ? { ...rest, [c]: font } : rest };
+}
 
 /** The scripts besides Latin that a language is written in, for dimming the fonts that can't draw it. */
 export function languageScripts(code: string | null | undefined): Script[] {

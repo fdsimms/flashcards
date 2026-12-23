@@ -21,8 +21,8 @@ const WARM_MS = 400;
  * the back will. Laid out is enough: iOS loads a face and its script's fallback glyphs to measure
  * text, so the opacity of 0 doesn't skip the work this is for.
  */
-export function FaceWarmup({ font, text }: { font: AppFont; text: string }) {
-  const key = warmupKey(font, text);
+export function FaceWarmup({ font, english, text }: { font: AppFont; english: AppFont | undefined; text: string }) {
+  const key = `${english ?? ''} ${warmupKey(font, text)}`;
   const [doneKey, setDoneKey] = useState<string>();
   const done = warmed.has(key) || doneKey === key;
   useEffect(() => {
@@ -38,7 +38,7 @@ export function FaceWarmup({ font, text }: { font: AppFont; text: string }) {
       importantForAccessibility="no-hide-descendants"
       style={{ position: 'absolute', top: 0, left: 0, right: 0, opacity: 0 }}
     >
-      <CardFontScope font={font}>
+      <CardFontScope font={font} english={english}>
         {WARMED_WEIGHTS.map((weight) => (
           <Text key={weight} numberOfLines={1} style={{ fontSize: type.cardFront.fontSize, fontWeight: weight }}>{text}</Text>
         ))}

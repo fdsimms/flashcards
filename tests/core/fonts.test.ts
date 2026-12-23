@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   APP_FONT_OPTIONS, CYCLE_FONTS, coverageLine, fontCovers, fontOption, fontsCovering, missingScripts, DEFAULT_FONT_SETTINGS, cardFontFor, deckFontMode, poolForMode, fontFileName, fontFileNames, launchFont, normalizeFontWeight,
-  parseFontSettings, resolveFontFace, togglePoolFont, languageCode, languageScripts, languageChoice, withLanguageFont, type AppFont,
+  parseFontSettings, englishChoice, withEnglishFont, resolveFontFace, togglePoolFont, languageCode, languageScripts, languageChoice, withLanguageFont, type AppFont,
 } from '../../src/core/fonts';
 import { deckCardFonts } from '../../src/core/deckTree';
 
@@ -38,7 +38,7 @@ describe('parseFontSettings', () => {
   });
   it('keeps a valid choice, drops unknown pool entries, and never leaves the pool empty', () => {
     const s = parseFontSettings(JSON.stringify({ font: 'lora', random: true, pool: ['inter', 'outfit', 'inter'], onCards: false }));
-    expect(s).toEqual({ font: 'lora', random: true, pool: ['inter'], onCards: false, languages: {} });
+    expect(s).toEqual({ font: 'lora', random: true, pool: ['inter'], onCards: false, languages: {}, english: {} });
     expect(parseFontSettings('{"font":"lora","pool":[]}').pool).toEqual(['lora']);
   });
 });
@@ -190,5 +190,18 @@ describe('script coverage', () => {
     expect(coverageLine('inter')).toBe('Latin, Cyrillic, Greek');
     expect(coverageLine('system')).toBe('Every script');
     expect(fontOption('zenMaru').scripts).toContain('japanese');
+  });
+});
+
+describe('the English font on a language\'s cards', () => {
+  it('reads back only languages with a script of their own, and only real fonts', () => {
+    const s = parseFontSettings(JSON.stringify({ english: { th: 'nunito', pl: 'inter', ru: 'outfit', el: 'system' } }));
+    expect(s.english).toEqual({ th: 'nunito', el: 'system' });
+  });
+  it('is chosen and cleared by language', () => {
+    const s = withEnglishFont(DEFAULT_FONT_SETTINGS, 'th-TH', 'nunito');
+    expect(englishChoice(s, 'th')).toBe('nunito');
+    expect(englishChoice(withEnglishFont(s, 'th', undefined), 'th')).toBeUndefined();
+    expect(withEnglishFont(s, 'pl', 'inter')).toBe(s);
   });
 });

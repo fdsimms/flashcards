@@ -14,7 +14,7 @@ import { autoplayFor, canRecordYourself, isOmnilanguage, isSilentLanguage, playb
 import { DEFAULT_COLLECTION_SETTINGS } from '../core/config';
 import { cardDeck, cardHomeDeck, deckCardFonts, groupByDeck, heldDue, inheritedSetting, isInDeck, queueInput, treeQueue, untiered } from '../core/deckTree';
 import { availableFont, availableFonts } from '../core/fontDownloads';
-import { cardFontFor, isBundled, languageChoice } from '../core/fonts';
+import { cardFontFor, englishChoice, isBundled, languageChoice, type AppFont } from '../core/fonts';
 import { failureText, NOT_IN_ANKI, Refusal } from '../core/failure';
 import { cardLanguage as glossCardLanguage } from '../reader/cardGlosses';
 import { boostFor } from '../core/priority';
@@ -714,6 +714,13 @@ export function Review({ repo, deck, onAnswered, practice, StepsList, suggestHin
     return cardFontFor(pool, card.id, fontSession) ?? (chosen ? availableFont(chosen, appFont.installed) : undefined) ?? (appFont.settings.onCards ? appFont.font : 'system');
   };
   const cardFont = note && current ? fontOf(current, note) : appFont.settings.onCards ? appFont.font : 'system';
+  // The English on a card takes the font chosen for it on that language's cards (Settings, Font), over the card's own.
+  const englishOf = (n: Note) => {
+    const chosen = englishChoice(appFont.settings, speechLangFor(n));
+    return chosen ? availableFont(chosen, appFont.installed) : undefined;
+  };
+  const cardEnglish = note ? englishOf(note) : undefined;
+  const pageFontOf = (id: AppFont) => ({ id, base: isBundled(id) ? cardFontsBase() : downloadedFontsBase() });
   // The Text menu's font rows, for the card's language. A deck with fonts of its own keeps them, so the menu has none for its cards.
   const [textSize, chooseTextSize] = useTextSize();
   const cardText = useTextFont(note ? speechLangFor(note) : undefined);
@@ -734,13 +741,14 @@ export function Review({ repo, deck, onAnswered, practice, StepsList, suggestHin
       css: model.css, ord, dark, autoplay: (paramsForDeck(cardHomeDeck(card, n.deck), allParams)?.autoplay ?? true) && !quiet.active && (card === current ? !sideHeld : !holdSound),
       mediaBase: mediaBaseUri(), mathjax: mathjaxUri(),
       colors: { background: c.surface, text: c.text, cloze: c.countNew },
-      font: font === 'system' ? undefined : { id: font, base: isBundled(font) ? cardFontsBase() : downloadedFontsBase() },
+      font: font === 'system' ? undefined : pageFontOf(font),
+      english: englishOf(n) ? pageFontOf(englishOf(n)!) : undefined,
       language: speechLangFor(n), thai: thaiTextStyle(thaiSize), scale: textScale(textSize), underPill: !!cardLanguage,
     };
     return { front: cardDocument(front, opts), back: cardDocument(back, opts), typeAnswer, frontAudio: sideAudio(front), backAudio: sideAudio(back), frontSounds: soundFiles(front) };
   };
   // This memo and aheadPage's below render the same page, so they take the same inputs: keep their dependency lists in step.
-  const page = useMemo(() => templatePage(current, typedShown), [note, noteType, current?.id, current?.kind, dark, c, typedShown, autoplay, cardFont, thaiSize, textSize, !!cardLanguage]); // eslint-disable-line react-hooks/exhaustive-deps
+  const page = useMemo(() => templatePage(current, typedShown), [note, noteType, current?.id, current?.kind, dark, c, typedShown, autoplay, cardFont, cardEnglish, thaiSize, textSize, !!cardLanguage]); // eslint-disable-line react-hooks/exhaustive-deps
   // The next card's question, loaded out of sight while this one is studied, so a template card
   // comes up without a blank card while its page loads. After a native card too (a Basic skill card in a
   // Languages deck comes after word cards): the WebView slot below is then kept offstage just to hold it.
@@ -2218,11 +2226,11 @@ export function Review({ repo, deck, onAnswered, practice, StepsList, suggestHin
       {queue && !typingUp ? <ProgressBar value={progressRef.current} style={{ marginHorizontal: space.l, marginTop: space.s }} /> : null}
       {timing.line && !typingUp ? <Text style={{ ...type.caption, color: c.textSecondary, textAlign: 'center', marginHorizontal: space.l, marginTop: space.s }}>{timing.line}</Text> : null}
       {drill && skill.question && skill.lesson ? (
-        <CardFontScope font={cardFont} scale={textScale(textSize)}><SkillLessonPage romanShown={showHints} skill={skill} say={sayPhrase} onAsk={askClaude} /></CardFontScope>
+        <CardFontScope font={cardFont} english={cardEnglish} scale={textScale(textSize)}><SkillLessonPage romanShown={showHints} skill={skill} say={sayPhrase} onAsk={askClaude} /></CardFontScope>
       ) : null}
       {drill && skill.question && !skill.lesson ? (
         <SwipeCard enabled={swipeOn && revealed && !board.on && swipeShown.length > 0} language={cardLanguage} cardKey={`${current.id}:${turn}`} shown={swipeShown} words={swipeWords} motion={cardMotion} onRate={onSwipe}>
-          <CardFontScope font={cardFont} scale={textScale(textSize)}><SkillDrillCard skill={skill} revealed={revealed} say={sayPhrase} romanShown={showHints} /></CardFontScope>
+          <CardFontScope font={cardFont} english={cardEnglish} scale={textScale(textSize)}><SkillDrillCard skill={skill} revealed={revealed} say={sayPhrase} romanShown={showHints} /></CardFontScope>
           {boardLayer}
         </SwipeCard>
       ) : null}
@@ -2259,7 +2267,7 @@ export function Review({ repo, deck, onAnswered, practice, StepsList, suggestHin
       {page || drill ? null : rendered ? (
         <View style={{ flex: 1 }}>
         {/* Lays the back's faces out while the front shows, so the flip doesn't pay for loading them (src/core/faceWarmup.ts). */}
-        {revealed ? null : <FaceWarmup font={cardFont} text={warmupText(rendered.back.blocks)} />}
+        {revealed ? null : <FaceWarmup font={cardFont} english={cardEnglish} text={warmupText(rendered.back.blocks)} />}
         <SwipeCard enabled={swipeOn && revealed && !fieldEdit.editing && !board.on && swipeShown.length > 0} language={cardLanguage} cardKey={`${current.id}:${turn}`} shown={swipeShown} words={swipeWords} motion={cardMotion} onRate={onSwipe}>
           {/* Tapping the card does what its third is set to (showing the answer, by default). Not an accessibility element itself: the card's text stays readable, and Show answer is the control VoiceOver uses. */}
           <Pressable ref={cardBox} accessible={false} disabled={revealed && answerTapsOff} onLayout={measureCard} onPress={(e) => tapAt(cardFrame.current.width ? (e.nativeEvent.pageX - cardFrame.current.x) / cardFrame.current.width : 0.5)} style={{ flex: 1 }}>
@@ -2267,7 +2275,7 @@ export function Review({ repo, deck, onAnswered, practice, StepsList, suggestHin
             {/* Keyed to the showing, so each card, and a card shown again, fades in rather than swapping. Quickly: until it's in, the next card reads as slow to arrive. */}
             <Reveal key={showing} rise={6} duration={140} style={{ gap: space.l }}>
               <CardStateChips chip={stateChip(current, { learn: cardParams?.learnSteps ?? DEFAULT_LEARN_STEPS, relearn: cardParams?.relearnSteps ?? DEFAULT_RELEARN_STEPS })} leech={liveLeech} mnemonic={!revealed && hasMnemonic(note)} />
-              <CardFontScope font={cardFont} scale={textScale(textSize)}><Side key={current.id} side={rendered.front} which="front" revealed={revealed} genderCue={genderCueOn} showHints={showHints || revealed} thaiSize={thaiSize} speechLang={speechLang} speakSentence={speechLang && !isSilentLanguage(speechLang) && !quiet.active ? speakSentence : undefined} {...(revealed ? { furigana, wordRuns } : {})} /></CardFontScope>
+              <CardFontScope font={cardFont} english={cardEnglish} scale={textScale(textSize)}><Side key={current.id} side={rendered.front} which="front" revealed={revealed} genderCue={genderCueOn} showHints={showHints || revealed} thaiSize={thaiSize} speechLang={speechLang} speakSentence={speechLang && !isSilentLanguage(speechLang) && !quiet.active ? speakSentence : undefined} {...(revealed ? { furigana, wordRuns } : {})} /></CardFontScope>
               <LanguageCue kind={current.kind} speechLang={note ? cueLanguageFor(note, speechLang) : speechLang} />
               {/* Record yourself's mic is in the footer; once a take is made or being made, its capsule takes a row here. */}
               {reminder ? <MissReminder text={reminder} /> : null}
@@ -2290,7 +2298,7 @@ export function Review({ repo, deck, onAnswered, practice, StepsList, suggestHin
               <Reveal rise={14} style={{ gap: space.xl }}>
                 {/* Not `border`: the card takes a tint while it's swiped, and `border` is too close to a dark tinted card to show. */}
                 <View style={{ height: hairline, backgroundColor: c.textTertiary, opacity: 0.6 }} />
-                <CardFontScope font={cardFont} scale={textScale(textSize)}><Side key={current.id} side={rendered.back} which="back" showHints={showHints} openWordReading={answerReadingOn} thaiSize={thaiSize} speechLang={speechLang} gloss={note ? glossFor(current, note) : null} speakSentence={speechLang && !isSilentLanguage(speechLang) && !quiet.active ? speakSentence : undefined} furigana={furigana} wordRuns={wordRuns} onEditField={note ? (field, text) => fieldEdit.save(note.id, field, text) : undefined} onEditing={fieldEdit.setEditing} contrast={contrast.actions} senseMarking={senseMarks.marking} /></CardFontScope>
+                <CardFontScope font={cardFont} english={cardEnglish} scale={textScale(textSize)}><Side key={current.id} side={rendered.back} which="back" showHints={showHints} openWordReading={answerReadingOn} thaiSize={thaiSize} speechLang={speechLang} gloss={note ? glossFor(current, note) : null} speakSentence={speechLang && !isSilentLanguage(speechLang) && !quiet.active ? speakSentence : undefined} furigana={furigana} wordRuns={wordRuns} onEditField={note ? (field, text) => fieldEdit.save(note.id, field, text) : undefined} onEditing={fieldEdit.setEditing} contrast={contrast.actions} senseMarking={senseMarks.marking} /></CardFontScope>
                 {extras}
                 {typing ? null : <AspectQuestion check={aspectCheck} revealed={revealed} inline />}
               </Reveal>
