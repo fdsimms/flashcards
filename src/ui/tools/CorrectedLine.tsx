@@ -43,7 +43,7 @@ export function CorrectedLine({ line, own, language, take, voice, children }: {
   });
   stopLine.current = () => { rec.stop(false); rec.stopTake(); };
   // After the hook's own effect, which starts each key with no take.
-  useEffect(() => { if (take) rec.adopt(take, key); }, [take, key]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (take) rec.adopt(take, key, true); }, [take, key]); // eslint-disable-line react-hooks/exhaustive-deps
   const { setRecordingLine } = voice;
   useEffect(() => {
     if (!rec.recording) return;

@@ -1,8 +1,9 @@
 import {
-  createAudioPlayer, RecordingPresets, setAudioModeAsync, useAudioRecorder, type AudioMode, type AudioPlayer,
+  createAudioPlayer, setAudioModeAsync, useAudioRecorder, type AudioMode, type AudioPlayer,
 } from 'expo-audio';
 import { File } from 'expo-file-system';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { levelTake, TAKE_FORMAT } from './levelTake';
 import { useOutputWake } from './useOutputWake';
 import type { Api, AudioLesson, Language } from '../reader/api';
 import { listenKey } from '../reader/offlineApi';
@@ -70,7 +71,7 @@ export function useLessonTurns(player: AudioPlayer, waits: LessonWaits): LessonT
 
   // `spokenMs`: the time held at its turns, the learner answering, for the weekly review's speaking time.
   const lesson = useRef<{ id: number; language: Language; script: ScriptEntry[] | null; pauses: Pause[]; api: Api | null; spokenMs: number } | null>(null);
-  const recorder = useAudioRecorder({ ...RecordingPresets.HIGH_QUALITY, isMeteringEnabled: true });
+  const recorder = useAudioRecorder({ ...TAKE_FORMAT, isMeteringEnabled: true });
   const rec = useRef<Recording | null>(null);
   const [recording, setRecording] = useState(false);
   // The last take: where it plays, and whether it has.
@@ -130,8 +131,12 @@ export function useLessonTurns(player: AudioPlayer, waits: LessonWaits): LessonT
     const script = lesson.current?.script;
     if (!uri) return;
     if (!keep || !prefsRef.current.playBack || !r.script || !script) { remove(uri); return; }
+    // At the lesson's loudness (src/core/takeLevel.ts): as recorded, an answer is far quieter than the voices around it.
+    const loud = await levelTake(uri).catch(() => uri);
+    if (loud !== uri) remove(uri);
+    if (lesson.current?.script !== script || rec.current) { remove(loud); return; }
     if (takeRef.current) remove(takeRef.current.uri);
-    takeRef.current = { uri, turn: r.script, at: takeAfter(script, r.script), played: false };
+    takeRef.current = { uri: loud, turn: r.script, at: takeAfter(script, r.script), played: false };
     setTake({ turn: r.script, playing: false });
   }, [recorder]);
 

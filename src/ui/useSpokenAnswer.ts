@@ -178,6 +178,9 @@ export function useSpokenAnswer(speechTag: string | undefined, opts: {
       requiresOnDeviceRecognition: true,
       continuous: !!latest.current.continuous,
       addsPunctuation: false,
+      // Left to itself it opens the microphone in iOS's measurement mode, which turns off the boost a phone gives a
+      // voice: a take came out too quiet to hear, and expo-audio, which sets no mode, can leave playback in it after.
+      iosCategory: { category: 'playAndRecord', categoryOptions: ['defaultToSpeaker', 'allowBluetooth'], mode: 'default' },
       volumeChangeEventOptions: latest.current.onLevel ? { enabled: true, intervalMillis: LEVEL_EVERY_MS } : undefined,
     });
   }, [locale, listening]);
