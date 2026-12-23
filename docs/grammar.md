@@ -293,9 +293,9 @@ step is its own PR, and each that changes a screen is mocked up for the owner fi
      no connection and with Read & Listen off. They're chosen for the round the lesson opens: a
      sentence for every kind of word it asks (`wordKind`: the ending the form swaps, or the gender),
      four when it asks four. The lesson page Claude writes (step 4) is still
-     there, opened from a point's page. **I know this already** skips the sentences and goes
-     straight to the rating buttons, with none outlined; no drill answers are recorded (the owner's
-     choice, 23 December 2026). **Ask Claude about this** opens Ask Claude with the lesson as the card
+     there, opened from a point's page. A point the learner already knows is
+     practiced like any other (the owner's choice, 23 December 2026).
+     **Ask Claude about this** opens Ask Claude with the lesson as the card
      (`cardForClaude`: the point's name, its explanation and the catalog's examples), with
      questions about grammar offered (`GRAMMAR_QUESTIONS`).
    - **Plain first, then the rest.** A pattern marked `later` (the negative and the past: 食べたく

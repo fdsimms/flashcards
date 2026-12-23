@@ -666,8 +666,7 @@ export function Review({ repo, deck, onAnswered, practice, StepsList, suggestHin
   // A miss on the aspect check suggests Hard; with Hard turned off it's Again, the button that's there.
   const slowRule = current && note ? slowAnswerRule(cardHomeDeck(current, note.deck), deckSettings) : undefined;
   const slowMs = revealed && slowTook?.showing === showing ? slowTook.ms : undefined;
-  // Not after "I know this already": the time was spent reading the lesson.
-  const slow = !skill.claimed && !!slowRule && slowMs !== undefined && wasSlow(slowRule, slowMs);
+  const slow = !!slowRule && slowMs !== undefined && wasSlow(slowRule, slowMs);
   // A slow answer outlines Again or Hard (`slowAnswer.ts`) when nothing else has a say; like the others, only the tap rates.
   const suggestedRating = skill.suggested ?? (aspectCheck.suggested === 2 && !ratingsShown(answerButtons).includes(2) ? 1 : aspectCheck.suggested)
     ?? (slow && slowRule ? slowRating(slowRule, ratingsShown(answerButtons)) : undefined);
