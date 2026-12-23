@@ -1518,7 +1518,7 @@ export function Review({ repo, deck, onAnswered, practice, StepsList, suggestHin
     settings: cardParams?.autoAdvance,
     sideKey: showing ? `${showing}:${revealed ? 'answer' : 'question'}` : undefined,
     revealed,
-    paused: !!sheet || !!missCover.shown,
+    paused: !!sheet || !!missCover.shown || !!skill.lesson,
     // A recording, the phone's voice, or a template card's sound; a short gap between one sound and the next counts as playing.
     audioPlaying: async () => !!player.current?.playing || pageSound.current.playing || Date.now() - pageSound.current.endedAt < 400 || Speech.isSpeakingAsync(),
     onShowAnswer: () => autoActs.current.showAnswer(),
@@ -1788,7 +1788,10 @@ export function Review({ repo, deck, onAnswered, practice, StepsList, suggestHin
   // The front of a card that asks for the word first, before anything is typed (ReviewAsk.tsx).
   const askingFirst = asks && !revealed && !typing;
   const spokenLanguage = rendered?.speechLang ? languageName(rendered.speechLang.split('-')[0]) : 'the word';
-  const footer = revealed && returned ? (
+  // A frame's lesson opened from the answer ends with Back to the card, in the rating buttons' place.
+  const footer = revealed && drill?.step.group === 'frames' && skill.lesson ? (
+    <SkillDrillFooter skill={skill} onFinished={reveal} say={sayPhrase} keyboardUp={keyboard > 0} />
+  ) : revealed && returned ? (
     <Reveal rise={6} style={{ flexDirection: 'row', gap: space.s }}>
       {([{ r: 1, label: 'Missed it', color: c.again }, { r: 3, label: 'Got it', color: c.good }] as const).map((b) => (
         <Tappable
