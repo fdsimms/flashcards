@@ -8,6 +8,7 @@ import { haptic } from '../haptics';
 import { AnswerChoice, answerStateOf } from '../AnswerChoice';
 import { Icon, Tappable, Text } from '../kit';
 import { TapSentence } from '../TapSentence';
+import { useGlossAhead } from '../useSentenceGloss';
 import { radius, smooth, space, type, useTheme } from '../theme';
 import { RuleLine, Status } from './ToolScreen';
 import { RomanizationButton, useRomanShown } from '../Romanization';
@@ -33,6 +34,7 @@ export function ContrastSentenceView({ shown, answered, verdict, language }: { s
   const c = useTheme();
   const [peek, setPeek] = useState(false);
   const romanShown = useRomanShown();
+  useGlossAhead(language, shown.filled, shown.english);
   const thai = hasThai(shown.filled);
   const sentenceStyle = { ...(thai ? { fontSize: 26, lineHeight: 40 } : { fontSize: 24, lineHeight: 34 }), fontWeight: '500' as const, color: c.text, textAlign: 'center' as const };
   return (
