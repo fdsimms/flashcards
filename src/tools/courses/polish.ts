@@ -70,6 +70,7 @@ export const POLISH_COURSE: readonly CourseUnit[] = [
       ['pić', 'to drink'], ['chcieć', 'to want'], ['móc', 'can; to be able to'], ['rachunek', 'the check'],
       ['płacić', 'to pay'], ['karta', 'card; menu'], ['gotówka', 'cash'], ['stolik', 'table (at a café)'],
       ['smacznego', 'enjoy your meal'], ['na zdrowie', 'cheers; bless you'],
+      ['nawzajem', 'same to you'], ['toaleta', 'restroom'],
     ],
   },
   {
@@ -89,6 +90,7 @@ export const POLISH_COURSE: readonly CourseUnit[] = [
       ['kosztować', 'to cost'], ['złoty', 'zloty'], ['kilo', 'kilo'], ['torba', 'bag'], ['jeden', 'one'],
       ['dwa', 'two'], ['trzy', 'three'], ['cztery', 'four'], ['pięć', 'five'], ['dziesięć', 'ten'],
       ['sto', 'hundred'],
+      ['butelka', 'bottle'], ['otwarty', 'open'], ['zamknięty', 'closed'],
     ],
   },
   {
@@ -141,6 +143,7 @@ export const POLISH_COURSE: readonly CourseUnit[] = [
       ['pójść', 'to go (on foot, once)'], ['chodzić', 'to go (on foot, often)'], ['prosto', 'straight on'],
       ['w prawo', 'to the right'], ['w lewo', 'to the left'], ['skręcić', 'to turn'], ['róg', 'corner'],
       ['daleko', 'far'], ['blisko', 'near'], ['mapa', 'map'], ['do', 'to'],
+      ['wejście', 'entrance'], ['wyjście', 'exit'], ['pchać', 'to push'], ['ciągnąć', 'to pull'],
     ],
   },
   {
@@ -194,6 +197,7 @@ export const POLISH_COURSE: readonly CourseUnit[] = [
       ['znać', 'to know (someone)'], ['pomagać', 'to help'], ['dzwonić', 'to call'], ['dawać', 'to give'],
       ['pokazywać', 'to show'], ['pożyczać', 'to lend; to borrow'], ['odwiedzać', 'to visit'],
       ['wiadomość', 'message'],
+      ['hej', 'hey; hi'], ['ktoś', 'someone'], ['nie ma sprawy', 'no problem'], ['daj znać', 'let me know'],
     ],
   },
   {
@@ -282,6 +286,7 @@ export const POLISH_COURSE: readonly CourseUnit[] = [
       ['wsiadać', 'to get on'], ['wysiadać', 'to get off'], ['przesiadać się', 'to change (trains)'],
       ['odjeżdżać', 'to leave (a vehicle)'], ['przyjeżdżać', 'to arrive'], ['spóźniać się', 'to be late'],
       ['droga', 'road; way'], ['jak długo', 'how long'],
+      ['uwaga', 'attention; watch out'], ['nieczynny', 'closed; out of order'], ['zakaz palenia', 'no smoking'],
     ],
   },
   {
@@ -316,6 +321,7 @@ export const POLISH_COURSE: readonly CourseUnit[] = [
       ['chory', 'sick'], ['zdrowy', 'healthy'], ['gorączka', 'fever'], ['przeziębienie', 'cold'],
       ['lekarstwo', 'medicine'], ['apteka', 'pharmacy'], ['recepta', 'prescription'], ['czuć się', 'to feel'],
       ['wizyta', 'appointment'], ['powinien', 'should'], ['od', 'since; from'],
+      ['tabletka', 'pill'],
     ],
   },
   {
@@ -405,6 +411,7 @@ export const POLISH_COURSE: readonly CourseUnit[] = [
       ['choinka', 'Christmas tree'], ['zdrowie', 'health'], ['szczęście', 'happiness; luck'],
       ['wszystkiego najlepszego', 'all the best'], ['wesołych świąt', 'merry Christmas'],
       ['sto lat', 'happy birthday (a song)'],
+      ['miłość', 'love'], ['sukces', 'success'], ['powodzenia', 'good luck'],
     ],
   },
   {

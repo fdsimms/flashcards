@@ -41,7 +41,7 @@ const PRESET: DeckParams = { weights: [], desiredRetention: 0.9, maxInterval: 36
 export interface FrankiSetup {
   language: Language;
   languageName: string;
-  /** The deck's daily goal in minutes, or none: Start from zero's 10 new cards a day. */
+  /** The deck's daily goal in minutes, or none: Start from zero's 15 new cards a day. */
   goalMinutes?: number;
   /** Follow the language's course (its words first, in its order). Off, words come most common first. */
   course: boolean;

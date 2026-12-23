@@ -4,6 +4,7 @@ import { GRAMMAR_POINTS, grammarPoint } from '../core/grammar';
 import { GRAMMAR_STEP_PREFIX, SKILL_DRILL_TAG, SKILL_TAG } from '../core/skillTag';
 import type { Note } from '../core/types';
 import { CATEGORY_LABELS, FRAME_PATTERNS, KEEP_FILLERS, drawFrameQuestion, fillersFor, frameQuestionKey, frameSaying, framesIn, type FrameFiller, type FrameQuestion } from './frames';
+import { moreWords } from './skillWords';
 import { chooseExamples } from './frameLesson';
 import { pickOther } from './random';
 import { coursePosition } from './courses';
@@ -108,11 +109,11 @@ export function sentenceCount(language: Language, point: string, fillers: readon
 /** What a point's card still waits for, said for a person, or undefined when it has enough: a waiting card needs more than a running one, as a frames card does. */
 export function pointMissing(language: Language, point: string, fillers: readonly FrameFiller[], running: boolean): string | undefined {
   const { have, words } = pointSentences(language, point, fillers);
-  if (running) return have < KEEP_FILLERS ? `${MIN_SENTENCES - have} more ${words}` : undefined;
+  if (running) return have < KEEP_FILLERS ? moreWords(MIN_SENTENCES - have, words) : undefined;
   const sayings = framesOfPoint(language, point, false).flatMap((id) => frameSaying(language, id) ?? []);
   const different = new Set(sayings.flatMap((s) => fillersFor(fillers, s).map((f) => f.id))).size;
   const short = Math.max(MIN_SENTENCES - have, MIN_WORDS - different);
-  return short > 0 ? `${short} more ${words}` : undefined;
+  return short > 0 ? moreWords(short, words) : undefined;
 }
 
 /**

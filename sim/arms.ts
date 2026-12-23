@@ -23,10 +23,10 @@ export interface Arm extends FrankiSetup {
 const PL = { language: 'pl', languageName: 'Polish', course: true, skillCards: true } as const;
 
 export const ARMS: readonly Arm[] = [
-  { id: 'review-10', about: "Review only, at Start from zero's 10 new cards a day, adding words when Franki offers to", ...PL, plan: false },
-  { id: 'review-10-adds', about: 'The same, adding the next course unit as soon as the last one is all started', ...PL, plan: false, addsUnits: true },
-  { id: 'review-10-no-skills', about: 'Review only at 10 new cards a day, with no skill cards', ...PL, plan: false, skillCards: false },
-  { id: 'plan-10', about: "Today's plan of 60 minutes, at 10 new cards a day", ...PL, plan: true },
+  { id: 'review-15', about: "Review only, at Start from zero's 15 new cards a day, adding words when Franki offers to", ...PL, plan: false },
+  { id: 'review-15-adds', about: 'The same, adding the next course unit as soon as the last one is all started', ...PL, plan: false, addsUnits: true },
+  { id: 'review-15-no-skills', about: 'Review only at 15 new cards a day, with no skill cards', ...PL, plan: false, skillCards: false },
+  { id: 'plan-15', about: "Today's plan of 60 minutes, at 15 new cards a day", ...PL, plan: true },
   { id: 'review-60', about: 'Review only, with a daily goal of 60 minutes', ...PL, plan: false, goalMinutes: 60 },
   { id: 'review-60-keeps', about: "The same, keeping Anki's limit of 200 reviews a day (new cards included) when the goal offers to raise it", ...PL, plan: false, goalMinutes: 60, keepsReviewLimit: true },
   { id: 'review-60-adds', about: 'A 60 minute goal, adding the next course unit as soon as the last one is all started', ...PL, plan: false, goalMinutes: 60, addsUnits: true },

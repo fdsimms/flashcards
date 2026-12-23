@@ -26,7 +26,8 @@ import { CLASS_COLORS, CLASS_NAMES, CONSONANTS, VOWELS, vowelSteps, vowelSyllabl
 import { drawUnseen } from './drillSeen';
 import { MONTHS as THAI_MONTHS, WEEKDAYS as THAI_WEEKDAYS } from './thai/date';
 import { WEEKDAYS as JA_WEEKDAYS } from './japanese/date';
-import { MONTH_WORDS, stepNeeds, stillNeeded, WEEKDAY_WORDS, wordDrafts, type SkillWordDraft } from './skillWords';
+import { MONTH_WORDS, moreWords, stepNeeds, stillNeeded, WEEKDAY_WORDS, wordDrafts, type KnownWords, type SkillWordDraft } from './skillWords';
+import { waitsForWords } from './oddPairs';
 import { countEnding, knownCountNouns, nounGloss, type CountQuestion } from './counting';
 import { COUNTING, CURRENCY_OF, DATE_SAYERS, MONEY_SAYERS, NUMBER_SAYERS, TIME_SAYERS } from './tools';
 import { englishNounOf } from './englishNouns';
@@ -1471,10 +1472,15 @@ type KnownCard = { noteId: string; sched: Pick<Card['sched'], 'state' | 'schedul
  * With `deck`, only the notes in it and its subdecks.
  */
 export function knownHeadwords(notes: Iterable<Note>, cards: Iterable<KnownCard>, deck?: string): string[] {
-  const settled = new Set<string>();
-  for (const c of cards) if (!c.retired && isSettled(c)) settled.add(c.noteId);
+  return headwordsWith(isSettled, notes, cards, deck);
+}
+
+/** The headwords of the notes with a card `counts` says yes to, skill cards left out. */
+function headwordsWith(counts: (card: KnownCard) => boolean, notes: Iterable<Note>, cards: Iterable<KnownCard>, deck?: string): string[] {
+  const found = new Set<string>();
+  for (const c of cards) if (!c.retired && counts(c)) found.add(c.noteId);
   const out: string[] = [];
-  for (const n of notes) if (settled.has(n.id) && !n.tags.includes(SKILL_TAG) && (deck === undefined || isInDeck(n.deck, deck))) out.push(headword(n));
+  for (const n of notes) if (found.has(n.id) && !n.tags.includes(SKILL_TAG) && (deck === undefined || isInDeck(n.deck, deck))) out.push(headword(n));
   return out;
 }
 
@@ -1596,7 +1602,6 @@ export function frameWordCounts(notes: Iterable<Note>, cards: Iterable<KnownCard
   return { byCategory, none, untagged, unlabeled };
 }
 
-/** `knownHeadwords` for any language deck, each worked out once. */
 /** `tenseVerbs` for any deck, worked out once per deck: what tense cards ask and wait for. */
 export function verbsIn(notes: Iterable<Note>, cards: Iterable<KnownCard>): (deck: string) => TenseVerb[] {
   const allNotes = [...notes];
@@ -1609,19 +1614,20 @@ export function verbsIn(notes: Iterable<Note>, cards: Iterable<KnownCard>): (dec
   };
 }
 
-export function knownIn(notes: Iterable<Note>, cards: Iterable<KnownCard>): (deck: string) => string[] {
+/** `knownHeadwords` for any language deck, and the headwords with a card started, each worked out once. */
+export function knownIn(notes: Iterable<Note>, cards: Iterable<KnownCard>): (deck: string) => KnownWords {
   const allNotes = [...notes];
   const allCards = [...cards];
-  const memo = new Map<string, string[]>();
+  const memo = new Map<string, KnownWords>();
   return (deck) => {
     let found = memo.get(deck);
-    if (!found) memo.set(deck, found = knownHeadwords(allNotes, allCards, deck));
+    if (!found) memo.set(deck, found = { settled: knownHeadwords(allNotes, allCards, deck), started: headwordsWith((c) => c.sched.state !== 0, allNotes, allCards, deck) });
     return found;
   };
 }
 
 /** What each skill card's step still waits for, by card id, given the known headwords of its language deck (`knownIn`). */
-export function missingByCard(cards: Iterable<{ id: string; noteId: string; suspended?: boolean }>, notes: Map<string, Note>, known: (languageDeck: string) => readonly string[], fillers: (languageDeck: string) => readonly FrameFiller[], verbs: (languageDeck: string) => readonly TenseVerb[]): Map<string, string[]> {
+export function missingByCard(cards: Iterable<{ id: string; noteId: string; suspended?: boolean }>, notes: Map<string, Note>, known: (languageDeck: string) => KnownWords, fillers: (languageDeck: string) => readonly FrameFiller[], verbs: (languageDeck: string) => readonly TenseVerb[]): Map<string, string[]> {
   const out = new Map<string, string[]>();
   for (const c of cards) {
     const n = notes.get(c.noteId);
@@ -1664,7 +1670,7 @@ export function missingByCard(cards: Iterable<{ id: string; noteId: string; susp
       const have = saying ? fillersFor(fillers(skillLanguageDeck(n.deck)), saying).length : 0;
       // Hysteresis: a waiting card needs MIN_FILLERS to be released, a running one keeps going down to KEEP_FILLERS.
       const needs = c.suspended === false ? KEEP_FILLERS : MIN_FILLERS;
-      if (saying && have < needs) out.set(c.id, [`${MIN_FILLERS - have} more ${saying.slot.map((c) => CATEGORY_LABELS[c]).join(' or ')} words`]);
+      if (saying && have < needs) out.set(c.id, [moreWords(MIN_FILLERS - have, waitsForWords(saying.english) ?? `${saying.slot.map((c) => CATEGORY_LABELS[c]).join(' or ')} words`)]);
       continue;
     }
     const words = known(skillLanguageDeck(n.deck));

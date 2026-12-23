@@ -15,8 +15,12 @@ export const FIRST_WORDS = 50;
 export const LESSON_WORDS = 15;
 /** Studied words at which texts start, and the path ends. */
 export const TEXTS_AT = 150;
-/** New cards a day set on the deck when the path starts. */
-export const FROM_ZERO_NEW_PER_DAY = 10;
+/**
+ * New cards a day set on the deck when the path starts. A word brings three cards, so at 10 a day a course's new words
+ * took the places and the cards that ask for a word from its meaning waited for months, in sessions of about 20 minutes. At 15
+ * a session is still under half an hour and more can be said by day 90 (seen in `npm run sim`).
+ */
+export const FROM_ZERO_NEW_PER_DAY = 15;
 
 /** The scene of each lesson made on the path, in turn: everyday situations a beginner meets first. */
 export const LESSON_SCENES = [

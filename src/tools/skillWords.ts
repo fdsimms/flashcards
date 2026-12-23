@@ -14,7 +14,7 @@ import { SKILL_WORD_FIELDS } from './skillWordFields';
  * the deck lacks as ordinary notes (`wordDrafts`), tagged `skill::words` so Review brings some of them up
  * each day (`SKILL_WORDS_PERCENT`, src/core/priority.ts), and a drill step waits until the deck knows them
  * (`stepNeeds`): a word counts once its card has settled (`isSettled`, src/core/progress.ts), not when it
- * has only been seen. A dates drill also asks only about the months (`knownMonths`) and days (`knownDays`)
+ * has only been seen, and a set of numbers once most of it has (`mostOf`). A dates drill also asks only about the months (`knownMonths`) and days (`knownDays`)
  * known. Nothing here rates, schedules or writes a card.
  */
 
@@ -34,8 +34,8 @@ export interface SkillWord { entry: string; meaning: string; /** Omnilanguage's 
 export interface WordSet {
   /** What to call the set when saying what's missing ("3 more month names"). */
   label: string;
-  /** How many of the words must be studied, or all of them. */
-  min: number | 'all';
+  /** How many of the words must be studied, or all of them, or most (`mostOf`), with every one of them started. */
+  min: number | 'all' | 'most';
   /** The drill steps that wait for it. */
   steps: readonly string[];
   /** More steps, for a language whose drills say these words in a step the others don't (a year says "hundred" in Thai, not in Spanish). */
@@ -169,7 +169,7 @@ export const WORD_SETS: readonly WordSet[] = [
   { label: 'month names', min: 'all', steps: ['order-months'], words: bySet(MONTH_WORDS, MONTH_MEANINGS) },
   { label: 'weekday names', min: 'all', steps: ['dates-weekday', 'dates-year', 'order-weekdays'], words: bySet(WEEKDAY_WORDS, WEEKDAY_MEANINGS) },
   // One to ten are said in every step that says a number, so they wait for the numbers drill's words everywhere (Counting things too).
-  { label: 'number words', min: 'all', steps: ['numbers-10', 'numbers-ear', 'time-hours', 'money-100', 'dates-day', 'counting-one'], words: bySet(DIGIT_WORDS, DIGIT_MEANINGS, 'numeral') },
+  { label: 'number words', min: 'most', steps: ['numbers-10', 'numbers-ear', 'time-hours', 'money-100', 'dates-day', 'counting-one'], words: bySet(DIGIT_WORDS, DIGIT_MEANINGS, 'numeral') },
   // A price of exactly 100 or 1,000 says them, a year says them in some languages, and a count of 100 says "sto".
   { label: 'hundred', min: 'all', steps: ['numbers-999', 'money-1000', 'money-100'], extraSteps: { ...onSteps(['th', 'nb', 'de', 'fr', 'ja'], ['dates-year']), ...onSteps(['pl', 'ru'], ['counting-many']) }, words: single(HUNDRED, 'hundred', 'numeral') },
   { label: 'thousand', min: 'all', steps: ['numbers-big', 'money-10000', 'money-1000'], extraSteps: onSteps(ALL, ['dates-year']), words: single(THOUSAND, 'thousand', 'numeral') },
@@ -202,8 +202,8 @@ export const WORD_SETS: readonly WordSet[] = [
   } },
 
   // ---- Norwegian ----
-  { label: 'numbers 11 to 19', min: 'all', steps: TEEN_STEPS, words: { nb: numerals(TEEN_WORDS.nb, TEEN_MEANINGS) } },
-  { label: 'tens', min: 'all', steps: TENS_STEPS, words: { nb: numerals(TENS_WORDS.nb, TENS_MEANINGS) } },
+  { label: 'numbers 11 to 19', min: 'most', steps: TEEN_STEPS, words: { nb: numerals(TEEN_WORDS.nb, TEEN_MEANINGS) } },
+  { label: 'tens', min: 'most', steps: TENS_STEPS, words: { nb: numerals(TENS_WORDS.nb, TENS_MEANINGS) } },
   { label: 'twenty', min: 'all', steps: ['time-five'], words: { nb: one('tjue', 'twenty', 'numeral') } },
   { label: 'and', min: 'all', steps: ['numbers-999', 'money-1000', 'dates-year'], words: { nb: one('og', 'and', 'conjunction') } },
   { label: 'past', min: 'all', steps: ['time-quarters'], words: { nb: one('over', 'past', 'preposition') } },
@@ -211,8 +211,8 @@ export const WORD_SETS: readonly WordSet[] = [
   { label: 'minute', min: 'all', steps: ['time-any'], words: { nb: one('minutt', 'minute') } },
 
   // ---- German ----
-  { label: 'numbers 11 to 19', min: 'all', steps: TEEN_STEPS, words: { de: numerals(TEEN_WORDS.de, TEEN_MEANINGS) } },
-  { label: 'tens', min: 'all', steps: TENS_STEPS, words: { de: numerals(TENS_WORDS.de, TENS_MEANINGS) } },
+  { label: 'numbers 11 to 19', min: 'most', steps: TEEN_STEPS, words: { de: numerals(TEEN_WORDS.de, TEEN_MEANINGS) } },
+  { label: 'tens', min: 'most', steps: TENS_STEPS, words: { de: numerals(TENS_WORDS.de, TENS_MEANINGS) } },
   { label: 'twenty', min: 'all', steps: ['time-five'], words: { de: one('zwanzig', 'twenty', 'numeral') } },
   { label: 'and', min: 'all', steps: ['numbers-99', 'money-100', 'dates-year'], words: { de: one('und', 'and', 'conjunction') } },
   { label: 'past', min: 'all', steps: ['time-quarters'], words: { de: one('nach', 'past; after', 'preposition') } },
@@ -221,11 +221,11 @@ export const WORD_SETS: readonly WordSet[] = [
   { label: 'the', min: 'all', steps: ['dates-day'], words: { de: one('der', 'the', 'determiner') } },
 
   // ---- Spanish ----
-  { label: 'numbers 11 to 19', min: 'all', steps: TEEN_STEPS, words: { es: numerals(TEEN_WORDS.es, TEEN_MEANINGS) } },
-  { label: 'tens', min: 'all', steps: TENS_STEPS, words: { es: numerals(TENS_WORDS.es, TENS_MEANINGS) } },
+  { label: 'numbers 11 to 19', min: 'most', steps: TEEN_STEPS, words: { es: numerals(TEEN_WORDS.es, TEEN_MEANINGS) } },
+  { label: 'tens', min: 'most', steps: TENS_STEPS, words: { es: numerals(TENS_WORDS.es, TENS_MEANINGS) } },
   { label: 'twenty-one to twenty-nine', min: 'all', steps: TEEN_STEPS, words: { es: numerals(VEINTI_WORDS, VEINTI_MEANINGS) } },
   { label: 'twenty, twenty-five and thirty', min: 'all', steps: ['time-five'], words: { es: numerals(['veinte', 'veinticinco', 'treinta'], ['twenty', 'twenty-five', 'thirty']) } },
-  { label: 'hundreds', min: 'all', steps: ['numbers-999', 'money-1000'], words: { es: numerals(['ciento', 'doscientos', 'trescientos', 'cuatrocientos', 'quinientos', 'seiscientos', 'setecientos', 'ochocientos', 'novecientos'], ['one hundred (before more)', 'two hundred', 'three hundred', 'four hundred', 'five hundred', 'six hundred', 'seven hundred', 'eight hundred', 'nine hundred']) } },
+  { label: 'hundreds', min: 'most', steps: ['numbers-999', 'money-1000'], words: { es: numerals(['ciento', 'doscientos', 'trescientos', 'cuatrocientos', 'quinientos', 'seiscientos', 'setecientos', 'ochocientos', 'novecientos'], ['one hundred (before more)', 'two hundred', 'three hundred', 'four hundred', 'five hundred', 'six hundred', 'seven hundred', 'eight hundred', 'nine hundred']) } },
   { label: 'nine hundred', min: 'all', steps: ['dates-year'], words: { es: one('novecientos', 'nine hundred', 'numeral') } },
   { label: 'the', min: 'all', steps: ['time-hours'], words: { es: one('la', 'the (la una, las dos)', 'determiner') } },
   { label: 'and', min: 'all', steps: ['time-hours', 'numbers-99', 'money-100', 'dates-year'], words: { es: one('y', 'and', 'conjunction') } },
@@ -237,8 +237,8 @@ export const WORD_SETS: readonly WordSet[] = [
   { label: 'with', min: 'all', steps: ['money-100'], words: { es: one('con', 'with', 'preposition') } },
 
   // ---- French ----
-  { label: 'numbers 11 to 16', min: 'all', steps: TEEN_STEPS, words: { fr: numerals(FR_TEENS, TEEN_MEANINGS) } },
-  { label: 'tens', min: 'all', steps: TENS_STEPS, words: { fr: numerals(TENS_WORDS.fr, TENS_MEANINGS) } },
+  { label: 'numbers 11 to 16', min: 'most', steps: TEEN_STEPS, words: { fr: numerals(FR_TEENS, TEEN_MEANINGS) } },
+  { label: 'tens', min: 'most', steps: TENS_STEPS, words: { fr: numerals(TENS_WORDS.fr, TENS_MEANINGS) } },
   { label: 'eighty', min: 'all', steps: TENS_STEPS, words: { fr: one('quatre-vingts', 'eighty', 'numeral') } },
   { label: 'twenty and thirty', min: 'all', steps: ['time-five'], words: { fr: numerals(['vingt', 'trente'], ['twenty', 'thirty']) } },
   { label: 'time words', min: 'all', steps: ['time-hours'], words: { fr: [{ entry: 'heure', meaning: "hour; o'clock", pos: 'noun' }, { entry: 'midi', meaning: 'noon', pos: 'noun' }, { entry: 'minuit', meaning: 'midnight', pos: 'noun' }, { entry: 'une', meaning: 'one (feminine)', pos: 'numeral' }] } },
@@ -248,11 +248,11 @@ export const WORD_SETS: readonly WordSet[] = [
   { label: 'first', min: 'all', steps: ['dates-day'], words: { fr: one('premier', 'first', 'adjective') } },
 
   // ---- Greek ----
-  { label: 'numbers 11 to 19', min: 'all', steps: TEEN_STEPS, words: { el: numerals(TEEN_WORDS.el, TEEN_MEANINGS) } },
-  { label: 'tens', min: 'all', steps: TENS_STEPS, words: { el: numerals(TENS_WORDS.el, TENS_MEANINGS) } },
+  { label: 'numbers 11 to 19', min: 'most', steps: TEEN_STEPS, words: { el: numerals(TEEN_WORDS.el, TEEN_MEANINGS) } },
+  { label: 'tens', min: 'most', steps: TENS_STEPS, words: { el: numerals(TENS_WORDS.el, TENS_MEANINGS) } },
   { label: 'twenty', min: 'all', steps: ['time-five'], words: { el: one('είκοσι', 'twenty', 'numeral') } },
   { label: 'thirty', min: 'all', steps: ['time-any'], words: { el: one('τριάντα', 'thirty', 'numeral') } },
-  { label: 'hundreds', min: 'all', steps: ['numbers-999', 'money-1000'], words: { el: numerals(['διακόσια', 'τριακόσια', 'τετρακόσια', 'πεντακόσια', 'εξακόσια', 'εφτακόσια', 'οχτακόσια', 'εννιακόσια'], ['two hundred', 'three hundred', 'four hundred', 'five hundred', 'six hundred', 'seven hundred', 'eight hundred', 'nine hundred']) } },
+  { label: 'hundreds', min: 'most', steps: ['numbers-999', 'money-1000'], words: { el: numerals(['διακόσια', 'τριακόσια', 'τετρακόσια', 'πεντακόσια', 'εξακόσια', 'εφτακόσια', 'οχτακόσια', 'εννιακόσια'], ['two hundred', 'three hundred', 'four hundred', 'five hundred', 'six hundred', 'seven hundred', 'eight hundred', 'nine hundred']) } },
   { label: 'nine hundred', min: 'all', steps: ['dates-year'], words: { el: one('εννιακόσια', 'nine hundred', 'numeral') } },
   { label: 'one, three and four', min: 'all', steps: ['time-hours', 'numbers-big'], words: { el: numerals(['μία', 'τρεις', 'τέσσερις'], ['one (feminine)', 'three (masculine, feminine)', 'four (masculine, feminine)']) } },
   { label: 'thousands', min: 'all', steps: ['numbers-big', 'dates-year'], words: { el: one('χιλιάδα', 'thousand', 'noun') } },
@@ -283,31 +283,31 @@ export const WORD_SETS: readonly WordSet[] = [
   { label: 'Buddhist Era', min: 'all', steps: ['dates-year'], words: { th: one('พ.ศ.', 'Buddhist Era; year count', 'noun') } },
 
   // ---- Polish ----
-  { label: 'hour ordinals', min: 'all', steps: ['time-hours'], words: { pl: numerals(ORDINAL_DAY_WORDS.pl?.slice(0, 12), ORDINAL_MEANINGS) } },
+  { label: 'hour ordinals', min: 'most', steps: ['time-hours'], words: { pl: numerals(ORDINAL_DAY_WORDS.pl?.slice(0, 12), ORDINAL_MEANINGS) } },
   { label: 'to', min: 'all', steps: ['time-hours'], words: { pl: one('do', 'to; until', 'preposition') } },
   { label: 'past', min: 'all', steps: ['time-quarters'], words: { pl: one('po', 'after; past', 'preposition') } },
   { label: 'before', min: 'all', steps: ['time-quarters'], words: { pl: one('za', 'in; before (minutes to)', 'preposition') } },
   { label: 'twenty', min: 'all', steps: ['time-five'], words: { pl: one('dwadzieścia', 'twenty', 'numeral') } },
   { label: 'thirty', min: 'all', steps: ['time-any'], words: { pl: one('trzydzieści', 'thirty', 'numeral') } },
   { label: 'minute', min: 'all', steps: ['time-any'], words: { pl: one('minuta', 'minute') } },
-  { label: 'numbers 11 to 19', min: 'all', steps: ['numbers-99', 'time-any', 'money-100', 'counting-many'], words: { pl: numerals(TEEN_WORDS.pl, TEEN_MEANINGS) } },
-  { label: 'tens', min: 'all', steps: ['numbers-99', 'money-100', 'counting-few'], words: { pl: numerals(TENS_WORDS.pl, TENS_MEANINGS) } },
-  { label: 'hundreds', min: 'all', steps: ['numbers-999', 'money-1000'], words: { pl: numerals(['dwieście', 'trzysta', 'czterysta', 'pięćset', 'sześćset', 'siedemset', 'osiemset', 'dziewięćset'], ['two hundred', 'three hundred', 'four hundred', 'five hundred', 'six hundred', 'seven hundred', 'eight hundred', 'nine hundred']) } },
+  { label: 'numbers 11 to 19', min: 'most', steps: ['numbers-99', 'time-any', 'money-100', 'counting-many'], words: { pl: numerals(TEEN_WORDS.pl, TEEN_MEANINGS) } },
+  { label: 'tens', min: 'most', steps: ['numbers-99', 'money-100', 'counting-few'], words: { pl: numerals(TENS_WORDS.pl, TENS_MEANINGS) } },
+  { label: 'hundreds', min: 'most', steps: ['numbers-999', 'money-1000'], words: { pl: numerals(['dwieście', 'trzysta', 'czterysta', 'pięćset', 'sześćset', 'siedemset', 'osiemset', 'dziewięćset'], ['two hundred', 'three hundred', 'four hundred', 'five hundred', 'six hundred', 'seven hundred', 'eight hundred', 'nine hundred']) } },
   { label: 'grosz', min: 'all', steps: ['money-100'], words: { pl: one('grosz', 'grosz (one hundredth of a zloty)') } },
   { label: 'tens of the year', min: 'all', steps: ['dates-year'], words: { pl: numerals(['czterdziesty', 'pięćdziesiąty', 'sześćdziesiąty', 'siedemdziesiąty', 'osiemdziesiąty', 'dziewięćdziesiąty'], ['fortieth', 'fiftieth', 'sixtieth', 'seventieth', 'eightieth', 'ninetieth']) } },
   { label: 'nine hundred', min: 'all', steps: ['dates-year'], words: { pl: one('dziewięćset', 'nine hundred', 'numeral') } },
   { label: 'year', min: 'all', steps: ['dates-year'], words: { pl: one('rok', 'year') } },
 
   // ---- Russian ----
-  { label: 'hour ordinals', min: 'all', steps: ['time-hours'], words: { ru: numerals(ORDINAL_DAY_WORDS.ru?.slice(0, 12), ORDINAL_MEANINGS) } },
+  { label: 'hour ordinals', min: 'most', steps: ['time-hours'], words: { ru: numerals(ORDINAL_DAY_WORDS.ru?.slice(0, 12), ORDINAL_MEANINGS) } },
   { label: 'hour', min: 'all', steps: ['time-hours'], words: { ru: one('час', 'hour') } },
   { label: 'without', min: 'all', steps: ['time-quarters'], words: { ru: one('без', 'without; to (before the hour)', 'preposition') } },
   { label: 'minute', min: 'all', steps: ['time-five'], words: { ru: one('минута', 'minute') } },
   { label: 'twenty', min: 'all', steps: ['time-five'], words: { ru: one('двадцать', 'twenty', 'numeral') } },
   { label: 'thirty', min: 'all', steps: ['time-any'], words: { ru: one('тридцать', 'thirty', 'numeral') } },
-  { label: 'numbers 11 to 19', min: 'all', steps: ['numbers-99', 'time-any', 'money-100', 'counting-many'], words: { ru: numerals(TEEN_WORDS.ru, TEEN_MEANINGS) } },
-  { label: 'tens', min: 'all', steps: ['numbers-99', 'money-100', 'dates-year', 'counting-few'], words: { ru: numerals(TENS_WORDS.ru, TENS_MEANINGS) } },
-  { label: 'hundreds', min: 'all', steps: ['numbers-999', 'money-1000'], words: { ru: numerals(['двести', 'триста', 'четыреста', 'пятьсот', 'шестьсот', 'семьсот', 'восемьсот', 'девятьсот'], ['two hundred', 'three hundred', 'four hundred', 'five hundred', 'six hundred', 'seven hundred', 'eight hundred', 'nine hundred']) } },
+  { label: 'numbers 11 to 19', min: 'most', steps: ['numbers-99', 'time-any', 'money-100', 'counting-many'], words: { ru: numerals(TEEN_WORDS.ru, TEEN_MEANINGS) } },
+  { label: 'tens', min: 'most', steps: ['numbers-99', 'money-100', 'dates-year', 'counting-few'], words: { ru: numerals(TENS_WORDS.ru, TENS_MEANINGS) } },
+  { label: 'hundreds', min: 'most', steps: ['numbers-999', 'money-1000'], words: { ru: numerals(['двести', 'триста', 'четыреста', 'пятьсот', 'шестьсот', 'семьсот', 'восемьсот', 'девятьсот'], ['two hundred', 'three hundred', 'four hundred', 'five hundred', 'six hundred', 'seven hundred', 'eight hundred', 'nine hundred']) } },
   { label: 'ordinals of the year', min: 'all', steps: ['dates-year'], words: { ru: numerals(ORDINAL_DAY_WORDS.ru, ORDINAL_MEANINGS) } },
   { label: 'tens of the year', min: 'all', steps: ['dates-year'], words: { ru: numerals(['сороковой', 'пятидесятый', 'шестидесятый', 'семидесятый', 'восьмидесятый', 'девяностый'], ['fortieth', 'fiftieth', 'sixtieth', 'seventieth', 'eightieth', 'ninetieth']) } },
   { label: 'nine hundred', min: 'all', steps: ['dates-year'], words: { ru: one('девятьсот', 'nine hundred', 'numeral') } },
@@ -318,9 +318,24 @@ export const WORD_SETS: readonly WordSet[] = [
 export interface WordNeed {
   words: readonly string[];
   min: number;
+  /** Every word has to be started too: only some have to be settled, and the drill asks about all of them. */
+  allStarted?: true;
   /** What to call them when saying what's still missing ("3 more month names"). */
   label: string;
 }
+
+/** The headwords a language deck knows (a card settled) and the ones it has started (`knownIn`, skills.ts). */
+export interface KnownWords {
+  settled: readonly string[];
+  started: readonly string[];
+}
+
+/**
+ * How many of a set of number words must be settled before a drill says them: four in five (eight of one to ten). Waiting
+ * for every one, a single slow word kept a beginner from counting to ten for 40 days after they had started all ten, and
+ * the time and prices waited behind it (seen in `npm run sim`).
+ */
+export const mostOf = (words: number): number => words - Math.floor(words / 5);
 
 /**
  * What a drill step waits for in `language`: each set that names it, with the words the language has for it.
@@ -343,7 +358,8 @@ export function stepNeeds(stepId: string, language: Language): WordNeed[] {
   return WORD_SETS.flatMap((set): WordNeed[] => {
     const words = set.words[language];
     if (!words || !(set.steps.includes(stepId) || set.extraSteps?.[language]?.includes(stepId))) return [];
-    return [{ words: words.map((w) => w.entry), min: set.min === 'all' ? words.length : set.min, label: set.label }];
+    const min = set.min === 'all' ? words.length : set.min === 'most' ? mostOf(words.length) : set.min;
+    return [{ words: words.map((w) => w.entry), min, label: set.label, ...(set.min === 'most' ? { allStarted: true as const } : {}) }];
   });
 }
 
@@ -453,12 +469,17 @@ export function knownDays(language: Language, known: readonly string[]): number[
 }
 
 /** What one need still lacks, for the Skills screen ("3 more month names", "weekday names", or the one word), or undefined once it has enough. */
-export function stillNeeded(need: WordNeed, known: readonly string[]): string | undefined {
-  const have = knownAmong(need.words, known).filter(Boolean).length;
-  if (have >= need.min) return undefined;
+export function stillNeeded(need: WordNeed, known: KnownWords): string | undefined {
+  const lacks = (min: number, words: readonly string[]) => min - knownAmong(need.words, words).filter(Boolean).length;
+  const more = Math.max(lacks(need.min, known.settled), need.allStarted ? lacks(need.words.length, known.started) : 0);
+  if (more <= 0) return undefined;
   if (need.words.length === 1) return need.words[0];
-  return need.min === need.words.length ? need.label : `${need.min - have} more ${need.label}`;
+  if (need.allStarted) return `${more} more of the ${need.label}`;
+  return need.min === need.words.length ? need.label : moreWords(more, need.label);
 }
+
+/** "3 more month names", "1 more month name". */
+export const moreWords = (count: number, label: string): string => `${count} more ${count === 1 ? label.replace(/^words\b|s$/, (end) => (end === 's' ? '' : 'word')) : label}`;
 
 export interface SkillWordDraft {
   fields: Record<string, string>;

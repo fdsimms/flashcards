@@ -88,7 +88,8 @@ every unit with its `goal`, which the course card and Your level show). Both wer
 grammar its goal needs, and its words were picked by how often the language uses them, then by the
 scene (Polish redone that way on 5 December 2026, with 17 points added for it). Each Polish unit also has, by its end, the
 fitting words every grammar and sentence card it teaches waits for (`tests/sim/course.test.ts`): 16 words moved for
-that on 23 December 2026, everyday verbs and things to Unit 1 and linking words to Unit 2. It is data written once and checked by the owner,
+that on 23 December 2026, everyday verbs and things to Unit 1 and linking words to Unit 2. Signs and everyday replies (entrance, push, closed, "same to you",
+"no problem") came in on the same day, 20 in Polish and 8 in Thai: the simulated learner had met none of them by day 180. It is data written once and checked by the owner,
 never made up on the fly, and it decides only what comes next:
 
 - **Progress is read from the cards and their review log each time, never stored.** A word counts once
@@ -331,6 +332,10 @@ step is its own PR, and each that changes a screen is mocked up for the owner fi
      the deck's words a frame takes skips it. "I'm from" takes a country or a city (a place tagged `en::name`), so Unit 1
      has six of them. Polish **z** and **w** become **ze** and **we** where Polish says them so (`beforeWord`,
      src/tools/elision.ts), in every pattern with either.
+   - **A word of the right kind can still make nonsense of a sentence** ("How much is the sun?", "I wish you a
+     prescription."), as about one in six did over 180 simulated days. `src/tools/oddPairs.ts` lists, by their English, which
+     nouns and verbs don't go in which sentences, and `fillersFor` leaves those out in every language. A new sentence that few
+     things fit gets a rule there, and a word no list names is offered as before.
    - **The forms these ask are filled in by the server**, once a day, for the languages it's turned on for
      (`src/anki/formsFill.ts`). Starting a language from zero turns it on, unless it was turned off, since a sentence or a
      lesson that asks a form waits for words that have one: over 90 simulated days, 28 lessons came with the forms filled

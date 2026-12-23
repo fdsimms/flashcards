@@ -26,6 +26,9 @@ outside the server's own dependencies:
 Rebuild every list after upgrading simplemma, and Japanese's after upgrading Sudachi or its
 dictionary, so the lemmas here match the ones they give at runtime.
 
+wordfreq counts the web, so its lists hold English ("the", "of", "http"), single letters and Roman
+numerals in every language, and Words to add offered them as words to learn. `stray` leaves them out.
+
 Each list also gets data/<code>_shares.txt: how often each family is used, per million words, in
 the list's order, for Your level's share of everyday speech (level.py). It's the family's summed
 wordfreq frequency, and for Thai its frequency in the subtitles alone, since they're the speech.
@@ -94,6 +97,70 @@ def build_japanese() -> list[tuple[str, float]]:
     return [
         (max(shown[family], key=lambda f: shown[family][f]), totals[family]) for family in ranked
     ]
+
+
+def _words(text: str) -> frozenset[str]:
+    return frozenset(text.split())
+
+
+# The single letters that are words. French l', j' and qu' are read as the word they stand for (spaced.py).
+LETTERS = {
+    "en": "aio",
+    "es": "aeouy",
+    "de": "",
+    "fr": "ày",
+    "ru": "авиксуояэжб",
+    "el": "οηήόωώ",
+    "pl": "aiouwz",
+    "nb": "iå",
+}
+# Everyday English, which simplemma sometimes knows as a rare word of another language, so
+# `stray` can't tell by that alone.
+ENGLISH = _words(
+    """
+    the of and in to for on you with is it this that these those be been at from your my me by are
+    not no have has had or we us he she him her his its our they them their if was were will would
+    what who which when where why how can could may do does did don't i'm it's just like get got go
+    one two first all any some more most than then there here out up off over down back now as an
+    am so but about into good new best day time year way work make know see
+    """
+)
+# The ones that are also everyday words of the language: Polish to (it) and most (bridge), Norwegian
+# like and time (hour), German See (lake).
+NATIVE = {
+    "es": _words("no as"),
+    "de": _words("in an am so was her not see"),
+    "fr": _words("on or an as but"),
+    "pl": _words("to on my by do no most but"),
+    "nb": _words("to for by be at an and is over her me do more like time all best"),
+}
+# Words simplemma doesn't know that the language does use.
+LOANS = _words("cd dvd email weekend okay")
+_WEB = _words("http https www com html php url")
+_ROMAN = re.compile(r"[ivxlcdm]{2,}")
+# How much more common a word is in English than in the language (wordfreq's Zipf scale, a power of
+# ten) before one simplemma doesn't know counts as English.
+ENGLISH_GAP = 0.7
+
+
+def stray(word: str, code: str) -> bool:
+    """Whether `word` is in wordfreq's list for `code` without being a word of the language."""
+    if len(word) == 1:
+        return word not in LETTERS[code]
+    if word in _WEB:
+        return True
+    if code == "en":
+        return False
+    if code in ("ru", "el"):
+        return bool(_LATIN.search(word))
+    if word in ENGLISH:
+        return word not in NATIVE[code]
+    if word in LOANS or simplemma.is_known(word, lang=code):
+        return False
+    if _ROMAN.fullmatch(word):
+        return True
+    gap = wordfreq.zipf_frequency(word, "en") - wordfreq.zipf_frequency(word, code)
+    return word.isascii() and gap >= ENGLISH_GAP
 
 
 SUBTITLES_URL = "https://object.pouta.csc.fi/OPUS-OpenSubtitles/v2018/mono/th.txt.gz"
@@ -192,7 +259,8 @@ def build(code: str) -> list[tuple[str, float]]:
             form = re.sub(r"σ\b", "ς", form)
         lemma = str(simplemma.lemmatize(form, lang=code)).lower()
         totals[lemma] = totals.get(lemma, 0.0) + wordfreq.word_frequency(form, code)
-    return [(w, totals[w]) for w in sorted(totals, key=lambda w: -totals[w])[:KEEP]]
+    ranked = [w for w in sorted(totals, key=lambda w: -totals[w]) if not stray(w, code)]
+    return [(w, totals[w]) for w in ranked[:KEEP]]
 
 
 def shares_header(code: str) -> str:
@@ -249,8 +317,9 @@ def header(code: str) -> str:
         f" common forms\n"
         f'# (top_n_list("{code}", {FORMS})) was lemmatized with simplemma {simplemma_version}'
         " and its frequency added to\n"
-        "# its lemma's. A word counts as known for coverage when its lemma is listed within the\n"
-        "# language's common-words setting (docs/read-and-listen/architecture.md, Languages).\n"
+        "# its lemma's, leaving out English, single letters and Roman numerals (`stray` there). A word\n"
+        "# counts as known for coverage when its lemma is listed within the language's common-words\n"
+        "# setting (docs/read-and-listen/architecture.md, Languages).\n"
         "# Rebuild this if simplemma is upgraded, so the lemmas here match the ones it gives at\n"
         "# runtime. wordfreq's data is CC BY-SA 4.0: https://github.com/rspeer/wordfreq\n"
     )

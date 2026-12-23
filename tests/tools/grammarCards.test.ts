@@ -253,7 +253,7 @@ describe("a grammar card's sentences", () => {
     expect(pointMissing('ja', 'ja.tai', VERBS, false)).toBeUndefined();
     // A round's four questions, so a card starts on as many sentences as it asks.
     expect(pointMissing('ja', 'ja.tai', VERBS.slice(0, 4), false)).toBeUndefined();
-    expect(pointMissing('ja', 'ja.tai', VERBS.slice(0, 3), false)).toBe('1 more action or task words');
+    expect(pointMissing('ja', 'ja.tai', VERBS.slice(0, 3), false)).toBe('1 more action or task word');
     // Two patterns make four sentences from two words, and it still waits for a third word.
     expect(pointSentences('ja', 'ja.te_shimau', VERBS.slice(0, 2)).have).toBe(4);
     expect(pointMissing('ja', 'ja.te_shimau', VERBS.slice(0, 2), false)).toMatch(/^1 more /);
@@ -400,8 +400,8 @@ describe('when a grammar card starts and what it sets aside', () => {
     const drillNote = (id: string, step: string): Note => ({ id, deck: 'Japanese::Skills', model: 'Basic', fields: {}, tags: ['skill', `skill::drill::${step}`, 'skill::lang::ja'] } as unknown as Note);
     const notes = new Map([['n1', drillNote('n1', 'grammar-ja.tai')]]);
     const cards = [{ id: 'c1', noteId: 'n1', suspended: true }];
-    expect(missingByCard(cards, notes, () => [], () => VERBS.slice(0, 1), () => []).get('c1')).toEqual(['3 more action or task words']);
-    expect(missingByCard(cards, notes, () => [], () => VERBS, () => []).has('c1')).toBe(false);
+    expect(missingByCard(cards, notes, () => ({ settled: [], started: [] }), () => VERBS.slice(0, 1), () => []).get('c1')).toEqual(['3 more action or task words']);
+    expect(missingByCard(cards, notes, () => ({ settled: [], started: [] }), () => VERBS, () => []).has('c1')).toBe(false);
   });
 });
 

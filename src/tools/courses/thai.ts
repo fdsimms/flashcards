@@ -90,6 +90,7 @@ export const THAI_COURSE: readonly CourseUnit[] = [
       ['ใบ', 'counter for fruit, bags, cards'], ['ชิ้น', 'piece'], ['อัน', 'counter for small things'],
       ['แก้ว', 'glass; counter for drinks'], ['พัน', 'thousand'], ['หมื่น', 'ten thousand'], ['แสน', 'hundred thousand'],
       ['ล้าน', 'million'], ['เยอะ', 'a lot'], ['น้อย', 'few; little'], ['เลือก', 'to choose'], ['เหลือ', 'to be left over'],
+      ['ขวด', 'bottle'],
     ],
   },
   {
@@ -147,6 +148,7 @@ export const THAI_COURSE: readonly CourseUnit[] = [
       ['หา', 'to look for'], ['ทาง', 'way; route'], ['ตรง', 'straight; exactly'], ['เข้า', 'to enter'],
       ['ออก', 'to go out; to exit'], ['ผ่าน', 'to pass'], ['เมือง', 'city; town'], ['ที่นั่น', 'there'],
       ['ตรงนี้', 'right here'], ['สถานที่', 'place'], ['แถว', 'area; around'],
+      ['ทางเข้า', 'entrance'], ['ทางออก', 'exit'], ['ผลัก', 'to push'], ['ดึง', 'to pull'], ['ห้าม', 'do not (on signs)'],
     ],
   },
   {
@@ -311,6 +313,7 @@ export const THAI_COURSE: readonly CourseUnit[] = [
       ['คอ', 'neck; throat'], ['ร่างกาย', 'body'], ['พักผ่อน', 'to rest'], ['หาย', 'to get better; to disappear'],
       ['กินยา', 'to take medicine'], ['อาการ', 'symptom'], ['โรค', 'disease'], ['ตรวจ', 'to examine; to check'],
       ['รักษา', 'to treat; to cure'], ['เลือด', 'blood'], ['หัวใจ', 'heart'], ['ปาก', 'mouth'],
+      ['ยาเม็ด', 'pill'],
     ],
   },
   {
@@ -401,6 +404,7 @@ export const THAI_COURSE: readonly CourseUnit[] = [
       ['ต่างจังหวัด', 'upcountry; the provinces'], ['บ้านเกิด', 'hometown'], ['ประเพณี', 'tradition'],
       ['สนุกสนาน', 'festive; lots of fun'], ['ศาสนา', 'religion'], ['วัฒนธรรม', 'culture'],
       ['ขอบใจ', 'thanks (to someone younger)'],
+      ['เช่นกัน', 'likewise; same to you'],
     ],
   },
   {
