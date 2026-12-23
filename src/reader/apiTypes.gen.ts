@@ -4871,6 +4871,11 @@ export interface components {
              * @default 0
              */
             seconds: number;
+            /**
+             * Listened Seconds
+             * @default 0
+             */
+            listened_seconds: number;
             /** Check Right */
             check_right?: number | null;
             /** Check Asked */

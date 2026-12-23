@@ -863,6 +863,9 @@ class Reading:
     # those asked. None when none were.
     ear_right: int | None = None
     ear_asked: int | None = None
+    # Of `seconds`, how long was heard with the words hidden, before reading them. A text only
+    # listened to (`listen_only`) is all listening whatever this says.
+    listened_seconds: int = 0
 
 
 def connect(path: Path | str) -> sqlite3.Connection:
@@ -1009,6 +1012,9 @@ def connect(path: Path | str) -> sqlite3.Connection:
     if "published" not in video_columns:
         # The day the video was published (YYYY-MM-DD, from the phone); empty before 19 December 2026.
         conn.execute("ALTER TABLE video_texts ADD COLUMN published TEXT NOT NULL DEFAULT ''")
+    if "listened_seconds" not in {r[1] for r in conn.execute("PRAGMA table_info(readings)")}:
+        # A text heard before it was read counted as all reading before 23 December 2026.
+        conn.execute("ALTER TABLE readings ADD COLUMN listened_seconds INTEGER NOT NULL DEFAULT 0")
     if "note" not in {r[1] for r in conn.execute("PRAGMA table_info(journal_mistakes)")}:
         # Why the journal's mistake changed; empty before 22 December 2026.
         conn.execute("ALTER TABLE journal_mistakes ADD COLUMN note TEXT NOT NULL DEFAULT ''")
@@ -2107,8 +2113,8 @@ def log_reading(conn: sqlite3.Connection, text_id: int, reading: Reading, now: d
             """INSERT INTO readings (text_id, logged_at, language, mode, rating, finished,
                    words_glossed, words_flagged, audio_speed, listen_only, seconds, check_right,
                    check_asked, quiz_right, quiz_wrong, ear_right, ear_asked, tokens, known_tokens,
-                   looked_up_tokens, known_types, looked_up_types)
-               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                   looked_up_tokens, known_types, looked_up_types, listened_seconds)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
             (
                 text_id,
                 now.isoformat(),
@@ -2138,6 +2144,7 @@ def log_reading(conn: sqlite3.Connection, text_id: int, reading: Reading, now: d
                     if (r := reading.recognition)
                     else (None,) * 5
                 ),
+                min(reading.listened_seconds, reading.seconds),
             ),
         )
         # Only a text that was served: a dropped or skipped one keeps its status, so the costs
@@ -2393,19 +2400,23 @@ class InputTime:
 def input_time(conn: sqlite3.Connection, since: datetime) -> list[InputTime]:
     """Each language's time since `since`, for every language with a text ever read: reading is the
     time logged on texts read (`readings.seconds`), listening the time on texts played with their
-    words hidden (`listen_only`) plus the length of each audio lesson played to the end
+    words hidden (all of one only listened to, `listen_only`, and `listened_seconds` of one read
+    too) plus the length of each audio lesson played to the end
     (`lessons.heard_at`), plus each text heard again (`listens.seconds`; one sent by an app older
     than that has none, and isn't counted) and the videos and episodes played (`heard_media`). Only reports: nothing reads it to steer a text or grade a card."""
     times: dict[str, list[int]] = {}
     last: dict[str, datetime] = {}
-    for language, seconds, listen_only, logged_at, finished in conn.execute(
-        """SELECT x.language, r.seconds, r.listen_only, r.logged_at, r.finished
+    for language, seconds, listened, listen_only, logged_at, finished in conn.execute(
+        """SELECT x.language, r.seconds, r.listened_seconds, r.listen_only, r.logged_at, r.finished
            FROM readings r JOIN texts x ON x.id = r.text_id"""
     ):
         at = datetime.fromisoformat(logged_at)
         entry = times.setdefault(language, [0, 0])
         if at >= since:
-            entry[1 if listen_only else 0] += min(int(seconds), MAX_SESSION_SECONDS)
+            whole = min(int(seconds), MAX_SESSION_SECONDS)
+            heard = whole if listen_only else min(int(listened), whole)
+            entry[0] += whole - heard
+            entry[1] += heard
         if finished and (language not in last or at > last[language]):
             last[language] = at
     for language, duration_ms in conn.execute(

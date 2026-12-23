@@ -33,14 +33,16 @@ class ReadingSpeed:
 def reading_speeds(
     conn: sqlite3.Connection, language: Code, count: int = SPEEDS
 ) -> list[ReadingSpeed]:
-    """The last `count` texts read to the end with their words showing, oldest first. Left out: a
+    """The last `count` texts read to the end with their words showing, oldest first. Time
+    spent hearing one with its words hidden isn't time reading it. Left out: a
     text only listened to, a video's or an episode's transcript (read while it plays, or part of it),
     a unit check's text, and one left open or skipped through."""
     out: list[ReadingSpeed] = []
     for logged_at, words, seconds in conn.execute(
-        """SELECT r.logged_at, x.token_count, r.seconds
+        """SELECT r.logged_at, x.token_count, r.seconds - r.listened_seconds
            FROM readings r JOIN texts x ON x.id = r.text_id
-           WHERE x.language = ? AND r.finished = 1 AND r.listen_only = 0 AND r.seconds > 0
+           WHERE x.language = ? AND r.finished = 1 AND r.listen_only = 0
+             AND r.seconds > r.listened_seconds
              AND x.token_count >= ? AND x.reason != 'check'
              AND x.id NOT IN (SELECT text_id FROM video_texts)
              AND x.id NOT IN (SELECT text_id FROM podcast_texts)

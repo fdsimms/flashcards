@@ -77,6 +77,8 @@ class ReadingIn(BaseModel):
     audio_speed: float | None = Field(default=None, ge=0.5, le=1.5)
     listen_only: bool = False
     seconds: int = Field(default=0, ge=0)
+    # Of `seconds`, how long was heard with the words hidden, before reading them.
+    listened_seconds: int = Field(default=0, ge=0)
     # The check after reading, when it was taken: answers right, of those asked.
     check_right: int | None = Field(default=None, ge=0)
     check_asked: int | None = Field(default=None, ge=1, le=20)
@@ -234,6 +236,7 @@ def router(ctx: AppContext) -> APIRouter:
                     audio_speed=body.audio_speed,
                     listen_only=body.listen_only,
                     seconds=body.seconds,
+                    listened_seconds=body.listened_seconds,
                     check_right=right if checked else None,
                     check_asked=asked if checked else None,
                     quiz_right=tuple(body.quiz_right),

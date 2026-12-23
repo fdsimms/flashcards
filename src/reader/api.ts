@@ -722,6 +722,8 @@ export type ReadingLog = {
   audio_speed: number | null;
   listen_only: boolean;
   seconds: number;
+  // Of `seconds`, how long was heard with the words hidden, before reading them. Missing when none was.
+  listened_seconds?: number;
   // The check after reading, when it was taken: answers right, of those asked.
   check_right?: number;
   check_asked?: number;

@@ -1053,6 +1053,9 @@ def test_input_time_totals_reading_and_listening_by_language() -> None:
     e.record_reading(first.id, Reading(None, True, (), (), 1.0, False, 120))
     second = run(lambda: fetch(e, topic.id))
     e.record_reading(second.id, Reading(None, True, (), (), 1.0, True, 60))  # words hidden
+    # Heard first with its words hidden, then read (Listen before reading): each part is its own.
+    both = run(lambda: fetch(e, topic.id))
+    e.record_reading(both.id, Reading(None, True, (), (), 1.0, False, 100, listened_seconds=70))
     # A lesson played to the end counts by its length; one never played doesn't.
     for heard in (True, False):
         lesson_id = store.add_lesson(e.conn, "th", "a café", NOW)
@@ -1065,8 +1068,10 @@ def test_input_time_totals_reading_and_listening_by_language() -> None:
     store.log_listen(e.conn, first.id, NOW, "b")
 
     assert store.input_time(e.conn, NOW - timedelta(days=7)) == [
-        store.InputTime("th", 120, 195, NOW)
+        store.InputTime("th", 150, 265, NOW)
     ]
+    week = week_store.week_time(e.conn, "th", NOW - timedelta(days=7), NOW + timedelta(days=1))
+    assert (week.reading_seconds, week.listening_seconds) == (150, 265)
     # Past the window nothing is counted, and the last reading is still known.
     assert store.input_time(e.conn, NOW + timedelta(days=1)) == [store.InputTime("th", 0, 0, NOW)]
 

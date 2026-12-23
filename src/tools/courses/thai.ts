@@ -14,7 +14,7 @@ export const THAI_COURSE: readonly CourseUnit[] = [
   {
     id: 'th-hello',
     title: 'Hello',
-    goal: "Greet someone politely, say who you are and where you're from, and ask yes-or-no questions.",
+    goal: "Greet someone politely, say who you are and where you're from, ask yes-or-no questions, and say when you don't understand.",
     level: 'A1',
     scene: 'Meeting someone for the first time',
     tools: [{ tool: 'sounds' }, { tool: 'hearing', group: 'tones' }],
@@ -22,6 +22,7 @@ export const THAI_COURSE: readonly CourseUnit[] = [
     frames: ['my-name-is', 'im-from', 'are-you', 'thanks-for'],
     words: [
       ['สวัสดี', 'hello; goodbye'], ['ขอบคุณ', 'thank you'], ['ขอโทษ', 'sorry; excuse me'],
+      ['ไม่เข้าใจ', "I don't understand"], ['พูดอีกครั้งได้ไหม', 'can you say that again?'],
       ['ไม่เป็นไร', "never mind; you're welcome"], ['ครับ', 'polite ending (said by a man)'],
       ['ค่ะ', 'polite ending (said by a woman)'], ['ใช่', "yes; that's right"], ['ไม่', 'no; not'],
       ['ชื่อ', 'name; to be called'], ['อะไร', 'what'], ['ใคร', 'who'], ['คุณ', 'you'], ['ผม', 'I (said by a man)'],
