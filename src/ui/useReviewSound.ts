@@ -121,6 +121,8 @@ export function useReviewSound({ repo, rendered, current, quiet }: {
     };
     start(2);
   }, [wake]);
+  // A listening card's sentence is said as a drill's phrase is (`sayPhrase`, below).
+  const phrase = useRef<(text: string, speech: string | undefined) => Promise<void>>(async () => undefined);
   const speak = useCallback(
     async (what: Playback | undefined, opts?: { wait?: boolean }) => {
       const mine = ++speakSeq.current;
@@ -133,6 +135,10 @@ export function useReviewSound({ repo, rendered, current, quiet }: {
       }
       ownSound.current = true;
       self.stopTake();
+      if (what.sentence && what.text) {
+        await phrase.current(what.text, rendered.speechLang);
+        return;
+      }
       await stopSpeechIfRunning();
       // A notification, call or alarm can end the app's audio session, and nothing starts it again: set the mode
       // each time so the voice and the player are never left on a dead one.
@@ -174,6 +180,7 @@ export function useReviewSound({ repo, rendered, current, quiet }: {
     if (uri) await playClip(uri, mine);
     else phoneSpeech.sayWord(text, speech, true);
   }, [repo, api, phoneSpeech, self.stopTake, playClip, quiet.active]);
+  phrase.current = sayPhrase;
   /** Records what a drill will say before it says it, so Show answer doesn't wait. */
   const preparePhrase = useCallback((text: string, speech: string) => { void drillClip(repo, api, text, speech); }, [repo, api]);
   // Turning Quiet mode on stops what's playing.

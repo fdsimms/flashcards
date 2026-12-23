@@ -7,6 +7,7 @@ import { inheritedSetting } from '../core/deckTree';
 import { GURU_INTERVAL_DAYS } from '../core/progress';
 import { WAIT_DAY_CHOICES, waitSettings } from '../core/reverseHold';
 import type { DeckSettings } from '../core/types';
+import { SENTENCE_FROM_DAYS, sentencesOn } from '../reader/heardSentence';
 import { DECK_OPTION_PAGES, onOff, type DeckOptionPage } from '../core/deckOptionPages';
 import { Group, Help, NavRow, Section, Segments, SwitchRow } from './kit';
 import { PickerRow } from './SettingRows';
@@ -81,11 +82,11 @@ const waitOptions = WAIT_DAY_CHOICES.map((d) => ({ value: d, label: d === 0 ? 'N
 
 /**
  * Deck options' Words rows: Forms practice and Lookalike words (each a page of its own, `onPage`), and
- * verb aspect, compound words and the waits for reverse and listening cards, each shown only where the
+ * verb aspect, compound words, the waits for reverse and listening cards and the sentences listening cards play, each shown only where the
  * deck has what it's for. They apply to the deck and its subdecks unless a subdeck sets its own, so
  * what's shown is what applies here, and a change is saved as this deck's own.
  */
-export function DeckWordRows({ deck, formsApply, compoundsApply, waitApplies, aspectApplies, all, onChange, onPage }: {
+export function DeckWordRows({ deck, formsApply, compoundsApply, waitApplies, sentencesApply, aspectApplies, all, onChange, onPage }: {
   deck: string;
   /** Whether any note in the deck lists forms (`deckHasForms`); Forms practice is hidden without. */
   formsApply: boolean;
@@ -95,6 +96,8 @@ export function DeckWordRows({ deck, formsApply, compoundsApply, waitApplies, as
   compoundsApply: boolean;
   /** Whether the deck has reverse or listening cards; the wait settings are hidden without. */
   waitApplies: boolean;
+  /** Whether its listening cards can play a sentence: there are some, and Read & Listen is on, whose server says which words a sentence has. */
+  sentencesApply: boolean;
   /** Every deck's settings, this deck's as it is now. */
   all: Map<string, DeckSettings>;
   onChange: (patch: DeckSettings) => void;
@@ -115,6 +118,7 @@ export function DeckWordRows({ deck, formsApply, compoundsApply, waitApplies, as
           <>
             <PickerRow first={!formsApply && !aspectApplies && !compoundsApply} label="Meaning to word cards wait" hint="Until the word's first card is this far out." options={waitOptions} value={wait.reverse} onChange={(d) => onChange({ reverseWaitDays: d })} />
             <PickerRow label="Listening cards wait" hint="The same wait, for cards that play the word." options={waitOptions} value={wait.audio} onChange={(d) => onChange({ audioWaitDays: d })} />
+            {sentencesApply ? <SwitchRow label="Play a sentence once you know the word" hint={`For listening cards ${SENTENCE_FROM_DAYS / 7} weeks or more out.`} value={sentencesOn(deck, all)} onValueChange={(v) => onChange({ sentenceListening: v })} /> : null}
           </>
         ) : null}
         <NavRow first={!formsApply && !aspectApplies && !compoundsApply && !waitApplies} label={DECK_OPTION_PAGES.lookalikes} value={onOff(lookalikeSettings(deck, all).keepApart)} onPress={() => onPage('lookalikes')} />

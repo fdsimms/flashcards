@@ -241,6 +241,8 @@ const SILENT_LANGUAGES = ['en'];
 export interface Playback {
   text?: string;
   file?: string;
+  /** `text` is a sentence: said in the language's recorded voice where there is one (drillClips.ts), not with the note's recording, which is of the word. */
+  sentence?: true;
 }
 
 /**
@@ -252,6 +254,12 @@ export interface Playback {
  */
 export function playbackFor(card: RenderedCard, revealed: boolean): Playback | undefined {
   if (!revealed && card.frontShowsWord) return undefined;
+  if (card.sentence) return { text: card.sentence, sentence: true };
+  return wordPlayback(card, revealed);
+}
+
+/** The card's word alone, whatever the card plays: what `playbackFor` gives for any card that doesn't play a sentence. */
+export function wordPlayback(card: RenderedCard, revealed: boolean): Playback | undefined {
   const text = revealed ? card.back.speak ?? card.front.speak : card.front.speak;
   const file = card.audioFile && (revealed || card.audioSide === 'front') ? card.audioFile : undefined;
   return text || file ? { text, file } : undefined;
@@ -277,6 +285,7 @@ export function autoplayFor(card: RenderedCard, revealed: boolean, presetAutopla
   if (!presetAutoplay) return undefined;
   if (!revealed) {
     if (card.frontShowsWord) return undefined;
+    if (card.sentence) return { text: card.sentence, sentence: true };
     // A card with a recording that belongs to its back stays quiet until the answer, as in Anki.
     if (card.audioFile && card.audioSide !== 'front') return undefined;
     return card.front.speak || card.audioFile ? { text: card.front.speak, file: card.audioFile } : undefined;

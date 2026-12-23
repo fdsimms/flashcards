@@ -58,7 +58,7 @@ const isExample = (b: Block) => b.role === 'example' || b.role === 'exampleRoman
 
 /** A hint button's name and icon: an example's two lines are named by their role, the word's own by its tap label without "Show" (Transliteration). */
 function hintButton(b: Block): { label: string; icon: SFSymbol } {
-  if (b.role === 'exampleRomanized') return { label: 'Romanization', icon: 'textformat' };
+  if (b.role === 'exampleRomanized' || b.role === 'heardRomanized') return { label: 'Romanization', icon: 'textformat' };
   if (b.role === 'exampleTranslation') return { label: 'Translation', icon: 'globe' };
   // A meaning waiting behind its picture, on a reverse card's front (the Icon field, cards.ts).
   if (b.tapLabel === SHOW_MEANING) return { label: 'Meaning', icon: 'globe' };
@@ -173,6 +173,7 @@ function MarkedText({ text, segments, style, c, tones }: { text: string; segment
  * With `speakSentence`, the Example heading has a speaker button that reads the sentence aloud.
  * With `furigana` (once the answer shows), a Japanese word is drawn with `wordRuns`, its reading over
  * its kanji, and the sentence's words with theirs; the "Show reading" line goes, as it says the same.
+ * A listening card that played a sentence shows it first, centered, with what it means (`heard`; reader/heardSentence.ts).
  * With `contrast`, the "not this word" box under the Sense has its Add, remove and open (SenseContrastBox).
  */
 export function Side({ side, which, revealed, genderCue, showHints, openWordReading, thaiSize = DEFAULT_THAI_TEXT_SIZE, gloss, speakSentence, speechLang, furigana, wordRuns, onEditField, onEditing, contrast, senseMarking }: {
@@ -276,11 +277,12 @@ export function Side({ side, which, revealed, genderCue, showHints, openWordRead
   );
 
   const line = ({ b, i }: Item) => {
-    if (b.role === 'example') {
+    if (b.role === 'example' || b.role === 'heard') {
+      const center = b.role === 'heard';
       const plain = hasCyrillic(b.text) ? { fontSize: 19, lineHeight: 28 } : { fontSize: type.title.fontSize, lineHeight: 34 };
-      const style = { ...(hasThai(b.text) ? thai : plain), ...ja(b.text), color: c.textBody };
+      const style = { ...(hasThai(b.text) ? thai : plain), ...ja(b.text), color: center ? c.text : c.textBody, ...(center ? { textAlign: 'center' as const } : null) };
       const sentenceGloss = gloss?.find((g) => !g.parts && g.words.map((w) => w.text).join('') === b.text);
-      if (sentenceGloss) return <CardSentence key={i} gloss={sentenceGloss} segments={b.segments} style={style} furigana={furigana} />;
+      if (sentenceGloss) return <CardSentence key={i} gloss={sentenceGloss} segments={b.segments} style={style} furigana={furigana} center={center} />;
       return <MarkedText key={i} text={b.text} segments={b.segments} c={c} style={style} />;
     }
     // The romanization is a small italic pronunciation guide, so it reads differently from the word's transliteration above and from the translation.
@@ -503,6 +505,12 @@ export function Side({ side, which, revealed, genderCue, showHints, openWordRead
             </View>
           );
         }
+        // A listening card that played a sentence (reader/heardSentence.ts): what it asked, then the sentence and what it meant.
+        if (b.role === 'heard') return line(first);
+        if (b.role === 'heardMeaning') return <Text key={i} style={{ ...type.body, lineHeight: 24, color: c.textSecondary, textAlign: 'center', marginTop: -space.s }}>{b.text}</Text>;
+        if (b.role === 'heardRomanized') return <View key={i} style={{ alignItems: 'center' }}>{line({ b: { ...b, role: 'exampleRomanized' }, i })}</View>;
+        if (b.role === 'ask') return <Text key={i} style={{ ...type.body, lineHeight: 24, color: c.text, textAlign: 'center' }}>{b.text}</Text>;
+        if (b.role === 'rate') return <Text key={i} style={{ ...type.footnote, color: c.textSecondary, textAlign: 'center', marginTop: -space.s }}>{b.text}</Text>;
         if (b.role === 'sense') {
           return (
             <Text key={i} style={{ ...type.subhead, lineHeight: 21, color: c.textSecondary, textAlign: 'center', marginTop: -space.s }}>
