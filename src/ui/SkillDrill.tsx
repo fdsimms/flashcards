@@ -46,7 +46,8 @@ import { HeardFace, HeardFooter, OrderFooter, OrderNames } from './SkillSequence
 
 /** A drill whose answers are typed forms of words: a tense or case card, a verb or noun card, or articles and adjectives. */
 const isTyped = (step: DrillStep): boolean => isFormStep(step) || step.group === 'verbs' || step.group === 'nouns' || step.group === 'articles' || (step.group === 'numbers' && 'ear' in step);
-import type { PracticeRecord, Verdict } from '../core/forms';
+import { answerReading, otherAnswers, type PracticeRecord, type Verdict } from '../core/forms';
+import { AnswerReading } from './AnswerReading';
 
 /**
  * A skill card's drill in Review (src/tools/skills.ts): a few questions from its step, each shown,
@@ -684,6 +685,8 @@ function TenseFace({ skill }: { skill: SkillDrillState }) {
   if (q?.kind !== 'tense' || !skill.drill) return null;
   const speech = LANGUAGES[skill.drill.language].speech;
   const typed = skill.typed;
+  const reading = answerReading(q.answers);
+  const others = otherAnswers(q.answers);
   return (
     <View style={{ alignSelf: 'stretch', gap: space.m }}>
       {q.sentence ? (
@@ -705,15 +708,22 @@ function TenseFace({ skill }: { skill: SkillDrillState }) {
       {typed ? (
         // On the review card, which is the same color as a Card, so the result takes the quieter fill and a visible edge to read as its own block.
         <Card style={{ gap: space.xs, backgroundColor: c.fill, borderColor: c.raisedEdge }}>
-          {typed.verdict === 'right' ? <Text accessibilityLanguage={speech} style={{ ...type.headline, color: c.goodInk }}>{`Right: ${q.answers[0]}`}</Text> : typed.counted ? (
+          {typed.verdict === 'right' ? (
+            <>
+              <Text accessibilityLanguage={speech} style={{ ...type.headline, color: c.goodInk }}>{`Right: ${q.answers[0]}`}</Text>
+              <AnswerReading reading={reading} />
+            </>
+          ) : typed.counted ? (
             <>
               <Text accessibilityLanguage={speech} style={{ ...type.headline, color: c.goodInk }}>{`Marked correct: ${q.answers[0]}`}</Text>
+              <AnswerReading reading={reading} />
               <Help>{`You typed ${typed.given}`}</Help>
               <Button label="Undo" variant="tinted" size="small" onPress={() => { haptic.select(); skill.markCorrect(false); }} style={{ marginTop: space.xs }} />
             </>
           ) : (
             <>
               <Text accessibilityLanguage={speech} style={{ ...type.headline, color: typed.verdict === 'almost' ? c.warningInk : c.danger }}>{`${typed.verdict === 'almost' ? 'Almost' : 'Not quite'}: ${q.answers[0]}`}</Text>
+              <AnswerReading reading={reading} />
               {typed.verdict === 'almost' ? <Help>Only an accent or a mark differs, and that can make it a different form.</Help> : null}
               {typed.verdict === 'wrong' && (q.takes || !skill.typedForm) ? <Help>{`You typed ${typed.given}`}</Help> : null}
               {typed.verdict === 'wrong' && q.takes ? <Help>{skill.typedForm ? `${q.takes} You had the ${skill.typedForm}.` : q.takes}</Help> : typed.verdict === 'wrong' && skill.typedForm ? <Help>{`${typed.given} is ${skill.typedForm}.`}</Help> : null}
@@ -721,7 +731,7 @@ function TenseFace({ skill }: { skill: SkillDrillState }) {
               <Button label="Mark correct" variant="tinted" size="small" onPress={() => { haptic.select(); skill.markCorrect(true); }} style={{ marginTop: space.xs }} />
             </>
           )}
-          {typed.verdict !== 'right' && !typed.counted && q.answers.length > 1 ? <Help>{`Also right: ${q.answers.slice(1).join(', ')}`}</Help> : null}
+          {typed.verdict !== 'right' && !typed.counted && others.length ? <Help>{`Also right: ${others.join(', ')}`}</Help> : null}
         </Card>
       ) : null}
     </View>
@@ -735,6 +745,7 @@ function MissedForm({ language, question, given }: { language: Language; questio
   return (
     <View style={{ alignSelf: 'stretch', gap: space.xs, backgroundColor: c.dangerFill, borderRadius: radius.m, ...smooth, paddingHorizontal: space.m, paddingVertical: space.s }}>
       <Text selectable style={{ ...type.body, color: c.text }}>{`${questionText(question, language)}: `}<Text style={{ fontWeight: '700' }}>{question.answers[0]}</Text></Text>
+      <AnswerReading reading={answerReading(question.answers)} />
       <Text selectable style={{ ...type.footnote, color: c.textSecondary }}>{`You typed ${given}`}</Text>
     </View>
   );

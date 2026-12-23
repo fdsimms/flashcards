@@ -2,7 +2,7 @@ import * as Speech from 'expo-speech';
 import React, { useEffect, useRef, useState } from 'react';
 import { Alert, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { againPrompts, checkAnswer, drillPrompts, formGiven, promptKeys, type DrillRequest, type FormPrompt, type PracticeRecord, type Verdict } from '../core/forms';
+import { againPrompts, answerReading, checkAnswer, drillPrompts, formGiven, otherAnswers, promptKeys, type DrillRequest, type FormPrompt, type PracticeRecord, type Verdict } from '../core/forms';
 import { failureText } from '../core/failure';
 import { noteWithExample } from '../core/grammar';
 import type { Repo } from '../db/repo';
@@ -10,6 +10,7 @@ import type { Api } from '../reader/api';
 import { practicingPoints } from '../reader/grammar';
 import { haptic } from './haptics';
 import { Button, Card, EmptyState, Field, HeaderAction, Help, Icon, Loading, Screen, Tappable, Text } from './kit';
+import { AnswerReading } from './AnswerReading';
 import { hairline, MIN_TAP, radius, space, type, useTheme, readable } from './theme';
 import { keyboardPadding, useKeyboardInset } from './useKeyboardInset';
 import { TranslationRow } from './TranslationRow';
@@ -358,11 +359,14 @@ function Feedback({ answered, picked, onMark, onOpenGrammar }: { answered: Answe
   const answer = answered.prompt.answers[0];
   // Which of the word's forms a wrong answer was, so the contrast being drilled is named.
   const given = answered.verdict === 'wrong' ? formGiven(answered.given, answered.prompt) : undefined;
+  const reading = <AnswerReading reading={answerReading(answered.prompt.answers)} center />;
+  const others = otherAnswers(answered.prompt.answers);
   const grammar = <GrammarLine grammar={answered.prompt.grammar} onOpen={onOpenGrammar} />;
   if (answered.verdict === 'right') {
     return (
       <View style={{ gap: space.s }}>
         <View style={{ alignItems: 'center' }}><Status tone="good">Right.</Status></View>
+        {reading}
         {grammar}
       </View>
     );
@@ -371,6 +375,7 @@ function Feedback({ answered, picked, onMark, onOpenGrammar }: { answered: Answe
     return (
       <View style={{ gap: space.s }}>
         <View style={{ alignItems: 'center' }}><Status tone="good">{`Marked correct: ${answer}`}</Status></View>
+        {reading}
         <Button label="Undo" variant="tinted" size="small" onPress={() => onMark(false)} style={{ marginTop: space.xs }} />
         {grammar}
       </View>
@@ -380,6 +385,7 @@ function Feedback({ answered, picked, onMark, onOpenGrammar }: { answered: Answe
     return (
       <View style={{ gap: space.s }}>
         <View style={{ alignItems: 'center' }}><Status tone="warn">{`Almost: ${answer}`}</Status></View>
+        {reading}
         <Help>Only an accent or a mark differs, and that can make it a different form.</Help>
         <Button label="Mark correct" variant="tinted" size="small" onPress={() => onMark(true)} style={{ marginTop: space.xs }} />
         {grammar}
@@ -389,9 +395,10 @@ function Feedback({ answered, picked, onMark, onOpenGrammar }: { answered: Answe
   return (
     <View style={{ gap: space.s }}>
       <View style={{ alignItems: 'center' }}><Status tone="bad">{`Not quite. It's ${answer}.`}</Status></View>
+      {reading}
       {!picked && !given && answered.given.trim() ? <Help>{`You typed ${answered.given.trim()}`}</Help> : null}
       {given ? <Help>{`${answered.given.trim()} is ${given}.`}</Help> : null}
-      {answered.prompt.answers.length > 1 ? <Help>{`Also right: ${answered.prompt.answers.slice(1).join(', ')}`}</Help> : null}
+      {others.length ? <Help>{`Also right: ${others.join(', ')}`}</Help> : null}
       {picked ? null : <Button label="Mark correct" variant="tinted" size="small" onPress={() => onMark(true)} style={{ marginTop: space.xs }} />}
       {grammar}
     </View>
@@ -453,6 +460,7 @@ function Summary({ answered, notice }: { answered: Answered[]; notice?: string }
                   <Text style={{ ...type.subhead, color: c.textSecondary, width: 130 }}>{asked}</Text>
                   <View style={{ flex: 1, gap: space.xs }}>
                     <Text style={{ ...type.headline, color: c.text }}>{a.prompt.answers[0]}</Text>
+                    <AnswerReading reading={answerReading(a.prompt.answers)} />
                     {a.counted ? <Text style={{ ...type.footnote, color: c.warning }}>{a.verdict === 'almost' ? 'Missed the accent, but marked right' : 'Marked correct'}</Text> : null}
                     {!isRight(a) ? <Text style={{ ...type.footnote, color: c.danger }}>{a.given.trim() ? `You answered “${a.given}”` : "You didn't know it"}</Text> : null}
                   </View>
