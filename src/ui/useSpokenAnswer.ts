@@ -3,6 +3,7 @@ import { ExpoSpeechRecognitionModule, useSpeechRecognitionEvent } from 'expo-spe
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { supportsOnDevice } from '../../modules/speech-on-device';
 import { bestHeard, canListen, joinSegments, recognitionLocale, saidText, speakingErrorText } from '../core/speaking';
+import { LEVEL_EVERY_MS } from '../reader/turnTaking';
 import { useApp } from './AppContext';
 import { useOffline } from './connection';
 import { haptic } from './haptics';
@@ -50,6 +51,8 @@ export function useSpokenAnswer(speechTag: string | undefined, opts: {
    */
   keepTake?: boolean;
   onTake?: (uri: string) => void;
+  /** Hands-free: how loud the microphone is, -2 to 10, every `LEVEL_EVERY_MS` while it listens (turnTaking.ts). */
+  onLevel?: (level: number) => void;
 }) {
   // The setting is read from the app's repo, so a Read & Listen screen needn't be handed one.
   const { repo } = useApp();
@@ -69,7 +72,7 @@ export function useSpokenAnswer(speechTag: string | undefined, opts: {
   // Cancelled on purpose (the card changed): a result that still arrives belongs to the old card, so it's dropped.
   const cancelled = useRef(false);
   // Hold to talk: what was said before a pause (iOS starts a new transcript after one) and the segment now being heard.
-  const segments = useRef({ done: '', last: '' });
+  const segments = useRef({ done: '', last: '', final: false });
   // Whether the listening now running was started with a file to keep (`keepTake` can change while it runs).
   const keeping = useRef(false);
 
@@ -100,10 +103,12 @@ export function useSpokenAnswer(speechTag: string | undefined, opts: {
     const kept = e.isFinal ? heard : bestHeard(guesses, latest.current.expected);
     if (kept) said.current = { ...said.current, [e.isFinal ? 'final' : 'interim']: kept };
     if (!latest.current.continuous) { latest.current.onHeard(heard, e.isFinal); return; }
-    const joined = joinSegments(segments.current.done, segments.current.last, heard);
-    segments.current = { done: joined.done, last: joined.last };
+    const joined = joinSegments(segments.current.done, segments.current.last, heard, segments.current.final);
+    // An empty result says nothing about the segment before it, which stays as it was.
+    segments.current = { done: joined.done, last: joined.last, final: heard ? e.isFinal : segments.current.final };
     latest.current.onHeard(joined.text, e.isFinal);
   });
+  useSpeechRecognitionEvent('volumechange', (e) => { if (mine()) latest.current.onLevel?.(e.value); });
   useSpeechRecognitionEvent('error', (e) => {
     if (!mine()) return;
     said.current = { ...said.current, error: e.error };
@@ -145,7 +150,7 @@ export function useSpokenAnswer(speechTag: string | undefined, opts: {
     starting.current = true;
     stopAsked.current = false;
     cancelled.current = false;
-    segments.current = { done: '', last: '' };
+    segments.current = { done: '', last: '', final: false };
     said.current = { final: '', interim: '' };
     setProblem(null);
     let permission: { granted: boolean } | null;
@@ -173,6 +178,7 @@ export function useSpokenAnswer(speechTag: string | undefined, opts: {
       requiresOnDeviceRecognition: true,
       continuous: !!latest.current.continuous,
       addsPunctuation: false,
+      volumeChangeEventOptions: latest.current.onLevel ? { enabled: true, intervalMillis: LEVEL_EVERY_MS } : undefined,
     });
   }, [locale, listening]);
 

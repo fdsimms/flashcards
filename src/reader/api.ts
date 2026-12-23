@@ -313,6 +313,8 @@ export type SituationFeedback = {
     heard?: string;
     /** The English of what the line says as Claude read it, even when it was wrong; '' when none came back. Missing from an older server. */
     meant?: string;
+    /** The English of `corrected`, so the owner can tell whether it's what they were trying to say; '' for a right line. Missing from an older server. */
+    corrected_english?: string;
     /** What kind of mistake it had, null for a right line; missing from an older server. */
     mistake?: LineMistake | null;
   }[];

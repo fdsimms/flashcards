@@ -93,22 +93,30 @@ describe('hearingText', () => {
 
 describe('joinSegments', () => {
   it('replaces the segment while it is being revised', () => {
-    const a = joinSegments('', '', 'ผม');
-    const b = joinSegments(a.done, a.last, 'ผมไม่');
+    const a = joinSegments('', '', 'ผม', false);
+    const b = joinSegments(a.done, a.last, 'ผมไม่', false);
     expect(b.text).toBe('ผมไม่');
   });
   it('keeps what was said before a pause when a new transcript starts', () => {
-    const a = joinSegments('', '', 'ไม่เคย');
-    const b = joinSegments(a.done, a.last, 'ครับ');
+    const a = joinSegments('', '', 'ไม่เคย', false);
+    const b = joinSegments(a.done, a.last, 'ครับ', false);
     expect(b.text).toBe('ไม่เคยครับ');
-    expect(joinSegments(b.done, b.last, 'ครับผม').text).toBe('ไม่เคยครับผม');
+    expect(joinSegments(b.done, b.last, 'ครับผม', false).text).toBe('ไม่เคยครับผม');
   });
   it('puts a space between segments of a spaced language', () => {
-    const a = joinSegments('', '', 'I have never');
-    expect(joinSegments(a.done, a.last, 'run before').text).toBe('I have never run before');
+    const a = joinSegments('', '', 'I have never', false);
+    expect(joinSegments(a.done, a.last, 'run before', false).text).toBe('I have never run before');
+  });
+  it('goes on from a finished segment even when the next one starts with the same word', () => {
+    expect(joinSegments('', 'ผมไปตลาด', 'ผม', true).text).toBe('ผมไปตลาดผม');
+    const b = joinSegments('', 'ผมไปตลาด', 'ผม', true);
+    expect(joinSegments(b.done, b.last, 'ผมซื้อผลไม้', false).text).toBe('ผมไปตลาดผมซื้อผลไม้');
+    // The same words again, or with more on the end, are still that segment (iOS repeats the last one as it stops).
+    expect(joinSegments('', 'ผมไปตลาด', 'ผมไปตลาด', true).text).toBe('ผมไปตลาด');
+    expect(joinSegments('', 'ผมไป', 'ผมไปตลาด', true).text).toBe('ผมไปตลาด');
   });
   it('ignores an empty result', () => {
-    const a = joinSegments('', '', 'ไม่เคย');
-    expect(joinSegments(a.done, a.last, '  ').text).toBe('ไม่เคย');
+    const a = joinSegments('', '', 'ไม่เคย', false);
+    expect(joinSegments(a.done, a.last, '  ', false).text).toBe('ไม่เคย');
   });
 });

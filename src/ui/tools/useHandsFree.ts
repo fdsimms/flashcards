@@ -2,25 +2,32 @@ import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 import { sounding } from '../../core/sounding';
+import { speakingErrorText } from '../../core/speaking';
 import {
-  heardAll, hearing, listen, LISTEN_DELAY_MS, pause, replied, REVIEW_MS, sent, SOUND_START_MS, START, withEnglish,
-  type HandsFree, type PauseReason,
+  CLOSE_MS, closedByItself, fixing, hearing, interrupted, listen, LISTEN_DELAY_MS, pause, replied, sending, sent, SOUND_START_MS, START,
+  withEnding, withEnglish, type HandsFree, type PauseReason,
 } from '../../reader/handsFree';
+import { hearLevel, hearWords, LEVEL_EVERY_MS, newTurn, turnNow, type SendAfter } from '../../reader/turnTaking';
 import { useSpokenAnswer } from '../useSpokenAnswer';
 
 const KEEP_AWAKE_TAG = 'situations-hands-free';
+/** "Didn't hear anything": what iOS says after a long quiet, which here is only the owner thinking. */
+const NOTHING_HEARD = speakingErrorText('no-speech');
 
 /**
  * Hands-free Situations (src/reader/handsFree.ts): after their line has played, the microphone opens in the
- * scene's language and a pause ends the owner's line; it's sent after `REVIEW_MS` unless tapped to fix, and
- * their reply plays and the microphone opens again. Say it in English, held, listens in English and puts the
- * word in [brackets]. The screen stays awake while it runs, and it pauses when the app leaves the screen,
- * since iOS opens no microphone for an app in the background. `on` false runs nothing.
+ * scene's language and stays open while the owner talks and thinks. The line is sent once it has been quiet for
+ * `sendAfter` (src/reader/turnTaking.ts: sounds count, so "um" keeps the turn), or by Send, and their reply plays
+ * and the microphone opens again. Say it in English, held, listens in English and puts the word in [brackets]. The
+ * screen stays awake while it runs, and it pauses when the app leaves the screen, since iOS opens no microphone
+ * for an app in the background. `on` false stops it where it is: on again, it waits for Resume.
  */
-export function useHandsFree({ on, speech, onSend, onFix, onTake }: {
+export function useHandsFree({ on, speech, sendAfter, onSend, onFix, onTake }: {
   on: boolean;
   /** The scene's language as the recognizer takes it (th-TH). */
   speech: string;
+  /** How long a quiet microphone waits before the line is sent. */
+  sendAfter: SendAfter;
   /** Sends the owner's line, as typing it and tapping Send does; false when it wasn't sent. */
   onSend: (line: string) => boolean;
   /** The line goes in the box to be fixed and sent by hand. */
@@ -31,8 +38,9 @@ export function useHandsFree({ on, speech, onSend, onFix, onTake }: {
   const [state, setState] = useState<HandsFree>(START);
   const stateRef = useRef(state);
   stateRef.current = state;
-  // A final result arrived for the microphone now open; without one, its close means nothing was heard.
-  const heardFinal = useRef<string | null>(null);
+  // What the microphone now open has heard, and what it says about whether the owner is still talking.
+  const heard = useRef('');
+  const ear = useRef(newTurn(0));
   const english = useRef('');
   // Say it in English is held (a ref for the recognizer's callbacks, state so the microphone reopens on letting go).
   const holdingEnglish = useRef(false);
@@ -41,44 +49,51 @@ export function useHandsFree({ on, speech, onSend, onFix, onTake }: {
   // English listening waits for the scene's microphone to have closed: the recognizer is shared, and a
   // session started before the old one's end arrives would take that end as its own.
   const englishWaiting = useRef(false);
-  // The scene's microphone was closed by this hook (Pause, a fix, Say it in English), not by a pause in speech.
+  // The scene's microphone was closed by this hook (Pause, a fix, Say it in English), not by iOS.
   const closedOnPurpose = useRef(false);
-  const closeTarget = () => { if (target.listening) closedOnPurpose.current = true; target.cancel(); };
   const latest = useRef({ onSend, onFix, onTake });
   latest.current = { onSend, onFix, onTake };
 
   const target = useSpokenAnswer(speech, {
+    continuous: true,
     keepTake: true,
     // Comes before `listening` turns off, so the words heard are still this one's.
-    onTake: (uri) => latest.current.onTake(uri, heardFinal.current ?? ''),
-    onHeard: (text, final) => {
+    onTake: (uri) => latest.current.onTake(uri, heard.current),
+    onHeard: (text) => {
       if (holdingEnglish.current) return;
-      if (final) heardFinal.current = text;
-      setState((s) => (s.step === 'listening' ? hearing(s, text) : s));
+      if (text !== heard.current) ear.current = hearWords(ear.current, Date.now());
+      heard.current = text;
+      setState((s) => (s.step === 'listening' || s.step === 'sending' ? hearing(s, text) : s));
     },
+    onLevel: (level) => { ear.current = hearLevel(ear.current, level, Date.now()); },
   });
   const inEnglish = useSpokenAnswer('en-US', {
     continuous: true,
     onHeard: (text) => { english.current = text; },
   });
+  // The timers and listeners below outlive the render that set them.
+  const mic = useRef(target);
+  mic.current = target;
+  const closeTarget = () => { if (mic.current.listening) closedOnPurpose.current = true; mic.current.cancel(); };
 
-  // The microphone closed by itself (a pause): what it heard ends the line, or counts as silence.
-  const wasListening = useRef(false);
+  // The microphone closed: for Say it in English, or by itself, when it opens again below with what was said kept.
+  const openedAt = useRef(0);
   useEffect(() => {
-    if (target.listening) { wasListening.current = true; return; }
-    if (!wasListening.current) return;
-    wasListening.current = false;
+    if (target.listening) { openedAt.current = Date.now(); return; }
+    if (!openedAt.current) return;
+    const openFor = Date.now() - openedAt.current;
+    openedAt.current = 0;
     const onPurpose = closedOnPurpose.current;
     closedOnPurpose.current = false;
     if (englishWaiting.current && holdingEnglish.current) { englishWaiting.current = false; void inEnglish.start(); return; }
-    if (onPurpose || holdingEnglish.current || stateRef.current.step !== 'listening') return;
-    const heard = heardFinal.current ?? '';
-    heardFinal.current = null;
-    setState((s) => heardAll(s, heard));
+    if (onPurpose || holdingEnglish.current) return;
+    setState((s) => (s.step === 'listening' ? closedByItself(s, openFor) : s));
   }, [target.listening]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Say it in English, let go: once its microphone has closed, the word goes in and the scene's opens again.
   const englishWas = useRef(false);
+  // An English word just went in the line, which counts as something heard when the microphone opens again.
+  const saidEnglish = useRef(false);
   useEffect(() => {
     if (inEnglish.listening) { englishWas.current = true; return; }
     if (!englishWas.current) return;
@@ -86,15 +101,64 @@ export function useHandsFree({ on, speech, onSend, onFix, onTake }: {
     hold(false);
     const word = english.current;
     english.current = '';
-    setState((s) => withEnglish(s, word));
+    saidEnglish.current = !!word.trim();
+    setState((s) => (s.step === 'listening' ? withEnglish(s, word) : s));
   }, [inEnglish.listening]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Listening: the scene's microphone opens, a beat after whatever played.
   useEffect(() => {
     if (!on || state.step !== 'listening' || target.listening || held) return;
-    const t = setTimeout(() => { heardFinal.current = null; void target.start(); }, LISTEN_DELAY_MS);
+    const t = setTimeout(() => { heard.current = ''; void mic.current.start(); }, LISTEN_DELAY_MS);
     return () => clearTimeout(t);
-  }, [on, state.step, state.committed, state.silent, held, target.listening]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [on, state.step, held, target.listening]);
+
+  const stopAll = useCallback(() => {
+    closeTarget();
+    inEnglish.cancel();
+    englishWaiting.current = false;
+    hold(false);
+  }, [inEnglish]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const pauseFor = useCallback((reason: PauseReason) => {
+    stopAll();
+    setState((s) => pause(s, reason));
+  }, [stopAll]);
+
+  // Whether the turn is over, asked as often as the microphone's loudness comes. The wait begins again with each
+  // turn and after an English word, but not when iOS closed the microphone and it's opening again.
+  useEffect(() => {
+    if (!on || state.step !== 'listening' || held) return;
+    ear.current = newTurn(Date.now(), ear.current);
+    if (saidEnglish.current) ear.current = hearWords(ear.current, Date.now());
+    saidEnglish.current = false;
+    const t = setInterval(() => {
+      const s = stateRef.current;
+      if (s.step !== 'listening') return;
+      const turn = turnNow(ear.current, Date.now(), { line: s.line, sendAfter });
+      if (turn === 'send') setState(sending);
+      else if (turn === 'rest') pauseFor('silent');
+      else setState((x) => withEnding(x, turn === 'ending'));
+    }, LEVEL_EVERY_MS);
+    return () => clearInterval(t);
+  }, [on, state.step, held, sendAfter]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Sending: the microphone is asked to finish, which can still change the last words, and the line goes once it has
+  // closed (its recording has come by then), or after `CLOSE_MS` if it doesn't.
+  useEffect(() => {
+    if (!on || state.step !== 'sending') return;
+    const send = () => {
+      const { line } = stateRef.current;
+      if (latest.current.onSend(line)) { setState((s) => (s.step === 'sending' ? sent(s) : s)); return; }
+      // Not sent (their reply is still coming, or the conversation is too long): the line goes in the box.
+      latest.current.onFix(line);
+      setState(fixing);
+    };
+    // Asked even when it isn't listening yet, so one about to open doesn't.
+    mic.current.stop();
+    if (!target.listening) { send(); return; }
+    const t = setTimeout(() => { closeTarget(); send(); }, CLOSE_MS);
+    return () => clearTimeout(t);
+  }, [on, state.step, target.listening]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Their line: once it has sounded and gone quiet (or never started), the microphone opens.
   useEffect(() => {
@@ -116,34 +180,9 @@ export function useHandsFree({ on, speech, onSend, onFix, onTake }: {
     return sounding.subscribe(() => {
       if (sounding.quietSince() !== null || holdingEnglish.current) return;
       closeTarget();
-      setState((s) => (s.step === 'listening' ? { ...s, step: 'theirs', committed: s.line } : s));
+      setState(interrupted);
     });
   }, [on, state.step]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  // Review: sent after the wait, unless a tap fixes it first.
-  useEffect(() => {
-    if (!on || state.step !== 'review') return;
-    const line = state.line;
-    const t = setTimeout(() => {
-      if (latest.current.onSend(line)) { setState((s) => (s.step === 'review' ? sent(s) : s)); return; }
-      // Not sent (their reply is still coming, or the conversation is too long): the line goes in the box.
-      latest.current.onFix(line);
-      setState((s) => pause({ ...s, line: '', committed: '' }, 'fixing'));
-    }, REVIEW_MS);
-    return () => clearTimeout(t);
-  }, [on, state.step, state.line]);
-
-  const stopAll = useCallback(() => {
-    closeTarget();
-    inEnglish.cancel();
-    englishWaiting.current = false;
-    hold(false);
-  }, [target, inEnglish]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  const pauseFor = useCallback((reason: PauseReason) => {
-    stopAll();
-    setState((s) => pause(s, reason));
-  }, [stopAll]);
 
   // The app went to the background: iOS won't open a microphone there. (Not 'inactive', which the
   // microphone's own permission alert and Control Center cause.)
@@ -160,42 +199,48 @@ export function useHandsFree({ on, speech, onSend, onFix, onTake }: {
     return () => { deactivateKeepAwake(KEEP_AWAKE_TAG).catch(() => undefined); };
   }, [on]);
 
-  // Turned off (or the conversation left): nothing stays listening.
-  useEffect(() => { if (!on) { stopAll(); setState(START); } }, [on]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Turned off (Finish, or the conversation over): nothing stays listening, and nothing listens again by itself
+  // if it comes back on (the feedback failed), until Resume.
+  useEffect(() => { if (!on) pauseFor('tapped'); }, [on]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => () => stopAll(), []); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const problem = target.problem === NOTHING_HEARD ? null : target.problem;
   return {
     state,
+    sendAfter,
     /** The scene's language can be heard (Answer by speaking on, its locale on the phone): hands-free can run. */
     available: target.available,
-    problem: target.problem ?? inEnglish.problem,
+    problem: problem ?? inEnglish.problem,
     /** Their reply arrived (and is being played): the microphone opens once it's done. */
     replied: () => setState((s) => replied(s)),
     /** A line was sent (by the loop, or typed after a fix): their reply is awaited. */
     sent: () => setState((s) => (s.step === 'waiting' ? s : sent(s))),
     /** Sending failed: the loop waits for the owner, whose line is back in the box. */
-    failed: () => pauseFor('fixing'),
+    failed: () => { stopAll(); setState(fixing); },
     pause: () => pauseFor('tapped'),
-    resume: () => { stopAll(); setState((s) => listen({ ...s, committed: '', line: '' })); },
-    /** A tap on the line while it waits to be sent: it goes in the box to be fixed. */
+    resume: () => { stopAll(); setState(listen); },
+    /** Send: the line is finished, without waiting out the quiet. */
+    send: () => setState(sending),
+    /** A tap on the line: it goes in the box to be fixed. */
     fix: () => {
       const s = stateRef.current;
-      if (s.step !== 'review' && s.step !== 'listening') return;
+      if ((s.step !== 'listening' && s.step !== 'paused') || !s.line) return;
       stopAll();
       latest.current.onFix(s.line);
-      setState((x) => pause({ ...x, line: '', committed: '' }, 'fixing'));
+      setState(fixing);
     },
     englishStart: () => {
       if (!on || !inEnglish.available || stateRef.current.step !== 'listening') return;
       hold(true);
       english.current = '';
-      if (target.listening) { englishWaiting.current = true; closeTarget(); } else void inEnglish.start();
+      setState((s) => withEnding(s, false));
+      if (mic.current.listening) { englishWaiting.current = true; closeTarget(); } else void inEnglish.start();
     },
     englishEnd: () => {
       if (!holdingEnglish.current) return;
       inEnglish.stop();
       // Let go before English listening began (a quick tap, or still waiting): nothing to put in, so the scene's microphone opens again.
-      if (!inEnglish.listening) { englishWaiting.current = false; hold(false); }
+      if (!inEnglish.listening) { englishWaiting.current = false; hold(false); setState((s) => (s.step === 'listening' ? withEnglish(s, '') : s)); }
     },
     englishAvailable: inEnglish.available,
   };

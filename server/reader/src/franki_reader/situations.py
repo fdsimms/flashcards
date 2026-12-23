@@ -84,6 +84,9 @@ the English of every word in your line that isn't in the list, however common th
 a word with no gloss shows no meaning), as a few words for the sense it has in your line.
 The learner may write an English word in [brackets] for a word they don't know: carry on as a
 helpful native speaker would, and where it's natural, use the {language} word for it in your reply.
+The learner may be speaking, so a line can hold the sounds they made while thinking (um, อ่า, เอ่อ,
+えっと), sometimes run into the word beside them, and a word they started over. Read past those to what
+they mean: never answer the sound itself, and never call a line unclear because of it.
 If the learner's last line is so unclear that you can't tell what they meant (garbled, unrelated to
 what you asked, or not {language} at all), do what a real person would: ask them to say it again,
 in one short line in {language}, and set `repeat`. Only then. A line that is wrong or clumsy but
@@ -111,6 +114,9 @@ the English of every word in your line that isn't in the list, however common th
 a word with no gloss shows no meaning), as a few words for the sense it has in your line.
 The learner may write an English word in [brackets] for a word they don't know: carry on as a
 helpful friend would, and where it's natural, use the {language} word for it in your reply.
+The learner may be speaking, so a line can hold the sounds they made while thinking (um, อ่า, เอ่อ,
+えっと), sometimes run into the word beside them, and a word they started over. Read past those to what
+they mean: never answer the sound itself, and never call a line unclear because of it.
 If the learner's last line is so unclear that you can't tell what they meant (garbled, unrelated to
 what you asked, or not {language} at all), do what a friend on the phone would: ask them to say it
 again, in one short line in {language}, and set `repeat`. Only then. A line that is wrong or
@@ -175,7 +181,9 @@ FEEDBACK_SYSTEM = (
     "said: their line written out in the language's own script when they wrote it in Latin letters "
     "(romanization, however they spell it), and an empty string when they already wrote it in the "
     "language's script) and `meant` (what the line says in English, as you understood it, even when "
-    f"it is wrong; under {MAX_CHARS} characters). Then give `words`: up to {MAX_WORDS} words "
+    f"it is wrong; under {MAX_CHARS} characters) and `corrected_english` (what `corrected` says in "
+    "English, all of it, so the learner can tell whether it is what they were trying to say; an "
+    f"empty string when the line is right; under {MAX_CHARS} characters). Then give `words`: up to {MAX_WORDS} words "
     "worth adding to their deck, most useful first: each word the learner asked for in [brackets] "
     "(as the language says it), then words their partner used that they likely didn't know. Each is "
     'the dictionary form (`word`), its English (`english`) and `why`: "asked" or "heard". Do not '
@@ -183,6 +191,13 @@ FEEDBACK_SYSTEM = (
     f" {REPEAT_MARK} after a partner line means the partner could not understand the learner line"
     ' before it and asked for it again: that line was not understood, so it can\'t be "right", and'
     " its `note` says what made it unclear."
+    " A line may have been spoken, so it can hold the sounds the learner made while thinking (um, อ่า,"
+    " เอ่อ, えっと), sometimes run into the word beside them, and a word they started over. Those are not"
+    " mistakes: judge the line without them, never lower a verdict or write a `note` about them, and"
+    " leave them out of `corrected` when something else in the line needed fixing. It was also written"
+    " out by a phone, which mishears: a word that makes no sense there may be one that sounds like it,"
+    " so work out which from its sound and the conversation, and say in the `note` that it is a guess."
+    " When you can't, leave that part out of `corrected`: never add something they didn't say."
 )
 
 FEEDBACK_SCHEMA: dict[str, Any] = {
@@ -199,10 +214,12 @@ FEEDBACK_SCHEMA: dict[str, Any] = {
                     "note": {"type": "string"},
                     "heard": {"type": "string"},
                     "meant": {"type": "string"},
+                    "corrected_english": {"type": "string"},
                     **KIND_PROPERTIES,
                 },
                 "required": [
                     *("index", "verdict", "corrected", "note", "heard", "meant"),
+                    "corrected_english",
                     *KIND_PROPERTIES,
                 ],
                 "additionalProperties": False,
@@ -791,6 +808,7 @@ def clean_feedback(
             continue
         own = conversation.lines[index].text
         heard, meant = item.get("heard"), item.get("meant")
+        english = item.get("corrected_english")
         heard = " ".join(heard.split()) if isinstance(heard, str) else ""
         fixed = own if verdict == "right" else " ".join(corrected.split())
         if not fixed or "—" in fixed:
@@ -805,6 +823,10 @@ def clean_feedback(
                 # Empty when it is only the line again, so the screen shows it only when it adds something.
                 "heard": "" if heard == " ".join(own.split()) else heard,
                 "meant": meant.strip()[:MAX_CHARS] if isinstance(meant, str) else "",
+                # Of the corrected line: a right one is `meant` again, so it has none.
+                "corrected_english": english.strip()[:MAX_CHARS]
+                if isinstance(english, str) and verdict != "right"
+                else "",
                 "mistake": None
                 if verdict == "right"
                 else mistake_of(item, heard or own, conversation.language),

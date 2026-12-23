@@ -57,12 +57,15 @@ export function bestHeard(guesses: readonly string[], expected?: string | readon
  * taking each result as the whole answer wiped what was said before the pause. `done` is the
  * segments before the current one and `last` is the current segment as last heard; a result that
  * doesn't continue `last` (its start differs) begins a new segment, and `last` moves into `done`.
+ * `lastFinal`: iOS had finished with `last` (its pause marks the end of one), so only a result that
+ * still holds all of it continues it. Without that, going on with the same word ("ผม..." then "ผม...")
+ * read as a correction and wiped what came before the pause.
  */
-export function joinSegments(done: string, last: string, next: string): { done: string; last: string; text: string } {
+export function joinSegments(done: string, last: string, next: string, lastFinal: boolean): { done: string; last: string; text: string } {
   const heard = next.trim();
   if (!heard) return { done, last, text: joinWords(done, last) };
   const probe = last.slice(0, Math.min(2, last.length));
-  const continues = !last || heard.startsWith(probe) || last.startsWith(heard.slice(0, Math.min(2, heard.length)));
+  const continues = !last || (lastFinal ? heard.startsWith(last) : heard.startsWith(probe) || last.startsWith(heard.slice(0, Math.min(2, heard.length))));
   const before = continues ? done : joinWords(done, last);
   return { done: before, last: heard, text: joinWords(before, heard) };
 }

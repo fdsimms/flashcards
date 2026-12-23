@@ -11,6 +11,8 @@ import { LANGUAGES } from '../../reader/languages';
 import { useSpeakingTime } from '../useSpeakingTime';
 import { canFinish, canSend, conversationOf, withMine, withoutMine, withTheirs, type Chat } from '../../reader/situations';
 import { outcomesOf } from '../../reader/corrections';
+import { onlyHesitation } from '../../reader/hesitation';
+import { keepTrying, TRYING_AGAIN } from '../../reader/keepTrying';
 import { isSlow, NORMAL_RATE, SLOW_RATE } from '../../reader/playbackRate';
 import { speedFor } from '../../reader/prefs';
 import { loadParticle } from '../speakerPref';
@@ -57,7 +59,8 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
   heardOnly: boolean;
   handsFree: boolean;
   feedback: SituationFeedback | null;
-  onFeedback: (f: SituationFeedback | null) => void;
+  /** `whole` is the conversation it's about, with a line that was still being said when Finish was tapped. */
+  onFeedback: (f: SituationFeedback, whole: Chat) => void;
   onAgain: () => void;
   onDone: () => void;
 }) {
@@ -87,10 +90,13 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
   const holding = spoken.available && !typingMode;
   const [waiting, setWaiting] = useState(false);
   const [finishing, setFinishing] = useState(false);
-  // Talk hands-free: their line plays, the microphone opens, a pause ends the owner's line and it's sent.
+  // The server isn't answering, and the request is being made again (keepTrying).
+  const [retrying, setRetrying] = useState(false);
+  // Talk hands-free: their line plays, the microphone opens, and the owner's line is sent once they've been quiet a while.
   const hands = useHandsFree({
     on: handsFree && !feedback && !chat.done && !finishing,
     speech: info.speech,
+    sendAfter: prefs().handsFreeSend,
     onSend: (line) => sendText(line),
     onFix: (line) => setDraft(line),
     onTake: takes.heard,
@@ -150,12 +156,15 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
   // under the header, so it's only called once the conversation overflows.
   const sizes = useRef({ view: 0, content: 0 });
 
+  // For keepTrying: a request goes on being made while this is still the one wanted, and the screen says so.
+  const trying = (mine: number) => ({ wanted: () => asking.current === mine, onWait: () => setRetrying(true) });
   const turn = async (from: Chat) => {
     const mine = ++asking.current;
     setWaiting(true);
     setProblem(null);
     try {
-      const got = await api.situationTurn(conversationOf(from, await loadParticle()), prefs().situationsAzure);
+      const said = conversationOf(from, await loadParticle());
+      const got = await keepTrying(() => api.situationTurn(said, prefs().situationsAzure), trying(mine));
       if (asking.current !== mine) return;
       onChat(withTheirs(from, got));
       void say(got);
@@ -176,7 +185,7 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
         setProblem({ message: failureText(e, { what: "Couldn't start the conversation.", next: 'Try again.' }), retry: () => void turn(from) });
       }
     } finally {
-      if (asking.current === mine) setWaiting(false);
+      if (asking.current === mine) { setWaiting(false); setRetrying(false); }
     }
   };
   // The first line is theirs.
@@ -202,28 +211,33 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
     return true;
   };
   const finish = async () => {
-    if (!canFinish(chat)) { onDone(); return; }
+    // Hands-free, a line said just before Finish is still waiting out its quiet: it counts as said.
+    const unsent = handsFree && !onlyHesitation(hands.state.line) && canSend(chat, hands.state.line) ? hands.state.line : null;
+    const whole = unsent ? withMine(chat, unsent) : chat;
+    if (!canFinish(whole)) { onDone(); return; }
     const mine = ++asking.current;
     player.pause();
     phone.stop();
     Keyboard.dismiss();
     setWaiting(true);
     setFinishing(true);
+    setRetrying(false);
     setProblem(null);
     try {
-      const [got, settings] = await Promise.all([loadParticle().then((particle) => api.situationFeedback(conversationOf(chat, particle))), api.settings().catch(() => null)]);
+      const [got, settings] = await Promise.all([loadParticle().then((particle) => keepTrying(() => api.situationFeedback(conversationOf(whole, particle)), trying(mine))), keepTrying(() => api.settings(), trying(mine)).catch(() => null)]);
       if (asking.current !== mine) return;
       setDeck(settings?.decks?.[chat.language] ?? null);
       if (chat.friend?.remember && got.remember?.length) void remember(got.remember);
       markCaseMistakes(chat.language, got.lines.map((l) => l.mistake));
+      if (unsent) { takes.sent(chat.lines.length, unsent); onChat(whole); }
       takes.keepOnly(got.lines.filter((l) => l.verdict !== 'right').map((l) => l.index));
-      onFeedback(got);
+      onFeedback(got, whole);
       // Today's plan's Speak item (src/tools/plan.ts).
       recordPlanItem('speak', chat.language);
     } catch (e) {
       if (asking.current === mine) setProblem({ message: failureText(e, { what: "Couldn't get feedback on your lines.", next: 'Try again.' }), retry: () => void finish() });
     } finally {
-      if (asking.current === mine) { setWaiting(false); setFinishing(false); }
+      if (asking.current === mine) { setWaiting(false); setFinishing(false); setRetrying(false); }
     }
   };
   // The status line and any error sit below the lines: bring them into view so a tap on Finish visibly does something.
@@ -348,7 +362,7 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
         ) : (
           <View style={{ gap: space.xs }}>
             {handsFree ? (
-              <HandsFreeBar run={hands} name={name} lang={info.speech} look={look} typing={typingBox} />
+              <HandsFreeBar run={hands} name={name} lang={info.speech} look={look} typing={typingBox} status={retrying && !finishing ? TRYING_AGAIN : undefined} idle={finishing} />
             ) : holding ? (
               <>
                 {draft ? <Text accessibilityLanguage={info.speech} style={{ ...type.body, color: c.text }}>{draft}</Text> : null}
@@ -390,12 +404,12 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
                 <View style={{ paddingVertical: space.l }}>
                   <MakingBody
                     title={finishing ? 'Getting feedback' : chat.friend ? `Calling ${name}` : 'Setting the scene'}
-                    detail={finishing ? 'Going through your lines and picking out what to fix.' : chat.friend ? `${name} is about to say hello.` : 'Choosing who you are talking to and writing their first line.'}
+                    detail={retrying ? TRYING_AGAIN : finishing ? 'Going through your lines and picking out what to fix.' : chat.friend ? `${name} is about to say hello.` : 'Choosing who you are talking to and writing their first line.'}
                   />
                 </View>
               ) : null}
               {waiting && !finishing && chat.lines.length ? (
-                <WorkingLine text={`${name} is answering`} />
+                <WorkingLine text={retrying ? TRYING_AGAIN : `${name} is answering`} />
               ) : null}
               {chat.done && !waiting ? <Help>{`${name} ended the conversation.`}</Help> : null}
               {problem ? <ErrorNote centered={!chat.lines.length} message={problem.message} onRetry={problem.retry} /> : null}

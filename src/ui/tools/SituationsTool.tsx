@@ -113,7 +113,7 @@ export function SituationsTool({ tool, repo, readerApi, params, onClose }: ToolS
       handsFree={handsFree}
       feedback={feedback}
       // The feedback kept and settled corrections: the next conversation brings back what's left.
-      onFeedback={(f) => { setFeedback(f); if (f) { reload(); void keepScene(chat, f); } }}
+      onFeedback={(f, whole) => { setFeedback(f); reload(); void keepScene(whole, f); }}
       onAgain={() => {
         if (chat.friend) { void callFriend(chat.language, handsFree); return; }
         // A scene is played again with the same person and one thing different; a rehearsal with the person it's for has no part to keep.

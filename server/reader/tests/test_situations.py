@@ -251,8 +251,16 @@ def test_feedback_keeps_the_learners_lines_and_words_worth_adding() -> None:
                 "note": "Mango is มะม่วง.",
                 "heard": "ขอ มะม่วง ครับ",
                 "meant": "I would like mango.",
+                "corrected_english": " Could I have mango? ",
             },
-            {"index": 2, "verdict": "right", "corrected": "ค่ะ", "note": "Fine.", "heard": "ครับ"},
+            {
+                "index": 2,
+                "verdict": "right",
+                "corrected": "ค่ะ",
+                "note": "Fine.",
+                "heard": "ครับ",
+                "corrected_english": "Yes.",
+            },
             {"index": 0, "verdict": "right", "corrected": "x", "note": "Not theirs."},
             {"index": 1, "verdict": "right", "corrected": "dup", "note": "Twice."},
         ],
@@ -272,9 +280,11 @@ def test_feedback_keeps_the_learners_lines_and_words_worth_adding() -> None:
             "note": "Mango is มะม่วง.",
             "heard": "ขอ มะม่วง ครับ",
             "meant": "I would like mango.",
+            "corrected_english": "Could I have mango?",
             "mistake": None,
         },
-        # A reading that is only the line again is dropped, and a missing `meant` is empty.
+        # A reading that is only the line again is dropped, a missing `meant` is empty, and a right
+        # line has no English of its correction.
         {
             "index": 2,
             "verdict": "right",
@@ -282,6 +292,7 @@ def test_feedback_keeps_the_learners_lines_and_words_worth_adding() -> None:
             "note": "Fine.",
             "heard": "",
             "meant": "",
+            "corrected_english": "",
             "mistake": None,
         },
     ]
@@ -520,6 +531,7 @@ def test_feedback_is_cleaned_and_its_cost_kept() -> None:
                 "note": "Good.",
                 "heard": "",
                 "meant": "",
+                "corrected_english": "",
                 "mistake": None,
             }
         ],
@@ -667,6 +679,22 @@ def test_the_endpoints_pass_a_focus_on_and_keep_working_without_one() -> None:
         headers=AUTH,
     )
     assert seen_feedback[0].focus is None and seen_feedback[1].focus is not None
+
+
+def test_sounds_made_while_thinking_are_not_mistakes_or_unclear() -> None:
+    """Hands-free sends what the microphone heard, "um" and all."""
+    from franki_reader.situations import Conversation, Roles, feedback_system, play_intro
+
+    scene = Conversation("th", "Dinner", None, ())
+    friend = Conversation(
+        "th", "Just talk", Roles("a friend", "a friend", "Mali", "female"), (), friend=True
+    )
+    for intro in (play_intro(scene), play_intro(friend)):
+        assert "sounds they made while thinking" in intro
+        assert intro.index("sounds they made while thinking") < intro.index("so unclear")
+    assert "never lower a verdict" in feedback_system(scene)
+    # The phone mishears, and a guess at a garbled part isn't put in the learner's mouth unsaid.
+    assert "never add something they didn't say" in feedback_system(scene)
 
 
 def test_thai_feedback_judges_the_learners_lines_as_their_own_gender() -> None:
