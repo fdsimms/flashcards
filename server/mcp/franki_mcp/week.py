@@ -7,7 +7,7 @@ The cards' side is counted here from the collection's review log, which has ever
 as the app counts it (`card_week` mirrors `cardWeek`; both are held to tests/fixtures/week-vectors.json
 by this package's test_week.py and the app's weekVectors.test.ts). Read & Listen's side (time read,
 heard and spoken; the reasons given on Again and Forms practice misses the phone sends; grammar drill
-misses, and what the journal, Situations and Sentences corrected) comes from its server's `GET /api/week`. What each miss is counted under and which
+misses, and what the journal, Situations, Sentences and One-minute talk corrected) comes from its server's `GET /api/week`. What each miss is counted under and which
 can be a focus come from `week_catalog.json`, which the app writes out of week.ts (`npm run
 catalog:week`), so there's no second copy of those rules here.
 
@@ -97,8 +97,8 @@ def card_week(rows: list[dict[str, Any]], card_ids: set[int], start: datetime, r
     return out
 
 
-# What the server counts by the journal's kinds of mistake: the journal, and what Situations and Sentences corrected.
-CORRECTED = ("journal", "situations", "sentences")
+# What the server counts by the journal's kinds of mistake: the journal, and what Situations, Sentences and One-minute talk corrected.
+CORRECTED = ("journal", "situations", "sentences", "talk")
 
 
 def miss_themes(
@@ -250,7 +250,7 @@ def register(server: MCPServer, cm: CollectionManager, client: ReaderClient) -> 
         answers passed), `new` (new cards started), `reviews`, `days_studied`, `card_minutes` (every
         device's answers, from the review log); with Read & Listen, `reading_minutes`,
         `listening_minutes` and `speaking_minutes`; `missed_most` (the reasons given on Again, Forms
-        practice, grammar drills, the journal and what Situations and Sentences corrected, each under
+        practice, grammar drills, the journal and what Situations, Sentences and One-minute talk corrected, each under
         one name with its `sources`);
         `focus_options` (the missed themes with a drill, which set_week_focus takes); and `focus`, the
         focus chosen for this week (`week.this_week`), or null. Read-only."""

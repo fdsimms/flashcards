@@ -4962,7 +4962,7 @@
     "/api/corrections": {
       "get": {
         "summary": "Corrections To Say",
-        "description": "Lines corrected in Situations and Sentences in the last 60 days and not said right since,\nthe newest of each kind of mistake first: what the next scene brings back. Reads only.",
+        "description": "Lines corrected in Situations, Sentences and One-minute talk in the last 60 days and not said right since,\nthe newest of each kind of mistake first: what the next scene brings back. Reads only.",
         "operationId": "corrections_to_say_api_corrections_get",
         "parameters": [
           {
@@ -5425,6 +5425,63 @@
                     "type": "string"
                   },
                   "title": "Response Ask About Conversation Phrase Api Situations Ask Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/talk": {
+      "post": {
+        "summary": "Check Talk",
+        "description": "A talk's words, and at most two things to fix, which are kept with the other corrections.\nNever grades a card.",
+        "operationId": "check_talk_api_talk_post",
+        "parameters": [
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TalkIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TalkOut"
                 }
               }
             }
@@ -7457,7 +7514,7 @@
     "/api/week": {
       "get": {
         "summary": "Get Week",
-        "description": "A study week in a language, from `start` (the phone's start of its study week, an ISO time\nwith its offset) for seven days: time spent reading, listening and speaking, the phone's\nmisses (reasons given on Again, Forms practice), the grammar points missed most, and what\nthe journal, Situations and Sentences corrected.",
+        "description": "A study week in a language, from `start` (the phone's start of its study week, an ISO time\nwith its offset) for seven days: time spent reading, listening and speaking, the phone's\nmisses (reasons given on Again, Forms practice), the grammar points missed most, and what\nthe journal, Situations, Sentences and One-minute talk corrected.",
         "operationId": "get_week_api_week_get",
         "parameters": [
           {
@@ -11485,7 +11542,8 @@
             "type": "string",
             "enum": [
               "situations",
-              "sentences"
+              "sentences",
+              "talk"
             ],
             "title": "Source"
           },
@@ -13111,7 +13169,8 @@
             "enum": [
               "journal",
               "situations",
-              "sentences"
+              "sentences",
+              "talk"
             ],
             "title": "Source"
           },
@@ -16873,7 +16932,8 @@
             "type": "string",
             "enum": [
               "situation",
-              "lesson"
+              "lesson",
+              "talk"
             ],
             "title": "Kind"
           },
@@ -17046,6 +17106,187 @@
           "fit"
         ],
         "title": "SuggestionOut"
+      },
+      "TalkFixOut": {
+        "properties": {
+          "said": {
+            "type": "string",
+            "title": "Said"
+          },
+          "corrected": {
+            "type": "string",
+            "title": "Corrected"
+          },
+          "corrected_english": {
+            "type": "string",
+            "title": "Corrected English"
+          },
+          "note": {
+            "type": "string",
+            "title": "Note"
+          },
+          "mistake": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TalkMistakeOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "said",
+          "corrected",
+          "corrected_english",
+          "note",
+          "mistake"
+        ],
+        "title": "TalkFixOut"
+      },
+      "TalkIn": {
+        "properties": {
+          "language": {
+            "type": "string",
+            "enum": [
+              "th",
+              "es",
+              "de",
+              "fr",
+              "ru",
+              "el",
+              "pl",
+              "nb",
+              "ja",
+              "en",
+              "tok"
+            ],
+            "title": "Language"
+          },
+          "topic": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Topic"
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 4000,
+            "minLength": 1,
+            "title": "Text"
+          },
+          "fix": {
+            "type": "boolean",
+            "title": "Fix",
+            "default": true
+          },
+          "speaker": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "masculine",
+                  "feminine"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Speaker"
+          },
+          "particle": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "khrap",
+                  "kha"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Particle"
+          }
+        },
+        "type": "object",
+        "required": [
+          "language",
+          "topic",
+          "text"
+        ],
+        "title": "TalkIn"
+      },
+      "TalkMistakeOut": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "case": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Case"
+          },
+          "governor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Governor"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "name",
+          "case",
+          "governor"
+        ],
+        "title": "TalkMistakeOut",
+        "description": "The journal's kind of mistake a fix is of (journal.named_kind)."
+      },
+      "TalkOut": {
+        "properties": {
+          "words": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Words"
+          },
+          "fixes": {
+            "items": {
+              "$ref": "#/components/schemas/TalkFixOut"
+            },
+            "type": "array",
+            "title": "Fixes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "words",
+          "fixes"
+        ],
+        "title": "TalkOut"
       },
       "ThemeOut": {
         "properties": {
@@ -17875,6 +18116,13 @@
             },
             "type": "array",
             "title": "Sentences"
+          },
+          "talk": {
+            "items": {
+              "$ref": "#/components/schemas/JournalMissesOut"
+            },
+            "type": "array",
+            "title": "Talk"
           }
         },
         "type": "object",
@@ -17886,7 +18134,8 @@
           "grammar",
           "journal",
           "situations",
-          "sentences"
+          "sentences",
+          "talk"
         ],
         "title": "WeekOut"
       },

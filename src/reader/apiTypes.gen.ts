@@ -1386,7 +1386,7 @@ export interface paths {
         };
         /**
          * Corrections To Say
-         * @description Lines corrected in Situations and Sentences in the last 60 days and not said right since,
+         * @description Lines corrected in Situations, Sentences and One-minute talk in the last 60 days and not said right since,
          *     the newest of each kind of mistake first: what the next scene brings back. Reads only.
          */
         get: operations["corrections_to_say_api_corrections_get"];
@@ -1527,6 +1527,27 @@ export interface paths {
         put?: never;
         /** Ask About Conversation Phrase */
         post: operations["ask_about_conversation_phrase_api_situations_ask_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/talk": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check Talk
+         * @description A talk's words, and at most two things to fix, which are kept with the other corrections.
+         *     Never grades a card.
+         */
+        post: operations["check_talk_api_talk_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2203,7 +2224,7 @@ export interface paths {
          * @description A study week in a language, from `start` (the phone's start of its study week, an ISO time
          *     with its offset) for seven days: time spent reading, listening and speaking, the phone's
          *     misses (reasons given on Again, Forms practice), the grammar points missed most, and what
-         *     the journal, Situations and Sentences corrected.
+         *     the journal, Situations, Sentences and One-minute talk corrected.
          */
         get: operations["get_week_api_week_get"];
         put?: never;
@@ -3511,7 +3532,7 @@ export interface components {
              * Source
              * @enum {string}
              */
-            source: "situations" | "sentences";
+            source: "situations" | "sentences" | "talk";
             /** Name */
             name: string;
             /** Written */
@@ -4077,7 +4098,7 @@ export interface components {
              * Source
              * @enum {string}
              */
-            source: "journal" | "situations" | "sentences";
+            source: "journal" | "situations" | "sentences" | "talk";
             /** At */
             at: string;
         };
@@ -5291,7 +5312,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "situation" | "lesson";
+            kind: "situation" | "lesson" | "talk";
             /** Seconds */
             seconds: number;
             /** Key */
@@ -5348,6 +5369,60 @@ export interface components {
             name: string;
             /** Fit */
             fit: number;
+        };
+        /** TalkFixOut */
+        TalkFixOut: {
+            /** Said */
+            said: string;
+            /** Corrected */
+            corrected: string;
+            /** Corrected English */
+            corrected_english: string;
+            /** Note */
+            note: string;
+            mistake: components["schemas"]["TalkMistakeOut"] | null;
+        };
+        /** TalkIn */
+        TalkIn: {
+            /**
+             * Language
+             * @enum {string}
+             */
+            language: "th" | "es" | "de" | "fr" | "ru" | "el" | "pl" | "nb" | "ja" | "en" | "tok";
+            /** Topic */
+            topic: string;
+            /** Text */
+            text: string;
+            /**
+             * Fix
+             * @default true
+             */
+            fix: boolean;
+            /** Speaker */
+            speaker?: ("masculine" | "feminine") | null;
+            /** Particle */
+            particle?: ("khrap" | "kha") | null;
+        };
+        /**
+         * TalkMistakeOut
+         * @description The journal's kind of mistake a fix is of (journal.named_kind).
+         */
+        TalkMistakeOut: {
+            /** Kind */
+            kind: string;
+            /** Name */
+            name: string;
+            /** Case */
+            case: string | null;
+            /** Governor */
+            governor: string | null;
+        };
+        /** TalkOut */
+        TalkOut: {
+            /** Words */
+            words: string[];
+            /** Fixes */
+            fixes: components["schemas"]["TalkFixOut"][];
         };
         /** ThemeOut */
         ThemeOut: {
@@ -5648,6 +5723,8 @@ export interface components {
             situations: components["schemas"]["JournalMissesOut"][];
             /** Sentences */
             sentences: components["schemas"]["JournalMissesOut"][];
+            /** Talk */
+            talk: components["schemas"]["JournalMissesOut"][];
         };
         /** WeeklyTestIn */
         WeeklyTestIn: {
@@ -8947,6 +9024,41 @@ export interface operations {
                     "application/json": {
                         [key: string]: string;
                     };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    check_talk_api_talk_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TalkIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TalkOut"];
                 };
             };
             /** @description Validation Error */

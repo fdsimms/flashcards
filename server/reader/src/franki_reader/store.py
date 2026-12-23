@@ -419,7 +419,7 @@ CREATE TABLE IF NOT EXISTS grammar_answers (
     PRIMARY KEY (point_id, drill_id, answered_at)
 );
 
--- Time spent speaking (week_store.py): a Situations conversation, or an audio lesson's turns,
+-- Time spent speaking (week_store.py): a Situations conversation, an audio lesson's turns or a talk,
 -- measured on the phone and sent when it ends. `key` is the phone's id for it, so one sent twice
 -- (held while offline, then resent) is kept once.
 CREATE TABLE IF NOT EXISTS speaking (
@@ -653,7 +653,7 @@ CREATE TABLE IF NOT EXISTS journal_mistakes (
     -- Why it changed, for the Mistakes page's example.
     note TEXT NOT NULL DEFAULT ''
 );
--- Lines corrected in Situations and Sentences (corrections.py): `source` is which, `grp` what it's
+-- Lines corrected in Situations, Sentences and One-minute talk (corrections.py): `source` is which, `grp` what it's
 -- counted under, `done_at` when it stopped being brought back (said right since, or made again).
 CREATE TABLE IF NOT EXISTS corrections (
     id INTEGER PRIMARY KEY,
@@ -2681,6 +2681,7 @@ CallFeature = Literal[
     "photo",
     "xray_spellings",
     "weekly_test",
+    "talk",
 ]
 
 

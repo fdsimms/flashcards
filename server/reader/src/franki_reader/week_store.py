@@ -1,7 +1,7 @@
 """A study week, for the app's weekly review (src/core/week.ts; docs/read-and-listen/architecture.md,
 "Weekly review"): time spent reading, listening and speaking in a language over [start, end), and
 what went wrong most: the reasons given on Again and Forms practice misses (sent by the phone,
-`add_misses`), grammar drills, the journal, and what Situations and Sentences corrected. Speaking time and the phone's misses are kept for it
+`add_misses`), grammar drills, the journal, and what Situations, Sentences and One-minute talk corrected. Speaking time and the phone's misses are kept for it
 alone; the rest is read from what's already kept."""
 
 import sqlite3
@@ -10,7 +10,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import UTC, datetime
 
-from franki_reader import grammar, journal
+from franki_reader import corrections, grammar, journal
 from franki_reader.languages import Code
 from franki_reader.store import MAX_SESSION_SECONDS
 
@@ -194,8 +194,8 @@ def journal_misses(
 def correction_misses(
     conn: sqlite3.Connection, language: Code, start: datetime, end: datetime
 ) -> dict[str, list[JournalMisses]]:
-    """What Situations and Sentences corrected in [start, end) (corrections.py), by where it was made,
-    each counted as the journal's are."""
+    """What Situations, Sentences and One-minute talk corrected in [start, end) (corrections.py), by
+    where it was made, each counted as the journal's are."""
     window = (language, start.isoformat(), end.isoformat())
     return {
         source: _by_kind(
@@ -205,7 +205,7 @@ def correction_misses(
                 (source, *window),
             )
         )
-        for source in ("situations", "sentences")
+        for source in corrections.SOURCES
     }
 
 

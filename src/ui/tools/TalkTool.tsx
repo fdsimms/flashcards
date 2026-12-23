@@ -1,0 +1,108 @@
+import React, { useRef, useState } from 'react';
+import { Alert, ScrollView, View } from 'react-native';
+import { failureText } from '../../core/failure';
+import { onlyHesitation } from '../../reader/hesitation';
+import { LANGUAGES } from '../../reader/languages';
+import { anotherTopicAsks, TALK_MIN_SECONDS } from '../../reader/talk';
+import { haptic } from '../haptics';
+import { Button, Loading, Screen, Text } from '../kit';
+import { readable, space, type, useTheme } from '../theme';
+import { useDayStartsAt } from '../useDayStartsAt';
+import { useStudyDay } from '../useStudyDay';
+import type { ToolScreenProps } from './index';
+import { NeedsReadAndListen } from './NeedsReadAndListen';
+import { TalkAfter } from './TalkAfter';
+import { TalkBefore, TalkStart } from './TalkBefore';
+import { TalkChecking, TalkClock, TalkQuestions, TalkWave } from './TalkParts';
+import { ToolScreen, useToolLanguage } from './ToolScreen';
+import { remove, useTalkMic, type TalkHeard } from './useTalkMic';
+import { useTalks } from './useTalks';
+
+const NOTHING = () => undefined;
+
+/**
+ * One-minute talk (src/reader/talk.ts): one topic, talked about for a minute on three different days, with at most
+ * two things to fix in between, and once more six weeks later. The words are shown only as corrections once the
+ * minute is over, and a pause never ends it (useTalkMic.ts). The recordings stay on the phone; the words go to
+ * Read & Listen's server to be counted and corrected. One talk a day in each language. Nothing grades a card.
+ */
+export function TalkTool({ tool, repo, readerApi, params, onClose }: ToolScreenProps) {
+  const c = useTheme();
+  const [language, setLanguage] = useToolLanguage(tool, params.language);
+  const today = useStudyDay(useDayStartsAt(repo));
+  const talks = useTalks(readerApi, language, today);
+  const [problem, setProblem] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  // The day it was started on, which is the day it's for: one started just before the study day ends finishes after it.
+  const day = useRef(today);
+
+  const keep = async (heard: TalkHeard) => {
+    if (heard.seconds < TALK_MIN_SECONDS || onlyHesitation(heard.text)) {
+      remove(heard.parts.map((p) => p.uri));
+      setProblem(heard.seconds < TALK_MIN_SECONDS
+        ? `That was under ${TALK_MIN_SECONDS} seconds, so it doesn't count as a day. Start again when you're ready.`
+        : "Didn't hear any words, so it doesn't count as a day. Hold the phone a little closer and start again.");
+      return;
+    }
+    setSaving(true);
+    try {
+      await talks.keep(heard, day.current);
+      haptic.success();
+    } catch (e) {
+      setProblem(failureText(e, { what: "Couldn't save this talk.", next: "Start again when you're ready." }));
+    } finally {
+      setSaving(false);
+    }
+  };
+  const mic = useTalkMic({ speech: LANGUAGES[language].speech, onDone: (heard) => void keep(heard), onProblem: setProblem });
+  const { now } = talks;
+
+  const another = () => {
+    const change = () => {
+      setProblem(null);
+      talks.anotherTopic().catch((e) => Alert.alert("Couldn't change the topic", failureText(e, { next: 'Try again.' })));
+    };
+    const asks = now && anotherTopicAsks(now);
+    if (!asks) { change(); return; }
+    Alert.alert(asks.title, asks.body, [{ text: 'Cancel', style: 'cancel' }, { text: 'Another topic', style: 'destructive', onPress: change }]);
+  };
+
+  if (now && mic.phase !== 'idle') {
+    return (
+      <Screen title={tool.title} largeTitle={false} lockGesture footer={<Button variant="secondary" label="Stop" disabled={mic.phase !== 'talking'} onPress={mic.stop} />}>
+        <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, padding: space.l, gap: space.xl }}>
+          <Text accessibilityRole="header" style={{ ...type.title, color: c.text, textAlign: 'center' }}>{now.topic.title}</Text>
+          <TalkClock left={mic.left} running={mic.phase === 'talking'} />
+          <TalkWave levels={mic.levels} />
+          <TalkQuestions questions={now.topic.questions} />
+        </ScrollView>
+      </Screen>
+    );
+  }
+
+  const done = now?.done;
+  const footer = !readerApi || !now ? <View />
+    : done ? <Button label="Done" onPress={onClose} />
+      : <TalkStart canHear={mic.available} busy={saving} onStart={() => { setProblem(null); day.current = today; mic.start(); }} onAnother={another} />;
+  return (
+    <ToolScreen
+      tool={tool}
+      language={language}
+      onLanguage={(l) => { setProblem(null); setLanguage(l); }}
+      shown={false}
+      onRandomize={NOTHING}
+      onShow={NOTHING}
+      onMark={NOTHING}
+      footer={footer}
+    >
+      {!readerApi ? <NeedsReadAndListen name={tool.title} body="It counts your words and picks what to fix, using Read & Listen's server. Your recordings stay on this iPhone." />
+        : !now ? <Loading />
+          : done ? <TalkAfter now={now} done={done} language={language} checking={talks.checking} failed={talks.failed} onRetry={() => void talks.check()} repo={repo} readerApi={readerApi} />
+            : (
+              <TalkBefore now={now} today={today} language={language} problem={problem}>
+                {talks.unchecked ? <TalkChecking what="Checking what you said last time" checking={talks.checking} failed={talks.failed} onRetry={() => void talks.check()} /> : null}
+              </TalkBefore>
+            )}
+    </ToolScreen>
+  );
+}

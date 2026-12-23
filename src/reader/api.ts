@@ -304,7 +304,7 @@ export type SituationTurn = { line: string; english: string; words: Word[]; unkn
 export type SituationSetup = Schemas['SetupOut'];
 /** A phrase picked in a finished conversation, with all of it (reader/saidPhrase.ts). */
 export type SituationPhrase = Omit<Schemas['SituationPhraseIn'], 'simple' | 'in_language'>;
-/** A line corrected in Situations or Sentences and not said right since (server/reader corrections.py), which the next scene brings back. */
+/** A line corrected in Situations, Sentences or One-minute talk and not said right since (server/reader corrections.py), which the next scene brings back. */
 export type Correction = Schemas['CorrectionOut'];
 /** How one brought back went: said right, missed again, or never needed. */
 export type EarlierOutcome = { id: number; outcome: 'right' | 'missed' | 'unused' };
@@ -795,10 +795,12 @@ export type BookListItem = { id: number; title: string; author: string; chapters
 export type ChapterPreview = Schemas['ChapterPreviewOut'];
 /** A study week in a language (`GET /api/week`, the weekly review): time read, heard and spoken, and the grammar points and journal kinds missed most. */
 export type WeekSummary = Schemas['WeekOut'];
-/** Time spent speaking (`POST /api/speaking`): a Situations conversation, or an audio lesson's turns. `key` is its own id, so one sent twice is kept once. */
+/** Time spent speaking (`POST /api/speaking`): a Situations conversation, an audio lesson's turns, or a One-minute talk. `key` is its own id, so one sent twice is kept once. */
 export type SpeakingLog = Schemas['SpeakingIn'];
 /** Time a video or a podcast episode played (`POST /api/heard-media`), which counts as listening. `key` is its own id, so one sent twice is kept once. */
 export type HeardLog = Schemas['HeardMediaIn'];
+/** A One-minute talk's words, and at most two things to fix (`POST /api/talk`, talk.ts). */
+export type TalkCheck = Schemas['TalkOut'];
 /** The easy text waiting to be listened to in a language (`POST /api/ear-text`). */
 export type EarText = Schemas['EarTextOut'];
 /** Something gone wrong on the phone, as sent to the server (missSync.ts): `answeredAt` is when, as the phone has it. */
@@ -840,12 +842,12 @@ export type AudioSource = { uri: string; headers?: Record<string, string> };
 /**
  * The requests that write or check what the learner says about themselves, which carry Speaking about
  * yourself (`speaker`, src/core/speaker.ts; server/reader's speaker.py): lessons and their words,
- * crams, the note queue's Context sentences, Situations, and Claude's checks of what was written.
+ * crams, the note queue's Context sentences, Situations, One-minute talk, and Claude's checks of what was written.
  */
 export const SPEAKER_PATHS: ReadonlySet<string> = new Set([
   '/api/lessons', '/api/lessons/review', '/api/lessons/your-words', '/api/lessons/words',
   '/api/cram/themes', '/api/cram/phrases', '/api/note-queue',
-  '/api/situations/turn', '/api/situations/feedback', '/api/production/check', '/api/journal/check',
+  '/api/situations/turn', '/api/situations/feedback', '/api/talk', '/api/production/check', '/api/journal/check',
 ]);
 
 /** `body` with the learner's speaker, for a request in SPEAKER_PATHS once they've chosen; as it was otherwise. */
@@ -1294,7 +1296,7 @@ export function createApi(
     sentences: (language: Language, count: number) =>
       call<{ sentences: SentencePrompt[]; wait: SentenceWait | null }>('POST', '/api/sentences', { language, count }),
     // A take of the owner's (base64 WAV) scored against the text it should say. The take isn't kept.
-    // What the next scene brings back: lines corrected in Situations and Sentences and not said right since.
+    // What the next scene brings back: lines corrected in Situations, Sentences and One-minute talk and not said right since.
     corrections: (language: Language) => call<Schemas['CorrectionsOut']>('GET', `/api/corrections?language=${language}`).then((got) => got.corrections),
     situationScenes: (language: Language) => call<Schemas['ScenesOut']>('GET', `/api/situations/scene-list?language=${language}`).then((r) => r.scenes),
     // Before a scene the learner starts: who they're talking to, and where they are and why.
@@ -1304,6 +1306,9 @@ export function createApi(
     // One of their lines spoken slowly, recorded the first time: the clip's key for `situationAudio`, null if it couldn't be.
     situationSlow: (language: Language, gender: 'male' | 'female', line: string) => call<{ audio: string | null }>('POST', '/api/situations/slow', { language, gender, line }),
     situationFeedback: (conversation: SituationConversation) => call<SituationFeedback>('POST', '/api/situations/feedback', conversation),
+    // A One-minute talk as the phone heard it: its words, and with `fix` at most two things to say right next time.
+    // Claude is asked only for those, and the server keeps nothing of the talk but a corrected sentence.
+    checkTalk: (talk: { language: Language; topic: string; text: string; fix: boolean; particle?: 'khrap' | 'kha' }) => call<TalkCheck>('POST', '/api/talk', talk),
     // A phrase of a finished conversation explained, and Claude's answer to a question about it, as explainPhrase and
     // askPhrase do for a text's. The server keeps neither, so the whole conversation goes with each.
     explainSaid: (said: SituationPhrase, simple: boolean, inLanguage = false) =>

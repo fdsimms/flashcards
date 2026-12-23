@@ -16,7 +16,7 @@ import type { CorrectedVoice } from './useCorrectedVoice';
 const CORRECTED = { short: 'Corrected', spoken: 'the corrected line' };
 
 /**
- * One line of the owner's that Claude corrected, in How it went: what they said against it said right, with a
+ * One line of the owner's that Claude corrected, in How it went and after a One-minute talk: what they said against it said right, with a
  * play button beside it and its English under it (so the owner can tell whether it's what they were trying to
  * say), what Claude heard and why (`children`), then Yours, Compare and the microphone
  * (RecordYourself.tsx, as Review has them). Yours starts as what they said in the conversation (`take`); a line
@@ -24,7 +24,7 @@ const CORRECTED = { short: 'Corrected', spoken: 'the corrected line' };
  * sounded, and no recording leaves the phone.
  */
 export function CorrectedLine({ line, own, ownLabel, language, take, voice, children }: {
-  line: SituationFeedback['lines'][number];
+  line: Pick<SituationFeedback['lines'][number], 'index' | 'corrected' | 'corrected_english'>;
   own: string;
   /** The heading over what they said, in place of Yours. */
   ownLabel?: string;
