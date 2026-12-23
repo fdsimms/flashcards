@@ -496,6 +496,8 @@ export function cardDocument(
     colors?: { background: string; text: string; cloze: string };
     /** Sets the page in this font (the bundled files are at `base`, with a trailing slash); the system font leaves the deck's own. */
     font?: { id: AppFont; base: string };
+    /** The font for the side's Latin letters, when the learner chose one for the English on this language's cards. */
+    english?: { id: AppFont; base: string };
     /** The note's language as a speech tag (`speechLangFor`), for text whose script alone doesn't say: kanji in a Japanese deck. */
     language?: string;
     /** Settings, Thai text size: a side with Thai in it is set at this size and line height, over the deck's own. */
@@ -557,7 +559,7 @@ ${opts.dark ? `/* A deck's plain \`.card { background: white; color: black }\` (
    card in dark mode. \`body.card\` outranks \`.card\` but not a deck's own \`.nightMode .card\`, so a deck
    that styles night mode itself keeps its colors. */
 body.card { background: ${colors.background}; color: ${colors.text}; }` : ''}
-${opts.font ? cardFontCss(opts.font.id, opts.font.base) : ''}
+${cardFontCss(opts.font, opts.english)}
 </style>
 <script>${occlusionScript(occlusionPlan(html))}</script></head>
 <body class="card card${opts.ord + 1}${night}"><div id="qa" style="width:100%${math ? ';opacity:0' : ''}">${ttsButtons(soundButtons(holdMediaAutoplay(html)))}</div>
