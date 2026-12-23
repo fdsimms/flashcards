@@ -733,7 +733,7 @@ export function Reader({ api, playerHost, source, settings, onSettings, onPlayWo
             <PlayerBar playing={sounding} current={current} total={text.lines.length} skippable={paras !== null} onSkip={skip} onSeekLine={(i) => { const to = playableNear(text.lines, i); if (to !== null) playLine(to, true); }}
               rate={rate} slowOffered={slowOffered} repeat={repeat} played={played} loopText={loopText} breaking={breaking} silentLine={silentLine} onToggle={togglePlay} onRate={changeRate} onRepeat={cycleRepeat} onLoop={toggleLoop} onStartOver={startOver}
               rec={current !== null ? self : null}
-              pitch={<LinePitchLine api={api} rec={current !== null ? self : null} textId={text.id} line={current} speechLang={glossInfo(text.language).speech} hasAudio={current !== null && !!text.lines[current]?.audio} />} />
+              pitch={<LinePitchLine api={api} rec={current !== null ? self : null} textId={text.id} line={current} speechLang={glossInfo(text.language).speech} hasAudio={current !== null && !!text.lines[current]?.audio} realSpeaker={!!text.podcast} />} />
           ) : <Help>No audio for this text.</Help>}
         </>
       ) : undefined}

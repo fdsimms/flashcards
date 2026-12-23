@@ -7,10 +7,10 @@ import { radius, space, type, useTheme } from './theme';
 
 /**
  * The word tone check under Record yourself's pitch line (src/core/wordTone.ts): a Norwegian word's tone
- * in the tone dictionary (src/core/norwegianTones.ts), in the card's recording and in the take, tone 1 or
+ * in the tone dictionary (src/core/norwegianTones.ts), in the card's native speaker recording and in the take, tone 1 or
  * tone 2, and whether the take's matches. A guide, never a score or a rating.
  */
-export function WordToneCheck({ check }: { check: Check }) {
+export function WordToneCheck({ check, withRecording }: { check: Check; /** False where the take isn't compared with a recording, which leaves its row out. */ withRecording: boolean }) {
   const c = useTheme();
   const different = check.verdict === 'different';
   return (
@@ -21,11 +21,11 @@ export function WordToneCheck({ check }: { check: Check }) {
           <Text style={{ ...type.subhead, fontWeight: '600', color: c.text, flexShrink: 1 }}>{toneChip(check.dictionary)}</Text>
         </View>
       ) : null}
-      <Row label="Recording" tone={check.recording} />
+      {withRecording ? <Row label="Recording" tone={check.recording} /> : null}
       <Row label="You" tone={check.yours} />
       <Text style={{ ...type.footnote, fontWeight: '600', color: check.verdict === 'unclear' ? c.textSecondary : different ? c.danger : c.goodInk }}>{wordToneLabel(check)}</Text>
       <Text style={{ ...type.footnote, color: c.textSecondary }}>
-        A guide, not a score: these are East Norwegian's tones, as the recordings speak them. It never changes how a card is rated.
+        A guide, not a score: these are East Norwegian's tones. It never changes how a card is rated.
       </Text>
     </View>
   );

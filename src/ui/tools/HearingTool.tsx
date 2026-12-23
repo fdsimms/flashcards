@@ -4,7 +4,7 @@ import { View } from 'react-native';
 import { hasThai, japaneseFont, thaiTextStyle } from '../../core/script';
 import { readerLanguageOf } from '../../core/leechHint';
 import { drawHearing, HEARING, hearingPatterns, targetsFor, questionKey, ROUND_LENGTH, roundResults, soundById, soundOf, toneOf, validFocus, weakestSound, TONE_SET, type HearingAnswer, type HearingFocus, type HearingLanguage, type HearingQuestion, type HearingSet, type HearingWord, type SoundResult } from '../../tools/hearing';
-import { YOUR_WORDS, yourToneSets } from '../../tools/norwegian/hearing';
+import { toneSets } from '../../tools/norwegian/hearing';
 import { TONE_NAMES, type Tone } from '../../tools/thai/script';
 import { loadNorwegianTones } from '../norwegianTonesFile';
 import { useLanguageFont } from '../AppFont';
@@ -52,21 +52,22 @@ export function HearingTool({ tool, repo, readerApi, params }: ToolScreenProps) 
   // Opened on a language and group (Review's session end on Thai tones, a course unit's tools): those, until another is chosen here.
   const [language, setLanguage] = useToolLanguage(tool, params.language);
   const opened = useMemo(() => tool.languages.find((l) => l === params.language), [tool.languages, params.language]);
-  // Norwegian's Your words: the deck's words, asked for their tone (src/tools/norwegian/hearing.ts).
-  const [yours, setYours] = useState<{ language: string; sets: HearingSet[] } | null>(null);
+  // Norwegian's tones are asked from the deck's native speaker recordings (src/tools/norwegian/hearing.ts).
+  const [own, setOwn] = useState<{ language: string; sets: HearingSet[] } | null>(null);
   useEffect(() => {
-    if (language !== 'nb' || yours?.language === language) return;
+    if (language !== 'nb' || own?.language === language) return;
     let live = true;
     Promise.all([repo.listNotes(), loadNorwegianTones()]).then(([notes, tones]) => {
-      if (live) setYours({ language, sets: tones ? yourToneSets(notes.filter((n) => readerLanguageOf(n) === 'nb'), tones) : [] });
-    }, () => undefined);
+      if (live) setOwn({ language, sets: tones ? toneSets(notes.filter((n) => readerLanguageOf(n) === 'nb'), tones) : [] });
+    }, () => { if (live) setOwn({ language, sets: [] }); });
     return () => { live = false; };
   }, [language, repo]); // eslint-disable-line react-hooks/exhaustive-deps
+  const loaded = language !== 'nb' || own?.language === language;
   const def = useMemo(() => {
     const base = HEARING[language] as HearingLanguage;
-    const sets = yours?.language === language ? yours.sets : [];
-    return sets.length ? { ...base, groups: [...base.groups, { id: YOUR_WORDS, label: 'Your words' }], sets: [...base.sets, ...sets] } : base;
-  }, [language, yours]);
+    const sets = own?.language === language ? own.sets : [];
+    return sets.length ? { ...base, sets: [...base.sets, ...sets] } : base;
+  }, [language, own]);
   const [groups, setGroups] = useToolPref('hearingGroups');
   // A focus not saved as the language's choice: the group Review opened on, or one sound from a
   // round's results. Cleared by choosing sounds in the menu or another language.
@@ -113,11 +114,11 @@ export function HearingTool({ tool, repo, readerApi, params }: ToolScreenProps) 
   };
   // A new round whenever the language or what's practiced changes, once the voices are known.
   useEffect(() => {
-    if (!audio.ready) return;
+    if (!audio.ready || !loaded) return;
     setAnswers([]);
     setResults(null);
     ask(undefined);
-  }, [scope, audio.ready]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [scope, audio.ready, loaded]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const rightTone = target && set?.sound === TONE_SET ? toneOf(target) : undefined;
   // A tone as said after an answer: Thai's by its name, else the language's own (Tone 2).
@@ -159,7 +160,7 @@ export function HearingTool({ tool, repo, readerApi, params }: ToolScreenProps) 
   const answered = !!picked;
   const right = !!picked && (question?.kind === 'tone' ? picked.choice === rightTone : picked.choice === question?.target);
   const sound = set && target ? soundById(def, soundOf(set, target)) : undefined;
-  const line = voiceLine(heard);
+  const line = heard?.kind === 'none' && target?.file ? "Couldn't play this word's recording. Skip it to go on." : voiceLine(heard);
 
   const menu = [
     <Stack.Toolbar.Menu key="sounds" inline title="Sounds">
@@ -253,7 +254,14 @@ export function HearingTool({ tool, repo, readerApi, params }: ToolScreenProps) 
             : <Button variant="secondary" label="I don't know" onPress={() => choose(null)} />}
       </View>
     );
-  } else if (audio.ready) {
+  } else if (audio.ready && loaded && language === 'nb' && focus.kind === 'group' && focus.id === 'tones') {
+    body = (
+      <View style={{ padding: space.l }}>
+        <EmptyState icon="waveform" title="No tone recordings yet" body="Tone questions play native speaker recordings from your Norwegian cards. Get them in Deck options, Native recordings. Or choose other sounds in the menu." />
+      </View>
+    );
+    footer = <View />;
+  } else if (audio.ready && loaded) {
     // Nothing to ask: the sounds chosen are ones only Azure's recordings can say.
     body = (
       <View style={{ padding: space.l }}>

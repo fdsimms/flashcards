@@ -133,7 +133,7 @@ export function useHearingAudio(repo: Repo, api: Api | null, language: Language,
     const mine = ++latest.current;
     await stopSpeechIfRunning();
     player.current?.pause();
-    // A word from the deck (Norwegian's Your words) plays its card's own recording.
+    // A word from the deck (Norwegian's tones) plays its card's own recording, and no other voice.
     const own = word.file ? mediaFileUri(word.file) : undefined;
     if (own) {
       await wake();
@@ -148,6 +148,7 @@ export function useHearingAudio(repo: Repo, api: Api | null, language: Language,
       player.current.play();
       return { kind: 'voice', index: 0, of: 1 };
     }
+    if (word.file) return { kind: 'none' };
     if (list?.length) {
       const index = ((turn % list.length) + list.length) % list.length;
       let file: File | undefined;
