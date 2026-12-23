@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type RefObject } from 'react';
 import { Keyboard, LayoutAnimation, Platform } from 'react-native';
 import { space } from './theme';
 
@@ -10,12 +10,15 @@ import { space } from './theme';
  * animation for a screen where the keyboard comes up on every question and the full slide reads as slow.
  * `animate: false` skips the animation and applies the padding in one frame: on a plain View under the native
  * stack, a button under the animated footer didn't receive its first tap (WaniKani's Check).
+ * `reserved`: a height the screen already laid out before the keyboard showed (`useReservedKeyboard`). A keyboard
+ * that comes up to it changes nothing, so no animation is set up to catch some other change.
  */
-export function useKeyboardInset(maxDuration?: number, animate = true) {
+export function useKeyboardInset(maxDuration?: number, animate = true, reserved?: RefObject<number>) {
   const [inset, setInset] = useState(0);
   useEffect(() => {
     const move = (height: number, duration: number) => {
-      if (animate && Platform.OS === 'ios' && duration > 0) {
+      const laidOut = !!reserved?.current && Math.abs(height - reserved.current) < 1;
+      if (animate && !laidOut && Platform.OS === 'ios' && duration > 0) {
         LayoutAnimation.configureNext({ duration: maxDuration ? Math.min(duration, maxDuration) : duration, update: { type: LayoutAnimation.Types.keyboard } });
       }
       setInset(height);
@@ -23,7 +26,7 @@ export function useKeyboardInset(maxDuration?: number, animate = true) {
     const show = Keyboard.addListener('keyboardWillShow', (e) => move(e.endCoordinates.height, e.duration));
     const hide = Keyboard.addListener('keyboardWillHide', (e) => move(0, e.duration));
     return () => { show.remove(); hide.remove(); };
-  }, [maxDuration, animate]);
+  }, [maxDuration, animate, reserved]);
   return inset;
 }
 

@@ -1,6 +1,7 @@
 import { speechLangFor, isOmnilanguage } from './cards';
 import { studyDayKey, studyDayStart } from './day';
 import { inheritedSetting, isInDeck } from './deckTree';
+import { isKana } from './kana';
 import { examplesOf } from './examples';
 import { grammarPointForForms, type GrammarPointInfo } from './grammar';
 import { elidesBefore } from './gender';
@@ -947,4 +948,19 @@ export function againPrompts(missed: FormPrompt[], random: () => number = Math.r
     }
     return { ...p, choices };
   });
+}
+
+/**
+ * The kana reading of the answer a drill shows (`answers[0]`), where it has kanji. A Japanese Forms line lists every
+ * written spelling, then each one's reading in the same order (server/reader conjugation.py), so it is the first answer
+ * that is all kana.
+ */
+export function answerReading(answers: readonly string[]): string | undefined {
+  return /\p{Script=Han}/u.test(answers[0] ?? '') ? answers.find(isKana) : undefined;
+}
+
+/** The accepted answers besides the one shown and its reading, for "Also right". */
+export function otherAnswers(answers: readonly string[]): string[] {
+  const reading = answerReading(answers);
+  return answers.slice(1).filter((a) => a !== reading);
 }
