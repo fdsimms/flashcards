@@ -39,12 +39,13 @@ type Lines = { take: string; recording: Line_ | null; yours: Line_ | null } | { 
  * Record yourself's pitch line (src/core/pitch.ts): once a take is made, its pitch drawn over the
  * card recording's, each around its own speaker's middle pitch. Worked out on the phone; the take
  * isn't sent anywhere, and nothing scores it. `caption` is a Thai word's tones from its romanization,
- * and `syllables` its syllables for the tone check under the chart (src/core/toneCheck.ts); `morae` is
+ * and `roman` that romanization, whose syllables the tone check under the chart takes (src/core/toneCheck.ts;
+ * its boxes name the tones, so the caption is then the word alone); `morae` is
  * a Japanese word's, for the pitch accent check (src/core/pitchAccent.ts); `wordTone` a Norwegian word's
  * tones in the tone dictionary, for the word tone check (src/core/wordTone.ts).
  * Nothing shows in a build without modules/audio-samples, or while a take is being measured.
  */
-export function PitchLine({ takeUri, recordingUri, caption, syllables, morae, accents, wordTone }: { takeUri: string; recordingUri: string; caption?: string | null; syllables?: readonly string[]; morae?: readonly string[]; /** The word's accents from the accent dictionary, for the accent check's Dictionary row. */ accents?: readonly number[]; /** A Norwegian word of two syllables or more gets the word tone check: its tones in the tone dictionary (none when it isn't there). */ wordTone?: readonly WordTone[] }) {
+export function PitchLine({ takeUri, recordingUri, caption, roman, morae, accents, wordTone }: { takeUri: string; recordingUri: string; caption?: string | null; roman?: string; morae?: readonly string[]; /** The word's accents from the accent dictionary, for the accent check's Dictionary row. */ accents?: readonly number[]; /** A Norwegian word of two syllables or more gets the word tone check: its tones in the tone dictionary (none when it isn't there). */ wordTone?: readonly WordTone[] }) {
   const c = useTheme();
   const [lines, setLines] = useState<Lines | null>(null);
 
@@ -78,6 +79,8 @@ export function PitchLine({ takeUri, recordingUri, caption, syllables, morae, ac
     );
   }
 
+  const checks = lines.recording && roman ? toneCheck(lines.recording, lines.yours, thaiSyllables(roman)) : [];
+  const shown = checks.length ? roman : caption;
   const range = pitchRange(lines.recording, lines.yours);
   const grid = [HEIGHT / 4, HEIGHT / 2, (HEIGHT * 3) / 4];
   return (
@@ -94,9 +97,9 @@ export function PitchLine({ takeUri, recordingUri, caption, syllables, morae, ac
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.m }}>
         {lines.recording ? <Key color={c.accent} label="Recording" /> : <Text style={{ ...type.footnote, color: c.textSecondary }}>{"The recording's pitch couldn't be read."}</Text>}
         <Key color={c.countNew} label="Yours" dashed />
-        {caption ? <Text style={{ ...type.footnote, color: c.textSecondary }}>{caption}</Text> : null}
+        {shown ? <Text style={{ ...type.footnote, color: c.textSecondary }}>{shown}</Text> : null}
       </View>
-      {lines.recording && syllables?.length ? <ToneCheck checks={toneCheck(lines.recording, lines.yours, syllables)} /> : null}
+      <ToneCheck checks={checks} />
       {wordTone && (lines.recording || wordTone.length) ? <WordToneCheck check={wordToneCheck(lines.recording, lines.yours, wordTone)} /> : null}
       {lines.recording && morae?.length ? <AccentCheck check={accentCheck(lines.recording, lines.yours, morae)} dictionary={accents} /> : null}
     </View>
@@ -136,5 +139,5 @@ export function ReviewPitchLine({ rec, recordingUri, speechLang, note }: {
   const japanese = speechLang?.toLowerCase().startsWith('ja') && note ? accentReading(note) : [];
   const accents = japanese.length && note && dictionary ? accentsOf(dictionary, htmlToText(note.fields.Entry ?? ''), japanese.join('')) : [];
   const wordTone = isNorwegian(speechLang) && note && hasWordTone(note) ? (tones ? tonesOf(tones, htmlToText(note.fields.Entry ?? '')) : []) : undefined;
-  return <PitchLine takeUri={rec.takeUri} recordingUri={recordingUri} caption={caption} syllables={roman ? thaiSyllables(roman) : undefined} morae={japanese.length ? japanese : undefined} accents={accents} wordTone={wordTone} />;
+  return <PitchLine takeUri={rec.takeUri} recordingUri={recordingUri} caption={caption} roman={roman || undefined} morae={japanese.length ? japanese : undefined} accents={accents} wordTone={wordTone} />;
 }

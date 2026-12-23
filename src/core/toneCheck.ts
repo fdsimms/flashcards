@@ -1,30 +1,29 @@
 // The tone check under Record yourself's pitch line (docs/read-and-listen/architecture.md, Speaking,
-// "Tone check"): for a Thai word, each syllable's tone shape in the card's recording and in the
-// take, and whether they match. It compares the take with the recording, not with a textbook shape,
-// since real speech bends tones (a final syllable's high tone often rises; a falling one can start
-// level). A guide and never a score, and never a rating: nothing here reaches a card. It reads the
-// lines pitch.ts already drew, so nothing new is measured or sent. Pure, so it's tested.
+// "Tone check"): for a Thai word, each syllable's tone as the romanization writes it, and whether
+// the take's line runs close to the card recording's there. It compares the two lines and never names
+// a shape heard in either: a name has a cutoff, so two near-identical lines got two different names,
+// and a level read against one short word's middle called a mid tone high. A guide and never a score,
+// and never a rating: nothing here reaches a card. It reads the lines pitch.ts already drew, so
+// nothing new is measured or sent. Pure, so it's tested.
 import type { PitchLine, PitchPoint } from './pitch';
-import { toneSpans } from './toneColors';
-
-/** A syllable's shape: Thai's five tones as a pitch line looks, around the speaker's own middle. */
-export type ToneShape = 'mid' | 'low' | 'high' | 'falling' | 'rising';
+import { toneOf, toneSpans, type Tone } from './toneColors';
 
 export type SyllableCheck = {
   syllable: string;
-  /** The recording's shape and the take's; null where too little pitch was heard to say. */
-  recording: ToneShape | null;
-  yours: ToneShape | null;
-  /** 'same', 'different', or 'unclear' when either couldn't be read. */
-  verdict: 'same' | 'different' | 'unclear';
+  /** The syllable's tone, from its tone mark; none is mid. */
+  tone: Tone | 'mid';
+  /** 'close', 'different', or 'unclear' when either line has too little voice there. */
+  verdict: 'close' | 'different' | 'unclear';
 };
 
-/** Fewer voiced points than this in a syllable (60 ms) is too little to name a shape. */
+/** Fewer voiced points than this in a syllable (60 ms) is too little to compare. */
 const MIN_POINTS = 6;
-/** A rise or fall of more than this many semitones across a syllable is a contour, not a level tone. */
-const CONTOUR = 2;
-/** A level syllable this far above or below the speaker's middle is high or low, not mid. */
-const LEVEL = 1.5;
+/** How many points each syllable is compared at, however long it was said. */
+const SAMPLES = 20;
+/** Lines further apart than this (root mean square, in semitones) across a syllable are different. */
+const DIFFERENT = 1.5;
+/** The most the take's range is stretched or shrunk to meet the recording's: a voice that moves half as far still counts. */
+const MAX_GAIN = 2;
 
 type Run = { t: number; semitones: number }[];
 
@@ -55,33 +54,44 @@ export function syllableStretches(line: PitchLine, count: number): Run[] {
 
 const mean = (xs: number[]): number => xs.reduce((a, b) => a + b, 0) / xs.length;
 
-/** A syllable's shape from its pitch, or null for too little voice to say. */
-export function shapeOf(run: Run): ToneShape | null {
-  if (run.length < MIN_POINTS) return null;
-  const quarter = Math.max(2, Math.floor(run.length / 4));
-  const start = mean(run.slice(0, quarter).map((p) => p.semitones));
-  const end = mean(run.slice(-quarter).map((p) => p.semitones));
-  const values = run.map((p) => p.semitones);
-  const lowest = Math.min(...values);
-  const lowAt = values.indexOf(lowest) / (values.length - 1);
-  const rise = end - start;
-  // Thai's rising tone dips first, so a syllable that dips in its middle and ends well above that dip rises too.
-  if (rise > CONTOUR || (end > start && end - lowest > CONTOUR && lowAt > 0.15 && lowAt < 0.85)) return 'rising';
-  if (rise < -CONTOUR) return 'falling';
-  const level = mean(run.map((p) => p.semitones));
-  if (level > LEVEL) return 'high';
-  if (level < -LEVEL) return 'low';
-  return 'mid';
+/** A syllable's pitch at `SAMPLES` even steps through it, or null for too little voice to say. */
+function sampled(run: Run | undefined): number[] | null {
+  if (!run || run.length < MIN_POINTS) return null;
+  return Array.from({ length: SAMPLES }, (_, i) => {
+    const x = (i / (SAMPLES - 1)) * (run.length - 1);
+    const below = Math.floor(x);
+    const above = Math.min(below + 1, run.length - 1);
+    return run[below].semitones + (run[above].semitones - run[below].semitones) * (x - below);
+  });
 }
 
-/** Each syllable's shape in the recording and the take, and whether they match. */
+const spread = (xs: number[]): number => {
+  const middle = mean(xs);
+  return Math.sqrt(mean(xs.map((x) => (x - middle) ** 2)));
+};
+
+/**
+ * Each syllable's tone, and whether the take runs close to the recording there. The take is first
+ * moved and stretched to the recording's level and range, once for the whole word, so a voice that
+ * sits or moves differently isn't a miss, while one syllable out of step with the others still is.
+ */
 export function toneCheck(recording: PitchLine, yours: PitchLine, syllables: readonly string[]): SyllableCheck[] {
   const theirs = syllableStretches(recording, syllables.length);
   const mine = syllableStretches(yours, syllables.length);
+  const pairs = syllables.map((_, i) => {
+    const a = sampled(theirs[i]);
+    const b = sampled(mine[i]);
+    return a && b ? { a, b } : null;
+  });
+  const a = pairs.flatMap((p) => p?.a ?? []);
+  const b = pairs.flatMap((p) => p?.b ?? []);
+  const moves = b.length ? spread(b) : 0;
+  const gain = moves > 0 ? Math.min(MAX_GAIN, Math.max(1 / MAX_GAIN, spread(a) / moves)) : 1;
+  const shift = a.length ? mean(a) - gain * mean(b) : 0;
   return syllables.map((syllable, i) => {
-    const a = theirs[i] ? shapeOf(theirs[i]) : null;
-    const b = mine[i] ? shapeOf(mine[i]) : null;
-    return { syllable, recording: a, yours: b, verdict: a === null || b === null ? 'unclear' : a === b ? 'same' : 'different' };
+    const pair = pairs[i];
+    const apart = pair ? Math.sqrt(mean(pair.a.map((x, j) => (x - (pair.b[j] * gain + shift)) ** 2))) : null;
+    return { syllable, tone: toneOf(syllable) ?? 'mid', verdict: apart === null ? 'unclear' : apart > DIFFERENT ? 'different' : 'close' };
   });
 }
 
@@ -92,14 +102,14 @@ export function thaiSyllables(roman: string): string[] {
     .filter((s) => /\p{L}/u.test(s));
 }
 
-/** How a shape is said: "Falling", "Low". */
-export const shapeName = (shape: ToneShape): string => shape[0].toUpperCase() + shape.slice(1);
+/** What a syllable's box says of the take. */
+export const toneVerdict: Record<SyllableCheck['verdict'], string> = {
+  close: 'Close to the recording',
+  different: 'Different from the recording',
+  unclear: 'Pitch not clear enough to say',
+};
 
-/** The checks in one sentence for VoiceOver: "mâi: falling, yours falling, the same. mài: low, yours mid, different." */
+/** The checks in one sentence for VoiceOver: "jon, mid tone: close to the recording". */
 export function toneCheckLabel(checks: readonly SyllableCheck[]): string {
-  return checks
-    .map((c) => (c.verdict === 'unclear'
-      ? `${c.syllable}: the pitch wasn't clear enough to say`
-      : `${c.syllable}: ${c.recording}, yours ${c.yours}, ${c.verdict === 'same' ? 'the same' : 'different'}`))
-    .join('. ');
+  return checks.map((c) => `${c.syllable}, ${c.tone} tone: ${toneVerdict[c.verdict].toLowerCase()}`).join('. ');
 }
