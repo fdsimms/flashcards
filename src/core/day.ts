@@ -56,3 +56,9 @@ export function dayKeyOf(date: Date): string {
 export function studyDayKey(date: Date, dayStartsAtHour: number): string {
   return dayKeyOf(studyDayStart(date, dayStartsAtHour));
 }
+
+/** The study day `date` belongs to as a day count, one more each study day. From the calendar date, so a clock change never repeats or skips one. */
+export function studyDayNumber(date: Date, dayStartsAtHour: number): number {
+  const start = studyDayStart(date, dayStartsAtHour);
+  return Date.UTC(start.getFullYear(), start.getMonth(), start.getDate()) / 86_400_000;
+}

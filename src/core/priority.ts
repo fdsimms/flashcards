@@ -19,8 +19,8 @@ export const MAX_PRIORITY_DAYS = 365;
 /**
  * The words a skill's drills need (src/tools/skillWords.ts) are tagged with this and come first without
  * any setting: a skill can't be answered on words never studied, so some of them are guaranteed a place
- * in each day's new cards. Their share is `SKILL_WORDS_PERCENT` of the room the limits leave, at least
- * one card, and like any boost it never adds cards beyond the daily limit.
+ * among the new cards. Their share is `SKILL_WORDS_PERCENT` of the day's new cards (`shareOfDay`), and like any
+ * boost it never adds cards beyond the daily limit.
  */
 export const SKILL_WORDS_TAG = 'skill::words';
 /**
@@ -109,11 +109,21 @@ export function parsePriorityNumber(text: string, min: number, max: number): { v
   return { value: n };
 }
 
-/** How many of the new cards a deck lets in today may come first: `percent` of them, at least one. */
-export function boostCap(percent: number, room: number): number {
-  if (!Number.isFinite(room)) return Number.POSITIVE_INFINITY;
-  return Math.max(1, Math.ceil((percent / 100) * room));
+/**
+ * How many of a study day's `total` new cards a group with a share of `percent` gets that day. A share that isn't a whole
+ * number of cards comes out exact over the days (30% of 5 is 1 and 2 on alternate days) with nothing stored: `day`
+ * (`studyDayNumber`) says where in the run a day falls. Rounded up each day, the shares of a deck taking 5 new cards a day
+ * came to 2 drills, 2 number words and 1 other word. `phase`, in hundredths of a card, moves which days get the extra
+ * one, so two groups' don't all fall on the same day.
+ */
+export function shareOfDay(percent: number, total: number, day: number, phase: number): number {
+  if (!Number.isFinite(total)) return Number.POSITIVE_INFINITY;
+  const upTo = (d: number) => Math.floor((d * percent * total + phase) / 100);
+  return upTo(day + 1) - upTo(day);
 }
+
+/** `shareOfDay`'s phase for each group, spread evenly. */
+export const SHARE_PHASE = { drills: 0, tagged: 25, skill: 50, released: 75 } as const;
 
 export interface Boost {
   /** Notes whose new cards come first. */
@@ -131,7 +141,7 @@ export interface Boosts {
   tagged?: Boost;
   /** The words the skill drills are said with, and in a language with no course the ones a waiting grammar or sentence card could use. */
   skill?: Boost;
-  /** The course's words, and the ones its language's waiting grammar and sentence cards could use: all the room the others leave, and never less than one card. */
+  /** The course's words, and the ones its language's waiting grammar and sentence cards could use: all the room the others leave, and at least one card of a day that has two or more. */
   course?: Set<string>;
 }
 
@@ -202,7 +212,7 @@ export function planPriorityStamps(notes: Iterable<Note>, settings: Map<string, 
 }
 
 /**
- * The share of a day's new-card room that released reverse and listening cards may take ahead of other
+ * The share of a day's new cards that released reverse and listening cards may take ahead of other
  * new cards (`releasedReverseCards`). A cap while anything else new is waiting: the ones past it come last (`treeQueue`),
  * so a backlog of started words can't use every slot and keep new words out for weeks.
  */
@@ -213,31 +223,35 @@ export const RELEASED_FIRST_PERCENT = 50;
  * The queue gathers them ahead of other new cards (`TreeQueueInput.releasedFirst`), whatever the preset's
  * gather order or the tier or deck they sit in: a word met weeks ago should get its second card before
  * another new word does, and a small daily limit otherwise leaves it behind every earlier tier. A card
- * still held (`heldReverseCards`) is already out of the queue, so this needs no hold check.
+ * still held (`heldReverseCards`) is already out of the queue, so this needs no hold check. The ones first answered
+ * today (`startedToday`) stay in it, since they have used some of the day's share.
  */
-export function releasedReverseCards(cards: readonly Card[], notes: Iterable<Note>): Set<string> {
+export function releasedReverseCards(cards: readonly Card[], notes: Iterable<Note>, startedToday: ReadonlySet<string>): Set<string> {
   const omni = new Set<string>();
   for (const n of notes) if (isOmnilanguage(n)) omni.add(n.id);
   const started = new Set<string>();
   for (const c of cards) if (c.kind === 'forward' && omni.has(c.noteId) && !c.suspended && !c.retired && c.sched.state !== 0) started.add(c.noteId);
   const out = new Set<string>();
   for (const c of cards) {
-    if ((c.kind === 'reverse' || c.kind === 'audio') && c.sched.state === 0 && started.has(c.noteId)) out.add(c.id);
+    if ((c.kind === 'reverse' || c.kind === 'audio') && (c.sched.state === 0 || startedToday.has(c.id)) && started.has(c.noteId)) out.add(c.id);
   }
   return out;
 }
 
 /**
- * The share of a day's new-card room that released drill cards (a grammar point, a sentence frame, the time) take
+ * The share of a day's new cards that released drill cards (a grammar point, a sentence frame, the time) take
  * ahead of every other new card (`newDrillCards`). A drill is released once the words it needs are known, a few at a
  * time, and is what puts those words to use. Behind the course's words, which may take the whole day, and the reverse
  * and listening cards after them, a released grammar card waited for months at ten new cards a day (seen in `npm run sim`).
  */
 export const DRILLS_FIRST_PERCENT = 30;
 
-/** The new drill cards of any skill (`isDrillNote`). One not released yet is suspended, so it's already out of the queue. */
-export function newDrillCards(cards: readonly Card[], notes: Iterable<Note>): Set<string> {
+/**
+ * The new drill cards of any skill (`isDrillNote`), with the ones first answered today (`startedToday`), which have used
+ * some of the day's share. One not released yet is suspended, so it's already out of the queue.
+ */
+export function newDrillCards(cards: readonly Card[], notes: Iterable<Note>, startedToday: ReadonlySet<string>): Set<string> {
   const drills = new Set<string>();
   for (const n of notes) if (isDrillNote(n)) drills.add(n.id);
-  return new Set(cards.filter((c) => c.sched.state === 0 && drills.has(c.noteId)).map((c) => c.id));
+  return new Set(cards.filter((c) => (c.sched.state === 0 || startedToday.has(c.id)) && drills.has(c.noteId)).map((c) => c.id));
 }

@@ -12,17 +12,18 @@ import { ankiToday, fnvHash } from '../src/core/order';
 import { boostFor } from '../src/core/priority';
 import { isSettled } from '../src/core/progress';
 import { answerCounts, siblingsToBury, type StudiedToday } from '../src/core/queue';
+import { cardAnswerParams } from '../src/core/cardParams';
 import { newSchedState, paramsForDeck, review, type RatingValue } from '../src/core/scheduler';
 import { bumpStudied } from '../src/core/session';
 import { afterAnswer, comesBackToday, presentSession, sessionOf } from '../src/core/sessionQueue';
-import { answerParams, isSkillNote, SKILL_COVERED_TAG } from '../src/core/skillTag';
+import { isSkillNote, SKILL_COVERED_TAG } from '../src/core/skillTag';
 import type { Answer } from '../src/core/stats';
 import type { Card, DeckParams, DeckSettings, Note, ReviewLogEntry } from '../src/core/types';
 import type { Language } from '../src/reader/api';
 import { lowDecks, wordsToTick } from '../src/reader/newWords';
 import { COURSES, courseProgress, courseSuggestions, courseWordsIn, type CourseProgress } from '../src/tools/courses';
 import { planSkillRelease } from '../src/tools/skillRelease';
-import { drillCapped, drillOfTags, SKILL_NOTE_TYPE, skillDrafts, skillGroups, type SkillGroup } from '../src/tools/skills';
+import { drillOfTags, SKILL_NOTE_TYPE, skillDrafts, skillGroups, type SkillGroup } from '../src/tools/skills';
 import { slotWordsWanted } from '../src/tools/slotWords';
 import type { SimWord } from './wordList';
 
@@ -68,6 +69,7 @@ export class Franki {
   readonly answers: Answer[] = [];
   private recent: ReviewLogEntry[] = [];
   private studied = new Map<string, StudiedToday>();
+  private startedToday = new Set<string>();
   private index: Map<string, Set<string>> | undefined;
   private made = 0;
   readonly added = new Set<string>();
@@ -129,6 +131,7 @@ export class Franki {
   /** A new study day: yesterday's counts are gone, and the skill cards' release runs as Review does when it opens. */
   startDay(now: Date): void {
     this.studied = new Map();
+    this.startedToday = new Set();
     const since = addCalendarDays(studyDayStart(now, H), -SEEN_LOOKBACK_DAYS).getTime();
     this.recent = this.recent.filter((r) => Date.parse(r.reviewedAt) >= since);
     this.releaseSkills(now);
@@ -151,11 +154,13 @@ export class Franki {
   }
 
   /** The daily goal's tuning, as the app does it on the first look at a study day. */
-  /** The day's goal, tuned. When its card offers to raise the review limit, the learner does, and it's tuned again with the new one. */
+  /** The day's goal, tuned. When its card offers to raise the review limit, or the limits of decks under this one, the learner does, and it's tuned again with the new ones. */
   tuneGoal(now: Date): number {
     const tuned = this.tuneOnce(now);
-    if (!tuned?.reviewLimit || this.setup.keepsReviewLimit) return this.newPerDay;
-    this.params.set(this.deck, { ...this.params.get(this.deck)!, reviewsPerDay: tuned.reviewLimit.raiseTo });
+    const { reviewLimit, subdeckLimits } = tuned ?? {};
+    if (reviewLimit && !this.setup.keepsReviewLimit) this.params.set(this.deck, { ...this.params.get(this.deck)!, reviewsPerDay: reviewLimit.raiseTo });
+    else if (subdeckLimits) for (const d of subdeckLimits.decks) this.params.set(d.deck, { ...this.params.get(d.deck)!, newPerDay: subdeckLimits.raiseTo });
+    else return this.newPerDay;
     this.tuneOnce(now);
     return this.newPerDay;
   }
@@ -166,7 +171,7 @@ export class Franki {
     const notes = [...this.notes.values()];
     const tuned = neverRaisedToday(settings.goalTuned, tune({
       deck: this.deck, goal: settings.dailyGoal, unit: 'minutes', fit: 'ceiling', answers: this.answers, notes, cards: this.cardList, params: this.params,
-      collection: COLLECTION, studied: this.studied, settings: this.settings, maintained: () => false, held: heldNow(this.cardList, this.holds(now)), now,
+      collection: COLLECTION, studied: this.studied, startedToday: this.startedToday, settings: this.settings, maintained: () => false, held: heldNow(this.cardList, this.holds(now)), now,
     }));
     this.settings.set(this.deck, { ...settings, goalTuned: tuned });
     this.params.set(this.deck, { ...this.params.get(this.deck)!, newPerDay: tuned.value });
@@ -187,7 +192,7 @@ export class Franki {
     const cards = this.cardList;
     const course = this.setup.course ? courseWordsIn(notes, cards) : new Set<string>();
     return queueInput({
-      notes, cards, params: this.params, studied: this.studied, gateFor: () => undefined, ownLimitsFor: (d) => this.settings.get(d), collection: COLLECTION, now,
+      notes, cards, params: this.params, studied: this.studied, startedToday: this.startedToday, gateFor: () => undefined, ownLimitsFor: (d) => this.settings.get(d), collection: COLLECTION, now,
       maintained: () => false, held: heldNow(cards, holds), cramNew: undefined,
       boostFor: boostFor({ notes, settings: this.settings, now, slotWords: slotWordsWanted(notes, cards), courseWords: course }),
     });
@@ -258,13 +263,15 @@ export class Franki {
       const when = new Date(at.getTime() + seconds * 1000);
       const wasNew = card.sched.state === 0;
       if (wasNew) started++;
-      const params = answerParams(paramsForDeck(note.deck, this.params), note, !drillCapped(note.tags));
+      const params = cardAnswerParams(card, note, this.params);
       const seed = BigInt.asUintN(64, fnvHash(card.id) + BigInt(card.sched.reps));
       const balance = balancerFor(load, card, { preset: params?.presetId, seed, easyDays: params?.easyDays, buryReviews: !!params?.bury?.reviews, nextDayAt: nextStudyDayStart(when, H) });
       const result = review(card.sched, rating, when, params, { seed, dayStartsAtHour: H, balance });
       const updated: Card = { ...card, sched: result.sched, buriedAt: undefined };
       const siblings = siblingsToBury(card, this.cardsOf.get(note.id)!.map((id) => this.cards.get(id)!), params?.bury, when, H).map((s): Card => ({ ...s, buriedAt: when.toISOString() }));
-      this.studied = bumpStudied(this.studied, note.deck, answerCounts(card, when, H, false, isSkillNote(note)), 1);
+      const counts = answerCounts(card, when, H, false, isSkillNote(note));
+      this.studied = bumpStudied(this.studied, note.deck, counts, 1);
+      if (counts === 'new') this.startedToday.add(card.id);
       if (isSettled(updated)) this.settledOnce.add(updated.id);
       if (updated.sched.state === 2) recordAnswer(load, updated, params?.presetId, updated.sched.scheduledDays);
       const before = this.cardsOf.get(note.id)!.map((id) => this.cards.get(id)!);

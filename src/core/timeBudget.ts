@@ -1,6 +1,6 @@
 import { studyDayKey } from './day';
 import { isInDeck } from './deckTree';
-import { averagedDays, deckSeconds, deckSlice, goalLoad, heldByReviewLimit, MAX_DAILY_MINUTES, newCardCeiling, playDeck, type GoalBase, type GoalFit, type GoalResult, type GoalRun } from './dailyGoal';
+import { averagedDays, deckSeconds, deckSlice, goalLoad, heldByLimits, MAX_DAILY_MINUTES, newCardCeiling, playDeck, type GoalBase, type GoalFit, type GoalResult, type GoalRun } from './dailyGoal';
 import { passRate } from './forecast';
 import { skillCardIds } from './skillTag';
 import type { Answer } from './stats';
@@ -172,11 +172,11 @@ export function* tuneBudgetSteps(input: BudgetInput): Generator<void, Map<string
     const averaged = budget.fit === 'average' ? { fit: budget.fit, averagedDays: averagedDays(together(each, (r) => r.introduced)) } : {};
     for (const m of members) {
       const r = each.get(m.deck)!;
-      const reviewLimit = over ? undefined : yield* heldByReviewLimit({ base: m.base, deck: m.deck, rate: m.rate, seconds: m.seconds, goal: total, newPerDay: limitAt(m, lambda), run: r });
+      const held = over ? {} : yield* heldByLimits({ base: m.base, deck: m.deck, rate: m.rate, seconds: m.seconds, goal: total, newPerDay: limitAt(m, lambda), run: r });
       results.set(m.deck, {
         unit: 'minutes', ...averaged, seconds: m.seconds, budget: key, day: studyDayKey(now, h), goal: total, value: limitAt(m, lambda),
         newToday: r.newToday, loads: r.loads.map((v) => Math.round(v * 10) / 10), ...(r.cardLoads ? { cardLoads: r.cardLoads } : {}), over,
-        ...(reviewLimit ? { reviewLimit } : {}),
+        ...held,
         ...(input.maintained(m.deck) ? { maintained: true as const } : {}),
       });
     }

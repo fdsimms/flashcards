@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ScrollView, View } from 'react-native';
-import { goalTarget, type GoalFit, type GoalResult, meanLoad, reviewLimitHold } from '../core/dailyGoal';
+import { goalTarget, type GoalFit, type GoalResult, limitHold, type LimitHold, meanLoad } from '../core/dailyGoal';
 import type { DeckRow } from '../core/deckTree';
 import { failureText } from '../core/failure';
 import { BUDGET_LEVELS, BUDGET_WEIGHTS, budgetCandidates, budgetCardLoads, budgetKey, budgetLoads, DEFAULT_BUDGET_LEVEL, DEFAULT_BUDGET_MINUTES, levelOf, parseBudgetMinutes, type BudgetLevel, type TimeBudget as Budget } from '../core/timeBudget';
@@ -10,8 +10,8 @@ import type { Repo } from '../db/repo';
 import { Outcome } from './DeckDailyGoal';
 import { Card, ErrorNote, Group, Help, Loading, NavRow, Screen, Section, SECTION_GAP, Segments, SwitchRow, Text, TextButton } from './kit';
 import { HoldStrip } from './HoldUndo';
-import { raiseReviewLimit } from './raiseReviewLimit';
-import { ReviewLimitNotice } from './ReviewLimitNotice';
+import { LimitNotice } from './LimitNotice';
+import { raiseLimit } from './raiseLimit';
 import { NumberRow, PickerRow } from './SettingRows';
 import { readable, space, type, useTheme } from './theme';
 import { addToBudget, removeFromBudget, setBudgetFit, setBudgetLevel, setBudgetMinutes, turnBudgetOff, turnBudgetOn } from './timeBudget';
@@ -29,8 +29,8 @@ const deckName = (deck: string) => deck.split('::').pop() ?? deck;
  * Settings, Decks and cards, Daily time budget (src/core/timeBudget.ts): one total of minutes a day across the
  * decks in it. Reviews come first; what is left goes to new cards, shared by each deck's weight. Every change
  * is made through `src/ui/timeBudget.ts`, which tunes the decks together afterward, and this screen reads
- * the result back. `decks` is the deck list, for the decks that could be added. A deck whose own review limit
- * holds its new cards back says so in its row, with a button that raises it.
+ * the result back. `decks` is the deck list, for the decks that could be added. A deck whose own limits
+ * hold its new cards back says so in its row, with a button that raises it.
  */
 export function TimeBudget({ repo, undo, decks, onChanged }: { repo: Repo & AnkiLink; undo: UndoState; decks: DeckRow[]; onChanged: () => void }) {
   const c = useTheme();
@@ -61,7 +61,7 @@ export function TimeBudget({ repo, undo, decks, onChanged }: { repo: Repo & Anki
   }, [repo, attempt, undo.version]);
 
   // A change goes through the budget's own queue, which tunes the decks together, then the screen and the deck list read back.
-  // `what` is empty for a job whose own failure says it (`raiseReviewLimit`).
+  // `what` is empty for a job whose own failure says it (`raiseLimit`).
   const run = (job: () => Promise<void>, what = "Couldn't change the daily time budget.") => {
     setBusy(true);
     setProblem(undefined);
@@ -70,7 +70,7 @@ export function TimeBudget({ repo, undo, decks, onChanged }: { repo: Repo & Anki
       .finally(() => { if (live.current) { setBusy(false); setAttempt((n) => n + 1); } onChanged(); });
   };
 
-  const raiseLimit = (deck: string, limit: number) => run(() => raiseReviewLimit(repo, deck, limit, (change) => undo.record(change, { strip: true })), '');
+  const raise = (deck: string, hold: LimitHold) => run(() => raiseLimit(repo, deck, hold, (change) => undo.record(change, { strip: true })), '');
 
   const commit = () => {
     if (!budget) return;
@@ -149,7 +149,7 @@ export function TimeBudget({ repo, undo, decks, onChanged }: { repo: Repo & Anki
                 {[...budget.decks].map(([deck, weight], i) => {
                   const t = settings.get(deck)?.goalTuned;
                   const mine = t && t.budget === budgetKey(budget, maintained) ? t : undefined;
-                  const hold = mine && !busy ? reviewLimitHold(deck, settings.get(deck), params) : undefined;
+                  const hold = mine && !busy ? limitHold(deck, settings, params) : undefined;
                   const average = mine ? Math.round(meanLoad(mine.loads, mine.averagedDays)) : undefined;
                   const cardsAverage = mine?.cardLoads?.length ? Math.round(meanLoad(mine.cardLoads, mine.averagedDays)) : undefined;
                   return (
@@ -162,7 +162,7 @@ export function TimeBudget({ repo, undo, decks, onChanged }: { repo: Repo & Anki
                         value={levelOf(weight)}
                         onChange={(level) => { if (BUDGET_WEIGHTS[level] !== weight) run(() => setBudgetLevel(repo, deck, level)); }}
                       />
-                      {hold ? <ReviewLimitNotice hold={hold} unit="minutes" budget row={deckName(deck)} onRaise={(limit) => raiseLimit(deck, limit)} /> : null}
+                      {hold ? <LimitNotice deck={deck} hold={hold} unit="minutes" budget row={deckName(deck)} onRaise={(h) => raise(deck, h)} /> : null}
                       <View style={{ paddingHorizontal: space.l, paddingBottom: space.s }}>
                         <TextButton label="Remove from the budget" onPress={() => run(() => removeFromBudget(repo, deck))} />
                       </View>

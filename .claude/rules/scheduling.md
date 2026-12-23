@@ -214,7 +214,7 @@ through `queueInput` (`partnerOf`), so the deck list and the review screen agree
 
 **A daily goal sets a deck's new cards, never its reviews** (`DeckSettings.dailyGoal`, Deck options;
 `src/core/dailyGoal.ts`): once each study day (`useDailyGoals`, or at once when the goal changes) the deck is
-played forward `GOAL_DAYS` with the Stats forecast at candidate values, and the largest daily new card limit that
+played forward `GOAL_DAYS` with the Stats forecast (each card by Review's own settings for it, `cardAnswerParams`) at candidate values, and the largest daily new card limit that
 keeps every day at or under the goal is set: the deck's own limit (Anki's "This deck", `saveDeckNewLimit`, so the
 other decks on its preset keep theirs), or Deck options' own limit for a deck with no preset (`goalTarget`). A goal
 the scheduled reviews already exceed sets new cards to none (`over`). **A goal and a progress gate are never on
@@ -232,24 +232,23 @@ card takes in all (its learning answers added up), everything else at the second
 review log (`answerTimes`; an answer with no time is left out). A review is timed per card per study day, its relearning
 answers added in, since a forecast day counts a card once; skill cards are timed apart from words (`deckSeconds`), a drill
 taking several times as long and being too few to move a shared average. A deck with under `MIN_TIMED_REVIEWS` timed reviews or
-`MIN_TIMED_NEW_CARDS` timed new cards takes the whole collection's average for that kind, then a default, and Deck options
-says which (`GoalSeconds.borrowed`, `guessed`), since a guess shown as a measurement is a number the learner can't trace.
+`MIN_TIMED_NEW_CARDS` timed new cards takes the whole collection's average for that kind (once `MIN_BORROWED` were timed), then
+a default, and Deck options says which (`GoalSeconds.borrowed`, `guessed`).
 Reviews are still never limited. A minutes goal is kept under its own config value (`frankiDailyGoalMinutes`), never as a
 unit beside the card count, so an older app or MCP that reads only `frankiDailyGoals` can't take 20 minutes for 20 cards;
 `setAnkiDailyGoal` writes one and clears the other. Changing the unit starts the goal at that unit's default (a number
 typed for cards means nothing in minutes) and tunes again at once (`tunedToday` compares the unit).
-**A goal says when the deck's review limit is what holds new cards back** (`GoalResult.reviewLimit`, `heldByReviewLimit`): new
-cards count toward it, so Anki's 200 can stop a goal long before its minutes do. The month is played again at the limit the goal
-has time for, and it's said only when new cards would start at least `WORTH_RAISING` sooner. Its button (`raiseReviewLimit`) raises
-the limit for this deck only and tunes again as one change (`raiseReviewLimitRecorded`): both write the deck's row, so a tuning
-recorded apart would make Undo refuse the raise.
+**A goal says when a limit, not the goal, holds new cards back** (`heldByLimits`, `limitHold`): the deck's review limit, which new
+cards count toward, or else the new card limits of the decks under it (tiers at 1 a day each; never one at 0 or with a goal of its
+own). The month is played again with it raised, and it's said only when new cards would start at least `WORTH_RAISING` sooner. Its
+button (`raiseLimit`) raises it for those decks only and tunes again as one change (`raiseRecorded`): a tuning recorded apart would
+make Undo refuse the raise.
 **A goal holds every day to it, or their average** (`DeckSettings.goalFit`, `GoalFit`; Deck options' Every day / On average
-control). The search is the same and only the figure compared with the goal changes (`goalLoad`: the busiest of the `GOAL_DAYS`
+control). Only the figure compared with the goal changes (`goalLoad`: the busiest of the `GOAL_DAYS`
 days, or their mean). The mean is taken only while new cards are coming in (`averagedDays`: up to the last day starting half as
-many as the busiest, at least `MIN_AVERAGED_DAYS`): averaged over the whole window, a deck about to run out of new cards went
-far over its goal until it did, the empty days after making up the difference. Every day is the default, so no day of the month runs over, but one lumpy day can hold a deck to a few new
-cards while a typical day is far under the goal; On average gives that room back, and some days then run over, since reviews are
-never held back. The average is marked in its own config value (`frankiDailyGoalAverage`, deck id to 1; `dailyGoalAverageDecks`),
+many as the busiest, at least `MIN_AVERAGED_DAYS`), or the empty days after a deck runs out would let it go far over until then.
+Every day is the default, but one lumpy day can hold a deck to a few new cards while a typical day is far under the goal; On
+average gives that room back. The average is marked in its own config value (`frankiDailyGoalAverage`, deck id to 1; `dailyGoalAverageDecks`),
 so an older app or MCP that doesn't read it keeps the stricter goal, never a looser one, and `saveDeckSettings` writes it with the
 goal. Changing it tunes again at once (`tunedToday` compares the fit), and the MCP reports it as `fit`. The time budget has the same
 choice for its total (`TimeBudget.fit`, kept as `"fit": "average"` in `frankiTimeBudget`, left out for every day; it is in
@@ -298,12 +297,13 @@ A word not in the deck, suspended, retired or with no forward card never blocks,
 
 **Once released, a word's new reverse and listening cards are gathered first** (`releasedReverseCards`, `RELEASED_FIRST_PERCENT`
 in `src/core/priority.ts`; `TreeQueueInput.releasedFirst`): after Tagged cards first and ahead of every other new card, up to
-half of the day's new room, whatever the gather order or the tier a word sits in. Otherwise a started word's second card waits
+half of the day's new cards, whatever the gather order or the tier a word sits in. Otherwise a started word's second card waits
 behind every new word in the earlier tiers when the daily limit is small. Those past the cap come after every other new card,
-so a backlog of them can't use every slot. Reviews and the mix are untouched. **Before them, up to `DRILLS_FIRST_PERCENT` (30%) of the room goes to
+so a backlog of them can't use every slot. Reviews and the mix are untouched. **Before them, up to `DRILLS_FIRST_PERCENT` (30%) of them are
 grammar and sentence cards never answered** (`newDrillCards`, `TreeQueueInput.drillsFirst`), which otherwise waited weeks behind
 the course's words. Tagged cards, the skills' words (25%) and the course's words are each a group with its own share
-(`Boosts`): merged into one, the numbers took the course's room for weeks. Suggested words is offered by words left to start too
+(`Boosts`): merged into one, the numbers took the course's room for weeks. **A share is exact over the days** (`shareOfDay`) and
+counts what was started today (`startedToday`, required): rounded up from the room left, small goals and short sittings got only drills. Suggested words is offered by words left to start too
 (`DeckRow.unstarted`), since a backlog of second cards hides that the words ran out.
 
 **A cram moves due dates by itself, and only ever earlier** (`src/core/cram.ts`, Practice,

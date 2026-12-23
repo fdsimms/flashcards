@@ -4,7 +4,7 @@ import { DEFAULT_COLLECTION_SETTINGS } from '../../src/core/config';
 import { deckLimits, deckLineage, deckListTotals, withWaniKaniRow, deckRows, deckTree, earlierDeckToStudy, isInDeck, isTierDeck, nextDeckToStudy, queueInput, sameShownRow, shownDeckRows, todayDeckRows, treeQueue, untiered, type TreeQueueInput } from '../../src/core/deckTree';
 import { buildExport, type CollectionRows } from '../../src/anki/collection';
 import { maintainedDecks } from '../../src/core/maintaining';
-import { dueCounts, studiedToday } from '../../src/core/queue';
+import { dueCounts, introducedTodayCards, studiedToday } from '../../src/core/queue';
 import type { RevlogRow } from '../../src/core/stats';
 import type { Card } from '../../src/core/types';
 import { importAnkiJson } from '../../src/import/ankiJson';
@@ -173,7 +173,7 @@ describe('progress gate', () => {
     const cards = [...inProgress(5), ...newCards(40)];
     const notes = cards.map((c) => ({ id: c.noteId, deck: 'Thai', model: 'Basic', fields: { Front: c.noteId, Back: '' }, tags: [] }));
     const build = (cap: number) => queueInput({ cramNew: undefined, maintained: () => false, ownLimitsFor: () => undefined,
-      notes, cards, params: new Map([['Thai', params]]), studied: new Map(), gateFor: (d) => (d === 'Thai' ? cap : undefined),
+      notes, cards, params: new Map([['Thai', params]]), studied: new Map(), startedToday: new Set<string>(), gateFor: (d) => (d === 'Thai' ? cap : undefined),
       collection: { ...DEFAULT_COLLECTION_SETTINGS, dayStartsAtHour: H }, now: NOW,
     });
     expect(treeQueue('Thai', build(100)).fresh).toHaveLength(30);
@@ -251,7 +251,7 @@ describe('skill cards', () => {
   it("queueInput takes a deck's own limits when it has no preset, and the preset's over them", () => {
     const cards = newCards(30);
     const notes = cards.map((c) => ({ id: c.noteId, deck: 'Thai', model: '', fields: { Front: c.noteId, Back: '' }, tags: [] }));
-    const base = { cramNew: undefined, maintained: () => false, notes, cards, studied: new Map(), collection: { ...DEFAULT_COLLECTION_SETTINGS, dayStartsAtHour: H }, now: NOW };
+    const base = { cramNew: undefined, maintained: () => false, notes, cards, studied: new Map(), startedToday: new Set<string>(), collection: { ...DEFAULT_COLLECTION_SETTINGS, dayStartsAtHour: H }, now: NOW };
     const own = (d: string) => (d === 'Thai' ? { newPerDay: 5 } : undefined);
     expect(treeQueue('Thai', queueInput({ ...base, params: new Map(), ownLimitsFor: own })).fresh).toHaveLength(5);
     expect(deckRows(queueInput({ ...base, params: new Map(), ownLimitsFor: own })).find((r) => r.deck === 'Thai')!.newPerDay).toBe(5);
@@ -263,7 +263,7 @@ describe('skill cards', () => {
   it('queueInput marks the cards of notes tagged skill', () => {
     const cards = newCards(4);
     const notes = cards.map((c, i) => ({ id: c.noteId, deck: 'Thai', model: 'Basic', fields: { Front: c.noteId, Back: '' }, tags: i < 3 ? ['skill', 'skill::drill::time-hours'] : [] }));
-    const built = queueInput({ cramNew: undefined, maintained: () => false, ownLimitsFor: () => undefined, notes, cards, params: new Map(), studied: new Map(), collection: { ...DEFAULT_COLLECTION_SETTINGS, dayStartsAtHour: H }, now: NOW });
+    const built = queueInput({ cramNew: undefined, maintained: () => false, ownLimitsFor: () => undefined, notes, cards, params: new Map(), studied: new Map(), startedToday: new Set<string>(), collection: { ...DEFAULT_COLLECTION_SETTINGS, dayStartsAtHour: H }, now: NOW });
     expect(built.skillCards.size).toBe(3);
   });
 
@@ -271,7 +271,7 @@ describe('skill cards', () => {
     // Review passes its Map's `values()`: every read after the first used to find no notes at all.
     const cards = newCards(4);
     const notes = cards.map((c, i) => ({ id: c.noteId, deck: 'Thai', model: 'Basic', fields: { Front: c.noteId, Back: '' }, tags: i < 3 ? ['skill'] : [] }));
-    const base = { cramNew: undefined, maintained: () => false, ownLimitsFor: () => undefined, cards, params: new Map(), studied: new Map(), collection: { ...DEFAULT_COLLECTION_SETTINGS, dayStartsAtHour: H }, now: NOW };
+    const base = { cramNew: undefined, maintained: () => false, ownLimitsFor: () => undefined, cards, params: new Map(), studied: new Map(), startedToday: new Set<string>(), collection: { ...DEFAULT_COLLECTION_SETTINGS, dayStartsAtHour: H }, now: NOW };
     const fromIterator = queueInput({ ...base, notes: new Map(notes.map((n) => [n.id, n])).values() });
     expect(fromIterator.skillCards).toEqual(queueInput({ ...base, notes }).skillCards);
     expect(fromIterator.skillCards.size).toBe(3);
@@ -620,13 +620,13 @@ describe('treeQueue, tagged cards first', () => {
     expect(q.fresh.map((c) => c.id).slice(0, 2).sort()).toEqual(cards.slice(8).map((c) => c.id).sort());
     expect(q.fresh).toHaveLength(5);
   });
-  it("takes no more than the percentage of the day's room, rounded up, and the rest wait in line", () => {
-    const { q, cards } = withBoost(10, 6, 5, 50);
+  it("takes no more than the percentage of the day's new cards, and the rest wait in line", () => {
+    const { q, cards } = withBoost(10, 6, 6, 50);
     const first = q.fresh.slice(0, 3).map((c) => c.id);
     expect(first.every((id) => cards.slice(4).some((c) => c.id === id))).toBe(true);
     // The other boosted cards come after, in their usual place among the rest, not ahead of position 0.
     expect(q.fresh[3].id).toBe(cards[0].id);
-    expect(q.fresh).toHaveLength(5);
+    expect(q.fresh).toHaveLength(6);
   });
   it('keeps tagged cards first when the collection has an aspect pair somewhere else', () => {
     // The tagged cards are reverse cards, which the template sort would put after every forward card.
@@ -652,21 +652,25 @@ describe("treeQueue, a course's words beside the skills'", () => {
   const tagged = newCards(3).map((c, i) => ({ ...c, position: 200 + i }));
   const ids = (cards: Card[]) => new Set(cards.map((c) => c.noteId));
   /** How many of the day's new cards are each kind: tagged, skill words, course words. */
-  const mix = (newPerDay: number, over: Partial<Boosts> = {}) => {
+  const mix = (newPerDay: number, over: Partial<Boosts> = {}, now: Date = NOW) => {
     const { fresh } = treeQueue('Polski', {
       ...input({ 'Polski::Skills': numbers, 'Polski::Tier 1': [...course, ...tagged] }, { Polski: { newPerDay, reviewsPerDay: 200 } }),
-      boostFor: () => ({ skill: { noteIds: ids(numbers), percent: 25 }, course: ids(course), ...over }),
+      boostFor: () => ({ skill: { noteIds: ids(numbers), percent: 25 }, course: ids(course), ...over }), now,
     });
     return [tagged, numbers, course].map((group) => fresh.filter((c) => ids(group).has(c.noteId)).length);
   };
   it("holds the skills' words to their share and gives the course the rest", () => {
     expect(mix(10)).toEqual([0, 3, 7]);
   });
-  it("leaves the course at least one card of a small limit", () => {
-    expect(mix(3)).toEqual([0, 1, 2]);
-    expect(mix(2)).toEqual([0, 1, 1]);
-    expect(mix(1)).toEqual([0, 0, 1]);
-    expect(mix(0)).toEqual([0, 0, 0]);
+  it('gives each its share of a small limit over the days, one new card a day included', () => {
+    const over = (newPerDay: number) => Array.from({ length: 20 }, (_, d) => mix(newPerDay, {}, new Date(2026, 10, 12 + d, 12)))
+      .reduce((sum, day) => sum.map((n, i) => n + day[i]), [0, 0, 0]);
+    expect(over(3)).toEqual([0, 15, 45]);
+    expect(over(1)).toEqual([0, 5, 15]);
+    expect(over(0)).toEqual([0, 0, 0]);
+  });
+  it('leaves the course a card on a day tagged cards take most of', () => {
+    expect(mix(4, { tagged: { noteIds: ids(tagged), percent: 75 } })).toEqual([3, 0, 1]);
   });
   it("gives the skills' words the whole day when the course has none waiting, as before", () => {
     expect(mix(1, { course: undefined })).toEqual([0, 1, 0]);
@@ -688,7 +692,7 @@ describe('treeQueue, released reverse and listening cards first', () => {
   const limits = { Thai: { newPerDay: 4, reviewsPerDay: 200 } };
   const run = (released: boolean) => treeQueue('Thai', {
     ...input({ 'Thai::Tier 1': fresh, 'Thai::Tier 3': wordCards }, limits),
-    ...(released ? { releasedFirst: releasedReverseCards(wordCards, [word]) } : {}),
+    ...(released ? { releasedFirst: releasedReverseCards(wordCards, [word], new Set()) } : {}),
   }).fresh.map((c) => c.id);
   it('takes a started word\'s new cards before new words in an earlier tier, up to half the day\'s room', () => {
     const ids = run(true);
@@ -703,7 +707,7 @@ describe('treeQueue, released reverse and listening cards first', () => {
     const many = Array.from({ length: 4 }, (_, i) => makeCards({ ...omniNote({ GenerateReverse: 'y' }), id: `m${i}` }, NOW)
       .map((c) => (c.kind === 'forward' ? { ...c, sched: { ...c.sched, state: 2, scheduledDays: 10, due: new Date(2026, 10, 30, 12).toISOString() } } : c))).flat();
     const notes = Array.from({ length: 4 }, (_, i) => ({ ...omniNote({ GenerateReverse: 'y' }), id: `m${i}` }));
-    const ids = treeQueue('Thai', { ...input({ 'Thai::Tier 1': fresh, 'Thai::Tier 3': many }, limits), releasedFirst: releasedReverseCards(many, notes) }).fresh.map((c) => c.id);
+    const ids = treeQueue('Thai', { ...input({ 'Thai::Tier 1': fresh, 'Thai::Tier 3': many }, limits), releasedFirst: releasedReverseCards(many, notes, new Set()) }).fresh.map((c) => c.id);
     expect(ids.filter((id) => id.endsWith(':reverse'))).toHaveLength(2);
     expect(ids).toHaveLength(4);
   });
@@ -712,7 +716,7 @@ describe('treeQueue, released reverse and listening cards first', () => {
     const many = notes.flatMap((note, i) => makeCards(note, NOW)
       .map((c) => ({ ...c, position: i, ...(c.kind === 'forward' ? { sched: { ...c.sched, state: 2, scheduledDays: 10, due: new Date(2026, 10, 30, 12).toISOString() } } : {}) })));
     const later = newCards(6).map((c, i) => ({ ...c, position: 50 + i }));
-    const run = (words: Card[]) => treeQueue('Thai', { ...input({ Thai: [...many, ...words] }, limits), releasedFirst: releasedReverseCards(many, notes) }).fresh.map((c) => c.id);
+    const run = (words: Card[]) => treeQueue('Thai', { ...input({ Thai: [...many, ...words] }, limits), releasedFirst: releasedReverseCards(many, notes, new Set()) }).fresh.map((c) => c.id);
     expect(run(later)).toEqual(['m0:reverse', 'm1:reverse', later[0].id, later[1].id]);
     expect(run(later.slice(0, 1))).toEqual(['m0:reverse', 'm1:reverse', later[0].id, 'm2:reverse']);
     expect(run([])).toEqual(['m0:reverse', 'm1:reverse', 'm2:reverse', 'm3:reverse']);
@@ -740,9 +744,31 @@ describe('treeQueue, waiting drill cards first', () => {
     expect(run(1, 10).filter(isDrill)).toHaveLength(1);
     expect(run(0, 10)).toEqual(words.slice(0, 10).map((c) => c.id));
   });
-  it('take one of a small limit, and never go over it', () => {
-    expect(run(6, 2).map(isDrill)).toEqual([true, false]);
+  it('take their share of a small limit over the days, and never go over it', () => {
+    const days = Array.from({ length: 10 }, (_, d) => run(6, 2, { now: new Date(2026, 10, 12 + d, 12) }));
+    expect(days.every((ids) => ids.length === 2)).toBe(true);
+    expect(days.flat().filter(isDrill)).toHaveLength(6);
     expect(run(6, 0)).toEqual([]);
+  });
+  it('get one share a day however many times Review is opened', () => {
+    // Ten sittings of one new card each: the queue is built again every time, with one less to go and one more started.
+    const startedToday = new Set<string>();
+    for (let sitting = 0; sitting < 10; sitting++) {
+      const left = (cards: Card[]) => cards.map((c) => (startedToday.has(c.id) ? { ...c, sched: { ...c.sched, state: 2, due: new Date(2026, 10, 30, 12).toISOString() } } : c));
+      const [next] = treeQueue('Polski', {
+        ...input({ Polski: left(words), 'Polski::Skills': left(drills) }, { Polski: { newPerDay: 10, reviewsPerDay: 200 } }, new Map([['Polski', { introduced: sitting, reviewed: 0 }]])),
+        boostFor: () => ({ course }), drillsFirst: new Set(drills.map((c) => c.id)), startedToday,
+      }).fresh;
+      startedToday.add(next.id);
+    }
+    expect([...startedToday].filter(isDrill)).toHaveLength(3);
+    expect(startedToday.size).toBe(10);
+  });
+  it("don't count a cram's new words, which come on top of the limit", () => {
+    const crammed = words.slice(0, 5).map((c) => c.id);
+    const at = (over: Partial<TreeQueueInput>) => run(6, 10, { startedToday: new Set(crammed), ...over }).filter(isDrill).length;
+    expect(at({ cramNew: { first: new Set(), introduced: new Set(crammed) } })).toBe(3);
+    expect(at({})).toBeGreaterThan(3);
   });
   it('without the share, wait behind words that fill the day', () => {
     expect(run(6, 10, { drillsFirst: undefined }).filter(isDrill)).toEqual([]);
@@ -755,7 +781,7 @@ describe('treeQueue, waiting drill cards first', () => {
     const cards = [...newCards(3), ...reviewCards(1, 10)];
     const tags = [['skill', 'skill::drill::grammar-pl.czy'], ['skill'], [], ['skill', 'skill::drill::time-hours']];
     const notes = cards.map((c, i) => ({ id: c.noteId, deck: 'Polski', model: 'Basic', fields: { Front: c.noteId, Back: '' }, tags: tags[i] }));
-    const built = queueInput({ cramNew: undefined, maintained: () => false, ownLimitsFor: () => undefined, notes, cards, params: new Map(), studied: new Map(), collection: { ...DEFAULT_COLLECTION_SETTINGS, dayStartsAtHour: H }, now: NOW });
+    const built = queueInput({ cramNew: undefined, maintained: () => false, ownLimitsFor: () => undefined, notes, cards, params: new Map(), studied: new Map(), startedToday: new Set<string>(), collection: { ...DEFAULT_COLLECTION_SETTINGS, dayStartsAtHour: H }, now: NOW });
     expect([...built.drillsFirst!]).toEqual([cards[0].id]);
   });
 });
@@ -806,7 +832,7 @@ describe(`a deck's queue as Anki ${queueVectors.anki} builds it (tests/fixtures/
       const collection = data.collectionSettings!;
       const studied = studiedToday({ notes: data.notes, cards, reviews: [], revlog, now, dayStartsAtHour: collection.dayStartsAtHour, ankiCounters: undefined });
       // Without Franki's own catch-up order (`catchUp`), which Anki doesn't have: these are Anki's queues.
-      const input = { ...queueInput({ cramNew: undefined, maintained: () => false, ownLimitsFor: () => undefined, notes: data.notes, cards, params: data.deckParams!, studied, collection, now }), catchUp: false };
+      const input = { ...queueInput({ cramNew: undefined, maintained: () => false, ownLimitsFor: () => undefined, notes: data.notes, cards, params: data.deckParams!, studied, startedToday: introducedTodayCards({ cards, reviews: [], revlog, now, dayStartsAtHour: collection.dayStartsAtHour }), collection, now }), catchUp: false };
       for (const [deck, anki] of Object.entries(v.queues)) {
         const q = treeQueue(deck, input);
         expect(q.order.map((c) => c.ankiId), deck).toEqual(anki.order);
@@ -876,7 +902,7 @@ describe('a language being maintained', () => {
     const params = Object.fromEntries(['Langs', 'Langs::Polski', 'Langs::Polski::Odmiana', 'Langs::Thai'].map((d) => [d, { weights: [], desiredRetention: 0.9, maxInterval: 36500, ...reviews, ...(d === 'Langs' ? { newPerDay: 50 } : {}), ...over.params?.[d] }]));
     const first = new Set(polski.slice(-2).map((c) => c.id));
     return { first, input: queueInput({
-      notes, cards, params: new Map(Object.entries(params)), studied: new Map(), gateFor: (d) => over.gate?.[d], ownLimitsFor: () => undefined,
+      notes, cards, params: new Map(Object.entries(params)), studied: new Map(), startedToday: new Set<string>(), gateFor: (d) => over.gate?.[d], ownLimitsFor: () => undefined,
       cramNew: over.cram ? { first, introduced: new Set() } : undefined, maintained: maintainedDecks(new Map([['pl', '2026-11-01']])),
       collection: { ...DEFAULT_COLLECTION_SETTINGS, dayStartsAtHour: H }, now: NOW,
     }) };

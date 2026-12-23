@@ -58,6 +58,7 @@ function play(seed: number, opts: { learnAheadMinutes?: number; reviewsPerDay?: 
   const collectionSettings = { ...DEFAULT_COLLECTION_SETTINGS, dayStartsAtHour: H, learnAheadMinutes: opts.learnAheadMinutes ?? 20 };
   let cards = start;
   let studied = new Map<string, StudiedToday>();
+  let startedToday = new Set<string>();
   let now = NOW;
   const build = (prev: Queue | undefined) => {
     const liveById = new Map(cards.map((c) => [c.id, c]));
@@ -67,7 +68,7 @@ function play(seed: number, opts: { learnAheadMinutes?: number; reviewsPerDay?: 
       return c && studiable([c]).length && !isBuried(c, now, H) && (c.sched.state === 0 || (c.sched.state === 2 && isDue(c, now, H))) ? c : undefined;
     };
     return keepSessionOrder(prev, treeQueue(ROOT, queueInput({
-      maintained: () => false, notes, cards, params: new Map([[ROOT, { ...params, reviewsPerDay: opts.reviewsPerDay ?? params.reviewsPerDay }], ['Languages::Polski::Odmiana', { ...params, newPerDay: 2 }]]), studied, ownLimitsFor: () => undefined, collection: collectionSettings, now, cramNew: undefined,
+      maintained: () => false, notes, cards, params: new Map([[ROOT, { ...params, reviewsPerDay: opts.reviewsPerDay ?? params.reviewsPerDay }], ['Languages::Polski::Odmiana', { ...params, newPerDay: 2 }]]), studied, startedToday, ownLimitsFor: () => undefined, collection: collectionSettings, now, cramNew: undefined,
     })), stillQueued);
   };
   let rebuilt = build(undefined);
@@ -96,6 +97,7 @@ function play(seed: number, opts: { learnAheadMinutes?: number; reviewsPerDay?: 
     const changed = new Map([updated, ...buried].map((c) => [c.id, c]));
     cards = cards.map((c) => changed.get(c.id) ?? c);
     studied = bumpStudied(studied, cardDeck(cur, deckOfNote.get(cur.noteId)!), answerCounts(cur, when, H, false), 1);
+    if (cur.sched.state === 0) startedToday = new Set([...startedToday, cur.id]);
     // Eight seconds an answer, and now and then a pause long enough for a step to come due.
     now = new Date(when.getTime() + (r() < 0.1 ? 6 * 60000 : 8000));
     session = afterAnswer(session, {

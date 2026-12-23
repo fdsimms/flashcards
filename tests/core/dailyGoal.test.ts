@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { makeCards } from '../../src/core/cards';
 import { DEFAULT_COLLECTION_SETTINGS } from '../../src/core/config';
-import { answerTimes, DEFAULT_NEW_SECONDS, DEFAULT_REVIEW_SECONDS, GOAL_DAYS, goalFitOf, goalSeconds, goalTarget, goalUnitOf, MAX_DAILY_GOAL, MAX_DAILY_MINUTES, MIN_TIMED_NEW_CARDS, MIN_TIMED_REVIEWS, MIN_TIMED_SKILL_REVIEWS, MIN_AVERAGED_DAYS, averagedDays, deckSeconds, meanLoad, parseDailyGoal, studyPace, tune, tunedToday, goalTurnedOff, withoutGateUnderGoal, withTuning, keptMaintaining, neverRaisedToday, answeredToday, reviewLimitHold, type GoalInput, type GoalResult } from '../../src/core/dailyGoal';
+import { answerTimes, DEFAULT_NEW_SECONDS, DEFAULT_REVIEW_SECONDS, GOAL_DAYS, goalFitOf, goalSeconds, goalTarget, goalUnitOf, MAX_DAILY_GOAL, MAX_DAILY_MINUTES, MIN_TIMED_NEW_CARDS, MIN_TIMED_REVIEWS, MIN_TIMED_SKILL_REVIEWS, MIN_AVERAGED_DAYS, MIN_BORROWED, averagedDays, deckSeconds, meanLoad, parseDailyGoal, studyPace, tune, tunedToday, goalTurnedOff, withoutGateUnderGoal, withTuning, keptMaintaining, neverRaisedToday, answeredToday, limitHold, type GoalInput, type GoalResult } from '../../src/core/dailyGoal';
 import type { Answer } from '../../src/core/stats';
 import { forecast, passRate } from '../../src/core/forecast';
 import type { Card, DeckParams, DeckSettings, Note } from '../../src/core/types';
@@ -27,7 +27,7 @@ function reviewsDueToday(notes: Note[]): Card[] {
 function inputFor(deck: string, goal: number, notes: Note[], cards: Card[], settings: Map<string, DeckSettings>): GoalInput {
   return {
     deck, goal, unit: 'cards', fit: 'ceiling', notes, cards, params: new Map(), collection: { ...DEFAULT_COLLECTION_SETTINGS, dayStartsAtHour: H },
-    studied: new Map(), settings, maintained: () => false, now: NOW, answers: [],
+    studied: new Map(), startedToday: new Set(), settings, maintained: () => false, now: NOW, answers: [],
   };
 }
 const peak = (loads: number[]) => Math.max(...loads);
@@ -100,9 +100,10 @@ describe("a review limit too low for the goal", () => {
 
   it('is shown only while the limit is still the one it was worked out at', () => {
     const settings: DeckSettings = { dailyGoal: 200, reviewsPerDay: 60, goalTuned: at(200, 60) };
-    expect(reviewLimitHold('Polski', settings, new Map())).toEqual({ limit: 60, raiseTo: 200 });
-    expect(reviewLimitHold('Polski', { ...settings, reviewsPerDay: 120 }, new Map())).toBeUndefined();
-    expect(reviewLimitHold('Polski', { ...settings, goalTuned: at(200, 200) }, new Map())).toBeUndefined();
+    const hold = (s: DeckSettings) => limitHold('Polski', new Map([['Polski', s]]), new Map());
+    expect(hold(settings)).toEqual({ review: { limit: 60, raiseTo: 200 } });
+    expect(hold({ ...settings, reviewsPerDay: 120 })).toBeUndefined();
+    expect(hold({ ...settings, goalTuned: at(200, 200) })).toBeUndefined();
   });
 
   it('works the limit out from the time a review takes for a goal in minutes, to a round number', () => {
@@ -125,6 +126,62 @@ describe("a review limit too low for the goal", () => {
 
   it('is not said during a vacation, which lowers the limits on purpose', () => {
     expect(at(200, 60, { vacation: { ...DEFAULT_VACATION, mode: 'light', newPerDeck: 5, from: '2026-11-10' } }).reviewLimit).toBeUndefined();
+  });
+});
+
+describe('subdeck limits too low for the goal', () => {
+  const tiers = ['Polski::Tier 1', 'Polski::Tier 2', 'Polski::Tier 3'];
+  const notes = tiers.flatMap((d) => notesIn(d, 150));
+  const cards = newCardsOf(notes);
+  type Limits = Record<string, DeckSettings>;
+  const each = (newPerDay: number): Limits => Object.fromEntries(tiers.map((d) => [d, { newPerDay }]));
+  const settingsOf = (limits: Limits) => new Map<string, DeckSettings>([['Polski', { newPerDay: 10, reviewsPerDay: 9999 }], ...Object.entries(limits)]);
+  const at = (limits: Limits, over: Partial<GoalInput> = {}) => tune({ ...inputFor('Polski', 60, notes, cards, settingsOf(limits)), ...over });
+
+  it('are said, each with its limit, and gone once they are raised', () => {
+    const held = at(each(1));
+    expect(held.subdeckLimits).toEqual({ decks: tiers.map((deck) => ({ deck, limit: 1 })), raiseTo: 60 });
+    expect(held.newToday).toBe(3);
+    const raised = at(each(60));
+    expect(raised.subdeckLimits).toBeUndefined();
+    expect(raised.newToday).toBeGreaterThan(3);
+    expect(peak(raised.loads)).toBeLessThanOrEqual(60);
+  });
+
+  it('are raised to what a minutes goal could pay for in new cards, to a round number', () => {
+    // 3 minutes at the default 25 seconds a new card is 7 of them.
+    expect(at(each(1), { goal: 3, unit: 'minutes', fit: 'average' }).subdeckLimits?.raiseTo).toBe(10);
+  });
+
+  it('are not said when the goal is what binds, or the tiers together let in as many as it sets', () => {
+    expect(at(each(1), { goal: 5 }).subdeckLimits).toBeUndefined();
+    expect(at(each(30)).subdeckLimits).toBeUndefined();
+  });
+
+  it('names a deck above the tiers whose limit is the low one, and leaves out one with little waiting', () => {
+    const inGroup = notesIn('Polski::Words::Tier 1', 150);
+    const few = notesIn('Polski::Verbs', 2);
+    const all = [...inGroup, ...few];
+    const settings = settingsOf({ 'Polski::Words': { newPerDay: 2 }, 'Polski::Words::Tier 1': { newPerDay: 60 }, 'Polski::Verbs': { newPerDay: 2 } });
+    const r = tune(inputFor('Polski', 60, all, newCardsOf(all), settings));
+    expect(r.subdeckLimits?.decks).toEqual([{ deck: 'Polski::Words', limit: 2 }]);
+  });
+
+  it('leaves out a tier turned off, and one with a goal of its own', () => {
+    const r = at({ ...each(1), 'Polski::Tier 2': { newPerDay: 0 }, 'Polski::Tier 3': { newPerDay: 1, dailyGoal: 5 } });
+    expect(r.subdeckLimits?.decks).toEqual([{ deck: 'Polski::Tier 1', limit: 1 }]);
+    expect(at(each(0)).subdeckLimits).toBeUndefined();
+  });
+
+  it('are not said during a vacation, which lowers the limits on purpose', () => {
+    expect(at(each(1), { vacation: { ...DEFAULT_VACATION, mode: 'light', newPerDeck: 5, from: '2026-11-10' } }).subdeckLimits).toBeUndefined();
+  });
+
+  it('are shown only while each limit is still the one it was worked out at', () => {
+    const goalTuned = at(each(1));
+    const hold = (limits: Limits) => limitHold('Polski', new Map([['Polski', { dailyGoal: 60, goalTuned }], ...Object.entries(limits)]), new Map());
+    expect(hold(each(1))).toEqual({ subdecks: goalTuned.subdeckLimits });
+    expect(hold({ ...each(1), 'Polski::Tier 2': { newPerDay: 20 } })).toBeUndefined();
   });
 });
 
@@ -499,6 +556,14 @@ describe('deckSeconds', () => {
 
   it('has no skill times for a deck with no skill cards', () => {
     expect(deckSeconds(answers, own, new Set(), NOW, H).skill).toBeUndefined();
+  });
+
+  it("prices a drill as a word until enough drills were timed, so one long first drill isn't the price of them all", () => {
+    const skill = new Set(drills.map((c) => c.id));
+    const first = (n: number) => deckSeconds([...words.map((c) => reviewAnswer(c.id, 5)), ...drills.slice(0, n).map((c) => learnAnswer(c.id, 240))], own, skill, NOW, H).skill!.new;
+    expect(first(1)).toBe(DEFAULT_NEW_SECONDS);
+    expect(first(MIN_BORROWED - 1)).toBe(DEFAULT_NEW_SECONDS);
+    expect(first(MIN_BORROWED)).toBe(240);
   });
 });
 

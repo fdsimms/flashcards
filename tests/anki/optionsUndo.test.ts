@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { redoChange, undoChange } from '../../src/anki/changeUndo';
 import { buildExport } from '../../src/anki/collection';
 import type { NoteStore } from '../../src/anki/noteService';
-import { choosePresetRecorded, emptyFilteredDeckRecorded, newPresetRecorded, raiseReviewLimitRecorded, rebuildFilteredDeckRecorded, renamePresetRecorded, runCustomStudyRecorded, saveCollectionPrefsRecorded, saveDeckOwnRecorded, saveFilteredDeckRecorded, savePresetMoreRecorded, savePresetRecorded, useForSubdecksRecorded } from '../../src/anki/optionsUndo';
+import { choosePresetRecorded, emptyFilteredDeckRecorded, newPresetRecorded, raiseReviewLimitRecorded, raiseSubdeckLimitsRecorded, rebuildFilteredDeckRecorded, renamePresetRecorded, runCustomStudyRecorded, saveCollectionPrefsRecorded, saveDeckOwnRecorded, saveFilteredDeckRecorded, savePresetMoreRecorded, savePresetRecorded, useForSubdecksRecorded } from '../../src/anki/optionsUndo';
 import { countChooseReschedule, countRemoveReschedule, loadPresets, removePreset } from '../../src/anki/presetsService';
 import { loadPreset, saveDeckNewLimit } from '../../src/anki/presetService';
 import { newFilteredDeck } from '../../src/core/filteredDeck';
@@ -140,6 +140,23 @@ describe('Undo for Anki options, Scheduling and filtered decks', () => {
     expect((await store.listDeckSettings()).get('Trivia')).toEqual({ dailyGoal: 300, reviewsPerDay: 300 });
     expect(await undoChange(store, change!, LATER)).toBe(true);
     expect((await store.listDeckSettings()).get('Trivia')).toEqual({ dailyGoal: 300 });
+  });
+
+  it("raises the limits of a goal deck's subdecks, each for that deck only, and takes them back with the retune", async () => {
+    const { store, readIn, dump } = await franki();
+    const LANGUAGES = '👅 Languages';
+    await saveDeckNewLimit(store, LANGUAGES, 71, NOW);
+    const before = await dump();
+    const retune = () => saveDeckNewLimit(store, LANGUAGES, 43, NOW);
+    const { change, problem } = await raiseSubdeckLimitsRecorded(store, LANGUAGES, [{ deck: THAI, target: 'anki' }], 90, 'subdeck limits', { retune }, NOW);
+    expect(problem).toBeUndefined();
+    expect(change!.summary).toBe(`Raised ${LANGUAGES}'s subdeck limits to 90 new cards a day.`);
+    // Read in again from the collection, so it's what Anki has and not only Franki's copy.
+    await readIn();
+    const params = await store.listDeckParams();
+    expect(params.get(THAI)!.newPerDay).toBe(90);
+    expect(params.get(LANGUAGES)!.newPerDay).toBe(43);
+    await roundTrip(store, dump, change!, before);
   });
 
   it('takes back a change to the scheduling settings', async () => {

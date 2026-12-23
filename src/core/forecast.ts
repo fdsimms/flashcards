@@ -1,11 +1,12 @@
+import { cardAnswerParams } from './cardParams';
 import { skillCardIds } from './skillTag';
 import { fuzzSeed, LOAD_BALANCE_DAYS } from './ankiFuzz';
 import { addCalendarDays, nextStudyDayStart, studyDayKey, studyDayStart } from './day';
-import { cardHomeDeck, queueInput, treeQueue, type DeckLimits } from './deckTree';
+import { queueInput, treeQueue, type DeckLimits } from './deckTree';
 import { balancerFrom, loadDayIndex } from './loadBalance';
 import { ankiToday } from './order';
 import { studiable, type StudiedToday } from './queue';
-import { review, paramsForDeck, type RatingValue } from './scheduler';
+import { review, type RatingValue } from './scheduler';
 import type { Answer } from './stats';
 import type { Card, CollectionSettings, DeckParams, DeckSettings, Note } from './types';
 import type { VacationPrefs } from './vacation';
@@ -18,8 +19,8 @@ import type { VacationPrefs } from './vacation';
  *
  * It plays the days forward on copies of the cards, using the code the app studies with: each day's
  * queue is `treeQueue` (so a deck's daily limits, its parents', the order and the progress gates
- * decide what is studied and what waits), and each answer is `review` with the deck's own FSRS
- * settings and Anki's fuzz. Nothing is read from the clock and nothing is written anywhere.
+ * decide what is studied and what waits), and each answer is `review` with the settings
+ * Review answers that card with (`cardAnswerParams`) and Anki's fuzz. Nothing is read from the clock and nothing is written anywhere.
  *
  * What it can't know, it takes from your history: how often you pass a review (`passRate`). The
  * answers are dealt out evenly rather than at random, so the same collection always draws the same
@@ -67,6 +68,8 @@ export interface ForecastInput {
   collection: CollectionSettings;
   /** What each deck has studied so far today (`studiedToday`). */
   studied: Map<string, StudiedToday>;
+  /** The cards first answered today (`introducedTodayCards`), which the shares of today's new cards count. */
+  startedToday: ReadonlySet<string>;
   settings: Map<string, DeckSettings>;
   vacation?: VacationPrefs;
   /** Decks in a language being maintained (src/core/maintaining.ts), which take no new cards on any day played, whatever `limits` tries. */
@@ -134,13 +137,13 @@ export function forecast(input: ForecastInput): Forecast {
 export function* forecastSteps(input: ForecastInput): Generator<ForecastDay, Forecast> {
   const { collection, now, days } = input;
   const h = collection.dayStartsAtHour;
-  const deckOfNote = new Map(input.notes.map((n) => [n.id, n.deck]));
+  const noteOf = new Map(input.notes.map((n) => [n.id, n]));
   const cards = input.cards.slice();
   const indexOf = new Map(cards.map((c, i) => [c.id, i]));
   const answered = new Set<string>();
   const skill = skillCardIds(input.notes, input.cards);
   const presetOf = new Map<string, number | undefined>();
-  const paramsOf = (card: Card) => paramsForDeck(cardHomeDeck(card, deckOfNote.get(card.noteId) ?? ''), input.params);
+  const paramsOf = (card: Card) => cardAnswerParams(card, noteOf.get(card.noteId) ?? { deck: '', tags: [] }, input.params);
   for (const c of cards) presetOf.set(c.id, paramsOf(c)?.presetId);
   const out: ForecastDay[] = [];
   let newStarted = 0;
@@ -154,7 +157,7 @@ export function* forecastSteps(input: ForecastInput): Generator<ForecastDay, For
     // due that day (and every step within it) has come due, so the queue holds all of it.
     const at = d === 0 ? now : new Date(next.getTime() - 60_000);
     const base = queueInput({
-      notes: input.notes, cards, params: input.params, studied: d === 0 ? input.studied : new Map(),
+      notes: input.notes, cards, params: input.params, studied: d === 0 ? input.studied : new Map(), startedToday: d === 0 ? input.startedToday : new Set(),
       gateFor: (deck) => input.settings.get(deck)?.gateCap, ownLimitsFor: (deck) => input.settings.get(deck), cramNew: undefined,
       collection, now: at, vacation: input.vacation, maintained: input.maintained, held: d === 0 ? input.held : undefined,
     });
@@ -243,9 +246,9 @@ function definedOnly(o: Partial<DeckLimits> | undefined): Partial<DeckLimits> {
 }
 
 /** A deck's limits as they stand today, which the what-if panel starts from. */
-export function currentLimits(input: Pick<ForecastInput, 'notes' | 'cards' | 'params' | 'collection' | 'studied' | 'settings' | 'vacation' | 'maintained' | 'held' | 'now'>, deck: string): DeckLimits {
+export function currentLimits(input: Pick<ForecastInput, 'notes' | 'cards' | 'params' | 'collection' | 'studied' | 'startedToday' | 'settings' | 'vacation' | 'maintained' | 'held' | 'now'>, deck: string): DeckLimits {
   return queueInput({
-    notes: input.notes, cards: input.cards, params: input.params, studied: input.studied,
+    notes: input.notes, cards: input.cards, params: input.params, studied: input.studied, startedToday: input.startedToday,
     gateFor: (d) => input.settings.get(d)?.gateCap, ownLimitsFor: (d) => input.settings.get(d), cramNew: undefined,
     collection: input.collection, now: input.now, vacation: input.vacation, maintained: input.maintained,
   }).limitsFor(deck);

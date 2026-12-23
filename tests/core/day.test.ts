@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addCalendarDays, dayKeyOf, nextStudyDayStart, studyDayKey, studyDayStart } from '../../src/core/day';
+import { addCalendarDays, dayKeyOf, nextStudyDayStart, studyDayKey, studyDayNumber, studyDayStart } from '../../src/core/day';
 
 describe('study day', () => {
   it('belongs to the day before until the reset hour', () => {
@@ -43,6 +43,16 @@ describe('study day', () => {
         expect((end.getTime() - start.getTime()) / 3600000, at).toBeGreaterThanOrEqual(23);
         expect((end.getTime() - start.getTime()) / 3600000, at).toBeLessThanOrEqual(25);
       }
+    }
+  });
+});
+
+describe('studyDayNumber', () => {
+  it('goes up by one each study day, a clock change and the hours after midnight included', () => {
+    const start = studyDayNumber(new Date(2026, 0, 1, 12), 4);
+    for (let d = 0; d < 400; d++) {
+      expect(studyDayNumber(new Date(2026, 0, 1 + d, 4, 0), 4), `day ${d}`).toBe(start + d);
+      expect(studyDayNumber(new Date(2026, 0, 2 + d, 1, 0), 4), `after midnight, day ${d}`).toBe(start + d);
     }
   });
 });

@@ -25,7 +25,7 @@ function reviewsDue(notes: Note[], dayOffset: number): Card[] {
 }
 function inputFor(notes: Note[], cards: Card[], over: Partial<ForecastInput> = {}): ForecastInput {
   return {
-    notes, cards, params: new Map(), collection: { ...DEFAULT_COLLECTION_SETTINGS, dayStartsAtHour: H }, studied: new Map(), settings: new Map(), maintained: () => false,
+    notes, cards, params: new Map(), collection: { ...DEFAULT_COLLECTION_SETTINGS, dayStartsAtHour: H }, studied: new Map(), startedToday: new Set(), settings: new Map(), maintained: () => false,
     roots: forecastRoots(null, notes.map((x) => x.deck)), passRate: 0.9, now: NOW, days: DAYS, ...over,
   };
 }
@@ -50,6 +50,17 @@ describe('forecast', () => {
     expect(f.days[0].expected).toBe(5);
     expect(f.days[10].expected).toBeGreaterThan(5);
     expect(total(f, 'scheduled')).toBe(0);
+  });
+
+  it('brings a drill back every week, as Review does, and a word further apart each time', () => {
+    const notes = notesIn('Polski', 20);
+    const settled = newCardsOf(notes).map((c) => ({ ...c, sched: { ...c.sched, state: 2, due: new Date(2026, 10, 11, 12).toISOString(), stability: 60, difficulty: 5, scheduledDays: 60, reps: 8, lastReview: new Date(2026, 8, 12, 12).toISOString() } }));
+    const seen = (tags: string[]) => {
+      const f = forecast(inputFor(notes.map((n) => ({ ...n, tags })), settled, { passRate: 1 }));
+      return total(f, 'scheduled') + total(f, 'expected');
+    };
+    expect(seen([])).toBe(20);
+    expect(seen(['skill', 'skill::lang::pl', 'skill::drill::dates-day'])).toBeGreaterThanOrEqual(20 * 4);
   });
 
   it("runs a new card's learning steps inside the day it starts, so the next day doesn't count it again", () => {
