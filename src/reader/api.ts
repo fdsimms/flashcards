@@ -1299,6 +1299,8 @@ export function createApi(
       call<{ sentences: SentencePrompt[]; wait: SentenceWait | null }>('POST', '/api/sentences', { language, count }),
     // A take of the owner's (base64 WAV) scored against the text it should say. The take isn't kept.
     // What the next scene brings back: lines corrected in Situations, Sentences and One-minute talk and not said right since.
+    // The newest mistake on each grammar point, every language's, for the next lesson (read with `parseCorrectedPoints`).
+    correctedPoints: () => call<Schemas['ToTeachListOut']>('GET', '/api/corrections/points').then((got) => got.points),
     corrections: (language: Language) => call<Schemas['CorrectionsOut']>('GET', `/api/corrections?language=${language}`).then((got) => got.corrections),
     situationScenes: (language: Language) => call<Schemas['ScenesOut']>('GET', `/api/situations/scene-list?language=${language}`).then((r) => r.scenes),
     // Before a scene the learner starts: who they're talking to, and where they are and why.

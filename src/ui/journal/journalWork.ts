@@ -4,7 +4,7 @@ import { isOffline } from '../../core/held';
 import { readJsonSafely, writeJsonSafely } from '../../media/safeJson';
 import type { Api, JournalEntry, JournalHome, Language } from '../../reader/api';
 import { holdEntry, parseDrafts, type Draft } from '../../reader/journal';
-import { markCaseMistakes } from '../caseMistakes';
+import { mistakesFound } from '../mistakesFound';
 import { connection } from '../connection';
 import { heldJournal, persistedList } from '../held';
 
@@ -49,9 +49,9 @@ export async function keepHomeCopy(language: Language, home: JournalHome): Promi
   }
 }
 
-/** Marks a first check's case endings as misses in Which case. A second try shows the same mistakes, already counted. */
-export function markEntryCases(entry: JournalEntry): void {
-  if (entry.tries === 1 && entry.language !== 'tok') markCaseMistakes(entry.language, entry.check.sentences.flatMap((s) => s.mistakes));
+/** Acts on a first check's mistakes (`mistakesFound`). A second try shows the same ones, already counted. */
+export function entryMistakesFound(api: Api, entry: JournalEntry): void {
+  if (entry.tries === 1 && entry.language !== 'tok') mistakesFound(api, entry.language, entry.check.sentences.flatMap((s) => s.mistakes));
 }
 
 export interface CheckAsk {
@@ -74,7 +74,7 @@ export async function checkOrHold(api: Api, ask: CheckAsk): Promise<JournalEntry
   if (connection.cantReachHome()) return hold();
   try {
     const entry = await api.checkJournal({ language: ask.language, text: ask.text, prompt: ask.prompt, entry_id: ask.entryId ?? null, key: ask.entryId ? null : ask.key });
-    markEntryCases(entry);
+    entryMistakesFound(api, entry);
     return entry;
   } catch (e) {
     if (isOffline(e)) return hold();

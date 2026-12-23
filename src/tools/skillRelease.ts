@@ -1,6 +1,8 @@
+import { drillDeck, type DrillRules } from '../core/drillLimit';
 import { isSettled } from '../core/progress';
 import { drillDueTooFar, setAsideOf } from '../core/skillTag';
 import type { Card, Note } from '../core/types';
+import { correctedPlace } from './drillOrder';
 import { pointMissing } from './grammarCards';
 import { wordsToCome } from './lessonFirst';
 import { coverable, drillCapped, drillOfTags, fillerOf, fillersIn, languageOfDeck, skillLanguageDeck, type GrammarStep, holdable, knownIn, missingByCard, releasable, retiredGroupCards, uncoverable, verbsIn } from './skills';
@@ -30,6 +32,8 @@ export function planSkillRelease(a: {
   cards: readonly Card[];
   notes: Map<string, Note>;
   paused: (deck: string) => boolean;
+  /** How many new drills each deck starts a day: as many grammar points can be waiting at once. */
+  drills: Pick<DrillRules, 'perDay'>;
   now: Date;
   dayStartsAtHour: number;
 }): SkillReleasePlan | undefined {
@@ -43,7 +47,7 @@ export function planSkillRelease(a: {
     const note = notes.get(card.noteId);
     const drill = note && drillOfTags(note.tags);
     if (!note || !drill || card.retired) return [];
-    return [{ card, state: { id: card.id, stepId: drill.step.id, language: drill.language, suspended: !!card.suspended, settled: isSettled(card), fresh: card.sched.state === 0, paused: a.paused(note.deck), missing: missing.get(card.id), setAside: setAsideOf(note.tags), coming: coming(card, note.deck, drill) } }];
+    return [{ card, state: { id: card.id, stepId: drill.step.id, language: drill.language, suspended: !!card.suspended, settled: isSettled(card), fresh: card.sched.state === 0, paused: a.paused(note.deck), missing: missing.get(card.id), setAside: setAsideOf(note.tags), coming: coming(card, note.deck, drill), atOnce: a.drills.perDay(drillDeck(note.deck)), corrected: correctedPlace(drill.language, drill.step) } }];
   });
   // A frames card covered by a grammar point that no longer asks its frame goes back to being a frame of its own: the tag comes off, and it is released as if it had never been set aside.
   const uncover = new Set(uncoverable(skill.map((s) => s.state)));

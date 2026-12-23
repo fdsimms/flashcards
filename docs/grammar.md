@@ -315,7 +315,18 @@ step is its own PR, and each that changes a screen is mocked up for the owner fi
      ない, 食べたかった) joins once the card has settled, a review a week or more out. A form the
      note's Forms field doesn't list is made from one it does (`DERIVED_FORMS`).
    - **Points start in the catalog's order** (`level`), each once the ones before it have been answered
-     at least once, or can't start for want of words the deck hasn't got (`releasable`; waiting for a settled review chained points a week apart). A card waits for four sentences its plain
+     at least once, or can't start for want of words the deck hasn't got (`releasable`; waiting for a settled review chained points a week apart).
+     As many can be waiting to be answered as the deck starts new drill cards a day (Deck options, New drill
+     cards a day; 1 unless changed; 23 December 2026), so raising it for one language starts its grammar faster.
+     That limit is for every kind of drill card, and its places go in the course's order (`drillRank`,
+     `src/tools/drillOrder.ts`): a unit's points, then its sentences, then the drills of the tools it lists. In a language with
+     no course the points come first. In two simulated months of Thai, 1 a day started 30 of the 46 points, and 2 or 3 a day started 44, for about a minute more a day.
+   - **A mistake chooses the next lesson** (23 December 2026, the owner: "How can we get grammar to a strong rating?").
+     A point corrected in Situations, One-minute talk, Sentences or the journal whose card hasn't started comes next, ahead of
+     its turn and with the day's first place (`correctedPlace`, `src/tools/correctedPoints.ts`), since the learner already
+     tries to say it. A case ending's mistake is its case's lesson. The server lists them (`GET /api/corrections/points`,
+     "Mistakes that come back" in docs/read-and-listen/architecture.md). It changes only which card starts, never a rating.
+   - **What a point's card waits for.** A card waits for four sentences its plain
      frames can make from the deck, the number a round asks, from at least three words (`pointMissing`); a frames card waits
      for five words.
      While either waits, the deck's new words that fit its slots come first in Review, with the
