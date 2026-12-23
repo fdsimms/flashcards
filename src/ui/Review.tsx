@@ -94,6 +94,8 @@ import type { NoteEditorResult, NoteEditorTarget } from './AppContext';
 import { practiceWords } from '../reader/practice';
 import { headword } from '../core/forms';
 import { AnswerExtras, useReviewForms } from './ReviewForms';
+import type { Language } from '../reader/api';
+import { useConjugationGate } from './useConjugationGate';
 import { SkillDrillCard, SkillDrillFooter, SkillLessonPage, useSkillDrill, type Drill } from './SkillDrill';
 import { AspectPartnerTyped, AspectQuestion, useAspectCheck } from './AspectCheck';
 import { aspectCheckOn, aspectToCheck } from '../core/aspectCheck';
@@ -213,7 +215,7 @@ const NO_SUBDECKS: ReadonlySet<string> = new Set();
  * every deck's daily limits apply (`treeQueue`). Omnilanguage cards render natively with TTS;
  * other note types render their Anki templates in a WebView.
  */
-export function Review({ repo, deck, onAnswered, practice, StepsList, suggestHints, askAboutCard, fixFlaggedCard, glossing, onAddWord, reloadKey, onDone, onEditNote, undoChange, recordChange, onPracticeMisses, onNextDeck, nextDeck, onEarlierDeck, earlierDeck, onCustomStudy, onSkillCards, onBrowse, onCardInfo, onSettings , agentFlags}: {
+export function Review({ repo, deck, onAnswered, practice, onPracticeForms, StepsList, suggestHints, askAboutCard, fixFlaggedCard, glossing, onAddWord, reloadKey, onDone, onEditNote, undoChange, recordChange, onPracticeMisses, onNextDeck, nextDeck, onEarlierDeck, earlierDeck, onCustomStudy, onSkillCards, onBrowse, onCardInfo, onSettings , agentFlags}: {
   repo: Repo & AnkiLink;
   deck: string;
   /** Whether a card can be flagged for Claude to check: only with sync on, which is how the MCP reaches the collection. */
@@ -247,6 +249,8 @@ export function Review({ repo, deck, onAnswered, practice, StepsList, suggestHin
   undoChange: (change: RecordedChange) => Promise<boolean>;
   /** Puts a change made from the menu (Mark note, Reposition) on the app's Undo too (useUndo.ts). */
   recordChange: (change: RecordedChange) => void;
+  /** Opens a tense's conjugation practice (ConjugationPractice.tsx), which a card asking it waits for. */
+  onPracticeForms?: (language: Language, tense: string, deck: string) => void;
   /** Opens Similar words (src/ui/tools/MixupsTool.tsx) on words missed this session. */
   onPracticeMisses?: (request: PracticeRequest) => void;
   /** Replaces this screen with the next deck in the list that has cards to study; absent when there is none. */
@@ -649,7 +653,8 @@ export function Review({ repo, deck, onAnswered, practice, StepsList, suggestHin
     const known = knownHeadwords(notes.values(), cards, skillLanguageDeck(note!.deck));
     return { ...found, months: knownMonths(found.language, known), days: knownDays(found.language, known) };
   }, [note, notes, cards, current?.id, forms.practice, verbCardsAuto]); // eslint-disable-line react-hooks/exhaustive-deps
-  const skill = useSkillDrill(showing, drill, current ? String(current.id) : undefined, ratingsShown(answerButtons).includes(2), H);
+  const gated = useConjugationGate(repo, drill, note?.deck, notes, cards, onPracticeForms);
+  const skill = useSkillDrill(showing, gated, current ? String(current.id) : undefined, ratingsShown(answerButtons).includes(2), H);
   // A skill drill of one question has no marks to finish it: once its answer is shown, by the button, a tap on the card or a spoken answer, the card is revealed for rating.
   const revealSkill = useRef<() => void>(() => undefined);
   useEffect(() => { if (skill.single && skill.shown && !revealed) revealSkill.current(); }, [skill.single, skill.shown, revealed]);
@@ -2181,10 +2186,12 @@ export function Review({ repo, deck, onAnswered, practice, StepsList, suggestHin
   // A question being typed with the keyboard up: the counts, progress bar and Last answer line step aside and the footer is just the field,
   // so the card keeps the room (the keyboard's own key checks the answer). They come back with the answer.
   const typingUp = keyboard > 0 && !revealed && !fieldEdit.editing && !hookFocused;
+  // An answered card drops the keyboard's room in the same frame: the rating buttons appear where they stay, under
+  // the closing keyboard. Padded until it had gone, they appeared above it, then moved down and flickered.
   return (
     <>
     {sheetHost}
-    <View ref={header.ref} onLayout={header.onLayout} style={{ flex: 1, ...header.hold, paddingTop: header.top, paddingBottom: fieldEdit.editing || hookFocused ? 0 : keyboardPadding(keyboard, insets.bottom) }}>
+    <View ref={header.ref} onLayout={header.onLayout} style={{ flex: 1, ...header.hold, paddingTop: header.top, paddingBottom: revealed || fieldEdit.editing || hookFocused ? 0 : keyboardPadding(keyboard, insets.bottom) }}>
     <Screen
       title={title}
       largeTitle={false}
