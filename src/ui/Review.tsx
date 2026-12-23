@@ -820,7 +820,7 @@ export function Review({ repo, deck, onAnswered, practice, StepsList, suggestHin
   );
 
   // The card's sounds: its recording or the phone's voice, the example sentence, {{tts:}} tags and Record yourself (useReviewSound.ts).
-  const { player, recordingUri, self, speak, sayPhrase, speechLang, speakSentence, readAloud, stopCarried, playPageSide } = useReviewSound({ repo, rendered, current, quiet });
+  const { player, recordingUri, self, speak, sayPhrase, preparePhrase, speechLang, speakSentence, readAloud, stopCarried, playPageSide } = useReviewSound({ repo, rendered, current, quiet });
   const pageAudio = page && (revealed ? page.backAudio : page.frontAudio);
   useEffect(() => {
     if (pageAudio) playPageSide({ ...pageAudio, revealed }, autoplay);
@@ -2235,7 +2235,7 @@ export function Review({ repo, deck, onAnswered, practice, StepsList, suggestHin
       ) : null}
       {drill && skill.question && !skill.lesson ? (
         <SwipeCard enabled={swipeOn && revealed && !board.on && swipeShown.length > 0} language={cardLanguage} cardKey={`${current.id}:${turn}`} shown={swipeShown} words={swipeWords} motion={cardMotion} onRate={onSwipe}>
-          <CardFontScope font={cardFont} english={cardEnglish} scale={textScale(textSize)}><SkillDrillCard skill={skill} revealed={revealed} say={sayPhrase} romanShown={showHints} /></CardFontScope>
+          <CardFontScope font={cardFont} english={cardEnglish} scale={textScale(textSize)}><SkillDrillCard skill={skill} revealed={revealed} say={sayPhrase} prepare={preparePhrase} romanShown={showHints} /></CardFontScope>
           {boardLayer}
         </SwipeCard>
       ) : null}

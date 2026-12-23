@@ -280,7 +280,7 @@ microphone while offline. WaniKani talks to api.wanikani.com only once its token
 notes enter the collection. It keeps an offline copy to study from with no connection (`offline.ts`; `scheduling.md`, WaniKani
 offline). **Videos and podcasts** (Settings, Reading and listening; each off until on) have the server fetch a
 video's subtitles or a show's feed and transcript, played in YouTube's player or from the show's site. Recording a card with an Azure voice (`src/core/recording.ts`) goes
-through Read & Listen's server, as do Hearing sounds' recordings (kept on the phone once made), so both are off while Read & Listen is. The three Japanese fonts
+through Read & Listen's server, as do Hearing sounds' recordings and skill drills' speech (kept once made), so all are off while it is. The three Japanese fonts
 (Settings, Font) are too large to bundle: each is downloaded from jsDelivr, version-pinned, only when its row is
 tapped, and kept in the documents folder (`src/core/fontDownloads.ts`). Writing by hand's stroke order
 (`strokeOrder.ts`) is from jsDelivr too, per character, on by default (the owner's choice). A
