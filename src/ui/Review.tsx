@@ -188,6 +188,7 @@ import { MissingKeyboardNote } from './useMissingKeyboard';
 import { READABLE_WIDTH } from '../core/wide';
 import { steadyBuild, type SteadyCache } from '../core/steady';
 import { SessionSummary } from './ReviewSessionSummary';
+import { useDrillSound } from './useDrillSound';
 import { useReviewSound } from './useReviewSound';
 export { CardSurface };
 
@@ -834,8 +835,8 @@ export function Review({ repo, deck, onAnswered, practice, StepsList, suggestHin
 
   // The card's sounds: its recording or the phone's voice, the example sentence, {{tts:}} tags and Record yourself (useReviewSound.ts).
   const { player, recordingUri, self, speak, sayPhrase, preparePhrase, speechLang, speakSentence, readAloud, stopCarried, playPageSide } = useReviewSound({ repo, rendered, current, quiet });
-  /** What a drill card says without being asked, under the same setting as a card's own sounds. */
-  const autoSayPhrase = (text: string, speech: string) => { if (presetAutoplay) void sayPhrase(text, speech, { wait: true }); };
+  // A drill card's sounds, held and silenced as the card's own are.
+  const drillSound = useDrillSound({ showing, hold: holdSound, enabled: presetAutoplay, say: sayPhrase });
   const pageAudio = page && (revealed ? page.backAudio : page.frontAudio);
   useEffect(() => {
     if (pageAudio) playPageSide({ ...pageAudio, revealed }, autoplay);
@@ -949,7 +950,7 @@ export function Review({ repo, deck, onAnswered, practice, StepsList, suggestHin
   const sideWouldPlay = rendered
     ? !!soundCard && !!autoplayFor(soundCard, revealed, presetAutoplay)
     : !!pageAudio && presetAutoplay && (pageAudio.hasSound || pageAudio.mediaSound || pageAudio.tts.length > 0);
-  const volumeWarning = sideHeld && sideWouldPlay ? loudVolume : null;
+  const volumeWarning = (sideHeld && sideWouldPlay) || drillSound.waiting ? loudVolume : null;
 
   /** Whether a mini cram return may show this card: it's still there and not held back, as `changed` left it. */
   const usableAfter = (changed: Map<string, Card>, pool: Card[]) => (id: string) => {
@@ -1814,7 +1815,7 @@ export function Review({ repo, deck, onAnswered, practice, StepsList, suggestHin
   const spokenLanguage = rendered?.speechLang ? languageName(rendered.speechLang.split('-')[0]) : 'the word';
   // A frame's lesson opened from the answer ends with Back to the card, in the rating buttons' place.
   const footer = revealed && drill?.step.group === 'frames' && skill.lesson ? (
-    <SkillDrillFooter skill={skill} onFinished={reveal} autoSay={autoSayPhrase} keyboardUp={keyboard > 0} />
+    <SkillDrillFooter skill={skill} onFinished={reveal} autoSay={drillSound.autoSay} keyboardUp={keyboard > 0} />
   ) : revealed && returned ? (
     <Reveal rise={6} style={{ flexDirection: 'row', gap: space.s }}>
       {([{ r: 1, label: 'Missed it', color: c.again }, { r: 3, label: 'Got it', color: c.good }] as const).map((b) => (
@@ -1880,7 +1881,7 @@ export function Review({ repo, deck, onAnswered, practice, StepsList, suggestHin
       ))}
     </Reveal>
   ) : drill && skill.question ? (
-    <SkillDrillFooter skill={skill} onFinished={reveal} autoSay={autoSayPhrase} keyboardUp={keyboard > 0} />
+    <SkillDrillFooter skill={skill} onFinished={reveal} autoSay={drillSound.autoSay} keyboardUp={keyboard > 0} />
   ) : (
     <>
       {page?.typeAnswer || (typing && typeItWord) ? (
@@ -2253,11 +2254,11 @@ export function Review({ repo, deck, onAnswered, practice, StepsList, suggestHin
       {queue && !typingUp ? <ProgressBar value={progressRef.current} style={{ marginHorizontal: space.l, marginTop: space.s }} /> : null}
       {timing.line && !typingUp ? <Text style={{ ...type.caption, color: c.textSecondary, textAlign: 'center', marginHorizontal: space.l, marginTop: space.s }}>{timing.line}</Text> : null}
       {drill && skill.question && skill.lesson ? (
-        <CardFontScope font={cardFont} english={cardEnglish} scale={textScale(textSize)}><SkillLessonPage romanShown={showHints} skill={skill} say={sayPhrase} onAsk={askClaude} /></CardFontScope>
+        <CardFontScope font={cardFont} english={cardEnglish} scale={textScale(textSize)}><SkillLessonPage romanShown={showHints} skill={skill} say={drillSound.say} onAsk={askClaude} /></CardFontScope>
       ) : null}
       {drill && skill.question && !skill.lesson ? (
         <SwipeCard enabled={swipeOn && revealed && !board.on && swipeShown.length > 0} language={cardLanguage} cardKey={`${current.id}:${turn}`} shown={swipeShown} words={swipeWords} motion={cardMotion} onRate={onSwipe}>
-          <CardFontScope font={cardFont} english={cardEnglish} scale={textScale(textSize)}><SkillDrillCard skill={skill} revealed={revealed} say={sayPhrase} autoSay={autoSayPhrase} prepare={preparePhrase} romanShown={showHints} /></CardFontScope>
+          <CardFontScope font={cardFont} english={cardEnglish} scale={textScale(textSize)}><SkillDrillCard skill={skill} revealed={revealed} say={drillSound.say} autoSay={drillSound.autoSay} prepare={preparePhrase} romanShown={showHints} /></CardFontScope>
           {boardLayer}
         </SwipeCard>
       ) : null}
