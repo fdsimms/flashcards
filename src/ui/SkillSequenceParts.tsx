@@ -45,7 +45,7 @@ export function HeardFace({ skill, say }: { skill: SkillDrillState; say: Say }) 
   if (!skill.shown) {
     return (
       <View style={{ alignItems: 'center', gap: space.l }}>
-        <PlayButton label="Play the number again" size={88} onPress={play} />
+        <PlayButton label="Play the number" size={88} onPress={play} />
         <Text style={{ ...type.subhead, color: c.textSecondary, textAlign: 'center' }}>Listen, then type the number you heard.</Text>
       </View>
     );
@@ -63,7 +63,7 @@ export function HeardFace({ skill, say }: { skill: SkillDrillState; say: Say }) 
   );
 }
 
-/** A heard number's footer: the digits typed and checked, then Next (See how you did on the last question). The number plays as the question comes up. */
+/** A heard number's footer: the digits typed and checked, then Next (See how you did on the last question). The number plays as the question comes up, unless the preset keeps audio from playing on its own. */
 export function HeardFooter({ skill, onFinished, say }: { skill: SkillDrillState; onFinished: () => void; say: Say }) {
   const [text, setText] = useState('');
   const { drill, question } = skill;

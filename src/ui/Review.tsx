@@ -830,6 +830,8 @@ export function Review({ repo, deck, onAnswered, practice, StepsList, suggestHin
 
   // The card's sounds: its recording or the phone's voice, the example sentence, {{tts:}} tags and Record yourself (useReviewSound.ts).
   const { player, recordingUri, self, speak, sayPhrase, preparePhrase, speechLang, speakSentence, readAloud, stopCarried, playPageSide } = useReviewSound({ repo, rendered, current, quiet });
+  /** What a drill card says without being asked, under the same setting as a card's own sounds. */
+  const autoSayPhrase = (text: string, speech: string) => { if (presetAutoplay) void sayPhrase(text, speech); };
   const pageAudio = page && (revealed ? page.backAudio : page.frontAudio);
   useEffect(() => {
     if (pageAudio) playPageSide({ ...pageAudio, revealed }, autoplay);
@@ -920,9 +922,12 @@ export function Review({ repo, deck, onAnswered, practice, StepsList, suggestHin
     return () => cancelAnimationFrame(frame);
   }, [showing, timing.on]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // The card whose sounds play by themselves. A drill card has none: it shows its own questions, not the note's
+  // sides, and says its own answers (SkillDrill.tsx). Playing the note's here, even a silent one, cancels those.
+  const soundCard = drill ? undefined : rendered;
   // Auto-speak the front when a card with audio appears.
   useEffect(() => {
-    if (rendered) speak(autoplayFor(rendered, false, autoplay), { wait: true });
+    if (soundCard) speak(autoplayFor(soundCard, false, autoplay), { wait: true });
   }, [showing]); // eslint-disable-line react-hooks/exhaustive-deps
   // A side whose sound the volume warning held plays once the volume comes down or the strip is closed. A
   // template page does this itself, rebuilt with autoplay on (`page`).
@@ -930,11 +935,11 @@ export function Review({ repo, deck, onAnswered, practice, StepsList, suggestHin
   useEffect(() => {
     const before = heldBefore.current;
     heldBefore.current = { key: sideKey, held: sideHeld };
-    if (before.key === sideKey && before.held && !sideHeld && rendered) speak(autoplayFor(rendered, revealed, presetAutoplay), { wait: true });
+    if (before.key === sideKey && before.held && !sideHeld && soundCard) speak(autoplayFor(soundCard, revealed, presetAutoplay), { wait: true });
   }, [sideKey, sideHeld]); // eslint-disable-line react-hooks/exhaustive-deps
   // VolumeStrip shows only while a side's sound is actually held: one with nothing to play needs no warning.
   const sideWouldPlay = rendered
-    ? !!autoplayFor(rendered, revealed, presetAutoplay)
+    ? !!soundCard && !!autoplayFor(soundCard, revealed, presetAutoplay)
     : !!pageAudio && presetAutoplay && (pageAudio.hasSound || pageAudio.mediaSound || pageAudio.tts.length > 0);
   const volumeWarning = sideHeld && sideWouldPlay ? loudVolume : null;
 
@@ -1538,7 +1543,7 @@ export function Review({ repo, deck, onAnswered, practice, StepsList, suggestHin
   useListenByItself({
     on: asks && askFirst.listen && spoken.available && !quiet.active, showing, revealed, spoken,
     // Not over a sheet or a missed card's mnemonic, once a word is being typed or written by hand, or on a front that plays a sound of its own.
-    ready: !revealed && !typing && !board.on && !sheet && !missCover.shown && !(rendered && autoplayFor(rendered, false, autoplay)),
+    ready: !revealed && !typing && !board.on && !sheet && !missCover.shown && !(soundCard && autoplayFor(soundCard, false, autoplay)),
   });
   // A sheet whose note is gone (or whose cards aren't loaded) can't show, and mustn't hold up the ones behind it.
   useEffect(() => {
@@ -1704,8 +1709,8 @@ export function Review({ repo, deck, onAnswered, practice, StepsList, suggestHin
     setRevealedAt(showing);
     // The answer's own side: held if the volume is too loud now, whatever the question's side did.
     // Started after the back has painted: setting up the player runs on the JS thread and held the flip up.
-    if (rendered) {
-      const what = autoplayFor(rendered, true, presetAutoplay && !holdSound);
+    if (soundCard) {
+      const what = autoplayFor(soundCard, true, presetAutoplay && !holdSound);
       const from = showing;
       cancelAnimationFrame(answerSound.current);
       answerSound.current = requestAnimationFrame(() => {
@@ -1801,7 +1806,7 @@ export function Review({ repo, deck, onAnswered, practice, StepsList, suggestHin
   const spokenLanguage = rendered?.speechLang ? languageName(rendered.speechLang.split('-')[0]) : 'the word';
   // A frame's lesson opened from the answer ends with Back to the card, in the rating buttons' place.
   const footer = revealed && drill?.step.group === 'frames' && skill.lesson ? (
-    <SkillDrillFooter skill={skill} onFinished={reveal} say={sayPhrase} keyboardUp={keyboard > 0} />
+    <SkillDrillFooter skill={skill} onFinished={reveal} autoSay={autoSayPhrase} keyboardUp={keyboard > 0} />
   ) : revealed && returned ? (
     <Reveal rise={6} style={{ flexDirection: 'row', gap: space.s }}>
       {([{ r: 1, label: 'Missed it', color: c.again }, { r: 3, label: 'Got it', color: c.good }] as const).map((b) => (
@@ -1867,7 +1872,7 @@ export function Review({ repo, deck, onAnswered, practice, StepsList, suggestHin
       ))}
     </Reveal>
   ) : drill && skill.question ? (
-    <SkillDrillFooter skill={skill} onFinished={reveal} say={sayPhrase} keyboardUp={keyboard > 0} />
+    <SkillDrillFooter skill={skill} onFinished={reveal} autoSay={autoSayPhrase} keyboardUp={keyboard > 0} />
   ) : (
     <>
       {page?.typeAnswer || (typing && typeItWord) ? (
@@ -2244,7 +2249,7 @@ export function Review({ repo, deck, onAnswered, practice, StepsList, suggestHin
       ) : null}
       {drill && skill.question && !skill.lesson ? (
         <SwipeCard enabled={swipeOn && revealed && !board.on && swipeShown.length > 0} language={cardLanguage} cardKey={`${current.id}:${turn}`} shown={swipeShown} words={swipeWords} motion={cardMotion} onRate={onSwipe}>
-          <CardFontScope font={cardFont} english={cardEnglish} scale={textScale(textSize)}><SkillDrillCard skill={skill} revealed={revealed} say={sayPhrase} prepare={preparePhrase} romanShown={showHints} /></CardFontScope>
+          <CardFontScope font={cardFont} english={cardEnglish} scale={textScale(textSize)}><SkillDrillCard skill={skill} revealed={revealed} say={sayPhrase} autoSay={autoSayPhrase} prepare={preparePhrase} romanShown={showHints} /></CardFontScope>
           {boardLayer}
         </SwipeCard>
       ) : null}
