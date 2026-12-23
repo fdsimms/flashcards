@@ -1,10 +1,10 @@
 // The word tone check under Record yourself's pitch line (docs/read-and-listen/architecture.md, Speaking,
 // "Word tone check"): for a Norwegian word of two syllables or more, which of the two word tones the
-// card's recording has and which the take has. In East Norwegian (Oslo's, and the Azure voices'), tone 1
+// card's recording has and which the take has. In East Norwegian (Oslo's), tone 1
 // starts low on the stressed syllable and rises; tone 2 starts high there and falls before it rises
 // (bønder, farmers, is tone 1; bønner, beans, is tone 2). Like the Thai tone check (toneCheck.ts) it
-// compares the take with the recording, or with the tone dictionary (norwegianTones.ts) when the recording's
-// pitch can't be read, and it's a guide, never a score or a rating: nothing here reaches a card. Pure, so
+// compares the take with a native speaker's recording, or with the tone dictionary (norwegianTones.ts) when there
+// is none (an Azure voice's word tones are often wrong) or its pitch can't be read, and it's a guide, never a score or a rating: nothing here reaches a card. Pure, so
 // it's tested.
 import { htmlToText } from './html';
 import type { PitchLine } from './pitch';

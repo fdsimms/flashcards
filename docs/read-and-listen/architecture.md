@@ -1159,11 +1159,17 @@ for all of it: **Answer by speaking** (Settings, Speaking), off until turned on.
 - **Word tone check** (28 November 2026, the owner, from a mock; `src/core/wordTone.ts`,
   `src/ui/WordToneCheck.tsx`): under a Norwegian card's pitch line, for one word of two syllables or more
   (one syllable is always tone 1), the recording's word tone and the take's, as East Norwegian has them
-  (Oslo's and the Azure voices'): tone 1 starts low on the stressed syllable and rises; tone 2 starts high
+  (Oslo's): tone 1 starts low on the stressed syllable and rises; tone 2 starts high
   and falls at least 2 semitones before rising. Compared with the recording, as the other checks are,
   and "Pitch not clear enough to say" rather than a guess. When the recording's pitch can't be read, the
   take is compared with the tone dictionary's tone instead (below), and the verdict says so; a homograph's
   two tones leave it unclear.
+- **No Norwegian tone comparison against a made voice** (23 December 2026, the owner: Azure doesn't get
+  the tones right). A Norwegian card draws the take over the recording only when it's a native speaker's
+  (its AudioCredit is filled). Otherwise the take is drawn alone and checked against the dictionary, and a
+  word of one syllable or a phrase shows no chart. Hearing sounds' tone questions, the pairs included,
+  play only native recordings from the deck (the group was Your words before). In Read & Listen a
+  Norwegian line gets a pitch line only from a real speaker (a podcast's), not a voice made for the text.
 - **Norwegian tone dictionary** (28 November 2026, the owner, from a mock with each recommendation picked;
   `src/core/norwegianTones.ts`, `src/ui/norwegianTonesFile.ts`): Språkbanken's NB Uttale (v1.0, National
   Library of Norway, CC0), its East Norwegian "written" transcriptions (Oslo's, as the recordings and the

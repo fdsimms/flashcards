@@ -1,15 +1,29 @@
 import { tonesOf, type NorwegianTones } from '../../core/norwegianTones';
 import { htmlToText, soundFiles } from '../../core/html';
+import { hasNative } from '../../core/nativeRecording';
 import { norwegianSyllables } from '../../core/wordTone';
 import type { Note } from '../../core/types';
 import type { HearingLanguage, HearingSet } from '../hearing';
 
 /**
- * Norwegian's Hearing sounds (hearing.ts). Tones: pairs that differ only in their word tone, as East
- * Norwegian (Oslo's, and the Azure voices') says them, each word's tone checked against the tone
- * dictionary (src/core/norwegianTones.ts; tests/tools/hearing.test.ts) and words it gives both tones
- * (været, huset) left out. Most are a noun's "the" form (tone 1) beside its plural (tone 2). Then the
- * vowels and the kj sound. Your words (`yourToneSets`) adds the deck's own words, asked for their tone.
+ * Pairs that differ only in their word tone, as East Norwegian (Oslo's) says them, each word's tone checked
+ * against the tone dictionary (src/core/norwegianTones.ts; tests/tools/hearing.test.ts) and words it gives
+ * both tones (været, huset) left out. Most are a noun's "the" form (tone 1) beside its plural (tone 2). They're
+ * only asked through the deck's native speaker recordings (`toneSets`): an Azure voice's word tones are
+ * often wrong.
+ */
+export const TONE_PAIRS: readonly HearingSet[] = [
+  { sound: 'tone', words: [{ word: 'bønder', roman: 'bønder', meaning: 'farmers', tone: '1' }, { word: 'bønner', roman: 'bønner', meaning: 'beans', tone: '2' }] },
+  { sound: 'tone', words: [{ word: 'dagen', roman: 'dagen', meaning: 'the day', tone: '1' }, { word: 'dager', roman: 'dager', meaning: 'days', tone: '2' }] },
+  { sound: 'tone', words: [{ word: 'hesten', roman: 'hesten', meaning: 'the horse', tone: '1' }, { word: 'hester', roman: 'hester', meaning: 'horses', tone: '2' }] },
+  { sound: 'tone', words: [{ word: 'fisken', roman: 'fisken', meaning: 'the fish', tone: '1' }, { word: 'fiske', roman: 'fiske', meaning: 'to fish', tone: '2' }] },
+  { sound: 'tone', words: [{ word: 'hjemmet', roman: 'hjemmet', meaning: 'the home', tone: '1' }, { word: 'hjemme', roman: 'hjemme', meaning: 'at home', tone: '2' }] },
+  { sound: 'tone', words: [{ word: 'pennen', roman: 'pennen', meaning: 'the pen', tone: '1' }, { word: 'penger', roman: 'penger', meaning: 'money', tone: '2' }] },
+];
+
+/**
+ * Norwegian's Hearing sounds (hearing.ts): the vowels and the kj sound. Its Tones come from the deck's own
+ * native speaker recordings (`toneSets`), so the group is there even before there are any.
  */
 export const NORWEGIAN_HEARING: HearingLanguage = {
   groups: [
@@ -28,12 +42,6 @@ export const NORWEGIAN_HEARING: HearingLanguage = {
     { id: 'kj-skj', label: 'kj or skj', group: 'consonants', tip: 'kj is a soft hiss with the tongue high, like German ich. skj is a darker sh.' },
   ],
   sets: [
-    { sound: 'tone', words: [{ word: 'bønder', roman: 'bønder', meaning: 'farmers', tone: '1' }, { word: 'bønner', roman: 'bønner', meaning: 'beans', tone: '2' }] },
-    { sound: 'tone', words: [{ word: 'dagen', roman: 'dagen', meaning: 'the day', tone: '1' }, { word: 'dager', roman: 'dager', meaning: 'days', tone: '2' }] },
-    { sound: 'tone', words: [{ word: 'hesten', roman: 'hesten', meaning: 'the horse', tone: '1' }, { word: 'hester', roman: 'hester', meaning: 'horses', tone: '2' }] },
-    { sound: 'tone', words: [{ word: 'fisken', roman: 'fisken', meaning: 'the fish', tone: '1' }, { word: 'fiske', roman: 'fiske', meaning: 'to fish', tone: '2' }] },
-    { sound: 'tone', words: [{ word: 'hjemmet', roman: 'hjemmet', meaning: 'the home', tone: '1' }, { word: 'hjemme', roman: 'hjemme', meaning: 'at home', tone: '2' }] },
-    { sound: 'tone', words: [{ word: 'pennen', roman: 'pennen', meaning: 'the pen', tone: '1' }, { word: 'penger', roman: 'penger', meaning: 'money', tone: '2' }] },
     { sound: 'y-i', words: [{ word: 'ny', roman: 'ny', meaning: 'new' }, { word: 'ni', roman: 'ni', meaning: 'nine' }] },
     { sound: 'y-i', words: [{ word: 'by', roman: 'by', meaning: 'town' }, { word: 'bi', roman: 'bi', meaning: 'bee' }] },
     { sound: 'o-u', words: [{ word: 'mor', roman: 'mor', meaning: 'mother' }, { word: 'mur', roman: 'mur', meaning: 'wall' }] },
@@ -46,29 +54,32 @@ export const NORWEGIAN_HEARING: HearingLanguage = {
   ],
 };
 
-/** The two tone pairs the word tone help sheet plays (src/ui/NorwegianTonesSheet.tsx): the first two tone sets above, already checked against the dictionary. */
-export const TONE_HELP_PAIRS: readonly HearingSet[] = NORWEGIAN_HEARING.sets.filter((s) => s.sound === 'tone').slice(0, 2);
-
-/** The Your words group's id. */
-export const YOUR_WORDS = 'yours';
+/** The two tone pairs the word tone help sheet plays (src/ui/NorwegianTonesSheet.tsx): the first two of `TONE_PAIRS`. */
+export const TONE_HELP_PAIRS: readonly HearingSet[] = TONE_PAIRS.slice(0, 2);
 
 /**
- * Your words: the deck's Norwegian words of two syllables or more with a recording of their own and
- * one tone in the dictionary (none with both, which the word alone can't settle), each asked for its
- * tone and played from its card's recording. `notes` are the language's Omnilanguage notes.
+ * The Tones questions, all played from the deck's native speaker recordings: each of `TONE_PAIRS` whose words
+ * both have one, then every other word of two syllables or more with one and a single tone in the dictionary
+ * (none with both, which the word alone can't settle), asked for its tone alone. `notes` are the language's
+ * Omnilanguage notes.
  */
-export function yourToneSets(notes: readonly Note[], tones: NorwegianTones): HearingSet[] {
-  const seen = new Set<string>();
-  const words = [];
+export function toneSets(notes: readonly Note[], tones: NorwegianTones): HearingSet[] {
+  const native = new Map<string, { word: string; meaning: string; file: string }>();
   for (const note of notes) {
     const word = htmlToText(note.fields.Entry ?? '').trim();
     const file = soundFiles(note.fields.Audio)[0];
-    if (!word || !file || seen.has(word.toLowerCase()) || (norwegianSyllables(word) ?? 0) < 2) continue;
-    const found = tonesOf(tones, word);
-    if (found.length !== 1) continue;
-    seen.add(word.toLowerCase());
-    words.push({ word, roman: word, meaning: htmlToText(note.fields.Meaning ?? '').trim(), tone: String(found[0]), file });
+    if (!word || !file || !hasNative(note) || native.has(word.toLowerCase())) continue;
+    native.set(word.toLowerCase(), { word, meaning: htmlToText(note.fields.Meaning ?? '').trim(), file });
   }
-  // One word a set: each is only asked for its tone.
-  return words.map((w) => ({ sound: 'tone', group: YOUR_WORDS, toneOnly: true, words: [w] }));
+  const pairs = TONE_PAIRS.filter((set) => set.words.every((w) => native.has(w.word)))
+    .map((set) => ({ ...set, words: set.words.map((w) => ({ ...w, file: native.get(w.word)!.file })) }));
+  const paired = new Set(pairs.flatMap((set) => set.words.map((w) => w.word)));
+  const own: HearingSet[] = [];
+  for (const [key, { word, meaning, file }] of native) {
+    if (paired.has(key) || (norwegianSyllables(word) ?? 0) < 2) continue;
+    const found = tonesOf(tones, word);
+    // One word a set: each is only asked for its tone.
+    if (found.length === 1) own.push({ sound: 'tone', toneOnly: true, words: [{ word, roman: word, meaning, tone: String(found[0]), file }] });
+  }
+  return [...pairs, ...own];
 }

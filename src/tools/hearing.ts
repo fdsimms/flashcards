@@ -47,7 +47,7 @@ export interface HearingWord {
   tone?: string;
   /**
    * A word from the learner's deck: its card's own recording (a media file name), played in place of an
-   * Azure voice. It isn't recorded ahead.
+   * Azure voice. Nothing else is played for it, and it isn't recorded ahead.
    */
   file?: string;
 }
@@ -76,9 +76,7 @@ export interface HearingGroup {
 export interface HearingSet {
   sound: string;
   words: HearingWord[];
-  /** The group it's practiced under, where it isn't its sound's (a tone set's is Tones): Norwegian's Your words. */
-  group?: string;
-  /** Words that only share their kind, not a near-identical sound: each is only asked for its tone (Your words). */
+  /** Words that only share their kind, not a near-identical sound: each is only asked for its tone (Norwegian's own words). */
   toneOnly?: boolean;
 }
 
@@ -166,7 +164,7 @@ export function hearingPatterns(language: HearingLanguage, q: HearingQuestion): 
 
 /** The group a set is practiced under. */
 function groupOf(language: HearingLanguage, set: HearingSet): string | undefined {
-  return set.group ?? (set.sound === TONE_SET ? 'tones' : language.sounds.find((s) => s.id === set.sound)?.group);
+  return (set.sound === TONE_SET ? 'tones' : language.sounds.find((s) => s.id === set.sound)?.group);
 }
 
 /**

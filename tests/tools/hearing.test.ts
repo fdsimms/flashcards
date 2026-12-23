@@ -7,7 +7,7 @@ import {
 } from '../../src/tools/hearing';
 import { readFileSync } from 'node:fs';
 import { parseNorwegianTones, tonesOf } from '../../src/core/norwegianTones';
-import { YOUR_WORDS, yourToneSets } from '../../src/tools/norwegian/hearing';
+import { TONE_PAIRS, toneSets } from '../../src/tools/norwegian/hearing';
 import { toneOfRoman } from '../../src/tools/thai/script';
 import { omniNote } from '../support/fixtures';
 import { TOOLS } from '../../src/tools/tools';
@@ -37,8 +37,8 @@ describe('the word sets', () => {
       }
     }
     for (const s of lang.sounds) expect(groupIds.has(s.group)).toBe(true);
-    // Every group has something to ask.
-    for (const g of lang.groups) expect(targetsFor(lang, { kind: 'group', id: g.id }).length).toBeGreaterThan(0);
+    // Every group has something to ask, but Norwegian's Tones, which the deck fills (`toneSets`).
+    for (const g of lang.groups.filter((g) => !(lang === HEARING.nb && g.id === 'tones'))) expect(targetsFor(lang, { kind: 'group', id: g.id }).length).toBeGreaterThan(0);
   });
 
   it("gives a Thai tone set's words each a different tone", () => {
@@ -104,14 +104,14 @@ describe('the word sets', () => {
 
   it("gives each Norwegian tone pair's words the tones the tone dictionary has, one each", () => {
     const dictionary = parseNorwegianTones(readFileSync('assets/nb-tones/nb-tones.txt', 'utf8'));
-    for (const set of HEARING.nb!.sets.filter((s) => s.sound === TONE_SET)) {
+    for (const set of TONE_PAIRS) {
       expect(new Set(set.words.map((w) => w.tone)).size).toBe(set.words.length);
       for (const w of set.words) expect(tonesOf(dictionary, w.word).map(String)).toEqual([w.tone]);
     }
   });
 
   it("asks Norwegian for its own two tones, not Thai's five", () => {
-    const nb = HEARING.nb!;
+    const nb = { ...HEARING.nb!, sets: [...TONE_PAIRS] };
     expect(soundsOf(nb).filter((s) => s.group === 'tones').map((s) => s.label)).toEqual(['Tone 1', 'Tone 2']);
     const pair = nb.sets.findIndex((s) => s.sound === TONE_SET);
     expect(hearingPatterns(nb, { kind: 'tone', set: pair, target: 0 })).toEqual(['tone:1']);
@@ -229,17 +229,29 @@ describe("a session's misses", () => {
   });
 });
 
-describe("Norwegian's Your words", () => {
+describe("Norwegian's tones", () => {
   const dictionary = parseNorwegianTones(['# test', '0bønder1', '3ner2', '0hender3', '0hus1', '0jente2', ''].join('\n'));
-  const note = (Entry: string, Audio = `[sound:${Entry}.mp3]`) => omniNote({ Entry, Meaning: `${Entry} meaning`, Audio, Language: 'Norwegian' });
+  const note = (Entry: string, AudioCredit = 'A speaker', Audio = `[sound:${Entry}.mp3]`) => omniNote({ Entry, Meaning: `${Entry} meaning`, Audio, AudioCredit, Language: 'Norwegian' });
 
-  it('takes the deck\'s words of two syllables or more with one tone and a recording, each asked for its tone from its own recording', () => {
-    const sets = yourToneSets([note('bønner'), note('jente', ''), note('hender'), note('hus'), note('Bønner'), note('ukjent')], dictionary);
-    expect(sets).toEqual([{ sound: TONE_SET, group: YOUR_WORDS, toneOnly: true, words: [{ word: 'bønner', roman: 'bønner', meaning: 'bønner meaning', tone: '2', file: 'bønner.mp3' }] }]);
-    const lang: HearingLanguage = { ...HEARING.nb!, groups: [...HEARING.nb!.groups, { id: YOUR_WORDS, label: 'Your words' }], sets: [...HEARING.nb!.sets, ...sets] };
-    const q = drawHearing(lang, { kind: 'group', id: YOUR_WORDS }, undefined, seq(0, 0.99));
+  it('has none of its own without the deck: no Azure voice says them', () => {
+    expect(HEARING.nb!.sets.some((s) => s.sound === TONE_SET)).toBe(false);
+    expect(HEARING.nb!.groups.map((g) => g.id)).toContain('tones');
+  });
+
+  it("asks only words with a native speaker's recording, each for its tone alone", () => {
+    const sets = toneSets([note('bønner'), note('jente', ''), note('hender', 'A speaker', ''), note('hus'), note('Bønner'), note('ukjent')], dictionary);
+    expect(sets).toEqual([{ sound: TONE_SET, toneOnly: true, words: [{ word: 'bønner', roman: 'bønner', meaning: 'bønner meaning', tone: '2', file: 'bønner.mp3' }] }]);
+    const lang: HearingLanguage = { ...HEARING.nb!, sets: [...HEARING.nb!.sets, ...sets] };
+    const q = drawHearing(lang, { kind: 'group', id: 'tones' }, undefined, seq(0, 0.99));
     expect(q).toEqual({ kind: 'tone', set: HEARING.nb!.sets.length, target: 0 });
     // Not recorded ahead: it plays its card's recording.
     expect(allWords(lang).some((w) => w.file)).toBe(false);
+  });
+
+  it('asks a pair once both its words have one, and not again as single words', () => {
+    const sets = toneSets([note('bønder'), note('bønner')], dictionary);
+    expect(sets).toHaveLength(1);
+    expect(sets[0].words.map((w) => w.file)).toEqual(['bønder.mp3', 'bønner.mp3']);
+    expect(toneSets([note('bønder'), note('bønner', '')], dictionary).map((s) => s.words.map((w) => w.word))).toEqual([['bønder']]);
   });
 });
