@@ -11,7 +11,8 @@ import { practicingPoints } from '../reader/grammar';
 import { haptic } from './haptics';
 import { Button, Card, EmptyState, Field, HeaderAction, Help, Icon, Loading, Screen, Tappable, Text } from './kit';
 import { hairline, MIN_TAP, radius, space, type, useTheme, readable } from './theme';
-import { keyboardPadding, useKeyboardInset } from './useKeyboardInset';
+import { keyboardPadding } from './useKeyboardInset';
+import { useReservedKeyboard } from './useReservedKeyboard';
 import { TranslationRow } from './TranslationRow';
 import { TapSentence } from './TapSentence';
 import { LANGUAGES } from '../reader/languages';
@@ -51,9 +52,6 @@ export function FormsDrill({ repo, readerApi, request, onDone, onOpenGrammar }: 
   /** Opens a grammar point's page; missing while Read & Listen is off, since the page needs it. */
   onOpenGrammar?: (id: string) => void;
 }) {
-  // The keyboard's height pads the whole screen, so the field, Check and Next in the footer stay above it.
-  // Applied in one frame, as WaniKani's: a button under an animated footer can miss its first tap.
-  const keyboard = useKeyboardInset(undefined, false);
   const insets = useSafeAreaInsets();
   const c = useTheme();
   const [prompts, setPrompts] = useState<FormPrompt[] | null>(null);
@@ -94,6 +92,9 @@ export function FormsDrill({ repo, readerApi, request, onDone, onOpenGrammar }: 
   const current = answered.length > index ? answered[index] : undefined;
   const picking = (mode === 'pick' || !!prompt?.pickOnly) && !!prompt?.choices;
   const switchMode = (m: AnswerMode) => { setMode(m); repo.saveFormsAnswerMode(m); };
+  // The keyboard's height pads the whole screen, so the field, Check and Next in the footer stay above it.
+  // Applied in one frame, as WaniKani's: a button under an animated footer can miss its first tap.
+  const keyboard = useReservedKeyboard(prompt && !picking && !current ? String(index) : '', prompt?.say?.lang, false);
   // Pick or Type, in the header's menu. A form that can only be picked (a gender) dims Type without changing the saved choice.
   const toolbar = useAnswerModeToolbar(typeOnly || !prompt || done ? null : { mode: picking ? 'pick' : mode, typeOff: !!prompt.pickOnly && !!prompt.choices, onChange: switchMode });
   const motion = useRef<CardMotion | null>(null);

@@ -15,7 +15,8 @@ import { ChoiceButton, type ChoiceState } from '../FormsDrill';
 import { haptic } from '../haptics';
 import { Button, Card, EmptyState, ErrorNote, Field, Help, Loading, Screen, Text, TextButton } from '../kit';
 import { hairline, radius, space, type, useTheme, readable } from '../theme';
-import { keyboardPadding, useKeyboardInset } from '../useKeyboardInset';
+import { keyboardPadding } from '../useKeyboardInset';
+import { useReservedKeyboard } from '../useReservedKeyboard';
 import { TranslationRow } from '../TranslationRow';
 import { TapSentence } from '../TapSentence';
 import { stopSpeechIfRunning, usePhoneSpeech } from '../usePhoneSpeech';
@@ -49,8 +50,6 @@ const promptLanguage = (p: DrillPrompt) => grammarPoint(p.pointId)?.language ?? 
 const promptSpeech = (p: DrillPrompt) => LANGUAGES[promptLanguage(p)].speech;
 
 export function GrammarDrill({ api, repo, points, count = DRILL_QUESTIONS, onDone }: { api: Api; repo: Repo; points: string[]; /** Questions in the round. */ count?: number; onDone: () => void }) {
-  // The keyboard's height pads the whole screen, so the field, Check and Next in the footer stay above it.
-  const keyboard = useKeyboardInset(undefined, false);
   const insets = useSafeAreaInsets();
   const c = useTheme();
   const [prompts, setPrompts] = useState<DrillPrompt[] | null>(null);
@@ -95,6 +94,9 @@ export function GrammarDrill({ api, repo, points, count = DRILL_QUESTIONS, onDon
   const switchMode = (m: AnswerMode) => { setMode(m); repo.saveFormsAnswerMode(m); };
   const toolbar = useAnswerModeToolbar(live ? { mode: mode === 'pick' || !live.typable ? 'pick' : 'type', typeOff: !live.typable, onChange: switchMode } : null);
   const motion = useRef<CardMotion | null>(null);
+  // The keyboard's height pads the whole screen, so the field, Check and Next in the footer stay above it.
+  const typing = !!live && !(mode === 'pick' || !live.typable) && answered.length <= index;
+  const keyboard = useReservedKeyboard(typing ? String(index) : '', live ? promptSpeech(live) : undefined, false);
 
   const title = points.length === 1 ? grammarPoint(points[0])?.name ?? 'Grammar' : 'Grammar';
   if (error) {
