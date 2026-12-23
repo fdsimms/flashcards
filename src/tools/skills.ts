@@ -226,9 +226,9 @@ export const TENSE_STEPS: TenseStep[] = (Object.entries(TENSE_LADDERS) as [Langu
   group: 'tenses',
   language,
   tense,
-  title: tenseTitle(tense),
+  title: tenseTitle(language, tense),
   ...(i ? { after: tenseStepId(language, ladder[i - 1]) } : {}),
-  selfCheck: tenseSelfCheck(tense),
+  selfCheck: tenseSelfCheck(language, tense),
 })));
 
 /**

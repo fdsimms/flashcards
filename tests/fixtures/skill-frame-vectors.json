@@ -1777,7 +1777,7 @@
       "title": "Grammar",
       "notes": [
        {
-        "front": "<div><b>Greek · Grammar: Past tense</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "front": "<div><b>Greek · Grammar: Simple past</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
         "back": "<div><b>___</b> (___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
         "tags": [
          "skill",
@@ -1802,6 +1802,16 @@
         "tags": [
          "skill",
          "skill::drill::grammar-el.na",
+         "skill::lang::el"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Greek · Grammar: Imperfect</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>___</b> (___)</div><div><b>___</b> (___)</div><div><b>___</b> (___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-el.imperfect",
          "skill::lang::el"
         ],
         "suspended": true
@@ -5259,7 +5269,7 @@
       "title": "Grammar",
       "notes": [
        {
-        "front": "<div><b>Greek · Grammar: Past tense</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "front": "<div><b>Greek · Grammar: Simple past</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
         "back": "<div><b>___</b> (___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
         "tags": [
          "skill",
@@ -5284,6 +5294,16 @@
         "tags": [
          "skill",
          "skill::drill::grammar-el.na",
+         "skill::lang::el"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Greek · Grammar: Imperfect</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>___</b> (___)</div><div><b>___</b> (___)</div><div><b>___</b> (___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-el.imperfect",
          "skill::lang::el"
         ],
         "suspended": true

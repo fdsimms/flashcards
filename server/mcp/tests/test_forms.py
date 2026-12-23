@@ -176,7 +176,7 @@ def test_german_greek_french_and_norwegian_verbs_have_tables():
     assert forms.LANGUAGE_NAMES["français"] == "french" and forms.LANGUAGE_NAMES["norsk"] == "norwegian"
     groups = {name: [t.group for t in forms.TABLES[name].tables] for name in ("german", "greek", "french", "norwegian")}
     assert groups == {
-        "german": ["present", "past", "subjunctive II", "perfect", "imperative"], "greek": ["present", "past", "future", "subjunctive", "perfect", "pluperfect"],
+        "german": ["present", "past", "subjunctive II", "perfect", "imperative"], "greek": ["present", "past", "imperfect", "future", "subjunctive", "perfect", "pluperfect"],
         "french": ["present", "imperfect", "future", "conditional", "subjunctive", "perfect", "imperative"],
         "norwegian": ["present", "past", "perfect", "imperative"],
     }
@@ -208,7 +208,7 @@ def test_a_german_verb_keeps_its_parts_apart_and_a_greek_one_its_particles():
     el = forms.TABLES["greek"]
     lines = forms.form_lines(el, _forms("πλένω V;1;SG;IPFV;PRS", "έπλενα V;1;SG;IPFV;PST", "θα πλένω V;1;SG;IPFV;FUT", "να πλένω V;1;SG;IPFV;SBJV",
                                         "έπλυνα V;1;SG;PFV;PST", "θα πλύνω V;1;SG;PFV;FUT", "να πλύνω V;1;SG;PFV;SBJV", "έχω πλύνει V;1;SG;PRF;PRS"))
-    assert lines == ["present · εγώ: πλένω", "past · εγώ: έπλυνα", "future · εγώ: θα πλύνω", "subjunctive · εγώ: να πλύνω", "perfect · εγώ: έχω πλύνει"]
+    assert lines == ["present · εγώ: πλένω", "past · εγώ: έπλυνα", "imperfect · εγώ: έπλενα", "future · εγώ: θα πλύνω", "subjunctive · εγώ: να πλύνω", "perfect · εγώ: έχω πλύνει"]
 
 
 def test_plurals_and_nouns_are_read_from_the_file(tmp_path):
@@ -298,9 +298,10 @@ def test_a_german_verb_from_kaikki_is_in_main_clause_order():
 
 def test_a_greek_verb_from_kaikki_has_its_particles_and_its_perfect_written_out():
     lines = kaikki_verb_lines("greek", "διαβάζω", "διαβάζω")
-    assert len(lines) == 36
+    assert len(lines) == 42
     # The usual form, not the rare one listed beside it (διαβάζομε), and the active voice only.
     assert "present · εμείς: διαβάζουμε" in lines and "past · εγώ: διάβασα" in lines
+    assert "imperfect · εγώ: διάβαζα" in lines
     assert "future · εσύ: θα διαβάσεις" in lines and "subjunctive · αυτοί: να διαβάσουν" in lines
     assert "perfect · εγώ: έχω διαβάσει" in lines and "pluperfect · εμείς: είχαμε διαβάσει" in lines
     assert not any("διαβάζομαι" in line or "διαβαστ" in line for line in lines)
@@ -308,7 +309,7 @@ def test_a_greek_verb_from_kaikki_has_its_particles_and_its_perfect_written_out(
 
 def test_a_greek_verb_with_no_active_voice_takes_its_passive_forms():
     lines = kaikki_verb_lines("greek", "κοιμάμαι", "κοιμάμαι")
-    assert len(lines) == 36
+    assert len(lines) == 42
     # A cell with two spellings gives the first.
     assert lines[0] == "present · εγώ: κοιμάμαι" and "past · εγώ: κοιμήθηκα" in lines
     assert "future · εγώ: θα κοιμηθώ" in lines and "perfect · αυτός: έχει κοιμηθεί" in lines
@@ -316,7 +317,8 @@ def test_a_greek_verb_with_no_active_voice_takes_its_passive_forms():
 
 def test_a_greek_verb_with_no_perfective_says_its_past_with_the_imperfect():
     lines = kaikki_verb_lines("greek", "περιμένω", "περιμένω")
-    assert len(lines) == 24 and not any(line.startswith(("perfect", "pluperfect")) for line in lines)
+    assert len(lines) == 30 and not any(line.startswith(("perfect", "pluperfect")) for line in lines)
+    assert "imperfect · εγώ: περίμενα" in lines
     assert "past · εγώ: περίμενα" in lines and "past · αυτοί: περίμεναν" in lines
     assert "future · εμείς: θα περιμένουμε" in lines and "subjunctive · εσύ: να περιμένεις" in lines
 
@@ -325,7 +327,7 @@ def test_a_greek_verb_listed_in_the_passive_is_read_from_its_active_verbs_page(t
     files = Files()
     planned = forms.plan(forms.Survey([forms.Candidate(1, "ντύνομαι", "greek")], {}), forms.UniMorph(tmp_path, fetch=files), None)
     lines = planned.filled[0].lines
-    assert len(lines) == 36 and lines[0] == "present · εγώ: ντύνομαι"
+    assert len(lines) == 42 and lines[0] == "present · εγώ: ντύνομαι"
     assert "past · εγώ: ντύθηκα" in lines and "future · αυτοί: θα ντυθούν" in lines and "perfect · εγώ: έχω ντυθεί" in lines
     assert not any(line.endswith(": ντύνω") for line in lines)
     assert [urllib.parse.unquote(u.rsplit("/", 1)[1]) for u in files.fetched if "kaikki.org" in u] == ["ντύνομαι.jsonl", "ντύνω.jsonl"]
@@ -339,7 +341,7 @@ def planned_lines(tmp_path, entry: str, language: str) -> list[str]:
 
 def test_greek_takes_an_informal_form_only_where_a_cell_has_no_other(tmp_path):
     lines = planned_lines(tmp_path, "είμαι", "greek")
-    assert len(lines) == 24 and "past · εγώ: ήμουν" in lines and "past · αυτός: ήταν" in lines
+    assert len(lines) == 30 and "past · εγώ: ήμουν" in lines and "past · αυτός: ήταν" in lines
     assert "future · εγώ: θα είμαι" in lines and "present · εσείς: είστε" in lines
     # διαβάζω has a plain form in every cell, so none of its informal ones is taken.
     assert "past · αυτοί: διάβασαν" in kaikki_verb_lines("greek", "διαβάζω", "διαβάζω")
@@ -451,7 +453,8 @@ def test_a_filled_verb_gains_a_group_from_kaikki_when_unimorph_lacks_the_verb(tm
     have = frozenset({"present", "past", "future", "subjunctive"})
     planned = forms.plan(forms.Survey([forms.Candidate(1, "κοιμάμαι", "greek", have=have)], {}), u, None)
     assert [p.added for p in planned.filled] == [True]
-    assert planned.filled[0].lines[0] == "perfect · εγώ: έχω κοιμηθεί" and len(planned.filled[0].lines) == 12
+    lines = planned.filled[0].lines
+    assert lines[0] == "imperfect · εγώ: κοιμόμουν" and "perfect · εγώ: έχω κοιμηθεί" in lines and len(lines) == 18
 
 
 def test_a_table_unimorph_filled_is_not_completed_from_kaikki(tmp_path):
