@@ -80,8 +80,8 @@ cukier: mu food - +
 kawiarnia: fc place -
 restauracja: fc place - +
 kelner: mc person -
-jeść: vi action -
-pić: vi action -
+jeść: vi task -
+pić: vi task -
 chcieć: vi - modal
 móc: vi - modal
 rachunek: mc thing -
@@ -136,7 +136,7 @@ drzwi: mc thing furniture
 piętro: nc place -
 telewizor: mc thing furniture +
 klucz: mc thing -
-mieszkać: vi action -
+mieszkać: vi - -
 gdzie: x - question
 tu: x - where
 tam: x - where
@@ -214,12 +214,12 @@ zwykle: x - frequency
 muzyka: fu thing - +
 koncert: mc activity - +
 książka: fc thing -
-czytać: vi activity hobbies
+czytać: vi action hobbies
 film: mc thing - +
 oglądać: vit activity hobbies
-słuchać: vi activity hobbies
+słuchać: vi action hobbies
 lubić: vit - -
-grać: vi activity hobbies
+grać: vi action hobbies
 gra: fc activity -
 sport: mu activity - +
 piłka nożna: fu activity -
@@ -523,7 +523,7 @@ rozumieć: vi - study
 wiedzieć: vi - study
 pamiętać: vi - study
 zapominać: vi - study
-pisać: vi activity study
+pisać: vi action study
 powtarzać: vit task study
 pytać: vi task study
 odpowiadać: vi task study

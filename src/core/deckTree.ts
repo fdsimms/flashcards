@@ -175,7 +175,8 @@ export interface TreeQueueInput {
   partnerOf?: Map<string, string>;
   /**
    * New reverse and listening cards of words already started (`releasedReverseCards`, set by `queueInput`): gathered
-   * ahead of other new cards, up to `RELEASED_FIRST_PERCENT` of the new room. Without it, nothing comes first.
+   * ahead of other new cards, up to `RELEASED_FIRST_PERCENT` of the new room, and the rest of them after every other
+   * new card. Without it, nothing comes first.
    */
   releasedFirst?: Set<string>;
   /**
@@ -417,7 +418,11 @@ export function treeQueue(root: string, input: TreeQueueInput): Queue {
   const releasedNew = released.length ? gatherFresh(released, boostCap(RELEASED_FIRST_PERCENT, newRoom)) : [];
   const firstNew = [...cramNew, ...drillNew, ...boostedNew, ...releasedNew];
   const firstIds = new Set(firstNew.map((c) => c.id));
-  const gatheredNew = previewDeck ? [] : [...firstNew, ...gatherFresh(newCards.filter((c) => !firstIds.has(c.id)))];
+  // The released cards past their share come after every other new card, or in gather order (a word's cards sit side by
+  // side) a backlog of them took the rest of the day too, and no new word came for weeks.
+  const restNew = previewDeck ? [] : newCards.filter((c) => !firstIds.has(c.id));
+  const pastShare = (c: Card) => !rootFiltered && !!input.releasedFirst?.has(c.id);
+  const gatheredNew = [...firstNew, ...gatherFresh(restNew.filter((c) => !pastShare(c))), ...gatherFresh(restNew.filter(pastShare))];
   // Aspect pairs start together: a new card's partner (the same kind, also new, not left out by a hold or a bury) joins it.
   // The partner takes a free place if the limits leave one, else the place of the lowest-priority card that isn't half
   // of a pair, and only when every card gathered is half of a pair does it go one over the daily limit (the owner's

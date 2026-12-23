@@ -203,8 +203,8 @@ export function planPriorityStamps(notes: Iterable<Note>, settings: Map<string, 
 
 /**
  * The share of a day's new-card room that released reverse and listening cards may take ahead of other
- * new cards (`releasedReverseCards`). Like Tagged cards first, a cap, so a backlog of started words can't
- * use every slot and keep new words out for weeks.
+ * new cards (`releasedReverseCards`). A cap while anything else new is waiting: the ones past it come last (`treeQueue`),
+ * so a backlog of started words can't use every slot and keep new words out for weeks.
  */
 export const RELEASED_FIRST_PERCENT = 50;
 

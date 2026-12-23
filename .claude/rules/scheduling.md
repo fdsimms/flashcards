@@ -299,8 +299,8 @@ A word not in the deck, suspended, retired or with no forward card never blocks,
 **Once released, a word's new reverse and listening cards are gathered first** (`releasedReverseCards`, `RELEASED_FIRST_PERCENT`
 in `src/core/priority.ts`; `TreeQueueInput.releasedFirst`): after Tagged cards first and ahead of every other new card, up to
 half of the day's new room, whatever the gather order or the tier a word sits in. Otherwise a started word's second card waits
-behind every new word in the earlier tiers when the daily limit is small. The cap is what keeps a backlog of them from using
-every slot. Reviews and the preset's mix are untouched. **Before them, up to `DRILLS_FIRST_PERCENT` (30%) of the room goes to
+behind every new word in the earlier tiers when the daily limit is small. Those past the cap come after every other new card,
+so a backlog of them can't use every slot. Reviews and the mix are untouched. **Before them, up to `DRILLS_FIRST_PERCENT` (30%) of the room goes to
 grammar and sentence cards never answered** (`newDrillCards`, `TreeQueueInput.drillsFirst`), which otherwise waited weeks behind
 the course's words. Tagged cards, the skills' words (25%) and the course's words are each a group with its own share
 (`Boosts`): merged into one, the numbers took the course's room for weeks. Suggested words is offered by words left to start too

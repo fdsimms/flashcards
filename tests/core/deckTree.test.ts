@@ -699,13 +699,23 @@ describe('treeQueue, released reverse and listening cards first', () => {
   it('leaves them in tier order without it', () => {
     expect(run(false)).toEqual(fresh.slice(0, 4).map((c) => c.id));
   });
-  it('leaves the rest waiting in their usual place when more are released than the cap', () => {
+  it('takes no more of them than the cap while new words wait', () => {
     const many = Array.from({ length: 4 }, (_, i) => makeCards({ ...omniNote({ GenerateReverse: 'y' }), id: `m${i}` }, NOW)
       .map((c) => (c.kind === 'forward' ? { ...c, sched: { ...c.sched, state: 2, scheduledDays: 10, due: new Date(2026, 10, 30, 12).toISOString() } } : c))).flat();
     const notes = Array.from({ length: 4 }, (_, i) => ({ ...omniNote({ GenerateReverse: 'y' }), id: `m${i}` }));
     const ids = treeQueue('Thai', { ...input({ 'Thai::Tier 1': fresh, 'Thai::Tier 3': many }, limits), releasedFirst: releasedReverseCards(many, notes) }).fresh.map((c) => c.id);
     expect(ids.filter((id) => id.endsWith(':reverse'))).toHaveLength(2);
     expect(ids).toHaveLength(4);
+  });
+  it('gives the other half to new words even when the released cards come first in gather order, and fills the day with them once no word is left', () => {
+    const notes = Array.from({ length: 6 }, (_, i) => ({ ...omniNote({ GenerateReverse: 'y' }), id: `m${i}` }));
+    const many = notes.flatMap((note, i) => makeCards(note, NOW)
+      .map((c) => ({ ...c, position: i, ...(c.kind === 'forward' ? { sched: { ...c.sched, state: 2, scheduledDays: 10, due: new Date(2026, 10, 30, 12).toISOString() } } : {}) })));
+    const later = newCards(6).map((c, i) => ({ ...c, position: 50 + i }));
+    const run = (words: Card[]) => treeQueue('Thai', { ...input({ Thai: [...many, ...words] }, limits), releasedFirst: releasedReverseCards(many, notes) }).fresh.map((c) => c.id);
+    expect(run(later)).toEqual(['m0:reverse', 'm1:reverse', later[0].id, later[1].id]);
+    expect(run(later.slice(0, 1))).toEqual(['m0:reverse', 'm1:reverse', later[0].id, 'm2:reverse']);
+    expect(run([])).toEqual(['m0:reverse', 'm1:reverse', 'm2:reverse', 'm3:reverse']);
   });
 });
 

@@ -86,7 +86,9 @@ words, its grammar points and its sentence frames (`src/tools/courses.ts`, Polis
 `src/tools/courses/polish.ts` and Thai's in `src/tools/courses/thai.ts`, each 24 units through A2,
 every unit with its `goal`, which the course card and Your level show). Both were planned goal first: a unit's points are the
 grammar its goal needs, and its words were picked by how often the language uses them, then by the
-scene (Polish redone that way on 5 December 2026, with 17 points added for it). It is data written once and checked by the owner,
+scene (Polish redone that way on 5 December 2026, with 17 points added for it). Each Polish unit also has, by its end, the
+five fitting words every grammar and sentence card it teaches waits for (`tests/sim/course.test.ts`): 16 words moved for
+that on 23 December 2026, everyday verbs and things to Unit 1 and linking words to Unit 2. It is data written once and checked by the owner,
 never made up on the fly, and it decides only what comes next:
 
 - **Progress is read from the cards and their review log each time, never stored.** A word counts once
