@@ -94,7 +94,7 @@ export interface PlanOffer {
   check?: { unit: number; unitId: string; part: CheckPart };
   speak?: boolean;
   write?: boolean;
-  /** The language's course (src/tools/courses.ts): the unit its new words come from (counted from 1), and how many of them wait to be started. */
+  /** The language's course (src/tools/courses.ts): the unit its new words come from (counted from 1), and how many of today's new cards are its words (`DeckRow.fromCourse`). */
   course?: { unit: number; words: number };
   /** A running cram in the language (or one whose day is over, until it's finished): its step is an item. */
   cram?: { id: string; name: string };
@@ -229,8 +229,12 @@ export function planDay(prefs: PlanPrefs, offer: PlanOffer, dayNumber: number): 
     while (fits < offer.fresh && seconds(fits + 1) <= (left - saved) * 60) fits++;
     if (fits > 0) {
       const minutes = Math.max(1, Math.ceil(seconds(fits) / 60));
-      // All from the course's unit when it has that many waiting (they come first, `courseWordsIn`): the unit is named.
-      const fromUnit = offer.course && fits <= offer.course.words ? `${fits} from Unit ${offer.course.unit}` : undefined;
+      // The course's unit is named with how many of today's new cards are its words. On most days some are grammar, number
+      // or reverse cards, so when only part of today's fits, which ones those are isn't known unless they all are.
+      const unit = offer.course;
+      const fromUnit = !unit?.words ? undefined
+        : unit.words >= offer.fresh ? `${fits} from Unit ${unit.unit}`
+          : fits === offer.fresh ? `${unit.words} of ${fits} from Unit ${unit.unit}` : undefined;
       items.push({ kind: 'new', title: 'New words', detail: fromUnit ?? (fits < offer.fresh ? `${fits} of ${offer.fresh} left today` : plural(fits, 'word', 'words')), minutes, ...(fits < offer.fresh ? { leaves: offer.fresh - fits } : {}) });
       left -= minutes;
     }

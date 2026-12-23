@@ -158,6 +158,11 @@ describe('progress, read from the cards', () => {
     expect(wordsUnit(next)?.unit.id).toBe('pl-family');
     expect([...courseWordsWanted(next)].sort()).toEqual(['c', 'd']);
     expect([...courseWordsWanted(undefined)]).toEqual([]);
+    // A word that can't come up doesn't hold the next unit back: every card of it suspended, or one of the skills' own words.
+    const stuck = [card('a', 'learning'), { ...card('b', 'new'), suspended: true }, card('c', 'new'), card('d', 'new')];
+    expect(wordsUnit(courseProgress('pl', DECK, notes, stuck, NEVER)!)?.unit.id).toBe('pl-family');
+    const number = notes.map((n) => (n.id === 'b' ? { ...n, tags: [...n.tags, 'skill::words'] } : n));
+    expect(wordsUnit(courseProgress('pl', DECK, number, [card('a', 'learning'), card('b', 'new'), card('c', 'new')], NEVER)!)?.unit.id).toBe('pl-family');
     expect([...courseWordsIn(notes, [card('a', 'learning'), card('b', 'new')])]).toEqual(['b']);
   });
 

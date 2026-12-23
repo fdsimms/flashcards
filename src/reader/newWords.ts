@@ -8,7 +8,7 @@ import type { Card, Note } from '../core/types';
 import type { Language, WordSuggestion, WordSuggestions } from './api';
 import { MAX_QUEUED } from '../core/quickAdd';
 
-/** A language deck with fewer days of new cards than this is running low. */
+/** A language deck with fewer days of new cards than this is running low. So is one with fewer words left to start than a day's new cards (`lowDecks`). */
 export const RUNWAY_DAYS = 3;
 
 /** A language deck running low on new cards. */
@@ -19,18 +19,23 @@ export interface LowDeck {
   left: number;
   /** The deck's own daily new card limit. */
   perDay: number;
+  /** What it's short of: new cards of any kind, or only words not started yet. */
+  short: 'cards' | 'words';
 }
 
 /**
  * The language decks (`options`, Quick add's choice: `quickAddDecks`) with fewer than RUNWAY_DAYS of
- * new cards left at their own daily limit, the lowest first. Left out: a deck taking no new cards (a
+ * new cards left at their own daily limit, or fewer words left to start (`DeckRow.unstarted`) than one day's
+ * new cards, the lowest first. A word makes two or three cards, so that many words is about RUNWAY_DAYS of them;
+ * counting cards alone, the reverse, listening and number cards still to come hid that a course had run out of
+ * words for weeks (seen in `npm run sim`). Left out: a deck taking no new cards (a
  * limit of 0), one whose row doesn't say its limit yet, a deck with words already waiting for it in
  * the note queue or held offline (`waiting`: the queue's own card on Today says so), one dismissed
  * today, and every deck while vacation mode is on, since no new cards are coming in anyway.
  */
 export function lowDecks(a: {
   options: { deck: string; language: Language }[];
-  rows: { deck: string; unstudied: number; newPerDay?: number }[];
+  rows: { deck: string; unstudied: number; unstarted?: number; newPerDay?: number }[];
   waiting: ReadonlySet<string>;
   dismissed: (deck: string) => boolean;
   onVacation: boolean;
@@ -41,7 +46,8 @@ export function lowDecks(a: {
     const row = a.rows.find((r) => r.deck === deck);
     const perDay = row?.newPerDay;
     if (!row || !perDay || perDay <= 0 || a.waiting.has(deck) || a.dismissed(deck)) continue;
-    if (row.unstudied < RUNWAY_DAYS * perDay) out.push({ deck, language, left: row.unstudied, perDay });
+    if (row.unstudied < RUNWAY_DAYS * perDay) out.push({ deck, language, left: row.unstudied, perDay, short: 'cards' });
+    else if (row.unstarted !== undefined && row.unstarted < perDay) out.push({ deck, language, left: row.unstudied, perDay, short: 'words' });
   }
   return out.sort((x, y) => x.left / x.perDay - y.left / y.perDay);
 }
@@ -51,8 +57,9 @@ export function decksWaiting(queued: readonly { deck: string }[], held: readonly
   return new Set([...queued.map((n) => n.deck), ...held.filter((g) => g.entries.length).map((g) => g.deck)]);
 }
 
-/** "2 days of new cards left", "Less than a day of new cards left", "No new cards left". */
-export function runwayText(left: number, perDay: number): string {
+/** "2 days of new cards left", "Less than a day of new cards left", "No new cards left", or "Running low on new words" when it's only words that are short. */
+export function runwayText({ left, perDay, short }: Pick<LowDeck, 'left' | 'perDay' | 'short'>): string {
+  if (short === 'words') return 'Running low on new words';
   if (left <= 0) return 'No new cards left';
   const days = Math.floor(left / perDay);
   if (days < 1) return 'Less than a day of new cards left';

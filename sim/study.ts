@@ -2,7 +2,7 @@ import { dayKeyOf } from '../src/core/day';
 import type { RatingValue } from '../src/core/scheduler';
 import type { Card, Note } from '../src/core/types';
 import { listenMinutes, pickListenWords } from '../src/core/listenWords';
-import { courseWordsWanted, wordsUnit } from '../src/tools/courses';
+import { wordsUnit } from '../src/tools/courses';
 import { drillFor } from '../src/tools/extras';
 import { frameSaying, fillersFor } from '../src/tools/frames';
 import { framesOfPoint, newLessons } from '../src/tools/grammarCards';
@@ -125,7 +125,7 @@ export class Student {
       ...(listen.length >= 3 ? { listen: { words: listen.length, minutes: listenMinutes(listen) } } : {}),
       ...(drill ? { drill: { ...drill, title: drill.tool } } : {}),
       speak: true, write: true,
-      ...(u && progress ? { course: { unit: progress.units.indexOf(u) + 1, words: courseWordsWanted(progress).size } } : {}),
+      ...(u && progress ? { course: { unit: progress.units.indexOf(u) + 1, words: row.fromCourse ?? 0 } } : {}),
       ...(current && progress ? { unit: { number: progress.units.indexOf(current) + 1, id: current.unit.id, scene: current.unit.scene, open: checkOpens(current), lesson: !this.lessonsHeard.has(current.unit.id), read: current.started >= UNIT_READ_WORDS } } : {}),
     }, dayNumberOf(dayKeyOf(start)));
     const wanted = items.find((i) => i.kind === 'new');

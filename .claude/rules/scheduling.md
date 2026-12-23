@@ -302,7 +302,9 @@ half of the day's new room, whatever the gather order or the tier a word sits in
 behind every new word in the earlier tiers when the daily limit is small. The cap is what keeps a backlog of them from using
 every slot. Reviews and the preset's mix are untouched. **Before them, up to `DRILLS_FIRST_PERCENT` (30%) of the room goes to
 grammar and sentence cards never answered** (`newDrillCards`, `TreeQueueInput.drillsFirst`), which otherwise waited weeks behind
-the course's words.
+the course's words. Tagged cards, the skills' words (25%) and the course's words are each a group with its own share
+(`Boosts`): merged into one, the numbers took the course's room for weeks. Suggested words is offered by words left to start too
+(`DeckRow.unstarted`), since a backlog of second cards hides that the words ran out.
 
 **A cram moves due dates by itself, and only ever earlier** (`src/core/cram.ts`, Practice,
 Cram): until a running cram's day, a review of one of its words (or a day-long learning step) isn't

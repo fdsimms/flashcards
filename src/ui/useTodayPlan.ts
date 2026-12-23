@@ -1,5 +1,5 @@
 import { newLessons } from '../tools/grammarCards';
-import { courseWordsWanted, wordsUnit } from '../tools/courses';
+import { wordsUnit } from '../tools/courses';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { studyDayStart } from '../core/day';
@@ -85,7 +85,7 @@ export function useTodayPlan() {
     return (Object.entries(readerDecks) as [Language, string][]).flatMap(([language, deck]) => {
       if (maintaining.has(language)) return [];
       const row = decks.find((d) => d.deck === deck);
-      return row && row.total > 0 ? [{ language, deck, due: row.due, fresh: row.fresh }] : [];
+      return row && row.total > 0 ? [{ language, deck, due: row.due, fresh: row.fresh, fromCourse: row.fromCourse ?? 0 }] : [];
     });
   }, [readerDecks, decks, maintaining]);
   const language = plan ? pickLanguage(plan.prefs, languages) : null;
@@ -152,8 +152,8 @@ export function useTodayPlan() {
   // The unit the language's course takes its new words from, for the new words item (`PlanOffer.course`).
   const course = useMemo(() => {
     const unit = progress && wordsUnit(progress);
-    return progress && unit ? { unit: progress.units.indexOf(unit) + 1, words: courseWordsWanted(progress).size } : undefined;
-  }, [progress]);
+    return progress && unit && deck ? { unit: progress.units.indexOf(unit) + 1, words: deck.fromCourse } : undefined;
+  }, [progress, deck]);
 
   // The language's weekly test this week (src/tools/weeklyTest.ts), which takes the day's drill, Speak or Write's place until it's taken.
   const weekly = useWeeklyTestsDue(courses);

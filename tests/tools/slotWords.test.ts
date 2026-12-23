@@ -30,6 +30,12 @@ describe('slotWordsWanted', () => {
     expect([...slotWordsWanted(notes, cards)].sort()).toEqual(['p1', 'p2']);
   });
 
+  it('leaves out a word already started, whose reverse card is still new', () => {
+    const notes = [skill('f', 'frames-th-where-is'), word('met', ['cat::place']), word('p1', ['cat::place'])];
+    const cards = [card('f', { suspended: true }), card('met', { state: 1 }), card('met'), card('p1')];
+    expect([...slotWordsWanted(notes, cards)]).toEqual(['p1']);
+  });
+
   it('stops once the card has the words it waits for', () => {
     const known = ['k1', 'k2', 'k3', 'k4', 'k5'];
     const notes = [skill('f', 'frames-th-where-is'), ...known.map((id) => word(id, ['cat::place'])), word('p1', ['cat::place'])];
