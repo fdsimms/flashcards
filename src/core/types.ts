@@ -431,6 +431,8 @@ export interface DeckSettings {
   audioWaitDays?: number;
   /** Listening cards 21 days or more out play their example sentence instead of the word (default on; `sentencesOn`). */
   sentenceListening?: boolean;
+  /** How many of the deck's drill cards can start in a day (default 1, `drillsPerDay`). */
+  drillsPerDay?: number;
   /** Ask "imperfective or perfective?" on a Russian or Polish verb's front (default on). */
   aspectCheck?: boolean;
   /** Tagged cards first (`prioritySettings`): the switch. Set on a subdeck, it overrides the deck above. */

@@ -104,7 +104,7 @@ describe('studying cards in a custom study session', () => {
     expect(params.get(CUSTOM_STUDY_DECK)?.filtered).toMatchObject({ reschedule: true });
     const notes = await store.listNotes();
     const cs = await store.collectionSettings();
-    const queue = treeQueue(CUSTOM_STUDY_DECK, queueInput({ cramNew: undefined, maintained: () => false, ownLimitsFor: () => undefined, notes, cards, params, studied: new Map(), startedToday: new Set(), collection: cs, now: NOW }));
+    const queue = treeQueue(CUSTOM_STUDY_DECK, queueInput({ cramNew: undefined, maintained: () => false, ownLimitsFor: () => undefined, drillsFor: () => Infinity, notes, cards, params, studied: new Map(), startedToday: new Set(), collection: cs, now: NOW }));
     expect(queue.order).toHaveLength(4);
   });
 

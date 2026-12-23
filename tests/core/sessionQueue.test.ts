@@ -68,7 +68,7 @@ function play(seed: number, opts: { learnAheadMinutes?: number; reviewsPerDay?: 
       return c && studiable([c]).length && !isBuried(c, now, H) && (c.sched.state === 0 || (c.sched.state === 2 && isDue(c, now, H))) ? c : undefined;
     };
     return keepSessionOrder(prev, treeQueue(ROOT, queueInput({
-      maintained: () => false, notes, cards, params: new Map([[ROOT, { ...params, reviewsPerDay: opts.reviewsPerDay ?? params.reviewsPerDay }], ['Languages::Polski::Odmiana', { ...params, newPerDay: 2 }]]), studied, startedToday, ownLimitsFor: () => undefined, collection: collectionSettings, now, cramNew: undefined,
+      maintained: () => false, notes, cards, params: new Map([[ROOT, { ...params, reviewsPerDay: opts.reviewsPerDay ?? params.reviewsPerDay }], ['Languages::Polski::Odmiana', { ...params, newPerDay: 2 }]]), studied, startedToday, ownLimitsFor: () => undefined, drillsFor: () => Infinity, collection: collectionSettings, now, cramNew: undefined,
     })), stillQueued);
   };
   let rebuilt = build(undefined);
