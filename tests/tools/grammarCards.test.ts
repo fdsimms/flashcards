@@ -321,6 +321,16 @@ describe('when a grammar card starts and what it sets aside', () => {
     expect(releasable([state('a', 'grammar-ja.masu', { suspended: false, settled: true }), state('b', 'grammar-ja.past'), state('c', 'grammar-ja.te_kudasai')])).toEqual(['b']);
   });
 
+  it('has as many waiting to be started as the deck starts a day, counting those already released', () => {
+    const three = { atOnce: 3 };
+    const [a, b, c, d] = ['ja.masu', 'ja.past', 'ja.te_kudasai', 'ja.tai'].map((p) => state(p, `grammar-${p}`, three));
+    expect(releasable([a, b, c, d])).toEqual(['ja.masu', 'ja.past', 'ja.te_kudasai']);
+    expect(releasable([{ ...a, suspended: false, fresh: true }, b, c, d])).toEqual(['ja.past', 'ja.te_kudasai']);
+    expect(releasable([{ ...a, suspended: false, fresh: false }, b, c, d])).toEqual(['ja.past', 'ja.te_kudasai', 'ja.tai']);
+    // A deck that starts none today still has its next one ready.
+    expect(releasable([{ ...a, atOnce: 0 }, { ...b, atOnce: 0 }])).toEqual(['ja.masu']);
+  });
+
   it('passes over a point that waits for words, and never releases one that does', () => {
     const waiting = { missing: ['5 more action or task words'] };
     expect(releasable([state('a', 'grammar-ja.masu', waiting), state('b', 'grammar-ja.past')])).toEqual(['b']);
@@ -337,6 +347,8 @@ describe('when a grammar card starts and what it sets aside', () => {
     // The negative changes the accusative of the unit before it.
     expect(releasable([pl('a', 'pl.accusative', { missing, coming: true }), negation])).toEqual([]);
     expect(releasable([pl('a', 'pl.accusative', { missing }), negation])).toEqual(['n']);
+    // However many start a day: it comes after the accusative, not beside it.
+    expect(releasable([pl('a', 'pl.accusative', { missing, coming: true, atOnce: 3 }), { ...negation, atOnce: 3 }])).toEqual([]);
     expect(releasable([pl('a', 'pl.accusative', { missing, coming: true, setAside: 'stopped' }), negation])).toEqual(['n']);
     expect(releasable([pl('a', 'pl.accusative', { suspended: false, fresh: false }), negation])).toEqual(['n']);
     // Points of one unit don't hold each other: the present tense and czy are both Unit 1's.

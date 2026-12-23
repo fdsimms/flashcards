@@ -3,7 +3,7 @@ import { skillCardIds } from './skillTag';
 import { fuzzSeed, LOAD_BALANCE_DAYS } from './ankiFuzz';
 import { addCalendarDays, nextStudyDayStart, studyDayKey, studyDayStart } from './day';
 import { queueInput, treeQueue, type DeckLimits } from './deckTree';
-import { drillsPerDay } from './drillLimit';
+import { drillRules } from '../tools/drillOrder';
 import { balancerFrom, loadDayIndex } from './loadBalance';
 import { ankiToday } from './order';
 import { studiable, type StudiedToday } from './queue';
@@ -159,7 +159,7 @@ export function* forecastSteps(input: ForecastInput): Generator<ForecastDay, For
     const at = d === 0 ? now : new Date(next.getTime() - 60_000);
     const base = queueInput({
       notes: input.notes, cards, params: input.params, studied: d === 0 ? input.studied : new Map(), startedToday: d === 0 ? input.startedToday : new Set(),
-      gateFor: (deck) => input.settings.get(deck)?.gateCap, ownLimitsFor: (deck) => input.settings.get(deck), drillsFor: (deck) => drillsPerDay(deck, input.settings), cramNew: undefined,
+      gateFor: (deck) => input.settings.get(deck)?.gateCap, ownLimitsFor: (deck) => input.settings.get(deck), drills: drillRules(input.settings), cramNew: undefined,
       collection, now: at, vacation: input.vacation, maintained: input.maintained, held: d === 0 ? input.held : undefined,
     });
     const tree = !input.limits?.size ? base : {
@@ -250,7 +250,7 @@ function definedOnly(o: Partial<DeckLimits> | undefined): Partial<DeckLimits> {
 export function currentLimits(input: Pick<ForecastInput, 'notes' | 'cards' | 'params' | 'collection' | 'studied' | 'startedToday' | 'settings' | 'vacation' | 'maintained' | 'held' | 'now'>, deck: string): DeckLimits {
   return queueInput({
     notes: input.notes, cards: input.cards, params: input.params, studied: input.studied, startedToday: input.startedToday,
-    gateFor: (d) => input.settings.get(d)?.gateCap, ownLimitsFor: (d) => input.settings.get(d), drillsFor: (d) => drillsPerDay(d, input.settings), cramNew: undefined,
+    gateFor: (d) => input.settings.get(d)?.gateCap, ownLimitsFor: (d) => input.settings.get(d), drills: drillRules(input.settings), cramNew: undefined,
     collection: input.collection, now: input.now, vacation: input.vacation, maintained: input.maintained,
   }).limitsFor(deck);
 }

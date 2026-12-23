@@ -4,7 +4,7 @@ import type { Api, Language } from '../../reader/api';
 import { listenKey } from '../../reader/offlineApi';
 import { talkNow, unchecked, withAnotherTopic, withCheck, type TalkNow, type TalkState } from '../../reader/talk';
 import { changeTalks, loadTalks, saveTalk, subscribeTalks, talks } from '../../reader/talkStorage';
-import { markCaseMistakes } from '../caseMistakes';
+import { mistakesFound } from '../mistakesFound';
 import { loadParticle } from '../speakerPref';
 import { soundOf } from './talkSound';
 import type { TalkHeard } from './useTalkMic';
@@ -49,7 +49,7 @@ export function useTalks(api: Api | null, language: Language, today: string) {
           const particle = language === 'th' ? await loadParticle() : undefined;
           const got = await api.checkTalk({ language, topic, text: talk.text ?? '', fix, ...(particle ? { particle } : {}) });
           await changeTalks((s) => withCheck(s, language, talk.at, got), talk.day);
-          markCaseMistakes(language, got.fixes.map((f) => f.mistake));
+          mistakesFound(api, language, got.fixes.map((f) => f.mistake));
         } finally {
           sending.delete(talk.at);
         }

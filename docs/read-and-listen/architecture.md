@@ -415,10 +415,11 @@ a paragraph or more on anything, kept over time.
 - **What they steer** (the owner, 27 November 2026, after the mock's "counts as a miss in the drill
   that practices it" turned out not to hold for grammar, whose drills keep no miss tallies): a case
   ending counts as a miss in Which case, under its case and the governor that took it
-  (`markCaseMistakes`, `mistakePatterns` in src/tools/cases.ts, only on a first check), and Which case joins Today's plan's drills
+  (`mistakesFound`, `mistakePatterns` in src/tools/cases.ts, only on a first check), and Which case joins Today's plan's drills
   (`EXTRA_TOOLS`), so a language whose writing keeps getting cases wrong is offered it there. A
   practiced point with a recent mistake isn't rotated out (Grammar, Rotation). Any other point offers
-  Use it in texts, a tap that sets it to Practice. Nothing touches a card's schedule.
+  Use it in texts, a tap that sets it to Practice. One whose card hasn't started is the next lesson
+  (docs/grammar.md, step 8). Nothing touches a card's schedule.
 - **Kept on the server**, as Read & Listen's other data, so entries survive a lost phone: each entry's
   latest text and check (`journal_entries`). An entry checked while the server can't be reached is
   held on the phone (`held-journal.json`) and sent by HeldWork; its `key` makes one sent twice checked
@@ -453,6 +454,9 @@ journal's mistakes only.
   usable of counts as not having come up.
 - **Mistakes and the week count them all, the journal's too** (`journal_store.tallies`, `week_store.correction_misses`): each kind says where
   and when it was last made. A case ending counts as a miss in Which case from any of them.
+- **A mistake on a grammar point whose card hasn't started makes it the next lesson** (23 December 2026; docs/grammar.md, step 8).
+  `GET /api/corrections/points` (`to_teach`) lists the newest mistake on each point and case ending in every language, the
+  journal's too, leaving out one said right since. The app reads it at launch and after each correction (`mistakesFound`), and keeps a copy for offline.
 - **Rows are never deleted**, so All time and an earlier week's review keep their counts; 60 days only limits what's
   brought back.
 - **Not a card, not a rating.** A round of its own (fix your old sentences, option B) was turned down as too close to Say it

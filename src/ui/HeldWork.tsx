@@ -9,7 +9,7 @@ import { connection, useBackOnline } from './connection';
 import type { HeldReaderAction } from '../reader/downloads';
 import { heldJournal, heldReader, heldRecordings, heldWords } from './held';
 import { afterEntriesSent, type HeldEntry } from '../reader/journal';
-import { markEntryCases } from './journal/journalWork';
+import { entryMistakesFound } from './journal/journalWork';
 import { queueWords } from './useNoteQueue';
 import { useRecorder } from './useRecorder';
 
@@ -70,7 +70,7 @@ export function HeldWork() {
       if (server && entries.length) {
         const result = await sendHeld(entries, async (h: HeldEntry) => {
           const entry = await server.checkJournal({ language: h.language, text: h.text, prompt: h.prompt, entry_id: h.entryId ?? null, key: h.entryId ? null : h.key });
-          markEntryCases(entry);
+          entryMistakesFound(server, entry);
         });
         const refused = result.refused.map(({ item, error }) => ({ item, problem: failureText(error, { next: 'Open the journal to check it again.' }) }));
         await heldJournal.update((list) => afterEntriesSent(list, entries, result.left, refused));
