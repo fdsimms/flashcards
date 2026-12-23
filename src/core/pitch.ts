@@ -24,16 +24,46 @@ export interface PitchOptions {
   hopSeconds: number;
   /** YIN's threshold: lower asks for a clearer pitch before a frame counts as voiced. */
   threshold: number;
+  /** A frame next to a voiced one stays on its line up to this much less clear a pitch (see `followOn`). */
+  keep: number;
   /** A frame quieter than this share of the loudest frame is silence (or breath), not voice. */
   quiet: number;
 }
 
-export const PITCH_DEFAULTS: PitchOptions = { minHz: 70, maxHz: 450, frameSeconds: 0.04, hopSeconds: 0.01, threshold: 0.15, quiet: 0.1 };
+export const PITCH_DEFAULTS: PitchOptions = { minHz: 70, maxHz: 450, frameSeconds: 0.04, hopSeconds: 0.01, threshold: 0.15, keep: 0.6, quiet: 0.1 };
+
+/** The furthest the pitch moves from one step to the next on the same line, as a share of its period (about 1.4 semitones in 10 ms). */
+const STEP = 0.08;
+
+/** The dip in `d` near `lag`, where the next step of a line at that period would be; null when it's too unclear, or the pitch moved too far. */
+function followOn(d: Float64Array, lag: number, tauMin: number, keep: number): number | null {
+  const from = Math.max(tauMin, Math.floor(lag * (1 - STEP)));
+  const to = Math.min(d.length - 1, Math.ceil(lag * (1 + STEP)));
+  let best = from;
+  for (let tau = from + 1; tau <= to; tau++) if (d[tau] < d[best]) best = tau;
+  // The lowest point at the edge of the search, still falling beyond it, isn't a dip here.
+  if (d[best] >= keep || (best === from && d[best - 1] < d[best]) || (best === to && to + 1 < d.length && d[to + 1] < d[best])) return null;
+  return best;
+}
+
+/** A parabola through the dip and its neighbors, for a lag between samples. */
+function refine(d: Float64Array, tau: number): number {
+  const a = d[tau - 1];
+  const b = d[tau];
+  const c = tau + 1 < d.length ? d[tau + 1] : b;
+  const bend = a - 2 * b + c;
+  return bend > 0 ? tau + (a - c) / (2 * bend) : tau;
+}
 
 /**
  * The pitch at each step through `samples`, in Hz, or null where there's no voice (silence, breath,
  * a consonant): YIN (de Cheveigné and Kawahara, 2002), the difference function normalized by its
  * running mean, the first dip under the threshold, refined between samples by a parabola.
+ *
+ * A real voice is often less regular than that for a few steps in the middle or at the end of a
+ * vowel, which drawn on its own broke the line into dashes. So a clear step is followed both ways
+ * into its neighbors while their dip stays near the same period (under `keep`). An unclear step with
+ * no clear one to follow on from is still left out.
  */
 export function trackPitch(samples: ArrayLike<number>, sampleRate: number, options: Partial<PitchOptions> = {}): (number | null)[] {
   const o = { ...PITCH_DEFAULTS, ...options };
@@ -53,9 +83,9 @@ export function trackPitch(samples: ArrayLike<number>, sampleRate: number, optio
   const loudest = Math.max(...rms);
   if (loudest === 0) return starts.map(() => null);
 
-  const d = new Float64Array(tauMax + 1);
-  return starts.map((s, f) => {
+  const dips = starts.map((s, f) => {
     if (rms[f] < o.quiet * loudest) return null;
+    const d = new Float64Array(tauMax + 1);
     for (let tau = 1; tau <= tauMax; tau++) {
       let sum = 0;
       for (let j = 0; j < window; j++) {
@@ -71,18 +101,26 @@ export function trackPitch(samples: ArrayLike<number>, sampleRate: number, optio
       running += d[tau];
       d[tau] = running === 0 ? 1 : (d[tau] * tau) / running;
     }
+    return d;
+  });
+
+  const lags = dips.map((d) => {
+    if (!d) return null;
     let tau = tauMin;
     while (tau <= tauMax && d[tau] >= o.threshold) tau++;
     if (tau > tauMax) return null;
     while (tau + 1 <= tauMax && d[tau + 1] < d[tau]) tau++;
-    // A parabola through the dip and its neighbors, for a lag between samples.
-    const a = d[tau - 1];
-    const b = d[tau];
-    const c = tau + 1 <= tauMax ? d[tau + 1] : b;
-    const bend = a - 2 * b + c;
-    const refined = bend > 0 ? tau + (a - c) / (2 * bend) : tau;
-    return sampleRate / refined;
+    return tau;
   });
+  // Forward through the clip, then backward, each step following on from the one before it.
+  for (const step of [1, -1]) {
+    for (let f = step === 1 ? 1 : lags.length - 2; f >= 0 && f < lags.length; f += step) {
+      const d = dips[f];
+      const before = lags[f - step];
+      if (lags[f] === null && d && before !== null) lags[f] = followOn(d, before, tauMin, o.keep);
+    }
+  }
+  return lags.map((tau, f) => (tau === null ? null : sampleRate / refine(dips[f]!, tau)));
 }
 
 /** One point of a line: where through the voiced stretch (0 to 1), and how far above or below the speaker's middle pitch, in semitones. Null breaks the line (a gap in the voice). */

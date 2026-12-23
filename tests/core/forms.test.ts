@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
+import { answerReading, otherAnswers,
   deckHasForms,
   againPrompts, checkAnswer, chooseForms, formGiven, formGrammar, practicedGroups, practicedGroupsLine, confusedAnswers, confusions, weakForms, formsOf, formsSettings, headword, patternOf, patternPrompts,
   practiceChoices, practicePool, promptFor, promptKeys, drillPrompts, mergeSentencePrompts, studiedWords, sentenceFor, sentenceGap, unreadableNotice, withoutArticle, wordPrompts,
@@ -700,5 +700,18 @@ describe('headword with a play button', () => {
   it('leaves the spoken text out, so the Last answer line names the word once', () => {
     const note = { id: 'n', deck: 'Thai', model: 'Basic', tags: [], fields: { Front: '<div>ป</div><div>[anki:tts lang=th_TH]ปอ ปลา[/anki:tts]</div>', Back: '' } } as Note;
     expect(headword(note)).toBe('ป');
+  });
+});
+
+describe('answerReading', () => {
+  const answers = ['身勝手じゃない', '身勝手ではない', 'みがってじゃない', 'みがってではない'];
+  it('is the reading of the answer shown, left out of the other answers', () => {
+    expect(answerReading(answers)).toBe('みがってじゃない');
+    expect(otherAnswers(answers)).toEqual(['身勝手ではない', 'みがってではない']);
+  });
+  it('is nothing for an answer with no kanji', () => {
+    expect(answerReading(['きれいじゃない', 'きれいではない'])).toBeUndefined();
+    expect(otherAnswers(['きれいじゃない', 'きれいではない'])).toEqual(['きれいではない']);
+    expect(answerReading(['he tenido'])).toBeUndefined();
   });
 });

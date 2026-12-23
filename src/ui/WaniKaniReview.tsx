@@ -22,7 +22,8 @@ import { nextStage, outcomeText, stageChange, type StageChange } from '../wanika
 import { stackSlots } from '../wanikani/stagePopups';
 import { localAudioUri } from '../wanikani/storage';
 import { madeOf, SUBJECT_TYPE_NAMES, withComponents, type Assignment, type Subject } from '../wanikani/subjects';
-import { keyboardPadding, useKeyboardInset } from './useKeyboardInset';
+import { keyboardPadding } from './useKeyboardInset';
+import { useReservedKeyboard } from './useReservedKeyboard';
 import { haptic } from './haptics';
 import { Button, Count, Icon, Loading, ProgressBar, Screen, Text, TextInput } from './kit';
 import { LessonsPausedNote } from './LessonsPausedNote';
@@ -48,9 +49,6 @@ import { SessionTiles } from './ReviewSessionSummary';
 import { WaniKaniMissList } from './WaniKaniMisses';
 import { CardContent, CardTools, hasMnemonicPanel, MnemonicsPanel, QuestionBand, subjectColor, type WrongActions } from './WaniKaniCard';
 import { RateButton } from './WaniKaniAnswerParts';
-
-/** How long a new typed question keeps the keyboard's last height reserved while waiting for it to show (ms). */
-const KEYBOARD_HOLD_MS = 600;
 
 /** What a session is built from: WaniKani itself, or the offline copy when it can't be reached. */
 interface Source {
@@ -239,8 +237,6 @@ export function WaniKaniReview({ wanikani, onDone, onOptions }: { wanikani: Wani
   // The typing box sits in the footer, so the screen is padded by the keyboard, as in Review.
   const insets = useSafeAreaInsets();
   const header = useHeaderInset();
-  // Not animated: Check ignored its first tap while the footer was laid out through the keyboard's LayoutAnimation.
-  const keyboard = useKeyboardInset(undefined, false);
 
   // One player for WaniKani's recordings, released when the screen closes. It reports to `sounding`,
   // which is how `wake` tells a word played right after another from one after a quiet stretch.
@@ -336,26 +332,13 @@ export function WaniKaniReview({ wanikani, onDone, onOptions }: { wanikani: Wani
   const showReading = lesson || (revealed && asksReading);
 
   // A typed question keeps the keyboard up through its verdict and into the next typed question. It is
-  // dismissed only by a question that isn't typed (Show answer), and comes back with the next typed one. The
-  // new card is laid out before it does, so the card was tall, then shrank under the keyboard and its
-  // centered content jumped up. For the moment before the keyboard shows, hold the height it had last time.
-  const lastKeyboard = useRef(0);
-  if (keyboard > 0) lastKeyboard.current = keyboard;
+  // dismissed only by a question that isn't typed (Show answer), and comes back with the next typed one, which
+  // has its room from the start (`useReservedKeyboard`).
   const typedQuestion = !!question && !lesson && isTyped(study!.typed, question.kind);
   const questionKey = question && session ? `${question.assignmentId}:${question.kind}:${session.finished.length}` : '';
-  const holdUntil = useRef(0);
-  const heldKey = useRef('');
-  if (questionKey !== heldKey.current) {
-    heldKey.current = questionKey;
-    holdUntil.current = typedQuestion ? Date.now() + KEYBOARD_HOLD_MS : 0;
-  }
-  const [, expireHold] = useState(0);
-  useEffect(() => {
-    const t = setTimeout(() => expireHold((n) => n + 1), KEYBOARD_HOLD_MS + 20);
-    return () => clearTimeout(t);
-  }, [questionKey]);
-  const holding = keyboard === 0 && typedQuestion && !revealed && Date.now() < holdUntil.current;
-  const keyboardPad = keyboardPadding(keyboard > 0 ? keyboard : holding ? lastKeyboard.current : 0, insets.bottom);
+  // Not animated: Check ignored its first tap while the footer was laid out through the keyboard's LayoutAnimation.
+  const keyboard = useReservedKeyboard(typedQuestion && !revealed ? questionKey : '', 'wanikani', false);
+  const keyboardPad = keyboardPadding(keyboard, insets.bottom);
 
   // ==== keeping the keyboard up ====
   // One answer box serves every typed question, and anything that takes focus from it is undone: iOS drops the

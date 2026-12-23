@@ -7,7 +7,7 @@ import { LANGUAGES } from '../../reader/languages';
 import { checkForm, formParts, markDecider, type FormCheck, type Settled } from '../../reader/formQuiz';
 import { FormTable, usePrimers } from './ReadFormSheet';
 import { Button, ErrorNote, Icon, SheetHeader, Text, TextButton, TextInput } from '../kit';
-import { useKeyboardInset } from '../useKeyboardInset';
+import { useReservedKeyboard } from '../useReservedKeyboard';
 import { MIN_TAP, hairline, radius, smooth, space, type, useTheme } from '../theme';
 import { MissingKeyboardNote } from '../useMissingKeyboard';
 
@@ -111,7 +111,7 @@ export function ReaderFormQuiz({ api, language, textId, line, word, before, afte
   const sentence = { ...type.reading, color: c.text };
   // The actions are pinned under the scroll, so the keyboard's height goes into their bottom padding
   // (the sheet reaches the screen's bottom, so the keyboard's height is its overlap).
-  const keyboard = useKeyboardInset();
+  const keyboard = useReservedKeyboard(checked ? '' : word.text, LANGUAGES[language].speech);
   // The blank: an underline while empty, the typed text as it's typed, the text's word once checked.
   const slot = checked
     ? { text: word.text, color: right ? c.goodInk : c.accentInk, backgroundColor: right ? c.goodFill : c.accentFill }
