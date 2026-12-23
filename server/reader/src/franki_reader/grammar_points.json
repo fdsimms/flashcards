@@ -1213,23 +1213,39 @@
     {
       "id": "el.past",
       "language": "el",
-      "name": "Past tense",
+      "name": "Simple past",
       "level": 1,
-      "note": "Did, was doing",
+      "note": "Did",
       "example": "έγραψα, πήγαμε, ήταν",
       "forms": [
         "past"
       ],
-      "explanation": "Greek has two past tenses. The simple past says something happened and finished: **έγραψα**, \"I wrote\"; **πήγαμε**, \"we went\". The imperfect says it was going on or used to happen: **έγραφα**, \"I was writing\".\n\nBoth take the endings **-α, -ες, -ε, -αμε, -ατε, -αν**.\n\n| | Ending | Simple past | Imperfect |\n| εγώ | **-α** | έγραψ**α** | έγραφ**α** |\n| εσύ | **-ες** | έγραψ**ες** | έγραφ**ες** |\n| αυτός | **-ε** | έγραψ**ε** | έγραφ**ε** |\n| εμείς | **-αμε** | γράψ**αμε** | γράφ**αμε** |\n| εσείς | **-ατε** | γράψ**ατε** | γράφ**ατε** |\n| αυτοί | **-αν** | έγραψ**αν** | έγραφ**αν** |\n\nThe stress goes three syllables from the end, so a short past form adds a stressed **ε-** at the front: **γράφω → έγραψα**. Longer verbs don't need it: **διαβάζω → διάβασα**.\n\nCommon irregulars: **ήμουν** (I was), **είχα** (I had), **πήγα** (I went), **ήρθα** (I came), **είδα** (I saw), **είπα** (I said).",
+      "explanation": "Greek has two past tenses. The simple past says something happened and finished: **έγραψα**, \"I wrote\"; **πήγαμε**, \"we went\". The imperfect says it was going on or used to happen: **έγραφα**, \"I was writing\".\n\nThis point practices the simple past only. The imperfect has a point of its own.\n\nBoth take the endings **-α, -ες, -ε, -αμε, -ατε, -αν**.\n\n| | Ending | Simple past | Imperfect |\n| εγώ | **-α** | έγραψ**α** | έγραφ**α** |\n| εσύ | **-ες** | έγραψ**ες** | έγραφ**ες** |\n| αυτός | **-ε** | έγραψ**ε** | έγραφ**ε** |\n| εμείς | **-αμε** | γράψ**αμε** | γράφ**αμε** |\n| εσείς | **-ατε** | γράψ**ατε** | γράφ**ατε** |\n| αυτοί | **-αν** | έγραψ**αν** | έγραφ**αν** |\n\nThe stress goes three syllables from the end, so a short past form adds a stressed **ε-** at the front: **γράφω → έγραψα**. Longer verbs don't need it: **διαβάζω → διάβασα**.\n\nCommon irregulars: **ήμουν** (I was), **είχα** (I had), **πήγα** (I went), **ήρθα** (I came), **είδα** (I saw), **είπα** (I said).",
       "related": [
+        "el.imperfect",
         "el.perfect"
+      ]
+    },
+    {
+      "id": "el.imperfect",
+      "language": "el",
+      "name": "Imperfect",
+      "level": 4,
+      "note": "Was doing, used to do",
+      "example": "έγραφα, διάβαζες, μιλούσαμε",
+      "forms": [
+        "imperfect"
+      ],
+      "explanation": "The imperfect says something was going on or used to happen: **έγραφα**, \"I was writing\" or \"I used to write\". The simple past says it happened and finished: **έγραψα**, \"I wrote\".\n\nIt's made from the present stem, with the past endings **-α, -ες, -ε, -αμε, -ατε, -αν**.\n\n| | Ending | γράφω |\n| εγώ | **-α** | έγραφ**α** |\n| εσύ | **-ες** | έγραφ**ες** |\n| αυτός | **-ε** | έγραφ**ε** |\n| εμείς | **-αμε** | γράφ**αμε** |\n| εσείς | **-ατε** | γράφ**ατε** |\n| αυτοί | **-αν** | έγραφ**αν** |\n\nVerbs stressed on the last syllable take **-ούσα**: **μιλάω → μιλούσα**.\n\nWords for a habit go with it: **πάντα**, **συχνά**, **κάθε μέρα**. **Κάθε πρωί έπινα καφέ**, \"every morning I drank coffee\".",
+      "related": [
+        "el.past"
       ]
     },
     {
       "id": "el.perfect",
       "language": "el",
       "name": "Perfect",
-      "level": 4,
+      "level": 5,
       "note": "Have done",
       "example": "έχω γράψει, έχει πάει",
       "forms": [
@@ -1245,7 +1261,7 @@
       "id": "el.pluperfect",
       "language": "el",
       "name": "Pluperfect",
-      "level": 5,
+      "level": 6,
       "note": "Had done",
       "example": "είχα γράψει, είχαν φύγει",
       "forms": [
@@ -1260,7 +1276,7 @@
       "id": "el.accusative",
       "language": "el",
       "name": "Accusative",
-      "level": 6,
+      "level": 7,
       "note": "The direct object, and after σε, για, με, από",
       "example": "βλέπω τον φίλο μου, πάω στην Αθήνα",
       "forms": [
@@ -1276,7 +1292,7 @@
       "id": "el.genitive",
       "language": "el",
       "name": "Genitive",
-      "level": 7,
+      "level": 8,
       "note": "Of, whose, and to whom",
       "example": "το σπίτι του φίλου μου, η μητέρα της Άννας",
       "forms": [

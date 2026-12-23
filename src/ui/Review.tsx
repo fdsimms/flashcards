@@ -91,7 +91,7 @@ import { practiceWords } from '../reader/practice';
 import { headword } from '../core/forms';
 import { AnswerExtras, useReviewForms } from './ReviewForms';
 import { SkillDrillCard, SkillDrillFooter, SkillLessonPage, useSkillDrill, type Drill } from './SkillDrill';
-import { AspectQuestion, useAspectCheck } from './AspectCheck';
+import { AspectPartnerTyped, AspectQuestion, useAspectCheck } from './AspectCheck';
 import { aspectCheckOn, aspectToCheck } from '../core/aspectCheck';
 import { slowAnswerLine, slowAnswerRule, slowRating, wasSlow } from '../core/slowAnswer';
 import { useSkillRelease } from './useSkillRelease';
@@ -820,7 +820,7 @@ export function Review({ repo, deck, onAnswered, practice, StepsList, suggestHin
   );
 
   // The card's sounds: its recording or the phone's voice, the example sentence, {{tts:}} tags and Record yourself (useReviewSound.ts).
-  const { player, recordingUri, self, speak, sayPhrase, speechLang, speakSentence, readAloud, stopCarried, playPageSide } = useReviewSound({ repo, rendered, current, quiet });
+  const { player, recordingUri, self, speak, sayPhrase, preparePhrase, speechLang, speakSentence, readAloud, stopCarried, playPageSide } = useReviewSound({ repo, rendered, current, quiet });
   const pageAudio = page && (revealed ? page.backAudio : page.frontAudio);
   useEffect(() => {
     if (pageAudio) playPageSide({ ...pageAudio, revealed }, autoplay);
@@ -1741,6 +1741,7 @@ export function Review({ repo, deck, onAnswered, practice, StepsList, suggestHin
     <>
       {slow && slowRule && slowMs !== undefined ? <Text style={{ ...type.footnote, color: c.textSecondary, textAlign: 'center' }}>{slowAnswerLine(slowRule, slowMs)}</Text> : null}
       {typing && typeItWord ? <TypedDiff comparison={compareTypedAnswer(typeItAnswers(note, current), typedWord, rendered?.speechLang)} showExpected={false} lang={rendered?.speechLang} typedLabel={spokenIn ? 'You said' : 'Yours'} /> : null}
+      {typing && typeItWord ? <AspectPartnerTyped note={note} card={current} answers={typeItAnswers(note, current)} typed={typedWord} /> : null}
       {typedMissed ? <MarkCorrect marked={markedRight} onMark={setMarkedRight} /> : null}
       {nounCheck ? <NounParts parts={nounCheck.parts} lang={rendered?.speechLang} /> : null}
       {typing && typeItWord && spokenIn ? <Text style={{ ...type.footnote, color: c.textSecondary }}>{spokenAnswerNote(rendered?.speechLang)}</Text> : null}
@@ -2234,7 +2235,7 @@ export function Review({ repo, deck, onAnswered, practice, StepsList, suggestHin
       ) : null}
       {drill && skill.question && !skill.lesson ? (
         <SwipeCard enabled={swipeOn && revealed && !board.on && swipeShown.length > 0} language={cardLanguage} cardKey={`${current.id}:${turn}`} shown={swipeShown} words={swipeWords} motion={cardMotion} onRate={onSwipe}>
-          <CardFontScope font={cardFont} english={cardEnglish} scale={textScale(textSize)}><SkillDrillCard skill={skill} revealed={revealed} say={sayPhrase} romanShown={showHints} /></CardFontScope>
+          <CardFontScope font={cardFont} english={cardEnglish} scale={textScale(textSize)}><SkillDrillCard skill={skill} revealed={revealed} say={sayPhrase} prepare={preparePhrase} romanShown={showHints} /></CardFontScope>
           {boardLayer}
         </SwipeCard>
       ) : null}

@@ -217,7 +217,7 @@ export function setTopic(set: ContrastSet): TestTopic {
 /** A tense's topic: its grammar point where it has one ("preterite" is es.preterite), so it adds up with the point's other questions. */
 export function tenseTopic(language: Language, tense: string): TestTopic {
   const point = grammarPointForForms(language, tense);
-  return point ? { key: `grammar:${point.id}`, label: point.name } : { key: `tense:${tense}`, label: tenseTitle(tense) };
+  return point ? { key: `grammar:${point.id}`, label: point.name } : { key: `tense:${tense}`, label: tenseTitle(language, tense) };
 }
 
 /** Which word fits, from a sentence of a word set. */
@@ -252,7 +252,7 @@ export function formQuestion(language: Language, q: TenseQuestion): TestQuestion
   if (q.sentence) {
     return { ...base, ask: `Type the right form of ${q.entry}`, before: q.sentence.before, after: q.sentence.after, ...(q.sentence.translation ? { english: q.sentence.translation } : {}) };
   }
-  return { ...base, ask: 'Type the form', lines: [`${q.entry} (${q.meaning})`, tenseTitle(q.tense), q.person] };
+  return { ...base, ask: 'Type the form', lines: [`${q.entry} (${q.meaning})`, tenseTitle(language, q.tense), q.person] };
 }
 
 /** Which sentence is right: a verb's sentence with its form, against the same sentence with three of its other forms. */

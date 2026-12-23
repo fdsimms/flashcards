@@ -148,6 +148,12 @@
    "past · εμείς",
    "past · εσείς",
    "past · αυτοί",
+   "imperfect · εγώ",
+   "imperfect · εσύ",
+   "imperfect · αυτός",
+   "imperfect · εμείς",
+   "imperfect · εσείς",
+   "imperfect · αυτοί",
    "future · εγώ",
    "future · εσύ",
    "future · αυτός",
@@ -781,33 +787,39 @@
   },
   "el.past": {
    "language": "el",
-   "name": "Past tense",
+   "name": "Simple past",
    "course": null,
    "level": 1
+  },
+  "el.imperfect": {
+   "language": "el",
+   "name": "Imperfect",
+   "course": null,
+   "level": 4
   },
   "el.perfect": {
    "language": "el",
    "name": "Perfect",
    "course": null,
-   "level": 4
+   "level": 5
   },
   "el.pluperfect": {
    "language": "el",
    "name": "Pluperfect",
    "course": null,
-   "level": 5
+   "level": 6
   },
   "el.accusative": {
    "language": "el",
    "name": "Accusative",
    "course": null,
-   "level": 6
+   "level": 7
   },
   "el.genitive": {
    "language": "el",
    "name": "Genitive",
    "course": null,
-   "level": 7
+   "level": 8
   },
   "pl.past": {
    "language": "pl",
@@ -4993,6 +5005,24 @@
     "roman": "_",
     "form": "past · εγώ",
     "point": "el.past"
+   },
+   "was-doing": {
+    "text": "_",
+    "roman": "_",
+    "form": "imperfect · εγώ",
+    "point": "el.imperfect"
+   },
+   "used-to": {
+    "text": "_",
+    "roman": "_",
+    "form": "imperfect · εγώ",
+    "point": "el.imperfect"
+   },
+   "he-used-to": {
+    "text": "_",
+    "roman": "_",
+    "form": "imperfect · αυτός",
+    "point": "el.imperfect"
    },
    "will-do": {
     "text": "_",

@@ -137,6 +137,7 @@ CASES: list[tuple[Code, str, str, list[str]]] = [
     ("el", "Θέλω να φύγω.", "el.na", ["να"]),
     ("el", "Χθες έγραψα ένα γράμμα και πήγαμε σινεμά.", "el.past", ["έγραψα", "πήγαμε"]),
     ("el", "Έχω γράψει το γράμμα.", "el.perfect", ["έχω γράψει"]),
+    ("el", "Κάθε μέρα έγραφα και διάβαζα.", "el.imperfect", ["έγραφα", "διάβαζα"]),
     ("el", "Χθες γράψαμε και μείναμε εκεί.", "el.past", ["γράψαμε", "μείναμε"]),
     ("el", "Είχαν φύγει νωρίς.", "el.pluperfect", ["είχαν φύγει"]),
     # Polish
@@ -239,6 +240,8 @@ def test_each_point_is_found(language: Code, text: str, point: str, matches: lis
         ("el", "Θέλετε καφέ; Πατήστε εδώ.", "el.past"),
         ("el", "Πες μου. Κοίτα εδώ και σταμάτα.", "el.past"),
         ("el", "Ο φίλος μου έχει ένα σπίτι και μένει εκεί.", "el.perfect"),
+        ("el", "Χθες έγραψα ένα γράμμα.", "el.imperfect"),
+        ("el", "Κάθε μέρα έγραφα.", "el.past"),
         ("el", "Έχω δουλειά και θέλει να έρθει.", "el.perfect"),
         # Polish: a noun in -c after a verb that takes an infinitive.
         ("pl", "Lubię noc i lubię ten owoc.", "pl.modals"),

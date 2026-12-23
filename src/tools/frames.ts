@@ -341,7 +341,7 @@ export const FORM_LABELS: Partial<Record<Language, readonly string[]>> = {
   pl: [...persons(['present'], ['ja', 'ty', 'on', 'my', 'wy', 'oni']), ...persons(['past'], ['ja (m)', 'ja (f)', 'on', 'ona', 'oni', 'one']), 'imperative · ty'],
   ru: [...persons(['present'], ['я', 'ты', 'он', 'мы', 'вы', 'они']), ...persons(['past'], ['он', 'она', 'оно', 'они']), ...persons(['future'], ['я', 'ты', 'он', 'мы', 'вы', 'они']), 'imperative · ты'],
   de: [...persons(['present', 'past', 'subjunctive II'], ['ich', 'du', 'er', 'wir', 'ihr', 'sie']), PERFECT_FORM, 'imperative · du'],
-  el: persons(['present', 'past', 'future', 'subjunctive', 'perfect', 'pluperfect'], ['εγώ', 'εσύ', 'αυτός', 'εμείς', 'εσείς', 'αυτοί']),
+  el: persons(['present', 'past', 'imperfect', 'future', 'subjunctive', 'perfect', 'pluperfect'], ['εγώ', 'εσύ', 'αυτός', 'εμείς', 'εσείς', 'αυτοί']),
   fr: [...persons(['present', 'imperfect', 'future', 'conditional', 'subjunctive'], ['je', 'tu', 'il', 'nous', 'vous', 'ils']), PERFECT_FORM, 'imperative · tu'],
   nb: ['present · jeg', 'past · jeg', PERFECT_FORM, 'imperative · du'],
 };

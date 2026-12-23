@@ -1,4 +1,4 @@
-/** Greek: the fields the skill words are written with beyond Entry, Meaning, Language and PartOfSpeech (src/tools/skillWords.ts), by Entry. */
+/** Greek: the fields the skill words are written with beyond Entry, Meaning, Language and PartOfSpeech (src/tools/skillWords.ts), by Entry. A Meaning here replaces the shared one with a bracketed hint. */
 export const EL_WORD_FIELDS: Record<string, Record<string, string>> = {
   'ένα': { Context: 'Θέλω <b>ένα</b> ποτήρι νερό.', ContextTranslation: 'I want one glass of water.', Register: 'neutral' },
   'δύο': { Context: 'Έχω <b>δύο</b> αδέρφια.', ContextTranslation: 'I have two siblings.', Register: 'neutral' },
@@ -27,7 +27,7 @@ export const EL_WORD_FIELDS: Record<string, Record<string, string>> = {
   'τρεις': { Context: 'Έχουμε <b>τρεις</b> γάτες στο σπίτι.', ContextTranslation: 'We have three cats at home.', Register: 'neutral' },
   'τέσσερις': { Context: 'Στο τραπέζι κάθονται <b>τέσσερις</b> φίλοι.', ContextTranslation: 'Four friends are sitting at the table.', Register: 'neutral' },
   'και': { Context: 'Για πρωινό τρώω ψωμί <b>και</b> τυρί.', ContextTranslation: 'For breakfast I eat bread and cheese.', Register: 'neutral' },
-  'παρά': { Context: 'Το τρένο φεύγει στις τρεις <b>παρά</b> πέντε.', ContextTranslation: 'The train leaves at five to three.', Register: 'neutral', Sense: 'only in telling time, not in general', Notes: 'Used with the hour: τρεις παρά πέντε is 2:55.' },
+  'παρά': { Context: 'Το τρένο φεύγει στις τρεις <b>παρά</b> πέντε.', ContextTranslation: 'The train leaves at five to three.', Register: 'neutral', Meaning: 'to; before (telling time)', Notes: 'Used with the hour: τρεις παρά πέντε is 2:55.' },
   'εκατό': { Context: 'Το σπίτι είναι πάνω από <b>εκατό</b> χρονών.', ContextTranslation: 'The house is over a hundred years old.', Register: 'neutral' },
   'χίλια': { Context: 'Ο υπολογιστής μου κοστίζει σχεδόν <b>χίλια</b> ευρώ.', ContextTranslation: 'My computer costs almost a thousand euros.', Register: 'neutral' },
   'σαράντα': { Context: 'Το μάθημα έχει <b>σαράντα</b> μαθητές.', ContextTranslation: 'The class has forty students.', Register: 'neutral' },

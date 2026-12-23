@@ -1,4 +1,4 @@
-/** Norwegian: the fields the skill words are written with beyond Entry, Meaning, Language and PartOfSpeech (src/tools/skillWords.ts), by Entry. */
+/** Norwegian: the fields the skill words are written with beyond Entry, Meaning, Language and PartOfSpeech (src/tools/skillWords.ts), by Entry. A Meaning here replaces the shared one with a bracketed hint. */
 export const NB_WORD_FIELDS: Record<string, Record<string, string>> = {
   'en': { Context: 'Jeg har bare <b>en</b> bror.', ContextTranslation: 'I only have one brother.', Register: 'neutral', KeyForms: 'pattern: Numeral. Neuter nouns take ett.<br>neuter: ett', Notes: 'Also the masculine and feminine word for a (en bil).' },
   'to': { Context: 'Vi har <b>to</b> katter hjemme.', ContextTranslation: 'We have two cats at home.', Register: 'neutral', KeyForms: 'pattern: Numeral. It does not change.' },
@@ -22,8 +22,8 @@ export const NB_WORD_FIELDS: Record<string, Record<string, string>> = {
   'atten': { Context: 'Hun har bodd her i <b>atten</b> år.', ContextTranslation: 'She has lived here for eighteen years.', Register: 'neutral' },
   'nitten': { Context: 'Det er <b>nitten</b> grader ute i dag.', ContextTranslation: "It's nineteen degrees outside today.", Register: 'neutral' },
   'tjue': { Context: 'Det er <b>tjue</b> personer i rommet.', ContextTranslation: 'There are twenty people in the room.', Register: 'neutral' },
-  'over': { Context: 'Klokka er fem <b>over</b> tolv.', ContextTranslation: "It's five past twelve.", Register: 'neutral', Sense: 'in telling time, not moving past', Notes: 'Used for minutes after the hour, e.g. kvart over to.' },
-  'på': { Context: 'Klokka er ti <b>på</b> tre.', ContextTranslation: "It's ten to three.", Register: 'neutral', Sense: 'in telling time, not on top of', Notes: 'Used for minutes before the hour, e.g. kvart på tre.' },
+  'over': { Context: 'Klokka er fem <b>over</b> tolv.', ContextTranslation: "It's five past twelve.", Register: 'neutral', Meaning: 'past (telling time)', Notes: 'Used for minutes after the hour, e.g. kvart over to.' },
+  'på': { Context: 'Klokka er ti <b>på</b> tre.', ContextTranslation: "It's ten to three.", Register: 'neutral', Meaning: 'to (telling time)', Notes: 'Used for minutes before the hour, e.g. kvart på tre.' },
   'minutt': { Context: 'Vent et <b>minutt</b>, jeg kommer straks.', ContextTranslation: "Wait a minute, I'll be right there.", Register: 'neutral', Gender: 'n', Plural: 'minutter', KeyForms: 'pattern: Neuter noun.<br>plural: minutter' },
   'hundre': { Context: 'Boken koster over <b>hundre</b> kroner.', ContextTranslation: 'The book costs over a hundred kroner.', Register: 'neutral', KeyForms: 'pattern: Numeral. It does not change.' },
   'tusen': { Context: 'Billetten koster <b>tusen</b> kroner.', ContextTranslation: 'The ticket costs a thousand kroner.', Register: 'neutral', KeyForms: 'pattern: Numeral. It does not change.' },

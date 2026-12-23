@@ -8,6 +8,8 @@ import type { Card, RenderedCard } from '../core/types';
 import type { Repo } from '../db/repo';
 import { mediaFileUri } from '../media/mediaFiles';
 import { pageSideSpeech, sounding, whenQuiet } from '../core/sounding';
+import { useApp } from './AppContext';
+import { drillClip } from './drillClips';
 import { idleMode } from './listeningAudio';
 import { useSoundPrefs } from './soundPrefs';
 import { useSelfRecording } from './useSelfRecording';
@@ -19,6 +21,8 @@ import { trackPlayer } from './useSoundingButton';
 const RECORDING_START_WAIT_MS = 900;
 // The longest an autoplay waits for the previous card's sound to finish before it plays anyway.
 export const AUTOPLAY_WAIT_MS = 6000;
+// The longest a drill's answer waits to be recorded before the phone's voice says it (the recording is still kept for next time).
+const DRILL_CLIP_WAIT_MS = 2500;
 
 /**
  * The sounds of the card Review is showing, kept beside Review rather than inside it: the note's
@@ -37,6 +41,7 @@ export function useReviewSound({ repo, rendered, current, quiet }: {
   const player = useRef<AudioPlayer | null>(null);
   const phoneSpeech = usePhoneSpeech(repo);
   const wake = useOutputWake();
+  const { api } = useApp().reader;
   const untrackPlayer = useRef<(() => void) | null>(null);
   useEffect(() => () => {
     // A sound still waiting its turn (for the last card's to finish, for the headphones) is dropped first: stopping what
@@ -88,6 +93,36 @@ export function useReviewSound({ repo, rendered, current, quiet }: {
   // A template card's autoplay waiting for that sound to finish (`playPageSide`); showing the answer or another side drops it.
   const pageSeq = useRef(0);
   const stopCarried = useCallback(() => { pageSeq.current++; if (!ownSound.current) sounding.stop(); }, []);
+  /** Plays a recording on the session's player, for the request numbered `mine`. */
+  const playClip = useCallback(async (uri: string, mine: number) => {
+    // Bluetooth headphones that have been quiet lose the start of the next sound, all of a word (useOutputWake).
+    await wake();
+    if (mine !== speakSeq.current) return;
+    // Keep the session active between clips: reactivating it for each one sometimes stalled the next.
+    // A recording iOS took and never played (random, not tied to a file) is started again on a fresh
+    // player and a fresh audio session, up to twice. It counts as started when the player reports
+    // playing, so a clip that already ended isn't repeated.
+    const start = (retries: number) => {
+      if (!player.current) {
+        player.current = createAudioPlayer(null, { keepAudioSessionActive: true });
+        untrackPlayer.current = trackPlayer(player.current);
+      }
+      const p = player.current;
+      let started = false;
+      const sub = p.addListener('playbackStatusUpdate', (st) => { if (st.playing) started = true; });
+      p.replace({ uri });
+      p.play();
+      setTimeout(() => {
+        sub.remove();
+        if (started || retries <= 0 || mine !== speakSeq.current || player.current !== p) return;
+        untrackPlayer.current?.(); untrackPlayer.current = null;
+        try { p.remove(); } catch { /* released */ }
+        player.current = null;
+        setAudioModeAsync(idleMode()).catch(() => undefined).then(() => { if (mine === speakSeq.current) start(retries - 1); });
+      }, RECORDING_START_WAIT_MS);
+    };
+    start(2);
+  }, [wake]);
   const speak = useCallback(
     async (what: Playback | undefined, opts?: { wait?: boolean }) => {
       const mine = ++speakSeq.current;
@@ -109,42 +144,17 @@ export function useReviewSound({ repo, rendered, current, quiet }: {
       player.current?.pause();
       const uri = what.file ? mediaFileUri(what.file) : undefined;
       if (uri) {
-        // Bluetooth headphones that have been quiet lose the start of the next sound, all of a word (useOutputWake).
-        await wake();
-        if (mine !== speakSeq.current) return;
-        // Keep the session active between clips: reactivating it for each one sometimes stalled the next.
-        // A recording iOS took and never played (random, not tied to a file) is started again on a fresh
-        // player and a fresh audio session, up to twice. It counts as started when the player reports
-        // playing, so a clip that already ended isn't repeated.
-        const start = (retries: number) => {
-          if (!player.current) {
-            player.current = createAudioPlayer(null, { keepAudioSessionActive: true });
-            untrackPlayer.current = trackPlayer(player.current);
-          }
-          const p = player.current;
-          let started = false;
-          const sub = p.addListener('playbackStatusUpdate', (st) => { if (st.playing) started = true; });
-          p.replace({ uri });
-          p.play();
-          setTimeout(() => {
-            sub.remove();
-            if (started || retries <= 0 || mine !== speakSeq.current || player.current !== p) return;
-            untrackPlayer.current?.(); untrackPlayer.current = null;
-            try { p.remove(); } catch { /* released */ }
-            player.current = null;
-            setAudioModeAsync(idleMode()).catch(() => undefined).then(() => { if (mine === speakSeq.current) start(retries - 1); });
-          }, RECORDING_START_WAIT_MS);
-        };
-        start(2);
+        await playClip(uri, mine);
         return;
       }
       if (!what.text) return;
       phoneSpeech.sayWord(what.text, rendered.speechLang, rendered.normalSpeed);
     },
-    [rendered, phoneSpeech, self.stopTake, wake, quiet.active],
+    [rendered, phoneSpeech, self.stopTake, playClip, quiet.active],
   );
-  // A skill drill's spoken answer (SkillDrill.tsx): the phone's voice for `speech`, never over a recording. The card before may have
-  // left its clip playing on `player`, which `phoneSpeech.sayWord` alone doesn't touch, so the two sounded at once.
+  // A skill drill's spoken answer (SkillDrill.tsx): the language's Azure voice (drillClips.ts), else the phone's voice for
+  // `speech`, never over a recording. The card before may have left its clip playing on `player`, which
+  // `phoneSpeech.sayWord` alone doesn't touch, so the two sounded at once.
   const sayPhrase = useCallback(async (text: string, speech: string | undefined) => {
     if (quiet.active) return;
     const mine = ++speakSeq.current;
@@ -155,8 +165,14 @@ export function useReviewSound({ repo, rendered, current, quiet }: {
     await stopSpeechIfRunning();
     await setAudioModeAsync(idleMode()).catch(() => undefined);
     if (mine !== speakSeq.current) return;
-    phoneSpeech.sayWord(text, speech, true);
-  }, [phoneSpeech, self.stopTake, quiet.active]);
+    phoneSpeech.cancelPending();
+    const uri = speech ? await Promise.race([drillClip(repo, api, text, speech), new Promise<undefined>((done) => setTimeout(done, DRILL_CLIP_WAIT_MS))]) : undefined;
+    if (mine !== speakSeq.current) return;
+    if (uri) await playClip(uri, mine);
+    else phoneSpeech.sayWord(text, speech, true);
+  }, [repo, api, phoneSpeech, self.stopTake, playClip, quiet.active]);
+  /** Records what a drill will say before it says it, so Show answer doesn't wait. */
+  const preparePhrase = useCallback((text: string, speech: string) => { void drillClip(repo, api, text, speech); }, [repo, api]);
   // Turning Quiet mode on stops what's playing.
   useEffect(() => {
     if (!quiet.active) return;
@@ -196,5 +212,5 @@ export function useReviewSound({ repo, rendered, current, quiet }: {
     if (does === 'stop') void stopSpeechIfRunning();
     if (does === 'read') void whenQuiet(sounding, AUTOPLAY_WAIT_MS).then(() => { if (mine === pageSeq.current) readAloud(side.tts); });
   }, [readAloud]);
-  return { player, recordingUri, self, speak, stopCarried, sayPhrase, speechLang, speakSentence, readAloud, playPageSide };
+  return { player, recordingUri, self, speak, stopCarried, sayPhrase, preparePhrase, speechLang, speakSentence, readAloud, playPageSide };
 }

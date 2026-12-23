@@ -1008,16 +1008,18 @@ Meaning: English glosses, lowercase. A verb starts with "to"; a noun has no "a" 
   Berlin), they are different senses, and each gets a number. A word with distinct senses numbers them, one to a line (<br>), the most common first, three at most:
   "1. train<br>2. move (in a game)<br>3. draft (of air)". Number only senses worth being tested on: every one
   listed has to be recalled to pass the card. A rarer sense is left out. One spelling is one note: words
-  spelled alike (ผม "I" and "hair", pokój "peace" and "room") are numbered senses of that one note, each with an example. A short bracket pins down a numbered sense. On a Meaning with
-  one sense, a bracket that only narrows which English sense is meant moves to Sense: "to know" with the
-  Sense "a fact, not a person", not "to know (a fact)". A bracket that labels grammar ((prefix),
-  (classifier)) or register ((formal)), or explains the gloss (baht (Thai currency)), stays. No slashes, sub-senses or markup; grammar and usage go in Notes.
+  spelled alike (ผม "I" and "hair", pokój "peace" and "room") are numbered senses of that one note, each with an example. A short bracket pins down a numbered sense, and on a Meaning with
+  one sense it says which English sense is meant: "to spend (time)", "to spend (money)", "to know (a fact)",
+  "table (furniture)". A word or two naming what is covered, and then Sense stays empty. A bracket can also label
+  grammar ((prefix), (classifier)) or register ((formal)), or explain the gloss (baht (Thai currency)). No slashes, sub-senses or markup; grammar and usage go in Notes.
 Examples for a numbered Meaning: Context holds one example per sense, in the same order, each on its own
   line (<br>), with ContextTranslation line for line and ContextLabels naming each in a word or two
   ("train", "move", "draft").
 Sense: only when the word covers some, not all, of its English gloss's most common senses, so the learner
-  doesn't assume it works wherever the gloss does (leke, "to play": to play for fun, as children do). Say what
-  the word does not cover ("hot in temperature, not spicy"), never the Meaning again in other words ("itchy,
+  doesn't assume it works wherever the gloss does, and a bracket in Meaning of a word or two can't say so
+  (leke, "to play": to play for fun, as children do; en, "and": only between subjects, not verbs or objects).
+  When a bracket can, use it and leave Sense empty: never "to spend" with the Sense "to spend time, not money".
+  Say what the word does not cover, never the Meaning again in other words ("itchy,
   or counter for vehicles" repeats "itchy; to itch; classifier for vehicles"). Empty when the word spans the
   same senses as the gloss, since a Sense would then imply the others don't apply; a gloss that is merely
   ambiguous English is not a reason. One short line, about 8 words at most, lowercase, no markup, American
@@ -1025,8 +1027,8 @@ Sense: only when the word covers some, not all, of its English gloss's most comm
   its front. If a Sense would have to say which gloss it is about ("move as in relocate"), the Meaning holds
   two senses: number them and leave Sense empty. Never beside a numbered Meaning: the numbers and
   ContextLabels already say which sense.
-SenseContrast: only beside a Sense that rules out an English sense, and only when the word for that sense is
-  one worth knowing: "rain shower = aguacero" for ducha (Sense "a bathroom shower, not rain"). One pair per
+SenseContrast: only beside a Sense or a Meaning bracket that rules out an English sense, and only when the word for that sense is
+  one worth knowing: "rain shower = aguacero" for ducha (Meaning "shower (bathroom)"). One pair per
   line (<br>): the excluded sense in English, " = ", then the word as an Entry is written (no article), two
   at most joined by "; ". The card's answer shows it under the Sense, with a button that adds the word as a
   note of its own. Empty when no single word covers the excluded sense.

@@ -1,4 +1,4 @@
-/** Russian: the fields the skill words are written with beyond Entry, Meaning, Language and PartOfSpeech (src/tools/skillWords.ts), by Entry. */
+/** Russian: the fields the skill words are written with beyond Entry, Meaning, Language and PartOfSpeech (src/tools/skillWords.ts), by Entry. A Meaning here replaces the shared one with a bracketed hint. */
 export const RU_WORD_FIELDS: Record<string, Record<string, string>> = {
   'один': { Context: 'Мне нужен <b>один</b> билет, пожалуйста.', ContextTranslation: 'I need one ticket, please.', Register: 'neutral' },
   'два': { Context: 'У нас дома <b>два</b> кота.', ContextTranslation: 'We have two cats at home.', Register: 'neutral' },
@@ -90,7 +90,7 @@ export const RU_WORD_FIELDS: Record<string, Record<string, string>> = {
   'девяностый': { Context: 'Сегодня <b>девяностый</b> день ремонта.', ContextTranslation: 'Today is the ninetieth day of the renovation.', Register: 'neutral' },
   'год': { Context: 'Этот <b>год</b> прошёл очень быстро.', ContextTranslation: 'This year went by very fast.', Register: 'neutral', Gender: 'm', KeyForms: 'pattern: Masculine inanimate. Plural годы, but after five and up it is лет: пять лет.<br>genitive: года<br>plural: годы<br>genitive plural: лет' },
   'рубль': { Context: 'На столе лежит монета в один <b>рубль</b>.', ContextTranslation: "There's a one-ruble coin on the table.", Register: 'neutral', Gender: 'm', KeyForms: 'pattern: Masculine, ends in a soft sign.<br>genitive: рубля<br>plural: рубли<br>genitive plural: рублей' },
-  'в': { Context: 'Занятие начинается <b>в</b> девять часов.', ContextTranslation: "The class starts at nine o'clock.", Register: 'neutral', Sense: 'at a time, not inside', Notes: 'With a time it means at: в шесть часов. Half past takes the prepositional: в половине седьмого.' },
+  'в': { Context: 'Занятие начинается <b>в</b> девять часов.', ContextTranslation: "The class starts at nine o'clock.", Register: 'neutral', Meaning: 'at (a time)', Notes: 'With a time it means at: в шесть часов. Half past takes the prepositional: в половине седьмого.' },
   'сейчас': { Context: 'Я <b>сейчас</b> дома.', ContextTranslation: 'I am at home now.', Register: 'neutral' },
   'фильм': { Context: 'Вчера мы смотрели хороший <b>фильм</b>.', ContextTranslation: 'Yesterday we watched a good movie.', Register: 'neutral', Gender: 'm', KeyForms: 'pattern: Masculine inanimate.<br>genitive: фильма<br>plural: фильмы' },
   'начинаться': { Context: 'Урок <b>начинается</b> в девять часов.', ContextTranslation: "The class starts at nine o'clock.", Register: 'neutral', KeyForms: 'pattern: Imperfective verb. The perfective is начаться.', Notes: 'Means to start by itself. Начинать is to start something.', AspectPartner: 'начаться' },
