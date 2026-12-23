@@ -11,8 +11,7 @@ import type { Language, ReaderText } from '../reader/api';
 import type { Particle } from '../reader/lessons';
 import { partQuestions, type CheckQuestion, type Random } from '../reader/check';
 import { compareTyped } from '../core/typedCompare';
-import type { CourseProgress, UnitProgress } from './courses';
-import { COURSE_DONE_SHARE } from './courses';
+import { unitMet, type CourseProgress, type UnitProgress } from './courses';
 import { frameQuestionKey, frameView, drawFrameQuestion, type FrameFiller, type FrameQuestion } from './frames';
 import { drawPointQuestion } from './grammarCards';
 
@@ -59,46 +58,28 @@ export const missedParts = (r: UnitCheckRecord | undefined): CheckPart[] => CHEC
 export const UNIT_LOCKED = "Opens once this unit's words and grammar are in Review";
 
 /**
- * Whether a unit's check is open: its words and grammar are in Review. A unit that is done always is; otherwise nine in
- * ten of its words have been answered (as many as make a unit done), and every grammar point and frame card it has
- * has been answered too. A point with no card ('none') doesn't hold it back, as it doesn't hold back the unit.
+ * The first unit whose check is open (`unitMet`) and not passed, for Today's line about it. A deck that skipped ahead still
+ * has its earlier checks to take. Undefined when no check is waiting.
  */
-export function checkOpens(u: UnitProgress): boolean {
-  if (u.done) return true;
-  const cardsIn = [...u.points, ...u.frames].every((p) => p.state === 'none' || p.state === 'learning' || p.state === 'settled');
-  return cardsIn && u.started >= Math.ceil(u.words.length * COURSE_DONE_SHARE);
+export function checkToTake(p: CourseProgress, records: readonly UnitCheckRecord[]): number | undefined {
+  const i = p.units.findIndex((u) => unitMet(u) && !unitPassed(checkRecord(records, p.language, u.unit.id)));
+  return i < 0 ? undefined : i;
 }
 
-/**
- * The unit the course card's check row is about: the first unit before or at the current one whose check is open and
- * not passed (a deck that skipped ahead still has its earlier checks to take), else the current unit. Undefined
- * once every unit is done and passed.
- */
-export function checkUnit(p: CourseProgress, records: readonly UnitCheckRecord[]): number | undefined {
-  const last = p.current ?? p.units.length - 1;
-  for (let i = 0; i <= last; i++) {
-    const u = p.units[i];
-    if (checkOpens(u) && !unitPassed(checkRecord(records, p.language, u.unit.id))) return i;
-  }
-  return p.current;
-}
+/** A unit's check row on its course card: what it's waiting on, and the parts `missed` that come back. */
+export interface CheckRow { detail: string; open: boolean; done: boolean; missed: boolean }
 
-/** The check row of Today's course card: which unit's check, and what it's waiting on. */
-export interface CheckRow { unit: number; title: string; detail: string; open: boolean; done: boolean }
-
-export function checkRow(p: CourseProgress, records: readonly UnitCheckRecord[]): CheckRow | undefined {
-  const i = checkUnit(p, records);
-  if (i === undefined) return undefined;
+/** The check row of unit `i`. */
+export function checkRow(p: CourseProgress, i: number, records: readonly UnitCheckRecord[]): CheckRow {
   const u = p.units[i];
   const record = checkRecord(records, p.language, u.unit.id);
-  const title = i === p.current ? 'Unit check' : `Unit ${i + 1} check`;
-  if (unitPassed(record)) return { unit: i, title, detail: 'Passed', open: true, done: true };
-  if (!checkOpens(u)) return { unit: i, title, detail: UNIT_LOCKED, open: false, done: false };
+  if (unitPassed(record)) return { detail: 'Passed', open: true, done: true, missed: false };
+  if (!unitMet(u)) return { detail: UNIT_LOCKED, open: false, done: false, missed: false };
   const missed = missedParts(record);
   const detail = missed.length === 1 ? `${PART_NAMES[missed[0]]} to take again`
     : missed.length ? `${missed.length} parts to take again`
-    : i === p.current ? 'About 5 minutes' : u.unit.title;
-  return { unit: i, title, detail, open: true, done: false };
+    : 'About 5 minutes';
+  return { detail, open: true, done: false, missed: missed.length > 0 };
 }
 
 /** The parts the check asks this time: the ones not passed yet, or all three the first time. */

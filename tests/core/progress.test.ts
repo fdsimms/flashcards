@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { makeCards } from '../../src/core/cards';
-import { GURU_INTERVAL_DAYS, hasSettled, isInProgress, parseGateCap, settledInLog, settledOnce } from '../../src/core/progress';
+import { fitsSentences, GURU_INTERVAL_DAYS, hasSettled, isInProgress, parseGateCap, SENTENCE_WORD_DAYS, settledInLog, settledOnce } from '../../src/core/progress';
 import { review } from '../../src/core/scheduler';
 import type { Card } from '../../src/core/types';
 import { NOW, omniNote } from '../support/fixtures';
@@ -48,6 +48,15 @@ describe('hasSettled', () => {
   });
   it('is not a card that is new again', () => {
     expect(hasSettled(at(0, 0), once)).toBe(false);
+  });
+});
+
+describe('fitsSentences', () => {
+  it('takes a word in Review four or more days out, and none still being learned or relearned', () => {
+    const at = (state: number, scheduledDays: number) => fitsSentences({ sched: { state, scheduledDays } } as never);
+    expect([at(2, 3), at(2, SENTENCE_WORD_DAYS), at(2, 30)]).toEqual([false, true, true]);
+    expect([at(0, 0), at(1, 10), at(3, 10)]).toEqual([false, false, false]);
+    expect(SENTENCE_WORD_DAYS).toBeLessThan(GURU_INTERVAL_DAYS);
   });
 });
 

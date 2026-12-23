@@ -10,9 +10,10 @@ import { isInDeck } from '../core/deckTree';
 import { headword } from '../core/forms';
 import { htmlToText } from '../core/html';
 import { GRAMMAR_STEP_PREFIX, setAsideOf, SKILL_ASK_CLASS, SKILL_DRILL_TAG, SKILL_TAG, SKILLS_SUBDECK, type SetAside } from '../core/skillTag';
-import { isSettled } from '../core/progress';
+import { fitsSentences, isSettled } from '../core/progress';
 import type { Card, Note, RenderedCard, RenderedSide } from '../core/types';
 import { LANGUAGE_ORDER, LANGUAGES } from '../reader/languages';
+import { courseFramePosition } from './courses';
 import type { NumberQuestion, NumberSaying } from './number';
 import type { Phrase } from './phrase';
 import { pickOther } from './random';
@@ -1183,13 +1184,14 @@ export function releasable(cards: readonly SkillCardState[]): string[] {
     if (isFormStep(step) || step.group === 'articles') return true;
     return stepNeeds(step.id, c.language).length > 0;
   });
-  // Frames come a few at a time, in the order of `FRAMES`, after the ones already released and not yet started.
+  // Frames come a few at a time, in the order the language's course teaches them, then of `FRAMES`, after the ones already released and not yet started.
   const isFrames = (c: SkillCardState) => drillStep(c.stepId)?.group === 'frames';
   const used = new Map<string, number>();
   for (const c of cards) if (isFrames(c) && !c.suspended && c.fresh && !c.paused && !c.setAside) used.set(c.language, (used.get(c.language) ?? 0) + 1);
+  const taught = (c: SkillCardState) => courseFramePosition(c.language, (drillStep(c.stepId) as FramesStep).frame) ?? Number.MAX_SAFE_INTEGER;
   const order = (c: SkillCardState) => DRILL_STEPS.findIndex((s) => s.id === c.stepId);
   const allowed = new Set<string>();
-  for (const c of ready.filter(isFrames).sort((a, b) => order(a) - order(b))) {
+  for (const c of ready.filter(isFrames).sort((a, b) => taught(a) - taught(b) || order(a) - order(b))) {
     if ((used.get(c.language) ?? 0) >= FRAMES_AT_ONCE) continue;
     used.set(c.language, (used.get(c.language) ?? 0) + 1);
     allowed.add(c.id);
@@ -1458,17 +1460,17 @@ export function formsOf(text: string, labels: ReadonlySet<string>): FrameFiller[
 }
 
 /**
- * The words a frame's slot can take: the notes in `deck` that carry a `cat::` tag (frames.ts) and are known
- * the way `knownHeadwords` counts, with the English meaning and romanization the sentence shows. Skill cards
+ * The words a frame's slot can take: the notes in `deck` that carry a `cat::` tag (frames.ts) and are known well
+ * enough for a sentence (`fitsSentences`), with the English meaning and romanization the sentence shows. Skill cards
  * and a note with no meaning (the English can't be written) are left out.
  */
 export function frameFillers(notes: Iterable<Note>, cards: Iterable<KnownCard>, deck: string): FrameFiller[] {
-  const settled = new Set<string>();
-  for (const c of cards) if (!c.retired && isSettled(c)) settled.add(c.noteId);
+  const known = new Set<string>();
+  for (const c of cards) if (!c.retired && fitsSentences(c)) known.add(c.noteId);
   const language = languageOfDeck(deck)?.language;
   const out: FrameFiller[] = [];
   for (const n of notes) {
-    if (!settled.has(n.id) || !isInDeck(n.deck, deck)) continue;
+    if (!known.has(n.id) || !isInDeck(n.deck, deck)) continue;
     const filler = fillerOf(n, language);
     if (filler) out.push(filler);
   }
@@ -1513,7 +1515,7 @@ export function fillersIn(notes: Iterable<Note>, cards: Iterable<KnownCard>): (d
 
 /** What the Words screen of Sentence frames says of a language deck's words. */
 export interface FrameWordCounts {
-  /** For each kind: the words known (settled) and the words tagged with it. */
+  /** For each kind: the words a frame can use (`fitsSentences`) and the words tagged with it. */
   byCategory: Record<FrameCategory, { known: number; tagged: number }>;
   /** Words marked `cat::none`: looked at, and no frame takes them. */
   none: number;

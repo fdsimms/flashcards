@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { Card, Note } from '../../src/core/types';
 import { SKILL_DRILL_TAG, SKILL_TAG } from '../../src/core/skillTag';
 import {
-  COURSES, courseDeck, courseKey, coursePointOrder, coursePosition, courseProgress, coursesIn, courseSuggestions, courseWordsIn, courseWordsWanted, frameStepId, pointsSettled, unitShare, wordsUnit,
+  COURSES, courseDeck, courseKey, courseFramePosition, coursePointOrder, coursePosition, courseProgress, coursesIn, courseSuggestions, courseWordsIn, courseWordsWanted, frameStepId, pointsSettled, unitMet, unitShare, wordsUnit,
   type CourseUnit,
 } from '../../src/tools/courses';
 import type { Language } from '../../src/reader/api';
@@ -133,6 +133,23 @@ describe('progress, read from the cards', () => {
     expect(noGrammar.current).toBe(1);
   });
 
+  it('moves on once nine in ten words and every grammar card have been answered, before they are learned', () => {
+    const notes = [...hello.map((w, i) => word(`w${i}`, w)), skill('g', 'grammar-pl.czy')];
+    const answered = (n: number) => hello.map((_, i) => card(`w${i}`, i < n ? 'learning' : 'new'));
+    const need = Math.ceil(hello.length * 0.9);
+    const read = (cards: Card[], of = notes) => courseProgress('pl', DECK, of, cards, NEVER)!;
+    const on = read([...answered(need), card('g', 'learning')]);
+    expect([on.current, on.units[0].done, unitMet(on.units[0]), unitMet(on.units[1])]).toEqual([1, false, true, false]);
+    expect(read([...answered(need - 1), card('g', 'learning')]).current).toBe(0);
+    expect(read([...answered(need), card('g', 'new')]).current).toBe(0);
+    // A card the learner stopped is suspended for good, so it doesn't hold the unit back, and says so.
+    const held = { ...card('g', 'new'), suspended: true };
+    expect(read([...answered(need), held]).current).toBe(0);
+    const stopped = read([...answered(need), held], notes.map((n) => (n.id === 'g' ? { ...n, tags: [...n.tags, 'skill::stopped'] } : n)));
+    expect(stopped.current).toBe(1);
+    expect(stopped.units[0].points.find((x) => x.point === 'pl.czy')!.state).toBe('stopped');
+  });
+
   it('keeps a finished unit finished when a word or its grammar card is forgotten later, but not one reset to new', () => {
     const notes = [...hello.map((w, i) => word(`w${i}`, w)), skill('g', 'grammar-pl.czy')];
     const was = [...hello.map((_, i) => card(`w${i}`, 10)), card('g', 10)];
@@ -142,8 +159,9 @@ describe('progress, read from the cards', () => {
     expect(read(slipped(5, 3)).units[0]).toMatchObject({ done: true, settled: hello.length });
     expect(read(slipped(5, 3)).current).toBe(1);
     expect(read(slipped(5, 3)).units[0].points.find((x) => x.point === 'pl.czy')!.state).toBe('settled');
-    // Without the history, the course went back to this unit.
-    expect(read(slipped(5, 3), new Set()).current).toBe(0);
+    // Without the history, the unit went back to not being done, though the course doesn't go back to it.
+    expect(read(slipped(5, 3), new Set())).toMatchObject({ current: 1 });
+    expect(read(slipped(5, 3), new Set()).units[0].done).toBe(false);
     // Forget starts a card over.
     expect(read(slipped(5, 0)).units[0]).toMatchObject({ done: false, settled: hello.length - 5 });
   });
@@ -166,7 +184,7 @@ describe('progress, read from the cards', () => {
     expect([...courseWordsIn(notes, [card('a', 'learning'), card('b', 'new')])]).toEqual(['b']);
   });
 
-  it("offers the words the deck lacks from the current unit on, in course order, and none from a unit that's done", () => {
+  it("offers the words the deck lacks from the first unit not done on, in course order, and none from a unit that's done", () => {
     const notes = [word('a', 'tak')];
     const p = courseProgress('pl', DECK, notes, [card('a', 'new')], NEVER)!;
     const offered = courseSuggestions(p, 1000);
@@ -175,18 +193,19 @@ describe('progress, read from the cards', () => {
     expect(offered.length).toBe(POLISH_COURSE.flatMap((u) => u.words).length - 1);
     expect(courseSuggestions(p).length).toBe(60);
     expect(courseSuggestions(undefined)).toEqual([]);
-    const fromSecond = courseSuggestions({ ...p, current: 1 }, 1);
-    expect(fromSecond[0].unit).toBe('Family');
+    // A unit the course has moved on from can still lack a word.
+    expect(courseSuggestions({ ...p, current: 1 }, 1)[0].unit).toBe('Hello');
+    expect(courseSuggestions({ ...p, units: p.units.map((u, i) => (i ? u : { ...u, done: true })) }, 1)[0].unit).toBe('Family');
   });
 
-  it("measures a unit's words against the share it needs, and its grammar card as one word", () => {
+  it("measures how much of a unit has been answered, against the share it needs, with its grammar card as one word", () => {
     const notes = [...hello.map((w, i) => word(`w${i}`, w)), skill('g', 'grammar-pl.czy')];
-    const at = (n: number, g: Card) => courseProgress('pl', DECK, notes, [...hello.map((_, i) => card(`w${i}`, i < n ? 10 : 'new')), g], NEVER)!.units[0];
+    const at = (n: number, g: Card) => courseProgress('pl', DECK, notes, [...hello.map((_, i) => card(`w${i}`, i < n ? 'learning' : 'new')), g], NEVER)!.units[0];
     expect(unitShare(at(0, card('g', 'new')))).toBe(0);
     const need = Math.ceil(hello.length * 0.9);
     expect(unitShare(at(9, card('g', 10)))).toBeCloseTo(10 / (need + 1));
-    expect(unitShare(at(hello.length, card('g', 'learning')))).toBeCloseTo(need / (need + 1));
-    expect(unitShare(at(need, card('g', 10)))).toBe(1);
+    expect(unitShare(at(hello.length, card('g', 'new')))).toBeCloseTo(need / (need + 1));
+    expect(unitShare(at(need, card('g', 'learning')))).toBe(1);
   });
 
   it('counts the grammar points settled, each once', () => {

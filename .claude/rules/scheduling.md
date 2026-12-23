@@ -128,8 +128,8 @@ clean weeks (`cleanWeeks`) Review and Skill cards offer Stop practicing (`skill:
 suspended through releasing, holding and a resume, in the app and the MCP alike (`setAsideOf`, `setAsideTags`).
 **A drill that is one thing to know has no cap** (`drillCapped`, `src/tools/skills.ts`): a grammar point's card (`src/tools/grammarCards.ts`,
 docs/grammar.md step 8) and a frame of one sentence, which FSRS spaces like a word, and which are never offered Stop practicing. **A frame that takes
-its word as written asks one sentence** (`drillQuestions`) and is answered like any card, with no marks and no rating outlined; one that asks for a form of the word asks three. Its points start in the catalog's order, each once the ones
-before it have settled or wait for words (`releasable`), and a frame it asks has no card of its own (`coverable` sets an old one aside,
+its word as written asks one sentence** (`drillQuestions`) and is answered like any card, with no marks and no rating outlined; one that asks for a form of the word asks three. Points start in the catalog's order, each once the ones
+before it are answered or wait for words, frames in course order (`releasable`), with words 4 days out (`fitsSentences`). A frame a point asks has no card of its own (`coverable` sets an old one aside,
 `uncoverable` gives it back when the point stops asking it). A point's card asks only the point itself: a pattern with a word of its own is a frame.
 **A frame's card opens with its lesson while it is new** (`frameLessonHead`, `frameLessonExamples`, `src/tools/frameLesson.ts`; `Drill.lesson`), the way a grammar card does: the pattern with its slot blank, the pattern's own `lesson` text if it has one, and examples from the deck's words, ended by Got it, which only starts the card. The learner can reopen it from Review's menu until the answer shows. Being new is the only record of having seen it, so nothing is stored, and it never rates or schedules.
 

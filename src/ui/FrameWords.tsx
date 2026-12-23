@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { ScrollView, View } from 'react-native';
+import { SENTENCE_WORD_DAYS } from '../core/progress';
 import { ENGLISH_NOUN_TAG_PREFIX, ENGLISH_NOUNS } from '../tools/englishNouns';
 import { CATEGORY_LABELS, CATEGORY_TAG_PREFIX, categoryTag, FRAME_CATEGORIES, framesIn, MIN_FILLERS, NO_CATEGORY } from '../tools/frames';
 import { frameWordCounts, languageOfDeck, type FrameWordCounts } from '../tools/skills';
@@ -27,7 +28,7 @@ const capitalized = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 /**
  * Words for frames, from the Sentence frames screen: for each kind of word a frame's slot takes, how many words
- * the deck has tagged with it and how many of those are known (a review a week or more out), which is what a frame
+ * the deck has tagged with it and how many of those are known (`SENTENCE_WORD_DAYS`), which is what a frame
  * counts. Then the nouns and verbs nobody has tagged yet, and the nouns with no `en::` tag, neither of which a frame uses
  * (`frameWordCounts`).
  */
@@ -56,7 +57,7 @@ export function FrameWords({ deck }: { deck: string }) {
           <WorkingLine text="Counting words" />
         ) : (
           <>
-            <Section title="Words by kind" footer={<Help>{`A frame starts once you know ${MIN_FILLERS} words of a kind it takes. A word is known once its next review is a week or more out. Tag a word with the kind, such as ${categoryTag('place')}, in its note's tags.`}</Help>}>
+            <Section title="Words by kind" footer={<Help>{`A frame starts once you know ${MIN_FILLERS} words of a kind it takes. A word is known once its next review is ${SENTENCE_WORD_DAYS} or more days away. Tag a word with the kind, such as ${categoryTag('place')}, in its note's tags.`}</Help>}>
               <Card style={{ gap: 0, paddingVertical: space.xs }}>
                 {FRAME_CATEGORIES.map((cat, i) => {
                   const n = counts.byCategory[cat];

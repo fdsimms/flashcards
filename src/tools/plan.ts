@@ -9,7 +9,7 @@
 // like reviews, so the time set never leaves it out. Grammar is in the reviews: a point is a card
 // (grammarCards.ts). It took the place of Daily extras and the cram's own card on Today (30 November
 // 2026). A part of a course unit's check that was missed takes the drill's place until it's passed (unitCheck.ts), and a
-// course unit under way gives Read, Listen and a scene's turn of Speak their text, lesson and scene (`PlanOffer.unit`).
+// course unit gives Read, Listen and a scene's turn of Speak their text, lesson and scene (`PlanOffer.unit`).
 // It is only ever in a language being learned; one being maintained (src/core/maintaining.ts) comes in as an easy text of
 // its own every two weeks (`PlanState.easy`), beside the day's plan.
 // Pure, so it's tested; it never moves a card's schedule.
@@ -99,8 +99,8 @@ export interface PlanOffer {
   /** A running cram in the language (or one whose day is over, until it's finished): its step is an item. */
   cram?: { id: string; name: string };
   /**
-   * The course unit under way in the language (counted from 1), when Read & Listen is on: the plan's Listen, Read and
-   * Speak come from it. `open` once its words and grammar are in Review (`checkOpens`), before which its audio lesson and scene aren't offered. `lesson` when its audio lesson hasn't been heard yet; `read` when enough of its words are
+   * The language's course unit for the day (`planUnit`, counted from 1), when Read & Listen is on: the plan's Listen, Read and
+   * Speak come from it. `open` once its words and grammar are in Review (`unitMet`), before which its audio lesson and scene aren't offered. `lesson` when its audio lesson hasn't been heard yet; `read` when enough of its words are
    * being studied for a text (`UNIT_READ_WORDS`).
    */
   unit?: { number: number; id: string; scene: string; open: boolean; lesson: boolean; read: boolean };
@@ -178,7 +178,7 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
 
 /** The day's thing to take in, or undefined with none on offer. */
 function takeIn(prefs: PlanPrefs, offer: PlanOffer, dayNumber: number): PlanItem | undefined {
-  // A course unit under way gives Read and Listen their texts: one on its scene with its words, and its audio lesson.
+  // The course unit gives Read and Listen their texts: one on its scene with its words, and its audio lesson.
   const unit = offer.unit;
   const open = TAKE_IN.filter((k) => prefs.kinds[k] && (offer[k] || (k === 'read' && unit?.read) || (k === 'listen' && unit?.open && unit.lesson)));
   const pick = rotate(open, dayNumber);
