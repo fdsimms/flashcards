@@ -5,6 +5,8 @@ import { COURSES, courseProgress, type UnitProgress } from '../../src/tools/cour
 
 describe("Today's course card", () => {
   const p = courseProgress('pl', 'Polski', [], [], new Set())!;
+  /** How many words Unit 1 has, which changes when the course's words are moved. */
+  const all = p.units[0].words.length;
 
   it('lists the words, the grammar, the frames and the scene, saying what each is waiting on', () => {
     const cafe = courseRows(p.units[2]);
@@ -12,10 +14,10 @@ describe("Today's course card", () => {
     const hello = courseRows({ ...p.units[0], points: [{ point: 'pl.czy', state: 'waiting' }] });
     expect(hello[1]).toMatchObject({ title: 'Grammar: Questions with czy', detail: 'Starts in Review once its turn comes', done: false, missing: false });
     expect(courseRows(p.units[0])[1]).toMatchObject({ detail: 'Not in your deck. Add it in Skill cards.', missing: true });
-    expect(hello[0]).toMatchObject({ detail: '0 of 29 studied', missing: true });
-    expect(hello[0].note).toBe('0 of 29 learned');
+    expect(hello[0]).toMatchObject({ detail: `0 of ${all} studied`, missing: true });
+    expect(hello[0].note).toBe(`0 of ${all} learned`);
     expect(hello.at(-1)).toMatchObject({ kind: 'scene', detail: 'Meeting someone for the first time', note: "Opens once this unit's words and grammar are in Review", locked: true });
-    expect(wordsToAdd(p.units[0])).toBe(29);
+    expect(wordsToAdd(p.units[0])).toBe(all);
   });
 
   it("draws each row's circle from how much of it has been reviewed, and locks a card still waiting", () => {
@@ -26,15 +28,15 @@ describe("Today's course card", () => {
     expect(rows('new').locked).toBe(false);
     expect(courseRows({ ...u, started: 0 })[0].fill).toBe('empty');
     expect(courseRows({ ...u, started: 3 })[0].fill).toBe('partial');
-    expect(courseRows({ ...u, started: 29, settled: 29 })[0].fill).toBe('full');
+    expect(courseRows({ ...u, started: all, settled: all })[0].fill).toBe('full');
   });
 
   it('summarizes a unit in one fact a line for Today, and says nothing once every unit is done', () => {
-    expect(courseSummary(p.units[0])).toEqual(['29 words to add']);
-    expect(wordsStudied(p.units[0])).toBe('0 of 29');
-    expect(courseSummary({ ...p.units[0], inDeck: 29, started: 5 })).toEqual([]);
-    expect(wordsStudied({ ...p.units[0], started: 5 })).toBe('5 of 29');
-    expect(courseSummary({ ...p.units[0], inDeck: 28 }, { unit: 0, title: 'Unit check', detail: 'About 5 minutes', open: true, done: false })).toEqual(['1 word to add', 'Unit check is ready']);
+    expect(courseSummary(p.units[0])).toEqual([`${all} words to add`]);
+    expect(wordsStudied(p.units[0])).toBe(`0 of ${all}`);
+    expect(courseSummary({ ...p.units[0], inDeck: all, started: 5 })).toEqual([]);
+    expect(wordsStudied({ ...p.units[0], started: 5 })).toBe(`5 of ${all}`);
+    expect(courseSummary({ ...p.units[0], inDeck: all - 1 }, { unit: 0, title: 'Unit check', detail: 'About 5 minutes', open: true, done: false })).toEqual(['1 word to add', 'Unit check is ready']);
     expect(courseSummary(undefined)).toEqual([]);
   });
 
@@ -44,7 +46,7 @@ describe("Today's course card", () => {
   });
 
   it("follows the unit's audio lesson from asking for it to played through", () => {
-    const hello = { ...p.units[0], started: 29, points: [], frames: [] };
+    const hello = { ...p.units[0], started: all, points: [], frames: [] };
     const lesson = (over: Partial<AudioLesson>) => ({ id: 1, scene: hello.unit.scene, state: 'ready', ...over }) as AudioLesson;
     expect(lessonRow(hello, null)).toMatchObject({ detail: 'Uses Read & Listen. Turn it on in Settings, Read & Listen.', done: false });
     expect(lessonRow(hello, undefined).detail).toBe('Looking for it');
@@ -65,7 +67,7 @@ describe("Today's course card", () => {
     expect(lessonRow(early, [{ ...lesson, state: 'failed' }]).locked).toBe(true);
     // A lesson already made stays playable.
     expect(lessonRow(early, [lesson])).toMatchObject({ locked: false, detail: 'Ready. Tap to listen.' });
-    const ready = { ...early, started: 29, points: [], frames: [] };
+    const ready = { ...early, started: all, points: [], frames: [] };
     expect(lessonRow(ready, []).locked).toBe(false);
     expect(courseRows(ready).at(-1)).toMatchObject({ kind: 'scene', locked: false });
     expect(courseRows(ready).at(-1)?.note).toBeUndefined();

@@ -9,7 +9,7 @@ import type { RevlogRow } from '../../src/core/stats';
 import type { Card } from '../../src/core/types';
 import { importAnkiJson } from '../../src/import/ankiJson';
 import queueVectors from '../fixtures/anki/queue-vectors.json';
-import { COURSE_WORDS_PERCENT, releasedReverseCards } from '../../src/core/priority';
+import { releasedReverseCards, type Boosts } from '../../src/core/priority';
 import { NOW, omniNote } from '../support/fixtures';
 
 const H = 4;
@@ -299,6 +299,19 @@ describe('deckRows', () => {
     const cards = newCards(5);
     const rows = deckRows({ ...input({ Thai: cards }), held: new Set([cards[0].id, cards[1].id]) });
     expect(rows[0].unstudied).toBe(3);
+  });
+  it("counts the words nothing is started of, without a started word's other cards or the skills' own words", () => {
+    const met = makeCards({ ...omniNote({ GenerateReverse: 'y' }), id: 'met' }, NOW).map((c) => (c.kind === 'forward' ? { ...c, sched: { ...c.sched, state: 2, due: new Date(2026, 10, 30, 12).toISOString() } } : c));
+    const fresh = makeCards({ ...omniNote({ GenerateReverse: 'y' }), id: 'fresh' }, NOW);
+    const number = newCards(1);
+    const rows = deckRows({ ...input({ 'Polski::Tier 1': [...met, ...fresh], 'Polski::Skills': number }), skillWords: new Set([number[0].noteId]) });
+    expect(rows.map((r) => [r.deck, r.unstudied, r.unstarted])).toEqual([['Polski', 4, 1], ['Polski::Skills', 1, 0]]);
+  });
+  it("counts how many of today's new cards are the course's words", () => {
+    const cards = newCards(8);
+    const boostFor = (root: string) => (root === 'Polski' ? { course: new Set(cards.slice(5).map((c) => c.noteId)) } : undefined);
+    const rows = deckRows({ ...input({ Polski: cards, Thai: newCards(2) }, { Polski: { newPerDay: 4, reviewsPerDay: 200 } }), boostFor });
+    expect(rows.map((r) => [r.deck, r.fresh, r.fromCourse])).toEqual([['Polski', 4, 3], ['Thai', 2, 0]]);
   });
   it("gives each deck its own daily new limit: its preset's, else its parent's, else the default, never today's", () => {
     const params = new Map([['Languages', { newPerDay: 15, newLimitToday: { limit: 40, day: '2026-11-11' } }], ['Languages::Polski', { newPerDay: 8 }]]);
@@ -598,7 +611,7 @@ describe('treeQueue, tagged cards first', () => {
     const boosted = new Set(cards.slice(total - tagged).map((c) => c.noteId));
     const q = treeQueue('Thai', {
       ...input({ Thai: cards }, { Thai: { newPerDay, reviewsPerDay: 200 } }),
-      boostFor: () => ({ noteIds: boosted, percent }),
+      boostFor: () => ({ tagged: { noteIds: boosted, percent } }),
     });
     return { q, cards, boosted };
   };
@@ -620,7 +633,7 @@ describe('treeQueue, tagged cards first', () => {
     const reverse = Array.from({ length: 2 }, () => makeCards({ ...omniNote({ GenerateReverse: 'y' }), id: nextId() }, NOW).find((c) => c.kind === 'reverse')!);
     const cards = [...newCards(8), ...reverse].map((c, i) => ({ ...c, position: i }));
     const boosted = new Set(reverse.map((c) => c.noteId));
-    const base = { ...input({ Thai: cards }, { Thai: { newPerDay: 5, reviewsPerDay: 200 } }), boostFor: () => ({ noteIds: boosted, percent: 50 }) };
+    const base = { ...input({ Thai: cards }, { Thai: { newPerDay: 5, reviewsPerDay: 200 } }), boostFor: () => ({ tagged: { noteIds: boosted, percent: 50 } }) };
     const alone = treeQueue('Thai', base).fresh.map((c) => c.id);
     const paired = treeQueue('Thai', { ...base, partnerOf: new Map([['ru1', 'ru2'], ['ru2', 'ru1']]) }).fresh.map((c) => c.id);
     expect(paired.slice(0, 2).sort()).toEqual(reverse.map((c) => c.id).sort());
@@ -629,6 +642,41 @@ describe('treeQueue, tagged cards first', () => {
   it('leaves the order alone with nothing tagged', () => {
     const { q, cards } = withBoost(4, 0, 20, 50);
     expect(q.fresh.map((c) => c.id)).toEqual(cards.map((c) => c.id));
+  });
+});
+
+describe("treeQueue, a course's words beside the skills'", () => {
+  // The skills' words are in a subdeck gathered before the course's, as they are in a real language deck.
+  const numbers = newCards(12).map((c, i) => ({ ...c, position: 100 + i }));
+  const course = newCards(12).map((c, i) => ({ ...c, position: i }));
+  const tagged = newCards(3).map((c, i) => ({ ...c, position: 200 + i }));
+  const ids = (cards: Card[]) => new Set(cards.map((c) => c.noteId));
+  /** How many of the day's new cards are each kind: tagged, skill words, course words. */
+  const mix = (newPerDay: number, over: Partial<Boosts> = {}) => {
+    const { fresh } = treeQueue('Polski', {
+      ...input({ 'Polski::Skills': numbers, 'Polski::Tier 1': [...course, ...tagged] }, { Polski: { newPerDay, reviewsPerDay: 200 } }),
+      boostFor: () => ({ skill: { noteIds: ids(numbers), percent: 25 }, course: ids(course), ...over }),
+    });
+    return [tagged, numbers, course].map((group) => fresh.filter((c) => ids(group).has(c.noteId)).length);
+  };
+  it("holds the skills' words to their share and gives the course the rest", () => {
+    expect(mix(10)).toEqual([0, 3, 7]);
+  });
+  it("leaves the course at least one card of a small limit", () => {
+    expect(mix(3)).toEqual([0, 1, 2]);
+    expect(mix(2)).toEqual([0, 1, 1]);
+    expect(mix(1)).toEqual([0, 0, 1]);
+    expect(mix(0)).toEqual([0, 0, 0]);
+  });
+  it("gives the skills' words the whole day when the course has none waiting, as before", () => {
+    expect(mix(1, { course: undefined })).toEqual([0, 1, 0]);
+    expect(mix(10, { course: undefined })).toEqual([0, 10, 0]);
+  });
+  it('takes tagged cards first, at their own share', () => {
+    expect(mix(10, { tagged: { noteIds: ids(tagged), percent: 20 } })).toEqual([2, 3, 5]);
+  });
+  it('counts a card in two groups once', () => {
+    expect(mix(10, { course: new Set([...ids(course), ...ids(numbers.slice(0, 5))]) })).toEqual([0, 5, 5]);
   });
 });
 
@@ -651,13 +699,23 @@ describe('treeQueue, released reverse and listening cards first', () => {
   it('leaves them in tier order without it', () => {
     expect(run(false)).toEqual(fresh.slice(0, 4).map((c) => c.id));
   });
-  it('leaves the rest waiting in their usual place when more are released than the cap', () => {
+  it('takes no more of them than the cap while new words wait', () => {
     const many = Array.from({ length: 4 }, (_, i) => makeCards({ ...omniNote({ GenerateReverse: 'y' }), id: `m${i}` }, NOW)
       .map((c) => (c.kind === 'forward' ? { ...c, sched: { ...c.sched, state: 2, scheduledDays: 10, due: new Date(2026, 10, 30, 12).toISOString() } } : c))).flat();
     const notes = Array.from({ length: 4 }, (_, i) => ({ ...omniNote({ GenerateReverse: 'y' }), id: `m${i}` }));
     const ids = treeQueue('Thai', { ...input({ 'Thai::Tier 1': fresh, 'Thai::Tier 3': many }, limits), releasedFirst: releasedReverseCards(many, notes) }).fresh.map((c) => c.id);
     expect(ids.filter((id) => id.endsWith(':reverse'))).toHaveLength(2);
     expect(ids).toHaveLength(4);
+  });
+  it('gives the other half to new words even when the released cards come first in gather order, and fills the day with them once no word is left', () => {
+    const notes = Array.from({ length: 6 }, (_, i) => ({ ...omniNote({ GenerateReverse: 'y' }), id: `m${i}` }));
+    const many = notes.flatMap((note, i) => makeCards(note, NOW)
+      .map((c) => ({ ...c, position: i, ...(c.kind === 'forward' ? { sched: { ...c.sched, state: 2, scheduledDays: 10, due: new Date(2026, 10, 30, 12).toISOString() } } : {}) })));
+    const later = newCards(6).map((c, i) => ({ ...c, position: 50 + i }));
+    const run = (words: Card[]) => treeQueue('Thai', { ...input({ Thai: [...many, ...words] }, limits), releasedFirst: releasedReverseCards(many, notes) }).fresh.map((c) => c.id);
+    expect(run(later)).toEqual(['m0:reverse', 'm1:reverse', later[0].id, later[1].id]);
+    expect(run(later.slice(0, 1))).toEqual(['m0:reverse', 'm1:reverse', later[0].id, 'm2:reverse']);
+    expect(run([])).toEqual(['m0:reverse', 'm1:reverse', 'm2:reverse', 'm3:reverse']);
   });
 });
 
@@ -668,7 +726,7 @@ describe('treeQueue, waiting drill cards first', () => {
   /** A deck whose course words may take the whole day, with `waiting` released drill cards behind them. */
   const run = (waiting: number, newPerDay: number, over: Partial<TreeQueueInput> = {}) => treeQueue('Polski', {
     ...input({ Polski: words, 'Polski::Skills': drills.slice(0, waiting) }, { Polski: { newPerDay, reviewsPerDay: 200 }, 'Polski::Skills': { newPerDay: 20, reviewsPerDay: 200 } }),
-    boostFor: () => ({ noteIds: course, percent: COURSE_WORDS_PERCENT }), drillsFirst: new Set(drills.map((c) => c.id)), ...over,
+    boostFor: () => ({ course }), drillsFirst: new Set(drills.map((c) => c.id)), ...over,
   }).fresh.map((c) => c.id);
   const isDrill = (id: string) => drills.some((c) => c.id === id);
 

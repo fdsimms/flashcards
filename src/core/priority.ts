@@ -1,4 +1,4 @@
-import { isOmnilanguage } from './cards';
+import { isOmnilanguage, speechLangFor } from './cards';
 import { deckLineage, inheritedSetting, isInDeck } from './deckTree';
 import { parseTags } from './noteEditing';
 import { isDrillNote } from './skillTag';
@@ -29,9 +29,6 @@ export const SKILL_WORDS_TAG = 'skill::words';
  * started first, and stops pulling them once it has enough.
  */
 export const SKILL_WORDS_PERCENT = 25;
-
-/** The share of a deck's new cards a course's words may take (`boostFor`, `courseWords`): all that `DRILLS_FIRST_PERCENT` leaves, so the current unit's words come first. */
-export const COURSE_WORDS_PERCENT = 100;
 
 const DAY_MS = 86400000;
 
@@ -125,19 +122,33 @@ export interface Boost {
 }
 
 /**
- * The boost for each deck studied: its tagged notes still inside their window, and the cap. The
- * deck list and the review screen both call this, so a deck never counts cards it opens without.
+ * The new cards that come first in a deck, in the order they're gathered (`treeQueue`). Each group keeps to its own
+ * share: in one group they shared the largest, and a course's words, which may take the whole day, let the number and
+ * date words take it instead, for weeks (seen in `npm run sim`).
+ */
+export interface Boosts {
+  /** Tagged cards first's notes. */
+  tagged?: Boost;
+  /** The words the skill drills are said with, and in a language with no course the ones a waiting grammar or sentence card could use. */
+  skill?: Boost;
+  /** The course's words, and the ones its language's waiting grammar and sentence cards could use: all the room the others leave, and never less than one card. */
+  course?: Set<string>;
+}
+
+/**
+ * What comes first in each deck studied: its tagged notes still inside their window, the skills' words and its
+ * course's. The deck list and the review screen both call this, so a deck never counts cards it opens without.
  * A tagged note Franki hasn't recorded yet (`planPriorityStamps` writes it) counts from now.
  * `slotWords` is `slotWordsWanted`'s answer and `courseWords` `courseWordsIn`'s (src/tools/courses.ts): both
- * required, so neither screen can leave one out.
+ * required, so neither screen can leave one out. A note in two groups comes with the first of them that has room.
  */
-export function boostFor(a: { notes: Iterable<Note>; settings: Map<string, DeckSettings>; now: Date; slotWords: ReadonlySet<string>; courseWords: ReadonlySet<string> }): (root: string) => Boost | undefined {
+export function boostFor(a: { notes: Iterable<Note>; settings: Map<string, DeckSettings>; now: Date; slotWords: ReadonlySet<string>; courseWords: ReadonlySet<string> }): (root: string) => Boosts | undefined {
   const notes = [...a.notes];
-  const memo = new Map<string, Boost | undefined>();
+  const memo = new Map<string, Boosts | undefined>();
   return (root) => {
     if (memo.has(root)) return memo.get(root);
     const s = prioritySettings(root, a.settings);
-    let result: Boost | undefined;
+    const result: Boosts = {};
     if (s.on && s.tags.length) {
       const noteIds = new Set<string>();
       for (const n of notes) {
@@ -146,22 +157,22 @@ export function boostFor(a: { notes: Iterable<Note>; settings: Map<string, DeckS
         const since = owner ? a.settings.get(owner)?.priorityStamps?.[n.id] : undefined;
         if (!since || a.now.getTime() - new Date(since).getTime() < s.days * DAY_MS) noteIds.add(n.id);
       }
-      if (noteIds.size) result = { noteIds, percent: s.percent };
+      if (noteIds.size) result.tagged = { noteIds, percent: s.percent };
     }
-    // A skill's words, and the words a waiting frame or grammar card needs, come first whatever the deck's own setting
-    // says, and share one boost with its tagged notes: the larger share wins.
-    const skillWords = notes.filter((n) => isInDeck(n.deck, root) && (n.tags.includes(SKILL_WORDS_TAG) || a.slotWords.has(n.id)));
-    if (skillWords.length) {
-      result = { noteIds: new Set([...(result?.noteIds ?? []), ...skillWords.map((n) => n.id)]), percent: Math.max(result?.percent ?? 0, SKILL_WORDS_PERCENT) };
-    }
-    // A course's words come before every new card but a waiting drill card (`newDrillCards`): the course picks which come and
-    // the limits still decide how many, so their share is all that's left of the day's, and the boost they join takes it too.
+    // A skill's words, and the words a waiting frame or grammar card needs, come first whatever the deck's own setting says.
+    // While a language's course has words waiting, the ones its cards need come with those: in the skills' share they took
+    // the number and date words' places, which the course's own words don't.
     const courseWords = notes.filter((n) => isInDeck(n.deck, root) && a.courseWords.has(n.id));
-    if (courseWords.length) {
-      result = { noteIds: new Set([...(result?.noteIds ?? []), ...courseWords.map((n) => n.id)]), percent: COURSE_WORDS_PERCENT };
-    }
-    memo.set(root, result);
-    return result;
+    const onCourse = new Set(courseWords.map((n) => speechLangFor(n)));
+    const slotWords = notes.filter((n) => isInDeck(n.deck, root) && a.slotWords.has(n.id));
+    const skillWords = [...notes.filter((n) => isInDeck(n.deck, root) && n.tags.includes(SKILL_WORDS_TAG)), ...slotWords.filter((n) => !onCourse.has(speechLangFor(n)))];
+    if (skillWords.length) result.skill = { noteIds: new Set(skillWords.map((n) => n.id)), percent: SKILL_WORDS_PERCENT };
+    // A course's words come before every other new card but those and a waiting drill card (`newDrillCards`): the course
+    // picks which come and the limits still decide how many.
+    if (courseWords.length) result.course = new Set([...courseWords, ...slotWords.filter((n) => onCourse.has(speechLangFor(n)))].map((n) => n.id));
+    const found = result.tagged || result.skill || result.course ? result : undefined;
+    memo.set(root, found);
+    return found;
   };
 }
 
@@ -192,8 +203,8 @@ export function planPriorityStamps(notes: Iterable<Note>, settings: Map<string, 
 
 /**
  * The share of a day's new-card room that released reverse and listening cards may take ahead of other
- * new cards (`releasedReverseCards`). Like Tagged cards first, a cap, so a backlog of started words can't
- * use every slot and keep new words out for weeks.
+ * new cards (`releasedReverseCards`). A cap while anything else new is waiting: the ones past it come last (`treeQueue`),
+ * so a backlog of started words can't use every slot and keep new words out for weeks.
  */
 export const RELEASED_FIRST_PERCENT = 50;
 
@@ -220,7 +231,7 @@ export function releasedReverseCards(cards: readonly Card[], notes: Iterable<Not
  * The share of a day's new-card room that released drill cards (a grammar point, a sentence frame, the time) take
  * ahead of every other new card (`newDrillCards`). A drill is released once the words it needs are known, a few at a
  * time, and is what puts those words to use. Behind the course's words, which may take the whole day, and the reverse
- * and listening cards after them, a released grammar card waited for months at ten new cards a day (sim/README.md).
+ * and listening cards after them, a released grammar card waited for months at ten new cards a day (seen in `npm run sim`).
  */
 export const DRILLS_FIRST_PERCENT = 30;
 

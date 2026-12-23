@@ -4,7 +4,8 @@ import type { CourseUnit } from '../courses';
  * Polish, A1 and A2: Franki's own course (docs/grammar.md, "A course for each language"), written once and checked by the
  * owner. Planned goal first, as Thai's is: each unit has one thing the learner can do by its end (`goal`).
  * Its points are the grammar that goal first needs, so a unit has as many as its goal does. Its words were picked by how
- * often Polish uses them (the reader's frequency list), then by what the scene needs, rather than to a fixed count; most
+ * often Polish uses them (the reader's frequency list), then by what the scene needs, and so that its grammar and sentence
+ * cards have the five fitting words each waits for by its own unit (`npm run sim -- course`), rather than to a fixed count; most
  * are in the deck already, and the rest are offered first in Suggested words. A point is one the catalog has with a card
  * (a Polish frame pattern naming it), in the catalog's level order, and a frame one Polish says with no point
  * (tests/tools/courses.test.ts holds all three). Numbers, prices, the time and dates are practiced with the Practice
@@ -27,9 +28,10 @@ export const POLISH_COURSE: readonly CourseUnit[] = [
       ['przepraszam', 'excuse me; sorry'], ['miło mi', 'nice to meet you'], ['jak się masz?', 'how are you?'],
       ['tak', 'yes'], ['nie', 'no; not'], ['być', 'to be'], ['nazywać się', 'to be called'], ['imię', 'first name'],
       ['skąd', 'where from'], ['z', 'from; with'], ['pan', 'sir; you (to a man, politely)'],
-      ['pani', 'madam; you (to a woman, politely)'], ['mówić', 'to speak; to say'], ['polski', 'Polish'],
-      ['angielski', 'English'], ['kto', 'who'], ['co', 'what'], ['jak', 'how'], ['dobrze', 'well; fine'],
-      ['też', 'too; also'], ['i', 'and'], ['a', 'and; whereas'], ['ale', 'but'],
+      ['pani', 'madam; you (to a woman, politely)'], ['mówić', 'to speak; to say'], ['czytać', 'to read'],
+      ['pisać', 'to write'], ['słuchać', 'to listen'], ['grać', 'to play'], ['polski', 'Polish'],
+      ['angielski', 'English'], ['co', 'what'], ['jak', 'how'], ['dobrze', 'well; fine'], ['i', 'and'],
+      ['kawa', 'coffee'], ['herbata', 'tea'], ['woda', 'water'], ['książka', 'book'], ['telefon', 'phone'],
     ],
   },
   {
@@ -46,7 +48,8 @@ export const POLISH_COURSE: readonly CourseUnit[] = [
       ['żona', 'wife'], ['mąż', 'husband'], ['dziecko', 'child'], ['ciocia', 'aunt'], ['wujek', 'uncle'],
       ['mieć', 'to have'], ['mój', 'my'], ['twój', 'your'], ['jego', 'his'], ['jej', 'her'], ['nasz', 'our'],
       ['kochać', 'to love'], ['zdjęcie', 'photo'], ['razem', 'together'], ['starszy', 'older'],
-      ['młodszy', 'younger'], ['ile masz lat?', 'how old are you?'],
+      ['młodszy', 'younger'], ['ile masz lat?', 'how old are you?'], ['kto', 'who'], ['a', 'and; whereas'],
+      ['ale', 'but'], ['też', 'too; also'], ['pies', 'dog'], ['kot', 'cat'],
     ],
   },
   {
@@ -59,7 +62,7 @@ export const POLISH_COURSE: readonly CourseUnit[] = [
     points: ['pl.accusative'],
     frames: ['want-to', 'can', 'add-too'],
     words: [
-      ['kawa', 'coffee'], ['herbata', 'tea'], ['woda', 'water'], ['sok', 'juice'], ['mleko', 'milk'],
+      ['sok', 'juice'], ['mleko', 'milk'],
       ['piwo', 'beer'], ['wino', 'wine'], ['ciasto', 'cake'], ['kanapka', 'sandwich'], ['cukier', 'sugar'],
       ['kawiarnia', 'café'], ['restauracja', 'restaurant'], ['kelner', 'waiter'], ['jeść', 'to eat'],
       ['pić', 'to drink'], ['chcieć', 'to want'], ['móc', 'can; to be able to'], ['rachunek', 'the check'],
@@ -115,7 +118,7 @@ export const POLISH_COURSE: readonly CourseUnit[] = [
     words: [
       ['poniedziałek', 'Monday'], ['wtorek', 'Tuesday'], ['środa', 'Wednesday'], ['czwartek', 'Thursday'],
       ['piątek', 'Friday'], ['sobota', 'Saturday'], ['niedziela', 'Sunday'], ['dzień', 'day'], ['tydzień', 'week'],
-      ['weekend', 'weekend'], ['dziś', 'today'], ['jutro', 'tomorrow'], ['wczoraj', 'yesterday'], ['teraz', 'now'],
+      ['dziś', 'today'], ['jutro', 'tomorrow'], ['wczoraj', 'yesterday'], ['teraz', 'now'],
       ['rano', 'in the morning'], ['wieczór', 'evening'], ['noc', 'night'], ['kiedy', 'when'],
       ['robić', 'to do; to make'], ['zeszły', 'last (week, year)'], ['potem', 'then; later'],
     ],
@@ -166,8 +169,8 @@ export const POLISH_COURSE: readonly CourseUnit[] = [
     points: ['pl.that'],
     frames: ['shall-we'],
     words: [
-      ['muzyka', 'music'], ['koncert', 'concert'], ['książka', 'book'], ['czytać', 'to read'], ['film', 'movie'],
-      ['oglądać', 'to watch'], ['słuchać', 'to listen'], ['lubić', 'to like'], ['grać', 'to play'], ['gra', 'game'],
+      ['muzyka', 'music'], ['koncert', 'concert'], ['weekend', 'weekend'], ['film', 'movie'],
+      ['oglądać', 'to watch'], ['lubić', 'to like'], ['gra', 'game'],
       ['sport', 'sport'], ['piłka nożna', 'soccer'], ['basen', 'swimming pool'], ['pływać', 'to swim'],
       ['tańczyć', 'to dance'], ['impreza', 'party'], ['pomysł', 'idea'], ['myśleć', 'to think'],
       ['ciekawy', 'interesting'], ['nudny', 'boring'], ['świetny', 'great'],
@@ -188,7 +191,7 @@ export const POLISH_COURSE: readonly CourseUnit[] = [
       ['człowiek', 'person'], ['ludzie', 'people'], ['kobieta', 'woman'], ['mężczyzna', 'man'], ['miły', 'nice'],
       ['znać', 'to know (someone)'], ['pomagać', 'to help'], ['dzwonić', 'to call'], ['dawać', 'to give'],
       ['pokazywać', 'to show'], ['pożyczać', 'to lend; to borrow'], ['odwiedzać', 'to visit'],
-      ['wiadomość', 'message'], ['telefon', 'phone'],
+      ['wiadomość', 'message'],
     ],
   },
   {
@@ -323,7 +326,7 @@ export const POLISH_COURSE: readonly CourseUnit[] = [
     points: ['pl.relative'],
     frames: ['afraid-of', 'hate'],
     words: [
-      ['zwierzę', 'animal'], ['pies', 'dog'], ['kot', 'cat'], ['ptak', 'bird'], ['koń', 'horse'], ['krowa', 'cow'],
+      ['zwierzę', 'animal'], ['ptak', 'bird'], ['koń', 'horse'], ['krowa', 'cow'],
       ['las', 'forest'], ['drzewo', 'tree'], ['kwiat', 'flower'], ['trawa', 'grass'], ['rzeka', 'river'],
       ['góra', 'mountain'], ['pole', 'field'], ['wieś', 'village; countryside'], ['ogród', 'garden'],
       ['ziemia', 'ground; earth'], ['niebo', 'sky'], ['spacer', 'walk'], ['dziki', 'wild'],
@@ -415,7 +418,7 @@ export const POLISH_COURSE: readonly CourseUnit[] = [
       ['język', 'language'], ['po polsku', 'in Polish'], ['lekcja', 'lesson'], ['słowo', 'word'],
       ['zdanie', 'sentence'], ['pytanie', 'question'], ['odpowiedź', 'answer'], ['błąd', 'mistake'],
       ['uczyć się', 'to learn; to study'], ['rozumieć', 'to understand'], ['wiedzieć', 'to know'],
-      ['pamiętać', 'to remember'], ['zapominać', 'to forget'], ['pisać', 'to write'], ['powtarzać', 'to repeat'],
+      ['pamiętać', 'to remember'], ['zapominać', 'to forget'], ['powtarzać', 'to repeat'],
       ['pytać', 'to ask'], ['odpowiadać', 'to answer'], ['znaczyć', 'to mean'],
       ['tłumaczyć', 'to translate; to explain'], ['trudny', 'difficult'], ['łatwy', 'easy'], ['wolno', 'slowly'],
       ['jeszcze raz', 'once more'], ['że', 'that'],

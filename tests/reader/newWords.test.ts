@@ -10,7 +10,7 @@ const ES = '👅 Languages::🌮 Español';
 const TH = '👅 Languages::🐘 ภาษาไทย';
 const options = [{ deck: ES, language: 'es' as const }, { deck: TH, language: 'th' as const }];
 
-const low = (rows: { deck: string; unstudied: number; newPerDay?: number }[], over: Partial<Parameters<typeof lowDecks>[0]> = {}) =>
+const low = (rows: Parameters<typeof lowDecks>[0]['rows'], over: Partial<Parameters<typeof lowDecks>[0]> = {}) =>
   lowDecks({ options, rows, waiting: new Set(), dismissed: () => false, onVacation: false, ...over });
 
 describe('which language decks are running low', () => {
@@ -19,6 +19,14 @@ describe('which language decks are running low', () => {
     expect(low(rows).map((d) => [d.deck, d.left, d.perDay])).toEqual([[ES, 20, 10], [TH, 29, 10]]);
     // Exactly three days is enough.
     expect(low([{ deck: ES, unstudied: 30, newPerDay: 10 }])).toEqual([]);
+  });
+  it("is a deck with fewer words left to start than a day's new cards too, however many other cards it has", () => {
+    expect(low([{ deck: ES, unstudied: 80, unstarted: 9, newPerDay: 10 }]).map((d) => [d.left, d.short])).toEqual([[80, 'words']]);
+    expect(low([{ deck: ES, unstudied: 80, unstarted: 10, newPerDay: 10 }])).toEqual([]);
+    // Short of cards as well, it says that, as it did before words were counted.
+    expect(low([{ deck: ES, unstudied: 12, unstarted: 2, newPerDay: 10 }]).map((d) => d.short)).toEqual(['cards']);
+    // A row kept from before words were counted says nothing about them.
+    expect(low([{ deck: ES, unstudied: 80, newPerDay: 10 }])).toEqual([]);
   });
   it('counts a deck with none left', () => {
     expect(low([{ deck: ES, unstudied: 0, newPerDay: 10 }]).map((d) => d.left)).toEqual([0]);
@@ -39,10 +47,14 @@ describe('which language decks are running low', () => {
 
 describe('what the card says', () => {
   it('counts whole days, and says when less than one or none is left', () => {
-    expect(runwayText(25, 10)).toBe('2 days of new cards left');
-    expect(runwayText(10, 10)).toBe('1 day of new cards left');
-    expect(runwayText(4, 10)).toBe('Less than a day of new cards left');
-    expect(runwayText(0, 10)).toBe('No new cards left');
+    const text = (left: number) => runwayText({ left, perDay: 10, short: 'cards' });
+    expect(text(25)).toBe('2 days of new cards left');
+    expect(text(10)).toBe('1 day of new cards left');
+    expect(text(4)).toBe('Less than a day of new cards left');
+    expect(text(0)).toBe('No new cards left');
+  });
+  it("doesn't say the cards are running out when only the words are", () => {
+    expect(runwayText({ left: 80, perDay: 10, short: 'words' })).toBe('Running low on new words');
   });
 });
 

@@ -3,6 +3,7 @@ import type { Language } from '../reader/api';
 import { isOmnilanguage, speechLangFor } from '../core/cards';
 import { headword } from '../core/forms';
 import { hasSettled } from '../core/progress';
+import { SKILL_WORDS_TAG } from '../core/priority';
 import { GRAMMAR_STEP_PREFIX, SKILL_DRILL_TAG, SKILL_TAG } from '../core/skillTag';
 import { POLISH_COURSE } from './courses/polish';
 import { THAI_COURSE } from './courses/thai';
@@ -87,6 +88,11 @@ export interface CourseWord {
   started: boolean;
   /** A card of it has settled (`hasSettled`): a review a week or more out, now or at some time before it was last forgotten. */
   settled: boolean;
+  /**
+   * Not started, with a new card the course can bring up. False for a word whose cards are all suspended, and for one of
+   * the skills' own words (a number, a day), which comes with those, at their share and in their own order.
+   */
+  waiting: boolean;
 }
 
 /** Where a unit's grammar point or frame is: no card for it in the deck, its card waiting to be released, new, being learned, or settled (`hasSettled`, so it stays settled once it has been). */
@@ -153,7 +159,9 @@ export function courseProgress(language: Language, deck: string, notes: readonly
     const ws = unit.words.map(([word, meaning]): CourseWord => {
       const found = words.get(courseKey(word)) ?? [];
       const own = found.flatMap((n) => (byNote.get(n.id) ?? []).filter((c) => !c.retired));
-      return { word, meaning, noteIds: found.map((n) => n.id), started: own.some((c) => c.sched.state !== 0), settled: own.some((c) => hasSettled(c, once)) };
+      const started = own.some((c) => c.sched.state !== 0);
+      const waiting = !started && found.some((n) => !n.tags.includes(SKILL_WORDS_TAG) && (byNote.get(n.id) ?? []).some((c) => !c.retired && !c.suspended));
+      return { word, meaning, noteIds: found.map((n) => n.id), started, settled: own.some((c) => hasSettled(c, once)), waiting };
     });
     const points = unit.points.map((point) => ({ point, state: cardState(steps.get(`${GRAMMAR_STEP_PREFIX}${point}`) ?? [], once) }));
     const frames = (unit.frames ?? []).map((frame) => ({ frame, state: cardState(steps.get(frameStepId(language, frame)) ?? [], once) }));
@@ -171,18 +179,19 @@ export function courseProgress(language: Language, deck: string, notes: readonly
 }
 
 /**
- * The unit whose words come next: the first whose words in the deck aren't all started. The next unit's words start
+ * The unit whose words come next: the first with a word still waiting (`CourseWord.waiting`). The next unit's words start
  * once the current one's are all introduced, whether or not they have settled (the design's soft gate), so words keep
- * coming while the grammar catches up.
+ * coming while the grammar catches up. A word that can't come up doesn't hold the next unit back: a hundred, which waits
+ * for the numbers before it, kept the units after its own waiting for weeks.
  */
 export function wordsUnit(progress: CourseProgress): UnitProgress | undefined {
-  return progress.units.find((u) => u.words.some((w) => w.noteIds.length && !w.started));
+  return progress.units.find((u) => u.words.some((w) => w.waiting));
 }
 
-/** The notes a course wants started first: the unstarted words of `wordsUnit`. They come ahead of other new cards, within the day's limit (priority.ts, `boostFor`). */
+/** The notes a course wants started first: the waiting words of `wordsUnit`. They come ahead of other new cards, within the day's limit (priority.ts, `boostFor`). */
 export function courseWordsWanted(progress: CourseProgress | undefined): Set<string> {
   const unit = progress && wordsUnit(progress);
-  return new Set(unit ? unit.words.filter((w) => !w.started).flatMap((w) => w.noteIds) : []);
+  return new Set(unit ? unit.words.filter((w) => w.waiting).flatMap((w) => w.noteIds) : []);
 }
 
 /**

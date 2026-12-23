@@ -86,16 +86,20 @@ words, its grammar points and its sentence frames (`src/tools/courses.ts`, Polis
 `src/tools/courses/polish.ts` and Thai's in `src/tools/courses/thai.ts`, each 24 units through A2,
 every unit with its `goal`, which the course card and Your level show). Both were planned goal first: a unit's points are the
 grammar its goal needs, and its words were picked by how often the language uses them, then by the
-scene (Polish redone that way on 5 December 2026, with 17 points added for it). It is data written once and checked by the owner,
+scene (Polish redone that way on 5 December 2026, with 17 points added for it). Each Polish unit also has, by its end, the
+five fitting words every grammar and sentence card it teaches waits for (`tests/sim/course.test.ts`): 16 words moved for
+that on 23 December 2026, everyday verbs and things to Unit 1 and linking words to Unit 2. It is data written once and checked by the owner,
 never made up on the fly, and it decides only what comes next:
 
 - **Progress is read from the cards and their review log each time, never stored.** A word counts once
   a card of it has settled, and still counts when that card is forgotten later (`hasSettled`), so a
   finished unit stays finished; a unit is done at 90% of its words settled and every grammar or frame
   card it has settled. A point or frame with no card in the deck doesn't hold a unit back.
-- **The current unit's words come before other new cards** (`courseWordsIn`, folded into
-  `boostFor`), after the share kept for waiting grammar and sentence cards (`DRILLS_FIRST_PERCENT`),
-  within the day's limits, and the next unit's start once every word of this one is
+- **The current unit's words come before other new cards** (`courseWordsIn`, a group of their own in
+  `boostFor`), after the shares kept for waiting grammar and sentence cards (`DRILLS_FIRST_PERCENT`)
+  and for the skills' own words (`SKILL_WORDS_PERCENT`), within the day's limits. Words a waiting card
+  could use come with them (`slotWordsWanted`). A word that can't come up (`CourseWord.waiting`) holds
+  nothing back, and the next unit's start once every word of this one is
   started, not settled, so words keep coming while the grammar catches up (soft gating).
 - **A unit's words the deck lacks are offered first in Suggested words**, under "Next in your course".
 - **Grammar cards are released in course order** (`pointFrames` sorts by `coursePosition`, then the
@@ -105,8 +109,8 @@ never made up on the fly, and it decides only what comes next:
   whose card has settled (FSRS stability of a week or more and recall still at 80% or better) is Know
   it in texts, one being learned or faded is practiced, so the course never asks for a point to be
   set by hand and the screen offers no Practice or Know it for a point with a card.
-- Today shows one Courses card that opens and closes (`CourseCard.tsx`'s `CourseCards`; open until closed, kept in `coursesOpenStorage.ts`), with a row per course (`CourseSummary`: the unit, its bar, words studied and what to add). A row opens the whole unit on the course's own screen (`CourseScreen.tsx`). Today's plan names the unit when every
-  new word it plans comes from it ("5 from Unit 3").
+- Today shows one Courses card that opens and closes (`CourseCard.tsx`'s `CourseCards`; open until closed, kept in `coursesOpenStorage.ts`), with a row per course (`CourseSummary`: the unit, its bar, words studied and what to add). A row opens the whole unit on the course's own screen (`CourseScreen.tsx`). Today's plan names the unit with how
+  many of the day's new cards are its words ("6 of 10 from Unit 3").
 - **Each unit lists the Practice tools that fit it** (`CourseUnit.tools`): the card's Practice row
   has a button for each, opening it in the course's language and on the script mode or the sounds it
   names (Thai's first units work through tones, consonants and vowels; the market units, numbers and
@@ -284,7 +288,8 @@ step is its own PR, and each that changes a screen is mocked up for the owner fi
      at least once, or can't start for want of words (`releasable`; waiting for a settled review chained points a week apart). A card waits for five sentences its plain
      frames can make from the deck (`pointMissing`), as a frames card waits for five words.
      While either waits, the deck's new words that fit its slots come first in Review, with the
-     skill words' quarter of new cards (`slotWordsWanted`, `boostFor`), and stop once it has enough.
+     course's words, or with the skill words' quarter of new cards in a language with no course's words
+     waiting (`slotWordsWanted`, `boostFor`), and stop once it has enough.
    - **No weekly cap** (`drillCapped`, `answerParams`): a point's sentences are a pattern each,
      so a Good says the pattern is known and FSRS spaces it like a word.
    - **A frame a point asks has no card of its own.** None is written for it, and one written

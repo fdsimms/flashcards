@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { boostCap, boostFor, COURSE_WORDS_PERCENT, releasedReverseCards, SKILL_WORDS_PERCENT, noteHasAnyTag, noteHasTag, parsePriorityNumber, planPriorityStamps, priorityMatchCount, prioritySettings, suggestTags, tagCounts } from '../../src/core/priority';
+import { boostCap, boostFor, releasedReverseCards, SKILL_WORDS_PERCENT, noteHasAnyTag, noteHasTag, parsePriorityNumber, planPriorityStamps, priorityMatchCount, prioritySettings, suggestTags, tagCounts } from '../../src/core/priority';
 import type { Card, DeckSettings, Note } from '../../src/core/types';
 import { makeCards } from '../../src/core/cards';
 import { omniNote } from '../support/fixtures';
@@ -41,7 +41,7 @@ describe('several tags', () => {
   it('boosts and stamps notes with either tag', () => {
     const notes = [note('a', 'Thai', ['italki']), note('b', 'Thai', ['lesson']), note('c', 'Thai', ['verb'])];
     const settings = new Map([['Thai', on({ priorityTag: 'italki lesson' })]]);
-    expect([...boostFor({ notes, settings, now: NOW, slotWords: new Set(), courseWords: new Set() })('Thai')!.noteIds].sort()).toEqual(['a', 'b']);
+    expect([...boostFor({ notes, settings, now: NOW, slotWords: new Set(), courseWords: new Set() })('Thai')!.tagged!.noteIds].sort()).toEqual(['a', 'b']);
     expect(Object.keys(planPriorityStamps(notes, settings, NOW).get('Thai')!.priorityStamps!).sort()).toEqual(['a', 'b']);
   });
   it('counts the notes in the deck the tags would put first', () => {
@@ -76,15 +76,15 @@ describe('boostFor', () => {
   const notes = [note('a', 'Thai', ['italki']), note('b', 'Thai', []), note('c', 'Thai::Food', ['italki']), note('d', 'Polski', ['italki'])];
   it('boosts tagged notes inside the deck, and nothing when off', () => {
     const settings = new Map([['Thai', on()]]);
-    expect([...boostFor({ notes, settings, now: NOW, slotWords: new Set(), courseWords: new Set() })('Thai')!.noteIds].sort()).toEqual(['a', 'c']);
-    expect([...boostFor({ notes, settings, now: NOW, slotWords: new Set(), courseWords: new Set() })('Thai::Food')!.noteIds]).toEqual(['c']);
+    expect([...boostFor({ notes, settings, now: NOW, slotWords: new Set(), courseWords: new Set() })('Thai')!.tagged!.noteIds].sort()).toEqual(['a', 'c']);
+    expect([...boostFor({ notes, settings, now: NOW, slotWords: new Set(), courseWords: new Set() })('Thai::Food')!.tagged!.noteIds]).toEqual(['c']);
     expect(boostFor({ notes, settings, now: NOW, slotWords: new Set(), courseWords: new Set() })('Polski')).toBeUndefined();
     expect(boostFor({ notes, settings: new Map(), now: NOW, slotWords: new Set(), courseWords: new Set() })('Thai')).toBeUndefined();
   });
   it('ends N days after the tag was first seen', () => {
     const stamps = { a: new Date(2026, 10, 1, 12).toISOString(), c: new Date(2026, 9, 20, 12).toISOString() };
     const settings = new Map([['Thai', on({ priorityStamps: stamps, priorityDays: 14 })]]);
-    expect([...boostFor({ notes, settings, now: NOW, slotWords: new Set(), courseWords: new Set() })('Thai')!.noteIds]).toEqual(['a']);
+    expect([...boostFor({ notes, settings, now: NOW, slotWords: new Set(), courseWords: new Set() })('Thai')!.tagged!.noteIds]).toEqual(['a']);
   });
   it('does nothing without a tag', () => {
     expect(boostFor({ notes, settings: new Map([['Thai', { priorityFirst: true }]]), now: NOW, slotWords: new Set(), courseWords: new Set() })('Thai')).toBeUndefined();
@@ -119,42 +119,46 @@ describe('parsePriorityNumber', () => {
 
 describe('the words a skill needs', () => {
   const notes = [note('w1', 'Thai::Skills', ['skill::words']), note('w2', 'Thai::Skills', ['skill::words']), note('c1', 'Thai::Skills', ['skill']), note('x', 'Thai', []), note('p', 'Polski::Skills', ['skill::words'])];
+  const first = (root: string, over: Partial<Parameters<typeof boostFor>[0]> = {}) => boostFor({ notes, settings: new Map(), now: NOW, slotWords: new Set(), courseWords: new Set(), ...over })(root);
 
   it('come first with no setting on, a quarter of the room and never the skill cards themselves', () => {
-    const boost = boostFor({ notes, settings: new Map(), now: NOW, slotWords: new Set(), courseWords: new Set() })('Thai')!;
-    expect([...boost.noteIds].sort()).toEqual(['w1', 'w2']);
-    expect(boost.percent).toBe(SKILL_WORDS_PERCENT);
+    const boost = first('Thai')!;
+    expect(boost).toEqual({ skill: { noteIds: new Set(['w1', 'w2']), percent: SKILL_WORDS_PERCENT } });
     expect(SKILL_WORDS_PERCENT).toBe(25);
-    expect(boostCap(boost.percent, 20)).toBe(5);
-    expect(boostCap(boost.percent, 1)).toBe(1);
+    expect(boostCap(SKILL_WORDS_PERCENT, 20)).toBe(5);
+    expect(boostCap(SKILL_WORDS_PERCENT, 1)).toBe(1);
   });
 
   it('take in the words a waiting frame or grammar card could use, with the same share', () => {
-    const boost = boostFor({ notes, settings: new Map(), now: NOW, slotWords: new Set(['x']), courseWords: new Set() })('Thai')!;
-    expect([...boost.noteIds].sort()).toEqual(['w1', 'w2', 'x']);
-    expect(boost.percent).toBe(SKILL_WORDS_PERCENT);
-    expect([...boostFor({ notes: [notes[3]], settings: new Map(), now: NOW, slotWords: new Set(['x']), courseWords: new Set() })('Thai')!.noteIds]).toEqual(['x']);
+    expect(first('Thai', { slotWords: new Set(['x']) })!.skill).toEqual({ noteIds: new Set(['w1', 'w2', 'x']), percent: SKILL_WORDS_PERCENT });
+    expect([...first('Thai', { notes: [notes[3]], slotWords: new Set(['x']) })!.skill!.noteIds]).toEqual(['x']);
   });
 
   it('stay inside the deck being studied, and give nothing where there are none', () => {
-    expect([...boostFor({ notes, settings: new Map(), now: NOW, slotWords: new Set(), courseWords: new Set() })('Polski')!.noteIds]).toEqual(['p']);
-    expect(boostFor({ notes: [notes[3]], settings: new Map(), now: NOW, slotWords: new Set(), courseWords: new Set() })('Thai')).toBeUndefined();
+    expect([...first('Polski')!.skill!.noteIds]).toEqual(['p']);
+    expect(first('Thai', { notes: [notes[3]] })).toBeUndefined();
   });
 
-  it('share one boost with the deck\'s own tagged cards, the larger share winning', () => {
+  it("keep a share of their own beside the deck's tagged cards and a course's words", () => {
     const tagged = [...notes, note('t', 'Thai', ['italki'])];
-    const boost = boostFor({ notes: tagged, settings: new Map([['Thai', on({ priorityPercent: 60 })]]), now: NOW, slotWords: new Set(), courseWords: new Set() })('Thai')!;
-    expect([...boost.noteIds].sort()).toEqual(['t', 'w1', 'w2']);
-    expect(boost.percent).toBe(60);
-    expect(boostFor({ notes: tagged, settings: new Map([['Thai', on({ priorityPercent: 10 })]]), now: NOW, slotWords: new Set(), courseWords: new Set() })('Thai')!.percent).toBe(25);
+    const boost = first('Thai', { notes: tagged, settings: new Map([['Thai', on({ priorityPercent: 60 })]]), courseWords: new Set(['x']) })!;
+    expect(boost).toEqual({
+      tagged: { noteIds: new Set(['t']), percent: 60 },
+      skill: { noteIds: new Set(['w1', 'w2']), percent: SKILL_WORDS_PERCENT },
+      course: new Set(['x']),
+    });
   });
 
-  it("put a course's words before every other new card, in the deck the course reads", () => {
-    const boost = boostFor({ notes, settings: new Map(), now: NOW, slotWords: new Set(), courseWords: new Set(['x']) })('Thai')!;
-    expect([...boost.noteIds].sort()).toEqual(['w1', 'w2', 'x']);
-    expect(boost.percent).toBe(COURSE_WORDS_PERCENT);
-    expect(boostCap(COURSE_WORDS_PERCENT, 20)).toBe(20);
-    expect([...boostFor({ notes, settings: new Map(), now: NOW, slotWords: new Set(), courseWords: new Set(['x']) })('Polski')!.noteIds]).toEqual(['p']);
+  it("gives a course's words to the deck the course reads", () => {
+    expect([...first('Thai', { courseWords: new Set(['x']) })!.course!]).toEqual(['x']);
+    expect(first('Polski', { courseWords: new Set(['x']) })!.course).toBeUndefined();
+  });
+
+  it("puts the words a waiting card could use with the course's while its language has some, and leaves another language's with the skills'", () => {
+    const all = [...notes, { ...note('y', 'Thai', []), fields: { Language: 'Thai' } }, { ...note('z', 'Thai', []), fields: { Language: 'Thai' } }, { ...note('q', 'Polski', []), fields: { Language: 'Polish' } }].map((n) => ({ ...n, deck: `Languages::${n.deck}` }));
+    const boost = first('Languages', { notes: all, slotWords: new Set(['z', 'q']), courseWords: new Set(['y']) })!;
+    expect([...boost.course!].sort()).toEqual(['y', 'z']);
+    expect([...boost.skill!.noteIds].sort()).toEqual(['p', 'q', 'w1', 'w2']);
   });
 });
 

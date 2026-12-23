@@ -3,7 +3,7 @@ import { nextStudyDayStart, studyDayKey } from './day';
 import { ankiToday, compareDeckNames, DEFAULT_ORDER, gatherNew, inFilteredOrder, isBehind, mix, REVIEW, sortNew, sortReviews, type SortContext } from './order';
 import { aspectPartners, groupPartners } from './aspectPairs';
 import type { CramNewCards } from './cram';
-import { boostCap, DRILLS_FIRST_PERCENT, newDrillCards, RELEASED_FIRST_PERCENT, releasedReverseCards, type Boost } from './priority';
+import { boostCap, DRILLS_FIRST_PERCENT, newDrillCards, RELEASED_FIRST_PERCENT, releasedReverseCards, SKILL_WORDS_TAG, type Boosts } from './priority';
 import { deckTotals, type DeckTotals } from './deckTotals';
 import { isInProgress } from './progress';
 import { isSkillsDeck, skillCardIds } from './skillTag';
@@ -149,8 +149,8 @@ export interface TreeQueueInput {
    * and Review cards are ever held; learning cards keep their steps.
    */
   held?: Set<string>;
-  /** Tagged cards that come first when `root` is studied (`boostFor`, priority.ts). */
-  boostFor?: (root: string) => Boost | undefined;
+  /** New cards that come first when `root` is studied: tagged ones, the skills' words and a course's (`boostFor`, priority.ts). */
+  boostFor?: (root: string) => Boosts | undefined;
   /** A deck's own daily new card limit, not today's: its preset's, else its own from Deck options (`DeckRow.newPerDay`). */
   newPerDayFor?: (deck: string) => number;
   /** Decks in a language being maintained, which take no new cards (`queueInput`'s `maintained`): asked past a progress gate, which otherwise stands in for the daily limit. */
@@ -175,7 +175,8 @@ export interface TreeQueueInput {
   partnerOf?: Map<string, string>;
   /**
    * New reverse and listening cards of words already started (`releasedReverseCards`, set by `queueInput`): gathered
-   * ahead of other new cards, up to `RELEASED_FIRST_PERCENT` of the new room. Without it, nothing comes first.
+   * ahead of other new cards, up to `RELEASED_FIRST_PERCENT` of the new room, and the rest of them after every other
+   * new card. Without it, nothing comes first.
    */
   releasedFirst?: Set<string>;
   /**
@@ -183,6 +184,8 @@ export interface TreeQueueInput {
    * cram's, up to `DRILLS_FIRST_PERCENT` of the new room. Without it, they wait in line with the rest.
    */
   drillsFirst?: Set<string>;
+  /** Notes of the words the skills' drills are said with (`SKILL_WORDS_TAG`, set by `queueInput`), which `DeckRow.unstarted` leaves out. */
+  skillWords?: Set<string>;
   /**
    * A running cram's new words (`cramNewCards`, set by `queueInput`): `first` are gathered ahead of every other
    * new card and over the daily limit; `introduced` (the cram's cards started today) are left out of the new
@@ -393,17 +396,33 @@ export function treeQueue(root: string, input: TreeQueueInput): Queue {
   const drills = previewDeck || rootFiltered ? [] : newCards.filter((c) => input.drillsFirst?.has(c.id) && !cramIds.has(c.id));
   const drillNew = drills.length ? gatherFresh(drills, boostCap(DRILLS_FIRST_PERCENT, newRoom)) : [];
   const drillIds = new Set(drillNew.map((c) => c.id));
+  // Tagged cards, the skills' words and the course's, in that order, each group up to its own share of the room. The
+  // skills' words leave the course at least one card, or a deck taking two or three new cards a day would never reach it.
   const boost = previewDeck ? undefined : input.boostFor?.(root);
-  const boosted = boost ? newCards.filter((c) => boost.noteIds.has(c.noteId) && !cramIds.has(c.id) && !drillIds.has(c.id)) : [];
-  const boostedNew = boosted.length ? gatherFresh(boosted, boostCap(boost!.percent, newRoom)) : [];
+  const boostedNew: Card[] = [];
+  const boostedIds = new Set<string>();
+  const inGroup = (ids: ReadonlySet<string> | undefined) =>
+    ids?.size ? newCards.filter((c) => ids.has(c.noteId) && !cramIds.has(c.id) && !drillIds.has(c.id) && !boostedIds.has(c.id)) : [];
+  const takeGroup = (ids: ReadonlySet<string>, limit?: number) => {
+    for (const c of gatherFresh(inGroup(ids), limit)) { boostedNew.push(c); boostedIds.add(c.id); }
+  };
+  if (boost?.tagged) takeGroup(boost.tagged.noteIds, boostCap(boost.tagged.percent, newRoom));
+  if (boost?.skill) {
+    const left = nodes.get(root)!.new - (inGroup(boost.course).length ? 1 : 0);
+    takeGroup(boost.skill.noteIds, Math.min(left, boostCap(boost.skill.percent, newRoom)));
+  }
+  if (boost?.course) takeGroup(boost.course);
   // Then the reverse and listening cards of words already started (`releasedReverseCards`), up to their share of the
   // room, so they don't wait behind every new word in the next tier or deck while the daily limit is small.
-  const boostedIds = new Set(boostedNew.map((c) => c.id));
   const released = previewDeck || rootFiltered ? [] : newCards.filter((c) => input.releasedFirst?.has(c.id) && !boostedIds.has(c.id) && !cramIds.has(c.id) && !drillIds.has(c.id));
   const releasedNew = released.length ? gatherFresh(released, boostCap(RELEASED_FIRST_PERCENT, newRoom)) : [];
   const firstNew = [...cramNew, ...drillNew, ...boostedNew, ...releasedNew];
   const firstIds = new Set(firstNew.map((c) => c.id));
-  const gatheredNew = previewDeck ? [] : [...firstNew, ...gatherFresh(newCards.filter((c) => !firstIds.has(c.id)))];
+  // The released cards past their share come after every other new card, or in gather order (a word's cards sit side by
+  // side) a backlog of them took the rest of the day too, and no new word came for weeks.
+  const restNew = previewDeck ? [] : newCards.filter((c) => !firstIds.has(c.id));
+  const pastShare = (c: Card) => !rootFiltered && !!input.releasedFirst?.has(c.id);
+  const gatheredNew = [...firstNew, ...gatherFresh(restNew.filter((c) => !pastShare(c))), ...gatherFresh(restNew.filter(pastShare))];
   // Aspect pairs start together: a new card's partner (the same kind, also new, not left out by a hold or a bury) joins it.
   // The partner takes a free place if the limits leave one, else the place of the lowest-priority card that isn't half
   // of a pair, and only when every card gathered is half of a pair does it go one over the daily limit (the owner's
@@ -489,8 +508,8 @@ export function queueInput(a: {
    * (`DeckSettings.newPerDay` / `reviewsPerDay`). Required, so every caller decides.
    */
   ownLimitsFor: (deck: string) => Partial<DeckLimits> | undefined;
-  /** Tagged cards first (`boostFor`). */
-  boostFor?: (root: string) => Boost | undefined;
+  /** Tagged cards, the skills' words and a course's first (`boostFor`). */
+  boostFor?: (root: string) => Boosts | undefined;
   /**
    * Whether a deck is in a language being maintained (`maintainedDecks`, src/core/maintaining.ts), which takes no new
    * cards. Required, so every caller decides.
@@ -545,6 +564,7 @@ export function queueInput(a: {
     partnerOf: aspectPartners(notes),
     releasedFirst: releasedReverseCards(a.cards, notes),
     drillsFirst: newDrillCards(a.cards, notes),
+    skillWords: new Set(notes.filter((n) => n.tags.includes(SKILL_WORDS_TAG)).map((n) => n.id)),
     cramNew: a.cramNew,
   };
 }
@@ -560,6 +580,15 @@ export interface DeckRow extends DeckNode {
    * a deck with nothing left to start said it had weeks of new cards, and Add new words wasn't offered.
    */
   unstudied: number;
+  /**
+   * Words nothing has been started of, with a new card that can come up: `unstudied` counts cards, most of which can be
+   * the reverse and listening cards of words already met. The skills' own words (numbers, days, months) aren't counted:
+   * they come at their own share for weeks, so a deck with nothing else left still looked well stocked. Missing from a
+   * row kept from before it was counted.
+   */
+  unstarted?: number;
+  /** How many of today's new cards (`fresh`) are the words the language's course wants next (`Boosts.course`). */
+  fromCourse?: number;
   /** Every card in the deck and its subdecks, suspended or buried too: 0 is a deck with nothing in it yet. Missing from a row kept from before it was counted. */
   cards?: number;
   /** The deck's and its subdecks' cards and notes by state (`deckTotals`). Missing from a row kept from before it was counted. */
@@ -681,17 +710,24 @@ export function deckRows(input: TreeQueueInput, listed: Iterable<string> = [], p
       (byHome.get(h) ?? byHome.set(h, []).get(h)!).push(c);
     }
   }
+  const startedNotes = new Set<string>();
+  for (const cards of input.cardsByDeck.values()) for (const c of cards) if (c.sched.state !== 0) startedNotes.add(c.noteId);
   return deckTree([...input.cardsByDeck.keys(), ...listed], position).filter((node) => !isTierDeck(node.deck)).map((node) => {
     const q = treeQueue(node.deck, input);
     let total = 0;
     let unstudied = 0;
+    const unstarted = new Set<string>();
     let all = 0;
     for (const [deck, cards] of input.cardsByDeck) {
       if (!isInDeck(deck, node.deck)) continue;
       all += cards.filter((c) => !c.retired).length;
       const open = studiable(cards);
       total += open.length;
-      unstudied += open.filter((c) => c.sched.state === 0 && !input.skillCards.has(c.id) && !input.held?.has(c.id)).length;
+      for (const c of open) {
+        if (c.sched.state !== 0 || input.skillCards.has(c.id) || input.held?.has(c.id)) continue;
+        unstudied++;
+        if (!startedNotes.has(c.noteId) && !input.skillWords?.has(c.noteId)) unstarted.add(c.noteId);
+      }
     }
     const cap = input.gateFor?.(node.deck);
     const gate = cap === undefined ? undefined : { inProgress: inProgressCount(node.deck, input.cardsByDeck, input.skillCards), cap };
@@ -701,7 +737,9 @@ export function deckRows(input: TreeQueueInput, listed: Iterable<string> = [], p
     for (const [deck, cards] of byHome) if (isInDeck(deck, node.deck)) for (const c of cards) home.push(c);
     const totals = deckTotals(home, input.skillCards, input.now ?? new Date(), input.dayStartsAtHour);
     const filtered = !!input.paramsFor?.(node.deck)?.filtered;
-    return { ...node, due: q.due.length, fresh: q.fresh.length, total, unstudied, cards: all, totals, newPerDay, ...(gate ? { gate } : {}), ...(filtered ? { filtered } : {}) };
+    const course = input.boostFor?.(node.deck)?.course;
+    const fromCourse = course ? q.fresh.filter((c) => course.has(c.noteId)).length : 0;
+    return { ...node, due: q.due.length, fresh: q.fresh.length, total, unstudied, unstarted: unstarted.size, fromCourse, cards: all, totals, newPerDay, ...(gate ? { gate } : {}), ...(filtered ? { filtered } : {}) };
   });
 }
 

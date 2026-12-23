@@ -10,8 +10,9 @@ type SlotCard = Pick<Card, 'id' | 'noteId' | 'suspended' | 'retired'> & { sched:
 
 /**
  * The notes whose new cards a waiting sentence frames or grammar card could use: words not studied yet that fit one of
- * the card's slots (`fillersFor`, the same test the card's own count makes). The queue puts them first with the skill
- * words' share (`boostFor`), so a card waiting on "5 more food words" gets them without the learner setting anything.
+ * the card's slots (`fillersFor`, the same test the card's own count makes). The queue puts them first with the
+ * course's words, or with the skill words' share in a language with none waiting (`boostFor`), so a card waiting on
+ * "5 more food words" gets them without the learner setting anything.
  * A card waits when `missingByCard` says so, the same answer Skill cards and Sentence frames show.
  */
 export function slotWordsWanted(notes: Iterable<Note>, cards: Iterable<SlotCard>): Set<string> {
@@ -28,9 +29,11 @@ export function slotWordsWanted(notes: Iterable<Note>, cards: Iterable<SlotCard>
   const waiting = missingByCard(slotCards, byId, knownIn(allNotes, allCards), fillersIn(allNotes, allCards), verbsIn(allNotes, allCards));
   if (!waiting.size) return out;
 
-  // A word is wanted while it still has a card to start: one new, not suspended and not retired.
+  // A word is wanted while nothing of it is started and it has a card to start: one new, not suspended and not retired.
+  // A started word's reverse and listening cards don't make it known any sooner, and took the share from the words that would.
   const unstarted = new Set<string>();
   for (const c of allCards) if (c.sched.state === 0 && !c.suspended && !c.retired) unstarted.add(c.noteId);
+  for (const c of allCards) if (c.sched.state !== 0) unstarted.delete(c.noteId);
   const candidates = allNotes.filter((n) => unstarted.has(n.id) && !n.tags.includes(SKILL_TAG));
 
   // The slots every waiting card asks for, by language deck, so each word is read once however many cards wait.

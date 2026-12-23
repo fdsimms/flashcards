@@ -86,7 +86,7 @@ export function useNewWordsStep(deck: string, color: string): NextStep | null {
   return {
     key: 'new-words',
     label: 'Add new words',
-    detail: `${runwayText(found.left, found.perDay)} in ${deckShortName(found.deck)}`,
+    detail: `${runwayText(found)} in ${deckShortName(found.deck)}`,
     icon: { name: 'plus', color },
     onPress: () => { haptic.tap(); open(found); },
   };
