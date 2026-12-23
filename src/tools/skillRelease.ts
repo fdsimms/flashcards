@@ -1,7 +1,9 @@
 import { isSettled } from '../core/progress';
 import { drillDueTooFar, setAsideOf } from '../core/skillTag';
 import type { Card, Note } from '../core/types';
-import { coverable, drillCapped, drillOfTags, fillersIn, holdable, knownIn, missingByCard, releasable, retiredGroupCards, uncoverable, verbsIn } from './skills';
+import { pointMissing } from './grammarCards';
+import { wordsToCome } from './lessonFirst';
+import { coverable, drillCapped, drillOfTags, fillerOf, fillersIn, languageOfDeck, skillLanguageDeck, type GrammarStep, holdable, knownIn, missingByCard, releasable, retiredGroupCards, uncoverable, verbsIn } from './skills';
 
 /**
  * What a review session does to a collection's skill cards when it opens (`useSkillRelease`, which writes it), worked
@@ -33,11 +35,15 @@ export function planSkillRelease(a: {
 }): SkillReleasePlan | undefined {
   const { cards, notes, now, dayStartsAtHour } = a;
   const missing = missingByCard(cards, notes, knownIn(notes.values(), cards), fillersIn(notes.values(), cards), verbsIn(notes.values(), cards));
+  const toCome = wordsToCome(notes.values(), cards, (n, deck) => fillerOf(n, languageOfDeck(deck)?.language));
+  // A lesson short of words whose deck has enough of them still to learn: it will start, so what comes after it waits.
+  const coming = (card: Card, deck: string, { step, language }: NonNullable<ReturnType<typeof drillOfTags>>) =>
+    step.group === 'grammar' && missing.has(card.id) && !pointMissing(language, (step as GrammarStep).point, toCome(skillLanguageDeck(deck)), false);
   const skill = cards.flatMap((card) => {
     const note = notes.get(card.noteId);
     const drill = note && drillOfTags(note.tags);
     if (!note || !drill || card.retired) return [];
-    return [{ card, state: { id: card.id, stepId: drill.step.id, language: drill.language, suspended: !!card.suspended, settled: isSettled(card), fresh: card.sched.state === 0, paused: a.paused(note.deck), missing: missing.get(card.id), setAside: setAsideOf(note.tags) } }];
+    return [{ card, state: { id: card.id, stepId: drill.step.id, language: drill.language, suspended: !!card.suspended, settled: isSettled(card), fresh: card.sched.state === 0, paused: a.paused(note.deck), missing: missing.get(card.id), setAside: setAsideOf(note.tags), coming: coming(card, note.deck, drill) } }];
   });
   // A frames card covered by a grammar point that no longer asks its frame goes back to being a frame of its own: the tag comes off, and it is released as if it had never been set aside.
   const uncover = new Set(uncoverable(skill.map((s) => s.state)));

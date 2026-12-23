@@ -5,7 +5,7 @@ import type { CourseUnit } from '../courses';
  * owner. Planned goal first, as Thai's is: each unit has one thing the learner can do by its end (`goal`).
  * Its points are the grammar that goal first needs, so a unit has as many as its goal does. Its words were picked by how
  * often Polish uses them (the reader's frequency list), then by what the scene needs, and so that its grammar and sentence
- * cards have the five fitting words each waits for by its own unit (`npm run sim -- course`), rather than to a fixed count; most
+ * cards have the fitting words each waits for by its own unit (`npm run sim -- course`), rather than to a fixed count; most
  * are in the deck already, and the rest are offered first in Suggested words. A point is one the catalog has with a card
  * (a Polish frame pattern naming it), in the catalog's level order, and a frame one Polish says with no point
  * (tests/tools/courses.test.ts holds all three). Numbers, prices, the time and dates are practiced with the Practice

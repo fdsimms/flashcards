@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { englishNounOf, englishNounTagOf, nounPhrase, type EnglishNoun } from '../../src/tools/englishNouns';
+import { englishNounOf, englishNounTagOf, nounPhrase, type EnglishNoun, type NounNumber } from '../../src/tools/englishNouns';
 import { FRAMES, fillersFor, frameSaying, frameView, type FrameCategory, type FrameFiller } from '../../src/tools/frames';
 
 const word = (meaning: string, category: FrameCategory, noun?: EnglishNoun): FrameFiller => ({ id: meaning, text: 'x', meaning, categories: [category], ...(noun ? { noun } : {}) });
@@ -54,8 +54,51 @@ describe('a noun in an English sentence', () => {
 
 describe('calling someone', () => {
   it('leaves a noun that is only ever plural as it is', () => {
-    expect(nounPhrase('Thank you, {}!', 'parents', 'plural', true, false)).toBe('parents');
-    expect(nounPhrase('Thank you, {}!', 'doctor', 'count', true, false)).toBe('doctor');
+    expect(nounPhrase('Thank you, {}!', 'parents', 'plural', true, 'either')).toBe('parents');
+    expect(nounPhrase('Thank you, {}!', 'doctor', 'count', true, 'either')).toBe('doctor');
+  });
+});
+
+describe('how many the answer says', () => {
+  const said = (template: string, number: NounNumber, noun = 'phone', kind: EnglishNoun = 'count') => nounPhrase(template, noun, kind, false, number);
+
+  it('is one where the language takes a singular form', () => {
+    expect(said('I like {}.', 'one')).toBe('the phone');
+    expect(said('I like {}.', 'either')).toBe('phones');
+    expect(said('I like {}.', 'many')).toBe('phones');
+    expect(said('Do you have any {}?', 'one')).toBe('a phone');
+    expect(said('Do you have any {}?', 'either')).toBe('any phones');
+    expect(said("I'd like {} too.", 'one')).toBe('a phone');
+    expect(said('No {}, please.', 'one')).toBe('phone');
+  });
+
+  it("leaves a noun that isn't counted alone", () => {
+    expect(said('I like {}.', 'one', 'water', 'mass')).toBe('water');
+    expect(said("I don't have any {}.", 'one', 'water', 'mass')).toBe('any water');
+  });
+
+  it('is one after "There\'s no" in every language', () => {
+    expect(said("There's no {}.", 'either')).toBe('phone');
+    expect(said("There's no {}.", 'either', 'water', 'mass')).toBe('water');
+  });
+
+  it("reads the Polish pattern's form", () => {
+    const phone: FrameFiller = { ...word('phone', 'thing', 'count'), text: 'telefon' };
+    const forms = { 'accusative · singular': { text: 'telefon' }, 'genitive · singular': { text: 'telefonu' } };
+    const polish = (frame: string) => frameView('pl', { frame, filler: { ...phone, forms } })?.english;
+    expect(polish('like')).toBe('I like the phone.');
+    expect(polish('i-have-no')).toBe("I don't have a phone.");
+  });
+});
+
+describe('asking what something is', () => {
+  it('says "a" for one that is counted, and leaves out what "this" doesn\'t fit', () => {
+    const is = (noun: string, kind: EnglishNoun) => nounPhrase('Is this {}?', noun, kind, false, 'either');
+    expect(is('phone', 'count')).toBe('a phone');
+    expect(is('apple', 'count')).toBe('an apple');
+    expect(is('water', 'mass')).toBe('water');
+    expect(is('pants', 'plural')).toBeUndefined();
+    expect(is('Osaka', 'name')).toBeUndefined();
   });
 });
 

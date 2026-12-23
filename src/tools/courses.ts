@@ -79,6 +79,12 @@ export function coursePosition(language: Language, point: string): number | unde
   return i < 0 ? undefined : i;
 }
 
+/** The unit of its language's course, counted from 0, that teaches a grammar or sentence card's step; undefined for a step no unit teaches and for a language with no course. */
+export function courseUnitOf(language: Language, stepId: string): number | undefined {
+  const at = COURSES[language]?.findIndex((u) => u.points.some((p) => stepId === `${GRAMMAR_STEP_PREFIX}${p}`) || !!u.frames?.some((f) => stepId === frameStepId(language, f))) ?? -1;
+  return at < 0 ? undefined : at;
+}
+
 /** Where a frame comes in its language's course, if it does, counting every unit's frames in order: what `releasable` starts sentence cards by. */
 export function courseFramePosition(language: Language, frame: string): number | undefined {
   const i = (COURSES[language] ?? []).flatMap((u) => u.frames ?? []).indexOf(frame);

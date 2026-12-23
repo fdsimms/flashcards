@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Card, Note } from '../../src/core/types';
+import { COURSES } from '../../src/tools/courses';
 import { frameSaying } from '../../src/tools/frames';
 import { framesOfPoint } from '../../src/tools/grammarCards';
 import { slotWordsWanted } from '../../src/tools/slotWords';
@@ -48,6 +49,19 @@ describe('slotWordsWanted', () => {
     const kind = frameSaying('th', frame)!.slot[0];
     const notes = [skill('g', 'grammar-th.must'), word('w', [`cat::${kind}`])];
     expect([...slotWordsWanted(notes, [card('g', { suspended: true }), card('w')])]).toEqual(['w']);
+  });
+
+  it("asks for one unit's words at a time in a language with a course, the earliest that has some to learn", () => {
+    const skillAt = (id: string, step: string): Note => skill(id, step);
+    const byUnit = COURSES.th!.map((u) => (u.frames ?? []).find((f) => frameSaying('th', f)?.slot.length)).flatMap((f, i) => (f ? [{ i, f }] : []));
+    const slot = (f: string) => frameSaying('th', f)!.slot;
+    const early = byUnit[0];
+    const late = byUnit.find(({ f }) => slot(f).every((k) => !slot(early.f).includes(k)))!;
+    const notes = [skillAt('early', `frames-th-${early.f}`), skillAt('late', `frames-th-${late.f}`), word('e', [`cat::${slot(early.f)[0]}`]), word('l', [`cat::${slot(late.f)[0]}`])];
+    const waiting = [card('early', { suspended: true }), card('late', { suspended: true })];
+    expect([...slotWordsWanted(notes, [...waiting, card('e'), card('l')])]).toEqual(['e']);
+    // The deck has none of the earlier unit's left to learn, so the later one's come.
+    expect([...slotWordsWanted(notes, [...waiting, settled('e'), card('l')])]).toEqual(['l']);
   });
 
   it('is empty with no frames or grammar cards', () => {

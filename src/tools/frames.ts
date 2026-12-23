@@ -3,7 +3,7 @@ import type { Aspect } from '../core/aspectTags';
 import { leadingArticle, type Gender } from '../core/gender';
 import type { Speaker } from '../core/speaker';
 import { inFormOf, type EnglishForm } from './englishVerbs';
-import { afterPreposition, nounPhrase, type EnglishNoun } from './englishNouns';
+import { afterPreposition, nounPhrase, type EnglishNoun, type NounNumber } from './englishNouns';
 import { FRENCH_FRAMES, GERMAN_FRAMES, NORWEGIAN_FRAMES, POLISH_FRAMES, SPANISH_FRAMES } from './latin/frames';
 import { GREEK_FRAMES } from './greek/frames';
 import { pickOther } from './random';
@@ -189,7 +189,7 @@ const BUILTIN_FRAMES: readonly Frame[] = [
   { id: 'make-him', theme: 'grammar', english: "I'll make him {}.", slot: ['action', 'task'], kind: 'statement', verb: true },
   { id: 'because-its', theme: 'grammar', english: "Because it's {}.", slot: ['quality'], kind: 'statement' },
   { id: 'because-must', theme: 'grammar', english: "I'm staying because I have to {}.", slot: ['action', 'task'], kind: 'statement', verb: true },
-  { id: 'i-am-doing', theme: 'grammar', english: "I'm {}.", slot: ['action', 'task'], kind: 'statement', verb: true, inflect: 'gerund' },
+  { id: 'i-am-doing', theme: 'grammar', english: "I'm {}.", slot: ['action', 'task', 'activity'], kind: 'statement', verb: true, inflect: 'gerund' },
   { id: 'by-mistake', theme: 'grammar', english: "I've {} by mistake.", slot: ['action', 'task'], kind: 'statement', verb: true, inflect: 'participle' },
   // Said only in a Thai grammar point's card, one or two to a point (src/tools/thai/frames.ts).
   { id: 'okay-then', theme: 'grammar', english: "I'll {}, okay?", slot: ['action', 'task'], kind: 'statement', verb: true },
@@ -205,7 +205,7 @@ const BUILTIN_FRAMES: readonly Frame[] = [
   { id: 'its-in', theme: 'grammar', english: "It's in the {}.", slot: ['place', 'thing'], kind: 'statement' },
   { id: 'on-the-table', theme: 'grammar', english: 'The {} is on the table.', slot: ['thing'], kind: 'statement' },
   { id: 'when-will', theme: 'grammar', english: 'When are you going to {}?', slot: ['action', 'task'], kind: 'question', verb: true },
-  { id: 'where-do-you', theme: 'grammar', english: 'Where do you {}?', slot: ['action'], kind: 'question', verb: true },
+  { id: 'where-do-you', theme: 'grammar', english: 'Where do you {}?', slot: ['action', 'activity'], kind: 'question', verb: true },
   { id: 'bring', theme: 'grammar', english: 'Bring the {}.', slot: ['thing', 'food'], kind: 'statement' },
   { id: 'take-away', theme: 'grammar', english: 'Take the {} with you.', slot: ['thing', 'food'], kind: 'statement' },
   { id: 'isnt-it', theme: 'grammar', english: "It's {}, isn't it?", slot: ['quality'], kind: 'question' },
@@ -661,7 +661,7 @@ const verbMeaning = (sense: string): boolean => /^to\s/.test(sense);
 /** Whether a word is a noun no frame can use for want of an `en::` tag. */
 export const lacksEnglishNoun = (f: FrameFiller): boolean => !f.noun && !verbMeaning(firstSense(f.meaning)) && f.categories.some((c) => NOUN_CATEGORIES.includes(c));
 
-type SlotSaying = Pick<FrameSaying, 'slot' | 'inflect' | 'english'> & Partial<Pick<FrameSaying, 'verb'>>;
+type SlotSaying = Pick<FrameSaying, 'slot' | 'inflect' | 'english' | 'form'> & Partial<Pick<FrameSaying, 'verb'>>;
 
 /**
  * What goes in place of the template's slot, and of the article before it, for a filler: undefined when it can't be
@@ -679,9 +679,10 @@ function slotEnglish(f: FrameFiller, saying: SlotSaying): { slot: RegExp; text: 
   if (!verbal && saying.verb && matched.every((c) => NOUN_CATEGORIES.includes(c))) return undefined;
   if (!verbal && !saying.verb && matched.some((c) => NOUN_CATEGORIES.includes(c))) {
     if (!f.noun) return undefined;
-    const plural = saying.inflect === 'plural';
+    // A case form names its number ("accusative · singular"), and the English has to ask for the same one.
+    const number: NounNumber = saying.inflect === 'plural' ? 'many' : saying.form?.endsWith(' · singular') ? 'one' : 'either';
     // A gloss may carry its own article ("a table"), which the sentence's replaces.
-    const phrase = nounPhrase(template, bareSense(sense).replace(/^(?:a|an|the)\s+(?=\S)/i, ''), f.noun, matched.includes('person') || matched.includes('place'), plural);
+    const phrase = nounPhrase(template, bareSense(sense).replace(/^(?:a|an|the)\s+(?=\S)/i, ''), f.noun, matched.includes('person') || matched.includes('place'), number);
     if (phrase === undefined) return undefined;
     return f.english ? { slot: /(\b(?:a|the|any) )?\{\}/i, text: shape(f.english) } : { slot: /(\b(?:a|the|any) )?\{\}/i, text: phrase };
   }

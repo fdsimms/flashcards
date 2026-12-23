@@ -13,7 +13,7 @@ import { GRAMMAR_STEP_PREFIX, setAsideOf, SKILL_ASK_CLASS, SKILL_DRILL_TAG, SKIL
 import { fitsSentences, isSettled } from '../core/progress';
 import type { Card, Note, RenderedCard, RenderedSide } from '../core/types';
 import { LANGUAGE_ORDER, LANGUAGES } from '../reader/languages';
-import { courseFramePosition } from './courses';
+import { courseFramePosition, courseUnitOf } from './courses';
 import type { NumberQuestion, NumberSaying } from './number';
 import type { Phrase } from './phrase';
 import { pickOther } from './random';
@@ -35,6 +35,8 @@ import { SLOT_MARK } from './userFrames';
 import { GRAMMAR_QUESTIONS, drawPointQuestion, framePoint, pointFrames, pointMissing, sentenceCount } from './grammarCards';
 import { TENSE_LADDERS, TENSE_QUESTIONS, VERB_QUESTIONS, TENSE_STEP_PREFIX, tenseMissing, tenseSelfCheck, tenseStepId, tenseTitle, tenseVerbs, type TenseQuestion, type TenseVerb } from './tenseCards';
 import { ADJECTIVE_RUNGS, adjectiveMissing } from './adjectiveDrills';
+import { lessonStepId } from './lessonFirst';
+import { personLabel } from './personLabels';
 import { CASE_LADDERS, CASE_STEP_PREFIX, caseMissing, caseSelfCheck, caseStepId, caseTitle } from './caseCards';
 import { ASPECT_LANGUAGES, aspectMissing, aspectOwnId } from './aspectExamples';
 import { IMPERFECTIVE_RULE, PERFECTIVE_RULE } from './contrastBuild';
@@ -413,16 +415,16 @@ function drawCount(step: CountStep, previous: CountQuestion | undefined, random:
  * A question for `step` in `language`, never `previous` again, and one not in `recent` (the keys the step
  * asked lately, drillSeen.ts) while the step has others. `only` limits a date to the months and days the learner knows.
  */
-export function drawQuestion(step: DrillStep, previous?: DrillQuestion, random: () => number = Math.random, language?: Language, only?: DateScope, recent?: readonly string[], fillers?: readonly FrameFiller[], later = false): DrillQuestion {
-  return drawUnseen(() => drawOnce(step, previous, random, language, only, fillers, later), questionKey, recent);
+export function drawQuestion(step: DrillStep, previous?: DrillQuestion, random: () => number = Math.random, language?: Language, only?: DateScope, recent?: readonly string[], fillers?: readonly FrameFiller[], later = false, inRound: readonly DrillQuestion[] = []): DrillQuestion {
+  return drawUnseen(() => drawOnce(step, previous, random, language, only, fillers, later, inRound), questionKey, recent);
 }
 
-function drawOnce(step: DrillStep, previous: DrillQuestion | undefined, random: () => number, language: Language | undefined, only: DateScope | undefined, fillers: readonly FrameFiller[] | undefined, later: boolean): DrillQuestion {
+function drawOnce(step: DrillStep, previous: DrillQuestion | undefined, random: () => number, language: Language | undefined, only: DateScope | undefined, fillers: readonly FrameFiller[] | undefined, later: boolean, inRound: readonly DrillQuestion[]): DrillQuestion {
   if (isFormStep(step) || step.group === 'verbs' || step.group === 'nouns' || step.group === 'articles') throw new Error('A tense card\'s round is drawn from the learner\'s verbs by tenseQuestions, not one question at a time.');
   if (isOwnRound(step)) throw new Error('Aspect in the learner\'s own examples is drawn from their verbs by aspectRound, not one question at a time.');
   if (step.group === 'grammar') {
     const s = step as GrammarStep;
-    const drawn = drawPointQuestion(s.language, s.point, fillers ?? [], later, previous?.kind === 'frame' ? previous : undefined, random);
+    const drawn = drawPointQuestion(s.language, s.point, fillers ?? [], later, previous?.kind === 'frame' ? previous : undefined, random, inRound.flatMap((q) => (q.kind === 'frame' ? [frameQuestionKey(q)] : [])));
     if (!drawn) throw new Error(`No words to draw ${s.point} from: a grammar card is released only once the deck has some (missingByCard).`);
     return { kind: 'frame', ...drawn };
   }
@@ -501,7 +503,7 @@ export function drawRound(step: DrillStep, random: () => number = Math.random, l
     const asked = [...recent, ...round.map(questionKey)];
     const months = only?.months?.length ? only.months : ALL_MONTHS;
     const scope = step.group === 'dates' ? { ...only, months: [nextMonth(months, asked, missedMonths.filter((m) => !round.some((q) => q.kind === 'date' && q.date.month === m)), random)] } : only;
-    round.push(drawQuestion(step, round[i - 1], random, language, scope, asked, fillers, later));
+    round.push(drawQuestion(step, round[i - 1], random, language, scope, asked, fillers, later, round));
   }
   return round;
 }
@@ -561,8 +563,8 @@ export function questionText(q: DrillQuestion, language?: Language): string {
     }
     // The English to say in the language: the answer is the language's own sentence (`drillAnswer`).
     case 'frame': return (language && frameView(language, q)?.english) ?? '';
-    // The verb, the tense and who says it: "tener · preterite · yo".
-    case 'tense': return q.prompt ?? `${q.entry} · ${q.tense} · ${q.person}`;
+    // The verb, the tense and who says it: "tener · preterite · yo (I)".
+    case 'tense': return q.prompt ?? `${q.entry} · ${q.tense} · ${personLabel(language, q.person)}`;
   }
 }
 
@@ -1152,6 +1154,8 @@ export interface SkillCardState {
   setAside?: SetAside;
   /** Never reviewed yet (a new card): a frames card released but not yet started holds a place in `FRAMES_AT_ONCE`. */
   fresh?: boolean;
+  /** A grammar point's card whose missing words are in the deck, to be learned yet (`wordsToCome`): it will start, so what comes after it waits. */
+  coming?: boolean;
 }
 
 /**
@@ -1167,18 +1171,27 @@ export const FRAMES_AT_ONCE = 2;
  * first step that waits only for words; either one only once the deck knows the words it needs.
  */
 export function releasable(cards: readonly SkillCardState[]): string[] {
+  // A lesson not yet answered that can still start: one the learner stopped, or whose words the deck doesn't have, never holds anything back.
+  const ahead = (o: SkillCardState) => !o.settled && o.fresh !== false && !o.setAside && !(o.suspended && !!o.missing?.length && !o.coming);
+  const earlierUnit = (o: SkillCardState, c: SkillCardState) => { const unit = courseUnitOf(o.language, o.stepId); return unit !== undefined && unit !== courseUnitOf(c.language, c.stepId); };
   const settled = new Set(cards.filter((c) => c.settled).map((c) => `${c.language}|${c.stepId}`));
   const ready = cards.filter((c) => {
     if (!c.suspended || c.paused || c.setAside || c.missing?.length) return false;
     const step = drillStep(c.stepId);
     if (!step) return false;
+    // A typed case or tense drill waits for the lesson that explains it, where the deck has that lesson's card.
+    if (isFormStep(step)) {
+      const lesson = lessonStepId(step.language, step.tense);
+      if (lesson && cards.some((o) => o.language === c.language && o.stepId === lesson && !o.paused && ahead(o))) return false;
+    }
     if (step.after) return settled.has(`${c.language}|${step.after}`);
-    // A grammar point starts once every point before it in the language has been answered at least once (`fresh` false, so it is being learned or settled), or can't start yet for want of words (so one stuck point doesn't hold the rest).
+    // A grammar point starts once every point before it in the language has been answered at least once (`fresh` false, so it is being learned or settled), or can't start for want of words (so one stuck point doesn't hold the rest).
+    // A later unit's point also waits for one whose words are still being learned (`coming`). A point with one pattern needs four words where one with four needs three, so passing over those taught the Polish negative of Unit 4 first of all, before the accusative of Unit 3 it changes. Points of one unit don't hold each other, or a unit's first lesson could wait on its hardest words.
     // Waiting for a settled review a week out chained a unit's points one week apart; answering the one before keeps a single new grammar card at a time without that wait.
     if (step.group === 'grammar') {
       const order = GRAMMAR_STEPS.filter((s) => s.language === c.language).map((s) => s.id);
       const before = new Set(order.slice(0, Math.max(0, order.indexOf(step.id))));
-      return cards.every((o) => o.language !== c.language || !before.has(o.stepId) || o.settled || o.fresh === false || !!o.setAside || (o.suspended && !!o.missing?.length));
+      return cards.every((o) => o.language !== c.language || !before.has(o.stepId) || !ahead(earlierUnit(o, c) ? o : { ...o, coming: false }));
     }
     // A language's first tense waits only for verbs, which `missing` has already said it has.
     if (isFormStep(step) || step.group === 'articles') return true;
@@ -1334,6 +1347,9 @@ function stepRow(step: DrillStep, cards: readonly SkillCardInfo[]): SkillRow | u
   if (card.suspended && card.missing?.length) return { title: step.title, detail: `Starts once you know ${card.missing.join(', ')} well`, locked: true };
   // A frames card with enough words waits only for its turn: a couple start at a time (`FRAMES_AT_ONCE`).
   if (card.suspended && step.group === 'frames') return { title: step.title, detail: 'Starts once you have reviewed the frames before it', locked: true };
+  const lesson = isFormStep(step) ? lessonStepId(step.language, step.tense) : undefined;
+  const taught = lesson && cards.find((c) => c.tags.includes(`${SKILL_DRILL_TAG}${lesson}`));
+  if (card.suspended && taught && !taught.started && !setAsideOf(taught.tags)) return { title: step.title, detail: `Starts once you have seen the lesson “${drillStep(lesson)?.title}”`, locked: true };
   if (card.suspended && step.group === 'tenses' && step.after) return { title: step.title, detail: `Starts once you know the ${(drillStep(step.after) as TenseStep | undefined)?.tense ?? 'tense before it'} well`, locked: true };
   if (card.suspended && step.group === 'declension' && step.after) return { title: step.title, detail: `Starts once you know the ${(drillStep(step.after) as CaseStep | undefined)?.tense ?? 'case before it'} well`, locked: true };
   if (card.suspended && step.group === 'grammar') return { title: step.title, detail: 'Starts once you know the grammar before it well', locked: true };

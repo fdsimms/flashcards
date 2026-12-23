@@ -1393,7 +1393,7 @@
       "forms": [
         "locative"
       ],
-      "explanation": "The locative only comes after a preposition. After **w** and **na** it says where something is: **w szkole**, \"at school\"; **na stole**, \"on the table\". After **o** it says what something is about: **mówimy o bracie**, \"we're talking about my brother\". Also after **przy** and **po** (after, around).\n\nMany nouns take **-e** and soften the consonant before it: **stół, na stole**; **brat, o bracie**; **szkoła, w szkole**. Others take **-u**: **w domu**, **w parku**. The plural is **-ach**: **w sklepach**.\n\nOnly a form that can't be another case is counted: **parku** is also the genitive, so it isn't.\n\n| | Nominative | Locative |\n| masculine | stół | na stol**e** |\n| masculine | brat | o brac**ie** |\n| masculine | dom | w dom**u** |\n| feminine | szkoła | w szkol**e** |\n| plural | sklepy | w sklep**ach** |",
+      "explanation": "The locative only comes after a preposition. After **w** and **na** it says where something is: **w szkole**, \"at school\"; **na stole**, \"on the table\". After **o** it says what something is about: **mówimy o bracie**, \"we're talking about my brother\". Also after **przy** and **po** (after, around).\n\nMany nouns take **-e** and soften the consonant before it: **stół, na stole**; **brat, o bracie**; **szkoła, w szkole**. Others take **-u**: **w domu**, **w parku**. The plural is **-ach**: **w sklepach**.\n\n| | Nominative | Locative |\n| masculine | stół | na stol**e** |\n| masculine | brat | o brac**ie** |\n| masculine | dom | w dom**u** |\n| feminine | szkoła | w szkol**e** |\n| plural | sklepy | w sklep**ach** |",
       "related": [
         "pl.accusative",
         "pl.genitive"
@@ -1438,7 +1438,7 @@
       "level": 20,
       "note": "An action in progress, repeated, or in general",
       "example": "czytałem cały wieczór, będę dzwonić codziennie",
-      "explanation": "An imperfective verb is about the action itself rather than its result: going on (**czytałem cały wieczór**, \"I was reading all evening\"), repeated (**będę dzwonić codziennie**, \"I'll call every day\"), or just whether it happened (**czytałeś tę książkę?**, \"have you read this book?\").\n\nThe present tense is always imperfective, so only the past, the future, the infinitive and the imperative show a choice. That's where it's counted here.\n\n| | Imperfective | Perfective |\n| Past | czytałem | przeczytałem |\n| Present | czytam | none |\n| Future | będę czytać | przeczytam |\n\nThe compound future (**będę** plus a verb) is only for imperfective verbs: **będę czytać**, but **przeczytam**. A negative command usually takes the imperfective: **nie dzwoń**, \"don't call\".",
+      "explanation": "An imperfective verb is about the action itself rather than its result: going on (**czytałem cały wieczór**, \"I was reading all evening\"), repeated (**będę dzwonić codziennie**, \"I'll call every day\"), or just whether it happened (**czytałeś tę książkę?**, \"have you read this book?\").\n\nThe present tense is always imperfective, so only the past, the future, the infinitive and the imperative show a choice.\n\n| | Imperfective | Perfective |\n| Past | czytałem | przeczytałem |\n| Present | czytam | none |\n| Future | będę czytać | przeczytam |\n\nThe compound future (**będę** plus a verb) is only for imperfective verbs: **będę czytać**, but **przeczytam**. A negative command usually takes the imperfective: **nie dzwoń**, \"don't call\".",
       "related": [
         "pl.perfective",
         "pl.future"

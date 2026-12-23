@@ -377,9 +377,10 @@ spelled in the sentence in <b></b> tags (both parts of a split verb), and no oth
 classifier, numeral, interjection, phrase
 - category: only for a noun, a verb or an adjective, which sentence the entry can go in, as one word: \
 "place" (somewhere to go: a shop, a station, a beach), "thing" (an object to ask for, find or buy), \
-"food" (food or drink), "activity" (something a person does or enjoys: swimming, music), "action" (a \
-verb a request can start with: wait, open, check), "person" (someone you can miss, visit or worry \
-about: a mother, a friend, a doctor), "quality" (an adjective that can describe a thing: hot, \
+"food" (food or drink), "activity" (a hobby or a way to have fun: swimming, music, a party), \
+"action" (an everyday verb, one a person can be doing or be asked to do: wait, open, read, write, \
+speak, listen, play), "person" (someone you can miss, visit or worry about: a mother, a friend, a \
+doctor), "quality" (an adjective that can describe a thing: hot, \
 expensive, red), "time" (a unit of time: a year, a week, an hour, a time as in "last time"), \
 "task" (a verb for something you do and finish: eat, pay, order, arrive, check in), "feeling" (an \
 adjective for how a person feels: tired, happy, hungry, nervous). "none" when no \

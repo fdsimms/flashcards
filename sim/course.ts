@@ -1,14 +1,14 @@
 import { COURSES } from '../src/tools/courses';
 import { fillersFor, frameSaying, MIN_FILLERS } from '../src/tools/frames';
-import { framesOfPoint } from '../src/tools/grammarCards';
+import { framesOfPoint, pointMissing } from '../src/tools/grammarCards';
 import { fillersIn } from '../src/tools/skills';
 import type { Card, Note } from '../src/core/types';
 import { newSchedState } from '../src/core/scheduler';
 import type { SimWord } from './wordList';
 
 /**
- * For each grammar point and sentence of the Polish course, the first unit by whose end the course has taught the five
- * fitting words its card waits for. A later unit than its own means the card can't start on time however fast anyone
+ * For each grammar point and sentence of the Polish course, the first unit by whose end the course has taught the
+ * words its card waits for (`pointMissing` for a point, five fitting words for a sentence). A later unit than its own means the card can't start on time however fast anyone
  * studies. It leans on the simulator's own tags for the words (words.ts), which can differ from a real note's.
  */
 export function readyBy(list: ReadonlyMap<string, SimWord>): { unit: number; id: string; what: 'point' | 'frame'; ready: number | undefined; have: number }[] {
@@ -25,7 +25,7 @@ export function readyBy(list: ReadonlyMap<string, SimWord>): { unit: number; id:
     ...u.points.map((id) => ({ id, what: 'point' as const, frames: framesOfPoint('pl', id, false) })),
     ...(u.frames ?? []).map((id) => ({ id, what: 'frame' as const, frames: [id] })),
   ].map(({ id, what, frames }) => {
-    const ready = course.findIndex((_, i) => have(frames, i) >= MIN_FILLERS);
+    const ready = course.findIndex((_, i) => (what === 'point' ? !pointMissing('pl', id, upTo[i], false) : have(frames, i) >= MIN_FILLERS));
     return { unit, id, what, have: have(frames, unit), ready: ready < 0 ? undefined : ready };
   }));
 }
