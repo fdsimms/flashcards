@@ -39,6 +39,30 @@ describe('tracking pitch', () => {
     expect(track.filter((x) => x !== null).length).toBeGreaterThan(20);
   });
 
+  /** `samples` with noise of up to `level` added: a voice less regular than a clean tone. The same noise every run. */
+  const rough = (samples: Float32Array, level: number) => {
+    let seed = 1;
+    return samples.map((x) => {
+      seed = (seed * 16807) % 2147483647;
+      return x + level * (seed / 1073741823.5 - 1);
+    });
+  };
+
+  it('keeps the line through a rough stretch of a vowel', () => {
+    const hz = () => 200;
+    const track = trackPitch(join(tone(0.2, hz), rough(tone(0.2, hz), 0.5), tone(0.2, hz)), RATE);
+    for (const found of track) expect(Math.abs(found! - 200)).toBeLessThan(8);
+    // On its own the rough stretch is too unclear to start a line.
+    const alone = trackPitch(rough(tone(0.2, hz), 0.5), RATE);
+    expect(alone.filter((x) => x !== null).length).toBeLessThan(alone.length / 2);
+  });
+
+  it("doesn't carry a line into silence or a jump in pitch", () => {
+    const track = trackPitch(join(tone(0.3, () => 200), silence(0.2), rough(tone(0.3, () => 300), 0.9)), RATE);
+    expect(track.slice(32, 46).every((x) => x === null)).toBe(true);
+    expect(track.slice(50).every((x) => x === null || Math.abs(x - 200) > 20)).toBe(true);
+  });
+
   it('gives nothing for too short a clip to measure', () => {
     expect(trackPitch(tone(0.01, () => 200), RATE)).toEqual([]);
   });

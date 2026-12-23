@@ -508,7 +508,8 @@ function GrammarLesson({ skill, say, onAsk }: { skill: SkillDrillState; say: (te
   return (
     <View style={{ alignSelf: 'stretch', gap: space.m }}>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
-        {skill.lesson === 'intro' ? <Tag text="New grammar" color={c.countNew} fill={c.countNewFill} icon={GROUP_ICONS.grammar} /> : null}
+        {/* The lesson is drawn outside SwipeCard, so has no language pill: its tag names the language. */}
+        <Tag text={`${skill.lesson === 'intro' ? 'New ' : ''}${LANGUAGES[drill.language].name} grammar`} color={c.countNew} fill={c.countNewFill} icon={GROUP_ICONS.grammar} />
         {point?.jlpt ? <Tag text={`N${point.jlpt}`} color={c.textSecondary} fill={c.fill} /> : null}
       </View>
       <Text accessibilityRole="header" style={{ ...type.largeTitle, color: c.text }}>{drill.step.title}</Text>
@@ -581,7 +582,8 @@ function FrameLesson({ skill, say }: { skill: SkillDrillState; say: (text: strin
   return (
     <View style={{ alignSelf: 'stretch', gap: space.m }}>
       <View style={{ alignSelf: 'center', alignItems: 'center', gap: space.s }}>
-        {skill.lesson === 'intro' ? <Tag text="New frame" color={c.countNew} fill={c.countNewFill} icon={GROUP_ICONS.frames} /> : null}
+        {/* The lesson is drawn outside SwipeCard, so has no language pill: its tag names the language. */}
+        <Tag text={`${skill.lesson === 'intro' ? 'New ' : ''}${LANGUAGES[drill.language].name} frame`} color={c.countNew} fill={c.countNewFill} icon={GROUP_ICONS.frames} />
         <Text accessibilityRole="header" accessibilityLanguage={speech} style={{ ...type.title, color: c.text, textAlign: 'center' }}>{head.before}{blank}{head.after}</Text>
         {head.roman && romanShown ? <Text style={{ ...type.callout, color: c.textSecondary, textAlign: 'center' }}>{head.roman.before}{blank}{head.roman.after}</Text> : null}
         {head.roman ? <RomanizationButton /> : null}
