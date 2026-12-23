@@ -1,6 +1,6 @@
 import * as Speech from 'expo-speech';
 import React, { useEffect, useRef, useState } from 'react';
-import { Alert, ScrollView, View } from 'react-native';
+import { Alert, ScrollView, View, type TextInputInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { failureText } from '../../core/failure';
 import { checkAnswer } from '../../core/forms';
@@ -59,6 +59,9 @@ export function GrammarDrill({ api, repo, points, count = DRILL_QUESTIONS, onDon
   const [index, setIndex] = useState(0);
   const [answered, setAnswered] = useState<Answered[]>([]);
   const [typed, setTyped] = useState('');
+  // One answer box serves every typed prompt, so the keyboard stays up from one to the next; focused again if a tap had put it away.
+  const input = useRef<TextInputInstance>(null);
+  useEffect(() => { input.current?.focus(); }, [index]);
   const [mode, setMode] = useState<AnswerMode>('pick');
   // One id for the drill: its answers count together when the next drill is worked out.
   const drillId = useRef(`${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`);
@@ -194,18 +197,19 @@ export function GrammarDrill({ api, repo, points, count = DRILL_QUESTIONS, onDon
 
   const field = (
     <Field
-      key={index}
+      ref={input}
       label="Your answer"
       value={current ? current.given : typed}
       onChangeText={setTyped}
-      editable={!current}
+      locked={!!current}
       autoCapitalize="none"
       autoCorrect={false}
       spellCheck={false}
       autoFocus
       returnKeyType="done"
       keyboardLanguage={promptSpeech(prompt)}
-      onSubmitEditing={() => { if (typed.trim()) answer(typed, false); }}
+      onSubmitEditing={() => { if (current) next(); else if (typed.trim()) answer(typed, false); }}
+      submitBehavior="submit"
       error={!!current && !current.right}
     />
   );

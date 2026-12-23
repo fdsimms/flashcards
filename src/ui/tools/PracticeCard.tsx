@@ -29,9 +29,11 @@ import { useAnswerScroll } from '../useAnswerScroll';
 /** SwipeCard's two directions: Again (left) and Good (right), read here as Missed it and Got it. */
 const MARKS: RatingValue[] = [1, 3];
 
-export function PracticeCard({ questionKey, cardKey, swipe, motion, onMark, onTap, onPlay, speech, edge, front, back }: {
+export function PracticeCard({ questionKey, typing = false, cardKey, swipe, motion, onMark, onTap, onPlay, speech, edge, front, back }: {
   /** Names the question: each new one fades in. */
   questionKey: string;
+  /** The front holds an answer box: it isn't mounted again for each question, which would drop the keyboard. */
+  typing?: boolean;
   /** Names what a swipe would mark: it changes when the card's state does, so a swipe landing late is dropped. */
   cardKey: string;
   /** Whether a sideways drag marks the question (the swipe setting, with the answer showing). */
@@ -68,7 +70,7 @@ export function PracticeCard({ questionKey, cardKey, swipe, motion, onMark, onTa
             keyboardShouldPersistTaps="handled"
             contentContainerStyle={{ padding: space.xl, paddingBottom: onPlay ? PLAY_BUTTON_CLEARANCE : space.xl, gap: space.xl, flexGrow: 1, justifyContent: 'center', width: '100%', maxWidth: READABLE_WIDTH, alignSelf: 'center' }}
           >
-            <Reveal key={questionKey} rise={6} duration={140}>{front}</Reveal>
+            <Reveal key={typing ? 'typing' : questionKey} rise={6} duration={140}>{front}</Reveal>
             {back ? (
               <Reveal rise={14} style={{ gap: space.xl }}>
                 {/* Not `border`: the card takes a tint while it's swiped, and `border` is too close to a dark tinted card to show. */}
