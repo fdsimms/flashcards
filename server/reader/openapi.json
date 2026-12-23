@@ -5028,6 +5028,63 @@
         }
       }
     },
+    "/api/situations/setup": {
+      "post": {
+        "summary": "Situation Setup",
+        "description": "Who is who and why the learner is there, before a scene the learner starts. Just talk and a\nscene done again have their `roles` already, so the app doesn't ask.",
+        "operationId": "situation_setup_api_situations_setup_post",
+        "parameters": [
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SituationIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SetupOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/situations/turn": {
       "post": {
         "summary": "Situation Turn",
@@ -5251,6 +5308,124 @@
             "content": {
               "application/json": {
                 "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/situations/phrase": {
+      "post": {
+        "summary": "Explain Conversation Phrase",
+        "operationId": "explain_conversation_phrase_api_situations_phrase_post",
+        "parameters": [
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SituationPhraseIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Explain Conversation Phrase Api Situations Phrase Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/situations/ask": {
+      "post": {
+        "summary": "Ask About Conversation Phrase",
+        "operationId": "ask_about_conversation_phrase_api_situations_ask_post",
+        "parameters": [
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AskSituationPhraseIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "title": "Response Ask About Conversation Phrase Api Situations Ask Post"
+                }
               }
             }
           },
@@ -10398,6 +10573,95 @@
         ],
         "title": "AskPhraseIn"
       },
+      "AskSituationPhraseIn": {
+        "properties": {
+          "language": {
+            "type": "string",
+            "enum": [
+              "th",
+              "es",
+              "de",
+              "fr",
+              "ru",
+              "el",
+              "pl",
+              "nb",
+              "ja",
+              "en",
+              "tok"
+            ],
+            "title": "Language"
+          },
+          "scene": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Scene"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/PhraseLineIn"
+            },
+            "type": "array",
+            "maxItems": 40,
+            "minItems": 1,
+            "title": "Lines"
+          },
+          "index": {
+            "type": "integer",
+            "exclusiveMaximum": 40.0,
+            "minimum": 0.0,
+            "title": "Index"
+          },
+          "in_correction": {
+            "type": "boolean",
+            "title": "In Correction",
+            "default": false
+          },
+          "phrase": {
+            "type": "string",
+            "maxLength": 800,
+            "minLength": 1,
+            "title": "Phrase"
+          },
+          "simple": {
+            "type": "boolean",
+            "title": "Simple",
+            "default": false
+          },
+          "in_language": {
+            "type": "boolean",
+            "title": "In Language",
+            "default": false
+          },
+          "turns": {
+            "items": {
+              "$ref": "#/components/schemas/PhraseTurnIn"
+            },
+            "type": "array",
+            "maxItems": 40,
+            "minItems": 1,
+            "title": "Turns"
+          }
+        },
+        "type": "object",
+        "required": [
+          "language",
+          "scene",
+          "name",
+          "lines",
+          "index",
+          "phrase",
+          "turns"
+        ],
+        "title": "AskSituationPhraseIn"
+      },
       "AspectIn": {
         "properties": {
           "language": {
@@ -14375,6 +14639,43 @@
         ],
         "title": "PhraseIn"
       },
+      "PhraseLineIn": {
+        "properties": {
+          "speaker": {
+            "type": "string",
+            "enum": [
+              "them",
+              "you"
+            ],
+            "title": "Speaker"
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 400,
+            "minLength": 1,
+            "title": "Text"
+          },
+          "english": {
+            "type": "string",
+            "maxLength": 400,
+            "title": "English",
+            "default": ""
+          },
+          "corrected": {
+            "type": "string",
+            "maxLength": 800,
+            "title": "Corrected",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "speaker",
+          "text"
+        ],
+        "title": "PhraseLineIn",
+        "description": "A line of the conversation: what was said, what it says in English, and for one of the\nlearner's that needed it, the correction."
+      },
       "PhraseOut": {
         "properties": {
           "text": {
@@ -15826,6 +16127,23 @@
         "type": "object",
         "title": "SettingsUpdate"
       },
+      "SetupOut": {
+        "properties": {
+          "roles": {
+            "$ref": "#/components/schemas/SituationRoles"
+          },
+          "opening": {
+            "type": "string",
+            "title": "Opening"
+          }
+        },
+        "type": "object",
+        "required": [
+          "roles",
+          "opening"
+        ],
+        "title": "SetupOut"
+      },
       "ShelfIn": {
         "properties": {
           "language": {
@@ -16322,6 +16640,19 @@
                 "type": "null"
               }
             ]
+          },
+          "opening": {
+            "type": "string",
+            "maxLength": 300,
+            "title": "Opening",
+            "default": ""
+          },
+          "check_from": {
+            "type": "integer",
+            "maximum": 40.0,
+            "minimum": 0.0,
+            "title": "Check From",
+            "default": 0
           }
         },
         "type": "object",
@@ -16359,6 +16690,85 @@
           "text"
         ],
         "title": "SituationLine"
+      },
+      "SituationPhraseIn": {
+        "properties": {
+          "language": {
+            "type": "string",
+            "enum": [
+              "th",
+              "es",
+              "de",
+              "fr",
+              "ru",
+              "el",
+              "pl",
+              "nb",
+              "ja",
+              "en",
+              "tok"
+            ],
+            "title": "Language"
+          },
+          "scene": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Scene"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/PhraseLineIn"
+            },
+            "type": "array",
+            "maxItems": 40,
+            "minItems": 1,
+            "title": "Lines"
+          },
+          "index": {
+            "type": "integer",
+            "exclusiveMaximum": 40.0,
+            "minimum": 0.0,
+            "title": "Index"
+          },
+          "in_correction": {
+            "type": "boolean",
+            "title": "In Correction",
+            "default": false
+          },
+          "phrase": {
+            "type": "string",
+            "maxLength": 800,
+            "minLength": 1,
+            "title": "Phrase"
+          },
+          "simple": {
+            "type": "boolean",
+            "title": "Simple",
+            "default": false
+          },
+          "in_language": {
+            "type": "boolean",
+            "title": "In Language",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "language",
+          "scene",
+          "name",
+          "lines",
+          "index",
+          "phrase"
+        ],
+        "title": "SituationPhraseIn"
       },
       "SituationRoles": {
         "properties": {

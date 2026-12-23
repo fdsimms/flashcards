@@ -16,14 +16,16 @@ type HandsFreeRun = ReturnType<typeof useHandsFree>;
  * heard, with a bar that runs out before it's sent (a tap opens the line to fix); then Say it in English (held)
  * and Send, or Resume. While a line is being fixed, `typing` (the conversation's own box) shows above them.
  */
-export function HandsFreeBar({ run, name, lang, look, typing, status, idle }: {
+export function HandsFreeBar({ run, name, lang, look, typing, opening, status, idle }: {
   run: HandsFreeRun;
   name: string;
   /** The scene's language for VoiceOver (th-TH). */
   lang: string;
   look: { fontSize: number; lineHeight: number; fontFamily?: string };
   typing: React.ReactNode;
-  /** Said in place of what the loop is doing (the server isn't answering). */
+  /** The conversation's first line is the owner's to say. */
+  opening: boolean;
+  /** Said in place of what the loop is doing (the server isn't answering, the scene is being set). */
   status?: string;
   /** The conversation is over and its feedback is being written: nothing to press. */
   idle?: boolean;
@@ -35,7 +37,7 @@ export function HandsFreeBar({ run, name, lang, look, typing, status, idle }: {
   const icon = listening ? 'mic.fill' : state.step === 'theirs' ? 'speaker.wave.2.fill' : paused ? 'pause.fill' : 'ellipsis';
   const tint = listening ? c.accent : state.step === 'theirs' ? c.goodInk : c.textSecondary;
   const fill = listening ? c.accentFill : c.fill;
-  const says = status ?? handsFreeStatus(state, name, run.sendAfter);
+  const says = status ?? handsFreeStatus(state, name, run.sendAfter, opening);
 
   // The last of the wait, as a bar that empties as the line is sent.
   const left = useRef(new Animated.Value(1)).current;

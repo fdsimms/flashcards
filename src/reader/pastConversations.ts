@@ -1,0 +1,93 @@
+// Past conversations (docs/read-and-listen/architecture.md, Situations, "Past conversations"): each finished
+// Situations or Just talk conversation with its feedback, so How it went can be opened again later and any
+// line of it tried again. Text only, on this phone only (pastConversationsStorage.ts). Pure, so it's tested;
+// nothing here grades a card.
+import type { Language, SituationFeedback, SituationRoles, SituationTurn, Word } from './api';
+import { writtenWhen } from './journal';
+import { rightShort } from './sceneHistory';
+import { titleOf, type Chat, type ChatLine } from './situations';
+
+export interface PastConversation {
+  id: string;
+  /** When its feedback came, in ms since the epoch. */
+  at: number;
+  /** Talked hands-free, so trying a line again from it is too. */
+  handsFree: boolean;
+  chat: Chat;
+  feedback: SituationFeedback;
+}
+
+/** The most conversations kept for each language; the oldest go. */
+export const CONVERSATIONS_KEPT = 30;
+
+/**
+ * A conversation as it's kept. What's only for the call itself is left out: the friend's memory (kept in its own
+ * place, and read again when a line is tried again), how a scene went the time before, and each line's recording,
+ * which the server deletes after a while (the phone's voice says the line instead).
+ */
+export function pastConversation(chat: Chat, feedback: SituationFeedback, handsFree: boolean, at: number): PastConversation {
+  return {
+    id: String(at),
+    at,
+    handsFree,
+    chat: {
+      ...chat,
+      lines: chat.lines.map((l): ChatLine => (l.speaker === 'them' ? { speaker: 'them', turn: { ...l.turn, audio: null } } : l)),
+      ...(chat.friend ? { friend: { memory: [], remember: chat.friend.remember } } : {}),
+      ...(chat.again ? { again: { ...chat.again, last: [] } } : {}),
+    },
+    feedback,
+  };
+}
+
+/** The list with one added at the top, and its language's oldest past `CONVERSATIONS_KEPT` gone. */
+export function withConversation(list: readonly PastConversation[], one: PastConversation): PastConversation[] {
+  let kept = 0;
+  return [one, ...list.filter((p) => p.id !== one.id)].filter((p) => p.chat.language !== one.chat.language || ++kept <= CONVERSATIONS_KEPT);
+}
+
+/** A language's conversations, newest first. */
+export const conversationsIn = (list: readonly PastConversation[], language: Language): PastConversation[] => list.filter((p) => p.chat.language === language);
+
+/** What a conversation's row says: what it was, when, and how many lines were right (left out when Claude said nothing about any). */
+export function conversationRow(p: PastConversation, now: Date, dayStartsAtHour: number): { title: string; when: string; right?: string } {
+  const right = rightShort({ right: p.feedback.lines.filter((l) => l.verdict === 'right').length, asked: p.feedback.lines.length });
+  return { title: titleOf(p.chat), when: writtenWhen(new Date(p.at).toISOString(), now, dayStartsAtHour), ...(right ? { right } : {}) };
+}
+
+const isText = (v: unknown): v is string => typeof v === 'string' && !!v;
+
+function rolesOf(r: Partial<SituationRoles> | null | undefined): SituationRoles | null {
+  return r && isText(r.you) && isText(r.them) && isText(r.name) && (r.gender === 'male' || r.gender === 'female') ? { you: r.you, them: r.them, name: r.name, gender: r.gender } : null;
+}
+
+function lineOf(l: unknown): ChatLine | null {
+  const v = l as { speaker?: unknown; text?: unknown; turn?: Partial<SituationTurn> } | null;
+  if (v?.speaker === 'you' && isText(v.text)) return { speaker: 'you', text: v.text };
+  const t = v?.turn;
+  if (v?.speaker !== 'them' || !t || !isText(t.line)) return null;
+  const words = (Array.isArray(t.words) ? t.words : []).filter((w): w is Word => typeof (w as Word | null)?.text === 'string');
+  return { speaker: 'them', turn: { ...t, line: t.line, english: typeof t.english === 'string' ? t.english : '', words, unknown: Array.isArray(t.unknown) ? t.unknown : [], done: !!t.done, audio: null } };
+}
+
+/** The conversations as they were saved, leaving out any that can't be read whole: a line missing would put the feedback on the wrong ones. */
+export function parsePastConversations(value: unknown): PastConversation[] {
+  if (!Array.isArray(value)) return [];
+  return value.flatMap((v): PastConversation[] => {
+    const p = v as Partial<PastConversation> | null;
+    const chat = p?.chat;
+    const feedback = p?.feedback;
+    if (!p || !isText(p.id) || typeof p.at !== 'number' || !chat || !isText(chat.language) || !isText(chat.scene) || !Array.isArray(chat.lines)) return [];
+    const roles = rolesOf(chat.roles);
+    const lines = chat.lines.map(lineOf);
+    if (!roles || !lines.length || !lines.every((l): l is ChatLine => l !== null)) return [];
+    if (!feedback || !Array.isArray(feedback.lines) || !feedback.lines.every((l) => typeof l?.index === 'number' && typeof l.verdict === 'string')) return [];
+    return [{
+      id: p.id,
+      at: p.at,
+      handsFree: p.handsFree === true,
+      chat: { ...chat, roles, lines, done: chat.done === true },
+      feedback: { ...feedback, words: Array.isArray(feedback.words) ? feedback.words : [] },
+    }];
+  });
+}

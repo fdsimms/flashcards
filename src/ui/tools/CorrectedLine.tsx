@@ -23,9 +23,11 @@ const CORRECTED = { short: 'Corrected', spoken: 'the corrected line' };
  * that was typed starts with Record. Compare plays the corrected line, then theirs. Nothing judges how it
  * sounded, and no recording leaves the phone.
  */
-export function CorrectedLine({ line, own, language, take, voice, children }: {
+export function CorrectedLine({ line, own, ownLabel, language, take, voice, children }: {
   line: SituationFeedback['lines'][number];
   own: string;
+  /** The heading over what they said, in place of Yours. */
+  ownLabel?: string;
   language: Language;
   /** The line as it was said in the conversation; undefined when it was typed or fixed by hand. */
   take: string | undefined;
@@ -59,9 +61,10 @@ export function CorrectedLine({ line, own, language, take, voice, children }: {
         showExpected
         size="body"
         lang={LANGUAGES[language].speech}
+        typedLabel={ownLabel}
         expectedLabel="Corrected"
         showLine={false}
-        tap={{ language, english: line.corrected_english ?? '' }}
+        tap={{ language, english: line.corrected_english ?? '', said: line.index }}
         expectedAction={(
           <View {...waiting} style={{ opacity: waits ? 0.45 : 1 }}>
             <PlayDot label="Play the corrected line" playing={playing} onPress={() => tap(() => { stopMine(); voice.claim(stopMine); void voice.play(line.corrected); })} />

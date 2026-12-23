@@ -211,6 +211,10 @@ export function useHandsFree({ on, speech, sendAfter, onSend, onFix, onTake }: {
     /** The scene's language can be heard (Answer by speaking on, its locale on the phone): hands-free can run. */
     available: target.available,
     problem: problem ?? inEnglish.problem,
+    /** The first line is the owner's: the microphone opens now, unless it was paused while the scene was set. */
+    begin: () => setState((s) => (s.step === 'paused' ? s : listen(s))),
+    /** The first line is handed to the other person after all: the microphone closes, and their line is awaited. */
+    handOver: () => { stopAll(); setState(sent); },
     /** Their reply arrived (and is being played): the microphone opens once it's done. */
     replied: () => setState((s) => replied(s)),
     /** A line was sent (by the loop, or typed after a fix): their reply is awaited. */

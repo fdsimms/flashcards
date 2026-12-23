@@ -1,18 +1,21 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ScrollView } from 'react-native';
 import type { SituationFeedback, SituationFocus } from '../../reader/api';
 import { useApp } from '../AppContext';
 import type { RegisterLevel } from '../../reader/registerLevel';
-import { rehearsalOf, startAgain, startChat, startFriendChat, withEarlier, type Chat, type Partner } from '../../reader/situations';
+import { rehearsalOf, startAgain, startChat, startedBy, startFriendChat, tryAgain, withEarlier, type Chat, type Partner, type Starter } from '../../reader/situations';
 import type { Language } from '../../reader/api';
 import { pastOf } from '../../reader/sceneHistory';
 import { memorySent } from '../../reader/justTalk';
 import { loadMemory } from '../../reader/justTalkStorage';
-import { Screen } from '../kit';
+import type { PastConversation } from '../../reader/pastConversations';
+import { loadPastConversations } from '../../reader/pastConversationsStorage';
+import { prefs, savePrefs } from '../../reader/storage';
+import { Help, Loading, Screen } from '../kit';
 import { space, readable } from '../theme';
 import type { ToolScreenProps } from './index';
 import { NeedsReadAndListen } from './NeedsReadAndListen';
-import { keepScene } from './keepScene';
+import { keepConversation } from './keepConversation';
 import { useEarlier } from './SituationEarlier';
 import { SituationRehearse } from './SituationRehearse';
 import { useToolLanguage } from './ToolScreen';
@@ -28,19 +31,49 @@ import { Talk } from './SituationsTalk';
  * asks for feedback on each of the owner's lines and words worth adding. The conversation lives here and
  * goes to the server with each turn; what needed a fix is kept for the Mistakes page and brought back before
  * the next one (SituationEarlier.tsx). Nothing grades a card or writes a note (Add only puts a word in the
- * note queue, for the note editor).
+ * note queue, for the note editor). `params.past` opens How it went for a conversation kept on the phone.
  */
-export function SituationsTool({ tool, repo, readerApi, params, onClose }: ToolScreenProps) {
+export function SituationsTool(props: ToolScreenProps) {
+  const { past } = props.params;
+  return past ? <PastSituation key={past} id={past} {...props} /> : <Situations {...props} />;
+}
+
+/** One of Past conversations (src/reader/pastConversations.ts), opened again. */
+function PastSituation({ id, ...props }: ToolScreenProps & { id: string }) {
+  const [one, setOne] = useState<PastConversation | null>();
+  useEffect(() => {
+    let live = true;
+    void loadPastConversations().then((all) => { if (live) setOne(all.find((p) => p.id === id) ?? null); });
+    return () => { live = false; };
+  }, [id]);
+  if (one) return <Situations {...props} opened={one} />;
+  return (
+    <Screen title="How it went" largeTitle={false}>
+      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, padding: space.l }}>
+        {one === null ? <Help>This conversation isn't on this iPhone anymore. Only the newest ones in each language are kept.</Help> : <Loading />}
+      </ScrollView>
+    </Screen>
+  );
+}
+
+function Situations({ tool, repo, readerApi, params, onClose, opened }: ToolScreenProps & { opened?: PastConversation }) {
   const [language, setLanguage] = useToolLanguage(tool);
-  const [chat, setChatState] = useState<Chat | null>(null);
+  const [chat, setChatState] = useState<Chat | null>(opened?.chat ?? null);
   // Each conversation started is a new Talk (its key), so Play it again asks for a first line and starts
   // with nothing left over from the last one; Talk itself asks only when it mounts.
   const [starts, setStarts] = useState(0);
-  const setChat = (next: Chat | null) => { if (next && !next.lines.length) setStarts((n) => n + 1); setChatState(next); };
+  const begin = (next: Chat) => { setStarts((n) => n + 1); setChatState(next); };
+  // Who says the first line, picked on a start screen and kept for the next one.
+  const [starter, setStarterState] = useState<Starter>(prefs().conversationStart);
+  const setStarter = (s: Starter) => { setStarterState(s); savePrefs({ conversationStart: s }); };
+  const start = (next: Chat) => { setFeedback(null); setBefore(null); begin(startedBy(withEarlier(next, earlier), starter)); };
   const [heardOnly, setHeardOnly] = useState(false);
   // Talk hands-free (src/reader/handsFree.ts): the microphone opens by itself after each of their lines.
-  const [handsFree, setHandsFree] = useState(false);
-  const [feedback, setFeedback] = useState<SituationFeedback | null>(null);
+  const [handsFree, setHandsFree] = useState(opened?.handsFree ?? false);
+  const [feedback, setFeedback] = useState<SituationFeedback | null>(opened?.feedback ?? null);
+  // How it went, for a line of it being tried again: Finish with nothing said comes back to it.
+  const [before, setBefore] = useState<{ chat: Chat; feedback: SituationFeedback } | null>(null);
+  const going = useRef(false);
   // Opened from a grammar topic's page (Your topics): the scene practices that topic.
   const focus = focusOf(params.focus);
   // Opened from a cram or a theme (Rehearse): its title is the scene and its words are worked in, until another scene is picked.
@@ -55,9 +88,19 @@ export function SituationsTool({ tool, repo, readerApi, params, onClose }: ToolS
   // Just talk: a call with the language's friend, sent what they remember, read fresh for each call.
   const callFriend = async (l: Language, hands: boolean) => {
     const memory = await loadMemory();
-    setFeedback(null);
     setHandsFree(hands);
-    setChat(withEarlier(startFriendChat(l, memorySent(memory, l), memory.on), earlier));
+    start(startFriendChat(l, memorySent(memory, l), memory.on));
+  };
+  // Back to just before a line of How it went's. A friend is sent what they remember as it is now.
+  const tryFrom = async (index: number) => {
+    const next = chat && feedback ? tryAgain(chat, index, feedback) : null;
+    if (!chat || !feedback || !next || going.current) return;
+    going.current = true;
+    const memory = next.friend ? await loadMemory() : null;
+    going.current = false;
+    setBefore({ chat, feedback });
+    setFeedback(null);
+    begin(memory ? { ...next, friend: { memory: memorySent(memory, next.language), remember: memory.on } } : next);
   };
 
   if (!readerApi) {
@@ -79,7 +122,9 @@ export function SituationsTool({ tool, repo, readerApi, params, onClose }: ToolS
         onRegister={setSceneRegister}
         partner={partner}
         onPartner={setPartner}
-        onStart={(hands) => { setFeedback(null); setHandsFree(hands); setChat(withEarlier(startChat(rehearsal.language, rehearsal.scene, focus, rehearsal.words, sceneRegister, partner, rehearsal.prepared), earlier)); }}
+        starter={starter}
+        onStarter={setStarter}
+        onStart={(hands) => { setHandsFree(hands); start(startChat(rehearsal.language, rehearsal.scene, focus, rehearsal.words, sceneRegister, partner, rehearsal.prepared)); }}
         earlier={earlier}
         onPickOther={() => setOther(true)}
       />
@@ -96,7 +141,9 @@ export function SituationsTool({ tool, repo, readerApi, params, onClose }: ToolS
         heardOnly={heardOnly}
         onHeardOnly={setHeardOnly}
         focus={focus}
-        onStart={(scene, hands, past) => { setFeedback(null); setHandsFree(hands); setChat(withEarlier(past ? startAgain(past, { focus }) : startChat(language, scene, focus), earlier)); }}
+        starter={starter}
+        onStarter={setStarter}
+        onStart={(scene, hands, past) => { setHandsFree(hands); start(past ? startAgain(past, { focus }) : startChat(language, scene, focus)); }}
         earlier={earlier}
         onJustTalk={focus ? undefined : (hands) => void callFriend(language, hands)}
       />
@@ -113,13 +160,19 @@ export function SituationsTool({ tool, repo, readerApi, params, onClose }: ToolS
       handsFree={handsFree}
       feedback={feedback}
       // The feedback kept and settled corrections: the next conversation brings back what's left.
-      onFeedback={(f, whole) => { setFeedback(f); reload(); void keepScene(whole, f); }}
+      onFeedback={(f, whole) => { setFeedback(f); setBefore(null); reload(); void keepConversation(whole, f, handsFree); }}
+      onTryAgain={(index) => void tryFrom(index)}
       onAgain={() => {
         if (chat.friend) { void callFriend(chat.language, handsFree); return; }
         // A scene is played again with the same person and one thing different; a rehearsal with the person it's for has no part to keep.
         const past = feedback && chat.partner !== 'tutor' ? pastOf(chat, feedback, Date.now()) : null;
-        setFeedback(null);
-        setChat(withEarlier(past ? startAgain(past, chat) : startChat(chat.language, chat.scene, chat.focus, chat.words, chat.register, chat.partner, chat.prepared), earlier));
+        start(past ? startAgain(past, chat) : startChat(chat.language, chat.scene, chat.focus, chat.words, chat.register, chat.partner, chat.prepared));
+      }}
+      onNothing={() => {
+        if (!before) { onClose(); return; }
+        setFeedback(before.feedback);
+        setBefore(null);
+        begin(before.chat);
       }}
       onDone={onClose}
     />

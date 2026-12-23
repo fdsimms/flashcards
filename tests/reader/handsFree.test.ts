@@ -21,7 +21,7 @@ describe('the hands-free loop', () => {
 
   it('sends nothing when nothing was said, or when it is not the turn to', () => {
     expect(sending(listen(START)).step).toBe('listening');
-    expect(sending({ ...START, line: 'tak' }).step).toBe('theirs');
+    expect(sending({ ...START, line: 'tak' }).step).toBe('waiting');
   });
 
   it('shows the bar only while listening, and hands back the same state when nothing changed', () => {
@@ -84,16 +84,22 @@ describe('the hands-free loop', () => {
     expect(replied(pause({ ...START, step: 'waiting' }, 'tapped')).step).toBe('paused');
   });
 
+  it('says the first line is the learner\'s until they have said something', () => {
+    expect(handsFreeStatus(listen(START), 'Ania', 5, true)).toBe('You start. Take your time.');
+    expect(handsFreeStatus(listen(START), 'Ania', 'tap', true)).toBe("You start. Tap Send when you're done.");
+    expect(handsFreeStatus(hearing(listen(START), 'tak'), 'Ania', 5, true)).toBe('Listening. Take your time.');
+  });
+
   it('joins with one space and says where the loop is', () => {
     expect(joinLine(' a ', ' b ')).toBe('a b');
     expect(joinLine('', 'b')).toBe('b');
-    expect(handsFreeStatus(START, 'Ania', 5)).toBe('Ania is speaking');
+    expect(handsFreeStatus({ ...START, step: 'theirs' }, 'Ania', 5, false)).toBe('Ania is speaking');
     const s = hearing(listen(START), 'tak');
-    expect(handsFreeStatus(s, 'Ania', 5)).toBe('Listening. Take your time.');
-    expect(handsFreeStatus(s, 'Ania', 'tap')).toBe("Listening. Tap Send when you're done.");
-    expect(handsFreeStatus(withEnding(s, true), 'Ania', 5)).toBe('Sending soon. Keep talking to add more.');
-    expect(handsFreeStatus(pause(START, 'silent'), 'Ania', 5)).toMatch(/nothing was heard/);
-    expect(handsFreeStatus(pause(s, 'silent'), 'Ania', 5)).toMatch(/long quiet/);
-    for (const step of ['listening', 'sending', 'waiting'] as const) expect(handsFreeStatus({ ...START, step }, 'Ania', 5)).not.toMatch(/—/);
+    expect(handsFreeStatus(s, 'Ania', 5, false)).toBe('Listening. Take your time.');
+    expect(handsFreeStatus(s, 'Ania', 'tap', false)).toBe("Listening. Tap Send when you're done.");
+    expect(handsFreeStatus(withEnding(s, true), 'Ania', 5, false)).toBe('Sending soon. Keep talking to add more.');
+    expect(handsFreeStatus(pause(START, 'silent'), 'Ania', 5, false)).toMatch(/nothing was heard/);
+    expect(handsFreeStatus(pause(s, 'silent'), 'Ania', 5, false)).toMatch(/long quiet/);
+    for (const step of ['listening', 'sending', 'waiting'] as const) expect(handsFreeStatus({ ...START, step }, 'Ania', 5, false)).not.toMatch(/—/);
   });
 });

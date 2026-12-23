@@ -208,6 +208,12 @@ Franki's (Client, below).
   replays it, Compare plays the line as it was played and then the take, either stops while it plays, and
   the line's own buttons replay the native line. One take at a time, for that line
   only: moving to another line or closing the text deletes it, and it's never sent to the server.
+- **A take plays as loud as the recording it's compared with** (23 December 2026, the owner: at full volume theirs could
+  barely be heard). Two causes. iOS turns off the microphone's own boost in its measurement mode, which the speech
+  recognizer's package asks for unless told otherwise, so every take from Answer by speaking and Situations was made
+  without it (`useSpokenAnswer` now asks for the default mode). And a voice at arm's length is far under a
+  recording mastered to -16 LUFS, so a copy raised to that is what plays, an audio lesson's turns included (`src/core/takeLevel.ts`, `src/ui/levelTake.ts`), by
+  at most 36 dB so a silent room isn't turned up. Not yet measured on a phone.
 - **Past texts**: texts read to the end, newest first (the last 50), opened in the same reader to
   read or listen to again. Reading one again isn't logged: the log is one row per text, and a reread
   shouldn't count toward the exit check or move difficulty. So there's no Done or rating, and words
@@ -791,6 +797,36 @@ Decided 23 December 2026, the owner choosing from a mock (one scene at a time, w
 - **What was done is kept on the phone, not the server** (`sceneHistory.ts`, `sceneHistoryStorage.ts`), like Just talk's
   memory: each scene's last conversation, for up to `SCENES_KEPT` (60) scenes a language. A rehearsal isn't listed, since its cram
   has a page of its own.
+
+### Starting it yourself, the whole conversation, and trying again
+
+Decided 23 December 2026, the owner choosing from a mock (option A of each).
+
+- **Who says the first line is picked on every start screen** (`StarterChoice`: a scene, one of your own, one done again,
+  a rehearsal, Just talk), and stays as it was picked last (`Prefs.conversationStart`). With them always first, the
+  learner never practiced opening a conversation. Taking turns by itself was turned down: it can't be asked for.
+- **A scene the learner starts is set first** (`POST /api/situations/setup`, `set_up`): who is who, and one or two
+  sentences of English on where they are and why. It says what to get done and never how to say it, since the opening line
+  is the practice. It goes back with every turn (`opening`), so the other person fits it, and is kept with the scene for
+  doing it again. Just talk needs none: the friend has picked up. "Have Nok start" hands the first line over.
+  On a scene done again the change is chosen with their first line, whoever spoke before it (`chooses_change`).
+- **How it went shows the learner's lines or the whole conversation** (`SituationWhole.tsx`), on a switch. Their lines
+  alone is what opens, as the short list of what to fix. The words to add and the lesson button are only there.
+- **Any of the learner's lines can be tried again** (`tryAgain`): the conversation goes back to just before it and goes on
+  with new answers. From How it went it's a second conversation, and the first stays in Past conversations. The lines
+  before the point were judged then, so the server is told where the new ones begin (`check_from`) and reads the rest
+  without judging them (`to_check`), or a correction would be counted twice. From the middle of a conversation (a tap on
+  the line, then an alert, since what came after is taken out) nothing has been judged, so it all still is. What was said
+  last time waits for a tap: coming up with the better line is what makes it stick. A try again isn't the scene done
+  again (`isScene`), so its list entry keeps the first time's score. Finish with nothing new said goes back to How it went.
+- **Past conversations are kept on the phone, not the server** (`pastConversations.ts`, `pastConversationsStorage.ts`,
+  `/past-conversations`): the last `CONVERSATIONS_KEPT` (30) in each language with their feedback, as text. No recordings:
+  the learner's go when the screen is left, and theirs are said by the phone's voice.
+- **A phrase in How it went can be asked about** (`AskSentence.tsx`, `SituationAsk.tsx`), by holding a word and dragging as in
+  the reader, in the learner's lines, the corrected ones and theirs. It's the reader's own popup, which now takes a
+  `PhraseSource` (`src/reader/phraseSource.ts`) rather than a text. `POST /api/situations/phrase` and `/ask` are sent the whole
+  conversation with its corrections, so "is this what I was trying to say?" can be answered, and the server keeps
+  nothing: what was explained and asked stays while the screen is open. An Ask Claude button on each line was turned down.
 
 ### Just talk
 

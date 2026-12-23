@@ -42,7 +42,8 @@ export interface HandsFree {
   paused?: PauseReason;
 }
 
-export const START: HandsFree = { step: 'theirs', line: '', committed: '', ending: false, failed: 0 };
+/** Nothing said yet: the other person's first line, or the scene the learner starts, is on its way. */
+export const START: HandsFree = { step: 'waiting', line: '', committed: '', ending: false, failed: 0 };
 
 /** The microphone opens: after their line, where the line starts empty, or after a pause, where it goes on from what was said. */
 export const listen = (s: HandsFree): HandsFree => ({ ...s, step: 'listening', line: s.committed, ending: false, failed: 0, paused: undefined });
@@ -94,14 +95,13 @@ export const pause = (s: HandsFree, reason: PauseReason): HandsFree => ({ ...s, 
 /** The line goes in the box to be fixed and sent by hand. */
 export const fixing = (s: HandsFree): HandsFree => pause({ ...s, line: '' }, 'fixing');
 
-/** What the status under the conversation says. */
-export function handsFreeStatus(s: HandsFree, name: string, sendAfter: SendAfter): string {
+/** What the status under the conversation says. `opening`: the line being waited for is the conversation's first, and the learner's to say. */
+export function handsFreeStatus(s: HandsFree, name: string, sendAfter: SendAfter, opening: boolean): string {
   switch (s.step) {
     case 'theirs': return `${name} is speaking`;
     case 'listening':
       return s.ending ? 'Sending soon. Keep talking to add more.'
-        : sendAfter === 'tap' ? "Listening. Tap Send when you're done."
-        : 'Listening. Take your time.';
+        : `${opening && !s.line ? 'You start.' : 'Listening.'} ${sendAfter === 'tap' ? "Tap Send when you're done." : 'Take your time.'}`;
     case 'sending': return 'Sending';
     case 'waiting': return `${name} is answering`;
     case 'paused':

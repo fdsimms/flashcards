@@ -1,6 +1,6 @@
 import { useAudioPlayer } from 'expo-audio';
 import { Stack } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
+import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, Keyboard, ScrollView, View, useColorScheme } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { failureText } from '../../core/failure';
@@ -9,7 +9,7 @@ import { readFont, scaledFontSize } from '../../reader/fonts';
 import { useReadingFont } from '../reader/useReadingFont';
 import { LANGUAGES } from '../../reader/languages';
 import { useSpeakingTime } from '../useSpeakingTime';
-import { canFinish, canSend, conversationOf, withMine, withoutMine, withTheirs, type Chat } from '../../reader/situations';
+import { canFinish, canSend, conversationOf, linesToCheck, needsSetup, startedBy, titleOf, tryAgain, withMine, withoutMine, withSetup, withTheirs, yourOpening, type Chat } from '../../reader/situations';
 import { outcomesOf } from '../../reader/corrections';
 import { onlyHesitation } from '../../reader/hesitation';
 import { keepTrying, TRYING_AGAIN } from '../../reader/keepTrying';
@@ -42,7 +42,10 @@ import { HandsFreeBar } from './HandsFreeBar';
 import { useHandsFree } from './useHandsFree';
 import { useSituationTakes } from './useSituationTakes';
 import { useCorrectedVoice } from './useCorrectedVoice';
+import { SituationAsk } from './SituationAsk';
 import { SituationLesson } from './SituationLesson';
+import { SituationOpening } from './SituationOpening';
+import { SituationRetry } from './SituationRetry';
 import { missedLines } from '../../core/cramMissed';
 import { recordPlanItem } from '../../tools/planStorage';
 import { forget, withRemembered } from '../../reader/justTalk';
@@ -51,7 +54,7 @@ import { JustTalkRemember } from './JustTalkRemember';
 
 export type Api = NonNullable<ToolScreenProps['readerApi']>;
 
-export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, onFeedback, onAgain, onDone }: {
+export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, onFeedback, onTryAgain, onAgain, onNothing, onDone }: {
   api: Api;
   repo: ToolScreenProps['repo'];
   chat: Chat;
@@ -61,7 +64,11 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
   feedback: SituationFeedback | null;
   /** `whole` is the conversation it's about, with a line that was still being said when Finish was tapped. */
   onFeedback: (f: SituationFeedback, whole: Chat) => void;
+  /** How it went: the conversation goes back to just before the owner's line at this index. */
+  onTryAgain: (index: number) => void;
   onAgain: () => void;
+  /** Finish with nothing new said. */
+  onNothing: () => void;
   onDone: () => void;
 }) {
   const c = useTheme();
@@ -71,6 +78,9 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
   const readingFont = useReadingFont(chat.language);
   const fontSize = scaledFontSize(info.fontSize, textSize);
   const look = { fontSize, lineHeight: fontSize * info.lineHeight, fontFamily: readFont(chat.language, readingFont).fontFamily };
+  // Read when an alert's button is tapped, which can be a turn later.
+  const chatRef = useRef(chat);
+  chatRef.current = chat;
   const [draft, setDraft] = useState('');
   // Hold to talk (Answer by speaking): what's heard fills the box, and letting go sends it once listening has ended.
   const [typingMode, setTypingMode] = useState(false);
@@ -148,6 +158,8 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
     player.setPlaybackRate(stretch, 'high');
     player.play();
   };
+  // On How it went, a corrected line about to play stops theirs (useCorrectedVoice's `claim`).
+  const stopSaying = useCallback(() => { saying.current++; player.pause(); phone.stop(); }, [player, phone]);
   const { scrollProps, bottomPadding: keyboard } = useKeyboardScroll();
   const insets = useSafeAreaInsets();
   // The cards sit in a fixed layout, which the native header would otherwise cover (see useHeaderInset).
@@ -155,6 +167,15 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
   // scrollToEnd on content shorter than the view scrolls past the top inset, leaving the first line
   // under the header, so it's only called once the conversation overflows.
   const sizes = useRef({ view: 0, content: 0 });
+  // Picked up again from the middle, it opens at the end, where the owner's turn is.
+  const landed = useRef(!chat.retry);
+  const land = () => {
+    if (landed.current || !sizes.current.view || sizes.current.content <= sizes.current.view) return;
+    landed.current = true;
+    scrollProps.ref.current?.scrollToEnd({ animated: false });
+  };
+
+  const toEnd = () => { setTimeout(() => { if (sizes.current.content > sizes.current.view) scrollProps.ref.current?.scrollToEnd({ animated: true }); }, 50); };
 
   // For keepTrying: a request goes on being made while this is still the one wanted, and the screen says so.
   const trying = (mine: number) => ({ wanted: () => asking.current === mine, onWait: () => setRetrying(true) });
@@ -169,7 +190,7 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
       onChat(withTheirs(from, got));
       void say(got);
       hands.replied();
-      setTimeout(() => { if (sizes.current.content > sizes.current.view) scrollProps.ref.current?.scrollToEnd({ animated: true }); }, 50);
+      toEnd();
     } catch (e) {
       if (asking.current !== mine) return;
       // A line of the owner's whose reply failed goes back in the box, so nothing typed is lost.
@@ -188,8 +209,73 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
       if (asking.current === mine) { setWaiting(false); setRetrying(false); }
     }
   };
-  // The first line is theirs.
-  useEffect(() => { if (!chat.lines.length && !feedback) void turn(chat); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  // A scene the owner starts: who they're talking to and why they're there, before their first line.
+  const setScene = async (from: Chat) => {
+    const mine = ++asking.current;
+    setWaiting(true);
+    setProblem(null);
+    try {
+      const said = conversationOf(from, await loadParticle());
+      const got = await keepTrying(() => api.situationSetup(said), trying(mine));
+      if (asking.current !== mine) return;
+      onChat(withSetup(from, got));
+      hands.begin();
+    } catch (e) {
+      if (asking.current !== mine) return;
+      hands.pause();
+      setProblem({ message: failureText(e, { what: "Couldn't set the scene.", next: 'Try again.' }), retry: () => void setScene(from) });
+    } finally {
+      if (asking.current === mine) { setWaiting(false); setRetrying(false); }
+    }
+  };
+  // Where a conversation goes on from: the first line, theirs or the owner's, or their last one said again.
+  const goOn = (from: Chat) => {
+    const last = from.lines[from.lines.length - 1];
+    if (last?.speaker === 'them') {
+      void say(last.turn);
+      hands.replied();
+      toEnd();
+    } else if (needsSetup(from)) void setScene(from);
+    else if (yourOpening(from)) hands.begin();
+    else void turn(from);
+  };
+  useEffect(() => {
+    if (!feedback) { goOn(chat); return; }
+    // Opened from Past conversations, or gone back to: its words can still be added.
+    api.settings().then((s) => setDeck(s.decks?.[chat.language] ?? null), () => setDeck(null));
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  // The owner would rather the other person said the first line after all.
+  const haveThemStart = () => {
+    const next = startedBy(chat, 'them');
+    setDraft('');
+    hands.handOver();
+    onChat(next);
+    void turn(next);
+  };
+  // In the middle of a conversation: back to just before one of the owner's lines, to say it again. A reply on its
+  // way is dropped, and so are the recordings of what's taken out.
+  const goBack = (index: number) => {
+    const next = finishing ? null : tryAgain(chatRef.current, index, null);
+    if (!next) return;
+    asking.current++;
+    player.pause();
+    phone.stop();
+    setWaiting(false);
+    setRetrying(false);
+    setProblem(null);
+    setDraft('');
+    takes.keepOnly([...linesToCheck(next).keys()]);
+    hands.handOver();
+    onChat(next);
+    goOn(next);
+  };
+  const offerGoBack = (index: number) => {
+    if (finishing) return;
+    Alert.alert('Try again from here?', 'The conversation goes back to just before this line. What came after it is taken out.', [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Try again', onPress: () => goBack(index) },
+    ]);
+  };
 
   // Once a hold is let go and listening has ended, what was heard is sent (or nothing, if nothing was).
   useEffect(() => {
@@ -214,7 +300,7 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
     // Hands-free, a line said just before Finish is still waiting out its quiet: it counts as said.
     const unsent = handsFree && !onlyHesitation(hands.state.line) && canSend(chat, hands.state.line) ? hands.state.line : null;
     const whole = unsent ? withMine(chat, unsent) : chat;
-    if (!canFinish(whole)) { onDone(); return; }
+    if (!canFinish(whole)) { onNothing(); return; }
     const mine = ++asking.current;
     player.pause();
     phone.stop();
@@ -274,6 +360,8 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
   };
 
   const name = chat.roles?.name ?? 'Them';
+  const opening = yourOpening(chat);
+  const reply = `${opening ? 'Your first line' : 'Your reply'}, in ${info.name}`;
   // The box to type a line in, with Send: the footer when not holding to talk, and hands-free's while a line is fixed.
   const typingBox = (
             <>
@@ -285,8 +373,8 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
                 multiline
                 autoCorrect={false}
                 spellCheck={false}
-                placeholder={`Your reply, in ${info.name}`}
-                accessibilityLabel={`Your reply, in ${info.name}`}
+                placeholder={reply}
+                accessibilityLabel={reply}
                 placeholderTextColor={c.textTertiary}
                 selectionColor={c.accent}
                 keyboardAppearance={dark ? 'dark' : 'light'}
@@ -321,12 +409,23 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
             <Text style={{ ...type.caption, color: c.textSecondary }}>{"Don't know a word? Write it in English in [brackets]. Tap a highlighted word for its meaning."}</Text>
             </>
   );
+  const retryNote = chat.retry ? (
+    <SituationRetry
+      key={`retry-${chat.retry.from}`}
+      retry={chat.retry}
+      waiting={chat.retry.from === chat.lines.length}
+      look={look}
+      lang={info.speech}
+      onPlay={(text) => { stopSaying(); void correctedVoice.play(text); }}
+    />
+  ) : null;
   if (feedback) {
-    const mine = new Map(chat.lines.flatMap((l, i) => (l.speaker === 'you' ? [[i, l.text] as const] : [])));
     return (
       <Screen
         title="How it went"
         largeTitle={false}
+        // The swipe back would take a phrase being dragged from near the left edge (Reader.tsx).
+        lockGesture
         footer={(
           <View style={{ flexDirection: 'row', gap: space.s }}>
             <Button variant="secondary" label={chat.friend ? 'Talk again' : 'Play it again'} style={{ flex: 1 }} onPress={onAgain} />
@@ -336,11 +435,29 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
       >
         <View ref={header.ref} onLayout={header.onLayout} style={{ flex: 1, ...header.hold, paddingTop: header.top }}>
           <CardSurface>
-            <ScrollView contentContainerStyle={{ padding: space.xl, gap: space.m }}>
-              <HowEarlierWent language={chat.language} outcomes={outcomesOf(chat.earlier ?? [], feedback.earlier)} />
-              <SituationResult feedback={feedback} mine={mine} language={chat.language} look={look} lang={info.speech} voice={correctedVoice} takeOf={takes.of} lesson={<SituationLesson language={chat.language} lines={missedLines(feedback.lines, mine)} />} added={added} inDeck={(word) => wordInDeck(deck ?? undefined, word)} onAdd={deck ? (w) => void add(w) : null} />
-              {chat.friend ? <JustTalkRemember language={chat.language} texts={remembered} onForget={(t) => void forgetOne(t)} /> : null}
-            </ScrollView>
+            <SituationAsk api={api} chat={chat} feedback={feedback}>
+              {(dragging) => (
+                <ScrollView scrollEnabled={!dragging} contentContainerStyle={{ padding: space.xl, gap: space.m }}>
+                  <HowEarlierWent language={chat.language} outcomes={outcomesOf(chat.earlier ?? [], feedback.earlier)} />
+                  <SituationResult
+                    chat={chat}
+                    feedback={feedback}
+                    language={chat.language}
+                    look={look}
+                    lang={info.speech}
+                    voice={correctedVoice}
+                    takeOf={takes.of}
+                    lesson={<SituationLesson language={chat.language} lines={missedLines(feedback.lines, linesToCheck(chat))} />}
+                    added={added}
+                    inDeck={(word) => wordInDeck(deck ?? undefined, word)}
+                    onAdd={deck ? (w) => void add(w) : null}
+                    onPlay={(line) => { correctedVoice.claim(stopSaying); void say(line); }}
+                    onTryAgain={onTryAgain}
+                  />
+                  {chat.friend ? <JustTalkRemember language={chat.language} texts={remembered} onForget={(t) => void forgetOne(t)} /> : null}
+                </ScrollView>
+              )}
+            </SituationAsk>
           </CardSurface>
         </View>
       </Screen>
@@ -362,7 +479,7 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
         ) : (
           <View style={{ gap: space.xs }}>
             {handsFree ? (
-              <HandsFreeBar run={hands} name={name} lang={info.speech} look={look} typing={typingBox} status={retrying && !finishing ? TRYING_AGAIN : undefined} idle={finishing} />
+              <HandsFreeBar run={hands} name={name} lang={info.speech} look={look} typing={typingBox} opening={opening} status={retrying && !finishing ? TRYING_AGAIN : waiting && !chat.lines.length ? "The microphone turns on when it's your turn." : undefined} idle={finishing} />
             ) : holding ? (
               <>
                 {draft ? <Text accessibilityLanguage={info.speech} style={{ ...type.body, color: c.text }}>{draft}</Text> : null}
@@ -389,22 +506,29 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
         <View ref={header.ref} onLayout={header.onLayout} style={{ flex: 1, ...header.hold, paddingTop: header.top }}>
           <CardSurface>
             <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: space.l, gap: space.m }} {...scrollProps}
-              onLayout={(e) => { sizes.current.view = e.nativeEvent.layout.height; }}
-              onContentSizeChange={(_w, h) => { sizes.current.content = h; }}
+              onLayout={(e) => { sizes.current.view = e.nativeEvent.layout.height; land(); }}
+              onContentSizeChange={(_w, h) => { sizes.current.content = h; land(); }}
             >
-              <Text selectable style={{ ...type.headline, color: c.text, textAlign: 'center' }}>{chat.scene}</Text>
+              <Text selectable style={{ ...type.headline, color: c.text, textAlign: 'center' }}>{titleOf(chat)}</Text>
               {chat.roles && !chat.friend ? (
                 <Text style={{ ...type.footnote, color: c.textSecondary, textAlign: 'center' }}>{`You're ${chat.roles.you}. ${name} is ${chat.roles.them}.`}</Text>
               ) : null}
               {chat.again ? <Text style={{ ...type.footnote, color: c.textSecondary, textAlign: 'center' }}>One thing is different this time.</Text> : null}
-              {chat.lines.map((l, i) => (l.speaker === 'them'
-                ? <TheirLine key={i} turn={l.turn} name={name} look={look} lang={info.speech} heardOnly={heardOnly} onPlay={() => void say(l.turn)} lookup={(word, english) => api.wordMeaning(chat.language, word, english)} />
-                : <MyLine key={i} text={l.text} look={look} lang={info.speech} />))}
+              {opening && !waiting ? <SituationOpening chat={chat} onHaveThemStart={haveThemStart} /> : null}
+              {chat.lines.map((l, i) => (
+                <Fragment key={i}>
+                  {chat.retry?.from === i ? retryNote : null}
+                  {l.speaker === 'them'
+                    ? <TheirLine turn={l.turn} name={name} look={look} lang={info.speech} heardOnly={heardOnly} onPlay={() => void say(l.turn)} lookup={(word, english) => api.wordMeaning(chat.language, word, english)} />
+                    : <MyLine text={l.text} look={look} lang={info.speech} onPress={() => offerGoBack(i)} />}
+                </Fragment>
+              ))}
+              {chat.retry?.from === chat.lines.length ? retryNote : null}
               {waiting && (finishing || !chat.lines.length) ? (
                 <View style={{ paddingVertical: space.l }}>
                   <MakingBody
                     title={finishing ? 'Getting feedback' : chat.friend ? `Calling ${name}` : 'Setting the scene'}
-                    detail={retrying ? TRYING_AGAIN : finishing ? 'Going through your lines and picking out what to fix.' : chat.friend ? `${name} is about to say hello.` : 'Choosing who you are talking to and writing their first line.'}
+                    detail={retrying ? TRYING_AGAIN : finishing ? 'Going through your lines and picking out what to fix.' : needsSetup(chat) ? 'Choosing who you are talking to and why you are there.' : chat.friend ? `${name} is about to say hello.` : 'Choosing who you are talking to and writing their first line.'}
                   />
                 </View>
               ) : null}
