@@ -24,6 +24,26 @@ describe('meaningSet / sameMeaning', () => {
   });
 });
 
+describe('a bracketed Meaning', () => {
+  const notes = [es('a', 'gastar', 'to spend (money)'), es('b', 'pasar', 'to spend')];
+
+  it('still matches the plain gloss, and one that is only a bracket is kept', () => {
+    expect([...meaningSet('to spend (time, days); to pass')]).toEqual(['to spend', 'to pass']);
+    expect([...meaningSet('(particle)')]).toEqual(['(particle)']);
+    expect(synonymIndex(notes).size).toBe(2);
+  });
+
+  it('needs no "Not:" line of its own, and is still named on the plain one', () => {
+    const lines = wantedLines(notes);
+    expect(lines.has('a')).toBe(false);
+    expect(lines.get('b')).toBe('Not: gastar');
+  });
+
+  it('names a word with the same bracket', () => {
+    expect(wantedLines([es('a', 'gastar', 'to spend (money)'), es('c', 'desembolsar', 'to spend (money)')]).get('a')).toBe('Not: desembolsar');
+  });
+});
+
 describe('synonymIndex', () => {
   it('links notes in one language whose meanings are the same, both ways', () => {
     const index = synonymIndex([
