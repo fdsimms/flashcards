@@ -1,4 +1,5 @@
 import * as Speech from 'expo-speech';
+import { AUTOPLAY_WAIT_MS, sounding, whenQuiet } from '../../core/sounding';
 import { Stack, useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ScrollView, View } from 'react-native';
@@ -77,9 +78,12 @@ export function useAnswer(repo: Repo, language: Language, say?: (p: Phrase) => v
   sayRef.current = say;
   const [shown, setShown] = useState(false);
   const [missed, setMissed] = useState(false);
-  useEffect(() => () => { Speech.stop(); }, []);
+  // Counts what was asked for, so a sound still waiting its turn gives way to a newer one, Next or leaving.
+  const asked = useRef(0);
+  useEffect(() => () => { asked.current++; Speech.stop(); }, []);
   return useMemo(() => {
     const speak = (p: Phrase) => {
+      asked.current++;
       if (sayRef.current) { sayRef.current(p); return; }
       void stopSpeechIfRunning().then(() => speech.sayWord(p.text, LANGUAGES[language].speech));
     };
@@ -87,8 +91,13 @@ export function useAnswer(repo: Repo, language: Language, say?: (p: Phrase) => v
       shown,
       missed,
       speak,
+      /** `speak` once what is playing has finished: for a sound a pick brings, which nobody asked to hear over the last one. */
+      speakWhenQuiet: (p: Phrase) => {
+        const mine = ++asked.current;
+        void whenQuiet(sounding, AUTOPLAY_WAIT_MS).then(() => { if (mine === asked.current) speak(p); });
+      },
       /** Hides it again: the question changed. */
-      hide: () => { Speech.stop(); setShown(false); setMissed(false); },
+      hide: () => { asked.current++; Speech.stop(); setShown(false); setMissed(false); },
       /** Show answer: shows it and reads `first` aloud. */
       show: (first: Phrase | undefined) => {
         setShown(true);

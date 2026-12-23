@@ -1,13 +1,12 @@
 import { useIsFocused } from 'expo-router';
 import React, { useEffect, useRef } from 'react';
 import { AppState, View } from 'react-native';
-import { sounding, whenQuiet } from '../core/sounding';
+import { AUTOPLAY_WAIT_MS, sounding, whenQuiet } from '../core/sounding';
 import { Button } from './kit';
 import { TypeItButton } from './ReviewActive';
 import { FOOTER_BUTTON_HEIGHT, LINE_HEIGHT } from './ReviewFooter';
 import { ListeningNote } from './SpeakButton';
 import { space, useTheme } from './theme';
-import { AUTOPLAY_WAIT_MS } from './useReviewSound';
 import type { useSpokenAnswer } from './useSpokenAnswer';
 
 type Spoken = ReturnType<typeof useSpokenAnswer>;
