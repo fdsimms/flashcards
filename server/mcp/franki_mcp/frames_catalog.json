@@ -3410,6 +3410,7 @@
    },
    "how-long": {
     "text": "ไป_ใช้เวลากี่นาที",
+    "commonNouns": true,
     "lesson": "**ใช้เวลา** means \"take time\". **กี่นาที** asks how many minutes: **ไปสถานีใช้เวลากี่นาที**.",
     "roman": "bpai _ chái wee-laa gìi naa-thii"
    },
@@ -4208,6 +4209,7 @@
    },
    "favorite": {
     "text": "El _ es mi favorito",
+    "commonNouns": true,
     "lesson": "**Favorito** and the article agree with the word: **El café es mi favorito**, **La sopa es mi favorita**. The pattern picks **el** or **la** for the word you are practicing.",
     "genders": {
      "m": {
@@ -4344,6 +4346,7 @@
    },
    "favorite": {
     "text": "Le _ est mon préféré",
+    "commonNouns": true,
     "lesson": "**Mon** and **préféré** agree with the word: **Le café est mon préféré**, **La soupe est ma préférée**. The pattern picks **le** or **la** for the word you are practicing.",
     "genders": {
      "m": {
@@ -4497,6 +4500,7 @@
    },
    "favorite": {
     "text": "Der _ ist mein Favorit",
+    "commonNouns": true,
     "lesson": "**Der**, **Die** and **Das** match the word's gender: **Der Kaffee ist mein Favorit**, **Die Suppe ist mein Favorit**, **Das Brot ist mein Favorit**. **Mein Favorit** stays the same.",
     "genders": {
      "m": {
@@ -4767,6 +4771,7 @@
    },
    "go-to": {
     "text": "Idę do _",
+    "commonNouns": true,
     "english": "I'm going to the {}.",
     "form": "genitive · singular",
     "point": "pl.motion"
@@ -4908,6 +4913,7 @@
    },
    "get-to": {
     "text": "Jak dojść do _?",
+    "commonNouns": true,
     "lesson": "**Do** takes the genitive: **Jak dojść do dworca?** (**dworzec** becomes **dworca**).",
     "form": "genitive · singular"
    },

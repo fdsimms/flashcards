@@ -43,6 +43,16 @@ describe('a noun in an English sentence', () => {
     expect(english(frame, w)).toBe(expected);
   });
 
+  it('leaves a country or a city out where only a shop, a station or a thing makes sense', () => {
+    const japan = word('Japan', 'place', 'name');
+    for (const frame of ['opens', 'closes', 'looking-for', 'that-i-like', 'how-long']) {
+      expect(english(frame, japan), frame).toBeNull();
+      expect(english(frame, word('bank', 'place', 'count')), frame).toContain('bank');
+    }
+    expect(english('go-to', japan)).toBe('I want to go to Japan.');
+    expect(english('im-from', japan)).toBe("I'm from Japan.");
+  });
+
   it("never says \"a\" before a vowel, or an article with no word after it, in any of the app's frames", () => {
     const meanings: [string, EnglishNoun][] = [['apple', 'count'], ['water', 'mass'], ['pants', 'plural'], ['family', 'group'], ['Osaka', 'name']];
     for (const f of FRAMES) for (const category of f.slot) for (const [meaning, noun] of meanings) {

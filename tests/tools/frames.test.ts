@@ -415,6 +415,21 @@ describe('the frames for languages written in Latin letters', () => {
 });
 
 describe('words a pattern leaves out', () => {
+  it('are countries and cities where the sentence is for going on foot or has an article', () => {
+    const place = (text: string, meaning: string, noun: 'name' | 'count'): FrameFiller => ({ id: text, text, meaning, categories: ['place'], noun, gender: 'm', forms: { 'genitive · singular': { text: `${text}a` } } });
+    const fits = (language: 'pl' | 'es' | 'fr' | 'de', frame: string, f: FrameFiller) => fillersFor([f], frameSaying(language, frame)!).length === 1;
+    for (const frame of ['go-to', 'get-to']) {
+      expect(fits('pl', frame, place('Kraków', 'Krakow', 'name')), frame).toBe(false);
+      expect(fits('pl', frame, place('sklep', 'shop', 'count')), frame).toBe(true);
+    }
+    expect(fits('pl', 'im-from', place('Kraków', 'Krakow', 'name'))).toBe(true);
+    expect(fits('pl', 'how-long', place('Kraków', 'Krakow', 'name'))).toBe(true);
+    for (const language of ['es', 'fr', 'de'] as const) {
+      expect(fits(language, 'favorite', place('Berlin', 'Berlin', 'name')), language).toBe(false);
+      expect(fits(language, 'favorite', place('park', 'park', 'count')), language).toBe(true);
+    }
+  });
+
   it('keeps a Japanese motion verb out of the in-progress patterns only', () => {
     const forms = { 'te-form · plain': { text: '行って', roman: 'いって' }, 'past · plain': { text: '行った', roman: 'いった' } };
     const go: FrameFiller = { id: '1', text: '行く', roman: 'いく', meaning: 'to go', categories: ['action'], forms };
