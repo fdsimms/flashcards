@@ -5,6 +5,7 @@ import { Alert, ScrollView, useColorScheme, View } from 'react-native';
 import {
   CRAM_LANGUAGE_CHOICES, carriedText, carryOver, cramDay, hasLeftovers, learnedText, cramId, cramTag, cramNotes, cramProblem, dayChoices, lastCramLanguage, MISSED_MAX, standInName, withThemes, type Cram,
 } from '../../core/cram';
+import { addMissedLines, type MissedLine } from '../../core/cramMissed';
 import { lineWordIndex, notesForWords } from '../../core/cramLines';
 import { dayKeyOf, studyDayStart } from '../../core/day';
 import { failureText } from '../../core/failure';
@@ -23,20 +24,25 @@ import { PRACTICE_PATH } from '../tabPaths';
 import { useKeyboardScroll } from '../useKeyboardScroll';
 
 const ANY_LANGUAGE = 'Any language';
+const NO_LINES: MissedLine[] = [];
 
 /**
  * A cram's sheet. A new one asks what it's for, the day (a chip for each of the next five days, or
  * Other for the calendar), the language (the last cram's, to start), and which words it starts with
- * (the ones not used last time; the ones missed lately, unchecked to start, since they're seldom
+ * (the lines got wrong in Situations, when it's opened from there; the ones not used last time; the ones missed lately, unchecked to start, since they're seldom
  * about the topic). Next saves it, opens its page and starts planning over it: what you want to talk
  * about (CramSay), then words and phrases (CramPlanWords). Left blank, the name is a stand-in until
  * the talking point kept names it (`withThemes`). Without Read & Listen, planning starts at the words
  * and a name is needed. Editing one changes its name, day and language, how formal its talking
  * points and rehearsals are, whether new cards join it, and can delete it.
  */
-export function CramEditor({ repo, id, canSuggest, serverRegister }: {
+export function CramEditor({ repo, id, startIn, lines = NO_LINES, canSuggest, serverRegister }: {
   repo: AppRepo;
   id?: string;
+  /** The language a new cram starts in, when it's opened for one (Situations' lines); else the last cram's. */
+  startIn?: Cram['language'];
+  /** Lines got wrong in Situations, for a new cram to start with. */
+  lines?: MissedLine[];
   /** Read & Listen is on, so talking points can be written. */
   canSuggest: boolean;
   /** The register Settings holds, for the picker's Default (undefined while unknown). */
@@ -55,10 +61,11 @@ export function CramEditor({ repo, id, canSuggest, serverRegister }: {
   const [date, setDate] = useState(() => days[1].date);
   const [otherDay, setOtherDay] = useState(false);
   const [addNew, setAddNew] = useState(true);
-  const [language, setLanguage] = useState<Cram['language']>();
+  const [language, setLanguage] = useState<Cram['language']>(startIn);
   const [register, setRegister] = useState<Cram['register']>();
   const [carry, setCarry] = useState(true);
   const [learn, setLearn] = useState(true);
+  const [toGetRight, setToGetRight] = useState(true);
   const [missed, setMissed] = useState(false);
   const [busy, setBusy] = useState(false);
   // The footer's height: the scroll content is padded by it so Delete cram can scroll clear of Save.
@@ -67,7 +74,7 @@ export function CramEditor({ repo, id, canSuggest, serverRegister }: {
   /** A failure, shown as an ErrorNote; `problem` is what to fix in what was typed. */
   const [failed, setFailed] = useState<string>();
   const newId = useRef<string | undefined>(undefined);
-  const picked = useRef(false);
+  const picked = useRef(!!startIn);
 
   // An edit starts from the cram as saved; a new one in the last cram's language.
   useEffect(() => {
@@ -90,6 +97,7 @@ export function CramEditor({ repo, id, canSuggest, serverRegister }: {
     .filter((nid) => noteIds.has(nid) && !carried?.noteIds.includes(nid))
     .slice(0, MISSED_MAX);
   const languageName = language ? LANGUAGES[language].name : undefined;
+  const startLines = editing ? NO_LINES : lines;
 
   const save = async () => {
     if (busy) return;
@@ -136,7 +144,8 @@ export function CramEditor({ repo, id, canSuggest, serverRegister }: {
         ...(learned ? { lastLesson: learned } : {}),
       };
       // Lines not said last time come back as their talking points, which name a cram started with no name (`withThemes`).
-      const cram = takeCarried ? withThemes(started, carried.talks) : started;
+      const planned = takeCarried ? withThemes(started, carried.talks) : started;
+      const cram = startLines.length && toGetRight ? addMissedLines(planned, startLines).cram : planned;
       const words = [...(takeCarried ? carried.noteIds : []), ...learnedIds, ...(missed ? missedIds : [])];
       await startCram(repo, cram, words, carried && (takeCarried || learned) ? carried.from : undefined);
       capCramCards(repo).catch(() => undefined);
@@ -228,13 +237,22 @@ export function CramEditor({ repo, id, canSuggest, serverRegister }: {
           />
           <Help>{languageName ? `Only ${languageName} words show up when you add words. New ${languageName} cards join the cram.` : 'Words in every language show up when you add words. New cards join the cram only if they have no language.'}</Help>
         </Card>
-        {!editing && (carried || missedIds.length) ? (
+        {!editing && (startLines.length || carried || missedIds.length) ? (
           <View style={{ gap: space.s }}>
             <Text style={{ ...type.subhead, color: c.textSecondary }}>Start with</Text>
             <Group>
-              {carried && hasLeftovers(carried) ? (
+              {startLines.length ? (
                 <CheckboxRow
                   first
+                  label={startLines.length === 1 ? '1 line to get right' : `${startLines.length} lines to get right`}
+                  detail={startLines.map((l) => l.text).join('\n')}
+                  checked={toGetRight}
+                  onPress={() => { haptic.select(); setToGetRight(!toGetRight); }}
+                />
+              ) : null}
+              {carried && hasLeftovers(carried) ? (
+                <CheckboxRow
+                  first={!startLines.length}
                   label={carriedText(carried)}
                   detail={`From "${carried.from.name}"`}
                   checked={carry}
@@ -243,7 +261,7 @@ export function CramEditor({ repo, id, canSuggest, serverRegister }: {
               ) : null}
               {carried?.learned ? (
                 <CheckboxRow
-                  first={!hasLeftovers(carried)}
+                  first={!startLines.length && !hasLeftovers(carried)}
                   label={learnedText(carried.learned)}
                   detail={[carried.learned.words.join(', '), `From "${carried.from.name}"`].filter(Boolean).join('\n')}
                   checked={learn}
@@ -252,7 +270,7 @@ export function CramEditor({ repo, id, canSuggest, serverRegister }: {
               ) : null}
               {missedIds.length ? (
                 <CheckboxRow
-                  first={!carried}
+                  first={!startLines.length && !carried}
                   label={`${missedIds.length === 1 ? '1' : missedIds.length} ${languageName ?? ''} ${missedIds.length === 1 ? 'word' : 'words'} you missed recently`.replace(/\s+/g, ' ')}
                   detail="Answered Again in Review, most missed first"
                   checked={missed}

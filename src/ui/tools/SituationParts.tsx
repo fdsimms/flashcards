@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import { View } from 'react-native';
-import { compareTyped } from '../../core/typedCompare';
 import type { Language, SituationFeedback, SituationTurn } from '../../reader/api';
 import { keptLine } from '../../reader/corrections';
 import { needsMeaning } from '../../reader/languages';
@@ -11,9 +10,10 @@ import { WorkingLine } from '../WorkingMark';
 import { hairline, MIN_TAP, radius, smooth, space, type, useTheme } from '../theme';
 import { useSoundingButton } from '../useSoundingButton';
 import { TapSentence } from '../TapSentence';
-import { TypedDiff } from '../TypedDiff';
 import { RoundScore } from '../RoundScore';
 import { PlayDot } from '../PlayCircle';
+import { CorrectedLine } from './CorrectedLine';
+import type { CorrectedVoice } from './useCorrectedVoice';
 
 type TextLook = { fontSize: number; lineHeight: number; fontFamily?: string };
 
@@ -114,13 +114,19 @@ export function MyLine({ text, look, lang }: { text: string; look: TextLook; lan
  * Add (to the note queue, filled in there and saved in the note editor: nothing reaches the deck until
  * it's saved).
  */
-export function SituationResult({ feedback, mine, language, look, lang, added, inDeck, onAdd }: {
+export function SituationResult({ feedback, mine, language, look, lang, voice, takeOf, lesson, added, inDeck, onAdd }: {
   feedback: SituationFeedback;
   /** The owner's lines, by their index in the conversation. */
   mine: Map<number, string>;
   language: Language;
   look: TextLook;
   lang: string;
+  /** Says the corrected lines aloud. */
+  voice: CorrectedVoice;
+  /** What the owner said for a line, as recorded in the conversation (`useSituationTakes`). */
+  takeOf: (index: number) => string | undefined;
+  /** What to do with the corrected lines, under them (SituationLesson.tsx). */
+  lesson?: React.ReactNode;
   /** Words already put in the queue (or being put there), and any that failed. */
   added: Record<string, 'adding' | 'added' | 'failed'>;
   /** Whether the deck already has a word (a new card not studied yet), so it isn't offered (`useWordInDeck`). */
@@ -140,23 +146,30 @@ export function SituationResult({ feedback, mine, language, look, lang, added, i
         {feedback.lines.map((l, i) => {
           const own = mine.get(l.index) ?? '';
           const ok = l.verdict === 'right';
-          return (
-            <View key={l.index} style={{ gap: space.xs, borderTopWidth: i ? hairline : 0, borderTopColor: c.border, paddingTop: i ? space.m : 0 }}>
-              {ok ? (
-                <TapSentence language={language} english="" style={{ ...look, color: c.text }} segments={[{ text: own, marked: false }]}>
-                  <Text accessibilityLanguage={lang} style={{ ...look, color: c.text }}>{own}</Text>
-                </TapSentence>
-              ) : (
-                <TypedDiff comparison={compareTyped(l.corrected, own)} showExpected size="body" lang={lang} expectedLabel="Corrected" showLine={false} tap={{ language, english: '' }} />
-              )}
+          const about = (
+            <>
               {l.heard || l.meant ? (
                 <Text style={{ ...type.footnote, color: c.textSecondary }}>
                   {'Heard as: '}
                   {l.heard ? <Text accessibilityLanguage={lang} style={{ ...type.footnote, color: c.text }}>{l.heard}</Text> : null}
-                                    {l.heard && l.meant ? ` (“${l.meant}”)` : l.meant ? `“${l.meant}”` : ''}
+                  {l.heard && l.meant ? ` (“${l.meant}”)` : l.meant ? `“${l.meant}”` : ''}
                 </Text>
               ) : null}
               <Text style={{ ...type.footnote, color: ok ? c.countDue : c.textSecondary }}>{l.note}</Text>
+            </>
+          );
+          return (
+            <View key={l.index} style={{ gap: space.xs, borderTopWidth: i ? hairline : 0, borderTopColor: c.border, paddingTop: i ? space.m : 0 }}>
+              {ok ? (
+                <>
+                  <TapSentence language={language} english="" style={{ ...look, color: c.text }} segments={[{ text: own, marked: false }]}>
+                    <Text accessibilityLanguage={lang} style={{ ...look, color: c.text }}>{own}</Text>
+                  </TapSentence>
+                  {about}
+                </>
+              ) : (
+                <CorrectedLine line={l} own={own} language={language} take={takeOf(l.index)} voice={voice}>{about}</CorrectedLine>
+              )}
             </View>
           );
         })}
@@ -166,6 +179,7 @@ export function SituationResult({ feedback, mine, language, look, lang, added, i
         {feedback.kept ? (
           <Text style={{ ...type.footnote, color: c.textSecondary, borderTopWidth: hairline, borderTopColor: c.border, paddingTop: space.m }}>{keptLine(feedback.kept)}</Text>
         ) : null}
+        {lesson}
       </View>
       {feedback.words.length ? (
         <View style={{ gap: space.s, borderTopWidth: hairline, borderTopColor: c.border, paddingTop: space.m }}>

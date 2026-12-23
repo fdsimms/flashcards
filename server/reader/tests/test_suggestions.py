@@ -31,4 +31,20 @@ def test_taken_names_are_left_out_ignoring_case() -> None:
 
 def test_idea_names_are_unique_and_each_has_words() -> None:
     assert len({i.name.casefold() for i in IDEAS}) == len(IDEAS)
+    assert len({(i.elsewhere or i.name).casefold() for i in IDEAS}) == len(IDEAS)
     assert all(len(i.words) >= 4 for i in IDEAS)
+
+
+def test_what_only_thailand_has_is_named_otherwise_in_other_languages() -> None:
+    thai = {s.name for s in suggest(LEXICON, set())}
+    polish = {s.name for s in suggest(LEXICON, set(), "pl")}
+    assert "Taking the BTS" in thai and "Taking the metro" not in thai
+    assert "Taking the metro" in polish and "Taking the BTS" not in polish
+    taken = {s.name for s in suggest(LEXICON, {"taking the metro"}, "pl")}
+    assert len(taken) == len(IDEAS) - 1 and "Taking the metro" not in taken
+
+
+def test_scenes_for_a_trip_are_marked() -> None:
+    trip = {s.name: s.trip for s in suggest(LEXICON, set())}
+    assert trip["Checking into a hotel"] and trip["Taking the BTS"]
+    assert not trip["Talking about family"]

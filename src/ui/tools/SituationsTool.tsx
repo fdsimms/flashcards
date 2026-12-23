@@ -3,14 +3,16 @@ import { ScrollView } from 'react-native';
 import type { SituationFeedback, SituationFocus } from '../../reader/api';
 import { useApp } from '../AppContext';
 import type { RegisterLevel } from '../../reader/registerLevel';
-import { rehearsalOf, startChat, startFriendChat, withEarlier, type Chat, type Partner } from '../../reader/situations';
+import { rehearsalOf, startAgain, startChat, startFriendChat, withEarlier, type Chat, type Partner } from '../../reader/situations';
 import type { Language } from '../../reader/api';
+import { pastOf } from '../../reader/sceneHistory';
 import { memorySent } from '../../reader/justTalk';
 import { loadMemory } from '../../reader/justTalkStorage';
 import { Screen } from '../kit';
 import { space, readable } from '../theme';
 import type { ToolScreenProps } from './index';
 import { NeedsReadAndListen } from './NeedsReadAndListen';
+import { keepScene } from './keepScene';
 import { useEarlier } from './SituationEarlier';
 import { SituationRehearse } from './SituationRehearse';
 import { useToolLanguage } from './ToolScreen';
@@ -18,9 +20,9 @@ import { PickScene } from './SituationsPickScene';
 import { Talk } from './SituationsTalk';
 
 /**
- * Situations (server/reader situations.py), as Review's card (PracticeCard.tsx): a scene on a card, Another for the next
- * and Start (or type one of your own), then the conversation is the card, with Hold to talk or a field under it, and
- * How it went is a card with a ring for the lines right. Pick a scene or type one, then talk it through with Claude,
+ * Situations (server/reader situations.py): the scenes in a list, the ones done first (SituationsPickScene.tsx), or
+ * one of your own, each with a card to start it from; then the conversation is the card, with Hold to talk or a field
+ * under it, and How it went is a card with a ring for the lines right. Pick a scene, then talk it through with Claude,
  * who plays the other person from the deck's words, each of their lines spoken by the phone's voice (or
  * by an Azure voice, a setting in Read & Listen's). Finish
  * asks for feedback on each of the owner's lines and words worth adding. The conversation lives here and
@@ -87,13 +89,14 @@ export function SituationsTool({ tool, repo, readerApi, params, onClose }: ToolS
     return (
       <PickScene
         tool={tool}
+        repo={repo}
         api={readerApi}
         language={language}
         onLanguage={setLanguage}
         heardOnly={heardOnly}
         onHeardOnly={setHeardOnly}
         focus={focus}
-        onStart={(scene, hands) => { setFeedback(null); setHandsFree(hands); setChat(withEarlier(startChat(language, scene, focus), earlier)); }}
+        onStart={(scene, hands, past) => { setFeedback(null); setHandsFree(hands); setChat(withEarlier(past ? startAgain(past, { focus }) : startChat(language, scene, focus), earlier)); }}
         earlier={earlier}
         onJustTalk={focus ? undefined : (hands) => void callFriend(language, hands)}
       />
@@ -110,8 +113,14 @@ export function SituationsTool({ tool, repo, readerApi, params, onClose }: ToolS
       handsFree={handsFree}
       feedback={feedback}
       // The feedback kept and settled corrections: the next conversation brings back what's left.
-      onFeedback={(f) => { setFeedback(f); if (f) reload(); }}
-      onAgain={() => { if (chat.friend) { void callFriend(chat.language, handsFree); return; } setFeedback(null); setChat(withEarlier(startChat(chat.language, chat.scene, chat.focus, chat.words, chat.register, chat.partner, chat.prepared), earlier)); }}
+      onFeedback={(f) => { setFeedback(f); if (f) { reload(); void keepScene(chat, f); } }}
+      onAgain={() => {
+        if (chat.friend) { void callFriend(chat.language, handsFree); return; }
+        // A scene is played again with the same person and one thing different; a rehearsal with the person it's for has no part to keep.
+        const past = feedback && chat.partner !== 'tutor' ? pastOf(chat, feedback, Date.now()) : null;
+        setFeedback(null);
+        setChat(withEarlier(past ? startAgain(past, chat) : startChat(chat.language, chat.scene, chat.focus, chat.words, chat.register, chat.partner, chat.prepared), earlier));
+      }}
       onDone={onClose}
     />
   );

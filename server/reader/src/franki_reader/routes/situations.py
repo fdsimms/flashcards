@@ -43,6 +43,27 @@ class SituationFocus(BaseModel):
     lead: str = Field(default="", max_length=160)
 
 
+Changed = Annotated[str, StringConstraints(max_length=situations.MAX_CHANGED)]
+
+
+class SituationAgain(BaseModel):
+    """A scene done again with the same person (its `roles`, sent from the first turn)."""
+
+    # How it went last time, read on the first turn only.
+    last: list[SituationLine] = Field(default_factory=list, max_length=situations.MAX_LINES)
+    # What was different the times before, so it isn't used again.
+    before: list[Changed] = Field(default_factory=list, max_length=situations.MAX_BEFORE)
+    # What is different this time: the first turn's answer says, and every turn after sends it back.
+    changed: Changed = ""
+
+    def model(self) -> situations.Again:
+        return situations.Again(
+            tuple(situations.Line(ln.speaker, " ".join(ln.text.split())) for ln in self.last),
+            tuple(b for b in (" ".join(b.split()) for b in self.before) if b),
+            " ".join(self.changed.split()),
+        )
+
+
 class SituationIn(BaseModel):
     language: Code
     scene: str = Field(min_length=1, max_length=200)
@@ -80,6 +101,9 @@ class SituationIn(BaseModel):
     # Speaking about yourself (speaker.py): the learner's own forms, in every language. Left out,
     # not chosen yet, and an older app sends only `particle`.
     speaker: Speaker | None = None
+    # The scene is one done before, with the same person and one thing different. Ignored for a
+    # friend or a rehearsal with the person the learner is talking with, which have no scene to change.
+    again: SituationAgain | None = None
 
     def conversation(self, default: Register) -> situations.Conversation:
         roles = situations.Roles(**self.roles.model_dump()) if self.roles else None
@@ -120,7 +144,18 @@ class SituationIn(BaseModel):
             friend,
             tuple(m for m in memory if m),
             friend and self.remember,
+            again=self.again.model() if self.again and self.partner is None else None,
         )
+
+
+class SceneOut(BaseModel):
+    name: str
+    # Comes up on a trip there, rather than in everyday life at home.
+    trip: bool
+
+
+class ScenesOut(BaseModel):
+    scenes: list[SceneOut]
 
 
 class CorrectionOut(BaseModel):
@@ -155,8 +190,17 @@ def router(ctx: AppContext) -> APIRouter:
 
     @routes.get("/api/situations/scenes", dependencies=authed)
     async def situation_scenes(language: Code) -> list[str]:
+        """The scenes by name, for an app older than `scene-list`."""
         _, lexicon = engine.snapshot(language)
         return [s.name for s in suggest(lexicon, set(), language)]
+
+    @routes.get("/api/situations/scene-list", dependencies=authed, response_model=ScenesOut)
+    async def situation_scene_list(language: Code) -> ScenesOut:
+        """Every scene to pick from, best fit to the deck first (Thai), each marked if it's a trip's."""
+        _, lexicon = engine.snapshot(language)
+        return ScenesOut(
+            scenes=[SceneOut(name=s.name, trip=s.trip) for s in suggest(lexicon, set(), language)]
+        )
 
     async def speak_clip(
         language: Code, gender: str, line: str, slow: bool = False
@@ -197,6 +241,8 @@ def router(ctx: AppContext) -> APIRouter:
             raise HTTPException(422, "A conversation under way needs its `roles`.")
         if conversation.friend and conversation.roles is None:
             raise HTTPException(422, "Just talk needs its `roles`: the friend's name and gender.")
+        if conversation.again is not None and conversation.roles is None:
+            raise HTTPException(422, "A scene done again needs its `roles`: the same person.")
         if conversation.lines and conversation.lines[-1].speaker != "you":
             raise HTTPException(422, "It's the learner's turn: the last line should be theirs.")
         language = body.language
@@ -232,6 +278,8 @@ def router(ctx: AppContext) -> APIRouter:
         }
         if "roles" in line:
             out["roles"] = line["roles"]
+        if conversation.again is not None and not conversation.lines and "changed" in line:
+            out["changed"] = line["changed"]
         return out
 
     @routes.post("/api/situations/feedback", dependencies=authed)

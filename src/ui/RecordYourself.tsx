@@ -43,6 +43,8 @@ export function RecordMicButton({ rec, label }: { rec: SelfRecording; label: str
   );
 }
 
+const RECORDING = { short: 'Recording', spoken: 'the recording' };
+
 /** Whether Record yourself is in its starting state: no take made and none being made. */
 export function idleRecording(rec: SelfRecording): boolean {
   return !rec.recording && !rec.hasTake;
@@ -52,13 +54,15 @@ export function idleRecording(rec: SelfRecording): boolean {
  * Record yourself's buttons (useSelfRecording): a Record chip, then Stop with the time while a
  * take is made, then one capsule: Yours to play the take, Compare to play the card's or line's
  * recording and then the take (when there is a recording), and a mic to make a new one. `size` matches the
- * chips beside them: the review card's Play, or the reader player's Repeat line.
+ * chips beside them: the review card's Play, or the reader player's Repeat line. `original` names what
+ * Compare plays first, where it isn't a recording.
  */
-export function RecordYourself({ rec, label, size }: {
+export function RecordYourself({ rec, label, size, original = RECORDING }: {
   rec: SelfRecording;
   /** The Record chip's label: "Record", "Record line 2". */
   label: string;
   size: 'card' | 'player';
+  original?: { /** On Compare while it plays. */ short: string; /** For VoiceOver: "Plays ..., then yours." */ spoken: string };
 }) {
   const c = useTheme();
   const card = size === 'card';
@@ -86,7 +90,7 @@ export function RecordYourself({ rec, label, size }: {
       paddingHorizontal: card ? space.l : space.m, backgroundColor: active ? c.accentFill : undefined,
     });
     const divider = <View style={{ width: hairline, alignSelf: 'stretch', marginVertical: space.s, backgroundColor: c.border }} />;
-    const compareText = rec.playing === 'compare-original' ? 'Recording' : rec.playing === 'compare-take' ? 'Yours' : 'Compare';
+    const compareText = rec.playing === 'compare-original' ? original.short : rec.playing === 'compare-take' ? 'Yours' : 'Compare';
     return (
       <View style={{ flexDirection: 'row', alignItems: 'center', borderRadius: radius.pill, backgroundColor: c.fill, overflow: 'hidden' }}>
         <Tappable onPress={rec.playTake} accessibilityRole="button" accessibilityLabel={alone ? 'Stop your recording' : 'Play your recording'} scaleTo={0.96} style={seg(alone)}>
@@ -100,7 +104,7 @@ export function RecordYourself({ rec, label, size }: {
               onPress={rec.compare}
               accessibilityRole="button"
               accessibilityLabel={comparing ? 'Stop comparing' : 'Compare'}
-              accessibilityHint={comparing ? undefined : 'Plays the recording, then yours.'}
+              accessibilityHint={comparing ? undefined : `Plays ${original.spoken}, then yours.`}
               scaleTo={0.96}
               style={seg(comparing)}
             >
@@ -123,7 +127,7 @@ export function RecordYourself({ rec, label, size }: {
     );
   }
   return (
-    <Tappable onPress={rec.start} accessibilityRole="button" accessibilityLabel={`${label}. Records your voice to play back next to the recording.`} scaleTo={0.94} style={{ ...chip, backgroundColor: c.fill }}>
+    <Tappable onPress={rec.start} accessibilityRole="button" accessibilityLabel={`${label}. Records your voice to play back next to ${original.spoken}.`} scaleTo={0.94} style={{ ...chip, backgroundColor: c.fill }}>
       <Icon name="mic.fill" size={iconSize} color={c.textSecondary} weight="semibold" />
       <Text style={{ ...text, color: c.textSecondary }}>{label}</Text>
     </Tappable>

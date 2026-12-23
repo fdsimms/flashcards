@@ -295,7 +295,8 @@ def register(server: MCPServer, cm: CollectionManager) -> None:
     async def get_cram(cram: str) -> dict[str, Any]:
         """One cram in full, by its id or name: its words (the notes with its tag, entry and meaning), its talking points (each with what the
         learner will `say`, the questions the other person may ask with an answer ready, and the questions to ask them, those asked in the lesson
-        marked), its questions to ask about the language, its phrases (a sentence frame's marked with the frame), cards being written for it, words
+        marked), its questions to ask about the language, its phrases (a sentence frame's marked with the frame; one with `youSaid` is a line the learner
+        got wrong in Situations: `text` is it said right, `youSaid` what they said), cards being written for it, words
         jotted down in the lesson, the lines checked off as said there (`lines_said`) and its notes (`lesson_notes`), what the learner said they
         want to talk about (`said`), what was picked up at the lesson before and brought in when it was started (`from_last_lesson`:
         the words jotted there and its notes; build on it) and practice so far. Where the language's words change with who is speaking

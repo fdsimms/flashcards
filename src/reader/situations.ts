@@ -37,6 +37,8 @@ export interface Chat {
   earlier?: Correction[];
   /** Just talk (justTalk.ts): the other person is the language's friend, with no scene, and these are the things they remember. */
   friend?: { memory: string[]; remember: boolean };
+  /** A scene done before (sceneHistory.ts), with the same person: how it went last time, what was different the times before, and what is this time, which the first turn says. Never shown: it's for the owner to find out. */
+  again?: { last: SituationLine[]; before: string[]; changed?: string };
 }
 
 /**
@@ -55,18 +57,24 @@ export function startFriendChat(language: Chat['language'], memory: string[], re
   return { language, scene: friendScene(language), roles: friendRoles(language), lines: [], done: false, friend: { memory, remember } };
 }
 
+/** A scene done again with the person it was last done with, who is in the same place with one thing different. */
+export function startAgain(past: { language: Chat['language']; scene: string; roles: SituationRoles; last: SituationLine[]; before: string[] }, like?: Pick<Chat, 'focus' | 'words' | 'register'>): Chat {
+  return { ...startChat(past.language, past.scene, like?.focus, like?.words, like?.register), roles: past.roles, again: { last: past.last, before: past.before } };
+}
+
 /** The chat with the corrections shown before it, which it gives a chance to say right. */
 export const withEarlier = (chat: Chat, earlier: readonly Correction[]): Chat => (earlier.length ? { ...chat, earlier: [...earlier] } : chat);
 
 /** What goes to the server: the scene, the parts, and every line as text. Thai also sends the learner's polite ending, so their own lines are judged as a man's or a woman's. */
 export function conversationOf(chat: Chat, particle?: Particle): SituationConversation {
   const lines: SituationLine[] = chat.lines.map((l) => (l.speaker === 'them' ? { speaker: 'them', text: l.turn.line, ...(l.turn.repeat ? { repeat: true } : {}) } : { speaker: 'you', text: l.text }));
-  return { language: chat.language, scene: chat.scene, roles: chat.roles, lines, ...(chat.focus ? { focus: chat.focus } : {}), ...(chat.words?.length ? { words: chat.words } : {}), ...(chat.earlier?.length ? { earlier: chat.earlier.map((c) => c.id) } : {}), ...registerChoice(chat.register), ...(chat.partner === 'tutor' ? { partner: 'tutor' as const } : {}), ...(chat.partner === 'tutor' && chat.prepared?.length ? { prepared: chat.prepared } : {}), ...(chat.language === 'th' && particle ? { particle } : {}), ...(chat.friend ? { partner: 'friend' as const, remember: chat.friend.remember, ...(chat.friend.memory.length ? { memory: chat.friend.memory } : {}) } : {}) };
+  return { language: chat.language, scene: chat.scene, roles: chat.roles, lines, ...(chat.focus ? { focus: chat.focus } : {}), ...(chat.words?.length ? { words: chat.words } : {}), ...(chat.earlier?.length ? { earlier: chat.earlier.map((c) => c.id) } : {}), ...registerChoice(chat.register), ...(chat.partner === 'tutor' ? { partner: 'tutor' as const } : {}), ...(chat.partner === 'tutor' && chat.prepared?.length ? { prepared: chat.prepared } : {}), ...(chat.language === 'th' && particle ? { particle } : {}), ...(chat.again ? { again: { last: chat.lines.length ? [] : chat.again.last, before: chat.lines.length ? [] : chat.again.before, changed: chat.again.changed ?? '' } } : {}), ...(chat.friend ? { partner: 'friend' as const, remember: chat.friend.remember, ...(chat.friend.memory.length ? { memory: chat.friend.memory } : {}) } : {}) };
 }
 
-/** The chat with their line added: the parts from a first turn, and whether it ended the scene. */
+/** The chat with their line added: the parts from a first turn, what is different in a scene done again, and whether it ended the scene. */
 export function withTheirs(chat: Chat, turn: SituationTurn): Chat {
-  return { ...chat, roles: chat.roles ?? turn.roles ?? null, lines: [...chat.lines, { speaker: 'them', turn }], done: turn.done };
+  const again = chat.again && turn.changed ? { again: { ...chat.again, changed: turn.changed } } : {};
+  return { ...chat, ...again, roles: chat.roles ?? turn.roles ?? null, lines: [...chat.lines, { speaker: 'them', turn }], done: turn.done };
 }
 
 /** The chat with the owner's line added, its spacing tidied. */

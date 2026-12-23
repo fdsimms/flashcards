@@ -18,6 +18,8 @@ import { cramsNow, finishCram, saveCram, useCollection, useCrams } from '../useC
 import { usePhoneSpeech } from '../usePhoneSpeech';
 import { useWordAudio } from '../useWordAudio';
 import { phraseIsUsed, withPhraseUsed } from '../../core/cramPhrases';
+import { phrasesByKind } from '../../core/cramMissed';
+import { LessonMissed } from './LessonMissed';
 import type { Repo } from '../../db/repo';
 import { TalkLine } from './TalkLine';
 import { useCardGlossing } from '../useCardGlossing';
@@ -26,8 +28,8 @@ import { talkSizeMenu, useTalkSize } from './talkSize';
 import { useTextFont } from '../textMenu';
 
 /**
- * Lesson mode, during the day itself (a lesson, a trip, a talk with a friend), on one screen: the talking
- * points first (one open at a time, the first to begin with), each with what you'll say, the questions
+ * Lesson mode, during the day itself (a lesson, a trip, a talk with a friend), on one screen: the lines got
+ * wrong in Situations first, to say right (LessonMissed); then the talking points (one open at a time, the first to begin with), each with what you'll say, the questions
  * the other person may ask with your answer, and the questions you ask, each line checked off as it's said
  * (`withLineSaid`, the marks the MCP's take_lesson_notes makes too); then the questions about the language,
  * checked off too; then the phrases, checked off as they're used. A cram with no talking points has its
@@ -66,7 +68,7 @@ export function CramLesson({ repo, id, onDone }: { repo: NoteStore; id: string; 
   const inLanguage = language ? talkTextStyle(LANGUAGES[language], size, 1) : undefined;
   const captured = cram.captured ?? [];
   const talks = cram.themes ?? [];
-  const phrases = cram.phrases ?? [];
+  const { missed, others: phrases } = phrasesByKind(cram);
   const opened = openTalk === undefined ? talks[0]?.title : openTalk;
   const say = (text: string) => { if (language) phone.sayLine(text, LANGUAGES[language].speech, false); };
   const overline = { ...type.footnote, color: c.textSecondary, fontWeight: '600' as const };
@@ -141,6 +143,7 @@ export function CramLesson({ repo, id, onDone }: { repo: NoteStore; id: string; 
     >
       <ScrollView contentInsetAdjustmentBehavior="automatic" keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive" contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingBottom: space.xl, gap: space.m }}>
         <Text style={{ ...type.headline, color: c.text }}>{cram.name}</Text>
+        {missed.length ? <LessonMissed cram={cram} lines={missed} labelSize={inLanguage} onSaid={(text, on) => { haptic.select(); keep((now) => withPhraseUsed(now, text, on), "Couldn't save that check mark."); }} /> : null}
         {talks.map((talk) => (
           <LessonTalk
             key={talk.title}

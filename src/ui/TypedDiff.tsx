@@ -35,7 +35,7 @@ export function Parts({ parts, style, typed, lang }: { parts: DiffPart[]; style:
  * `showExpected` adds the expected text with what was missed picked out; Review leaves it off when
  * the card itself already shows the word.
  */
-export function TypedDiff({ comparison, showExpected, size = 'title', lang, expectedLabel = 'Expected', typedLabel = 'Yours', showLine = true, tap }: {
+export function TypedDiff({ comparison, showExpected, size = 'title', lang, expectedLabel = 'Expected', typedLabel = 'Yours', showLine = true, tap, expectedAction }: {
   comparison: TypedComparison;
   showExpected: boolean;
   /** The heading over what was typed: "Yours", or "You said" when it was spoken. */
@@ -50,6 +50,8 @@ export function TypedDiff({ comparison, showExpected, size = 'title', lang, expe
   lang?: string;
   /** The expected text is a practice sentence whose words can be tapped (TapSentence). */
   tap?: { language: GlossLanguage; english: string };
+  /** A round button beside the expected text (a corrected line's play button). */
+  expectedAction?: React.ReactNode;
 }) {
   const c = useTheme();
   const font = useFont();
@@ -78,7 +80,12 @@ export function TypedDiff({ comparison, showExpected, size = 'title', lang, expe
         // Follows what was typed, so the eye goes from the mistake to the fix.
         <Reveal rise={4} delay={220} style={{ gap: space.xs }}>
           <Text style={label}>{expectedLabel}</Text>
-          {expected}
+          {expectedAction ? (
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.m }}>
+              <View style={{ flex: 1 }}>{expected}</View>
+              {expectedAction}
+            </View>
+          ) : expected}
         </Reveal>
       ) : null}
       {showLine ? <Reveal rise={0} delay={400}><Text style={{ ...type.footnote, color: comparison.exact || comparison.sameWords ? c.goodInk : c.textSecondary }}>{comparisonLine(comparison)}</Text></Reveal> : null}
