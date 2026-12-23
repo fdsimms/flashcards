@@ -344,6 +344,20 @@ describe('when a grammar card starts and what it sets aside', () => {
     expect(releasable([drill, lesson({ missing: ['1 more action words'] })])).toEqual(['d']);
   });
 
+  it('keeps a sentence that asks for a case waiting for the lesson on it, unless the course teaches the sentence first', () => {
+    const pl = (id: string, stepId: string, over: Partial<Parameters<typeof releasable>[0][number]> = {}) => ({ ...state(id, stepId, over), language: 'pl' as const });
+    const genitive = (over: Partial<Parameters<typeof releasable>[0][number]>) => pl('g', 'grammar-pl.genitive', { missing: ['2 more thing words'], coming: true, ...over });
+    // "Boję się psa": a genitive.
+    const afraid = pl('f', 'frames-pl-afraid-of');
+    expect(releasable([afraid, genitive({})])).toEqual([]);
+    expect(releasable([afraid, genitive({ suspended: false, fresh: false })])).toEqual(['f']);
+    expect(releasable([afraid, genitive({ setAside: 'stopped' })])).toEqual(['f']);
+    expect(releasable([afraid])).toEqual(['f']);
+    // "Dziękuję za kawę" is Unit 1's, two units before the accusative; "Can I?" asks for no case at all.
+    const accusative = pl('a', 'grammar-pl.accusative', { missing: ['2 more thing words'], coming: true });
+    expect(releasable([pl('t', 'frames-pl-thanks-for-the'), pl('c', 'frames-pl-can'), accusative])).toEqual(['t', 'c']);
+  });
+
   it('holds a running card back when its words drop too low', () => {
     expect(holdable([state('a', 'grammar-ja.tai', { suspended: false, missing: ['3 more action or task words'] })])).toEqual(['a']);
     expect(holdable([state('a', 'grammar-ja.tai', { suspended: false })])).toEqual([]);
@@ -385,6 +399,17 @@ describe('where grammar cards show on Skill cards', () => {
       { title: 'Polite ます form', detail: 'Next in 3 days', meter: 90, locked: false },
       { title: 'Past tense', detail: 'Starts once you know the grammar before it well', locked: true },
     ]);
+  });
+
+  it('says which lesson a typed drill or a sentence waits for', () => {
+    const polish = (step: string, over: Partial<SkillCardInfo> = {}): SkillCardInfo => ({ ...info(step, over), tags: ['skill', `skill::drill::${step}`, 'skill::lang::pl'] });
+    const waiting = { suspended: true, started: false };
+    const rows = (lesson: Partial<SkillCardInfo>) => {
+      const cards = [polish('case-pl-accusative', waiting), polish('frames-pl-visit', waiting), polish('grammar-pl.accusative', lesson)];
+      return [...skillSections(cards).flatMap((s) => s.rows), ...frameSections('pl', cards).flatMap((s) => s.rows)].filter((r) => r.detail.startsWith('Starts once you have seen the lesson'));
+    };
+    expect(rows(waiting).map((r) => r.detail)).toEqual(Array(2).fill('Starts once you have seen the lesson “Accusative”'));
+    expect(rows({ started: true })).toEqual([]);
   });
 
   it("shows a frame's old card as practiced in its point, and leaves out a point's frames that never had one", () => {

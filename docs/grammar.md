@@ -114,8 +114,9 @@ never made up on the fly, and it decides only what comes next:
   needs few words, before the accusative it changes. Points of one unit don't hold each other. For the same reason the
   words brought forward are one unit's at a time (`slotWordsWanted`).
 - **A typed case or tense drill starts once its lesson has been answered**, where the deck has that lesson's card
-  (`lessonStepId`; `LESSON_NAMES` holds the points named otherwise), and says a verb's person in English as well
-  (`personLabel`).
+  (`lessonBefore`; `LESSON_NAMES` holds the points named otherwise), **and so does a sentence that puts its word in one**
+  ("I'm afraid of ___", a genitive), unless the course teaches the sentence first, as a phrase. A drill says a verb's
+  person in English as well (`personLabel`).
 - **Read & Listen's grammar follows the grammar cards** (store.py's `from_cards`;
   docs/read-and-listen/architecture.md, "A course language follows its grammar cards"): a point
   whose card has settled (FSRS stability of a week or more and recall still at 80% or better) is Know

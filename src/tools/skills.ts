@@ -1167,6 +1167,20 @@ export interface SkillCardState {
 export const FRAMES_AT_ONCE = 2;
 
 /**
+ * The grammar card a card waits for because it teaches the case or tense asked: a typed drill's own, or the one a
+ * sentence puts its word in ("Boję się ___" asks for a genitive). Not for a sentence the language's course teaches before
+ * that lesson, as a phrase ("Thank you for the ___" in Polish's first unit).
+ */
+function lessonBefore(step: DrillStep, language: Language): string | undefined {
+  if (isFormStep(step)) return lessonStepId(step.language, step.tense);
+  const form = step.group === 'frames' ? frameSaying(language, (step as FramesStep).frame)?.pattern.form : undefined;
+  const lesson = form && lessonStepId(language, form.split(' · ')[0]);
+  if (!lesson) return undefined;
+  const [unit, taught] = [courseUnitOf(language, step.id), courseUnitOf(language, lesson)];
+  return unit !== undefined && taught !== undefined && unit < taught ? undefined : lesson;
+}
+
+/**
  * The suspended cards to release: a step whose step before, in the same language, has settled, or a
  * first step that waits only for words; either one only once the deck knows the words it needs.
  */
@@ -1179,11 +1193,9 @@ export function releasable(cards: readonly SkillCardState[]): string[] {
     if (!c.suspended || c.paused || c.setAside || c.missing?.length) return false;
     const step = drillStep(c.stepId);
     if (!step) return false;
-    // A typed case or tense drill waits for the lesson that explains it, where the deck has that lesson's card.
-    if (isFormStep(step)) {
-      const lesson = lessonStepId(step.language, step.tense);
-      if (lesson && cards.some((o) => o.language === c.language && o.stepId === lesson && !o.paused && ahead(o))) return false;
-    }
+    // A typed case or tense drill, or a sentence that asks for one, waits for the lesson that explains it, where the deck has that lesson's card.
+    const lesson = lessonBefore(step, c.language);
+    if (lesson && cards.some((o) => o.language === c.language && o.stepId === lesson && !o.paused && ahead(o))) return false;
     if (step.after) return settled.has(`${c.language}|${step.after}`);
     // A grammar point starts once every point before it in the language has been answered at least once (`fresh` false, so it is being learned or settled), or can't start for want of words (so one stuck point doesn't hold the rest).
     // A later unit's point also waits for one whose words are still being learned (`coming`). A point with one pattern needs four words where one with four needs three, so passing over those taught the Polish negative of Unit 4 first of all, before the accusative of Unit 3 it changes. Points of one unit don't hold each other, or a unit's first lesson could wait on its hardest words.
@@ -1345,11 +1357,12 @@ function stepRow(step: DrillStep, cards: readonly SkillCardInfo[]): SkillRow | u
   }
   if (aside === 'stopped') return { title: step.title, detail: 'Stopped', locked: false, ...(card.noteId ? { action: { kind: 'start' as const, noteId: card.noteId } } : {}) };
   if (card.suspended && card.missing?.length) return { title: step.title, detail: `Starts once you know ${card.missing.join(', ')} well`, locked: true };
+  const language = drillOfTags(card.tags)?.language;
+  const lesson = card.suspended && language ? lessonBefore(step, language) : undefined;
+  const taught = lesson && cards.find((c) => c.tags.includes(`${SKILL_DRILL_TAG}${lesson}`));
+  if (taught && !taught.started && !setAsideOf(taught.tags)) return { title: step.title, detail: `Starts once you have seen the lesson “${drillStep(lesson)?.title}”`, locked: true };
   // A frames card with enough words waits only for its turn: a couple start at a time (`FRAMES_AT_ONCE`).
   if (card.suspended && step.group === 'frames') return { title: step.title, detail: 'Starts once you have reviewed the frames before it', locked: true };
-  const lesson = isFormStep(step) ? lessonStepId(step.language, step.tense) : undefined;
-  const taught = lesson && cards.find((c) => c.tags.includes(`${SKILL_DRILL_TAG}${lesson}`));
-  if (card.suspended && taught && !taught.started && !setAsideOf(taught.tags)) return { title: step.title, detail: `Starts once you have seen the lesson “${drillStep(lesson)?.title}”`, locked: true };
   if (card.suspended && step.group === 'tenses' && step.after) return { title: step.title, detail: `Starts once you know the ${(drillStep(step.after) as TenseStep | undefined)?.tense ?? 'tense before it'} well`, locked: true };
   if (card.suspended && step.group === 'declension' && step.after) return { title: step.title, detail: `Starts once you know the ${(drillStep(step.after) as CaseStep | undefined)?.tense ?? 'case before it'} well`, locked: true };
   if (card.suspended && step.group === 'grammar') return { title: step.title, detail: 'Starts once you know the grammar before it well', locked: true };
