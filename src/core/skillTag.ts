@@ -34,6 +34,9 @@ export function skillCardIds(notes: Iterable<Pick<Note, 'id' | 'tags'>>, cards: 
 export const SKILL_DRILL_TAG = `${SKILL_TAG}::drill::`;
 
 /** A drill card: a skill card whose drill asks fresh questions each time (src/tools/skills.ts), not one fixed fact like a consonant's class. */
+/** A skill note whose sentences the learner hasn't checked yet (takesCards.ts): it stays suspended, a resume included, until they have. */
+export const SKILL_UNCHECKED_TAG = `${SKILL_TAG}::unchecked`;
+
 export const isDrillNote = (note: Pick<Note, 'tags'>): boolean => isSkillNote(note) && note.tags.some((t) => t.startsWith(SKILL_DRILL_TAG));
 
 /** What a grammar point's step id starts with (`grammar-ja.tai`, src/tools/grammarCards.ts). */

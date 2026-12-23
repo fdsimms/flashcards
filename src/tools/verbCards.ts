@@ -2,7 +2,8 @@ import type { Language } from '../reader/api';
 import { isInDeck, isTierDeck } from '../core/deckTree';
 import { studyDayKey } from '../core/day';
 import { weakForms, type PracticeRecord } from '../core/forms';
-import { SKILL_LEARNED_TAG, SKILL_TAG, setAsideOf } from '../core/skillTag';
+import { SKILL_LEARNED_TAG, SKILL_TAG, SKILL_UNCHECKED_TAG, setAsideOf } from '../core/skillTag';
+import { takesCardOf } from './takesCards';
 import type { Card, Note, ReviewLogEntry } from '../core/types';
 import { drillFront, drillBack, drillOfTags, esc, GROUP_TITLES, isFormStep, type DrillStep, type SkillGroup } from './skills';
 import { CASE_LADDERS } from './caseCards';
@@ -190,8 +191,8 @@ export const isFirstTier = (deck: string): boolean => isTierDeck(deck) && deck.s
 export interface VerbCardState {
   id: string;
   language: Language;
-  /** Verb and noun cards each have a day's allowance of their own. */
-  kind?: WordCardKind;
+  /** Verb, noun and takes cards each have a day's allowance of their own. */
+  kind?: WordCardKind | 'takes';
   suspended: boolean;
   /** Never answered (a new card). */
   fresh: boolean;
@@ -316,6 +317,15 @@ export function planVerbCards(input: VerbCardInput): VerbCardPlan {
   const plan: VerbCardPlan = { add: [], release: [], learned: [], refresh: [] };
 
   const states: VerbCardState[] = [];
+  // Takes cards (takesCards.ts) the learner has checked are released the same way, a couple a day.
+  for (const note of notes.values()) {
+    const takes = takesCardOf(note.tags);
+    if (!takes || note.tags.includes(SKILL_UNCHECKED_TAG)) continue;
+    const settings = input.settingsOf(languageDeckOf(note.deck));
+    for (const c of cardsOf.get(note.id) ?? []) {
+      states.push({ id: c.id, language: takes.language, kind: 'takes', suspended: c.suspended, fresh: c.sched.state === 0, startedToday: startedToday(c, now, H), setAside: !!setAsideOf(note.tags), paused: !settings.on, order: Number(note.id) || 0 });
+    }
+  }
   for (const { note, wordNoteId, language, kind } of wordNotes) {
     const settings = input.settingsOf(languageDeckOf(note.deck));
     const aside = !!setAsideOf(note.tags);

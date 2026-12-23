@@ -3,6 +3,10 @@
  "wordNoteType": "Omnilanguage",
  "tag": "skill",
  "subdeck": "Skills",
+ "takesCard": {
+  "front": "<div><b>{language} · What your words take: {entry}</b></div><div>Say the sentence in the language, using what the word takes.</div>",
+  "back": "<ol></ol><div>Rate how it went. In Franki this card is a short drill.</div>"
+ },
  "laterSteps": [
   "time-hours",
   "time-quarters",
@@ -591,7 +595,8 @@
  "setAsideTags": [
   "skill::stopped",
   "skill::covered",
-  "skill::learned"
+  "skill::learned",
+  "skill::unchecked"
  ],
  "deckKeys": [
   [
