@@ -1,7 +1,7 @@
 import React from 'react';
 import { Alert, ScrollView, View } from 'react-native';
 import { downloadBytes, isAvailable, languageFontChoices, sizeText } from '../core/fontDownloads';
-import { APP_FONT_OPTIONS, FONT_GROUPS, fontOption, languageChoice, togglePoolFont, withLanguageFont, type AppFont, type FontSettings } from '../core/fonts';
+import { APP_FONT_OPTIONS, ENGLISH_FONT_LANGUAGES, FONT_GROUPS, englishChoice, fontOption, languageChoice, togglePoolFont, withEnglishFont, withLanguageFont, type AppFont, type FontSettings } from '../core/fonts';
 import { LANGUAGE_ORDER, LANGUAGES } from '../reader/languages';
 import { failureText } from '../core/failure';
 import { useFontSettings } from './AppFont';
@@ -11,6 +11,11 @@ import { space, readable } from './theme';
 
 /** What a language set to follow the app's font is called in its picker. */
 const APP_FONT_LABEL = 'App font';
+
+/** What a language's English is called in its picker when it has no font of its own. */
+const sameAs = (language: string) => `Same as ${language}`;
+
+const fontByLabel = (label: string) => APP_FONT_OPTIONS.find((o) => o.label === label)?.id;
 
 /**
  * Settings, Font: the typeface the whole app and its cards are set in. With Random font on, the list
@@ -40,7 +45,7 @@ export function AppFontSettings() {
   };
   const confirmRemove = (id: AppFont) => {
     const label = fontOption(id).label;
-    const inUse = font === id || settings.font === id || settings.pool.includes(id);
+    const inUse = [font, settings.font, ...settings.pool, ...Object.values(settings.languages), ...Object.values(settings.english)].includes(id);
     Alert.alert(`Remove ${label}?`, `This frees ${sizeText(downloadBytes(id))}.${inUse ? ' The app and any deck set to use it show in the system font until you download it again.' : ' You can download it again here.'}`, [
       { text: 'Cancel', style: 'cancel' },
       { text: 'Remove', style: 'destructive', onPress: () => remove(id) },
@@ -101,21 +106,32 @@ export function AppFontSettings() {
           title="By language"
           footer={(
             <Help>
-              For one language's text on cards, Read, Listen, Cram and Practice. The Text menu on those screens sets it too. Only downloaded fonts that can draw the language are listed.
+              For one language's text on cards, Read, Listen, Cram and Practice. The Text menu on those screens sets it too. Only downloaded fonts that can draw the language are listed. English on cards applies to review cards only.
             </Help>
           )}
         >
           <View style={{ gap: space.m }}>
             {LANGUAGE_ORDER.map((code) => {
               const chosen = languageChoice(settings, code);
+              const name = LANGUAGES[code].name;
+              const english = englishChoice(settings, code);
               return (
-                <Select
-                  key={code}
-                  label={LANGUAGES[code].name}
-                  options={[APP_FONT_LABEL, ...languageFontChoices(code, installed).map((id) => fontOption(id).label)]}
-                  value={chosen ? fontOption(chosen).label : APP_FONT_LABEL}
-                  onChange={(label) => change(withLanguageFont(settings, code, APP_FONT_OPTIONS.find((o) => o.label === label)?.id))}
-                />
+                <React.Fragment key={code}>
+                  <Select
+                    label={name}
+                    options={[APP_FONT_LABEL, ...languageFontChoices(code, installed).map((id) => fontOption(id).label)]}
+                    value={chosen ? fontOption(chosen).label : APP_FONT_LABEL}
+                    onChange={(label) => change(withLanguageFont(settings, code, fontByLabel(label)))}
+                  />
+                  {ENGLISH_FONT_LANGUAGES.includes(code) ? (
+                    <Select
+                      label={`English on ${name} cards`}
+                      options={[sameAs(name), ...languageFontChoices(undefined, installed).map((id) => fontOption(id).label)]}
+                      value={english ? fontOption(english).label : sameAs(name)}
+                      onChange={(label) => change(withEnglishFont(settings, code, fontByLabel(label)))}
+                    />
+                  ) : null}
+                </React.Fragment>
               );
             })}
           </View>
