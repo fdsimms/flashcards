@@ -1,22 +1,22 @@
-import type { DrillQuestion } from './skills';
+import { questionKey, type DrillQuestion } from './skills';
 import { contrastSet } from './contrasts';
 import { frameById } from './frames';
 
 /**
  * A skill card's questions for one study day, kept so they don't change under the learner: the same
- * card shown again (after an undo, or later that day) asks the same ones, and tomorrow's are new.
- * `round` is the day's full set, drawn the first time the card comes up. `carry` is what was missed
- * when the card was last answered Again or Hard that day: a return asks only those, not a fresh
- * round, since a skill card is a little practice woven into the reviews, not a session of its own.
- * Per card, one record: a record from an earlier day, or for another step, counts as none.
- * Practice only; nothing here reaches a rating (tests/tools/noGrading.test.ts).
+ * card shown again (after an undo, or later that day) has the same ones, and tomorrow's are new.
+ * `round` is the day's full set, drawn the first time the card comes up. `right` is what has been had
+ * right since: it isn't asked again that day, whatever the card was rated, and a card with nothing
+ * left to ask is only rated. Per card, one record: a record from an earlier day, or for another step,
+ * counts as none. Practice only; nothing here reaches a rating (tests/tools/noGrading.test.ts).
  */
 export interface CardRound {
   /** The study day (`studyDayKey`), the step the questions are from, and the questions. */
   day: string;
   stepId: string;
   round: DrillQuestion[];
-  carry: DrillQuestion[];
+  /** The `questionKey`s of the ones had right. */
+  right: string[];
 }
 
 /** Every card's record, by card id. */
@@ -28,20 +28,30 @@ export function roundOf(rounds: CardRounds, cardId: string, day: string, stepId:
   return found && found.day === day && found.stepId === stepId ? found : undefined;
 }
 
-/** What the card asks: what it carried from a miss that day, else the day's round. */
-export const questionsToAsk = (record: CardRound): DrillQuestion[] => (record.carry.length ? record.carry : record.round);
+/** What the card still asks: the day's round without what was had right. */
+export const questionsToAsk = (record: CardRound): DrillQuestion[] => record.round.filter((q) => !record.right.includes(questionKey(q)));
 
-/** `rounds` with a new round for the card (its carry starts empty), and every record from an earlier day dropped. */
+/** `rounds` with a new round for the card (nothing of it right yet), and every record from an earlier day dropped. */
 export function withRound(rounds: CardRounds, cardId: string, day: string, stepId: string, round: DrillQuestion[]): CardRounds {
   const today = Object.fromEntries(Object.entries(rounds).filter(([, r]) => r.day === day));
-  return { ...today, [cardId]: { day, stepId, round, carry: [] } };
+  return { ...today, [cardId]: { day, stepId, round, right: [] } };
 }
 
-/** `rounds` with the card's carry set (empty clears it). Unchanged when the card has no record. */
-export function withCarry(rounds: CardRounds, cardId: string, carry: DrillQuestion[]): CardRounds {
+/** `rounds` with the card's right answers set. Unchanged when the card has no record. */
+export function withRight(rounds: CardRounds, cardId: string, right: string[]): CardRounds {
   const record = rounds[cardId];
-  return record ? { ...rounds, [cardId]: { ...record, carry } } : rounds;
+  return record ? { ...rounds, [cardId]: { ...record, right } } : rounds;
 }
+
+/** `right` with `key` in it, or out of it. */
+export const marked = (right: readonly string[], key: string, isRight: boolean): string[] => [...right.filter((k) => k !== key), ...(isRight ? [key] : [])];
+
+/**
+ * Whether a showing with no Missed it / Got it was had right: a typed answer that was right (or
+ * marked correct), else by the rating. Again and Hard keep the question, except a months or weekdays
+ * card with no name tapped as missed, where Hard is still every name had.
+ */
+export const singleHadRight = (rating: number, typedRight: boolean, allNamed: boolean): boolean => typedRight || rating > (allNamed ? 1 : 2);
 
 /** A set kept whole in a stored question (aspectExamples.ts): its words and its sentence, in the shape `showSentence` reads. */
 const isOwnSet = (v: unknown, index: number): boolean => isObject(v) && typeof v.id === 'string' && Array.isArray(v.words) && v.words.length >= 2
@@ -83,9 +93,9 @@ export function parseRounds(raw: unknown): CardRounds {
   if (!isObject(raw)) return {};
   const out: CardRounds = {};
   for (const [cardId, r] of Object.entries(raw)) {
-    if (!isObject(r) || typeof r.day !== 'string' || typeof r.stepId !== 'string' || !Array.isArray(r.round) || !Array.isArray(r.carry)) continue;
+    if (!isObject(r) || typeof r.day !== 'string' || typeof r.stepId !== 'string' || !Array.isArray(r.round) || !Array.isArray(r.right)) continue;
     if (!r.round.length || !r.round.every(isDrillQuestion)) continue;
-    out[cardId] = { day: r.day, stepId: r.stepId, round: r.round, carry: r.carry.filter(isDrillQuestion) };
+    out[cardId] = { day: r.day, stepId: r.stepId, round: r.round, right: r.right.filter((k): k is string => typeof k === 'string') };
   }
   return out;
 }

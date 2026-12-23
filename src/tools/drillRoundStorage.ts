@@ -1,6 +1,6 @@
 import { Paths } from 'expo-file-system';
 import { readJsonSafely, writeJsonSafely } from '../media/safeJson';
-import { mergeRounds, parseRounds, roundOf, withCarry, withRound, type CardRound, type CardRounds } from './drillRound';
+import { marked, mergeRounds, parseRounds, roundOf, withRight, withRound, type CardRound, type CardRounds } from './drillRound';
 import type { DrillQuestion } from './skills';
 
 /**
@@ -38,16 +38,19 @@ export function keepDrillRound(cardId: string, day: string, stepId: string, roun
   save();
 }
 
-/** The card's carried misses were set (or cleared): kept, and saved. */
-export function keepDrillCarry(cardId: string, carry: DrillQuestion[]): void {
-  const next = withCarry(rounds, cardId, carry);
+/** The card's right answers were set: kept, and saved. */
+export function keepDrillRight(cardId: string, right: string[]): void {
+  const next = withRight(rounds, cardId, right);
   if (next === rounds) return; // not a skill card with a round today: nothing to keep
   rounds = next;
   save();
 }
 
-/** The card's carried misses as they are now, to put back on an undo. */
-export const drillCarryOf = (cardId: string): DrillQuestion[] => rounds[cardId]?.carry ?? [];
+/** One question of the card marked right, or not after all. */
+export const markDrillRight = (cardId: string, key: string, isRight: boolean): void => keepDrillRight(cardId, marked(drillRightOf(cardId), key, isRight));
+
+/** The card's right answers as they are now, to put back on an undo. */
+export const drillRightOf = (cardId: string): string[] => rounds[cardId]?.right ?? [];
 
 // Read at launch, so the first card of the day already knows the round it was given.
 void loadDrillRounds();

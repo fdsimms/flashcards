@@ -18,7 +18,7 @@ import { FORM_LABELS } from './frames';
  */
 
 export const TENSE_STEP_PREFIX = 'tense-';
-export const TENSE_QUESTIONS = 4;
+export const TENSE_QUESTIONS = 3;
 /** How many forms a verb card asks (verbCards.ts). Here, beside the tense card's, so skills.ts needn't import verbCards. */
 export const VERB_QUESTIONS = 3;
 

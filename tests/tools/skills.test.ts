@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { FRAME_CATEGORIES, JAPANESE_FORM_LABELS, builtinFormLabels, FRAME_THEMES, type FrameCategory } from '../../src/tools/frames';
 import {
   retiredGroupCards, isOwnRound, CASE_STEPS,
-  CONTRAST_STEPS, FRAMES_STEPS, frameStepPoint, frameFillers, frameSections, frameWordCounts, frameGroupTheme, fillersIn, COUNT_STEPS, DATE_STEPS, DRILL_STEPS, drawQuestion, drawRound, DRILL_QUESTIONS, drillQuestions, missesToCarry, MONEY_STEPS, questionText, drillAnswer, drillOfTags, drillStep, hasDrills, NUMBER_STEPS, questionKey, releasable, SKILL_TAG,
+  CONTRAST_STEPS, FRAMES_STEPS, frameStepPoint, frameFillers, frameSections, frameWordCounts, frameGroupTheme, fillersIn, COUNT_STEPS, DATE_STEPS, DRILL_STEPS, drawQuestion, drawRound, DRILL_QUESTIONS, drillQuestions, MONEY_STEPS, questionText, drillAnswer, drillOfTags, drillStep, hasDrills, NUMBER_STEPS, questionKey, releasable, SKILL_TAG,
   heardRight, holdable, questionNote, cleanWeeks, coverable, coveringSteps, nextMonth, STOP_SUGGESTED_AFTER, languageOfDeck, missingByCard, skillDrafts, skillFrontKey, skillUpgrades, skillLanguageDeck, skillOffer, skillWordDrafts, stepWaits, knownHeadwords, knownIn, skillGroups, skillSections, suggestedRating, TIME_STEPS, type SkillCardInfo,
   countAsk, formsOf, ORDER_STEPS, orderReadings, orderWords, FRAME_LANGUAGES, FRAMES_NONE, framesRowDetail, skillCardOf, type SkillGroup, orderNextLabel, orderResults } from '../../src/tools/skills';
 import { applyUserFrames, type UserFrame } from '../../src/tools/userFrames';
@@ -82,18 +82,6 @@ describe('skill drills', () => {
     }
   });
 
-  it('carries misses over after Again or Hard only', () => {
-    const q = drawQuestion(DATE_STEPS[0]);
-    expect(missesToCarry(1, [q])).toEqual([q]);
-    expect(missesToCarry(2, [q])).toEqual([q]);
-    expect(missesToCarry(3, [q])).toEqual([]);
-    expect(missesToCarry(4, [q])).toEqual([]);
-    expect(missesToCarry(1, [])).toEqual([]);
-    // A one-question showing has no marks: Again or Hard keeps that question, Good lets it go.
-    expect(missesToCarry(1, [], [q])).toEqual([q]);
-    expect(missesToCarry(2, [], [q])).toEqual([q]);
-    expect(missesToCarry(3, [], [q])).toEqual([]);
-  });
 
   it('asks In a sentence after Any minute, alternating "it\'s" and "at" so three questions ask both', () => {
     const step = drillStep('time-sentence')!;

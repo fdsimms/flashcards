@@ -7,7 +7,7 @@ import { CASE_LANGUAGES, type GovernedCase, type Governor } from './cases';
 import { categoriesOf } from './frames';
 import { ARTICLE_RUNGS, ARTICLE_SELF_CHECK, ARTICLE_TITLES, articleMissing, articleQuestions, germanNouns, qualityWords, type ArticleRung } from './german/declension';
 import type { FrameFiller } from './frames';
-import type { TenseQuestion, TenseVerb } from './tenseCards';
+import { TENSE_QUESTIONS, type TenseQuestion, type TenseVerb } from './tenseCards';
 
 /**
  * Articles and adjectives (skills.ts, group `articles`): typed drills that put the learner's own adjectives with their own
@@ -309,7 +309,7 @@ const CANDIDATES = 6;
  * `recent` is what the step asked lately (`drillSeenFor`, keys as `questionKey` writes them, least recent first): a word not asked lately
  * is chosen before one that was, as the tense cards do, so the same few words don't fill every card.
  */
-export function adjectiveQuestions(language: Language, rung: string, words: readonly Word[], fillers: readonly Pick<FrameFiller, 'text' | 'categories'>[], random: () => number = Math.random, count = 4, recent: readonly string[] = []): TenseQuestion[] {
+export function adjectiveQuestions(language: Language, rung: string, words: readonly Word[], fillers: readonly Pick<FrameFiller, 'text' | 'categories'>[], random: () => number = Math.random, count = TENSE_QUESTIONS, recent: readonly string[] = []): TenseQuestion[] {
   if (!recent.length) return drawQuestions(language, rung, words, fillers, random, count);
   const drawn = drawQuestions(language, rung, words, fillers, random, count * CANDIDATES);
   const age = new Map<string, number>();

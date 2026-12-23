@@ -69,7 +69,7 @@ describe('tenseQuestions', () => {
   it('asks each of up to four verbs once, and only the tense asked', () => {
     const qs = tenseQuestions('es', 'preterite', [tener, hablar, ir, ser, poder], [], 4, seeded());
     expect(qs).toHaveLength(TENSE_QUESTIONS);
-    expect(new Set(qs.map((q) => q.noteId)).size).toBe(4);
+    expect(new Set(qs.map((q) => q.noteId)).size).toBe(TENSE_QUESTIONS);
     expect(qs.every((q) => q.key.startsWith('preterite · '))).toBe(true);
   });
   it('always asks a regular form where a verb has one', () => {

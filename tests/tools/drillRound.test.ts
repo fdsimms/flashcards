@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { FRAME_CATEGORIES, JAPANESE_FORM_LABELS, builtinFormLabels, type FrameCategory } from '../../src/tools/frames';
-import { isDrillQuestion, mergeRounds, parseRounds, questionsToAsk, roundOf, withCarry, withRound, type CardRounds } from '../../src/tools/drillRound';
-import { DRILL_STEPS, isOwnRound, drawRound, drillStep, type DrillQuestion } from '../../src/tools/skills';
+import { isDrillQuestion, mergeRounds, parseRounds, marked, questionsToAsk, roundOf, singleHadRight, withRight, withRound, type CardRounds } from '../../src/tools/drillRound';
+import { DRILL_STEPS, isOwnRound, drawRound, drillStep, questionKey, type DrillQuestion } from '../../src/tools/skills';
 import { tenseQuestions } from '../../src/tools/tenseCards';
 
 const step = drillStep('time-hours')!;
@@ -20,27 +20,33 @@ describe("a card's questions for the study day", () => {
     expect(roundOf(rounds, '8', DAY, step.id)).toBeUndefined();
   });
 
-  it('ask the whole round, then only what was missed once something is carried', () => {
+  it('leave out what was had right, until it is taken back', () => {
     const r = round();
     let rounds = withRound({}, '7', DAY, step.id, r);
     expect(questionsToAsk(rounds['7'])).toEqual(r);
-    rounds = withCarry(rounds, '7', [r[1]]);
-    expect(questionsToAsk(rounds['7'])).toEqual([r[1]]);
-    // Rated Good: the carry goes, and the same round is what's left.
-    rounds = withCarry(rounds, '7', []);
+    rounds = withRight(rounds, '7', marked(rounds['7'].right, questionKey(r[1]), true));
+    expect(questionsToAsk(rounds['7'])).toEqual(r.filter((q) => questionKey(q) !== questionKey(r[1])));
+    rounds = withRight(rounds, '7', marked(rounds['7'].right, questionKey(r[1]), false));
     expect(questionsToAsk(rounds['7'])).toEqual(r);
   });
 
-  it('put a carry back as it was, for an undo', () => {
+  it('ask nothing once the whole round was had right', () => {
     const r = round();
-    const before = withCarry(withRound({}, '7', DAY, step.id, r), '7', [r[0]]);
-    const after = withCarry(before, '7', []);
-    expect(questionsToAsk(withCarry(after, '7', before['7'].carry)['7'])).toEqual([r[0]]);
+    const rounds = withRight(withRound({}, '7', DAY, step.id, r), '7', r.map(questionKey));
+    expect(questionsToAsk(rounds['7'])).toEqual([]);
+    expect(parseRounds(JSON.parse(JSON.stringify(rounds)))).toEqual(rounds);
+  });
+
+  it('decide a showing with no marks by its typed answer, else its rating', () => {
+    expect([1, 2, 3, 4].map((rating) => singleHadRight(rating, false, false))).toEqual([false, false, true, true]);
+    expect(singleHadRight(1, true, false)).toBe(true);
+    // A months card with every name had: Hard is still right.
+    expect([1, 2].map((rating) => singleHadRight(rating, false, true))).toEqual([false, true]);
   });
 
   it('change nothing for a card with no record', () => {
     const rounds: CardRounds = {};
-    expect(withCarry(rounds, '7', round())).toBe(rounds);
+    expect(withRight(rounds, '7', ['x'])).toBe(rounds);
   });
 
   it('drop every record from an earlier day when a new round is kept', () => {
@@ -78,15 +84,15 @@ describe('reading the file back', () => {
   it('drops a record that is not whole, and a question this version cannot show', () => {
     const r = round();
     const raw = {
-      ok: { day: DAY, stepId: step.id, round: r, carry: [r[0], { kind: 'time' }, 'x'] },
-      noRound: { day: DAY, stepId: step.id, round: [], carry: [] },
-      badQuestion: { day: DAY, stepId: step.id, round: [r[0], { kind: 'weather' }], carry: [] },
-      noDay: { stepId: step.id, round: r, carry: [] },
+      ok: { day: DAY, stepId: step.id, round: r, right: ['a', 1] },
+      noRound: { day: DAY, stepId: step.id, round: [], right: [] },
+      badQuestion: { day: DAY, stepId: step.id, round: [r[0], { kind: 'weather' }], right: [] },
+      noDay: { stepId: step.id, round: r, right: [] },
       text: 'x',
     };
     const parsed = parseRounds(raw);
     expect(Object.keys(parsed)).toEqual(['ok']);
-    expect(parsed.ok.carry).toEqual([r[0]]);
+    expect(parsed.ok.right).toEqual(['a']);
     expect(parseRounds(null)).toEqual({});
     expect(parseRounds([1])).toEqual({});
   });
