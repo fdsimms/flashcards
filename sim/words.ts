@@ -91,6 +91,8 @@ gotówka: fu thing -
 stolik: mc thing -
 smacznego: x - -
 na zdrowie: x - -
+nawzajem: x - -
+toaleta: fc place - +
 sklep: mc place shops
 chleb: mu food foods
 ser: mu food foods
@@ -120,6 +122,9 @@ cztery: x - numbers
 pięć: x - numbers
 dziesięć: x - numbers
 sto: x - numbers
+butelka: fc thing - +
+otwarty: a - openclosed
+zamknięty: a - openclosed
 dom: mc place rooms
 mieszkanie: nc place rooms
 pokój: mc place rooms
@@ -190,6 +195,10 @@ daleko: x - directions
 blisko: x - directions
 mapa: fc thing - +
 do: x - preposition
+wejście: nc place inout
+wyjście: nc place inout
+pchać: vit task pushpull
+ciągnąć: vit task pushpull
 praca: fu activity -
 pracować: vi activity -
 zawód: mc - -
@@ -251,6 +260,10 @@ pokazywać: vit - giving
 pożyczać: vit - giving
 odwiedzać: vit activity -
 wiadomość: fc thing -
+hej: x - greetings
+ktoś: x - question
+nie ma sprawy: x - -
+daj znać: x - -
 telefon: mc thing - +
 Polska: fa place countries +
 Warszawa: fa place - +
@@ -369,6 +382,9 @@ przyjeżdżać: vi - coming
 spóźniać się: vi action -
 droga: fc place -
 jak długo: x - question
+uwaga: x - -
+nieczynny: a - openclosed
+zakaz palenia: x - -
 wakacje: fu activity -
 urlop: mu activity -
 hotel: mc place - +
@@ -411,6 +427,7 @@ czuć się: vi action -
 wizyta: fc activity - +
 powinien: x - modal
 od: x - preposition
+tabletka: fc thing illness +
 zwierzę: nc thing animals
 pies: mc thing animals
 kot: mc thing animals +
@@ -516,6 +533,9 @@ szczęście: nu thing -
 wszystkiego najlepszego: x - wishes
 wesołych świąt: x - wishes
 sto lat: x - wishes
+miłość: fu thing -
+sukces: mc thing - +
+powodzenia: x - wishes
 język: mc thing -
 po polsku: x - -
 lekcja: fc activity - +
