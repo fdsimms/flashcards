@@ -13,7 +13,7 @@ const NOUNS = {
   sky: 'sun, moon, sky, star, cloud, world, earth, ground, soil, nature, horizon, space',
   weather: 'weather, wind, rain, snow, sunshine, storm, thunder, lightning, fog, air, climate, season',
   land: 'city, town, country, river, sea, ocean, mountain, hill, lake, forest, field, beach, island, waterfall, coast, desert, cave, road, street, way, route, corner, square, bridge, intersection, sidewalk, path, alley, countryside, area, place, stop, bus stop, platform, floor, ground, center, neighborhood, border, view, side street, province',
-  room: 'room, bedroom, bathroom, living room, dining room, kitchen, hallway, balcony, basement, attic, stairs, elevator, house, home, apartment, village',
+  room: 'room, bedroom, bathroom, restroom, toilet, entrance, exit, living room, dining room, kitchen, hallway, balcony, basement, attic, stairs, elevator, house, home, apartment, village',
   building: 'wall, window, door, floor, ceiling, roof, room, corner, stairs, gate, fence',
   body: 'body, head, face, eye, ear, mouth, nose, neck, throat, hand, arm, leg, foot, feet, stomach, belly, back, tooth, teeth, tongue, lip, hair, beard, mustache, heart, blood, skin, knee, finger, toe, shoulder, elbow, chest, bone, brain, muscle, nail, voice',
   illness: 'illness, sickness, disease, symptom, fever, cold, flu, cough, headache, stomachache, toothache, pain, infection, wound, allergy',
@@ -70,7 +70,8 @@ const NOUN_RULES: readonly NounRule[] = [
   { in: /^It's in the/, not: ['sky', 'weather', 'building', 'body', 'illness', 'measure', 'trait', 'thought', 'animal'] },
   // Places.
   { in: /^(?:I work at a|What time does the)/, not: ['sky', 'land', 'room'] },
-  { in: /^(?:I want to go to|I'm going to the|How do I get to|How long does it take|Have you ever been to)/, not: ['sky'] },
+  { in: /^(?:I want to go to|I'm going to the|How do I get to)/, not: ['sky'] },
+  { in: /^(?:How long does it take|Have you ever been to)/, not: ['sky', 'room', 'building'] },
   { in: /^Shall we go for/, not: ['seasoning'] },
   // Sentences that only a few things fit.
   {
