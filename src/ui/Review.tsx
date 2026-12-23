@@ -641,7 +641,7 @@ export function Review({ repo, deck, onAnswered, practice, StepsList, suggestHin
     const known = knownHeadwords(notes.values(), cards, skillLanguageDeck(note!.deck));
     return { ...found, months: knownMonths(found.language, known), days: knownDays(found.language, known) };
   }, [note, notes, cards, current?.id, forms.practice, verbCardsAuto]); // eslint-disable-line react-hooks/exhaustive-deps
-  const skill = useSkillDrill(showing, drill, current ? String(current.id) : undefined, ratingsShown(answerButtons).includes(2), ratingsShown(answerButtons).includes(4), H);
+  const skill = useSkillDrill(showing, drill, current ? String(current.id) : undefined, ratingsShown(answerButtons).includes(2), H);
   // A skill drill of one question has no marks to finish it: once its answer is shown, by the button, a tap on the card or a spoken answer, the card is revealed for rating.
   const revealSkill = useRef<() => void>(() => undefined);
   useEffect(() => { if (skill.single && skill.shown && !revealed) revealSkill.current(); }, [skill.single, skill.shown, revealed]);
@@ -662,7 +662,8 @@ export function Review({ repo, deck, onAnswered, practice, StepsList, suggestHin
   // A miss on the aspect check suggests Hard; with Hard turned off it's Again, the button that's there.
   const slowRule = current && note ? slowAnswerRule(cardHomeDeck(current, note.deck), deckSettings) : undefined;
   const slowMs = revealed && slowTook?.showing === showing ? slowTook.ms : undefined;
-  const slow = !!slowRule && slowMs !== undefined && wasSlow(slowRule, slowMs);
+  // Not after "I know this already": the time was spent reading the lesson.
+  const slow = !skill.claimed && !!slowRule && slowMs !== undefined && wasSlow(slowRule, slowMs);
   // A slow answer outlines Again or Hard (`slowAnswer.ts`) when nothing else has a say; like the others, only the tap rates.
   const suggestedRating = skill.suggested ?? (aspectCheck.suggested === 2 && !ratingsShown(answerButtons).includes(2) ? 1 : aspectCheck.suggested)
     ?? (slow && slowRule ? slowRating(slowRule, ratingsShown(answerButtons)) : undefined);
