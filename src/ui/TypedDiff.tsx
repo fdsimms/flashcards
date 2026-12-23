@@ -7,6 +7,7 @@ import { Reveal } from './motion';
 import { space, type, useTheme } from './theme';
 import { useFont } from './AppFont';
 import type { GlossLanguage } from '../reader/api';
+import type { SaidAt } from '../reader/phraseSource';
 import { TapSentence } from './TapSentence';
 
 /** One line of a comparison: matched text plain, the rest picked out (red and struck through where typed, green where missed). */
@@ -48,8 +49,11 @@ export function TypedDiff({ comparison, showExpected, size = 'title', lang, expe
   size?: 'title' | 'body';
   /** The text's language, for VoiceOver and Japanese's face. */
   lang?: string;
-  /** The expected text is a practice sentence whose words can be tapped (TapSentence). */
-  tap?: { language: GlossLanguage; english: string };
+  /**
+   * The expected text is a practice sentence whose words can be tapped (TapSentence). `said`: it corrects this line of a
+   * finished conversation, so what was typed can be tapped too, and a phrase in either asked about.
+   */
+  tap?: { language: GlossLanguage; english: string; said?: number };
   /** A round button beside the expected text (a corrected line's play button). */
   expectedAction?: React.ReactNode;
 }) {
@@ -61,19 +65,26 @@ export function TypedDiff({ comparison, showExpected, size = 'title', lang, expe
     ...japaneseFont(whole, lang, font),
   };
   const label = { ...type.overline, color: c.textSecondary };
+  const at = (correction: boolean): SaidAt | undefined => (tap?.said === undefined ? undefined : { index: tap.said, correction });
   const plain = <Parts parts={comparison.expected} typed={false} lang={lang} style={{ ...base, color: c.text, fontWeight: '600' }} />;
   const expected = tap ? (
-    <TapSentence language={tap.language} english={tap.english} style={{ ...base, color: c.text, fontWeight: '600' }} markStyle={{ color: c.goodInk, backgroundColor: c.goodFill }} segments={comparison.expected.map((p) => ({ text: p.text, marked: p.kind !== 'same' }))}>
+    <TapSentence said={at(true)} language={tap.language} english={tap.english} style={{ ...base, color: c.text, fontWeight: '600' }} markStyle={{ color: c.goodInk, backgroundColor: c.goodFill }} segments={comparison.expected.map((p) => ({ text: p.text, marked: p.kind !== 'same' }))}>
       {plain}
     </TapSentence>
   ) : plain;
+  const typedPlain = <Parts parts={comparison.typed} typed lang={lang} style={{ ...base, color: c.text }} />;
+  const typed = tap?.said !== undefined ? (
+    <TapSentence said={at(false)} language={tap.language} english="" style={{ ...base, color: c.text }} markStyle={{ color: c.danger, backgroundColor: c.dangerFill, textDecorationLine: 'line-through' }} segments={comparison.typed.map((p) => ({ text: p.text, marked: p.kind !== 'same' }))}>
+      {typedPlain}
+    </TapSentence>
+  ) : typedPlain;
   return (
     <View style={{ gap: space.s }}>
       {comparison.typed.length ? (
         <Reveal rise={4} style={{ gap: space.xs }}>
           <Text style={label}>{typedLabel}</Text>
           {/* Typed just right, the expected line isn't shown again, so this one is it. */}
-          {tap && comparison.exact ? expected : <Parts parts={comparison.typed} typed lang={lang} style={{ ...base, color: c.text }} />}
+          {tap && comparison.exact ? expected : typed}
         </Reveal>
       ) : null}
       {showExpected && !comparison.exact ? (

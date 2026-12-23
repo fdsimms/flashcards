@@ -2,10 +2,10 @@
 // the other person from the deck's words. The conversation lives here, in the app, and goes to the server with
 // each turn. What's worth keeping in it, and what a line the owner wrote holds. Pure, so it's tested; nothing
 // here grades a card or writes a note.
-import type { Correction, Language, SituationConversation, SituationFocus, SituationLine, SituationRoles, SituationTurn } from './api';
+import type { Correction, Language, SituationConversation, SituationFeedback, SituationFocus, SituationLine, SituationRoles, SituationSetup, SituationTurn } from './api';
 import { LANGUAGES } from './languages';
 import type { Particle } from './lessons';
-import { friendRoles, friendScene } from './justTalk';
+import { friendRoles, friendScene, FRIENDS } from './justTalk';
 import { isRegisterLevel, registerChoice, type RegisterLevel } from './registerLevel';
 
 /** Lines in a conversation; the server takes no more. The screen offers to finish before it's reached. */
@@ -39,7 +39,29 @@ export interface Chat {
   friend?: { memory: string[]; remember: boolean };
   /** A scene done before (sceneHistory.ts), with the same person: how it went last time, what was different the times before, and what is this time, which the first turn says. Never shown: it's for the owner to find out. */
   again?: { last: SituationLine[]; before: string[]; changed?: string };
+  /** The learner says the first line; unset, the other person does. */
+  starts?: 'you';
+  /** Where the learner is and why, in English, which the server writes for a scene the learner starts (`withSetup`). Kept when the scene is done again, so it has the same reason to speak. */
+  opening?: string;
+  /** Picked up again from just before one of the learner's lines (`tryAgain`): which line, and what they said there last time. */
+  retry?: Retry;
+  /** The learner's lines before this one were checked in an earlier try, so the feedback is about the ones from it on. */
+  checkFrom?: number;
 }
+
+/** The line a conversation was picked up again from. */
+export interface Retry {
+  from: number;
+  /** What the learner said there last time. */
+  said: string;
+  /** What Claude corrected it to and what that says, when it had been checked and wasn't right. */
+  corrected?: string;
+  english?: string;
+}
+
+/** Who says the first line, as the start screens ask it (remembered: `Prefs.conversationStart`). */
+export type Starter = 'them' | 'you';
+export const STARTERS: readonly Starter[] = ['them', 'you'];
 
 /**
  * Who the other person is: 'tutor', the person the learner is talking with, who asks about the scene (a
@@ -58,17 +80,44 @@ export function startFriendChat(language: Chat['language'], memory: string[], re
 }
 
 /** A scene done again with the person it was last done with, who is in the same place with one thing different. */
-export function startAgain(past: { language: Chat['language']; scene: string; roles: SituationRoles; last: SituationLine[]; before: string[] }, like?: Pick<Chat, 'focus' | 'words' | 'register'>): Chat {
-  return { ...startChat(past.language, past.scene, like?.focus, like?.words, like?.register), roles: past.roles, again: { last: past.last, before: past.before } };
+export function startAgain(past: { language: Chat['language']; scene: string; roles: SituationRoles; last: SituationLine[]; before: string[]; opening?: string }, like?: Pick<Chat, 'focus' | 'words' | 'register'>): Chat {
+  return { ...startChat(past.language, past.scene, like?.focus, like?.words, like?.register), roles: past.roles, again: { last: past.last, before: past.before }, ...(past.opening ? { opening: past.opening } : {}) };
 }
 
 /** The chat with the corrections shown before it, which it gives a chance to say right. */
 export const withEarlier = (chat: Chat, earlier: readonly Correction[]): Chat => (earlier.length ? { ...chat, earlier: [...earlier] } : chat);
 
+/** The new chat with who says the first line. */
+export function startedBy(chat: Chat, starter: Starter): Chat {
+  const { starts: _, ...rest } = chat;
+  return starter === 'you' ? { ...rest, starts: 'you' } : rest;
+}
+
+/** Whether the server has to set the scene before the learner can start it: Just talk and a scene done again have their people already. */
+export const needsSetup = (chat: Chat): boolean => chat.starts === 'you' && !chat.lines.length && !chat.roles;
+
+/** The scene set for a learner who starts it: who is who, and why they're there. */
+export const withSetup = (chat: Chat, setup: SituationSetup): Chat => ({ ...chat, roles: setup.roles, opening: setup.opening });
+
+/** Whether the first line is the learner's to say now. */
+export const yourOpening = (chat: Chat): boolean => chat.starts === 'you' && !chat.lines.length && !!chat.roles;
+
+/** What a learner about to speak first is told: where they are and why. Never words to say. */
+export function openingText(chat: Chat): string {
+  const name = chat.roles?.name ?? 'them';
+  if (chat.friend) return `${name} picked up. Say hello and start with anything you like.`;
+  return chat.opening ?? `Say hello to ${name} and start the conversation.`;
+}
+
+/** What a conversation is called on its screen and in Past conversations. */
+export const titleOf = (chat: Pick<Chat, 'friend' | 'scene' | 'language'>): string => (chat.friend ? `Just talk with ${FRIENDS[chat.language].name}` : chat.scene);
+
 /** What goes to the server: the scene, the parts, and every line as text. Thai also sends the learner's polite ending, so their own lines are judged as a man's or a woman's. */
 export function conversationOf(chat: Chat, particle?: Particle): SituationConversation {
+  // How it went last time goes until their first line, which is when Claude chooses what's different.
+  const first = !!chat.again && !chat.again.changed && !chat.lines.some((l) => l.speaker === 'them');
   const lines: SituationLine[] = chat.lines.map((l) => (l.speaker === 'them' ? { speaker: 'them', text: l.turn.line, ...(l.turn.repeat ? { repeat: true } : {}) } : { speaker: 'you', text: l.text }));
-  return { language: chat.language, scene: chat.scene, roles: chat.roles, lines, ...(chat.focus ? { focus: chat.focus } : {}), ...(chat.words?.length ? { words: chat.words } : {}), ...(chat.earlier?.length ? { earlier: chat.earlier.map((c) => c.id) } : {}), ...registerChoice(chat.register), ...(chat.partner === 'tutor' ? { partner: 'tutor' as const } : {}), ...(chat.partner === 'tutor' && chat.prepared?.length ? { prepared: chat.prepared } : {}), ...(chat.language === 'th' && particle ? { particle } : {}), ...(chat.again ? { again: { last: chat.lines.length ? [] : chat.again.last, before: chat.lines.length ? [] : chat.again.before, changed: chat.again.changed ?? '' } } : {}), ...(chat.friend ? { partner: 'friend' as const, remember: chat.friend.remember, ...(chat.friend.memory.length ? { memory: chat.friend.memory } : {}) } : {}) };
+  return { language: chat.language, scene: chat.scene, roles: chat.roles, lines, ...(chat.focus ? { focus: chat.focus } : {}), ...(chat.words?.length ? { words: chat.words } : {}), ...(chat.earlier?.length ? { earlier: chat.earlier.map((c) => c.id) } : {}), ...registerChoice(chat.register), ...(chat.partner === 'tutor' ? { partner: 'tutor' as const } : {}), ...(chat.partner === 'tutor' && chat.prepared?.length ? { prepared: chat.prepared } : {}), ...(chat.language === 'th' && particle ? { particle } : {}), ...(chat.again ? { again: { last: first ? chat.again.last : [], before: first ? chat.again.before : [], changed: chat.again.changed ?? '' } } : {}), ...(chat.friend ? { partner: 'friend' as const, remember: chat.friend.remember, ...(chat.friend.memory.length ? { memory: chat.friend.memory } : {}) } : {}), ...(chat.opening ? { opening: chat.opening } : {}), ...(chat.checkFrom ? { check_from: chat.checkFrom } : {}) };
 }
 
 /** The chat with their line added: the parts from a first turn, what is different in a scene done again, and whether it ended the scene. */
@@ -91,15 +140,39 @@ export function withoutMine(chat: Chat): { chat: Chat; text: string } | null {
 
 const tidy = (text: string) => text.replace(/\s+/g, ' ').trim();
 
-/** Whether a line can be sent: something in it, under the length the server takes, and room for their reply. */
+/** Whether a line can be sent: something in it, under the length the server takes, room for their reply, and the learner's turn. */
 export function canSend(chat: Chat, text: string): boolean {
   const t = tidy(text);
-  return !!t && t.length <= MAX_LINE && !chat.done && chat.lines.length + 2 <= MAX_LINES && chat.lines[chat.lines.length - 1]?.speaker === 'them';
+  return !!t && t.length <= MAX_LINE && !chat.done && chat.lines.length + 2 <= MAX_LINES && (yourOpening(chat) || chat.lines[chat.lines.length - 1]?.speaker === 'them');
 }
 
-/** Whether there's anything to give feedback on: a line of the owner's. */
-export function canFinish(chat: Chat): boolean {
-  return chat.lines.some((l) => l.speaker === 'you');
+/** The learner's lines the feedback is about, by their index: all of them, or since the point the conversation was picked up from. */
+export function linesToCheck(chat: Chat): Map<number, string> {
+  return new Map(chat.lines.flatMap((l, i) => (l.speaker === 'you' && i >= (chat.checkFrom ?? 0) ? [[i, l.text] as const] : [])));
+}
+
+/** Whether there's anything to give feedback on: a line of the owner's that hasn't been checked. */
+export const canFinish = (chat: Chat): boolean => linesToCheck(chat).size > 0;
+
+/**
+ * The conversation gone back to just before the learner's line `index`, to say it again and carry on with new
+ * answers; null when that isn't a line of theirs. With `feedback` (from How it went) the lines before it have been
+ * checked, so only new ones will be, and corrections brought back in it have had their turn. Without it (in the
+ * middle of a conversation) nothing has been checked yet, so everything still is.
+ */
+export function tryAgain(chat: Chat, index: number, feedback: Pick<SituationFeedback, 'lines'> | null): Chat | null {
+  const line = chat.lines[index];
+  if (line?.speaker !== 'you') return null;
+  const judged = feedback?.lines.find((l) => l.index === index && l.verdict !== 'right');
+  const { earlier, ...rest } = chat;
+  return {
+    ...rest,
+    ...(earlier && !feedback ? { earlier } : {}),
+    ...(feedback ? { checkFrom: index } : chat.checkFrom === undefined ? {} : { checkFrom: Math.min(chat.checkFrom, index) }),
+    lines: chat.lines.slice(0, index),
+    done: false,
+    retry: { from: index, said: line.text, ...(judged?.corrected ? { corrected: judged.corrected, ...(judged.corrected_english ? { english: judged.corrected_english } : {}) } : {}) },
+  };
 }
 
 /** The English words written in [brackets] in a line, for a word not known: shown as asked-for in the line. */

@@ -1,5 +1,5 @@
 import {
-  getRecordingPermissionsAsync, RecordingPresets, requestRecordingPermissionsAsync, setAudioModeAsync,
+  getRecordingPermissionsAsync, requestRecordingPermissionsAsync, setAudioModeAsync,
   useAudioPlayer, useAudioRecorder, type AudioMode, type AudioSource, type RecordingStatus,
 } from 'expo-audio';
 import { File } from 'expo-file-system';
@@ -7,13 +7,15 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, Linking } from 'react-native';
 import { TAKE_LIMIT_SECONDS } from '../core/selfRecording';
 import { haptic } from './haptics';
+import { levelTake, TAKE_FORMAT } from './levelTake';
 import { useOutputWake } from './useOutputWake';
 
 /**
  * Record yourself (src/core/selfRecording.ts): one take of your own voice for whatever `key`
  * names (a card, a line), played on demand, alone or after the original (Compare: the native recording, or
  * the phone's voice where there is none). The take is a file in the
- * caches folder, deleted when the key changes, a new take replaces it, or the screen closes.
+ * caches folder, deleted when the key changes, a new take replaces it, or the screen closes. It plays from a
+ * copy raised to the recordings' loudness (levelTake.ts), made the first time it's played.
  *
  * The audio session allows recording only while a take is being made: iOS's play-and-record
  * category sends Bluetooth headphones into call quality, so `mode` (the screen's own audio mode)
@@ -57,8 +59,9 @@ export interface SelfRecording {
   /**
    * Takes a file made elsewhere (the speech recognizer's saved audio) as the take for `forKey`, the key
    * it was started for. A file for a key that has moved on, or that arrives while a take is being made, is deleted.
+   * `lent`: the file belongs to the screen, which deletes it, so it's never deleted here.
    */
-  adopt: (uri: string, forKey: string | null) => void;
+  adopt: (uri: string, forKey: string | null, lent?: boolean) => void;
 }
 
 export function useSelfRecording(key: string | null, mode: Partial<AudioMode>, opts: {
@@ -111,19 +114,40 @@ export function useSelfRecording(key: string | null, mode: Partial<AudioMode>, o
     player.play();
   }, [player, setPlayingNow]);
   const takeUri = useRef<string | null>(null);
+  // The take as it's played: its own file until it's first played, then the louder copy, made once.
+  const louder = useRef<{ of: string; copy: Promise<string> } | null>(null);
+  const louderCopy = useCallback((uri: string) => {
+    if (louder.current?.of !== uri) louder.current = { of: uri, copy: levelTake(uri).catch(() => uri) };
+    return louder.current.copy;
+  }, []);
+  // Files this hook didn't make and mustn't delete (`adopt`'s `lent`).
+  const lentUris = useRef(new Set<string>());
+  // Deletes a take with its louder copy.
+  const discard = useCallback((uri: string) => {
+    if (louder.current?.of === uri) {
+      louder.current.copy.then((copy) => { if (copy !== uri) remove(copy); }, () => undefined);
+      louder.current = null;
+    }
+    if (!lentUris.current.delete(uri)) remove(uri);
+  }, []);
+  /** Plays the take, unless something else was tapped or the card changed while its louder copy was made. */
+  const playLouder = useCallback(async (uri: string, mine: number) => {
+    const copy = await louderCopy(uri);
+    if (plays.current === mine && takeUri.current === uri) playUri(copy);
+  }, [louderCopy, playUri]);
   // Compare goes on to the take when the native recording ends; anything else that ends just stops.
   useEffect(() => {
     const sub = player.addListener('playbackStatusUpdate', (status) => {
       if (!status.didJustFinish) return;
-      if (playingRef.current === 'compare-original' && takeUri.current) playUri(takeUri.current);
+      if (playingRef.current === 'compare-original' && takeUri.current) void playLouder(takeUri.current, plays.current);
       else setPlayingNow(null);
     });
     return () => sub.remove();
-  }, [player, playUri, setPlayingNow]);
+  }, [player, playLouder, setPlayingNow]);
 
   // A take ends here whichever way it stopped: Stop, the time limit, or iOS ending it (a call).
   const finished = useRef<(status?: RecordingStatus) => void>(() => undefined);
-  const recorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY, (status) => {
+  const recorder = useAudioRecorder(TAKE_FORMAT, (status) => {
     if (status.isFinished || status.hasError) finished.current(status);
   });
   // The Stop chip's clock, counted here rather than by polling the recorder while nothing records.
@@ -149,12 +173,13 @@ export function useSelfRecording(key: string | null, mode: Partial<AudioMode>, o
       return;
     }
     setTake((old) => {
-      if (old && old !== uri) remove(old);
+      if (old && old !== uri) discard(old);
       return uri;
     });
+    takeUri.current = uri;
     if (!playAfter.current) return;
     const mine = ++plays.current;
-    void wake().then(() => { if (plays.current === mine) playUri(uri); });
+    void wake().then(() => playLouder(uri, mine));
   };
 
   const stop = useCallback((playBack = true) => {
@@ -204,7 +229,7 @@ export function useSelfRecording(key: string | null, mode: Partial<AudioMode>, o
     if (recordingRef.current) recorder.stop().then(() => finished.current(), () => finished.current());
     quiet();
     setTake((old) => {
-      if (old) remove(old);
+      if (old) discard(old);
       return null;
     });
   }, [key]); // eslint-disable-line react-hooks/exhaustive-deps -- reacts to the key only
@@ -220,27 +245,28 @@ export function useSelfRecording(key: string | null, mode: Partial<AudioMode>, o
       recorder.stop().catch(() => undefined);
       setAudioModeAsync(modeRef.current).catch(() => undefined);
     }
-    if (takeRef.current) remove(takeRef.current);
-  }, [recorder]);
+    if (takeRef.current) discard(takeRef.current);
+  }, [recorder, discard]);
 
-  const adopt = useCallback((uri: string, forKey: string | null) => {
+  const adopt = useCallback((uri: string, forKey: string | null, lent = false) => {
     if (forKey === null || forKey !== keyRef.current || recordingRef.current) {
-      remove(uri);
+      if (!lent) remove(uri);
       return;
     }
+    if (lent) lentUris.current.add(uri);
     quiet();
     setTake((old) => {
-      if (old && old !== uri) remove(old);
+      if (old && old !== uri) discard(old);
       return uri;
     });
-  }, [quiet]);
+  }, [quiet, discard]);
   const playTake = () => {
     if (!take) return;
     haptic.tap();
     if (playingRef.current) { quiet(); return; }
     const mine = ++plays.current;
     const uri = take;
-    void wake().then(() => { if (plays.current === mine) playUri(uri); });
+    void wake().then(() => playLouder(uri, mine));
   };
   const compare = () => {
     const load = original.current;
@@ -249,6 +275,8 @@ export function useSelfRecording(key: string | null, mode: Partial<AudioMode>, o
     if (playingRef.current) { quiet(); return; }
     const mine = ++plays.current;
     const forKey = keyRef.current;
+    // Made while the original plays, so the take follows straight on.
+    void louderCopy(take);
     // The native recording may be fetched first (a line's audio comes from the server), so a tap or a
     // new card meanwhile wins over it.
     Promise.resolve(load()).then(async (first) => {
@@ -264,7 +292,7 @@ export function useSelfRecording(key: string | null, mode: Partial<AudioMode>, o
         // Stopped, or something else was tapped, while it was said.
         if (plays.current !== mine || forKey !== keyRef.current) return;
         stopSaying.current = null;
-        if (whole && takeUri.current) playUri(takeUri.current);
+        if (whole && takeUri.current) await playLouder(takeUri.current, mine);
         else setPlayingNow(null);
         return;
       }

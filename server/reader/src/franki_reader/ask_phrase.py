@@ -15,7 +15,14 @@ from anthropic.types.beta import BetaMessageParam
 
 from franki_reader.ask_card import MAX_TURNS, Turn
 from franki_reader.claude_errors import CUT_OFF, CutOff, NoAnswer, answer_text, didnt_answer
-from franki_reader.explain import CALIBRATION, ENGLISH, IN_LANGUAGE, line_label, whole_text
+from franki_reader.explain import (
+    CALIBRATION,
+    CONVERSATION,
+    ENGLISH,
+    IN_LANGUAGE,
+    line_label,
+    whole_text,
+)
 from franki_reader.generator import CHEAP_MODEL, Usage, usage_of
 from franki_reader.languages import LANGUAGES, Code
 
@@ -58,6 +65,8 @@ class PhraseQuestion:
     in_language: bool = False  # the answer in the phrase's language rather than English
     # As for PhraseRequest: the phrase's last line when it runs on past `index`.
     through: int | None = None
+    # The text is a Situations conversation the learner had.
+    conversation: bool = False
 
 
 # The answer, and what asking cost.
@@ -67,9 +76,10 @@ AskPhrase = Callable[[PhraseQuestion], Awaitable[tuple[str, Usage]]]
 def system_for(question: PhraseQuestion) -> str:
     """The prompt, with its English-only instruction swapped for the learner's choice of writing
     the answer in the language itself."""
+    system = SYSTEM + (CONVERSATION if question.conversation else "")
     if question.in_language:
-        return SYSTEM.replace(ENGLISH, IN_LANGUAGE.replace("each `note`", "the answer"))
-    return SYSTEM
+        return system.replace(ENGLISH, IN_LANGUAGE.replace("each `note`", "the answer"))
+    return system
 
 
 def phrase_context(question: PhraseQuestion) -> str:

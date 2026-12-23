@@ -7,13 +7,13 @@ import { leaveScreen } from '../ui/leaveScreen';
 import { PRACTICE_PATH } from '../ui/tabPaths';
 
 /**
- * One Practice tool, named by the `id` parameter; the others go to the tool (a grammar drill's `points` and `count`, a topic Situations practices as `focus`).
+ * One Practice tool, named by the `id` parameter; the others go to the tool (a grammar drill's `points` and `count`, a topic Situations practices as `focus`, a past conversation as `past`).
  * An id that moved into another tool's mode (`toolLink`: `contrast` is Similar words' In a sentence) opens that tool in that mode.
  */
 export default function ToolRoute() {
   const router = useRouter();
   const { repo, reader } = useApp();
-  const { id, ...rest } = useLocalSearchParams<{ id: string; points?: string; focus?: string; count?: string }>();
+  const { id, ...rest } = useLocalSearchParams<{ id: string; points?: string; focus?: string; count?: string; past?: string }>();
   const link = toolLink(id, rest);
   if (!link) return null;
   const { Screen } = TOOL_SCREENS[link.tool.id];

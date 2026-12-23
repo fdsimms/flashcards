@@ -1398,6 +1398,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/situations/setup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Situation Setup
+         * @description Who is who and why the learner is there, before a scene the learner starts. Just talk and a
+         *     scene done again have their `roles` already, so the app doesn't ask.
+         */
+        post: operations["situation_setup_api_situations_setup_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/situations/turn": {
         parameters: {
             query?: never;
@@ -1472,6 +1493,40 @@ export interface paths {
         get: operations["situation_audio_api_situations_audio__key__get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/situations/phrase": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Explain Conversation Phrase */
+        post: operations["explain_conversation_phrase_api_situations_phrase_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/situations/ask": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ask About Conversation Phrase */
+        post: operations["ask_about_conversation_phrase_api_situations_ask_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3096,6 +3151,41 @@ export interface components {
             /** To Line */
             to_line?: number | null;
         };
+        /** AskSituationPhraseIn */
+        AskSituationPhraseIn: {
+            /**
+             * Language
+             * @enum {string}
+             */
+            language: "th" | "es" | "de" | "fr" | "ru" | "el" | "pl" | "nb" | "ja" | "en" | "tok";
+            /** Scene */
+            scene: string;
+            /** Name */
+            name: string;
+            /** Lines */
+            lines: components["schemas"]["PhraseLineIn"][];
+            /** Index */
+            index: number;
+            /**
+             * In Correction
+             * @default false
+             */
+            in_correction: boolean;
+            /** Phrase */
+            phrase: string;
+            /**
+             * Simple
+             * @default false
+             */
+            simple: boolean;
+            /**
+             * In Language
+             * @default false
+             */
+            in_language: boolean;
+            /** Turns */
+            turns: components["schemas"]["PhraseTurnIn"][];
+        };
         /** AspectIn */
         AspectIn: {
             /**
@@ -4486,6 +4576,30 @@ export interface components {
             /** To Line */
             to_line?: number | null;
         };
+        /**
+         * PhraseLineIn
+         * @description A line of the conversation: what was said, what it says in English, and for one of the
+         *     learner's that needed it, the correction.
+         */
+        PhraseLineIn: {
+            /**
+             * Speaker
+             * @enum {string}
+             */
+            speaker: "them" | "you";
+            /** Text */
+            text: string;
+            /**
+             * English
+             * @default
+             */
+            english: string;
+            /**
+             * Corrected
+             * @default
+             */
+            corrected: string;
+        };
         /** PhraseOut */
         PhraseOut: {
             /** Text */
@@ -4915,6 +5029,12 @@ export interface components {
             /** Auto Prepare Usd */
             auto_prepare_usd?: number | null;
         };
+        /** SetupOut */
+        SetupOut: {
+            roles: components["schemas"]["SituationRoles"];
+            /** Opening */
+            opening: string;
+        };
         /** ShelfIn */
         ShelfIn: {
             /**
@@ -5072,6 +5192,16 @@ export interface components {
             /** Speaker */
             speaker?: ("masculine" | "feminine") | null;
             again?: components["schemas"]["SituationAgain"] | null;
+            /**
+             * Opening
+             * @default
+             */
+            opening: string;
+            /**
+             * Check From
+             * @default 0
+             */
+            check_from: number;
         };
         /** SituationLine */
         SituationLine: {
@@ -5087,6 +5217,39 @@ export interface components {
              * @default false
              */
             repeat: boolean;
+        };
+        /** SituationPhraseIn */
+        SituationPhraseIn: {
+            /**
+             * Language
+             * @enum {string}
+             */
+            language: "th" | "es" | "de" | "fr" | "ru" | "el" | "pl" | "nb" | "ja" | "en" | "tok";
+            /** Scene */
+            scene: string;
+            /** Name */
+            name: string;
+            /** Lines */
+            lines: components["schemas"]["PhraseLineIn"][];
+            /** Index */
+            index: number;
+            /**
+             * In Correction
+             * @default false
+             */
+            in_correction: boolean;
+            /** Phrase */
+            phrase: string;
+            /**
+             * Simple
+             * @default false
+             */
+            simple: boolean;
+            /**
+             * In Language
+             * @default false
+             */
+            in_language: boolean;
         };
         /** SituationRoles */
         SituationRoles: {
@@ -8544,6 +8707,41 @@ export interface operations {
             };
         };
     };
+    situation_setup_api_situations_setup_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SituationIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SetupOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     situation_turn_api_situations_turn_post: {
         parameters: {
             query?: never;
@@ -8675,6 +8873,80 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    explain_conversation_phrase_api_situations_phrase_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SituationPhraseIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ask_about_conversation_phrase_api_situations_ask_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AskSituationPhraseIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: string;
+                    };
                 };
             };
             /** @description Validation Error */

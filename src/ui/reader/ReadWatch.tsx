@@ -8,6 +8,7 @@ import { type Api, type GlossLanguage, type ReaderText, type Word } from '../../
 import { heardIn } from '../../reader/heardLine';
 import { markKey } from '../../reader/heardWords';
 import { locate, phraseRange, phrasePart, phraseText, type PhrasePick } from '../../reader/phrase';
+import { textPhrase } from '../../reader/phraseSource';
 import { phraseHeard } from '../../reader/textParts';
 import { readFont, scaledFontSize } from '../../reader/fonts';
 import { glossInfo, spokenLanguage } from '../../reader/languages';
@@ -593,10 +594,7 @@ export function ReadWatch({ api, textId, at, list, autoplay = false, onSwitch, o
       {phrase && phraseAnchor && !phraseDrag.dragging && !theater.on ? (
         <PhraseExplanation
           key={`${phraseRange(phrase).from.line}:${phraseRange(phrase).to.line}:${phraseText(text.lines, phrase)}`}
-          api={api}
-          textId={text.id}
-          line={phraseRange(phrase).from.line}
-          toLine={phraseRange(phrase).to.line}
+          source={textPhrase(api, text.id, phraseRange(phrase).from.line, phraseRange(phrase).to.line, phraseText(text.lines, phrase))}
           phrase={phraseText(text.lines, phrase)}
           heard={phraseHeard(text, phrase)}
           anchor={phraseAnchor}

@@ -22,6 +22,10 @@ describe('the lines that can go on a cram', () => {
       { index: 9, verdict: 'wrong', corrected: 'z', meant: 'No line of theirs.' },
     ], said)).toEqual([{ text: 'เท่าไหร่ครับ', english: 'How much?', youSaid: 'กี่บาทนะ' }]);
   });
+  it("take the corrected line's own English over what was said wrong", () => {
+    expect(missedLines([{ index: 1, verdict: 'wrong', corrected: 'เท่าไหร่ครับ', meant: 'How many baht, right?', corrected_english: 'How much is it?' }], said))
+      .toEqual([{ text: 'เท่าไหร่ครับ', english: 'How much is it?', youSaid: 'กี่บาทไหม' }]);
+  });
 });
 
 describe('adding them', () => {

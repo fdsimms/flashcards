@@ -3,6 +3,7 @@ import { ScrollView } from 'react-native';
 import type { Language, Speakers } from '../../reader/api';
 import { endListening } from '../listeningActivity';
 import { useAudioQueue } from '../useAudioQueue';
+import { HandsFreeSendSetting } from './HandsFreeSendSetting';
 import { ReadOfflineSettings } from './ReadOfflineSettings';
 import { LANGUAGE_ORDER, flaggedName } from '../../reader/languages';
 import { prefs, savePrefs } from '../../reader/storage';
@@ -175,6 +176,7 @@ export function ReadListening({ voices, setting, onVoices }: {
             <NavRow label="What Just talk remembers" onPress={() => router.push('/just-talk-memory')} />
           </Group>
         </Section>
+        <HandsFreeSendSetting />
         <Section
           title="Topics"
           footer={(
