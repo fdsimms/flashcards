@@ -6,6 +6,8 @@ import { LANGUAGES } from '../../reader/languages';
 import { idleMode } from '../listeningAudio';
 import { PlayDot } from '../PlayCircle';
 import { RecordYourself } from '../RecordYourself';
+import { Text } from '../kit';
+import { type, useTheme } from '../theme';
 import { TypedDiff } from '../TypedDiff';
 import { useSelfRecording } from '../useSelfRecording';
 import { useSoundingButton } from '../useSoundingButton';
@@ -15,20 +17,24 @@ const CORRECTED = { short: 'Corrected', spoken: 'the corrected line' };
 
 /**
  * One line of the owner's that Claude corrected, in How it went: what they said against it said right, with a
- * play button beside it, what Claude heard and why (`children`), then Yours, Compare and the microphone
+ * play button beside it and its English under it (so the owner can tell whether it's what they were trying to
+ * say), what Claude heard and why (`children`), then Yours, Compare and the microphone
  * (RecordYourself.tsx, as Review has them). Yours starts as what they said in the conversation (`take`); a line
  * that was typed starts with Record. Compare plays the corrected line, then theirs. Nothing judges how it
  * sounded, and no recording leaves the phone.
  */
-export function CorrectedLine({ line, own, language, take, voice, children }: {
+export function CorrectedLine({ line, own, ownLabel, language, take, voice, children }: {
   line: SituationFeedback['lines'][number];
   own: string;
+  /** The heading over what they said, in place of Yours. */
+  ownLabel?: string;
   language: Language;
   /** The line as it was said in the conversation; undefined when it was typed or fixed by hand. */
   take: string | undefined;
   voice: CorrectedVoice;
   children: React.ReactNode;
 }) {
+  const c = useTheme();
   const key = `line-${line.index}`;
   const { playing, tap } = useSoundingButton();
   const stopLine = useRef<() => void>(() => undefined);
@@ -39,7 +45,7 @@ export function CorrectedLine({ line, own, language, take, voice, children }: {
   });
   stopLine.current = () => { rec.stop(false); rec.stopTake(); };
   // After the hook's own effect, which starts each key with no take.
-  useEffect(() => { if (take) rec.adopt(take, key); }, [take, key]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (take) rec.adopt(take, key, true); }, [take, key]); // eslint-disable-line react-hooks/exhaustive-deps
   const { setRecordingLine } = voice;
   useEffect(() => {
     if (!rec.recording) return;
@@ -55,15 +61,17 @@ export function CorrectedLine({ line, own, language, take, voice, children }: {
         showExpected
         size="body"
         lang={LANGUAGES[language].speech}
+        typedLabel={ownLabel}
         expectedLabel="Corrected"
         showLine={false}
-        tap={{ language, english: '' }}
+        tap={{ language, english: line.corrected_english ?? '', said: line.index }}
         expectedAction={(
           <View {...waiting} style={{ opacity: waits ? 0.45 : 1 }}>
             <PlayDot label="Play the corrected line" playing={playing} onPress={() => tap(() => { stopMine(); voice.claim(stopMine); void voice.play(line.corrected); })} />
           </View>
         )}
       />
+      {line.corrected_english ? <Text style={{ ...type.footnote, color: c.text }}>{`In English: “${line.corrected_english}”`}</Text> : null}
       {children}
       <View {...waiting} style={{ flexDirection: 'row', opacity: waits ? 0.45 : 1 }}>
         <RecordYourself rec={rec} label="Record" size="card" original={CORRECTED} />

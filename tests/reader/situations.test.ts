@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Correction, SituationTurn } from '../../src/reader/api';
 import {
-  bracketed, canFinish, canSend, conversationOf, lineParts, MAX_LINE, MAX_LINES, rehearsalOf, rehearsalParams, REHEARSAL_WORD_MAX, REHEARSAL_WORDS_MAX, PREPARED_LINE_MAX, PREPARED_MAX, startChat, startFriendChat, withEarlier, withMine, withoutMine, withTheirs,
+  bracketed, canFinish, canSend, conversationOf, lineParts, linesToCheck, needsSetup, openingText, startAgain, startedBy, titleOf, tryAgain, withSetup, yourOpening, MAX_LINE, MAX_LINES, rehearsalOf, rehearsalParams, REHEARSAL_WORD_MAX, REHEARSAL_WORDS_MAX, PREPARED_LINE_MAX, PREPARED_MAX, startChat, startFriendChat, withEarlier, withMine, withoutMine, withTheirs,
 } from '../../src/reader/situations';
 
 const roles = { you: 'a customer', them: 'the vendor', name: 'Noi', gender: 'female' as const };
@@ -62,6 +62,105 @@ describe('a conversation', () => {
     const theirs = withTheirs(startChat('th', 'x'), turn('a', { roles }));
     expect(canFinish(theirs)).toBe(false);
     expect(canFinish(withMine(theirs, 'ขอ'))).toBe(true);
+  });
+});
+
+describe('the learner starts', () => {
+  const setup = { roles, opening: "You're at Noi's stall and want lunch." };
+
+  it('waits for the scene to be set, then the first line is theirs to say', () => {
+    const chat = startedBy(startChat('th', 'Buying fruit'), 'you');
+    expect(needsSetup(chat)).toBe(true);
+    expect(canSend(chat, 'สวัสดีครับ')).toBe(false);
+    const set = withSetup(chat, setup);
+    expect(needsSetup(set)).toBe(false);
+    expect(yourOpening(set)).toBe(true);
+    expect(openingText(set)).toBe(setup.opening);
+    expect(canSend(set, 'สวัสดีครับ')).toBe(true);
+    const said = withMine(set, 'สวัสดีครับ');
+    expect(yourOpening(said)).toBe(false);
+    expect(canSend(said, 'x')).toBe(false);
+    expect(conversationOf(said)).toMatchObject({ roles, opening: setup.opening, lines: [{ speaker: 'you', text: 'สวัสดีครับ' }] });
+    // The turn failed: the line comes back, and it's still theirs to say.
+    expect(withoutMine(said)?.chat).toEqual(set);
+  });
+
+  it('can be handed to the other person, who knows what the learner was told', () => {
+    const chat = startedBy(withSetup(startedBy(startChat('th', 'Buying fruit'), 'you'), setup), 'them');
+    expect(yourOpening(chat)).toBe(false);
+    expect(chat).not.toHaveProperty('starts');
+    expect(conversationOf(chat)).toMatchObject({ roles, opening: setup.opening, lines: [] });
+    expect(needsSetup(startChat('th', 'Buying fruit'))).toBe(false);
+  });
+
+  it('needs nothing set for Just talk or a scene done again', () => {
+    const friend = startedBy(startFriendChat('th', [], false), 'you');
+    expect(needsSetup(friend)).toBe(false);
+    expect(yourOpening(friend)).toBe(true);
+    expect(openingText(friend)).toBe('Mali picked up. Say hello and start with anything you like.');
+    expect(conversationOf(friend)).not.toHaveProperty('opening');
+    expect(titleOf(friend)).toBe('Just talk with Mali');
+    const past = { language: 'th' as const, scene: 'Buying fruit', roles, last: [{ speaker: 'you' as const, text: 'a' }], before: ['It cost more.'] };
+    const again = startedBy(startAgain(past), 'you');
+    expect(needsSetup(again)).toBe(false);
+    expect(openingText(again)).toBe('Say hello to Noi and start the conversation.');
+    expect(openingText(startAgain({ ...past, opening: setup.opening }))).toBe(setup.opening);
+    expect(titleOf(again)).toBe('Buying fruit');
+    // Claude picks what's different with their first line, so last time goes along with the learner's.
+    const said = withMine(again, 'b');
+    expect(conversationOf(said).again).toEqual({ last: past.last, before: past.before, changed: '' });
+    const answered = withTheirs(said, turn('c', { changed: 'No mangoes.' }));
+    expect(conversationOf(withMine(answered, 'd')).again).toEqual({ last: [], before: [], changed: 'No mangoes.' });
+  });
+});
+
+describe('trying again from a line', () => {
+  const judged = (index: number, verdict: string, over = {}) => ({ index, verdict: verdict as never, corrected: 'ขอกุ้งครับ', note: '', corrected_english: "I'd like shrimp.", ...over });
+  const one: Correction = { id: 7, source: 'situations', name: 'Word order', written: 'a', corrected: 'b', note: '', at: '2026-12-20T10:00:00' };
+  let chat = withTheirs(withEarlier(startChat('th', 'x'), [one]), turn('t0', { roles }));
+  chat = withTheirs(withMine(chat, 'm1'), turn('t2'));
+  chat = withTheirs(withMine(chat, 'm3'), turn('t4', { done: true }));
+
+  it('goes back to just before it, with what was said and corrected there', () => {
+    const again = tryAgain(chat, 3, { lines: [judged(1, 'right'), judged(3, 'wrong')] });
+    expect(again?.lines).toEqual(chat.lines.slice(0, 3));
+    expect(again).toMatchObject({ done: false, checkFrom: 3, retry: { from: 3, said: 'm3', corrected: 'ขอกุ้งครับ', english: "I'd like shrimp." } });
+    expect(canSend(again!, 'y')).toBe(true);
+    // The lines before it were checked, so there's nothing to finish until one more is said, and only that's asked about.
+    expect(canFinish(again!)).toBe(false);
+    const said = withMine(again!, 'new');
+    expect([...linesToCheck(said)]).toEqual([[3, 'new']]);
+    expect(conversationOf(said)).toMatchObject({ check_from: 3 });
+    // Corrections brought back in it have had their turn.
+    expect(conversationOf(said)).not.toHaveProperty('earlier');
+  });
+
+  it('says only what was said for a line that was right or not looked at', () => {
+    expect(tryAgain(chat, 1, { lines: [judged(1, 'right')] })?.retry).toEqual({ from: 1, said: 'm1' });
+    expect(tryAgain(chat, 1, { lines: [] })?.retry).toEqual({ from: 1, said: 'm1' });
+  });
+
+  it('still has every line checked when nothing has been yet', () => {
+    const again = tryAgain(chat, 3, null)!;
+    expect(again).not.toHaveProperty('checkFrom');
+    expect([...linesToCheck(withMine(again, 'new')).keys()]).toEqual([1, 3]);
+    expect(conversationOf(again).earlier).toEqual([7]);
+    // In the middle of a second try, the lines before the first point stay checked.
+    const second = tryAgain(chat, 1, { lines: [] })!;
+    expect(tryAgain(withTheirs(withMine(second, 'a'), turn('b')), 1, null)?.checkFrom).toBe(1);
+    // Going back past it makes the line said again one to check.
+    const third = withMine(tryAgain(tryAgain(chat, 3, { lines: [] })!, 1, null)!, 'c');
+    expect([...linesToCheck(third)]).toEqual([[1, 'c']]);
+  });
+
+  it('is for a line of the learner\'s only, their first included', () => {
+    expect(tryAgain(chat, 2, null)).toBeNull();
+    expect(tryAgain(chat, 9, null)).toBeNull();
+    const started = withTheirs(withMine(startedBy(startFriendChat('th', [], false), 'you'), 'สวัสดี'), turn('b'));
+    const again = tryAgain(started, 0, { lines: [] })!;
+    expect(yourOpening(again)).toBe(true);
+    expect(again.checkFrom).toBe(0);
+    expect(conversationOf(again)).not.toHaveProperty('check_from');
   });
 });
 

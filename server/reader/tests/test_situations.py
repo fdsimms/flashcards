@@ -21,17 +21,21 @@ from franki_reader.situations import (
     REPEAT_MARK,
     Again,
     Conversation,
+    Focus,
     Line,
     Roles,
     SituationFailed,
     claude_feedback,
     claude_play,
+    claude_setup,
     clean_feedback,
     clean_line,
     conversation_message,
     feedback_message,
+    feedback_system,
     may_ask_to_repeat,
     next_line,
+    setup_system,
     unknown_words,
     word_list,
 )
@@ -251,8 +255,16 @@ def test_feedback_keeps_the_learners_lines_and_words_worth_adding() -> None:
                 "note": "Mango is มะม่วง.",
                 "heard": "ขอ มะม่วง ครับ",
                 "meant": "I would like mango.",
+                "corrected_english": " Could I have mango? ",
             },
-            {"index": 2, "verdict": "right", "corrected": "ค่ะ", "note": "Fine.", "heard": "ครับ"},
+            {
+                "index": 2,
+                "verdict": "right",
+                "corrected": "ค่ะ",
+                "note": "Fine.",
+                "heard": "ครับ",
+                "corrected_english": "Yes.",
+            },
             {"index": 0, "verdict": "right", "corrected": "x", "note": "Not theirs."},
             {"index": 1, "verdict": "right", "corrected": "dup", "note": "Twice."},
         ],
@@ -272,9 +284,11 @@ def test_feedback_keeps_the_learners_lines_and_words_worth_adding() -> None:
             "note": "Mango is มะม่วง.",
             "heard": "ขอ มะม่วง ครับ",
             "meant": "I would like mango.",
+            "corrected_english": "Could I have mango?",
             "mistake": None,
         },
-        # A reading that is only the line again is dropped, and a missing `meant` is empty.
+        # A reading that is only the line again is dropped, a missing `meant` is empty, and a right
+        # line has no English of its correction.
         {
             "index": 2,
             "verdict": "right",
@@ -282,6 +296,7 @@ def test_feedback_keeps_the_learners_lines_and_words_worth_adding() -> None:
             "note": "Fine.",
             "heard": "",
             "meant": "",
+            "corrected_english": "",
             "mistake": None,
         },
     ]
@@ -361,7 +376,11 @@ def test_clip_cleanup_reads_the_engine_clock_as_utc_whatever_the_process_zone(
 
 
 def client(
-    play: Any = None, feedback: Any = None, tmp: Path | None = None, entries: list[Entry] = ENTRIES
+    play: Any = None,
+    feedback: Any = None,
+    tmp: Path | None = None,
+    entries: list[Entry] = ENTRIES,
+    set_up: Any = None,
 ) -> TestClient:
     conn = store.connect(":memory:")
     store.save_snapshot(conn, entries, NOW)
@@ -384,6 +403,7 @@ def client(
         "open sesame",
         play=play,
         give_feedback=feedback,
+        set_up=set_up,
         clips=ClipCache(tmp) if tmp else None,
     )
     c = started(app)
@@ -520,6 +540,7 @@ def test_feedback_is_cleaned_and_its_cost_kept() -> None:
                 "note": "Good.",
                 "heard": "",
                 "meant": "",
+                "corrected_english": "",
                 "mistake": None,
             }
         ],
@@ -667,6 +688,22 @@ def test_the_endpoints_pass_a_focus_on_and_keep_working_without_one() -> None:
         headers=AUTH,
     )
     assert seen_feedback[0].focus is None and seen_feedback[1].focus is not None
+
+
+def test_sounds_made_while_thinking_are_not_mistakes_or_unclear() -> None:
+    """Hands-free sends what the microphone heard, "um" and all."""
+    from franki_reader.situations import Conversation, Roles, feedback_system, play_intro
+
+    scene = Conversation("th", "Dinner", None, ())
+    friend = Conversation(
+        "th", "Just talk", Roles("a friend", "a friend", "Mali", "female"), (), friend=True
+    )
+    for intro in (play_intro(scene), play_intro(friend)):
+        assert "sounds they made while thinking" in intro
+        assert intro.index("sounds they made while thinking") < intro.index("so unclear")
+    assert "never lower a verdict" in feedback_system(scene)
+    # The phone mishears, and a guess at a garbled part isn't put in the learner's mouth unsaid.
+    assert "never add something they didn't say" in feedback_system(scene)
 
 
 def test_thai_feedback_judges_the_learners_lines_as_their_own_gender() -> None:
@@ -883,7 +920,8 @@ def test_claude_is_asked_for_the_change_only_on_the_first_turn() -> None:
     fake = FakeClient(response("end_turn", json.dumps(TURN)))
     first = Conversation("th", SCENE, ROLES, (), again=AGAIN)
     finish(claude_play(fake)(ENTRIES, first, ""))  # type: ignore[arg-type]
-    finish(claude_play(fake)(ENTRIES, replace(first, lines=(Line("you", "x"),)), ""))  # type: ignore[arg-type]
+    later = replace(first, lines=(Line("them", "x"), Line("you", "x")))
+    finish(claude_play(fake)(ENTRIES, later, ""))  # type: ignore[arg-type]
     schemas = [c["output_config"]["format"]["schema"] for c in fake.calls]
     assert "changed" in schemas[0]["required"] and "gender" not in schemas[0]["required"]
     assert "changed" not in schemas[1]["properties"]
@@ -922,3 +960,161 @@ def test_the_scene_list_has_every_scene_and_says_which_are_a_trips() -> None:
     trip = {s["name"]: s["trip"] for s in scenes}
     assert trip["Checking into a hotel"] and not trip["Talking about work"]
     assert app.get("/api/situations/scene-list?language=th").status_code == 401
+
+
+# ==== The learner starts ====
+
+OPENING = "You're at Noi's stall and want lunch. Get his attention and say what you're looking for."
+SETUP = {
+    "you": "a customer",
+    "them": "the vendor",
+    "name": " Noi ",
+    "gender": "male",
+    "opening": OPENING,
+}
+
+
+def starting(*answers: dict[str, Any]) -> tuple[Any, list[Conversation]]:
+    seen: list[Conversation] = []
+    queue = list(answers)
+
+    async def set_up(conversation: Conversation) -> tuple[dict[str, Any], Usage]:
+        seen.append(conversation)
+        return queue.pop(0), COST
+
+    return set_up, seen
+
+
+def test_setting_up_says_who_is_who_and_why_the_learner_is_there() -> None:
+    set_up, seen = starting(SETUP, {**SETUP, "opening": " "})
+    app = client(set_up=set_up)
+    body = {"language": "th", "scene": SCENE}
+    got = app.post("/api/situations/setup", json=body, headers=AUTH)
+    assert got.json() == {
+        "roles": {"you": "a customer", "them": "the vendor", "name": "Noi", "gender": "male"},
+        "opening": OPENING,
+    }
+    assert seen[0].scene == SCENE and seen[0].lines == ()
+    # One with nothing to tell the learner fails, and both calls' cost is kept.
+    failed = app.post("/api/situations/setup", json=body, headers=AUTH)
+    assert failed.status_code == 503 and "set the scene" in failed.json()["detail"]
+    assert app.get("/api/costs", headers=AUTH).json()["situations"]["cost_usd"] == 4.0
+    assert client().post("/api/situations/setup", json=body, headers=AUTH).status_code == 503
+
+
+def test_the_setup_prompt_never_hands_the_learner_words_to_say() -> None:
+    focus = Focus("Asking politely", "ขอ before a noun")
+    system = setup_system(
+        Conversation("th", SCENE, None, (), focus=focus, words=("กุ้ง (shrimp)",), tutor=True)
+    )
+    assert SCENE in system and "never write a line for them to say" in system
+    assert "Asking politely" in system and "never name it" in system
+    assert "กุ้ง (shrimp)" in system and "never list or quote them" in system
+    assert "Never make up anything about their life" in system
+    plain = setup_system(Conversation("th", SCENE, None, ()))
+    assert "rehearsing" not in plain and "practicing this structure" not in plain
+
+
+def test_claude_sets_up_with_its_own_schema() -> None:
+    fake = FakeClient(response("end_turn", json.dumps(SETUP)))
+    raw, _ = finish(claude_setup(fake)(Conversation("th", SCENE, None, ())))  # type: ignore[arg-type]
+    assert raw["opening"] == OPENING
+    schema = fake.calls[0]["output_config"]["format"]["schema"]
+    assert "opening" in schema["required"] and "line" not in schema["properties"]
+
+
+def test_the_learners_first_line_is_answered_from_what_they_were_told() -> None:
+    first = Conversation("th", SCENE, ROLES, (Line("you", "ขอโทษครับ"),), opening=OPENING)
+    message = conversation_message(first)
+    assert f"What the learner was told of the situation: {OPENING}" in message
+    assert "Learner: ขอโทษครับ" in message and "Start the conversation" not in message
+    assert OPENING in feedback_message(first)
+    # Asked to be spoken to after all: the same person starts, in the same situation.
+    asked = conversation_message(replace(first, lines=()))
+    assert OPENING in asked and "Start the conversation: say Noi's first line." in asked
+
+
+def test_the_turn_endpoint_takes_the_learners_line_first() -> None:
+    play, seen = playing(TURN)
+    roles = {"you": "a customer", "them": "the vendor", "name": "Noi", "gender": "male"}
+    body = {
+        "language": "th",
+        "scene": SCENE,
+        "roles": roles,
+        "lines": [{"speaker": "you", "text": "ขอโทษครับ"}],
+        "opening": f" {OPENING} ",
+    }
+    got = client(play).post("/api/situations/turn", json=body, headers=AUTH)
+    assert got.status_code == 200 and seen[0].opening == OPENING
+    assert seen[0].lines == (Line("you", "ขอโทษครับ"),)
+
+
+def test_a_scene_done_again_is_changed_in_their_answer_when_the_learner_starts() -> None:
+    first = Conversation("th", SCENE, ROLES, (Line("you", "สวัสดีครับ"),), again=AGAIN)
+    message = conversation_message(first)
+    assert "This time the learner speaks first:\nLearner: สวัสดีครับ" in message
+    assert "Noi's answer to that" in message and "`changed`" in message
+    assert "What the learner was told" not in message
+    told = conversation_message(replace(first, opening="You're at Noi's stall."))
+    assert "What the learner was told of the situation: You're at Noi's stall." in told
+    fake = FakeClient(response("end_turn", json.dumps(TURN)))
+    finish(claude_play(fake)(ENTRIES, first, ""))  # type: ignore[arg-type]
+    assert "changed" in fake.calls[0]["output_config"]["format"]["schema"]["required"]
+    play, _ = playing({**TURN, "changed": "The shrimp has run out."}, {**TURN, "changed": "x"})
+    app = client(play)
+    body: dict[str, Any] = {
+        "language": "th",
+        "scene": SCENE,
+        "roles": {"you": "a customer", "them": "the vendor", "name": "Noi", "gender": "male"},
+        "lines": [{"speaker": "you", "text": "สวัสดีครับ"}],
+        "again": {"last": [], "before": []},
+    }
+    got = app.post("/api/situations/turn", json=body, headers=AUTH).json()
+    assert got["changed"] == "The shrimp has run out."
+    # Tried again from the first line, the change stays the one already chosen.
+    body["again"]["changed"] = got["changed"]
+    assert "changed" not in app.post("/api/situations/turn", json=body, headers=AUTH).json()
+
+
+# ==== Tried again from a point ====
+
+
+def test_lines_from_before_the_point_are_read_and_never_judged_again() -> None:
+    lines = (
+        Line("them", "รับอะไรดีครับ"),
+        Line("you", "ขอกุ้ง"),
+        Line("them", "กี่จานครับ"),
+        Line("you", "สองจานครับ"),
+    )
+    tried = Conversation("th", SCENE, ROLES, lines, check_from=3)
+    message = feedback_message(tried)
+    assert "Learner (checked before): ขอกุ้ง" in message
+    assert "Learner line 3: สองจานครับ" in message and "Learner line 1" not in message
+    assert "was judged the first time" in feedback_system(tried)
+    assert "was judged the first time" not in feedback_system(replace(tried, check_from=0))
+    # Tried again from the very first line, nothing of theirs comes before it.
+    assert "was judged the first time" not in feedback_system(replace(tried, check_from=1))
+    judged = [{"index": i, "verdict": "wrong", "corrected": "ขอกุ้งครับ", "note": "n"} for i in (1, 3)]
+    cleaned = clean_feedback({"lines": judged, "words": []}, tried, CHECKER)
+    assert [ln["index"] for ln in cleaned["lines"]] == [3]
+
+
+def test_feedback_needs_a_line_said_since_the_point() -> None:
+    seen: list[Conversation] = []
+
+    async def feedback(conversation: Conversation) -> tuple[dict[str, Any], Usage]:
+        seen.append(conversation)
+        return {"lines": [], "words": []}, COST
+
+    app = client(feedback=feedback)
+    body: dict[str, Any] = {
+        "language": "th",
+        "scene": SCENE,
+        "roles": {"you": "a customer", "them": "the vendor", "name": "Noi", "gender": "male"},
+        "lines": [{"speaker": "them", "text": "x"}, {"speaker": "you", "text": "ครับ"}],
+        "check_from": 2,
+    }
+    assert app.post("/api/situations/feedback", json=body, headers=AUTH).status_code == 422
+    body["check_from"] = 1
+    assert app.post("/api/situations/feedback", json=body, headers=AUTH).status_code == 200
+    assert seen[0].check_from == 1

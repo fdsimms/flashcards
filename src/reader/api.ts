@@ -296,10 +296,14 @@ export type SituationRoles = { you: string; them: string; name: string; gender: 
 export type SituationLine = { speaker: 'them' | 'you'; text: string; /* one of theirs that asked the learner to say the line before it again */ repeat?: boolean };
 // `focus`: a grammar topic the scene practices (Your topics), so the other person uses it and the feedback comments on it.
 export type SituationFocus = { title: string; lead: string };
-export type SituationConversation = { language: Language; scene: string; roles: SituationRoles | null; lines: SituationLine[]; focus?: SituationFocus; /* words from a cram being rehearsed, each "word (meaning)", for the other person to work in */ words?: string[]; /* how casual or formal the other person's lines are; the server's Settings register when left out */ register?: RegisterLevel; /* 'tutor': the other person is the learner's own tutor in a lesson; 'friend': Just talk, a friend catching up, its roles set from the first turn; left out, whoever the scene calls for */ partner?: 'tutor' | 'friend'; /* Just talk: what the friend remembers about the learner, and whether the feedback says what to remember next */ memory?: string[]; remember?: boolean; /* corrections brought back in this conversation, by id (`Correction`) */ earlier?: number[]; /* what the learner prepared (a cram's talking points, labeled lines), for the tutor to steer by */ prepared?: string[]; /* Thai only: the learner's polite ending, so their own lines are judged as a man's or a woman's */ particle?: 'khrap' | 'kha'; /* a scene done before, with the same person and one thing different: how it went last time (the first turn only), the earlier differences, and this time's once the first turn has said it */ again?: { last: SituationLine[]; before: string[]; changed: string } };
+export type SituationConversation = { language: Language; scene: string; roles: SituationRoles | null; lines: SituationLine[]; focus?: SituationFocus; /* words from a cram being rehearsed, each "word (meaning)", for the other person to work in */ words?: string[]; /* how casual or formal the other person's lines are; the server's Settings register when left out */ register?: RegisterLevel; /* 'tutor': the other person is the learner's own tutor in a lesson; 'friend': Just talk, a friend catching up, its roles set from the first turn; left out, whoever the scene calls for */ partner?: 'tutor' | 'friend'; /* Just talk: what the friend remembers about the learner, and whether the feedback says what to remember next */ memory?: string[]; remember?: boolean; /* corrections brought back in this conversation, by id (`Correction`) */ earlier?: number[]; /* what the learner prepared (a cram's talking points, labeled lines), for the tutor to steer by */ prepared?: string[]; /* Thai only: the learner's polite ending, so their own lines are judged as a man's or a woman's */ particle?: 'khrap' | 'kha'; /* a scene done before, with the same person and one thing different: how it went last time (the first turn only), the earlier differences, and this time's once the first turn has said it */ again?: { last: SituationLine[]; before: string[]; changed: string }; /* where a learner who speaks first is and why, as `situationSetup` told them */ opening?: string; /* the learner's lines before this one were checked in an earlier try */ check_from?: number };
 // One of their lines: its words split and glossed as a text's are, the words that count as unknown, whether it
 // ends the scene, and its recording's key (null without one).
 export type SituationTurn = { line: string; english: string; words: Word[]; unknown: string[]; done: boolean; /* they asked the learner to say the last line again: they couldn't make out what it meant */ repeat?: boolean; audio: string | null; /* null when not recorded: Azure's voices are off, or it failed */ roles?: SituationRoles; /* what is different this time, with the first turn of a scene done again */ changed?: string };
+/** Who is who and why the learner is there, for a scene the learner starts. */
+export type SituationSetup = Schemas['SetupOut'];
+/** A phrase picked in a finished conversation, with all of it (reader/saidPhrase.ts). */
+export type SituationPhrase = Omit<Schemas['SituationPhraseIn'], 'simple' | 'in_language'>;
 /** A line corrected in Situations or Sentences and not said right since (server/reader corrections.py), which the next scene brings back. */
 export type Correction = Schemas['CorrectionOut'];
 /** How one brought back went: said right, missed again, or never needed. */
@@ -313,6 +317,8 @@ export type SituationFeedback = {
     heard?: string;
     /** The English of what the line says as Claude read it, even when it was wrong; '' when none came back. Missing from an older server. */
     meant?: string;
+    /** The English of `corrected`, so the owner can tell whether it's what they were trying to say; '' for a right line. Missing from an older server. */
+    corrected_english?: string;
     /** What kind of mistake it had, null for a right line; missing from an older server. */
     mistake?: LineMistake | null;
   }[];
@@ -1291,11 +1297,19 @@ export function createApi(
     // What the next scene brings back: lines corrected in Situations and Sentences and not said right since.
     corrections: (language: Language) => call<Schemas['CorrectionsOut']>('GET', `/api/corrections?language=${language}`).then((got) => got.corrections),
     situationScenes: (language: Language) => call<Schemas['ScenesOut']>('GET', `/api/situations/scene-list?language=${language}`).then((r) => r.scenes),
+    // Before a scene the learner starts: who they're talking to, and where they are and why.
+    situationSetup: (conversation: SituationConversation) => call<SituationSetup>('POST', '/api/situations/setup', conversation),
     // `speak` false asks for no recording: the app reads the line with the phone's voice (the Azure voices setting is off).
     situationTurn: (conversation: SituationConversation, speak = true) => call<SituationTurn>('POST', '/api/situations/turn', { ...conversation, speak }),
     // One of their lines spoken slowly, recorded the first time: the clip's key for `situationAudio`, null if it couldn't be.
     situationSlow: (language: Language, gender: 'male' | 'female', line: string) => call<{ audio: string | null }>('POST', '/api/situations/slow', { language, gender, line }),
     situationFeedback: (conversation: SituationConversation) => call<SituationFeedback>('POST', '/api/situations/feedback', conversation),
+    // A phrase of a finished conversation explained, and Claude's answer to a question about it, as explainPhrase and
+    // askPhrase do for a text's. The server keeps neither, so the whole conversation goes with each.
+    explainSaid: (said: SituationPhrase, simple: boolean, inLanguage = false) =>
+      call<PhraseExplanation>('POST', '/api/situations/phrase', { ...said, simple, in_language: inLanguage }),
+    askSaid: async (said: SituationPhrase, turns: { role: 'user' | 'assistant'; content: string }[], inLanguage = false) =>
+      (await call<{ answer: string }>('POST', '/api/situations/ask', { ...said, turns, in_language: inLanguage })).answer,
     situationAudio: (key: string) => ({
       uri: `${root}/api/situations/audio/${encodeURIComponent(key)}`,
       headers: { Authorization: `Bearer ${passphrase}` },

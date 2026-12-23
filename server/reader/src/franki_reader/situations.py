@@ -65,8 +65,10 @@ MAX_MEMORY_LINE = 200  # characters in one of them
 MAX_NEW_MEMORY = 5  # things worth remembering that one conversation's feedback may add
 MAX_CHANGED = 200  # characters in what is different when a scene is done again
 MAX_BEFORE = 8  # earlier differences a repeat is told not to use again
+MAX_OPENING = 300  # characters in what a learner who speaks first is told of the scene
 MAX_TOKENS = 3000
 FEEDBACK_TOKENS = 6000
+SETUP_TOKENS = 1500
 
 Speaker = Literal["them", "you"]
 GENDERS = ("male", "female")
@@ -84,6 +86,9 @@ the English of every word in your line that isn't in the list, however common th
 a word with no gloss shows no meaning), as a few words for the sense it has in your line.
 The learner may write an English word in [brackets] for a word they don't know: carry on as a
 helpful native speaker would, and where it's natural, use the {language} word for it in your reply.
+The learner may be speaking, so a line can hold the sounds they made while thinking (um, อ่า, เอ่อ,
+えっと), sometimes run into the word beside them, and a word they started over. Read past those to what
+they mean: never answer the sound itself, and never call a line unclear because of it.
 If the learner's last line is so unclear that you can't tell what they meant (garbled, unrelated to
 what you asked, or not {language} at all), do what a real person would: ask them to say it again,
 in one short line in {language}, and set `repeat`. Only then. A line that is wrong or clumsy but
@@ -111,6 +116,9 @@ the English of every word in your line that isn't in the list, however common th
 a word with no gloss shows no meaning), as a few words for the sense it has in your line.
 The learner may write an English word in [brackets] for a word they don't know: carry on as a
 helpful friend would, and where it's natural, use the {language} word for it in your reply.
+The learner may be speaking, so a line can hold the sounds they made while thinking (um, อ่า, เอ่อ,
+えっと), sometimes run into the word beside them, and a word they started over. Read past those to what
+they mean: never answer the sound itself, and never call a line unclear because of it.
 If the learner's last line is so unclear that you can't tell what they meant (garbled, unrelated to
 what you asked, or not {language} at all), do what a friend on the phone would: ask them to say it
 again, in one short line in {language}, and set `repeat`. Only then. A line that is wrong or
@@ -147,6 +155,16 @@ START_SCHEMA: dict[str, Any] = {
     "required": ["you", "them", "name", "gender", "line", "english", "glosses", "done"],
     "additionalProperties": False,
 }
+# What a learner who speaks first is told: who is who, and why they are there.
+SETUP_SCHEMA: dict[str, Any] = {
+    "type": "object",
+    "properties": {
+        **{k: START_SCHEMA["properties"][k] for k in ("you", "them", "name", "gender")},
+        "opening": {"type": "string"},
+    },
+    "required": ["you", "them", "name", "gender", "opening"],
+    "additionalProperties": False,
+}
 TURN_SCHEMA: dict[str, Any] = {
     "type": "object",
     "properties": {
@@ -156,7 +174,7 @@ TURN_SCHEMA: dict[str, Any] = {
     "additionalProperties": False,
 }
 
-# The first turn of a scene done again: its roles are set, and Claude chooses what is different.
+# Their first line in a scene done again: its roles are set, and Claude chooses what is different.
 AGAIN_SCHEMA: dict[str, Any] = {
     **TURN_SCHEMA,
     "properties": {"changed": {"type": "string"}, **TURN_SCHEMA["properties"]},
@@ -175,7 +193,9 @@ FEEDBACK_SYSTEM = (
     "said: their line written out in the language's own script when they wrote it in Latin letters "
     "(romanization, however they spell it), and an empty string when they already wrote it in the "
     "language's script) and `meant` (what the line says in English, as you understood it, even when "
-    f"it is wrong; under {MAX_CHARS} characters). Then give `words`: up to {MAX_WORDS} words "
+    f"it is wrong; under {MAX_CHARS} characters) and `corrected_english` (what `corrected` says in "
+    "English, all of it, so the learner can tell whether it is what they were trying to say; an "
+    f"empty string when the line is right; under {MAX_CHARS} characters). Then give `words`: up to {MAX_WORDS} words "
     "worth adding to their deck, most useful first: each word the learner asked for in [brackets] "
     "(as the language says it), then words their partner used that they likely didn't know. Each is "
     'the dictionary form (`word`), its English (`english`) and `why`: "asked" or "heard". Do not '
@@ -183,6 +203,13 @@ FEEDBACK_SYSTEM = (
     f" {REPEAT_MARK} after a partner line means the partner could not understand the learner line"
     ' before it and asked for it again: that line was not understood, so it can\'t be "right", and'
     " its `note` says what made it unclear."
+    " A line may have been spoken, so it can hold the sounds the learner made while thinking (um, อ่า,"
+    " เอ่อ, えっと), sometimes run into the word beside them, and a word they started over. Those are not"
+    " mistakes: judge the line without them, never lower a verdict or write a `note` about them, and"
+    " leave them out of `corrected` when something else in the line needed fixing. It was also written"
+    " out by a phone, which mishears: a word that makes no sense there may be one that sounds like it,"
+    " so work out which from its sound and the conversation, and say in the `note` that it is a guess."
+    " When you can't, leave that part out of `corrected`: never add something they didn't say."
 )
 
 FEEDBACK_SCHEMA: dict[str, Any] = {
@@ -199,10 +226,12 @@ FEEDBACK_SCHEMA: dict[str, Any] = {
                     "note": {"type": "string"},
                     "heard": {"type": "string"},
                     "meant": {"type": "string"},
+                    "corrected_english": {"type": "string"},
                     **KIND_PROPERTIES,
                 },
                 "required": [
                     *("index", "verdict", "corrected", "note", "heard", "meant"),
+                    "corrected_english",
                     *KIND_PROPERTIES,
                 ],
                 "additionalProperties": False,
@@ -341,12 +370,20 @@ class Conversation:
     # Set when the learner is doing this scene again with the same person, whose roles the app sends
     # from the first turn.
     again: Again | None = None
+    # What the learner was told before speaking first (`set_up`), so the other person is in the same
+    # situation; empty when the other person starts, or the app wrote it itself.
+    opening: str = ""
+    # The learner's lines before this one were checked in an earlier try at the conversation, which
+    # was picked up again from here: they are read, never judged again.
+    check_from: int = 0
 
 
 # One of their lines as Claude wrote it: {line, english, glosses, done}, plus the roles on the
 # first turn. `feedback` names the words to avoid on a second try.
 Play = Callable[[list[Entry], Conversation, str], Awaitable[tuple[dict[str, Any], Usage]]]
 GiveFeedback = Callable[[Conversation], Awaitable[tuple[dict[str, Any], Usage]]]
+# Who is who and what the learner is told, before a scene the learner starts.
+SetUp = Callable[[Conversation], Awaitable[tuple[dict[str, Any], Usage]]]
 
 
 def _focus_text(focus: Focus) -> str:
@@ -494,6 +531,12 @@ def feedback_system(conversation: Conversation) -> str:
         text += f" {judged}"
     if conversation.friend and conversation.remember:
         text += _REMEMBER
+    if any(ln.speaker == "you" for ln in conversation.lines[: conversation.check_from]):
+        text += (
+            f" The learner went back to a point in this conversation and carried on from there. A line"
+            f' marked "{CHECKED}" was judged the first time: read it for what comes after, and give'
+            " nothing for it, no line, no word to add and nothing to remember."
+        )
     if conversation.earlier:
         text += (
             " The learner got these wrong in earlier practice, and their partner tried to give them"
@@ -551,8 +594,26 @@ def _parts_line(roles: Roles, language: Code) -> str:
     )
 
 
-def _again_parts(again: Again, roles: Roles) -> list[str]:
-    """The first turn of a scene done again: how it went last time, and one thing to change."""
+def chooses_change(conversation: Conversation) -> bool:
+    """Whether this turn is the other person's first in a scene done again, when Claude chooses what
+    is different: the learner may have spoken first. A try again from the start has it already."""
+    return (
+        conversation.again is not None
+        and not conversation.again.changed
+        and not any(ln.speaker == "them" for ln in conversation.lines)
+    )
+
+
+def _told_parts(conversation: Conversation) -> list[str]:
+    """What a learner who speaks first was told, so the other person fits it."""
+    if not conversation.opening:
+        return []
+    return [f"What the learner was told of the situation: {conversation.opening}"]
+
+
+def _again_parts(again: Again, roles: Roles, lines: tuple[Line, ...]) -> list[str]:
+    """Their first line in a scene done again: how it went last time, and one thing to change.
+    `lines` holds the learner's, when the learner speaks first."""
     parts: list[str] = []
     if again.last:
         parts.append("Last time the conversation went:")
@@ -568,10 +629,18 @@ def _again_parts(again: Again, roles: Roles) -> list[str]:
     if again.before:
         parts.append("Earlier times it was one of these, so choose something else:")
         parts.extend(f"- {b}" for b in again.before)
-    parts.append(
-        f"Then say {roles.name}'s first line. Leave the change out of it unless you would really say "
-        "it straight away."
-    )
+    if lines:
+        parts.append("This time the learner speaks first:")
+        parts.extend(f"Learner: {ln.text}" for ln in lines)
+        parts.append(
+            f"Then say {roles.name}'s answer to that. Leave the change out of it unless you would "
+            "really say it straight away."
+        )
+    else:
+        parts.append(
+            f"Then say {roles.name}'s first line. Leave the change out of it unless you would really "
+            "say it straight away."
+        )
     return parts
 
 
@@ -603,13 +672,19 @@ def conversation_message(conversation: Conversation) -> str:
             f"Start the conversation: say {roles.name}'s first line, a friendly greeting and one "
             "question, asking how the learner is or about something you remember."
         )
-    elif conversation.again is not None and not conversation.lines:
+    elif conversation.again is not None and chooses_change(conversation):
         parts.append(_parts_line(roles, language))
-        parts.extend(_again_parts(conversation.again, roles))
+        parts.extend(_told_parts(conversation))
+        parts.extend(_again_parts(conversation.again, roles, conversation.lines))
     else:
         parts.append(_parts_line(roles, language))
+        parts.extend(_told_parts(conversation))
         if conversation.again is not None and conversation.again.changed:
             parts.append(f"What is different this time: {conversation.again.changed}")
+        if not conversation.lines:
+            # The learner was going to speak first and asked to be spoken to instead.
+            parts.append(f"Start the conversation: say {roles.name}'s first line.")
+            return "\n".join(parts)
         parts.append("The conversation so far:")
         for line in conversation.lines:
             who = roles.name if line.speaker == "them" else "Learner"
@@ -752,6 +827,73 @@ async def _fit_gender(
     return line, total
 
 
+_SETUP = """\
+You are setting up a spoken conversation for a learner of {language} to practice. The situation:
+{scene}. The learner will say the first line, and the other person will answer. Choose the two
+parts the situation calls for (`you`: the learner's, like "a customer"; `them`: the other person's,
+like "a fruit seller"), and a first name and gender for the other person. Then write `opening`: one
+or two short plain English sentences to the learner, starting with You or Your, saying where they
+are, what they want there, and what to do first ("You're at Nok's stall and want fruit for tonight.
+Get her attention and say what you're looking for."). It gives them a reason to speak and leaves the
+words to them: never write a line for them to say, in {language} or in English, and use no
+{language} words but names. Under {limit} characters. No em dashes.
+"""
+
+
+def setup_system(conversation: Conversation) -> str:
+    """The prompt for a scene the learner starts."""
+    text = _SETUP.format(
+        language=LANGUAGES[conversation.language].name,
+        scene=conversation.scene,
+        limit=MAX_OPENING,
+    )
+    if conversation.tutor:
+        text += (
+            "The situation is a topic from the learner's own life, which they are talking through with"
+            ' someone in the language: `you` is "a learner" and `them` is "the person you\'re talking'
+            ' with". The opening says who they are meeting and asks them to say hello and start on the'
+            " topic. Never make up anything about their life.\n"
+        )
+    if conversation.focus is not None:
+        text += (
+            f"The learner is practicing this structure: {_focus_text(conversation.focus)}. Pick a "
+            "reason to speak that gives them a natural chance to use it, and never name it.\n"
+        )
+    if conversation.words:
+        text += (
+            f"The learner is rehearsing these words: {'; '.join(conversation.words)}. Pick a reason to "
+            "speak where some of them would come up, and never list or quote them.\n"
+        )
+    return text
+
+
+def clean_setup(answer: dict[str, Any]) -> dict[str, Any] | None:
+    """The parts and what the learner is told, trimmed; None when either is missing."""
+    roles = {k: answer.get(k) for k in ("you", "them", "name", "gender")}
+    opening = answer.get("opening")
+    if not all(isinstance(v, str) and v.strip() for v in roles.values()):
+        return None
+    if roles["gender"] not in GENDERS or not isinstance(opening, str) or not opening.strip():
+        return None
+    return {
+        "roles": {k: cast(str, v).strip()[:80] for k, v in roles.items()},
+        "opening": " ".join(opening.replace("—", ", ").split())[:MAX_OPENING],
+    }
+
+
+async def set_up(ask: SetUp, conversation: Conversation) -> tuple[dict[str, Any], Usage]:
+    """Who is who, and what the learner is told before speaking first: {roles, opening}."""
+    raw, used = await ask(conversation)
+    setup = clean_setup(raw)
+    if setup is None:
+        raise SituationFailed("Claude couldn't set the scene. Try again.", used)
+    return setup, used
+
+
+# Before a line the learner said in an earlier try at this conversation, which was checked then.
+CHECKED = "Learner (checked before)"
+
+
 def feedback_message(conversation: Conversation) -> str:
     roles = conversation.roles
     parts = [
@@ -760,14 +902,29 @@ def feedback_message(conversation: Conversation) -> str:
     ]
     if roles is not None:
         parts.append(f"The learner was {roles.you}; their partner was {roles.them}, {roles.name}.")
+    if conversation.opening:
+        parts.append(f"What the learner was told before speaking first: {conversation.opening}")
     if conversation.friend and conversation.remember and conversation.memory:
         parts.append("What the friend already remembered about the learner:")
         parts.extend(f"- {m}" for m in conversation.memory)
     parts.append("The conversation:")
     for i, line in enumerate(conversation.lines):
-        who = f"Learner line {i}" if line.speaker == "you" else (roles.name if roles else "Partner")
+        if line.speaker == "you":
+            who = f"Learner line {i}" if i >= conversation.check_from else CHECKED
+        else:
+            who = roles.name if roles else "Partner"
         parts.append(f"{who}: {line.text}{' ' + REPEAT_MARK if line.repeat else ''}")
     return "\n".join(parts)
+
+
+def to_check(conversation: Conversation) -> set[int]:
+    """The learner's lines to judge, by index: all of them, or in a conversation picked up again
+    from a point, the ones from there."""
+    return {
+        i
+        for i, ln in enumerate(conversation.lines)
+        if ln.speaker == "you" and i >= conversation.check_from
+    }
 
 
 def clean_feedback(
@@ -777,7 +934,7 @@ def clean_feedback(
     nothing of left out), and the words worth adding: each one kept only if it isn't already known,
     and, if heard, if it was in one of their lines."""
     theirs = " ".join(ln.text for ln in conversation.lines if ln.speaker == "them").casefold()
-    yours = {i for i, ln in enumerate(conversation.lines) if ln.speaker == "you"}
+    yours = to_check(conversation)
     lines: list[dict[str, Any]] = []
     seen: set[int] = set()
     for item in answer.get("lines") or []:
@@ -791,6 +948,7 @@ def clean_feedback(
             continue
         own = conversation.lines[index].text
         heard, meant = item.get("heard"), item.get("meant")
+        english = item.get("corrected_english")
         heard = " ".join(heard.split()) if isinstance(heard, str) else ""
         fixed = own if verdict == "right" else " ".join(corrected.split())
         if not fixed or "—" in fixed:
@@ -805,6 +963,10 @@ def clean_feedback(
                 # Empty when it is only the line again, so the screen shows it only when it adds something.
                 "heard": "" if heard == " ".join(own.split()) else heard,
                 "meant": meant.strip()[:MAX_CHARS] if isinstance(meant, str) else "",
+                # Of the corrected line: a right one is `meant` again, so it has none.
+                "corrected_english": english.strip()[:MAX_CHARS]
+                if isinstance(english, str) and verdict != "right"
+                else "",
                 "mistake": None
                 if verdict == "right"
                 else mistake_of(item, heard or own, conversation.language),
@@ -951,7 +1113,7 @@ def claude_play(client: anthropic.AsyncAnthropic) -> Play:
             messages.append({"role": "user", "content": feedback})
         if conversation.roles is None:
             schema = START_SCHEMA
-        elif conversation.again is not None and not conversation.lines:
+        elif chooses_change(conversation):
             schema = AGAIN_SCHEMA
         else:
             schema = TURN_SCHEMA
@@ -968,3 +1130,11 @@ def claude_feedback(client: anthropic.AsyncAnthropic) -> GiveFeedback:
         return await _ask(client, system, messages, schema, FEEDBACK_TOKENS)
 
     return give
+
+
+def claude_setup(client: anthropic.AsyncAnthropic) -> SetUp:
+    async def ask(conversation: Conversation) -> tuple[dict[str, Any], Usage]:
+        messages = [{"role": "user", "content": "Set the scene."}]
+        return await _ask(client, setup_system(conversation), messages, SETUP_SCHEMA, SETUP_TOKENS)
+
+    return ask

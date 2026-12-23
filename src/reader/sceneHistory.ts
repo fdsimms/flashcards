@@ -19,6 +19,8 @@ export interface PastScene {
   last: SituationLine[];
   /** What was different each time it was done again, newest last, so the next time is something else. */
   before: string[];
+  /** Where the learner was and why, when they started it (`Chat.opening`): the same when it's done again. */
+  opening?: string;
 }
 
 /** Newest first. */
@@ -32,8 +34,11 @@ export const BEFORE_MAX = 8;
 const key = (scene: string) => scene.replace(/\s+/g, ' ').trim().toLowerCase();
 const same = (a: Pick<PastScene, 'language' | 'scene'>, language: Language, scene: string) => a.language === language && key(a.scene) === key(scene);
 
-/** Whether a conversation is a scene to be done again: not Just talk, and not a cram's or theme's rehearsal, which has its own page. */
-export const isScene = (chat: Chat): boolean => !chat.friend && chat.words === undefined && chat.partner !== 'tutor';
+/**
+ * Whether a conversation is a scene to be done again: not Just talk, not a cram's or theme's rehearsal, which has its
+ * own page, and not one picked up again from How it went, whose feedback is about only some of its lines.
+ */
+export const isScene = (chat: Chat): boolean => !chat.friend && chat.words === undefined && chat.partner !== 'tutor' && chat.checkFrom === undefined;
 
 /** The scene just done, as it's kept; null before the other person had a part. */
 export function pastOf(chat: Chat, feedback: Pick<SituationFeedback, 'lines'>, at: number): PastScene | null {
@@ -48,6 +53,7 @@ export function pastOf(chat: Chat, feedback: Pick<SituationFeedback, 'lines'>, a
     roles: chat.roles,
     last: chat.lines.map((l) => (l.speaker === 'them' ? { speaker: 'them', text: l.turn.line } : { speaker: 'you', text: l.text })),
     before: [...(chat.again?.before ?? []), ...(changed ? [changed] : [])].slice(-BEFORE_MAX),
+    ...(chat.opening ? { opening: chat.opening } : {}),
   };
 }
 
@@ -90,7 +96,7 @@ export function didItText(past: PastScene, now: Date, dayStartsAtHour: number): 
 }
 
 /** Beside it in the list: "2 of 4 right"; undefined when Claude said nothing about any line. */
-export const rightShort = (past: PastScene): string | undefined => (past.asked ? `${past.right} of ${past.asked} right` : undefined);
+export const rightShort = (past: Pick<PastScene, 'right' | 'asked'>): string | undefined => (past.asked ? `${past.right} of ${past.asked} right` : undefined);
 
 /** On its start screen: "2 of 4 lines were right."; undefined as `rightShort`. */
 export const rightText = (past: PastScene): string | undefined =>
@@ -113,6 +119,7 @@ export function parseSceneHistory(value: unknown): PastScene[] {
       roles: { you: r.you, them: r.them, name: r.name, gender: r.gender },
       last: (Array.isArray(p.last) ? p.last : []).filter((l): l is SituationLine => (l?.speaker === 'you' || l?.speaker === 'them') && typeof l.text === 'string' && !!l.text).map(({ speaker, text }) => ({ speaker, text })),
       before: (Array.isArray(p.before) ? p.before : []).filter((b): b is string => typeof b === 'string' && !!b).slice(-BEFORE_MAX),
+      ...(typeof p.opening === 'string' && p.opening ? { opening: p.opening } : {}),
     }];
   });
 }

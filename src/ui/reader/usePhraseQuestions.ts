@@ -1,17 +1,17 @@
 import { useEffect, useRef, useState } from 'react';
 import { withQuestion, type AskTurn } from '../../core/askCard';
 import { failureText } from '../../core/failure';
-import type { Api } from '../../reader/api';
+import type { PhraseSource } from '../../reader/phraseSource';
 import { prefs } from '../../reader/storage';
 
 /**
  * The questions asked about the selected phrase and Claude's answers, for the phrase popup. They
  * are sent again with each follow-up (the server adds the line and the text); nothing is asked
- * until a question is sent. The server keeps the conversation for a couple of hours after its
- * last answer, so reopening the popup on the same phrase (after swiping it away, say) loads it
- * back. Nothing is graded or added to the deck.
+ * until a question is sent. The source keeps what was asked (for a text, the server does, for a couple
+ * of hours after its last answer), so reopening the popup on the same phrase (after swiping it away, say)
+ * loads it back. Nothing is graded or added to the deck.
  */
-export function usePhraseQuestions(api: Api, textId: number, line: number, toLine: number, phrase: string) {
+export function usePhraseQuestions(source: PhraseSource) {
   const [turns, setTurns] = useState<AskTurn[]>([]);
   const [asking, setAsking] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -22,7 +22,7 @@ export function usePhraseQuestions(api: Api, textId: number, line: number, toLin
   // The kept conversation, unless a question was already sent before it arrived. Not being able to
   // load it (offline, an older server) just starts a new one.
   useEffect(() => {
-    api.phraseChat(textId, line, phrase).then((kept) => {
+    source.asked().then((kept) => {
       if (open.current && !busy.current) setTurns((now) => (now.length ? now : kept));
     }).catch(() => {});
     // Once per phrase; a new phrase mounts a new popup.
@@ -36,7 +36,7 @@ export function usePhraseQuestions(api: Api, textId: number, line: number, toLin
     setAsking(true);
     setError(null);
     try {
-      const answer = await api.askPhrase(textId, line, toLine, phrase, next, prefs().explainInLanguage);
+      const answer = await source.ask(next, prefs().explainInLanguage);
       if (open.current) setTurns([...next, { role: 'assistant', content: answer }]);
     } catch (e) {
       if (open.current) setError(failureText(e, { what: "Couldn't get an answer.", next: 'Try again.' }));

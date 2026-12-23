@@ -3,7 +3,8 @@ import { Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View, ty
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { failureText } from '../../core/failure';
 import { columnInsets } from '../../core/wide';
-import type { Api, GlossLanguage, PhraseExplanation as Explained } from '../../reader/api';
+import type { GlossLanguage, PhraseExplanation as Explained } from '../../reader/api';
+import type { PhraseSource } from '../../reader/phraseSource';
 import type { Pronunciation } from '../../reader/mining';
 import type { Heard } from '../../reader/heardLine';
 import { popupSpace, roomIsBelow } from '../../reader/phrase';
@@ -53,12 +54,9 @@ const POPUP_MAX_SHARE = 0.6;
  * While the field is open the popup moves to the top and takes what the keyboard leaves, so the
  * phrase's heading and the latest answer aren't behind the keyboard.
  */
-export function PhraseExplanation({ api, textId, line, toLine, phrase, anchor, mining, heard = null, dock = 0, askFirst = false, onClose }: {
-  api: Api;
-  textId: number;
-  /** The phrase's first line and its last (the same line unless it runs on). */
-  line: number;
-  toLine: number;
+export function PhraseExplanation({ source, phrase, anchor, mining, heard = null, dock = 0, askFirst = false, onClose }: {
+  /** Explains the phrase and answers questions about it: a text's (`textPhrase`), or a finished conversation's (`conversationPhrase`). Read as the popup opens. */
+  source: PhraseSource;
   /** The line it was read in, for Add to deck: null for a phrase running across lines, which has no one line. */
   heard?: Heard | null;
   phrase: string;
@@ -84,7 +82,7 @@ export function PhraseExplanation({ api, textId, line, toLine, phrase, anchor, m
     anchor, windowHeight: height, insetTop: insets.top, insetBottom: insets.bottom, keyboard, typing: asking,
     below, gap: POPUP_GAP, edge: space.s, share: POPUP_MAX_SHARE,
   });
-  const questions = usePhraseQuestions(api, textId, line, toLine, phrase);
+  const questions = usePhraseQuestions(source);
   const [simple, setSimple] = useState(false);
   const [answer, setAnswer] = useState<Explained | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -99,7 +97,7 @@ export function PhraseExplanation({ api, textId, line, toLine, phrase, anchor, m
     setAnswer(null);
     body.current?.scrollTo({ y: 0, animated: false });
     try {
-      const got = await api.explainPhrase(textId, line, toLine, phrase, wantSimple, prefs().explainInLanguage);
+      const got = await source.explain(wantSimple, prefs().explainInLanguage);
       if (latest.current === mine) { setAnswer(got); setSimple(wantSimple); }
     } catch (e) {
       if (latest.current === mine) { setError(failureText(e, { what: "Couldn't explain this phrase.", next: 'Try again.' })); setSimple(wantSimple); }

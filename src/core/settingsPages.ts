@@ -112,6 +112,7 @@ export const SETTINGS_ENTRIES: readonly SettingsEntry[] = [
   { id: 'podcasts', page: 'read', label: 'Podcasts', keywords: ['podcast', 'transcript', 'episode', 'apple podcasts', 'listen'], route: '/read-listening' },
   { id: 'autoPrepareLimit', page: 'read', label: 'Preparing automatically', keywords: ['prepare', 'automatic', 'new episodes', 'new videos', 'limit', 'month', 'monthly', 'cost', 'spent', 'translate'], route: '/episode-downloads' },
   { id: 'episodeDownloads', page: 'read', label: 'Podcast downloads', keywords: ['download', 'offline', 'storage', 'space', 'wi-fi', 'wifi', 'cellular', 'remove after playing', 'new episodes', 'episode'], route: '/episode-downloads' },
+  { id: 'handsFreeSend', page: 'read', label: 'Hands-free: send my line', keywords: ['situations', 'conversation', 'just talk', 'hands-free', 'pause', 'quiet', 'wait', 'cut off', 'microphone'], route: '/read-listening' },
   { id: 'justTalkMemory', page: 'read', label: 'What Just talk remembers', keywords: ['situations', 'conversation', 'friend', 'memory', 'forget', 'chat', 'call'], route: '/just-talk-memory' },
   { id: 'photosClaude', page: 'read', label: 'Read photos with Claude', keywords: ['photo', 'camera', 'picture', 'screenshot', 'menu', 'sign', 'claude'], route: '/read-listening' },
   { id: 'videos', page: 'read', label: 'Videos', keywords: ['youtube', 'subtitles', 'captions', 'watch', 'video'], route: '/read-listening' },
