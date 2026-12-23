@@ -43,6 +43,7 @@ import { DEFAULT_QUIET_CHOICE, isListeningCard, quietEndsText, quietHeldIds, qui
 import { vacationPlan } from '../core/vacation';
 import { wantedLines } from '../core/synonyms';
 import { cardDocument, pageAudioMessage, renderTemplateCard, sideAudio, soundFiles } from '../core/template';
+import { useAnswerScroll } from './useAnswerScroll';
 import { useAutoAdvance } from './useAutoAdvance';
 import { AutoAdvanceChip } from './AutoAdvanceChip';
 import { Whiteboard } from './Whiteboard';
@@ -52,7 +53,9 @@ import type { Card, CollectionSettings, DeckParams, DeckSettings, Note, NoteType
 import type { AnkiLink } from '../db/ankiLink';
 import type { Repo } from '../db/repo';
 import { cardFontsBase } from '../media/cardFonts';
-import { keyboardPadding, useKeyboardInset } from './useKeyboardInset';
+import { keyboardPadding } from './useKeyboardInset';
+import { useReservedKeyboard } from './useReservedKeyboard';
+import { LANGUAGES } from '../reader/languages';
 import { useKeyboardScroll } from './useKeyboardScroll';
 import { downloadedFontsBase } from './fontDownloads';
 import { useAccentDictionary } from './accentDictionaryFile';
@@ -185,6 +188,7 @@ import { MissingKeyboardNote } from './useMissingKeyboard';
 import { READABLE_WIDTH } from '../core/wide';
 import { steadyBuild, type SteadyCache } from '../core/steady';
 import { SessionSummary } from './ReviewSessionSummary';
+import { useDrillSound } from './useDrillSound';
 import { useReviewSound } from './useReviewSound';
 export { CardSurface };
 
@@ -641,7 +645,7 @@ export function Review({ repo, deck, onAnswered, practice, StepsList, suggestHin
     const known = knownHeadwords(notes.values(), cards, skillLanguageDeck(note!.deck));
     return { ...found, months: knownMonths(found.language, known), days: knownDays(found.language, known) };
   }, [note, notes, cards, current?.id, forms.practice, verbCardsAuto]); // eslint-disable-line react-hooks/exhaustive-deps
-  const skill = useSkillDrill(showing, drill, current ? String(current.id) : undefined, ratingsShown(answerButtons).includes(2), ratingsShown(answerButtons).includes(4), H);
+  const skill = useSkillDrill(showing, drill, current ? String(current.id) : undefined, ratingsShown(answerButtons).includes(2), H);
   // A skill drill of one question has no marks to finish it: once its answer is shown, by the button, a tap on the card or a spoken answer, the card is revealed for rating.
   const revealSkill = useRef<() => void>(() => undefined);
   useEffect(() => { if (skill.single && skill.shown && !revealed) revealSkill.current(); }, [skill.single, skill.shown, revealed]);
@@ -662,7 +666,8 @@ export function Review({ repo, deck, onAnswered, practice, StepsList, suggestHin
   // A miss on the aspect check suggests Hard; with Hard turned off it's Again, the button that's there.
   const slowRule = current && note ? slowAnswerRule(cardHomeDeck(current, note.deck), deckSettings) : undefined;
   const slowMs = revealed && slowTook?.showing === showing ? slowTook.ms : undefined;
-  const slow = !!slowRule && slowMs !== undefined && wasSlow(slowRule, slowMs);
+  // Not after "I know this already": the time was spent reading the lesson.
+  const slow = !skill.claimed && !!slowRule && slowMs !== undefined && wasSlow(slowRule, slowMs);
   // A slow answer outlines Again or Hard (`slowAnswer.ts`) when nothing else has a say; like the others, only the tap rates.
   const suggestedRating = skill.suggested ?? (aspectCheck.suggested === 2 && !ratingsShown(answerButtons).includes(2) ? 1 : aspectCheck.suggested)
     ?? (slow && slowRule ? slowRating(slowRule, ratingsShown(answerButtons)) : undefined);
@@ -688,13 +693,14 @@ export function Review({ repo, deck, onAnswered, practice, StepsList, suggestHin
   const [typed, setTyped] = useState('');
   // The learner marked the typed answer correct: the suggested rating becomes Good. Starts off with each showing.
   const [markedRight, setMarkedRight] = useState(false);
-  // The box sits in the footer, so the screen is padded by the keyboard's height while it's up (`keyboardPadding`).
+  // A typing box sits in the footer, so the screen is padded by the keyboard's height while it's up (`keyboardPadding`).
   const insets = useSafeAreaInsets();
   const header = useHeaderInset();
-  const keyboard = useKeyboardInset();
   // Editing a card's Notes or Mnemonic in place is the other way the keyboard comes up: the footer stays put under
   // it (padding the screen would lift the buttons and squeeze the card to a sliver), and the card scrolls the box clear.
   const cardScroll = useKeyboardScroll();
+  // Clear of the language pill at the card's top edge.
+  const answerScroll = useAnswerScroll(cardScroll.scrollProps.ref, showing, revealed, space.xxl + space.xl);
   // The own-hook box on the back is a Mnemonic box too, so it takes the same layout (`typingInCard` below).
   const [hookFocused, setHookFocused] = useState(false);
   const typedShown = revealed ? typed : '';
@@ -830,8 +836,8 @@ export function Review({ repo, deck, onAnswered, practice, StepsList, suggestHin
 
   // The card's sounds: its recording or the phone's voice, the example sentence, {{tts:}} tags and Record yourself (useReviewSound.ts).
   const { player, recordingUri, self, speak, sayPhrase, preparePhrase, speechLang, speakSentence, readAloud, stopCarried, playPageSide } = useReviewSound({ repo, rendered, current, quiet });
-  /** What a drill card says without being asked, under the same setting as a card's own sounds. */
-  const autoSayPhrase = (text: string, speech: string) => { if (presetAutoplay) void sayPhrase(text, speech, { wait: true }); };
+  // A drill card's sounds, held and silenced as the card's own are.
+  const drillSound = useDrillSound({ showing, hold: holdSound, enabled: presetAutoplay, say: sayPhrase });
   const pageAudio = page && (revealed ? page.backAudio : page.frontAudio);
   useEffect(() => {
     if (pageAudio) playPageSide({ ...pageAudio, revealed }, autoplay);
@@ -887,6 +893,10 @@ export function Review({ repo, deck, onAnswered, practice, StepsList, suggestHin
   const typeInExpected = page?.typeAnswer?.expected;
   // A template card's answer is read by its script, kanji alone in a Japanese note as Japanese (`answerKeyboard`).
   const typedTag = rendered?.speechLang ?? (typeInExpected ? answerKeyboard(stripExpected(typeInExpected), note ? speechLangFor(note) : undefined) : undefined);
+  // A box that takes focus by itself (a typed card, Type it, a tense drill) has the keyboard's room from its first frame.
+  const tenseBox = !!drill && skill.question?.kind === 'tense' && !skill.lesson && !skill.shown && !skill.done;
+  const boxComing = !revealed && !spokenIn && (drill ? tenseBox : !!page?.typeAnswer || typing);
+  const keyboard = useReservedKeyboard(boxComing ? `${showing}:${skill.results.length}` : '', drill ? LANGUAGES[drill.language].speech : typedTag);
   // The card Answer by speaking started on: its saved audio becomes Record yourself's take only if that is still the card (`self.adopt`).
   const listenedFor = useRef<string | null>(null);
   // Whether this card's buttons ask for the word first (Say it or Type it, then a quieter Show answer).
@@ -941,7 +951,7 @@ export function Review({ repo, deck, onAnswered, practice, StepsList, suggestHin
   const sideWouldPlay = rendered
     ? !!soundCard && !!autoplayFor(soundCard, revealed, presetAutoplay)
     : !!pageAudio && presetAutoplay && (pageAudio.hasSound || pageAudio.mediaSound || pageAudio.tts.length > 0);
-  const volumeWarning = sideHeld && sideWouldPlay ? loudVolume : null;
+  const volumeWarning = (sideHeld && sideWouldPlay) || drillSound.waiting ? loudVolume : null;
 
   /** Whether a mini cram return may show this card: it's still there and not held back, as `changed` left it. */
   const usableAfter = (changed: Map<string, Card>, pool: Card[]) => (id: string) => {
@@ -1806,7 +1816,7 @@ export function Review({ repo, deck, onAnswered, practice, StepsList, suggestHin
   const spokenLanguage = rendered?.speechLang ? languageName(rendered.speechLang.split('-')[0]) : 'the word';
   // A frame's lesson opened from the answer ends with Back to the card, in the rating buttons' place.
   const footer = revealed && drill?.step.group === 'frames' && skill.lesson ? (
-    <SkillDrillFooter skill={skill} onFinished={reveal} autoSay={autoSayPhrase} keyboardUp={keyboard > 0} />
+    <SkillDrillFooter skill={skill} onFinished={reveal} autoSay={drillSound.autoSay} keyboardUp={keyboard > 0} />
   ) : revealed && returned ? (
     <Reveal rise={6} style={{ flexDirection: 'row', gap: space.s }}>
       {([{ r: 1, label: 'Missed it', color: c.again }, { r: 3, label: 'Got it', color: c.good }] as const).map((b) => (
@@ -1872,7 +1882,7 @@ export function Review({ repo, deck, onAnswered, practice, StepsList, suggestHin
       ))}
     </Reveal>
   ) : drill && skill.question ? (
-    <SkillDrillFooter skill={skill} onFinished={reveal} autoSay={autoSayPhrase} keyboardUp={keyboard > 0} />
+    <SkillDrillFooter skill={skill} onFinished={reveal} autoSay={drillSound.autoSay} keyboardUp={keyboard > 0} />
   ) : (
     <>
       {page?.typeAnswer || (typing && typeItWord) ? (
@@ -2245,11 +2255,11 @@ export function Review({ repo, deck, onAnswered, practice, StepsList, suggestHin
       {queue && !typingUp ? <ProgressBar value={progressRef.current} style={{ marginHorizontal: space.l, marginTop: space.s }} /> : null}
       {timing.line && !typingUp ? <Text style={{ ...type.caption, color: c.textSecondary, textAlign: 'center', marginHorizontal: space.l, marginTop: space.s }}>{timing.line}</Text> : null}
       {drill && skill.question && skill.lesson ? (
-        <CardFontScope font={cardFont} english={cardEnglish} scale={textScale(textSize)}><SkillLessonPage romanShown={showHints} skill={skill} say={sayPhrase} onAsk={askClaude} /></CardFontScope>
+        <CardFontScope font={cardFont} english={cardEnglish} scale={textScale(textSize)}><SkillLessonPage romanShown={showHints} skill={skill} say={drillSound.say} onAsk={askClaude} /></CardFontScope>
       ) : null}
       {drill && skill.question && !skill.lesson ? (
         <SwipeCard enabled={swipeOn && revealed && !board.on && swipeShown.length > 0} language={cardLanguage} cardKey={`${current.id}:${turn}`} shown={swipeShown} words={swipeWords} motion={cardMotion} onRate={onSwipe}>
-          <CardFontScope font={cardFont} english={cardEnglish} scale={textScale(textSize)}><SkillDrillCard skill={skill} revealed={revealed} say={sayPhrase} autoSay={autoSayPhrase} prepare={preparePhrase} romanShown={showHints} /></CardFontScope>
+          <CardFontScope font={cardFont} english={cardEnglish} scale={textScale(textSize)}><SkillDrillCard skill={skill} revealed={revealed} say={drillSound.say} autoSay={drillSound.autoSay} prepare={preparePhrase} romanShown={showHints} /></CardFontScope>
           {boardLayer}
         </SwipeCard>
       ) : null}
@@ -2290,7 +2300,7 @@ export function Review({ repo, deck, onAnswered, practice, StepsList, suggestHin
         <SwipeCard edge={cardEdge} enabled={swipeOn && revealed && !fieldEdit.editing && !board.on && swipeShown.length > 0} language={cardLanguage} cardKey={`${current.id}:${turn}`} shown={swipeShown} words={swipeWords} motion={cardMotion} onRate={onSwipe}>
           {/* Tapping the card does what its third is set to (showing the answer, by default). Not an accessibility element itself: the card's text stays readable, and Show answer is the control VoiceOver uses. */}
           <Pressable ref={cardBox} accessible={false} disabled={revealed && answerTapsOff} onLayout={measureCard} onPress={(e) => tapAt(cardFrame.current.width ? (e.nativeEvent.pageX - cardFrame.current.x) / cardFrame.current.width : 0.5)} style={{ flex: 1 }}>
-          <ScrollView {...cardScroll.scrollProps} scrollIndicatorInsets={playButtonScrollInsets(!!playbackFor(rendered, revealed) && !quiet.active)} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: space.xl, paddingTop: space.xxl + space.xl, paddingBottom: (playbackFor(rendered, revealed) && !quiet.active ? PLAY_BUTTON_CLEARANCE : space.xl) + (fieldEdit.editing || hookFocused ? cardScroll.bottomPadding : 0), gap: space.xl, flexGrow: 1, justifyContent: 'center', width: '100%', maxWidth: READABLE_WIDTH, alignSelf: 'center' }}>
+          <ScrollView {...cardScroll.scrollProps} {...answerScroll.scrollProps} scrollIndicatorInsets={playButtonScrollInsets(!!playbackFor(rendered, revealed) && !quiet.active)} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: space.xl, paddingTop: space.xxl + space.xl, paddingBottom: (playbackFor(rendered, revealed) && !quiet.active ? PLAY_BUTTON_CLEARANCE : space.xl) + (fieldEdit.editing || hookFocused ? cardScroll.bottomPadding : 0), gap: space.xl, flexGrow: 1, justifyContent: 'center', width: '100%', maxWidth: READABLE_WIDTH, alignSelf: 'center' }}>
             {/* Keyed to the showing, so each card, and a card shown again, fades in rather than swapping. Quickly: until it's in, the next card reads as slow to arrive. */}
             <Reveal key={showing} rise={6} duration={140} style={{ gap: space.l }}>
               <CardStateChips chip={stateChip(current, { learn: cardParams?.learnSteps ?? DEFAULT_LEARN_STEPS, relearn: cardParams?.relearnSteps ?? DEFAULT_RELEARN_STEPS })} leech={liveLeech} mnemonic={!revealed && hasMnemonic(note)} />
@@ -2316,7 +2326,7 @@ export function Review({ repo, deck, onAnswered, practice, StepsList, suggestHin
             {revealed ? (
               <Reveal rise={14} style={{ gap: space.xl }}>
                 {/* Not `border`: the card takes a tint while it's swiped, and `border` is too close to a dark tinted card to show. */}
-                <View style={{ height: hairline, backgroundColor: c.textTertiary, opacity: 0.6 }} />
+                <View {...answerScroll.mark} style={{ height: hairline, backgroundColor: c.textTertiary, opacity: 0.6 }} />
                 <CardFontScope font={cardFont} english={cardEnglish} scale={textScale(textSize)}><Side key={current.id} side={rendered.back} which="back" showHints={showHints} openWordReading={answerReadingOn} thaiSize={thaiSize} speechLang={speechLang} gloss={note ? glossFor(current, note) : null} speakSentence={speechLang && !isSilentLanguage(speechLang) && !quiet.active ? speakSentence : undefined} furigana={furigana} wordRuns={wordRuns} onEditField={note ? (field, text) => fieldEdit.save(note.id, field, text) : undefined} onEditing={fieldEdit.setEditing} contrast={contrast.actions} senseMarking={senseMarks.marking} /></CardFontScope>
                 {extras}
                 {typing ? null : <AspectQuestion check={aspectCheck} revealed={revealed} inline />}
