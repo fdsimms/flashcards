@@ -287,6 +287,46 @@ def test_claude_is_asked_for_the_kind_only_when_the_correction_is_kept() -> None
     assert fake.calls[0]["system"].endswith(ask)
 
 
+def test_the_next_lesson_comes_from_the_newest_mistake_on_a_point_or_a_case() -> None:
+    app, engine, _ = client()
+
+    def keep(language: Any, kind: str, case: str, corrected: str, days_ago: int) -> None:
+        mistake = {"kind": kind, "case": case or None, "governor": None}
+        made = corrections.NewCorrection("x", corrected, "", mistake)
+        at = NOW - timedelta(days=days_ago)
+        corrections.keep(engine.conn, language, "situations", [made], at)
+
+    keep("pl", "pl.past", "", "older", 9)
+    keep("pl", "pl.past", "", "newer", 3)
+    keep("pl", "case", "accusative", "kawę", 2)
+    keep("pl", "word_order", "", "no lesson teaches this", 1)
+    keep("pl", "pl.future", "", "too long ago", 61)
+    keep("th", "th.negation", "", "ไม่ไป", 1)
+    keep("th", "th.have", "", "said right since", 1)
+    engine.conn.execute(
+        "UPDATE corrections SET done_at = ? WHERE kind = 'th.have'", ("2026-12-14",)
+    )
+    entry = engine.conn.execute(
+        "INSERT INTO journal_entries (language, text, check_json, created_at, checked_at)"
+        " VALUES ('pl', 'x', '{}', '2026-12-14', '2026-12-14')"
+    ).lastrowid
+    engine.conn.execute(
+        "INSERT INTO journal_mistakes (entry_id, language, grp, kind, was, now, written, corrected, at)"
+        " VALUES (?, 'pl', 'pl.negation', 'pl.negation', '', '', 'x', 'from the journal', ?)",
+        (entry, (NOW - timedelta(days=4)).isoformat()),
+    )
+
+    got = app.get("/api/corrections/points", headers=AUTH).json()["points"]
+
+    assert [(p["language"], p["kind"], p["case"], p["corrected"]) for p in got] == [
+        ("th", "th.negation", "", "ไม่ไป"),
+        ("pl", "case", "accusative", "kawę"),
+        ("pl", "pl.past", "", "newer"),
+        ("pl", "pl.negation", "", "from the journal"),
+    ]
+    assert app.get("/api/corrections/points").status_code == 401
+
+
 def test_corrections_are_on_the_mistakes_page_and_in_the_week_with_where_they_were_made() -> None:
     feedback, _ = answering({"lines": [line(1, "Mam psa.", "case", "accusative")]})
     app, engine, _ = client(give_feedback=feedback)

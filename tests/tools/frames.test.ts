@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { isTransitive, FRAME_THEMES, builtinFrames, replaceFrames, setSpeakerForms, speakerForms } from '../../src/tools/frames';
 import { COURSES } from '../../src/tools/courses';
 import { ROMAN_LANGUAGES } from '../../src/tools/userFrames';
-import { CATEGORY_LABELS, FRAME_CATEGORIES, FRAME_PATTERNS, FRAMES, GAP, MIN_FILLERS, categoriesOf, categoryTag, drawFrameQuestion, firstSense, fillersFor, frameById, frameQuestionKey, englishOverride, KEEP_FILLERS, frameSaying, frameView, framesIn, reflexiveVerb, ENDINGS, pointOnlyFrameIds, withDerivedForms, type FrameFiller } from '../../src/tools/frames';
+import { CATEGORY_LABELS, FRAME_CATEGORIES, FRAME_PATTERNS, FRAMES, GAP, MIN_FILLERS, categoriesOf, categoryTag, drawFrameQuestion, firstSense, fillersFor, frameById, frameQuestionKey, englishOverride, KEEP_FILLERS, frameSaying, frameView, framesIn, reflexiveVerb, ENDINGS, pointOnlyFrameIds, withDerivedForms, PERSON_PRONOUNS, type FrameFiller } from '../../src/tools/frames';
 
 const filler = (id: string, text: string, roman: string, meaning: string, ...categories: FrameFiller['categories']): FrameFiller => ({ id, text, roman, meaning, categories, noun: ['water', 'tea'].includes(meaning) ? 'mass' : 'count' });
 const BANK = filler('1', 'ธนาคาร', 'thá-naa-khaan', 'bank', 'place');
@@ -195,6 +195,22 @@ describe('English wording', () => {
     expect(english('he-will', 'to take (someone) along; to take (someone) somewhere')).toBe("He'll take him along.");
     expect(english('need-to', 'to give someone a ride')).toBe('I need to give him a ride.');
     expect(english('need-to', 'to drop (hope in someone/something)')).toBe('I need to drop it (hope in someone/something).');
+  });
+  it("uses the language's word for a person where its word for \"it\" is for things", () => {
+    const answer = (language: 'de' | 'pl' | 'nb' | 'fr', frame: string, meaning: string) =>
+      frameView(language, { frame, filler: { id: 'v', text: 'x', meaning, categories: ['action' as const], transitive: true } })?.text;
+    expect(answer('de', 'need-to', 'to bring (a person)')).toBe('Ich muss ihn x');
+    expect(answer('pl', 'need-to', 'to bring (a person)')).toBe('Muszę go x');
+    expect(answer('nb', 'need-to', 'to bring (a person)')).toBe('Jeg må x ham');
+    expect(answer('fr', 'need-to', 'to bring (a person)')).toBe('Je dois le x');
+    expect(answer('de', 'need-to', 'to bring')).toBe('Ich muss es x');
+  });
+  it('has a word to swap for a person in every sentence with an object', () => {
+    for (const [language, { it: thing }] of Object.entries(PERSON_PRONOUNS)) {
+      const sentences = Object.values(builtinFrames().patterns[language as 'de'] ?? {}).flatMap((p) => p.withObject?.text ?? []);
+      expect(sentences.length).toBeGreaterThan(0);
+      for (const text of sentences) expect(text.split(' ').filter((w) => w === thing)).toHaveLength(1);
+    }
   });
   it('reads a phrase from a note tag', () => {
     expect(englishOverride(['cat::food', 'eng::some_water'])).toBe('some water');

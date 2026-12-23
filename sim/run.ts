@@ -4,6 +4,7 @@ import { readyBy } from './course';
 import { BEGINNER } from './learner';
 import { report } from './report';
 import { PRACTICE } from './study';
+import { DEFAULT_DRILLS_PER_DAY } from '../src/core/drillLimit';
 import { wordList } from './wordList';
 
 /** `npm run sim -- <arm> [--days 180] [--seed 1] ...`: one arm, its result written as JSON and a few lines of it printed. sim/README.md says what each means. */
@@ -30,13 +31,14 @@ const twins = option('twins', 1);
 const memory = option('memory', BEGINNER.memory);
 const seed = option('seed', 1);
 const began = Date.now();
-const result = run(arm, wordList(arm.language, common), {
+const drills = option('drills', DEFAULT_DRILLS_PER_DAY);
+const result = run({ ...arm, drillsPerDay: drills }, wordList(arm.language, common), {
   days: option('days', 180), seed, minutes: option('minutes', 60), tuneEvery: option('tune-every', 3),
   practice: { passing: PRACTICE.passing * strength, recalled: PRACTICE.recalled * strength },
   profile: { ...BEGINNER, memory, interference: BEGINNER.interference * twins },
 });
 if (!existsSync(out)) mkdirSync(out, { recursive: true });
-const name = [arm.id, `s${seed}`, ...(strength === 1 ? [] : [`p${strength}`]), ...(twins === 1 ? [] : [`t${twins}`]), ...(memory === BEGINNER.memory ? [] : [`m${memory}`])].join('-');
+const name = [arm.id, `s${seed}`, ...(strength === 1 ? [] : [`p${strength}`]), ...(twins === 1 ? [] : [`t${twins}`]), ...(memory === BEGINNER.memory ? [] : [`m${memory}`]), ...(drills === DEFAULT_DRILLS_PER_DAY ? [] : [`d${drills}`])].join('-');
 writeFileSync(`${out}/${name}.json`, JSON.stringify(result));
 const last = result.checks[result.checks.length - 1];
 console.log(`${name}: ${result.days.length} days in ${Math.round((Date.now() - began) / 1000)} s, ${last.started} words started, ${Math.round(last.known.see)} known, ${last.points} grammar points and ${last.frames} sentence cards started`);

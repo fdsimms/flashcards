@@ -35,7 +35,7 @@ import { usePhoneSpeech } from '../usePhoneSpeech';
 import { useSpokenAnswer } from '../useSpokenAnswer';
 import { useWordInDeck } from '../useWordInDeck';
 import { HowEarlierWent } from './SituationEarlier';
-import { markCaseMistakes } from '../caseMistakes';
+import { mistakesFound } from '../mistakesFound';
 import { CardSurface } from '../SwipeCard';
 import { MissingKeyboardNote } from '../useMissingKeyboard';
 import { HandsFreeBar } from './HandsFreeBar';
@@ -314,7 +314,7 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
       if (asking.current !== mine) return;
       setDeck(settings?.decks?.[chat.language] ?? null);
       if (chat.friend?.remember && got.remember?.length) void remember(got.remember);
-      markCaseMistakes(chat.language, got.lines.map((l) => l.mistake));
+      mistakesFound(api, chat.language, got.lines.map((l) => l.mistake));
       if (unsent) { takes.sent(chat.lines.length, unsent); onChat(whole); }
       takes.keepOnly(got.lines.filter((l) => l.verdict !== 'right').map((l) => l.index));
       onFeedback(got, whole);

@@ -125,13 +125,14 @@ step would never settle and the next never open. Review brings a drill card due 
 loads (`drillDueTooFar`): one scheduled before the cap, or answered in Anki. A step a later one of its ladder asks everything of
 (`coversEarlier`) is set aside once that one settles (`coverable`, tagged `skill::covered`); after `STOP_SUGGESTED_AFTER`
 clean weeks (`cleanWeeks`) Review and Skill cards offer Stop practicing (`skill::stopped`). A step set aside stays
-suspended through releasing, holding and a resume, in the app and the MCP alike (`setAsideOf`, `setAsideTags`).
+suspended, in the app and the MCP alike (`setAsideOf`, `setAsideTags`).
 **A drill that is one thing to know has no cap** (`drillCapped`, `src/tools/skills.ts`): a grammar point's card (`src/tools/grammarCards.ts`,
 docs/grammar.md step 8) and a frame of one sentence, which FSRS spaces like a word, and which are never offered Stop practicing. **A frame that takes
-its word as written asks one sentence** (`drillQuestions`) and is answered like any card, with no marks and no rating outlined; one that asks for a form of the word asks three. Points start in the catalog's order, each once the ones
-before it are answered or lack words, frames in course order, one asking a case or tense after its lesson (`releasable`), with words 4 days out (`fitsSentences`). A frame a point asks has no card of its own (`coverable` sets an old one aside,
+its word as written asks one sentence** (`drillQuestions`) and is answered like any card, with no marks and no rating outlined; one that asks for a form of the word asks three. Points start in the catalog's order, as many at once as the deck
+starts drills a day, one just corrected in a conversation first (docs/grammar.md step 8), frames in course order, one asking a case or tense after its lesson (`releasable`), with words 4 days out (`fitsSentences`). A frame a point asks has no card of its own (`coverable` sets an old one aside,
 `uncoverable` gives it back when the point stops asking it). A point's card asks only the point itself: a pattern with a word of its own is a frame.
-**A frame's card opens with its lesson while it is new** (`frameLessonHead`, `frameLessonExamples`, `src/tools/frameLesson.ts`; `Drill.lesson`), the way a grammar card does: the pattern with its slot blank, its own `lesson` text, and examples from the deck's words, ended by Got it, which only starts the card. It reopens from Review's menu before the answer and See the lesson after. Being new is the only record of having seen it, so nothing is stored, and it never rates or schedules.
+**A frame's card opens with its lesson while it is new** (`frameLessonHead`, `frameLessonExamples`, `src/tools/frameLesson.ts`; `Drill.lesson`), the way a grammar card does: the pattern with its slot blank, its own `lesson` text, and examples from the deck's words, ended by Got it, which only starts the card. It reopens from Review's menu before the answer and See the lesson after, and never rates or schedules.
+**A deck starts `drillsPerDay` new drill cards a day** (Deck options, 1 by default; `heldDrillCards`), by `noteRank` (`src/tools/drillOrder.ts`): the course's order, not when each was added.
 
 **Tense and verb cards are typed, and their answers are forms practice** (`src/tools/tenseCards.ts`, `verbCards.ts`). A
 tense card (one per tense, a ladder by `after`) asks `TENSE_QUESTIONS` forms of the learner's settled verbs, missed forms
@@ -298,11 +299,10 @@ A word not in the deck, suspended, retired or with no forward card never blocks,
 **Once released, a word's new reverse and listening cards are gathered first** (`releasedReverseCards`, `RELEASED_FIRST_PERCENT`
 in `src/core/priority.ts`; `TreeQueueInput.releasedFirst`): after Tagged cards first and ahead of every other new card, up to
 half of the day's new cards, whatever the gather order or the tier a word sits in. Otherwise a started word's second card waits
-behind every new word in the earlier tiers when the daily limit is small. Those past the cap come after every other new card,
-so a backlog of them can't use every slot. Reviews and the mix are untouched. **Before them, up to `DRILLS_FIRST_PERCENT` (30%) of them are
-grammar and sentence cards never answered** (`newDrillCards`, `TreeQueueInput.drillsFirst`), which otherwise waited weeks behind
-the course's words. Tagged cards, the skills' words (25%) and the course's words are each a group with its own share
-(`Boosts`): merged into one, the numbers took the course's room for weeks. **A share is exact over the days** (`shareOfDay`) and
+behind every new word in the earlier tiers. Those past the cap come after every other new card.
+Reviews are untouched. **Before them, up to `DRILLS_FIRST_PERCENT` (30%) of them are
+grammar and sentence cards never answered** (`newDrillCards`, `TreeQueueInput.drillsFirst`), which otherwise waited weeks. Tagged cards, the skills' words (25%) and the course's words are each a group with its own share
+(`Boosts`): merged, the numbers took the course's room. **A share is exact over the days** (`shareOfDay`) and
 counts what was started today (`startedToday`, required): rounded up from the room left, small goals and short sittings got only drills. Suggested words is offered by words left to start too
 (`DeckRow.unstarted`), since a backlog of second cards hides that the words ran out.
 

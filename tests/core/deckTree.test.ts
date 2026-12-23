@@ -172,7 +172,7 @@ describe('progress gate', () => {
     const params = { weights: [], desiredRetention: 0.9, maxInterval: 36500, newPerDay: 2, newLimitToday: { limit: 30, day: '2026-11-11' } };
     const cards = [...inProgress(5), ...newCards(40)];
     const notes = cards.map((c) => ({ id: c.noteId, deck: 'Thai', model: 'Basic', fields: { Front: c.noteId, Back: '' }, tags: [] }));
-    const build = (cap: number) => queueInput({ cramNew: undefined, maintained: () => false, ownLimitsFor: () => undefined, drillsFor: () => Infinity,
+    const build = (cap: number) => queueInput({ cramNew: undefined, maintained: () => false, ownLimitsFor: () => undefined, drills: { perDay: () => Infinity, rank: () => 0 },
       notes, cards, params: new Map([['Thai', params]]), studied: new Map(), startedToday: new Set<string>(), gateFor: (d) => (d === 'Thai' ? cap : undefined),
       collection: { ...DEFAULT_COLLECTION_SETTINGS, dayStartsAtHour: H }, now: NOW,
     });
@@ -251,7 +251,7 @@ describe('skill cards', () => {
   it("queueInput takes a deck's own limits when it has no preset, and the preset's over them", () => {
     const cards = newCards(30);
     const notes = cards.map((c) => ({ id: c.noteId, deck: 'Thai', model: '', fields: { Front: c.noteId, Back: '' }, tags: [] }));
-    const base = { cramNew: undefined, maintained: () => false, drillsFor: () => Infinity, notes, cards, studied: new Map(), startedToday: new Set<string>(), collection: { ...DEFAULT_COLLECTION_SETTINGS, dayStartsAtHour: H }, now: NOW };
+    const base = { cramNew: undefined, maintained: () => false, drills: { perDay: () => Infinity, rank: () => 0 }, notes, cards, studied: new Map(), startedToday: new Set<string>(), collection: { ...DEFAULT_COLLECTION_SETTINGS, dayStartsAtHour: H }, now: NOW };
     const own = (d: string) => (d === 'Thai' ? { newPerDay: 5 } : undefined);
     expect(treeQueue('Thai', queueInput({ ...base, params: new Map(), ownLimitsFor: own })).fresh).toHaveLength(5);
     expect(deckRows(queueInput({ ...base, params: new Map(), ownLimitsFor: own })).find((r) => r.deck === 'Thai')!.newPerDay).toBe(5);
@@ -263,7 +263,7 @@ describe('skill cards', () => {
   it('queueInput marks the cards of notes tagged skill', () => {
     const cards = newCards(4);
     const notes = cards.map((c, i) => ({ id: c.noteId, deck: 'Thai', model: 'Basic', fields: { Front: c.noteId, Back: '' }, tags: i < 3 ? ['skill', 'skill::drill::time-hours'] : [] }));
-    const built = queueInput({ cramNew: undefined, maintained: () => false, ownLimitsFor: () => undefined, drillsFor: () => Infinity, notes, cards, params: new Map(), studied: new Map(), startedToday: new Set<string>(), collection: { ...DEFAULT_COLLECTION_SETTINGS, dayStartsAtHour: H }, now: NOW });
+    const built = queueInput({ cramNew: undefined, maintained: () => false, ownLimitsFor: () => undefined, drills: { perDay: () => Infinity, rank: () => 0 }, notes, cards, params: new Map(), studied: new Map(), startedToday: new Set<string>(), collection: { ...DEFAULT_COLLECTION_SETTINGS, dayStartsAtHour: H }, now: NOW });
     expect(built.skillCards.size).toBe(3);
   });
 
@@ -271,7 +271,7 @@ describe('skill cards', () => {
     // Review passes its Map's `values()`: every read after the first used to find no notes at all.
     const cards = newCards(4);
     const notes = cards.map((c, i) => ({ id: c.noteId, deck: 'Thai', model: 'Basic', fields: { Front: c.noteId, Back: '' }, tags: i < 3 ? ['skill'] : [] }));
-    const base = { cramNew: undefined, maintained: () => false, ownLimitsFor: () => undefined, drillsFor: () => Infinity, cards, params: new Map(), studied: new Map(), startedToday: new Set<string>(), collection: { ...DEFAULT_COLLECTION_SETTINGS, dayStartsAtHour: H }, now: NOW };
+    const base = { cramNew: undefined, maintained: () => false, ownLimitsFor: () => undefined, drills: { perDay: () => Infinity, rank: () => 0 }, cards, params: new Map(), studied: new Map(), startedToday: new Set<string>(), collection: { ...DEFAULT_COLLECTION_SETTINGS, dayStartsAtHour: H }, now: NOW };
     const fromIterator = queueInput({ ...base, notes: new Map(notes.map((n) => [n.id, n])).values() });
     expect(fromIterator.skillCards).toEqual(queueInput({ ...base, notes }).skillCards);
     expect(fromIterator.skillCards.size).toBe(3);
@@ -781,7 +781,7 @@ describe('treeQueue, waiting drill cards first', () => {
     const cards = [...newCards(3), ...reviewCards(1, 10)];
     const tags = [['skill', 'skill::drill::grammar-pl.czy'], ['skill'], [], ['skill', 'skill::drill::time-hours']];
     const notes = cards.map((c, i) => ({ id: c.noteId, deck: 'Polski', model: 'Basic', fields: { Front: c.noteId, Back: '' }, tags: tags[i] }));
-    const built = queueInput({ cramNew: undefined, maintained: () => false, ownLimitsFor: () => undefined, drillsFor: () => Infinity, notes, cards, params: new Map(), studied: new Map(), startedToday: new Set<string>(), collection: { ...DEFAULT_COLLECTION_SETTINGS, dayStartsAtHour: H }, now: NOW });
+    const built = queueInput({ cramNew: undefined, maintained: () => false, ownLimitsFor: () => undefined, drills: { perDay: () => Infinity, rank: () => 0 }, notes, cards, params: new Map(), studied: new Map(), startedToday: new Set<string>(), collection: { ...DEFAULT_COLLECTION_SETTINGS, dayStartsAtHour: H }, now: NOW });
     expect([...built.drillsFirst!]).toEqual([cards[0].id]);
   });
 });
@@ -832,7 +832,7 @@ describe(`a deck's queue as Anki ${queueVectors.anki} builds it (tests/fixtures/
       const collection = data.collectionSettings!;
       const studied = studiedToday({ notes: data.notes, cards, reviews: [], revlog, now, dayStartsAtHour: collection.dayStartsAtHour, ankiCounters: undefined });
       // Without Franki's own catch-up order (`catchUp`), which Anki doesn't have: these are Anki's queues.
-      const input = { ...queueInput({ cramNew: undefined, maintained: () => false, ownLimitsFor: () => undefined, drillsFor: () => Infinity, notes: data.notes, cards, params: data.deckParams!, studied, startedToday: introducedTodayCards({ cards, reviews: [], revlog, now, dayStartsAtHour: collection.dayStartsAtHour }), collection, now }), catchUp: false };
+      const input = { ...queueInput({ cramNew: undefined, maintained: () => false, ownLimitsFor: () => undefined, drills: { perDay: () => Infinity, rank: () => 0 }, notes: data.notes, cards, params: data.deckParams!, studied, startedToday: introducedTodayCards({ cards, reviews: [], revlog, now, dayStartsAtHour: collection.dayStartsAtHour }), collection, now }), catchUp: false };
       for (const [deck, anki] of Object.entries(v.queues)) {
         const q = treeQueue(deck, input);
         expect(q.order.map((c) => c.ankiId), deck).toEqual(anki.order);
@@ -902,7 +902,7 @@ describe('a language being maintained', () => {
     const params = Object.fromEntries(['Langs', 'Langs::Polski', 'Langs::Polski::Odmiana', 'Langs::Thai'].map((d) => [d, { weights: [], desiredRetention: 0.9, maxInterval: 36500, ...reviews, ...(d === 'Langs' ? { newPerDay: 50 } : {}), ...over.params?.[d] }]));
     const first = new Set(polski.slice(-2).map((c) => c.id));
     return { first, input: queueInput({
-      notes, cards, params: new Map(Object.entries(params)), studied: new Map(), startedToday: new Set<string>(), gateFor: (d) => over.gate?.[d], ownLimitsFor: () => undefined, drillsFor: () => Infinity,
+      notes, cards, params: new Map(Object.entries(params)), studied: new Map(), startedToday: new Set<string>(), gateFor: (d) => over.gate?.[d], ownLimitsFor: () => undefined, drills: { perDay: () => Infinity, rank: () => 0 },
       cramNew: over.cram ? { first, introduced: new Set() } : undefined, maintained: maintainedDecks(new Map([['pl', '2026-11-01']])),
       collection: { ...DEFAULT_COLLECTION_SETTINGS, dayStartsAtHour: H }, now: NOW,
     }) };
