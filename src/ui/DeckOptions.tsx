@@ -12,7 +12,7 @@ import { deckHasAspectLanguage } from '../core/aspectCheck';
 import { deckHasForms } from '../core/forms';
 import { deckPresetOf } from '../core/deckPreset';
 import { paramsForDeck } from '../core/scheduler';
-import { goalTarget, goalTurnedOff, reviewLimitHold } from '../core/dailyGoal';
+import { goalTarget, goalTurnedOff, limitHold, type LimitHold } from '../core/dailyGoal';
 import type { DeckParams, DeckSettings, Note } from '../core/types';
 import type { AnkiLink } from '../db/ankiLink';
 import type { Repo } from '../db/repo';
@@ -27,7 +27,7 @@ import { addToBudget, removeFromBudget, setBudgetLevel, turnBudgetOn } from './t
 import { DEFAULT_BUDGET_LEVEL, DEFAULT_BUDGET_MINUTES, hasGoal, inBudget, type TimeBudget } from '../core/timeBudget';
 import { DeckDailyLimits } from './DeckDailyLimits';
 import { dropGateUnderGoal, tuneDeck, turnGoalOff } from './dailyGoals';
-import { raiseReviewLimit } from './raiseReviewLimit';
+import { raiseLimit } from './raiseLimit';
 import { DeckFontOptions } from './DeckFontOptions';
 import { hasCompounds } from '../core/compoundHold';
 import { DeckFormsPractice, DeckLookalikes, DeckWordRows } from './DeckWordOptions';
@@ -138,11 +138,11 @@ export function DeckOptions({ repo, deck, page, onPage, onCustomStudy, onSkillCa
     try { await tuneDeck(repo, deck); } finally { setAttempt((n) => n + 1); refresh().catch(() => undefined); }
   };
 
-  // The review limit raised to what the goal has time for, with Undo, and the value worked out again.
-  const raiseLimit = async (limit: number) => {
+  // The limit holding the goal back raised to what the goal has time for, with Undo, and the value worked out again.
+  const raiseHere = async (hold: LimitHold) => {
     await saving.current;
     try {
-      await raiseReviewLimit(repo, deck, limit, (change) => undo.record(change, { strip: true }));
+      await raiseLimit(repo, deck, hold, (change) => undo.record(change, { strip: true }));
     } finally { setAttempt((n) => n + 1); refresh().catch(() => undefined); }
   };
 
@@ -246,7 +246,7 @@ export function DeckOptions({ repo, deck, page, onPage, onCustomStudy, onSkillCa
   const withThis = settings ? new Map(all).set(deck, settings) : all;
   // One setting's page, or the rows that open them.
   const body = !settings ? null
-    : page === 'goal' ? (goalShown ? <DeckDailyGoal maintaining={maintaining} settings={settings} target={target} onChange={onChange} retune={retune} hold={reviewLimitHold(deck, settings, params)} raiseLimit={raiseLimit} turnOff={turnGoalOffHere} budget={budget} share={share} /> : null)
+    : page === 'goal' ? (goalShown ? <DeckDailyGoal deck={deck} maintaining={maintaining} settings={settings} target={target} onChange={onChange} retune={retune} hold={limitHold(deck, withThis, params)} raiseLimit={raiseHere} turnOff={turnGoalOffHere} budget={budget} share={share} /> : null)
     : page === 'gate' ? gateSection
     : page === 'tagged' ? <DeckPriorityOptions deck={deck} notes={allNotes} all={withThis} onChange={onChange} />
     : page === 'fonts' ? <DeckFontOptions deck={deck} scripts={scripts} all={withThis} onChange={onChange} />

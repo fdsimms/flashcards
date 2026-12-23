@@ -3,7 +3,7 @@ import { studyDayStart } from '../core/day';
 import type { DeckLimits } from '../core/deckTree';
 import { forecastSteps, type Forecast, type ForecastInput } from '../core/forecast';
 import { ankiToday } from '../core/order';
-import { studiedToday } from '../core/queue';
+import { introducedTodayCards, studiedToday } from '../core/queue';
 import type { Card, DeckParams, Note } from '../core/types';
 import type { AnkiLink } from '../db/ankiLink';
 import type { Repo } from '../db/repo';
@@ -18,7 +18,7 @@ import { loadVacation } from './vacationPrefs';
  * left), and vacation mode. Read the way the deck list reads them (useDeckRows' `refresh`), so the
  * forecast's limits are the ones the deck list opens with.
  */
-export type ForecastBase = Pick<ForecastInput, 'notes' | 'cards' | 'params' | 'collection' | 'studied' | 'settings' | 'vacation' | 'maintained' | 'held' | 'now'>;
+export type ForecastBase = Pick<ForecastInput, 'notes' | 'cards' | 'params' | 'collection' | 'studied' | 'startedToday' | 'settings' | 'vacation' | 'maintained' | 'held' | 'now'>;
 
 export function useForecastBase(repo: Repo & AnkiLink, data: { notes: Note[]; cards: Card[]; params: Map<string, DeckParams>; now: Date } | undefined): ForecastBase | undefined {
   const [loaded, setLoaded] = useState<{ source: unknown; base: ForecastBase }>();
@@ -46,10 +46,11 @@ export async function loadForecastBase(repo: Repo & AnkiLink, data: { notes: Not
   const ankiDay = ankiToday(data.now, collection.dayStartsAtHour, collection.collectionCreated, collection.creationOffset);
   const ankiCounters = ankiDay === undefined ? undefined : await repo.ankiDeckStudied(ankiDay);
   const studied = studiedToday({ notes: data.notes, cards: data.cards, reviews, revlog, now: data.now, dayStartsAtHour: collection.dayStartsAtHour, ankiCounters: ankiCounters?.length ? ankiCounters : undefined });
+  const startedToday = introducedTodayCards({ cards: data.cards, reviews, revlog, now: data.now, dayStartsAtHour: collection.dayStartsAtHour });
   // Today's lookalike holds, as the deck list reads them, so today's count is the one the deck opens with.
   // Not Quiet mode: it ends within hours, and a forecast of what's due follows the schedule, not where you are.
   const held = await loadHeld(repo, { notes: data.notes, cards: data.cards, settings, now: data.now, dayStartsAtHour: collection.dayStartsAtHour, quiet: false });
-  return { notes: data.notes, cards: data.cards, params: data.params, now: data.now, collection, studied, settings, vacation, maintained: maintainedDecks(maintaining), held };
+  return { notes: data.notes, cards: data.cards, params: data.params, now: data.now, collection, studied, startedToday, settings, vacation, maintained: maintainedDecks(maintaining), held };
 }
 
 /** How long the what-if inputs sit still before the forecast is run again, so a run of taps on a stepper is one run. */

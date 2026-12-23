@@ -24,8 +24,8 @@ export interface BudgetShare {
 /**
  * The goal section's rows for a deck in the daily time budget (src/core/timeBudget.ts): its weight, how much
  * it got today, and the way to the budget screen where the total and the other decks are. There is no
- * number to type here: the budget sets it. `notice` is what the goal section has to say about the deck's review
- * limit (ReviewLimitNotice.tsx), under what the deck gets today.
+ * number to type here: the budget sets it. `notice` is what the goal section has to say about a limit
+ * that holds new cards back (LimitNotice.tsx), under what the deck gets today.
  */
 export function DeckBudgetShare({ settings, budget, tuned, share, notice }: {
   settings: DeckSettings;

@@ -9,7 +9,7 @@ import { saveCollectionPrefs } from './collectionPrefsService';
 import { runCustomStudy } from './customStudyService';
 import { emptyFilteredDeckNamed, rebuildFilteredDeck, saveFilteredDeckFor } from './filteredDeckService';
 import type { NoteStore } from './noteService';
-import { saveDeckOwn, savePreset, savePresetMore } from './presetService';
+import { saveDeckNewLimit, saveDeckOwn, savePreset, savePresetMore } from './presetService';
 import { choosePreset, newPreset, renamePreset, useForSubdecks } from './presetsService';
 import type { PresetMore } from '../core/presetMore';
 import type { DeckOwnChange } from './presetWrites';
@@ -157,30 +157,64 @@ export async function saveDeckOwnRecorded(
 }
 
 /**
+ * Limits raised to what a deck's daily goal has time for (`write`), then the goal worked out again (`retune`) as part of
+ * the same change, since it writes its new card limit to the same decks: recorded apart, it would leave Undo refusing the
+ * raise as changed since. The raise stands if `retune` fails, so it still goes on Undo, and the failure comes back as `problem`.
+ */
+async function raiseRecorded(store: NoteStore, a: { label: string; said: string; write: () => Promise<void>; retune: () => Promise<unknown> }, now: Date) {
+  let problem: unknown;
+  const [params, settings] = await Promise.all([store.listDeckParams(), store.listDeckSettings()]);
+  const { change } = await recorded(store, {
+    label: a.label,
+    // Every deck: in the daily time budget, the retune sets the others' new card limits too.
+    franki: { decks: [...new Set([...params.keys(), ...settings.keys()])], tables: DECK_TABLES },
+    ankiKeys: async (db) => ({ decks: (await db.all<{ id: number }>('SELECT id FROM decks')).map((r) => [Number(r.id)]) }),
+    onlyChanged: true,
+  }, async () => {
+    await a.write();
+    await a.retune().catch((e) => { problem = e; });
+  }, () => a.said, now);
+  return { change, problem };
+}
+
+/**
  * A deck's review limit raised to what its daily goal has time for (`GoalResult.reviewLimit`), for this deck
  * only: "This deck only" in Anki (`saveDeckOwn`), or Deck options' own limit for a deck with no preset (`target`).
- * `retune` works the goal out again as part of the same change, since it writes its new card limit to the same
- * deck: recorded apart, it would leave Undo refusing the raise as changed since. The raise stands if `retune`
- * fails, so it still goes on Undo, and the failure comes back as `problem`.
  */
 export async function raiseReviewLimitRecorded(
   store: NoteStore, deck: string, target: GoalTarget, limit: number,
   o: { refresh: () => Promise<void>; retune: () => Promise<unknown> }, now: Date = new Date(),
 ) {
-  let problem: unknown;
-  const [params, settings] = await Promise.all([store.listDeckParams(), store.listDeckSettings()]);
-  const { change } = await recorded(store, {
+  return raiseRecorded(store, {
     label: 'Raise review limit',
-    // Every deck: in the daily time budget, the retune sets the others' new card limits too.
-    franki: { decks: [...new Set([deck, ...params.keys(), ...settings.keys()])], tables: DECK_TABLES },
-    ankiKeys: async (db) => ({ decks: (await db.all<{ id: number }>('SELECT id FROM decks')).map((r) => [Number(r.id)]) }),
-    onlyChanged: true,
-  }, async () => {
-    if (target === 'anki') await saveDeckOwn(store, deck, { reviewLimit: limit }, { reschedule: false, refresh: o.refresh }, now);
-    else await store.saveDeckSettings(deck, { ...(await store.listDeckSettings()).get(deck), reviewsPerDay: limit });
-    await o.retune().catch((e) => { problem = e; });
-  }, () => `Raised ${deck}'s review limit to ${limit.toLocaleString('en-US')}.`, now);
-  return { change, problem };
+    said: `Raised ${deck}'s review limit to ${limit.toLocaleString('en-US')}.`,
+    retune: o.retune,
+    write: async () => {
+      if (target === 'anki') await saveDeckOwn(store, deck, { reviewLimit: limit }, { reschedule: false, refresh: o.refresh }, now);
+      else await store.saveDeckSettings(deck, { ...(await store.listDeckSettings()).get(deck), reviewsPerDay: limit });
+    },
+  }, now);
+}
+
+/**
+ * The new card limits of the decks under a goal's deck raised to what the goal has time for (`GoalResult.subdeckLimits`),
+ * each for that deck only, so the other decks on its preset keep theirs. `what` is what the message calls them ("tier limits").
+ */
+export async function raiseSubdeckLimitsRecorded(
+  store: NoteStore, deck: string, decks: { deck: string; target: GoalTarget }[], limit: number, what: string,
+  o: { retune: () => Promise<unknown> }, now: Date = new Date(),
+) {
+  return raiseRecorded(store, {
+    label: `Raise ${what}`,
+    said: `Raised ${deck}'s ${what} to ${limit.toLocaleString('en-US')} new cards a day.`,
+    retune: o.retune,
+    write: async () => {
+      for (const d of decks) {
+        if (d.target === 'anki') await saveDeckNewLimit(store, d.deck, limit, now);
+        else await store.saveDeckSettings(d.deck, { ...(await store.listDeckSettings()).get(d.deck), newPerDay: limit });
+      }
+    },
+  }, now);
 }
 
 const rescheduledLine = (n: number) => (n ? ` and rescheduled ${cards(n)}` : '');

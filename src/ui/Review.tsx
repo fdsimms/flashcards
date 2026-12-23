@@ -20,7 +20,8 @@ import { cardLanguage as glossCardLanguage } from '../reader/cardGlosses';
 import { boostFor } from '../core/priority';
 import { slotWordsWanted } from '../tools/slotWords';
 import { courseWordsIn } from '../tools/courses';
-import { answerParams, isSkillNote } from '../core/skillTag';
+import { cardAnswerParams } from '../core/cardParams';
+import { isSkillNote } from '../core/skillTag';
 import { SkillStopStrip, useStopSuggestion } from './SkillStopStrip';
 import { nextStudyDayStart, studyDayKey, studyDayStart } from '../core/day';
 import { answerCounts, countKind, countsAfterAnswer, introducedTodayCards, isBuried, isDue, dueCounts, isInterdayLearning, nextLearningDue, siblingsToBury, studiable, studiedToday, type Queue, type StudiedToday } from '../core/queue';
@@ -95,7 +96,7 @@ import { AspectPartnerTyped, AspectQuestion, useAspectCheck } from './AspectChec
 import { aspectCheckOn, aspectToCheck } from '../core/aspectCheck';
 import { slowAnswerLine, slowAnswerRule, slowRating, wasSlow } from '../core/slowAnswer';
 import { useSkillRelease } from './useSkillRelease';
-import { drillCapped, drillOfTags, isFormStep, skillCardOf, frameFillers, knownHeadwords, skillLanguageDeck, skillOffer, type ArticleStep, type ContrastStep, type FramesStep, type GrammarStep } from '../tools/skills';
+import { drillOfTags, isFormStep, skillCardOf, frameFillers, knownHeadwords, skillLanguageDeck, skillOffer, type ArticleStep, type ContrastStep, type FramesStep, type GrammarStep } from '../tools/skills';
 import { adjectiveMissing } from '../tools/adjectiveDrills';
 import { aspectMissing } from '../tools/aspectExamples';
 import type { PracticeRecord } from '../core/forms';
@@ -493,7 +494,7 @@ export function Review({ repo, deck, onAnswered, practice, StepsList, suggestHin
       return cd && studiable([cd]).length && !isBuried(cd, now, H) && !held.has(cd.id) && (cd.sched.state === 0 || (cd.sched.state === 2 && isDue(cd, now, H))) ? cd : undefined;
     };
     const queue = keepSessionOrder(prev?.key === key ? prev.queue : undefined, treeQueue(deck, queueInput({
-      notes: notes.values(), cards, params: allParams, studied, gateFor: (d) => deckSettings.get(d)?.gateCap, ownLimitsFor: (d) => deckSettings.get(d), collection, now, held, vacation, maintained, boostFor: boostFor({ notes: notes.values(), settings: deckSettings, now, slotWords: slotWordsWanted(notes.values(), cards), courseWords: courseWordsIn(notes.values(), cards) }), cramNew: cramNewCards({ crams, notes: notes.values(), cards, introducedToday: introduced, now, dayStartsAtHour: H }), batchBySubdeck: inheritedSetting(deck, deckSettings, 'batchBySubdeck'),
+      notes: notes.values(), cards, params: allParams, studied, startedToday: introduced, gateFor: (d) => deckSettings.get(d)?.gateCap, ownLimitsFor: (d) => deckSettings.get(d), collection, now, held, vacation, maintained, boostFor: boostFor({ notes: notes.values(), settings: deckSettings, now, slotWords: slotWordsWanted(notes.values(), cards), courseWords: courseWordsIn(notes.values(), cards) }), cramNew: cramNewCards({ crams, notes: notes.values(), cards, introducedToday: introduced, now, dayStartsAtHour: H }), batchBySubdeck: inheritedSetting(deck, deckSettings, 'batchBySubdeck'),
     })), stillQueued);
     const byDeck = groupByDeck(cards, deckOf);
     built.current = {
@@ -680,8 +681,8 @@ export function Review({ repo, deck, onAnswered, practice, StepsList, suggestHin
     return { emoji, name: rest, wash: tintOf(sub) };
   }, [current, note, deck, subdecks, tintOf]);
   // The card's own deck decides its FSRS settings, not the deck being studied.
-  // A drill card's maximum interval is a week (`answerParams`), whatever its preset says, unless it is one thing to know (`drillCapped`).
-  const cardParams = note && current ? answerParams(paramsForDeck(cardHomeDeck(current, note.deck), allParams), note, !drillCapped(note.tags)) : undefined;
+  // A drill card's maximum interval is a week (`cardAnswerParams`), whatever its preset says, unless it is one thing to know (`drillCapped`).
+  const cardParams = note && current ? cardAnswerParams(current, note, allParams) : undefined;
   const noteType = note && current?.kind.startsWith('t') && !isOmnilanguage(note) ? noteTypes.get(note.model) : undefined;
   // What's typed into a {{type:}} card's box, compared on the back once the answer is shown.
   const [typed, setTyped] = useState('');
@@ -962,7 +963,7 @@ export function Review({ repo, deck, onAnswered, practice, StepsList, suggestHin
     if (!redo && returned && current === returned) { answerReturn(returned, rating > 1); return; }
     const cur = redo ? redo.card : current;
     const nt = redo ? redo.note : note;
-    const params = redo ? answerParams(paramsForDeck(cardHomeDeck(redo.card, redo.note.deck), allParams), redo.note, !drillCapped(redo.note.tags)) : cardParams;
+    const params = redo ? cardAnswerParams(redo.card, redo.note, allParams) : cardParams;
     const pool = redo ? redo.cards : cards ?? [];
     if (!cur || !nt) return;
     if (!redo && (busy.current || cur === lastAnswered.current)) return;

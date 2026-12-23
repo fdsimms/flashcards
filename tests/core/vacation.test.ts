@@ -29,7 +29,7 @@ const params = (over: Partial<DeckParams> = {}): Map<string, DeckParams> =>
 
 function queueFor(items: { note: { id: string; deck: string }; card: Card }[], vacation: VacationPrefs | undefined, p = params()) {
   const input = queueInput({ cramNew: undefined, maintained: () => false, ownLimitsFor: () => undefined,
-    notes: items.map((i) => i.note) as never, cards: items.map((i) => i.card), params: p, studied: new Map(),
+    notes: items.map((i) => i.note) as never, cards: items.map((i) => i.card), params: p, studied: new Map(), startedToday: new Set(),
     // New cards don't use review room here, so a test of the review cut doesn't also cut the new cards.
     collection: { ...DEFAULT_COLLECTION_SETTINGS, newCardsIgnoreReviewLimit: true }, now: NOW, vacation,
   });

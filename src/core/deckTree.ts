@@ -1,9 +1,9 @@
 import { NEW_PER_DAY, REVIEWS_PER_DAY } from './config';
-import { nextStudyDayStart, studyDayKey } from './day';
+import { nextStudyDayStart, studyDayKey, studyDayNumber } from './day';
 import { ankiToday, compareDeckNames, DEFAULT_ORDER, gatherNew, inFilteredOrder, isBehind, mix, REVIEW, sortNew, sortReviews, type SortContext } from './order';
 import { aspectPartners, groupPartners } from './aspectPairs';
 import type { CramNewCards } from './cram';
-import { boostCap, DRILLS_FIRST_PERCENT, newDrillCards, RELEASED_FIRST_PERCENT, releasedReverseCards, SKILL_WORDS_TAG, type Boosts } from './priority';
+import { DRILLS_FIRST_PERCENT, newDrillCards, RELEASED_FIRST_PERCENT, releasedReverseCards, SHARE_PHASE, shareOfDay, SKILL_WORDS_TAG, type Boosts } from './priority';
 import { deckTotals, type DeckTotals } from './deckTotals';
 import { isInProgress } from './progress';
 import { isSkillsDeck, skillCardIds } from './skillTag';
@@ -175,15 +175,20 @@ export interface TreeQueueInput {
   partnerOf?: Map<string, string>;
   /**
    * New reverse and listening cards of words already started (`releasedReverseCards`, set by `queueInput`): gathered
-   * ahead of other new cards, up to `RELEASED_FIRST_PERCENT` of the new room, and the rest of them after every other
+   * ahead of other new cards, up to `RELEASED_FIRST_PERCENT` of the day's new cards, and the rest of them after every other
    * new card. Without it, nothing comes first.
    */
   releasedFirst?: Set<string>;
   /**
    * New drill cards (`newDrillCards`, set by `queueInput`): gathered ahead of the boost and every other new card but a
-   * cram's, up to `DRILLS_FIRST_PERCENT` of the new room. Without it, they wait in line with the rest.
+   * cram's, up to `DRILLS_FIRST_PERCENT` of the day's new cards. Without it, they wait in line with the rest.
    */
   drillsFirst?: Set<string>;
+  /**
+   * The cards first answered today (`introducedTodayCards`), which each group's share counts: the queue is built again
+   * each time Review opens, and a share worked out from the room then left let short sittings start nothing but drills.
+   */
+  startedToday?: ReadonlySet<string>;
   /** Notes of the words the skills' drills are said with (`SKILL_WORDS_TAG`, set by `queueInput`), which `DeckRow.unstarted` leaves out. */
   skillWords?: Set<string>;
   /**
@@ -382,7 +387,7 @@ export function treeQueue(root: string, input: TreeQueueInput): Queue {
       order.newSortOrder, ctx,
     );
   };
-  // Tagged cards first: gathered ahead of the rest, up to a share of the room the limits leave,
+  // Tagged cards first: gathered ahead of the rest, up to a share of the day's new cards,
   // so they use the same limits and a boosted card that doesn't fit waits in line like any other.
   // A running cram's new words come before all of those, over the limit, so they're known by its day (`cramNewCards`).
   // They take no room (their answers are taken back out of the count above), still bury their siblings as any card does,
@@ -391,13 +396,26 @@ export function treeQueue(root: string, input: TreeQueueInput): Queue {
     : newCards.filter((c) => input.cramNew!.first.has(c.id) && !gatedAt(deckOfCard.get(c.id)!) && !heldBack(c, 'new'));
   const cramNew = sortNew(cramPicked, order.newSortOrder, ctx);
   const cramIds = new Set(cramNew.map((c) => c.id));
-  const newRoom = nodes.get(root)!.new;
+  // The day's new cards: the room left and what was started today, a cram's words apart. Each group below gets its share of
+  // them (`shareOfDay`), less the cards of its own already started, each counted in the first group it is in.
+  const startedLeft = new Set(input.startedToday?.size
+    ? active.flatMap((d) => input.cardsByDeck.get(d)!).filter((c) => input.startedToday!.has(c.id) && !input.cramNew?.introduced.has(c.id)) : []);
+  const newToday = nodes.get(root)!.new + startedLeft.size;
+  const dayNumber = studyDayNumber(now, h);
+  const takeStarted = (mine: (c: Card) => boolean): number => {
+    let n = 0;
+    for (const c of startedLeft) if (mine(c)) { startedLeft.delete(c); n++; }
+    return n;
+  };
+  const shareLeft = (percent: number, phase: number, mine: (c: Card) => boolean): number =>
+    Math.max(0, shareOfDay(percent, newToday, dayNumber, phase) - takeStarted(mine));
   // Then the drill cards released and not started, up to their share: ahead of the boost, since a course's words may take all of it.
   const drills = previewDeck || rootFiltered ? [] : newCards.filter((c) => input.drillsFirst?.has(c.id) && !cramIds.has(c.id));
-  const drillNew = drills.length ? gatherFresh(drills, boostCap(DRILLS_FIRST_PERCENT, newRoom)) : [];
+  const drillShare = shareLeft(DRILLS_FIRST_PERCENT, SHARE_PHASE.drills, (c) => !!input.drillsFirst?.has(c.id));
+  const drillNew = drills.length ? gatherFresh(drills, drillShare) : [];
   const drillIds = new Set(drillNew.map((c) => c.id));
-  // Tagged cards, the skills' words and the course's, in that order, each group up to its own share of the room. The
-  // skills' words leave the course at least one card, or a deck taking two or three new cards a day would never reach it.
+  // Tagged cards, the skills' words and the course's, in that order, each group up to its own share. The skills' words
+  // leave the course one card of a day that has two or more: a day tagged cards take most of would otherwise have none.
   const boost = previewDeck ? undefined : input.boostFor?.(root);
   const boostedNew: Card[] = [];
   const boostedIds = new Set<string>();
@@ -406,16 +424,19 @@ export function treeQueue(root: string, input: TreeQueueInput): Queue {
   const takeGroup = (ids: ReadonlySet<string>, limit?: number) => {
     for (const c of gatherFresh(inGroup(ids), limit)) { boostedNew.push(c); boostedIds.add(c.id); }
   };
-  if (boost?.tagged) takeGroup(boost.tagged.noteIds, boostCap(boost.tagged.percent, newRoom));
+  if (boost?.tagged) takeGroup(boost.tagged.noteIds, shareLeft(boost.tagged.percent, SHARE_PHASE.tagged, (c) => boost.tagged!.noteIds.has(c.noteId)));
+  const skillShare = boost?.skill ? shareLeft(boost.skill.percent, SHARE_PHASE.skill, (c) => boost.skill!.noteIds.has(c.noteId)) : 0;
+  const courseStarted = boost?.course ? takeStarted((c) => boost.course!.has(c.noteId)) : 0;
   if (boost?.skill) {
-    const left = nodes.get(root)!.new - (inGroup(boost.course).length ? 1 : 0);
-    takeGroup(boost.skill.noteIds, Math.min(left, boostCap(boost.skill.percent, newRoom)));
+    const forCourse = newToday > 1 && !courseStarted && inGroup(boost.course).length ? 1 : 0;
+    takeGroup(boost.skill.noteIds, Math.max(0, Math.min(nodes.get(root)!.new - forCourse, skillShare)));
   }
   if (boost?.course) takeGroup(boost.course);
   // Then the reverse and listening cards of words already started (`releasedReverseCards`), up to their share of the
   // room, so they don't wait behind every new word in the next tier or deck while the daily limit is small.
   const released = previewDeck || rootFiltered ? [] : newCards.filter((c) => input.releasedFirst?.has(c.id) && !boostedIds.has(c.id) && !cramIds.has(c.id) && !drillIds.has(c.id));
-  const releasedNew = released.length ? gatherFresh(released, boostCap(RELEASED_FIRST_PERCENT, newRoom)) : [];
+  const releasedShare = shareLeft(RELEASED_FIRST_PERCENT, SHARE_PHASE.released, (c) => !!input.releasedFirst?.has(c.id));
+  const releasedNew = released.length ? gatherFresh(released, releasedShare) : [];
   const firstNew = [...cramNew, ...drillNew, ...boostedNew, ...releasedNew];
   const firstIds = new Set(firstNew.map((c) => c.id));
   // The released cards past their share come after every other new card, or in gather order (a word's cards sit side by
@@ -482,6 +503,11 @@ export function reviewLimitOf(deck: string, params: Map<string, DeckParams>, own
   return paramsForDeck(deck, params)?.reviewsPerDay ?? ownDefaults(own).reviewsPerDay;
 }
 
+/** Its ordinary daily new card limit, read the same way. */
+export function newLimitOf(deck: string, params: Map<string, DeckParams>, own: Partial<DeckLimits> | undefined): number {
+  return paramsForDeck(deck, params)?.newPerDay ?? ownDefaults(own).newPerDay;
+}
+
 /**
  * The input to `treeQueue` and `deckRows` from what the screens load: every card in the deck it's
  * studied in, each deck's limits for today and Anki settings, and the collection's settings. The
@@ -498,6 +524,8 @@ export function queueInput(a: {
   cards: Card[];
   params: Map<string, DeckParams>;
   studied: Map<string, StudiedToday>;
+  /** The cards first answered today (`introducedTodayCards`). Required, so every caller decides: without them a session opened again gives each group its share a second time. */
+  startedToday: ReadonlySet<string>;
   gateFor?: (deck: string) => number | undefined;
   collection: CollectionSettings;
   now: Date;
@@ -546,7 +574,7 @@ export function queueInput(a: {
       return noNew(d) ? { ...scaled, newPerDay: 0 } : scaled;
     },
     paramsFor: (d) => paramsForDeck(d, a.params),
-    newPerDayFor: (d) => (a.maintained(d) ? 0 : paramsForDeck(d, a.params)?.newPerDay ?? ownDefaults(a.ownLimitsFor(d)).newPerDay),
+    newPerDayFor: (d) => (a.maintained(d) ? 0 : newLimitOf(d, a.params, a.ownLimitsFor(d))),
     homeDeckOf: (c) => cardHomeDeck(c, deckOfNote.get(c.noteId) ?? 'Imported'),
     studiedByDeck: a.studied,
     catchUp: true,
@@ -562,8 +590,9 @@ export function queueInput(a: {
     vacation,
     batchBySubdeck: a.batchBySubdeck,
     partnerOf: aspectPartners(notes),
-    releasedFirst: releasedReverseCards(a.cards, notes),
-    drillsFirst: newDrillCards(a.cards, notes),
+    releasedFirst: releasedReverseCards(a.cards, notes, a.startedToday),
+    drillsFirst: newDrillCards(a.cards, notes, a.startedToday),
+    startedToday: a.startedToday,
     skillWords: new Set(notes.filter((n) => n.tags.includes(SKILL_WORDS_TAG)).map((n) => n.id)),
     cramNew: a.cramNew,
   };

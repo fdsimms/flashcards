@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { boostCap, boostFor, releasedReverseCards, SKILL_WORDS_PERCENT, noteHasAnyTag, noteHasTag, parsePriorityNumber, planPriorityStamps, priorityMatchCount, prioritySettings, suggestTags, tagCounts } from '../../src/core/priority';
+import { boostFor, releasedReverseCards, SKILL_WORDS_PERCENT, noteHasAnyTag, noteHasTag, parsePriorityNumber, planPriorityStamps, priorityMatchCount, prioritySettings, suggestTags, tagCounts, SHARE_PHASE, shareOfDay } from '../../src/core/priority';
 import type { Card, DeckSettings, Note } from '../../src/core/types';
 import { makeCards } from '../../src/core/cards';
 import { omniNote } from '../support/fixtures';
@@ -62,14 +62,25 @@ describe('suggestTags', () => {
   });
 });
 
-describe('boostCap', () => {
-  it('is a percent of the room, rounded up, at least 1', () => {
-    expect(boostCap(50, 20)).toBe(10);
-    expect(boostCap(50, 5)).toBe(3);
-    expect(boostCap(1, 20)).toBe(1);
-    expect(boostCap(50, 0)).toBe(1);
-    expect(boostCap(50, Number.POSITIVE_INFINITY)).toBe(Number.POSITIVE_INFINITY);
+describe('shareOfDay', () => {
+  const days = (percent: number, total: number, phase = 0, n = 20) => Array.from({ length: n }, (_, d) => shareOfDay(percent, total, 20_000 + d, phase));
+  const sum = (list: number[]) => list.reduce((a, b) => a + b, 0);
+  it('is the same every day when the share is a whole number of cards', () => {
+    expect(new Set(days(50, 20))).toEqual(new Set([10]));
+    expect(new Set(days(50, 0))).toEqual(new Set([0]));
   });
+  it('comes out exact over the days when it is not, and never two cards apart from one day to the next', () => {
+    expect(days(30, 5, 0, 4)).toEqual([1, 2, 1, 2]);
+    for (const total of [1, 2, 3, 5, 7, 11, 19]) for (const percent of [25, 30, 50]) for (const phase of Object.values(SHARE_PHASE)) {
+      const list = days(percent, total, phase);
+      expect(sum(list)).toBe((percent * total * 20) / 100);
+      expect(Math.max(...list) - Math.min(...list)).toBeLessThanOrEqual(1);
+    }
+  });
+  it('gives the groups their extra card on different days', () => {
+    expect(days(25, 1, SHARE_PHASE.drills, 4)).not.toEqual(days(25, 1, SHARE_PHASE.skill, 4));
+  });
+  it('has no end without a limit', () => expect(shareOfDay(50, Number.POSITIVE_INFINITY, 1, 0)).toBe(Number.POSITIVE_INFINITY));
 });
 
 describe('boostFor', () => {
@@ -121,12 +132,10 @@ describe('the words a skill needs', () => {
   const notes = [note('w1', 'Thai::Skills', ['skill::words']), note('w2', 'Thai::Skills', ['skill::words']), note('c1', 'Thai::Skills', ['skill']), note('x', 'Thai', []), note('p', 'Polski::Skills', ['skill::words'])];
   const first = (root: string, over: Partial<Parameters<typeof boostFor>[0]> = {}) => boostFor({ notes, settings: new Map(), now: NOW, slotWords: new Set(), courseWords: new Set(), ...over })(root);
 
-  it('come first with no setting on, a quarter of the room and never the skill cards themselves', () => {
+  it('come first with no setting on, a quarter of the new cards and never the skill cards themselves', () => {
     const boost = first('Thai')!;
     expect(boost).toEqual({ skill: { noteIds: new Set(['w1', 'w2']), percent: SKILL_WORDS_PERCENT } });
     expect(SKILL_WORDS_PERCENT).toBe(25);
-    expect(boostCap(SKILL_WORDS_PERCENT, 20)).toBe(5);
-    expect(boostCap(SKILL_WORDS_PERCENT, 1)).toBe(1);
   });
 
   it('take in the words a waiting frame or grammar card could use, with the same share', () => {
@@ -170,13 +179,13 @@ describe('releasedReverseCards', () => {
     return { ...c, suspended, sched: { ...c.sched, ...sched } };
   });
   it("names a started word's new reverse and listening cards", () => {
-    expect([...releasedReverseCards(cardsOf({ state: 1 }), [note])].sort()).toEqual(['w:audio', 'w:reverse']);
-    expect([...releasedReverseCards(cardsOf({ state: 2, scheduledDays: 10 }), [note])].sort()).toEqual(['w:audio', 'w:reverse']);
+    expect([...releasedReverseCards(cardsOf({ state: 1 }), [note], new Set())].sort()).toEqual(['w:audio', 'w:reverse']);
+    expect([...releasedReverseCards(cardsOf({ state: 2, scheduledDays: 10 }), [note], new Set())].sort()).toEqual(['w:audio', 'w:reverse']);
   });
   it("names nothing for a word not started, a suspended forward card, or a reverse card already started", () => {
-    expect(releasedReverseCards(cardsOf({ state: 0 }), [note]).size).toBe(0);
-    expect(releasedReverseCards(cardsOf({ state: 2, suspended: true }), [note]).size).toBe(0);
+    expect(releasedReverseCards(cardsOf({ state: 0 }), [note], new Set()).size).toBe(0);
+    expect(releasedReverseCards(cardsOf({ state: 2, suspended: true }), [note], new Set()).size).toBe(0);
     const started = cardsOf({ state: 2 }).map((c) => (c.kind === 'reverse' ? { ...c, sched: { ...c.sched, state: 1 } } : c));
-    expect([...releasedReverseCards(started, [note])]).toEqual(['w:audio']);
+    expect([...releasedReverseCards(started, [note], new Set())]).toEqual(['w:audio']);
   });
 });

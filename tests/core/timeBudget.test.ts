@@ -33,7 +33,7 @@ function input(decks: Record<string, { notes: Note[]; cards: Card[]; weight: num
   return {
     budget: { minutes, decks: new Map(Object.entries(decks).map(([d, v]) => [d, v.weight])) },
     notes: Object.values(decks).flatMap((d) => d.notes), cards: Object.values(decks).flatMap((d) => d.cards),
-    params: new Map(), collection: { ...DEFAULT_COLLECTION_SETTINGS, dayStartsAtHour: H }, studied: new Map(),
+    params: new Map(), collection: { ...DEFAULT_COLLECTION_SETTINGS, dayStartsAtHour: H }, studied: new Map(), startedToday: new Set(),
     settings: SETTINGS(...Object.keys(decks)), maintained: NONE, now: NOW, answers,
   };
 }
@@ -117,6 +117,16 @@ describe('tuneBudget', () => {
     // 30 minutes at the default 8 seconds is 225 reviews.
     expect(r.get('Polski')!.reviewLimit).toEqual({ limit: 60, raiseTo: 220 });
     expect(r.get('Thai')!.reviewLimit).toBeUndefined();
+  });
+
+  it('says which deck has tiers whose limits keep its new cards out', () => {
+    const tiers = ['Polski::Tier 1', 'Polski::Tier 2'];
+    const fresh = tiers.flatMap((d) => notesIn(d, 150));
+    const decks = { Polski: { notes: fresh, cards: newCardsOf(fresh), weight: BUDGET_WEIGHTS.normal }, Thai: base.Thai };
+    const settings = new Map<string, DeckSettings>([...['Polski', 'Thai'].map((d) => [d, { newPerDay: 10, reviewsPerDay: 9999 }] as const), ...tiers.map((d) => [d, { newPerDay: 1 }] as const)]);
+    const r = tuneBudget({ ...input(decks, 30, []), settings });
+    expect(r.get('Polski')!.subdeckLimits?.decks).toEqual(tiers.map((deck) => ({ deck, limit: 1 })));
+    expect(r.get('Thai')!.subdeckLimits).toBeUndefined();
   });
 
   it('has nothing to tune for a budget with no decks', () => {
