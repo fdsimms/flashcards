@@ -1,5 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ScrollView, View, type TextInputInstance } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { keyboardPadding } from './useKeyboardInset';
+import { useReservedKeyboard } from './useReservedKeyboard';
 import type { Verdict } from '../core/forms';
 import { failureText } from '../core/failure';
 import type { Repo } from '../db/repo';
@@ -154,6 +157,12 @@ function Mixed({ title, bar, language, prompts, error, onFinish }: { title: stri
   const [verdict, setVerdict] = useState<Verdict>();
   const [saving, setSaving] = useState(false);
   useEffect(() => { if (error) setSaving(false); }, [error]);
+  // One answer box serves every prompt, so the keyboard stays up from one to the next; focused again if a tap had put it away.
+  const input = useRef<TextInputInstance>(null);
+  useEffect(() => { input.current?.focus(); }, [index]);
+  // The footer's box and button stay above the keyboard (as in FormsDrill).
+  const insets = useSafeAreaInsets();
+  const keyboard = useReservedKeyboard(verdict ? '' : String(index), LANGUAGES[language].speech, false);
   const prompt = prompts[index];
   const last = index === prompts.length - 1;
   const check = () => {
@@ -163,6 +172,8 @@ function Mixed({ title, bar, language, prompts, error, onFinish }: { title: stri
     setVerdict(next);
   };
   const next = () => {
+    // Return pressed twice must not finish twice.
+    if (saving) return;
     haptic.select();
     if (last) { setSaving(true); onFinish(); return; }
     setIndex(index + 1);
@@ -171,18 +182,19 @@ function Mixed({ title, bar, language, prompts, error, onFinish }: { title: stri
   };
   const color = verdict === 'wrong' ? c.danger : verdict === 'almost' ? c.warning : c.goodInk;
   return (
+    <View style={{ flex: 1, paddingBottom: keyboardPadding(keyboard, insets.bottom) }}>
     <Screen
       title={title}
       largeTitle={false}
       footer={(
         <View style={{ gap: space.s }}>
           <Field
-            key={index}
+            ref={input}
             label="Your answer"
             value={text}
             onChangeText={setText}
-            editable={!verdict}
-            onSubmitEditing={check}
+            locked={!!verdict}
+            onSubmitEditing={verdict ? next : check}
             keyboardLanguage={LANGUAGES[language].speech}
             autoFocus
             autoCapitalize="none"
@@ -208,5 +220,6 @@ function Mixed({ title, bar, language, prompts, error, onFinish }: { title: stri
         {error ? <ErrorNote message={error} /> : null}
       </ScrollView>
     </Screen>
+    </View>
   );
 }

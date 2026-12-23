@@ -1,6 +1,6 @@
 import * as Speech from 'expo-speech';
 import React, { useEffect, useRef, useState } from 'react';
-import { Alert, ScrollView, View } from 'react-native';
+import { Alert, ScrollView, View, type TextInputInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { againPrompts, answerReading, checkAnswer, drillPrompts, formGiven, otherAnswers, promptKeys, type DrillRequest, type FormPrompt, type PracticeRecord, type Verdict } from '../core/forms';
 import { failureText } from '../core/failure';
@@ -61,6 +61,9 @@ export function FormsDrill({ repo, readerApi, request, onDone, onOpenGrammar }: 
   const [index, setIndex] = useState(0);
   const [answered, setAnswered] = useState<Answered[]>([]);
   const [typed, setTyped] = useState('');
+  // One answer box serves every typed prompt, so the keyboard stays up from one to the next; focused again if a tap had put it away.
+  const input = useRef<TextInputInstance>(null);
+  useEffect(() => { input.current?.focus(); }, [index]);
   // "In a sentence" is always typed; otherwise the last choice made, on any drill.
   const typeOnly = request.kind === 'pattern' && request.sentence;
   const [mode, setMode] = useState<AnswerMode>('pick');
@@ -215,18 +218,19 @@ export function FormsDrill({ repo, readerApi, request, onDone, onOpenGrammar }: 
         <>
           {mode === 'pick' && !prompt.choices ? <Help>This one is typed: there are no other forms to pick from.</Help> : null}
           <Field
-            key={index}
+            ref={input}
             label="Your answer"
             value={current ? current.given : typed}
             onChangeText={setTyped}
-            editable={!current}
+            locked={!!current}
             autoCapitalize="none"
             autoCorrect={false}
             spellCheck={false}
             autoFocus
             returnKeyType="done"
             keyboardLanguage={prompt.say?.lang}
-            onSubmitEditing={() => { if (typed.trim()) answer(typed); }}
+            onSubmitEditing={() => { if (current) next(); else if (typed.trim()) answer(typed); }}
+            submitBehavior="submit"
             error={!!current && !isRight(current)}
           />
         </>

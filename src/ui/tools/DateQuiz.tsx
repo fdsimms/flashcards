@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Keyboard, View, type TextInputInstance } from 'react-native';
+import { View, type TextInputInstance } from 'react-native';
 import { LANGUAGES } from '../../reader/languages';
 import type { Language } from '../../reader/api';
 import { checkTyped, type Check, type Segment } from '../../tools/answer';
@@ -38,6 +38,8 @@ export function today(): CalendarDate {
 }
 
 export interface DateQuiz {
+  /** Names the question, new for each date and setting. */
+  question: string;
   /** The language being practiced, so what's said in it draws in its font. */
   language: Language;
   typed: string;
@@ -102,7 +104,6 @@ export function useDateQuiz({ mode, language, date, parts, saying, sayer, speak,
 
   const check = () => {
     if (!saying || checked || !typed.trim()) return;
-    Keyboard.dismiss();
     const verdict = checkTyped(usualSpelling(typed, saying), acceptedForms(saying));
     setChecked(verdict);
     // Close counts as missed: the letters off are often an ending, which is the hard part.
@@ -138,7 +139,7 @@ export function useDateQuiz({ mode, language, date, parts, saying, sayer, speak,
     onMarked(correct);
   };
 
-  return { language, typed, setTyped, checked, check, retry: () => setChecked(null), marked, markCorrect, options, correct, picked, choose, revealed, reveal, view, setView, tapped, tap };
+  return { question, language, typed, setTyped, checked, check, retry: () => setChecked(null), marked, markCorrect, options, correct, picked, choose, revealed, reveal, view, setView, tapped, tap };
 }
 
 /** The date as the question when it's shown as text: the weekday (or "Date"), the day and month, and the year when it's said. */
@@ -177,14 +178,14 @@ function Block({ title, children }: { title: string; children: React.ReactNode }
 }
 
 /** Type it: the field, in the card under the date. */
-export function TypeField({ quiz, language }: { quiz: DateQuiz; language: Language }) {
+export function TypeField({ quiz, language, onNext }: { quiz: DateQuiz; language: Language; /** Return, once checked. */ onNext: () => void }) {
   const c = useTheme();
   const input = useRef<TextInputInstance>(null);
   const { checked } = quiz;
   // Japanese is checked in kana only (acceptedForms): kanji typed through the IME can't show the reading.
   const kana = language === 'ja';
   // Focused when the question comes up and again after Try again, so the keyboard is already there.
-  useEffect(() => { if (!checked) input.current?.focus(); }, [checked]);
+  useEffect(() => { if (!checked) input.current?.focus(); }, [checked, quiz.question]);
   return (
     <View style={{ gap: space.m, width: '100%' }}>
       <Field
@@ -194,8 +195,9 @@ export function TypeField({ quiz, language }: { quiz: DateQuiz; language: Langua
         placeholder={kana ? 'Type the date in kana' : `Type the date in ${LANGUAGES[language].name}`}
         value={quiz.typed}
         onChangeText={quiz.setTyped}
-        editable={!checked}
-        onSubmitEditing={quiz.check}
+        locked={!!checked}
+        onSubmitEditing={checked ? onNext : quiz.check}
+        submitBehavior="submit"
         autoCapitalize="none"
         autoCorrect={false}
         spellCheck={false}

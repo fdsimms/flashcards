@@ -1,6 +1,6 @@
 import { Stack } from 'expo-router';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Keyboard, View, type TextInputInstance } from 'react-native';
+import { View, type TextInputInstance } from 'react-native';
 import { LANGUAGES } from '../../reader/languages';
 import type { AnswerMode } from '../../tools/listen';
 import type { MoneyMode } from '../../tools/prefs';
@@ -87,7 +87,6 @@ export function MoneyTool({ tool, repo, params }: ToolScreenProps) {
   useSpeakEach(listening, key, language, saying?.everyday, answer.speak);
   const check = () => {
     if (amount === undefined || listen.verdict || !typedText.trim()) return;
-    Keyboard.dismiss();
     listen.check(parseTypedAmount(typedText, currency) === amount);
   };
   const swipeOn = useSwipeSetting(repo);
@@ -110,7 +109,7 @@ export function MoneyTool({ tool, repo, params }: ToolScreenProps) {
   if (listening) {
     front = (
       <ListenPrompt label="Play the price again" hint="Listen, then type the price you heard." onPlay={() => saying && answer.speak(saying.everyday)}>
-        <PriceField key={key} label={`The price you heard, in ${currency.symbol}`} typed={typedText} onType={(text) => setTyped({ key, text })} onSubmit={check} checked={listen.verdict} />
+        <PriceField question={key} label={`The price you heard, in ${currency.symbol}`} typed={typedText} onType={(text) => setTyped({ key, text })} onSubmit={check} checked={listen.verdict} />
         {listen.verdict ? null : (
           <Text style={{ ...type.footnote, color: c.textSecondary, paddingHorizontal: space.xs }}>
             {currency.minorStep ? 'Type the amount in digits, with a comma or a dot before the cents.' : 'Type the amount in digits.'}
@@ -168,6 +167,7 @@ export function MoneyTool({ tool, repo, params }: ToolScreenProps) {
     >
       <PracticeCard
         questionKey={`${key}|${answerMode}|${mode}`}
+        typing={listening}
         cardKey={`${key}|${answerMode}|${answer.shown}|${answer.missed}|${listen.verdict?.right ?? ''}`}
         swipe={swipe}
         motion={motion}
@@ -183,7 +183,9 @@ export function MoneyTool({ tool, repo, params }: ToolScreenProps) {
 }
 
 /** Listen's answer: the price heard, focused as the question comes up and again after Try again. */
-function PriceField({ label, typed, onType, onSubmit, checked }: {
+function PriceField({ question, label, typed, onType, onSubmit, checked }: {
+  /** The question asked: a new one takes focus in the same box, so the keyboard stays up. */
+  question: string;
   label: string;
   typed: string;
   onType: (text: string) => void;
@@ -191,7 +193,7 @@ function PriceField({ label, typed, onType, onSubmit, checked }: {
   checked: { right: boolean } | null;
 }) {
   const input = useRef<TextInputInstance>(null);
-  useEffect(() => { if (!checked) input.current?.focus(); }, [checked]);
+  useEffect(() => { if (!checked) input.current?.focus(); }, [checked, question]);
   return (
     <Field
       ref={input}
@@ -199,7 +201,7 @@ function PriceField({ label, typed, onType, onSubmit, checked }: {
       placeholder="Type the amount"
       value={typed}
       onChangeText={onType}
-      editable={!checked}
+      locked={!!checked}
       onSubmitEditing={onSubmit}
       keyboardType="decimal-pad"
       returnKeyType="done"

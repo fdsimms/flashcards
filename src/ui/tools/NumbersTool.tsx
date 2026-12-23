@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Stack } from 'expo-router';
-import { Keyboard, View, type TextInputInstance } from 'react-native';
+import { View, type TextInputInstance } from 'react-native';
 import { LANGUAGES } from '../../reader/languages';
 import { checkDigits, questionKey, questionText, randomQuestion, type NumberKind, type NumberQuestion } from '../../tools/number';
 import type { AnswerMode } from '../../tools/listen';
@@ -96,7 +96,6 @@ export function NumbersTool({ tool, repo, params }: ToolScreenProps) {
 
   const check = () => {
     if (!saying || listen.verdict || !typedText.trim()) return;
-    Keyboard.dismiss();
     listen.check(checkDigits(typedText, question, language));
   };
 
@@ -119,7 +118,7 @@ export function NumbersTool({ tool, repo, params }: ToolScreenProps) {
 
   const front = listening ? (
     <ListenPrompt label={`Play the ${kindName} again`} hint={`Listen, then type the ${kindName} you heard.`} onPlay={() => saying && answer.speak(saying.everyday)}>
-      <DigitsField key={key} label={`The ${kindName} you heard`} typed={typedText} onType={(text) => setTyped({ key, text })} onSubmit={check} checked={listen.verdict} />
+      <DigitsField question={key} label={`The ${kindName} you heard`} typed={typedText} onType={(text) => setTyped({ key, text })} onSubmit={check} checked={listen.verdict} />
       {listen.verdict ? null : <Text style={{ ...type.footnote, color: c.textSecondary, paddingHorizontal: space.xs }}>Spaces and dashes don't matter.</Text>}
     </ListenPrompt>
   ) : (
@@ -163,6 +162,7 @@ export function NumbersTool({ tool, repo, params }: ToolScreenProps) {
     >
       <PracticeCard
         questionKey={`${key}|${mode}`}
+        typing={listening}
         cardKey={`${key}|${mode}|${answer.shown}|${answer.missed}|${listen.verdict?.right ?? ''}`}
         swipe={swipe}
         motion={motion}
@@ -178,7 +178,9 @@ export function NumbersTool({ tool, repo, params }: ToolScreenProps) {
 }
 
 /** Listen's answer: the digits heard, focused as the question comes up and again after Try again. */
-function DigitsField({ label, typed, onType, onSubmit, checked }: {
+function DigitsField({ question, label, typed, onType, onSubmit, checked }: {
+  /** The question asked: a new one takes focus in the same box, so the keyboard stays up. */
+  question: string;
   label: string;
   typed: string;
   onType: (text: string) => void;
@@ -186,7 +188,7 @@ function DigitsField({ label, typed, onType, onSubmit, checked }: {
   checked: { right: boolean } | null;
 }) {
   const input = useRef<TextInputInstance>(null);
-  useEffect(() => { if (!checked) input.current?.focus(); }, [checked]);
+  useEffect(() => { if (!checked) input.current?.focus(); }, [checked, question]);
   return (
     <Field
         ref={input}
@@ -194,7 +196,7 @@ function DigitsField({ label, typed, onType, onSubmit, checked }: {
         placeholder="Type the digits"
         value={typed}
         onChangeText={onType}
-        editable={!checked}
+        locked={!!checked}
         onSubmitEditing={onSubmit}
         keyboardType="number-pad"
         returnKeyType="done"

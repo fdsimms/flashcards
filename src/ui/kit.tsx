@@ -1118,7 +1118,7 @@ export function MessageList({ lines }: { lines: string[] }) {
  * from the start (kit's `TextInput`).
  * `code` sets it in the system's monospaced face, for a card template or styling.
  */
-export function Field({ label, error, ref, onFocus, onBlur, keyboardLanguage, code, compact, tone, ...input }: TextInputProps & { label: string; error?: boolean; keyboardLanguage?: string; code?: boolean; /** Fills the box once its answer is checked: right, only an accent off, or wrong. */ tone?: 'good' | 'near' | 'bad'; /** Draws no label line (VoiceOver still reads it), for a field whose placeholder says the same, where height is short. */ compact?: boolean; ref?: React.Ref<TextInputInstance> }) {
+export function Field({ label, error, ref, onFocus, onBlur, keyboardLanguage, code, compact, tone, locked, ...input }: TextInputProps & { label: string; error?: boolean; keyboardLanguage?: string; code?: boolean; /** Fills the box once its answer is checked: right, only an accent off, or wrong. */ tone?: 'good' | 'near' | 'bad'; /** An answer already checked: typing is ignored and the caret hidden, but the box stays editable, since iOS drops the keyboard when one stops being. */ locked?: boolean; /** Draws no label line (VoiceOver still reads it), for a field whose placeholder says the same, where height is short. */ compact?: boolean; ref?: React.Ref<TextInputInstance> }) {
   const c = useTheme();
   const noKeyboard = useMissingKeyboard(keyboardLanguage);
   const dark = useColorScheme() === 'dark';
@@ -1133,6 +1133,7 @@ export function Field({ label, error, ref, onFocus, onBlur, keyboardLanguage, co
         selectionColor={c.accent}
         keyboardAppearance={dark ? 'dark' : 'light'}
         {...input}
+        {...(locked ? { onChangeText: undefined, onChange: undefined, caretHidden: true } : null)}
         keyboardLanguage={keyboardLanguage}
         onFocus={(e) => { setFocused(true); onFocus?.(e); }}
         onBlur={(e) => { setFocused(false); onBlur?.(e); }}

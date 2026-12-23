@@ -33,9 +33,9 @@ export function DrillAnswerRow({ input, value, onChangeText, verdict, onSubmit, 
           compact={compact}
           placeholder={placeholder}
           value={value}
-          onChangeText={(text) => { if (!verdict) onChangeText(text); }}
+          onChangeText={onChangeText}
+          locked={!!verdict}
           tone={verdict}
-          caretHidden={!!verdict}
           onSubmitEditing={onSubmit}
           keyboardLanguage={keyboardLanguage}
           keyboardType={keyboardType}

@@ -124,7 +124,7 @@ export function DateTool({ tool, repo, params }: ToolScreenProps) {
     front = (
       <View style={{ gap: space.xl, alignItems: 'center' }}>
         <DateFront date={date} parts={parts} />
-        <TypeField quiz={quiz} language={language} />
+        <TypeField quiz={quiz} language={language} onNext={next} />
       </View>
     );
     back = quiz.checked ? <TypeBack quiz={quiz} saying={saying} rule={rule} onPlay={answer.speak} /> : undefined;
@@ -161,6 +161,7 @@ export function DateTool({ tool, repo, params }: ToolScreenProps) {
     >
       <PracticeCard
         questionKey={mode === 'explore' ? 'explore' : `${mode}|${date.year}-${date.month}-${date.day}|${weekday}|${year}`}
+        typing={mode === 'type'}
         cardKey={`${mode}|${date.year}-${date.month}-${date.day}|${weekday}|${year}|${answer.shown}|${answer.missed}`}
         swipe={swipe}
         motion={motion}
