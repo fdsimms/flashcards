@@ -35,7 +35,7 @@ export function MissMnemonicCover({ shown, onContinue }: { shown: MissMnemonic; 
           {shown.meaning ? <Text style={{ ...type.title, fontWeight: '400', color: c.textBody, textAlign: 'center' }}>{shown.meaning}</Text> : null}
           <View style={{ alignSelf: 'stretch', gap: space.xs }}>
             <Text style={{ ...type.overline, color: c.accent }}>Mnemonic</Text>
-            <View style={{ backgroundColor: c.accentFill, borderColor: c.accent, borderWidth: 1.5, borderRadius: radius.m, ...smooth, padding: space.l }}>
+            <View style={{ backgroundColor: c.surface, borderColor: c.border, borderWidth: 1, borderRadius: radius.m, ...smooth, padding: space.l }}>
               <Text style={{ ...type.body, lineHeight: 26, color: c.text }}>{shown.mnemonic}</Text>
             </View>
           </View>

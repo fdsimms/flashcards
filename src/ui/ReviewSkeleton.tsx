@@ -3,10 +3,11 @@ import { View } from 'react-native';
 import { Loading, Screen } from './kit';
 import { ReviewFooter, FOOTER_BUTTON_HEIGHT } from './ReviewFooter';
 import { Pulse, SkeletonBar } from './Skeleton';
+import { CardSurface } from './SwipeCard';
 import { radius, space } from './theme';
 
 /**
- * Review before its cards are read: the card's word and Show answer in placeholder, where they'll be, so the
+ * Review before its cards are read: the card with its word, and Show answer, in placeholder, where they'll be, so the
  * screen has its shape at once and nothing jumps in. A failed read shows `Loading`'s error and Try again.
  */
 export function ReviewSkeleton({ title, error, onRetry }: { title: string; error?: string | null; onRetry: () => void }) {
@@ -15,17 +16,20 @@ export function ReviewSkeleton({ title, error, onRetry }: { title: string; error
     <Screen
       title={title}
       largeTitle={false}
-      footer={<ReviewFooter><Pulse><SkeletonBar width="100%" height={FOOTER_BUTTON_HEIGHT} radiusSize={radius.m + 2} /></Pulse></ReviewFooter>}
+      footer={<ReviewFooter><Pulse><SkeletonBar width="100%" height={FOOTER_BUTTON_HEIGHT} radiusSize={radius.l + 2} /></Pulse></ReviewFooter>}
     >
-      {/* The card's front sits on the screen itself, its word in the middle: so do these. */}
-      <View style={{ flex: 1, padding: space.l, justifyContent: 'center' }}>
-        <Pulse>
-          <View style={{ alignItems: 'center', gap: space.m }}>
-            <SkeletonBar width="55%" height={36} />
-            <SkeletonBar width="35%" height={16} />
-          </View>
-        </Pulse>
-      </View>
+      {/* The counts' row, then the card with its word in the middle. */}
+      <View style={{ paddingHorizontal: space.l + space.xs, paddingTop: space.xs }}><Pulse><SkeletonBar width="60%" height={26} /></Pulse></View>
+      <CardSurface>
+        <View style={{ flex: 1, justifyContent: 'center' }}>
+          <Pulse>
+            <View style={{ alignItems: 'center', gap: space.m }}>
+              <SkeletonBar width="55%" height={36} />
+              <SkeletonBar width="35%" height={16} />
+            </View>
+          </Pulse>
+        </View>
+      </CardSurface>
     </Screen>
   );
 }

@@ -22,6 +22,7 @@ import { reminderTime, useReminderPrefs } from './studyReminder';
 import { useStudyToday, useVacationPrefs } from './vacationPrefs';
 import { vacationRow } from './vacationNotice';
 import { space, readable } from './theme';
+import { setTiltedCards, useTiltedCards } from './tiltedCards';
 
 /**
  * One page's settings: what the gear in a tab's header opens, and what the page's row in Settings
@@ -91,6 +92,7 @@ function TodayRows({ onOpen }: { onOpen: (route: string) => void }) {
   const tests = useWeeklyTests();
   const reminder = useReminderPrefs();
   const vacation = useVacationPrefs();
+  const tilted = useTiltedCards();
   const { today } = useStudyToday();
   const away = vacation ? vacationRow(vacation, today) : undefined;
   return (
@@ -99,6 +101,9 @@ function TodayRows({ onOpen }: { onOpen: (route: string) => void }) {
       <NavRow label="Weekly test" value={tests ? testSettingValue(tests.prefs) : undefined} onPress={() => onOpen('/weekly-test-settings')} />
       <NavRow label="Study reminder" value={!reminder ? undefined : reminder.on ? reminderTime(reminder) : 'Off'} onPress={() => onOpen('/reminder')} />
       <NavRow label="Vacation mode" value={away?.value} detail={away?.detail} onPress={() => onOpen('/vacation')} />
+      <SettingAnchor id="tiltedCards" row>
+        <SwitchRow label="Tilted cards" hint="The cards at the top of Today lie at a slight angle. Off, they lie straight." value={tilted} onValueChange={setTiltedCards} />
+      </SettingAnchor>
     </Group>
   );
 }

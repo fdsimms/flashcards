@@ -24,7 +24,7 @@ import { makingSpoken, type StageStep } from '../reader/making';
 import { MakingProgress } from './MakingProgress';
 import { WorkingMark } from './WorkingMark';
 import { Hoverable, HoverPressable } from './hover';
-import { hairline, lift, MIN_TAP, radius, smooth, space, type, useTheme, type Colors } from './theme';
+import { buttonShape, footerGap, hairline, lift, MIN_TAP, radius, smooth, space, type, useTheme, type Colors } from './theme';
 
 /**
  * The shared pieces every screen is built from, so a header, a button or a card looks the same
@@ -334,8 +334,10 @@ export function Screen(props: {
       headerLargeTitleEnabled: largeTitle,
       gestureEnabled: !props.lockGesture,
       headerShown: !props.hideHeader,
+      // On the card table the header's buttons and the space behind the content are the table's, not the navigator's own.
+      ...(c.cards ? { headerTintColor: c.text, contentStyle: { backgroundColor: c.bg } } : {}),
     }),
-    [props.title, props.leadingTitle, titleTappable, openTitle, largeTitle, props.lockGesture, props.hideHeader],
+    [props.title, props.leadingTitle, titleTappable, openTitle, largeTitle, props.lockGesture, props.hideHeader, c],
   );
   const leading = useMemo(() => (props.leadingTitle && props.title ? (
     <Stack.Toolbar placement="left">
@@ -365,7 +367,7 @@ export function Screen(props: {
         {props.children}
         <FloatingSlot bottom={0}>{props.floating}</FloatingSlot>
       </View>
-      <View onLayout={props.onFooterLayout ? (e) => props.onFooterLayout?.(e.nativeEvent.layout.height) : undefined} style={[{ paddingHorizontal: space.l, paddingTop: space.m, paddingBottom: Math.max(insets.bottom, space.l), gap: space.s }, props.footerStyle]}>
+      <View onLayout={props.onFooterLayout ? (e) => props.onFooterLayout?.(e.nativeEvent.layout.height) : undefined} style={[{ paddingHorizontal: space.l, paddingTop: space.m, paddingBottom: Math.max(insets.bottom, space.l), gap: footerGap(c) }, props.footerStyle]}>
         {props.footer}
       </View>
       {titleCard}
@@ -783,7 +785,7 @@ export function Button(props: {
   const small = props.size === 'small';
   const labelType = small ? { ...type.subhead, fontWeight: '600' as const } : type.headline;
   const off = props.disabled || props.busy;
-  const fg = variant === 'primary' ? c.onAccent : variant === 'destructive' ? c.danger : variant === 'tinted' ? c.accentInk : c.text;
+  const fg = variant === 'primary' ? c.onButton : variant === 'destructive' ? c.danger : variant === 'tinted' ? c.accentInk : c.text;
   return (
     <Tappable
       onPress={() => { haptic.tap(); props.onPress(); }}
@@ -796,9 +798,9 @@ export function Button(props: {
       restOpacity={off ? 0.45 : 1}
       style={[
         {
-          minHeight: small ? MIN_TAP : 52, borderRadius: radius.m + 2, ...smooth, paddingHorizontal: small ? space.m : space.l, paddingVertical: small ? space.s : space.m,
+          minHeight: small ? MIN_TAP : 52, ...buttonShape(c, variant === 'primary' ? c.cards?.buttonEdge : undefined), paddingHorizontal: small ? space.m : space.l, paddingVertical: small ? space.s : space.m,
           alignItems: 'center', justifyContent: 'center',
-          backgroundColor: variant === 'primary' ? c.accent : variant === 'tinted' ? c.accentFill : c.fill,
+          backgroundColor: variant === 'primary' ? c.button : variant === 'tinted' ? c.accentFill : c.fill,
           // The fill alone is 1.1:1 on the screen in light mode, so the button needs an edge to read as one. Inside the box: the size is the same.
           ...(variant === 'primary' || variant === 'tinted' ? null : { borderWidth: 1, borderColor: c.controlEdge }),
         },
@@ -816,7 +818,7 @@ export function Button(props: {
             {props.icon ? <Icon name={props.icon} size={small ? 15 : 18} color={fg} weight="semibold" /> : null}
             <Text style={{ ...labelType, color: fg, textAlign: 'center', flexShrink: 1 }}>{props.label}</Text>
           </View>
-          {props.hint ? <Text style={{ ...type.caption, color: variant === 'destructive' ? c.danger : variant === 'primary' ? c.onAccent : c.textSecondary, textAlign: 'center' }}>{props.hint}</Text> : null}
+          {props.hint ? <Text style={{ ...type.caption, color: variant === 'destructive' ? c.danger : variant === 'primary' ? c.onButton : c.textSecondary, textAlign: 'center' }}>{props.hint}</Text> : null}
         </>
       )}
     </Tappable>
@@ -1333,7 +1335,7 @@ export function ProgressBar({ value, label = 'Progress through this session', st
       accessibilityRole="progressbar"
       accessibilityLabel={label}
       accessibilityValue={{ min: 0, max: 100, now: Math.round(value * 100) }}
-      style={[{ height: 4, borderRadius: radius.pill, backgroundColor: c.fill, overflow: 'hidden' }, style]}
+      style={[{ height: c.cards ? 6 : 4, borderRadius: radius.pill, backgroundColor: c.cards?.back ?? c.fill, overflow: 'hidden' }, style]}
     >
       <Reanimated.View style={[{ height: '100%', borderRadius: radius.pill, backgroundColor: c.accent }, fill]} />
     </View>

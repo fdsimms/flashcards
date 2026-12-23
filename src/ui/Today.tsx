@@ -1,106 +1,47 @@
 import { Stack, useRouter } from 'expo-router';
 import type { BackupStatus } from '../db/backup';
-import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, Easing, ScrollView, View } from 'react-native';
+import React, { useMemo, useRef, useState } from 'react';
+import { ScrollView, View } from 'react-native';
 import { deckListTotals, todayDeckRows, type DeckRow } from '../core/deckTree';
-import { todayProgress } from '../core/todaySummary';
 import { EmptyDeckCard } from './EmptyDeckCard';
 import { groupByTopLevel, NoDecksCard, WarningBanner, type DeckAction } from './DeckList';
+import { DeckGroup } from './DeckCardRow';
 import { DeckRowLink } from './DeckRowView';
 import { useInboxItems } from './inboxStore';
 import { useStableCallback } from './useStableCallback';
 import { steadyBuild, type SteadyCache } from '../core/steady';
-import { Group, Icon, Loading, Screen, Text } from './kit';
-import { Reveal, useLeaveAnimation, useReduceMotion } from './motion';
+import { Loading, Screen } from './kit';
+import { Reveal, useLeaveAnimation } from './motion';
 import type { StudiedToday } from './useTodaySummary';
 import { NewWordsCards } from './NewWordsCard';
 import { NoteQueueCard, useNoteQueueBanner } from './NoteQueueBanner';
 import { QuietCard } from './QuietCard';
+import { useQuiet } from './quietPrefs';
 import { WeekCard } from './WeekCard';
 import { SharedCard, useSharedBanner } from './SharedBanner';
 import { usePullToSearch } from './spotlight/usePullToSearch';
 import { SyncingPill, useSyncTap, type SyncProp } from './syncTap';
-import { hairline, radius, smooth, space, type, useTheme } from './theme';
+import { space, useTheme } from './theme';
+import { TodayDue } from './TodayDue';
+import { SheetCards, TodaySheet } from './TodaySheet';
 import { TodaySkeleton } from './TodaySkeleton';
+import { TodayTable } from './TodayTable';
 import { useHeaderInset } from './useHeaderInset';
 import { VacationCard, useVacationBanner } from './vacationNotice';
 import { useVocabReady, VocabReadyCard } from './VocabReadyBanner';
 import { TodayColumns } from './TodayColumns';
 import { TWO_COLUMNS_WIDTH } from '../core/wide';
-import { Figure } from './Figure';
-
-/** What's waiting across every deck, or that nothing is: the first thing Today says. */
-function TodaySummary({ due, fresh, studied }: { due: number; fresh: number; studied?: StudiedToday }) {
-  const c = useTheme();
-  const caughtUp = due + fresh === 0;
-  // The figures tick to a new value (back from studying, after a sync) rather than jumping.
-  const figure = (value: number, label: string, color: string) => (
-    <Figure large centered value={value} label={label} color={value ? color : c.textDim} style={{ flex: 1 }} />
-  );
-  return (
-    <View
-      accessible
-      accessibilityLabel={[caughtUp ? 'All caught up. Nothing is due today.' : `Today: ${due} due, ${fresh} new`, studied?.text].filter(Boolean).join('. ')}
-      style={{
-        gap: space.m, padding: space.l, borderRadius: radius.l, ...smooth,
-        backgroundColor: c.surface, borderWidth: hairline, borderColor: c.border,
-      }}
-    >
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.m }}>
-      {caughtUp ? (
-        <>
-          <Icon name="checkmark.circle.fill" size={34} color={c.countDue} weight="regular" effect="bounce" />
-          <View style={{ flex: 1, gap: space.xs }}>
-            <Text style={{ ...type.headline, color: c.text }}>All caught up</Text>
-            <Text style={{ ...type.subhead, color: c.textSecondary }}>Nothing is due today.</Text>
-          </View>
-        </>
-      ) : (
-        <>
-          {figure(due, 'due today', c.countDue)}
-          {figure(fresh, 'new today', c.countNew)}
-        </>
-      )}
-      </View>
-      {studied ? (
-        <View style={{ gap: space.s, borderTopWidth: hairline, borderTopColor: c.border, paddingTop: space.m }}>
-          <ProgressTrack value={todayProgress(studied.answered, due + fresh)} />
-          <Text style={{ ...type.footnote, color: c.textSecondary, textAlign: 'center', fontVariant: ['tabular-nums'] }}>
-            {studied.text}
-          </Text>
-        </View>
-      ) : null}
-    </View>
-  );
-}
+import { todayCard } from '../tools/todayCard';
+import type { useTodayPlan } from './useTodayPlan';
 
 /**
- * How far through today's cards: answers given against those plus what's still waiting
- * (`todayProgress`). Grows to a new value rather than jumping, at once when Reduce Motion is on.
- */
-function ProgressTrack({ value }: { value: number }) {
-  const c = useTheme();
-  const reduce = useReduceMotion();
-  const v = useRef(new Animated.Value(value)).current;
-  useEffect(() => {
-    if (reduce) { v.setValue(value); return undefined; }
-    const run = Animated.timing(v, { toValue: value, duration: 600, easing: Easing.out(Easing.cubic), useNativeDriver: false });
-    run.start();
-    return () => run.stop();
-  }, [value, reduce]); // eslint-disable-line react-hooks/exhaustive-deps
-  return (
-    <View accessible={false} style={{ height: space.s, borderRadius: radius.pill, backgroundColor: c.fill, overflow: 'hidden' }}>
-      <Animated.View style={{ height: '100%', borderRadius: radius.pill, backgroundColor: c.countDue, width: v.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] }) }} />
-    </View>
-  );
-}
-
-/**
- * The Today tab, the first screen: only what's for today. The day's count, what needs doing (a
- * note queue, the vocabulary check, vacation, a failed sync, an overdue backup), today's extras,
- * and the decks with something due or new (`todayDeckRows`), each family under its top-level deck
- * as on Decks. A deck with nothing today isn't shown; Decks has them all. Counts are the deck
- * list's own rows, so the two tabs never disagree.
+ * The Today tab, the first screen: only what's for today. On the table, the one thing to do next (the
+ * plan's next item, or what's waiting) with today's plan under it (TodayTable); on the sheet, the decks
+ * with something due or new (`todayDeckRows`), each family under its top-level deck as on Decks, then
+ * what else there is today: crams, notes to look over, the course. What changes or puts in doubt the
+ * counts comes over the decks: a failed sync, an overdue backup, vacation, Quiet mode. A deck with
+ * nothing today isn't shown; Decks has them all. Counts are the deck list's own rows, so the two tabs
+ * never disagree.
  */
 export function Today(props: {
   decks: DeckRow[];
@@ -109,17 +50,19 @@ export function Today(props: {
   /** False until the first load of the decks has finished, so an empty list isn't "No decks yet" yet. */
   loaded?: boolean;
   /**
-   * False while the pieces Today is made of (the counts, "Studied today", the extras)
+   * False while the pieces Today is made of (the counts, what's been studied, the plan)
    * are still arriving: a skeleton of the screen shows (TodaySkeleton), then everything fades in together (useTodayReady), so the
    * screen doesn't shift as each one lands. Undefined shows it at once.
    */
   ready?: boolean;
-  /** "Studied today: ..." under the due and new figures (useTodaySummary), once something has been answered today. */
+  /** What's been studied today, over the decks (useTodaySummary), once something has been answered. */
   studied?: StudiedToday;
-  /** Crams due soon (CramCards), under the day's count: they have a date. One in Today's plan has none. */
+  /** Crams due soon (CramCards), first after the decks: they have a date. One in Today's plan has none. */
   crams?: React.ReactNode;
-  /** Today's plan (TodayPlanCard), at the top. */
-  plan?: React.ReactNode;
+  /** Today's plan (useTodayPlan), on the table. */
+  plan: ReturnType<typeof useTodayPlan>;
+  /** The weekly tests due in other languages than the plan's (WeeklyTestsCard). */
+  tests?: React.ReactNode;
   /** The cards for languages started from zero, then the Courses card. Built from one read of the collection that the route waits for, so they are in the first frame rather than pushing the rest down. */
   fromZero?: React.ReactNode;
   courses?: React.ReactNode;
@@ -150,6 +93,7 @@ export function Today(props: {
   const waiting = useInboxItems().length;
   const shared = useSharedBanner();
   const vacation = useVacationBanner();
+  const quiet = useQuiet().active;
   // A card that goes away (notes reviewed, a cram finished) fades out and the ones below slide up.
   useLeaveAnimation([vocabReady, noteQueue, shared, vacation, props.crams].filter(Boolean).length);
   const groups = useMemo(() => groupByTopLevel(todayDeckRows(props.decks, props.collapsed ?? new Set())), [props.decks, props.collapsed]);
@@ -173,6 +117,10 @@ export function Today(props: {
   const ownDecks = props.decks.filter((r) => !props.filteredDecks?.has(r.deck));
   const firstEmpty = !props.extra && ownDecks.length && ownDecks.every((r) => r.cards === 0) ? ownDecks[0].deck : undefined;
   const ready = props.ready !== false;
+  const extraShown = !!props.extra && props.extra.due + props.extra.fresh > 0;
+  const shownGroups = groups.length + (extraShown ? 1 : 0);
+  // The totals across every deck, unless the card on top has them (it does when it has no item of the plan) or one deck's row is all of them.
+  const showTotals = shownGroups > 1 && todayCard(props.plan).kind === 'item';
   // Kept while what it shows is the same (src/core/steady.ts): Today stays mounted under every pushed
   // screen and re-renders on each change to the shared state, and a new toolbar rebuilds its native header.
   const toolbar = steadyBuild(toolbarCache.current, {
@@ -208,63 +156,72 @@ export function Today(props: {
         contentContainerStyle={{ width: '100%', maxWidth: TWO_COLUMNS_WIDTH, alignSelf: 'center' }}
         refreshControl={pullToSearch}
       >
-        {/* One fade for the whole screen, the first time it shows (ready). The columns keep their own width and margins (TodayColumns). */}
-        <Reveal>
-          <TodayColumns
-            lead={(
-              <>
-                {/* Today's plan, then the day's count; what needs doing sits under them, so a few banners never push the count off the screen. */}
-                {props.plan}
-                {anyDecks && !firstEmpty ? <TodaySummary due={totals.due} fresh={totals.fresh} studied={props.studied} /> : null}
-                {firstEmpty ? <EmptyDeckCard deck={firstEmpty} /> : null}
-                {backup?.overdue ? (
-                  <WarningBanner title={backup.text} detail="Your decks and cards are only on this iPhone." action="Tap to back up now" hint="Opens Backup" onPress={props.onBackup} />
+        <TodayColumns
+          table={!anyDecks ? (
+            <Reveal style={{ padding: space.l }}>{props.loaded === false ? <Loading /> : <NoDecksCard onImport={props.onImport} />}</Reveal>
+          ) : firstEmpty ? (
+            <Reveal style={{ padding: space.l }}><EmptyDeckCard deck={firstEmpty} /></Reveal>
+          ) : <TodayTable plan={props.plan} due={totals.due} fresh={totals.fresh} />}
+          sheet={(
+            // The paper is there from the skeleton on, and only what's written on it fades in (ready).
+            <TodaySheet>
+              <Reveal style={{ gap: space.l }}>
+                {backup?.overdue || props.loadProblem || props.sync?.failed || vacation || quiet ? (
+                  <SheetCards>
+                    {backup?.overdue ? (
+                      <WarningBanner title={backup.text} detail="Your decks and cards are only on this iPhone." action="Tap to back up now" hint="Opens Backup" onPress={props.onBackup} />
+                    ) : null}
+                    {props.loadProblem ? (
+                      <WarningBanner title="Couldn't load your decks" detail={props.loadProblem.text} action="Tap to try again" hint="Loads the decks again" onPress={props.loadProblem.onRetry} />
+                    ) : null}
+                    {props.sync?.failed ? (
+                      // A failed sync sits right over the counts, where it can't be scrolled past; a tap tries again.
+                      <WarningBanner title="Sync didn't finish" detail={props.sync.status} action="Tap to try again" hint="Syncs now" onPress={syncTap.tap} />
+                    ) : null}
+                    {vacation ? <VacationCard notice={vacation} due={totals.due} /> : null}
+                    <QuietCard />
+                  </SheetCards>
                 ) : null}
-                {props.loadProblem ? (
-                  <WarningBanner title="Couldn't load your decks" detail={props.loadProblem.text} action="Tap to try again" hint="Loads the decks again" onPress={props.loadProblem.onRetry} />
-                ) : null}
-                {props.sync?.failed ? (
-                  // A failed sync sits right under today's count, where it can't be scrolled past; a tap tries again.
-                  <WarningBanner title="Sync didn't finish" detail={props.sync.status} action="Tap to try again" hint="Syncs now" onPress={syncTap.tap} />
-                ) : null}
-                {vocabReady ? <VocabReadyCard banner={vocabReady} /> : null}
-                {noteQueue ? <NoteQueueCard banner={noteQueue} /> : null}
-                {shared ? <SharedCard banner={shared} /> : null}
-                {props.fromZero}
-                {props.courses}
-                <NewWordsCards />
-                {vacation ? <VacationCard notice={vacation} due={totals.due} /> : null}
-                <QuietCard />
-                <WeekCard />
-              </>
-            )}
-            crams={props.crams}
-            decks={(
-              <>
-                {props.extra && props.extra.due + props.extra.fresh > 0 ? props.extra.node : null}
-                {!anyDecks ? (props.loaded === false ? <Loading /> : <NoDecksCard onImport={props.onImport} />) : (
-                  groups.map((g) => (
-                    <Group key={g[0].deck}>
-                      {g.map((row, i) => (
-                        <DeckRowLink
-                          key={row.deck}
-                          row={row}
-                          first={i === 0}
-                          toggleSlot={!!props.onToggleCollapsed}
-                          open={openDeck === row.deck}
-                          onOpenChange={onOpenChange}
-                          onOptions={onOptions}
-                          onAction={onAction}
-                          onToggle={props.onToggleCollapsed ? onToggle : undefined}
-                        />
+                {shownGroups || (props.studied && !firstEmpty) ? (
+                  <View style={{ gap: space.s }}>
+                    <TodayDue due={totals.due} fresh={totals.fresh} studied={props.studied} totals={showTotals} toggleSlot={!!props.onToggleCollapsed} />
+                    <View>
+                      {extraShown ? props.extra?.node : null}
+                      {groups.map((g, at) => (
+                        <DeckGroup key={g[0].deck}>
+                          {g.map((row, i) => (
+                            <DeckRowLink
+                              key={row.deck}
+                              row={row}
+                              first={i === 0 && at === 0 && !extraShown}
+                              toggleSlot={!!props.onToggleCollapsed}
+                              open={openDeck === row.deck}
+                              onOpenChange={onOpenChange}
+                              onOptions={onOptions}
+                              onAction={onAction}
+                              onToggle={props.onToggleCollapsed ? onToggle : undefined}
+                            />
+                          ))}
+                        </DeckGroup>
                       ))}
-                    </Group>
-                  ))
-                )}
-              </>
-            )}
-          />
-        </Reveal>
+                    </View>
+                  </View>
+                ) : null}
+                <SheetCards>
+                  {props.tests}
+                  {props.crams}
+                  {vocabReady ? <VocabReadyCard banner={vocabReady} /> : null}
+                  {noteQueue ? <NoteQueueCard banner={noteQueue} /> : null}
+                  {shared ? <SharedCard banner={shared} /> : null}
+                  {props.fromZero}
+                  {props.courses}
+                  <NewWordsCards />
+                  <WeekCard />
+                </SheetCards>
+              </Reveal>
+            </TodaySheet>
+          )}
+        />
       </ScrollView>
       )}
       {syncTap.shown ? <SyncingPill top={header.top} /> : null}

@@ -6,6 +6,7 @@ import { answersFromLog } from '../../../wanikani/log';
 import { useApp } from '../../../ui/AppContext';
 import { CramCards } from '../../../ui/cram/CramCards';
 import { useDeckActions } from '../../../ui/DeckActions';
+import { OnTable } from '../../../ui/look';
 import { Today } from '../../../ui/Today';
 import { CourseCards } from '../../../ui/CourseCard';
 import { useCoursesOpen } from '../../../ui/coursesOpenStorage';
@@ -18,7 +19,6 @@ import { useTodayReady } from '../../../ui/useTodayReady';
 import { useTodaySummary } from '../../../ui/useTodaySummary';
 import { WaniKaniDeck } from '../../../ui/WaniKaniDeck';
 import { useReadWhileShown } from '../../../ui/useReadWhileShown';
-import { TodayPlanCard } from '../../../ui/TodayPlanCard';
 import { useTodayPlan } from '../../../ui/useTodayPlan';
 import { WeeklyTestsCard } from '../../../ui/WeeklyTestsCard';
 
@@ -55,38 +55,41 @@ export default function TodayRoute() {
   const coursesOpen = useCoursesOpen();
   const ready = useTodayReady([loaded, studiedSettled, plan.ready, crams.loaded, !!courses, coursesOpen.loaded, useFromZeroLoaded(), useUnitChecksLoaded()]);
   return (
-    <Today
-      decks={decks}
-      filteredDecks={filteredDecks}
-      loaded={loaded}
-      ready={ready}
-      studied={studied}
-      crams={<CramCards repo={repo} exceptId={plan.cramId} />}
-      // Today's plan, then the weekly tests in other languages (the plan's own is an item in it).
-      plan={<><TodayPlanCard plan={plan} /><WeeklyTestsCard courses={courses} except={plan.testLanguage} /></>}
-      fromZero={<FromZeroCards collection={collection} />}
-      courses={<CourseCards courses={courses ?? []} />}
-      backup={backup}
-      loadProblem={loadProblem ? { text: loadProblem, onRetry: refresh } : undefined}
-      onImport={() => router.push('/anki')}
-      onBackup={() => router.push('/backup')}
-      onSettings={() => router.push({ pathname: '/settings-page', params: { page: 'today' } })}
-      onLookUp={() => router.push('/look-up')}
-      onOptions={(deck) => deckActions.act(deck, 'options')}
-      onDeckAction={deckActions.act}
-      collapsed={collapse.collapsed}
-      onToggleCollapsed={collapse.toggle}
-      extra={wanikani.on ? {
-        due: wanikani.counts?.reviews ?? 0,
-        fresh: wanikani.counts?.lessons ?? 0,
-        refresh: () => wanikani.refresh(true),
-        node: <WaniKaniDeck wanikani={wanikani} onOpen={() => router.push('/wanikani')} onOptions={() => router.push('/wanikani-settings')} onStats={() => router.push('/wanikani-stats')} />,
-      } : undefined}
-      sync={syncSettings?.enabled ? {
-        syncing,
-        ...syncLine(syncSettings, { problem, unsent: ankiUnsent }, new Date()),
-        onSync: () => sync(),
-      } : undefined}
-    />
+    <OnTable>
+      <Today
+        decks={decks}
+        filteredDecks={filteredDecks}
+        loaded={loaded}
+        ready={ready}
+        studied={studied}
+        crams={<CramCards repo={repo} exceptId={plan.cramId} />}
+        plan={plan}
+        // In other languages than the plan's, whose own test is an item in it.
+        tests={<WeeklyTestsCard courses={courses} except={plan.testLanguage} />}
+        fromZero={<FromZeroCards collection={collection} />}
+        courses={<CourseCards courses={courses ?? []} />}
+        backup={backup}
+        loadProblem={loadProblem ? { text: loadProblem, onRetry: refresh } : undefined}
+        onImport={() => router.push('/anki')}
+        onBackup={() => router.push('/backup')}
+        onSettings={() => router.push({ pathname: '/settings-page', params: { page: 'today' } })}
+        onLookUp={() => router.push('/look-up')}
+        onOptions={(deck) => deckActions.act(deck, 'options')}
+        onDeckAction={deckActions.act}
+        collapsed={collapse.collapsed}
+        onToggleCollapsed={collapse.toggle}
+        extra={wanikani.on ? {
+          due: wanikani.counts?.reviews ?? 0,
+          fresh: wanikani.counts?.lessons ?? 0,
+          refresh: () => wanikani.refresh(true),
+          node: <WaniKaniDeck wanikani={wanikani} onOpen={() => router.push('/wanikani')} onOptions={() => router.push('/wanikani-settings')} onStats={() => router.push('/wanikani-stats')} />,
+        } : undefined}
+        sync={syncSettings?.enabled ? {
+          syncing,
+          ...syncLine(syncSettings, { problem, unsent: ankiUnsent }, new Date()),
+          onSync: () => sync(),
+        } : undefined}
+      />
+    </OnTable>
   );
 }

@@ -30,9 +30,10 @@ import { useTheme } from './theme';
 const FontContext = createContext<AppFont>('system');
 /** The weight of the `Text` this one is nested in, which it keeps unless it sets its own (as on iOS). */
 const InheritedWeight = createContext<TextStyle['fontWeight']>(undefined);
-/** The font chosen per language, with the fonts on the phone, for text that says which language it's in. */
 /** How much bigger or smaller than its own size a `Text` draws, inside a card (`CardFontScope`'s `scale`). */
 const TextScale = createContext(1);
+export const useCardTextScale = () => useContext(TextScale);
+/** The font chosen per language, with the fonts on the phone, for text that says which language it's in. */
 const LanguageFonts = createContext<{ settings: FontSettings; installed: ReadonlySet<AppFont> } | null>(null);
 /** Inside a card, the font its Latin letters take (Settings, Font, "English on Thai cards"); undefined is the card's own. */
 const EnglishFont = createContext<AppFont | undefined>(undefined);

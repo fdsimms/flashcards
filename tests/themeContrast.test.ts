@@ -12,9 +12,17 @@ import { describe, expect, it } from 'vitest';
 
 const source = readFileSync(join(__dirname, '..', 'src', 'ui', 'theme.ts'), 'utf8');
 
-function tokens(name: 'light' | 'dark'): Record<string, string> {
+function tokens(name: string): Record<string, string> {
   const block = new RegExp(`const ${name}[^=]*= \\{([\\s\\S]*?)\\n\\};`).exec(source)?.[1] ?? '';
-  return Object.fromEntries([...block.matchAll(/(\w+): '(#[0-9a-fA-F]{6})'/g)].map((m) => [m[1], m[2]]));
+  return Object.fromEntries([...block.matchAll(/(\w+): '(#[0-9a-fA-F]{6}|rgba\([^)]*\))'/g)].map((m) => [m[1], m[2]]));
+}
+
+/** A translucent fill as it looks over `under`. */
+function over(color: string, under: string): string {
+  const m = /^rgba\((\d+), (\d+), (\d+), ([\d.]+)\)$/.exec(color);
+  if (!m) return color;
+  const alpha = Number(m[4]);
+  return `#${[1, 2, 3].map((i) => Math.round(Number(m[i]) * alpha + parseInt(under.slice(i * 2 - 1, i * 2 + 1), 16) * (1 - alpha)).toString(16).padStart(2, '0')).join('')}`;
 }
 
 function luminance(hex: string): number {
@@ -62,5 +70,48 @@ describe.each(['light', 'dark'] as const)('theme contrast, %s', (mode) => {
     expect(contrast(t.onAccent, t.accent), 'onAccent on accent').toBeGreaterThanOrEqual(4.5);
     for (const fill of ['again', 'good', 'easy']) expect(contrast(t.onRating, t[fill]), `onRating on ${fill}`).toBeGreaterThanOrEqual(4.5);
     expect(contrast(t.onHard, t.hard), 'onHard on hard').toBeGreaterThanOrEqual(4.5);
+  });
+});
+
+// The card table and the paper on it (Today, Review): each is `light` or `dark` with its own colors laid over.
+describe.each([['table', 'light'], ['table', 'dark'], ['paper', 'light'], ['paper', 'dark']] as const)('contrast on the card %s, %s', (look, mode) => {
+  const suffix = mode === 'light' ? 'Light' : 'Dark';
+  const own = tokens(`${look}${suffix}`);
+  const t = { ...tokens(mode), ...own };
+  const cards = tokens(`cards${suffix}`);
+
+  it('reads the tokens it checks', () => {
+    for (const name of ['bg', 'surface', 'text', 'textTertiary', 'accent', 'button', 'onButton', 'again', 'good']) expect(own[name], name).toMatch(/^#[0-9a-f]{6}$/i);
+    for (const name of ['back', 'onBack', 'face', 'under']) expect(cards[name], name).toMatch(/^#[0-9a-f]{6}$/i);
+  });
+
+  it.each(['text', 'textSecondary', 'textBody', 'textDim', 'accent', 'accentInk', 'danger', 'warning', 'warningInk', 'goodInk', 'countNew', 'countLearn', 'countDue'])('%s reads on the background and on a surface', (name) => {
+    expect(contrast(t[name], t.bg), `${name} on bg`).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(t[name], t.surface), `${name} on surface`).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('reads text on a fill', () => {
+    for (const name of ['text', 'textBody', 'textSecondary', 'accentInk']) {
+      expect(contrast(t[name], over(t.fill, t.bg)), `${name} on fill`).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(t[name], t.raised), `${name} on raised`).toBeGreaterThanOrEqual(4.5);
+    }
+    expect(contrast(t.accentInk, over(t.accentFill, t.bg)), 'accentInk on accentFill').toBeGreaterThanOrEqual(4.5);
+    for (const [ink, fill] of [['danger', 'dangerFill'], ['warningInk', 'warningFill'], ['goodInk', 'goodFill'], ['countNew', 'countNewFill'], ['countLearn', 'countLearnFill'], ['violetInk', 'violetFill']]) {
+      expect(contrast(t[ink], over(t[fill], t.surface)), `${ink} on ${fill}`).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  it('keeps the quiet tier at 3:1, and below the readable one', () => {
+    for (const on of ['bg', 'surface']) {
+      expect(contrast(t.textTertiary, t[on]), on).toBeGreaterThanOrEqual(3);
+      expect(contrast(t.textTertiary, t[on]), on).toBeLessThan(contrast(t.textSecondary, t[on]) - 1);
+    }
+  });
+
+  it('reads the label on a button, and on the card at the back of the pile', () => {
+    expect(contrast(t.onButton, t.button), 'onButton on button').toBeGreaterThanOrEqual(4.5);
+    expect(contrast(t.onAccent, t.accent), 'onAccent on accent').toBeGreaterThanOrEqual(4.5);
+    for (const fill of ['again', 'good']) expect(contrast(t.onRating, t[fill]), `onRating on ${fill}`).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(cards.onBack, cards.back), 'onBack on back').toBeGreaterThanOrEqual(4.5);
   });
 });

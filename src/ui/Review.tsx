@@ -167,14 +167,17 @@ import { NounParts } from './NounParts';
 import { compareTyped, compareTypedAnswer } from '../core/typedCompare';
 import { cardWordRuns } from '../core/furigana';
 import { useFurigana } from './useFurigana';
-import { Button, Count, Icon, Loading, ProgressBar, Screen, Tappable, Text, TextInput } from './kit';
+import { Button, Icon, Loading, Screen, Text, TextInput } from './kit';
 import { Pop, Reveal } from './motion';
 import { LastAnswerLine, buttonHaptic, useLastAnswer, type LastAnswer } from './ChangeRating';
 import { HoldStrip, useHoldOffer } from './HoldUndo';
 import type { RecordedChange } from '../anki/changeUndo';
 import { MissMnemonicCover, useMissMnemonic } from './MissMnemonic';
 import { missMnemonic } from '../core/missMnemonic';
+import { AnswerButton, MoreAnswersButton } from './AnswerButton';
 import { AnswerTimer } from './AnswerTimer';
+import { ReviewCounts } from './ReviewCounts';
+import { OnPaper } from './look';
 import { useTimebox } from './useTimebox';
 import { hairline, MIN_TAP, radius, smooth, space, type, useTheme, readable } from './theme';
 import { useHeaderInset } from './useHeaderInset';
@@ -560,6 +563,9 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
   const turn = history.length + cram.returnsAnswered;
   // The count the card on screen is in, underlined in the header's counts.
   const shownCount = current ? countKind(current) : undefined;
+  const counts = headerCounts ? { due: dueCounts(headerCounts).reviews, again: dueCounts(headerCounts).learning, fresh: headerCounts.fresh.length } : undefined;
+  // How many cards lie under this one on the table.
+  const cardsUnder = counts ? Math.max(0, counts.due + counts.again + counts.fresh - 1) : 0;
   // Each showing of a card: the same card back again (after Again, with nothing else left, or an undo)
   // is a new showing, timed, spoken and faded in afresh, as the WebView's key below does for a template card.
   // `history.length` goes back down on an undo, so card:turn alone repeats an earlier showing's key (answer A, undo, A is "A:5" again)
@@ -1632,7 +1638,7 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
     );
     return (
       <>
-      {sheetHost}
+      <OnPaper>{sheetHost}</OnPaper>
       <Screen
         title={title}
         largeTitle={false}
@@ -1797,11 +1803,11 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
   const missReasons = note ? missReasonsFor(note) : [];
   const reminder = current && missReasons.length ? missReminder(misses.log.get(current.id) ?? [], missReasons) : null;
   const buttons = ([
-    { r: 1, label: 'Again', color: c.again },
-    { r: 2, label: 'Hard', color: c.hard, on: c.onHard },
-    { r: 3, label: 'Good', color: c.good },
-    { r: 4, label: 'Easy', color: c.easy },
-  ] as { r: RatingValue; label: string; color: string; on?: string }[]).filter((b) => shown.includes(b.r));
+    { r: 1, label: 'Again' },
+    { r: 2, label: 'Hard' },
+    { r: 3, label: 'Good' },
+    { r: 4, label: 'Easy' },
+  ] as { r: RatingValue; label: string }[]).filter((b) => shown.includes(b.r));
 
   // Hard and Easy, when turned on, and Again's reasons (src/core/misses.ts) are the More menu's: a sense marked as missed already says what went wrong.
   const askReason = missReasons.length > 0 && !senseMarks.miss;
@@ -1833,66 +1839,30 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
     <SkillDrillFooter skill={skill} onFinished={reveal} autoSay={drillSound.autoSay} keyboardUp={keyboard > 0} />
   ) : revealed && returned ? (
     <Reveal rise={6} style={{ flexDirection: 'row', gap: space.s }}>
-      {([{ r: 1, label: 'Missed it', color: c.again }, { r: 3, label: 'Got it', color: c.good }] as const).map((b) => (
-        <Tappable
-          key={b.r}
-          onPress={() => rate(b.r)}
-          accessibilityRole="button"
-          accessibilityLabel={`${b.label}. Extra pass, nothing is scheduled`}
-          scaleTo={0.95}
-          dimTo={0.85}
-          style={{ flex: 1, minHeight: FOOTER_BUTTON_HEIGHT, borderRadius: radius.m + 2, ...smooth, paddingVertical: space.s, alignItems: 'center', justifyContent: 'center', backgroundColor: b.color }}
-        >
-          <Text style={{ ...type.headline, color: c.onRating }}>{b.label}</Text>
-        </Tappable>
+      {([{ r: 1, kind: 'again', label: 'Missed it' }, { r: 3, kind: 'good', label: 'Got it' }] as const).map((b) => (
+        <AnswerButton key={b.r} kind={b.kind} label={b.label} onPress={() => rate(b.r)} accessibilityLabel={`${b.label}. Extra pass, nothing is scheduled`} />
       ))}
     </Reveal>
   ) : revealed ? (
     <Reveal rise={6} style={{ flexDirection: 'row', gap: space.s }}>
       {/* Again and Good are the buttons; Hard and Easy, and Again's reasons, are behind More, so Good is the one to reach for. */}
-      {moreOptions.length ? (
-        <Tappable
-          onPress={openMore}
-          accessibilityRole="button"
-          accessibilityLabel={suggestedInMore ? 'More answers, one is suggested' : 'More answers'}
-          scaleTo={0.95}
-          dimTo={0.85}
-          restOpacity={suggestedRating && !suggestedInMore ? 0.55 : 1}
-          style={{
-            width: FOOTER_BUTTON_HEIGHT, minHeight: FOOTER_BUTTON_HEIGHT, borderRadius: radius.m + 2, ...smooth,
-            alignItems: 'center', justifyContent: 'center', backgroundColor: c.surface,
-            // Always there, so outlining it for a suggested Hard or Easy doesn't change its size.
-            borderWidth: 3, borderColor: suggestedInMore ? c.text : 'transparent',
-          }}
-        >
-          <Icon name="ellipsis" size={22} color={c.text} weight="bold" />
-        </Tappable>
-      ) : null}
+      {moreOptions.length ? <MoreAnswersButton suggested={suggestedInMore} quieter={!!suggestedRating && !suggestedInMore} onPress={openMore} /> : null}
       {buttons.filter((b) => b.r === 1 || b.r === 3).map((b) => (
-        <Tappable
+        <AnswerButton
           key={b.r}
+          kind={b.r === 1 ? 'again' : 'good'}
+          label={b.label}
+          interval={showIntervals ? intervals?.[b.r] : undefined}
+          suggested={suggested === b.r}
+          // After a skill card's drill, the rating it suggests is outlined and the others quieter; the tap is still the learner's.
+          quieter={!!suggestedRating && suggestedRating !== b.r}
+          wide={b.r === 3}
           onPress={() => rate(b.r)}
           // Pressing and holding Again asks what went wrong; a sense marked as missed already says.
           onLongPress={b.r === 1 && askReason ? () => askMissReason(missReasons, (miss) => rate(1, miss)) : undefined}
-          accessibilityRole="button"
           accessibilityLabel={`${b.label}${showIntervals ? `, next in ${intervals?.[b.r] ?? ''}` : ''}${suggested === b.r ? ', suggested' : ''}`}
           accessibilityHint={b.r === 1 && askReason ? 'Touch and hold to say what went wrong' : undefined}
-          scaleTo={0.95}
-          dimTo={0.85}
-          // After a skill card's drill, the rating it suggests is outlined and the others quieter; the tap is still the learner's.
-          restOpacity={suggestedRating && suggestedRating !== b.r ? 0.55 : 1}
-          style={{
-            // Good is twice as wide as Again.
-            flex: b.r === 3 ? 2 : 1, minHeight: FOOTER_BUTTON_HEIGHT, borderRadius: radius.m + 2, ...smooth,
-            alignItems: 'center', justifyContent: 'center', gap: space.xs, backgroundColor: b.color,
-            // The border is always there, transparent unless suggested, so outlining a button doesn't change its size.
-            borderWidth: 3, borderColor: suggested === b.r ? c.text : 'transparent',
-          }}
-        >
-          {/* The interval sits above the label, as in Anki, so the eye lands on when it's next due. */}
-          {showIntervals ? <Text style={{ ...type.footnote, color: b.on ?? c.onRating, fontVariant: ['tabular-nums'] }}>{intervals?.[b.r]}</Text> : null}
-          <Text style={{ ...type.headline, color: b.on ?? c.onRating }}>{b.label}</Text>
-        </Tappable>
+        />
       ))}
     </Reveal>
   ) : drill && skill.question ? (
@@ -2192,7 +2162,7 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
   // the closing keyboard. Padded until it had gone, they appeared above it, then moved down and flickered.
   return (
     <>
-    {sheetHost}
+    <OnPaper>{sheetHost}</OnPaper>
     <View ref={header.ref} onLayout={header.onLayout} style={{ flex: 1, ...header.hold, paddingTop: header.top, paddingBottom: revealed || fieldEdit.editing || hookFocused ? 0 : keyboardPadding(keyboard, insets.bottom) }}>
     <Screen
       title={title}
@@ -2259,22 +2229,20 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
       floating={volumeWarning !== null ? <VolumeStrip volume={volumeWarning} onQuiet={chooseQuiet} onClose={() => setVolumeClosed(true)} /> : holdOffer.offer ? <HoldStrip offer={holdOffer.offer} onUndo={undoAction} /> : quietStrip.offer ? <HoldStrip offer={quietStrip.offer} onUndo={turnQuietOff} /> : contrast.offer ? <HoldStrip offer={contrast.offer} onUndo={contrast.undo} /> : stopSuggestion.offer ? <SkillStopStrip offer={stopSuggestion.offer} onStop={() => void stopSuggestion.stop()} onDismiss={stopSuggestion.dismiss} /> : null}
     >
       {autoAdvance.on ? <AutoAdvanceChip secsLeft={autoAdvance.secsLeft} reminder={autoAdvance.reminder} onStop={autoAdvance.stop} /> : null}
-      {queue && !typingUp && (showRemaining || cardParams?.showTimer) ? (
-        <View style={{ flexDirection: 'row', justifyContent: 'center', gap: space.l }}>
-          {/* Hidden with Anki's "Show remaining card count" off; the progress bar below stays. */}
-          {showRemaining ? <Count value={dueCounts(headerCounts!).reviews} label="due" color={c.countDue} current={shownCount === 'due'} /> : null}
-          {showRemaining ? <Count value={dueCounts(headerCounts!).learning} label="again" color={c.countLearn} current={shownCount === 'again'} /> : null}
-          {showRemaining ? <Count value={headerCounts!.fresh.length} label="new" color={c.countNew} current={shownCount === 'new'} /> : null}
-          {cardParams?.showTimer ? <AnswerTimer key={showing} revealed={revealed} params={cardParams} /> : null}
-        </View>
+      {counts && !typingUp ? (
+        <ReviewCounts
+          counts={showRemaining ? counts : undefined}
+          current={shownCount}
+          timer={cardParams?.showTimer ? <AnswerTimer key={showing} revealed={revealed} params={cardParams} /> : null}
+          progress={progressRef.current}
+        />
       ) : null}
-      {queue && !typingUp ? <ProgressBar value={progressRef.current} style={{ marginHorizontal: space.l, marginTop: space.s }} /> : null}
       {timing.line && !typingUp ? <Text style={{ ...type.caption, color: c.textSecondary, textAlign: 'center', marginHorizontal: space.l, marginTop: space.s }}>{timing.line}</Text> : null}
       {drill && skill.question && skill.lesson ? (
         <CardFontScope font={cardFont} english={cardEnglish} scale={textScale(textSize)}><SkillLessonPage romanShown={showHints} skill={skill} say={drillSound.say} onAsk={askClaude} /></CardFontScope>
       ) : null}
       {drill && (skill.allDone || (skill.question && !skill.lesson)) ? (
-        <SwipeCard enabled={swipeOn && revealed && !board.on && swipeShown.length > 0} language={cardLanguage} cardKey={`${current.id}:${turn}`} shown={swipeShown} words={swipeWords} motion={cardMotion} onRate={onSwipe}>
+        <SwipeCard waiting={cardsUnder} enabled={swipeOn && revealed && !board.on && swipeShown.length > 0} language={cardLanguage} cardKey={`${current.id}:${turn}`} shown={swipeShown} words={swipeWords} motion={cardMotion} onRate={onSwipe}>
           <CardFontScope font={cardFont} english={cardEnglish} scale={textScale(textSize)}><SkillDrillCard skill={skill} revealed={revealed} say={drillSound.say} autoSay={drillSound.autoSay} prepare={preparePhrase} romanShown={showHints} /></CardFontScope>
           {boardLayer}
         </SwipeCard>
@@ -2282,7 +2250,7 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
       {page && !drill ? <CardStateChips chip={stateChip(current, { learn: cardParams?.learnSteps ?? DEFAULT_LEARN_STEPS, relearn: cardParams?.relearnSteps ?? DEFAULT_RELEARN_STEPS })} leech={liveLeech} mnemonic={!revealed && hasMnemonic(note)} style={{ marginTop: space.m }} /> : null}
       {(page && !drill) || aheadPage ? (
         // A template card's answer swipes too: the pan claims only a clearly sideways drag (SwipeCard), so the page still scrolls.
-        <SwipeCard enabled={swipeOn && revealed && !!page && !drill && !board.on && swipeShown.length > 0} offstage={!page || !!drill} language={cardLanguage} cardKey={`${current.id}:${turn}`} shown={swipeShown} words={swipeWords} motion={page && !drill ? cardMotion : offstageMotion} onRate={onSwipe}>
+        <SwipeCard waiting={cardsUnder} enabled={swipeOn && revealed && !!page && !drill && !board.on && swipeShown.length > 0} offstage={!page || !!drill} language={cardLanguage} cardKey={`${current.id}:${turn}`} shown={swipeShown} words={swipeWords} motion={page && !drill ? cardMotion : offstageMotion} onRate={onSwipe}>
           {/* Each side has its WebView, the back loaded out of sight, so Show answer swaps them with nothing left to load (a typed
               answer's card keeps one, loading its back with the front still showing). A front hidden by Show answer isn't paused: its sound plays on
               under the answer on purpose (the owner's choice, 22 December 2026). Keyed to the card and the answers given, so a card shown
@@ -2313,7 +2281,7 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
         <View style={{ flex: 1 }}>
         {/* Lays the back's faces out while the front shows, so the flip doesn't pay for loading them (src/core/faceWarmup.ts). */}
         {revealed ? null : <FaceWarmup font={cardFont} english={cardEnglish} text={warmupText(rendered.back.blocks)} />}
-        <SwipeCard edge={cardEdge} enabled={swipeOn && revealed && !fieldEdit.editing && !board.on && swipeShown.length > 0} language={cardLanguage} cardKey={`${current.id}:${turn}`} shown={swipeShown} words={swipeWords} motion={cardMotion} onRate={onSwipe}>
+        <SwipeCard waiting={cardsUnder} edge={cardEdge} enabled={swipeOn && revealed && !fieldEdit.editing && !board.on && swipeShown.length > 0} language={cardLanguage} cardKey={`${current.id}:${turn}`} shown={swipeShown} words={swipeWords} motion={cardMotion} onRate={onSwipe}>
           {/* Tapping the card does what its third is set to (showing the answer, by default). Not an accessibility element itself: the card's text stays readable, and Show answer is the control VoiceOver uses. */}
           <Pressable ref={cardBox} accessible={false} disabled={revealed && answerTapsOff} onLayout={measureCard} onPress={(e) => tapAt(cardFrame.current.width ? (e.nativeEvent.pageX - cardFrame.current.x) / cardFrame.current.width : 0.5)} style={{ flex: 1 }}>
           <ScrollView {...cardScroll.scrollProps} {...answerScroll.scrollProps} scrollIndicatorInsets={playButtonScrollInsets(!!playbackFor(rendered, revealed) && !quiet.active)} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: space.xl, paddingTop: space.xxl + space.xl, paddingBottom: (playbackFor(rendered, revealed) && !quiet.active ? PLAY_BUTTON_CLEARANCE : space.xl) + (fieldEdit.editing || hookFocused ? cardScroll.bottomPadding : 0), gap: space.xl, flexGrow: 1, justifyContent: 'center', width: '100%', maxWidth: READABLE_WIDTH, alignSelf: 'center' }}>

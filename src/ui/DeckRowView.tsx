@@ -4,6 +4,7 @@ import { Animated, Easing, LayoutAnimation, Pressable, View, type GestureRespond
 import { leadingEmoji } from '../core/deckBadge';
 import { sameShownRow } from '../core/deckTree';
 import { tapGuard } from '../core/tapGuard';
+import { DeckCardRow } from './DeckCardRow';
 import { useDeckTint } from './useDeckTint';
 import { BADGE, badgeSize, DISCLOSURE, guideX, ROW_PAD, rowIndent } from './deckLayout';
 import { haptic } from './haptics';
@@ -120,18 +121,45 @@ export function DeckRowView({ row, first, picked = false, dueOnly = false, toggl
   const badge = leadingEmoji(row.name);
   // The line stays short; at the cap it turns warning-colored, and VoiceOver also hears that new cards wait.
   const gateLine = row.gate ? `${row.gate.inProgress} of ${row.gate.cap} in progress` : null;
+  // What the row does and says, however it's drawn.
+  const press: Omit<React.ComponentProps<typeof HoverPressable>, 'style' | 'children'> = {
+    onPress: editing ? undefined : (onPress ?? onOpen),
+    onLongPress: editing || !onMenu ? undefined : () => { haptic.tap(); onMenu(); },
+    accessibilityHint: editing ? undefined : menuHint,
+    disabled: editing,
+    accessibilityRole: editing ? undefined : 'button',
+    accessible: !editing,
+    // The label replaces the text inside, so it says the lines under the name too.
+    accessibilityLabel: [`${row.name}: ${row.due} due${dueOnly ? '' : `, ${row.fresh} new`}`, line, belowLabel, gateLine && atCap ? `${gateLine}, new cards wait` : gateLine].filter(Boolean).join('. '),
+    accessibilityActions: onStep ? [{ name: 'moveUp', label: 'Move up' }, { name: 'moveDown', label: 'Move down' }] : undefined,
+    onAccessibilityAction: (e) => onStep?.(e.nativeEvent.actionName === 'moveUp' ? -1 : 1),
+  };
+  const disclosure = toggleSlot ? (
+    <View style={{ width: DISCLOSURE, alignItems: 'center', justifyContent: 'center' }}>
+      {row.hasSubdecks && onToggle ? (
+        <Tappable
+          onPress={() => { haptic.select(); onToggle(); }}
+          accessibilityRole="button"
+          accessibilityLabel={`${row.collapsed ? 'Show' : 'Hide'} the subdecks of "${row.name}"`}
+          accessibilityState={{ expanded: !row.collapsed }}
+          hitSlop={{ left: space.xs, right: space.xs, top: space.s, bottom: space.s }}
+          scaleTo={0.9}
+          dimTo={0.6}
+        >
+          <Disclosure open={!row.collapsed} fill={c.cards ? c.fill : onWell} color={c.textSecondary} />
+        </Tappable>
+      ) : null}
+    </View>
+  ) : null;
+  // On Today's sheet a deck is a pile of cards. Its rows aren't edited there.
+  if (c.cards) {
+    return (
+      <DeckCardRow row={row} first={first} dueOnly={dueOnly} line={detail} gateLine={gateLine ? { text: gateLine, warning: atCap } : undefined} below={below} disclosure={disclosure} press={press} />
+    );
+  }
   return (
     <HoverPressable
-      onPress={editing ? undefined : (onPress ?? onOpen)}
-      onLongPress={editing || !onMenu ? undefined : () => { haptic.tap(); onMenu(); }}
-      accessibilityHint={editing ? undefined : menuHint}
-      disabled={editing}
-      accessibilityRole={editing ? undefined : 'button'}
-      accessible={!editing}
-      // The label replaces the text inside, so it says the lines under the name too.
-      accessibilityLabel={[`${row.name}: ${row.due} due${dueOnly ? '' : `, ${row.fresh} new`}`, line, belowLabel, gateLine && atCap ? `${gateLine}, new cards wait` : gateLine].filter(Boolean).join('. ')}
-      accessibilityActions={onStep ? [{ name: 'moveUp', label: 'Move up' }, { name: 'moveDown', label: 'Move down' }] : undefined}
-      onAccessibilityAction={(e) => onStep?.(e.nativeEvent.actionName === 'moveUp' ? -1 : 1)}
+      {...press}
       style={({ pressed }) => ({
         flexDirection: 'row', alignItems: 'center', gap: space.s,
         minHeight: MIN_TAP + space.xl, paddingVertical: space.m, paddingRight: space.xs, paddingLeft: ROW_PAD + indent,
@@ -185,23 +213,7 @@ export function DeckRowView({ row, first, picked = false, dueOnly = false, toggl
       ) : (<>
       <Stat value={row.due} label="due" color={c.countDue} fill={c.goodFill} />
       {dueOnly ? null : <Stat value={row.fresh} label="new" color={c.countNew} fill={c.countNewFill} />}
-      {toggleSlot ? (
-        <View style={{ width: DISCLOSURE, alignItems: 'center', justifyContent: 'center' }}>
-          {row.hasSubdecks && onToggle ? (
-            <Tappable
-              onPress={() => { haptic.select(); onToggle(); }}
-              accessibilityRole="button"
-              accessibilityLabel={`${row.collapsed ? 'Show' : 'Hide'} the subdecks of "${row.name}"`}
-              accessibilityState={{ expanded: !row.collapsed }}
-              hitSlop={{ left: space.xs, right: space.xs, top: space.s, bottom: space.s }}
-              scaleTo={0.9}
-              dimTo={0.6}
-            >
-              <Disclosure open={!row.collapsed} fill={onWell} color={c.textSecondary} />
-            </Tappable>
-          ) : null}
-        </View>
-      ) : null}
+      {disclosure}
       </>)}
     </HoverPressable>
   );

@@ -8,12 +8,13 @@ import { useApp } from '../ui/AppContext';
 import { EmptyDeckCard } from '../ui/EmptyDeckCard';
 import { PageTitle, Screen } from '../ui/kit';
 import { readable, space } from '../ui/theme';
+import { OnTable } from '../ui/look';
 import { lastStudiedDeck } from '../ui/lastDeck';
 import { useReviewOpen } from '../ui/reviewOpen';
 import { backToDecks } from '../ui/leaveScreen';
 import { Review } from '../ui/Review';
 import { useAddMinedWord } from '../ui/useAddMinedWord';
-import { PlanNextSteps } from '../ui/TodayPlanCard';
+import { PlanNextSteps } from '../ui/PlanNextSteps';
 import { useCardGlossing } from '../ui/useCardGlossing';
 import { useReadWithWords } from '../ui/useReadWithWords';
 import { markDeckTap } from '../ui/useAnswerTiming';
@@ -76,15 +77,18 @@ export default function ReviewRoute() {
   // A deck with no cards yet (just made): what to do next, in place of "All done for now".
   if (!filtered && decks.find((r) => r.deck === deck)?.cards === 0) {
     return (
-      <Screen>
-        <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, padding: space.l }}>
-          <PageTitle>{deck.split('::').pop() ?? deck}</PageTitle>
-          <EmptyDeckCard deck={deck} />
-        </ScrollView>
-      </Screen>
+      <OnTable>
+        <Screen>
+          <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, padding: space.l }}>
+            <PageTitle>{deck.split('::').pop() ?? deck}</PageTitle>
+            <EmptyDeckCard deck={deck} />
+          </ScrollView>
+        </Screen>
+      </OnTable>
     );
   }
   return (
+    <OnTable>
     <Review
       repo={repo} deck={deck} onAnswered={wanikani.credit} agentFlags={!!syncSettings?.enabled} practice={practice} StepsList={PlanNextSteps} glossing={glossing} onAddWord={addWord} suggestHints={readerApi ? (q) => readerApi.mnemonics(q) : undefined} askAboutCard={readerApi ? (card, turns) => readerApi.askCard(card, turns) : undefined} fixFlaggedCard={readerApi ? (request) => readerApi.fixCard(request) : undefined} reloadKey={reloadKey + changed} onDone={() => backToDecks(router)} onEditNote={openNoteEditor} undoChange={undo.undoThis} recordChange={undo.record}
       nextDeck={nextDeck?.split('::').pop()}
@@ -101,5 +105,6 @@ export default function ReviewRoute() {
         ? { id: 'hearing', language: request.language, group: request.group }
         : { id: 'mixups', notes: JSON.stringify(request.noteIds), mode: request.mode, language: request.language } })}
     />
+    </OnTable>
   );
 }

@@ -1,3 +1,4 @@
+import { createContext, useContext } from 'react';
 import { StyleSheet, useColorScheme } from 'react-native';
 import { READABLE_WIDTH } from '../core/wide';
 import type { Aspect } from '../core/aspectTags';
@@ -45,6 +46,9 @@ const light = {
   accentInk: '#765c18',
   /** Text and icons drawn on an accent-colored fill. */
   onAccent: '#ffffff',
+  /** A screen's main button and its label. The accent, except on the table, where gold on gold wouldn't show. */
+  button: '#876a1e',
+  onButton: '#ffffff',
   danger: '#b3443b',
   warning: '#99651a',
   countNew: '#2f6db5',
@@ -170,7 +174,26 @@ const light = {
   shadowOpacity: 0.08,
   /** Anki's card flags, 1 to 7: red, orange, green, blue, pink, turquoise, purple (index 0 unused). */
   flags: ['', '#d0453f', '#d8792a', '#3e9354', '#3a78c9', '#cc5fae', '#22999a', '#8656c8'],
+  /** Set on the card table and the paper on it (`Look`), and nowhere else: what a pile of cards and a button's edge are drawn with. */
+  cards: undefined as CardColors | undefined,
 };
+
+/** The card table's own colors: the cards under the top one, and the thick bottom edge of its buttons. */
+export interface CardColors {
+  /** The card at the back of the pile. */
+  back: string;
+  /** What reads on `back`: a finished step's mark and name. */
+  onBack: string;
+  /** A card in a pile, and every second one under it, so the edges tell apart. */
+  face: string;
+  under: string;
+  /** The line around a card. */
+  edge: string;
+  /** The bottom edge of the main button, and of Again and Good. */
+  buttonEdge: string;
+  againEdge: string;
+  goodEdge: string;
+}
 
 const dark: typeof light = {
   bg: '#0f1115',
@@ -197,6 +220,8 @@ const dark: typeof light = {
   accentInk: '#d4b46a',
   // Gold is light in dark mode, so what sits on it is dark.
   onAccent: '#1b1407',
+  button: '#d4b46a',
+  onButton: '#1b1407',
   danger: '#e0766c',
   warning: '#e0a85a',
   countNew: '#6fa8ec',
@@ -267,18 +292,206 @@ const dark: typeof light = {
   shadow: '#000000',
   shadowOpacity: 0.45,
   flags: ['', '#ee6b63', '#f0984f', '#62bd7b', '#6ba2ec', '#e486cb', '#4cc4c4', '#a989e6'],
+  cards: undefined,
+};
+
+const cardsLight: CardColors = {
+  back: '#c48a18',
+  onBack: '#1b1407',
+  face: '#fff9ea',
+  under: '#fdf0cf',
+  edge: '#d9bf7c',
+  buttonEdge: 'rgba(27, 20, 7, 0.35)',
+  againEdge: '#872f27',
+  goodEdge: '#205a36',
+};
+
+const cardsDark: CardColors = {
+  back: '#7a5a1c',
+  onBack: '#fbf1d9',
+  face: '#2c2416',
+  under: '#3a2f1c',
+  edge: '#5b4924',
+  buttonEdge: '#b9821a',
+  againEdge: '#7a2a23',
+  goodEdge: '#1d4a2d',
+};
+
+/**
+ * The card table: a gold table in light mode and a dark brown one in dark, holding the one thing to do
+ * next (Today's card, the card being reviewed). Everything on it has to read both on the table and on a
+ * `surface` card, since a warning or a group of rows can sit straight on it, so its inks are darker than
+ * `light`'s. Its quiet fills are opaque in light mode: a translucent red over gold is only a darker gold.
+ */
+const tableLight: Colors = {
+  ...light,
+  bg: '#eeb83e',
+  surface: '#fff9ea',
+  fill: 'rgba(27, 20, 7, 0.13)',
+  raised: '#fdf0cf',
+  raisedEdge: '#d9bf7c',
+  text: '#1b1407',
+  textSecondary: '#4e3b0d',
+  textBody: '#3a2b0a',
+  textTertiary: '#7a5c17',
+  textDim: '#62490f',
+  controlEdge: '#7a5c17',
+  border: '#c48a18',
+  accent: '#1b1407',
+  accentInk: '#1b1407',
+  accentFill: 'rgba(27, 20, 7, 0.13)',
+  onAccent: '#ffe6a8',
+  button: '#1b1407',
+  onButton: '#ffe6a8',
+  danger: '#7d2018',
+  warning: '#5c3a05',
+  warningInk: '#5c3a05',
+  goodInk: '#1e4d31',
+  countNew: '#17477f',
+  countLearn: '#7d2018',
+  countDue: '#1e4d31',
+  countNewFill: '#e3ebee',
+  countLearnFill: '#fbd9c0',
+  goodFill: '#e3e8bf',
+  dangerFill: '#fbd9c0',
+  dangerEdge: '#b8453a',
+  warningFill: '#fdeec4',
+  violetInk: '#4e2c80',
+  violetFill: '#ebe1ef',
+  again: '#b8453a',
+  good: '#2f7a4c',
+  shadow: '#5c3a05',
+  cards: cardsLight,
+};
+
+const tableDark: Colors = {
+  ...dark,
+  bg: '#17120a',
+  surface: '#2c2416',
+  fill: '#3a2f1c',
+  raised: '#3a2f1c',
+  raisedEdge: '#5b4924',
+  text: '#fbf1d9',
+  textSecondary: '#c5b48c',
+  textBody: '#e3d6b6',
+  textTertiary: '#8d7d58',
+  textDim: '#a5946b',
+  controlEdge: '#8d7d58',
+  border: '#43371f',
+  accent: '#eeb83e',
+  accentInk: '#eeb83e',
+  accentFill: 'rgba(238, 184, 62, 0.18)',
+  button: '#eeb83e',
+  onButton: '#1b1407',
+  danger: '#f5a297',
+  warning: '#f0b072',
+  warningInk: '#f0b072',
+  goodInk: '#86d3a1',
+  countNew: '#8dbdf5',
+  countLearn: '#f5a297',
+  countDue: '#86d3a1',
+  again: '#b8453a',
+  good: '#2f7a4c',
+  cards: cardsDark,
+};
+
+/** The cream paper of a card on the table, and of the sheet under it: `bg` is the paper, `surface` a box on it. */
+const paperLight: Colors = {
+  ...light,
+  bg: '#fff9ea',
+  surface: '#fffdf7',
+  fill: '#f6e8c2',
+  raised: '#fdf0cf',
+  raisedEdge: '#d9bf7c',
+  text: '#1b1407',
+  textSecondary: '#5f5237',
+  textBody: '#3f351f',
+  textTertiary: '#8d7f5f',
+  textDim: '#6b5d3e',
+  controlEdge: '#8c7f5c',
+  border: '#ead9ad',
+  accent: '#7a5a10',
+  accentInk: '#6d500d',
+  accentFill: 'rgba(238, 184, 62, 0.28)',
+  button: '#1b1407',
+  onButton: '#ffe6a8',
+  danger: '#a63c31',
+  warning: '#7f4d0c',
+  warningInk: '#7f4d0c',
+  goodInk: '#2a6642',
+  countNew: '#2560a3',
+  countLearn: '#a63c31',
+  countDue: '#2a6642',
+  again: '#b8453a',
+  good: '#2f7a4c',
+  toneLow: '#2560a3',
+  toneFalling: '#a63c31',
+  toneHigh: '#9c4f0c',
+  toneRising: '#2a6642',
+  shadow: '#5c3a05',
+  cards: cardsLight,
+};
+
+const paperDark: Colors = {
+  ...dark,
+  bg: '#2c2416',
+  surface: '#3a2f1c',
+  fill: '#43371f',
+  raised: '#43371f',
+  raisedEdge: '#5b4924',
+  text: '#fbf1d9',
+  textSecondary: '#c5b48c',
+  textBody: '#e3d6b6',
+  textTertiary: '#978660',
+  textDim: '#ae9d74',
+  controlEdge: '#978660',
+  border: '#4d3f24',
+  accent: '#eeb83e',
+  accentInk: '#eeb83e',
+  accentFill: 'rgba(238, 184, 62, 0.18)',
+  button: '#eeb83e',
+  onButton: '#1b1407',
+  danger: '#f5a297',
+  warning: '#f0b072',
+  warningInk: '#f0b072',
+  goodInk: '#86d3a1',
+  countNew: '#8dbdf5',
+  countLearn: '#f5a297',
+  countDue: '#86d3a1',
+  again: '#b8453a',
+  good: '#2f7a4c',
+  toneLow: '#8dbdf5',
+  toneFalling: '#f5a297',
+  toneHigh: '#f0b072',
+  toneRising: '#86d3a1',
+  cards: cardsDark,
 };
 
 export type Colors = typeof light;
 
+/**
+ * What the screen is drawn as from here down: `plain`, or the card `table` and the `paper` on it. It is a
+ * context `useTheme` reads, so a shared piece (a warning, a deck's row, a card's text) takes the colors of
+ * where it's put without knowing where that is. Set it with `OnTable` and `OnPaper` (look.tsx).
+ */
+export type Look = 'plain' | 'table' | 'paper';
+export const LookContext = createContext<Look>('plain');
+
+const PALETTES: Record<Look, { light: Colors; dark: Colors }> = {
+  plain: { light, dark },
+  table: { light: tableLight, dark: tableDark },
+  paper: { light: paperLight, dark: paperDark },
+};
+
 export function useTheme(): Colors {
-  return useColorScheme() === 'dark' ? dark : light;
+  const look = useContext(LookContext);
+  return PALETTES[look][useColorScheme() === 'dark' ? 'dark' : 'light'];
 }
 
 /** Spacing, doubling-ish from 4. Use these for padding, margin and gap. */
 export const space = { xs: 4, s: 8, m: 12, l: 16, xl: 24, xxl: 32 } as const;
 
-export const radius = { s: 8, m: 12, l: 16, xl: 22, pill: 999 } as const;
+export const radius = { s: 8, m: 12, l: 16, xl: 22, /** A playing card on the table, and the sheet under it. */ card: 28, pill: 999 } as const;
 
 /**
  * Spread into any rounded box. iOS's own corners are continuous curves, not circular arcs; the
@@ -302,6 +515,33 @@ export function lift(c: Colors, depth: 'low' | 'high' = 'low') {
   } as const;
 }
 
+/** How thick a button's bottom edge is on the table. It's drawn outside the button's box, so leave it room underneath. */
+export const LEDGE = 5;
+
+/** A large button's corners, and on the table a thick bottom edge in `edge` (one of `CardColors`' button edges), so it looks like something to press. */
+export function buttonShape(c: Colors, edge?: string) {
+  return {
+    borderRadius: c.cards ? radius.l + 2 : radius.m + 2, ...smooth,
+    ...(c.cards && edge ? { boxShadow: [{ offsetX: 0, offsetY: LEDGE, blurRadius: 0, color: edge }] } : null),
+  };
+}
+
+/** Between two rows of buttons at a screen's foot: wider on the table, where the upper one's thick edge takes some of it. */
+export const footerGap = (c: Colors) => (c.cards ? space.m : space.s);
+
+/**
+ * The edges of `layers` cards lying under a card, each `dx` to the right of and `dy` below the one on top
+ * of it. They're drawn outside the card's box, so leave them room.
+ */
+export function pileEdges(cards: CardColors, layers: number, dx: number, dy: number) {
+  return {
+    boxShadow: Array.from({ length: layers }, (_, i) => i + 1).flatMap((n) => [
+      { offsetX: dx * n, offsetY: dy * n - 1, blurRadius: 0, color: n % 2 ? cards.under : cards.face },
+      { offsetX: dx * n, offsetY: dy * n, blurRadius: 0, color: cards.edge },
+    ]),
+  };
+}
+
 /**
  * Text sizes, after iOS's own text styles. Text still grows with the system text size, so a
  * box holding text never gets a fixed height: give it padding or a minHeight instead.
@@ -310,6 +550,13 @@ export function lift(c: Colors, depth: 'low' | 'high' = 'low') {
 export const type = {
   largeTitle: { fontSize: 34, fontWeight: '700', letterSpacing: 0.4 },
   title: { fontSize: 22, fontWeight: '700' },
+  /** What's on Today's card: one or two words, or (`heroLong`) a text's or a drill's whole title. */
+  hero: { fontSize: 34, lineHeight: 41, fontWeight: '700', letterSpacing: -0.6 },
+  heroLong: { fontSize: 24, lineHeight: 30, fontWeight: '700', letterSpacing: -0.3 },
+  /** A heading on the sheet under the table, a deck's name on it, and that deck's count. */
+  sheetTitle: { fontSize: 20, lineHeight: 28, fontWeight: '700' },
+  deckName: { fontSize: 19, lineHeight: 26, fontWeight: '700' },
+  deckCount: { fontSize: 24, lineHeight: 30, fontWeight: '700' },
   // The sizes below carry iOS's own line heights, so wrapped text isn't set at the font's default leading.
   // A style that spreads one and changes `fontSize` has to set its own `lineHeight` too, or the lines overlap.
   headline: { fontSize: 17, lineHeight: 22, fontWeight: '600' },

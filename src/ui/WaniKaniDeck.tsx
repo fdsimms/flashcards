@@ -5,8 +5,9 @@ import type { WaniKaniProblem } from '../wanikani/api';
 import { offlineText } from '../wanikani/offline';
 import { droppedLine } from '../wanikani/prefs';
 import { levelLine, stagesLabel } from '../wanikani/stats';
+import { DeckGroup } from './DeckCardRow';
 import { DeckRowView } from './DeckRowView';
-import { Group, SwipeAction, SwipeToReveal } from './kit';
+import { SwipeAction, SwipeToReveal } from './kit';
 import { StageBar } from './WaniKaniStageBar';
 import { useOpenOnce } from './useOpenOnce';
 import type { WaniKaniState } from './useWaniKani';
@@ -48,7 +49,7 @@ export function WaniKaniDeck({ wanikani, onOpen, onOptions, onStats }: { wanikan
     });
   };
   return (
-    <Group>
+    <DeckGroup>
       <SwipeToReveal
         open={open}
         onOpenChange={setOpen}
@@ -67,6 +68,6 @@ export function WaniKaniDeck({ wanikani, onOpen, onOptions, onStats }: { wanikan
           onMenu={menu}
         />
       </SwipeToReveal>
-    </Group>
+    </DeckGroup>
   );
 }
