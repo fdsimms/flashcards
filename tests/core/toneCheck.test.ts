@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { PitchLine, PitchPoint } from '../../src/core/pitch';
-import { shapeOf, shapeName, syllableStretches, thaiSyllables, toneCheck, toneCheckLabel } from '../../src/core/toneCheck';
+import { syllableStretches, thaiSyllables, toneCheck, toneCheckLabel } from '../../src/core/toneCheck';
 
 /** A syllable's points: `count` steps from `from` to `to` semitones, optionally dipping in the middle. */
 function syllable(from: number, to: number, count = 20, dip = 0): number[] {
@@ -24,20 +24,7 @@ function line(parts: number[][], gaps = true): PitchLine {
   return { points, seconds: raw.length / 100 };
 }
 
-const run = (values: number[]) => values.map((semitones, i) => ({ t: i / values.length, semitones }));
-
 describe('tone check', () => {
-  it("names a syllable's shape around the speaker's middle", () => {
-    expect(shapeOf(run(syllable(3, -3)))).toBe('falling');
-    expect(shapeOf(run(syllable(-1, 3)))).toBe('rising');
-    // Thai's rising tone dips before it rises.
-    expect(shapeOf(run(syllable(0, 1.2, 20, 3)))).toBe('rising');
-    expect(shapeOf(run(syllable(2.5, 2.8)))).toBe('high');
-    expect(shapeOf(run(syllable(-2.5, -2.2)))).toBe('low');
-    expect(shapeOf(run(syllable(0.2, -0.3)))).toBe('mid');
-    expect(shapeOf(run(syllable(3, -3, 4)))).toBeNull();
-  });
-
   it("cuts a line at its gaps when there's one per syllable, else into equal stretches", () => {
     const parted = line([syllable(3, -3), syllable(-2, -2)]);
     expect(syllableStretches(parted, 2).map((r) => r.length)).toEqual([20, 20]);
@@ -46,19 +33,31 @@ describe('tone check', () => {
     expect(syllableStretches(parted, 0)).toEqual([]);
   });
 
-  it('compares each syllable of the take with the recording, saying when it can\'t tell', () => {
-    const recording = line([syllable(3, -3), syllable(-2.5, -2.2)]);
-    const yours = line([syllable(2.5, -3), syllable(0.1, 0.3)]);
-    const checks = toneCheck(recording, yours, ['mâi', 'mài']);
+  const verdicts = (recording: number[][], yours: number[][], syllables: string[]) =>
+    toneCheck(line(recording), line(yours), syllables).map((c) => c.verdict);
+
+  // Read off two takes that sounded right and were called different when each line's shape was named.
+  it('calls near-identical lines close, whichever side of a contour they fall', () => {
+    expect(verdicts([syllable(0.9, 1.7, 40, 3)], [syllable(1.3, 2.1, 40, 2.5)], ['láaeo'])).toEqual(['close']);
+  });
+
+  it('allows for a take that sits and moves differently across the whole word', () => {
+    expect(verdicts([syllable(5.8, 3.6), syllable(0, -5)], [syllable(2.8, 0.5), syllable(0.6, -2.4)], ['jon', 'gwàa'])).toEqual(['close', 'close']);
+  });
+
+  it('says different for a contour that is missing, reversed, or out of step with the word', () => {
+    expect(verdicts([syllable(3, -3)], [syllable(0, 0)], ['mâi'])).toEqual(['different']);
+    expect(verdicts([syllable(3, -3)], [syllable(-3, 3)], ['mâi'])).toEqual(['different']);
+    expect(verdicts([syllable(2, 2), syllable(-2, -2)], [syllable(0, 0), syllable(0, 0)], ['jon', 'gwàa'])).toEqual(['different', 'different']);
+  });
+
+  it("names each syllable's tone from its mark, and says when it can't tell", () => {
+    const checks = toneCheck(line([syllable(3, -3), syllable(-2.5, -2.2)]), line([syllable(3, -3), syllable(0, 0, 3)]), ['jon', 'gwàa']);
     expect(checks).toEqual([
-      { syllable: 'mâi', recording: 'falling', yours: 'falling', verdict: 'same' },
-      { syllable: 'mài', recording: 'low', yours: 'mid', verdict: 'different' },
+      { syllable: 'jon', tone: 'mid', verdict: 'close' },
+      { syllable: 'gwàa', tone: 'low', verdict: 'unclear' },
     ]);
-    expect(toneCheckLabel(checks)).toBe('mâi: falling, yours falling, the same. mài: low, yours mid, different');
-    const quiet = toneCheck(recording, line([syllable(2.5, -3), syllable(0, 0, 3)]), ['mâi', 'mài']);
-    expect(quiet[1].verdict).toBe('unclear');
-    expect(toneCheckLabel(quiet)).toContain("mài: the pitch wasn't clear enough to say");
-    expect(shapeName('falling')).toBe('Falling');
+    expect(toneCheckLabel(checks)).toBe('jon, mid tone: close to the recording. gwàa, low tone: pitch not clear enough to say');
   });
 
   it("takes a Thai word's syllables from its romanization", () => {

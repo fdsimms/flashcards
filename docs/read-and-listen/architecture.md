@@ -1083,17 +1083,20 @@ for all of it: **Answer by speaking** (Settings, Speaking), off until turned on.
   reader's Record yourself and a line drill's Say it draw the take over the line's own recording
   (`LinePitchLine.tsx`), in the same languages, from the offline copy where the text is kept, else the
   line's clip (`useLineFile`, which Shadowing shares). The tone and accent checks stay on cards.
-- **Tone check** (28 November 2026, the owner, from a mock with each recommendation picked;
-  `src/core/toneCheck.ts`, `src/ui/ToneCheck.tsx`): under a Thai card's pitch line, each syllable of the
-  word (from its Transliteration, `thaiSyllables`) with the recording's tone shape, the take's, and Same
-  or Different. It reads the two lines already drawn, so nothing new is measured or sent. A line is cut at
-  its gaps when there's one per syllable, else into equal stretches; a syllable's shape is rising or
-  falling by more than 2 semitones across it (a rising tone may dip first), else high, low or mid by its
-  level around the speaker's middle. It compares the take with the recording, not with a textbook shape,
-  since real speech bends tones, and says "Pitch not clear enough to say" for a syllable with under
-  60 ms of voice in either rather than guessing. Unlike Score it, it names a shape the learner can hear
-  and fix, but it's still a guide: never a score and never a rating. Japanese and Norwegian have their
-  own checks (below).
+- **Tone check** (28 November 2026, the owner, from a mock with each recommendation picked; the
+  comparison and wording changed 23 December 2026, from another mock; `src/core/toneCheck.ts`,
+  `src/ui/ToneCheck.tsx`): under a Thai card's pitch line, each syllable of the word (from its
+  Transliteration, `thaiSyllables`) with its tone as the tone mark writes it, and Close to the recording
+  or Different from the recording. It reads the two lines already drawn, so nothing new is measured or
+  sent. A line is cut at its gaps when there's one per syllable, else into equal stretches. The take is
+  moved and stretched (at most twice) to the recording's level and range, once for the whole word, and a
+  syllable is different when the two are then more than 1.5 semitones apart (root mean square). It
+  compares the take with the recording, not with a textbook shape, since real speech bends tones, and
+  says "Pitch not clear enough to say" for a syllable with under 60 ms of voice in either rather than
+  guessing. **It never names a shape heard in either line:** that had a cutoff, so two near-identical
+  lines got different names, and a level read against one short word's middle called a mid tone high.
+  It's still a guide: never a score and never a rating. Japanese and Norwegian have their own checks
+  (below).
 - **Pitch accent check** (28 November 2026, the owner, from a mock with each recommendation picked;
   `src/core/pitchAccent.ts`, `src/ui/AccentCheck.tsx`): under a Japanese card's pitch line, the word's
   kana reading (KanaReading, or a kana Entry) split into morae, small kana joining the one before, for
