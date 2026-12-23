@@ -15,6 +15,9 @@ const PERSONS: Partial<Record<Language, Readonly<Record<string, string>>>> = {
   nb: { jeg: 'I', du: 'you' },
 };
 
+/** What a language's word for who a verb is said by means in English ("il" is "he"), or undefined for a line that isn't a person. */
+export const englishPerson = (language: Language, person: string): string | undefined => PERSONS[language]?.[person];
+
 /** A person as a drill names it: "my (we)", "ja (I, a man)". Anything that isn't a person of the language ("plural", "gerund") stays as it is. */
 export function personLabel(language: Language | undefined, person: string): string {
   const english = language && PERSONS[language]?.[person];

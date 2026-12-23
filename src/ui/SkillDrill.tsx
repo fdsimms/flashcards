@@ -6,6 +6,8 @@ import {
   drawRound, drillAnswer, GROUP_TITLES, orderResults, orderWords, heardRight, isSlow, medianMs, questionKey, questionNote, questionText, suggestedRating, type DrillQuestion, type DrillStep, isFormStep, type ArticleStep, type ContrastStep, type FramesStep, type GrammarStep,
 } from '../tools/skills';
 import { AspectChip } from './AspectChip';
+import { tenseCue } from '../tools/tenseCue';
+import { TenseCueFace } from './TenseCueFace';
 import { loadParticle } from './speakerPref';
 import type { Particle } from '../reader/lessons';
 import { frameView, type FrameFiller, type FrameQuestion } from '../tools/frames';
@@ -366,10 +368,12 @@ export function SkillLessonPage({ skill, say, onAsk, romanShown }: { skill: Skil
   );
 }
 
-/** The chip naming the card's step. */
-function DrillChip({ drill }: { drill: Drill }) {
+/** The chip naming the card's step, or `label` for a question that names its own language and tense (tenseCue.ts). */
+function DrillChip({ drill, label }: { drill: Drill; label?: string }) {
   const c = useTheme();
-  return drill.step.group === 'grammar'
+  return label
+    ? <Tag text={label} color={c.accentInk} fill={c.accentFill} icon={GROUP_ICONS[drill.step.group]} />
+    : drill.step.group === 'grammar'
     ? <Tag text={drill.step.title} color={c.violetInk} fill={c.violetFill} icon={GROUP_ICONS.grammar} />
     : drill.step.group === 'verbs' || drill.step.group === 'nouns'
     ? <Tag text={`${drill.step.group === 'verbs' ? 'Verb' : 'Noun'} · ${drill.step.title}`} color={c.accentInk} fill={c.accentFill} icon={GROUP_ICONS[drill.step.group]} />
@@ -391,6 +395,7 @@ export function SkillDrillCard({ skill, revealed, say, autoSay, prepare, romanSh
   // The sentence the answer will draw with words to tap (FrameAnswer, TenseFace), asked for now. Which word fits asks in ContrastSentenceView.
   const frame = drill && question?.kind === 'frame' ? frameView(drill.language, question, endingOf(drill.language)) : undefined;
   const tense = question?.kind === 'tense' ? question : undefined;
+  const cue = drill && tense ? tenseCue(drill.language, tense) : undefined;
   useGlossAhead(drill?.language,
     frame ? `${frame.before}${frame.slot}${frame.after}` : tense?.sentence ? `${tense.sentence.before}${tense.answers[0]}${tense.sentence.after}` : '',
     frame?.english ?? tense?.sentence?.translation ?? '');
@@ -413,7 +418,7 @@ export function SkillDrillCard({ skill, revealed, say, autoSay, prepare, romanSh
     <Pressable accessible={false} disabled={skill.shown || skill.done || question.kind === 'order' || question.kind === 'contrast' || question.kind === 'tense' || question.kind === 'heard'} onPress={() => { haptic.select(); skill.show(); if (answer0 && speech) autoSay(answer0.everyday.text, speech); }} style={{ flex: 1 }}>
     <ScrollView ref={scroll} {...answerScroll.scrollProps} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: question.kind === 'order' ? space.l : space.xl, paddingTop: space.xxl + space.l, gap: question.kind === 'order' ? space.m : space.xl, flexGrow: 1, justifyContent: 'center', width: '100%', maxWidth: READABLE_WIDTH, alignSelf: 'center' }}>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'center', gap: space.s }}>
-        <DrillChip drill={drill} />
+        <DrillChip drill={drill} label={cue?.label} />
         {frame?.aspect && !(revealed && skill.done && !skill.single) ? <AspectChip aspect={frame.aspect} /> : null}
       </View>
       {revealed && skill.done && !skill.single ? (
@@ -439,8 +444,9 @@ export function SkillDrillCard({ skill, revealed, say, autoSay, prepare, romanSh
           {question.kind === 'contrast' ? <ContrastFace key={questionKey(question)} skill={skill} autoSay={autoSay} /> : null}
           {question.kind === 'contrast' ? null : question.kind === 'time' ? <ClockFace time={question.time} size={answer ? 120 : 180} /> : null}
           {question.kind === 'heard' ? <HeardFace skill={skill} say={say} /> : null}
-          {question.kind === 'contrast' || question.kind === 'heard' || question.kind === 'takes' ? null : <Text selectable accessibilityLanguage={LANGUAGES[drill.language].speech} maxFontSizeMultiplier={1.5} style={{ ...type.largeTitle, fontSize: question.kind === 'time' ? (question.use ? 28 : 34) : question.kind === 'date' || question.kind === 'frame' || question.kind === 'tense' || question.kind === 'order' ? 30 : 44, color: c.text, fontVariant: ['tabular-nums'], textAlign: 'center' }}>{questionText(question, drill.language)}</Text>}
-          {questionNote(question, drill.language) ? <Text style={{ ...type.reading, color: c.textBody, textAlign: 'center' }}>{questionNote(question, drill.language)}</Text> : null}
+          {question.kind === 'contrast' || question.kind === 'heard' || question.kind === 'takes' || cue ? null : <Text selectable accessibilityLanguage={LANGUAGES[drill.language].speech} maxFontSizeMultiplier={1.5} style={{ ...type.largeTitle, fontSize: question.kind === 'time' ? (question.use ? 28 : 34) : question.kind === 'date' || question.kind === 'frame' || question.kind === 'tense' || question.kind === 'order' ? 30 : 44, color: c.text, fontVariant: ['tabular-nums'], textAlign: 'center' }}>{questionText(question, drill.language)}</Text>}
+          {cue && tense ? <TenseCueFace cue={cue} language={drill.language} entry={tense.entry} meaning={tense.meaning} sentence={!!tense.sentence} /> : null}
+          {!cue && questionNote(question, drill.language) ? <Text style={{ ...type.reading, color: c.textBody, textAlign: 'center' }}>{questionNote(question, drill.language)}</Text> : null}
           {question.kind === 'tense' ? <TenseFace skill={skill} mark={answerScroll.mark} /> : null}
           {question.kind === 'takes' ? <TakesFace mark={answerScroll.mark} question={question} language={drill.language} shown={skill.shown} heard={skill.heard} say={say} /> : null}
           {answer && question.kind === 'frame' ? <FrameAnswer question={question} language={drill.language} heard={skill.heard} /> : null}

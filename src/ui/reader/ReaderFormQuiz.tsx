@@ -176,7 +176,7 @@ export function ReaderFormQuiz({ api, language, textId, line, word, before, afte
               placeholderTextColor={c.textTertiary}
               selectionColor={c.accent}
               keyboardAppearance={dark ? 'dark' : 'light'}
-              style={{ ...type.reading, flex: 1, color: c.text, paddingVertical: space.s, textDecorationLine: checked && !right ? 'line-through' : 'none', textDecorationColor: c.danger }}
+              style={{ ...type.reading, flex: 1, color: c.text, paddingVertical: space.s }}
             />
             {checked ? <Icon name={right ? 'checkmark' : 'xmark'} size={18} color={tint} weight="bold" /> : null}
           </View>
