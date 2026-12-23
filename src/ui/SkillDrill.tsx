@@ -340,10 +340,14 @@ export function SkillLessonPage({ skill, say, onAsk, romanShown }: { skill: Skil
 }
 
 /** The card's face: the step's chip, then the question and its answer, or once done, how it went. */
-export function SkillDrillCard({ skill, revealed, say, romanShown }: { skill: SkillDrillState; revealed: boolean; say: (text: string, speech: string) => void; /** Settings, Show romanization and translation. */ romanShown: boolean }) {
+export function SkillDrillCard({ skill, revealed, say, prepare, romanShown }: { skill: SkillDrillState; revealed: boolean; say: (text: string, speech: string) => void; /** Readies what `say` will be asked for. */ prepare: (text: string, speech: string) => void; /** Settings, Show romanization and translation. */ romanShown: boolean }) {
   const c = useTheme();
   const { drill, question } = skill;
   const scroll = useRef<ScrollViewInstance>(null);
+  // The answer Show answer will say, asked for as the question comes up. A step with its own sentences says something else.
+  const upcoming = drill && question && question.kind !== 'contrast' && question.kind !== 'order' && question.kind !== 'tense' ? drillAnswer(question, drill.language, endingOf(drill.language))?.everyday.text : undefined;
+  const upcomingSpeech = drill ? LANGUAGES[drill.language].speech : undefined;
+  useEffect(() => { if (upcoming && upcomingSpeech) prepare(upcoming, upcomingSpeech); }, [upcoming, upcomingSpeech, prepare]);
   if (!drill || !question) return null;
   const answer = skill.shown ? drillAnswer(question, drill.language, endingOf(drill.language)) : undefined;
   const right = skill.results.filter(Boolean).length;
@@ -374,7 +378,7 @@ export function SkillDrillCard({ skill, revealed, say, romanShown }: { skill: Sk
             {'\n'}Tap the rating that fits.
           </Text>
           {drill.step.group === 'grammar' ? <AskedSentences skill={skill} /> : null}
-          {drill.step.group === 'grammar' ? <TextButton label="See the lesson" onPress={skill.openLesson} /> : null}
+          {drill.step.group === 'grammar' || drill.step.group === 'frames' ? <TextButton label="See the lesson" onPress={skill.openLesson} /> : null}
           {skill.missed.map((q) => <MissedSentence key={questionKey(q)} question={q} />)}
           {skill.asked.filter((a) => a.typed?.verdict === 'wrong').map((a) => <MissedForm key={questionKey(a.question)} question={a.question} given={a.typed!.given} />)}
         </Reveal>
@@ -389,8 +393,11 @@ export function SkillDrillCard({ skill, revealed, say, romanShown }: { skill: Sk
           {question.kind === 'contrast' || question.kind === 'heard' || question.kind === 'takes' ? null : <Text selectable accessibilityLanguage={LANGUAGES[drill.language].speech} maxFontSizeMultiplier={1.5} style={{ ...type.largeTitle, fontSize: question.kind === 'time' ? (question.use ? 28 : 34) : question.kind === 'date' || question.kind === 'frame' || question.kind === 'tense' || question.kind === 'order' ? 30 : 44, color: c.text, fontVariant: ['tabular-nums'], textAlign: 'center' }}>{questionText(question, drill.language)}</Text>}
           {questionNote(question, drill.language) ? <Text style={{ ...type.reading, color: c.textBody, textAlign: 'center' }}>{questionNote(question, drill.language)}</Text> : null}
           {question.kind === 'tense' ? <TenseFace skill={skill} /> : null}
-          {question.kind === 'takes' ? <TakesFace question={question} language={drill.language} shown={skill.shown} heard={skill.heard} /> : null}
+          {question.kind === 'takes' ? <TakesFace question={question} language={drill.language} shown={skill.shown} heard={skill.heard} say={say} /> : null}
           {answer && question.kind === 'frame' ? <FrameAnswer question={question} language={drill.language} heard={skill.heard} /> : null}
+          {answer && question.kind === 'frame' && speech ? <RoundPlay label="Play the answer" onPress={() => say(answer.everyday.text, speech)} /> : null}
+          {/* A frame's lesson again, once its sentence is shown: before that, the pattern would give the answer away. */}
+          {answer && question.kind === 'frame' ? <TextButton label="See the lesson" onPress={() => { haptic.select(); skill.openLesson(); }} style={{ alignSelf: 'center' }} /> : null}
           {question.kind === 'order' ? <OrderNames skill={skill} say={say} scroll={scroll} /> : null}
           {answer && question.kind !== 'contrast' && question.kind !== 'frame' && question.kind !== 'tense' && question.kind !== 'order' && question.kind !== 'takes' ? (
             <View style={{ alignSelf: 'stretch', gap: space.l }}>
@@ -401,7 +408,8 @@ export function SkillDrillCard({ skill, revealed, say, romanShown }: { skill: Sk
                   <Text accessibilityLanguage={LANGUAGES[drill.language].speech} style={{ ...type.subhead, color: c.textSecondary, textAlign: 'center' }}>{`Heard: ${skill.heard.text || 'nothing'}`}</Text>
                 </View>
               ) : null}
-              <ToolLanguage.Provider value={drill.language}><AnswerContent centered answer={answer} onPlay={() => undefined} /></ToolLanguage.Provider>
+              <ToolLanguage.Provider value={drill.language}><AnswerContent centered answer={answer} onPlay={(p) => { if (speech) say(p.text, speech); }} /></ToolLanguage.Provider>
+              {speech ? <RoundPlay label="Play the answer" onPress={() => say(answer.everyday.text, speech)} /> : null}
             </View>
           ) : null}
           </RomanizationProvider>
@@ -413,7 +421,7 @@ export function SkillDrillCard({ skill, revealed, say, romanShown }: { skill: Sk
 }
 
 /** A takes card: the word and a sentence in English to say in the language, then the sentence, with what the word takes marked and named. */
-function TakesFace({ question, language, shown, heard }: { question: DrillQuestion & { kind: 'takes' }; language: Language; shown: boolean; heard?: { text: string; right: boolean } }) {
+function TakesFace({ question, language, shown, heard, say }: { question: DrillQuestion & { kind: 'takes' }; language: Language; shown: boolean; heard?: { text: string; right: boolean }; say: (text: string, speech: string) => void }) {
   const c = useTheme();
   const speech = LANGUAGES[language].speech;
   return (
@@ -434,9 +442,20 @@ function TakesFace({ question, language, shown, heard }: { question: DrillQuesti
             {takesSegments(question.html).map((s, i) => <Text key={i} style={s.marked ? { color: c.accentInk } : undefined}>{s.text}</Text>)}
           </Text>
           <Tag text={`Takes ${question.takes}`} color={c.accentInk} fill={c.accentFill} />
+          {speech ? <RoundPlay label="Play the answer" onPress={() => say(takesSegments(question.html).map((s) => s.text).join(''), speech)} /> : null}
         </View>
       ) : null}
     </View>
+  );
+}
+
+/** The round speaker button under a drill's answer and beside a lesson's sentence. */
+function RoundPlay({ label, onPress }: { label: string; onPress: () => void }) {
+  const c = useTheme();
+  return (
+    <Tappable onPress={() => { haptic.select(); onPress(); }} accessibilityRole="button" accessibilityLabel={label} scaleTo={0.95} style={{ alignSelf: 'center', width: 44, height: 44, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: c.accentFill }}>
+      <Icon name="speaker.wave.2.fill" size={16} color={c.accentInk} />
+    </Tappable>
   );
 }
 
@@ -516,9 +535,7 @@ function LessonExamples({ skill, say }: { skill: SkillDrillState; say: (text: st
         const shown = translated.includes(i);
         return (
           <View key={i} style={{ flexDirection: 'row', alignItems: 'center', gap: space.m }}>
-            <Tappable onPress={() => { haptic.select(); say(view.text, speech); }} accessibilityRole="button" accessibilityLabel={`Play ${view.text}`} scaleTo={0.95} style={{ width: 44, height: 44, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: c.accentFill }}>
-              <Icon name="speaker.wave.2.fill" size={16} color={c.accentInk} />
-            </Tappable>
+            <RoundPlay label={`Play ${view.text}`} onPress={() => say(view.text, speech)} />
             <View style={{ flex: 1, gap: 2 }}>
               <FrameLine view={view} language={drill.language} size="headline" />
               {view.roman && romanShown ? <Text selectable style={{ ...type.footnote, color: c.textSecondary }}>{`${view.roman.before}${view.roman.slot}${view.roman.after}`}</Text> : null}

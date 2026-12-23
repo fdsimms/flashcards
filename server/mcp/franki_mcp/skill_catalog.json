@@ -94,6 +94,7 @@
   "tense-ru-imperative",
   "tense-el-present",
   "tense-el-past",
+  "tense-el-imperfect",
   "tense-el-future",
   "tense-el-subjunctive",
   "tense-el-perfect",
@@ -475,6 +476,9 @@
   "frames-el-favorite",
   "frames-el-want-to",
   "frames-el-will-do",
+  "frames-el-was-doing",
+  "frames-el-used-to",
+  "frames-el-he-used-to",
   "frames-el-i-did",
   "frames-el-i-have",
   "frames-el-i-had",
@@ -589,6 +593,7 @@
   "grammar-el.past",
   "grammar-el.tha",
   "grammar-el.na",
+  "grammar-el.imperfect",
   "grammar-el.perfect",
   "grammar-el.pluperfect"
  ],
@@ -1395,11 +1400,10 @@
       {
        "fields": {
         "Entry": "ยี่",
-        "Meaning": "two",
+        "Meaning": "two (only in twenty)",
         "Language": "thai",
         "PartOfSpeech": "numeral",
         "GenerateReverse": "y",
-        "Sense": "only in twenty, not on its own",
         "Context": "ผมอายุ<b>ยี่</b>สิบปีครับ",
         "ContextTranslation": "I'm twenty years old.",
         "ContextRomanized": "phǒm aa-yú yîi-sìp bpii khráp",
@@ -1413,11 +1417,10 @@
       {
        "fields": {
         "Entry": "เอ็ด",
-        "Meaning": "one",
+        "Meaning": "one (only after tens)",
         "Language": "thai",
         "PartOfSpeech": "numeral",
         "GenerateReverse": "y",
-        "Sense": "only after tens, as in eleven",
         "Context": "ผมอายุยี่สิบ<b>เอ็ด</b>ปีครับ",
         "ContextTranslation": "I'm twenty-one years old.",
         "ContextRomanized": "phǒm aa-yú yîi-sìp-èt bpii khráp",
@@ -1845,11 +1848,10 @@
       {
        "fields": {
         "Entry": "ยี่",
-        "Meaning": "two",
+        "Meaning": "two (only in twenty)",
         "Language": "thai",
         "PartOfSpeech": "numeral",
         "GenerateReverse": "y",
-        "Sense": "only in twenty, not on its own",
         "Context": "ผมอายุ<b>ยี่</b>สิบปีครับ",
         "ContextTranslation": "I'm twenty years old.",
         "ContextRomanized": "phǒm aa-yú yîi-sìp bpii khráp",
@@ -1863,11 +1865,10 @@
       {
        "fields": {
         "Entry": "เอ็ด",
-        "Meaning": "one",
+        "Meaning": "one (only after tens)",
         "Language": "thai",
         "PartOfSpeech": "numeral",
         "GenerateReverse": "y",
-        "Sense": "only after tens, as in eleven",
         "Context": "ผมอายุยี่สิบ<b>เอ็ด</b>ปีครับ",
         "ContextTranslation": "I'm twenty-one years old.",
         "ContextRomanized": "phǒm aa-yú yîi-sìp-èt bpii khráp",
@@ -14525,14 +14526,13 @@
       {
        "fields": {
         "Entry": "παρά",
-        "Meaning": "to; before",
+        "Meaning": "to; before (telling time)",
         "Language": "greek",
         "PartOfSpeech": "preposition",
         "GenerateReverse": "y",
         "Context": "Το τρένο φεύγει στις τρεις <b>παρά</b> πέντε.",
         "ContextTranslation": "The train leaves at five to three.",
         "Register": "neutral",
-        "Sense": "only in telling time, not in general",
         "Notes": "Used with the hour: τρεις παρά πέντε is 2:55."
        },
        "tags": [
@@ -17210,11 +17210,21 @@
        "suspended": true
       },
       {
-       "front": "<div><b>Greek · Tenses: Past</b></div><div>Say three verbs from your deck in the past, each with a different person, then check them.</div>",
+       "front": "<div><b>Greek · Tenses: Simple past</b></div><div>Say three verbs from your deck in the simple past, each with a different person, then check them.</div>",
        "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
        "tags": [
         "skill",
         "skill::drill::tense-el-past",
+        "skill::lang::el"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Greek · Tenses: Imperfect</b></div><div>Say three verbs from your deck in the imperfect, each with a different person, then check them.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::tense-el-imperfect",
         "skill::lang::el"
        ],
        "suspended": true
@@ -20074,14 +20084,13 @@
       {
        "fields": {
         "Entry": "over",
-        "Meaning": "past",
+        "Meaning": "past (telling time)",
         "Language": "norwegian",
         "PartOfSpeech": "preposition",
         "GenerateReverse": "y",
         "Context": "Klokka er fem <b>over</b> tolv.",
         "ContextTranslation": "It's five past twelve.",
         "Register": "neutral",
-        "Sense": "in telling time, not moving past",
         "Notes": "Used for minutes after the hour, e.g. kvart over to."
        },
        "tags": [
@@ -20091,14 +20100,13 @@
       {
        "fields": {
         "Entry": "på",
-        "Meaning": "to",
+        "Meaning": "to (telling time)",
         "Language": "norwegian",
         "PartOfSpeech": "preposition",
         "GenerateReverse": "y",
         "Context": "Klokka er ti <b>på</b> tre.",
         "ContextTranslation": "It's ten to three.",
         "Register": "neutral",
-        "Sense": "in telling time, not on top of",
         "Notes": "Used for minutes before the hour, e.g. kvart på tre."
        },
        "tags": [
@@ -23001,11 +23009,10 @@
       {
        "fields": {
         "Entry": "kwadrans",
-        "Meaning": "quarter",
+        "Meaning": "quarter (of an hour)",
         "Language": "polish",
         "PartOfSpeech": "noun",
         "GenerateReverse": "y",
-        "Sense": "a quarter of an hour, not other quarters",
         "Context": "Spacer do domu zajmuje mi <b>kwadrans</b>.",
         "ContextTranslation": "The walk home takes me a quarter of an hour.",
         "Register": "neutral",
@@ -23027,7 +23034,6 @@
         "Context": "Lekcja zaczyna się <b>o</b> dziewiątej.",
         "ContextTranslation": "The class starts at nine o'clock.",
         "Register": "neutral",
-        "Sense": "at a time, not about",
         "Notes": "With a time it takes the locative: o szóstej, o wpół do trzeciej. A time counted with za takes no o: za kwadrans trzecia."
        },
        "tags": [
@@ -23087,11 +23093,10 @@
       {
        "fields": {
         "Entry": "drugi",
-        "Meaning": "second",
+        "Meaning": "second (ordinal)",
         "Language": "polish",
         "PartOfSpeech": "numeral",
         "GenerateReverse": "y",
-        "Sense": "the ordinal, not the unit of time",
         "Context": "To jest mój <b>drugi</b> dzień w pracy.",
         "ContextTranslation": "This is my second day at work.",
         "Register": "neutral",
@@ -24643,11 +24648,10 @@
       {
        "fields": {
         "Entry": "drugi",
-        "Meaning": "second",
+        "Meaning": "second (ordinal)",
         "Language": "polish",
         "PartOfSpeech": "numeral",
         "GenerateReverse": "y",
-        "Sense": "the ordinal, not the unit of time",
         "Context": "To jest mój <b>drugi</b> dzień w pracy.",
         "ContextTranslation": "This is my second day at work.",
         "Register": "neutral",
@@ -27434,14 +27438,13 @@
       {
        "fields": {
         "Entry": "в",
-        "Meaning": "at (a time); in",
+        "Meaning": "at (a time)",
         "Language": "russian",
         "PartOfSpeech": "preposition",
         "GenerateReverse": "y",
         "Context": "Занятие начинается <b>в</b> девять часов.",
         "ContextTranslation": "The class starts at nine o'clock.",
         "Register": "neutral",
-        "Sense": "at a time, not inside",
         "Notes": "With a time it means at: в шесть часов. Half past takes the prepositional: в половине седьмого."
        },
        "tags": [

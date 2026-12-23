@@ -1,7 +1,9 @@
-import { isOmnilanguage, speechLangFor } from './cards';
+import { cuesAspect, isOmnilanguage, speechLangFor } from './cards';
 import { inheritedSetting } from './deckTree';
 import type { Card, DeckSettings, Note } from './types';
-import { ASPECT_LANGUAGES, aspectOfTags, type Aspect } from './aspectTags';
+import { ASPECT_LANGUAGES, aspectOfTags, otherAspect, type Aspect } from './aspectTags';
+import { htmlToText } from './html';
+import { compareTypedAnswer } from './typedCompare';
 
 /**
  * The aspect check on a Russian or Polish verb's front: "Imperfective or perfective?", answered
@@ -51,4 +53,21 @@ export function aspectVerdict(aspect: Aspect, pick: Aspect): { right: boolean; t
   const right = pick === aspect;
   const name = aspect[0].toUpperCase() + aspect.slice(1);
   return { right, text: right ? `${name}: correct` : `It's ${aspect}` };
+}
+
+/**
+ * The line shown when a reverse card's typed or spoken answer is the verb's aspect partner: the
+ * right verb in the other aspect. Undefined otherwise, and on a card whose front named no aspect.
+ * `answers` are what the card accepts (`typeItAnswers`): an answer that matches one is never this,
+ * which keeps a pair told apart only by its stress mark from being called the partner. It changes
+ * no rating: the miss is still outlined as any wrong word is.
+ */
+export function partnerAspectLine(note: Note, card: Pick<Card, 'kind'>, answers: readonly string[], typed: string): { aspect: Aspect; text: string } | undefined {
+  const asked = card.kind === 'reverse' ? cuesAspect(note) : undefined;
+  const partner = htmlToText(note.fields.AspectPartner ?? '').trim();
+  if (!asked || !partner || !typed.trim()) return undefined;
+  const lang = speechLangFor(note);
+  if (compareTypedAnswer(answers, typed, lang).sameLetters || !compareTypedAnswer([partner], typed, lang).sameLetters) return undefined;
+  const aspect = otherAspect(asked);
+  return { aspect, text: `That's the ${aspect}. This card asks for the ${asked}.` };
 }

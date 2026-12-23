@@ -11,7 +11,10 @@ import { LanguagePill, type CardLanguage } from './LanguagePill';
 import { hairline, lift, radius, smooth, space, type, useTheme } from './theme';
 
 /** The card itself: a raised sheet that fills the space between the header and the buttons. */
-export function CardSurface({ children, color, language, top = space.xxl }: {
+/** The width of a card's colored edge (`CardSurface`'s `edge`). */
+const EDGE = 4;
+
+export function CardSurface({ children, color, language, edge, top = space.xxl }: {
   children: React.ReactNode;
   /** The gap above the card (under a progress bar, say). */
   top?: number;
@@ -19,6 +22,8 @@ export function CardSurface({ children, color, language, top = space.xxl }: {
   color?: string;
   /** The language a card in a mixed deck belongs to: a wash of its deck's tint behind the card's content, and its name at the top. */
   language?: CardLanguage;
+  /** A colored outline around the card (a verb's aspect). Drawn over the content, so nothing moves with it. */
+  edge?: string;
 }) {
   const c = useTheme();
   return (
@@ -33,6 +38,7 @@ export function CardSurface({ children, color, language, top = space.xxl }: {
         {language ? <View pointerEvents="none" style={[FILL, { backgroundColor: language.wash }]} /> : null}
         {children}
         {language ? <LanguagePill language={language} /> : null}
+        {edge ? <View pointerEvents="none" style={[FILL, { borderWidth: EDGE, borderColor: edge, borderRadius: radius.xl, ...smooth }]} /> : null}
       </View>
     </View>
   );
@@ -89,7 +95,7 @@ const ARRIVE_MS = 160;
  * the finger even while the screen is busy rendering the next card; only the decision to answer
  * and the haptic hop back to JS.
  */
-export function SwipeCard({ enabled, cardKey, shown, motion, onRate, language, words, offstage = false, children }: {
+export function SwipeCard({ enabled, cardKey, shown, motion, onRate, language, words, edge, offstage = false, children }: {
   enabled: boolean;
   /**
    * Laid out out of sight, taking no space, taps or VoiceOver: Review's card ahead, loading while a
@@ -98,6 +104,8 @@ export function SwipeCard({ enabled, cardKey, shown, motion, onRate, language, w
   offstage?: boolean;
   /** What the tint says at each edge: Review's answers by default; Practice's Missed it and Got it. */
   words?: { right: string; left: string };
+  /** `CardSurface`'s colored outline. */
+  edge?: string;
   /** Present when the deck mixes languages (`studiedSubdecks`). */
   language?: CardLanguage;
   /** Names the card on screen and how many answers there are: a swipe that lands after this changed (an answer button, an undo) is dropped. */
@@ -198,7 +206,7 @@ export function SwipeCard({ enabled, cardKey, shown, motion, onRate, language, w
     >
       <GestureDetector gesture={pan}>
         <Animated.View style={[{ flex: 1 }, cardStyle]}>
-          <CardSurface language={language}>
+          <CardSurface language={language} edge={edge}>
             {children}
             <Animated.View pointerEvents="none" style={[fill, { backgroundColor: c.good }, rightTint]} />
             <Animated.View pointerEvents="none" style={[fill, { backgroundColor: c.again }, leftTint]} />

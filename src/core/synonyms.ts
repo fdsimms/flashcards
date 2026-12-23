@@ -22,12 +22,21 @@ const MAX_NAMED = 3;
 
 /**
  * A Meaning as the set of meanings it lists: markup stripped, lower case, split on ";", "," and
- * line breaks, each one trimmed with its spaces collapsed.
+ * line breaks, each one trimmed with its spaces collapsed. A bracket that narrows a gloss ("to
+ * spend (time)") is left out, so it still matches the plain "to spend"; a part that is only a
+ * bracket is kept as written.
  */
 export function meaningSet(meaning: string): Set<string> {
-  const parts = htmlToText(meaning).toLocaleLowerCase().split(/[;,\n]/).map((p) => p.replace(/\s+/g, ' ').trim()).filter(Boolean);
-  return new Set(parts);
+  const text = htmlToText(meaning).toLocaleLowerCase();
+  const split = (s: string) => s.split(/[;,\n]/).map((p) => p.replace(/\s+/g, ' ').trim()).filter(Boolean);
+  const bare = split(text.replace(BRACKETS, ''));
+  return new Set(bare.length ? bare : split(text));
 }
+
+const BRACKETS = /\s*\([^()]*\)/g;
+
+/** The brackets of a Meaning, as written, to tell "to spend (money)" from a plain "to spend". */
+const bracketsOf = (note: Note): string => (htmlToText(note.fields.Meaning ?? '').toLocaleLowerCase().match(BRACKETS) ?? []).map((b) => b.trim()).join(' ');
 
 const isSubset = (a: Set<string>, b: Set<string>) => [...a].every((x) => b.has(x));
 
@@ -88,8 +97,9 @@ function tagsOf(note: Note): string[] {
  * they rule every other one out; otherwise the synonyms' words ("Not: aguardar"), which names
  * words that aren't the answer and so gives nothing away (a synonym that contains the answer, or
  * is contained in it, is left out, as it would). Undefined with no synonyms to name, and when the
- * note has a Sense: the card already shows it under the meaning, so a second line that says which
- * word is wanted only repeats it, and naming the other word hands the learner a candidate to rule out.
+ * note has a Sense, or a bracket in its Meaning that no synonym has: the card already says which
+ * word is wanted, so a second line only repeats it, and naming the other word hands the learner a
+ * candidate to rule out.
  * A synonym in the other aspect of a verb whose front names its aspect is ruled out already, so it
  * isn't counted: naming it (столкнуться for сталкиваться) would all but spell the answer.
  */
@@ -98,6 +108,8 @@ export function wantedLine(note: Note, all: readonly Note[] | undefined): string
   const synonyms = aspect ? all?.filter((s) => aspectOfTags(s.tags) !== otherAspect(aspect)) : all;
   if (!synonyms?.length) return undefined;
   if (htmlToText(note.fields.Sense ?? '').trim()) return undefined;
+  const bracket = bracketsOf(note);
+  if (bracket && synonyms.every((s) => bracketsOf(s) !== bracket)) return undefined;
   const own = tagsOf(note);
   const lower = (tags: string[]) => new Set(tags.map((t) => t.toLocaleLowerCase()));
   const ownSet = lower(own);

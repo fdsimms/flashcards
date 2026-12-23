@@ -10,6 +10,10 @@ import type { FramePattern } from '../frames';
 export const GREEK_FRAMES: Readonly<Record<string, FramePattern>> = {
   // The aorist: one finished action.
   'i-did': { text: '_', roman: '_', form: 'past · εγώ', point: 'el.past' },
+  // The imperfect: going on, or a habit. Every verb has one, from its present stem.
+  'was-doing': { text: '_', roman: '_', form: 'imperfect · εγώ', point: 'el.imperfect' },
+  'used-to': { text: '_', roman: '_', form: 'imperfect · εγώ', point: 'el.imperfect' },
+  'he-used-to': { text: '_', roman: '_', form: 'imperfect · αυτός', point: 'el.imperfect' },
   'will-do': { text: '_', roman: '_', form: 'future · εγώ', point: 'el.tha' },
   // The perfect and pluperfect come whole from the note, with their έχω and είχα.
   'i-have': { text: '_', roman: '_', form: 'perfect · εγώ', point: 'el.perfect' },

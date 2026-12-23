@@ -4,7 +4,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Animated, StyleSheet, View, type ViewInstance } from 'react-native';
 import { WebView } from 'react-native-webview';
 import { failureText } from '../core/failure';
-import { pageFont } from '../core/cardFonts';
+import { pageFonts } from '../core/cardFonts';
 import { pageUsesMathJax } from '../core/mathjax';
 import { playSoundScript, replayScript, soundTapped, START_AUTOPLAY } from '../core/template';
 import { installCardFont } from '../media/cardFonts';
@@ -199,8 +199,7 @@ export function CardWebView({ html, hidden = false, onShown, onMessage, onTap, o
         if (cancelled) return; // replaced meanwhile: don't write a page nothing will delete
       }
       // A side set in one of the bundled fonts loads its files from the documents folder; without them it shows in the system font.
-      const font = pageFont(html);
-      if (font) {
+      for (const font of pageFonts(html)) {
         await installCardFont(font).catch((e) => console.warn('Card font not installed', e));
         if (cancelled) return;
       }
