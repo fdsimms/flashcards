@@ -452,6 +452,12 @@ export interface FramePattern {
    * isn't `text`. Set in the app's own patterns only.
    */
   names?: readonly { text: string; roman?: string; english?: string }[];
+  /**
+   * Only a common noun fits, not a country or a city (`en::name`), where the English takes one and this language's
+   * sentence doesn't: Polish "Idę do _" is going on foot, and Spanish "El _ es mi favorito" has an article a name goes
+   * without. Set in the app's own patterns only.
+   */
+  commonNouns?: true;
   /** Words this pattern does not take though their kind fits (a Japanese motion verb in ている means it has arrived, not that it is under way), by the word as written. Set in the app's own patterns only. */
   skip?: readonly string[];
   /**
@@ -598,9 +604,10 @@ const HELPER_FORMS: readonly string[] = [PERFECT_FORM, 'progressive · gerund'];
  */
 export const reflexiveVerb = (text: string): boolean => /^(?:se |s'|sich )|^\S*[aeií]rse(?: |$)/.test(text);
 
-/** The words of `fillers` that fit a slot taking `slot`: of its kind, with the form it asks for (or the classifier it counts with), not one the pattern skips, not a reflexive verb after a helper verb, not a verb that takes an object where the pattern has no sentence for one, and with a gender the pattern has a sentence for when its words agree. A noun also needs its `en::` tag, and to read as English there (`slotEnglish`). A pattern with `names` takes those and none of `fillers`, so a caller asking which of the words given fit skips it. */
-export const fillersFor = (fillers: readonly FrameFiller[], saying: Pick<FrameSaying, 'slot' | 'form' | 'english' | 'inflect'> & Partial<Pick<FrameSaying, 'verb'>> & { pattern: Pick<FramePattern, 'skip' | 'genders' | 'aspect' | 'counted' | 'withObject' | 'names'> }): FrameFiller[] =>
+/** The words of `fillers` that fit a slot taking `slot`: of its kind, with the form it asks for (or the classifier it counts with), not one the pattern skips, not a name where it takes none, not a reflexive verb after a helper verb, not a verb that takes an object where the pattern has no sentence for one, and with a gender the pattern has a sentence for when its words agree. A noun also needs its `en::` tag, and to read as English there (`slotEnglish`). A pattern with `names` takes those and none of `fillers`, so a caller asking which of the words given fit skips it. */
+export const fillersFor = (fillers: readonly FrameFiller[], saying: Pick<FrameSaying, 'slot' | 'form' | 'english' | 'inflect'> & Partial<Pick<FrameSaying, 'verb'>> & { pattern: Pick<FramePattern, 'skip' | 'genders' | 'aspect' | 'counted' | 'withObject' | 'names' | 'commonNouns'> }): FrameFiller[] =>
   saying.pattern.names?.map((n): FrameFiller => ({ id: `name:${n.text}`, text: n.text, ...(n.roman ? { roman: n.roman } : {}), meaning: n.english ?? n.text, categories: ['person'], noun: 'name' })) ?? fillers.filter((f) => f.categories.some((c) => saying.slot.includes(c)) && sayableInEnglish(f, saying) && (!saying.form || !!f.forms?.[saying.form]) && !saying.pattern.skip?.includes(f.text)
+    && !(saying.pattern.commonNouns && f.noun === 'name')
     && !(f.transitive && saying.verb && !saying.pattern.withObject)
     && (!saying.pattern.counted || !!f.classifier)
     && (!saying.pattern.aspect || f.aspect === saying.pattern.aspect)

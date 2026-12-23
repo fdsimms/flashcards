@@ -36,7 +36,7 @@ export const SPANISH_FRAMES: Readonly<Record<string, FramePattern>> = {
   'i-have': { text: 'He _', form: 'perfect · participle', point: 'es.present_perfect' },
   'i-had': { text: 'Había _', form: 'perfect · participle', point: 'es.pluperfect' },
   'i-am-doing': { text: 'Estoy _', form: 'progressive · gerund', point: 'es.progressive' },
-  'favorite': { text: 'El _ es mi favorito', lesson: '**Favorito** and the article agree with the word: **El café es mi favorito**, **La sopa es mi favorita**. The pattern picks **el** or **la** for the word you are practicing.', genders: { m: { text: 'El _ es mi favorito' }, f: { text: 'La _ es mi favorita' } } },
+  'favorite': { text: 'El _ es mi favorito', commonNouns: true, lesson: '**Favorito** and the article agree with the word: **El café es mi favorito**, **La sopa es mi favorita**. The pattern picks **el** or **la** for the word you are practicing.', genders: { m: { text: 'El _ es mi favorito' }, f: { text: 'La _ es mi favorita' } } },
 };
 
 export const FRENCH_FRAMES: Readonly<Record<string, FramePattern>> = {
@@ -55,7 +55,7 @@ export const FRENCH_FRAMES: Readonly<Record<string, FramePattern>> = {
   'he-will': { text: 'Il _', form: 'future · il', point: 'fr.future', withObject: { text: 'Il le _' } },
   'he-would-do': { text: 'Il _', form: 'conditional · il', point: 'fr.conditional', withObject: { text: 'Il le _' } },
   'want-him-to': { text: "Je veux qu'il _", form: 'subjunctive · il', point: 'fr.subjunctive', withObject: { text: "Je veux qu'il le _" } },
-  'favorite': { text: 'Le _ est mon préféré', lesson: '**Mon** and **préféré** agree with the word: **Le café est mon préféré**, **La soupe est ma préférée**. The pattern picks **le** or **la** for the word you are practicing.', genders: { m: { text: 'Le _ est mon préféré' }, f: { text: 'La _ est ma préférée' } } },
+  'favorite': { text: 'Le _ est mon préféré', commonNouns: true, lesson: '**Mon** and **préféré** agree with the word: **Le café est mon préféré**, **La soupe est ma préférée**. The pattern picks **le** or **la** for the word you are practicing.', genders: { m: { text: 'Le _ est mon préféré' }, f: { text: 'La _ est ma préférée' } } },
 };
 
 // The verb ends the clause, as in Ich kann morgen kommen.
@@ -73,7 +73,7 @@ export const GERMAN_FRAMES: Readonly<Record<string, FramePattern>> = {
   // The first clause is fixed; what is practiced is the verb going to the end after weil, the modal last of all.
   'because-must': { text: 'Ich bleibe, weil ich _ muss', point: 'de.subordinate', withObject: { text: 'Ich bleibe, weil ich es _ muss' } },
   // Favorit is masculine whatever the word, so only the article changes.
-  'favorite': { text: 'Der _ ist mein Favorit', lesson: '**Der**, **Die** and **Das** match the word\'s gender: **Der Kaffee ist mein Favorit**, **Die Suppe ist mein Favorit**, **Das Brot ist mein Favorit**. **Mein Favorit** stays the same.', genders: { m: { text: 'Der _ ist mein Favorit' }, f: { text: 'Die _ ist mein Favorit' }, n: { text: 'Das _ ist mein Favorit' } } },
+  'favorite': { text: 'Der _ ist mein Favorit', commonNouns: true, lesson: '**Der**, **Die** and **Das** match the word\'s gender: **Der Kaffee ist mein Favorit**, **Die Suppe ist mein Favorit**, **Das Brot ist mein Favorit**. **Mein Favorit** stays the same.', genders: { m: { text: 'Der _ ist mein Favorit' }, f: { text: 'Die _ ist mein Favorit' }, n: { text: 'Das _ ist mein Favorit' } } },
 };
 
 // "You should" is left out: Polish says it with a form that changes for the listener's gender.
@@ -131,7 +131,7 @@ export const POLISH_FRAMES: Readonly<Record<string, FramePattern>> = {
   // Dwa takes the plural that 2 to 4 take (dwa jabłka); a feminine noun takes dwie.
   'two-of': { text: 'Poproszę dwa _', form: 'nominative · plural', point: 'pl.numbers', genders: { m: { text: 'Poproszę dwa _' }, f: { text: 'Poproszę dwie _' }, n: { text: 'Poproszę dwa _' } } },
   'this-is': { text: 'To są _', english: 'These are {}.', inflect: 'plural', form: 'nominative · plural', point: 'pl.plural' },
-  'go-to': { text: 'Idę do _', english: "I'm going to the {}.", form: 'genitive · singular', point: 'pl.motion' },
+  'go-to': { text: 'Idę do _', commonNouns: true, english: "I'm going to the {}.", form: 'genitive · singular', point: 'pl.motion' },
   'think-its': { text: 'Myślę, że to _', point: 'pl.that' },
   'take-this': { text: 'Wezmę ten _', form: 'accusative · singular', point: 'pl.demonstratives', genders: { m: { text: 'Wezmę ten _' }, f: { text: 'Wezmę tę _' }, n: { text: 'Wezmę to _' } } },
   // A command not to do something takes the imperfective: nie mów, nie czekaj.
@@ -152,7 +152,7 @@ export const POLISH_FRAMES: Readonly<Record<string, FramePattern>> = {
   'do-you-have': { text: 'Czy macie _?', lesson: '**Mieć** takes the accusative: **Czy macie herbatę?** (**herbata** becomes **herbatę**).', form: 'accusative · singular' },
   // "Last week" said on its own, as English does: zeszły agrees with the word.
   'last': { text: 'Zeszły _', lesson: '**Zeszły** means "last" and matches the word\'s gender: **zeszły tydzień**, **zeszła środa**, **zeszłe lato**.', genders: { m: { text: 'Zeszły _' }, f: { text: 'Zeszła _' }, n: { text: 'Zeszłe _' } } },
-  'get-to': { text: 'Jak dojść do _?', lesson: '**Do** takes the genitive: **Jak dojść do dworca?** (**dworzec** becomes **dworca**).', form: 'genitive · singular' },
+  'get-to': { text: 'Jak dojść do _?', commonNouns: true, lesson: '**Do** takes the genitive: **Jak dojść do dworca?** (**dworzec** becomes **dworca**).', form: 'genitive · singular' },
   'work-at': { text: 'Pracuję w _', lesson: '**W** takes the locative here: **Pracuję w szkole** (**szkoła** becomes **szkole**).', form: 'locative · singular' },
   // Na with the accusative is going out for something: na kawę, na pizzę.
   'shall-we': { text: 'Może pójdziemy na _?', lesson: '**Na** takes the accusative when you go somewhere for something: **Może pójdziemy na kawę?** (**kawa** becomes **kawę**).', english: 'Shall we go for {}?', slot: ['food'], verb: false, form: 'accusative · singular' },

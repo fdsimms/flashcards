@@ -37,6 +37,9 @@ const article = (phrase: string): string => (/^(?:hour|honest|honou?r)|^(?!uni|u
 /** A verb that says something about the slot in the singular ("Where is the {}?", "{} makes me happy"), which a plural can't follow. */
 const SINGULAR = /(?:\b(?:is|does)\b|'s)(?: not)?(?: \w+)?(?: the)? \{\}|\{\} (?:is|makes)\b|\bis that \{\}|\bthis \{\}/i;
 
+/** A sentence that makes no sense about a country or a city: it doesn't open or close, and nobody has lost it. */
+const NOT_A_NAME = /^What time does the \{\} |^I'm looking for |^The \{\} I like\b/;
+
 /** How many the answer's form of a noun says there are (`nounPhrase`). */
 export type NounNumber = 'one' | 'many' | 'either';
 
@@ -51,6 +54,7 @@ export type NounNumber = 'one' | 'many' | 'either';
 export function nounPhrase(template: string, noun: string, kind: EnglishNoun, people: boolean, number: NounNumber): string | undefined {
   const found = template.match(DETERMINER);
   if (!found) return undefined;
+  if (kind === 'name' && NOT_A_NAME.test(template)) return undefined;
   const determiner = found[1]?.trim().toLowerCase();
   const before = template.slice(0, found.index);
   const several = () => (kind === 'count' || kind === 'group' ? pluralOf(noun) : noun);

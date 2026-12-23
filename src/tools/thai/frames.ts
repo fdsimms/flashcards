@@ -122,7 +122,7 @@ export const THAI_FRAMES: Readonly<Record<string, FramePattern>> = {
   'still-feeling': { text: 'ยัง_อยู่ไหม', lesson: '**ยัง...อยู่ไหม** asks "still?": **ยังหิวอยู่ไหม**.', roman: 'yang _ yùu mǎi' },
   'why-are-you': { text: 'ทำไม_', lesson: '**ทำไม** means "why" and comes first: **ทำไมโกรธ**.', roman: 'tham-mai _' },
   // ใช้เวลา is "it takes (time)": ไปสนามบินใช้เวลากี่นาที, "how many minutes does it take to get to the airport?"
-  'how-long': { text: 'ไป_ใช้เวลากี่นาที', lesson: '**ใช้เวลา** means "take time". **กี่นาที** asks how many minutes: **ไปสถานีใช้เวลากี่นาที**.', roman: 'bpai _ chái wee-laa gìi naa-thii' },
+  'how-long': { text: 'ไป_ใช้เวลากี่นาที', commonNouns: true, lesson: '**ใช้เวลา** means "take time". **กี่นาที** asks how many minutes: **ไปสถานีใช้เวลากี่นาที**.', roman: 'bpai _ chái wee-laa gìi naa-thii' },
   'been-to': { text: 'เคยไป_ไหม', lesson: '**เคย** before a verb means "have ever": **เคยไป**. **ไหม** at the end makes it a question.', roman: 'khəəi bpai _ mǎi' },
   'work-at': { text: 'ทำงานที่_', lesson: '**ทำงาน** means "work" and **ที่** means "at": **ทำงานที่โรงเรียน**.', roman: 'tham-ngaan thîi _' },
   // The course's grammar points (src/tools/courses/thai.ts), each said only in its own card, in the order the course teaches them.
