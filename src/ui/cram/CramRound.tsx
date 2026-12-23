@@ -20,6 +20,7 @@ import type { Card, Note, NoteType } from '../../core/types';
 import { languageName } from '../../core/voices';
 import { LANGUAGES } from '../../reader/languages';
 import { usePhoneSpeech } from '../usePhoneSpeech';
+import { AspectPartnerTyped } from '../AspectCheck';
 import { Side, useCardEdge } from '../CardSide';
 import { haptic } from '../haptics';
 import { Button, Card as Box, ErrorNote, Field, Help, Screen, Text } from '../kit';
@@ -320,6 +321,7 @@ export function CramRound({ repo, id, onDone }: { repo: NoteStore; id: string; o
       <View style={{ gap: space.m }}>
         <Side key={`${note.id}-back`} side={rendered.back} which="back" showHints={showHints} thaiSize={thaiSize} speechLang={rendered.speechLang} gloss={glossFor(reverse, note)} />
         {comparison ? <TypedDiff comparison={comparison} showExpected={false} lang={rendered.speechLang} typedLabel={spokenIn ? 'You said' : 'Yours'} /> : null}
+        <AspectPartnerTyped note={note} card={reverse} answers={answers} typed={typed} />
       </View>
     ) : undefined;
   } else {

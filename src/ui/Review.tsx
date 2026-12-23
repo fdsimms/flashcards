@@ -91,7 +91,7 @@ import { practiceWords } from '../reader/practice';
 import { headword } from '../core/forms';
 import { AnswerExtras, useReviewForms } from './ReviewForms';
 import { SkillDrillCard, SkillDrillFooter, SkillLessonPage, useSkillDrill, type Drill } from './SkillDrill';
-import { AspectQuestion, useAspectCheck } from './AspectCheck';
+import { AspectPartnerTyped, AspectQuestion, useAspectCheck } from './AspectCheck';
 import { aspectCheckOn, aspectToCheck } from '../core/aspectCheck';
 import { slowAnswerLine, slowAnswerRule, slowRating, wasSlow } from '../core/slowAnswer';
 import { useSkillRelease } from './useSkillRelease';
@@ -1733,6 +1733,7 @@ export function Review({ repo, deck, onAnswered, practice, StepsList, suggestHin
     <>
       {slow && slowRule && slowMs !== undefined ? <Text style={{ ...type.footnote, color: c.textSecondary, textAlign: 'center' }}>{slowAnswerLine(slowRule, slowMs)}</Text> : null}
       {typing && typeItWord ? <TypedDiff comparison={compareTypedAnswer(typeItAnswers(note, current), typedWord, rendered?.speechLang)} showExpected={false} lang={rendered?.speechLang} typedLabel={spokenIn ? 'You said' : 'Yours'} /> : null}
+      {typing && typeItWord ? <AspectPartnerTyped note={note} card={current} answers={typeItAnswers(note, current)} typed={typedWord} /> : null}
       {typedMissed ? <MarkCorrect marked={markedRight} onMark={setMarkedRight} /> : null}
       {nounCheck ? <NounParts parts={nounCheck.parts} lang={rendered?.speechLang} /> : null}
       {typing && typeItWord && spokenIn ? <Text style={{ ...type.footnote, color: c.textSecondary }}>{spokenAnswerNote(rendered?.speechLang)}</Text> : null}
