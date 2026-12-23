@@ -5,6 +5,7 @@ import { DEFAULT_COLLECTION_SETTINGS } from '../src/core/config';
 import { neverRaisedToday, studyPace, tune, type GoalResult } from '../src/core/dailyGoal';
 import { addCalendarDays, nextStudyDayStart, studyDayStart } from '../src/core/day';
 import { deckRows, queueInput, treeQueue, type DeckRow } from '../src/core/deckTree';
+import { drillsPerDay } from '../src/core/drillLimit';
 import { FROM_ZERO_NEW_PER_DAY } from '../src/core/fromZero';
 import { balancerFor, buildLoadSnapshot, loadDayIndex, recordAnswer, type LoadSnapshot } from '../src/core/loadBalance';
 import { lookalikeIndex, SEEN_LOOKBACK_DAYS, seenEvents, type SeenEvent } from '../src/core/lookalikes';
@@ -192,7 +193,7 @@ export class Franki {
     const cards = this.cardList;
     const course = this.setup.course ? courseWordsIn(notes, cards) : new Set<string>();
     return queueInput({
-      notes, cards, params: this.params, studied: this.studied, startedToday: this.startedToday, gateFor: () => undefined, ownLimitsFor: (d) => this.settings.get(d), collection: COLLECTION, now,
+      notes, cards, params: this.params, studied: this.studied, startedToday: this.startedToday, gateFor: () => undefined, ownLimitsFor: (d) => this.settings.get(d), drillsFor: (d) => drillsPerDay(d, this.settings), collection: COLLECTION, now,
       maintained: () => false, held: heldNow(cards, holds), cramNew: undefined,
       boostFor: boostFor({ notes, settings: this.settings, now, slotWords: slotWordsWanted(notes, cards), courseWords: course }),
     });

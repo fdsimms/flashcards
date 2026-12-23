@@ -4,6 +4,7 @@ import { Alert, ScrollView } from 'react-native';
 import { DEFAULT_GATE_CAP } from '../core/config';
 import { failureText } from '../core/failure';
 import { groupByDeck, inProgressCount, isInDeck } from '../core/deckTree';
+import { hasDrills } from '../core/drillLimit';
 import { nativeCandidates } from '../core/nativeRecording';
 import { nativeWanted } from '../anki/nativeRecordings';
 import { skillCardIds } from '../core/skillTag';
@@ -31,6 +32,7 @@ import { dropGateUnderGoal, tuneDeck, turnGoalOff } from './dailyGoals';
 import { raiseLimit } from './raiseLimit';
 import { DeckFontOptions } from './DeckFontOptions';
 import { hasCompounds } from '../core/compoundHold';
+import { DeckDrillLimit } from './DeckDrillLimit';
 import { DeckFormsPractice, DeckLookalikes, DeckWordRows } from './DeckWordOptions';
 import { DeckStudyingRows } from './DeckStudyingRows';
 import { useMaintainedDecks } from './maintainingPref';
@@ -273,6 +275,7 @@ export function DeckOptions({ repo, deck, page, onPage, onCustomStudy, onSkillCa
             {onNativeRecordings && nativeApplies ? <NavRow label="Native recordings" onPress={onNativeRecordings} /> : null}
           </Group>
         )}
+        {!filtered && hasDrills(deck, allNotes) ? <DeckDrillLimit deck={deck} all={withThis} onChange={onChange} maintaining={maintaining} /> : null}
         <DeckStudyingRows deck={deck} all={withThis} onChange={onChange} onPage={onPage} />
         <DeckWordRows deck={deck} formsApply={formsApply} compoundsApply={compoundsApply} waitApplies={waitApplies} sentencesApply={listeningApplies && !!reader.api} aspectApplies={aspectApplies} all={withThis} onChange={onChange} onPage={onPage} />
         {filtered ? null : <DeckRecordings repo={repo} deck={deck} recorder={recorder} />}
