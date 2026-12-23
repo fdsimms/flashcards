@@ -35,18 +35,25 @@ export const TENSE_LADDERS: Partial<Record<Language, readonly string[]>> = {
   de: ['present', 'perfect', 'past', 'imperative', 'subjunctive II'],
   pl: ['present', 'past', 'imperative'],
   ru: ['present', 'past', 'future', 'imperative'],
-  el: ['present', 'past', 'future', 'subjunctive', 'perfect', 'pluperfect'],
+  el: ['present', 'past', 'imperfect', 'future', 'subjunctive', 'perfect', 'pluperfect'],
   nb: ['present', 'past', 'perfect', 'imperative'],
   ja: ['polite', 'te-form', 'past', 'negative', 'desire', 'volitional', 'conditional', 'causative'],
 };
 
-/** How a tense is named on its card: "Present subjunctive", "Te-form". */
-export const tenseTitle = (tense: string): string => tense.charAt(0).toUpperCase() + tense.slice(1);
+/** A Forms group whose own name says too little: Greek's "past" is the simple past, beside its imperfect. */
+const TENSE_NAMES: Partial<Record<Language, Readonly<Record<string, string>>>> = { el: { past: 'simple past' } };
+const tenseName = (language: Language, tense: string): string => TENSE_NAMES[language]?.[tense] ?? tense;
+
+/** How a tense is named on its card: "Present subjunctive", "Te-form", Greek's "Simple past". */
+export const tenseTitle = (language: Language, tense: string): string => {
+  const name = tenseName(language, tense);
+  return name.charAt(0).toUpperCase() + name.slice(1);
+};
 
 export const tenseStepId = (language: Language, tense: string): string => `${TENSE_STEP_PREFIX}${language}-${tense.replace(/[^\p{L}\p{N}]+/gu, '-')}`;
 
 /** What a tense card asks on Anki on the computer, where there's no drill. */
-export const tenseSelfCheck = (tense: string): string => `Say three verbs from your deck in the ${tense}, each with a different person, then check them.`;
+export const tenseSelfCheck = (language: Language, tense: string): string => `Say three verbs from your deck in the ${tenseName(language, tense)}, each with a different person, then check them.`;
 
 // ==== The perfect, said whole ====
 
