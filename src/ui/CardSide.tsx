@@ -21,6 +21,7 @@ import { useFont } from './AppFont';
 import { Ruby } from './Ruby';
 import type { FuriganaSetting, Run } from '../core/furigana';
 import { CardSentence } from './CardSentence';
+import { AspectChip } from './AspectChip';
 import { IpaPill } from './IpaPill';
 import { NorwegianToneChip } from './NorwegianToneChip';
 import { PitchReading } from './PitchReading';
@@ -128,11 +129,10 @@ export function useCardEdge(front: RenderedSide | undefined): string | undefined
 }
 
 /**
- * A chip's colors: the aspect chip in its aspect's, and the Register chip by kind (register.ts): red for a
+ * A chip's colors (the aspect chip is `AspectChip`): the Register chip by kind (register.ts), red for a
  * word that can offend, a dashed outline for a dated or bookish one, the accent for a casual one.
  */
 function chipLook(c: Colors, b: Block, chip: string): { fill: string; ink: string; edge?: string } {
-  if (b.aspect && chip === b.aspect) return { fill: c.fill, ink: aspectColor(c, b.aspect) };
   const look = b.register && chip === b.register ? registerLook(chip) : undefined;
   if (look === 'warning') return { fill: c.dangerFill, ink: c.danger };
   if (look === 'muted') return { fill: 'transparent', ink: c.textSecondary, edge: c.controlEdge };
@@ -364,11 +364,11 @@ export function Side({ side, which, revealed, genderCue, showHints, openWordRead
               {(b.chips ?? []).map((chip) => {
                 const look = chipLook(c, b, chip);
                 if (b.toneChip && chip === b.toneChip) return <NorwegianToneChip key={chip} chip={chip} />;
+                if (b.aspect && chip === b.aspect) return <AspectChip key={chip} aspect={b.aspect} />;
                 return (
                   // Every chip has the same hairline edge, clear unless it marks something, so none is a different size.
                   <View key={chip} style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs + 2, backgroundColor: look.fill, borderWidth: hairline, borderColor: look.edge ?? 'transparent', borderStyle: look.edge ? 'dashed' : 'solid', borderRadius: radius.pill, paddingHorizontal: space.m - 1, paddingVertical: space.xs }}>
                     {b.gender && chip === GENDER_WORDS[b.gender] ? <GenderMark gender={b.gender} c={c} /> : null}
-                    {b.aspect && chip === b.aspect ? <View style={{ width: 8, height: 8, borderRadius: radius.pill, backgroundColor: aspectColor(c, b.aspect) }} /> : null}
                     <Text style={{ ...type.footnote, color: look.ink }}>{chip}</Text>
                   </View>
                 );

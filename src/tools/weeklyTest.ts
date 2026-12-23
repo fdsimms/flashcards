@@ -9,6 +9,7 @@
 //
 // Nothing here rates, schedules or writes a card (tests/tools/noGrading.test.ts): the results stay on the phone
 // (weeklyTestStorage.ts), the first try of a week is the one kept, and a retake is practice.
+import type { Aspect } from '../core/aspectTags';
 import type { Language } from '../reader/api';
 import { LANGUAGE_ORDER, LANGUAGES } from '../reader/languages';
 import { grammarPoint, grammarPointForForms } from '../core/grammar';
@@ -167,6 +168,8 @@ export interface TestQuestion {
   after?: string;
   /** Shown as it is: the English to say, the sentence with a mistake, a verb's lines. */
   lines?: string[];
+  /** A sentence to type whose verb has an aspect the English doesn't show (`FrameView.aspect`). */
+  aspect?: Aspect;
   /** A passage's title and its sentences before this one, answers filled in. */
   title?: string;
   context?: string[];
@@ -274,7 +277,7 @@ export function whichQuestion(language: Language, q: TenseQuestion, random: Rand
 }
 
 /** A sentence from a frame or a grammar point, as the unit check's Say part makes them (`sayQuestions`). */
-export interface TestSentence { key: string; english: string; text: string; point?: string; label?: string }
+export interface TestSentence { key: string; english: string; text: string; point?: string; label?: string; aspect?: Aspect }
 
 const sentenceTopic = (s: TestSentence): TestTopic => (s.point ? pointTopic(s.point) : { key: `frame:${s.key}`, label: s.label ?? 'Sentences' });
 
@@ -286,6 +289,7 @@ export const sayQuestion = (s: TestSentence, languageName: string): TestQuestion
   ask: `Type it in ${languageName}`,
   lines: [s.english],
   answer: s.text,
+  ...(s.aspect ? { aspect: s.aspect } : {}),
 });
 
 /** A sentence played and typed as heard. */
@@ -455,7 +459,7 @@ export function drawSources(input: DrawInput, random: Random = Math.random): Tes
         const view = frameView(language, q, input.particle);
         if (!view || seen.has(view.text)) continue;
         seen.add(view.text);
-        sentences.push({ key: `${step.id}:${view.text}`, english: view.english, text: view.text, ...(point ? { point } : { label: step.title }) });
+        sentences.push({ key: `${step.id}:${view.text}`, english: view.english, text: view.text, ...(point ? { point } : { label: step.title }), ...(view.aspect ? { aspect: view.aspect } : {}) });
       }
     }
   }

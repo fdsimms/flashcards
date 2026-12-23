@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { View } from 'react-native';
+import { AspectChip } from '../AspectChip';
 import type { Language } from '../../reader/api';
 import { LANGUAGES } from '../../reader/languages';
 import { answeredRight, type TestQuestion } from '../../tools/weeklyTest';
@@ -63,6 +64,7 @@ export function TestQuestionView({ q, language, onAnswer, onNext, onPlay, onOpen
             </Text>
           ) : null}
           {q.lines?.map((line, i) => <Text key={i} style={{ ...(i === 0 ? type.headline : type.body), color: i === 0 ? c.text : c.textSecondary }}>{line}</Text>)}
+          {q.aspect ? <View style={{ alignSelf: 'flex-start' }}><AspectChip aspect={q.aspect} /></View> : null}
           {q.speak && onPlay ? (
             <Button label="Play it again" variant="secondary" icon="speaker.wave.2" onPress={() => onPlay(q.speak!)} />
           ) : null}
