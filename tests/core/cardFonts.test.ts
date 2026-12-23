@@ -1,27 +1,53 @@
 import { describe, expect, it } from 'vitest';
-import { cardFontCss, pageFont } from '../../src/core/cardFonts';
+import { cardFontCss, pageFonts } from '../../src/core/cardFonts';
 import { cardDocument } from '../../src/core/template';
 
 const BASE = 'file:///docs/card-fonts-1/';
 
 describe('cardFontCss', () => {
   it('declares each weight and sets the card body in it, with the system font as the fallback', () => {
-    const css = cardFontCss('nunito', BASE);
+    const css = cardFontCss({ id: 'nunito', base: BASE });
     expect(css).toContain('font-weight: 400; src: url("file:///docs/card-fonts-1/Nunito_400Regular.ttf")');
     expect(css).toContain('Nunito_600SemiBold.ttf');
     expect(css).toContain('Nunito_700Bold.ttf');
     expect(css).toContain('body.card { font-family: "Franki Nunito", -apple-system');
   });
   it('writes nothing for the system font', () => {
-    expect(cardFontCss('system', BASE)).toBe('');
+    expect(cardFontCss({ id: 'system', base: BASE })).toBe('');
   });
 });
 
-describe('pageFont', () => {
-  it('reads back the font a page was built with', () => {
-    expect(pageFont(`<style>${cardFontCss('lora', BASE)}</style>`)).toBe('lora');
-    expect(pageFont('<style>body {}</style>')).toBeUndefined();
-    expect(pageFont('/*card-font:comicsans*/')).toBeUndefined();
+describe('cardFontCss with a font for the English', () => {
+  const mitr = { id: 'mitr', base: BASE } as const;
+  const inter = { id: 'inter', base: BASE } as const;
+  const system = { id: 'system', base: BASE } as const;
+
+  it('limits each family to its own letters, the English first', () => {
+    const css = cardFontCss(mitr, inter);
+    expect(css).toContain('Inter_400Regular.ttf"); unicode-range: U+0000-036F');
+    expect(css).toContain('Mitr_400Regular.ttf"); unicode-range: U+0370-1DFF');
+    expect(css).toContain('font-family: "Franki English Inter", "Franki Mitr", -apple-system');
+    expect(pageFonts(css)).toEqual(['inter', 'mitr']);
+  });
+  it('sets only the English over a system card', () => {
+    expect(cardFontCss(undefined, inter)).toContain('font-family: "Franki English Inter", -apple-system');
+  });
+  it('keeps the card font off the English when the English is the system font', () => {
+    const css = cardFontCss(mitr, system);
+    expect(css).toContain('unicode-range: U+0370-1DFF');
+    expect(css).not.toContain('Franki English');
+    expect(cardFontCss(undefined, system)).toBe('');
+  });
+  it('splits nothing when both are the same font', () => {
+    expect(cardFontCss(inter, inter)).not.toContain('unicode-range');
+  });
+});
+
+describe('pageFonts', () => {
+  it('reads back the fonts a page was built with', () => {
+    expect(pageFonts(`<style>${cardFontCss({ id: 'lora', base: BASE })}</style>`)).toEqual(['lora']);
+    expect(pageFonts('<style>body {}</style>')).toEqual([]);
+    expect(pageFonts('/*card-font:comicsans*/')).toEqual([]);
   });
 });
 

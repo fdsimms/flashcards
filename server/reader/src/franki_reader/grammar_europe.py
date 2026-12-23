@@ -648,6 +648,31 @@ def _el_past(ws: list[str], i: int) -> bool:
     return bool(_EL_PAST.search(w)) and _el_verb(w) is not None
 
 
+_EL_IMPERFECT_ENDINGS = ("αμε", "ατε", "ανε", "αν", "ες", "α", "ε")
+# A verb stressed on the end (μιλάω, μπορώ) has an imperfect in -ούσα, and a middle one in -όταν, -ονταν.
+_EL_IMPERFECT_OWN = re.compile(r"(ούσα|ούσες|ούσε|ούσαμε|ούσατε|ούσαν|ούσανε|όταν|όντουσαν|ονταν)$")
+
+
+def _unaccented(word: str) -> str:
+    return "".join(c for c in unicodedata.normalize("NFD", word) if not unicodedata.combining(c))
+
+
+def _el_imperfect(ws: list[str], i: int) -> bool:
+    """A past form made on the present stem (έγραφα from γράφω), where the simple past changes it (έγραψα)."""
+    w = ws[i]
+    lem = _el_verb(w)
+    if lem is None:
+        return False
+    if _EL_IMPERFECT_OWN.search(w):
+        return True
+    stem = _unaccented(lem).removesuffix("ω")
+    plain = _unaccented(w)
+    for ending in _EL_IMPERFECT_ENDINGS:
+        if plain.endswith(ending) and plain.removesuffix(ending) in (stem, "ε" + stem):
+            return True
+    return False
+
+
 def _el_perfect_form(word: str) -> bool:
     """The form after έχω or είχα: γράψει, πάει, φάει."""
     return word.endswith(("ει", "εί")) and _el_verb(word) is not None
@@ -717,7 +742,8 @@ def _el_case(
 _GREEK: dict[str, Finder] = {
     "el.tha": _marker(_words("θα")),
     "el.na": _marker(_words("να")),
-    "el.past": _each(_el_past),
+    "el.past": _each(lambda ws, i: _el_past(ws, i) and not _el_imperfect(ws, i)),
+    "el.imperfect": _each(lambda ws, i: _el_past(ws, i) and _el_imperfect(ws, i)),
     # Only pronouns come between: έχει σπίτι και μένει is "has a house and lives", not a perfect.
     "el.perfect": _aux_then(
         _words("έχω έχεις έχει έχουμε έχετε έχουν έχουνε"),

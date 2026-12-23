@@ -81,7 +81,7 @@ describe('every language with patterns of its own', () => {
     expect(points('fr')).toEqual(['fr.near_future', 'fr.passe_compose', 'fr.imperfect', 'fr.future', 'fr.conditional', 'fr.subjunctive']);
     expect(points('pl')).toEqual(coursePointOrder('pl'));
     expect(points('nb')).toEqual(['nb.past', 'nb.perfect', 'nb.future', 'nb.pluperfect']);
-    expect(points('el')).toEqual(['el.past', 'el.tha', 'el.na', 'el.perfect', 'el.pluperfect']);
+    expect(points('el')).toEqual(['el.past', 'el.tha', 'el.na', 'el.imperfect', 'el.perfect', 'el.pluperfect']);
   });
 
   it("asks a Polish noun's genitive after nie, and leaves out a word that has none", () => {

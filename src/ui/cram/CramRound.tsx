@@ -20,7 +20,8 @@ import type { Card, Note, NoteType } from '../../core/types';
 import { languageName } from '../../core/voices';
 import { LANGUAGES } from '../../reader/languages';
 import { usePhoneSpeech } from '../usePhoneSpeech';
-import { Side } from '../CardSide';
+import { AspectPartnerTyped } from '../AspectCheck';
+import { Side, useCardEdge } from '../CardSide';
 import { haptic } from '../haptics';
 import { Button, Card as Box, ErrorNote, Field, Help, Screen, Text } from '../kit';
 import { LoadingRows } from '../Skeleton';
@@ -122,6 +123,7 @@ export function CramRound({ repo, id, onDone }: { repo: NoteStore; id: string; o
   const roundCards = useMemo(() => (round?.noteIds ?? []).filter((id) => byId.has(id)).map((id) => ({ noteId: id, kind: 'reverse' }) as Card), [round?.noteIds, byId]);
   const glossFor = useCardGlosses(glossing, roundCards, byId);
   const rendered = note && omni ? renderCard(note, 'reverse', wanted.get(note.id)) : undefined;
+  const cardEdge = useCardEdge(rendered?.front);
   const plain = note && !omni ? missedCardText(note, noteTypes.get(note.model), 't0') : undefined;
   const answers = line ? [line.text] : note && omni ? typeItAnswers(note, reverse) : [];
   const language = note ? readerLanguageOf(note) : undefined;
@@ -319,6 +321,7 @@ export function CramRound({ repo, id, onDone }: { repo: NoteStore; id: string; o
       <View style={{ gap: space.m }}>
         <Side key={`${note.id}-back`} side={rendered.back} which="back" showHints={showHints} thaiSize={thaiSize} speechLang={rendered.speechLang} gloss={glossFor(reverse, note)} />
         {comparison ? <TypedDiff comparison={comparison} showExpected={false} lang={rendered.speechLang} typedLabel={spokenIn ? 'You said' : 'Yours'} /> : null}
+        <AspectPartnerTyped note={note} card={reverse} answers={answers} typed={typed} />
       </View>
     ) : undefined;
   } else {
@@ -361,6 +364,7 @@ export function CramRound({ repo, id, onDone }: { repo: NoteStore; id: string; o
         cardKey={`${noteId ?? ''}|${turn}|${revealed}`}
         swipe={swipe}
         motion={motion}
+        edge={cardEdge}
         onMark={markAndMove}
         front={(
           <View style={{ gap: space.xl, width: '100%' }}>
