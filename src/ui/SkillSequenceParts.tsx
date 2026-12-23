@@ -1,13 +1,14 @@
 import React, { useEffect, useRef, useState, type RefObject } from 'react';
-import { View, type ScrollViewInstance } from 'react-native';
+import { View, type ScrollViewInstance, type TextInputInstance } from 'react-native';
 import { LANGUAGES } from '../reader/languages';
 import { MarkCorrect } from './MarkCorrect';
 import { drillAnswer, orderNextLabel, orderReadings, orderResults, orderWords } from '../tools/skills';
 import { romanLanguage } from '../core/script';
 import { haptic } from './haptics';
-import { Button, Field, Icon, Tappable, Text } from './kit';
+import { Button, Icon, Tappable, Text } from './kit';
 import { radius, smooth, space, type, useTheme } from './theme';
 import { FOOTER_BUTTON_HEIGHT } from './ReviewFooter';
+import { DrillAnswerRow } from './DrillAnswerRow';
 import { Status } from './tools/ToolScreen';
 import { RomanizationButton, useRomanShown } from './Romanization';
 import type { SkillDrillState } from './SkillDrill';
@@ -66,10 +67,12 @@ export function HeardFace({ skill, say }: { skill: SkillDrillState; say: Say }) 
 /** A heard number's footer: the digits typed and checked, then Next (See how you did on the last question). The number plays as the question comes up, unless the preset keeps audio from playing on its own. */
 export function HeardFooter({ skill, onFinished, say }: { skill: SkillDrillState; onFinished: () => void; say: Say }) {
   const [text, setText] = useState('');
+  const input = useRef<TextInputInstance>(null);
   const { drill, question } = skill;
   // A new question starts with an empty field, and plays its number.
   useEffect(() => {
     setText('');
+    input.current?.focus();
     if (question?.kind !== 'heard' || !drill) return;
     const answer = drillAnswer(question, drill.language);
     if (answer) say(answer.everyday.text, LANGUAGES[drill.language].speech);
@@ -79,39 +82,34 @@ export function HeardFooter({ skill, onFinished, say }: { skill: SkillDrillState
     if (!text.trim()) return;
     skill.check(text);
   };
-  if (!skill.shown) {
+  const last = skill.results.length + 1 >= skill.total;
+  const next = () => {
+    haptic.select();
+    setText('');
+    // Marked correct counts in the score too.
+    if (skill.mark(!!skill.typed?.counted || skill.typed?.verdict !== 'wrong')) onFinished();
+  };
+  if (skill.shown && last) {
     return (
-      <View style={{ gap: space.s }}>
-        <Field
-          key={`${question.n}`}
-          label="The number you heard"
-          placeholder="Type the digits"
-          value={text}
-          onChangeText={setText}
-          onSubmitEditing={check}
-          keyboardType="number-pad"
-          autoFocus
-          returnKeyType="done"
-          submitBehavior="submit"
-        />
-        <View style={{ flexDirection: 'row', gap: space.s }}>
-          <Button label="Check" style={{ flex: 1 }} disabled={!text.trim()} onPress={check} />
-        </View>
+      <View style={{ flexDirection: 'row', gap: space.s }}>
+        <Button label="See how you did" style={{ flex: 1 }} onPress={next} />
       </View>
     );
   }
-  const last = skill.results.length + 1 >= skill.total;
+  const typed = skill.shown ? skill.typed : undefined;
   return (
-    <View style={{ flexDirection: 'row', gap: space.s }}>
-      <Button
-        label={last ? 'See how you did' : 'Next'}
-        style={{ flex: 1 }}
-        onPress={() => {
-          haptic.select();
-          if (skill.mark(skill.typed?.verdict !== 'wrong')) onFinished();
-        }}
-      />
-    </View>
+    <DrillAnswerRow
+      input={input}
+      label="The number you heard"
+      placeholder="Type the digits"
+      value={typed?.given ?? text}
+      onChangeText={setText}
+      verdict={!typed ? undefined : typed.counted || typed.verdict === 'right' ? 'good' : 'bad'}
+      keyboardType="number-pad"
+      onSubmit={skill.shown ? next : check}
+      // The number pad has no return key, so the button is always there.
+      button={skill.shown ? { label: 'Next', onPress: next } : { label: 'Check', onPress: check, disabled: !text.trim() }}
+    />
   );
 }
 

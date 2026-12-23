@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, ScrollView, View, type ScrollViewInstance } from 'react-native';
+import { Pressable, ScrollView, View, type ScrollViewInstance, type TextInputInstance } from 'react-native';
 import { LANGUAGES } from '../reader/languages';
 import type { Language } from '../reader/api';
 import {
@@ -21,8 +21,9 @@ import { haptic } from './haptics';
 import { ListeningNote, SpeakButton } from './SpeakButton';
 import { useAnswerScroll } from './useAnswerScroll';
 import { useSpokenAnswer } from './useSpokenAnswer';
-import { Button, Card, Field, Help, Icon, SectionTitle, Tag, Tappable, Text, TextButton } from './kit';
+import { Button, Card, Help, Icon, SectionTitle, Tag, Tappable, Text, TextButton } from './kit';
 import { FOOTER_BUTTON_HEIGHT } from './ReviewFooter';
+import { DrillAnswerRow } from './DrillAnswerRow';
 import { Reveal } from './motion';
 import { hairline, radius, smooth, space, type, useTheme } from './theme';
 import { ClockFace } from './tools/ClockFace';
@@ -373,7 +374,7 @@ export function SkillDrillCard({ skill, revealed, say, autoSay, prepare, romanSh
     // The top padding clears the language pill CardSurface draws at the card's top edge in a mixed deck; the chip sits in the flow below it, never pinned to the same spot.
     // Tapping the card shows the answer, as on any card. Not an accessibility element itself: Show answer is the control VoiceOver uses.
     <Pressable accessible={false} disabled={skill.shown || skill.done || question.kind === 'order' || question.kind === 'contrast' || question.kind === 'tense' || question.kind === 'heard'} onPress={() => { haptic.select(); skill.show(); if (answer0 && speech) autoSay(answer0.everyday.text, speech); }} style={{ flex: 1 }}>
-    <ScrollView ref={scroll} {...answerScroll.scrollProps} contentContainerStyle={{ padding: question.kind === 'order' ? space.l : space.xl, paddingTop: space.xxl + space.l, gap: question.kind === 'order' ? space.m : space.xl, flexGrow: 1, justifyContent: 'center', width: '100%', maxWidth: READABLE_WIDTH, alignSelf: 'center' }}>
+    <ScrollView ref={scroll} {...answerScroll.scrollProps} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: question.kind === 'order' ? space.l : space.xl, paddingTop: space.xxl + space.l, gap: question.kind === 'order' ? space.m : space.xl, flexGrow: 1, justifyContent: 'center', width: '100%', maxWidth: READABLE_WIDTH, alignSelf: 'center' }}>
       <View style={{ alignSelf: 'center' }}>
         {drill.step.group === 'grammar'
           ? <Tag text={drill.step.title} color={c.violetInk} fill={c.violetFill} icon={GROUP_ICONS.grammar} />
@@ -408,7 +409,7 @@ export function SkillDrillCard({ skill, revealed, say, autoSay, prepare, romanSh
           {question.kind === 'heard' ? <HeardFace skill={skill} say={say} /> : null}
           {question.kind === 'contrast' || question.kind === 'heard' || question.kind === 'takes' ? null : <Text selectable accessibilityLanguage={LANGUAGES[drill.language].speech} maxFontSizeMultiplier={1.5} style={{ ...type.largeTitle, fontSize: question.kind === 'time' ? (question.use ? 28 : 34) : question.kind === 'date' || question.kind === 'frame' || question.kind === 'tense' || question.kind === 'order' ? 30 : 44, color: c.text, fontVariant: ['tabular-nums'], textAlign: 'center' }}>{questionText(question, drill.language)}</Text>}
           {questionNote(question, drill.language) ? <Text style={{ ...type.reading, color: c.textBody, textAlign: 'center' }}>{questionNote(question, drill.language)}</Text> : null}
-          {question.kind === 'tense' ? <TenseFace skill={skill} /> : null}
+          {question.kind === 'tense' ? <TenseFace skill={skill} mark={answerScroll.mark} /> : null}
           {question.kind === 'takes' ? <TakesFace mark={answerScroll.mark} question={question} language={drill.language} shown={skill.shown} heard={skill.heard} say={say} /> : null}
           {answer && question.kind === 'frame' ? <FrameAnswer question={question} language={drill.language} heard={skill.heard} /> : null}
           {answer && question.kind === 'frame' && speech ? <RoundPlay label="Play the answer" onPress={() => say(answer.everyday.text, speech)} /> : null}
@@ -713,7 +714,7 @@ function ContrastFace({ skill, autoSay }: { skill: SkillDrillState; autoSay: (te
  * A tense question's sentence (the note's example with the form taken out, filled in once answered) and, once the typed
  * answer is checked, what it was: right, almost or not quite (the form it was instead), each with Mark correct.
  */
-function TenseFace({ skill }: { skill: SkillDrillState }) {
+function TenseFace({ skill, mark }: { skill: SkillDrillState; /** Scrolls the result into view, in the room the keyboard leaves. */ mark: ReturnType<typeof useAnswerScroll>['mark'] }) {
   const c = useTheme();
   const q = skill.question;
   if (q?.kind !== 'tense' || !skill.drill) return null;
@@ -741,6 +742,7 @@ function TenseFace({ skill }: { skill: SkillDrillState }) {
       ) : null}
       {typed ? (
         // On the review card, which is the same color as a Card, so the result takes the quieter fill and a visible edge to read as its own block.
+        <View {...mark}>
         <Card style={{ gap: space.xs, backgroundColor: c.fill, borderColor: c.raisedEdge }}>
           {typed.verdict === 'right' ? (
             <>
@@ -767,6 +769,7 @@ function TenseFace({ skill }: { skill: SkillDrillState }) {
           )}
           {typed.verdict !== 'right' && !typed.counted && others.length ? <Help>{`Also right: ${others.join(', ')}`}</Help> : null}
         </Card>
+        </View>
       ) : null}
     </View>
   );
@@ -891,12 +894,13 @@ export function SkillDrillFooter({ skill, onFinished, autoSay, keyboardUp }: { s
 /** A tense card's footer: the answer typed and checked, then Next (See how you did on the last question). */
 function TenseFooter({ skill, onFinished, keyboardUp }: { skill: SkillDrillState; onFinished: () => void; keyboardUp: boolean }) {
   const [text, setText] = useState('');
-  // With the keyboard up the field is all the footer holds: the keyboard's return key checks, and the card keeps the room (Review's `typingUp`).
+  const input = useRef<TextInputInstance>(null);
+  // With the keyboard up the field is all the footer holds until it's checked: the keyboard's return key checks, and the card keeps the room (Review's `typingUp`).
   // `keyboardUp` comes from Review's own listener, not a second one here: two listeners rendered separately, so the layout
   // animation Review starts for the card covered only one of them and the footer's label and button vanished in a jump of their own.
   const { drill, question } = skill;
-  // A new question starts with an empty field.
-  useEffect(() => { setText(''); }, [question]);
+  // A new question starts with an empty field, focused again if a tap on the card had put the keyboard away.
+  useEffect(() => { setText(''); input.current?.focus(); }, [question]);
   if (!drill || question?.kind !== 'tense') return null;
   const check = () => {
     if (!text.trim()) return;
@@ -904,44 +908,34 @@ function TenseFooter({ skill, onFinished, keyboardUp }: { skill: SkillDrillState
     if (verdict === 'right') haptic.right(); else haptic.wrong();
     skill.check(text);
   };
-  if (!skill.shown) {
+  const last = skill.results.length + 1 >= skill.total;
+  const next = () => {
+    haptic.select();
+    setText('');
+    // Marked correct counts in the score too, not only in the rating outlined.
+    if (skill.mark(!!skill.typed?.counted || skill.typed?.verdict !== 'wrong')) onFinished();
+  };
+  // The last question's answer drops the keyboard: what follows is the score and a rating.
+  if (skill.shown && last) {
     return (
-      <View style={{ gap: space.s }}>
-        <Field
-          key={questionKey(question)}
-          label="Your answer"
-          compact={keyboardUp}
-          placeholder="Type the answer"
-          value={text}
-          onChangeText={setText}
-          onSubmitEditing={check}
-          keyboardLanguage={LANGUAGES[drill.language].speech}
-          autoFocus
-          autoCapitalize="none"
-          autoCorrect={false}
-          spellCheck={false}
-          returnKeyType="done"
-          submitBehavior="submit"
-        />
-        {keyboardUp ? null : (
-          <View style={{ flexDirection: 'row', gap: space.s }}>
-            <Button label="Check" style={{ flex: 1 }} disabled={!text.trim()} onPress={check} />
-          </View>
-        )}
+      <View style={{ flexDirection: 'row', gap: space.s }}>
+        <Button label="See how you did" style={{ flex: 1 }} onPress={next} />
       </View>
     );
   }
-  const last = skill.results.length + 1 >= skill.total;
+  const typed = skill.shown ? skill.typed : undefined;
   return (
-    <View style={{ flexDirection: 'row', gap: space.s }}>
-      <Button
-        label={last ? 'See how you did' : 'Next'}
-        style={{ flex: 1 }}
-        onPress={() => {
-          haptic.select();
-          if (skill.mark(skill.typed?.verdict !== 'wrong')) onFinished();
-        }}
-      />
-    </View>
+    <DrillAnswerRow
+      input={input}
+      label="Your answer"
+      placeholder="Type the answer"
+      compact={keyboardUp}
+      value={typed?.given ?? text}
+      onChangeText={setText}
+      verdict={!typed ? undefined : typed.counted || typed.verdict === 'right' ? 'good' : typed.verdict === 'almost' ? 'near' : 'bad'}
+      keyboardLanguage={LANGUAGES[drill.language].speech}
+      onSubmit={skill.shown ? next : check}
+      button={skill.shown ? { label: 'Next', onPress: next } : keyboardUp ? undefined : { label: 'Check', onPress: check, disabled: !text.trim() }}
+    />
   );
 }
