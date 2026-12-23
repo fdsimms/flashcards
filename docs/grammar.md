@@ -89,7 +89,7 @@ grammar its goal needs, and its words were picked by how often the language uses
 scene (Polish redone that way on 5 December 2026, with 17 points added for it). Each Polish unit also has, by its end, the
 fitting words every grammar and sentence card it teaches waits for (`tests/sim/course.test.ts`): 16 words moved for
 that on 23 December 2026, everyday verbs and things to Unit 1 and linking words to Unit 2. Signs and everyday replies (entrance, push, closed, "same to you",
-"no problem") came in on the same day, 20 in Polish and 8 in Thai: the simulated learner had met none of them by day 180. It is data written once and checked by the owner,
+"no problem") came in on the same day, 20 in Polish and 8 in Thai: the simulated learner had met none of them by day 90. It is data written once and checked by the owner,
 never made up on the fly, and it decides only what comes next:
 
 - **Progress is read from the cards and their review log each time, never stored.** A word counts once
