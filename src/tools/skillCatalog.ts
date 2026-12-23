@@ -2,7 +2,7 @@ import { deckNameLanguage, LANG_TAGS } from '../core/cards';
 import { LANGUAGE_ORDER, LANGUAGES } from '../reader/languages';
 import { GRAMMAR_STEP_PREFIX, SKILL_COVERED_TAG, SKILL_LEARNED_TAG, SKILL_STOPPED_TAG, SKILL_UNCHECKED_TAG } from '../core/skillTag';
 import type { Language } from '../reader/api';
-import { drillBack, drillFront, drillTags, DRILL_STEPS, FRAME_LANGUAGES, frameGroupId, frameGroupTheme, frameSelfCheck, FRAMES_STEPS, GRAMMAR_SELF_CHECK, GROUP_TITLES, patternRules, SKILL_NOTE_TYPE, SKILL_TAG, SKILLS_SUBDECK, skillDrafts, skillGroups, skillWordDrafts, stepWaits, type SkillGroupInfo } from './skills';
+import { drillBack, drillFront, drillTags, DRILL_STEPS, FRAME_LANGUAGES, frameGroupId, frameGroupTheme, frameSelfCheck, FRAMES_STEPS, GRAMMAR_SELF_CHECK, GROUP_TITLES, NAMES_SELF_CHECK, patternRules, SKILL_NOTE_TYPE, SKILL_TAG, SKILLS_SUBDECK, skillDrafts, skillGroups, skillWordDrafts, stepWaits, type SkillGroupInfo } from './skills';
 import { SKILL_WORD_NOTE_TYPE } from './skillWords';
 import { CATEGORY_LABELS, ENGLISH_SLOT, FRAME_THEMES, FRAMES_STEP_PREFIX } from './frames';
 
@@ -55,6 +55,8 @@ export interface SkillCatalog {
     englishSlot: string;
     categoryLabels: Record<string, string>;
     front: string;
+    /** The front of a frame said with names of its own (a pattern with `names`), in place of `front`. */
+    frontNames: string;
     back: string;
     backRoman: string;
     tags: string[];
@@ -140,6 +142,8 @@ export function skillCatalog(): SkillCatalog {
       englishSlot: ENGLISH_SLOT.source,
       categoryLabels: { ...CATEGORY_LABELS },
       front: drillFront('{language}', GROUP_TITLES.frames, '{title}', frameSelfCheck('{category}')),
+      // One said with names of its own, not the deck's words (`FramePattern.names`).
+      frontNames: drillFront('{language}', GROUP_TITLES.frames, '{title}', NAMES_SELF_CHECK),
       back: drillBack(patternRules('{pattern}', undefined)),
       backRoman: drillBack(patternRules('{pattern}', '{roman}')),
       tags: drillTags('{step}', '{lang}'),

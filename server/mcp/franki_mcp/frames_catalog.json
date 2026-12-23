@@ -2813,6 +2813,24 @@
    "inflect": "gerund"
   },
   {
+   "id": "my-name-is",
+   "theme": "people",
+   "english": "My name is {}.",
+   "slot": [
+    "person"
+   ],
+   "kind": "statement"
+  },
+  {
+   "id": "im-from",
+   "theme": "people",
+   "english": "I'm from {}.",
+   "slot": [
+    "place"
+   ],
+   "kind": "statement"
+  },
+  {
    "id": "thanks-for-the",
    "theme": "people",
    "english": "Thank you for the {}.",
@@ -3287,6 +3305,43 @@
     "text": "ดีใจที่ได้_",
     "lesson": "**ที่** links the feeling to its reason. **ดีใจที่ได้** means \"glad to have got to\": **ดีใจที่ได้มา**.",
     "roman": "dii-jai thîi dâai _"
+   },
+   "my-name-is": {
+    "text": "ชื่อ_",
+    "lesson": "**ชื่อ** means \"name\" and also \"to be called\": **ชื่อสมชาย**. Thai leaves out \"my\" when it is clear.\n\nThe names here are examples. Say your own too.",
+    "roman": "chûue _",
+    "names": [
+     {
+      "text": "มาลี",
+      "roman": "maa-lii",
+      "english": "Mali"
+     },
+     {
+      "text": "สมชาย",
+      "roman": "sǒm-chaai",
+      "english": "Somchai"
+     },
+     {
+      "text": "นิด",
+      "roman": "nít",
+      "english": "Nit"
+     },
+     {
+      "text": "อารี",
+      "roman": "aa-rii",
+      "english": "Aree"
+     },
+     {
+      "text": "วิชัย",
+      "roman": "wí-chai",
+      "english": "Wichai"
+     }
+    ]
+   },
+   "im-from": {
+    "text": "มาจาก_",
+    "lesson": "**มาจาก** means \"come from\". The place comes right after it: **มาจากอเมริกา**.",
+    "roman": "maa jàak _"
    },
    "thanks-for": {
     "text": "ขอบคุณที่_",
@@ -4794,6 +4849,32 @@
     "withObject": {
      "text": "Oszczędzam, żeby to _"
     }
+   },
+   "my-name-is": {
+    "text": "Nazywam się _",
+    "lesson": "**Nazywam się** gives your first and last name: **Nazywam się Anna Nowak**. For a first name alone, say **Mam na imię Anna**.\n\nThe names here are examples. Say your own too.",
+    "names": [
+     {
+      "text": "Anna Nowak"
+     },
+     {
+      "text": "Marek Kowalski"
+     },
+     {
+      "text": "Ewa Wójcik"
+     },
+     {
+      "text": "Piotr Zieliński"
+     },
+     {
+      "text": "Kasia Mazur"
+     }
+    ]
+   },
+   "im-from": {
+    "text": "Jestem z _",
+    "lesson": "**Jestem** means \"I am\". **Z** (\"from\") takes the genitive: **Jestem z Polski** (**Polska** becomes **Polski**).\n\n**Z** becomes **ze** where it would be hard to say: **Jestem ze Szwecji**.",
+    "form": "genitive · singular"
    },
    "thanks-for-the": {
     "text": "Dziękuję za _",

@@ -16,6 +16,7 @@ import type { Note } from '../core/types';
 import { SKILL_WORD_NOTE_TYPE } from '../tools/skillWords';
 import { cleanWeeks, drillCapped, DRILL_STEPS, fillersIn, verbsIn, FRAMES_NONE, framesRowDetail, languageOfDeck, knownIn, missingByCard, SKILL_TAG, SKILLS_SUBDECK, skillGroups, skillSections, type SkillSection } from '../tools/skills';
 import { useApp } from './AppContext';
+import { FormsFillRow } from './FormsFillRow';
 import { SkillRowView } from './SkillRowView';
 import { HoldStrip } from './HoldUndo';
 import { useMaintainedDecks } from './maintainingPref';
@@ -243,6 +244,7 @@ export function SkillCards({ deck, onDone, onFrames, onTakes }: { deck: string; 
             <EmptyState icon="square.stack.3d.up" title={`No skill cards for ${found.name} yet`} />
             {framesRow}
             {takesRow}
+            <FormsFillRow language={found.language} />
           </>
         ) : (
           <>
@@ -323,6 +325,7 @@ export function SkillCards({ deck, onDone, onFrames, onTakes }: { deck: string; 
                 />
               </Group>
             </Section>
+            <FormsFillRow language={found.language} />
             <Section footer={<Help>{`${subdeck} uses Anki's Default options preset, as any new deck does. To give it its own limits, change its preset in Anki on your computer.`}</Help>}>
               {sample ? (
                 <Card style={{ gap: space.xs }}>

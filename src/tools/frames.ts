@@ -1,5 +1,6 @@
 import type { Language } from '../reader/api';
 import type { Aspect } from '../core/aspectTags';
+import { beforeWord } from './elision';
 import { leadingArticle, type Gender } from '../core/gender';
 import type { Speaker } from '../core/speaker';
 import { inFormOf, type EnglishForm } from './englishVerbs';
@@ -263,6 +264,9 @@ const BUILTIN_FRAMES: readonly Frame[] = [
   { id: 'too-lazy', theme: 'people', english: "I'm too lazy to {}.", slot: ['action', 'task'], kind: 'statement', verb: true },
   { id: 'glad-to', theme: 'people', english: "I'm glad I got to {}.", slot: ['action', 'task'], kind: 'statement', verb: true },
   { id: 'thanks-for', theme: 'people', english: 'Thank you for {}.', slot: ['action', 'task'], kind: 'statement', verb: true, inflect: 'gerund' },
+  // Introducing yourself. A name isn't a word anyone studies, so the pattern brings its own (`FramePattern.names`); where you're from is a country or a city you know.
+  { id: 'my-name-is', theme: 'people', english: 'My name is {}.', slot: ['person'], kind: 'statement' },
+  { id: 'im-from', theme: 'people', english: "I'm from {}.", slot: ['place'], kind: 'statement' },
   { id: 'thanks-for-the', theme: 'people', english: 'Thank you for the {}.', slot: ['thing', 'food'], kind: 'statement' },
   { id: 'wish-you', theme: 'people', english: 'I wish you {}.', slot: ['thing'], kind: 'statement' },
   // How someone feels: the slot takes a feeling (tired, happy, hungry), which is its own kind of word so "I feel ___" is never asked with "expensive".
@@ -442,6 +446,12 @@ export interface FramePattern {
    * the English would say "it" and the sentence in this language would leave it out. Set in the app's own patterns only.
    */
   withObject?: { text: string; roman?: string };
+  /**
+   * The names this pattern is said with, in place of words from the deck ("Nazywam się _"): people's names, which nobody
+   * has a card for. The frame then waits for no words. `english` is the name as the English prompt spells it, where that
+   * isn't `text`. Set in the app's own patterns only.
+   */
+  names?: readonly { text: string; roman?: string; english?: string }[];
   /** Words this pattern does not take though their kind fits (a Japanese motion verb in ている means it has arrived, not that it is under way), by the word as written. Set in the app's own patterns only. */
   skip?: readonly string[];
   /**
@@ -588,9 +598,9 @@ const HELPER_FORMS: readonly string[] = [PERFECT_FORM, 'progressive · gerund'];
  */
 export const reflexiveVerb = (text: string): boolean => /^(?:se |s'|sich )|^\S*[aeií]rse(?: |$)/.test(text);
 
-/** The words of `fillers` that fit a slot taking `slot`: of its kind, with the form it asks for (or the classifier it counts with), not one the pattern skips, not a reflexive verb after a helper verb, not a verb that takes an object where the pattern has no sentence for one, and with a gender the pattern has a sentence for when its words agree. A noun also needs its `en::` tag, and to read as English there (`slotEnglish`). */
-export const fillersFor = (fillers: readonly FrameFiller[], saying: Pick<FrameSaying, 'slot' | 'form' | 'english' | 'inflect'> & Partial<Pick<FrameSaying, 'verb'>> & { pattern: Pick<FramePattern, 'skip' | 'genders' | 'aspect' | 'counted' | 'withObject'> }): FrameFiller[] =>
-  fillers.filter((f) => f.categories.some((c) => saying.slot.includes(c)) && sayableInEnglish(f, saying) && (!saying.form || !!f.forms?.[saying.form]) && !saying.pattern.skip?.includes(f.text)
+/** The words of `fillers` that fit a slot taking `slot`: of its kind, with the form it asks for (or the classifier it counts with), not one the pattern skips, not a reflexive verb after a helper verb, not a verb that takes an object where the pattern has no sentence for one, and with a gender the pattern has a sentence for when its words agree. A noun also needs its `en::` tag, and to read as English there (`slotEnglish`). A pattern with `names` takes those and none of `fillers`, so a caller asking which of the words given fit skips it. */
+export const fillersFor = (fillers: readonly FrameFiller[], saying: Pick<FrameSaying, 'slot' | 'form' | 'english' | 'inflect'> & Partial<Pick<FrameSaying, 'verb'>> & { pattern: Pick<FramePattern, 'skip' | 'genders' | 'aspect' | 'counted' | 'withObject' | 'names'> }): FrameFiller[] =>
+  saying.pattern.names?.map((n): FrameFiller => ({ id: `name:${n.text}`, text: n.text, ...(n.roman ? { roman: n.roman } : {}), meaning: n.english ?? n.text, categories: ['person'], noun: 'name' })) ?? fillers.filter((f) => f.categories.some((c) => saying.slot.includes(c)) && sayableInEnglish(f, saying) && (!saying.form || !!f.forms?.[saying.form]) && !saying.pattern.skip?.includes(f.text)
     && !(f.transitive && saying.verb && !saying.pattern.withObject)
     && (!saying.pattern.counted || !!f.classifier)
     && (!saying.pattern.aspect || f.aspect === saying.pattern.aspect)
@@ -787,10 +797,7 @@ export function frameView(language: Language, q: FrameQuestion, particle: Partic
   // The sentence for a gender brings its own article, so an Entry written with one ("la casa") goes in without it.
   const bare = agreed && !form ? leadingArticle(q.filler.text) : null;
   const word = form ?? (bare ? { text: bare.rest.trim(), roman: q.filler.roman?.replace(/^\S+\s+/, '') } : q.filler);
-  // French drops le and la's vowel before a vowel or a mute h (l'ananas, l'heure). An aspirated h (le héros) is rare in a deck's food and places, and isn't told apart.
-  // The same for de before a verb (Je viens d'arriver, Je risque d'être).
-  const before = language === 'fr' && /(?:^|\s)[ld][ea] $/i.test(patternBefore) && /^[aeiouyhàâæéèêëîïôœùûü]/i.test(word.text)
-    ? patternBefore.replace(/([lLdD])[ea] $/, "$1'") : patternBefore;
+  const before = beforeWord(language, patternBefore, word.text);
   // A sentence that opens with the slot's word starts with a capital, where the script has them ("Comeré.", "Θα φάω."). The romanized line is how it sounds, and stays as it is.
   const lead = (text: string) => (before ? text : text.charAt(0).toLocaleUpperCase() + text.slice(1));
   // A form with no romanization of its own (a Greek or a Russian verb's: the note romanizes only the headword) has no

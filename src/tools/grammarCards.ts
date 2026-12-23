@@ -4,6 +4,7 @@ import { GRAMMAR_POINTS, grammarPoint } from '../core/grammar';
 import { GRAMMAR_STEP_PREFIX, SKILL_DRILL_TAG, SKILL_TAG } from '../core/skillTag';
 import type { Note } from '../core/types';
 import { CATEGORY_LABELS, FRAME_PATTERNS, KEEP_FILLERS, drawFrameQuestion, fillersFor, frameQuestionKey, frameSaying, framesIn, type FrameFiller, type FrameQuestion } from './frames';
+import { chooseExamples } from './frameLesson';
 import { pickOther } from './random';
 import { coursePosition } from './courses';
 
@@ -34,9 +35,6 @@ export const GRAMMAR_QUESTIONS = 4;
 export const MIN_SENTENCES = GRAMMAR_QUESTIONS;
 /** And from how many different words, since a point with four patterns could make its round from a single one. */
 export const MIN_WORDS = 3;
-
-/** How many examples a point's lesson shows. */
-export const LESSON_EXAMPLES = 3;
 
 /** A point's frames in a language, by frame id: the plain ones, and the ones that join later. */
 export interface PointFrames { point: string; title: string; base: string[]; later: string[] }
@@ -134,20 +132,6 @@ export function drawPointQuestion(language: Language, point: string, fillers: re
   return drawFrameQuestion(language, frame, open.length ? left(frame) : fillers, previous, random);
 }
 
-/**
- * The lesson's examples: up to `LESSON_EXAMPLES` sentences from the point's plain frames, each a different sentence,
- * going round the frames so every pattern is shown where there are words for it.
- */
-export function lessonExamples(language: Language, point: string, fillers: readonly FrameFiller[], random: () => number = Math.random): FrameQuestion[] {
-  const ids = usable(language, framesOfPoint(language, point, false), fillers);
-  const out: FrameQuestion[] = [];
-  const seen = new Set<string>();
-  // A few tries past the count: a draw can repeat a sentence when a frame has one word.
-  for (let i = 0; ids.length && out.length < LESSON_EXAMPLES && i < LESSON_EXAMPLES * 4; i++) {
-    const q = drawFrameQuestion(language, ids[i % ids.length], fillers, out[out.length - 1], random);
-    if (!q || seen.has(frameQuestionKey(q))) continue;
-    seen.add(frameQuestionKey(q));
-    out.push(q);
-  }
-  return out;
-}
+/** A point's lesson's examples, from its plain frames that have a word (`chooseExamples`), for the round `asked` it opens. */
+export const lessonExamples = (language: Language, point: string, fillers: readonly FrameFiller[], asked: readonly FrameQuestion[], random: () => number = Math.random): FrameQuestion[] =>
+  chooseExamples(language, usable(language, framesOfPoint(language, point, false), fillers), fillers, asked, random);

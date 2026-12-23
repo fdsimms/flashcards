@@ -9,6 +9,7 @@ import { CRAMS_KEY } from './crams';
 import { WEEK_FOCUS_KEY } from './weekFocus';
 import { FSRS_AUTO_KEY } from './fsrsAuto';
 import { NATIVE_RECORDINGS_KEY } from './nativeRecordings';
+import { FORMS_FILL_KEY } from './formsFill';
 import { SKILL_CARDS_KEY } from './skillSettings';
 import { MAINTAINING_KEY } from './maintaining';
 import { SPEAKER_KEY } from './speaker';
@@ -81,6 +82,8 @@ export const keptSql = (schema = 'anki') => ({
   skillSettings: `SELECT val FROM ${schema}.config WHERE KEY = '${SKILL_CARDS_KEY}'`,
   // Whether words get native speakers' recordings (nativeRecordings.ts), kept the same way.
   nativeRecordings: `SELECT val FROM ${schema}.config WHERE KEY = '${NATIVE_RECORDINGS_KEY}'`,
+  // Which languages the server fills in new words' forms for (formsFill.ts), kept the same way.
+  formsFill: `SELECT val FROM ${schema}.config WHERE KEY = '${FORMS_FILL_KEY}'`,
   // Speaking about yourself (speaker.ts), kept the same way.
   speaker: `SELECT val FROM ${schema}.config WHERE KEY = '${SPEAKER_KEY}'`,
   // The languages being maintained rather than learned (maintaining.ts), kept the same way.

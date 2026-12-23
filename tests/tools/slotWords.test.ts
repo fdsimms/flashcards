@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import type { Card, Note } from '../../src/core/types';
 import { COURSES } from '../../src/tools/courses';
-import { frameSaying } from '../../src/tools/frames';
+import { fillersFor, frameSaying } from '../../src/tools/frames';
 import { framesOfPoint } from '../../src/tools/grammarCards';
+import { fillerOf } from '../../src/tools/skills';
 import { slotWordsWanted } from '../../src/tools/slotWords';
 import { omniNote } from '../support/fixtures';
 
@@ -31,6 +32,11 @@ describe('slotWordsWanted', () => {
     expect([...slotWordsWanted(notes, cards)].sort()).toEqual(['p1', 'p2']);
   });
 
+  it('picks none for a frame said with names of its own', () => {
+    const notes = [skill('f', 'frames-th-my-name-is'), word('p1', ['cat::person'])];
+    expect(slotWordsWanted(notes, [card('f', { suspended: true }), card('p1')]).size).toBe(0);
+  });
+
   it('leaves out a word already started, whose reverse card is still new', () => {
     const notes = [skill('f', 'frames-th-where-is'), word('met', ['cat::place']), word('p1', ['cat::place'])];
     const cards = [card('f', { suspended: true }), card('met', { state: 1 }), card('met'), card('p1')];
@@ -53,7 +59,9 @@ describe('slotWordsWanted', () => {
 
   it("asks for one unit's words at a time in a language with a course, the earliest that has some to learn", () => {
     const skillAt = (id: string, step: string): Note => skill(id, step);
-    const byUnit = COURSES.th!.map((u) => (u.frames ?? []).find((f) => frameSaying('th', f)?.slot.length)).flatMap((f, i) => (f ? [{ i, f }] : []));
+    // Each unit's first frame that takes a word of the deck's, as `word` tags one: not a name of its own, or only a country.
+    const takes = (f: string) => { const s = frameSaying('th', f)!; return !s.pattern.names && fillersFor([fillerOf(word('x', [`cat::${s.slot[0]}`]), 'th')!], s).length > 0; };
+    const byUnit = COURSES.th!.map((u) => (u.frames ?? []).find(takes)).flatMap((f, i) => (f ? [{ i, f }] : []));
     const slot = (f: string) => frameSaying('th', f)!.slot;
     const early = byUnit[0];
     const late = byUnit.find(({ f }) => slot(f).every((k) => !slot(early.f).includes(k)))!;

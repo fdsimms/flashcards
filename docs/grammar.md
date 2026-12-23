@@ -98,7 +98,8 @@ never made up on the fly, and it decides only what comes next:
 - **The course moves on once everything in a unit has been met**, not once it is learned (`unitMet`; 23 December 2026,
   the owner): 90% of its words answered at least once, and every grammar and frame card it has. The bar measures the
   same thing, so it is full as the unit changes. Until then Today showed Unit 1 for about six weeks, while the words
-  of Units 2 to 6 were already coming; the simulated learner now moves on after two (`sim/`).
+  of Units 2 to 6 were already coming; the simulated learner now moves on after two (`sim/`). A unit that gains words or
+  a card once the learner is past it stays behind them (`behind`: most of its words started, and a later unit met).
 - **The current unit's words come before other new cards** (`courseWordsIn`, a group of their own in
   `boostFor`), after the shares kept for waiting grammar and sentence cards (`DRILLS_FIRST_PERCENT`)
   and for the skills' own words (`SKILL_WORDS_PERCENT`), within the day's limits. Words a waiting card
@@ -286,9 +287,11 @@ step is its own PR, and each that changes a screen is mocked up for the owner fi
      the English as the prompt and the learner's own known words in the slot (`fitsSentences`: the next review 4 or more days away, sooner than a settled word's week), going round the
      point's frames. One slot and one known word keeps every sentence short. Missed it and Got it
      only add up to the rating that is outlined; the learner's tap is the rating.
-   - **The first showing is the lesson**: the catalog's explanation, which is in the app, and up
-     to three examples made on the phone from the same frames (`lessonExamples`), so it reads with
-     no connection and with Read & Listen off. The lesson page Claude writes (step 4) is still
+   - **The first showing is the lesson**: the catalog's explanation, which is in the app, and three
+     examples made on the phone from the same frames (`lessonExamples`), so it reads with
+     no connection and with Read & Listen off. They're chosen for the round the lesson opens: a
+     sentence for every kind of word it asks (`wordKind`: the ending the form swaps, or the gender),
+     four when it asks four. The lesson page Claude writes (step 4) is still
      there, opened from a point's page. **I know this already** skips the lesson for the
      sentences, and every one right in good time outlines Easy rather than Good
      (`knownAlreadyRating`); a miss or a slow answer keeps the usual suggestion, and the tap is
@@ -322,6 +325,16 @@ step is its own PR, and each that changes a screen is mocked up for the owner fi
      2026): a pattern with `speakers` (Polish "Już _", zrobiłem or zrobiłam, for `pl.past`) is said in
      the learner's own form, and left out until they choose (`setSpeakerForms`, src/tools/frames.ts).
      Which word fits does the same with a sentence's `speaker`, each written in both versions.
+   - **Introducing yourself is in Unit 1** (23 December 2026), as each course's first goal says: "My name is ___" and
+     "I'm from ___", in Polish and Thai, the languages with a course. A name isn't a word anyone studies, so its pattern
+     brings its own examples (`FramePattern.names`) and the card waits for nothing but its turn; anything asking which of
+     the deck's words a frame takes skips it. "I'm from" takes a country or a city (a place tagged `en::name`), so Unit 1
+     has six of them. Polish **z** and **w** become **ze** and **we** where Polish says them so (`beforeWord`,
+     src/tools/elision.ts), in every pattern with either.
+   - **The forms these ask are filled in by the server**, once a day, for the languages it's turned on for
+     (`src/anki/formsFill.ts`). Starting a language from zero turns it on, unless it was turned off, since a sentence or a
+     lesson that asks a form waits for words that have one: over 90 simulated days, 28 lessons came with the forms filled
+     in and 9 without. The switch is in Deck options, Skill cards.
    - **96 of the catalog's 120 points have a card** (5 December 2026). Thai 46 (all of them, in
      its course's order, `src/tools/courses/thai.ts`), Japanese 9 (ます, the past, てください, たい, ている, the volitional, conditionals, てしまう,
      the causative), Spanish 8 (preterite, progressive, present perfect, imperfect, future,

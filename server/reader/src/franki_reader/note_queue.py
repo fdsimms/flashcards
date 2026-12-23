@@ -376,7 +376,7 @@ spelled in the sentence in <b></b> tags (both parts of a split verb), and no oth
 - part_of_speech: one of noun, verb, adjective, adverb, pronoun, preposition, conjunction, particle, \
 classifier, numeral, interjection, phrase
 - category: only for a noun, a verb or an adjective, which sentence the entry can go in, as one word: \
-"place" (somewhere to go: a shop, a station, a beach), "thing" (an object to ask for, find or buy), \
+"place" (somewhere to go or be from: a shop, a station, a beach, a city, a country), "thing" (an object to ask for, find or buy), \
 "food" (food or drink), "activity" (a hobby or a way to have fun: swimming, music, a party), \
 "action" (an everyday verb, one a person can be doing or be asked to do: wait, open, read, write, \
 speak, listen, play), "person" (someone you can miss, visit or worry about: a mother, a friend, a \
@@ -384,8 +384,8 @@ doctor), "quality" (an adjective that can describe a thing: hot, \
 expensive, red), "time" (a unit of time: a year, a week, an hour, a time as in "last time"), \
 "task" (a verb for something you do and finish: eat, pay, order, arrive, check in), "feeling" (an \
 adjective for how a person feels: tired, happy, hungry, nervous). "none" when no \
-sentence of that kind takes it (an abstract noun, a rare verb, a \
-name) and for every other part of speech
+sentence of that kind takes it (an abstract noun, a rare verb, \
+a person's name) and for every other part of speech
 - english_noun: only for a noun, how the first sense of your English meaning behaves in an English \
 sentence: "count" (a doctor, two mangoes), "mass" (some rice, never "a rice"), "plural" (only ever \
 plural: socks, pants, siblings), "group" (one of them is several people: a family, a team) or "name" \

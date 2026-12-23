@@ -19,6 +19,7 @@ import { setAnkiWeekFocus, weekFocusFromConfig } from '../anki/weekFocus';
 import { fsrsAutoFromConfig } from '../anki/fsrsAuto';
 import type { FsrsAuto } from '../core/fsrsFit';
 import type { WeekFocus } from '../core/week';
+import { formsFillFromValue, setAnkiFormsFill, type FormsFillConfig } from '../anki/formsFill';
 import { NATIVE_OFF, nativeConfigFromValue, setAnkiNativeRecordings, type NativeRecordingsConfig } from '../anki/nativeRecordings';
 import { maintainingFromConfig, maintainingText, setAnkiMaintaining, withMaintaining } from '../anki/maintaining';
 import { NONE_MAINTAINED, type Maintaining } from '../core/maintaining';
@@ -187,6 +188,10 @@ export interface AnkiLink {
   ankiNativeRecordings(): Promise<NativeRecordingsConfig>;
   /** Saves that setting in the kept collection; nothing without one. */
   setAnkiNativeRecordings(config: NativeRecordingsConfig, now?: Date): Promise<void>;
+  /** Which languages the server fills in new words' forms for (`src/anki/formsFill.ts`); null without a collection. Read without the lock. */
+  ankiFormsFill(): Promise<FormsFillConfig | null>;
+  /** Saves a language's choice of that in the kept collection, or with `ifUndecided` only where none was made; nothing without a collection. */
+  setAnkiFormsFill(language: Language, on: boolean, ifUndecided?: boolean, now?: Date): Promise<void>;
   /**
    * Speaking about yourself (`src/core/speaker.ts`): the collection's value, or this phone's own
    * when the collection has none (none is kept, or it was chosen before one was); null until chosen.
@@ -649,6 +654,18 @@ export function makeAnkiLink(db: SQLite.SQLiteDatabase, collectionSettings: () =
     setAnkiNativeRecordings: async (config, now = new Date()) => {
       if (!keptCollectionFile().exists) return;
       await lockAnki(() => link.withSyncConnection((c) => setAnkiNativeRecordings(c, config, now)));
+    },
+
+    async ankiFormsFill() {
+      await attach();
+      if (!attached) return null;
+      const row = await db.getFirstAsync<{ val: Uint8Array | string }>(SQL.formsFill);
+      return formsFillFromValue(row?.val);
+    },
+
+    setAnkiFormsFill: async (language, on, ifUndecided = false, now = new Date()) => {
+      if (!keptCollectionFile().exists) return;
+      await lockAnki(() => link.withSyncConnection((c) => setAnkiFormsFill(c, language, on, now, ifUndecided)));
     },
 
     async ankiSpeaker() {

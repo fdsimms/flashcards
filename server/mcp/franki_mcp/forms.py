@@ -87,7 +87,8 @@ log = logging.getLogger(__name__)
 
 NOTE_TYPE = "Omnilanguage"
 FIELD = "Forms"
-# Collection config (synced with Anki) saying whether the daily fill runs.
+# Collection config (synced with Anki) saying which languages the daily fill runs for (`fill_languages`). The app
+# writes it too (src/anki/formsFill.ts, which reads it the same ways): Start from zero turns a language's on.
 AUTO_FILL_KEY = "frankiFormsAutoFill"
 SOURCE_URL = "https://raw.githubusercontent.com/unimorph/{code}/master/{code}"
 KAIKKI_URL = "https://kaikki.org/dictionary/{language}/meaning/{a}/{ab}/{word}.jsonl"
@@ -687,6 +688,21 @@ LANGUAGE_NAMES = {"spanish": "spanish", "español": "spanish", "espanol": "spani
                   "russian": "russian", "русский": "russian", "german": "german", "deutsch": "german",
                   "greek": "greek", "ελληνικά": "greek", "french": "french", "français": "french", "francais": "french",
                   "norwegian": "norwegian", "norsk": "norwegian", "bokmål": "norwegian", "japanese": JAPANESE, "日本語": JAPANESE}
+# The languages the fill can write forms for, by the app's codes: `FILL_LANGUAGES` in src/anki/formsFill.ts, whose test reads this one.
+FILL_LANGUAGES = {"es": "spanish", "pl": "polish", "ru": "russian", "fr": "french", "de": "german", "el": "greek", "nb": "norwegian", "ja": JAPANESE}
+
+
+def fill_languages(value: Any) -> frozenset[str]:
+    """The languages (by code) the daily fill is on for, from the setting as saved: true or false for all of them, or
+    `{"on": bool, "languages": {code: bool}}`, where a language's own choice comes before `on` and neither is off."""
+    if isinstance(value, bool):
+        return frozenset(FILL_LANGUAGES) if value else frozenset()
+    if not isinstance(value, dict):
+        return frozenset()
+    own = value.get("languages")
+    own = own if isinstance(own, dict) else {}
+    return frozenset(c for c in FILL_LANGUAGES if (own[c] if isinstance(own.get(c), bool) else value.get("on") is True))
+
 
 
 def form_lines(language: Language, forms: list[tuple[str, frozenset[str]]], transform: Transform = _same,
@@ -1651,10 +1667,13 @@ async def japanese_lines(reader: ReaderClient | None, verbs: list[Candidate], fi
 
 
 async def fill(cm: CollectionManager, unimorph: UniMorph, query: str, limit: int | None, dry_run: bool,
-               reader: ReaderClient | None = None) -> FillResult:
+               reader: ReaderClient | None = None, codes: frozenset[str] | None = None) -> FillResult:
     """Finds the notes (a read), works out their lines from UniMorph outside the lock (a download the first time),
-    and Japanese verbs' from Read & Listen, then writes them."""
+    and Japanese verbs' from Read & Listen, then writes them. `codes` keeps to those languages (`FILL_LANGUAGES`)."""
     found = await cm.read(lambda col: survey(col, query))
+    if codes is not None:
+        wanted = {FILL_LANGUAGES[c] for c in codes}
+        found.candidates = [c for c in found.candidates if c.language in wanted]
     planned = await anyio.to_thread.run_sync(plan, found, unimorph, None)
     await japanese_lines(reader, [c for c in found.candidates if c.language == JAPANESE], planned)
     planned = cut(planned, limit)
@@ -1665,12 +1684,14 @@ async def fill(cm: CollectionManager, unimorph: UniMorph, query: str, limit: int
 
 async def auto_fill_loop(cm: CollectionManager, unimorph: UniMorph, first_delay: float = FIRST_RUN_DELAY, every: float = EVERY,
                          reader: ReaderClient | None = None) -> None:
-    """Once a day, while it's turned on (`set_forms_auto_fill`), fills every Omnilanguage verb's and noun's empty Forms field."""
+    """Once a day, fills the empty Forms field of every Omnilanguage verb, noun and adjective in the languages it's turned on
+    for (`fill_languages`: `set_forms_auto_fill`, or the app's Skill cards and Start from zero)."""
     await anyio.sleep(first_delay)
     while True:
         try:
-            if await cm.read(lambda col: bool(col.get_config(AUTO_FILL_KEY, False))):
-                result = await fill(cm, unimorph, "", None, dry_run=False, reader=reader)
+            codes = await cm.read(lambda col: fill_languages(col.get_config(AUTO_FILL_KEY, None)))
+            if codes:
+                result = await fill(cm, unimorph, "", None, dry_run=False, reader=reader, codes=codes)
                 log.info("forms filled on %d notes; %d not found", result.written, len(result.plan.not_found))
                 if result.plan.japanese_skipped:
                     log.info(result.plan.japanese_skipped)
@@ -1718,7 +1739,7 @@ def register(server: MCPServer, cm: CollectionManager, unimorph: UniMorph, reade
         except Exception as e:  # noqa: BLE001 - Anki's search errors
             raise ToolError(f"Anki couldn't read the search: {e}") from e
         p = result.plan
-        auto = await cm.read(lambda col: bool(col.get_config(AUTO_FILL_KEY, False)))
+        auto = await cm.read(lambda col: fill_languages(col.get_config(AUTO_FILL_KEY, None)))
         return {
             "would_fill" if dry_run else "filled": [{"note_id": x.note_id, "word": x.word, "lines": x.lines, **({"added": True} if x.added else {})} for x in p.filled],
             "written": result.written,
@@ -1727,7 +1748,7 @@ def register(server: MCPServer, cm: CollectionManager, unimorph: UniMorph, reade
             "remaining": p.remaining,
             **({"japanese_skipped": p.japanese_skipped} if p.japanese_skipped else {}),
             **({"rare_plural_skipped": rare} if (rare := rare_plural_list(p.filled)) else {}),
-            "auto_fill": auto,
+            "auto_fill": sorted(FILL_LANGUAGES[c] for c in auto),
             "source": "Wiktionary via UniMorph and kaikki.org, CC BY-SA; Japanese conjugated from Sudachi's verb types",
             # The lines a Forms field holds, per language: for writing a not_found word's by hand.
             "table": {
@@ -1743,11 +1764,29 @@ def register(server: MCPServer, cm: CollectionManager, unimorph: UniMorph, reade
         }
 
     @server.tool(annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False, openWorldHint=False))
-    async def set_forms_auto_fill(on: bool) -> dict[str, Any]:
+    async def set_forms_auto_fill(on: bool, language: str = "") -> dict[str, Any]:
         """Turns the daily fill on or off: once a day, every Omnilanguage verb, noun and adjective with an empty Forms field
-        is filled as fill_forms would. Turn it on only after the user has checked a batch."""
-        await cm.write(lambda col: col.set_config(AUTO_FILL_KEY, on))
-        return {"auto_fill": on}
+        is filled as fill_forms would. Turn it on only after the user has checked a batch. `language` ("polish") changes
+        that one only; left empty, every language, the ones chosen on their own included. Franki turns a language's on when
+        the user starts it from zero, and shows the switch in Deck options, Skill cards. Returns the languages it's on for."""
+        code = ""
+        if language.strip():
+            name = LANGUAGE_NAMES.get(language.strip().lower(), "")
+            code = next((c for c, n in FILL_LANGUAGES.items() if n == name), "")
+            if not code:
+                raise ToolError(f"Forms aren't filled for {language.strip()}. The languages are {', '.join(sorted(FILL_LANGUAGES.values()))}.")
+
+        def save(col: Collection) -> frozenset[str]:
+            value: Any = on
+            if code:
+                was = col.get_config(AUTO_FILL_KEY, None)
+                kept = was if isinstance(was, dict) else {"on": was} if isinstance(was, bool) else {}
+                own = kept.get("languages")
+                value = {**kept, "languages": {**(own if isinstance(own, dict) else {}), code: on}}
+            col.set_config(AUTO_FILL_KEY, value)
+            return fill_languages(value)
+
+        return {"auto_fill": sorted(FILL_LANGUAGES[c] for c in await cm.write(save))}
 
     @server.tool(annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False, openWorldHint=True))
     async def mark_irregular_forms(query: str = "", limit: int = 20, dry_run: bool = True, skip: list[NoteForms] | None = None,

@@ -144,6 +144,9 @@ export const POLISH_FRAMES: Readonly<Record<string, FramePattern>> = {
   'if-time': { text: 'Jeśli masz czas, możemy _', point: 'pl.if', withObject: { text: 'Jeśli masz czas, możemy to _' } },
   'so-i-can': { text: 'Oszczędzam, żeby _', point: 'pl.purpose', withObject: { text: 'Oszczędzam, żeby to _' } },
   // The course's frames: sentences each unit's goal needs, with the case each verb or preposition takes.
+  // First and last name, as nazywać się is said; a first name alone is "Mam na imię". The names are only examples.
+  'my-name-is': { text: 'Nazywam się _', lesson: '**Nazywam się** gives your first and last name: **Nazywam się Anna Nowak**. For a first name alone, say **Mam na imię Anna**.\n\nThe names here are examples. Say your own too.', names: [{ text: 'Anna Nowak' }, { text: 'Marek Kowalski' }, { text: 'Ewa Wójcik' }, { text: 'Piotr Zieliński' }, { text: 'Kasia Mazur' }] },
+  'im-from': { text: 'Jestem z _', lesson: '**Jestem** means "I am". **Z** ("from") takes the genitive: **Jestem z Polski** (**Polska** becomes **Polski**).\n\n**Z** becomes **ze** where it would be hard to say: **Jestem ze Szwecji**.', form: 'genitive · singular' },
   'thanks-for-the': { text: 'Dziękuję za _', lesson: '**Dziękuję za** takes the accusative: **Dziękuję za kawę** (**kawa** becomes **kawę**).', form: 'accusative · singular' },
   'add-too': { text: 'Poproszę też _', lesson: '**Poproszę** takes the accusative: **Poproszę też herbatę** (**herbata** becomes **herbatę**).', form: 'accusative · singular' },
   'do-you-have': { text: 'Czy macie _?', lesson: '**Mieć** takes the accusative: **Czy macie herbatę?** (**herbata** becomes **herbatę**).', form: 'accusative · singular' },

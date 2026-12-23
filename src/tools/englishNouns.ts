@@ -72,6 +72,8 @@ export function nounPhrase(template: string, noun: string, kind: EnglishNoun, pe
   // A time: "Last week.", "Since last week.", "Since Monday."
   if (/^Last $/.test(before)) return kind === 'count' || (kind === 'name' && !/^(?:yesterday|today|tomorrow|tonight|now)$/i.test(noun)) ? noun : undefined;
   if (/^Since $/.test(before)) return kind === 'name' ? noun : kind === 'count' ? `last ${noun}` : undefined;
+  // Where someone is from: a country or a city, never "I'm from the bank."
+  if (/\bI'm from $/.test(before)) return kind === 'name' ? noun : undefined;
   // Calling someone: "Thank you, doctor!"
   if (/, $/.test(before)) return noun;
   if (kind === 'name' || kind === 'mass') return noun;

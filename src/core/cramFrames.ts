@@ -41,7 +41,8 @@ export function framePhrases(language: Language, notes: Note[], particle: Partic
   const out: CramPhrase[] = [];
   for (const saying of framesIn(language)) {
     if (out.length >= room) break;
-    if (framesHad.has(saying.frame.id)) continue;
+    // One said with names of its own takes none of the cram's words.
+    if (framesHad.has(saying.frame.id) || saying.pattern.names) continue;
     const fit = fillersFor(fillers, saying);
     const filler = fit.find((f) => !usedWords.has(f.id)) ?? fit[0];
     if (!filler) continue;

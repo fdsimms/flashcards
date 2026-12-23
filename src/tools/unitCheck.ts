@@ -12,7 +12,7 @@ import type { Particle } from '../reader/lessons';
 import { partQuestions, type CheckQuestion, type Random } from '../reader/check';
 import { compareTyped } from '../core/typedCompare';
 import { unitMet, type CourseProgress, type UnitProgress } from './courses';
-import { frameQuestionKey, frameView, drawFrameQuestion, type FrameFiller, type FrameQuestion } from './frames';
+import { frameQuestionKey, frameSaying, frameView, drawFrameQuestion, type FrameFiller, type FrameQuestion } from './frames';
 import { drawPointQuestion } from './grammarCards';
 
 export type CheckPart = 'listen' | 'say' | 'read';
@@ -153,16 +153,18 @@ export function sayQuestions(language: Language, p: CourseProgress, unit: number
   const draw = (ask: Ask, words: readonly FrameFiller[], previous?: FrameQuestion) => ('point' in ask
     ? drawPointQuestion(language, ask.point, words, false, previous, random)
     : drawFrameQuestion(language, ask.frame, words, previous, random));
+  // A frame said with names of its own is one sentence to say, whoever the name is.
+  const sentenceOf = (q: FrameQuestion) => (frameSaying(language, q.frame)?.pattern.names ? q.frame : frameQuestionKey(q));
   let previous: FrameQuestion | undefined;
   for (const asks of [own, earlier]) {
     // A few rounds, as a frame with one word can draw the same sentence twice.
     for (let i = 0; asks.length && out.length < PART_QUESTIONS && i < asks.length * 4; i++) {
       const ask = asks[i % asks.length];
       const q = draw(ask, unitFillers, previous) ?? draw(ask, fillers, previous);
-      if (!q || seen.has(frameQuestionKey(q))) continue;
+      if (!q || seen.has(sentenceOf(q))) continue;
       const view = frameView(language, q, particle);
       if (!view) continue;
-      seen.add(frameQuestionKey(q));
+      seen.add(sentenceOf(q));
       previous = q;
       const roman = view.roman ? `${view.roman.before}${view.roman.slot}${view.roman.after}` : undefined;
       out.push({ key: frameQuestionKey(q), english: view.english, text: view.text, ...(roman ? { roman } : {}) });

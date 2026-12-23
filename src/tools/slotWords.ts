@@ -50,7 +50,7 @@ export function slotWordsWanted(notes: Iterable<Note>, cards: Iterable<SlotCard>
     const found = wanted.get(deck) ?? { language: drill.language, turns: new Map() };
     const turn = courseUnitOf(drill.language, drill.step.id) ?? Number.MAX_SAFE_INTEGER;
     const sayings = found.turns.get(turn) ?? [];
-    for (const id of ids) { const s = frameSaying(drill.language, id); if (s) sayings.push(s); }
+    for (const id of ids) { const s = frameSaying(drill.language, id); if (s && !s.pattern.names) sayings.push(s); }
     found.turns.set(turn, sayings);
     wanted.set(deck, found);
   }

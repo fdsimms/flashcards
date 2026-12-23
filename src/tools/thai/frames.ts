@@ -103,6 +103,9 @@ export const THAI_FRAMES: Readonly<Record<string, FramePattern>> = {
   'too-lazy': { text: 'ขี้เกียจ_', lesson: '**ขี้เกียจ** means "lazy" and goes before the verb: **ขี้เกียจไป**.', roman: 'khîi-gìat _' },
   // As in the deck's ยินดีที่ได้รู้จัก: ที่ได้ before the verb is "that I got to".
   'glad-to': { text: 'ดีใจที่ได้_', lesson: '**ที่** links the feeling to its reason. **ดีใจที่ได้** means "glad to have got to": **ดีใจที่ได้มา**.', roman: 'dii-jai thîi dâai _' },
+  // Thai gives a first name or a nickname, and leaves out "my" and "I" as the other frames do.
+  'my-name-is': { text: 'ชื่อ_', lesson: '**ชื่อ** means "name" and also "to be called": **ชื่อสมชาย**. Thai leaves out "my" when it is clear.\n\nThe names here are examples. Say your own too.', roman: 'chûue _', names: [{ text: 'มาลี', roman: 'maa-lii', english: 'Mali' }, { text: 'สมชาย', roman: 'sǒm-chaai', english: 'Somchai' }, { text: 'นิด', roman: 'nít', english: 'Nit' }, { text: 'อารี', roman: 'aa-rii', english: 'Aree' }, { text: 'วิชัย', roman: 'wí-chai', english: 'Wichai' }] },
+  'im-from': { text: 'มาจาก_', lesson: '**มาจาก** means "come from". The place comes right after it: **มาจากอเมริกา**.', roman: 'maa jàak _' },
   'thanks-for': { text: 'ขอบคุณที่_', lesson: '**ขอบคุณที่** followed by a verb thanks someone for doing something: **ขอบคุณที่ช่วย**.', roman: 'khàawp-khun thîi _' },
   'thanks-for-the': { text: 'ขอบคุณสำหรับ_', lesson: '**ขอบคุณสำหรับ** followed by a noun thanks someone for a thing: **ขอบคุณสำหรับของขวัญ**.', roman: 'khàawp-khun sǎm-ràp _' },
   // ขอให้มีความสุข, "I wish you happiness".

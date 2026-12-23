@@ -252,6 +252,12 @@ pożyczać: vit - giving
 odwiedzać: vit activity -
 wiadomość: fc thing -
 telefon: mc thing - +
+Polska: fa place countries +
+Warszawa: fa place - +
+Kraków: ma place - +
+Anglia: fa place countries +
+Ameryka: fa place countries +
+Kanada: fa place countries +
 ubranie: nu thing clothes
 koszula: fc thing clothes
 spodnie: mp thing clothes
