@@ -335,9 +335,9 @@ def test_the_guide_gives_a_languages_rules_values_and_a_finished_note():
     # Sense flags a word that covers only some of its gloss's senses, and is not written beside numbered senses.
     assert "Sense: only when the word covers some, not all" in german["every_note"]
     assert "Sense is no longer written" not in german["every_note"]
-    # The guide says how to tell two senses from two glosses, and which brackets move to Sense.
+    # The guide says how to tell two senses from two glosses, and when a bracket in Meaning does Sense's job.
     for said in ("could translate the word in the same example sentence", "would have to say which gloss it is about",
-                 "Never the word itself or a form of it", "moves to Sense"):  # fmt: skip
+                 "Never the word itself or a form of it", "When a bracket can, use it"):  # fmt: skip
         assert said in german["every_note"], said
     assert "No rules beyond the common ones" in o.guide("italian")["this_language"]
 
