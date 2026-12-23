@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import type { Card, Note } from '../../src/core/types';
 import type { ReaderText } from '../../src/reader/api';
-import { courseProgress, type CourseProgress, type UnitProgress } from '../../src/tools/courses';
+import { courseProgress, unitMet, type CourseProgress, type UnitProgress } from '../../src/tools/courses';
 import { POLISH_COURSE } from '../../src/tools/courses/polish';
 import type { FrameFiller } from '../../src/tools/frames';
 import {
-  canDo, checkOpens, checkRow, checkUnit, levelsPassed, missedPart, missedParts, parseUnitChecks, partHelp, partsToTake, partWords,
+  canDo, checkRow, checkToTake, levelsPassed, missedPart, missedParts, parseUnitChecks, partHelp, partsToTake, partWords,
   recordPart, saidRight, sayQuestions, textPartQuestions, unitPassed, type UnitCheckRecord,
 } from '../../src/tools/unitCheck';
 import { omniNote } from '../support/fixtures';
@@ -44,25 +44,32 @@ describe('a unit check', () => {
     const hello = empty.units[0];
     const words = hello.words.length;
     const answered = Math.ceil(words * 0.9);
-    expect(checkOpens({ ...hello, started: answered - 1, points: [{ point: 'pl.czy', state: 'learning' }] })).toBe(false);
-    expect(checkOpens({ ...hello, started: answered, points: [{ point: 'pl.czy', state: 'new' }] })).toBe(false);
-    expect(checkOpens({ ...hello, started: answered, points: [{ point: 'pl.czy', state: 'learning' }] })).toBe(true);
-    // A point with no card doesn't hold it back, as it doesn't hold back the unit.
-    expect(checkOpens({ ...hello, started: answered, points: [{ point: 'pl.czy', state: 'none' }] })).toBe(true);
-    expect(checkOpens({ ...hello, done: true })).toBe(true);
+    expect(unitMet({ ...hello, started: answered - 1, points: [{ point: 'pl.czy', state: 'learning' }] })).toBe(false);
+    expect(unitMet({ ...hello, started: answered, points: [{ point: 'pl.czy', state: 'new' }] })).toBe(false);
+    expect(unitMet({ ...hello, started: answered, points: [{ point: 'pl.czy', state: 'learning' }] })).toBe(true);
+    // A point with no card, or one the learner stopped, doesn't hold it back, as it doesn't hold back the unit.
+    expect(unitMet({ ...hello, started: answered, points: [{ point: 'pl.czy', state: 'none' }] })).toBe(true);
+    expect(unitMet({ ...hello, started: answered, points: [{ point: 'pl.czy', state: 'stopped' }] })).toBe(true);
+    expect(unitMet({ ...hello, done: true })).toBe(true);
   });
 
-  it("is the card's row for the first unit not passed, earlier ones first for a deck that skipped ahead", () => {
+  it('waits to be taken in the first unit open and not passed, earlier ones first for a deck that skipped ahead', () => {
     const p = withUnits((u, i) => ({ done: i < 3 }), 3);
-    expect(checkUnit(p, [])).toBe(0);
-    expect(checkRow(p, [])).toMatchObject({ unit: 0, title: 'Unit 1 check', detail: 'Hello', open: true, done: false });
+    expect(checkToTake(p, [])).toBe(0);
     const passed = [0, 1, 2].reduce((r, i) => passAll(r, POLISH_COURSE[i].id), [] as UnitCheckRecord[]);
-    expect(checkRow(p, passed)).toMatchObject({ unit: 3, title: 'Unit check', detail: "Opens once this unit's words and grammar are in Review", open: false });
-    const missed = recordPart(passed, 'pl', POLISH_COURSE[3].id, 'say', 1, 3, 5);
-    const open = withUnits((u, i) => ({ done: i <= 3 }), 3);
-    expect(checkRow(open, missed)).toMatchObject({ unit: 3, detail: 'Speaking to take again', open: true });
-    expect(checkRow(open, passed)).toMatchObject({ unit: 3, detail: 'About 5 minutes' });
-    expect(checkRow(open, passAll(passed, POLISH_COURSE[3].id))).toMatchObject({ unit: 3, detail: 'Passed', done: true });
+    expect(checkToTake(p, passed.slice(0, 1))).toBe(1);
+    expect(checkToTake(p, passed)).toBeUndefined();
+  });
+
+  it("says on each unit's own card what its check is waiting on", () => {
+    const p = withUnits((u, i) => ({ done: i <= 3 }), 4);
+    const id = POLISH_COURSE[3].id;
+    expect(checkRow(p, 4, [])).toEqual({ detail: "Opens once this unit's words and grammar are in Review", open: false, done: false, missed: false });
+    expect(checkRow(p, 3, [])).toEqual({ detail: 'About 5 minutes', open: true, done: false, missed: false });
+    const missed = recordPart([], 'pl', id, 'say', 1, 3, 5);
+    expect(checkRow(p, 3, missed)).toEqual({ detail: 'Speaking to take again', open: true, done: false, missed: true });
+    expect(checkRow(p, 3, recordPart(missed, 'pl', id, 'read', 0, 3, 5)).detail).toBe('2 parts to take again');
+    expect(checkRow(p, 3, passAll([], id))).toEqual({ detail: 'Passed', open: true, done: true, missed: false });
   });
 
   it('says a level is done once every unit of it has passed', () => {

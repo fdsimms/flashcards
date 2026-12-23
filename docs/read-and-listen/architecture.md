@@ -587,7 +587,8 @@ point is a card in Review now, docs/grammar.md, step 8.)
   (docs/grammar.md, "A course for each language"; 5 December 2026): Read is a text on the unit's scene with
   its words being studied, written when the item is tapped (`useReadWithWords`); Listen is the unit's audio
   lesson, asked for when tapped and saying where it's got to, until it's been heard; a scene's turn is the
-  unit's scene. The day's plan keeps the unit it was made with (`unitRef`), so its items still open it
+  unit's scene. The unit is the oldest open one, not yet done, whose lesson hasn't been heard, else the one under way
+  (`planUnit`, 23 December 2026: the course moves on just as a unit's lesson opens). The day's plan keeps the unit it was made with (`unitRef`), so its items still open it
   once the next unit is under way.
 - **An easy text to listen to is one of the things to take in** (22 December 2026, the owner, from a mock with
   three choices; the kind `ear`, "An easy text to listen to" in the plan's settings, on by default). An audit found

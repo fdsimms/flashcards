@@ -9,6 +9,7 @@ import { videoThumbnailUrl } from '../reader/video';
 import { watchParams, type VideoPlace } from '../reader/videoPlace';
 import { watchTarget } from '../reader/watchPlaylist';
 import type { PlaylistVideo } from '../reader/youtubePlaylist';
+import { courseTitle } from '../tools/courseCard';
 import type { CourseProgress } from '../tools/courses';
 import { TOOLS } from '../tools/tools';
 import type { Cram } from './cram';
@@ -161,7 +162,7 @@ export function grammarItems(points: readonly GrammarPointInfo[]): SpotItem[] {
 export function courseItems(courses: readonly CourseProgress[]): SpotItem[] {
   return courses.map((c) => ({
     id: `course:${c.language}`, group: 'practice', title: `${LANGUAGES[c.language].name} course`,
-    detail: c.current === undefined ? 'Every unit done' : `Unit ${c.current + 1}: ${c.units[c.current].unit.title}`,
+    detail: courseTitle(c),
     keywords: ['course', 'unit', ...c.units.map((u) => u.unit.title)], icon: 'graduationcap.fill', tint: 'practice',
     go: { type: 'push', path: '/course', params: { language: c.language } },
   }));

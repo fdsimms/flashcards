@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import type { AudioLesson } from '../../src/reader/api';
-import { checkCourseRow, courseRows, courseSummary, courseToolButtons, lessonPhrases, lessonRow, unitLesson, unitPlace, wordsStudied, wordsToAdd } from '../../src/tools/courseCard';
-import { COURSES, courseProgress, type UnitProgress } from '../../src/tools/courses';
+import {
+  checkCourseRow, courseRows, courseSummary, courseTitle, courseToolButtons, lessonPhrases, lessonRow, lessonToHear, planUnit, unitLesson, unitPlace, unitRow, wordsStudied, wordsToAdd,
+} from '../../src/tools/courseCard';
+import { COURSES, courseProgress, type CourseProgress, type UnitProgress } from '../../src/tools/courses';
+import { recordPart, type UnitCheckRecord } from '../../src/tools/unitCheck';
 
 describe("Today's course card", () => {
   const p = courseProgress('pl', 'Polski', [], [], new Set())!;
@@ -31,18 +34,21 @@ describe("Today's course card", () => {
     expect(courseRows({ ...u, started: all, settled: all })[0].fill).toBe('full');
   });
 
-  it('summarizes a unit in one fact a line for Today, and says nothing once every unit is done', () => {
-    expect(courseSummary(p.units[0])).toEqual([`${all} words to add`]);
+  it('says how many of a unit\'s words are studied', () => {
     expect(wordsStudied(p.units[0])).toBe(`0 of ${all}`);
-    expect(courseSummary({ ...p.units[0], inDeck: all, started: 5 })).toEqual([]);
     expect(wordsStudied({ ...p.units[0], started: 5 })).toBe(`5 of ${all}`);
-    expect(courseSummary({ ...p.units[0], inDeck: all - 1 }, { unit: 0, title: 'Unit check', detail: 'About 5 minutes', open: true, done: false })).toEqual(['1 word to add', 'Unit check is ready']);
-    expect(courseSummary(undefined)).toEqual([]);
   });
 
-  it('says which unit of how many, and nothing once every unit is done', () => {
-    expect(unitPlace(p)).toBe('Unit 1 of 24');
-    expect(unitPlace({ ...p, current: undefined })).toBeUndefined();
+  it('names the unit under way and its place, and says when there is none left', () => {
+    expect(unitPlace(p, 0)).toBe('Unit 1 of 24');
+    expect(courseTitle({ ...p, current: 2 })).toBe('Unit 3: At a café');
+    expect(courseTitle({ ...p, current: undefined })).toBe("You've started every unit");
+    expect(courseTitle({ ...p, units: p.units.map((u) => ({ ...u, done: true })), current: undefined })).toBe('Every unit is done');
+  });
+
+  it('says to start a stopped card again, from its row', () => {
+    const [, czy] = courseRows({ ...p.units[0], points: [{ point: 'pl.czy', state: 'stopped' }] });
+    expect(czy).toMatchObject({ detail: 'Stopped. Start it again in Skill cards.', fill: 'empty', locked: false, missing: true });
   });
 
   it("follows the unit's audio lesson from asking for it to played through", () => {
@@ -82,7 +88,7 @@ describe("Today's course card", () => {
   });
 
   it('shows the check row as the check says it', () => {
-    expect(checkCourseRow({ unit: 0, title: 'Unit check', detail: 'About 5 minutes', open: true, done: false })).toEqual({ id: 'check', kind: 'check', title: 'Unit check', detail: 'About 5 minutes', done: false, fill: 'empty', locked: false, missing: false });
+    expect(checkCourseRow({ detail: 'About 5 minutes', open: true, done: false, missed: false })).toEqual({ id: 'check', kind: 'check', title: 'Unit check', detail: 'About 5 minutes', done: false, fill: 'empty', locked: false, missing: false });
   });
 
   it("opens each of a unit's tools in the course's language, on the mode or sounds it names", () => {
@@ -103,5 +109,53 @@ describe("Today's course card", () => {
     expect(courseToolButtons('pl', routine, true).map((b) => b.label)).toEqual(['Telling the time', 'Journal']);
     expect(courseToolButtons('pl', routine, false).map((b) => b.label)).toEqual(['Telling the time']);
     expect(courseToolButtons('pl', { ...routine, tools: [{ tool: 'script', mode: 'tone' }] }, true)).toEqual([]);
+  });
+});
+
+describe('units the course has moved on from', () => {
+  const p = courseProgress('pl', 'Polski', [], [], new Set())!;
+  const met = (u: UnitProgress): UnitProgress => ({ ...u, inDeck: u.words.length, started: u.words.length, points: [], frames: [] });
+  /** Unit 1 learned, Units 2 and 3 met, Unit 4 under way with 5 words studied. */
+  const at: CourseProgress = {
+    ...p, current: 3,
+    units: p.units.map((u, i) => (i === 0 ? { ...met(u), done: true } : i < 3 ? met(u) : i === 3 ? { ...u, inDeck: u.words.length - 1, started: 5 } : u)),
+  };
+  const lesson = (i: number, over: Partial<AudioLesson> = {}) => ({ id: i, scene: p.units[i].unit.scene, state: 'ready', ...over }) as AudioLesson;
+  const passed = (...units: number[]): UnitCheckRecord[] =>
+    units.reduce((r, i) => (['listen', 'say', 'read'] as const).reduce((q, part) => recordPart(q, 'pl', p.units[i].unit.id, part, 3, 3, 1), r), [] as UnitCheckRecord[]);
+
+  it('keep their audio lesson on offer, oldest first, but not one already learned', () => {
+    expect(lessonToHear(at, [])).toBe(1);
+    expect(lessonToHear(at, [lesson(1, { heard: true })])).toBe(2);
+    expect(lessonToHear(at, [lesson(1, { heard: true }), lesson(2, { heard: true })])).toBeUndefined();
+    expect([lessonToHear(at, null), lessonToHear(at, undefined)]).toEqual([undefined, undefined]);
+  });
+
+  it("give Today's plan its unit until their lessons are heard, then the one under way does", () => {
+    expect(planUnit(at, [])?.unit.id).toBe('pl-family');
+    expect(planUnit(at, [lesson(1, { heard: true }), lesson(2, { heard: true })])?.unit.id).toBe(p.units[3].unit.id);
+    // Without Read & Listen, or with its server out of reach, nothing says which are heard.
+    expect(planUnit(at, null)?.unit.id).toBe(p.units[3].unit.id);
+    expect(planUnit({ ...at, current: undefined }, null)).toBeUndefined();
+  });
+
+  it('get a line each on Today for the first lesson and the first check waiting, after the words to add', () => {
+    expect(courseSummary(p, [], [])).toEqual([`${p.units[0].words.length} words to add`]);
+    expect(courseSummary(at, passed(0), [])).toEqual(['1 word to add', "Unit 2's audio lesson can be made", 'Unit 2 check is ready']);
+    expect(courseSummary(at, passed(0, 1), [lesson(1)])).toEqual(['1 word to add', "Unit 2's audio lesson is ready", 'Unit 3 check is ready']);
+    expect(courseSummary(at, passed(0, 1, 2), [lesson(1, { state: 'making' })])).toEqual(['1 word to add']);
+    expect(courseSummary({ ...at, current: undefined }, passed(0, 1), null)).toEqual(['Unit 3 check is ready']);
+  });
+
+  it('are listed with every other unit, saying where each stands', () => {
+    const row = (i: number, records: UnitCheckRecord[] = [], lessons: AudioLesson[] | null = []) => unitRow(at, i, records, lessons);
+    expect(row(0, passed(0), [lesson(0, { heard: true })])).toEqual({ title: 'Unit 1: Hello', fill: 'full', lines: ['Check passed'] });
+    expect(row(0, passed(0))).toMatchObject({ fill: 'full', lines: ['Check passed', 'Audio lesson can be made'] });
+    expect(row(1, [], [lesson(1)])).toEqual({ title: 'Unit 2: Family', fill: 'partial', lines: ['Audio lesson is ready', 'Unit check is ready'] });
+    expect(row(1, recordPart([], 'pl', 'pl-family', 'say', 1, 3, 5), null).lines).toEqual(['Speaking to take again']);
+    expect(row(3)).toMatchObject({ fill: 'partial', lines: ['Learning now', `5 of ${p.units[3].words.length} words studied`] });
+    expect([row(4), row(5)].map((r) => [r.fill, r.lines])).toEqual([['empty', ['Next']], ['empty', []]]);
+    // Before anything is studied, the first unit is next.
+    expect(unitRow(p, 0, [], []).lines).toEqual(['Next']);
   });
 });

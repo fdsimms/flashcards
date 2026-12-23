@@ -30,6 +30,18 @@ export function isSettled(card: { sched: Pick<Card['sched'], 'state' | 'schedule
 }
 
 /**
+ * How far out a word's next review is before a sentence can use it (a grammar point's card, a sentence frame, a unit
+ * check): less than a settled word's week. A course unit's grammar waits for five such words, and at a week its last
+ * card started two weeks after the unit's words did, with no better answers for the wait (seen in `npm run sim`).
+ */
+export const SENTENCE_WORD_DAYS = 4;
+
+/** Whether a word's card is known well enough for a sentence to use the word: a Review `SENTENCE_WORD_DAYS` or more out. */
+export function fitsSentences(card: { sched: Pick<Card['sched'], 'state' | 'scheduledDays'> }): boolean {
+  return card.sched.state === 2 && card.sched.scheduledDays >= SENTENCE_WORD_DAYS;
+}
+
+/**
  * The days between an answer and its due date that say it settled the card, for a log that keeps no interval: a due
  * date is the same clock time a whole number of days on, an hour nearer across a change of clocks.
  */

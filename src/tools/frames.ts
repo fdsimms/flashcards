@@ -603,7 +603,7 @@ export const MIN_FILLERS = 5;
 /**
  * How few a released card may fall to before it is held back again, and the fewest a drill runs with: a round of
  * three questions without repeating a word. Below release and above this, a card already running stays running, so
- * one word lapsing (it stops being settled for a while) does not flip a card the learner is drilling off and on.
+ * one word lapsing (its next review comes sooner for a while) does not flip a card the learner is drilling off and on.
  */
 export const KEEP_FILLERS = 3;
 

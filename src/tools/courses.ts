@@ -4,7 +4,7 @@ import { isOmnilanguage, speechLangFor } from '../core/cards';
 import { headword } from '../core/forms';
 import { hasSettled } from '../core/progress';
 import { SKILL_WORDS_TAG } from '../core/priority';
-import { GRAMMAR_STEP_PREFIX, SKILL_DRILL_TAG, SKILL_TAG } from '../core/skillTag';
+import { GRAMMAR_STEP_PREFIX, setAsideOf, SKILL_DRILL_TAG, SKILL_TAG } from '../core/skillTag';
 import { POLISH_COURSE } from './courses/polish';
 import { THAI_COURSE } from './courses/thai';
 import type { ScriptMode } from './script';
@@ -29,7 +29,8 @@ export const frameStepId = (language: Language, frame: string): string => `frame
  *   matched by its headword; one it doesn't is offered first in Suggested words (`courseSuggestions`).
  * - Its points are grammar points with a card (a frame pattern names them), released in course order
  *   (`coursePointOrder`, which grammarCards.ts's `pointFrames` sorts by).
- * - Its frames are Sentence frames practiced as cards of their own, by frame id.
+ * - Its frames are Sentence frames practiced as cards of their own, by frame id, released in course order
+ *   (`courseFramePosition`).
  * - Its tools are the Practice tools that fit it, opened from Today's card in the course's language. They never touch a
  *   card, so they don't count toward the unit.
  */
@@ -59,7 +60,7 @@ export interface CourseTool {
 
 export const COURSES: Readonly<Partial<Record<Language, readonly CourseUnit[]>>> = { pl: POLISH_COURSE, th: THAI_COURSE };
 
-/** Share of a unit's words that must have settled before the next unit opens (WaniKani's rule for a level). */
+/** Share of a unit's words that must be answered before the course moves on (`unitMet`), and settled before it is done (WaniKani's rule for a level). */
 export const COURSE_DONE_SHARE = 0.9;
 
 /** How a word is compared with a note's headword: lowercased, spaces made one, a trailing "?" or "!" left off. */
@@ -75,6 +76,12 @@ export function coursePointOrder(language: Language): string[] {
 /** Where a point comes in its language's course, if it does: what grammar cards are released by, ahead of the catalog's level. */
 export function coursePosition(language: Language, point: string): number | undefined {
   const i = coursePointOrder(language).indexOf(point);
+  return i < 0 ? undefined : i;
+}
+
+/** Where a frame comes in its language's course, if it does, counting every unit's frames in order: what `releasable` starts sentence cards by. */
+export function courseFramePosition(language: Language, frame: string): number | undefined {
+  const i = (COURSES[language] ?? []).flatMap((u) => u.frames ?? []).indexOf(frame);
   return i < 0 ? undefined : i;
 }
 
@@ -95,8 +102,11 @@ export interface CourseWord {
   waiting: boolean;
 }
 
-/** Where a unit's grammar point or frame is: no card for it in the deck, its card waiting to be released, new, being learned, or settled (`hasSettled`, so it stays settled once it has been). */
-export type CourseCardState = 'none' | 'waiting' | 'new' | 'learning' | 'settled';
+/** Where a unit's grammar point or frame is: no card for it in the deck, its card stopped by the learner, waiting to be released, new, being learned, or settled (`hasSettled`, so it stays settled once it has been). */
+export type CourseCardState = 'none' | 'stopped' | 'waiting' | 'new' | 'learning' | 'settled';
+
+/** Whether a point's or frame's card counts toward its unit: one that isn't in the deck, or that the learner stopped, never comes up in Review, so nothing there could finish it. */
+const counts = (state: CourseCardState): boolean => state !== 'none' && state !== 'stopped';
 
 export interface UnitProgress {
   unit: CourseUnit;
@@ -109,7 +119,7 @@ export interface UnitProgress {
   settled: number;
   /**
    * `COURSE_DONE_SHARE` of its words settled, and every point and frame whose card is in the deck. One with no card
-   * ('none': its Skill cards switch is off) doesn't hold the unit back, since nothing in Review could settle it. A word
+   * ('none': its Skill cards switch is off) or a stopped one doesn't hold the unit back (`counts`). A word
    * forgotten later still counts, so a finished unit stays finished: read from the cards as they stand, the course
    * went back to an earlier unit whenever one of its words slipped.
    */
@@ -121,14 +131,26 @@ export interface CourseProgress {
   /** The deck it reads (`courseDeck`). */
   deck: string;
   units: UnitProgress[];
-  /** The first unit not done, or undefined once every unit is. Decks already well into the language skip ahead, as a unit that is done counts whatever order it was done in. */
+  /** The unit under way: the first not all met (`unitMet`), or undefined once every unit is. Decks already well into the language skip ahead, as a unit that is met counts whatever order it was met in. */
   current?: number;
 }
 
-const cardState = (cards: readonly Card[], once: ReadonlySet<string>): CourseCardState => {
+/**
+ * Whether everything in a unit has been met: nine in ten of its words answered at least once (as many as make a unit
+ * done), and every grammar point and frame card it has (`counts`). Its audio lesson, scene and check open then, and the
+ * course moves on to the next unit. Waiting for all of it to be learned kept Unit 1 on screen for about six weeks, while the
+ * words of Units 2 to 6 were already coming (seen in `npm run sim`). A unit that is done is met.
+ */
+export function unitMet(u: Pick<UnitProgress, 'done' | 'words' | 'points' | 'frames' | 'started'>): boolean {
+  const answered = (p: { state: CourseCardState }) => !counts(p.state) || p.state === 'learning' || p.state === 'settled';
+  return u.done || (u.started >= Math.ceil(u.words.length * COURSE_DONE_SHARE) && [...u.points, ...u.frames].every(answered));
+}
+
+const cardState = (cards: readonly Card[], once: ReadonlySet<string>, stopped: ReadonlySet<string>): CourseCardState => {
   const live = cards.filter((c) => !c.retired);
   if (!live.length) return 'none';
   if (live.some((c) => hasSettled(c, once))) return 'settled';
+  if (live.every((c) => stopped.has(c.noteId))) return 'stopped';
   if (live.some((c) => c.sched.state !== 0)) return 'learning';
   return live.every((c) => c.suspended) ? 'waiting' : 'new';
 };
@@ -146,9 +168,12 @@ export function courseProgress(language: Language, deck: string, notes: readonly
   for (const c of cards) (byNote.get(c.noteId) ?? byNote.set(c.noteId, []).get(c.noteId)!).push(c);
   const words = new Map<string, Note[]>();
   const steps = new Map<string, Card[]>();
+  const stopped = new Set<string>();
   for (const n of notes) {
     if (!inDeck(n.deck, deck)) continue;
     if (n.tags.includes(SKILL_TAG)) {
+      // The only way a card here is set aside: no step covers a point or one of the course's frames.
+      if (setAsideOf(n.tags) === 'stopped') stopped.add(n.id);
       for (const t of n.tags) if (t.startsWith(SKILL_DRILL_TAG)) steps.set(t.slice(SKILL_DRILL_TAG.length), [...(steps.get(t.slice(SKILL_DRILL_TAG.length)) ?? []), ...(byNote.get(n.id) ?? [])]);
       continue;
     }
@@ -163,18 +188,18 @@ export function courseProgress(language: Language, deck: string, notes: readonly
       const waiting = !started && found.some((n) => !n.tags.includes(SKILL_WORDS_TAG) && (byNote.get(n.id) ?? []).some((c) => !c.retired && !c.suspended));
       return { word, meaning, noteIds: found.map((n) => n.id), started, settled: own.some((c) => hasSettled(c, once)), waiting };
     });
-    const points = unit.points.map((point) => ({ point, state: cardState(steps.get(`${GRAMMAR_STEP_PREFIX}${point}`) ?? [], once) }));
-    const frames = (unit.frames ?? []).map((frame) => ({ frame, state: cardState(steps.get(frameStepId(language, frame)) ?? [], once) }));
+    const points = unit.points.map((point) => ({ point, state: cardState(steps.get(`${GRAMMAR_STEP_PREFIX}${point}`) ?? [], once, stopped) }));
+    const frames = (unit.frames ?? []).map((frame) => ({ frame, state: cardState(steps.get(frameStepId(language, frame)) ?? [], once, stopped) }));
     const settled = ws.filter((w) => w.settled).length;
     return {
       unit, words: ws, points, frames,
       inDeck: ws.filter((w) => w.noteIds.length).length,
       started: ws.filter((w) => w.started).length,
       settled,
-      done: settled >= Math.ceil(ws.length * COURSE_DONE_SHARE) && [...points, ...frames].every((p) => p.state === 'settled' || p.state === 'none'),
+      done: settled >= Math.ceil(ws.length * COURSE_DONE_SHARE) && [...points, ...frames].every((p) => p.state === 'settled' || !counts(p.state)),
     };
   });
-  const current = progress.findIndex((u) => !u.done);
+  const current = progress.findIndex((u) => !unitMet(u));
   return { language, deck, units: progress, current: current < 0 ? undefined : current };
 }
 
@@ -195,27 +220,27 @@ export function courseWordsWanted(progress: CourseProgress | undefined): Set<str
 }
 
 /**
- * The course's words the deck doesn't have, for the top of Suggested words: the current unit's first, then the units
- * after it, in course order. Words of a unit already done aren't offered.
+ * The course's words the deck doesn't have, for the top of Suggested words, in course order from the first unit not done.
+ * A unit the course has moved on from can still lack a word or two, so this doesn't start at the unit under way; words of
+ * a unit already done aren't offered.
  */
 export function courseSuggestions(progress: CourseProgress | undefined, limit = 60): { word: string; meaning: string; unit: string }[] {
   if (!progress) return [];
-  const from = progress.current ?? progress.units.length;
-  return progress.units.slice(from)
+  const from = progress.units.findIndex((u) => !u.done);
+  return (from < 0 ? [] : progress.units.slice(from))
     .flatMap((u) => u.words.filter((w) => !w.noteIds.length).map((w) => ({ word: w.word, meaning: w.meaning, unit: u.unit.title })))
     .slice(0, limit);
 }
 
 /**
- * How far along a unit is, 0 to 1, for Today's meter: its words settled out of the `COURSE_DONE_SHARE` it needs, and
- * its points and frames settled, each counted as one word. 1 once it is done.
+ * How much of a unit has been met, 0 to 1, for its meter: its words answered out of the `COURSE_DONE_SHARE` it needs, and
+ * its points' and frames' cards answered, each counted as one word. 1 once the course moves on from it (`unitMet`).
  */
 export function unitShare(u: UnitProgress): number {
-  if (u.done) return 1;
-  const cards = [...u.points, ...u.frames].filter((p) => p.state !== 'none');
-  const need = Math.ceil(u.words.length * COURSE_DONE_SHARE) + cards.length;
-  const have = Math.min(u.settled, Math.ceil(u.words.length * COURSE_DONE_SHARE)) + cards.filter((p) => p.state === 'settled').length;
-  return need ? have / need : 1;
+  if (unitMet(u)) return 1;
+  const cards = [...u.points, ...u.frames].filter((p) => counts(p.state));
+  const words = Math.ceil(u.words.length * COURSE_DONE_SHARE);
+  return (Math.min(u.started, words) + cards.filter((p) => p.state === 'learning' || p.state === 'settled').length) / (words + cards.length);
 }
 
 /** How many of the course's grammar points have settled in Review, of how many it teaches (Your level). */

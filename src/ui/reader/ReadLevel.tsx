@@ -5,7 +5,7 @@ import { failureText } from '../../core/failure';
 import { ApiError, type Api, type GlossLanguage, type Level } from '../../reader/api';
 import { glossInfo } from '../../reader/languages';
 import { bandLabel, bandShare, CHART_DAYS, chartPoints, levelSummary, speechPercent } from '../../reader/level';
-import { unitPlace } from '../../tools/courseCard';
+import { courseTitle, unitPlace } from '../../tools/courseCard';
 import { pointsSettled, type CourseProgress } from '../../tools/courses';
 import { levelsPassed } from '../../tools/unitCheck';
 import { useUnitChecks } from '../../tools/unitCheckStorage';
@@ -182,14 +182,13 @@ function CourseLevel({ course }: { course: CourseProgress | undefined }) {
   const c = useTheme();
   const records = useUnitChecks();
   if (!course) return null;
-  const unit = course.current === undefined ? undefined : course.units[course.current];
   const points = pointsSettled(course);
   const levels = levelsPassed(course, records);
   return (
     <Section title="Course" footer={levels.length ? <Help>{"A level is done once every unit of it has passed its unit check. It's Franki's check, not an official test."}</Help> : undefined}>
       <Card style={{ gap: space.s }}>
-        <Text style={{ ...type.headline, color: c.text }}>{unit ? `Unit ${course.current! + 1}: ${unit.unit.title}` : 'Every unit is done'}</Text>
-        {unit ? <Text style={{ ...type.footnote, color: c.textSecondary }}>{unitPlace(course)}</Text> : null}
+        <Text style={{ ...type.headline, color: c.text }}>{courseTitle(course)}</Text>
+        {course.current === undefined ? null : <Text style={{ ...type.footnote, color: c.textSecondary }}>{unitPlace(course, course.current)}</Text>}
         <Text style={{ ...type.body, color: c.text }}>{`Grammar points settled: ${points.settled} of ${points.of}`}</Text>
         {levels.length ? <Text style={{ ...type.body, fontWeight: '600', color: c.goodInk }}>{`${levels[levels.length - 1]} done`}</Text> : null}
       </Card>

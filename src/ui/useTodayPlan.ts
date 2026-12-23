@@ -1,5 +1,5 @@
 import { newLessons } from '../tools/grammarCards';
-import { wordsUnit } from '../tools/courses';
+import { unitMet, wordsUnit } from '../tools/courses';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { studyDayStart } from '../core/day';
@@ -15,8 +15,8 @@ import { cramLanguageOf, cramStepText, dayName, isAskingHowItWent, isRunning, ty
 import { drillFor, isDone, type ExtraKind, type ExtraState } from '../tools/extras';
 import { loadExtras, subscribeExtras } from '../tools/extrasStorage';
 import { countNounsKnown } from '../tools/skills';
-import { lessonRow, unitLesson } from '../tools/courseCard';
-import { checkOpens, checkRecord, missedPart } from '../tools/unitCheck';
+import { lessonRow, planUnit, unitLesson } from '../tools/courseCard';
+import { checkRecord, missedPart } from '../tools/unitCheck';
 import { useUnitChecks } from '../tools/unitCheckStorage';
 import {
   FOCUS_REF, UNIT_READ_WORDS, dayNumberOf, newWordsDone, parseCheckRef, parseUnitRef, outcomeOf, pickLanguage, planDay, recordDay, weekDots, withDone, type PlanItem, type PlanKind, type PlanOffer, type PlanPrefs, type PlanState,
@@ -167,13 +167,13 @@ export function useTodayPlan() {
   }, [progress, checks]);
 
   // The course unit the day's Listen, Read and Speak come from (`PlanOffer.unit`): the one today's plan was made with, so
-  // its items still open it once the next unit is under way, else the one under way (as on its course card).
+  // its items still open it once its lesson is heard, else the first with a lesson to hear or the one under way (`planUnit`).
   const saved = plan?.state.saved;
   const savedUnit = saved?.day === day && saved.language === language ? saved.items.map((i) => parseUnitRef(i.ref)).find(Boolean) : undefined;
   const unitAt = progress ? progress.units.findIndex((u) => u.unit.id === savedUnit) : -1;
-  const unitIndex = unitAt >= 0 ? unitAt : progress?.current;
-  const unit = progress && unitIndex !== undefined ? progress.units[unitIndex] : undefined;
-  const unitLessons = useUnitLessons(api, language, unit);
+  const unitLessons = useUnitLessons(api, language, (lessons) => (!progress ? undefined : unitAt >= 0 ? progress.units[unitAt] : planUnit(progress, lessons)));
+  const unit = unitLessons.unit;
+  const unitIndex = progress && unit ? progress.units.indexOf(unit) : undefined;
   const lesson = unit && unitLessons.lessons ? unitLesson(unit, unitLessons.lessons) : undefined;
   const unitWords = useMemo(() => unit?.words.filter((w) => w.started) ?? [], [unit]);
 
@@ -187,7 +187,7 @@ export function useTodayPlan() {
   const ear = useEarText(api, language, day, !!plan?.prefs.on && plan.prefs.kinds.ear && !keep && !quiet);
 
   const offer = useMemo<PlanOffer | null>(() => {
-    if (!deck || !language || !shelfIn || ear === undefined || pace === undefined || words === null || !marksIn || !collection.loaded || !weekly || (unit && !unitLessons.asked)) return null;
+    if (!deck || !language || !shelfIn || ear === undefined || pace === undefined || words === null || !marksIn || !collection.loaded || !weekly || (progress && !unitLessons.asked)) return null;
     const s = shelf?.shelf;
     // The text nearest a comfortable read (95% known), and the newest video or episode.
     const read = s?.texts.slice().sort((a, b) => Math.abs(a.coverage - 0.95) - Math.abs(b.coverage - 0.95))[0];
@@ -212,10 +212,10 @@ export function useTodayPlan() {
       ...(cram ? { cram: { id: cram.id, name: cram.name } } : {}),
       ...(course ? { course } : {}),
       ...(api && unit && unitIndex !== undefined ? {
-        unit: { number: unitIndex + 1, id: unit.unit.id, scene: unit.unit.scene, open: checkOpens(unit), lesson: !lesson?.heard, read: unitWords.length >= UNIT_READ_WORDS },
+        unit: { number: unitIndex + 1, id: unit.unit.id, scene: unit.unit.scene, open: unitMet(unit), lesson: !lesson?.heard, read: unitWords.length >= UNIT_READ_WORDS },
       } : {}),
     };
-  }, [deck, language, shelfIn, ear, pace, shelf, words, marksIn, collection.loaded, weekly, test, drill, api, focus, focusTarget, check, cram, course, unit, unitIndex, unitLessons.asked, lesson?.heard, unitWords]);
+  }, [deck, language, shelfIn, ear, pace, shelf, words, marksIn, collection.loaded, weekly, test, drill, api, focus, focusTarget, check, cram, course, progress, unit, unitIndex, unitLessons.asked, lesson?.heard, unitWords]);
 
   // The day's items: kept once made, so the list holds still as things are done (reviews done
   // would otherwise drop out).

@@ -14,6 +14,8 @@ import { CLASS_COLORS, VOWELS } from '../../src/tools/thai/letters';
 import { stepNeeds } from '../../src/tools/skillWords';
 import { countEnding } from '../../src/tools/counting';
 import { COUNTING } from '../../src/tools/tools';
+import { SENTENCE_WORD_DAYS } from '../../src/core/progress';
+import { COURSES, frameStepId } from '../../src/tools/courses';
 
 const seq = (values: number[]) => { let i = 0; return () => values[i++ % values.length]; };
 
@@ -923,6 +925,10 @@ describe('Sentence frames skill cards', () => {
     ];
     const cardsOf = [...['1', '2', '3', '4', '5', '7', '8', '9'].map(settled), { noteId: '6', sched: { state: 1, scheduledDays: 0 } }];
     const found = frameFillers(notes as never, cardsOf as never, 'Thai');
+    // A word counts once its next review is `SENTENCE_WORD_DAYS` away, sooner than the week a settled word takes.
+    const at = (scheduledDays: number, state = 2) => [{ noteId: '1', sched: { state, scheduledDays } }];
+    expect([SENTENCE_WORD_DAYS - 1, SENTENCE_WORD_DAYS].map((d) => frameFillers(notes as never, at(d) as never, 'Thai').length)).toEqual([0, 1]);
+    expect(frameFillers(notes as never, at(SENTENCE_WORD_DAYS, 3) as never, 'Thai')).toEqual([]);
     // Skill-tagged, not yet known, no meaning, no category, and another language's deck are all left out.
     expect(found.map((f) => f.text)).toEqual(['ธนาคาร', 'ตลาด', 'น้ำ', 'โรงเรียน']);
     expect(found[0]).toEqual({ id: '1', text: 'ธนาคาร', meaning: 'bank; to bank', categories: ['place'], roman: 'r-1', noun: 'count' });
@@ -956,12 +962,18 @@ describe('Sentence frames skill cards', () => {
     expect(missingByCard([{ id: 'c', noteId: 'k' }], all as never, () => [], fillersIn(more as never, more.map((n) => settled(n.id)) as never), () => []).size).toBe(0);
   });
 
-  it('releases frames a couple at a time, in order, as the ones started take their place', () => {
-    const ids = FRAMES_STEPS.filter((x) => x.language === 'th').map((x) => x.id);
+  it('releases frames a couple at a time, in course order, as the ones started take their place', () => {
+    // The course's own frames in its order, then the rest in the order of `FRAMES`.
+    const taught = COURSES.th!.flatMap((u) => u.frames ?? []).map((f) => frameStepId('th', f));
+    const ids = [...taught, ...FRAMES_STEPS.filter((x) => x.language === 'th').map((x) => x.id).filter((id) => !taught.includes(id))];
     const state = (stepId: string, over: Partial<{ suspended: boolean; fresh: boolean; language: 'th' | 'pl' }> = {}) => ({ id: stepId, stepId, language: 'th' as const, suspended: true, settled: false, fresh: true, ...over });
     // None started: the first two in order come out, the rest wait, whatever order the cards are given in.
     const all = [...ids].reverse().map((id) => state(id));
     expect(releasable(all)).toEqual([ids[1], ids[0]]);
+    // One the course doesn't teach waits for the ones it does.
+    const last = ids[ids.length - 1];
+    expect(taught).not.toContain(last);
+    expect(releasable([state(last), state(taught[5]), state(taught[4])])).toEqual([taught[5], taught[4]]);
     // Two released and still new: nothing more. One of them reviewed: its place goes to the next.
     const live = (id: string, fresh: boolean) => state(id, { suspended: false, fresh });
     const rest = ids.slice(2).map((id) => state(id));
@@ -982,7 +994,7 @@ describe('Sentence frames skill cards', () => {
       word('4', 'ง', 'noun', ['cat::none']), word('5', 'จ', 'verb', []), word('6', 'ฉ', 'noun', ['travel']), word('7', 'ช', 'adjective', []),
       word('8', 'ซ', 'noun', [], 'Polski'), word('9', 'ฌ', 'noun', ['skill']),
     ];
-    // 1 and 3 are known (settled); 2 is only seen.
+    // 1 and 3 are known; 2 is only seen.
     const cardsOf = [settled('1'), { noteId: '2', sched: { state: 1, scheduledDays: 0 } }, settled('3')];
     const counts = frameWordCounts(notes as never, cardsOf as never, 'Thai');
     expect(counts.byCategory.place).toEqual({ known: 1, tagged: 2 });

@@ -13,9 +13,10 @@ import { loadParticle } from './speakerPref';
  * Read & Listen's audio lessons in a course's language, for a unit's lesson (Today's course card and Today's plan): read
  * as the screen comes into view, and again while the unit's is being made. `make` asks for the unit's, on its scene from
  * its words. `lessons` is undefined while they're read and null without Read & Listen; `asked` is true once the first
- * read has answered or failed, so the plan doesn't wait on a server that can't be reached.
+ * read has answered or failed, so the plan doesn't wait on a server that can't be reached. `unitOf` says which unit, given
+ * the lessons, since Today's plan takes the first unit whose lesson isn't heard; `unit` is the one it said.
  */
-export function useUnitLessons(api: Api | null, language: Language | null, unit: UnitProgress | undefined) {
+export function useUnitLessons(api: Api | null, language: Language | null, unitOf: (lessons: AudioLesson[] | null | undefined) => UnitProgress | undefined) {
   // Kept with the language they're of, so a change of language doesn't show the last one's for a moment.
   const [got, setGot] = useState<{ language: Language; lessons: AudioLesson[] | undefined }>();
   const [making, setMaking] = useState(false);
@@ -28,7 +29,8 @@ export function useUnitLessons(api: Api | null, language: Language | null, unit:
     );
   }, [api, language]);
   useFocusEffect(read);
-  const lessons = got && got.language === language ? got.lessons : undefined;
+  const lessons = !api ? null : got && got.language === language ? got.lessons : undefined;
+  const unit = unitOf(lessons);
   const waiting = !!unit && !!lessons && unitLesson(unit, lessons)?.state === 'making';
   useEffect(() => {
     if (!waiting) return;
@@ -53,7 +55,8 @@ export function useUnitLessons(api: Api | null, language: Language | null, unit:
     }
   };
   return {
-    lessons: api ? lessons : null,
+    lessons,
+    unit,
     asked: !api || (!!got && got.language === language),
     making,
     make: () => void make(),
