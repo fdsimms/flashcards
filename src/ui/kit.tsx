@@ -13,7 +13,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
 import { useConnectionProblem } from './connection';
 import { splitFailure } from '../core/failure';
-import { inputShowsThai, showsThai, thaiInputRoomOver, thaiRoomOver } from '../core/script';
+import { inputShowsThai, showsThai, sizedForNestedThai, thaiInputRoomOver, thaiRoomOver } from '../core/script';
 import { haptic } from './haptics';
 import { showsHomeButton } from './homeButton';
 import { useHeaderInset } from './useHeaderInset';
@@ -34,12 +34,13 @@ import { hairline, lift, MIN_TAP, radius, smooth, space, type, useTheme, type Co
 /** True inside a `Text`, so a `Text` nested in it passes its style through. */
 const InText = createContext(false);
 const opensForThai = (t: unknown) => t === React.Fragment || t === Text || t === RNText;
+const flattenText = (style: unknown) => StyleSheet.flatten(style as StyleProp<TextStyle>) ?? undefined;
 
 /**
  * react-native's `Text`, with the same props, which every screen uses instead
  * (`tests/noBareText.test.ts`). When what it shows has Thai, its line height and padding grow to
  * `withThaiLineHeight`'s (`thaiRoomOver`), since a `type.*` style alone clips Thai's tone marks,
- * lower vowels and ฎ/ฏ tails. It reads its children: strings, arrays, fragments and nested `Text`,
+ * lower vowels and ฎ/ฏ tails, and sizes that room for the largest Thai nested in it. It reads its children: strings, arrays, fragments and nested `Text`,
  * not what another component draws (`CardSentence` given a sentence), which spreads
  * `withThaiLineHeight` itself. Only the outermost `Text` adds room: a nested one is inline, where iOS
  * ignores padding and line height. The padding sits outside the lines, so `numberOfLines` still
@@ -48,7 +49,7 @@ const opensForThai = (t: unknown) => t === React.Fragment || t === Text || t ===
 export function Text(props: React.ComponentProps<typeof RNText>) {
   const nested = useContext(InText);
   if (nested) return <RNText {...props} />;
-  const room = showsThai(props.children, opensForThai) ? thaiRoomOver(StyleSheet.flatten(props.style) ?? {}) : null;
+  const room = showsThai(props.children, opensForThai) ? thaiRoomOver(sizedForNestedThai(StyleSheet.flatten(props.style) ?? {}, props.children, opensForThai, flattenText)) : null;
   return (
     <InText.Provider value>
       <RNText {...props} style={room ? [props.style, room] : props.style} />
