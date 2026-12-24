@@ -11,6 +11,7 @@ const B: ContrastSet = { id: 'es-b', words: [word('ser'), word('estar')], senten
 describe('Which word fits', () => {
   it('titles the chip by the choice where the choices are English names, not words', () => {
     expect(contrastChip('es-past')).toBe('Preterite or imperfect');
+    expect(contrastChip('el-aspect')).toBe('Ongoing or one action');
     expect(contrastChip('es-for')).toBe('Which word fits');
     expect(contrastChip('nope')).toBe('Which word fits');
   });

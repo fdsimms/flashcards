@@ -1808,7 +1808,7 @@
        },
        {
         "front": "<div><b>Greek · Grammar: θα (will, would)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
-        "back": "<div><b>___</b> (___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "back": "<div><b>___</b> (___)</div><div><b>Θα ___ όλη μέρα</b> (Tha ___ óli méra)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
         "tags": [
          "skill",
          "skill::drill::grammar-el.tha",
@@ -1818,7 +1818,7 @@
        },
        {
         "front": "<div><b>Greek · Grammar: να (to, so that)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
-        "back": "<div><b>Θέλω ___</b> (Thélo ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "back": "<div><b>Θέλω ___</b> (Thélo ___)</div><div><b>Θέλω να ___ κάθε μέρα</b> (Thélo na ___ káthe méra)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
         "tags": [
          "skill",
          "skill::drill::grammar-el.na",
@@ -5340,7 +5340,7 @@
        },
        {
         "front": "<div><b>Greek · Grammar: θα (will, would)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
-        "back": "<div><b>___</b> (___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "back": "<div><b>___</b> (___)</div><div><b>Θα ___ όλη μέρα</b> (Tha ___ óli méra)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
         "tags": [
          "skill",
          "skill::drill::grammar-el.tha",
@@ -5350,7 +5350,7 @@
        },
        {
         "front": "<div><b>Greek · Grammar: να (to, so that)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
-        "back": "<div><b>Θέλω ___</b> (Thélo ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "back": "<div><b>Θέλω ___</b> (Thélo ___)</div><div><b>Θέλω να ___ κάθε μέρα</b> (Thélo na ___ káthe méra)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
         "tags": [
          "skill",
          "skill::drill::grammar-el.na",

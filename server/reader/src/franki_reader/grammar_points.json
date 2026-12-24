@@ -56,6 +56,9 @@
       "level": 8,
       "note": "Had done",
       "example": "había hablado, habían comido",
+      "needs": [
+        "es.present_perfect"
+      ],
       "explanation": "The pluperfect is **haber** in the imperfect plus a past participle: **había hablado**, \"I had spoken\". The forms are **había, habías, había, habíamos, habíais, habían**.\n\n| | haber | hablar | comer |\n| yo | **había** | había habl**ado** | había com**ido** |\n| tú | **habías** | habías habl**ado** | habías com**ido** |\n| él / ella | **había** | había habl**ado** | había com**ido** |\n| nosotros | **habíamos** | habíamos habl**ado** | habíamos com**ido** |\n| vosotros | **habíais** | habíais habl**ado** | habíais com**ido** |\n| ellos | **habían** | habían habl**ado** | habían com**ido** |\n\nIt puts one past event before another: **cuando llegué, ya se habían ido**, \"when I arrived, they had already left\".\n\nIt's common for reporting what someone said had happened: **me dijo que había perdido las llaves**, \"she told me she had lost her keys\".\n\nThe participle is the same as in the present perfect, irregulars included: **había hecho, había visto**.",
       "related": [
         "es.present_perfect",
@@ -86,6 +89,10 @@
       "example": "hablaría, tendría, iríamos",
       "forms": [
         "conditional"
+      ],
+      "needs": [
+        "es.future",
+        "es.imperfect"
       ],
       "explanation": "The conditional says what would happen: **me gustaría ir**, \"I'd like to go\"; **yo no lo haría**, \"I wouldn't do it\".\n\nIt adds **-ía, -ías, -ía, -íamos, -íais, -ían** to the whole infinitive (hablaría, comería). Verbs with a short future stem use it here too: **tendría, haría, diría, podría, saldría**.\n\n| | Ending | hablar | comer | tener |\n| yo | **-ía** | hablar**ía** | comer**ía** | tendr**ía** |\n| tú | **-ías** | hablar**ías** | comer**ías** | tendr**ías** |\n| él / ella | **-ía** | hablar**ía** | comer**ía** | tendr**ía** |\n| nosotros | **-íamos** | hablar**íamos** | comer**íamos** | tendr**íamos** |\n| vosotros | **-íais** | hablar**íais** | comer**íais** | tendr**íais** |\n| ellos | **-ían** | hablar**ían** | comer**ían** | tendr**ían** |\n\nWith si (if), the si part takes the imperfect subjunctive: **si tuviera tiempo, iría**, \"if I had time, I'd go\". It's also the polite way to ask: **¿podría ayudarme?**, \"could you help me?\"\n\nThe endings are the imperfect's for -er verbs, but the conditional keeps the whole infinitive: **comería** is \"would eat\", **comía** \"was eating\".",
       "related": [
@@ -130,6 +137,9 @@
       "level": 9,
       "note": "Past wishes and unreal conditions",
       "example": "si tuviera tiempo, quería que vinieras",
+      "needs": [
+        "es.preterite"
+      ],
       "explanation": "The imperfect subjunctive is the subjunctive in the past and in unreal conditions: **quería que vinieras**, \"I wanted you to come\"; **si tuviera tiempo, iría**, \"if I had time, I'd go\".\n\nTake the ellos form of the preterite, drop **-ron**, and add **-ra, -ras, -ra, -ramos, -rais, -ran**: **hablaron** gives **hablara**, **tuvieron** gives **tuviera**, **fueron** gives **fuera**. The nosotros form has an accent: **habláramos**.\n\n| | hablar | comer | tener |\n| yo | habl**ara** | com**iera** | tuv**iera** |\n| tú | habl**aras** | com**ieras** | tuv**ieras** |\n| él / ella | habl**ara** | com**iera** | tuv**iera** |\n| nosotros | habl**áramos** | com**iéramos** | tuv**iéramos** |\n| vosotros | habl**arais** | com**ierais** | tuv**ierais** |\n| ellos | habl**aran** | com**ieran** | tuv**ieran** |\n\nThere's a second set of endings in **-se** (**hablase, tuviese**), more common in Spain and in writing. Both mean the same.\n\n**Quisiera** is a polite \"I would like\": **quisiera un café**.",
       "related": [
         "es.present_subjunctive",
@@ -441,6 +451,9 @@
       "level": 23,
       "note": "Pointing out which one",
       "example": "ตัวนี้, this one",
+      "needs": [
+        "th.classifiers"
+      ],
       "explanation": "**นี้** (this), **นั้น** (that) and **โน้น** (that over there) go after the noun: **บ้านนี้**, \"this house\". Usually the classifier comes between: **เสื้อตัวนี้**, \"this shirt\".\n\nThe classifier with นี้ is \"this one\": **เอาตัวนี้**, \"I'll take this one\"; **อันนั้น**, \"that one\".\n\nOn their own, with a falling tone, **นี่**, **นั่น** and **โน่น** mean \"this\", \"that\" and \"over there\": **นี่อะไร**, \"what's this?\"\n\nWith **ที่** they're places: **ที่นี่** (here), **ที่นั่น** (there).\n\n| | this | that | that over there |\n| after a noun | บ้าน**นี้** | บ้าน**นั้น** | บ้าน**โน้น** |\n| with a classifier | เสื้อตัว**นี้** | เสื้อตัว**นั้น** | เสื้อตัว**โน้น** |\n| on its own | **นี่** | **นั่น** | **โน่น** |\n| a place | ที่**นี่** | ที่**นั่น** | ที่**โน่น** |",
       "related": [
         "th.classifiers"
@@ -786,6 +799,9 @@
       "level": 7,
       "note": "Had done",
       "example": "ich hatte gesagt, sie war gegangen",
+      "needs": [
+        "de.perfect"
+      ],
       "explanation": "The pluperfect is **hatte** or **war** plus a past participle: **ich hatte gegessen**, \"I had eaten\"; **sie war gegangen**, \"she had gone\". Verbs that take sein in the perfect take war here.\n\n| | haben | sein |\n| ich | **hatte** gegessen | **war** gegangen |\n| du | **hattest** gegessen | **warst** gegangen |\n| er / sie / es | **hatte** gegessen | **war** gegangen |\n| wir | **hatten** gegessen | **waren** gegangen |\n| ihr | **hattet** gegessen | **wart** gegangen |\n| sie / Sie | **hatten** gegessen | **waren** gegangen |\n\nIt puts one past event before another: **als ich ankam, war der Zug schon abgefahren**, \"when I arrived, the train had already left\".\n\nIt often follows **nachdem** (after): **nachdem wir gegessen hatten, gingen wir spazieren**, \"after we had eaten, we went for a walk\".",
       "related": [
         "de.perfect",
@@ -828,6 +844,9 @@
       "level": 6,
       "note": "Is done",
       "example": "das Haus wird gebaut, er wurde gefragt",
+      "needs": [
+        "de.perfect"
+      ],
       "explanation": "The passive is **werden** plus a past participle at the end: **das Haus wird gebaut**, \"the house is being built\"; **er wurde gefragt**, \"he was asked\".\n\n| | Passive |\n| Present | das Haus **wird** gebaut |\n| Past | das Haus **wurde** gebaut |\n| Perfect | das Haus **ist** gebaut **worden** |\n| Future | das Haus **wird** gebaut **werden** |\n\nThe past uses **wurde**; the perfect is **ist ... worden**, not geworden: **das Haus ist gebaut worden**.\n\nThe doer, when named, comes with **von**: **das Buch wurde von ihr geschrieben**, \"the book was written by her\".\n\n**Sein** plus a participle describes the result rather than the action: **die Tür ist geschlossen**, \"the door is closed\", against **die Tür wird geschlossen**, \"the door is being closed\". Spoken German often uses **man** instead: **man sagt**, \"people say\".",
       "related": [
         "de.future"
@@ -977,6 +996,10 @@
       "forms": [
         "conditional"
       ],
+      "needs": [
+        "fr.future",
+        "fr.imperfect"
+      ],
       "explanation": "The conditional says what would happen: **j'aimerais venir**, \"I'd like to come\"; **ce serait bien**, \"that would be nice\".\n\nIt uses the future's stem with the imparfait's endings, **-ais, -ais, -ait, -ions, -iez, -aient**: **je parlerais**, **il serait**, **nous pourrions**.\n\n| | Ending | parler | finir | être |\n| je | **-ais** | parler**ais** | finir**ais** | ser**ais** |\n| tu | **-ais** | parler**ais** | finir**ais** | ser**ais** |\n| il / elle | **-ait** | parler**ait** | finir**ait** | ser**ait** |\n| nous | **-ions** | parler**ions** | finir**ions** | ser**ions** |\n| vous | **-iez** | parler**iez** | finir**iez** | ser**iez** |\n| ils / elles | **-aient** | parler**aient** | finir**aient** | ser**aient** |\n\nWith **si** (if), the si part takes the imparfait: **si j'avais le temps, je viendrais**, \"if I had time, I'd come\". It's also the polite way to ask: **je voudrais un café**, \"I'd like a coffee\".\n\n**Je parlerai** (\"I'll speak\") and **je parlerais** (\"I'd speak\") sound almost the same, so the context usually tells them apart.",
       "related": [
         "fr.future",
@@ -1034,6 +1057,9 @@
       "level": 5,
       "note": "Would",
       "example": "я бы пошёл, если бы знал",
+      "needs": [
+        "ru.past"
+      ],
       "explanation": "**Бы** with a past tense verb says what would happen or would have happened: **я бы пошёл**, \"I'd go\" or \"I'd have gone\". There's no separate tense; the past form with бы covers both.\n\n| | идти + бы |\n| я, ты, он (a man) | пошёл **бы** |\n| я, ты, она (a woman) | пошла **бы** |\n| оно | пошло **бы** |\n| мы, вы, они | пошли **бы** |\n\nIn a condition, both halves usually have бы, and **если бы** starts the if part: **если бы я знал, я бы сказал**, \"if I'd known, I'd have said\".\n\nIt's also used for wishes and gentle suggestions: **я бы хотел кофе**, \"I'd like a coffee\"; **ты бы отдохнул**, \"you should rest\".\n\nБы usually comes after the first word or the verb, and shortens to **б** after a vowel in speech.",
       "related": [
         "ru.past"
@@ -1192,7 +1218,13 @@
       "level": 2,
       "note": "Future and polite wishes",
       "example": "θα πάω, I'll go; θα ήθελα, I'd like",
-      "explanation": "**Θα** before a verb makes the future: **θα πάω**, \"I'll go\"; **θα γράφω**, \"I'll be writing\".\n\nWith the perfective stem it's one action (**θα γράψω**, \"I'll write (it)\"); with the present stem it's ongoing or repeated (**θα γράφω**, \"I'll be writing\" or \"I'll write regularly\").\n\nWith a past imperfective form, θα makes the conditional: **θα ήθελα**, \"I'd like\"; **θα πήγαινα**, \"I'd go\".\n\nThe negative comes before θα: **δεν θα έρθω**, \"I won't come\".",
+      "forms": [
+        "future"
+      ],
+      "needs": [
+        "el.past"
+      ],
+      "explanation": "**Θα** before a verb makes the future. For one action, use the stem you know from the simple past. Take **έγραψα**, drop the added **έ-**, and end it like the present: **θα γράψω**, \"I'll write\". The stress goes just before the ending: **αγόρασα → θα αγοράσω**.\n\nFor something ongoing or repeated, put **θα** before the present: **θα γράφω**, \"I'll be writing\".\n\n| Simple past | One action | Ongoing |\n| έ**γραψ**α | θα **γράψ**ω | θα γράφω |\n| έ**παιξ**α | θα **παίξ**ω | θα παίζω |\n| **αγόρασ**α | θα **αγοράσ**ω | θα αγοράζω |\n| **βοήθησ**α | θα **βοηθήσ**ω | θα βοηθάω |\n\n## Which one to use\n\nMost of the time it's one action. Use the ongoing one with words like **κάθε μέρα** (every day), **όλη μέρα** (all day) and **από τώρα και πέρα** (from now on).\n\n## Learn these whole\n\n**θα πάω** (I'll go), **θα έρθω** (I'll come), **θα δω** (I'll see), **θα πω** (I'll say), **θα φάω** (I'll eat), **θα πιω** (I'll drink).\n\nVerbs in **-ομαι** often end in a stressed **-ώ**: **σκέφτηκα → θα σκεφτώ**, \"I'll think\".\n\n**Θα ήθελα** means \"I'd like\". Learn it as a phrase for now.\n\nThe negative comes before θα: **δεν θα έρθω**, \"I won't come\".",
       "related": [
         "el.na"
       ]
@@ -1205,7 +1237,13 @@
       "level": 3,
       "note": "Wanting, needing and purpose",
       "example": "θέλω να πάω, πρέπει να φύγω",
-      "explanation": "**Να** plus a verb does the work of the English infinitive, which Greek doesn't have: **θέλω να πάω**, \"I want to go\"; **πρέπει να φύγω**, \"I must leave\".\n\nThe verb after να has its own subject: **θέλω να έρθεις**, \"I want you to come\".\n\nLike θα, it takes the perfective stem for one action (**να γράψω**) and the present stem for an ongoing one (**να γράφω**).\n\nOn its own it makes a suggestion or a wish: **να πάμε;**, \"shall we go?\" The negative is **να μην**: **να μην αργήσεις**, \"don't be late\".",
+      "forms": [
+        "subjunctive"
+      ],
+      "needs": [
+        "el.past"
+      ],
+      "explanation": "**Να** plus a verb does the work of the English infinitive, which Greek doesn't have: **θέλω να πάω**, \"I want to go\"; **πρέπει να φύγω**, \"I must leave\".\n\nThe verb after να has its own subject: **θέλω να έρθεις**, \"I want you to come\".\n\nThe verb takes the same forms as after θα. For one action, use the stem from the simple past: **να γράψω**. For something ongoing or repeated, use the present: **να γράφω**.\n\n| Simple past | One action | Ongoing |\n| έ**γραψ**α | να **γράψ**ω | να γράφω |\n| έ**παιξ**α | να **παίξ**ω | να παίζω |\n| **αγόρασ**α | να **αγοράσ**ω | να αγοράζω |\n| **βοήθησ**α | να **βοηθήσ**ω | να βοηθάω |\n\n**Θέλω να μαγειρέψω** is \"I want to cook\", once. **Θέλω να μαγειρεύω κάθε μέρα** is \"I want to cook every day\".\n\nOn its own it makes a suggestion or a wish: **να πάμε;**, \"shall we go?\" The negative is **να μην**: **να μην αργήσεις**, \"don't be late\".",
       "related": [
         "el.tha"
       ]
@@ -1220,7 +1258,7 @@
       "forms": [
         "past"
       ],
-      "explanation": "Greek has two past tenses. The simple past says something happened and finished: **έγραψα**, \"I wrote\"; **πήγαμε**, \"we went\". The imperfect says it was going on or used to happen: **έγραφα**, \"I was writing\".\n\nThis point practices the simple past only. The imperfect has a point of its own.\n\nBoth take the endings **-α, -ες, -ε, -αμε, -ατε, -αν**.\n\n| | Ending | Simple past | Imperfect |\n| εγώ | **-α** | έγραψ**α** | έγραφ**α** |\n| εσύ | **-ες** | έγραψ**ες** | έγραφ**ες** |\n| αυτός | **-ε** | έγραψ**ε** | έγραφ**ε** |\n| εμείς | **-αμε** | γράψ**αμε** | γράφ**αμε** |\n| εσείς | **-ατε** | γράψ**ατε** | γράφ**ατε** |\n| αυτοί | **-αν** | έγραψ**αν** | έγραφ**αν** |\n\nThe stress goes three syllables from the end, so a short past form adds a stressed **ε-** at the front: **γράφω → έγραψα**. Longer verbs don't need it: **διαβάζω → διάβασα**.\n\nCommon irregulars: **ήμουν** (I was), **είχα** (I had), **πήγα** (I went), **ήρθα** (I came), **είδα** (I saw), **είπα** (I said).",
+      "explanation": "The simple past says something happened and finished: **έγραψα**, \"I wrote\"; **πήγαμε**, \"we went\".\n\n## A verb has two stems\n\nOne stem is in the present: **γράφ-**. The other is in the simple past: **γράψ-**. The second one says an action is done once, as a whole. You'll use it again for the future and after \"want to\", so it's worth learning with each verb.\n\n| Present | Simple past | What changes |\n| γράφω | έγρα**ψ**α | φ, β, ευ to ψ |\n| παίζω | έπαι**ξ**α | χ, γ, some ζ to ξ |\n| αγοράζω | αγόρα**σ**α | ζ, ν to σ |\n| βοηθάω | βοήθ**ησ**α | -άω to -ησ- |\n\n## The endings\n\n| | Ending | γράφω |\n| εγώ | **-α** | έγραψ**α** |\n| εσύ | **-ες** | έγραψ**ες** |\n| αυτός | **-ε** | έγραψ**ε** |\n| εμείς | **-αμε** | γράψ**αμε** |\n| εσείς | **-ατε** | γράψ**ατε** |\n| αυτοί | **-αν** | έγραψ**αν** |\n\nThe stress goes three syllables from the end, so a short form adds a stressed **έ-** at the front: **γράφω → έγραψα**. Longer verbs don't need it: **αγοράζω → αγόρασα**.\n\nSome common verbs have their own past: **πήγα** (I went), **ήρθα** (I came), **είδα** (I saw), **είπα** (I said), **έφαγα** (I ate), **ήπια** (I drank).",
       "related": [
         "el.imperfect",
         "el.perfect"
@@ -1236,7 +1274,10 @@
       "forms": [
         "imperfect"
       ],
-      "explanation": "The imperfect says something was going on or used to happen: **έγραφα**, \"I was writing\" or \"I used to write\". The simple past says it happened and finished: **έγραψα**, \"I wrote\".\n\nIt's made from the present stem, with the past endings **-α, -ες, -ε, -αμε, -ατε, -αν**.\n\n| | Ending | γράφω |\n| εγώ | **-α** | έγραφ**α** |\n| εσύ | **-ες** | έγραφ**ες** |\n| αυτός | **-ε** | έγραφ**ε** |\n| εμείς | **-αμε** | γράφ**αμε** |\n| εσείς | **-ατε** | γράφ**ατε** |\n| αυτοί | **-αν** | έγραφ**αν** |\n\nVerbs stressed on the last syllable take **-ούσα**: **μιλάω → μιλούσα**.\n\nWords for a habit go with it: **πάντα**, **συχνά**, **κάθε μέρα**. **Κάθε πρωί έπινα καφέ**, \"every morning I drank coffee\".",
+      "needs": [
+        "el.past"
+      ],
+      "explanation": "The imperfect says something was going on or used to happen: **έγραφα**, \"I was writing\" or \"I used to write\". The simple past says it happened and finished: **έγραψα**, \"I wrote\".\n\nIt's made from the present stem, with the past endings **-α, -ες, -ε, -αμε, -ατε, -αν**.\n\n| | Ending | γράφω |\n| εγώ | **-α** | έγραφ**α** |\n| εσύ | **-ες** | έγραφ**ες** |\n| αυτός | **-ε** | έγραφ**ε** |\n| εμείς | **-αμε** | γράφ**αμε** |\n| εσείς | **-ατε** | γράφ**ατε** |\n| αυτοί | **-αν** | έγραφ**αν** |\n\nVerbs stressed on the last syllable take **-ούσα**: **μιλάω → μιλούσα**.\n\nWords for a habit go with it: **πάντα**, **συχνά**, **κάθε μέρα**. **Κάθε πρωί έπινα καφέ**, \"every morning I drank coffee\".\n\nWith **θα** before it, it means \"would\": **θα έγραφα**, \"I would write\"; **θα πήγαινα**, \"I'd go\". That's where **θα ήθελα**, \"I'd like\", comes from.",
       "related": [
         "el.past"
       ]
@@ -1251,7 +1292,10 @@
       "forms": [
         "perfect"
       ],
-      "explanation": "The perfect is **έχω** plus a fixed form ending in **-ει**, the same as the perfective future's third person without θα (θα γράψει): **έχω γράψει**, \"I have written\"; **έχει πάει**, \"he has gone\". The forms of έχω are **έχω, έχεις, έχει, έχουμε, έχετε, έχουν**.\n\n| | έχω + γράψει |\n| εγώ | **έχω** γράψει |\n| εσύ | **έχεις** γράψει |\n| αυτός | **έχει** γράψει |\n| εμείς | **έχουμε** γράψει |\n| εσείς | **έχετε** γράψει |\n| αυτοί | **έχουν** γράψει |\n\nThe second part never changes: **έχουμε φάει**, \"we've eaten\".\n\nGreek uses it less than English. For something that just happened, the simple past is common: **μόλις έφαγα**, \"I've just eaten\".\n\nIt's natural for experience up to now: **έχεις πάει στην Κρήτη;**, \"have you been to Crete?\"",
+      "needs": [
+        "el.tha"
+      ],
+      "explanation": "The perfect is **έχω** plus a fixed form ending in **-ει**, the one that comes after θα for one action, with αυτός (**θα γράψει**): **έχω γράψει**, \"I have written\"; **έχει πάει**, \"he has gone\". The forms of έχω are **έχω, έχεις, έχει, έχουμε, έχετε, έχουν**.\n\n| | έχω + γράψει |\n| εγώ | **έχω** γράψει |\n| εσύ | **έχεις** γράψει |\n| αυτός | **έχει** γράψει |\n| εμείς | **έχουμε** γράψει |\n| εσείς | **έχετε** γράψει |\n| αυτοί | **έχουν** γράψει |\n\nThe second part never changes: **έχουμε φάει**, \"we've eaten\".\n\nGreek uses it less than English. For something that just happened, the simple past is common: **μόλις έφαγα**, \"I've just eaten\".\n\nIt's natural for experience up to now: **έχεις πάει στην Κρήτη;**, \"have you been to Crete?\"",
       "related": [
         "el.past",
         "el.pluperfect"
@@ -1266,6 +1310,9 @@
       "example": "είχα γράψει, είχαν φύγει",
       "forms": [
         "pluperfect"
+      ],
+      "needs": [
+        "el.perfect"
       ],
       "explanation": "The pluperfect is **είχα** plus the same fixed form as the perfect: **είχα γράψει**, \"I had written\"; **είχαν φύγει**, \"they had left\". The forms are **είχα, είχες, είχε, είχαμε, είχατε, είχαν**.\n\n| | είχα + γράψει |\n| εγώ | **είχα** γράψει |\n| εσύ | **είχες** γράψει |\n| αυτός | **είχε** γράψει |\n| εμείς | **είχαμε** γράψει |\n| εσείς | **είχατε** γράψει |\n| αυτοί | **είχαν** γράψει |\n\nIt puts one past event before another: **όταν έφτασα, είχαν φύγει**, \"when I arrived, they had left\".\n\nWith θα it means \"would have\": **θα είχα έρθει**, \"I would have come\".",
       "related": [
@@ -1340,6 +1387,9 @@
       "level": 27,
       "note": "Would",
       "example": "chciałbym, gdyby",
+      "needs": [
+        "pl.past"
+      ],
       "explanation": "The conditional adds **-by-** and a person ending to the past form: **chciałbym**, \"I'd like\" (said by a man); **chciałabym** (by a woman); **zrobiłby**, \"he would do\".\n\n| | Man, or a group with a man | Woman, or a group of women |\n| ja | chcia**łbym** | chcia**łabym** |\n| ty | chcia**łbyś** | chcia**łabyś** |\n| on / ona | chcia**łby** | chcia**łaby** |\n| my | chcie**libyśmy** | chcia**łybyśmy** |\n| wy | chcie**libyście** | chcia**łybyście** |\n| oni / one | chcie**liby** | chcia**łyby** |\n\nIn a condition, **gdyby** starts the if part, also with the past form: **gdybym miał czas, poszedłbym**, \"if I had time, I'd go\".\n\nThe by can move forward in the sentence: **ja bym chciał** means the same as **chciałbym**.\n\nIt's the polite way to ask: **czy mógłby pan mi pomóc?**, \"could you help me, sir?\"",
       "related": [
         "pl.modals"
@@ -1440,6 +1490,9 @@
       "level": 30,
       "note": "A whole action, done or to be done",
       "example": "przeczytałem książkę, zadzwonię jutro",
+      "needs": [
+        "pl.past"
+      ],
       "explanation": "Most Polish verbs come in pairs: an imperfective one for the action itself, and a perfective one for the action as a whole, done to the end. **Przeczytałem książkę**, \"I read the book (all of it)\"; **zadzwonię jutro**, \"I'll call tomorrow\".\n\nA perfective verb has no present tense: its present forms mean the future (**przeczytam**, \"I'll read\"). It's used for a single finished action, a result, or one action after another in a story.\n\nMany perfectives add a prefix (**czytać, przeczytać**; **pisać, napisać**); others change the stem (**kupować, kupić**; **dawać, dać**). The deck lists each verb's partner.\n\n| Imperfective | Perfective | Meaning |\n| czytać | **prze**czytać | read |\n| pisać | **na**pisać | write |\n| robić | **z**robić | do, make |\n| kupować | **kupić** | buy |\n| dawać | **dać** | give |\n| brać | **wziąć** | take |",
       "related": [
         "pl.imperfective",
@@ -1454,6 +1507,9 @@
       "level": 20,
       "note": "An action in progress, repeated, or in general",
       "example": "czytałem cały wieczór, będę dzwonić codziennie",
+      "needs": [
+        "pl.past"
+      ],
       "explanation": "An imperfective verb is about the action itself rather than its result: going on (**czytałem cały wieczór**, \"I was reading all evening\"), repeated (**będę dzwonić codziennie**, \"I'll call every day\"), or just whether it happened (**czytałeś tę książkę?**, \"have you read this book?\").\n\nThe present tense is always imperfective, so only the past, the future, the infinitive and the imperative show a choice.\n\n| | Imperfective | Perfective |\n| Past | czytałem | przeczytałem |\n| Present | czytam | none |\n| Future | będę czytać | przeczytam |\n\nThe compound future (**będę** plus a verb) is only for imperfective verbs: **będę czytać**, but **przeczytam**. A negative command usually takes the imperfective: **nie dzwoń**, \"don't call\".",
       "related": [
         "pl.perfective",
@@ -1587,6 +1643,9 @@
       "level": 14,
       "note": "Going somewhere",
       "example": "Idę do sklepu., Jadę do Warszawy.",
+      "needs": [
+        "pl.genitive"
+      ],
       "explanation": "Polish says how you go. **Iść** is on foot: **idę do sklepu**, \"I'm going to the store\". **Jechać** is by car, bus, train or bike: **jadę do Warszawy**, \"I'm going to Warsaw\".\n\nFor going regularly, or about in general, use **chodzić** and **jeździć**: **chodzę na basen w środy**, \"I go to the pool on Wednesdays\"; **jeżdżę rowerem**, \"I ride a bike\".\n\n**Do** with the genitive says where to for a place or a town: **do domu**, **do Krakowa**. **Na** with the accusative goes with events and open places: **na koncert**, **na pocztę**.\n\nOnce, in the past or future, take **pójść** and **pojechać**: **pojedziemy jutro**, \"we'll go tomorrow\".\n\n| | On foot | By vehicle |\n| going now | **iść**: idę do sklepu | **jechać**: jadę do Warszawy |\n| regularly | **chodzić**: chodzę na basen | **jeździć**: jeżdżę rowerem |\n| once, finished | **pójść**: pójdziemy | **pojechać**: pojedziemy |",
       "related": [
         "pl.genitive",
@@ -1616,6 +1675,9 @@
       "level": 18,
       "note": "Pointing something out",
       "example": "ten płaszcz, ta kurtka, to ubranie",
+      "needs": [
+        "pl.accusative"
+      ],
       "explanation": "\"This\" agrees with the noun: **ten płaszcz**, **ta kurtka**, **to ubranie**, and **te buty** in the plural.\n\n| | masculine | feminine | neuter | plural |\n| this | **ten** | **ta** | **to** | **ci** (men), **te** |\n| that over there | **tamten** | **tamta** | **tamto** | **tamci** (men), **tamte** |\n\nIt changes with the case too: **Wezmę tę kurtkę**, \"I'll take this jacket\" (accusative); **w tym sklepie**, \"in this store\".\n\n**Tamten** is \"that one over there\", for telling two apart: **Ten czy tamten?**, \"This one or that one?\"\n\n**To** on its own also means \"it\" or \"this is\": **To jest mój brat**.",
       "related": [
         "pl.possessive",
@@ -1632,6 +1694,9 @@
       "example": "Pokrój cebulę., Nie mów!",
       "forms": [
         "imperative"
+      ],
+      "needs": [
+        "pl.present"
       ],
       "explanation": "The command form usually comes from the verb's present stem: **robisz, rób**; **czytasz, czytaj**; **piszesz, pisz**. Add **-cie** for more than one person (**czytajcie**) and **-my** for \"let's\" (**chodźmy**).\n\n| | ty | wy | my |\n| robić | rób | rób**cie** | rób**my** |\n| czytać | czytaj | czytaj**cie** | czytaj**my** |\n| pisać | pisz | pisz**cie** | pisz**my** |\n\nTo tell someone to do one thing, once, take the perfective: **Pokrój cebulę**, \"Cut the onion\"; **Zamknij drzwi**, \"Close the door\".\n\nWith **nie**, use the imperfective: **Nie mów nikomu**, \"Don't tell anyone\"; **Nie rób tego!**, \"Don't do that!\"\n\nTo a stranger it is politer to say **Proszę** with the infinitive: **Proszę usiąść**, \"Please sit down\".",
       "related": [
@@ -1659,6 +1724,9 @@
       "level": 23,
       "note": "The most of all",
       "example": "najlepszy, najpiękniejsza, najbardziej",
+      "needs": [
+        "pl.accusative"
+      ],
       "explanation": "Put **naj-** before the comparative: **lepszy, najlepszy** (\"the best\"); **piękniejszy, najpiękniejszy** (\"the most beautiful\"); **szybciej, najszybciej** (\"fastest\").\n\n| Positive | Comparative | Superlative |\n| dobry | lepszy | **naj**lepszy |\n| piękny | piękniejszy | **naj**piękniejszy |\n| szybko | szybciej | **naj**szybciej |\n\nIt agrees like any adjective: **To była najpiękniejsza plaża**, \"It was the most beautiful beach\".\n\nWhere the comparative uses **bardziej**, the superlative uses **najbardziej**: **najbardziej lubię lato**, \"I like summer best\".\n\n\"Of all\" is **ze wszystkich** or **z** with the genitive: **najwyższy z nas**, \"the tallest of us\".",
       "related": [
         "pl.comparative"
@@ -1698,6 +1766,9 @@
       "level": 26,
       "note": "Comparing two things",
       "example": "wyższy niż ja, lepiej, bardziej zmęczony",
+      "needs": [
+        "pl.accusative"
+      ],
       "explanation": "Most short adjectives add **-szy** or **-ejszy**: **młody, młodszy**; **ładny, ładniejszy**. Adverbs add **-ej**: **szybko, szybciej**.\n\nLonger adjectives and participles take **bardziej** instead: **bardziej zmęczony**, \"more tired\". **Mniej** is \"less\": **mniej ciekawy**.\n\n\"Than\" is **niż**: **Tomek jest wyższy niż ja**, \"Tomek is taller than me\". Some are irregular: **dobry, lepszy**; **zły, gorszy**; **duży, większy**; **mały, mniejszy**.\n\n| | Positive | Comparative |\n| regular | młody | młod**szy** |\n| regular | ładny | ładni**ejszy** |\n| adverb | szybko | szybci**ej** |\n| irregular | dobry | **lepszy** |\n| irregular | zły | **gorszy** |\n| irregular | duży | **większy** |\n| irregular | mały | **mniejszy** |\n\nThe comparative agrees like any adjective: **starsza siostra**, \"an older sister\".",
       "related": [
         "pl.superlative"
@@ -1769,6 +1840,9 @@
       "level": 4,
       "note": "Had done",
       "example": "hadde vært, hadde spist",
+      "needs": [
+        "nb.perfect"
+      ],
       "explanation": "The past perfect is **hadde** plus a past participle: **jeg hadde spist**, \"I had eaten\".\n\nIt puts one past event before another: **da vi kom, hadde toget gått**, \"when we arrived, the train had left\".\n\nIt's also used for unreal conditions in the past: **hvis jeg hadde visst det, hadde jeg kommet**, \"if I'd known, I'd have come\".",
       "related": [
         "nb.perfect"
@@ -1791,6 +1865,9 @@
       "level": 5,
       "note": "Is done",
       "example": "blir solgt, selges",
+      "needs": [
+        "nb.perfect"
+      ],
       "explanation": "Norwegian has two passives. **Bli** plus a participle is the usual one in speech: **huset blir solgt**, \"the house is being sold\"; **han ble spurt**, \"he was asked\".\n\nAdding **-s** to the infinitive is the other, for general statements, instructions and writing: **huset selges**, \"the house is for sale\"; **det kan gjøres**, \"it can be done\". It's used mostly in the present and after modal verbs.\n\nThe doer, when named, comes with **av**: **boka ble skrevet av henne**, \"the book was written by her\".",
       "related": []
     },
@@ -1839,6 +1916,9 @@
       "jlpt": 5,
       "note": "Going on, or a state",
       "example": "食べている, 住んでいる",
+      "needs": [
+        "ja.te_kudasai"
+      ],
       "explanation": "A verb's て form plus **いる** says something is going on right now: **ご飯を食べている**, \"I'm eating\". In speech it's often shortened to **てる**: **食べてる**.\n\nWith a verb of change it describes the state that the change left: **結婚している**, \"is married\"; **窓が開いている**, \"the window is open\". With **住む** it's where someone lives: **東京に住んでいる**.\n\n| | Plain | Polite | Meaning |\n| 食べる | 食べ**ている** | 食べ**ています** | is eating |\n| 結婚する | 結婚**している** | 結婚**しています** | is married |\n| 住む | 住**んでいる** | 住**んでいます** | lives |\n| 開く | 開**いている** | 開**いています** | is open |\n\nThe polite form is **ています**: **待っています**, \"I'm waiting\".",
       "related": [
         "ja.past",
@@ -1857,6 +1937,9 @@
       "forms": [
         "desire"
       ],
+      "needs": [
+        "ja.masu"
+      ],
       "explanation": "**たい** on a verb's stem says what you want to do: **日本に行きたい**, \"I want to go to Japan\"; **何か飲みたい**, \"I want something to drink\".\n\nIt changes like an い adjective: **食べたくない** (don't want to eat), **見たかった** (wanted to see). Add **です** to be polite: **行きたいです**.\n\n| | Plain | Polite |\n| want to go | 行き**たい** | 行き**たいです** |\n| don't want to go | 行き**たくない** | 行き**たくないです** |\n| wanted to go | 行き**たかった** | 行き**たかったです** |\n| didn't want to go | 行き**たくなかった** | 行き**たくなかったです** |\n\nIt's for your own wishes, or a question to the person you're talking to. For someone else, Japanese says **行きたがっている** or **行きたいそうです** instead.",
       "related": [
         "ja.masu",
@@ -1872,6 +1955,9 @@
       "jlpt": 5,
       "note": "Polite requests",
       "example": "待ってください, 見てください",
+      "needs": [
+        "ja.past"
+      ],
       "explanation": "A verb's て form plus **ください** asks someone politely to do something: **ちょっと待ってください**, \"please wait a moment\"; **ここに名前を書いてください**, \"please write your name here\".\n\nThe negative asks someone not to: **ないでください**: **触らないでください**, \"please don't touch\".\n\nAmong friends it's just the て form: **待って**, \"wait\". **てくださいませんか** is more polite still.\n\n| | 待つ |\n| Please wait | 待**ってください** |\n| Please don't wait | 待**たないでください** |\n| Wait (to a friend) | 待**って** |\n| Could you wait? (more polite) | 待**ってくださいませんか** |",
       "related": [
         "ja.keigo",
@@ -1888,6 +1974,9 @@
       "example": "行こう, 食べよう, 行きましょう",
       "forms": [
         "volitional"
+      ],
+      "needs": [
+        "ja.masu"
       ],
       "explanation": "The volitional is \"let's\" or \"I'll\": **行こう**, \"let's go\"; **食べよう**, \"let's eat\". The polite form is **ましょう**: **行きましょう**.\n\nGroup 1 verbs change their last sound to **o** and add **う** (**会う** to **会おう**, **書く** to **書こう**); group 2 verbs take **よう** (**見る** to **見よう**). する and 来る give **しよう** and **来よう**.\n\n| | Plain | Volitional | Polite |\n| group 1 | 書く | 書**こう** | 書き**ましょう** |\n| group 1 | 会う | 会**おう** | 会い**ましょう** |\n| group 2 | 見る | 見**よう** | 見**ましょう** |\n| する | する | **しよう** | **しましょう** |\n| 来る | 来る | **来よう** | **来ましょう** |\n\nWith **と思う** it's a plan: **明日行こうと思う**, \"I think I'll go tomorrow\". **ましょうか** offers help: **持ちましょうか**, \"shall I carry it?\"",
       "related": [
@@ -1906,6 +1995,9 @@
       "example": "行ったら, 雨だったら, 行けば",
       "forms": [
         "conditional"
+      ],
+      "needs": [
+        "ja.past"
       ],
       "explanation": "**たら** is the everyday \"if\" or \"when\", made like the past with ら: **雨が降ったら**, \"if it rains\"; **家に着いたら電話して**, \"call me when you get home\". After a noun it's **だったら**.\n\n**ば** is a little more about the condition itself, often with advice or what follows naturally: **早く行けば間に合う**, \"if you go early you'll make it\". Verbs change their last sound to **e** and add ば: **行く** to **行けば**; い adjectives take **ければ**: **安ければ**.\n\n| | たら | ば |\n| 行く | 行**ったら** | 行**けば** |\n| 食べる | 食べ**たら** | 食べ**れば** |\n| する | **したら** | **すれば** |\n| 安い | 安**かったら** | 安**ければ** |\n\nWhen both work, たら is the safer choice in conversation.",
       "related": [
@@ -1937,6 +2029,9 @@
       "jlpt": 4,
       "note": "Done completely, or by mistake",
       "example": "忘れてしまった, 食べちゃった",
+      "needs": [
+        "ja.te_kudasai"
+      ],
       "explanation": "A verb's て form plus **しまう** says something is done completely, or happened when it shouldn't have: **宿題を全部やってしまった**, \"I finished all the homework\"; **財布を忘れてしまった**, \"I (stupidly) forgot my wallet\".\n\nIn speech it shrinks to **ちゃう** (or **じゃう** after で): **忘れちゃった**, **読んじゃった**.\n\n| | Full | Casual |\n| 食べる | 食べ**てしまった** | 食べ**ちゃった** |\n| 読む | 読**んでしまった** | 読**んじゃった** |\n| 忘れる | 忘れ**てしまった** | 忘れ**ちゃった** |\n\nWhich meaning it has comes from the situation: finishing a task, or regret about what happened.",
       "related": [
         "ja.te_iru",

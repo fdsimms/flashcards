@@ -51,6 +51,9 @@ describe('conjugation tables', () => {
     const step = (id: string) => DRILL_STEPS.find((s) => s.id === id)!;
     expect(tableTense(step('grammar-pl.past'), 'pl')).toBe('past');
     expect(tableTense(step('tense-es-present'), 'es')).toBe('present');
+    // θα and να each open with their own forms, before a sentence asks for one.
+    expect(tableTense(step('grammar-el.tha'), 'el')).toBe('future');
+    expect(tableTense(step('grammar-el.na'), 'el')).toBe('subjunctive');
     expect(tableTense(step('tense-es-perfect'), 'es')).toBeUndefined();
   });
 });

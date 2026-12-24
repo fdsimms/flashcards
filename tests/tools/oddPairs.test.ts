@@ -61,6 +61,16 @@ describe('verbs that make nonsense of a sentence', () => {
     expect(oddVerb("He'll be {}.", 'to be late', false, true)).toBe(true);
   });
 
+  it('are what is over in a moment, or no way to spend a day, in a sentence about all day', () => {
+    const all = ['to cook', 'to write', 'to sit', 'to play', 'to finish', 'to arrive', 'to decide', 'to know', 'to get dressed'];
+    expect(verb("I'll be {} all day.", ...all)).toEqual(['to finish', 'to arrive', 'to decide', 'to know', 'to get dressed']);
+    expect(verb('He was {} all day.', 'to read', 'to leave')).toEqual(['to leave']);
+  });
+
+  it('are what is done once, in a sentence about every day', () => {
+    expect(verb('I want to {} every day.', 'to cook', 'to swim', 'to go out', 'to get married', 'to decide', 'to stay')).toEqual(['to get married', 'to decide', 'to stay']);
+  });
+
   it('are what nobody saves up for', () => {
     expect(verb("I'm saving up so I can {}.", 'to buy', 'to travel', 'to get up', 'to laugh')).toEqual(['to get up', 'to laugh']);
   });

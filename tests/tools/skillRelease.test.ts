@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Card, Note } from '../../src/core/types';
 import { newSchedState } from '../../src/core/scheduler';
-import { planSkillRelease } from '../../src/tools/skillRelease';
+import { neededByCard, planSkillRelease, skillCardStates } from '../../src/tools/skillRelease';
 
 /** What a review session does to the skill cards when it opens, worked out from the cards and notes (`useSkillRelease` writes it). */
 const NOW = new Date(2026, 10, 11, 12);
@@ -38,6 +38,26 @@ describe('planSkillRelease', () => {
     const words = (settled: number) => FOODS.map((n, i) => card(n.id, i < settled ? reviewed(8) : reviewed(3)));
     expect(plan([frame, ...FOODS], [card('f', { suspended: false }), ...words(3)])).toBeUndefined();
     expect(ids(plan([frame, ...FOODS], [card('f', { suspended: false }), ...words(2)])!.hold)).toEqual(['c-f']);
+  });
+
+  it('holds back θα, never started, until the simple past is known well, and says what it waits for', () => {
+    const greek = (id: string, step: string): Note => ({ ...drill(id, step), deck: 'Greek::Skills', tags: ['skill', `skill::drill::${step}`, 'skill::lang::el'] });
+    const verb = (entry: string, past: string, future: string): Note => ({
+      id: entry, deck: 'Greek', model: 'Omnilanguage', tags: ['cat::task'],
+      fields: { Entry: entry, Meaning: 'to write', Language: 'greek', Forms: `present · εγώ: ${entry}<br>past · εγώ: ${past}<br>future · εγώ: ${future}` },
+    });
+    const verbs = [['γράφω', 'έγραψα', 'θα γράψω'], ['παίζω', 'έπαιξα', 'θα παίξω'], ['τρέχω', 'έτρεξα', 'θα τρέξω'], ['χορεύω', 'χόρεψα', 'θα χορέψω'], ['πλένω', 'έπλυνα', 'θα πλύνω']].map(([entry, past, future]) => verb(entry, past, future));
+    const notes = [greek('past', 'grammar-el.past'), greek('tha', 'grammar-el.tha'), ...verbs];
+    const cards = (past: Partial<Card>, tha: Partial<Card>) => [card('past', past), card('tha', tha), ...verbs.map((n) => card(n.id, reviewed(8)))];
+    const needs = (list: Card[]) => neededByCard(skillCardStates({ cards: list, notes: new Map(notes.map((n) => [n.id, n])), paused: () => false }));
+
+    expect(ids(plan(notes, cards(reviewed(3), { suspended: false }))!.hold)).toEqual(['c-tha']);
+    expect(needs(cards(reviewed(3), { suspended: true })).get('c-tha')).toEqual(['el.past']);
+    expect(plan(notes, cards(reviewed(3), { suspended: true }))).toBeUndefined();
+    expect(ids(plan(notes, cards(reviewed(7), { suspended: true }))!.release)).toEqual(['c-tha']);
+    // Once started it stays, whatever happens to the simple past.
+    expect(plan(notes, cards(reviewed(2), { suspended: false, ...reviewed(2) }))).toBeUndefined();
+    expect(needs(cards(reviewed(2), { suspended: false, ...reviewed(2) })).size).toBe(0);
   });
 
   it('leaves the skill cards of a paused deck alone', () => {

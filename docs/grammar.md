@@ -31,6 +31,12 @@ Each point has:
   (`grammarPointForForms`). A group links to one point at most in a language. Groups the MCP's
   Forms fill writes are checked against it (`server/mcp/tests/test_forms.py`); a hand-written group
   in another language just needs the same spelling.
+- **`needs`** (optional): the points it is built on, by id. A point needs another when its sentences
+  use a form that the other's lesson teaches, or one made from it: Greek's θα γράψω has the stem of
+  έγραψα, and Spanish's hablaría is the future's stem with the imperfect's endings.
+  Its card doesn't start until each of theirs has settled (step 8). Only a clear case is listed, since a
+  prerequisite can take a month to settle: a point that only mentions another, or teaches the form itself,
+  doesn't need it. Each is an earlier `level` in the same language, and earlier in the course (the test checks).
 - **`explanation`**: the point's page text: when to use it, how it's formed and what it's confused
   with, with examples and their English. Paragraphs are split by a blank line, and `**...**` marks
   words in the language (`explanationParagraphs`). User-facing, so the same copy rules; the test
@@ -326,6 +332,16 @@ step is its own PR, and each that changes a screen is mocked up for the owner fi
      its turn and with the day's first place (`correctedPlace`, `src/tools/correctedPoints.ts`), since the learner already
      tries to say it. A case ending's mistake is its case's lesson. The server lists them (`GET /api/corrections/points`,
      "Mistakes that come back" in docs/read-and-listen/architecture.md). It changes only which card starts, never a rating.
+   - **A point built on another waits until that one is known well** (`needs` above, `neededPoints`; 24 December 2026, the
+     owner, who met θα without knowing the simple past's stem). Known well is settled, a review a week or more out. The
+     points after it go ahead meanwhile, unless they are built on something unsettled too, and it comes next once it can
+     start: holding them all stopped the simulated Polish course's grammar for a month while the genitive settled. A card
+     already live is held back if it was never answered (`holdable`), and one started is never taken away. A point with no
+     card, stopped, or that can't start for want of words locks nothing. Skill cards says "Starts once you know the simple
+     past well". The simulated beginner took three to five weeks to settle the Greek simple past, and over seven in one run of three.
+   - **Which word fits comes after the lesson that explains its choice**, where one does (`ContrastSet.lesson`,
+     `lessonBefore`): one action or ongoing after θα, preterite or imperfect after the imperfect. It waits for the
+     lesson's first answer, then takes the next place (`drillRank`).
    - **What a point's card waits for.** A card waits for four sentences its plain
      frames can make from the deck, the number a round asks, from at least three words (`pointMissing`); a frames card waits
      for five words.
@@ -344,7 +360,8 @@ step is its own PR, and each that changes a screen is mocked up for the owner fi
      own stays a frame with its own card, though it uses the point's form: まだ…ています (still),
      อาจจะ (might), ว่าจะ (planning to), Ich kann, Je voudrais. The first build put those in the
      point's card, which made one card of several things to know; `uncoverable` gives such a
-     frame's old card back.
+     frame's old card back. Greek's "I'll be ___ all day" and "I want to ___ every day" do belong to θα and να
+     (24 December 2026, picked from a mock): the point is which form follows, and those words are what decides it.
    - **A sentence said of yourself follows Speaking about yourself** (Settings, Speaking; 4 December
      2026): a pattern with `speakers` (Polish "Już _", zrobiłem or zrobiłam, for `pl.past`) is said in
      the learner's own form, and left out until they choose (`setSpeakerForms`, src/tools/frames.ts).

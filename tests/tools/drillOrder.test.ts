@@ -40,6 +40,13 @@ describe('drillRank', () => {
     expect(rank('es', 'time-hours')).toBe(LAST);
   });
 
+  it('puts a choice a lesson explains right after that lesson', () => {
+    expect(rank('el', 'contrast-el-aspect')).toBeGreaterThan(rank('el', 'grammar-el.tha'));
+    expect(rank('el', 'contrast-el-aspect')).toBeLessThan(rank('el', 'grammar-el.na'));
+    expect(rank('es', 'contrast-es-past')).toBeGreaterThan(rank('es', 'grammar-es.imperfect'));
+    expect(rank('el', 'contrast-el-see')).toBe(LAST);
+  });
+
   it('gives every card a place', () => {
     for (const language of ['th', 'pl', 'es', 'ja', 'ru'] as const) {
       for (const step of DRILL_STEPS.filter((s) => stepIn(s, language))) expect(Number.isFinite(drillRank(language, step)), `${language} ${step.id}`).toBe(true);

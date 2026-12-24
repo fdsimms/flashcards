@@ -323,12 +323,13 @@ describe('when a grammar card starts and what it sets aside', () => {
 
   it('has as many waiting to be started as the deck starts a day, counting those already released', () => {
     const three = { atOnce: 3 };
-    const [a, b, c, d] = ['ja.masu', 'ja.past', 'ja.te_kudasai', 'ja.tai'].map((p) => state(p, `grammar-${p}`, three));
-    expect(releasable([a, b, c, d])).toEqual(['ja.masu', 'ja.past', 'ja.te_kudasai']);
-    expect(releasable([{ ...a, suspended: false, fresh: true }, b, c, d])).toEqual(['ja.past', 'ja.te_kudasai']);
-    expect(releasable([{ ...a, suspended: false, fresh: false }, b, c, d])).toEqual(['ja.past', 'ja.te_kudasai', 'ja.tai']);
+    const points = GRAMMAR_STEPS.filter((s) => s.language === 'fr' && !grammarPoint(s.point)!.needs.length).slice(0, 4).map((s) => s.point);
+    const [a, b, c, d] = points.map((p) => ({ ...state(p, `grammar-${p}`, three), language: 'fr' as const }));
+    expect(releasable([a, b, c, d])).toEqual(points.slice(0, 3));
+    expect(releasable([{ ...a, suspended: false, fresh: true }, b, c, d])).toEqual(points.slice(1, 3));
+    expect(releasable([{ ...a, suspended: false, fresh: false }, b, c, d])).toEqual(points.slice(1));
     // A deck that starts none today still has its next one ready.
-    expect(releasable([{ ...a, atOnce: 0 }, { ...b, atOnce: 0 }])).toEqual(['ja.masu']);
+    expect(releasable([{ ...a, atOnce: 0 }, { ...b, atOnce: 0 }])).toEqual(points.slice(0, 1));
   });
 
   it('passes over a point that waits for words, and never releases one that does', () => {
@@ -385,6 +386,60 @@ describe('when a grammar card starts and what it sets aside', () => {
     expect(releasable([pl('t', 'frames-pl-thanks-for-the'), pl('c', 'frames-pl-can'), accusative])).toEqual(['t', 'c']);
   });
 
+  describe('a point built on another', () => {
+    const el = (id: string, stepId: string, over: Partial<Parameters<typeof releasable>[0][number]> = {}) => ({ ...state(id, stepId, over), language: 'el' as const });
+    const past = (over: Partial<Parameters<typeof releasable>[0][number]>) => el('past', 'grammar-el.past', { suspended: false, fresh: false, ...over });
+    const tha = (over: Partial<Parameters<typeof releasable>[0][number]> = {}) => el('tha', 'grammar-el.tha', { fresh: true, ...over });
+
+    it('starts once that one has settled, not at its first answer', () => {
+      expect(releasable([past({}), tha()])).toEqual([]);
+      expect(releasable([past({ settled: true }), tha()])).toEqual(['tha']);
+      // The simple past was stopped, or isn't in the deck: nothing to wait for.
+      expect(releasable([past({ suspended: true, setAside: 'stopped' }), tha()])).toEqual(['tha']);
+      expect(releasable([tha()])).toEqual(['tha']);
+    });
+
+    it('is passed over meanwhile, and comes before the ones after it once it can start', () => {
+      const pl = (point: string, over: Partial<Parameters<typeof releasable>[0][number]> = {}) => ({ ...state(point, `grammar-pl.${point}`, { fresh: true, ...over }), language: 'pl' as const });
+      const genitive = (over: Partial<Parameters<typeof releasable>[0][number]>) => pl('genitive', { suspended: false, fresh: false, ...over });
+      // "Idę do ___" takes a genitive; the instrumental after it is built on nothing.
+      expect(releasable([genitive({}), pl('motion'), pl('instrumental'), pl('that')])).toEqual(['instrumental']);
+      expect(releasable([genitive({ settled: true }), pl('motion'), pl('instrumental'), pl('that')])).toEqual(['motion']);
+      expect(releasable([genitive({ settled: true }), pl('motion', { suspended: false, fresh: false }), pl('instrumental'), pl('that')])).toEqual(['instrumental']);
+      // One built on it waits as well: every Greek point after the simple past is.
+      expect(releasable([past({}), tha(), el('na', 'grammar-el.na', { fresh: true }), el('imperfect', 'grammar-el.imperfect', { fresh: true }), el('perfect', 'grammar-el.perfect', { fresh: true })])).toEqual([]);
+    });
+
+    it("waits even when the learner was just corrected on it, and doesn't take the turn of another they were", () => {
+      const corrected = tha({ corrected: 0 });
+      expect(releasable([past({}), corrected])).toEqual([]);
+      expect(releasable([past({ settled: true }), corrected])).toEqual(['tha']);
+      const pl = (point: string, over: Partial<Parameters<typeof releasable>[0][number]> = {}) => ({ ...state(point, `grammar-pl.${point}`, { fresh: true, ...over }), language: 'pl' as const });
+      expect(releasable([pl('genitive', { suspended: false, fresh: false }), pl('motion', { corrected: 0 }), pl('instrumental', { suspended: false }), pl('dative', { corrected: 1 })])).toEqual(['dative']);
+    });
+
+    it('is held back if it came up too soon, but not once it has been started', () => {
+      const live = tha({ suspended: false });
+      expect(holdable([past({}), live])).toEqual(['tha']);
+      expect(holdable([past({ settled: true }), live])).toEqual([]);
+      expect(holdable([past({}), tha({ suspended: false, fresh: false })])).toEqual([]);
+      expect(holdable([past({}), tha({ suspended: false, paused: true })])).toEqual([]);
+    });
+
+    it('has its choice asked once its lesson has been answered', () => {
+      const choice = (over: Partial<Parameters<typeof releasable>[0][number]> = {}) => el('aspect', 'contrast-el-aspect', { fresh: true, ...over });
+      expect(releasable([past({}), tha(), choice()])).toEqual([]);
+      expect(releasable([past({ settled: true }), tha({ suspended: false }), choice()])).toEqual([]);
+      expect(releasable([past({ settled: true }), tha({ suspended: false, fresh: false }), choice()])).toEqual(['aspect']);
+      expect(releasable([choice()])).toEqual(['aspect']);
+      // A new deck has no verbs for the lesson yet, and the choice needs none: it still waits.
+      expect(releasable([tha({ missing: ['3 more verbs'] }), choice()])).toEqual([]);
+      expect(releasable([tha({ setAside: 'stopped' }), choice()])).toEqual(['aspect']);
+      expect(holdable([past({}), tha(), choice({ suspended: false })])).toEqual(['aspect']);
+      expect(holdable([past({}), tha(), choice({ suspended: false, fresh: false })])).toEqual([]);
+    });
+  });
+
   it('holds a running card back when its words drop too low', () => {
     expect(holdable([state('a', 'grammar-ja.tai', { suspended: false, missing: ['3 more action or task words'] })])).toEqual(['a']);
     expect(holdable([state('a', 'grammar-ja.tai', { suspended: false })])).toEqual([]);
@@ -424,8 +479,15 @@ describe('where grammar cards show on Skill cards', () => {
     const rows = skillSections([info('grammar-ja.masu'), info('grammar-ja.past', { suspended: true, started: false })]).find((s) => s.title === 'Grammar')?.rows;
     expect(rows).toEqual([
       { title: 'Polite ます form', detail: 'Next in 3 days', meter: 90, locked: false },
-      { title: 'Past tense', detail: 'Starts once you know the grammar before it well', locked: true },
+      { title: 'Past tense', detail: 'Starts once you have reviewed the grammar before it', locked: true },
     ]);
+  });
+
+  it('names the point a locked one is built on, with any words it needs too', () => {
+    const greek = (over: Partial<SkillCardInfo>): SkillCardInfo => ({ ...info('grammar-el.tha', { suspended: true, started: false, ...over }), tags: ['skill', 'skill::drill::grammar-el.tha', 'skill::lang::el'] });
+    const row = (over: Partial<SkillCardInfo>) => skillSections([greek(over)]).flatMap((s) => s.rows).find((r) => r.title.startsWith('θα'));
+    expect(row({ needs: ['el.past'] })).toMatchObject({ detail: 'Starts once you know the simple past well', locked: true });
+    expect(row({ needs: ['el.past'], missing: ['3 more verbs'] })?.detail).toBe('Starts once you know the simple past and 3 more verbs well');
   });
 
   it('says which lesson a typed drill or a sentence waits for', () => {
