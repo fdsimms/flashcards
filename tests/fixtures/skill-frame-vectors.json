@@ -81,7 +81,7 @@
        },
        {
         "front": "<div><b>Thai · Grammar: อยาก and อยากได้ (want to, want a thing)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
-        "back": "<div><b>อยากจะ___</b> (yàak jà ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "back": "<div><b>อยากจะ___</b> (yàak jà ___)</div><div><b>อยากได้___ไหม</b> (yàak dâai ___ mǎi)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
         "tags": [
          "skill",
          "skill::drill::grammar-th.want",
@@ -241,7 +241,7 @@
        },
        {
         "front": "<div><b>Thai · Grammar: นี้, นั้น, โน้น (this, that)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
-        "back": "<div><b>เอา___</b> (ao ___)</div><div><b>___เท่าไหร่</b> (___ thâo-rài)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "back": "<div><b>เอา___</b> (ao ___)</div><div><b>___เท่าไหร่</b> (___ thâo-rài)</div><div><b>___เท่าไหร่</b> (___ thâo-rài)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
         "tags": [
          "skill",
          "skill::drill::grammar-th.this_that",
@@ -1685,7 +1685,7 @@
        },
        {
         "front": "<div><b>German · Grammar: Verb last after weil, dass, obwohl</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
-        "back": "<div><b>Ich bleibe, weil ich ___ muss</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "back": "<div><b>Ich bleibe, weil ich ___ muss</b></div><div><b>Ich glaube, dass ich ___ muss</b></div><div><b>Ich komme, obwohl ich ___ muss</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
         "tags": [
          "skill",
          "skill::drill::grammar-de.subordinate",
@@ -2648,7 +2648,7 @@
        },
        {
         "front": "<div><b>Polish · Grammar: Pan and pani (polite you)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
-        "back": "<div><b>Gdzie pani ___?</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "back": "<div><b>Czy pan ___?</b></div><div><b>Czy pani ___?</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
         "tags": [
          "skill",
          "skill::drill::grammar-pl.formal",
@@ -2748,7 +2748,7 @@
        },
        {
         "front": "<div><b>Polish · Grammar: Going on foot or by vehicle (iść, jechać)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
-        "back": "<div><b>Idę do ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "back": "<div><b>Idę do ___</b></div><div><b>Jadę do ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
         "tags": [
          "skill",
          "skill::drill::grammar-pl.motion",
@@ -2828,7 +2828,7 @@
        },
        {
         "front": "<div><b>Polish · Grammar: Trzeba, można (you have to, you can)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
-        "back": "<div><b>Trzeba ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "back": "<div><b>Trzeba ___</b></div><div><b>Tu można ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
         "tags": [
          "skill",
          "skill::drill::grammar-pl.impersonal",
@@ -2858,7 +2858,7 @@
        },
        {
         "front": "<div><b>Polish · Grammar: Bo, ponieważ (because)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
-        "back": "<div><b>Zostaję, bo muszę ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "back": "<div><b>Zostaję, bo muszę ___</b></div><div><b>Ponieważ muszę ___, zostaję w domu</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
         "tags": [
          "skill",
          "skill::drill::grammar-pl.because",
@@ -2868,7 +2868,7 @@
        },
        {
         "front": "<div><b>Polish · Grammar: Comparing (wyższy, lepiej, niż)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
-        "back": "<div><b>Bardziej lubię ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "back": "<div><b>Bardziej lubię ___ niż kawę</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
         "tags": [
          "skill",
          "skill::drill::grammar-pl.comparative",
@@ -3593,7 +3593,7 @@
        },
        {
         "front": "<div><b>Thai · Grammar: อยาก and อยากได้ (want to, want a thing)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
-        "back": "<div><b>อยากจะ___</b> (yàak jà ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "back": "<div><b>อยากจะ___</b> (yàak jà ___)</div><div><b>อยากได้___ไหม</b> (yàak dâai ___ mǎi)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
         "tags": [
          "skill",
          "skill::drill::grammar-th.want",
@@ -3753,7 +3753,7 @@
        },
        {
         "front": "<div><b>Thai · Grammar: นี้, นั้น, โน้น (this, that)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
-        "back": "<div><b>เอา___</b> (ao ___)</div><div><b>___เท่าไหร่</b> (___ thâo-rài)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "back": "<div><b>เอา___</b> (ao ___)</div><div><b>___เท่าไหร่</b> (___ thâo-rài)</div><div><b>___เท่าไหร่</b> (___ thâo-rài)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
         "tags": [
          "skill",
          "skill::drill::grammar-th.this_that",
@@ -5227,7 +5227,7 @@
        },
        {
         "front": "<div><b>German · Grammar: Verb last after weil, dass, obwohl</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
-        "back": "<div><b>Ich bleibe, weil ich ___ muss</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "back": "<div><b>Ich bleibe, weil ich ___ muss</b></div><div><b>Ich glaube, dass ich ___ muss</b></div><div><b>Ich komme, obwohl ich ___ muss</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
         "tags": [
          "skill",
          "skill::drill::grammar-de.subordinate",
@@ -6209,7 +6209,7 @@
        },
        {
         "front": "<div><b>Polish · Grammar: Pan and pani (polite you)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
-        "back": "<div><b>Gdzie pani ___?</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "back": "<div><b>Czy pan ___?</b></div><div><b>Czy pani ___?</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
         "tags": [
          "skill",
          "skill::drill::grammar-pl.formal",
@@ -6309,7 +6309,7 @@
        },
        {
         "front": "<div><b>Polish · Grammar: Going on foot or by vehicle (iść, jechać)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
-        "back": "<div><b>Idę do ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "back": "<div><b>Idę do ___</b></div><div><b>Jadę do ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
         "tags": [
          "skill",
          "skill::drill::grammar-pl.motion",
@@ -6389,7 +6389,7 @@
        },
        {
         "front": "<div><b>Polish · Grammar: Trzeba, można (you have to, you can)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
-        "back": "<div><b>Trzeba ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "back": "<div><b>Trzeba ___</b></div><div><b>Tu można ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
         "tags": [
          "skill",
          "skill::drill::grammar-pl.impersonal",
@@ -6419,7 +6419,7 @@
        },
        {
         "front": "<div><b>Polish · Grammar: Bo, ponieważ (because)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
-        "back": "<div><b>Zostaję, bo muszę ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "back": "<div><b>Zostaję, bo muszę ___</b></div><div><b>Ponieważ muszę ___, zostaję w domu</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
         "tags": [
          "skill",
          "skill::drill::grammar-pl.because",
@@ -6429,7 +6429,7 @@
        },
        {
         "front": "<div><b>Polish · Grammar: Comparing (wyższy, lepiej, niż)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
-        "back": "<div><b>Bardziej lubię ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "back": "<div><b>Bardziej lubię ___ niż kawę</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
         "tags": [
          "skill",
          "skill::drill::grammar-pl.comparative",

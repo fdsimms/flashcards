@@ -4,12 +4,13 @@ import type { Language } from '../../src/reader/api';
 import { COURSES, courseKey } from '../../src/tools/courses';
 import { frameSaying } from '../../src/tools/frames';
 import { framesOfPoint } from '../../src/tools/grammarCards';
+import { SAID_AS } from '../support/saidAs';
 
 /**
  * What a grammar lesson may take on (`.claude/rules/grammar-lessons.md`): it asks every word it is named for, explains few it
- * never asks, and says nothing the course teaches only later. A lesson once taught six place words and asked two, and nothing on the page or in the
- * catalog showed it. A lesson that fails here needs a sentence for the word (a pattern naming it, frames.ts), or the
- * word taken out, into a lesson of its own.
+ * never asks, and says no word its course hasn't taught. A lesson once taught six place words and asked two, and nothing on
+ * the page or in the catalog showed it. A lesson that fails here needs a sentence for the word (a pattern naming it,
+ * frames.ts), or the word taken out, into a lesson of its own.
  */
 
 /** Most words one lesson teaches, and most it may explain without asking. Close words learned together get mixed up. */
@@ -18,31 +19,8 @@ const MOST_WORDS = 3;
 /** Lessons whose names give an example ("Calling someone (mamo, Aniu)"), which any other word shows as well, or the ending of the word in the gap (ます). */
 const NAMED_BY_EXAMPLE: readonly string[] = ['th.classifiers', 'pl.vocative', 'ja.masu', 'ja.te_iru', 'ja.tai'];
 
-/** A named word as the sentences have it, where the grammar changes it: "Idę do ..." asks iść. */
-const SAID_AS: Readonly<Record<string, string>> = { 'iść': 'idę', ta: 'tę', 'będę': 'będzie', 'naj-': 'najbardziej', 'จังเลย': 'จัง' };
-
 /** What every Thai sentence ends with, added to each as it's asked, so no pattern has it. */
 const THAI_ENDINGS: readonly string[] = ['ครับ', 'ค่ะ'];
-
-/** The lessons that don't hold to it yet, with the words they never ask. Don't add to it: give the word a sentence. */
-const NEVER_ASKED: Readonly<Record<string, readonly string[]>> = {
-  'th.want': ['อยากได้'],
-  'th.this_that': ['โน้น'],
-  'de.subordinate': ['dass', 'obwohl'],
-  'pl.formal': ['pan'],
-  'pl.motion': ['jechać'],
-  'pl.impersonal': ['można'],
-  'pl.because': ['ponieważ'],
-  'pl.comparative': ['niż'],
-};
-
-/** And the sentences that say a word their course teaches in a later unit. Don't add to it: move the word or change the sentence. */
-const TAUGHT_LATER: Readonly<Record<string, readonly string[]>> = {
-  'pl.present': ['teraz'],
-  'pl.formal': ['gdzie'],
-  'th.with': ['ไป'],
-  'th.if': ['บอก'],
-};
 
 /** Lessons that explain more words than they ask, and why each may. */
 const EXPLAINS_MORE: Readonly<Record<string, string>> = {
@@ -76,12 +54,46 @@ function namedWords(point: GrammarPointInfo): string[] {
 const explainedOnly = (point: GrammarPointInfo): string[] =>
   [...new Set([...point.explanation.matchAll(/\*\*([^*]+)\*\* \([^)]+\)/g)].map((m) => lower(m[1])))].filter((w) => !says(said(point), w, point.language));
 
+type CourseLanguage = 'pl' | 'th';
+
+/**
+ * Small words no unit teaches: grammar, learned from the lesson that is for them. Not a place for a word with a meaning of
+ * its own (in, to look for): those are taught as words, before the lesson or with it.
+ */
+const SMALL_WORDS: Readonly<Record<CourseLanguage, readonly string[]>> = {
+  pl: ['czy', 'to', 'czyj', 'o', 'za', 'się', 'on', 'by', 'najbardziej'],
+  th: [
+    'นี่', 'คือ', 'ไหม', 'หรือเปล่า', 'ก็ได้', 'นะ', 'จะ', 'ได้', 'กำลัง', 'แล้ว', 'ตั้งแต่', 'กัน', 'เถอะ', 'เกินไป', 'จัง', 'ยัง', 'ต้อง', 'ให้', 'หน่อย', 'เคย', 'ไหว',
+    'ที่สุด', 'ที่', 'กว่า', 'ถ้า', 'ว่า', 'กับ', 'เพราะ', 'มัน', 'โดน', 'ตอนที่', 'นี้', 'นั้น', 'โน้น',
+  ],
+};
+
+/** A form of a word, as a sentence has it, and the word its course teaches. Thai's words don't change. */
+const FORMS: Readonly<Record<string, string>> = {
+  jest: 'być', 'są': 'być', 'będzie': 'być', 'poproszę': 'proszę', 'lubię': 'lubić', mam: 'mieć', masz: 'mieć', ma: 'mieć', mamy: 'mieć', szukam: 'szukać', 'myślę': 'myśleć',
+  rozmawiamy: 'rozmawiać', 'idę': 'iść', 'jadę': 'jechać', 'tęsknię': 'tęsknić', 'interesuję się': 'interesować się', pomagam: 'pomagać', ufam: 'ufać', 'wezmę': 'wziąć',
+  'zostaję': 'zostawać', 'muszę': 'musieć', domu: 'dom', 'kawę': 'kawa', 'możemy': 'móc', 'oszczędzam': 'oszczędzać',
+};
+
+/** The words of a sentence, each as its course teaches it: the longest word or phrase known from where the last one ended. One that isn't known comes as it is. */
+function wordsOf(sentence: string, language: CourseLanguage, taught: ReadonlySet<string>): string[] {
+  const known = [...new Set([...taught, ...SMALL_WORDS[language], ...(language === 'pl' ? Object.keys(FORMS) : [])])].sort((a, b) => b.length - a.length);
+  const ends = (rest: string, w: string) => language === 'th' || !/^\p{L}/u.test(rest.slice(w.length));
+  const found: string[] = [];
+  for (let rest = lower(sentence).replace(/^[^\p{L}]+/u, ''); rest;) {
+    const word = known.find((w) => rest.startsWith(w) && ends(rest, w)) ?? /^[\p{L}\p{M}]+/u.exec(rest)![0];
+    found.push(FORMS[word] ?? word);
+    rest = rest.slice(word.length).replace(/^[^\p{L}]+/u, '');
+  }
+  return found;
+}
+
 const lessons = GRAMMAR_POINTS.filter((p) => framesOfPoint(p.language as Language, p.id, false).length > 0);
 
 describe('a grammar lesson', () => {
   it('asks every word it is named for', () => {
     const never = lessons.filter((p) => !NAMED_BY_EXAMPLE.includes(p.id)).map((p) => [p.id, namedWords(p).filter((w) => !THAI_ENDINGS.includes(w) && !says(said(p), SAID_AS[w] ?? w, p.language))] as const).filter(([, words]) => words.length > 0);
-    expect(Object.fromEntries(never)).toEqual(NEVER_ASKED);
+    expect(Object.fromEntries(never)).toEqual({});
   });
 
   it('explains few words it never asks', () => {
@@ -90,19 +102,20 @@ describe('a grammar lesson', () => {
     expect(more).toEqual(Object.keys(EXPLAINS_MORE));
   });
 
-  it('says nothing its course teaches only later, but the words the lesson is for', () => {
-    const early = Object.entries(COURSES).flatMap(([language, units]) => units!.flatMap((unit, n) => {
+  it('says only words its course has taught by then', () => {
+    const untaught = Object.entries(COURSES).flatMap(([language, units]) => units!.flatMap((unit, n) => {
       const taught = new Set(units!.slice(0, n + 1).flatMap((u) => u.words.map(([w]) => courseKey(w))));
-      const later = units!.slice(n + 1).flatMap((u) => u.words.map(([w]) => courseKey(w))).filter((w) => !taught.has(w));
+      const later = new Set(units!.slice(n + 1).flatMap((u) => u.words.map(([w]) => courseKey(w))));
       return unit.points.flatMap((id) => {
-        const point = GRAMMAR_POINTS.find((p) => p.id === id)!;
-        // Thai is matched without spaces, so ยา (medicine) would be found in อยาก, which the lesson is for.
-        const own = namedWords(point);
-        const words = later.filter((w) => says(said(point), w, language) && !own.some((o) => o.includes(w)));
+        const words = [...new Set(framesOfPoint(language as Language, id, true).flatMap((f) => {
+          const { pattern } = frameSaying(language as Language, f)!;
+          return wordsOf(`${pattern.text} ${pattern.counted?.text ?? ''}`, language as CourseLanguage, new Set([...taught, ...later]));
+        }))].filter((w) => !taught.has(w) && !SMALL_WORDS[language as CourseLanguage].includes(w));
         return words.length ? [[id, words] as const] : [];
       });
     }));
-    expect(Object.fromEntries(early)).toEqual(TAUGHT_LATER);
+    // Teach the word in the lesson's unit or an earlier one. A form of a word goes in FORMS, and a word the lesson itself is for in SMALL_WORDS.
+    expect(Object.fromEntries(untaught)).toEqual({});
   });
 
   it('waits for no more words than one lesson teaches', () => {

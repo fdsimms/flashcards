@@ -25,11 +25,12 @@ check, in every language, and says which word is the problem.
 - **A word it only mentions is left out, or is a lesson of its own.** Up to three may be explained without a sentence. The
   exception is a table of one word's forms or irregulars.
 - **A lesson is no place to meet a word for the first time.** Each word its sentences use is taught by its unit or an earlier
-  one, and one with a meaning of its own goes in the point's `words`, which holds the card until it has been reviewed once.
-  **Check this by hand**: the test sees a word the course teaches too late, and can't see one it doesn't teach at all, as ใน was.
+  one, or the test fails: a form of a word is listed there with its word (`FORMS`), and only grammar the lesson itself is for is
+  let off (`SMALL_WORDS`), never a word with a meaning of its own, as ใน was. The words the lesson is about, and one every
+  sentence of it needs (ไป in "ไปกับ_"), also go in the point's `words`, which holds the card until each has been reviewed once.
 - **Read the sentences before opening the PR**, drawn from the words known by that unit: "The bowl is under the table." is fine
-  and "This is my sir." is not. Mend an odd one in the word's
-  facts (`src/tools/nounFacts.ts`, `verbFacts.ts`) or the sentence's rule (`oddPairs.ts`).
+  and "This is my sir." is not. Mend an odd one in the word's facts
+  (`src/tools/nounFacts.ts`, `verbFacts.ts`) or the sentence's rule (`oddPairs.ts`).
 
-`NEVER_ASKED` and `TAUGHT_LATER` in the test list the lessons written before it that still break a rule. They only get shorter:
-fixing one fails the test until it comes off the list.
+The test has no list of lessons let off for asking too little or for a word taught too late, and gets none: write the sentence, or
+move the word. `EXPLAINS_MORE` is the one list there, each with its reason.

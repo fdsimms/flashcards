@@ -136,6 +136,8 @@ export const THAI_FRAMES: Readonly<Record<string, FramePattern>> = {
   'whose': { text: '_ของใคร', roman: '_ khǎawng khrai', point: 'th.possessive' },
   'go-with': { text: 'ไปกับ_', roman: 'bpai gàp _', point: 'th.with' },
   'id-like-to': { text: 'อยากจะ_', roman: 'yàak jà _', point: 'th.want' },
+  // A thing takes อยากได้, a verb อยาก.
+  'want-thing': { text: 'อยากได้_ไหม', roman: 'yàak dâai _ mǎi', point: 'th.want' },
   'not-want-to': { text: 'ไม่อยาก_', roman: 'mâi yàak _', point: 'th.want', later: true },
   // ไม่ใช่ before a noun, ไม่ before a verb or an adjective.
   'its-not-the': { text: 'ไม่ใช่_', roman: 'mâi châi _', point: 'th.negation' },
@@ -167,6 +169,7 @@ export const THAI_FRAMES: Readonly<Record<string, FramePattern>> = {
   // The classifier and นี้ or นั้น after the noun: เสื้อตัวนี้, "this shirt".
   'take-this': { text: 'เอา_', roman: 'ao _', counted: { text: 'นี้', roman: 'níi', last: true }, point: 'th.this_that' },
   'how-much-that': { text: '_เท่าไหร่', roman: '_ thâo-rài', counted: { text: 'นั้น', roman: 'nán', last: true }, point: 'th.this_that' },
+  'how-much-over-there': { text: '_เท่าไหร่', roman: '_ thâo-rài', counted: { text: 'โน้น', roman: 'nóon', last: true }, point: 'th.this_that' },
   'too': { text: '_เกินไป', roman: '_ gəən bpai', point: 'th.too' },
   'so': { text: '_จัง', roman: '_ jang', point: 'th.so' },
   'not-yet': { text: 'ยังไม่ได้_', roman: 'yang mâi dâai _', point: 'th.not_yet' },

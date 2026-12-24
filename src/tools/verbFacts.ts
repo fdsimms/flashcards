@@ -82,6 +82,7 @@ const VERBS: Readonly<Record<string, string>> = {
   'be happy': 'wished',
   'be hospitalized': 'rare mishap',
   'be impressed': 'rare',
+  'be interested in': 'never',
   'be late': 'rare mishap',
   'be left over': 'never',
   'be located': 'never',

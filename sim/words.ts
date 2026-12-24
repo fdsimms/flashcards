@@ -229,6 +229,16 @@ czytać: vi action hobbies
 film: mc thing - +
 oglądać: vit activity hobbies
 słuchać: vi action hobbies
+tęsknić: vi - -
+szukać: vi - -
+bez: x - -
+rozmawiać: vi action -
+już: x - -
+interesować się: vi - - +
+wolny: a quality -
+ufać: vi - -
+wziąć: vpt action -
+cały: a - -
 lubić: vit - -
 grać: vi action hobbies
 gra: fc activity -

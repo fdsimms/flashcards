@@ -30,7 +30,9 @@ describe('nouns that make nonsense of a sentence', () => {
     expect(noun('I hate {}.', 'mistake', 'rain', 'kilo', 'face')).toEqual(['kilo', 'face']);
     expect(noun("I don't have any {}.", 'time', 'problem', 'fever', 'sun', 'happiness')).toEqual(['sun', 'happiness']);
     expect(noun("I'm looking for the {}.", 'key', 'idea', 'pharmacy')).toEqual(['idea']);
-    expect(noun("I'm going to the {}.", 'sky', 'sea', 'room')).toEqual(['sky']);
+    expect(noun("I'm walking to the {}.", 'sky', 'sea', 'room', 'floor (of a building)')).toEqual(['sky', 'floor (of a building)']);
+    expect(noun("I'm driving to the {}.", 'sea', 'room', 'wall', 'street')).toEqual(['room', 'wall', 'street']);
+    expect(nounAs('food')('I like {} more than coffee.', 'tea', 'salt', 'soup')).toEqual(['salt']);
     expect(noun('Have you ever been to {}?', 'Krakow', 'kitchen', 'exit', 'park')).toEqual(['kitchen', 'exit']);
     expect(noun('This is my {}.', 'phone', 'sun', 'fever')).toEqual(['sun', 'fever']);
     expect(nounAs('person')('This is my {}.', 'sister', 'friend', 'waiter', 'man')).toEqual(['waiter', 'man']);
@@ -182,6 +184,10 @@ describe('verbs that make nonsense of a sentence', () => {
   });
 
   it('can make sense once they are said with "it"', () => {
+    expect(verb('Do you {}, sir?', 'to read', 'to work', 'to eat', 'to pay', 'to sleep')).toEqual(['to eat', 'to pay', 'to sleep']);
+    expect(verb('You can {} here.', 'to park', 'to rest', 'to speak', 'to arrive')).toEqual(['to speak', 'to arrive']);
+    expect(verb("Since I have to {}, I'm staying home.", 'to work', 'to rest', 'to speak', 'to push')).toEqual(['to speak', 'to push']);
+    expect(verb("I'm coming even though I have to {}.", 'to work', 'to rest')).toEqual(['to rest']);
     expect(verb('Have you ever {}?', 'to fly', 'to eat', 'to open')).toEqual(['to eat', 'to open']);
     expect(verbIt('Have you ever {}?', 'to eat', 'to open', 'to remember')).toEqual(['to remember']);
   });
