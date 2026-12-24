@@ -84,7 +84,7 @@ const NOUN_RULES: readonly NounRule[] = [
   { in: /^I have a /, not: ['sky', 'weather', 'building', 'body', 'measure', 'trait'], nor: words('bridge, sign, traffic light, road, street, side street, way, train, bus, streetcar, tram, subway, taxi, plane, airplane, ship, ferry, view, statue, sentence, word, letter (of the alphabet)'), who: 'close', whoToo: words('customer, client, guest, guide, driver, doctor') },
   { in: /^There's no/, not: ['body', 'illness', 'measure', 'trait', 'building'], nor: words('weather, climate, season') },
   { in: /^Whose/, not: NOT_GOODS },
-  { in: /^This is (?:my|your|our)/, not: NOT_GOODS, nor: words('sir, madam, animal, man, woman, person, people, adult, stranger, tourist, customer, passenger, police officer, policeman, driver, someone, everyone') },
+  { in: /^This is (?:my|your|our)/, not: NOT_GOODS, nor: words('animal'), who: 'mine' },
   { in: /^Thank you for the/, not: ['transit', 'sky', 'weather', 'building', 'body', 'illness', 'measure', 'trait', 'trouble', 'dull'] },
   // Liking and disliking.
   { in: /^I like \{\}/, needs: ['liked'], unlisted: ENJOYED },
