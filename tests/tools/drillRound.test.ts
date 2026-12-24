@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { EVERY_FRAME_FILLERS } from '../support/frameFillers';
-import { isDrillQuestion, mergeRounds, parseRounds, marked, questionsToAsk, roundOf, singleHadRight, withRight, withRound, type CardRounds } from '../../src/tools/drillRound';
+import { isDrillQuestion, mergeRounds, parseRounds, marked, questionsToAsk, roundOf, singleHadRight, withRight, withRound, withSwapped, type CardRounds } from '../../src/tools/drillRound';
 import { DRILL_STEPS, isOwnRound, drawRound, drillStep, questionKey, type DrillQuestion } from '../../src/tools/skills';
 import { tenseQuestions } from '../../src/tools/tenseCards';
 
@@ -40,6 +40,17 @@ describe("a card's questions for the study day", () => {
     expect(singleHadRight(1, true, false)).toBe(true);
     // A months card with every name had: Hard is still right.
     expect([1, 2].map((rating) => singleHadRight(rating, false, true))).toEqual([false, true]);
+  });
+
+  it('swap one question for another in its place, and back', () => {
+    const [first, second, third] = [6, 7, 8].map((hour): DrillQuestion => ({ kind: 'time', time: { hour, minute: 0 } }));
+    const rounds = withRight(withRound({}, '7', DAY, step.id, [first, second]), '7', [questionKey(first)]);
+    const swapped = withSwapped(rounds, '7', questionKey(second), third);
+    expect(swapped['7'].round).toEqual([first, third]);
+    expect(questionsToAsk(swapped['7'])).toEqual([third]);
+    expect(withSwapped(swapped, '7', questionKey(third), second)).toEqual(rounds);
+    expect(withSwapped(rounds, '7', questionKey(third), first)).toBe(rounds);
+    expect(withSwapped(rounds, '8', questionKey(first), third)).toBe(rounds);
   });
 
   it('change nothing for a card with no record', () => {

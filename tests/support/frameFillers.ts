@@ -3,9 +3,12 @@ import { FRAME_CATEGORIES, JAPANESE_FORM_LABELS, builtinFormLabels, type FrameCa
 /** Each form a sentence can ask for, so no word is left out for want of one. */
 const forms = (text: string, roman: string) => Object.fromEntries([...JAPANESE_FORM_LABELS, ...Object.values(builtinFormLabels()).flat()].map((label) => [label, { text: `${text}-${label}`, roman: `${roman}-${label}` }]));
 
+const VERBS: readonly [string, boolean][] = [['to push', true], ['to pull', true], ['to read', true], ['to travel', false], ['to cook', false], ['to write', false], ['to swim', false], ['to move', false], ['to wait', false], ['to leave', false], ['to arrive', false], ['to fall', false], ['to forget', false]];
+
 /** Words for every sentence to draw from: nouns of any category, then the verbs and describing words that only some sentences take ("I got pushed.", "Slower, please."). */
 export const EVERY_FRAME_FILLERS: FrameFiller[] = [
   ...['ธนาคาร', 'ตลาด', 'โรงเรียน', 'น้ำ', 'กุญแจ', 'ร้านกาแฟ', 'โชค', 'สุขภาพ'].map((text, i) => ({ id: String(i), text, roman: `w${i}`, meaning: ['luck', 'health'][i - 6] ?? `word ${i}`, noun: i < 4 ? 'count' as const : i < 6 ? 'name' as const : 'mass' as const, categories: [...FRAME_CATEGORIES] as FrameCategory[], gender: (['m', 'f', 'n'] as const)[i % 3], aspect: (['perfective', 'imperfective'] as const)[i % 2], classifier: { text: 'อัน', roman: 'an' }, forms: forms(text, `w${i}`) })),
-  ...['to push', 'to pull'].map((meaning, i) => ({ id: `v${i}`, text: `v${i}`, roman: `v${i}`, meaning, transitive: true, categories: ['action'] as FrameCategory[], forms: forms(`v${i}`, `v${i}`) })),
+  // Between them they have every fact a sentence asks for (verbFacts.ts), and each is there in both aspects.
+  ...VERBS.flatMap(([meaning, transitive]) => (['perfective', 'imperfective'] as const).map((aspect) => ({ id: `${meaning} ${aspect}`, text: `${meaning.slice(3)}-${aspect}`, roman: meaning.slice(3), meaning, transitive, aspect, categories: ['action', 'task', 'activity'] as FrameCategory[], forms: forms(meaning.slice(3), meaning.slice(3)) }))),
   ...['slow', 'cheap'].map((meaning, i) => ({ id: `q${i}`, text: `q${i}`, roman: `q${i}`, meaning, categories: ['quality'] as FrameCategory[] })),
 ];

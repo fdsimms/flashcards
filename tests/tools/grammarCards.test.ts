@@ -19,15 +19,15 @@ const FORMS: Record<string, [string, string]> = {
   'negative · plain': ['ない', 'ない'], 'negative · plain past': ['なかった', 'なかった'], 'volitional · polite': ['ましょう', 'ましょう'],
 };
 /** An ichidan verb as a slot word, with every form a pattern asks for and the two たい forms made from it. */
-const verb = (id: string, stem: string, kana: string, meaning: string): FrameFiller => ({
-  id, text: `${stem}る`, roman: `${kana}る`, meaning, categories: ['action'],
+const verb = (id: string, stem: string, kana: string, meaning: string, transitive = true): FrameFiller => ({
+  id, text: `${stem}る`, roman: `${kana}る`, meaning, transitive, categories: ['action'],
   forms: {
     ...Object.fromEntries(Object.entries(FORMS).map(([label, [w, r]]) => [label, { text: `${stem}${w}`, roman: `${kana}${r}` }])),
     'desire · negative': { text: `${stem}たくない`, roman: `${kana}たくない` },
     'desire · past': { text: `${stem}たかった`, roman: `${kana}たかった` },
   },
 });
-const VERBS = [verb('1', '食べ', 'たべ', 'to eat'), verb('2', '見', 'み', 'to see'), verb('3', '寝', 'ね', 'to sleep'), verb('4', '開け', 'あけ', 'to open'), verb('5', '教え', 'おしえ', 'to teach')];
+const VERBS = [verb('1', '食べ', 'たべ', 'to eat', false), verb('2', '見', 'み', 'to watch'), verb('3', '届け', 'とどけ', 'to deliver'), verb('4', '調べ', 'しらべ', 'to check'), verb('5', '数え', 'かぞえ', 'to count')];
 
 describe('the grammar points a language has cards for', () => {
   it('are the points its patterns name, in the order they are learned, each with a plain sentence to start on', () => {
@@ -255,8 +255,8 @@ describe("a grammar card's sentences", () => {
     expect(pointMissing('ja', 'ja.tai', VERBS.slice(0, 4), false)).toBeUndefined();
     expect(pointMissing('ja', 'ja.tai', VERBS.slice(0, 3), false)).toBe('1 more action or task word');
     // Two patterns make four sentences from two words, and it still waits for a third word.
-    expect(pointSentences('ja', 'ja.te_shimau', VERBS.slice(0, 2)).have).toBe(4);
-    expect(pointMissing('ja', 'ja.te_shimau', VERBS.slice(0, 2), false)).toMatch(/^1 more /);
+    expect(pointSentences('ja', 'ja.te_shimau', VERBS.slice(1, 3)).have).toBe(4);
+    expect(pointMissing('ja', 'ja.te_shimau', VERBS.slice(1, 3), false)).toMatch(/^1 more /);
     expect(pointMissing('ja', 'ja.te_shimau', VERBS.slice(0, 3), false)).toBeUndefined();
     // A running card keeps going with three.
     expect(pointMissing('ja', 'ja.tai', VERBS.slice(0, 3), true)).toBeUndefined();

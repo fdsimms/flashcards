@@ -20,8 +20,13 @@ const IRREGULAR: Readonly<Record<string, string>> = {
   bear: 'borne', beat: 'beaten', become: 'become', bet: 'bet', bind: 'bound', cling: 'clung', creep: 'crept', flee: 'fled', fling: 'flung',
   forbid: 'forbidden', grind: 'ground', kneel: 'knelt', overcome: 'overcome', shed: 'shed', shrink: 'shrunk', spin: 'spun', split: 'split',
   spring: 'sprung', stink: 'stunk', strive: 'striven', undergo: 'undergone', upset: 'upset', weep: 'wept', withdraw: 'withdrawn', wring: 'wrung',
-  admit: 'admitted', commit: 'committed', compel: 'compelled', control: 'controlled', occur: 'occurred', permit: 'permitted', prefer: 'preferred', refer: 'referred', regret: 'regretted',
+  babysit: 'babysat', misunderstand: 'misunderstood', thrust: 'thrust', sew: 'sewn',
 };
+
+/** Longer verbs that double their last letter, being stressed there or ending in one short word: "submitted", "babysitting". */
+const DOUBLES: ReadonlySet<string> = new Set(['admit', 'babysit', 'begin', 'commit', 'compel', 'control', 'equip', 'forbid', 'forget', 'occur', 'permit', 'prefer', 'quit', 'refer', 'regret', 'submit', 'transfer', 'upset']);
+/** Whether a verb doubles its last letter before -ed and -ing: one short syllable ending in a single consonant does ("stop", "scrub"). */
+const doubles = (v: string): boolean => DOUBLES.has(v) || /^[^aeiou]*[aeiou][^aeiouwxy]$/.test(v);
 
 function participleOf(verb: string): string {
   const v = verb.toLowerCase();
@@ -29,8 +34,7 @@ function participleOf(verb: string): string {
   if (irregular) return irregular;
   if (/e$/.test(v)) return `${v}d`;
   if (/[^aeiou]y$/.test(v)) return `${v.slice(0, -1)}ied`;
-  // One short syllable ending in a single consonant doubles it: stop, plan, shop.
-  if (v.length <= 4 && /^[^aeiou]*[aeiou][^aeiouwxy]$/.test(v)) return `${v}${v.slice(-1)}ed`;
+  if (doubles(v)) return `${v}${v.slice(-1)}ed`;
   return `${v}ed`;
 }
 
@@ -46,7 +50,7 @@ const PAST_IRREGULAR: Readonly<Record<string, string>> = {
   bite: 'bit', blow: 'blew', fly: 'flew', forgive: 'forgave', freeze: 'froze', grow: 'grew', hide: 'hid', ring: 'rang', shake: 'shook',
   sink: 'sank', swear: 'swore', tear: 'tore',
   bear: 'bore', beat: 'beat', become: 'became', forbid: 'forbade', overcome: 'overcame', shrink: 'shrank', spring: 'sprang', stink: 'stank',
-  strive: 'strove', undergo: 'underwent', withdraw: 'withdrew',
+  strive: 'strove', undergo: 'underwent', withdraw: 'withdrew', sew: 'sewed',
 };
 
 /** Words that make "lie" the one for resting ("lie down": lay, lain). A bare "lie" is telling an untruth: lied. */
@@ -82,15 +86,15 @@ export function thirdPerson(phrase: string): string {
 export const ENGLISH_FORMS = ['participle', 'past', 'gerund', 'comparative', 'superlative', 'plural'] as const;
 export type EnglishForm = (typeof ENGLISH_FORMS)[number];
 
-const GERUND_IRREGULAR: Readonly<Record<string, string>> = { be: 'being', die: 'dying', lie: 'lying', tie: 'tying', see: 'seeing', age: 'aging', begin: 'beginning', forget: 'forgetting', refer: 'referring', prefer: 'preferring', admit: 'admitting', permit: 'permitting', quit: 'quitting' };
+const GERUND_IRREGULAR: Readonly<Record<string, string>> = { be: 'being', die: 'dying', lie: 'lying', tie: 'tying', see: 'seeing', age: 'aging' };
 
 function gerundOf(verb: string): string {
   const v = verb.toLowerCase();
   const irregular = GERUND_IRREGULAR[v];
   if (irregular) return irregular;
   if (/(ee|ye|oe)$/.test(v)) return `${v}ing`;
-  if (/[^aeiou]e$/.test(v)) return `${v.slice(0, -1)}ing`;
-  if (v.length <= 4 && /^[^aeiou]*[aeiou][^aeiouwxy]$/.test(v)) return `${v}${v.slice(-1)}ing`;
+  if (/[^aeio]e$/.test(v)) return `${v.slice(0, -1)}ing`;
+  if (doubles(v)) return `${v}${v.slice(-1)}ing`;
   return `${v}ing`;
 }
 

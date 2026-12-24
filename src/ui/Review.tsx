@@ -101,7 +101,7 @@ import { AspectPartnerTyped, AspectQuestion, useAspectCheck } from './AspectChec
 import { aspectCheckOn, aspectToCheck } from '../core/aspectCheck';
 import { slowAnswerLine, slowAnswerRule, slowRating, wasSlow } from '../core/slowAnswer';
 import { useSkillRelease } from './useSkillRelease';
-import { drillOfTags, isFormStep, skillCardOf, frameFillers, knownHeadwords, skillLanguageDeck, skillOffer, type ArticleStep, type ContrastStep, type FramesStep, type GrammarStep } from '../tools/skills';
+import { drillOfTags, isFormStep, skillCardOf, frameFillers, knownHeadwords, skillLanguageDeck, skillOffer, type ArticleStep, type ContrastStep, type GrammarStep } from '../tools/skills';
 import { adjectiveMissing } from '../tools/adjectiveDrills';
 import { aspectMissing } from '../tools/aspectExamples';
 import type { PracticeRecord } from '../core/forms';
@@ -109,10 +109,10 @@ import { TENSE_KEEP_VERBS, tenseVerbCount, tenseVerbOf, tenseVerbs } from '../to
 import { useVerbCards } from './useVerbCards';
 import { takesCardOf, takesSentences, takesWord } from '../tools/takesCards';
 import { irregularQuestions, runningTenses, verbCardOf, verbCardTenses, verbStep, type WordCardKind } from '../tools/verbCards';
-import { pointSentences } from '../tools/grammarCards';
+import { hasSentenceWords } from '../tools/oddSentence';
+import { useOddSentence } from './useOddSentence';
 import { isSettled } from '../core/progress';
 import { cardAnswers } from '../core/grammarDrills';
-import { fillersFor, frameSaying, KEEP_FILLERS } from '../tools/frames';
 import { knownDays, knownMonths } from '../tools/skillWords';
 import { haptic } from './haptics';
 import { idleRecording, RecordMicButton, RecordYourself } from './RecordYourself';
@@ -625,14 +625,13 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
     if (found?.step.group === 'frames') {
       if (!cards) return undefined;
       const fillers = frameFillers(notes.values(), cards, skillLanguageDeck(note!.deck));
-      const saying = frameSaying(found.language, (found.step as FramesStep).frame);
-      return saying && fillersFor(fillers, saying).length >= KEEP_FILLERS ? { ...found, fillers, lesson: !!current && current.sched.state === 0 } : undefined;
+      return hasSentenceWords(found.step, found.language, fillers) ? { ...found, fillers, lesson: !!current && current.sched.state === 0 } : undefined;
     }
     // A grammar point's card asks its frames with the deck's words: the lesson first while the card is new, and its negative and past sentences once it has settled.
     if (found?.step.group === 'grammar') {
       if (!cards || !current) return undefined;
       const fillers = frameFillers(notes.values(), cards, skillLanguageDeck(note!.deck));
-      return pointSentences(found.language, (found.step as GrammarStep).point, fillers).have >= KEEP_FILLERS ? { ...found, fillers, later: isSettled(current), lesson: current.sched.state === 0 } : undefined;
+      return hasSentenceWords(found.step, found.language, fillers) ? { ...found, fillers, later: isSettled(current), lesson: current.sched.state === 0 } : undefined;
     }
     // A tense card asks the learner's verbs, missed forms first; with too few (a deck edited since it was released) it shows as a plain card.
     // A case card likewise asks the learner's nouns.
@@ -661,6 +660,8 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
   }, [note, notes, cards, current?.id, forms.practice, verbCardsAuto]); // eslint-disable-line react-hooks/exhaustive-deps
   const gated = useConjugationGate(repo, drill, note?.deck, notes, cards, onPracticeForms);
   const skill = useSkillDrill(showing, gated, current ? String(current.id) : undefined, ratingsShown(answerButtons).includes(2), H);
+  // This sentence is odd (the "…" menu): the word is left out of the sentence on screen, and another is asked, its answer hidden again.
+  const odd = useOddSentence(skill, current?.id, notes, () => setRevealedAt(undefined));
   // A skill drill of one question has no marks to finish it: once its answer is shown, by the button, a tap on the card or a spoken answer, the card is revealed for rating.
   const revealSkill = useRef<() => void>(() => undefined);
   // So does one with nothing left to ask today: it goes straight to its rating buttons.
@@ -1985,6 +1986,7 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
       if (last.change) {
         // The app's Undo says why when it can't; a delete it couldn't take back leaves its cards' answers with nothing to undo onto.
         const done = await undoChange(last.change);
+        if (done) odd.undone(last.change);
         setActions((list) => list.filter((x) => x !== last));
         if (!done && last.noteDeleted) { setHistory([]); setActions([]); }
         setReloads((n) => n + 1);
@@ -2011,7 +2013,8 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
     }
   };
   // Mark note and Reposition: a change recorded on the app's Undo (src/anki/changeUndo.ts), which Review's Undo takes back too.
-  const menuChange = async (work: () => Promise<RecordedChange | undefined>, label: string) => {
+  // `strip` shows the floating Undo as well, and `then` runs once it's saved.
+  const menuChange = async (work: () => Promise<RecordedChange | undefined>, label: string, o: { strip?: boolean; then?: (change?: RecordedChange) => void } = {}) => {
     if (busy.current) return;
     busy.current = true;
     writes.current++;
@@ -2019,11 +2022,12 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
       await reviewWrites.idle(); // as in setStates above
       const change = await work();
       haptic.success();
-      if (change) {
-        const named = { ...change, summary: label };
+      const named = change && { ...change, summary: label };
+      if (named) {
         recordChange(named);
-        addAction({ kind: 'change', label, before: [], change: named }, false);
+        addAction({ kind: 'change', label, before: [], change: named }, !!o.strip);
       }
+      o.then?.(named);
       setPreferId(current?.id);
       setReloads((n) => n + 1);
     } catch (e) {
@@ -2041,6 +2045,10 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
     void menuChange(async () => (await runBulkActionRecorded(repo as NoteStore, [note.id], { kind: on ? 'removeTags' : 'addTags', tags: ['marked'] }, { now: new Date(), dayStartsAtHour: H })).change,
       on ? 'Unmarked this note' : 'Marked this note');
   };
+  const { offer: oddOffer } = odd;
+  const sayOdd = oddOffer && (() => void menuChange(
+    async () => (await runBulkActionRecorded(repo as NoteStore, [oddOffer.noteId], { kind: 'addTags', tags: [oddOffer.tag] }, { now: new Date(), dayStartsAtHour: H })).change,
+    oddOffer.label, { strip: true, then: oddOffer.then }));
   // Anki's Reposition, for a new card: where it goes among the new cards, and whether the ones there move along (RepositionSheet).
   const chooseReposition = () => {
     if (!current || !note) return;
@@ -2199,6 +2207,7 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
           onCram: isSkillNote(note) ? undefined : () => { haptic.select(); cram.toggle(current.id, history.some((h) => h.before.id === current.id)); },
           onLesson: drill?.step.group === 'frames' && !revealed && !skill.lesson ? () => { haptic.select(); skill.openLesson(); } : undefined,
           onAskClaude: askClaude,
+          onOddSentence: sayOdd,
           onFlag: (flag) => setStates([current], (s) => ({ ...s, flag }), flagLabel(flag, collection.flagLabels)),
           onAgentFlag: agentFlags ? chooseAgentFlag : undefined,
           onBuryCard: () => setStates([current], (s) => ({ ...s, buried: true }), named('card', 'Buried', ' until tomorrow'), true),

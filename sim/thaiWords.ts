@@ -8,6 +8,7 @@ import type { WordFacts } from './words';
  * One line a kind, then its words, a space inside one written `_`. A noun's classifier follows a slash, where its note has one.
  * - `trans`: a verb whose note says it takes an object.
  * - `it`: a verb whose note's English has "it" ("open it"), so a sentence with its own "it" takes the verb.
+ * - `said`: a verb whose note's English is a phrase of its own ("tell a story").
  * - `-`: a word no sentence's gap takes.
  */
 const TABLE = `
@@ -35,11 +36,12 @@ quality: ดี เผ็ด อร่อย แพง ถูก ว่าง �
 quality: ร้อน หนาว เย็น เปียก หนัก เปรี้ยว หวาน เค็ม อันตราย แย่ สูง เตี้ย ผอม หล่อ น่ารัก แก่ หนุ่ม ใจดี ขี้อาย ฉลาด ขยัน
 quality: เงียบ ยาก ง่าย ผิด
 feeling: ยุ่ง เหนื่อย เบื่อ ป่วย ดีใจ เสียใจ เครียด กังวล โกรธ กลัว เหงา ตื่นเต้น ผิดหวัง สบายใจ อาย
-action: ลด วาง เก็บ จอด รีบ ถ่ายรูป อาบน้ำ หยุด ถือ มอง ถาม เรียก โทร รอ ติดต่อ
+action: ลด จอด รีบ ถ่ายรูป อาบน้ำ หยุด ถือ มอง ถาม เรียก โทร รอ ติดต่อ
 action it: ดู เปิด ปิด ทิ้ง หา ผลัก ดึง อ่าน จอง ตรวจ เปลี่ยน เขียน แปล อธิบาย ส่ง
-action trans: เลือก ชิม ตัด ล้าง จำ จับ
+action trans: เลือก ชิม ตัด ล้าง จำ จับ วาง เก็บ
 task: กิน ดื่ม จ่าย นอน ถึง ผ่าน ทำงาน สอน ว่ายน้ำ ตก ตื่น ตื่นนอน แต่งตัว หลับ ทำอาหาร เช็คอิน กินยา เรียน ลาออก กดเงิน
-task: ซักผ้า ตัดผม เล่า
+task: ซักผ้า ตัดผม
+task said: เล่า
 task trans: สั่ง ซื้อ หั่น ซ่อม
 -: สวัสดี ขอบคุณ ขอโทษ ไม่เข้าใจ พูดอีกครั้งได้ไหม ไม่เป็นไร ครับ ค่ะ ใช่ ไม่ ชื่อ อะไร ใคร คุณ ผม ฉัน เขา เป็น
 -: ยินดีที่ได้รู้จัก สบายดี มาจาก ประเทศ เธอ เรา อังกฤษ ที่นี่ รู้จัก ยินดี ทุกคน เจอกัน ตา มี ของ อายุ คน เด็ก
@@ -73,7 +75,7 @@ function facts(kind: string, classifier?: string): WordFacts {
   const verb = category === 'action' || category === 'task';
   return {
     kind: verb ? 'verb' : english ? 'noun' : 'adjective', category, cognate: false,
-    ...(english ? { english } : {}), ...(verb ? { transitive: more.includes('trans') } : {}), ...(more.includes('it') ? { withIt: true } : {}), ...(classifier ? { classifier } : {}),
+    ...(english ? { english } : {}), ...(verb ? { transitive: more.includes('trans') } : {}), ...(more.includes('it') ? { withIt: true } : {}), ...(more.includes('said') ? { said: true } : {}), ...(classifier ? { classifier } : {}),
   };
 }
 

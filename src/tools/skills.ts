@@ -32,7 +32,7 @@ import { waitsForWords } from './oddPairs';
 import { countEnding, knownCountNouns, nounGloss, type CountQuestion } from './counting';
 import { COUNTING, CURRENCY_OF, DATE_SAYERS, MONEY_SAYERS, NUMBER_SAYERS, TIME_SAYERS } from './tools';
 import { englishNounOf } from './englishNouns';
-import { CATEGORY_LABELS, ENGLISH_SLOT, GAP, englishOverride, isTransitive, lacksEnglishNoun, FRAME_CATEGORIES, FRAME_PATTERNS, FRAME_THEMES, FRAMES_STEP_PREFIX, KEEP_FILLERS, MIN_FILLERS, onFramesChanged, speakerForms, givenPattern, FRAMES, withDerivedForms, DERIVED_FORMS, categoriesOf, drawFrameQuestion, fillersFor, frameQuestionKey, frameSaying, frameView, framesIn, type FrameCategory, type FrameFiller, type FrameQuestion, type FrameThemeId } from './frames';
+import { CATEGORY_LABELS, ENGLISH_SLOT, GAP, englishOverride, isTransitive, oddFrames, lacksEnglishNoun, FRAME_CATEGORIES, FRAME_PATTERNS, FRAME_THEMES, FRAMES_STEP_PREFIX, KEEP_FILLERS, MIN_FILLERS, onFramesChanged, speakerForms, givenPattern, FRAMES, withDerivedForms, DERIVED_FORMS, categoriesOf, drawFrameQuestion, fillersFor, frameQuestionKey, frameSaying, frameView, framesIn, type FrameCategory, type FrameFiller, type FrameQuestion, type FrameThemeId } from './frames';
 import { SLOT_MARK } from './userFrames';
 import { TAKES_CARD_TAG, takesKey, takesSegments, type TakesQuestion } from './takesCards';
 import { GRAMMAR_QUESTIONS, drawPointQuestion, framePoint, pointFrames, pointMissing, sentenceCount } from './grammarCards';
@@ -1577,10 +1577,11 @@ function readFiller(n: Note, language: Language | undefined): FrameFiller | unde
   const gender = genderOf(htmlToText(n.fields.Gender ?? ''));
   const aspect = aspectOfTags(n.tags);
   const transitive = isTransitive(n.tags);
+  const odd = oddFrames(n.tags);
   // A Thai noun's classifier, for a pattern that counts it (กาแฟสองแก้ว): the first its Classifier field gives.
   const counting = language === 'th' ? thaiCountingWords(text, htmlToText(n.fields.Classifier ?? '')) : [];
   const classifier = counting[0] ? { text: counting[0], ...(THAI_COUNTING_WORDS[counting[0]] ? { roman: THAI_COUNTING_WORDS[counting[0]].roman } : {}) } : undefined;
-  return { id: n.id, text, meaning, categories, ...(roman ? { roman } : {}), ...(english ? { english } : {}), ...(noun ? { noun } : {}), ...(forms ? { forms } : {}), ...(gender ? { gender } : {}), ...(aspect ? { aspect } : {}), ...(transitive ? { transitive } : {}), ...(classifier ? { classifier } : {}) };
+  return { id: n.id, text, meaning, categories, ...(roman ? { roman } : {}), ...(english ? { english } : {}), ...(noun ? { noun } : {}), ...(forms ? { forms } : {}), ...(gender ? { gender } : {}), ...(aspect ? { aspect } : {}), ...(transitive ? { transitive } : {}), ...(classifier ? { classifier } : {}), ...(odd.length ? { odd } : {}) };
 }
 
 /** `frameFillers` for any language deck, each worked out once. */
@@ -1703,7 +1704,7 @@ export function* missingByCardSteps(cards: Iterable<{ id: string; noteId: string
       const have = saying ? fillersFor(fillers(skillLanguageDeck(n.deck)), saying, MIN_FILLERS).length : 0;
       // Hysteresis: a waiting card needs MIN_FILLERS to be released, a running one keeps going down to KEEP_FILLERS.
       const needs = c.suspended === false ? KEEP_FILLERS : MIN_FILLERS;
-      if (saying && have < needs) out.set(c.id, [moreWords(MIN_FILLERS - have, waitsForWords(saying.english) ?? `${saying.slot.map((c) => CATEGORY_LABELS[c]).join(' or ')} words`)]);
+      if (saying && have < needs) out.set(c.id, [moreWords(MIN_FILLERS - have, waitsForWords(saying.english, saying.verb) ?? `${saying.slot.map((c) => CATEGORY_LABELS[c]).join(' or ')} words`)]);
       continue;
     }
     const words = known(skillLanguageDeck(n.deck));

@@ -18,6 +18,12 @@ describe('pastParticiple', () => {
       expect(pastParticiple(verb)).toBe(participle);
     }
   });
+  it('doubles the last letter of a short verb and of the longer ones stressed there, and drops the e of -ue before -ing', () => {
+    for (const [verb, participle, gerund] of [['scrub', 'scrubbed', 'scrubbing'], ['submit', 'submitted', 'submitting'], ['transfer', 'transferred', 'transferring'], ['control', 'controlled', 'controlling'], ['babysit', 'babysat', 'babysitting'], ['split', 'split', 'splitting'], ['quit', 'quit', 'quitting'], ['argue', 'argued', 'arguing'], ['continue', 'continued', 'continuing'], ['visit', 'visited', 'visiting'], ['fix', 'fixed', 'fixing'], ['train', 'trained', 'training']]) {
+      expect(pastParticiple(verb)).toBe(participle);
+      expect(presentParticiple(verb)).toBe(gerund);
+    }
+  });
   it('changes only the first word, and keeps the rest as written', () => {
     expect(pastParticiple('wake up')).toBe('woken up');
     expect(pastParticiple('open it')).toBe('opened it');

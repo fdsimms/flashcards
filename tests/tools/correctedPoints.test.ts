@@ -68,7 +68,7 @@ describe('which lesson comes next', () => {
     const NOW = new Date(2026, 11, 23, 12);
     const notes: Note[] = [
       ...['th.particles', 'th.want'].map((p): Note => ({ id: p, deck: 'Thai::Skills', model: 'Basic', fields: { Front: p, Back: '' }, tags: ['skill', `skill::drill::grammar-${p}`, 'skill::lang::th'] })),
-      ...['กิน', 'ดื่ม', 'นอน', 'อ่าน', 'เขียน', 'ทำงาน'].map((w): Note => ({ id: w, deck: 'Thai', model: 'Omnilanguage', tags: ['pos::verb', 'cat::action'], fields: { Entry: w, Meaning: 'to do', Language: 'thai' } })),
+      ...Object.entries({ กิน: 'to eat', ดื่ม: 'to drink', นอน: 'to sleep', อ่าน: 'to read', เขียน: 'to write', ทำงาน: 'to work' }).map(([w, meaning]): Note => ({ id: w, deck: 'Thai', model: 'Omnilanguage', tags: ['pos::verb', 'cat::action'], fields: { Entry: w, Meaning: meaning, Language: 'thai' } })),
     ];
     const cards = notes.map((n): Card => ({
       id: `c-${n.id}`, noteId: n.id, kind: 'forward', suspended: n.tags.includes('skill'),
