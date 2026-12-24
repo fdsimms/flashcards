@@ -227,14 +227,18 @@ def talking_point(title: str, say: list[Any], they_may_ask: list[Any], you_ask: 
     return talk, []
 
 
-def question_id() -> str:
-    """A question's id as the app makes one: the time and a few random letters, in base 36 (`questionId` in CramQuestions.tsx)."""
+def question_id(taken: set[str]) -> str:
+    """A question's id as the app makes one: the time and a few random letters, in base 36 (`questionId` in CramQuestions.tsx).
+    Questions added together can share a time, so one in `taken` is drawn again."""
     digits = string.digits + string.ascii_lowercase
     n, out = int(time.time() * 1000), ""
     while n:
         n, r = divmod(n, 36)
         out = digits[r] + out
-    return out + "".join(random.choice(digits) for _ in range(4))
+    while True:
+        made = out + "".join(random.choice(digits) for _ in range(4))
+        if made not in taken:
+            return made
 
 
 def _note_line(col: Collection, note: Any) -> dict[str, str]:
@@ -442,13 +446,15 @@ def register(server: MCPServer, cm: CollectionManager) -> None:
         def change(c: dict[str, Any]) -> tuple[dict[str, Any], dict[str, Any]]:
             have = [q for q in c.get("questions") or [] if isinstance(q, dict)]
             keys = {text_key(str(q.get("text", ""))) for q in have}
+            ids = {str(q.get("id", "")) for q in have}
             added, already = [], []
             for t in texts:
                 if text_key(t) in keys:
                     already.append(t)
                     continue
                 keys.add(text_key(t))
-                added.append({"id": question_id(), "text": t})
+                added.append({"id": question_id(ids), "text": t})
+                ids.add(added[-1]["id"])
             return {**c, "questions": [*have, *added]}, {"added": [q["text"] for q in added], "already_there": already}
 
         return await cm.write(add(cram, change))
