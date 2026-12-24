@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { View } from 'react-native';
 import { recordNotes, type RecordDeps } from '../anki/recordService';
 import { isOmnilanguage } from '../core/cards';
 import { failureText } from '../core/failure';
@@ -8,8 +9,8 @@ import type { Note } from '../core/types';
 import { languageName } from '../core/voices';
 import type { Repo } from '../db/repo';
 import { loadRecordingVoices, type VoiceSource } from './RecordAudio';
-import { Button, Card, ErrorNote, Help, Text } from './kit';
-import { type, useTheme } from './theme';
+import { Button, ErrorNote, Help, SectionTitle } from './kit';
+import { space } from './theme';
 
 const notes = (n: number) => (n === 1 ? '1 note' : `${n} notes`);
 
@@ -19,7 +20,6 @@ const notes = (n: number) => (n === 1 ? '1 note' : `${n} notes`);
  * screen stops it after the note being recorded; the ones done are kept.
  */
 export function DeckRecordings({ repo, deck, recorder }: { repo: Repo & VoiceSource; deck: string; recorder: RecordDeps | null }) {
-  const c = useTheme();
   const [plan, setPlan] = useState<RecordingPlan>();
   const [omni, setOmni] = useState(0);
   const [done, setDone] = useState<number>();
@@ -53,8 +53,8 @@ export function DeckRecordings({ repo, deck, recorder }: { repo: Repo & VoiceSou
   };
 
   return (
-    <Card>
-      <Text style={{ ...type.headline, color: c.text }}>Recordings</Text>
+    <View style={{ gap: space.m }}>
+      <SectionTitle>Recordings</SectionTitle>
       {!plan.ready.length && !waiting.length ? (
         <Help>Every Omnilanguage note here has a recording.</Help>
       ) : null}
@@ -78,6 +78,6 @@ export function DeckRecordings({ repo, deck, recorder }: { repo: Repo & VoiceSou
       ) : null}
       {result ? <Help>{result}</Help> : null}
       {error ? <ErrorNote message={error} onRetry={record} /> : null}
-    </Card>
+    </View>
   );
 }

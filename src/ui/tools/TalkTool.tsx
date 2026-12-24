@@ -1,19 +1,21 @@
 import React, { useRef, useState } from 'react';
-import { Alert, ScrollView, View } from 'react-native';
+import { Alert, View } from 'react-native';
 import { failureText } from '../../core/failure';
 import { onlyHesitation } from '../../reader/hesitation';
 import { LANGUAGES } from '../../reader/languages';
 import { anotherTopicAsks, TALK_MIN_SECONDS } from '../../reader/talk';
 import { haptic } from '../haptics';
-import { Button, Loading, Screen, Text } from '../kit';
-import { readable, space, type, useTheme } from '../theme';
+import { Loading, Screen, Text } from '../kit';
+import { space, type, usePaper } from '../theme';
+import { useHeaderInset } from '../useHeaderInset';
 import { useDayStartsAt } from '../useDayStartsAt';
 import { useStudyDay } from '../useStudyDay';
 import type { ToolScreenProps } from './index';
 import { NeedsReadAndListen } from './NeedsReadAndListen';
+import { FootButton } from './PracticeCard';
 import { TalkAfter } from './TalkAfter';
 import { TalkBefore, TalkStart } from './TalkBefore';
-import { TalkChecking, TalkClock, TalkQuestions, TalkWave } from './TalkParts';
+import { TalkCard, TalkChecking, TalkClock, TalkQuestions, TalkWave } from './TalkParts';
 import { ToolScreen, useToolLanguage } from './ToolScreen';
 import { remove, useTalkMic, type TalkHeard } from './useTalkMic';
 import { useTalks } from './useTalks';
@@ -27,7 +29,9 @@ const NOTHING = () => undefined;
  * Read & Listen's server to be counted and corrected. One talk a day in each language. Nothing grades a card.
  */
 export function TalkTool({ tool, repo, readerApi, params, onClose }: ToolScreenProps) {
-  const c = useTheme();
+  const c = usePaper();
+  // The minute's own screen isn't a ToolScreen, which pads its card below the header.
+  const header = useHeaderInset();
   const [language, setLanguage] = useToolLanguage(tool, params.language);
   const today = useStudyDay(useDayStartsAt(repo));
   const talks = useTalks(readerApi, language, today);
@@ -69,20 +73,22 @@ export function TalkTool({ tool, repo, readerApi, params, onClose }: ToolScreenP
 
   if (now && mic.phase !== 'idle') {
     return (
-      <Screen title={tool.title} largeTitle={false} lockGesture footer={<Button variant="secondary" label="Stop" disabled={mic.phase !== 'talking'} onPress={mic.stop} />}>
-        <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, padding: space.l, gap: space.xl }}>
-          <Text accessibilityRole="header" style={{ ...type.title, color: c.text, textAlign: 'center' }}>{now.topic.title}</Text>
-          <TalkClock left={mic.left} running={mic.phase === 'talking'} />
-          <TalkWave levels={mic.levels} />
-          <TalkQuestions questions={now.topic.questions} />
-        </ScrollView>
+      <Screen title={tool.title} largeTitle={false} lockGesture footer={<FootButton variant="secondary" label="Stop" disabled={mic.phase !== 'talking'} onPress={mic.stop} />}>
+        <View ref={header.ref} onLayout={header.onLayout} style={{ flex: 1, ...header.hold, paddingTop: header.top }}>
+          <TalkCard>
+            <Text accessibilityRole="header" style={{ ...type.title, color: c.text, textAlign: 'center' }}>{now.topic.title}</Text>
+            <TalkClock left={mic.left} running={mic.phase === 'talking'} />
+            <TalkWave levels={mic.levels} />
+            <TalkQuestions questions={now.topic.questions} />
+          </TalkCard>
+        </View>
       </Screen>
     );
   }
 
   const done = now?.done;
-  const footer = !readerApi || !now ? <View />
-    : done ? <Button label="Done" onPress={onClose} />
+  const footer = !readerApi || !now ? false
+    : done ? <FootButton label="Done" onPress={onClose} />
       : <TalkStart canHear={mic.available} busy={saving} onStart={() => { setProblem(null); day.current = today; mic.start(); }} onAnother={another} />;
   return (
     <ToolScreen
@@ -93,16 +99,20 @@ export function TalkTool({ tool, repo, readerApi, params, onClose }: ToolScreenP
       onRandomize={NOTHING}
       onShow={NOTHING}
       onMark={NOTHING}
+      fill
       footer={footer}
     >
-      {!readerApi ? <NeedsReadAndListen name={tool.title} body="It counts your words and picks what to fix, using Read & Listen's server. Your recordings stay on this iPhone." />
+      {!readerApi ? <View style={{ padding: space.l }}><NeedsReadAndListen name={tool.title} body="It counts your words and picks what to fix, using Read & Listen's server. Your recordings stay on this iPhone." /></View>
         : !now ? <Loading />
-          : done ? <TalkAfter now={now} done={done} language={language} checking={talks.checking} failed={talks.failed} onRetry={() => void talks.check()} repo={repo} readerApi={readerApi} />
-            : (
-              <TalkBefore now={now} today={today} language={language} problem={problem}>
-                {talks.unchecked ? <TalkChecking what="Checking what you said last time" checking={talks.checking} failed={talks.failed} onRetry={() => void talks.check()} /> : null}
-              </TalkBefore>
-            )}
+          : (
+            <TalkCard key={done ? 'after' : 'before'}>
+              {done ? <TalkAfter now={now} done={done} language={language} checking={talks.checking} failed={talks.failed} onRetry={() => void talks.check()} repo={repo} readerApi={readerApi} /> : (
+                <TalkBefore now={now} today={today} language={language} problem={problem}>
+                  {talks.unchecked ? <TalkChecking what="Checking what you said last time" checking={talks.checking} failed={talks.failed} onRetry={() => void talks.check()} /> : null}
+                </TalkBefore>
+              )}
+            </TalkCard>
+          )}
     </ToolScreen>
   );
 }

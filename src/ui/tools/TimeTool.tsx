@@ -8,14 +8,14 @@ import { timeRule } from '../../tools/rules';
 import { clockText, heardAs, MINUTE_STEPS, randomTime, type ClockTime, type MinuteStep } from '../../tools/time';
 import { toolPrefs } from '../../tools/storage';
 import { TIME_SAYERS } from '../../tools/tools';
-import { Button, Text } from '../kit';
+import { Text } from '../kit';
 import { haptic } from '../haptics';
 import type { CardMotion } from '../SwipeCard';
-import { space, type, useTheme } from '../theme';
+import { space, type, usePaper } from '../theme';
 import { ClockFace } from './ClockFace';
 import type { ToolScreenProps } from './index';
 import { useListenCheck, useSpeakEach } from './Listen';
-import { ListenBack, ListenFooter, ListenPrompt, PracticeCard, SayFooter, useSwipeSetting } from './PracticeCard';
+import { FootButton, ListenBack, ListenFooter, ListenPrompt, PracticeCard, SayFooter, useSwipeSetting } from './PracticeCard';
 import { AnswerContent, ToolScreen, useAnswer, useToolLanguage, useToolPref } from './ToolScreen';
 import { drawFromBag } from '../../tools/drillSeenStorage';
 import { useMarks } from './useMarks';
@@ -38,7 +38,7 @@ const MODE_LABELS: Record<TimeMode, string> = { say: 'Say it', listen: 'Listen',
  * comes back once a few times later (useRetries).
  */
 export function TimeTool({ tool, repo, params }: ToolScreenProps) {
-  const c = useTheme();
+  const c = usePaper();
   const { fontScale } = useWindowDimensions();
   const row = useWheelRow();
   const [language, setLanguage] = useToolLanguage(tool, params.language);
@@ -118,9 +118,9 @@ export function TimeTool({ tool, repo, params }: ToolScreenProps) {
   if (exploring) {
     front = setClock;
     back = full ? <AnswerContent centered answer={full} rule={rule} onPlay={answer.speak} /> : undefined;
-    footer = <Button label="Random time" onPress={newTime} />;
+    footer = <FootButton label="Random time" onPress={newTime} />;
   } else if (listening) {
-    front = <ListenPrompt label="Play the time again" hint="Listen, then set the clock to the time you heard." onPlay={() => saying && answer.speak(saying.everyday)}>{setClock}</ListenPrompt>;
+    front = <ListenPrompt answered={!!listen.verdict} label="Play the time again" hint="Listen, then set the clock to the time you heard." onPlay={() => saying && answer.speak(saying.everyday)}>{setClock}</ListenPrompt>;
     back = listen.verdict && full ? <ListenBack right={listen.verdict.right} wrong={`Not quite. It's ${clockText(heard)}.`} answer={full} rule={rule} onPlay={answer.speak} /> : undefined;
     footer = <ListenFooter verdict={listen.verdict} canCheck={!!sayer} onCheck={() => sayer && listen.check(heardAs(time, heard, sayer))} onRetry={listen.retry} onNext={next} />;
   } else {

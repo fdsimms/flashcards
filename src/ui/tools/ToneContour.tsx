@@ -2,8 +2,7 @@ import React from 'react';
 import { View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { TONE_NAMES, TONES, type Tone } from '../../tools/thai/script';
-import { AnswerChoice, answerStateOf } from '../AnswerChoice';
-import { Text } from '../kit';
+import { AnswerChoice, answerStateOf, ChoiceLine } from '../AnswerChoice';
 import { space, type, useTheme } from '../theme';
 
 /**
@@ -33,7 +32,6 @@ export function ToneContour({ tone, width = 46, color }: { tone: Tone; width?: n
 
 /** The five tones to choose from, each a pitch line over its name; the right one and a wrong pick are marked once chosen. `picked.tone` is null when the answer was shown without picking. */
 export function ToneContours({ tone, picked, onChoose }: { tone: Tone; picked: { tone: Tone | null } | null; onChoose: (t: Tone) => void }) {
-  const c = useTheme();
   return (
     <View style={{ flexDirection: 'row', gap: space.xs + 2 }}>
       {TONES.map((t) => {
@@ -41,7 +39,7 @@ export function ToneContours({ tone, picked, onChoose }: { tone: Tone; picked: {
         return (
           <AnswerChoice key={t} layout="grid" state={state} onPress={() => onChoose(t)} accessibilityLabel={TONE_NAMES[t]} style={{ flex: 1 }}>
             <ToneContour tone={t} width={36} />
-            <Text maxFontSizeMultiplier={1.3} style={{ ...type.caption, color: state === 'right' ? c.text : c.textSecondary, fontWeight: state === 'right' ? '600' : '400' }}>{TONE_NAMES[t]}</Text>
+            <ChoiceLine maxFontSizeMultiplier={1.3} strong={state === 'right'} style={{ ...type.caption, fontWeight: state === 'right' ? '600' : '400' }}>{TONE_NAMES[t]}</ChoiceLine>
           </AnswerChoice>
         );
       })}

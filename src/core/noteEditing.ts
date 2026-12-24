@@ -1,4 +1,5 @@
 import { nextStudyDayStart } from './day';
+import { leadingEmoji } from './deckBadge';
 import { isOmnilanguage, NO_LANGUAGE, noteLanguageOfDeck, speechLangFor } from './cards';
 import { htmlToText } from './html';
 import { isBuried } from './queue';
@@ -278,6 +279,19 @@ export function deckChipRows(notes: Note[], scope: string | null): DeckChip[][] 
     if (!names.has(picked[level] ?? '')) break;
   }
   return rows;
+}
+
+/**
+ * How a note's deck is named on its row in Browse, with `scope` the deck picked there (null for every deck):
+ * its own name, and its parent's when that name could be one of several ("Tier 1" in each language). It
+ * couldn't when the picked deck or the top of the list is right above it, or when it has an emoji of its own.
+ */
+export function noteDeckLabel(deck: string, scope: string | null): { name: string; parent?: string } {
+  const parts = deck.split('::');
+  const { emoji, rest: name } = leadingEmoji(parts[parts.length - 1]);
+  const above = scope ? scope.split('::').length : 0;
+  if (emoji || parts.length <= above + 1) return { name };
+  return { name, parent: leadingEmoji(parts[parts.length - 2]).rest };
 }
 
 /**

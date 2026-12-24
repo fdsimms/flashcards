@@ -5,14 +5,14 @@ import type { Note } from '../../core/types';
 import { LANGUAGES } from '../../reader/languages';
 import { CASE_LANGUAGES, caseName, caseNouns, casePatterns, caseRows, caseRule, checkCaseForm, drawGovernor, governorId, governorNote, inDeck, languageDeck, nounFor, type CaseNoun, type GovernedCase, type Governor } from '../../tools/cases';
 import { useApp } from '../AppContext';
-import { AnswerChoice } from '../AnswerChoice';
+import { AnswerChoice, useChoiceGap } from '../AnswerChoice';
 import { haptic } from '../haptics';
 import { MarkCorrect } from '../MarkCorrect';
-import { Button, ErrorNote, Field, Help, Loading, NavRow, Group, Text } from '../kit';
+import { ErrorNote, Field, Help, Loading, NavRow, Group, Text } from '../kit';
 import type { CardMotion } from '../SwipeCard';
-import { space, type, useTheme } from '../theme';
+import { space, type, usePaper } from '../theme';
 import type { ToolScreenProps } from './index';
-import { PracticeCard } from './PracticeCard';
+import { FootButton, PickFooter, PracticeCard } from './PracticeCard';
 import { RuleLine, Status, ToolScreen, useAnswer, useToolLanguage } from './ToolScreen';
 import { useMarks } from './useMarks';
 
@@ -31,7 +31,7 @@ interface Question {
  * the note editor, where saving is the approval. Nothing here grades a card.
  */
 export function CasesTool({ tool, repo, params }: ToolScreenProps) {
-  const c = useTheme();
+  const c = usePaper();
   const { openNoteEditor } = useApp();
   const [language, setLanguage] = useToolLanguage(tool, params.language);
   const cases = CASE_LANGUAGES[language];
@@ -191,16 +191,15 @@ export function CasesTool({ tool, repo, params }: ToolScreenProps) {
       </View>
     );
     footer = step === 'case' ? (
-      <View style={{ gap: space.s }}>
+      <PickFooter answered={false} onNext={ask} giveUp={{ label: "I don't know", onPress: () => pickCase(null) }}>
         <CaseChoices cases={cases.cases} onChoose={pickCase} />
-        <Button variant="secondary" label="I don't know" onPress={() => pickCase(null)} />
-      </View>
+      </PickFooter>
     ) : step === 'form' ? (
       <View style={{ flexDirection: 'row', gap: space.s }}>
-        <Button variant="secondary" label="Skip" style={{ flex: 1 }} onPress={skip} />
-        <Button label="Check" style={{ flex: 1 }} onPress={check} disabled={!typed.trim()} />
+        <FootButton variant="secondary" label="Skip" style={{ flex: 1 }} onPress={skip} />
+        <FootButton label="Check" style={{ flex: 1 }} onPress={check} disabled={!typed.trim()} />
       </View>
-    ) : <Button label="Next" onPress={ask} />;
+    ) : <FootButton label="Next" onPress={ask} />;
   }
 
   return (
@@ -234,14 +233,15 @@ export function CasesTool({ tool, repo, params }: ToolScreenProps) {
 
 /** The language's cases to choose from: each a name over a short cue, in rows of at most three. */
 function CaseChoices({ cases, onChoose }: { cases: GovernedCase[]; onChoose: (k: GovernedCase) => void }) {
+  const gap = useChoiceGap();
   let from = 0;
   return (
-    <View style={{ gap: space.s }}>
+    <View style={{ gap }}>
       {caseRows(cases.length).map((n, r) => {
         const row = cases.slice(from, from + n);
         from += n;
         return (
-          <View key={r} style={{ flexDirection: 'row', gap: space.s }}>
+          <View key={r} style={{ flexDirection: 'row', gap }}>
             {row.map((k) => (
               <AnswerChoice key={k} layout="grid" state="open" onPress={() => onChoose(k)} label={caseName(k)} labelStyle={{ ...type.headline, fontSize: 16 }} style={{ flex: 1 }} />
             ))}

@@ -13,7 +13,7 @@ import { paramsForDeck } from '../core/scheduler';
 import { answersFrom } from '../core/stats';
 import type { AnkiLink } from '../db/ankiLink';
 import { failureText } from '../core/failure';
-import { deckChipRows, deleteNotesWarning, deleteNoteWarning, matchesNoteFilter, NOTE_FILTERS, notePreview, notesStillThere, searchNotes, type NoteFilter } from '../core/noteEditing';
+import { deckChipRows, deleteNotesWarning, deleteNoteWarning, matchesNoteFilter, NOTE_FILTERS, noteDeckLabel, notePreview, notesStillThere, searchNotes, type NoteFilter } from '../core/noteEditing';
 import { deleteNotesTitle } from '../core/selection';
 import { markerText, noteMarkers, type NoteMarker } from '../core/noteMarkers';
 import type { Card, Note } from '../core/types';
@@ -22,9 +22,12 @@ import type { NoteEditorResult, NoteEditorTarget } from './AppContext';
 import { Chip, Divider, EmptyState, ErrorNote, Icon, Loading, Screen, SwipeAction, SwipeToReveal, Text } from './kit';
 import { SkeletonList } from './Skeleton';
 import { haptic } from './haptics';
+import { headerDone } from './headerDone';
+import { OnPaper } from './look';
 import { SelectBar } from './SelectBar';
+import { SHEET_PAD, SheetEnd, SheetTop } from './TableSheet';
 import { useSelection } from './useSelection';
-import { hairline, radius, smooth, space, type, useTheme, readable } from './theme';
+import { hairline, radius, readable, space, type, usePaper, useTheme } from './theme';
 import { useKeyboardScroll } from './useKeyboardScroll';
 import { HoverPressable } from './hover';
 import { BrowseNotePanel } from './BrowseNotePanel';
@@ -54,6 +57,7 @@ const SYNTAX_HINT = 'Search also takes Anki\'s syntax, e.g. deck:Polski, tag:ver
 export function Browse({ repo, undo, onEditNote, onCardInfo, initialDeck, initialQuery }: { repo: NoteStore & Pick<AnkiLink, 'ankiReviewLog' | 'ankiDecks'>; /** The app's Undo (useUndo.ts): deletes made here join it, and it shows in the header. */ undo: UndoState; onEditNote: (target: NoteEditorTarget, onClose: (result?: NoteEditorResult) => void) => void; /** Opens Card info on one of the picked note's cards (the wide window's panel). */ onCardInfo: (cardId: string) => void; initialDeck: string | null; /** A search to open with (the Tags page's Browse notes). */ initialQuery?: string }) {
   const { bottomPadding } = useKeyboardScroll();
   const c = useTheme();
+  const paper = usePaper();
   const [notes, setNotes] = useState<Note[] | null>(null);
   const router = useRouter();
   const [cards, setCards] = useState<{ byNote: Map<string, Card[]>; now: Date; dayStartsAtHour: number; flagLabels?: Record<string, string>; retrievabilityOf: (card: Card) => number | undefined } | null>(null);
@@ -176,7 +180,8 @@ export function Browse({ repo, undo, onEditNote, onCardInfo, initialDeck, initia
     <Screen
       title="Browse"
       floating={undo.offer && !sel.selecting ? <HoldStrip offer={undo.offer} onUndo={undo.onOffer} /> : undefined}
-      footer={sel.selecting ? (<>
+      footerStyle={{ backgroundColor: paper.bg, borderTopWidth: hairline, borderColor: paper.raisedEdge }}
+      footer={sel.selecting ? (<OnPaper>
         {actions.dueDateSheet}
         {actions.repositionPanel ?? (
           <SelectBar
@@ -185,14 +190,14 @@ export function Browse({ repo, undo, onEditNote, onCardInfo, initialDeck, initia
             onSelectAll={pick(() => sel.selectAll(foundIds))}
             onClear={pick(sel.clear)}
             status={actions.status}
-            actions={[...actions.barActions, { label: 'Delete notes', hint: 'Asks first', destructive: true, onPress: deleteSelected }]}
+            actions={[...actions.barActions, { label: 'Delete notes', icon: 'trash', hint: 'Asks first', destructive: true, onPress: deleteSelected }]}
           />
         )}
-      </>) : undefined}
+      </OnPaper>) : undefined}
       toolbar={
         <Stack.Toolbar placement="right">
           {sel.selecting ? null : undoMenu(undo)}
-          {sel.selecting ? <Stack.Toolbar.Button accessibilityLabel="Done selecting" onPress={pick(sel.stop)}>Done</Stack.Toolbar.Button> : null}
+          {sel.selecting ? <Stack.Toolbar.Button {...headerDone(c)} accessibilityLabel="Done selecting" onPress={pick(sel.stop)}>Done</Stack.Toolbar.Button> : null}
           {!sel.selecting && found.length ? <Stack.Toolbar.Button accessibilityLabel="Select notes" onPress={sel.start}>Select</Stack.Toolbar.Button> : null}
           {!sel.selecting && !searchProblem && (query.trim() || scope || filter) ? (
             <Stack.Toolbar.Button
@@ -212,7 +217,7 @@ export function Browse({ repo, undo, onEditNote, onCardInfo, initialDeck, initia
         </Stack.Toolbar>
       }
     >
-      <Stack.SearchBar ref={searchBar} placeholder="Words, or e.g. deck:Polski is:due" autoCapitalize="none" onChangeText={(e) => setQuery(e.nativeEvent.text)} />
+      <Stack.SearchBar ref={searchBar} placeholder="Words, or e.g. deck:Polski is:due" autoCapitalize="none" barTintColor={paper.surface} textColor={paper.text} onChangeText={(e) => setQuery(e.nativeEvent.text)} />
       <FlatList
         data={found}
         keyExtractor={(n) => n.id}
@@ -220,78 +225,96 @@ export function Browse({ repo, undo, onEditNote, onCardInfo, initialDeck, initia
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
         style={wide ? { marginRight: SIDE_PANEL_WIDTH } : undefined}
-        contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingBottom: space.l + bottomPadding }}
+        contentContainerStyle={{ ...readable, paddingBottom: bottomPadding }}
+        // The paper goes on past the last note, so the table never shows under it.
+        ListFooterComponent={SheetEnd}
         ListHeaderComponent={
-          <View style={{ gap: space.s, paddingBottom: space.s }}>
-            {chipRows.map((row, i) => (
-              <ScrollView key={i} horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.s }} keyboardShouldPersistTaps="handled">
-                {row.map((chip) => <Chip key={chip.deck ?? '*'} label={chip.label} selected={chip.selected} onPress={() => setScope(chip.deck)} />)}
-              </ScrollView>
-            ))}
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.s }} keyboardShouldPersistTaps="handled">
-              {[{ value: null, label: 'Any' }, ...NOTE_FILTERS].map((f) => (
-                <Chip key={f.value ?? '*'} label={f.label} selected={filter === f.value} onPress={() => setFilter(f.value)} />
-              ))}
-            </ScrollView>
-            {notes ? (
-              <Text style={{ ...type.footnote, color: c.textSecondary }}>
-                {found.length.toLocaleString()} {found.length === 1 ? 'note' : 'notes'}
-              </Text>
-            ) : null}
-          </View>
+          <>
+            {/* Narrowing the list is put away while notes are being picked: one picked and then filtered out can't be seen. */}
+            {sel.selecting ? <View style={{ height: space.s }} /> : (
+              <View style={{ gap: space.s, paddingTop: space.xs, paddingBottom: space.m }}>
+                {chipRows.map((row, i) => (
+                  <ScrollView key={i} horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.s, paddingHorizontal: space.l }} keyboardShouldPersistTaps="handled">
+                    {row.map((chip) => <Chip key={chip.deck ?? '*'} label={chip.label} selected={chip.selected} onPress={() => setScope(chip.deck)} />)}
+                  </ScrollView>
+                ))}
+              </View>
+            )}
+            <SheetTop>
+              <View style={{ gap: space.m, paddingBottom: space.xs }}>
+                {sel.selecting ? null : (
+                  <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.s, paddingHorizontal: SHEET_PAD }} keyboardShouldPersistTaps="handled">
+                    {[{ value: null, label: 'Any' }, ...NOTE_FILTERS].map((f) => (
+                      <Chip key={f.value ?? '*'} label={f.label} selected={filter === f.value} onPress={() => setFilter(f.value)} />
+                    ))}
+                  </ScrollView>
+                )}
+                {notes ? (
+                  <Text style={{ ...type.footnote, fontWeight: '600', color: paper.textSecondary, paddingHorizontal: SHEET_PAD }}>
+                    {found.length.toLocaleString()} {found.length === 1 ? 'note' : 'notes'}
+                  </Text>
+                ) : null}
+              </View>
+            </SheetTop>
+          </>
         }
-        ListEmptyComponent={!notes ? (error ? <Loading error={error} onRetry={load} /> : <View style={{ paddingTop: space.m }}><SkeletonList rows={5} /></View>) : searchProblem ? (
-          <View style={{ paddingTop: space.xl }}><ErrorNote message={`Couldn't read the search. ${searchProblem}`} /></View>
-        ) : query.trim() || filter ? (
-          <Text style={{ ...type.subhead, color: c.textSecondary, textAlign: 'center', paddingTop: space.xl }}>
-            {query.trim() ? `No notes match "${query.trim()}".\n${SYNTAX_HINT}` : 'No notes here match this filter.'}
-          </Text>
-        ) : (
-          <View style={{ paddingTop: space.xl }}><EmptyState icon="rectangle.stack" title="No notes yet" body="Tap + to add one." /></View>
+        ListEmptyComponent={(
+          <OnPaper>
+            <View style={{ backgroundColor: paper.bg, paddingHorizontal: SHEET_PAD, paddingTop: notes ? space.xl : space.m }}>
+              {!notes ? (error ? <Loading error={error} onRetry={load} /> : <SkeletonList rows={5} />)
+                : searchProblem ? <ErrorNote message={`Couldn't read the search. ${searchProblem}`} />
+                : query.trim() || filter ? (
+                  <Text style={{ ...type.subhead, color: paper.textSecondary, textAlign: 'center' }}>
+                    {query.trim() ? `No notes match "${query.trim()}".\n${SYNTAX_HINT}` : 'No notes here match this filter.'}
+                  </Text>
+                ) : <EmptyState icon="rectangle.stack" title="No notes yet" body="Tap + to add one." />}
+            </View>
+          </OnPaper>
         )}
         renderItem={({ item, index }) => (
-          <NoteRow
-            note={item}
-            markers={cards ? noteMarkers(item, cards.byNote.get(item.id) ?? [], cards.now, cards.dayStartsAtHour, cards.flagLabels) : []}
-            first={index === 0}
-            last={index === found.length - 1}
-            selecting={sel.selecting}
-            selected={sel.selecting ? sel.selected.has(item.id) : pickedNote?.id === item.id}
-            shows={wide}
-            open={openNote === item.id}
-            onOpenChange={(o) => setOpenNote(o ? item.id : null)}
-            onDelete={() => confirmDelete(item)}
-            // Tapping a row that's slid open closes it, rather than opening the note.
-            onPress={() => (sel.selecting ? pick(sel.toggle)(item.id) : openNote === item.id ? setOpenNote(null) : wide ? setPicked(item.id) : edit({ noteId: item.id }))}
-          />
+          <OnPaper>
+            <NoteRow
+              note={item}
+              markers={cards ? noteMarkers(item, cards.byNote.get(item.id) ?? [], cards.now, cards.dayStartsAtHour, cards.flagLabels) : []}
+              first={index === 0}
+              scope={scope}
+              selecting={sel.selecting}
+              selected={sel.selecting ? sel.selected.has(item.id) : pickedNote?.id === item.id}
+              shows={wide}
+              open={openNote === item.id}
+              onOpenChange={(o) => setOpenNote(o ? item.id : null)}
+              onDelete={() => confirmDelete(item)}
+              // Tapping a row that's slid open closes it, rather than opening the note.
+              onPress={() => (sel.selecting ? pick(sel.toggle)(item.id) : openNote === item.id ? setOpenNote(null) : wide ? setPicked(item.id) : edit({ noteId: item.id }))}
+            />
+          </OnPaper>
         )}
       />
       {wide && cards ? (
-        <BrowseNotePanel
-          repo={repo}
-          note={pickedNote}
-          cards={pickedNote ? cards.byNote.get(pickedNote.id) ?? [] : []}
-          now={cards.now}
-          dayStartsAtHour={cards.dayStartsAtHour}
-          onEdit={() => { if (pickedNote) edit({ noteId: pickedNote.id }); }}
-          onDelete={() => { if (pickedNote) confirmDelete(pickedNote); }}
-          onCardInfo={onCardInfo}
-        />
+        <OnPaper>
+          <BrowseNotePanel
+            repo={repo}
+            note={pickedNote}
+            cards={pickedNote ? cards.byNote.get(pickedNote.id) ?? [] : []}
+            now={cards.now}
+            dayStartsAtHour={cards.dayStartsAtHour}
+            onEdit={() => { if (pickedNote) edit({ noteId: pickedNote.id }); }}
+            onDelete={() => { if (pickedNote) confirmDelete(pickedNote); }}
+            onCardInfo={onCardInfo}
+          />
+        </OnPaper>
       ) : null}
     </Screen>
   );
 }
 
-/**
- * A row of the card the notes sit on, drawn row by row (the list stays virtualized, so the card
- * can't be one view): the first and last round its corners, and every row but the first draws the
- * divider above it, as a `Group`'s rows do.
- */
-function NoteRow({ note, markers, first, last, selecting, selected, shows, open, onOpenChange, onDelete, onPress }: {
-  note: Note; markers: NoteMarker[]; first: boolean; last: boolean; /** Select mode: a circle leads the row, and the swipe is off. */ selecting: boolean; /** Checked in select mode; otherwise the note showing beside the list. */ selected: boolean; /** A tap shows the note beside the list (a wide window) rather than opening it. */ shows: boolean; open: boolean; onOpenChange: (open: boolean) => void; onDelete: () => void; onPress: () => void;
+/** A note on the sheet, which it crosses from edge to edge: its word and meaning, and at the right its deck and the state of its cards. */
+function NoteRow({ note, scope, markers, first, selecting, selected, shows, open, onOpenChange, onDelete, onPress }: {
+  note: Note; /** The deck picked in the chips, which the row's deck is named within. */ scope: string | null; markers: NoteMarker[]; first: boolean; /** Select mode: a circle leads the row, and the swipe is off. */ selecting: boolean; /** Checked in select mode; otherwise the note showing beside the list. */ selected: boolean; /** A tap shows the note beside the list (a wide window) rather than opening it. */ shows: boolean; open: boolean; onOpenChange: (open: boolean) => void; onDelete: () => void; onPress: () => void;
 }) {
   const c = useTheme();
   const { front, back } = notePreview(note);
+  const deck = noteDeckLabel(note.deck, scope);
   const row = (
     <HoverPressable
       onPress={onPress}
@@ -299,59 +322,42 @@ function NoteRow({ note, markers, first, last, selecting, selected, shows, open,
       accessibilityState={selecting ? { checked: selected } : undefined}
       accessibilityLabel={[front || 'Empty note', back, note.deck, ...markers.map(markerText)].filter(Boolean).join(', ')}
       accessibilityHint={selecting ? undefined : shows ? 'Shows the note beside the list' : 'Opens the note to edit'}
-      style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: space.m, paddingVertical: space.m, paddingHorizontal: space.l, backgroundColor: pressed ? c.fill : selected ? c.accentFill : c.surface })}
+      style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: space.m, minHeight: 76, paddingVertical: space.m, paddingHorizontal: SHEET_PAD, backgroundColor: pressed || selected ? c.fill : c.bg })}
     >
-      {first ? null : <Divider inset={space.l} />}
-      {selecting ? <Icon name={selected ? 'checkmark.circle.fill' : 'circle'} size={22} color={selected ? c.accent : c.textTertiary} weight="regular" /> : null}
-      <View style={{ flex: 1, gap: space.xs }}>
-        <Text numberOfLines={1} style={{ ...type.body, color: c.text }}>{front || '(empty)'}</Text>
-        {back ? <Text numberOfLines={1} style={{ ...type.subhead, color: c.textSecondary }}>{back}</Text> : null}
-        <Text numberOfLines={1} style={{ ...type.footnote, color: c.textSecondary }}>{note.deck}</Text>
-        {markers.length ? (
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: space.m, rowGap: space.xs, paddingTop: space.xs }}>
-            {markers.map((m) => <MarkerChip key={`${m.kind}${m.flag ?? ''}`} marker={m} />)}
-          </View>
-        ) : null}
+      {first ? null : <Divider inset={0} end={0} />}
+      {selecting ? <Icon name={selected ? 'checkmark.circle.fill' : 'circle'} size={24} color={selected ? c.text : c.textTertiary} weight="regular" /> : null}
+      <View style={{ flex: 1 }}>
+        <Text numberOfLines={1} style={{ ...type.reading, fontWeight: '600', color: c.text }}>{front || '(empty)'}</Text>
+        {back ? <Text numberOfLines={1} style={{ ...type.callout, color: c.textSecondary }}>{back}</Text> : null}
+      </View>
+      <View style={{ maxWidth: '46%', alignItems: 'flex-end', gap: 2 }}>
+        {deck.parent ? <Text numberOfLines={1} style={{ ...type.footnote, color: c.textSecondary }}>{deck.parent}</Text> : null}
+        <Text numberOfLines={1} style={{ ...type.footnote, color: c.textSecondary }}>{deck.name}</Text>
+        {markers.map((m) => <Marker key={`${m.kind}${m.flag ?? ''}`} marker={m} />)}
       </View>
     </HoverPressable>
   );
-  // The card's edges and corners are on the wrapper, which clips the Delete action sliding out
-  // from under the row, so it never pokes past a rounded corner.
-  return (
-    <View
-      style={{
-        overflow: 'hidden', ...smooth, borderColor: c.border, borderLeftWidth: hairline, borderRightWidth: hairline,
-        borderTopWidth: first ? hairline : 0, borderBottomWidth: last ? hairline : 0,
-        borderTopLeftRadius: first ? radius.l : 0, borderTopRightRadius: first ? radius.l : 0,
-        borderBottomLeftRadius: last ? radius.l : 0, borderBottomRightRadius: last ? radius.l : 0,
-      }}
+  return selecting ? row : (
+    <SwipeToReveal
+      open={open}
+      onOpenChange={onOpenChange}
+      onFullSwipe={onDelete}
+      action={<SwipeAction destructive icon="trash" label="Delete" accessibilityLabel={`Delete ${front || 'empty note'}`} onPress={() => { onOpenChange(false); onDelete(); }} />}
     >
-      {selecting ? row : (
-        <SwipeToReveal
-          open={open}
-          onOpenChange={onOpenChange}
-          onFullSwipe={onDelete}
-          action={<SwipeAction destructive icon="trash" label="Delete" accessibilityLabel={`Delete ${front || 'empty note'}`} onPress={() => { onOpenChange(false); onDelete(); }} />}
-        >
-          {row}
-        </SwipeToReveal>
-      )}
-    </View>
+      {row}
+    </SwipeToReveal>
   );
 }
 
-/**
- * One state marker: a colored dot and its word, so color is never the only signal (the same
- * pill shape as the card state chips on the review screen). Suspended is gray, a bury violet, a
- * leech amber, and a flag the flag's own color.
- */
-function MarkerChip({ marker }: { marker: NoteMarker }) {
+/** One state of a note's cards: a dot and its words, so color is never the only signal. A flag's dot is the flag's own color. */
+function Marker({ marker }: { marker: NoteMarker }) {
   const c = useTheme();
-  const dot = marker.kind === 'suspended' ? c.textTertiary : marker.kind === 'buried' ? c.violet : marker.kind === 'leech' ? c.warning : marker.kind === 'marked' ? c.accent : c.flags[marker.flag ?? 0];
+  const ink = marker.kind === 'leech' ? c.danger : marker.kind === 'suspended' ? c.warningInk : c.text;
+  const dot = marker.kind === 'flag' ? c.flags[marker.flag ?? 0] : marker.kind === 'buried' ? c.violet : marker.kind === 'marked' ? c.accent : ink;
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs + 2 }}>
-      <View style={{ width: 8, height: 8, borderRadius: radius.pill, backgroundColor: dot }} />
-      <Text style={{ ...type.footnote, color: c.textSecondary }}>{markerText(marker)}</Text>
+      <View style={{ width: 7, height: 7, borderRadius: radius.pill, backgroundColor: dot }} />
+      <Text style={{ ...type.footnote, fontWeight: '600', color: ink, flexShrink: 1, textAlign: 'right' }}>{markerText(marker)}</Text>
     </View>
   );
 }

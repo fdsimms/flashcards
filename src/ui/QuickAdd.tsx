@@ -11,9 +11,10 @@ import {
 import { QUEUED_MODEL } from '../reader/noteQueue';
 import { deckShortName } from './deckShortName';
 import { haptic } from './haptics';
-import { Button, Card, Chip, CloseButton, Divider, ErrorNote, Field, Group, Help, Icon, Screen, Segments, Select, Tappable, Text, TextButton } from './kit';
+import { Button, Chip, CloseButton, Divider, ErrorNote, Field, Group, Help, Icon, Screen, SectionTitle, Segments, Select, Tappable, Text, TextButton } from './kit';
 import { WorkingLine } from './WorkingMark';
 import { ListeningNote, SpeakButton } from './SpeakButton';
+import { SHEET_PAD } from './TableSheet';
 import { MIN_TAP, readable, space, type, useTheme } from './theme';
 import { useKeyboardScroll } from './useKeyboardScroll';
 import type { QuickCollection, QuickExisting, QuickSaved } from './useQuickAddNotes';
@@ -210,14 +211,12 @@ export function QuickAdd({ decks, initial, initialWords, note, collection, onQue
         contentInsetAdjustmentBehavior="automatic"
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="interactive"
-        contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingBottom: space.l + bottomPadding, gap: space.m }}
+        contentContainerStyle={{ ...readable, paddingHorizontal: SHEET_PAD, paddingBottom: space.l + bottomPadding, gap: space.m }}
         {...scrollProps}
       >
         {note ? <Help>{note}</Help> : null}
         {decks.length > 1 ? (
-          <Card>
-            <Select label="Deck" options={decks.map((d) => d.deck)} value={deck} onChange={(d) => { setDeck(d); setFound(null); setLookingUp(false); setRefused({}); }} />
-          </Card>
+          <Select first label="Deck" options={decks.map((d) => d.deck)} value={deck} onChange={(d) => { setDeck(d); setFound(null); setLookingUp(false); setRefused({}); }} />
         ) : null}
         <Segments<Mode>
           options={[{ value: 'one', label: 'One at a time' }, { value: 'list', label: 'Paste a list' }]}
@@ -226,7 +225,7 @@ export function QuickAdd({ decks, initial, initialWords, note, collection, onQue
         />
 
         {mode === 'one' ? (
-          <Card>
+          <View style={{ gap: space.m }}>
             {lookingUp ? (
               <Field
                 label="What you want to say, in English"
@@ -241,25 +240,21 @@ export function QuickAdd({ decks, initial, initialWords, note, collection, onQue
                 onSubmitEditing={lookUp}
               />
             ) : (
-              <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: space.s }}>
-                <View style={{ flex: 1 }}>
-                  <Field
-                    ref={wordInput}
-                    label={filled ? (language ? `Word in ${language}` : 'Word') : (language && labels?.word === 'Entry' ? language : labels?.word ?? 'Front')}
-                    placeholder={filled ? 'Optional: add a meaning after a dash' : undefined}
-                    value={text}
-                    onChangeText={(t) => setText(filled ? t : asTyped(t, speechTag))}
-                    autoCorrect={false}
-                    autoCapitalize="none"
-                    autoFocus
-                    keyboardLanguage={speechTag}
-                    returnKeyType="next"
-                    submitBehavior="submit"
-                    onSubmitEditing={() => (filled ? addTyped() : meaningInput.current?.focus())}
-                  />
-                </View>
-                <SpeakButton spoken={spoken} size="small" label={`Say it in ${language ?? "the deck's language"}`} />
-              </View>
+              <Field
+                ref={wordInput}
+                label={filled ? (language ? `Word in ${language}` : 'Word') : (language && labels?.word === 'Entry' ? language : labels?.word ?? 'Front')}
+                placeholder={filled ? 'Optional: add a meaning after a dash' : undefined}
+                value={text}
+                onChangeText={(t) => setText(filled ? t : asTyped(t, speechTag))}
+                autoCorrect={false}
+                autoCapitalize="none"
+                autoFocus
+                keyboardLanguage={speechTag}
+                returnKeyType="next"
+                submitBehavior="submit"
+                onSubmitEditing={() => (filled ? addTyped() : meaningInput.current?.focus())}
+                trailing={spoken.available ? <SpeakButton spoken={spoken} size="small" label={`Say it in ${language ?? "the deck's language"}`} /> : undefined}
+              />
             )}
             {!filled && !lookingUp ? (
               <Field
@@ -281,9 +276,9 @@ export function QuickAdd({ decks, initial, initialWords, note, collection, onQue
             {canLookUp ? (
               <TextButton label={lookingUp ? 'Type the word instead' : "Don't know the word?"} onPress={() => { setLookingUp((l) => !l); setFound(null); setText(''); }} style={{ alignSelf: 'flex-start' }} />
             ) : null}
-          </Card>
+          </View>
         ) : (
-          <Card>
+          <View style={{ gap: space.m }}>
             <Field
               label="Words"
               value={listText}
@@ -296,7 +291,7 @@ export function QuickAdd({ decks, initial, initialWords, note, collection, onQue
             <View style={{ flexDirection: 'row' }}>
               <Chip label="Paste" selected={false} onPress={() => { void paste(); }} />
             </View>
-          </Card>
+          </View>
         )}
 
         {lookingUp && found ? (
@@ -371,19 +366,17 @@ function WordRow({ word, first, state, filled, language, existing, refusal, onRe
   const c = useTheme();
   const line = refusal ?? stateLine(word, state, filled, language, existing);
   const color = refusal || state === 'needsMeaning' || state === 'needsScript' ? c.danger : state === 'inDeck' ? c.warningInk : c.textSecondary;
+  const has = state === 'inDeck' && !refusal ? existing : undefined;
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: MIN_TAP + space.m, paddingLeft: space.l }}>
+    // The × is inset by less than the rows' text, since its glyph sits in the middle of a 44pt target.
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s, minHeight: MIN_TAP + space.l, paddingLeft: space.l }}>
       {first ? null : <Divider inset={space.l} />}
-      <View style={{ flex: 1, gap: space.xs, paddingVertical: space.s }}>
-        <Text style={{ ...type.body, color: c.text }}>{word.entry}</Text>
+      <View style={{ flex: 1, paddingVertical: space.s }}>
+        <Text style={{ ...type.reading, fontWeight: '600', color: c.text }}>{word.entry}</Text>
         {line ? <Text style={{ ...type.footnote, color }}>{line}</Text> : null}
-        {state === 'inDeck' && !refusal && existing ? (
-          <>
-            {existing.meaning ? <Text style={{ ...type.body, color: c.text }}>{existing.meaning}</Text> : null}
-            <TextButton label="Open note" accessibilityLabel={`Open the note for ${word.entry}`} onPress={() => onOpen(existing.noteId)} style={{ alignSelf: 'flex-start' }} />
-          </>
-        ) : null}
+        {has?.meaning ? <Text style={{ ...type.footnote, color: c.textSecondary }}>{has.meaning}</Text> : null}
       </View>
+      {has ? <TextButton label="Open note" accessibilityLabel={`Open the note for ${word.entry}`} onPress={() => onOpen(has.noteId)} /> : null}
       <CloseButton label={`Remove ${word.entry}`} onPress={onRemove} />
     </View>
   );
@@ -426,7 +419,7 @@ function FoundWords({ found, language, added, onAdd }: {
   const c = useTheme();
   return (
     <View style={{ gap: space.s }}>
-      <Text style={{ ...type.overline, color: c.textSecondary }}>{`${language ?? 'Words'} for “${found.meaning}”`}</Text>
+      <SectionTitle>{`${language ?? 'Words'} for “${found.meaning}”`}</SectionTitle>
       <Group>
         {found.words.map((w, i) => {
           const on = added.has(w.entry);
@@ -440,7 +433,7 @@ function FoundWords({ found, language, added, onAdd }: {
             >
               {i === 0 ? null : <Divider inset={space.l} />}
               <View style={{ flex: 1, gap: space.xs }}>
-                <Text style={{ ...type.body, color: c.text }}>{w.entry}</Text>
+                <Text style={{ ...type.reading, fontWeight: '600', color: c.text }}>{w.entry}</Text>
                 <Text style={{ ...type.footnote, color: c.textSecondary }}>{w.note ? `${w.meaning} (${w.note})` : w.meaning}</Text>
               </View>
               <Icon name={on ? 'checkmark.circle.fill' : 'plus.circle'} size={22} color={c.accent} />

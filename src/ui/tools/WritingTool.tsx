@@ -11,13 +11,13 @@ import { STROKE_CREDIT, type StrokeOrder } from '../../tools/strokeOrder';
 import { WRITING } from '../../tools/tools';
 import { CURSIVE_LANGUAGES, writingHint, writingKind, writingKinds, writingStyle, type WritingItem, type WritingKind, type WritingMode, type WritingStyle } from '../../tools/writing';
 import { haptic } from '../haptics';
-import { Button, Text, TextButton } from '../kit';
-import { CardSurface, type CardMotion } from '../SwipeCard';
-import { radius, smooth, space, type, useTheme } from '../theme';
+import { Text, TextButton } from '../kit';
+import { CardsUnder, CardSurface, type CardMotion } from '../SwipeCard';
+import { radius, smooth, space, type, usePaper, useTheme } from '../theme';
 import { useWritingKanji } from '../useWritingKanji';
 import type { ToolScreenProps } from './index';
 import { Glyph, InkCopy, InkPad } from './InkPad';
-import { MarkButtons, PracticeCard, useSwipeSetting } from './PracticeCard';
+import { FootButton, MarkButtons, PracticeCard, useSwipeSetting } from './PracticeCard';
 import { PlayButton, ToolScreen, useAnswer, useToolLanguage, useToolPref } from './ToolScreen';
 import { StrokeGlyph } from './StrokeGlyph';
 import { useMarks } from './useMarks';
@@ -49,7 +49,7 @@ const ASPECT: Record<WritingKind, number> = { letters: 1, words: 2, kanji: 1 };
  * same reason.
  */
 export function WritingTool({ tool, repo, params }: ToolScreenProps) {
-  const c = useTheme();
+  const c = usePaper();
   const [language, setLanguage] = useToolLanguage(tool, params.language);
   const answer = useAnswer(repo, language);
   const marks = useMarks(tool.id, language);
@@ -161,7 +161,7 @@ export function WritingTool({ tool, repo, params }: ToolScreenProps) {
       fill
       lockGesture
       menu={menu}
-      footer={answer.shown ? <MarkButtons onMark={mark} /> : <Button label="Show answer" onPress={showAnswer} disabled={!item} />}
+      footer={answer.shown ? <MarkButtons onMark={mark} /> : <FootButton label="Show answer" onPress={showAnswer} disabled={!item} />}
     >
       {answer.shown && item && kind ? (
         <PracticeCard
@@ -174,6 +174,8 @@ export function WritingTool({ tool, repo, params }: ToolScreenProps) {
           back={<Compare item={item} kind={kind} language={language} strokes={strokes} pad={pad ?? { width: 1, height: 1 }} face={face} order={order} />}
         />
       ) : (
+        <View style={{ flex: 1 }}>
+        <CardsUnder waiting={Infinity} />
         <CardSurface>
           <View style={{ flex: 1, padding: space.xl, gap: space.l }}>
             {prompt}
@@ -181,12 +183,13 @@ export function WritingTool({ tool, repo, params }: ToolScreenProps) {
               {pad && item ? <InkPad key={key} strokes={strokes} onChange={setStrokes} width={pad.width} height={pad.height} guide={mode === 'trace' ? item.text : undefined} guideStrokes={order} face={face} language={language} /> : null}
             </View>
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.s }}>
-              <Button variant="secondary" label="Undo" accessibilityLabel="Undo the last stroke" onPress={() => setStrokes((s) => s.slice(0, -1))} disabled={!strokes.length} />
+              <TextButton label="Undo" accessibilityLabel="Undo the last stroke" onPress={() => setStrokes((s) => s.slice(0, -1))} disabled={!strokes.length} />
               {kind ? <Text style={{ ...type.footnote, color: c.textSecondary, flexShrink: 1, textAlign: 'center' }}>{writingHint(kind, mode, false)}</Text> : null}
-              <Button variant="secondary" label="Clear" accessibilityLabel="Clear the writing" onPress={() => setStrokes([])} disabled={!strokes.length} />
+              <TextButton label="Clear" accessibilityLabel="Clear the writing" onPress={() => setStrokes([])} disabled={!strokes.length} />
             </View>
           </View>
         </CardSurface>
+        </View>
       )}
     </ToolScreen>
   );

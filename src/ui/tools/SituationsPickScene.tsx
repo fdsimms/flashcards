@@ -12,13 +12,13 @@ import { loadPastConversations } from '../../reader/pastConversationsStorage';
 import { pastScene, sceneSections, type PastScene, type SceneChoice } from '../../reader/sceneHistory';
 import { loadSceneHistory } from '../../reader/sceneHistoryStorage';
 import type { Starter } from '../../reader/situations';
-import { Button, ErrorNote, Group, Loading, NavRow, Text, TextInput } from '../kit';
+import { ErrorNote, Group, Loading, NavRow, Text, TextInput } from '../kit';
 import type { CardMotion } from '../SwipeCard';
-import { hairline, MIN_TAP, radius, smooth, space, type, useTheme } from '../theme';
+import { footerGap, hairline, MIN_TAP, radius, smooth, space, type, usePaper, useTheme } from '../theme';
 import type { ToolScreenProps } from './index';
 import { HandsFreeStart } from './HandsFreeBar';
 import { JustTalkCard } from './JustTalkCard';
-import { PracticeCard } from './PracticeCard';
+import { FootButton, PracticeCard } from './PracticeCard';
 import { FromLastTime } from './SituationEarlier';
 import { StarterChoice } from './SituationOpening';
 import { SituationScenes } from './SituationScenes';
@@ -52,7 +52,8 @@ export function PickScene({ tool, repo, api, language, onLanguage, heardOnly, on
   /** Just talk, above the scenes (JustTalkCard); left out when the scenes practice a grammar topic. */
   onJustTalk?: (handsFree: boolean) => void;
 }) {
-  const c = useTheme();
+  const c = usePaper();
+  const table = useTheme();
   const dark = useColorScheme() === 'dark';
   const [own, setOwn] = useState('');
   const [open, setOpen] = useState<Open>(null);
@@ -133,12 +134,13 @@ export function PickScene({ tool, repo, api, language, onLanguage, heardOnly, on
       onMark={() => undefined}
       fill={open !== null}
       footer={open !== null ? (
-        <View style={{ gap: space.s }}>
+        <View style={{ gap: footerGap(table) }}>
           <StarterChoice starter={starter} onStarter={onStarter} />
-          <Button label="Start" onPress={() => start(false)} disabled={cannot} />
+          <FootButton label="Start" onPress={() => start(false)} disabled={cannot} />
           <HandsFreeStart speech={speech} disabled={cannot} onStart={() => start(true)} />
         </View>
       ) : false}
+      top={onJustTalk ? <JustTalkCard language={language} memory={memory} starter={starter} onStarter={onStarter} onStart={onJustTalk} /> : undefined}
       menu={[(
         <Stack.Toolbar.Menu key="lines" inline title="Their lines">
           <Stack.Toolbar.MenuAction isOn={!heardOnly} onPress={() => onHeardOnly(false)}>Read and heard</Stack.Toolbar.MenuAction>
@@ -150,7 +152,6 @@ export function PickScene({ tool, repo, api, language, onLanguage, heardOnly, on
         <PracticeCard questionKey={card} cardKey={card} swipe={false} motion={motion} onMark={() => {}} front={front} />
       ) : (
         <>
-          {onJustTalk ? <JustTalkCard language={language} memory={memory} starter={starter} onStarter={onStarter} onStart={onJustTalk} /> : null}
           {!focus && conversationsIn(talks, language).length ? (
             <Group><NavRow first label="Past conversations" onPress={() => router.push({ pathname: '/past-conversations', params: { language } })} /></Group>
           ) : null}

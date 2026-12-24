@@ -1,9 +1,8 @@
 import React from 'react';
-import { View } from 'react-native';
 import type { GoalResult } from '../core/dailyGoal';
 import { BUDGET_LEVELS, levelOf, type BudgetLevel, type TimeBudget } from '../core/timeBudget';
 import type { DeckSettings } from '../core/types';
-import { Group, Help, NavRow, Segments, Text } from './kit';
+import { Group, Help, InLine, NavRow, Segments, Text } from './kit';
 import { radius, space, type, useTheme } from './theme';
 
 const LEVEL_LABEL: Record<BudgetLevel, string> = { less: 'Less', normal: 'Normal', more: 'More' };
@@ -38,25 +37,25 @@ export function DeckBudgetShare({ settings, budget, tuned, share, notice }: {
   const c = useTheme();
   return (
     <>
-      <Text style={{ ...type.subhead, color: c.textSecondary, paddingHorizontal: space.l }}>Weight</Text>
+      <InLine><Text style={{ ...type.subhead, color: c.textSecondary }}>Weight</Text></InLine>
       <Segments<BudgetLevel>
         options={BUDGET_LEVELS.map((value) => ({ value, label: LEVEL_LABEL[value] }))}
         value={levelOf(settings.budgetWeight ?? 2)}
         onChange={share.setLevel}
       />
-      <View style={{ paddingHorizontal: space.l }}>
-        <Help>A higher weight gives this deck more of the time the budget sets aside for new cards.</Help>
-      </View>
+      <InLine><Help>A higher weight gives this deck more of the time the budget sets aside for new cards.</Help></InLine>
       {tuned?.over ? (
         <Text style={{ ...type.subhead, color: c.warningInk, backgroundColor: c.warningFill, borderRadius: radius.m, padding: space.m, overflow: 'hidden' }}>
           The reviews in the budget's decks take more than {plural(tuned.goal, 'minute', 'minutes')} a day on some days, so no deck in it gets new cards until that falls.
         </Text>
       ) : null}
       {budget ? (
-        <Text style={{ ...type.subhead, color: c.textSecondary, paddingHorizontal: space.l }}>
-          Part of the daily time budget: {plural(budget.minutes, 'minute', 'minutes')} a day across {plural(budget.decks.size, 'deck', 'decks')}.
-          {tuned ? ` Today this deck gets ${plural(tuned.value, 'new card', 'new cards')}.` : ''}
-        </Text>
+        <InLine>
+          <Text style={{ ...type.subhead, color: c.textSecondary }}>
+            Part of the daily time budget: {plural(budget.minutes, 'minute', 'minutes')} a day across {plural(budget.decks.size, 'deck', 'decks')}.
+            {tuned ? ` Today this deck gets ${plural(tuned.value, 'new card', 'new cards')}.` : ''}
+          </Text>
+        </InLine>
       ) : null}
       {notice}
       <Group>

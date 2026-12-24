@@ -6,6 +6,7 @@ import { useConnectionProblem } from '../../../ui/connection';
 import { useApp } from '../../../ui/AppContext';
 import { useDeckActions } from '../../../ui/DeckActions';
 import { DeckList } from '../../../ui/DeckList';
+import { OnTable } from '../../../ui/look';
 import { WaniKaniDeck } from '../../../ui/WaniKaniDeck';
 import { useReadWhileShown } from '../../../ui/useReadWhileShown';
 
@@ -25,37 +26,39 @@ export default function DecksRoute() {
   const openOptions = useCallback((deck: string) => router.push({ pathname: '/deck-options', params: { deck } }), [router]);
   const deckActions = useDeckActions(openOptions);
   return (
-    <DeckList
-      decks={decks}
-      loaded={loaded}
-      backup={backup}
-      loadProblem={loadProblem ? { text: loadProblem, onRetry: refresh } : undefined}
-      ankiUnsent={ankiUnsent}
-      onImport={() => router.push('/anki')}
-      onSettings={() => router.push({ pathname: '/settings-page', params: { page: 'decks' } })}
-      onBrowse={() => router.push('/browse')}
-      onStats={() => router.push('/stats')}
-      onLookUp={() => router.push('/look-up')}
-      onOptions={(deck) => deckActions.act(deck, 'options')}
-      onNewDeck={deckActions.create}
-      onNewFilteredDeck={() => router.push('/filtered-deck')}
-      onQuickAdd={() => router.push('/quick-add')}
-      onDeckAction={deckActions.act}
-      onMoveDeck={deckActions.move}
-      undo={undo}
-      collapsed={collapse.collapsed}
-      onToggleCollapsed={collapse.toggle}
-      extra={wanikani.on ? {
-        due: wanikani.counts?.reviews ?? 0,
-        fresh: wanikani.counts?.lessons ?? 0,
-        refresh: () => wanikani.refresh(true),
-        node: <WaniKaniDeck wanikani={wanikani} onOpen={() => router.push('/wanikani')} onOptions={() => router.push('/wanikani-settings')} onStats={() => router.push('/wanikani-stats')} />,
-      } : undefined}
-      sync={syncSettings?.enabled ? {
-        syncing,
-        ...syncLine(syncSettings, { problem, unsent: ankiUnsent }, new Date()),
-        onSync: () => sync(),
-      } : undefined}
-    />
+    <OnTable>
+      <DeckList
+        decks={decks}
+        loaded={loaded}
+        backup={backup}
+        loadProblem={loadProblem ? { text: loadProblem, onRetry: refresh } : undefined}
+        ankiUnsent={ankiUnsent}
+        onImport={() => router.push('/anki')}
+        onSettings={() => router.push({ pathname: '/settings-page', params: { page: 'decks' } })}
+        onBrowse={() => router.push('/browse')}
+        onStats={() => router.push('/stats')}
+        onLookUp={() => router.push('/look-up')}
+        onOptions={(deck) => deckActions.act(deck, 'options')}
+        onNewDeck={deckActions.create}
+        onNewFilteredDeck={() => router.push('/filtered-deck')}
+        onQuickAdd={() => router.push('/quick-add')}
+        onDeckAction={deckActions.act}
+        onMoveDeck={deckActions.move}
+        undo={undo}
+        collapsed={collapse.collapsed}
+        onToggleCollapsed={collapse.toggle}
+        extra={wanikani.on ? {
+          due: wanikani.counts?.reviews ?? 0,
+          fresh: wanikani.counts?.lessons ?? 0,
+          refresh: () => wanikani.refresh(true),
+          node: <WaniKaniDeck wanikani={wanikani} onOpen={() => router.push('/wanikani')} onOptions={() => router.push('/wanikani-settings')} onStats={() => router.push('/wanikani-stats')} />,
+        } : undefined}
+        sync={syncSettings?.enabled ? {
+          syncing,
+          ...syncLine(syncSettings, { problem, unsent: ankiUnsent }, new Date()),
+          onSync: () => sync(),
+        } : undefined}
+      />
+    </OnTable>
   );
 }

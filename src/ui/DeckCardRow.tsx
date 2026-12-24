@@ -1,20 +1,15 @@
 import React from 'react';
-import { View } from 'react-native';
+import { Pressable, View, type GestureResponderEvent } from 'react-native';
 import { pileLayers } from '../core/cardPile';
 import { leadingEmoji } from '../core/deckBadge';
 import type { ShownRow } from './DeckList';
-import { rowIndent } from './deckLayout';
-import { Group, Text } from './kit';
+import { deckRowX } from './deckLayout';
+import { haptic } from './haptics';
+import { Icon, Tappable, Text } from './kit';
 import { HoverPressable } from './hover';
 import { RollingNumber } from './motion';
-import { hairline, pileEdges, radius, smooth, space, type, useTheme } from './theme';
-import { SHEET_PAD } from './TodaySheet';
-
-/** Decks that belong together: a boxed `Group`, or on the sheet just the rows, which lie on the paper itself. */
-export function DeckGroup({ children }: { children: React.ReactNode }) {
-  const c = useTheme();
-  return c.cards ? <View>{children}</View> : <Group>{children}</Group>;
-}
+import { hairline, MIN_TAP, pileEdges, radius, smooth, space, type, useTheme } from './theme';
+import { SHEET_PAD } from './TableSheet';
 
 /** The least the due counts' column is wide, so they line up under one another. */
 export const DUE_COLUMN = 44;
@@ -27,7 +22,7 @@ const OUT = { right: 2, below: 3 };
 const EDGES = 4;
 
 /** A deck as a pile of cards with its emoji (or its first letter) on top, thicker the more is waiting in it. */
-function DeckPile({ emoji, name, waiting, small }: { emoji: string | null; name: string; waiting: number; small: boolean }) {
+export function DeckPile({ emoji, name, waiting, small }: { emoji: string | null; name: string; waiting: number; small: boolean }) {
   const c = useTheme();
   const size = small ? SMALL_PILE : PILE;
   return (
@@ -40,13 +35,65 @@ function DeckPile({ emoji, name, waiting, small }: { emoji: string | null; name:
   );
 }
 
+/** The red minus dot on a deck's row while editing; its tap target is MIN_TAP around it. */
+const DELETE_DOT = 24;
+
+/** Edit mode's two controls: the dot that deletes the deck, and the handle to drag it by. */
+export interface DeckRowEdit {
+  onDelete: () => void;
+  /** Touching the handle picks the deck up to drag it (DeckDrag.tsx). */
+  onHandle: (e: GestureResponderEvent) => void;
+  /** Move up or down among its siblings: VoiceOver's way to do what dragging does. */
+  onStep: (by: -1 | 1) => void;
+}
+
+function DeleteDot({ name, onDelete }: { name: string; onDelete: () => void }) {
+  const c = useTheme();
+  const around = (MIN_TAP - DELETE_DOT) / 2;
+  return (
+    <Tappable
+      onPress={() => { haptic.tap(); onDelete(); }}
+      accessibilityRole="button"
+      accessibilityLabel={`Delete "${name}"`}
+      scaleTo={0.85}
+      // A full tap target around the dot: the negative margins keep the row's height and the dot's place.
+      style={{ width: MIN_TAP, height: MIN_TAP, marginVertical: -around, marginLeft: -around, marginRight: space.xs - around, alignItems: 'center', justifyContent: 'center' }}
+    >
+      <View style={{ width: DELETE_DOT, height: DELETE_DOT, borderRadius: radius.pill, backgroundColor: c.again, alignItems: 'center', justifyContent: 'center' }}>
+        <Icon name="minus" size={12} color={c.onRating} weight="bold" />
+      </View>
+    </Tappable>
+  );
+}
+
+/** Touching it picks the deck up at once; the list's own scrolling gives way to the drag. */
+function DragHandle({ name, onHandle, onStep }: { name: string } & Omit<DeckRowEdit, 'onDelete'>) {
+  const c = useTheme();
+  return (
+    <Pressable
+      onPressIn={onHandle}
+      accessibilityRole="adjustable"
+      accessibilityLabel={`Move "${name}"`}
+      accessibilityHint="Swipe up or down to move it among its siblings"
+      accessibilityActions={[{ name: 'increment', label: 'Move down' }, { name: 'decrement', label: 'Move up' }]}
+      onAccessibilityAction={(e) => onStep(e.nativeEvent.actionName === 'decrement' ? -1 : 1)}
+      hitSlop={space.s}
+      style={{ width: MIN_TAP, height: MIN_TAP, marginRight: -space.s, alignItems: 'center', justifyContent: 'center' }}
+    >
+      <Icon name="line.3.horizontal" size={18} color={c.textTertiary} weight="semibold" />
+    </Pressable>
+  );
+}
+
 /**
- * A deck's row on Today's sheet (`DeckRowView` draws this one there): its pile, its name, how many are new
- * and, largest, how many are due. What it does, says aloud and offers is `DeckRowView`'s.
+ * How a deck's row looks (`DeckRowView` draws it, on Today, Decks and WaniKani's): its pile, its name, how many
+ * are new and, largest, how many are due. What it does, says aloud and offers is `DeckRowView`'s.
  */
-export function DeckCardRow({ row, first, dueOnly, line, below, gateLine, disclosure, press }: {
+export function DeckCardRow({ row, first, picked, dueOnly, line, below, gateLine, disclosure, edit, press }: {
   row: ShownRow;
   first: boolean;
+  /** The deck showing beside the list on a wide screen. */
+  picked: boolean;
   dueOnly: boolean;
   /** The line under the name (WaniKani's level), and the progress gate's: a warning in its color. */
   line?: { text: string; warning?: boolean };
@@ -54,39 +101,51 @@ export function DeckCardRow({ row, first, dueOnly, line, below, gateLine, disclo
   below?: React.ReactNode;
   /** The column that holds the show/hide button. */
   disclosure: React.ReactNode;
+  /** Edit mode: these take the place of the counts, the lines under the name and the show/hide button. */
+  edit?: DeckRowEdit;
   press: Omit<React.ComponentProps<typeof HoverPressable>, 'style' | 'children'>;
 }) {
   const c = useTheme();
   const { emoji, rest } = leadingEmoji(row.name);
-  const small = row.depth > 1;
-  const indent = rowIndent(row.depth);
+  // A part of the deck above it (a tier, Skills). A deck one level down with an emoji of its own (Languages::🐘 ภาษาไทย) is a whole one, just filed there.
+  const small = row.depth > 1 || (row.depth === 1 && !emoji);
+  const x = deckRowX(row.depth);
   return (
     <HoverPressable
       {...press}
       style={({ pressed }) => ({
         flexDirection: 'row', alignItems: 'center', gap: space.s,
-        minHeight: 68, paddingVertical: space.s, paddingRight: SHEET_PAD - space.xs, paddingLeft: SHEET_PAD + indent,
+        minHeight: small ? 60 : 68, paddingVertical: small ? space.xs : space.s, paddingRight: SHEET_PAD - space.xs, paddingLeft: x,
         // Opaque, as the row slides over its swipe action.
-        backgroundColor: pressed ? c.fill : c.bg,
+        backgroundColor: pressed || picked ? c.fill : c.bg,
       })}
     >
-      {first ? null : <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: SHEET_PAD + indent, right: SHEET_PAD, height: hairline, backgroundColor: c.border }} />}
-      <DeckPile emoji={emoji} name={rest} waiting={row.due + row.fresh} small={small} />
+      {first ? null : <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: x, right: SHEET_PAD, height: hairline, backgroundColor: c.border }} />}
+      {edit ? <DeleteDot name={row.name} onDelete={edit.onDelete} /> : null}
+      <DeckPile emoji={emoji} name={rest} waiting={edit ? 0 : row.due + row.fresh} small={small} />
       <View style={{ flex: 1, gap: 2 }}>
         <Text numberOfLines={2} style={{ ...(small ? type.headline : type.deckName), color: c.text }}>{rest}</Text>
-        {[line, gateLine].map((l) => (l ? <Text key={l.text} style={{ ...type.footnote, color: l.warning ? c.warning : c.textSecondary }}>{l.text}</Text> : null))}
-        {below}
+        {edit ? null : (
+          <>
+            {[line, gateLine].map((l) => (l ? <Text key={l.text} style={{ ...type.footnote, color: l.warning ? c.warning : c.textSecondary }}>{l.text}</Text> : null))}
+            {below}
+          </>
+        )}
       </View>
-      {!dueOnly && row.fresh ? (
-        <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 3 }}>
-          <RollingNumber value={row.fresh} style={{ ...type.subhead, fontWeight: '700', color: c.countNew, fontVariant: ['tabular-nums'] }} />
-          <Text style={{ ...type.subhead, fontWeight: '700', color: c.countNew }}>new</Text>
-        </View>
-      ) : null}
-      <View style={{ minWidth: DUE_COLUMN, alignItems: 'flex-end' }}>
-        <RollingNumber value={row.due} style={{ ...(small ? type.sheetTitle : type.deckCount), color: row.due ? c.text : c.textDim, fontVariant: ['tabular-nums'] }} />
-      </View>
-      {disclosure}
+      {edit ? <DragHandle name={row.name} onHandle={edit.onHandle} onStep={edit.onStep} /> : (
+        <>
+          {!dueOnly && row.fresh ? (
+            <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 3 }}>
+              <RollingNumber value={row.fresh} style={{ ...type.subhead, fontWeight: '700', color: c.countNew, fontVariant: ['tabular-nums'] }} />
+              <Text style={{ ...type.subhead, fontWeight: '700', color: c.countNew }}>new</Text>
+            </View>
+          ) : null}
+          <View style={{ minWidth: DUE_COLUMN, alignItems: 'flex-end' }}>
+            <RollingNumber value={row.due} style={{ ...(small ? type.sheetTitle : type.deckCount), color: row.due ? c.text : c.textDim, fontVariant: ['tabular-nums'] }} />
+          </View>
+          {disclosure}
+        </>
+      )}
     </HoverPressable>
   );
 }

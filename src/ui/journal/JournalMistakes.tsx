@@ -1,14 +1,15 @@
 import { useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { View } from 'react-native';
 import { failureText } from '../../core/failure';
 import type { Api, JournalKind, Language } from '../../reader/api';
 import { kindDrill, kindPractice, mistakeWhere, timesText } from '../../reader/journal';
 import { CASE_LANGUAGES } from '../../tools/cases';
 import { useApp } from '../AppContext';
 import { CorrectionLines } from '../CorrectionLines';
-import { Card, ErrorNote, Help, Loading, Screen, Segments, Text, TextButton } from '../kit';
-import { readable, space, type, useTheme } from '../theme';
+import { ErrorNote, Help, Loading, Screen, Segments, Text, TextButton } from '../kit';
+import { SheetScroll } from '../SheetScroll';
+import { hairline, space, type, usePaper } from '../theme';
 import { useDayStartsAt } from '../useDayStartsAt';
 
 const CASE_LANGUAGE_LIST = Object.keys(CASE_LANGUAGES) as Language[];
@@ -21,7 +22,7 @@ const CASE_LANGUAGE_LIST = Object.keys(CASE_LANGUAGES) as Language[];
  * here grades a card.
  */
 export function JournalMistakes({ api, language }: { api: Api; language: Language }) {
-  const c = useTheme();
+  const c = usePaper();
   const router = useRouter();
   const [days, setDays] = useState<60 | 0>(60);
   const [kinds, setKinds] = useState<JournalKind[] | null>(null);
@@ -55,16 +56,16 @@ export function JournalMistakes({ api, language }: { api: Api; language: Languag
 
   return (
     <Screen title="Mistakes" largeTitle={false}>
-      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingTop: space.m, paddingBottom: space.xl, gap: space.m }}>
+      <SheetScroll>
         <Segments options={[{ value: 60, label: '60 days' }, { value: 0, label: 'All time' }]} value={days} onChange={setDays} />
         {error ? <ErrorNote message={error} onRetry={() => void load()} /> : !kinds ? <Loading /> : !kinds.length ? (
           <Help>{days ? 'No mistakes in the last 60 days. What Claude corrects in your journal, Situations, Sentences and One-minute talk shows here.' : 'No mistakes yet. What Claude corrects in your journal, Situations, Sentences and One-minute talk shows here.'}</Help>
-        ) : kinds.map((k) => {
+        ) : kinds.map((k, i) => {
           const practice = kindPractice(k, CASE_LANGUAGE_LIST, language);
           const state = k.point ? practicing[k.point] : undefined;
           const drill = kindDrill(k);
           return (
-            <Card key={k.group} style={{ gap: space.s }}>
+            <View key={k.group} style={{ gap: space.s, borderTopWidth: i ? hairline : 0, borderTopColor: c.border, paddingTop: i ? space.l : 0 }}>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: space.m }}>
                 <Text accessibilityRole="header" style={{ ...type.headline, color: c.text, flex: 1 }}>{k.name}</Text>
                 <Text style={{ ...type.footnote, color: c.textSecondary }}>{timesText(k.count)}</Text>
@@ -89,11 +90,11 @@ export function JournalMistakes({ api, language }: { api: Api; language: Languag
                   {state && state !== 'busy' && state !== 'done' ? <ErrorNote message={state} /> : null}
                 </>
               ) : null}
-            </Card>
+            </View>
           );
         })}
         {kinds?.length ? <Help>{"From your journal, Situations, Sentences and One-minute talk. The one you miss most is offered as the week's focus when it has a drill."}</Help> : null}
-      </ScrollView>
+      </SheetScroll>
     </Screen>
   );
 }

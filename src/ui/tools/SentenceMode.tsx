@@ -10,12 +10,12 @@ import { tenseVerbOf } from '../../tools/tenseCards';
 import { contrastKey, contrastSetsFor, contrastTitle, inScope, nextContrast, setsKnown, showSentence, type ContrastQuestion, type ContrastSet } from '../../tools/contrasts';
 import type { Retries } from '../../tools/retry';
 import { haptic } from '../haptics';
-import { Button, Chip, EmptyState, ErrorNote, Loading, Text } from '../kit';
+import { Chip, EmptyState, ErrorNote, Loading, Text } from '../kit';
 import type { CardMotion } from '../SwipeCard';
-import { space, type, useTheme } from '../theme';
+import { space, type, usePaper } from '../theme';
 import type { ToolScreenProps } from './index';
 import { ContrastChoices, ContrastSentenceView, ContrastVerdict } from './ContrastParts';
-import { PracticeCard } from './PracticeCard';
+import { PickFooter, PracticeCard } from './PracticeCard';
 import { ToolScreen, useAnswer } from './ToolScreen';
 import { useRetries } from './useRetries';
 
@@ -52,7 +52,7 @@ export function SentenceMode({ tool, repo, language, onLanguage, menu }: Pick<To
   /** Similar words' modes, as ToolScreen's `menu`. */
   menu: React.ReactNode[];
 }) {
-  const c = useTheme();
+  const c = usePaper();
   const [sets, setSets] = useState<ContrastSet[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loads, setLoads] = useState(0);
@@ -134,10 +134,9 @@ export function SentenceMode({ tool, repo, language, onLanguage, menu }: Pick<To
   }, [sets, language]);
 
   const footer = set && question ? (
-    <View style={{ gap: space.s }}>
+    <PickFooter answered={answered} onNext={() => { haptic.select(); next(); }}>
       <ContrastChoices key={contrastKey(question)} set={set} language={language} answer={answer} picked={picked} onPick={pick} />
-      {answered ? <Button label="Next" onPress={() => { haptic.select(); next(); }} /> : null}
-    </View>
+    </PickFooter>
   ) : <View />;
 
   return (
@@ -155,11 +154,11 @@ export function SentenceMode({ tool, repo, language, onLanguage, menu }: Pick<To
     >
       {!contrastSetsFor(language).length ? (
         <View style={{ padding: space.l }}>
-                    <EmptyState icon="text.bubble" title={`No ${LANGUAGES[language].name} sentences yet`} body="Choose By meaning, By ear or Your pairs in the menu." />
+          <EmptyState icon="text.bubble" title={`No ${LANGUAGES[language].name} sentences yet`} body="Choose By meaning, By ear or Your pairs in the menu." />
         </View>
       ) : error ? <View style={{ padding: space.l }}><ErrorNote message={error} onRetry={() => setLoads((n) => n + 1)} /></View> : !sets ? <View style={{ flex: 1, padding: space.l }}><Loading /></View> : !sets.length ? (
         <View style={{ padding: space.l }}>
-                    <EmptyState icon="text.bubble" title="No sets ready yet" body={`A set comes up here once you've studied all of its words: ${contrastSetsFor(language).map(contrastTitle).join(', ')}.`} />
+          <EmptyState icon="text.bubble" title="No sets ready yet" body={`A set comes up here once you've studied all of its words: ${contrastSetsFor(language).map(contrastTitle).join(', ')}.`} />
         </View>
       ) : (
         <View style={{ flex: 1 }}>

@@ -126,4 +126,19 @@ describe.each([['table', 'light'], ['table', 'dark'], ['paper', 'light'], ['pape
     for (const fill of ['again', 'good']) expect(contrast(t.onRating, t[fill]), `onRating on ${fill}`).toBeGreaterThanOrEqual(4.5);
     expect(contrast(cards.onBack, cards.back), 'onBack on back').toBeGreaterThanOrEqual(4.5);
   });
+
+  if (look === 'paper') {
+    it("shows each Practice tool's symbol on its card, at 3:1", () => {
+      const inks = Object.entries(tokens(`toolInks${suffix}`));
+      expect(inks.length).toBeGreaterThan(5);
+      for (const [name, ink] of inks) expect(contrast(ink, t.surface), name).toBeGreaterThanOrEqual(3);
+    });
+
+    it('reads the words on what a choice turns once it is marked', () => {
+      const marked = tokens('onMark');
+      for (const fill of ['again', 'good']) {
+        for (const ink of ['text', 'textSecondary', 'accentInk']) expect(contrast(marked[ink], t[fill]), `${ink} on ${fill}`).toBeGreaterThanOrEqual(4.5);
+      }
+    });
+  }
 });

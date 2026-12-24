@@ -5,7 +5,6 @@ import type { WaniKaniProblem } from '../wanikani/api';
 import { offlineText } from '../wanikani/offline';
 import { droppedLine } from '../wanikani/prefs';
 import { levelLine, stagesLabel } from '../wanikani/stats';
-import { DeckGroup } from './DeckCardRow';
 import { DeckRowView } from './DeckRowView';
 import { SwipeAction, SwipeToReveal } from './kit';
 import { StageBar } from './WaniKaniStageBar';
@@ -49,25 +48,23 @@ export function WaniKaniDeck({ wanikani, onOpen, onOptions, onStats }: { wanikan
     });
   };
   return (
-    <DeckGroup>
-      <SwipeToReveal
-        open={open}
-        onOpenChange={setOpen}
-        action={<SwipeAction icon="gearshape" label="Options" accessibilityLabel="Options for WaniKani" onPress={() => { setOpen(false); onOptions(); }} />}
-      >
-        <DeckRowView
-          row={{ deck: 'WaniKani', name: 'WaniKani', depth: 0, due, fresh, total: 0, unstudied: 0, hasSubdecks: false, collapsed: false }}
-          first
-          // Reserves the room the Anki rows keep for the show/hide button, so the counts line up with theirs.
-          toggleSlot
-          detail={detail}
-          menuHint="Hold for stats, options, or wanikani.com"
-          below={wanikani.stats ? <StageBar stages={wanikani.stats.stages} /> : undefined}
-          belowLabel={wanikani.stats ? stagesLabel(wanikani.stats.stages) : undefined}
-          onOpen={() => (open ? setOpen(false) : openOnce())}
-          onMenu={menu}
-        />
-      </SwipeToReveal>
-    </DeckGroup>
+    <SwipeToReveal
+      open={open}
+      onOpenChange={setOpen}
+      action={<SwipeAction icon="gearshape" label="Options" accessibilityLabel="Options for WaniKani" onPress={() => { setOpen(false); onOptions(); }} />}
+    >
+      <DeckRowView
+        row={{ deck: 'WaniKani', name: 'WaniKani', depth: 0, due, fresh, total: 0, unstudied: 0, hasSubdecks: false, collapsed: false }}
+        first
+        // Reserves the room the Anki rows keep for the show/hide button, so the counts line up with theirs.
+        toggleSlot
+        detail={detail}
+        menuHint="Hold for stats, options, or wanikani.com"
+        below={wanikani.stats ? <StageBar stages={wanikani.stats.stages} /> : undefined}
+        belowLabel={wanikani.stats ? stagesLabel(wanikani.stats.stages) : undefined}
+        onOpen={() => (open ? setOpen(false) : openOnce())}
+        onMenu={menu}
+      />
+    </SwipeToReveal>
   );
 }

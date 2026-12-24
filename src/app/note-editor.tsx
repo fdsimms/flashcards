@@ -3,6 +3,7 @@ import React, { useEffect, useMemo, useRef } from 'react';
 import type { WordChoice } from '../core/quickAdd';
 import { useApp, type NoteEditorResult } from '../ui/AppContext';
 import { NoteEditor } from '../ui/NoteEditor';
+import { OnPaper } from '../ui/look';
 import { useRecorder } from '../ui/useRecorder';
 import { leaveScreen } from '../ui/leaveScreen';
 import { DECKS_PATH } from '../ui/tabPaths';
@@ -33,16 +34,18 @@ export default function NoteEditorRoute() {
   const result = useRef<NoteEditorResult>(undefined);
   useEffect(() => () => finishNoteEditor(result.current), [finishNoteEditor]);
   return (
-    <NoteEditor
-      repo={repo}
-      target={noteId ? { noteId } : { deck: deck ?? null, model, fields: filled, fieldNotes: notes, tags: startTags, choice: wordChoice }}
-      decks={decks.map((d) => d.deck)}
-      recorder={recorder}
-      onCardsChanged={() => { result.current ??= { cardsChanged: true }; }}
-      onSaved={(note) => { result.current = { saved: note }; }}
-      onRecorded={(change) => undo.record(change)}
-      onAmend={undo.amend}
-      onClose={(r) => { if (r) result.current = r; leaveScreen(router, DECKS_PATH); }}
-    />
+    <OnPaper>
+      <NoteEditor
+        repo={repo}
+        target={noteId ? { noteId } : { deck: deck ?? null, model, fields: filled, fieldNotes: notes, tags: startTags, choice: wordChoice }}
+        decks={decks.map((d) => d.deck)}
+        recorder={recorder}
+        onCardsChanged={() => { result.current ??= { cardsChanged: true }; }}
+        onSaved={(note) => { result.current = { saved: note }; }}
+        onRecorded={(change) => undo.record(change)}
+        onAmend={undo.amend}
+        onClose={(r) => { if (r) result.current = r; leaveScreen(router, DECKS_PATH); }}
+      />
+    </OnPaper>
   );
 }

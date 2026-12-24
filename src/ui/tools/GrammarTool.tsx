@@ -1,6 +1,6 @@
 import { Stack, useFocusEffect, useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useState } from 'react';
-import { Alert, ScrollView, View } from 'react-native';
+import { Alert } from 'react-native';
 import { failureText } from '../../core/failure';
 import { grammarPointsFor } from '../../core/grammar';
 import type { DrillState } from '../../core/grammarDrills';
@@ -11,12 +11,12 @@ import { topicLine } from '../../reader/topics';
 import { toolLanguage } from '../../tools/tools';
 import { loadToolPrefs, saveToolPrefs, toolPrefs } from '../../tools/storage';
 import { grammarTag } from '../grammarTag';
-import { Button, ErrorNote, Group, Help, Loading, NavRow, Screen, SwipeAction, SwipeToReveal } from '../kit';
-import { space, useTheme, readable } from '../theme';
+import { Button, ErrorNote, Group, Help, Loading, NavRow, Screen, Section, SwipeAction, SwipeToReveal } from '../kit';
+import { SheetScroll } from '../SheetScroll';
+import { usePaper } from '../theme';
 import { GrammarDrill } from './GrammarDrill';
 import type { ToolScreenProps } from './index';
 import { NeedsReadAndListen } from './NeedsReadAndListen';
-import { ControlLabel } from './ToolScreen';
 
 /**
  * The Grammar screen (docs/grammar.md, steps 4 and 5): a language's points, in the language chosen in
@@ -26,7 +26,7 @@ import { ControlLabel } from './ToolScreen';
  * to a drill on them and closes after.
  */
 export function GrammarTool({ tool, repo, readerApi, params, onClose }: ToolScreenProps) {
-  const c = useTheme();
+  const c = usePaper();
   const router = useRouter();
   const [language, setLanguage] = useState<Language>(() => toolLanguage(tool, toolPrefs().language));
   const [choices, setChoices] = useState<Record<string, DrillState> | null>(null);
@@ -110,7 +110,7 @@ export function GrammarTool({ tool, repo, readerApi, params, onClose }: ToolScre
         </Stack.Toolbar>
       )}
     >
-      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, padding: space.l, gap: space.l }}>
+      <SheetScroll>
         {!readerApi ? (
           <NeedsReadAndListen name={tool.title} body={tool.summary} />
         ) : error ? (
@@ -127,8 +127,7 @@ export function GrammarTool({ tool, repo, readerApi, params, onClose }: ToolScre
               </Group>
             ) : <Help>{`No ${name} grammar points yet.`}</Help>}
             {topics && topics.language === language ? (
-              <View style={{ gap: space.s }}>
-                <ControlLabel>Your topics</ControlLabel>
+              <Section title="Your topics">
                 {topics.rows.length ? (
                   <Group>
                     {topics.rows.map((t, i) => (
@@ -147,12 +146,11 @@ export function GrammarTool({ tool, repo, readerApi, params, onClose }: ToolScre
                 ) : null}
                 <Button label="New topic" variant="secondary" onPress={() => router.push({ pathname: '/grammar-topic-new', params: { language } })} />
                 <Help>Written by Claude, not checked against a grammar book.</Help>
-              </View>
+              </Section>
             ) : null}
-            
           </>
         )}
-      </ScrollView>
+      </SheetScroll>
     </Screen>
   );
 }

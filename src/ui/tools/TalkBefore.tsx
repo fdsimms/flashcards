@@ -4,9 +4,10 @@ import { View } from 'react-native';
 import type { Language } from '../../reader/api';
 import { LANGUAGES } from '../../reader/languages';
 import { fixesToUse, type TalkNow } from '../../reader/talk';
-import { Button, Card, Help, Text } from '../kit';
+import { Card, Help, Text } from '../kit';
 import { TapSentence } from '../TapSentence';
-import { space, type, useTheme } from '../theme';
+import { footerGap, space, type, useTheme } from '../theme';
+import { FootButton } from './PracticeCard';
 import { TalkQuestions, TalkTop } from './TalkParts';
 
 /**
@@ -40,16 +41,17 @@ export function TalkBefore({ now, today, language, problem, children }: { now: T
 
 /** Start and Another topic; without a way to hear the language, the button that turns it on. */
 export function TalkStart({ canHear, busy, onStart, onAnother }: { canHear: boolean; busy: boolean; onStart: () => void; onAnother: () => void }) {
+  const c = useTheme();
   const router = useRouter();
   return (
-    <View style={{ gap: space.s }}>
-      {canHear ? <Button label="Start" busy={busy} onPress={onStart} /> : (
+    <View style={{ gap: footerGap(c) }}>
+      {canHear ? <FootButton label="Start" busy={busy} onPress={onStart} /> : (
         <>
-          <Button label="Open Speaking settings" onPress={() => router.push('/speaking')} />
+          <FootButton label="Open Speaking settings" onPress={() => router.push('/speaking')} />
           <Help>A talk needs Answer by speaking for this language.</Help>
         </>
       )}
-      <Button variant="secondary" label="Another topic" disabled={busy} onPress={onAnother} />
+      <FootButton variant="secondary" label="Another topic" disabled={busy} onPress={onAnother} />
     </View>
   );
 }

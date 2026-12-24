@@ -1,13 +1,12 @@
 import { router, useFocusEffect } from 'expo-router';
 import React, { useCallback, useEffect, useState } from 'react';
-import { ScrollView } from 'react-native';
 import { DAY_STARTS_AT_HOUR } from '../../core/config';
 import type { Language } from '../../reader/api';
 import { CONVERSATIONS_KEPT, conversationRow, conversationsIn, type PastConversation } from '../../reader/pastConversations';
 import { loadPastConversations } from '../../reader/pastConversationsStorage';
 import { useApp } from '../AppContext';
 import { Group, Help, Loading, NavRow, Screen, Section } from '../kit';
-import { readable, space } from '../theme';
+import { SheetScroll } from '../SheetScroll';
 
 /**
  * Past conversations (src/reader/pastConversations.ts), opened from Situations: the finished Situations and Just
@@ -29,7 +28,7 @@ export function PastConversations({ language }: { language: Language }) {
   const list = conversationsIn(all ?? [], language);
   return (
     <Screen title="Past conversations" largeTitle={false}>
-      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, padding: space.l }}>
+      <SheetScroll>
         {all === null ? <Loading /> : !list.length ? <Help>Nothing yet. After a conversation in Situations, how it went shows here.</Help> : (
           <Section footer={<Help>{`The last ${CONVERSATIONS_KEPT} in each language stay on this iPhone only, as text, not your voice.`}</Help>}>
             <Group>
@@ -40,7 +39,7 @@ export function PastConversations({ language }: { language: Language }) {
             </Group>
           </Section>
         )}
-      </ScrollView>
+      </SheetScroll>
     </Screen>
   );
 }

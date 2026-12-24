@@ -8,8 +8,8 @@ export const MOST_SEGMENTS = 20;
 /**
  * How far a practice round has got, the same in every drill, at the top of the question: one
  * segment per question, green once answered right the first time, red once missed, the question on
- * screen outlined in the accent, and the rest the quiet fill. A round of more than `MOST_SEGMENTS`
- * is one bar with the same colors in order and no outline. VoiceOver reads it as one line ("5 of
+ * screen outlined in the accent (filled with it on the card table), and the rest the quiet fill. A round
+ * of more than `MOST_SEGMENTS` is one bar with the same colors in order and no outline. VoiceOver reads it as one line ("5 of
  * 10, 3 right so far").
  *
  * `results[i]` is question i's first answer (true right, false missed), undefined until it's
@@ -20,7 +20,9 @@ export function RoundProgress({ results, total, at }: { results: readonly (boole
   const right = results.filter((r) => r === true).length;
   const answered = results.filter((r) => r !== undefined).length;
   const place = at !== undefined && at < total ? at + 1 : answered;
-  const color = (i: number) => (results[i] === true ? c.good : results[i] === false ? c.again : c.fill);
+  // The rating colors are too close to the gold of the table to tell apart on a line this thin; the inks of the same colors aren't.
+  const [good, again] = c.cards ? [c.goodInk, c.danger] : [c.good, c.again];
+  const color = (i: number) => (results[i] === true ? good : results[i] === false ? again : c.cards && i === at ? c.accent : c.fill);
   const label = `${place} of ${total}, ${right} right so far`;
   if (total > MOST_SEGMENTS) {
     return (

@@ -1,7 +1,7 @@
 import React from 'react';
 import { View } from 'react-native';
 import { OnPaper } from './look';
-import { LEDGE, radius, smooth, space, useTheme } from './theme';
+import { LEDGE, pileEdges, radius, smooth, space, useTheme } from './theme';
 import { useTiltedCards } from './tiltedCards';
 
 /** The least the top card's height is, so a card with one word on it is still a card and the next one takes the same room. */
@@ -29,6 +29,24 @@ export function CardPile({ children }: { children: React.ReactNode }) {
         <View style={{ ...card, backgroundColor: c.cards?.face, minHeight: TOP_CARD_HEIGHT, paddingTop: space.l, paddingHorizontal: space.l + space.xs, paddingBottom: space.l + LEDGE, ...(tilted ? turned(-2) : null) }}>
           <OnPaper>{children}</OnPaper>
         </View>
+      </View>
+    </View>
+  );
+}
+
+/** How many cards show under a stack's top one, and how far each sticks out below. */
+const STACK = { layers: 3, step: 5 };
+
+/**
+ * A straight pile of cards with `children` on the top one: a deck on its own page, and what to do with no
+ * decks yet. As tall as what's on it, and it fills the width it's given up to a phone's. Lies on the table.
+ */
+export function CardStack({ children }: { children: React.ReactNode }) {
+  const c = useTheme();
+  return (
+    <View style={{ width: '100%', maxWidth: PILE_WIDTH, alignSelf: 'center', paddingBottom: STACK.layers * STACK.step }}>
+      <View style={{ borderRadius: radius.card, ...smooth, borderWidth: 1, borderColor: c.cards?.edge, backgroundColor: c.cards?.face, paddingTop: space.l, paddingHorizontal: space.l + space.xs, paddingBottom: space.l + LEDGE, ...(c.cards ? pileEdges(c.cards, STACK.layers, 0, STACK.step) : null) }}>
+        <OnPaper>{children}</OnPaper>
       </View>
     </View>
   );

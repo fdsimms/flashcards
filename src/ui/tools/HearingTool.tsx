@@ -9,12 +9,13 @@ import { TONE_NAMES, type Tone } from '../../tools/thai/script';
 import { loadNorwegianTones } from '../norwegianTonesFile';
 import { useLanguageFont } from '../AppFont';
 import { haptic } from '../haptics';
-import { AnswerChoice } from '../AnswerChoice';
-import { type AnswerState, Button, Card, EmptyState, Help, Meter, Text } from '../kit';
+import { AnswerChoice, ChoiceLine } from '../AnswerChoice';
+import { type AnswerState, Button, EmptyState, Text } from '../kit';
 import type { CardMotion } from '../SwipeCard';
-import { hairline, space, type, useTheme } from '../theme';
+import { footerGap, space, type, usePaper, useTheme } from '../theme';
 import type { ToolScreenProps } from './index';
-import { ListenPrompt, PracticeCard } from './PracticeCard';
+import { FootButton, ListenPrompt, PickFooter, PracticeCard } from './PracticeCard';
+import { RoundResults } from './RoundResults';
 import { ToneContour, ToneContours } from './ToneContour';
 import { PlayButton, Status, ToolLanguage, ToolScreen, useToolLanguage, useToolPref } from './ToolScreen';
 import { LANGUAGES } from '../../reader/languages';
@@ -22,7 +23,6 @@ import { useHearingAudio, type HeardIn } from './useHearingAudio';
 import { useMarks } from './useMarks';
 import { useRetries } from './useRetries';
 import { RoundProgress } from '../RoundProgress';
-import { RoundScore } from '../RoundScore';
 
 /** An answer: the word picked (its index in the set), the tone picked (Thai's name, Norwegian's 1 or 2), or null for I don't know. */
 type Picked = { choice: number | string | null };
@@ -49,6 +49,7 @@ function voiceLine(heard: HeardIn | null): string | undefined {
 export function HearingTool({ tool, repo, readerApi, params }: ToolScreenProps) {
   const router = useRouter();
   const c = useTheme();
+  const paper = usePaper();
   // Opened on a language and group (Review's session end on Thai tones, a course unit's tools): those, until another is chosen here.
   const [language, setLanguage] = useToolLanguage(tool, params.language);
   const opened = useMemo(() => tool.languages.find((l) => l === params.language), [tool.languages, params.language]);
@@ -177,42 +178,34 @@ export function HearingTool({ tool, repo, readerApi, params }: ToolScreenProps) 
   if (results) {
     const firstTry = answers.filter((a) => a.right).length;
     const weakest = weakestSound(results);
-    body = <RoundResults results={results} right={firstTry} asked={answers.length} weakest={weakest} />;
+    body = <RoundResults title="By sound" parts={results.map((r) => ({ ...r, id: r.sound }))} right={firstTry} asked={answers.length} weakest={weakest?.sound} note={weakest ? `${weakest.label} will come up more often until you get it right more.` : undefined} />;
     footer = (
-      <View style={{ gap: space.s }}>
-        <Button label="Another round" onPress={() => newRound(focus)} />
+      <View style={{ gap: footerGap(c) }}>
+        <FootButton label="Another round" onPress={() => newRound(focus)} />
         {weakest ? <Button variant="secondary" label={`Practice ${weakest.label.replace(/^./, (ch) => ch.toLowerCase())}`} onPress={() => newRound({ kind: 'sound', id: weakest.sound })} /> : null}
       </View>
     );
   } else if (question && set && target) {
     const isTone = question.kind === 'tone';
     const front = (
-      <View style={{ gap: space.xl, width: '100%' }}>
-        <RoundProgress results={Array.from({ length: ROUND_LENGTH }, (_, i) => answers[i]?.right)} total={ROUND_LENGTH} at={answered ? answers.length - 1 : answers.length} />
-        <ListenPrompt wave label="Play the word again" hint={isTone ? 'Which tone did you hear?' : 'Which did you hear?'} onPlay={() => play(target)}>
-          {line ? <Help>{line}</Help> : null}
-        </ListenPrompt>
-      </View>
+      <ListenPrompt wave answered={answered} label="Play the word again" question={isTone ? 'Which tone did you hear?' : 'Which did you hear?'} hint={line} onPlay={() => play(target)} />
     );
     const back = answered ? (
       <View style={{ gap: space.m }}>
-        <View style={{ alignItems: 'center' }}>
-          {right
+        {right
             ? <Status tone="good">{isTone && rightTone ? `Right. ${toneLabel(rightTone)}.` : 'Right.'}</Status>
             : <Status tone="bad">{isTone && rightTone ? `Incorrect. It's ${def.tones ? toneLabel(rightTone).toLowerCase() : TONE_NAMES[rightTone as Tone].toLowerCase()}.` : `Incorrect. It was ${target.word}.`}</Status>}
-        </View>
         {isTone && rightTone ? (
-          <View style={{ alignItems: 'center', gap: space.s }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.l }}>
             {def.tones ? null : <ToneContour tone={rightTone as Tone} width={64} />}
-            <WordLines word={target} centered />
-            <PlayButton label={`Play ${target.word}`} onPress={() => play(target)} />
+            <View style={{ flex: 1 }}><WordLines word={target} /></View>
           </View>
         ) : null}
         {!right && sound ? (
-          <View style={{ gap: space.xs, borderTopWidth: hairline, borderTopColor: c.border, paddingTop: space.m }}>
-            <Text style={{ ...type.overline, color: c.textSecondary }}>{sound.label}</Text>
-            <Text style={{ ...type.subhead, color: c.text }}>{sound.tip}</Text>
-            {!isTone ? <Text style={{ ...type.subhead, color: c.textSecondary }}>Play each word below to compare them.</Text> : null}
+          <View style={{ gap: space.xs }}>
+            <Text style={{ ...type.sheetTitle, color: paper.text }}>{sound.label}</Text>
+            <Text style={{ ...type.body, color: paper.textBody }}>{sound.tip}</Text>
+            {!isTone ? <Text style={{ ...type.subhead, color: paper.textSecondary }}>Play each word below to compare them.</Text> : null}
           </View>
         ) : null}
       </View>
@@ -224,12 +217,20 @@ export function HearingTool({ tool, repo, readerApi, params }: ToolScreenProps) 
         swipe={false}
         motion={motion}
         onMark={() => {}}
+        waiting={ROUND_LENGTH - answers.length - (answered ? 0 : 1)}
+        progress={<RoundProgress results={Array.from({ length: ROUND_LENGTH }, (_, i) => answers[i]?.right)} total={ROUND_LENGTH} at={answered ? answers.length - 1 : answers.length} />}
         front={front}
         back={back}
       />
     );
     footer = (
-      <View style={{ gap: space.s }}>
+      <PickFooter
+        answered={answered}
+        next={roundDone ? 'See how you did' : 'Next'}
+        onNext={next}
+        // A word that couldn't be played is skipped, not counted as missed: there was nothing to hear.
+        giveUp={heard?.kind === 'none' ? { label: 'Skip', onPress: () => ask(question) } : { label: "I don't know", onPress: () => choose(null) }}
+      >
         {isTone && rightTone && def.tones
           ? def.tones.map((t) => {
             const id = t.id.slice('tone:'.length);
@@ -246,13 +247,7 @@ export function HearingTool({ tool, repo, readerApi, params }: ToolScreenProps) 
               onPlay={picked ? () => play(w, false) : undefined}
             />
           ))}
-        {answered
-          ? <Button label={roundDone ? 'See how you did' : 'Next'} onPress={next} />
-          // A word that couldn't be played is skipped, not counted as missed: there was nothing to hear.
-          : heard?.kind === 'none'
-            ? <Button variant="secondary" label="Skip" onPress={() => { haptic.tap(); ask(question); }} />
-            : <Button variant="secondary" label="I don't know" onPress={() => choose(null)} />}
-      </View>
+      </PickFooter>
     );
   } else if (audio.ready && loaded && language === 'nb' && focus.kind === 'group' && focus.id === 'tones') {
     body = (
@@ -265,7 +260,7 @@ export function HearingTool({ tool, repo, readerApi, params }: ToolScreenProps) 
     // Nothing to ask: the sounds chosen are ones only Azure's recordings can say.
     body = (
       <View style={{ padding: space.l }}>
-                <EmptyState icon="waveform" title="These sounds need recordings" body={readerApi ? "The phone's voice can't say them apart. Choose other sounds in the menu." : "The phone's voice can't say them apart. Turn on Read & Listen for Azure's recordings, or choose other sounds in the menu."}>
+        <EmptyState icon="waveform" title="These sounds need recordings" body={readerApi ? "The phone's voice can't say them apart. Choose other sounds in the menu." : "The phone's voice can't say them apart. Turn on Read & Listen for Azure's recordings, or choose other sounds in the menu."}>
           {readerApi ? null : <Button label="Turn on Read & Listen" onPress={() => router.push('/read-settings')} />}
         </EmptyState>
       </View>
@@ -295,17 +290,16 @@ export function HearingTool({ tool, repo, readerApi, params }: ToolScreenProps) 
 }
 
 /** A word's romanization and meaning, under it. */
-function WordLines({ word, centered }: { word: HearingWord; centered?: boolean }) {
+function WordLines({ word }: { word: HearingWord }) {
   const c = useTheme();
   const language = React.useContext(ToolLanguage);
   const font = useLanguageFont(language);
-  const align = centered ? 'center' as const : 'left' as const;
   const wordStyle = { ...(hasThai(word.word) ? { ...thaiTextStyle('large'), fontSize: 26 } : { ...type.title, fontWeight: '400' as const }), ...japaneseFont(word.word, 'ja', font) };
   return (
     <View style={{ gap: 2 }}>
-      <Text accessibilityLanguage={language ? LANGUAGES[language].speech : undefined} style={{ ...wordStyle, color: c.text, textAlign: align }}>{word.word}</Text>
-      <Text style={{ ...type.subhead, color: c.textSecondary, textAlign: align }}>{word.roman}</Text>
-      <Text style={{ ...type.subhead, color: c.textSecondary, textAlign: align }}>{word.meaning}</Text>
+      <Text accessibilityLanguage={language ? LANGUAGES[language].speech : undefined} style={{ ...wordStyle, color: c.text }}>{word.word}</Text>
+      <Text style={{ ...type.subhead, color: c.textSecondary }}>{word.roman}</Text>
+      <Text style={{ ...type.subhead, color: c.textSecondary }}>{word.meaning}</Text>
     </View>
   );
 }
@@ -331,37 +325,9 @@ function Choice({ word, state, onPress, onPlay }: {
 
 /** A tone to choose where the language's tones aren't Thai's (Norwegian's two): its name and what it sounds like. */
 function ToneChoice({ label, hint, state, onPress }: { label: string; hint: string; state: AnswerState; onPress: () => void }) {
-  const c = useTheme();
   return (
     <AnswerChoice state={state} onPress={onPress} label={label} accessibilityLabel={`${label}. ${hint}`}>
-      <Text style={{ ...type.footnote, color: c.textSecondary }}>{hint}</Text>
+      <ChoiceLine>{hint}</ChoiceLine>
     </AnswerChoice>
-  );
-}
-
-/** A round's end: how many were heard right, and each sound's share, the weakest first. */
-function RoundResults({ results, right, asked, weakest }: { results: SoundResult[]; right: number; asked: number; weakest: SoundResult | undefined }) {
-  const c = useTheme();
-  return (
-    <View style={{ padding: space.l, gap: space.m }}>
-      <Card>
-        <RoundScore right={right} asked={asked} what="heard right" />
-      </Card>
-      <Card>
-        <Text style={{ ...type.overline, color: c.textSecondary }}>By sound</Text>
-        <View style={{ gap: space.m }}>
-          {results.map((r) => (
-            <View key={r.sound} style={{ gap: space.xs }} accessible accessibilityLabel={`${r.label}: ${r.right} of ${r.asked} right`}>
-              <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: space.s }}>
-                <Text style={{ ...type.subhead, color: c.text, flex: 1 }}>{r.label}</Text>
-                <Text style={{ ...type.subhead, color: c.textSecondary, fontVariant: ['tabular-nums'] }}>{`${r.right} / ${r.asked}`}</Text>
-              </View>
-              <Meter value={r.right / r.asked} color={r === weakest ? c.danger : c.countDue} />
-            </View>
-          ))}
-        </View>
-        {weakest ? <Help>{`${weakest.label} will come up more often until you get it right more.`}</Help> : null}
-      </Card>
-    </View>
   );
 }

@@ -22,12 +22,14 @@ import { parsePicture } from '../core/noteIcon';
 import { reviewWrites } from '../core/writeQueue';
 import type { NoteEditorResult } from './AppContext';
 import type { RecordDeps, Recording } from '../anki/recordService';
-import { Button, Card, Chip, ErrorNote, Field, Group, Help, Screen, SectionTitle, Select, SwitchRow, Text } from './kit';
+import { headerDone } from './headerDone';
+import { Button, Chip, Divider, ErrorNote, Field, Group, Help, Screen, SectionTitle, Select, SwitchRow, Text, TextButton } from './kit';
 import { LoadingRows } from './Skeleton';
 import { NoteIcon } from './NoteIcon';
 import { NativeAudioActions } from './NativeAudioActions';
 import { afterSave, RecordAudio, useVoiceSettings } from './RecordAudio';
-import { radius, smooth, space, type, useTheme, readable } from './theme';
+import { SHEET_PAD } from './TableSheet';
+import { MIN_TAP, radius, readable, smooth, space, type, useTheme } from './theme';
 import { useHeaderInset } from './useHeaderInset';
 import { useKeyboardScroll } from './useKeyboardScroll';
 import { FORMAT_BAR_HEIGHT, FormatBar } from './FormatBar';
@@ -68,7 +70,7 @@ export function NoteEditor(props: {
   /** A new note's background recording, to fold into its add on Undo once it's done (`UndoState.amend`). */
   onAmend?: (change: RecordedChange, work: Promise<unknown>) => void;
 }) {
-    const c = useTheme();
+  const c = useTheme();
   const [notes, setNotes] = useState<Note[]>([]);
   const [filteredDecks, setFilteredDecks] = useState<Set<string>>(new Set());
   const [noteTypes, setNoteTypes] = useState<Map<string, NoteType>>(new Map());
@@ -316,13 +318,13 @@ export function NoteEditor(props: {
 
   // Built again only when Save's state changes, not on each keystroke: a new toolbar is handed to the navigator, which
   // rebuilds the native header before the frame is drawn (src/core/steady.ts).
-  const toolbar = steadyBuild(toolbarCache.current, { saving: busy, disabled: busy || !loaded || missing, cancel, save: () => save() }, (p) => (
+  const toolbar = steadyBuild(toolbarCache.current, { saving: busy, disabled: busy || !loaded || missing, cancel, save: () => save(), done: headerDone(c) }, (p) => (
     <>
       <Stack.Toolbar placement="left">
         <Stack.Toolbar.Button accessibilityLabel="Cancel" onPress={p.cancel}>Cancel</Stack.Toolbar.Button>
       </Stack.Toolbar>
       <Stack.Toolbar placement="right">
-        <Stack.Toolbar.Button accessibilityLabel="Save the note" disabled={p.disabled} onPress={p.save}>{p.saving ? 'Saving…' : 'Save'}</Stack.Toolbar.Button>
+        <Stack.Toolbar.Button {...p.done} accessibilityLabel="Save the note" disabled={p.disabled} onPress={p.save}>{p.saving ? 'Saving…' : 'Save'}</Stack.Toolbar.Button>
       </Stack.Toolbar>
     </>
   ));
@@ -334,12 +336,12 @@ export function NoteEditor(props: {
       toolbar={toolbar}
     >
       {!loaded ? <LoadingRows error={loadError} onRetry={() => setAttempt((n) => n + 1)} /> : missing ? (
-        <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, padding: space.l }}>
+        <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, padding: SHEET_PAD }}>
           <Help>Couldn't find this note. It may have been deleted, here or in Anki.</Help>
         </ScrollView>
       ) : (
         <View ref={header.ref} onLayout={header.onLayout} style={{ flex: 1 }}>
-        <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingBottom: space.l + bottomPadding + (focused ? FORMAT_BAR_HEIGHT : 0), gap: space.m }} keyboardShouldPersistTaps="handled" {...scrollProps}>
+        <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, paddingHorizontal: SHEET_PAD, paddingBottom: space.l + bottomPadding + (focused ? FORMAT_BAR_HEIGHT : 0), gap: space.m }} keyboardShouldPersistTaps="handled" {...scrollProps}>
           {error ? <ErrorNote message={error} /> : null}
           {added ? <Help>Added {added === 1 ? '1 note' : `${added} notes`} to {untiered(deck)}.</Help> : null}
           {'choice' in props.target && props.target.choice ? (
@@ -349,33 +351,34 @@ export function NoteEditor(props: {
               onRemove={() => { stopAsking(); props.onClose({ dropped: true }); }}
             />
           ) : null}
-          <Card>
+          {/* One form: the deck, the note type and every field, with a line between each and no boxes. */}
+          <View>
             {/* A note in a frequency tier shows as its language's deck, and choosing that deck again leaves it where it is. */}
-            <Select label="Deck" options={decks} value={untiered(deck)} onChange={(d) => { setDeck(original && d === untiered(original.deck) ? original.deck : d); setError(undefined); }} />
+            <Select first label="Deck" options={decks} value={untiered(deck)} onChange={(d) => { setDeck(original && d === untiered(original.deck) ? original.deck : d); setError(undefined); }} />
             {editing ? (
               // A note keeps its note type, as in Anki without its Change Note Type tool.
-              <View style={{ gap: space.xs }}>
-                <Text style={{ ...type.subhead, color: c.textSecondary }}>Note type</Text>
-                <Text style={{ ...type.body, color: c.text }}>{model}</Text>
+              <View accessible accessibilityLabel={`Note type: ${model}`} style={{ flexDirection: 'row', alignItems: 'center', gap: space.m, minHeight: MIN_TAP + space.xs, paddingVertical: space.s }}>
+                <Divider inset={0} end={0} />
+                <Text style={{ ...type.body, color: c.text }}>Note type</Text>
+                <Text style={{ ...type.body, color: c.textSecondary, flex: 1, textAlign: 'right' }}>{model}</Text>
               </View>
             ) : (
               <Select label="Note type" options={models} value={model} onChange={(m) => { setModel(m); setError(undefined); }} />
             )}
-          </Card>
-          <Card>
             {fieldNames.map((name) => {
               if (showSwitches && SWITCH_FIELDS.includes(name)) return null;
               const picture = name === 'Icon' ? parsePicture(fields.Icon ?? '') : null;
               // A picture the card can draw is shown as that picture, with a way to clear it. A value that isn't one stays a text field, so it can be fixed or removed.
               if (picture) {
                 return (
-                  <View key={name} style={{ gap: space.s }}>
-                    <Text style={{ ...type.subhead, color: c.textSecondary }}>Picture</Text>
+                  <View key={name} style={{ gap: space.s, paddingVertical: space.s }}>
+                    <Divider inset={0} end={0} />
+                    <Text style={{ ...type.footnote, fontWeight: '600', color: c.textSecondary }}>Picture</Text>
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.l }}>
                       <View style={{ width: 84, height: 84, borderRadius: radius.m, ...smooth, backgroundColor: c.fill, alignItems: 'center', justifyContent: 'center' }}>
                         <NoteIcon picture={picture} size={64} label="The note's picture" />
                       </View>
-                      <Button label="Remove picture" variant="secondary" onPress={() => { setFields((f) => ({ ...f, Icon: '' })); setError(undefined); }} />
+                      <TextButton label="Remove picture" onPress={() => { setFields((f) => ({ ...f, Icon: '' })); setError(undefined); }} />
                     </View>
                     {'fieldNotes' in props.target && props.target.fieldNotes?.[name] ? (
                       <Text style={{ ...type.footnote, color: c.warning }}>{props.target.fieldNotes[name]}</Text>
@@ -384,51 +387,52 @@ export function NoteEditor(props: {
                 );
               }
               return (
-              <View key={name} style={{ gap: space.s }}>
+              <View key={name}>
                 <Field
+                  open
                   ref={(r) => { inputs.current.set(name, r); }}
                   label={name}
                   value={fields[name] ?? ''}
                   onChangeText={(v) => { setFields((f) => ({ ...f, [name]: v })); setError(undefined); }}
-                                    onFocus={() => { setFocused(name); setTagsFocused(false); }}
+                  onFocus={() => { setFocused(name); setTagsFocused(false); }}
                   onBlur={() => setFocused((f) => (f === name ? null : f))}
                   onSelectionChange={(e) => selections.current.set(name, e.nativeEvent.selection)}
                   multiline
                   autoCorrect={false}
                 />
-                                {focused !== name && kept.has(name) ? <Text style={{ ...type.footnote, color: c.textSecondary }}>Kept for the next note.</Text> : null}
-                {hasFormatting(fields[name] ?? '') ? <Preview text={fields[name] ?? ''} /> : null}
+                {focused !== name && kept.has(name) ? <Text style={{ ...type.footnote, color: c.textSecondary, paddingBottom: space.s }}>Kept for the next note.</Text> : null}
+                {hasFormatting(fields[name] ?? '') ? <View style={{ paddingBottom: space.s }}><Preview text={fields[name] ?? ''} /></View> : null}
                 {'fieldNotes' in props.target && props.target.fieldNotes?.[name] && fields[name] ? (
-                  <Text style={{ ...type.footnote, color: c.warning }}>{props.target.fieldNotes[name]}</Text>
+                  <Text style={{ ...type.footnote, color: c.warning, paddingBottom: space.s }}>{props.target.fieldNotes[name]}</Text>
                 ) : null}
               </View>
               );
             })}
-            <View style={{ gap: space.s }}>
-              <Field label="Tags" value={tags} onChangeText={setTags} onFocus={() => { setTagsFocused(true); setFocused(null); }} autoCapitalize="none" autoCorrect={false} placeholder="Separated by spaces" />
+            <View>
+              <Field open label="Tags" value={tags} onChangeText={setTags} onFocus={() => { setTagsFocused(true); setFocused(null); }} autoCapitalize="none" autoCorrect={false} placeholder="Separated by spaces" />
               {tagsFocused && suggestedTags.length ? (
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
                   {suggestedTags.map((t) => <Chip key={t} label={t} selected={false} onPress={() => setTags((x) => applyTagSuggestion(x, t))} />)}
                 </View>
               ) : null}
             </View>
-            {/* A new note is recorded automatically once it's saved (afterSave), so the button is only for editing one. */}
-            {editing ? (
-              <RecordAudio
-                recorder={props.recorder ?? null}
-                note={draftNote}
-                settings={voiceSettings}
-                onRecorded={(r) => { setRecording(r); setFields((f) => ({ ...f, Audio: [f.Audio?.trim(), `[sound:${r.name}]`].filter(Boolean).join(' ') })); }}
-              />
-            ) : null}
-            {editing ? (
-              <NativeAudioActions
-                recorder={props.recorder ?? null}
-                note={draftNote}
-                onChange={(next, r) => { if (r) setRecording(r); setFields(next); }}
-              />
-            ) : null}
-          </Card>
+          </View>
+          {/* A new note is recorded automatically once it's saved (afterSave), so the button is only for editing one. */}
+          {editing ? (
+            <RecordAudio
+              recorder={props.recorder ?? null}
+              note={draftNote}
+              settings={voiceSettings}
+              onRecorded={(r) => { setRecording(r); setFields((f) => ({ ...f, Audio: [f.Audio?.trim(), `[sound:${r.name}]`].filter(Boolean).join(' ') })); }}
+            />
+          ) : null}
+          {editing ? (
+            <NativeAudioActions
+              recorder={props.recorder ?? null}
+              note={draftNote}
+              onChange={(next, r) => { if (r) setRecording(r); setFields(next); }}
+            />
+          ) : null}
           {showSwitches ? (
             <>
               <SectionTitle>Cards to make</SectionTitle>
@@ -451,7 +455,7 @@ export function NoteEditor(props: {
               {untiered(duplicate.deck)} already has a note with this {fieldNames[0]}, so this note can't be saved.
             </Text>
           ) : null}
-                    <Help>
+          <Help>
             {cardNames.length
               ? `Makes ${cardNames.length === 1 ? '1 card' : `${cardNames.length} cards`}: ${cardNames.join(', ')}.`
               : 'No cards yet. Fill in the fields shown on the front.'}

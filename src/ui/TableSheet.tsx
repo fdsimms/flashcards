@@ -1,0 +1,63 @@
+import React from 'react';
+import { View } from 'react-native';
+import { OnPaper } from './look';
+import { radius, smooth, space, useTheme } from './theme';
+
+/**
+ * The margin of what's on the paper, on the table's sheet and on a screen that is all paper. A deck's row has it
+ * inside, so its swipe and its highlight reach the sheet's edges.
+ */
+export const SHEET_PAD = space.l + space.xs;
+
+/** How far the sheet's paper goes on below its content: past the tab bar, and past the end of the scroll when it's pulled up. */
+const BLEED = 1000;
+
+const corners = { borderTopLeftRadius: radius.card, borderTopRightRadius: radius.card, ...smooth } as const;
+
+/** The cream sheet under the table (Today, Decks, a deck's page), for everything that isn't the one thing to do next. */
+export function TableSheet({ children }: { children: React.ReactNode }) {
+  return <OnPaper><Paper>{children}</Paper></OnPaper>;
+}
+
+/**
+ * The sheet for a list that draws each of its rows only as it comes into view (Browse), which one view can't hold:
+ * `SheetTop` is its rounded top, with what's over the rows on it, each row is `OnPaper`, and `SheetEnd` carries the
+ * paper on past the last one.
+ */
+export function SheetTop({ children }: { children: React.ReactNode }) {
+  return <OnPaper><Top>{children}</Top></OnPaper>;
+}
+
+function Top({ children }: { children: React.ReactNode }) {
+  const c = useTheme();
+  return <View style={{ backgroundColor: c.bg, ...corners, paddingTop: space.l }}>{children}</View>;
+}
+
+export function SheetEnd() {
+  return <OnPaper><End /></OnPaper>;
+}
+
+function End() {
+  const c = useTheme();
+  return <View style={{ backgroundColor: c.bg, height: BLEED + space.xl, marginBottom: -BLEED }} />;
+}
+
+function Paper({ children }: { children: React.ReactNode }) {
+  const c = useTheme();
+  return (
+    // The paper is that much taller and its own space that much shorter, so the scroll still ends at the content.
+    <View style={{ backgroundColor: c.bg, ...corners, paddingTop: space.l, paddingBottom: BLEED + space.xl, marginBottom: -BLEED, gap: space.l }}>
+      {children}
+    </View>
+  );
+}
+
+/** Words and rows on the sheet, in from its edges; a `Group` in it lines up with them. */
+export function SheetBody({ gap = space.m, children }: { gap?: number; children: React.ReactNode }) {
+  return <View style={{ paddingHorizontal: SHEET_PAD, gap }}>{children}</View>;
+}
+
+/** Cards on the sheet, one under another, in from its edges. */
+export function SheetCards({ children }: { children: React.ReactNode }) {
+  return <View style={{ paddingHorizontal: space.l, gap: space.m }}>{children}</View>;
+}

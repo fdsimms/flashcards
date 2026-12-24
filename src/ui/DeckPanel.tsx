@@ -1,11 +1,10 @@
 import { useRouter } from 'expo-router';
 import React from 'react';
 import type { DeckRow } from '../core/deckTree';
-import { DeckTotalsCard } from './DeckCounts';
-import { DeckFigures, DeckOverviewParts } from './DeckOverview';
-import { Button, Group, NavRow, Text } from './kit';
+import { DeckTotalsTable } from './DeckCounts';
+import { BuriedLine, DeckDescription, DeckFigures, DeckTitle } from './DeckOverview';
+import { Button, Group, NavRow } from './kit';
 import { SidePanel } from './SidePanel';
-import { type, useTheme } from './theme';
 import { useDeckOverview } from './useDeckOverview';
 import { useOpenOnce } from './useOpenOnce';
 import { markDeckTap } from './useAnswerTiming';
@@ -25,7 +24,6 @@ export function DeckPanel({ row, onOptions }: { /** The deck picked; none, and t
 
 /** The panel for a deck picked: what the phone's overview shows (DeckOverview.tsx), beside the list. */
 function PickedDeck({ row, onOptions }: { row: DeckRow; onOptions: (deck: string) => void }) {
-  const c = useTheme();
   const router = useRouter();
   const study = useOpenOnce(() => { markDeckTap(); router.push({ pathname: '/review', params: { deck: row.deck } }); });
   const overview = useDeckOverview(row.deck, row.name);
@@ -35,14 +33,15 @@ function PickedDeck({ row, onOptions }: { row: DeckRow; onOptions: (deck: string
       empty=""
       footer={<Button label="Study" accessibilityLabel={`Study "${row.name}"`} onPress={study} />}
     >
-      <Text selectable style={{ ...type.cardBack, color: c.text }}>{row.name}</Text>
+      <DeckTitle name={row.name} />
       <DeckFigures row={row} />
-      <DeckOverviewParts overview={overview} />
-      {row.totals ? <DeckTotalsCard totals={row.totals} compact /> : null}
+      <BuriedLine overview={overview} />
       <Group>
         <NavRow first label="Browse cards" onPress={() => router.push({ pathname: '/browse', params: { deck: row.deck } })} />
         <NavRow label="Deck options" onPress={() => onOptions(row.deck)} />
       </Group>
+      <DeckDescription overview={overview} />
+      {row.totals ? <DeckTotalsTable totals={row.totals} compact /> : null}
     </SidePanel>
   );
 }

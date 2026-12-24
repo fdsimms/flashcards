@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Modal, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { DUE_DATE_CHOICES, DUE_DATE_REFUSED, dueDateDays, dueDateHint, parseDueDate, type DueDateSpec } from '../core/reschedule';
-import { Button, Chip, Group, Help, SheetHeader, Text } from './kit';
+import { Button, Chip, Group, Help, InLine, SheetHeader, Text } from './kit';
 import { NumberRow } from './SettingRows';
 import { space, type, useTheme } from './theme';
 
@@ -67,7 +67,7 @@ export function DueDateSheet({ several, now, dayStartsAtHour, visible = true, on
             error={error}
           />
         </Group>
-        {when ? <View style={{ paddingHorizontal: space.l }}><Help>{when}</Help></View> : null}
+        {when ? <InLine><Help>{when}</Help></InLine> : null}
         <Button label="Set due date" onPress={set} disabled={!text.trim()} />
       </ScrollView>
     </Modal>

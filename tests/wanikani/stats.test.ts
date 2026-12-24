@@ -17,7 +17,7 @@ describe('level progress', () => {
   });
 
   it('puts the kanji still needed in the row\'s line, only for the level it was read for', () => {
-    expect(levelLine(12, levelProgress(12, 33, 24))).toBe('Level 12 · 6 kanji to level 13');
+    expect(levelLine(12, levelProgress(12, 33, 24))).toBe('Level 12, 6 kanji to level 13');
     expect(levelLine(12, levelProgress(12, 33, 31))).toBe('Level 12');
     expect(levelLine(13, levelProgress(12, 33, 24))).toBe('Level 13');
     expect(levelLine(12, null)).toBe('Level 12');
