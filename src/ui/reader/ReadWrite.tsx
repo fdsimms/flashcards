@@ -10,8 +10,7 @@ import { surprisePick } from '../../reader/shelf';
 import { haptic } from '../haptics';
 import { Button, ErrorNote, Field, Group, Help, Icon, Screen, Segments, Tappable, Text } from '../kit';
 import { WorkingLine } from '../WorkingMark';
-import { hairline, radius, readable, smooth, space, type, useTheme } from '../theme';
-import { useCoverTint } from './Cover';
+import { hairline, pileEdges, radius, readable, smooth, space, type, useTheme, type ToolColor } from '../theme';
 import { GenrePick } from './GenrePick';
 import { useKeyboardScroll } from '../useKeyboardScroll';
 import { ReadOwnText, type OwnTextPrefill } from './ReadOwnText';
@@ -104,13 +103,13 @@ export function ReadWrite({ api, language, kind: initialKind, shared, prefill, o
     return (
       <Screen title={`New ${languageName}text`} largeTitle={false} toolbar={cancel}>
         <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingTop: space.m, paddingBottom: space.xl, gap: space.m }}>
-          <KindTile tintKey="story:new" icon="book" title="Series" detail="Episodes that pick up where the last one ended, with the same people and places." onPress={() => setKind('series')} />
-          <KindTile tintKey="quick:new" icon="bubble.left.and.bubble.right" title="Dialogue" detail="A short conversation between two people." onPress={() => setKind('dialogue')} />
-          <KindTile tintKey="story:alone" icon="doc.text" title="Story" detail="A short story that stands on its own." onPress={() => setKind('story')} />
+          <KindTile color="violet" icon="book" title="Series" detail="Episodes that pick up where the last one ended, with the same people and places." onPress={() => setKind('series')} />
+          <KindTile color="teal" icon="bubble.left.and.bubble.right" title="Dialogue" detail="A short conversation between two people." onPress={() => setKind('dialogue')} />
+          <KindTile color="orange" icon="doc.text" title="Story" detail="A short story that stands on its own." onPress={() => setKind('story')} />
           <Help>Each one takes about half a minute and shows on your shelf when it's ready.</Help>
-          {language ? <KindTile tintKey="own:new" icon="doc.on.clipboard" title="Your own text" detail="Paste an article, a chapter or song lyrics to read and listen to." onPress={() => setKind('own')} /> : null}
-          {language ? <KindTile tintKey="photo:new" icon="camera" title="A photo" detail="A menu, a sign or a page: its text read on your phone, every word tappable." onPress={() => openAfterLeaving('/read-photo')} /> : null}
-          {language ? <KindTile tintKey="book:new" icon="books.vertical" title="A book" detail="An EPUB, read chapter by chapter, each one when you're ready for it." onPress={() => openAfterLeaving('/read-book-add')} /> : null}
+          {language ? <KindTile color="easy" icon="doc.on.clipboard" title="Your own text" detail="Paste an article, a chapter or song lyrics to read and listen to." onPress={() => setKind('own')} /> : null}
+          {language ? <KindTile color="rose" icon="camera" title="A photo" detail="A menu, a sign or a page: its text read on your phone, every word tappable." onPress={() => openAfterLeaving('/read-photo')} /> : null}
+          {language ? <KindTile color="hard" icon="books.vertical" title="A book" detail="An EPUB, read chapter by chapter, each one when you're ready for it." onPress={() => openAfterLeaving('/read-book-add')} /> : null}
         </ScrollView>
       </Screen>
     );
@@ -204,20 +203,20 @@ export function ReadWrite({ api, language, kind: initialKind, shared, prefill, o
   );
 }
 
-/** One of the two kinds on the sheet's first step, as a tinted tile like the home's covers. */
-function KindTile({ tintKey, icon, title, detail, onPress }: { tintKey: string; icon: SFSymbol; title: string; detail: string; onPress: () => void }) {
+/** A kind of text on the sheet's first step, on a card of its own. */
+function KindTile({ color, icon, title, detail, onPress }: { color: ToolColor; icon: SFSymbol; title: string; detail: string; onPress: () => void }) {
   const c = useTheme();
   return (
     <Tappable
       onPress={() => { haptic.tap(); onPress(); }}
       accessibilityRole="button"
       accessibilityLabel={`${title}. ${detail}`}
-      style={{ flexDirection: 'row', alignItems: 'center', gap: space.m + 2, padding: space.l, borderRadius: radius.l + 2, ...smooth, backgroundColor: useCoverTint(tintKey) }}
+      style={{ flexDirection: 'row', alignItems: 'center', gap: space.m + 2, padding: space.l, borderRadius: radius.l + 2, ...smooth, backgroundColor: c.surface, borderWidth: 1, borderColor: c.cards?.edge ?? c.border, ...(c.cards ? pileEdges(c.cards, 1, 0, 4) : null) }}
     >
-      <Icon name={icon} size={28} color={c.accentInk} />
+      <Icon name={icon} size={26} color={c.toolInks[color]} />
       <View style={{ flex: 1, gap: space.xs }}>
-        <Text style={{ ...type.headline, fontSize: 19, lineHeight: 24, color: c.text }}>{title}</Text>
-        <Text style={{ ...type.subhead, color: c.textSecondary, lineHeight: 20 }}>{detail}</Text>
+        <Text style={{ ...type.headline, color: c.text }}>{title}</Text>
+        <Text style={{ ...type.footnote, color: c.textSecondary }}>{detail}</Text>
       </View>
       <Icon name="chevron.right" size={14} color={c.textTertiary} weight="semibold" />
     </Tappable>

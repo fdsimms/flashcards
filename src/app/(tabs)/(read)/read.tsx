@@ -1,6 +1,7 @@
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import React from 'react';
 import { useApp } from '../../../ui/AppContext';
+import { OnTable } from '../../../ui/look';
 import { ReadShelf } from '../../../ui/reader/ReadShelf';
 import { useOpenOnce } from '../../../ui/useOpenOnce';
 import { useWordAudio } from '../../../ui/useWordAudio';
@@ -18,7 +19,7 @@ export default function ReadRoute() {
   if (!reader.api) return <Redirect href="/read-settings" />;
   const api = reader.api;
   return (
-    <ReadShelf
+    <OnTable><ReadShelf
       api={api}
       knownLanguage={reader.settings?.language}
       openLanguage={linkLanguage || undefined}
@@ -39,6 +40,6 @@ export default function ReadRoute() {
       onWords={() => router.push('/read-words')}
       onLanguage={reader.setSettings}
       onReview={review}
-    />
+    /></OnTable>
   );
 }

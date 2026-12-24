@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { RefreshControl, ScrollView } from 'react-native';
+import { RefreshControl } from 'react-native';
 import { ApiError, type Api, type PastText, type Rating } from '../../reader/api';
 import { shortDate } from '../../reader/lessons';
 import { pastItem } from '../../reader/audioQueue';
@@ -8,7 +8,9 @@ import { useApp } from '../AppContext';
 import { EmptyState, ErrorNote, Group, Help, Loading, NavRow, Screen, SwipeAction, SwipeToReveal } from '../kit';
 import { useAudioQueue } from '../useAudioQueue';
 import { useQueueMenu } from '../useQueueMenu';
-import { space, readable, useTheme } from '../theme';
+import { SheetScroll } from '../SheetScroll';
+import { usePaper } from '../theme';
+import { BookThumb } from './Cover';
 
 /**
  * Texts read to the end, newest first. Opening
@@ -19,7 +21,7 @@ import { space, readable, useTheme } from '../theme';
 const RATING_TEXT: Record<Rating, string> = { too_easy: 'Too easy', about_right: 'About right', too_hard: 'Too hard' };
 
 export function ReadPastTexts({ api, onOpen, onListen }: { api: Api; onOpen: (text: PastText) => void; onListen: (text: PastText) => void }) {
-  const c = useTheme();
+  const c = usePaper();
   const [texts, setTexts] = useState<PastText[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
@@ -44,11 +46,7 @@ export function ReadPastTexts({ api, onOpen, onListen }: { api: Api; onOpen: (te
 
   return (
     <Screen title="Reread">
-      <ScrollView
-        contentInsetAdjustmentBehavior="automatic"
-        contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingBottom: space.l, gap: space.m }}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }} />}
-      >
+      <SheetScroll refreshControl={<RefreshControl refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }} />}>
         {error ? <ErrorNote message={error} onRetry={load} /> : null}
         {texts === null && !error ? <Loading /> : null}
         {texts !== null && texts.length === 0 ? (
@@ -67,6 +65,7 @@ export function ReadPastTexts({ api, onOpen, onListen }: { api: Api; onOpen: (te
                 >
                   <NavRow
                     first={i === 0}
+                    leading={<BookThumb of={t.id} />}
                     label={t.title}
                     detail={[t.topic, t.episode ? `Episode ${t.episode}` : null, t.form === 'story' && !t.episode ? 'Story' : null, t.read_at ? `Read ${shortDate(t.read_at)}` : null].filter(Boolean).join('\n')}
                     badge={t.rating ? { text: RATING_TEXT[t.rating], color: c.textSecondary, fill: c.fill } : undefined}
@@ -81,7 +80,7 @@ export function ReadPastTexts({ api, onOpen, onListen }: { api: Api; onOpen: (te
             <Help>Rereading a text doesn't count as reading it again or change how hard new texts are. The headphones button plays it with the words hidden. Swipe a text, or touch and hold it, to add it to Up Next.</Help>
           </>
         ) : null}
-      </ScrollView>
+      </SheetScroll>
     </Screen>
   );
 }

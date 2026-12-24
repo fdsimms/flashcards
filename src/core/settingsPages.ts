@@ -84,7 +84,7 @@ export const SETTINGS_ENTRIES: readonly SettingsEntry[] = [
   { id: 'weeklyTest', page: 'today', label: 'Weekly test', keywords: ['test', 'exam', 'quiz', 'grammar', 'fortnightly', 'every two weeks', 'listening', 'typing', 'questions'], route: '/weekly-test-settings' },
   { id: 'reminder', page: 'today', label: 'Study reminder', keywords: ['notification', 'daily'], route: '/reminder' },
   { id: 'vacation', page: 'today', label: 'Vacation mode', keywords: ['pause', 'break', 'away'], route: '/vacation' },
-  { id: 'tiltedCards', page: 'today', label: 'Tilted cards', keywords: ['tilt', 'angle', 'straight', 'slanted', 'crooked', 'pile', 'appearance'] },
+  { id: 'tiltedCards', page: 'today', label: 'Tilted cards', keywords: ['tilt', 'angle', 'straight', 'slanted', 'crooked', 'pile', 'book', 'appearance'] },
 
   { id: 'answerButtons', page: 'decks', label: 'Answer buttons', keywords: ['again', 'hard', 'good', 'easy', 'rating'], route: '/answer-buttons' },
   { id: 'swipe', page: 'decks', label: 'Taps and swipes', keywords: ['swipe to answer', 'gesture', 'drag', 'tap areas', 'tap zones', 'good', 'again'], route: '/gestures' },

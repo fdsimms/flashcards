@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react';
-import { Alert, LayoutAnimation, ScrollView, View } from 'react-native';
+import { Alert, LayoutAnimation, View } from 'react-native';
 import { failureText } from '../../core/failure';
 import { type NoteQueue, type QueuedNote } from '../../reader/api';
 import type { HeldWords } from '../../reader/heldNotes';
@@ -8,7 +8,8 @@ import type { DroppedWord } from '../../reader/noteQueueStore';
 import { haptic } from '../haptics';
 import type { Approval } from '../useApproveQueued';
 import { Button, Card, CloseButton, Divider, EmptyState, ErrorNote, Group, HeaderAction, Help, Icon, Loading, Screen, SectionTitle, Tappable, Text } from '../kit';
-import { MIN_TAP, radius, space, type, useTheme, readable } from '../theme';
+import { SheetScroll, sheetFooter } from '../SheetScroll';
+import { MIN_TAP, radius, space, type, usePaper, useTheme } from '../theme';
 
 /** Time for one note editor to finish closing before the next opens over it. */
 const BETWEEN_EDITORS_MS = 400;
@@ -209,6 +210,7 @@ export function ReadNoteQueue({ queue, error, dropped, held, adopting, getItems,
   onRemove: (id: number) => Promise<void>;
   onRefresh: () => void;
 }) {
+  const paper = usePaper();
   const [problem, setProblem] = useState<string | null>(null);
   /** Duplicate notices the owner closed. A line that changes (another word dropped into the same deck) reads as new and shows again. */
   const [dismissed, setDismissed] = useState<string[]>([]);
@@ -334,14 +336,14 @@ export function ReadNoteQueue({ queue, error, dropped, held, adopting, getItems,
   return (
     <Screen
       title="Queued notes"
-      footer={ready ? (
+      {...sheetFooter(paper, ready ? (
         <>
           <Button label={readyRows.length === 1 ? 'Review 1 note' : `Review ${readyRows.length} notes`} onPress={() => review(ready, true)} disabled={approving} />
           {approvable || freeze ? <Button variant="secondary" label={approvable === 1 ? 'Approve 1 note' : `Approve all ${approvable}`} onPress={approveAll} busy={approving} busyLabel={freeze ? `Adding ${Math.min(freeze.done + 1, freeze.notes.length)} of ${freeze.notes.length}` : undefined} /> : null}
         </>
-      ) : undefined}
+      ) : null)}
     >
-      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingBottom: space.l, gap: space.m }}>
+      <SheetScroll>
         {queue && !queue.available ? (
           <ErrorNote message="Your Read & Listen server has no Claude key, so it can't fill in notes. Add the key to the server's settings, then try again." onRetry={onRefresh} />
         ) : null}
@@ -394,7 +396,7 @@ export function ReadNoteQueue({ queue, error, dropped, held, adopting, getItems,
           </View>
         ))}
         {items.length ? <Help>Claude fills in new words in a few minutes. They only join your deck once you save them.</Help> : null}
-      </ScrollView>
+      </SheetScroll>
     </Screen>
   );
 }

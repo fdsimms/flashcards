@@ -134,6 +134,21 @@ describe.each([['table', 'light'], ['table', 'dark'], ['paper', 'light'], ['pape
       for (const [name, ink] of inks) expect(contrast(ink, t.surface), name).toBeGreaterThanOrEqual(3);
     });
 
+    it("reads the words on every book's cover, in a pill on it and on its button", () => {
+      const covers = [...(/covers: \[([^\]]*)\]/.exec(source)?.[1] ?? '').matchAll(/#[0-9a-f]{6}/gi)].map((m) => m[0]);
+      expect(covers.length).toBeGreaterThan(5);
+      const cover = tokens('onCover');
+      for (const color of covers) {
+        expect(contrast(tokens('onMark').text, color), color).toBeGreaterThanOrEqual(4.5);
+        expect(contrast(tokens('onMark').text, over(cover.accentFill, color)), `a pill on ${color}`).toBeGreaterThanOrEqual(4.5);
+      }
+      expect(contrast(cover.onButton, cover.button), 'the button').toBeGreaterThanOrEqual(4.5);
+    });
+
+    it("tells a bar's two parts from the paper", () => {
+      for (const name of ['chart', 'chartSecond']) expect(contrast(t[name], t.bg), name).toBeGreaterThanOrEqual(3);
+    });
+
     it('reads the words on what a choice turns once it is marked', () => {
       const marked = tokens('onMark');
       for (const fill of ['again', 'good']) {

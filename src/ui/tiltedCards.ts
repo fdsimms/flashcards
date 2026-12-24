@@ -2,8 +2,8 @@ import * as SecureStore from 'expo-secure-store';
 import { useSyncExternalStore } from 'react';
 
 /**
- * Settings, Today, Tilted cards: whether the pile of cards on the table lies at a slight angle, on by
- * default. Off, the cards lie straight, one behind the other. The phone's own, in the Keychain like Quiet
+ * Settings, Today, Tilted cards: whether the pile of cards on the table, and the book at the top of Read, lie at a slight
+ * angle, on by default. Off, the cards lie straight, one behind the other. The phone's own, in the Keychain like Quiet
  * mode's setting, so it stays out of a backup and never reaches Anki. Read at once rather than with
  * `getItemAsync`, so the cards are never drawn one way and then turned.
  */

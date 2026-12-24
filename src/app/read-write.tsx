@@ -4,6 +4,7 @@ import { isKnownLanguage } from '../reader/languages';
 import { useApp } from '../ui/AppContext';
 import { ReadWrite } from '../ui/reader/ReadWrite';
 import { Loading, Screen } from '../ui/kit';
+import { OnPaper } from '../ui/look';
 import { leaveScreen } from '../ui/leaveScreen';
 import { shareInbox } from '../ui/shareInbox';
 import { LESSONS_PATH, READ_PATH } from '../ui/tabPaths';
@@ -17,9 +18,9 @@ export default function ReadWriteRoute() {
   const shared = shareInbox.get(sharedId);
   if (!reader.api) return <Redirect href="/read-settings" />;
   // Your own text needs the reader's language, so a share opened at launch waits for its settings.
-  if ((kind === 'own' || kind === 'video' || kind === 'podcast') && !reader.settings) return <Screen title="Your own text" largeTitle={false}><Loading /></Screen>;
+  if ((kind === 'own' || kind === 'video' || kind === 'podcast') && !reader.settings) return <OnPaper><Screen title="Your own text" largeTitle={false}><Loading /></Screen></OnPaper>;
   return (
-    <ReadWrite
+    <OnPaper><ReadWrite
       api={reader.api}
       // Listen's Find and Add start in the language chip picked there.
       language={(kind === 'podcast' || kind === 'video') && language && isKnownLanguage(language) ? language : reader.settings?.language}
@@ -32,6 +33,6 @@ export default function ReadWriteRoute() {
         // A video lands on Listen, as does a show picked (its page opens over Listen).
         leaveScreen(router, kind === 'video' || kind === 'podcast' ? LESSONS_PATH : READ_PATH);
       }}
-    />
+    /></OnPaper>
   );
 }

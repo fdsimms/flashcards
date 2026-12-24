@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Image, ScrollView, useColorScheme, View } from 'react-native';
+import { Image, useColorScheme, View } from 'react-native';
 import { recognizeText, photoLanguages } from '../../../modules/text-recognition';
 import { failureText, Refusal } from '../../core/failure';
 import type { SharedItem } from '../../core/shareInbox';
@@ -12,7 +12,9 @@ import { prefs } from '../../reader/storage';
 import { saidAs } from '../../reader/wordAudio';
 import { besideNumber, wrapGroups } from '../../reader/wordLayout';
 import { Button, Card, ErrorNote, Field, Help, Loading, Screen, Select, Text, TextInput } from '../kit';
-import { hairline, radius, readable, smooth, space, type, useTheme } from '../theme';
+import { OnPaper } from '../look';
+import { SheetScroll, sheetFooter } from '../SheetScroll';
+import { hairline, radius, smooth, space, type, usePaper } from '../theme';
 import { pickImage, shrunk } from '../TopicImagePicker';
 import { useKeyboardScroll } from '../useKeyboardScroll';
 import { GlossPopover, type Tapped } from './GlossPopover';
@@ -45,7 +47,7 @@ export function ReadPhoto({ api, language: readerLanguage, shared, onPlayWord, m
   onKeep: (text: string, title: string, language: GlossLanguage) => void;
   toolbar: React.ReactNode;
 }) {
-  const c = useTheme();
+  const c = usePaper();
   const dark = useColorScheme() === 'dark';
   const [language, setLanguage] = useState<GlossLanguage>(readerLanguage);
   const [photo, setPhoto] = useState<Photo | null>(shared?.file ? { uri: shared.file, width: 0, height: 0 } : null);
@@ -171,14 +173,9 @@ export function ReadPhoto({ api, language: readerLanguage, shared, onPlayWord, m
       title="A photo"
       largeTitle={false}
       toolbar={toolbar}
-      footer={stage.at === 'read' && text.trim() ? <Button label="Add to Your texts" variant="secondary" disabled={editing} onPress={() => onKeep(text, title.trim(), language)} /> : undefined}
+      {...sheetFooter(c, stage.at === 'read' && text.trim() ? <Button label="Add to Your texts" variant="secondary" disabled={editing} onPress={() => onKeep(text, title.trim(), language)} /> : null)}
     >
-      <ScrollView
-        contentInsetAdjustmentBehavior="automatic"
-        contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingTop: space.m, paddingBottom: space.l + bottomPadding, gap: space.m }}
-        keyboardShouldPersistTaps="handled"
-        {...scrollProps}
-      >
+      <SheetScroll keyboardShouldPersistTaps="handled" keyboard={bottomPadding} {...scrollProps}>
         {photo ? (
           <Image source={{ uri: photo.uri }} resizeMode="contain" accessibilityLabel="The photo" style={{ width: '100%', height: 180, borderRadius: radius.m, backgroundColor: c.fill }} />
         ) : (
@@ -241,28 +238,30 @@ export function ReadPhoto({ api, language: readerLanguage, shared, onPlayWord, m
             <Help>Fix anything it misread with Fix the text. Franki keeps the text but not the photo. Add to Your texts translates and records it, just like pasted text.</Help>
           </>
         ) : null}
-      </ScrollView>
-      <GlossPopover
-        tapped={tapped}
-        language={spokenLanguage(language)}
-        meaningLookup={(word) => api.wordMeaning(language, word.text)}
-        grammar={null}
-        api={api}
-        grammarChosen={{}}
-        onGrammarChosen={() => undefined}
-        flagged={false}
-        onToggleFlag={null}
-        onPlay={() => { if (tapped) onPlayWord(tapped.word.text, language, saidAs(language, tapped.word.text, tapped.word.translit)); }}
-        noDeckFor={mining ? undefined : glossInfo(language).name}
-        onAddToDeck={canAdd ? () => {
-          const word = tapped!.word;
-          setTapped(null);
-          // The line it was read in goes with it, as a word from a text does (src/reader/heardLine.ts); a photo's has no recording.
-          const source = tappedLine ? heardSource(tappedLine, tappedLine.indexOf(word), '', photoWhere(title)) : photoWhere(title);
-          mining!.onAdd(word.text, word.gloss ?? '', word, { source, text_id: null, line: null, tag: '' });
-        } : null}
-        onClose={() => setTapped(null)}
-      />
+      </SheetScroll>
+      <OnPaper>
+        <GlossPopover
+          tapped={tapped}
+          language={spokenLanguage(language)}
+          meaningLookup={(word) => api.wordMeaning(language, word.text)}
+          grammar={null}
+          api={api}
+          grammarChosen={{}}
+          onGrammarChosen={() => undefined}
+          flagged={false}
+          onToggleFlag={null}
+          onPlay={() => { if (tapped) onPlayWord(tapped.word.text, language, saidAs(language, tapped.word.text, tapped.word.translit)); }}
+          noDeckFor={mining ? undefined : glossInfo(language).name}
+          onAddToDeck={canAdd ? () => {
+            const word = tapped!.word;
+            setTapped(null);
+            // The line it was read in goes with it, as a word from a text does (src/reader/heardLine.ts); a photo's has no recording.
+            const source = tappedLine ? heardSource(tappedLine, tappedLine.indexOf(word), '', photoWhere(title)) : photoWhere(title);
+            mining!.onAdd(word.text, word.gloss ?? '', word, { source, text_id: null, line: null, tag: '' });
+          } : null}
+          onClose={() => setTapped(null)}
+        />
+      </OnPaper>
     </Screen>
   );
 }

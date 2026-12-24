@@ -116,11 +116,17 @@ const light = {
     'rgba(74, 85, 176, 0.15)', 'rgba(195, 82, 73, 0.15)', 'rgba(122, 79, 181, 0.15)', 'rgba(67, 131, 90, 0.15)',
     'rgba(36, 138, 168, 0.15)', 'rgba(116, 140, 40, 0.15)', 'rgba(170, 64, 150, 0.15)', 'rgba(96, 110, 130, 0.15)',
   ],
+  /** The covers of the books on the Read tab (texts, series, books), one of them each (`useCoverColor`): dark enough for white words in both modes. */
+  covers: ['#8f3b30', '#2f6f6b', '#2c5c96', '#6b4a94', '#8a5a14', '#3f6b3d', '#93395f', '#4c5a72'],
+  /** A book's spine: a shade over the left edge of its cover. */
+  coverSpine: 'rgba(0, 0, 0, 0.18)',
   /**
    * A chart's bars (Stats): the accent's gold, stepped to pass the dataviz checks for a data mark
    * (lightness band, chroma floor, 3:1 against the surface) in each mode.
    */
   chart: '#9a7210',
+  /** The second part of a bar that has two (listening, after reading), checked beside `chart` the same way. */
+  chartSecond: '#4279b6',
   /**
    * A heatmap's shades, fewest to most (the Stats calendar); a day with none is `fill`. One gold
    * ramp, stepped light to dark here and dark to light in dark mode, each step at 2:1 or more
@@ -276,7 +282,10 @@ const dark: typeof light = {
     'rgba(74, 85, 176, 0.3)', 'rgba(195, 82, 73, 0.3)', 'rgba(122, 79, 181, 0.3)', 'rgba(67, 131, 90, 0.3)',
     'rgba(36, 138, 168, 0.3)', 'rgba(116, 140, 40, 0.3)', 'rgba(170, 64, 150, 0.3)', 'rgba(96, 110, 130, 0.3)',
   ],
+  covers: light.covers,
+  coverSpine: light.coverSpine,
   chart: '#b88d32',
+  chartSecond: '#4a80be',
   heat: ['#614e20', '#87692a', '#b38f3e', '#e6c270'],
   cashNotes: ['#4b3f66', '#6a3f38', '#34496a', '#365a40', '#665a33', '#5a4b3c', '#3b5357'],
   cashCoin: '#4a4e57',
@@ -508,6 +517,19 @@ const onMark = {
   accentFill: 'rgba(255, 255, 255, 0.2)',
 } as const;
 
+/** What's on a book's cover (`BookShape`): white words, a darker well for a pill, and a cream button. */
+const onCover = {
+  ...onMark,
+  fill: 'rgba(0, 0, 0, 0.2)',
+  accentFill: 'rgba(0, 0, 0, 0.2)',
+  button: '#fff9ea',
+  onButton: '#1b1407',
+  cards: { ...cardsLight, buttonEdge: 'rgba(0, 0, 0, 0.35)' },
+} as const;
+
+const coverLight: Colors = { ...paperLight, ...onCover };
+const coverDark: Colors = { ...paperDark, ...onCover };
+
 const markedLight: Colors = { ...paperLight, ...onMark };
 const markedDark: Colors = { ...paperDark, ...onMark };
 
@@ -517,18 +539,19 @@ export type Colors = typeof light;
 export type ToolColor = keyof Colors['toolInks'];
 
 /**
- * What the screen is drawn as from here down: `plain`, or the card `table`, the `paper` on it, and what's on a
- * choice `marked` right or wrong. It is a context `useTheme` reads, so a shared piece (a warning, a deck's row,
+ * What the screen is drawn as from here down: `plain`, or the card `table`, the `paper` on it, a book's `cover`, and
+ * what's on a choice `marked` right or wrong. It is a context `useTheme` reads, so a shared piece (a warning, a deck's row,
  * a card's text) takes the colors of where it's put without knowing where that is. Set it with `OnTable` and
- * `OnPaper` (look.tsx); `marked` is AnswerChoice's own.
+ * `OnPaper` (look.tsx); `cover` is `BookShape`'s own, and `marked` AnswerChoice's.
  */
-export type Look = 'plain' | 'table' | 'paper' | 'marked';
+export type Look = 'plain' | 'table' | 'paper' | 'cover' | 'marked';
 export const LookContext = createContext<Look>('plain');
 
 const PALETTES: Record<Look, { light: Colors; dark: Colors }> = {
   plain: { light, dark },
   table: { light: tableLight, dark: tableDark },
   paper: { light: paperLight, dark: paperDark },
+  cover: { light: coverLight, dark: coverDark },
   marked: { light: markedLight, dark: markedDark },
 };
 

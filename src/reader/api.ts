@@ -697,6 +697,7 @@ export type PastText = {
   coverage: number;
   form: Form;
   episode?: number; // a story episode's number; 0 or missing otherwise
+  title_english?: string; // '' for a text from before it was written; missing from an older server
 };
 
 // A word marked unknown in a reading and not cleared since.

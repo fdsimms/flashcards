@@ -2,6 +2,7 @@ import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useEffect } from 'react';
 import { useApp } from '../ui/AppContext';
 import { Loading, Screen } from '../ui/kit';
+import { OnTable } from '../ui/look';
 import { ReadPhoto } from '../ui/reader/ReadPhoto';
 import { shareInbox } from '../ui/shareInbox';
 import { useMiningFor } from '../ui/useMiningFor';
@@ -21,9 +22,9 @@ export default function ReadPhotoRoute() {
   useEffect(() => () => { if (sharedId) shareInbox.remove(sharedId); }, [sharedId]);
   if (!reader.api) return <Redirect href="/read-settings" />;
   const language = reader.settings?.language;
-  if (!language) return <Screen title="A photo" largeTitle={false}><Loading /></Screen>;
+  if (!language) return <OnTable><Screen title="A photo" largeTitle={false}><Loading /></Screen></OnTable>;
   return (
-    <ReadPhoto
+    <OnTable><ReadPhoto
       api={reader.api}
       language={language}
       shared={shared?.kind === 'photo' ? shared : undefined}
@@ -31,6 +32,6 @@ export default function ReadPhotoRoute() {
       miningFor={miningFor}
       onKeep={(text, title, lang) => router.push({ pathname: '/read-write', params: { kind: 'own', text, title, language: lang } })}
       toolbar={undefined}
-    />
+    /></OnTable>
   );
 }

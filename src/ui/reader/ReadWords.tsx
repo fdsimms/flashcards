@@ -1,11 +1,12 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { RefreshControl, ScrollView, View } from 'react-native';
+import { RefreshControl, View } from 'react-native';
 import { ApiError, type Api, type MarkedWord } from '../../reader/api';
 import { ipaNote, meaningOf, wordStatus } from '../../reader/languages';
 import { ReadKanji } from './ReadKanji';
 import { ReadWordTitle } from './ReadWordTitle';
-import { Button, Card, EmptyState, ErrorNote, Help, Loading, Screen, Text } from '../kit';
-import { hairline, space, type, useTheme, readable } from '../theme';
+import { Button, EmptyState, ErrorNote, Help, Loading, Screen, Text } from '../kit';
+import { SheetScroll } from '../SheetScroll';
+import { hairline, space, type, usePaper } from '../theme';
 
 /**
  * Every word marked unknown while reading, newest first, with its meaning, so they can be looked at
@@ -23,7 +24,7 @@ export function ReadWords({ api, mining }: {
    */
   mining?: { deck: string; onAdd: (word: MarkedWord) => Promise<boolean> };
 }) {
-  const c = useTheme();
+  const c = usePaper();
   const [words, setWords] = useState<MarkedWord[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
@@ -56,17 +57,13 @@ export function ReadWords({ api, mining }: {
 
   return (
     <Screen title="Marked words">
-      <ScrollView
-        contentInsetAdjustmentBehavior="automatic"
-        contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingBottom: space.l, gap: space.m }}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }} />}
-      >
+      <SheetScroll refreshControl={<RefreshControl refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }} />}>
         {error ? <ErrorNote message={error} onRetry={load} /> : null}
         {words === null && !error ? <Loading /> : null}
         {words !== null && words.length === 0 ? <EmptyState icon="bookmark" title="No marked words" body="While reading, tap a word and choose Mark as unknown." /> : null}
         {words !== null && words.length > 0 ? (
           <>
-            <Card style={{ paddingVertical: 0, gap: 0 }}>
+            <View>
               {words.map((w, i) => (
                 <View key={w.word} style={{ flexDirection: 'row', alignItems: 'center', gap: space.m, paddingVertical: space.m, borderTopWidth: i === 0 ? 0 : hairline, borderTopColor: c.border }}>
                   <View style={{ flex: 1, gap: space.xs }}>
@@ -81,18 +78,18 @@ export function ReadWords({ api, mining }: {
                   </View>
                   <View style={{ gap: space.s }}>
                     {mining && !w.deck ? (
-                      <Button label="Add to deck" accessibilityLabel={`Add ${w.word} to the deck`} onPress={() => add(w)} />
+                      <Button size="small" label="Add to deck" accessibilityLabel={`Add ${w.word} to the deck`} onPress={() => add(w)} />
                     ) : null}
-                    <Button label="Clear" accessibilityLabel={`Clear ${w.word} from this list`} variant="secondary" onPress={() => clear(w.word)} />
+                    <Button size="small" label="Clear" accessibilityLabel={`Clear ${w.word} from this list`} variant="secondary" onPress={() => clear(w.word)} />
                   </View>
                 </View>
               ))}
-            </Card>
+            </View>
             {mining ? <Help>{`Add to deck opens a new note in "${mining.deck}" with the word and its meaning, to check before saving.`}</Help> : null}
             <Help>Clear a word once you've dealt with it. Adding one to the deck clears it too.</Help>
           </>
         ) : null}
-      </ScrollView>
+      </SheetScroll>
     </Screen>
   );
 }

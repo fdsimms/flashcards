@@ -96,6 +96,8 @@ function StepLabel({ status, label }: { status: StageStep['status']; label: stri
     <Animated.Text
       style={{
         ...type.footnote,
+        // Beside a book on the Read tab there's less room than its longest name takes on one line.
+        flexShrink: 1,
         color: status === 'now' ? c.text : status === 'done' ? c.textSecondary : c.textTertiary,
         opacity: v.interpolate({ inputRange: [0, 1], outputRange: [0.4, 1] }),
         transform: [{ translateX: v.interpolate({ inputRange: [0, 1], outputRange: [-6, 0] }) }],

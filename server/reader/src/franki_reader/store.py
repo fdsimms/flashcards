@@ -2952,6 +2952,7 @@ class PastText:
     coverage: float
     form: Form = "dialogue"
     episode: int = 0  # a story episode's number, else 0
+    title_english: str = ""  # empty for a text from before it was written
 
 
 def past_texts(
@@ -2965,15 +2966,17 @@ def past_texts(
         where, order, args = "x.story_id = ?", "x.episode, r.id", [story_id]
     rows = conn.execute(
         f"""SELECT x.id, COALESCE(NULLIF(s.title, ''), t.name), x.title, r.rating, r.logged_at,
-                   x.coverage, x.form, x.episode
+                   x.coverage, x.form, x.episode, x.title_english
             FROM readings r JOIN texts x ON x.id = r.text_id JOIN topics t ON t.id = x.topic_id
             LEFT JOIN stories s ON s.id = x.story_id
             WHERE r.finished = 1 AND {where} ORDER BY {order} LIMIT ?""",
         (*args, limit),
     )
     return [
-        PastText(i, topic, title, rating, datetime.fromisoformat(at), coverage, form, episode)
-        for i, topic, title, rating, at, coverage, form, episode in rows
+        PastText(
+            i, topic, title, rating, datetime.fromisoformat(at), coverage, form, episode, english
+        )
+        for i, topic, title, rating, at, coverage, form, episode, english in rows
     ]
 
 

@@ -672,7 +672,7 @@ def test_the_length_setting_can_be_changed_to_a_length_offered() -> None:
 
 
 def test_past_texts_lists_texts_read_to_the_end_and_serves_them_again() -> None:
-    c = client()
+    c = client(ScriptedModel({**IN_RANGE, "title_english": "At the food stall"}))
     assert c.get("/api/texts", headers=AUTH).json() == []
     read(c, "about_right", [])
     read(c, None, [], finished=False)
@@ -683,6 +683,7 @@ def test_past_texts_lists_texts_read_to_the_end_and_serves_them_again() -> None:
         "At the stall",
         "about_right",
     )
+    assert past["title_english"] == "At the food stall"
 
     again = c.get(f"/api/texts/{past['id']}", headers=AUTH).json()
     assert again["title"] == "At the stall"
