@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { fillersFor, framesIn, frameSaying, type FrameCategory, type FrameFiller } from '../../src/tools/frames';
-import { oddNoun, oddVerb, waitsForWords } from '../../src/tools/oddPairs';
+import { oddNoun, oddQuality, oddVerb, waitsForWords } from '../../src/tools/oddPairs';
 
 const noun = (template: string, ...meanings: string[]) => meanings.filter((m) => oddNoun(template, m, true));
 const verb = (template: string, ...meanings: string[]) => meanings.filter((m) => oddVerb(template, m, false, false));
@@ -33,7 +33,14 @@ describe('nouns that make nonsense of a sentence', () => {
     expect(oddNoun("I'm allergic to {}.", 'milk', false)).toBe(false);
     expect(oddNoun("I'm afraid of {}.", 'boss', false)).toBe(false);
     expect(waitsForWords('I wish you {}.')).toContain('wish');
+    expect(waitsForWords('I got {}.')).toContain('done to you');
+    expect(waitsForWords("I'll {} it for you.")).toContain('do to a thing');
+    expect(waitsForWords('{}, please.')).toContain('how you want');
     expect(waitsForWords('I like {}.')).toBeUndefined();
+  });
+
+  it('are times too short to be the last one, in a sentence for when something started', () => {
+    expect(noun('Since {}.', 'week', 'minute', 'month', 'hour', 'day', 'year')).toEqual(['minute', 'hour', 'day']);
   });
 
   it('leave a sentence no rule names alone', () => {
@@ -41,7 +48,20 @@ describe('nouns that make nonsense of a sentence', () => {
   });
 });
 
+describe('describing words that make nonsense of a sentence', () => {
+  it('are ones nobody asks for more of', () => {
+    const asked = (template: string, ...meanings: string[]) => meanings.filter((m) => oddQuality(template, m));
+    expect(asked('{}, please.', 'slow', 'dangerous', 'cheap', 'wrong', 'spicy')).toEqual(['dangerous', 'wrong']);
+    expect(asked("It's too {}.", 'dangerous', 'wrong')).toEqual([]);
+  });
+});
+
 describe('verbs that make nonsense of a sentence', () => {
+  it('are welcome ones, in a sentence for something done to you', () => {
+    expect(verb('I got {}.', 'to push', 'to open', 'to ask', 'to book', 'to look at')).toEqual(['to open', 'to book']);
+    expect(oddVerb('I got {}.', 'to call', true, false)).toBe(false);
+  });
+
   it('are ones that need more words after them, anywhere', () => {
     expect(verb('You have to {}.', 'to feel', 'to rest', 'to think')).toEqual(['to feel', 'to think']);
     expect(verb("He's almost {}.", 'to think', 'to fall')).toEqual(['to think']);
@@ -90,7 +110,8 @@ describe('the words a sentence is asked with', () => {
       ...['dog', 'cat', 'horse', 'phone', 'book', 'bag', 'key', 'ticket', 'health', 'luck', 'money', 'time', 'success', 'question', 'music'].map((m) => thing(m)),
       ...['bread', 'milk', 'soup', 'apple', 'coffee'].map((m) => thing(m, ['food'])), ...['bank', 'school', 'park', 'office', 'pharmacy'].map((m) => thing(m, ['place'])),
       ...['to buy', 'to travel', 'to learn', 'to go', 'to visit', 'to rest'].map((m) => thing(m, ['action', 'task', 'activity'])),
-      ...['doctor', 'teacher', 'friend', 'boss', 'guest'].map((m) => thing(m, ['person'])), ...['busy', 'tired', 'happy', 'big', 'cheap'].map((m) => thing(m, ['quality', 'feeling'])),
+      ...['to push', 'to pull', 'to call', 'to ask', 'to check'].map((m) => ({ ...thing(m, ['action']), english: `${m.slice(3)} it` })),
+      ...['doctor', 'teacher', 'friend', 'boss', 'guest'].map((m) => thing(m, ['person'])), ...['busy', 'tired', 'happy', 'bad', 'good', 'big', 'cheap', 'slow', 'quiet'].map((m) => thing(m, ['quality', 'feeling'])),
       ...['week', 'month', 'year', 'evening', 'weekend'].map((m) => thing(m, ['time'])),
     ].map((f) => ({ ...f, classifier: { text: 'อัน' } }));
     const short = framesIn('th').filter((s) => s.frame.id !== 'im-from' && !s.form && fillersFor(everyday, s).length < 5).map((s) => `${s.english} ${fillersFor(everyday, s).length}`);

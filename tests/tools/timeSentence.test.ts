@@ -41,7 +41,7 @@ describe('a time in a sentence', () => {
 
   it('keeps the readings of a language not written in Latin letters', () => {
     expect(say('ja', 6, 0, 'at').everyday.roman).toBe('えいがは ろくじ に はじまります');
-    expect(say('th', 6, 0, 'is').everyday.roman).toBe('dtaawn-níi hòk moong cháo');
+    expect(say('th', 6, 0, 'is').everyday.roman).toBe('dtaawn-níi hòk moong cháao');
     expect(say('el', 6, 0, 'is').everyday.roman).toBe('íne éxi');
     expect(say('ru', 6, 0, 'is').everyday.roman).toBe('Seychas shest\' chasov');
     expect(say('de', 6, 0, 'is').everyday.roman).toBeUndefined();

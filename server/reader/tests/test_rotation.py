@@ -102,15 +102,15 @@ def test_texts_written_before_a_point_started_being_practiced_dont_count() -> No
 def test_undo_puts_both_points_back_and_starts_the_count_again() -> None:
     clock = Clock()
     e = _engine(clock)
-    store.set_grammar_many(e.conn, {"th.ever": "practice", "th.particles": "avoid"}, NOW)
+    store.set_grammar_many(e.conn, {"th.ever": "practice", "th.to_be": "avoid"}, NOW)
     _read_texts(e, "th.ever", days=6, per_day=2, start=NOW + timedelta(hours=1))
     clock.now = NOW + timedelta(days=7)
     [swap] = e.rotate_grammar("th")
-    assert swap.started == "th.particles" and swap.started_was == "avoid"
+    assert swap.started == "th.to_be" and swap.started_was == "avoid"
 
     assert e.undo_rotation(swap.id) is None
     choices = store.load_grammar(e.conn)
-    assert choices["th.ever"] == "practice" and choices["th.particles"] == "avoid"
+    assert choices["th.ever"] == "practice" and choices["th.to_be"] == "avoid"
     assert store.new_rotations(e.conn, "th") == []
     assert e.rotate_grammar("th") == []  # its earlier texts no longer count
     assert e.undo_rotation(swap.id) == "That change has already been undone."

@@ -129,9 +129,9 @@ describe('frameView', () => {
     expect(frameView('th', { frame: 'where-is', filler: BANK }, 'kha')?.roman?.after).toBe(' yùu thîi-nǎi khá');
   });
   it("counts a Thai word with its classifier, a number before it and นี้ or นั้น after it, and says a noun that is its own classifier once", () => {
-    const coffee: FrameFiller = { ...filler('c', 'กาแฟ', 'gaa-fae', 'coffee', 'food'), classifier: { text: 'แก้ว', roman: 'gâew' } };
+    const coffee: FrameFiller = { ...filler('c', 'กาแฟ', 'gaa-faae', 'coffee', 'food'), classifier: { text: 'แก้ว', roman: 'gâaeo' } };
     const two = frameView('th', { frame: 'two-of', filler: coffee }, 'khrap')!;
-    expect([two.english, two.text, two.roman?.slot]).toEqual(['Two coffees, please.', 'ขอกาแฟสองแก้วครับ', 'gaa-fae sǎawng gâew']);
+    expect([two.english, two.text, two.roman?.slot]).toEqual(['Two coffees, please.', 'ขอกาแฟสองแก้วครับ', 'gaa-faae sǎawng gâaeo']);
     const shirt: FrameFiller = { ...filler('s', 'เสื้อ', 'sûea', 'shirt', 'thing'), classifier: { text: 'ตัว', roman: 'dtua' } };
     const take = frameView('th', { frame: 'take-this', filler: shirt }, 'khrap')!;
     expect([take.text, take.roman?.slot]).toEqual(['เอาเสื้อตัวนี้ครับ', 'sûea dtua níi']);
@@ -211,6 +211,31 @@ describe('English wording', () => {
       expect(sentences.length).toBeGreaterThan(0);
       for (const text of sentences) expect(text.split(' ').filter((w) => w === thing)).toHaveLength(1);
     }
+  });
+  it('gives a sentence with its own "it" only a verb that takes one', () => {
+    const verb = (meaning: string, more: Partial<FrameFiller> = {}): FrameFiller => ({ id: meaning, text: 'x', meaning, categories: ['action'], ...more });
+    const words = [verb('to open', { english: 'open it' }), verb('to choose', { transitive: true }), verb('to look for', { transitive: true }), verb('to wait'), verb('to park', { english: 'park here' }), verb('to help (someone)', { transitive: true })];
+    const saying = frameSaying('th', 'for-you')!;
+    expect(fillersFor(words, saying).map((f) => frameView('th', { frame: 'for-you', filler: f })?.english)).toEqual(["I'll open it for you.", "I'll choose it for you.", "I'll look for it for you."]);
+  });
+  it('says what was done to the speaker without another object', () => {
+    const got = (meaning: string, more: Partial<FrameFiller>) => frameView('th', { frame: 'got', filler: { id: 'v', text: 'x', meaning, categories: ['action'], ...more } })?.english;
+    expect(got('to push', { english: 'push it' })).toBe('I got pushed.');
+    expect(got('to call; to be named', { transitive: true })).toBe('I got called.');
+  });
+  it('keeps the preposition of a verb that has its object after it', () => {
+    const need = (meaning: string, transitive: boolean) => frameView('fr', { frame: 'need-to', filler: { id: 'v', text: 'x', meaning, categories: ['action'], transitive } })?.english;
+    expect(need('to look for', true)).toBe('I need to look for it.');
+    expect(need('to wait for', false)).toBe('I need to wait.');
+  });
+  it('says "last" in the answer wherever the English does', () => {
+    const since = (text: string, meaning: string, noun: FrameFiller['noun']) => frameView('th', { frame: 'since', filler: { id: 't', text, roman: 'x', meaning, categories: ['time'], noun } }, 'khrap');
+    expect(since('อาทิตย์', 'week', 'count')).toMatchObject({ english: 'Since last week.', text: 'ตั้งแต่อาทิตย์ที่แล้วครับ' });
+    expect(since('วันจันทร์', 'Monday', 'name')).toMatchObject({ english: 'Since Monday.', text: 'ตั้งแต่วันจันทร์ครับ' });
+    const { last: _last, ...pattern } = frameSaying('th', 'since')!.pattern;
+    const week: FrameFiller = { id: 'w', text: 'อาทิตย์', meaning: 'week', categories: ['time'], noun: 'count' };
+    expect(fillersFor([week], frameSaying('th', 'since')!)).toEqual([week]);
+    expect(fillersFor([week], { ...frameSaying('th', 'since')!, pattern })).toEqual([]);
   });
   it('reads a phrase from a note tag', () => {
     expect(englishOverride(['cat::food', 'eng::some_water'])).toBe('some water');

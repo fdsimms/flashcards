@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FRAME_CATEGORIES, JAPANESE_FORM_LABELS, builtinFormLabels, type FrameCategory } from '../../src/tools/frames';
+import { EVERY_FRAME_FILLERS } from '../support/frameFillers';
 import { isDrillQuestion, mergeRounds, parseRounds, marked, questionsToAsk, roundOf, singleHadRight, withRight, withRound, type CardRounds } from '../../src/tools/drillRound';
 import { DRILL_STEPS, isOwnRound, drawRound, drillStep, questionKey, type DrillQuestion } from '../../src/tools/skills';
 import { tenseQuestions } from '../../src/tools/tenseCards';
@@ -7,8 +7,6 @@ import { tenseQuestions } from '../../src/tools/tenseCards';
 const step = drillStep('time-hours')!;
 const round = (): DrillQuestion[] => drawRound(step, Math.random, 'th');
 const DAY = '2026-11-22';
-/** Words for a frames step to draw from: any category, so every frame has some. */
-const FILLERS = ['ธนาคาร', 'ตลาด', 'โรงเรียน', 'น้ำ', 'กุญแจ', 'ร้านกาแฟ', 'โชค', 'สุขภาพ'].map((text, i) => ({ id: String(i), text, roman: `w${i}`, meaning: ['luck', 'health'][i - 6] ?? `word ${i}`, noun: i < 4 ? 'count' as const : i < 6 ? 'name' as const : 'mass' as const, categories: [...FRAME_CATEGORIES] as FrameCategory[], gender: (['m', 'f', 'n'] as const)[i % 3], aspect: (['perfective', 'imperfective'] as const)[i % 2], classifier: { text: 'อัน', roman: 'an' }, forms: Object.fromEntries([...JAPANESE_FORM_LABELS, ...Object.values(builtinFormLabels()).flat()].map((label) => [label, { text: `${text}-${label}`, roman: `w${i}-${label}` }])) }));
 
 describe("a card's questions for the study day", () => {
   it('are found again on the same day and step, and not on another', () => {
@@ -99,15 +97,15 @@ describe('reading the file back', () => {
 
   it('accepts every kind of question a step draws', () => {
     // A tense card's round is drawn from the learner's verbs (tenseQuestions), below.
-    for (const s of DRILL_STEPS.filter((x) => !isOwnRound(x))) for (const q of drawRound(s, Math.random, 'pl', undefined, [], [], FILLERS)) expect(isDrillQuestion(JSON.parse(JSON.stringify(q)))).toBe(true);
+    for (const s of DRILL_STEPS.filter((x) => !isOwnRound(x))) for (const q of drawRound(s, Math.random, 'pl', undefined, [], [], EVERY_FRAME_FILLERS)) expect(isDrillQuestion(JSON.parse(JSON.stringify(q)))).toBe(true);
     const verb = { noteId: 'n', entry: 'tener', meaning: 'to have', forms: [{ key: 'preterite · yo', group: 'preterite', label: 'yo', answers: ['tuve'], irregular: true }] };
     for (const q of tenseQuestions('es', 'preterite', [verb], [], 4)) expect(isDrillQuestion(JSON.parse(JSON.stringify({ kind: 'tense', ...q })))).toBe(true);
     expect(isDrillQuestion({ kind: 'tense', noteId: 'n', entry: 'tener', key: 'preterite · yo', answers: [] })).toBe(false);
   });
 
   it('drops a frame question that this version no longer has, or that is not whole', () => {
-    expect(isDrillQuestion({ kind: 'frame', frame: 'go-to', filler: FILLERS[0] })).toBe(true);
-    expect(isDrillQuestion({ kind: 'frame', frame: 'gone', filler: FILLERS[0] })).toBe(false);
+    expect(isDrillQuestion({ kind: 'frame', frame: 'go-to', filler: EVERY_FRAME_FILLERS[0] })).toBe(true);
+    expect(isDrillQuestion({ kind: 'frame', frame: 'gone', filler: EVERY_FRAME_FILLERS[0] })).toBe(false);
     expect(isDrillQuestion({ kind: 'frame', frame: 'go-to' })).toBe(false);
   });
 

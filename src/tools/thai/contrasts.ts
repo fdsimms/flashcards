@@ -15,8 +15,8 @@ import type { ContrastSentence, ContrastSet, ContrastWord } from '../contrasts';
 const ROMAN: Record<string, string> = {
   // The sets' own words.
   'จน': 'jon', 'จนกว่า': 'jon-gwàa', 'รู้': 'rúu', 'รู้จัก': 'rúu-jàk', 'หนาว': 'nǎao', 'เย็น': 'yen',
-  'เป็น': 'bpen', 'คือ': 'khuue', 'อยู่': 'yùu', 'คะ': 'khá', 'ค่ะ': 'khâ', 'อยาก': 'yàak', 'ต้อง': 'dtâawng',
-  'ต้องการ': 'dtâawng-gaan', 'ก็': 'gâw', 'เลย': 'ləəi', 'แล้ว': 'láaeo', 'ดู': 'duu', 'เห็น': 'hěn', 'ฟัง': 'fang',
+  'เป็น': 'bpen', 'คือ': 'khuue', 'อยู่': 'yùu', 'คะ': 'khá', 'ค่ะ': 'khâ', 'อยาก': 'yàak', 'ต้อง': 'dtâwng',
+  'ต้องการ': 'dtâwng-gaan', 'ก็': 'gâw', 'เลย': 'ləəi', 'แล้ว': 'láaeo', 'ดู': 'duu', 'เห็น': 'hěn', 'ฟัง': 'fang',
   'ได้ยิน': 'dâai-yin', 'พูด': 'phûut', 'บอก': 'bàawk', 'กับ': 'gàp', 'และ': 'láe',
   // People and pronouns.
   'ฉัน': 'chǎn', 'ผม': 'phǒm', 'เขา': 'khǎo', 'เรา': 'rao', 'คุณ': 'khun', 'เธอ': 'thəə', 'ใคร': 'khrai',
@@ -28,15 +28,15 @@ const ROMAN: Record<string, string> = {
   'เรียน': 'rian', 'ได้': 'dâai', 'ทำงาน': 'tham-ngaan', 'ร้องไห้': 'ráawng-hâi', 'หลับ': 'làp', 'เปิด': 'bpə̀ət',
   'ถึง': 'thǔeng', 'กลับ': 'glàp', 'หัวเราะ': 'hǔa-ráw', 'ไหล': 'lǎi', 'ทำ': 'tham', 'ขอ': 'khǎaw', 'ตก': 'dtòk',
   'ใส่': 'sài', 'สั่น': 'sàn', 'มี': 'mii', 'กำลัง': 'gam-lang', 'ชอบ': 'châawp', 'เข้าใจ': 'khâo-jai',
-  'ตื่น': 'dtùen', 'ขับ': 'khàp', 'ว่ายน้ำ': 'wâai-náam', 'ลืม': 'luuem', 'เอา': 'ao', 'เสร็จ': 'sèt',
+  'ตื่น': 'dtùuen', 'ขับ': 'khàp', 'ว่ายน้ำ': 'wâai-náam', 'ลืม': 'luuem', 'เอา': 'ao', 'เสร็จ': 'sèt',
   'มอง': 'maawng', 'ลอง': 'laawng', 'เห่า': 'hào', 'ย้าย': 'yáai', 'ช่วย': 'chûai', 'สอบ': 'sàawp',
   'ผ่าน': 'phàan', 'ออกไป': 'àawk-bpai', 'หา': 'hǎa', 'เคย': 'khəəi', 'ห้าม': 'hâam', 'อย่า': 'yàa',
   // Things and places.
   'ฝน': 'fǒn', 'น้ำตา': 'náam-dtaa', 'ร้าน': 'ráan', 'คำตอบ': 'kham-dtàawp', 'ผ้าห่ม': 'phâa-hòm', 'น้ำ': 'náam',
-  'แก้ว': 'gâaeo', 'เบียร์': 'bia', 'หิมะ': 'hì-má', 'เสื้อ': 'sûea', 'ลม': 'lom', 'ตัว': 'dtua', 'ห้อง': 'hâawng',
-  'แอร์': 'aae', 'อาหาร': 'aa-hǎan', 'กาแฟ': 'gaa-faae', 'ห้องน้ำ': 'hâawng-náam', 'บ้าน': 'bâan',
+  'แก้ว': 'gâaeo', 'เบียร์': 'bia', 'หิมะ': 'hì-má', 'เสื้อ': 'sûea', 'ลม': 'lom', 'ตัว': 'dtua', 'ห้อง': 'hâwng',
+  'แอร์': 'aae', 'อาหาร': 'aa-hǎan', 'กาแฟ': 'gaa-faae', 'ห้องน้ำ': 'hâwng-náam', 'บ้าน': 'bâan',
   'หวัด': 'wàt', 'เมืองหลวง': 'mueang-lǔang', 'ไทย': 'thai', 'กรุงเทพฯ': 'grung-thêep', 'ข้าว': 'khâao',
-  'ปัญหา': 'bpan-hǎa', 'เงิน': 'ngən', 'ธนาคาร': 'thá-naa-khaan', 'โรงพยาบาล': 'roong-phá-yaa-baan',
+  'ปัญหา': 'bpan-hǎa', 'เงิน': 'ngəən', 'ธนาคาร': 'thá-naa-khaan', 'โรงพยาบาล': 'roong-phá-yaa-baan',
   'ชื่อ': 'chûue', 'ราคา': 'raa-khaa', 'ประชุม': 'bprà-chum', 'มันไก่': 'man-gài', 'เตียง': 'dtiang',
   'รถ': 'rót', 'เข็มขัดนิรภัย': 'khěm-khàt-ní-rá-phai', 'โรงเรียน': 'roong-rian', 'ยา': 'yaa',
   'ความช่วยเหลือ': 'khwaam-chûai-lǔea', 'กระเป๋าตังค์': 'grà-bpǎo-dtang', 'หนัง': 'nǎng', 'กุญแจ': 'gun-jaae',
@@ -54,9 +54,9 @@ const ROMAN: Record<string, string> = {
   'นี่': 'nîi', 'ที่นี่': 'thîi-nîi', 'อะไร': 'à-rai', 'ที่': 'thîi', 'ครับ': 'khráp', 'กี่': 'gìi', 'โมง': 'moong',
   'สิบ': 'sìp', 'ปี': 'bpii', 'บ้าง': 'bâang', 'จัง': 'jang', 'หน่อย': 'nàwi', 'หนึ่ง': 'nùeng', 'หน้า': 'nâa',
   'นะ': 'ná', 'เดี๋ยว': 'dǐao', 'ข้างบน': 'khâang-bon', 'ของ': 'khǎawng', 'ตรงข้าม': 'dtrong-khâam',
-  'เท่าไหร่': 'thâo-rài', 'เป็นไร': 'bpen-rai', 'ด้วย': 'dûai', 'พรุ่งนี้': 'phrûng-níi', 'เช้า': 'cháo',
+  'เท่าไหร่': 'thâo-rài', 'เป็นไร': 'bpen-rai', 'ด้วย': 'dûai', 'พรุ่งนี้': 'phrûng-níi', 'เช้า': 'cháao',
   'เพราะ': 'phráw', 'สอง': 'sǎawng', 'สาม': 'sǎam', 'ทุก': 'thúk', 'หลัง': 'lǎng', 'ถ้า': 'thâa',
-  'เหมือนกัน': 'mǔean-gan', 'เมื่อวาน': 'mûea-waan', 'เมื่อคืน': 'mûea-khuen', 'คืน': 'khuen', 'สิ': 'sì',
+  'เหมือนกัน': 'mǔean-gan', 'เมื่อวาน': 'mûea-waan', 'เมื่อคืน': 'mûea-khuuen', 'คืน': 'khuuen', 'สิ': 'sì',
   'จาก': 'jàak', 'ทั้ง': 'tháng', 'ตอน': 'dtaawn', 'แต่': 'dtàae', 'ทำไม': 'tham-mai', 'ทัน': 'than',
   'หรือยัง': 'rǔue-yang', 'หมด': 'mòt', 'ขอบคุณ': 'khàawp-khun',
 };

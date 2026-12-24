@@ -320,62 +320,62 @@
   "th.particles": {
    "language": "th",
    "name": "ครับ, ค่ะ, นะ (polite and soft endings)",
-   "course": 0,
-   "level": 1
+   "course": 6,
+   "level": 7
   },
   "th.to_be": {
    "language": "th",
    "name": "เป็น and คือ (to be)",
-   "course": 1,
-   "level": 2
+   "course": 0,
+   "level": 1
   },
   "th.yes_no": {
    "language": "th",
    "name": "ไหม, หรือเปล่า (yes or no questions)",
-   "course": 2,
-   "level": 3
+   "course": 3,
+   "level": 4
   },
   "th.have": {
    "language": "th",
    "name": "มี (have, there is)",
-   "course": 3,
-   "level": 4
+   "course": 1,
+   "level": 2
   },
   "th.possessive": {
    "language": "th",
    "name": "ของ (of, belonging to)",
-   "course": 4,
-   "level": 5
+   "course": 9,
+   "level": 10
   },
   "th.with": {
    "language": "th",
    "name": "กับ (with, and)",
-   "course": 5,
-   "level": 6
+   "course": 2,
+   "level": 3
   },
   "th.want": {
    "language": "th",
    "name": "อยาก and อยากได้ (want to, want a thing)",
-   "course": 6,
-   "level": 7
+   "course": 7,
+   "level": 8
   },
   "th.negation": {
    "language": "th",
    "name": "ไม่ and ไม่ใช่ (not)",
-   "course": 7,
-   "level": 8
+   "course": 4,
+   "level": 5
   },
   "th.either": {
    "language": "th",
    "name": "ก็ได้ (either is fine)",
-   "course": 8,
-   "level": 9
+   "course": 5,
+   "level": 6
   },
   "th.classifiers": {
    "language": "th",
    "name": "Classifiers (กาแฟสองแก้ว, two coffees)",
-   "course": 9,
-   "level": 10
+   "course": 8,
+   "level": 9
   },
   "th.ongoing": {
    "language": "th",
@@ -3111,7 +3111,7 @@
    "call-in-thai": {
     "text": "ภาษาไทยเรียก_ว่าอะไร",
     "lesson": "**ภาษาไทยเรียก...ว่าอะไร** asks for the Thai word for something: **ภาษาไทยเรียกโต๊ะว่าอะไร**.",
-    "roman": "phaa-sǎa-thai rîiak _ wâa à-rai"
+    "roman": "phaa-sǎa-thai rîak _ wâa à-rai"
    },
    "just": {
     "text": "เพิ่ง_",
@@ -3156,7 +3156,7 @@
    "risk": {
     "text": "เสี่ยงที่จะ_",
     "lesson": "**เสี่ยงที่จะ** before a verb means \"risk doing\" or \"be likely to, and it would be bad\": **เสี่ยงที่จะสาย**.",
-    "roman": "sìang tîi jà _"
+    "roman": "sìang thîi jà _"
    },
    "also": {
     "text": "_เหมือนกัน",
@@ -3226,12 +3226,12 @@
    },
    "or-not": {
     "text": "_หรือเปล่า",
-    "roman": "_ rǔue-plàao",
+    "roman": "_ rǔue-bplàao",
     "point": "th.yes_no"
    },
    "if-tell": {
     "text": "ถ้า_ จะบอก",
-    "roman": "thâa _ jà bàwk",
+    "roman": "thâa _ jà bàawk",
     "point": "th.if"
    },
    "because-its": {
@@ -3459,7 +3459,7 @@
    },
    "this-is": {
     "text": "นี่คือ_",
-    "roman": "nîi khue _",
+    "roman": "nîi khuue _",
     "point": "th.to_be"
    },
    "i-have-a": {
@@ -3562,6 +3562,10 @@
    "since": {
     "text": "ตั้งแต่_",
     "roman": "dtâng-dtàae _",
+    "last": {
+     "text": "ตั้งแต่_ที่แล้ว",
+     "roman": "dtâng-dtàae _ thîi láaeo"
+    },
     "point": "th.since"
    },
    "know-how": {
@@ -3586,7 +3590,7 @@
    },
    "not-very": {
     "text": "ไม่ค่อย_",
-    "roman": "mâi khâwi _",
+    "roman": "mâi khâawi _",
     "point": "th.not_very"
    },
    "take-this": {
@@ -3626,7 +3630,7 @@
    },
    "first": {
     "text": "_ก่อน",
-    "roman": "_ gàwn",
+    "roman": "_ gàawn",
     "point": "th.first"
    },
    "pass-me": {
@@ -3643,6 +3647,9 @@
    "try-it": {
     "text": "ลอง_ดู",
     "roman": "laawng _ duu",
+    "skip": [
+     "ดู"
+    ],
     "point": "th.try"
    },
    "got-to": {

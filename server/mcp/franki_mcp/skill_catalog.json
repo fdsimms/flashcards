@@ -490,16 +490,16 @@
   "frames-el-i-did",
   "frames-el-i-have",
   "frames-el-i-had",
-  "grammar-th.particles",
   "grammar-th.to_be",
-  "grammar-th.yes_no",
   "grammar-th.have",
-  "grammar-th.possessive",
   "grammar-th.with",
-  "grammar-th.want",
+  "grammar-th.yes_no",
   "grammar-th.negation",
   "grammar-th.either",
+  "grammar-th.particles",
+  "grammar-th.want",
   "grammar-th.classifiers",
+  "grammar-th.possessive",
   "grammar-th.ongoing",
   "grammar-th.location",
   "grammar-th.future",
@@ -3638,7 +3638,7 @@
       },
       {
        "front": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">ว</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;\">Which class?</div>",
-       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(107,118,214,.18);color:#6b76d6;font-weight:700;font-size:1.1em\">● Low class</span></div><div style=\"margin-top:10px\"><b>waaw wǎen</b> · แหวน</div><div>[anki:tts lang=th_TH]วอ แหวน[/anki:tts]</div><div style=\"opacity:.65;font-size:.85em;\">ring</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(107,118,214,.18);color:#6b76d6;font-weight:700;font-size:1.1em\">● Low class</span></div><div style=\"margin-top:10px\"><b>waaw wǎaen</b> · แหวน</div><div>[anki:tts lang=th_TH]วอ แหวน[/anki:tts]</div><div style=\"opacity:.65;font-size:.85em;\">ring</div>",
        "tags": [
         "skill",
         "skill::consonants",
@@ -3845,7 +3845,7 @@
       },
       {
        "front": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">กัว</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Short or long?</div>",
-       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Long</span></div><div style=\"margin-top:10px\">guua · Example: ตัว (dtuua), body, classifier for animals.</div><div>[anki:tts lang=th_TH]กัว[/anki:tts]</div><div>A long vowel makes the syllable live, so with no tone mark it keeps its class's own tone.</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Long</span></div><div style=\"margin-top:10px\">gua · Example: ตัว (dtua), body, classifier for animals.</div><div>[anki:tts lang=th_TH]กัว[/anki:tts]</div><div>A long vowel makes the syllable live, so with no tone mark it keeps its class's own tone.</div>",
        "tags": [
         "skill",
         "skill::vowels",
@@ -3855,7 +3855,7 @@
       },
       {
        "front": "<div style=\"display:inline-block;min-width:96px;padding:13px 26px;border-radius:26px;background:rgba(128,128,128,.16);font-size:64px;line-height:1.2\">เกีย</div><div class=\"skill-ask\" style=\"opacity:.65;font-size:.85em;font-size:1em;margin-top:8px;\">Short or long?</div>",
-       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Long</span></div><div style=\"margin-top:10px\">giia · Example: เรียน (riian), study.</div><div>[anki:tts lang=th_TH]เกีย[/anki:tts]</div><div>A long vowel makes the syllable live, so with no tone mark it keeps its class's own tone.</div>",
+       "back": "<div><span style=\"display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(128,128,128,.16);font-weight:700;font-size:1.1em\">Long</span></div><div style=\"margin-top:10px\">gia · Example: เรียน (rian), study.</div><div>[anki:tts lang=th_TH]เกีย[/anki:tts]</div><div>A long vowel makes the syllable live, so with no tone mark it keeps its class's own tone.</div>",
        "tags": [
         "skill",
         "skill::vowels",
@@ -3972,7 +3972,7 @@
       },
       {
        "front": "<div><b>Thai · Which word fits: อยาก / ต้อง / ต้องการ</b></div><div>Say a sentence aloud with each word, then check it against the rules on the back.</div>",
-       "back": "<div><b>อยาก</b> (yàak): Want to do something. A verb comes after it.</div><div><b>ต้อง</b> (dtâawng): Must, have to. A verb comes after it.</div><div><b>ต้องการ</b> (dtâawng-gaan): Want or need a thing. A noun usually comes after it. A little formal.</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "back": "<div><b>อยาก</b> (yàak): Want to do something. A verb comes after it.</div><div><b>ต้อง</b> (dtâwng): Must, have to. A verb comes after it.</div><div><b>ต้องการ</b> (dtâwng-gaan): Want or need a thing. A noun usually comes after it. A little formal.</div><div>Rate how it went. In Franki this card is a short drill.</div>",
        "tags": [
         "skill",
         "skill::drill::contrast-th-want",

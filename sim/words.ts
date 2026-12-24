@@ -596,6 +596,10 @@ export interface WordFacts {
   english?: (typeof ENGLISH)[keyof typeof ENGLISH];
   aspect?: 'perfective' | 'imperfective';
   transitive?: boolean;
+  /** A verb whose note's English for a sentence has "it" ("open it"): `eng::`. */
+  withIt?: boolean;
+  /** A noun's counting word, for a language that counts with one. */
+  classifier?: string;
   /** Its `cat::` tag, or none. */
   category?: string;
   /** The set of near twins it belongs to. */

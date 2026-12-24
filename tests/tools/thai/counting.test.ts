@@ -5,7 +5,7 @@ const find = (meaning: string) => th.nouns.findIndex((n) => n.meaning === meanin
 
 describe('counting things in Thai', () => {
   it('puts the noun first, then the number, then its classifier', () => {
-    expect(th.say(find('cat'), 3).everyday).toEqual({ text: 'แมวสามตัว', roman: 'maew sǎam dtua' });
+    expect(th.say(find('cat'), 3).everyday).toEqual({ text: 'แมวสามตัว', roman: 'maaeo sǎam dtua' });
     expect(th.say(find('student'), 5).everyday.text).toBe('นักเรียนห้าคน');
     expect(th.say(find('book'), 21).everyday.text).toBe('หนังสือยี่สิบเอ็ดเล่ม');
     expect(th.say(find('cat'), 3).also[0].text).toBe('สามตัว');

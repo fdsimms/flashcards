@@ -40,6 +40,9 @@ const SINGULAR = /(?:\b(?:is|does)\b|'s)(?: not)?(?: \w+)?(?: the)? \{\}|\{\} (?
 /** A sentence that makes no sense about a country or a city: it doesn't open or close, and nobody has lost it. */
 const NOT_A_NAME = /^What time does the \{\} |^I'm looking for |^The \{\} I like\b/;
 
+/** Whether the English puts "last" before a time the noun alone doesn't say: "Since last week.", but "Since Monday." The answer has to say it too (`FramePattern.last`). */
+export const addsLast = (template: string, kind: EnglishNoun | undefined): boolean => /^Since \{\}/.test(template) && kind === 'count';
+
 /** How many the answer's form of a noun says there are (`nounPhrase`). */
 export type NounNumber = 'one' | 'many' | 'either';
 
@@ -75,7 +78,7 @@ export function nounPhrase(template: string, noun: string, kind: EnglishNoun, pe
   if (/\bkind of $/i.test(before)) return kind === 'name' ? undefined : noun;
   // A time: "Last week.", "Since last week.", "Since Monday."
   if (/^Last $/.test(before)) return kind === 'count' || (kind === 'name' && !/^(?:yesterday|today|tomorrow|tonight|now)$/i.test(noun)) ? noun : undefined;
-  if (/^Since $/.test(before)) return kind === 'name' ? noun : kind === 'count' ? `last ${noun}` : undefined;
+  if (/^Since $/.test(before)) return kind === 'name' ? noun : addsLast(template, kind) ? `last ${noun}` : undefined;
   // Where someone is from: a country or a city, never "I'm from the bank."
   if (/\bI'm from $/.test(before)) return kind === 'name' ? noun : undefined;
   // Calling someone: "Thank you, doctor!"

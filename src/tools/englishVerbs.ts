@@ -82,7 +82,7 @@ export function thirdPerson(phrase: string): string {
 export const ENGLISH_FORMS = ['participle', 'past', 'gerund', 'comparative', 'superlative', 'plural'] as const;
 export type EnglishForm = (typeof ENGLISH_FORMS)[number];
 
-const GERUND_IRREGULAR: Readonly<Record<string, string>> = { be: 'being', die: 'dying', lie: 'lying', tie: 'tying', see: 'seeing', age: 'aging', begin: 'beginning', forget: 'forgetting', refer: 'referring', prefer: 'preferring', admit: 'admitting', permit: 'permitting' };
+const GERUND_IRREGULAR: Readonly<Record<string, string>> = { be: 'being', die: 'dying', lie: 'lying', tie: 'tying', see: 'seeing', age: 'aging', begin: 'beginning', forget: 'forgetting', refer: 'referring', prefer: 'preferring', admit: 'admitting', permit: 'permitting', quit: 'quitting' };
 
 function gerundOf(verb: string): string {
   const v = verb.toLowerCase();
@@ -100,7 +100,7 @@ export function presentParticiple(phrase: string): string {
   return first ? [gerundOf(first), ...rest].join(' ') : phrase;
 }
 
-const COMPARATIVE_IRREGULAR: Readonly<Record<string, [string, string]>> = { good: ['better', 'best'], bad: ['worse', 'worst'], far: ['farther', 'farthest'], little: ['less', 'least'], many: ['more', 'most'], much: ['more', 'most'] };
+const COMPARATIVE_IRREGULAR: Readonly<Record<string, [string, string]>> = { good: ['better', 'best'], bad: ['worse', 'worst'], far: ['farther', 'farthest'], little: ['less', 'least'], many: ['more', 'most'], much: ['more', 'most'], fun: ['more fun', 'most fun'], wrong: ['more wrong', 'most wrong'], right: ['more right', 'most right'] };
 
 /** A short word takes -er and -est; a long one takes "more" and "most". Two syllables take -er only when they end in -y, -le, -ow or -er. */
 function gradeOf(word: string): [string, string] {

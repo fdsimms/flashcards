@@ -14,12 +14,12 @@ export const THAI_COURSE: readonly CourseUnit[] = [
   {
     id: 'th-hello',
     title: 'Hello',
-    goal: "Greet someone politely, say who you are and where you're from, ask yes-or-no questions, and say when you don't understand.",
+    goal: "Greet someone politely, say who you are and where you're from, and say when you don't understand.",
     level: 'A1',
     scene: 'Meeting someone for the first time',
     tools: [{ tool: 'sounds' }, { tool: 'hearing', group: 'tones' }],
-    points: ['th.particles', 'th.to_be', 'th.yes_no'],
-    frames: ['my-name-is', 'im-from', 'are-you', 'thanks-for'],
+    points: ['th.to_be'],
+    frames: ['my-name-is', 'im-from'],
     words: [
       ['สวัสดี', 'hello; goodbye'], ['ขอบคุณ', 'thank you'], ['ขอโทษ', 'sorry; excuse me'],
       ['ไม่เข้าใจ', "I don't understand"], ['พูดอีกครั้งได้ไหม', 'can you say that again?'],
@@ -37,11 +37,11 @@ export const THAI_COURSE: readonly CourseUnit[] = [
   {
     id: 'th-family',
     title: 'Family',
-    goal: 'Say who is in your family, who you live with, and whose things are whose.',
+    goal: 'Say who is in your family and who you live with.',
     level: 'A1',
     scene: 'Showing a friend photos of your family',
     tools: [{ tool: 'script', mode: 'consonants' }, { tool: 'writing' }],
-    points: ['th.have', 'th.possessive', 'th.with'],
+    points: ['th.have', 'th.with'],
     frames: ['visit'],
     words: [
       ['ครอบครัว', 'family'], ['พ่อ', 'father; dad'], ['แม่', 'mother; mom'], ['พี่', 'older brother or sister'],
@@ -59,11 +59,11 @@ export const THAI_COURSE: readonly CourseUnit[] = [
   {
     id: 'th-street-food',
     title: 'Street food',
-    goal: "Order food at a stall, say what you want and don't want, and leave the choice to them.",
+    goal: "Order food at a stall: ask if it's spicy, say what you don't want, and leave the choice to them.",
     level: 'A1',
     scene: 'Ordering noodles at a street stall',
     tools: [{ tool: 'script', mode: 'vowels' }, { tool: 'hearing', group: 'vowels' }],
-    points: ['th.want', 'th.negation', 'th.either'],
+    points: ['th.yes_no', 'th.negation', 'th.either'],
     frames: ['can-i-have', 'without', 'add-too'],
     words: [
       ['ก๋วยเตี๋ยว', 'noodle soup'], ['ข้าว', 'rice'], ['ข้าวผัด', 'fried rice'], ['ไก่', 'chicken'], ['หมู', 'pork'],
@@ -77,18 +77,18 @@ export const THAI_COURSE: readonly CourseUnit[] = [
   {
     id: 'th-market',
     title: 'At the market',
-    goal: 'Buy things in the right quantities, ask prices and bargain a little.',
+    goal: 'Buy things in the right quantities, say what you want, ask prices, and bargain politely.',
     level: 'A1',
     scene: 'Buying fruit at a market',
     tools: [{ tool: 'numbers' }, { tool: 'money' }, { tool: 'counting' }],
-    points: ['th.classifiers'],
+    points: ['th.particles', 'th.want', 'th.classifiers'],
     frames: ['how-much', 'do-you-have'],
     words: [
       ['ตลาด', 'market'], ['ซื้อ', 'to buy'], ['ขาย', 'to sell'], ['ราคา', 'price'], ['บาท', 'baht'], ['แพง', 'expensive'],
       ['ถูก', 'cheap'], ['ลด', 'to lower (a price)'], ['กิโล', 'kilo'], ['ผลไม้', 'fruit'], ['มะม่วง', 'mango'],
       ['กล้วย', 'banana'], ['ส้ม', 'orange'], ['หนึ่ง', 'one'], ['สอง', 'two'], ['สาม', 'three'], ['สี่', 'four'],
       ['ห้า', 'five'], ['สิบ', 'ten'], ['ร้อย', 'hundred'], ['เท่าไหร่', 'how much'],
-      ['ใบ', 'counter for fruit, bags, cards'], ['ชิ้น', 'piece'], ['อัน', 'counter for small things'],
+      ['ใบ', 'counter for containers, bags, cards'], ['ชิ้น', 'piece'], ['อัน', 'counter for small things'],
       ['แก้ว', 'glass; counter for drinks'], ['พัน', 'thousand'], ['หมื่น', 'ten thousand'], ['แสน', 'hundred thousand'],
       ['ล้าน', 'million'], ['เยอะ', 'a lot'], ['น้อย', 'few; little'], ['เลือก', 'to choose'], ['เหลือ', 'to be left over'],
       ['ขวด', 'bottle'],
@@ -97,12 +97,12 @@ export const THAI_COURSE: readonly CourseUnit[] = [
   {
     id: 'th-home',
     title: 'At home',
-    goal: 'Say where things are in your home and what people are doing right now.',
+    goal: 'Say where things are in your home, whose they are, and what people are doing right now.',
     level: 'A1',
     scene: 'Showing a guest around your apartment',
     tools: [{ tool: 'script', mode: 'tone' }],
-    points: ['th.ongoing', 'th.location'],
-    frames: ['looking-for', 'help'],
+    points: ['th.possessive', 'th.ongoing', 'th.location'],
+    frames: ['looking-for', 'help', 'thanks-for'],
     words: [
       ['บ้าน', 'house; home'], ['ห้อง', 'room'], ['ห้องนอน', 'bedroom'], ['ห้องน้ำ', 'bathroom'], ['ห้องครัว', 'kitchen'],
       ['ประตู', 'door'], ['หน้าต่าง', 'window'], ['โต๊ะ', 'table'], ['เก้าอี้', 'chair'], ['เตียง', 'bed'],
@@ -121,7 +121,6 @@ export const THAI_COURSE: readonly CourseUnit[] = [
     scene: 'Making plans with a friend for the week',
     tools: [{ tool: 'time' }, { tool: 'dates' }],
     points: ['th.future', 'th.question_words'],
-    frames: ['last', 'opens'],
     words: [
       ['วัน', 'day'], ['วันนี้', 'today'], ['พรุ่งนี้', 'tomorrow'], ['เมื่อวาน', 'yesterday'], ['อาทิตย์', 'week'],
       ['วันจันทร์', 'Monday'], ['วันอังคาร', 'Tuesday'], ['วันพุธ', 'Wednesday'], ['วันพฤหัสบดี', 'Thursday'],
@@ -140,7 +139,7 @@ export const THAI_COURSE: readonly CourseUnit[] = [
     scene: 'Asking the way to the train station',
     tools: [{ tool: 'script', mode: 'read' }, { tool: 'hearing', group: 'consonants' }],
     points: ['th.go_come', 'th.tag_question'],
-    frames: ['where-is', 'get-to', 'go-to'],
+    frames: ['where-is', 'get-to', 'go-to', 'opens'],
     words: [
       ['ที่ไหน', 'where'], ['ตรงไป', 'go straight'], ['เลี้ยวซ้าย', 'turn left'], ['เลี้ยวขวา', 'turn right'],
       ['ซ้าย', 'left'], ['ขวา', 'right'], ['ใกล้', 'near'], ['ไกล', 'far'], ['ถนน', 'road; street'], ['ซอย', 'side street'],
@@ -160,7 +159,7 @@ export const THAI_COURSE: readonly CourseUnit[] = [
     scene: 'Taking a taxi to the airport',
     tools: [{ tool: 'numbers' }],
     points: ['th.already', 'th.about_to'],
-    frames: ['how-long', 'dont-forget'],
+    frames: ['how-long', 'dont-forget', 'last'],
     words: [
       ['รถ', 'car; vehicle'], ['รถแท็กซี่', 'taxi'], ['รถเมล์', 'bus'], ['รถไฟ', 'train'], ['รถไฟฟ้า', 'Skytrain'],
       ['มอเตอร์ไซค์', 'motorbike'], ['เครื่องบิน', 'airplane'], ['สนามบิน', 'airport'], ['ตั๋ว', 'ticket'],
@@ -178,7 +177,7 @@ export const THAI_COURSE: readonly CourseUnit[] = [
     scene: 'Talking about your job at a party',
     tools: [{ tool: 'writing' }],
     points: ['th.know_how', 'th.since'],
-    frames: ['can', 'work-at', 'interested-in'],
+    frames: ['can', 'work-at'],
     words: [
       ['งาน', 'work; job'], ['ทำงาน', 'to work'], ['บริษัท', 'company'], ['ออฟฟิศ', 'office'], ['เจ้านาย', 'boss'],
       ['เพื่อนร่วมงาน', 'coworker'], ['ครู', 'teacher'], ['หมอ', 'doctor'], ['พยาบาล', 'nurse'],
@@ -196,7 +195,7 @@ export const THAI_COURSE: readonly CourseUnit[] = [
     scene: 'Planning the weekend with a friend',
     tools: [{ tool: 'mixups' }],
     points: ['th.together', 'th.not_very'],
-    frames: ['like', 'want-to'],
+    frames: ['like', 'want-to', 'interested-in'],
     words: [
       ['ว่ายน้ำ', 'to swim'], ['วิ่ง', 'to run'], ['เล่น', 'to play'], ['ฟุตบอล', 'soccer'], ['เพลง', 'song; music'],
       ['ร้องเพลง', 'to sing'], ['ฟัง', 'to listen'], ['หนัง', 'movie'], ['อ่าน', 'to read'], ['หนังสือ', 'book'],
@@ -232,7 +231,7 @@ export const THAI_COURSE: readonly CourseUnit[] = [
     scene: 'Talking about the rain before a trip',
     tools: [{ tool: 'dates' }],
     points: ['th.so', 'th.not_yet'],
-    frames: ['starting-to', 'not-anymore'],
+    frames: ['not-anymore'],
     words: [
       ['อากาศ', 'weather; air'], ['ร้อน', 'hot'], ['หนาว', 'cold'], ['เย็น', 'cool'], ['ฝน', 'rain'], ['ฝนตก', 'to rain'],
       ['แดด', 'sunshine'], ['ฟ้า', 'sky'], ['เมฆ', 'cloud'], ['ลม', 'wind'], ['ร่ม', 'umbrella'],
@@ -306,7 +305,7 @@ export const THAI_COURSE: readonly CourseUnit[] = [
     scene: 'Telling a pharmacist what hurts',
     tools: [{ tool: 'sentences' }],
     points: ['th.duration', 'th.manage'],
-    frames: ['should', 'feel', 'a-little'],
+    frames: ['should'],
     words: [
       ['ป่วย', 'sick'], ['เจ็บ', 'to hurt; sore'], ['ปวด', 'to ache'], ['ปวดหัว', 'headache'], ['ปวดท้อง', 'stomachache'],
       ['ไข้', 'fever'], ['ไอ', 'to cough'], ['เป็นหวัด', 'to have a cold'], ['ยา', 'medicine'], ['ร้านขายยา', 'pharmacy'],
@@ -342,7 +341,7 @@ export const THAI_COURSE: readonly CourseUnit[] = [
     scene: 'Talking with a friend after a hard week',
     tools: [{ tool: 'journal' }],
     points: ['th.make_feel'],
-    frames: ['miss', 'worried', 'sick-of'],
+    frames: ['feel', 'are-you', 'starting-to', 'miss', 'worried', 'sick-of'],
     words: [
       ['รู้สึก', 'to feel'], ['ดีใจ', 'glad'], ['เสียใจ', 'sad; sorry'], ['มีความสุข', 'happy'], ['เครียด', 'stressed'],
       ['กังวล', 'worried; anxious'], ['โกรธ', 'angry'], ['กลัว', 'to be afraid'], ['เหงา', 'lonely'],
@@ -360,7 +359,7 @@ export const THAI_COURSE: readonly CourseUnit[] = [
     scene: 'Describing a friend you want someone to meet',
     tools: [{ tool: 'mixups' }],
     points: ['th.comparison', 'th.superlative'],
-    frames: ['you-look', 'very'],
+    frames: ['you-look', 'very', 'a-little'],
     words: [
       ['สูง', 'tall; high'], ['เตี้ย', 'short (people)'], ['อ้วน', 'fat'], ['ผอม', 'thin'], ['หล่อ', 'handsome'],
       ['น่ารัก', 'cute'], ['แก่', 'old (people)'], ['หนุ่ม', 'young (a man)'], ['ใจดี', 'kind'], ['ตลก', 'funny'],

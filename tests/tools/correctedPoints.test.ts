@@ -34,8 +34,8 @@ describe('which lesson comes next', () => {
   const th = (point: string, over: Partial<Parameters<typeof releasable>[0][number]> = {}) => ({ id: point, stepId: `grammar-${point}`, language: 'th' as const, suspended: true, settled: false, ...over });
 
   it('starts a corrected point ahead of the ones before it, beside the one already waiting', () => {
-    const [first, second, late] = [th('th.particles'), th('th.to_be'), th('th.if', { corrected: 0 })];
-    expect(releasable([first, second, late])).toEqual(['th.particles', 'th.if']);
+    const [first, second, late] = [th('th.to_be'), th('th.have'), th('th.if', { corrected: 0 })];
+    expect(releasable([first, second, late])).toEqual(['th.to_be', 'th.if']);
     expect(releasable([{ ...first, suspended: false, fresh: true }, second, late])).toEqual(['th.if']);
   });
 

@@ -5,7 +5,11 @@ import { FRAME_PATTERNS } from '../src/tools/frames';
 import type { Language } from '../src/reader/api';
 import { LANGUAGES } from '../src/reader/languages';
 import { hash, seeded, type WordTraits } from './learner';
+import { THAI_WORD_FACTS } from './thaiWords';
 import { WORD_FACTS, type WordFacts } from './words';
+
+/** The languages whose course words have their facts written down: a course can only be checked (course.ts) for one of these. */
+const FACTS: Partial<Record<Language, ReadonlyMap<string, WordFacts>>> = { pl: WORD_FACTS, th: THAI_WORD_FACTS };
 
 /**
  * Every word the learner can add, as a note Franki would write: an Omnilanguage note with its tags and its forms filled
@@ -39,6 +43,7 @@ function word(language: Language, labels: ReturnType<typeof formLabels>, entry: 
     ...(facts.english ? [`en::${facts.english}`] : []),
     ...(facts.aspect ? [facts.aspect] : []),
     ...(facts.transitive ? ['trans'] : []),
+    ...(facts.withIt ? ['eng::do_it'] : []),
   ];
   const lines = facts.kind === 'other' ? [] : labels[facts.kind];
   // Word to meaning always; meaning to word for one the learner would say; listening for the everyday two in five (Words to add's own choice, `say` and `hear`).
@@ -47,7 +52,7 @@ function word(language: Language, labels: ReturnType<typeof formLabels>, entry: 
     id: entry, entry, cognate: facts.cognate, set: facts.set, tags,
     fields: {
       Entry: entry, Meaning: meaning, PartOfSpeech: POS[facts.kind], Gender: facts.gender ?? '', Language: LANGUAGES[language].name.toLowerCase(),
-      Forms: lines.map((l, i) => `${l}: ${entry}~${i}`).join('\n'), GenerateReverse: 'y', ...(hears ? { GenerateAudioCard: 'y' } : {}),
+      Forms: lines.map((l, i) => `${l}: ${entry}~${i}`).join('\n'), ...(facts.classifier ? { Classifier: facts.classifier } : {}), GenerateReverse: 'y', ...(hears ? { GenerateAudioCard: 'y' } : {}),
     },
   };
 }
@@ -67,10 +72,10 @@ export function wordList(language: Language, common: readonly string[], limit = 
   const out = new Map<string, SimWord>();
   const course = new Map((COURSES[language] ?? []).flatMap((u) => u.words.map(([w, m]) => [w, m] as const)));
   common.slice(0, limit).forEach((entry, rank) => {
-    const known = language === 'pl' ? WORD_FACTS.get(entry) : undefined;
+    const known = FACTS[language]?.get(entry);
     out.set(entry, word(language, labels, entry, course.get(entry) ?? `meaning of ${entry}`, known ?? sampled(entry, rank)));
   });
-  for (const [entry, meaning] of course) if (!out.has(entry)) out.set(entry, word(language, labels, entry, meaning, WORD_FACTS.get(entry) ?? sampled(entry, 1000)));
+  for (const [entry, meaning] of course) if (!out.has(entry)) out.set(entry, word(language, labels, entry, meaning, FACTS[language]?.get(entry) ?? sampled(entry, 1000)));
   return out;
 }
 
