@@ -4,6 +4,7 @@ import { FORM_LABELS } from '../../src/tools/frames';
 import {
   TENSE_LADDERS, TENSE_QUESTIONS, checkTense, formGroups, isReflexive, tenseGiven, tenseQuestions, tenseRating, tenseRecord, tenseStepId, verbQuestions,
   type TenseVerb,
+  tenseVerbs,
 } from '../../src/tools/tenseCards';
 import type { Language } from '../../src/reader/api';
 
@@ -149,5 +150,14 @@ describe('answering', () => {
   it('keeps an almost as a right answer in the practice history', () => {
     const at = new Date(2026, 10, 11, 12);
     expect(tenseRecord(q, 'almost', 'túve', at)).toEqual({ noteId: 'tener', key: 'preterite · yo', correct: true, practicedAt: at.toISOString(), given: 'túve' });
+  });
+});
+
+describe('tenseVerbs', () => {
+  it("leaves out a verb whose only settled card is suspended", () => {
+    const note = { id: 'v', deck: 'Español', model: 'Omnilanguage', tags: [], fields: { Entry: 'hablar', Language: 'spanish', Forms: 'present · yo: hablo' } };
+    const card = { noteId: 'v', sched: { state: 2 as const, scheduledDays: 30 } };
+    expect(tenseVerbs([note], [card], 'Español')).toHaveLength(1);
+    expect(tenseVerbs([note], [{ ...card, suspended: true }], 'Español')).toHaveLength(0);
   });
 });
