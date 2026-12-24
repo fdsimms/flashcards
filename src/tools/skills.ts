@@ -569,7 +569,7 @@ export function questionText(q: DrillQuestion, language?: Language): string {
     // The English to say in the language: the answer is the language's own sentence (`drillAnswer`).
     case 'frame': return (language && frameView(language, q)?.english) ?? '';
     // Who says which verb ("yo + tener"); a case or a form that has no person is named in full.
-    case 'tense': return q.prompt ?? tenseLine(language, q) ?? `${q.entry} · ${q.tense} · ${personLabel(language, q.person)}`;
+    case 'tense': return q.prompt ?? tenseLine(language, q) ?? `${q.entry}, ${q.tense} ${personLabel(language, q.person)}`;
   }
 }
 
@@ -581,7 +581,7 @@ export function questionNote(q: DrillQuestion, language?: Language): string | un
   if (q.kind === 'tense') return q.sentence ? undefined : q.meaning;
   if (q.kind !== 'count') return undefined;
   const noun = language && COUNTING[language]?.nouns[q.question.noun];
-  return noun ? [noun.cue.roman, nounGloss(noun)].filter(Boolean).join(' · ') : undefined;
+  return noun ? [noun.cue.roman, nounGloss(noun)].filter(Boolean).join('\n') : undefined;
 }
 
 /** A question's answer in `language`: the usual way to say it, the other ways heard, and a formal or written form where there is one. */
@@ -943,8 +943,8 @@ export const drillBack = (rules: string): string => `${rules}<div>Rate how it we
 /** A drill card's tags: what it is, which step, and which language. */
 export const drillTags = (stepId: string, language: string): string[] => [SKILL_TAG, `${SKILL_DRILL_TAG}${stepId}`, `${SKILL_TAG}::lang::${language}`];
 
-/** The small tag over a native skill card's question: `Skill · ` and its group, as a drill card's chip reads. */
-const groupChip = (title: string): RenderedSide['blocks'][number] => ({ role: 'chips', text: `Skill · ${title}`, chips: [`Skill · ${title}`] });
+/** The small tag over a native skill card's question: its group, as a drill card's chip reads. */
+const groupChip = (title: string): RenderedSide['blocks'][number] => ({ role: 'chips', text: title, chips: [title] });
 /** What a native skill card asks, set under the question and left off the answer (`askOnly`, as the page's `skill-ask` class is). */
 const ask = (text: string): RenderedSide['blocks'][number] => ({ role: 'sense', text, askOnly: true });
 
@@ -987,7 +987,7 @@ export function skillDrafts(language: Language, languageName: string, groups: Sk
           },
           face: {
             front: [groupChip(`Consonant classes`), { text: c.letter, emphasis: true }, ask('Which class?')],
-            back: [{ role: 'answerPill', text: `● ${CLASS_NAMES[c.cls]} class`, color: CLASS_COLORS[c.cls] }, { role: 'transliteration', text: `${c.name} · ${c.word}`, tones: true }, { text: c.meaning }], backSpeak: c.say,
+            back: [{ role: 'answerPill', text: `● ${CLASS_NAMES[c.cls]} class`, color: CLASS_COLORS[c.cls] }, { role: 'transliteration', text: c.name, tones: true }, { text: c.word }, { text: c.meaning }], backSpeak: c.say,
           },
           tags: [SKILL_TAG, `${SKILL_TAG}::consonants`, lang],
           suspended: false,
@@ -1006,7 +1006,7 @@ export function skillDrafts(language: Language, languageName: string, groups: Sk
           },
           face: {
             front: [groupChip('Vowel length'), { text: v.shown, emphasis: true }, ask('Short or long?')],
-            back: [{ role: 'answerPill', text: v.long ? 'Long' : 'Short' }, { role: 'transliteration', text: `${vowelSyllable(v)} · ${sound}`, tones: true }, ...(why.length ? [{ text: why.join(' ') }] : [])], backSpeak: v.shown,
+            back: [{ role: 'answerPill', text: v.long ? 'Long' : 'Short' }, { role: 'transliteration', text: vowelSyllable(v), tones: true }, { text: sound }, ...(why.length ? [{ text: why.join(' ') }] : [])], backSpeak: v.shown,
           },
           tags: [SKILL_TAG, `${SKILL_TAG}::vowels`, lang],
           suspended: false,
@@ -1439,7 +1439,7 @@ export function skillSections(cards: readonly SkillCardInfo[]): SkillSection[] {
     if (!of.length) continue;
     const settled = of.filter((c) => c.settled).length;
     const fresh = of.filter((c) => !c.started).length;
-    const row: SkillRow = { title: set.title, detail: `${settled} of ${of.length} learned${fresh ? ` · ${fresh} not started` : ''}`, meter: Math.round((settled / of.length) * 100), locked: false };
+    const row: SkillRow = { title: set.title, detail: `${settled} of ${of.length} learned${fresh ? `\n${fresh} not started` : ''}`, meter: Math.round((settled / of.length) * 100), locked: false };
     const into = sections.find((x) => x.title === set.section);
     if (into) into.rows.push(row); else sections.push({ title: set.section, rows: [row] });
   }

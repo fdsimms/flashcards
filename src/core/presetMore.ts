@@ -136,7 +136,7 @@ export function groupSummary(group: PresetGroup, { options: o, more: m, own }: P
       own.reviewToday !== undefined && `${count(own.reviewToday)} reviews today`,
       own.desiredRetention !== undefined && `${own.desiredRetention.toFixed(2)} retention`,
     ], 'None');
-    case 'steps': return `${formatSteps(o.learnSteps) || 'No steps'} · ${formatSteps(o.relearnSteps) || 'no relearning steps'}`;
+    case 'steps': return `${o.learnSteps.length ? `Learning steps: ${formatSteps(o.learnSteps)}` : 'No learning steps'}\n${o.relearnSteps.length ? `Relearning steps: ${formatSteps(o.relearnSteps)}` : 'No relearning steps'}`;
     case 'scheduling': return `${o.desiredRetention.toFixed(2)} retention, up to ${count(o.maxInterval)} days`;
     case 'burying': return joined([m.buryNew && 'New siblings', m.buryReviews && 'Review siblings', m.buryInterdayLearning && 'Interday learning'], 'None');
     case 'leeches': return `${m.leechThreshold} lapses, ${m.leechAction === 1 ? 'tag only' : 'suspend'}`;

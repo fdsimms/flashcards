@@ -9,7 +9,7 @@ import { radius, space, type, useTheme } from './theme';
  */
 export function AutoAdvanceChip({ secsLeft, reminder, onStop }: { secsLeft: number | undefined; reminder: string | undefined; onStop: () => void }) {
   const c = useTheme();
-  const text = reminder ?? (secsLeft !== undefined ? `Auto advance · ${secsLeft}s` : 'Auto advance');
+  const text = reminder ?? (secsLeft !== undefined ? `Auto advance in ${secsLeft}s` : 'Auto advance');
   return (
     <View
       accessibilityLiveRegion="polite"

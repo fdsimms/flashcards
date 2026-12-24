@@ -32,7 +32,7 @@ const GENDER_NAMES = { m: 'masculine', f: 'feminine', n: 'neuter' } as const;
 
 /** What goes under a noun on a counting card: its meaning in English, and its gender where the language has one to show. */
 export function nounGloss(noun: CountNoun): string {
-  return [noun.meaning, noun.gender && GENDER_NAMES[noun.gender]].filter(Boolean).join(' · ');
+  return [noun.meaning, noun.gender && GENDER_NAMES[noun.gender]].filter(Boolean).join('\n');
 }
 
 /** A number with a noun, said in one language. */

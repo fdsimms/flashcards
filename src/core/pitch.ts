@@ -194,12 +194,12 @@ export function pitchPath(line: PitchLine, width: number, height: number, range:
 
 /**
  * A Thai word's tones as the chart's caption, read from its romanization's tone marks (toneColors.ts):
- * "khâao · falling tone", "phûu-yǐng · falling, rising". Null for no romanization.
+ * "khâao: falling tone", "phûu-yǐng: falling, rising". Null for no romanization.
  */
 export function toneCaption(roman: string): string | null {
   const text = roman.replace(/\s+/g, ' ').trim();
   if (!text) return null;
   const tones = toneSpans(text).filter((s) => /\p{L}/u.test(s.text)).map((s) => s.tone ?? 'mid');
   if (!tones.length) return null;
-  return `${text} · ${tones.length === 1 ? `${tones[0]} tone` : tones.join(', ')}`;
+  return `${text}: ${tones.length === 1 ? `${tones[0]} tone` : tones.join(', ')}`;
 }
