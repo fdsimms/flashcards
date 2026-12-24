@@ -2243,6 +2243,27 @@ Added on 26 October 2026 at the owner's request: grammar to practice or avoid, f
   word (แกง ที่ แม่ ชอบ) is closed up (`close_up_title`), keeping a space between two clauses or beside a
   number. A gloss whose word the model marked as in the line (`*klebt*`) is kept under the plain
   word; under the marked one, tapping the word never found it.
+- **An editor reads every text** (`editor.py`, 24 December 2026, the owner, shown what it fixed). A draft
+  that passes every check can still say what no native speaker would: the word is known, the line isn't
+  natural. So once a draft has passed (or is the closest attempt kept), one call to a stronger model
+  (`EDIT_MODEL`) reads it as a native editor and returns only what it changed, in the lines, choices,
+  recap line and title, with a gloss for each word it brought in. Told only to fix the writer's own next
+  draft, the model kept its mistakes; told to read another's, it finds them.
+  - **The evidence:** four texts (two real Thai episodes, a new Thai draft and a new Spanish one), proofread
+    blind before and after by another model. Mistakes that would teach something wrong: 11, then 0. Small ones: 29,
+    then 5. The new drafts, written after the fix above, had 1 serious and 9 small, then 0 and 1.
+  - **Code still decides** (`apply`). The changes go into the draft and the writer's checks run over it again
+    (`assess`), so an edit can't take a man's line to ค่ะ, change how many quotations a line has, bring in
+    grammar set to be kept out, or lose the last use of a practice word or a practiced grammar point. When
+    the edited text breaks one, the changes are tried one at a time and only the ones that would break it are left out.
+  - **The right word may cost a little coverage:** up to 2 points under the text's floor (`SLACK`), never
+    under 85%, nor under 95% for the text heard with its words hidden (`EAR_LEAST`). A text already
+    under its floor isn't taken further under. In tests it moved by a point or less either way.
+  - **It eases what the quotas force** (#1330) without changing them: the writer still has to use a practiced
+    grammar point twice, and the editor may leave one of them.
+  - **A pass that fails** (no answer, a refusal, unreadable) is logged and the text is shown as written.
+  - **Its cost is kept apart**, as `editing` in `/api/costs`' `other_calls`, not in the text's own, so what
+    it adds can be seen. In tests it was about 13 to 28 cents a text, most of it thinking, more for a stiffer text.
 - **Names.** The model wraps a person's, pet's or place's name in tildes (`~Kasia~|mieszka`). A
   name is left out of the coverage count, for and against, so it never sends a draft back for an
   unknown word. The server limits it so the mark can't be used to get past the floor: at most

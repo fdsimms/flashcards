@@ -526,6 +526,7 @@ from franki_reader import (
     cram_themes,
     cram_words,
     drills,
+    editor,
     fix_card,
     forms,
     grammar_lessons,
@@ -850,6 +851,7 @@ def production_app() -> FastAPI:
     write_questions: comprehension.WriteQuestions | None = None
     check_questions: comprehension.CheckQuestions | None = None
     write_plan: season_plan.WritePlan | None = None
+    edit_text: editor.EditText | None = None
     write_forms: forms.WriteForms | None = None
     write_lesson: WritePlan | None = None
     write_given_lesson: WriteGiven | None = None
@@ -897,6 +899,7 @@ def production_app() -> FastAPI:
         write_questions = comprehension.claude_questions(client)
         check_questions = comprehension.claude_check(client)
         write_plan = season_plan.claude_plan(client)
+        edit_text = editor.claude_edit(client)
         write_forms = forms.claude_forms(client)
         write_lesson = lesson_writer.claude_plan(client)
         write_given_lesson = lesson_writer.claude_given_plan(client)
@@ -970,6 +973,7 @@ def production_app() -> FastAPI:
         write_questions=write_questions,
         check_questions=check_questions,
         write_plan=write_plan,
+        edit_text=edit_text,
         write_forms=write_forms,
         write_ipa=write_ipa,
         read_wanikani=wanikani_reader(wanikani_token) if wanikani_token else None,
