@@ -64,21 +64,21 @@ describe('labels', () => {
   });
 
   it("rounds WaniKani's just-under intervals to the span they mean", () => {
-    expect(intervalText(14400)).toBe('4h');
-    expect(intervalText(82800)).toBe('1d');
-    expect(intervalText(169200)).toBe('2d');
-    expect(intervalText(601200)).toBe('1w');
-    expect(intervalText(1206000)).toBe('2w');
-    expect(intervalText(2588400)).toBe('1mo');
-    expect(intervalText(10364400)).toBe('4mo');
+    expect(intervalText(14400)).toBe('4 hours');
+    expect(intervalText(82800)).toBe('1 day');
+    expect(intervalText(169200)).toBe('2 days');
+    expect(intervalText(601200)).toBe('1 week');
+    expect(intervalText(1206000)).toBe('2 weeks');
+    expect(intervalText(2588400)).toBe('1 month');
+    expect(intervalText(10364400)).toBe('4 months');
     expect(intervalText(null)).toBe('');
   });
 
   it('says where a button sends the item and when it comes back', () => {
-    expect(outcomeText(5)).toBe('Guru · 1w');
-    expect(outcomeText(3)).toBe('Apprentice · 1d');
+    expect(outcomeText(5)).toBe('Guru for 1 week');
+    expect(outcomeText(3)).toBe('Apprentice for 1 day');
     expect(outcomeText(9)).toBe('Burned');
-    expect(outcomeText(2, DEFAULT_SRS.get(2))).toBe('Apprentice · 4h');
+    expect(outcomeText(2, DEFAULT_SRS.get(2))).toBe('Apprentice for 4 hours');
   });
 });
 

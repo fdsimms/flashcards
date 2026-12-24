@@ -2,9 +2,10 @@ import React, { useState } from 'react';
 import { Image, ScrollView, useWindowDimensions, View } from 'react-native';
 import { WebView } from 'react-native-webview';
 import { JAPANESE_FONT } from '../core/script';
-import { chooseTier, fitShape, TIER_LAYOUT, WELL_PAD_X, WELL_PAD_Y, type FitTier, type TierLayout } from '../wanikani/cardFit';
+import { chooseTier, DIVIDER_GAP, fitShape, FRONT_PAD_X, frontGap, frontSize, JA_LINE, questionImageSize, questionSize, synonymsLine, TIER_LAYOUT, WELL_PAD_X, WELL_PAD_Y, wordReadingSize, type FitTier, type TierLayout } from '../wanikani/cardFit';
 import { lowerGloss, mnemonicParts, mnemonicSections, otherMeaningsLine, primaryMeaning, READING_TYPE_NAMES, readingGroups, shownSentences, SUBJECT_TYPE_NAMES, type Part, type Subject, type SubjectType } from '../wanikani/subjects';
 import { Icon, Tappable, Text, TextButton } from './kit';
+import { CardsUnder, CardSurface } from './SwipeCard';
 import { hairline, MIN_TAP, radius, smooth, space, type, useTheme, type Colors } from './theme';
 import { READABLE_WIDTH } from '../core/wide';
 
@@ -22,14 +23,14 @@ export function subjectColor(c: Colors, t: SubjectType): string {
  * draws it in black (an assumption from how its radicals look on wanikani.com; the files weren't checked).
  * A picture that fails to load is replaced by the subject's other format, when it has one.
  */
-function RadicalImage({ image, size }: { image: NonNullable<Subject['image']>; size: number }) {
+export function RadicalImage({ image, size, quiet = false }: { image: NonNullable<Subject['image']>; size: number; /** Draws nothing when the picture won't load, where there's no room to say so. */ quiet?: boolean }) {
   const c = useTheme();
   // Which step of the picture's formats has failed, for this picture: a new card's picture starts over.
   const [tried, setTried] = useState({ url: image.url, failures: 0 });
   const failures = tried.url === image.url ? tried.failures : 0;
   const failed = () => setTried({ url: image.url, failures: failures + 1 });
   const shown = failures === 0 ? image : failures === 1 ? image.fallback : undefined;
-  if (!shown) return <Text style={{ ...type.body, color: c.onWkSoft, textAlign: 'center' }}>Couldn't load this radical's picture.</Text>;
+  if (!shown) return quiet ? null : <Text style={{ ...type.body, color: c.onWkSoft, textAlign: 'center' }}>Couldn't load this radical's picture.</Text>;
   // Labelled by what it is, not its meaning, which would give the answer away.
   if (!shown.svg) return <Image onError={failed} source={{ uri: shown.url }} style={{ width: size, height: size, tintColor: c.onWk }} accessibilityIgnoresInvertColors accessible accessibilityRole="image" accessibilityLabel="Radical picture" />;
   const html = `<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body{margin:0;height:100%;background:transparent}img{width:100%;height:100%;object-fit:contain;filter:invert(1)}</style><img src="${shown.url.replace(/"/g, '&quot;')}">`;
@@ -40,36 +41,43 @@ function RadicalImage({ image, size }: { image: NonNullable<Subject['image']>; s
   );
 }
 
-/** What a card asks by: the characters, large, or a radical's picture. */
-export function SubjectFront({ subject, label, tier }: { subject: Subject; label: string; tier: FitTier }) {
+/** The two labels at the card's top corners: the kind of item, and its level (or that it's a lesson's quiz). */
+export type CornerLabels = readonly [string, string];
+
+function Corners({ labels, layout: t }: { labels: CornerLabels; layout: TierLayout }) {
   const c = useTheme();
-  const t = TIER_LAYOUT[tier];
-  const size = (subject.characters?.length ?? 1) > 3 ? t.frontLong : t.frontShort;
-  const characters = subject.characters ? (
-    <Text accessibilityLanguage="ja-JP" style={{ ...JA, fontSize: size, lineHeight: size * 1.25, fontWeight: '500', color: c.onWk, textAlign: 'center', flexShrink: 0 }}>{subject.characters}</Text>
-  ) : subject.image ? (
-    <RadicalImage image={subject.image} size={t.frontImage} />
-  ) : (
-    <Text style={{ ...type.body, color: c.onWkSoft }}>No picture for this radical.</Text>
-  );
   return (
-    <View style={{ alignItems: 'center', gap: t.frontGap }}>
-      <Text style={{ ...type.overline, color: c.onWkSoft }}>{label}</Text>
-      {characters}
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', columnGap: space.m, paddingTop: t.padTop, paddingHorizontal: space.l + space.xs }}>
+      {labels.map((label) => <Text key={label} style={{ ...type.subhead, fontWeight: '600', color: c.onWkSoft }}>{label}</Text>)}
     </View>
   );
 }
+
+/** What a card asks by: the characters, as large as fits on one line, or a radical's picture. `height` is the card's, for a question; null with an answer under it. */
+function SubjectFront({ subject, tier, width, height }: { subject: Subject; tier: FitTier; width: number; height: number | null }) {
+  const c = useTheme();
+  const { fontScale } = useWindowDimensions();
+  if (subject.characters) {
+    const size = height === null ? frontSize(subject.characters, tier, true, width, fontScale) : questionSize(subject.characters, tier, width, height, fontScale);
+    return <Text accessibilityLanguage="ja-JP" style={{ ...JA, fontSize: size, lineHeight: size * JA_LINE, fontWeight: '500', color: c.onWk, textAlign: 'center' }}>{subject.characters}</Text>;
+  }
+  if (subject.image) return <View style={{ alignItems: 'center' }}><RadicalImage image={subject.image} size={height === null ? TIER_LAYOUT[tier].frontImage : questionImageSize(tier, height, fontScale)} /></View>;
+  return <Text style={{ ...type.body, color: c.onWkSoft, textAlign: 'center' }}>No picture for this radical.</Text>;
+}
+
+/** How tall the band across a question card's foot is, for what floats over the card and has to clear it. */
+export const BAND_HEIGHT = 46;
 
 /**
  * What a question asks, as a band across the card's foot: light for the meaning, dark for the
  * reading (WaniKani's own cue), split in two when one question asks both.
  */
 // zIndex keeps the band above the card's answer flash, which fills the whole card.
-export function QuestionBand({ kind }: { kind: 'meaning' | 'reading' | 'both' }) {
+function QuestionBand({ kind }: { kind: 'meaning' | 'reading' | 'both' }) {
   const c = useTheme();
   const half = (k: 'meaning' | 'reading') => (
-    <View key={k} style={{ flex: 1, minHeight: MIN_TAP, paddingHorizontal: space.m, paddingVertical: space.s, alignItems: 'center', justifyContent: 'center', backgroundColor: k === 'meaning' ? c.wkMeaningBand : c.wkReadingBand }}>
-      <Text style={{ ...type.subhead, fontWeight: '600', color: k === 'meaning' ? c.onWkMeaningBand : c.onWkReadingBand }}>{k === 'meaning' ? 'Meaning' : 'Reading'}</Text>
+    <View key={k} style={{ flex: 1, minHeight: BAND_HEIGHT, paddingHorizontal: space.m, paddingVertical: space.s, alignItems: 'center', justifyContent: 'center', backgroundColor: k === 'meaning' ? c.wkMeaningBand : c.wkReadingBand }}>
+      <Text style={{ ...type.headline, fontWeight: '700', color: k === 'meaning' ? c.onWkMeaningBand : c.onWkReadingBand }}>{k === 'meaning' ? 'Meaning' : 'Reading'}</Text>
     </View>
   );
   return (
@@ -81,7 +89,7 @@ export function QuestionBand({ kind }: { kind: 'meaning' | 'reading' | 'both' })
 
 function FieldLabel({ children }: { children: string }) {
   const c = useTheme();
-  return <Text style={{ ...type.overline, color: c.onWkSoft, textAlign: 'center' }}>{children}</Text>;
+  return <Text style={{ ...type.footnote, fontWeight: '600', color: c.onWkSoft, textAlign: 'center' }}>{children}</Text>;
 }
 
 /**
@@ -106,15 +114,15 @@ function MadeOf({ parts, layout: t }: { parts: Part[]; layout: TierLayout }) {
                 alignItems: 'center', justifyContent: 'center', borderRadius: radius.m, ...smooth, backgroundColor: subjectColor(c, p.type), borderWidth: 2, borderColor: c.wkLine,
                 ...(t.inlineParts
                   ? { flexDirection: 'row', gap: 6, paddingHorizontal: 10, paddingVertical: space.xs }
-                  : { gap: 2, minWidth: 64, minHeight: MIN_TAP, paddingHorizontal: space.m, paddingVertical: space.s }),
+                  : { minWidth: 72, minHeight: MIN_TAP, paddingHorizontal: space.m, paddingVertical: 6 }),
               }}
             >
               {p.characters ? (
-                <Text accessibilityLanguage="ja-JP" style={{ ...JA, ...type.title, fontSize: t.partChar, fontWeight: '500', color: c.onWk }}>{p.characters}</Text>
+                <Text accessibilityLanguage="ja-JP" style={{ ...JA, fontSize: t.partChar, lineHeight: t.partChar * JA_LINE, fontWeight: '500', color: c.onWk }}>{p.characters}</Text>
               ) : p.image ? (
                 <RadicalImage image={p.image} size={t.inlineParts ? 22 : 26} />
               ) : null}
-              <Text style={hasFace ? { ...type.caption, color: c.onWkSoft } : { ...type.callout, fontWeight: '600', color: c.onWk }}>{p.meaning}</Text>
+              <Text style={hasFace ? { ...type.footnote, color: c.onWkSoft } : { ...type.callout, fontWeight: '600', color: c.onWk }}>{p.meaning}</Text>
             </View>
           );
         })}
@@ -163,61 +171,96 @@ export function hasMnemonicPanel(subject: Subject, showMeaning: boolean, showRea
   return mnemonicSections(subject, showMeaning, showReading).length > 0 || shownSentences(subject, showMeaning, showReading).length > 0;
 }
 
-function ToolButton({ icon, label, onPress }: { icon: React.ComponentProps<typeof Icon>['name']; label: string; onPress: () => void }) {
+/**
+ * A button drawn over the card: the subject's color under a darker well, so what scrolls behind it (a
+ * lesson's mnemonics) doesn't show through. `size` is the circle; the tap target is never under 44.
+ */
+function ToolButton({ icon, label, size, fill, onPress }: { icon: React.ComponentProps<typeof Icon>['name']; label: string; size: number; fill: string; onPress: () => void }) {
   const c = useTheme();
+  const target = Math.max(MIN_TAP, size);
   return (
     <Tappable
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={label}
       scaleTo={0.9}
-      style={{ width: MIN_TAP, height: MIN_TAP, alignItems: 'center', justifyContent: 'center' }}
+      style={{ width: target, height: target, alignItems: 'center', justifyContent: 'center' }}
     >
-      <View style={{ width: 30, height: 30, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: c.wkWell }}>
-        <Icon name={icon} size={15} color={c.onWkSoft} />
+      <View style={{ borderRadius: radius.pill, backgroundColor: fill }}>
+        <View style={{ width: size, height: size, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: c.wkWell }}>
+          <Icon name={icon} size={size === PLAY ? 24 : 17} color={c.onWk} />
+        </View>
       </View>
     </Tappable>
   );
 }
 
-/** What a typed answer judged wrong can still become, as buttons under the card's other tools. `onSave` is only for a meaning, `onAskLater` only while the item can still go back in the pile. */
+/** Play's circle, and the smaller one every button is when the card is short. */
+const PLAY = 54;
+const SMALL_TOOL = 34;
+const SHORT_WINDOW = 700;
+/** The room the buttons take at the card's foot, left clear under its content. In a short card they sit beside the answer instead (`TierLayout.padX`). */
+const TOOLS_ROOM = PLAY + space.m;
+
+/** What a typed answer judged wrong can still become, as buttons above Play. `onSave` is only for a meaning, `onAskLater` only while the item can still go back in the pile. */
 export type WrongActions = { typed: string; onCountRight: () => void; onSave?: () => void; onAskLater?: () => void };
 
 /**
- * Play and Mnemonics as small round icon buttons in one column down the card's right edge, out of the
- * way of the answer, so a card read above the keyboard keeps its height for the answer. The column
- * starts at the card's foot (`bottom` clears the question band) and grows upward, so Play and Mnemonics
- * stay put when a wrong typed answer adds its options above them (count it right, save it as a
- * meaning, ask later). Each is absent when it has nothing to do (no recording, no mnemonic). Each has a
+ * Mnemonics at the card's lower left and Play at its lower right, each absent when it has nothing to do
+ * (no mnemonic, no recording). `compact` (the keyboard is up) draws both as small icons, so the answer keeps
+ * the card's height. A wrong typed answer adds its options in a column up from Play (count it right, save it as a
+ * meaning, ask later), so Play and Mnemonics stay put. Each has a
  * spoken label, since counting a typo as right is a decision made with the answer in front of you.
  */
-export function CardTools({ onPlay, onMnemonics, wrong, bottom }: { onPlay?: () => void; onMnemonics?: () => void; wrong?: WrongActions; bottom: number }) {
+function CardTools({ onPlay, onMnemonics, wrong, compact, fill }: { onPlay?: () => void; onMnemonics?: () => void; wrong?: WrongActions; compact: boolean; fill: string }) {
+  const c = useTheme();
+  const { height } = useWindowDimensions();
   if (!onPlay && !onMnemonics && !wrong) return null;
+  const edge = compact ? space.xs : space.m;
+  // Three icons in one column reach the corner label on the shortest phones (iPhone SE), so there Ask later goes over Mnemonics.
+  const short = compact && height < SHORT_WINDOW;
+  const askLater = wrong?.onAskLater ? <ToolButton size={SMALL_TOOL} fill={fill} icon="clock.arrow.circlepath" label="Ask later" onPress={wrong.onAskLater} /> : null;
+  const small = { size: SMALL_TOOL, fill };
   return (
-    <View style={{ position: 'absolute', bottom, right: 0, flexDirection: 'column-reverse', alignItems: 'flex-end' }}>
-      {onPlay ? <ToolButton icon="speaker.wave.2.fill" label="Play the word" onPress={onPlay} /> : null}
-      {onMnemonics ? <ToolButton icon="lightbulb" label="Show mnemonics" onPress={onMnemonics} /> : null}
-      {wrong ? (
-        <>
-          <ToolButton icon="checkmark" label={wrong.typed ? `Count "${wrong.typed}" as right` : 'Count my answer as right'} onPress={wrong.onCountRight} />
-          {wrong.onSave ? <ToolButton icon="bookmark" label={`Save "${wrong.typed}" as a correct meaning`} onPress={wrong.onSave} /> : null}
-          {wrong.onAskLater ? <ToolButton icon="clock.arrow.circlepath" label="Ask later" onPress={wrong.onAskLater} /> : null}
-        </>
+    <>
+      {onMnemonics || (short && askLater) ? (
+        <View style={{ position: 'absolute', left: edge, bottom: edge }}>
+          {short ? askLater : null}
+          {!onMnemonics ? null : compact ? <ToolButton {...small} icon="lightbulb" label="Show mnemonics" onPress={onMnemonics} /> : (
+            <Tappable onPress={onMnemonics} accessibilityRole="button" accessibilityLabel="Show mnemonics" scaleTo={0.95} style={{ borderRadius: radius.pill, backgroundColor: fill }}>
+              <View style={{ minHeight: MIN_TAP, flexDirection: 'row', alignItems: 'center', gap: space.xs + 2, paddingLeft: space.m, paddingRight: space.l, borderRadius: radius.pill, backgroundColor: c.wkWell }}>
+                <Icon name="lightbulb" size={18} color={c.onWk} />
+                <Text style={{ ...type.subhead, fontWeight: '600', color: c.onWk }}>Mnemonics</Text>
+              </View>
+            </Tappable>
+          )}
+        </View>
       ) : null}
-    </View>
+      <View pointerEvents="box-none" style={{ position: 'absolute', right: edge, bottom: edge, flexDirection: 'column-reverse', alignItems: 'center' }}>
+        {onPlay ? <ToolButton size={compact ? SMALL_TOOL : PLAY} fill={fill} icon="speaker.wave.2.fill" label="Play the word" onPress={onPlay} /> : null}
+        {wrong ? (
+          <>
+            <ToolButton {...small} icon="checkmark" label={wrong.typed ? `Count "${wrong.typed}" as right` : 'Count my answer as right'} onPress={wrong.onCountRight} />
+            {wrong.onSave ? <ToolButton {...small} icon="bookmark" label={`Save "${wrong.typed}" as a correct meaning`} onPress={wrong.onSave} /> : null}
+            {short ? null : askLater}
+          </>
+        ) : null}
+      </View>
+    </>
   );
 }
 
 /**
  * The mnemonics, hints and example sentences over the card, in a scroll of their own. It is part of
- * the card rather than a sheet, so the keyboard under a typed answer keeps its focus and stays up.
+ * the card rather than a sheet, so the keyboard under a typed answer keeps its focus and stays up. It stops above the
+ * question band, which is drawn over everything else on the card.
  */
 export function MnemonicsPanel({ subject, showMeaning, showReading, onClose }: { subject: Subject; showMeaning: boolean; showReading: boolean; onClose: () => void }) {
   const c = useTheme();
   return (
     <View
       accessibilityViewIsModal
-      style={{ position: 'absolute', top: space.s, left: space.s, right: space.s, bottom: space.s, borderRadius: radius.l, ...smooth, backgroundColor: c.surface, borderWidth: hairline, borderColor: c.border, paddingHorizontal: space.m, paddingTop: space.xs }}
+      style={{ position: 'absolute', top: space.s, left: space.s, right: space.s, bottom: BAND_HEIGHT + space.s, borderRadius: radius.l, ...smooth, backgroundColor: c.surface, borderWidth: hairline, borderColor: c.border, paddingHorizontal: space.m, paddingTop: space.xs }}
     >
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: MIN_TAP }}>
         <Text style={{ ...type.headline, color: c.text }}>Mnemonics</Text>
@@ -237,7 +280,7 @@ export function MnemonicsPanel({ subject, showMeaning, showReading, onClose }: {
  * go with the meaning, since their meanings hint at it. A lesson also lays out the mnemonics and
  * example sentences; a review leaves them to `MnemonicsPanel`, opened from `CardTools`.
  */
-export function SubjectDetails({ subject, parts, showMeaning, showReading, synonyms, lesson, tier }: {
+function SubjectDetails({ subject, parts, showMeaning, showReading, synonyms, lesson, tier, width }: {
   subject: Subject;
   /** What it's made of (`madeOf`); empty for a radical, or when the parts couldn't be read. */
   parts: Part[];
@@ -246,38 +289,41 @@ export function SubjectDetails({ subject, parts, showMeaning, showReading, synon
   synonyms: string[];
   lesson: boolean;
   tier: FitTier;
+  /** The card's width, which a long reading is sized to. */
+  width: number;
 }) {
   const c = useTheme();
+  const { fontScale } = useWindowDimensions();
   const t = TIER_LAYOUT[tier];
   const others = otherMeaningsLine(subject);
   const groups = readingGroups(subject);
-  const readings = groups.map((g) => (
-    // The reading WaniKani asks for sits in a well; every reading is the same size and weight.
-    <View
-      key={g.type ?? 'reading'}
-      style={{ alignItems: 'center', gap: 2, ...(g.asked && { backgroundColor: c.wkWell, borderRadius: radius.m, ...smooth, paddingHorizontal: WELL_PAD_X, paddingVertical: WELL_PAD_Y }) }}
-    >
-      <FieldLabel>{g.type ? READING_TYPE_NAMES[g.type] : 'Reading'}</FieldLabel>
-      <Text accessibilityLanguage="ja-JP" style={{ ...JA, ...type.cardBack, fontSize: t.reading, color: c.onWk, textAlign: 'center' }}>
-        {g.readings.join('、')}
-      </Text>
-    </View>
-  ));
+  const readings = groups.map((g) => {
+    // The reading WaniKani asks for sits in a well; a kanji's readings are all the same size and weight.
+    const text = g.readings.join('、');
+    const size = g.type ? t.reading : wordReadingSize(text, tier, width, fontScale);
+    return (
+      <View
+        key={g.type ?? 'reading'}
+        style={{ maxWidth: '100%', alignItems: 'center', paddingHorizontal: WELL_PAD_X, paddingVertical: WELL_PAD_Y, borderRadius: radius.l, ...smooth, backgroundColor: g.asked || groups.length === 1 ? c.wkWell : undefined }}
+      >
+        {g.type ? <FieldLabel>{READING_TYPE_NAMES[g.type]}</FieldLabel> : null}
+        <Text accessibilityLanguage="ja-JP" style={{ ...JA, fontSize: size, lineHeight: size * JA_LINE, fontWeight: '500', color: c.onWk, textAlign: 'center' }}>{text}</Text>
+      </View>
+    );
+  });
   return (
-    <View style={{ gap: t.blockGap }}>
+    // A lesson has the mnemonics under these, so its blocks sit closer.
+    <View style={{ gap: lesson ? space.m + 2 : t.blockGap }}>
       {showMeaning && parts.length ? <MadeOf parts={parts} layout={t} /> : null}
       {showMeaning ? (
-        <View style={{ alignItems: 'center', gap: 2, paddingTop: parts.length ? t.meaningLead : 0 }}>
-          {t.captions ? <FieldLabel>Meaning</FieldLabel> : null}
-          <Text style={{ ...type.cardBack, fontSize: t.meaning, color: c.onWk, textAlign: 'center' }}>{lowerGloss(primaryMeaning(subject))}</Text>
-          {others ? <Text style={{ ...type.subhead, color: c.onWkSoft, textAlign: 'center' }}>{others}</Text> : null}
-          {synonyms.length ? <Text style={{ ...type.footnote, color: c.onWkSoft, textAlign: 'center' }}>{`Your synonyms: ${synonyms.join(', ')}`}</Text> : null}
+        <View style={{ alignItems: 'center' }}>
+          <Text style={{ fontSize: t.meaning, lineHeight: t.meaning * 1.2, fontWeight: '700', letterSpacing: type.heroLong.letterSpacing, color: c.onWk, textAlign: 'center' }}>{lowerGloss(primaryMeaning(subject))}</Text>
+          {others ? <Text style={{ ...type.callout, color: c.onWkSoft, textAlign: 'center' }}>{others}</Text> : null}
+          {synonyms.length ? <Text style={{ ...type.footnote, color: c.onWkSoft, textAlign: 'center' }}>{synonymsLine(synonyms)}</Text> : null}
         </View>
       ) : null}
       {showReading && readings.length ? (
-        t.readingsInRow
-          ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'center', columnGap: space.l, rowGap: space.s }}>{readings}</View>
-          : <View style={{ alignItems: 'center', gap: t.blockGap }}>{readings}</View>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'center', gap: space.s }}>{readings}</View>
       ) : null}
       {lesson ? mnemonicSections(subject, showMeaning, showReading).map((m, i) => <Mnemonic key={i} title={m.title} markup={m.markup} onCard />) : null}
       {lesson && shownSentences(subject, showMeaning, showReading).length ? (
@@ -289,48 +335,94 @@ export function SubjectDetails({ subject, parts, showMeaning, showReading, synon
   );
 }
 
-/**
- * The card's scrolling content: the front, then the answer side under it. It lays itself out at the
- * largest size that fits (`chooseTier`), measuring the room it has, and remembers that room from
- * card to card so a new card is drawn at the right size the first time. `compact` (the keyboard is
- * up) is only the guess before the first measurement. `contentKey` remounts the content for a new
- * question.
- */
-export function CardContent({ subject, label, parts, showMeaning, showReading, synonyms, lesson, compact, contentKey }: {
+type Content = {
   subject: Subject;
-  label: string;
+  labels: CornerLabels;
   parts: Part[];
   showMeaning: boolean;
   showReading: boolean;
   synonyms: string[];
   lesson: boolean;
+  /** The keyboard is up, so the card is short. */
   compact: boolean;
+  /** Names the question: a new one starts at its top. */
   contentKey: string;
-}) {
+};
+
+/**
+ * The card's scrolling content: the front, then the answer side under it. It lays itself out at the
+ * largest size that fits (`chooseTier`), measuring the room it has, and remembers that room from
+ * card to card so a new card is drawn at the right size the first time. `reserve` is left clear at the foot, for
+ * what's drawn over it there.
+ */
+function CardContent({ subject, labels, parts, showMeaning, showReading, synonyms, lesson, compact, contentKey, reserve }: Content & { reserve: number }) {
   const c = useTheme();
-  const { fontScale } = useWindowDimensions();
+  const window = useWindowDimensions();
   const [room, setRoom] = useState<{ width: number; height: number } | null>(null);
-  const tier = chooseTier(fitShape(subject, parts, { showMeaning, showReading, synonyms }), room, { fontScale, lesson, compact });
+  const details = showMeaning || showReading;
+  const tier = chooseTier(fitShape(subject, parts, { showMeaning, showReading, synonyms }), room && { ...room, height: room.height - reserve }, { fontScale: window.fontScale, lesson, compact });
   const t = TIER_LAYOUT[tier];
+  const width = Math.min(room?.width ?? window.width - 2 * space.l, READABLE_WIDTH);
+  const front = <SubjectFront subject={subject} tier={tier} width={width} height={details ? null : room ? room.height - reserve : Infinity} />;
   return (
     <ScrollView
+      // A new question is a new scroll view, so a lesson opens at its top and not where the last one was left. It has no fade or
+      // rise: a native-driven fade started as the keyboard's layout animation runs can stay at invisible (the card came up blank), and a 240 ms fade on every card read as slow. The answer flash is the feedback.
+      key={contentKey}
       keyboardShouldPersistTaps="handled"
       onLayout={(e) => {
-        const { width, height } = e.nativeEvent.layout;
-        setRoom((r) => (r && Math.abs(r.width - width) < 1 && Math.abs(r.height - height) < 1 ? r : { width, height }));
+        const { width: w, height } = e.nativeEvent.layout;
+        setRoom((r) => (r && Math.abs(r.width - w) < 1 && Math.abs(r.height - height) < 1 ? r : { width: w, height }));
       }}
-      contentContainerStyle={{ paddingTop: t.padTop, paddingBottom: t.padBottom, paddingHorizontal: t.padX, flexGrow: 1, justifyContent: 'center', width: '100%', maxWidth: READABLE_WIDTH, alignSelf: 'center' }}
+      contentContainerStyle={{ flexGrow: 1, paddingBottom: t.padBottom + reserve }}
     >
-      {/* No fade or rise on a new question: a native-driven fade started as the keyboard's layout animation runs can stay at invisible (the card came up blank), and a 240 ms fade on every card read as slow. The answer flash is the feedback. */}
-      <View key={contentKey} style={{ gap: t.gap }}>
-        <SubjectFront subject={subject} label={label} tier={tier} />
-        {showMeaning || showReading ? (
+      <Corners labels={labels} layout={t} />
+      <View style={{ flexGrow: 1, width: '100%', maxWidth: READABLE_WIDTH, alignSelf: 'center' }}>
+        {details ? (
           <>
-            {t.divider ? <View style={{ height: hairline, backgroundColor: c.wkLine }} /> : null}
-            <SubjectDetails subject={subject} parts={parts} showMeaning={showMeaning} showReading={showReading} synonyms={synonyms} lesson={lesson} tier={tier} />
+            <View style={{ marginTop: frontGap(subject.characters ?? '', tier, width, window.fontScale), paddingHorizontal: FRONT_PAD_X }}>{front}</View>
+            {t.divider ? <View style={{ height: hairline, marginTop: DIVIDER_GAP, marginHorizontal: t.padX, backgroundColor: c.wkLine }} /> : null}
+            <View style={{ flexGrow: 1, justifyContent: 'center', paddingTop: t.gap, paddingHorizontal: lesson ? space.l : t.padX }}>
+              <SubjectDetails subject={subject} parts={parts} showMeaning={showMeaning} showReading={showReading} synonyms={synonyms} lesson={lesson} tier={tier} width={width} />
+            </View>
           </>
-        ) : null}
+        ) : <View style={{ flexGrow: 1, justifyContent: 'center', paddingHorizontal: FRONT_PAD_X }}>{front}</View>}
       </View>
     </ScrollView>
+  );
+}
+
+/**
+ * A WaniKani item as the top card of the pile: filled with its kind's color, its content, the buttons over
+ * its lower corners, and what's asked in a band at its foot. `children` are drawn over all of it (the mnemonics
+ * panel, the answer flash).
+ */
+export function SubjectCard({ kind, waiting, noteRoom = 0, onPlay, onMnemonics, wrong, children, ...content }: Content & {
+  /** What the question asks; a lesson has no band. */
+  kind: 'meaning' | 'reading' | 'both' | 'lesson';
+  /** How many items come after this one, drawn under it. */
+  waiting: number;
+  /** Height kept clear at the card's foot for a note floating there (`WaniKaniReview`'s). */
+  noteRoom?: number;
+  onPlay?: () => void;
+  onMnemonics?: () => void;
+  wrong?: WrongActions;
+  children?: React.ReactNode;
+}) {
+  const c = useTheme();
+  const fill = subjectColor(c, content.subject.type);
+  const tools = !content.compact && !!(onPlay || onMnemonics) ? TOOLS_ROOM : 0;
+  return (
+    <>
+      <CardsUnder waiting={waiting} />
+      <CardSurface color={fill}>
+        <View style={{ flex: 1 }}>
+          <CardContent {...content} reserve={Math.max(tools, noteRoom)} />
+          <CardTools onPlay={onPlay} onMnemonics={onMnemonics} wrong={wrong} compact={content.compact} fill={fill} />
+        </View>
+        {kind !== 'lesson' ? <QuestionBand kind={kind} /> : null}
+        {children}
+      </CardSurface>
+    </>
   );
 }

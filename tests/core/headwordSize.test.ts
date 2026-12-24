@@ -28,6 +28,12 @@ describe("a card's word on the table", () => {
     expect(drawn * widthInEms('dziękuję')).toBeLessThanOrEqual(ROOM);
   });
 
+  it('goes past the usual largest size only when asked to', () => {
+    expect(headwordSize('海', ROOM, 1, LEAST)).toBe(HEADWORD_MOST);
+    expect(headwordSize('海', ROOM, 1, LEAST, 168)).toBe(168);
+    expect(headwordSize('海外', ROOM, 1, LEAST, 168)).toBe(147);
+  });
+
   it('counts no width for Thai tone marks and vowels above and below', () => {
     expect(widthInEms('น้ำ')).toBeCloseTo(widthInEms('นำ'));
     expect(widthInEms('ผู้')).toBeCloseTo(widthInEms('ผ'));

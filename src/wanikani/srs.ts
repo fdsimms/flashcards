@@ -75,19 +75,20 @@ export function stageGroup(stage: number): string {
 }
 
 /**
- * A stage's interval as a short span: 4h, 1d, 1w, 1mo, 4mo. WaniKani's intervals sit just under a
+ * A stage's interval in words: 4 hours, 1 day, 1 week, 4 months. WaniKani's intervals sit just under a
  * round span (23 hours, 167 hours) because it rounds the time down to the hour, so this rounds to
  * the nearest one.
  */
 export function intervalText(seconds: number | null): string {
   if (seconds === null) return '';
+  const say = (n: number, unit: string) => `${n} ${unit}${n === 1 ? '' : 's'}`;
   const hours = seconds / 3600;
-  if (hours < 20) return `${Math.max(1, Math.round(hours))}h`;
+  if (hours < 20) return say(Math.max(1, Math.round(hours)), 'hour');
   const days = Math.round(hours / 24);
-  if (days < 7) return `${days}d`;
-  if (days < 28) return `${Math.round(days / 7)}w`;
-  if (days < 365) return `${Math.round(days / 30)}mo`;
-  return `${Math.round(days / 365)}y`;
+  if (days < 7) return say(days, 'day');
+  if (days < 28) return say(Math.round(days / 7), 'week');
+  if (days < 365) return say(Math.round(days / 30), 'month');
+  return say(Math.round(days / 365), 'year');
 }
 
 /** A finished item's move into another stage group (Apprentice, Guru, Master, Enlightened, Burned). */
@@ -110,9 +111,9 @@ export function stageChange(stage: number, incorrect: number, system?: SrsSystem
   return { group: stageGroup(to), up: to > stage, burned: to === (system?.burningStage ?? 9) };
 }
 
-/** What a button's answer does, for the line over it: "Guru · 1w", or "Burned" when it leaves the reviews. */
+/** What a button's answer does, for the line over it: "Guru for 1 week", or "Burned" when it leaves the reviews. */
 export function outcomeText(stage: number, system?: SrsSystem): string {
   const sys = system ?? DEFAULT_SRS.get(1)!;
   const interval = intervalText(sys.intervals[stage] ?? null);
-  return interval ? `${stageGroup(stage)} · ${interval}` : stageGroup(stage);
+  return interval ? `${stageGroup(stage)} for ${interval}` : stageGroup(stage);
 }
