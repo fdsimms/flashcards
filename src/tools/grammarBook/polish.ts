@@ -20,6 +20,15 @@ export const POLISH_BOOK: GrammarBook = {
     { name: 'Numbers and time', pages: ['pl.numbers', 'pl.book.time', 'pl.book.dates'] },
     { name: 'Easily mixed up', pages: POLISH_CONTRAST_PAGES },
   ],
+  firstOpen: 'Cases',
+  lookUp: {
+    search: 'Search, or type a form, e.g. okna',
+    field: 'A word, a form or an ending',
+    empty: 'A word, a form of it, or an ending after a hyphen.',
+    examples: ['okna', 'mamie', 'córek', '-ach', 'bez'],
+    nothing: "No word in your deck has this form, and it isn't in the name of a page.",
+    title: 'Look up a Polish form or ending',
+  },
   goals: [
     { name: 'People and things', rows: [
       { goal: 'Say you have something', example: 'Mam psa.', page: 'pl.accusative' },

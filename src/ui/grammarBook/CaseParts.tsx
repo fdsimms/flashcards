@@ -100,8 +100,8 @@ export function AllGovernors({ language, onPlay }: { language: Language; onPlay:
   return <>{cases.map((name) => <Governors key={name} language={language} of={name} title={caseName(name)} onPlay={onPlay} />)}</>;
 }
 
-/** The words a table can be shown on, a few at a time: the one shown is chosen, and Show other words brings the next few. */
-function useWordChoice(pool: readonly BookWord[]): { word?: BookWord; chips: React.ReactNode } {
+/** The words something can be shown on, a few at a time: the one shown is chosen, and Show other words brings the next few. */
+export function useWordChoice<T extends { noteId: string; word: string }>(pool: readonly T[], language: Language): { word?: T; chips: React.ReactNode } {
   const [turn, setTurn] = useState(0);
   const [picked, setPicked] = useState<string>();
   const turns = Math.ceil(pool.length / WORD_CHIPS);
@@ -111,7 +111,7 @@ function useWordChoice(pool: readonly BookWord[]): { word?: BookWord; chips: Rea
   const chips = (
     <>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
-        {offered.map((w) => <Chip key={w.noteId} tight label={w.word} selected={w === word} onPress={() => setPicked(w.noteId)} />)}
+        {offered.map((w) => <Chip key={w.noteId} tight label={w.word} selected={w === word} accessibilityLanguage={LANGUAGES[language].speech} onPress={() => setPicked(w.noteId)} />)}
       </View>
       {turns > 1 ? <TextButton label="Show other words" icon="arrow.triangle.2.circlepath" onPress={() => { setTurn((t) => t + 1); setPicked(undefined); }} style={{ alignSelf: 'flex-start' }} /> : null}
     </>
@@ -124,7 +124,7 @@ export function AllCases({ language, cases, words, loaded }: { language: Languag
   const c = useTheme();
   const router = useRouter();
   const [chosen, setCount] = useState<Count>('singular');
-  const { word, chips } = useWordChoice(useMemo(() => casePool(words), [words]));
+  const { word, chips } = useWordChoice(useMemo(() => casePool(words), [words]), language);
   const singular = word ? caseTable(word, cases, 'singular') : [];
   const plural = word ? caseTable(word, cases, 'plural') : [];
   // A word with only one of them (buty, mleko) is shown in the one it has.
@@ -171,7 +171,7 @@ export function AdjectiveOnYours({ language, cases, words }: { language: Languag
     const studied = having.filter((w) => w.studied);
     return studied.length >= ENDING_ROWS ? studied : having;
   }, [words, cases]);
-  const { word, chips } = useWordChoice(pool);
+  const { word, chips } = useWordChoice(pool, language);
   const rows = word ? adjectiveTable(word, cases) : undefined;
   if (!rows) return null;
   const plain = (text: string) => [{ text, language: false }];

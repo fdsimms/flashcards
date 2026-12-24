@@ -1,4 +1,3 @@
-import { useNavigation } from 'expo-router';
 import React from 'react';
 import { View } from 'react-native';
 import { grammarPointForForms } from '../../core/grammar';
@@ -6,10 +5,10 @@ import type { Language, Word } from '../../reader/api';
 import { LANGUAGES } from '../../reader/languages';
 import { grammarBook } from '../../tools/grammarBook/book';
 import { whyForm } from '../../tools/grammarBook/why';
-import { SHEET_ROUTES } from '../homeButton';
 import { Group, Section, Text } from '../kit';
 import { radius, smooth, space, type, useTheme } from '../theme';
 import { MarkedText, PageRow } from './BookRow';
+import { usePagesOpen } from './usePagesOpen';
 
 /** What the grammar book says of a tapped word's form, read from the words of the sentence it's in (`sentence`), or its uses alone without one. */
 function whyOf(language: Language, word: Word, sentence: readonly Word[] | undefined) {
@@ -44,9 +43,8 @@ export function WhyThisForm({ language, word, sentence }: { language: Language; 
 
 /** The pages about a tapped word's form, each opened once the form sheet (`onClose`) is out of the way. */
 export function FormPages({ language, word, sentence, onClose }: { language: Language; word: Word; sentence?: readonly Word[]; onClose: () => void }) {
-  // A page pushed from a screen that is itself a sheet (a journal entry, Look up) isn't reliably shown, so there's no way to one there.
-  const routes = useNavigation().getState()?.routes ?? [];
-  if (!word.form || SHEET_ROUTES.includes(routes[routes.length - 1]?.name ?? '')) return null;
+  const pagesOpen = usePagesOpen();
+  if (!word.form || !pagesOpen) return null;
   const inBook = !!grammarBook(language);
   const point = grammarPointForForms(language, word.form.id);
   const pages = inBook ? whyOf(language, word, sentence)?.pages ?? [] : point ? [point] : [];

@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { explanationBlocks, grammarPoint, grammarPointsFor, setWrittenPoints } from '../../../src/core/grammar';
+import { practiceKinds } from '../../../src/core/grammarDrills';
 import { contrastSetsFor } from '../../../src/tools/contrasts';
 import { bookChapters, bookPage, bookPages, caseOfPage, deckBook, GRAMMAR_BOOKS, pageOpens, pageRoute, relatedPages, WRITTEN_CHAPTER } from '../../../src/tools/grammarBook/book';
 import type { GrammarBook } from '../../../src/tools/grammarBook/types';
@@ -33,8 +34,19 @@ describe.each(books)('the %s grammar book', (language, book) => {
     for (const p of book.pages) expect(p.related ?? [], p.id).not.toContain(p.id);
   });
 
+  it('opens on a chapter it has', () => {
+    expect(book.chapters.map((ch) => ch.name)).toContain(book.firstOpen);
+  });
+
+  it('drills only points that have a drill', () => {
+    for (const p of book.pages) {
+      const points = p.practice?.params?.points;
+      for (const id of points ? (JSON.parse(points) as string[]) : []) expect(practiceKinds(grammarPoint(id)!), `${p.id}: ${id}`).not.toEqual([]);
+    }
+  });
+
   it('gives each of its own pages something to read', () => {
-    for (const p of book.pages) expect(!!p.explanation || !!p.contrast || !!p.screen, p.id).toBe(true);
+    for (const p of book.pages) expect(!!p.explanation || !!p.contrast || !!p.screen || !!p.shows, p.id).toBe(true);
   });
 
   it('has a page for every Which word fits set', () => {
@@ -44,8 +56,10 @@ describe.each(books)('the %s grammar book', (language, book) => {
   it('is written as the catalog is: words marked and closed, no em dashes, tables of one width', () => {
     const texts = [
       ...book.pages.flatMap((p) => [p.name, p.note, p.explanation]), ...book.chapters.map((c) => c.name),
-      ...book.goals.flatMap((g) => [g.name, ...g.rows.flatMap((r) => [r.goal, r.example])]),
+      ...book.goals.flatMap((g) => [g.name, ...g.rows.flatMap((r) => [r.goal, r.example, r.english ?? ''])]),
       ...book.cases.flatMap((c) => [c.use, c.after ?? '', c.one, c.many, ...(c.uses ?? []).flatMap((u) => [u.what, u.text, u.english])]),
+      ...Object.values(book.lookUp).flat(), ...(book.smallWords ?? []).flatMap((w) => [w.means, ...w.uses.flatMap((u) => [u.where, u.means, u.text, u.english])]),
+      ...(book.ways ?? []).flatMap((w) => [w.note ?? '', ...w.rows.flatMap((r) => [r.when, r.text, r.english])]),
     ];
     for (const t of texts) {
       expect(t).not.toMatch(/[\u2014\u2013]| · /);
@@ -100,5 +114,21 @@ describe('the Polish book', () => {
   it('has no page for a language with no book', () => {
     expect(bookPage('ru.genitive')).toBeUndefined();
     expect(bookChapters('ru')).toEqual([]);
+  });
+});
+
+describe('the Thai book', () => {
+  it('is twelve chapters and seventy-two pages', () => {
+    expect(bookChapters('th').map((ch) => [ch.name, ch.pages.length])).toEqual([
+      ['Letters and tones', 4], ['Building a sentence', 6], ['People and politeness', 3], ['Counting and pointing out', 4], ['Describing things', 7], ['When it happens', 10],
+      ['Can, want and must', 8], ['Asking', 3], ['Where and which way', 3], ['Joining ideas', 10], ['Numbers and time', 3], ['Easily mixed up', 11],
+    ]);
+    expect(bookPages('th')).toHaveLength(72);
+  });
+  it('gives every example of the goals in English, which its letters don\'t give away', () => {
+    for (const g of GRAMMAR_BOOKS.th!.goals) for (const r of g.rows) expect(r.english, r.goal).toBeTruthy();
+  });
+  it('is the book of a Thai deck', () => {
+    expect(deckBook('👅 Languages::🐘 ภาษาไทย')).toBe('th');
   });
 });

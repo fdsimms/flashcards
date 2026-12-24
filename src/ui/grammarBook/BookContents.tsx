@@ -5,7 +5,6 @@ import type { DrillState } from '../../core/grammarDrills';
 import type { Language } from '../../reader/api';
 import { LANGUAGES } from '../../reader/languages';
 import { bookChapters, bookPage, grammarBook, pageRoute, type BookChapter } from '../../tools/grammarBook/book';
-import { LOOK_UP_EXAMPLES } from '../../tools/grammarBook/lookUp';
 import { PLACE_LINES, whereYouAre } from '../../tools/grammarBook/whereYouAre';
 import { grammarTag } from '../grammarTag';
 import { haptic } from '../haptics';
@@ -18,8 +17,6 @@ import { MIN_TAP, radius, smooth, space, type, useTheme } from '../theme';
 import { BookRow } from './BookRow';
 import { useBook } from './useBook';
 
-/** The chapter open when the book is: the one looked up most. */
-const FIRST_OPEN = 'Cases';
 const VIEWS = [{ value: 'topics', label: 'Topics' }, { value: 'goals', label: 'What you want to say' }] as const;
 type View_ = (typeof VIEWS)[number]['value'];
 
@@ -37,7 +34,7 @@ export function BookContents({ language, choices, children }: { language: Langua
       {view === 'topics' ? (
         <>
           <WhereYouAre places={whereYouAre(course)} />
-          <Chapters chapters={bookChapters(language)} choices={choices} />
+          <Chapters chapters={bookChapters(language)} firstOpen={grammarBook(language)?.firstOpen} choices={choices} />
           {children}
         </>
       ) : <Goals language={language} />}
@@ -51,14 +48,14 @@ function Front({ language }: { language: Language }) {
   const router = useRouter();
   const color = useCoverColor(`grammar ${language}`);
   const { name, speech } = LANGUAGES[language];
-  const example = LOOK_UP_EXAMPLES[language]?.[0];
+  const book = grammarBook(language);
   return (
     <View style={{ gap: space.l }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.l }}>
         {/* The title beside it says the same. */}
         <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
           <BookShape color={color} style={{ minWidth: 76, minHeight: 100 }}>
-            <CoverName speech={speech}>{grammarBook(language)?.cover ?? name}</CoverName>
+            <CoverName speech={speech}>{book?.cover ?? name}</CoverName>
           </BookShape>
         </View>
         <View style={{ flex: 1 }}><PageTitle>{`${name} grammar`}</PageTitle></View>
@@ -70,7 +67,7 @@ function Front({ language }: { language: Language }) {
         style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: space.s, minHeight: MIN_TAP, paddingHorizontal: space.m, paddingVertical: space.s, borderRadius: radius.m, ...smooth, backgroundColor: c.fill, opacity: pressed ? 0.75 : 1 })}
       >
         <Icon name="magnifyingglass" size={16} color={c.textSecondary} />
-        <Text style={{ ...type.body, color: c.textSecondary, flex: 1 }}>{`Search, or type a form${example ? `, e.g. ${example}` : ''}`}</Text>
+        <Text style={{ ...type.body, color: c.textSecondary, flex: 1 }}>{book?.lookUp.search ?? 'Search'}</Text>
       </HoverPressable>
     </View>
   );
@@ -99,12 +96,12 @@ function WhereYouAre({ places }: { places: ReturnType<typeof whereYouAre> }) {
   );
 }
 
-/** The chapters, one open at a time. */
-function Chapters({ chapters, choices }: { chapters: readonly BookChapter[]; choices?: Readonly<Record<string, DrillState>> }) {
+/** The chapters, one open at a time: first the one the book says is looked up most. */
+function Chapters({ chapters, firstOpen, choices }: { chapters: readonly BookChapter[]; firstOpen?: string; choices?: Readonly<Record<string, DrillState>> }) {
   const c = useTheme();
   const router = useRouter();
   const reduce = useReduceMotion();
-  const [open, setOpen] = useState<string | undefined>(FIRST_OPEN);
+  const [open, setOpen] = useState<string | undefined>(firstOpen);
   const toggle = (name: string) => {
     haptic.select();
     if (!reduce) LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
@@ -166,9 +163,10 @@ function Goals({ language }: { language: Language }) {
             {group.rows.map((row, i) => {
               const name = bookPage(row.page)?.name ?? '';
               return (
-                <BookRow key={row.goal} first={i === 0} accessibilityLabel={`${row.goal}. ${row.example}. ${name}`} onPress={() => router.push(pageRoute(row.page))}>
+                <BookRow key={row.goal} first={i === 0} accessibilityLabel={[row.goal, row.example, row.english, name].filter(Boolean).join('. ')} onPress={() => router.push(pageRoute(row.page))}>
                   <Text style={{ ...type.body, fontWeight: '600', color: c.text }}>{row.goal}</Text>
                   <Text accessibilityLanguage={LANGUAGES[language].speech} style={{ ...type.body, color: c.accentInk }}>{row.example}</Text>
+                  {row.english ? <Text style={{ ...type.subhead, color: c.text }}>{row.english}</Text> : null}
                   <Text style={{ ...type.subhead, color: c.textSecondary }}>{name}</Text>
                 </BookRow>
               );

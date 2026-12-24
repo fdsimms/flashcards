@@ -5,7 +5,7 @@ import type { Language } from '../../reader/api';
 import { LANGUAGES } from '../../reader/languages';
 import { caseName, governorId } from '../../tools/cases';
 import { grammarBook, pageRoute } from '../../tools/grammarBook/book';
-import { foundNothing, lookUp, LOOK_UP_EXAMPLES, type Reading } from '../../tools/grammarBook/lookUp';
+import { foundNothing, lookUp, type Reading } from '../../tools/grammarBook/lookUp';
 import { Chip, EmptyState, Field, Group, Help, PageTitle, Screen, Section, SECTION_GAP, Text } from '../kit';
 import { PlayPill } from '../PlayButton';
 import { SheetScroll } from '../SheetScroll';
@@ -14,17 +14,21 @@ import { useGrammarGlossing } from '../useGrammarGlossing';
 import { useKeyboardScroll } from '../useKeyboardScroll';
 import { BookRow, PageRow } from './BookRow';
 import { BookSentence } from './BookSentence';
+import { ClassifierLookedUp, CountedWith } from './ClassifierParts';
+import { SmallWordUses, WaysToSay } from './SmallWordParts';
 import { useBook, type LearnersBook } from './useBook';
 
 /**
  * Look something up in a language's grammar book: a form met somewhere ("okna"), an ending ("-ach"), a word that takes
- * a case ("bez") or a page's name. Forms and endings are found among the words in the learner's deck, all on the phone.
+ * a case ("bez") or a page's name; in Thai a small word (แล้ว), a noun or its classifier, or English with more than one way
+ * to say it ("can"). Forms, endings and nouns are found among the words in the learner's deck, all on the phone.
  */
 export function BookLookUp({ language, initial = '' }: { language: Language; initial?: string }) {
   const [typed, setTyped] = useState(initial);
   const learner = useBook(language);
   const { scrollProps, bottomPadding } = useKeyboardScroll();
-  const examples = LOOK_UP_EXAMPLES[language] ?? [];
+  const says = grammarBook(language)?.lookUp;
+  const examples = says?.examples ?? [];
   return (
     <Screen>
       <SheetScroll
@@ -37,7 +41,7 @@ export function BookLookUp({ language, initial = '' }: { language: Language; ini
           <View style={{ gap: space.m }}>
             <PageTitle>Look it up</PageTitle>
             <Field
-              label="A word, a form or an ending"
+              label={says?.field ?? 'A word'}
               compact
               keyboardLanguage={LANGUAGES[language].speech}
               placeholder={examples.length ? `e.g. ${examples[0]}` : undefined}
@@ -69,15 +73,20 @@ function Found({ language, typed, learner }: { language: Language; typed: string
   const { onPlayWord } = useGrammarGlossing();
   // Looked up a moment after the letters are drawn: a big deck's forms are a few thousand.
   const asked = useDeferredValue(typed);
-  const found = useMemo(() => lookUp(language, learner.words, asked), [language, learner.words, asked]);
-  if (!asked.trim()) return <EmptyState icon="text.magnifyingglass" title="Type a word" body="A word, a form of it, or an ending after a hyphen." />;
+  const found = useMemo(() => lookUp(language, learner.words, learner.counted, asked), [language, learner.words, learner.counted, asked]);
+  const says = grammarBook(language)?.lookUp;
+  if (!asked.trim()) return <EmptyState icon="text.magnifyingglass" title="Type a word" body={says?.empty} />;
   if (foundNothing(found)) {
     // The deck may still be being read, and a form is only found there.
     if (!learner.loaded) return null;
-    return <EmptyState icon="text.magnifyingglass" title={`Nothing found for "${asked.trim()}"`} body={asked.trim().startsWith('-') ? 'None of your words has a form ending this way.' : "No word in your deck has this form, and it isn't in the name of a page."} />;
+    return <EmptyState icon="text.magnifyingglass" title={`Nothing found for "${asked.trim()}"`} body={asked.trim().startsWith('-') ? 'None of your words has a form ending this way.' : says?.nothing} />;
   }
   return (
     <>
+      {found.small ? <SmallWordUses language={language} word={found.small} onPlay={onPlayWord} /> : null}
+      {found.ways ? <WaysToSay language={language} ways={found.ways} title={`Ways to say "${asked.trim()}"`} /> : null}
+      {found.classifier ? <ClassifierLookedUp language={language} row={found.classifier} onPlay={onPlayWord} /> : null}
+      {found.nouns.map((n) => <CountedWith key={n.noteId} language={language} noun={n} onPlay={onPlayWord} />)}
       {found.governors.map((g) => (
         <Section key={governorId(g)} title="It takes">
           <Group>

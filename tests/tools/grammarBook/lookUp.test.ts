@@ -1,10 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { foundNothing, isEnding, lookUp, LOOK_UP_EXAMPLES } from '../../../src/tools/grammarBook/lookUp';
+import { foundNothing, isEnding, lookUp } from '../../../src/tools/grammarBook/lookUp';
+import { countedNouns } from '../../../src/tools/grammarBook/counted';
+import { grammarBook } from '../../../src/tools/grammarBook/book';
 import { bookWords } from '../../../src/tools/grammarBook/yourWords';
+import { omniNote } from '../../support/fixtures';
 import { NOTES } from './words';
 
 const words = bookWords(NOTES, new Set(['okno', 'mama']), 'pl');
-const look = (typed: string) => lookUp('pl', words, typed);
+const look = (typed: string) => lookUp('pl', words, [], typed);
 const read = (typed: string) => look(typed).words.map((w) => [w.word.word, w.readings.map((r) => r.name)]);
 
 describe('a form', () => {
@@ -82,5 +85,32 @@ it('finds nothing for a word it doesn\'t know, or nothing typed', () => {
 });
 
 it('answers every example it suggests', () => {
-  for (const typed of LOOK_UP_EXAMPLES.pl!) expect(foundNothing(look(typed)), typed).toBe(false);
+  for (const typed of grammarBook('pl')!.lookUp.examples) expect(foundNothing(look(typed)), typed).toBe(false);
+});
+
+describe('in Thai', () => {
+  const thai = [['แมว', 'cat', 'ตัว'], ['ครู', 'teacher', 'คน']].map(([Entry, Meaning, Classifier]) => ({ ...omniNote({ Entry, Meaning, Classifier }), id: Entry, tags: [] }));
+  const nouns = countedNouns(thai, new Set(), 'th');
+  const find = (typed: string) => lookUp('th', [], nouns, typed);
+
+  it('a small word is everything it does, and the pages about it', () => {
+    expect(find('แล้ว').small?.uses.map((u) => u.key)).toContain('nomore');
+    expect(find('มั้ย').small?.word).toBe('ไหม');
+    expect(find('ได้').pages[0].id).toBe('th.book.dai');
+  });
+  it('an English word is each way to say it', () => {
+    expect(find('can').ways?.rows.map((r) => r.word)).toEqual(['ได้', 'เป็น', 'ไหว']);
+    expect(find(' Can ').ways).toBeDefined();
+  });
+  it('a noun, in Thai or English, is what counts it', () => {
+    expect([find('แมว').nouns[0].classifiers, find('teacher').nouns[0].word]).toEqual([['ตัว'], 'ครู']);
+  });
+  it('a classifier is the nouns it counts', () => {
+    expect(find('ตัว').classifier?.nouns.map((n) => n.word)).toEqual(['แมว']);
+    expect(find('ตัว').nouns).toEqual([]);
+  });
+  it('answers every example it suggests, with an empty deck too', () => {
+    for (const typed of grammarBook('th')!.lookUp.examples) expect(foundNothing(lookUp('th', [], [], typed)), typed).toBe(false);
+    expect(foundNothing(find('zzz'))).toBe(true);
+  });
 });
