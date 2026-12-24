@@ -12,6 +12,11 @@ describe("a deck's description", () => {
     expect(deckDescriptionText('# Markdown stays\n- as written')).toBe('# Markdown stays\n- as written');
     expect(deckDescriptionText(undefined)).toBe('');
   });
+
+  it('reads a numeric character reference in decimal or hex, and leaves one that names no character', () => {
+    expect(deckDescriptionText('L&#39;été, l&#x27;hiver &#X2192; &#128512;')).toBe("L'été, l'hiver → 😀");
+    expect(deckDescriptionText('&#xZZ; &#99999999; &#0; &unknown; Q&A;')).toBe('&#xZZ; &#99999999; &#0; &unknown; Q&A;');
+  });
 });
 
 describe('what Unbury brings back', () => {
