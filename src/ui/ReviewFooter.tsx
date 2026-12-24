@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { View } from 'react-native';
-import { MIN_TAP, space } from './theme';
+import { footerGap, MIN_TAP, useTheme } from './theme';
 
 /** The height of a rating button, and of Show answer, Check and Type it, so flipping a card doesn't change the footer's height. */
 export const FOOTER_BUTTON_HEIGHT = 60;
@@ -8,9 +8,6 @@ export const FOOTER_BUTTON_HEIGHT = 60;
 
 /** The Last answer line's height, and of what takes its place (AskLine). */
 export const LINE_HEIGHT = 44;
-
-/** The Last answer line and a footer button: the tallest the footer is in an ordinary session. */
-const BASE_HEIGHT = LINE_HEIGHT + space.s + FOOTER_BUTTON_HEIGHT;
 
 /**
  * The review screen's footer, kept one height. Show answer, the rating buttons, a typed-answer box and
@@ -26,13 +23,16 @@ const BASE_HEIGHT = LINE_HEIGHT + space.s + FOOTER_BUTTON_HEIGHT;
 export function ReviewFooter({ children, compact = false, twoRows = false, kind = 'plain' }: { children: React.ReactNode; compact?: boolean; twoRows?: boolean; kind?: string }) {
   const [tallestByKind, setTallestByKind] = useState<Record<string, number>>({});
   const tallest = tallestByKind[kind] ?? 0;
+  const gap = footerGap(useTheme());
+  // The Last answer line and a footer button: the tallest the footer is in an ordinary session.
+  const base = LINE_HEIGHT + gap + FOOTER_BUTTON_HEIGHT;
   return (
     <View
       onLayout={(e) => {
         const h = Math.ceil(e.nativeEvent.layout.height);
         if (!compact) setTallestByKind((all) => ((all[kind] ?? 0) >= h ? all : { ...all, [kind]: h }));
       }}
-      style={{ minHeight: compact ? 0 : Math.max(BASE_HEIGHT + (twoRows ? space.s + MIN_TAP : 0), tallest), justifyContent: 'flex-end', gap: space.s }}
+      style={{ minHeight: compact ? 0 : Math.max(base + (twoRows ? gap + MIN_TAP : 0), tallest), justifyContent: 'flex-end', gap }}
     >
       {children}
     </View>

@@ -8,7 +8,7 @@ import type { Repo } from '../db/repo';
 import { haptic } from './haptics';
 import { Icon, Tappable, Text, TextInput } from './kit';
 import { FOOTER_BUTTON_HEIGHT } from './ReviewFooter';
-import { hairline, MIN_TAP, radius, smooth, space, type, useTheme } from './theme';
+import { buttonShape, hairline, MIN_TAP, radius, smooth, space, type, useTheme } from './theme';
 
 /**
  * Review's asks for producing rather than recognizing (src/core/activeRecall.ts): the Type it
@@ -28,8 +28,8 @@ export function TypeItButton({ onPress }: { onPress: () => void }) {
       scaleTo={0.98}
       dimTo={0.85}
       style={{
-        minHeight: FOOTER_BUTTON_HEIGHT, borderRadius: radius.m + 2, ...smooth, paddingHorizontal: space.l,
-        flexDirection: 'row', alignItems: 'center', gap: space.s, backgroundColor: c.fill,
+        minHeight: FOOTER_BUTTON_HEIGHT, ...buttonShape(c, c.cards?.edge), paddingHorizontal: space.l,
+        flexDirection: 'row', alignItems: 'center', gap: space.s, backgroundColor: c.surface,
       }}
     >
       <Icon name="keyboard" size={18} color={c.text} />

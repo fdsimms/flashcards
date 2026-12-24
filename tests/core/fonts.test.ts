@@ -34,7 +34,11 @@ describe('parseFontSettings', () => {
   it('falls back to the default for nothing, junk or an unshipped font', () => {
     expect(parseFontSettings(undefined)).toEqual(DEFAULT_FONT_SETTINGS);
     expect(parseFontSettings('{nope')).toEqual(DEFAULT_FONT_SETTINGS);
-    expect(parseFontSettings('{"font":"outfit"}').font).toBe('system');
+    expect(parseFontSettings('{"font":"outfit"}').font).toBe('rubik');
+  });
+  it('is Rubik until a font is chosen, and keeps the system font once that is the choice', () => {
+    expect(DEFAULT_FONT_SETTINGS.font).toBe('rubik');
+    expect(parseFontSettings('{"font":"system"}').font).toBe('system');
   });
   it('keeps a valid choice, drops unknown pool entries, and never leaves the pool empty', () => {
     const s = parseFontSettings(JSON.stringify({ font: 'lora', random: true, pool: ['inter', 'outfit', 'inter'], onCards: false }));

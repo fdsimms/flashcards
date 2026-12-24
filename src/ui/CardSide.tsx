@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { View, type TextStyle } from 'react-native';
+import { useWindowDimensions, View, type TextStyle } from 'react-native';
 import type { SFSymbol } from 'expo-symbols';
 import { GENDER_WORDS, SHOW_MEANING } from '../core/cards';
 import { NoteIcon } from './NoteIcon';
@@ -11,13 +11,15 @@ import { DEFAULT_THAI_TEXT_SIZE, hasCyrillic, hasThai,japaneseFont, thaiTextStyl
 import { toneSpans, type Tone } from '../core/toneColors';
 import type { ClassSpan } from '../core/thaiClass';
 import { CLASS_COLORS } from '../tools/thai/letters';
+import { headwordSize } from '../core/headwordSize';
 import { registerLook } from '../core/register';
 import type { RenderedSide } from '../core/types';
 import { COUNTS_ITSELF } from '../core/thaiCounting';
+import { READABLE_WIDTH } from '../core/wide';
 import { haptic } from './haptics';
 import { Icon, Tappable, Text } from './kit';
 import { MIN_TAP, aspectColor, hairline, radius, smooth, space, type, useTheme, type Colors } from './theme';
-import { useFont } from './AppFont';
+import { useCardTextScale, useFont } from './AppFont';
 import { Ruby } from './Ruby';
 import type { FuriganaSetting, Run } from '../core/furigana';
 import { CardSentence } from './CardSentence';
@@ -240,6 +242,14 @@ export function Side({ side, which, revealed, genderCue, showHints, openWordRead
     });
     return { groups: out, bars };
   }, [side.blocks, furiganaShown, showHints, revealed, openWordReading]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // The card's word, as large as fits on one line on the card table (headwordSize.ts), with whatever is set beside it: an article, a count, a tone mark.
+  const { width, fontScale } = useWindowDimensions();
+  const grow = useCardTextScale() * fontScale;
+  const wordRoom = Math.min(width - 2 * (space.l + space.xl), READABLE_WIDTH - 2 * space.xl);
+  const wordType = (b: Block) => (c.cards
+    ? { ...type.cardFront, fontSize: headwordSize(`${b.prefix ? `${b.prefix} ` : ''}${b.text}${b.extras ?? ''}${b.toneMark ?? ''}`, wordRoom, grow, type.cardFront.fontSize) }
+    : type.cardFront);
 
   // A block that shows a whole note field, with its edit icon when the card lets it be edited.
   const editable = (b: Block, node: React.ReactElement) => (b.field && onEditField
@@ -535,25 +545,26 @@ export function Side({ side, which, revealed, genderCue, showHints, openWordRead
         }
         // A labeled detail (Mnemonic, Kanji or Hanzi, Etymology) is boxed under its label like a note and the example.
         const boxed = !!b.label && !b.emphasis && !b.icon;
+        const word = wordType(b);
         return editable(b, (
           <View key={i} style={{ gap: space.xs }}>
             {b.label ? <Text style={{ ...type.overline, color: c.accent }}>{b.label}</Text> : null}
             <View style={boxed ? { backgroundColor: c.fill, borderRadius: radius.m, ...smooth, padding: space.m, ...editRoom(b) } : b.icon ? { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.s } : undefined}>
               {b.icon ? <Icon name={b.icon} size={28} color={c.text} /> : null}
               {b.emphasis && b.reading && furigana && wordRuns ? (
-                <Ruby runs={wordRuns} style={{ ...type.cardFront, ...ja(b.text), color: c.text }} rubyColor={c.textSecondary} center />
+                <Ruby runs={wordRuns} style={{ ...word, ...ja(b.text), color: c.text }} rubyColor={c.textSecondary} center />
               ) : b.emphasis && which === 'back' && headwordGloss(gloss, b.text) ? (
                 // A compound's parts, each tapped for its meaning as an example sentence's words are (CardSentence).
                 b.extras !== undefined || b.forms ? (
                   // A noun's answer: the article, and a count after the word (nounAnswer.ts) on the compound's line.
                   <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'baseline' }}>
-                    {b.prefix ? <Text style={{ ...withThaiLineHeight(type.cardFront, b.text), color: b.extrasCounted ? c.accentInk : b.gender ? genderColor(c, b.gender) : c.textTertiary, fontWeight: b.extrasCounted ? '400' : '600' }}>{b.prefix}{b.extrasCounted ? '' : ' '}</Text> : null}
-                    <CardSentence gloss={headwordGloss(gloss, b.text)!} style={{ ...withThaiLineHeight(type.cardFront, b.text), color: c.text }} classes={b.classes} />
-                    {b.extras ? <Text style={{ ...withThaiLineHeight(type.cardFront, b.text), fontWeight: '400', color: b.extrasCounted ? c.accentInk : c.text }}>{b.extras}</Text> : null}
+                    {b.prefix ? <Text style={{ ...withThaiLineHeight(word, b.text), color: b.extrasCounted ? c.accentInk : b.gender ? genderColor(c, b.gender) : c.textTertiary, fontWeight: b.extrasCounted ? '400' : '600' }}>{b.prefix}{b.extrasCounted ? '' : ' '}</Text> : null}
+                    <CardSentence gloss={headwordGloss(gloss, b.text)!} style={{ ...withThaiLineHeight(word, b.text), color: c.text }} classes={b.classes} />
+                    {b.extras ? <Text style={{ ...withThaiLineHeight(word, b.text), fontWeight: '400', color: b.extrasCounted ? c.accentInk : c.text }}>{b.extras}</Text> : null}
                   </View>
-                ) : <CardSentence gloss={headwordGloss(gloss, b.text)!} style={{ ...withThaiLineHeight(type.cardFront, b.text), color: c.text }} center classes={b.classes} />
+                ) : <CardSentence gloss={headwordGloss(gloss, b.text)!} style={{ ...withThaiLineHeight(word, b.text), color: c.text }} center classes={b.classes} />
               ) : b.emphasis ? (
-                <Text style={{ ...withThaiLineHeight(b.role === 'meaning' ? { ...type.reading, fontWeight: '400' as const } : type.cardFront, b.text), ...ja(b.text), color: c.text, textAlign: 'center', ...cue }}>
+                <Text style={{ ...withThaiLineHeight(b.role === 'meaning' ? { ...type.reading, fontWeight: '400' as const } : word, b.text), ...ja(b.text), color: c.text, textAlign: 'center', ...cue }}>
                   {b.prefix ? <Text style={{ color: b.extrasCounted ? c.accentInk : b.gender ?? b.prefixGender ? genderColor(c, (b.gender ?? b.prefixGender)!) : c.textTertiary, fontWeight: b.gender ?? b.prefixGender ? '600' : '400' }}>{b.prefix}{!b.extrasCounted && withArticle(b.prefix, '').endsWith(' ') ? ' ' : ''}</Text> : null}
                   <EntryText text={b.text} gender={b.gender} classes={which === 'back' || revealed ? b.classes : undefined} stress={b.stress} c={c} />
                   {/* A count after the word (nounAnswer.ts), lighter than the word itself. */}
@@ -561,7 +572,7 @@ export function Side({ side, which, revealed, genderCue, showHints, openWordRead
                   {b.toneMark && !b.forms?.length && (which === 'back' || revealed) ? (
                     // "¹/²": the slash is set smaller so it doesn't tower over the superscript figures, and raised (a plain "/" sits on the baseline, under figures at the top of the line).
                     <Text style={{ color: c.accentInk }}>
-                      {b.toneMark.split('/').map((part, k) => (k === 0 ? part : <Text key={k}>{' '}<View style={{ transform: [{ translateY: -10 }] }}><Text style={{ fontSize: 18, lineHeight: 22, fontWeight: '400', color: c.accentInk }}>/</Text></View>{' '}{part}</Text>))}
+                      {b.toneMark.split('/').map((part, k) => (k === 0 ? part : <Text key={k}>{' '}<View style={{ transform: [{ translateY: -10 * word.fontSize / type.cardFront.fontSize }] }}><Text style={{ fontSize: 18 * word.fontSize / type.cardFront.fontSize, lineHeight: 22 * word.fontSize / type.cardFront.fontSize, fontWeight: '400', color: c.accentInk }}>/</Text></View>{' '}{part}</Text>))}
                     </Text>
                   ) : null}
                 </Text>

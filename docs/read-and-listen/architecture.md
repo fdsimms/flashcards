@@ -577,12 +577,15 @@ everyday speech they make up, and the trend.
 ## Today's plan
 
 Decided 28 November 2026, the owner choosing from a mock with each recommendation picked. A card at the
-top of Today (`TodayPlanCard.tsx`, `useTodayPlan.ts`; the planning in `src/tools/plan.ts`) with a few
+top of Today (`TodayTable.tsx`, `useTodayPlan.ts`; the planning in `src/tools/plan.ts`) with a few
 things for the day, in one language, sized to the time set (Settings, Today's plan: 15, 30, 45 or 60
 minutes, 30 by default). **Since 30 November 2026 it is Today's one list** (the owner's choice from a
 mock, after an audit found four places on Today each saying what to do): Daily extras, the cram's own
 card and the grammar strip were folded into it, below. (Grammar left the plan on 1 December 2026: a
-point is a card in Review now, docs/grammar.md, step 8.)
+point is a card in Review now, docs/grammar.md, step 8.) **Since 23 December 2026 it is a card table** (the
+owner, from a mock with three choices): the next item lies on a pile of cards with its Start button
+(`TodayTopCard.tsx`, picked by `todayCard`, `src/tools/todayCard.ts`), and the day's items are small cards
+under it (`TodayPlanStrip.tsx`), a tap on one putting it on the pile rather than opening it.
 
 - **Reviews first, then a cram's step, new words, one thing to take in, and one to produce.**
   When reviews would fill the time, new words and the rest wait, but a cram's step is kept, since it's

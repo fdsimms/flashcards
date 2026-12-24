@@ -8,9 +8,9 @@ const answer = (cardId: string, at: Date, over: Partial<Answer> = {}): Answer =>
 
 describe('today\'s summary', () => {
   it('says nothing before the first answer of the study day', () => {
-    expect(todaySummary([], NOW, H).text).toBeNull();
+    expect(todaySummary([], NOW, H).facts).toEqual([]);
     // Yesterday's answer doesn't count today.
-    expect(todaySummary([answer('a', new Date(2026, 10, 10, 20))], NOW, H).text).toBeNull();
+    expect(todaySummary([answer('a', new Date(2026, 10, 10, 20))], NOW, H).facts).toEqual([]);
   });
 
   it('counts answers, time and cards answered for the first time', () => {
@@ -21,7 +21,7 @@ describe('today\'s summary', () => {
     ];
     const s = todaySummary(answers, NOW, H);
     expect(s).toMatchObject({ answered: 3, newCards: 1, takenMs: 240000 });
-    expect(s.text).toBe('Studied today: 3 answers · 4 min (80.0 s/card) · 1 new');
+    expect(s.facts).toEqual(['3 answers today', '4\u00a0min', '80.0 s/card', '1 new']);
   });
 
   it('gives the pace as seconds per card', () => {
@@ -34,8 +34,8 @@ describe('today\'s summary', () => {
     expect(secondsPerCard(0, 0)).toBeNull();
   });
 
-  it('uses the singular for one answer', () => {
-    expect(todaySummary([answer('a', new Date(2026, 10, 11, 9))], NOW, H).text).toMatch(/^Studied today: 1 answer · /);
+  it('uses the singular for one answer, and leaves out what there was none of', () => {
+    expect(todaySummary([answer('a', new Date(2026, 10, 11, 9))], NOW, H).facts).toEqual(['1 answer today', '<\u00a01\u00a0min', '6.0 s/card']);
   });
 
   it('belongs a 1 AM answer to the day before', () => {

@@ -25,10 +25,11 @@ import { ListeningNote, SpeakButton } from './SpeakButton';
 import { useAnswerScroll } from './useAnswerScroll';
 import { useSpokenAnswer } from './useSpokenAnswer';
 import { Button, Card, Help, Icon, SectionTitle, Tag, Tappable, Text, TextButton } from './kit';
-import { FOOTER_BUTTON_HEIGHT } from './ReviewFooter';
 import { DrillAnswerRow } from './DrillAnswerRow';
 import { Reveal } from './motion';
 import { hairline, radius, smooth, space, type, useTheme } from './theme';
+import { AnswerButton } from './AnswerButton';
+import { PaperPage } from './PaperPage';
 import { ClockFace } from './tools/ClockFace';
 import { AnswerContent, Status, ToolLanguage } from './tools/ToolScreen';
 import { TapSentence } from './TapSentence';
@@ -360,11 +361,13 @@ export function SkillLessonPage({ skill, say, onAsk, romanShown }: { skill: Skil
   const { drill } = skill;
   if (!drill) return null;
   return (
+    <PaperPage>
     <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: space.l, paddingBottom: space.xl, width: '100%', maxWidth: READABLE_WIDTH, alignSelf: 'center' }}>
       <RomanizationProvider always={romanShown} face={drill.step.id}>
         {drill.step.group === 'frames' ? <FrameLesson skill={skill} say={say} /> : drill.step.group === 'grammar' ? <GrammarLesson skill={skill} say={say} onAsk={onAsk} /> : <TenseLesson skill={skill} />}
       </RomanizationProvider>
     </ScrollView>
+    </PaperPage>
   );
 }
 
@@ -845,7 +848,6 @@ function MissedSentence({ question }: { question: DrillQuestion }) {
 
 /** The footer while the drill runs: Show answer, then Missed it and Got it, filled like Review's Again and Good. */
 export function SkillDrillFooter({ skill, onFinished, autoSay, keyboardUp }: { skill: SkillDrillState; onFinished: () => void; /** Every sound from the footer comes with showing something, so follows "Play audio on its own". */ autoSay: (text: string, speech: string) => void; /** The keyboard is up (Review's own reading of it), so a typed footer shrinks in the same layout pass as the card. */ keyboardUp: boolean }) {
-  const c = useTheme();
   const { drill, question } = skill;
   const speech = drill ? LANGUAGES[drill.language].speech : undefined;
   const answer = drill && question ? drillAnswer(question, drill.language, endingOf(drill.language)) : undefined;
@@ -910,20 +912,8 @@ export function SkillDrillFooter({ skill, onFinished, autoSay, keyboardUp }: { s
   };
   return (
     <View style={{ flexDirection: 'row', gap: space.s }}>
-      {[{ right: false, label: 'Missed it', color: c.again }, { right: true, label: 'Got it', color: c.good }].map((b) => (
-        <Tappable
-          key={b.label}
-          onPress={() => mark(b.right)}
-          accessibilityRole="button"
-          accessibilityLabel={b.label}
-          scaleTo={0.95}
-          dimTo={0.85}
-          restOpacity={hint !== undefined && hint !== b.right ? 0.55 : 1}
-          // The border is always there, transparent unless suggested, so outlining a button doesn't change its size.
-          style={{ flex: 1, minHeight: FOOTER_BUTTON_HEIGHT, borderRadius: radius.m + 2, ...smooth, alignItems: 'center', justifyContent: 'center', backgroundColor: b.color, borderWidth: 3, borderColor: hint === b.right ? c.text : 'transparent' }}
-        >
-          <Text style={{ ...type.headline, color: c.onRating }}>{b.label}</Text>
-        </Tappable>
+      {([{ right: false, kind: 'again', label: 'Missed it' }, { right: true, kind: 'good', label: 'Got it' }] as const).map((b) => (
+        <AnswerButton key={b.kind} kind={b.kind} label={b.label} suggested={hint === b.right} quieter={hint !== undefined && hint !== b.right} onPress={() => mark(b.right)} />
       ))}
     </View>
   );

@@ -3,11 +3,11 @@
 import { fnvHash } from './order';
 
 /**
- * `system` is the absence of a choice: no family, nothing loaded, the phone's own font.
+ * `system` is the phone's own font: no family, nothing loaded.
  * Every other id is a family bundled with the app (assets/fonts, listed in app.json).
  */
 export type AppFont =
-  | 'system' | 'nunito' | 'inter' | 'manrope' | 'comfortaa' | 'sourceSerif' | 'lora' | 'alegreya'
+  | 'system' | 'rubik' | 'nunito' | 'inter' | 'manrope' | 'comfortaa' | 'sourceSerif' | 'lora' | 'alegreya'
   | 'marckScript' | 'badScript' | 'caveat' | 'mali' | 'sriracha' | 'yomogi' | 'zenKurenaido'
   | 'mitr' | 'charmonman' | 'zenMaru' | 'prompt';
 
@@ -52,7 +52,8 @@ const THREE: FontWeightKey[] = [400, 600, 700];
  * Russian card would fall back to the system font for every letter.
  */
 export const APP_FONT_OPTIONS: AppFontOption[] = [
-  { id: 'system', label: 'System', hint: "The default. The phone's own font.", group: 'everyday', weights: THREE, scripts: ALL_SCRIPTS },
+  { id: 'system', label: 'System', hint: "The phone's own font.", group: 'everyday', weights: THREE, scripts: ALL_SCRIPTS },
+  { id: 'rubik', label: 'Rubik', hint: 'The default. Sturdy, with soft corners.', group: 'everyday', family: 'Rubik', weights: THREE, scripts: ['cyrillic'] },
   { id: 'nunito', label: 'Nunito', hint: 'Rounded, with wide letters.', group: 'everyday', family: 'Nunito', weights: THREE, scripts: ['cyrillic'] },
   { id: 'inter', label: 'Inter', hint: 'Neutral and sharp. Easy to read at small sizes.', group: 'everyday', family: 'Inter', weights: THREE, scripts: ['cyrillic', 'greek'] },
   { id: 'manrope', label: 'Manrope', hint: 'Geometric and even, with round shapes.', group: 'everyday', family: 'Manrope', weights: THREE, scripts: ['cyrillic', 'greek'] },
@@ -76,7 +77,8 @@ export const APP_FONT_OPTIONS: AppFontOption[] = [
 /** The fonts a deck can cycle through: every one but the system font. */
 export const CYCLE_FONTS: AppFont[] = APP_FONT_OPTIONS.filter((o) => o.id !== 'system').map((o) => o.id);
 
-export const DEFAULT_APP_FONT: AppFont = 'system';
+/** What the app is set in until a font is chosen in Settings. A choice of `system` is saved like any other, so it stays. */
+export const DEFAULT_APP_FONT: AppFont = 'rubik';
 
 export function isAppFont(value: unknown): value is AppFont {
   return typeof value === 'string' && APP_FONT_OPTIONS.some((o) => o.id === value);

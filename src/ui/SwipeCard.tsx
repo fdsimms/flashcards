@@ -5,16 +5,27 @@ import Animated, { Easing, Extrapolation, interpolate, useAnimatedStyle, useShar
 import { scheduleOnRN } from 'react-native-worklets';
 import { SWIPE_DISTANCE, swipeRating } from '../core/session';
 import type { RatingValue } from '../core/scheduler';
+import { pileLayers } from '../core/cardPile';
 import { haptic } from './haptics';
 import { useReduceMotion } from './motion';
 import { LanguagePill, type CardLanguage } from './LanguagePill';
-import { hairline, lift, radius, smooth, space, type, useTheme } from './theme';
+import { OnPaper } from './look';
+import { hairline, lift, pileEdges, radius, smooth, space, type, useTheme, type Colors } from './theme';
 
-/** The card itself: a raised sheet that fills the space between the header and the buttons. */
 /** The width of a card's colored edge (`CardSurface`'s `edge`). */
 const EDGE = 4;
 
-export function CardSurface({ children, color, language, edge, top = space.xxl }: {
+/** On the table, how far below the card each one under it shows, and the room the most of them (`pileLayers`) take. */
+const PILE_STEP = 5;
+const PILE_ROOM = 4 * PILE_STEP;
+
+/** Where the card sits in the space between the header and the buttons. On the table it leaves room under it for the cards there, however many there are, so it stays the same size as they run out. */
+export const cardMargins = (c: Colors, top?: number) => (c.cards
+  ? { top: top ?? space.l, side: space.l, bottom: space.xs + PILE_ROOM }
+  : { top: top ?? space.xxl, side: space.l, bottom: space.xs });
+
+/** The card itself: a raised sheet that fills the space between the header and the buttons, or on the table the top card of the pile. */
+export function CardSurface({ children, color, language, edge, top }: {
   children: React.ReactNode;
   /** The gap above the card (under a progress bar, say). */
   top?: number;
@@ -26,21 +37,40 @@ export function CardSurface({ children, color, language, edge, top = space.xxl }
   edge?: string;
 }) {
   const c = useTheme();
+  const at = cardMargins(c, top);
+  const corners = { borderRadius: c.cards ? radius.card : radius.xl, ...smooth };
   return (
     <View
       style={{
-        flex: 1, marginHorizontal: space.l, marginTop: top, marginBottom: space.xs, borderRadius: radius.xl, ...smooth,
-        backgroundColor: color ? undefined : c.surface, borderWidth: hairline, borderColor: color ? 'transparent' : c.border, ...lift(c),
+        flex: 1, marginHorizontal: at.side, marginTop: at.top, marginBottom: at.bottom, ...corners,
+        backgroundColor: color ? undefined : c.surface, borderWidth: hairline, borderColor: color ? 'transparent' : c.cards?.edge ?? c.border, ...(c.cards ? null : lift(c)),
       }}
     >
       {/* Clipped inside the shadow's box: a view that clips can't also cast one. A subject color fills this clipped view, not the outer one: under it, the color showed as a thin outline around a band of another color at the card's foot. */}
-      <View style={{ flex: 1, borderRadius: radius.xl, ...smooth, overflow: 'hidden', backgroundColor: color }}>
+      <View style={{ flex: 1, ...corners, overflow: 'hidden', backgroundColor: color }}>
         {language ? <View pointerEvents="none" style={[FILL, { backgroundColor: language.wash }]} /> : null}
-        {children}
+        {c.cards ? <OnPaper>{children}</OnPaper> : children}
         {language ? <LanguagePill language={language} /> : null}
-        {edge ? <View pointerEvents="none" style={[FILL, { borderWidth: EDGE, borderColor: edge, borderRadius: radius.xl, ...smooth }]} /> : null}
+        {edge ? <View pointerEvents="none" style={[FILL, { borderWidth: EDGE, borderColor: edge, ...corners }]} /> : null}
       </View>
     </View>
+  );
+}
+
+/** The cards waiting under the one on screen, on the table: they stay put while it's swiped away, and there are fewer as they run out. */
+function CardsUnder({ waiting }: { waiting: number }) {
+  const c = useTheme();
+  const layers = pileLayers(waiting);
+  if (!c.cards || !layers) return null;
+  const at = cardMargins(c);
+  return (
+    <View
+      pointerEvents="none"
+      style={{
+        position: 'absolute', top: at.top, left: at.side, right: at.side, bottom: at.bottom, borderRadius: radius.card, ...smooth,
+        backgroundColor: c.cards.face, borderWidth: hairline, borderColor: c.cards.edge, ...pileEdges(c.cards, layers, 0, PILE_STEP),
+      }}
+    />
   );
 }
 
@@ -95,8 +125,10 @@ const ARRIVE_MS = 160;
  * the finger even while the screen is busy rendering the next card; only the decision to answer
  * and the haptic hop back to JS.
  */
-export function SwipeCard({ enabled, cardKey, shown, motion, onRate, language, words, edge, offstage = false, children }: {
+export function SwipeCard({ enabled, waiting = 0, cardKey, shown, motion, onRate, language, words, edge, offstage = false, children }: {
   enabled: boolean;
+  /** How many cards come after this one, drawn under it on the table. */
+  waiting?: number;
   /**
    * Laid out out of sight, taking no space, taps or VoiceOver: Review's card ahead, loading while a
    * native card is on screen. The same element shown later keeps what it loaded (only the style changes).
@@ -204,6 +236,7 @@ export function SwipeCard({ enabled, cardKey, shown, motion, onRate, language, w
       accessibilityElementsHidden={offstage}
       importantForAccessibility={offstage ? 'no-hide-descendants' : 'auto'}
     >
+      {offstage ? null : <CardsUnder waiting={waiting} />}
       <GestureDetector gesture={pan}>
         <Animated.View style={[{ flex: 1 }, cardStyle]}>
           <CardSurface language={language} edge={edge}>

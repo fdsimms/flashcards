@@ -21,6 +21,7 @@ import { useUnitChecks } from '../tools/unitCheckStorage';
 import {
   FOCUS_REF, TALK_REF, UNIT_READ_WORDS, dayNumberOf, newWordsDone, parseCheckRef, parseUnitRef, outcomeOf, pickLanguage, planDay, recordDay, talkItem, weekDots, withDone, type PlanItem, type PlanKind, type PlanOffer, type PlanPrefs, type PlanState,
 } from '../tools/plan';
+import { nextToDo } from '../tools/todayCard';
 import { loadPlan, recordPlanItem, savePlanPrefs, subscribePlan, updatePlanState } from '../tools/planStorage';
 import { loadToolMarks, saveToolPrefs, toolMarks } from '../tools/storage';
 import { COUNTING, toolById } from '../tools/tools';
@@ -402,6 +403,7 @@ export function useTodayPlan() {
     }
   }, [language, deck, router, api, reader.setSettings, focusTarget, unit, unitWords, unitLessons, lesson, readWithWords, test]);
 
+  const testLocked = test?.state === 'locked';
   const savePrefs = useCallback((next: PlanPrefs) => savePlanPrefs(next), []);
 
   return {
@@ -426,6 +428,8 @@ export function useTodayPlan() {
     /** The language whose weekly test is an item, so the Weekly tests card doesn't show it as well. */
     testLanguage: items?.some((i) => i.kind === 'test') ? language ?? undefined : undefined,
     /** The first item not done yet past reviews and new words, for the end of a review. */
-    next: all?.items.find((i) => !i.done && i.kind !== 'reviews' && i.kind !== 'new' && !(i.kind === 'test' && test?.state === 'locked')),
+    next: nextToDo(all?.items.filter((i) => i.kind !== 'reviews' && i.kind !== 'new') ?? [], testLocked),
+    /** Whether the weekly test is still waiting for the day's reviews, so it can't be started. */
+    testLocked,
   };
 }

@@ -3,6 +3,7 @@ import { View } from 'react-native';
 import { languageKey, languageName } from '../core/voices';
 import { haptic } from './haptics';
 import { Icon, Tappable } from './kit';
+import { cardMargins } from './SwipeCard';
 import { hairline, lift, MIN_TAP, radius, smooth, space, useTheme } from './theme';
 import { useSoundingButton } from './useSoundingButton';
 import { useVoiceLink } from './useVoiceLink';
@@ -20,15 +21,16 @@ export function PlayPill({ label, onPlay, speech, raised }: { label: string; onP
   const { playing, tap } = useSoundingButton();
   const half = { minHeight: MIN_TAP, minWidth: MIN_TAP + space.s, alignItems: 'center', justifyContent: 'center' } as const;
   // Raised: floating over a card, whose own fill is the pill's usual fill, so it's the accent color with a shadow to stand off it.
-  const icon = raised ? c.onAccent : c.accent;
+  // On the table the accent is the main button's ink, so there it's a quieter gold with an edge, and Show answer stays the one dark button.
+  const [fill, icon] = !raised ? [c.fill, c.accent] : c.cards ? [c.raised, c.text] : [c.accent, c.onAccent];
   const pill = (
-    <View style={{ flexDirection: 'row', alignItems: 'stretch', borderRadius: radius.pill, backgroundColor: raised ? c.accent : c.fill, overflow: 'hidden', ...smooth }}>
+    <View style={{ flexDirection: 'row', alignItems: 'stretch', borderRadius: radius.pill, backgroundColor: fill, overflow: 'hidden', ...smooth, ...(raised && c.cards ? { borderWidth: 1, borderColor: c.raisedEdge } : null) }}>
       <Tappable onPress={() => tap(onPlay)} accessibilityRole="button" accessibilityLabel={playing ? 'Pause' : label} scaleTo={0.94} style={half}>
         <Icon name={playing ? 'pause.fill' : 'play.fill'} size={18} color={icon} />
       </Tappable>
       {speech ? (
         <>
-          <View style={raised ? { width: hairline, backgroundColor: c.onAccent, opacity: 0.35 } : { width: hairline, backgroundColor: c.border }} />
+          <View style={raised ? { width: hairline, backgroundColor: icon, opacity: 0.35 } : { width: hairline, backgroundColor: c.border }} />
           <Tappable
             onPress={() => { haptic.tap(); openVoice(speech); }}
             accessibilityRole="button"
@@ -59,8 +61,11 @@ export function playButtonScrollInsets(hasButton: boolean) {
  * `lift` raises it clear of a band along the card's foot (the aspect question).
  */
 export function PlayButton({ onPlay, speech, lift = 0, label = 'Play the word' }: { onPlay: () => void; speech?: string; lift?: number; label?: string }) {
+  const c = useTheme();
+  // Inside the card's corner on the table, where its edge is a line the button would sit on.
+  const at = c.cards ? { right: cardMargins(c).side + space.m, bottom: cardMargins(c).bottom + space.m } : { right: space.l, bottom: space.l };
   return (
-    <View style={{ position: 'absolute', right: space.l, bottom: space.l + lift }}>
+    <View style={{ position: 'absolute', right: at.right, bottom: at.bottom + lift }}>
       <PlayPill label={label} onPlay={onPlay} speech={speech} raised />
     </View>
   );
