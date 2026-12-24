@@ -29,7 +29,8 @@ export const JAPANESE_FRAMES: Readonly<Record<string, FramePattern>> = {
   'opens': { text: '_は何時に開きますか', lesson: '**に** marks the time. **開きます** is for something that opens, such as a shop: **店は何時に開きますか**.', roman: '_はなんじにあきますか' },
   'closes': { text: '_は何時に閉まりますか', lesson: '**に** marks the time. **閉まります** is for something that closes, such as a shop: **店は何時に閉まりますか**.', roman: '_はなんじにしまりますか' },
   // 抜き is "leaving ___ out", the way a menu or a counter says it.
-  'without': { text: '_抜きでお願いします', lesson: '**抜きで** means "without". **お願いします** makes it a polite request: **わさび抜きでお願いします**.', roman: '_ぬきでおねがいします' },
+  // Leaving out an ingredient, so only food.
+  'without': { text: '_抜きでお願いします', slot: ['food'], lesson: '**抜きで** means "without". **お願いします** makes it a polite request: **わさび抜きでお願いします**.', roman: '_ぬきでおねがいします' },
   'allergic': { text: '_のアレルギーがあります', lesson: '**の** links the allergy to its cause: **卵のアレルギーがあります**.', roman: '_のアレルギーがあります' },
   'dont-have': { text: '_はありません', lesson: '**はありません** is the negative of **あります**. It says something is not here or not available.', roman: '_はありません' },
   'dont-forget': { text: '_を忘れないでください', lesson: '**〜ないでください** means "please do not". **を忘れないでください** asks someone not to forget something: **鍵を忘れないでください**.', roman: '_をわすれないでください' },
