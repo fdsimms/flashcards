@@ -146,10 +146,12 @@ async def test_the_daily_pass_files_a_word_added_since(cm, desktop):
     async with anyio.create_task_group() as tg:
         tg.start_soon(tiers.daily_loop, cm, ReaderClient(SETTINGS, reader_http()), 0, 3600)
         with anyio.fail_after(30):
-            # In a thread: the other device's sync is a blocking subprocess, which would stall the loop.
-            while await anyio.to_thread.run_sync(decks_of, desktop, [new]) != ["Español::Tier 1"]:
+            # Watched from the MCP's own copy, which waits its turn: the other device syncing during the
+            # pass is refused ("Only one copy of Anki can sync to your account at once"), or gets the pass refused.
+            while await cm.read(lambda col: col.decks.name(col.get_note(new).cards()[0].did)) != "Español::Tier 1":
                 await anyio.sleep(0.5)
         tg.cancel_scope.cancel()
+    assert decks_of(desktop, [new]) == ["Español::Tier 1"]
     assert retention_of(desktop, "Español::Tier 1")[1] == 0.95
 
 
