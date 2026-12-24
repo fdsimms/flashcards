@@ -74,8 +74,17 @@ def test_a_talking_point_is_kept_as_the_app_keeps_one_or_refused_with_every_prob
     assert "longer than 200" in crams.talking_point("Long", [{"text": "x" * 201, "english": "y"}], [], [])[1][0]
 
 
+def test_a_question_id_is_never_one_thats_taken(monkeypatch):
+    monkeypatch.setattr(crams.time, "time", lambda: 1_800_000_000.0)
+    draws = iter("aaaa" + "aaaa" + "bbbb")
+    monkeypatch.setattr(crams.random, "choice", lambda _: next(draws))
+    first = crams.question_id(set())
+    assert first.endswith("aaaa")
+    assert crams.question_id({first}) == first[:-4] + "bbbb"
+
+
 def test_a_question_id_is_the_apps_shape():
-    qid = crams.question_id()
+    qid = crams.question_id(set())
     assert len(qid) > 4 and qid.isalnum() and qid == qid.lower()
 
 

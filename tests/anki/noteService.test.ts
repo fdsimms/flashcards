@@ -1,7 +1,7 @@
 import { copyFileSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { buildExport } from '../../src/anki/collection';
 import { ankiGuids, collapsedDecks, deleteNote, deleteNotes, NoteRefused, saveLeechHint, saveNote, setCardStates, setDeckCollapsed, type NoteStore } from '../../src/anki/noteService';
 import { review } from '../../src/core/scheduler';
@@ -89,6 +89,20 @@ describe('saving a note', () => {
     db.close();
     const alone = await franki({ kept: false });
     expect((await saveNote(alone.store, { deck: '🧠 Trivia', model: 'Basic', fields: { Front: 'a', Back: 'b' }, tags: [] }, NOW)).id).toMatch(/^franki:/);
+  });
+});
+
+describe('a note made in Franki alone', () => {
+  afterEach(() => { vi.restoreAllMocks(); });
+
+  it('never takes an id another note has, though notes added together share a time', async () => {
+    const { store } = await franki({ kept: false });
+    const draw = vi.spyOn(Math, 'random').mockReturnValueOnce(0.5).mockReturnValueOnce(0.5).mockReturnValueOnce(0.5).mockReturnValueOnce(0.25);
+    const first = await saveNote(store, { deck: '🧠 Trivia', model: 'Basic', fields: { Front: 'a', Back: 'b' }, tags: [] }, NOW);
+    const second = await saveNote(store, { deck: '🧠 Trivia', model: 'Basic', fields: { Front: 'c', Back: 'd' }, tags: [] }, NOW);
+    expect(draw).toHaveBeenCalledTimes(4);
+    expect(second.id).not.toBe(first.id);
+    expect((await store.getNote(first.id))?.fields.Front).toBe('a');
   });
 });
 
