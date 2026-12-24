@@ -146,8 +146,8 @@ words; when the right word is one the learner may not know, use it anyway and gl
 matters more than being known, but bring in as few new words as you can, and never two new words \
 where one will do.
 - Keep each practice word in the text at least once, in a line where a native speaker would use it: \
-rewrite the line around the word rather than drop it. It has to stand as a word of its own, not \
-inside a longer one. Keep each grammar point being practiced at least once too.
+rewrite the line around the word rather than drop it. The same goes for each grammar point being \
+practiced.
 - Keep what happens, the order and number of the lines, the names, who says each quotation and how \
 many quotations a line has.
 - Quotations take {marks}.
