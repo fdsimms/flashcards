@@ -66,6 +66,18 @@ describe.each(['light', 'dark'] as const)('theme contrast, %s', (mode) => {
     for (const fill of [...notes, t.cashCoin]) expect(contrast(t.onCash, fill), `onCash on ${fill}`).toBeGreaterThanOrEqual(4.5);
   });
 
+  it("reads text on WaniKani's subject colors, on the wells drawn on them, and on the band at a card's foot", () => {
+    for (const fill of ['wkRadical', 'wkKanji', 'wkVocab']) {
+      for (const ink of ['onWk', 'onWkSoft']) {
+        expect(contrast(over(t[ink], t[fill]), t[fill]), `${ink} on ${fill}`).toBeGreaterThanOrEqual(4.5);
+        const well = over(t.wkWell, t[fill]);
+        expect(contrast(over(t[ink], well), well), `${ink} on ${fill}'s well`).toBeGreaterThanOrEqual(4.5);
+      }
+    }
+    expect(contrast(t.onWkMeaningBand, t.wkMeaningBand), 'the meaning band').toBeGreaterThanOrEqual(4.5);
+    expect(contrast(t.onWkReadingBand, t.wkReadingBand), 'the reading band').toBeGreaterThanOrEqual(4.5);
+  });
+
   it('reads the label on a filled button', () => {
     expect(contrast(t.onAccent, t.accent), 'onAccent on accent').toBeGreaterThanOrEqual(4.5);
     for (const fill of ['again', 'good', 'easy']) expect(contrast(t.onRating, t[fill]), `onRating on ${fill}`).toBeGreaterThanOrEqual(4.5);

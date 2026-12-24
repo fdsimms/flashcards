@@ -20,9 +20,12 @@ export function widthInEms(text: string): number {
   return ems;
 }
 
-/** `room` is the line's width in points, `grow` what the size is multiplied by once drawn (the card's Text size times iOS's own), `least` the size elsewhere. */
-export function headwordSize(text: string, room: number, grow: number, least: number): number {
+/**
+ * `room` is the line's width in points, `grow` what the size is multiplied by once drawn (the card's Text size times iOS's own), `least` the size elsewhere.
+ * `most` is for a card that draws its word larger still (a WaniKani item's characters, `cardFit.ts`).
+ */
+export function headwordSize(text: string, room: number, grow: number, least: number, most = HEADWORD_MOST): number {
   const ems = widthInEms(text);
   if (!ems || text.includes('\n')) return least;
-  return Math.max(least, Math.min(HEADWORD_MOST, Math.floor(room / (ems * grow))));
+  return Math.max(least, Math.min(most, Math.floor(room / (ems * grow))));
 }

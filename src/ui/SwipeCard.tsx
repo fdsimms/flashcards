@@ -58,7 +58,7 @@ export function CardSurface({ children, color, language, edge, top }: {
 }
 
 /** The cards waiting under the one on screen, on the table: they stay put while it's swiped away, and there are fewer as they run out. */
-function CardsUnder({ waiting }: { waiting: number }) {
+export function CardsUnder({ waiting }: { waiting: number }) {
   const c = useTheme();
   const layers = pileLayers(waiting);
   if (!c.cards || !layers) return null;

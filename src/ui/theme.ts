@@ -145,18 +145,18 @@ const light = {
   wkVocab: '#8a2be2',
   onWk: '#ffffff',
   /** Quieter white on those fills (labels, secondary text), and the lines and wells drawn on them. */
-  onWkSoft: 'rgba(255, 255, 255, 0.86)',
+  onWkSoft: 'rgba(255, 255, 255, 0.92)',
   wkLine: 'rgba(255, 255, 255, 0.3)',
   wkWell: 'rgba(0, 0, 0, 0.2)',
   /**
    * The band across a WaniKani card's foot that says what's asked: light for the meaning, dark for
    * the reading, as on wanikani.com and its iOS clients, so the kind of question reads at a glance.
-   * The same in both themes, since the convention is the cue.
+   * Light and dark in both themes, since the convention is the cue; cream and ink, as the cards in the pile are.
    */
-  wkMeaningBand: '#f1f1f1',
-  onWkMeaningBand: '#333333',
-  wkReadingBand: '#2a2a2a',
-  onWkReadingBand: '#ffffff',
+  wkMeaningBand: '#fdf0cf',
+  onWkMeaningBand: '#1b1407',
+  wkReadingBand: '#1b1407',
+  onWkReadingBand: '#fff9ea',
   /** Grammatical gender, as the color of a word's article (and a dot on its chip): masculine, feminine, neuter. Text colors, so none is red, green or blue like a card count. */
   genderM: '#4a55b0',
   genderF: '#b23a6a',
@@ -273,13 +273,13 @@ const dark: typeof light = {
   wkKanji: '#a3106a',
   wkVocab: '#6b25b8',
   onWk: '#ffffff',
-  onWkSoft: 'rgba(255, 255, 255, 0.86)',
+  onWkSoft: 'rgba(255, 255, 255, 0.92)',
   wkLine: 'rgba(255, 255, 255, 0.3)',
   wkWell: 'rgba(0, 0, 0, 0.22)',
-  wkMeaningBand: '#f1f1f1',
-  onWkMeaningBand: '#333333',
-  wkReadingBand: '#2a2a2a',
-  onWkReadingBand: '#ffffff',
+  wkMeaningBand: '#fbf1d9',
+  onWkMeaningBand: '#1b1407',
+  wkReadingBand: '#0d0a05',
+  onWkReadingBand: '#fbf1d9',
   genderM: '#8f9bf0',
   genderF: '#e486a8',
   genderN: '#5fc4bf',
@@ -319,7 +319,7 @@ const cardsDark: CardColors = {
 
 /**
  * The card table: a gold table in light mode and a dark brown one in dark, holding the one thing to do
- * next (Today's card, the card being reviewed). Everything on it has to read both on the table and on a
+ * next (Today's card, the card or WaniKani item being reviewed). Everything on it has to read both on the table and on a
  * `surface` card, since a warning or a group of rows can sit straight on it, so its inks are darker than
  * `light`'s. Its quiet fills are opaque in light mode: a translucent red over gold is only a darker gold.
  */

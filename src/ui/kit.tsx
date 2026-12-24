@@ -1090,16 +1090,6 @@ export function Help({ children }: { children: React.ReactNode }) {
   return <Text style={{ ...type.subhead, color: c.textSecondary, lineHeight: 21 }}>{children}</Text>;
 }
 
-/** A count with its label, e.g. "12 due": dimmed when zero so the decks with work stand out. */
-export function Count({ value, label, color, current }: { value: number; label: string; color: string; /** Underlines the count, for the one the card on screen is counted in. */ current?: boolean }) {
-  const c = useTheme();
-  return (
-    <Text style={{ ...type.subhead, color: value ? color : c.textDim, fontVariant: ['tabular-nums'], ...(current ? { textDecorationLine: 'underline' as const, textDecorationColor: value ? color : c.textDim } : null) }}>
-      <Text style={{ fontWeight: '700' }}>{value}</Text> {label}
-    </Text>
-  );
-}
-
 /** What the last import, backup or move did: its result, then any warnings under it. */
 export function MessageList({ lines }: { lines: string[] }) {
   const c = useTheme();
