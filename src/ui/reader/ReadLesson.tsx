@@ -1,32 +1,34 @@
 import { setAudioModeAsync, useAudioPlayerStatus } from 'expo-audio';
 import React, { useEffect, useRef, useState } from 'react';
-import { Alert, ScrollView, View } from 'react-native';
+import { Alert, View } from 'react-native';
 import { ApiError, type Api, type AudioLesson, type Word } from '../../reader/api';
 import { glossesOf, glossKey } from '../../reader/cardGlosses';
-import { atEnd, clock, progressOf, SKIP_SECONDS, skipTo } from '../../reader/lessons';
+import { atEnd, skipTo } from '../../reader/lessons';
 import { scriptOf } from '../../reader/lessonScript';
 import { CardSentence } from '../CardSentence';
 import { haptic } from '../haptics';
 import { useOutputWake } from '../useOutputWake';
-import { Button, Divider, ErrorNote, Group, Icon, Meter, NavRow, PageTitle, Screen, Tappable, Text } from '../kit';
-import { MIN_TAP, radius, space, type, useTheme, readable } from '../theme';
+import { Button, Divider, ErrorNote, Group, NavRow, PageTitle, Screen, SECTION_GAP, Text } from '../kit';
+import { SheetScroll } from '../SheetScroll';
+import { SHEET_PAD } from '../TableSheet';
+import { space, type, useTheme } from '../theme';
 import type { CardGlossing, SentenceGloss } from '../useCardGlosses';
 import { lessonAudioMode } from '../useLessonTurns';
 import { endListening } from '../listeningActivity';
 import { useReaderPlayerHost } from '../useReaderPlayer';
 import { useAudioQueue } from '../useAudioQueue';
 import { LessonTranscript } from './LessonTranscript';
-import { LoopTextIcon, StartOverIcon } from './PlayerIcons';
+import { LessonControls } from './LessonControls';
 import { LessonTurnPanel } from './LessonTurnPanel';
 import { lessonMenu } from './LessonMenu';
 import { steadyBuild, type SteadyCache } from '../../core/steady';
 import { waitHint } from '../../reader/lessonWaits';
-import { PlayCircle } from '../PlayCircle';
 import { recordPlanItem } from '../../tools/planStorage';
 
 /**
- * A lesson, playing (docs/read-and-listen/architecture.md, Audio lessons): play or pause, skip back
- * or forward 15 seconds to hear a phrase again, and the phrases behind a row, hidden until asked
+ * A lesson, playing (docs/read-and-listen/architecture.md, Audio lessons): on the table, play or pause, skip back
+ * or forward 15 seconds to hear a phrase again, and drag to any place in it (LessonControls); on the sheet under it, what's
+ * been said so far (LessonTranscript), and the phrases behind a row, hidden until asked
  * for so the lesson can be heard first. Start over, and Loop, which plays it again from the start
  * each time it ends (useLessonLoop; off each time the lesson opens, unless it's the one playing).
  * The lock screen shows the lesson's controls. It plays on
@@ -41,7 +43,6 @@ export function ReadLesson({ api, lesson, onDeleted, onAddToDeck, onPlayWord, on
   /** Opens Add to deck for the lesson's phrases; left out when the language has no deck. */
   onAddToDeck?: () => void;
 } & Pick<CardGlossing, 'onPlayWord' | 'onAddWord'>) {
-  const c = useTheme();
   const host = useReaderPlayerHost();
   const player = host.player;
   const wake = useOutputWake();
@@ -50,7 +51,7 @@ export function ReadLesson({ api, lesson, onDeleted, onAddToDeck, onPlayWord, on
   const resumeAt = queued?.kind === 'lesson' && queued.lesson.id === lesson.id ? queued.resume ?? 0 : 0;
   const live = useAudioPlayerStatus(player);
   const [showPhrases, setShowPhrases] = useState(false);
-  const [showTranscript, setShowTranscript] = useState(false);
+  const [showTranscript, setShowTranscript] = useState(true);
   const script = scriptOf(lesson);
   const turns = host.turns;
   const [error, setError] = useState<string | null>(null);
@@ -141,7 +142,6 @@ export function ReadLesson({ api, lesson, onDeleted, onAddToDeck, onPlayWord, on
     recordPlanItem('listen', lesson.language);
   }, [mine, live.didJustFinish, lesson.id]); // eslint-disable-line react-hooks/exhaustive-deps -- `api` is the reader's, stable
   const duration = status.duration > 0 ? status.duration : lesson.duration_ms / 1000;
-  const progress = progressOf(status.currentTime, duration);
 
   const toggle = async () => {
     haptic.tap();
@@ -218,99 +218,53 @@ export function ReadLesson({ api, lesson, onDeleted, onAddToDeck, onPlayWord, on
     remove: confirmDelete,
   }, lessonMenu);
 
-  const round = { width: MIN_TAP + space.s, height: MIN_TAP + space.s, alignItems: 'center' as const, justifyContent: 'center' as const };
-  // Start over and Loop, on either side of the skip buttons, as in the reader's player bar.
-  const chip = { width: MIN_TAP, height: MIN_TAP, borderRadius: radius.pill, alignItems: 'center' as const, justifyContent: 'center' as const };
   return (
-        <Screen toolbar={menu}>
-      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingBottom: space.l, gap: space.l }}>
-        <PageTitle>{lesson.title}</PageTitle>
-        <View style={{ gap: space.xs }}>
-          <Meter value={progress} color={c.accent} />
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-            <Text style={{ ...type.footnote, color: c.textSecondary, fontVariant: ['tabular-nums'] }}>{clock(status.currentTime)}</Text>
-            <Text style={{ ...type.footnote, color: c.textSecondary, fontVariant: ['tabular-nums'] }}>{clock(duration)}</Text>
+    <Screen toolbar={menu}>
+      <SheetScroll
+        gap={SECTION_GAP}
+        top={(
+          <View style={{ gap: space.l, paddingHorizontal: SHEET_PAD - space.l }}>
+            <PageTitle>{lesson.title}</PageTitle>
+            <LessonControls
+              player={player}
+              mine={mine}
+              playing={status.playing}
+              seconds={status.currentTime}
+              duration={duration}
+              held={held}
+              looping={looping}
+              turnHint={turns.recording && turns.listen ? 'Say it.' : 'Say it, then tap Continue.'}
+              onToggle={toggle}
+              onSkip={skip}
+              onSeek={waits.moved}
+              onStartOver={startOver}
+              onLoop={toggleLoop}
+            />
+            {mine ? <LessonTurnPanel turns={turns} held={held} /> : null}
+            {error ? <ErrorNote message={error} /> : null}
           </View>
-        </View>
-
-        {held ? (
-          <Text style={{ ...type.subhead, color: c.textSecondary, textAlign: 'center' }}>
-            <Text style={{ fontWeight: '600', color: c.text }}>Your turn.</Text>{turns.recording && turns.listen ? ' Say it.' : ' Say it, then tap Continue.'}
-          </Text>
-        ) : null}
-
-        <View style={{ flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: space.l }}>
-          {/* Held at a pause, Continue takes the room these two would need. */}
-          {held ? null : (
-            <Tappable onPress={startOver} accessibilityRole="button" accessibilityLabel="Start over" scaleTo={0.92} style={{ ...chip, backgroundColor: c.fill }}>
-              <StartOverIcon color={c.textSecondary} />
-            </Tappable>
-          )}
-          <Tappable onPress={() => skip(-SKIP_SECONDS)} accessibilityRole="button" accessibilityLabel={`Back ${SKIP_SECONDS} seconds`} style={round}>
-            <Icon name="gobackward.15" size={30} color={c.text} />
-          </Tappable>
-          {held ? (
-            <Tappable
-              onPress={toggle}
-              accessibilityRole="button"
-              accessibilityLabel="Continue"
-              accessibilityHint="Plays the answer and goes on with the lesson"
-              style={{ minHeight: 68, paddingHorizontal: space.xl, borderRadius: radius.pill, backgroundColor: c.accent, flexDirection: 'row', alignItems: 'center', gap: space.s }}
-            >
-              <Text style={{ ...type.headline, color: c.onAccent }}>Continue</Text>
-              <Icon name="play.fill" size={16} color={c.onAccent} />
-            </Tappable>
-          ) : (
-            <PlayCircle playing={status.playing} onPress={toggle} accessibilityLabel={status.playing ? 'Pause' : 'Play'} />
-          )}
-          <Tappable onPress={() => skip(SKIP_SECONDS)} accessibilityRole="button" accessibilityLabel={`Forward ${SKIP_SECONDS} seconds`} style={round}>
-            <Icon name="goforward.15" size={30} color={c.text} />
-          </Tappable>
-          {held ? null : (
-            <Tappable
-              onPress={toggleLoop}
-              accessibilityRole="button"
-              accessibilityLabel="Loop lesson"
-              accessibilityValue={{ text: looping ? 'On' : 'Off' }}
-              scaleTo={0.92}
-              style={{ ...chip, backgroundColor: looping ? c.accent : c.fill }}
-            >
-              <LoopTextIcon color={looping ? c.onAccent : c.textSecondary} />
-            </Tappable>
-          )}
-        </View>
-        {looping && !held ? (
-          <Text style={{ ...type.footnote, color: c.textSecondary, textAlign: 'center' }}>Looping the whole lesson</Text>
-        ) : null}
-
-        {mine ? <LessonTurnPanel turns={turns} held={held} /> : null}
+        )}
+      >
         {mine && onAddToDeck && atEnd(status.currentTime, status.duration) ? (
           <Button label="Add these phrases to your deck" onPress={onAddToDeck} />
         ) : null}
 
+        <LessonTranscript entries={script} seconds={status.currentTime} language={lesson.language} shown={showTranscript} onShown={setShowTranscript} onSeek={(ms) => {
+          if (!owned.current) return;
+          waits.moved();
+          player.seekTo(ms / 1000).catch(() => undefined);
+        }} />
+
         <Group>
-                    <NavRow
-            first
-            label={showTranscript ? 'Hide the transcript' : 'Show the transcript'}
-            detail={script ? 'What has been said so far' : 'Not kept for lessons made before transcripts'}
-            disabled={!script}
-            onPress={() => setShowTranscript((v) => !v)}
-          />
-          {onAddToDeck ? <NavRow label="Add phrases to your deck" detail="Each opens in the note editor" onPress={onAddToDeck} /> : null}
+          {onAddToDeck ? <NavRow first icon={{ name: 'plus' }} label="Add phrases to your deck" detail="Each opens in the note editor" onPress={onAddToDeck} /> : null}
           <NavRow
+            first={!onAddToDeck}
+            icon={{ name: 'list.bullet' }}
             label={showPhrases ? 'Hide the phrases' : 'Show the phrases'}
             detail={`${lesson.phrases.length} phrases and the conversation`}
             onPress={() => setShowPhrases((v) => !v)}
           />
         </Group>
-
-        {showTranscript && script ? (
-          <LessonTranscript entries={script} seconds={status.currentTime} language={lesson.language} onSeek={(ms) => {
-            if (!owned.current) return;
-            waits.moved();
-            player.seekTo(ms / 1000).catch(() => undefined);
-          }} />
-        ) : null}
 
         {showPhrases ? (
           <>
@@ -326,9 +280,7 @@ export function ReadLesson({ api, lesson, onDeleted, onAddToDeck, onPlayWord, on
             </Group>
           </>
         ) : null}
-
-                {error ? <ErrorNote message={error} /> : null}
-      </ScrollView>
+      </SheetScroll>
     </Screen>
   );
 }

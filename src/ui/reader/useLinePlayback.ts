@@ -1,6 +1,7 @@
 import { setAudioModeAsync, useAudioPlayerStatus } from 'expo-audio';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Api, ReaderText, Word } from '../../reader/api';
+import { seriesOf } from '../../reader/audioQueue';
 import { firstLine, nextLine, previousLine, nextRepeatCount, wrapsToStart } from '../../reader/playback';
 import { linePosition } from '../../reader/handoff';
 import { lineAudio } from '../../reader/lineAudio';
@@ -100,7 +101,7 @@ export function useLinePlayback({ api, playerHost, text, queueAs, onPlay, onLine
       const loading = loadingStart.current === starting.current;
       starting.current++;
       if (l.text && l.playingAll && l.current !== null && l.playing) {
-        playerHost.handOff(api, { textId: l.text.id, title: l.text.title, language: l.text.language, lines: l.text.lines, current: l.current, repeat: l.repeat, played: l.played, loop: l.loop, rate: l.rate, from: queueAsRef.current() }, l.breakTo ?? undefined, loading);
+        playerHost.handOff(api, { textId: l.text.id, title: l.text.title, language: l.text.language, lines: l.text.lines, current: l.current, repeat: l.repeat, played: l.played, loop: l.loop, rate: l.rate, from: queueAsRef.current(), ...seriesOf(l.text) }, l.breakTo ?? undefined, loading);
         return;
       }
       playerHost.release();

@@ -221,6 +221,8 @@ export interface CardColors {
   under: string;
   /** The line around a card. */
   edge: string;
+  /** What a finger drags along a player's line: pale in both modes, where a dark card's `face` would be lost on the table. */
+  thumb: string;
   /** The bottom edge of the main button, and of Again and Good. */
   buttonEdge: string;
   againEdge: string;
@@ -337,6 +339,7 @@ const cardsLight: CardColors = {
   face: '#fff9ea',
   under: '#fdf0cf',
   edge: '#d9bf7c',
+  thumb: '#fff9ea',
   buttonEdge: 'rgba(27, 20, 7, 0.35)',
   againEdge: '#872f27',
   goodEdge: '#205a36',
@@ -348,6 +351,7 @@ const cardsDark: CardColors = {
   face: '#2c2416',
   under: '#3a2f1c',
   edge: '#5b4924',
+  thumb: '#fbf1d9',
   buttonEdge: '#b9821a',
   againEdge: '#7a2a23',
   goodEdge: '#1d4a2d',

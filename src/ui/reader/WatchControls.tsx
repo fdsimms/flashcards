@@ -1,38 +1,13 @@
 import React from 'react';
-import { View } from 'react-native';
+import { useWindowDimensions, View } from 'react-native';
 import type { MediaRate } from '../../reader/playbackRate';
+import type { SFSymbol } from 'expo-symbols';
+import { READABLE_WIDTH } from '../../core/wide';
 import { haptic } from '../haptics';
-import { Icon, Tappable } from '../kit';
-import { MIN_TAP, radius, space, useTheme } from '../theme';
+import { SHEET_PAD } from '../TableSheet';
+import { MIN_TAP, space, useTheme } from '../theme';
+import { RoundButton } from './RoundButton';
 import { SpeedCircle } from './SpeedMenu';
-
-type IconName = React.ComponentProps<typeof Icon>['name'];
-
-/** One round button of the row: unfilled when off, filled with the accent when on. */
-function ControlButton({ icon, label, on = false, disabled = false, onPress }: {
-  icon: IconName;
-  label: string;
-  on?: boolean;
-  disabled?: boolean;
-  onPress: () => void;
-}) {
-  const c = useTheme();
-  const ink = on ? c.onAccent : c.text;
-  return (
-    <Tappable
-      onPress={() => { haptic.select(); onPress(); }}
-      disabled={disabled}
-      restOpacity={disabled ? 0.45 : 1}
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityState={{ selected: on, disabled }}
-      scaleTo={0.92}
-      style={{ width: MIN_TAP, height: MIN_TAP, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? c.accent : c.fill }}
-    >
-      <Icon name={icon} size={20} color={ink} weight="semibold" />
-    </Tappable>
-  );
-}
 
 /**
  * Watch's controls as one row of icon buttons, the same ones the video's theater mode has: Loop line,
@@ -59,15 +34,24 @@ export function WatchControls({ rate, onRate, looping, loopDisabled, onLoop, sha
   theaterDisabled?: boolean;
 }) {
   const c = useTheme();
+  // Smaller on the narrowest phones, where the row wouldn't fit across the screen.
+  const { width } = useWindowDimensions();
+  const count = onTheater ? 7 : 6;
+  const size = Math.min(MIN_TAP, Math.floor((Math.min(width, READABLE_WIDTH) - 2 * SHEET_PAD - (count - 1) * space.xs) / count));
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.xs }}>
-      {onTheater ? <ControlButton icon="arrow.up.left.and.arrow.down.right" label="Theater" disabled={theaterDisabled} onPress={onTheater} /> : null}
-      <ControlButton icon="repeat.1" label="Loop line" on={looping} disabled={loopDisabled} onPress={onLoop} />
-      <ControlButton icon="person.wave.2.fill" label="Shadow" on={shadowOn} disabled={shadowDisabled} onPress={onShadow} />
-      <SpeedCircle rate={rate} onRate={onRate} size={MIN_TAP} fill={c.fill} ink={c.text} />
-      <ControlButton icon="magnifyingglass" label="Search" on={searching} onPress={onSearch} />
-      <ControlButton icon="eye.slash" label="Hide text" on={hidden} onPress={onHidden} />
-      <ControlButton icon="captions.bubble.fill" label="English" on={english} onPress={onEnglish} />
+      {onTheater ? <Control size={size} icon="arrow.up.left.and.arrow.down.right" label="Theater" disabled={theaterDisabled} onPress={onTheater} /> : null}
+      <Control size={size} icon="repeat.1" label="Loop line" on={looping} disabled={loopDisabled} onPress={onLoop} />
+      <Control size={size} icon="person.wave.2.fill" label="Shadow" on={shadowOn} disabled={shadowDisabled} onPress={onShadow} />
+      <SpeedCircle rate={rate} onRate={onRate} size={size} fill={c.fill} ink={c.text} />
+      <Control size={size} icon="magnifyingglass" label="Search" on={searching} onPress={onSearch} />
+      <Control size={size} icon="eye.slash" label="Hide text" on={hidden} onPress={onHidden} />
+      <Control size={size} icon="captions.bubble.fill" label="English" on={english} onPress={onEnglish} />
     </View>
   );
+}
+
+/** One of the row: a tick rather than a tap, since each turns something on or off. */
+function Control({ icon, label, size, on = false, disabled, onPress }: { icon: SFSymbol; label: string; size: number; on?: boolean; disabled?: boolean; onPress: () => void }) {
+  return <RoundButton icon={icon} iconSize={20} size={size} label={label} on={on} disabled={disabled} onPress={() => { haptic.select(); onPress(); }} />;
 }

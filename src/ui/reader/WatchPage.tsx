@@ -1,0 +1,19 @@
+import React from 'react';
+import { View } from 'react-native';
+import { OnPaper } from '../look';
+import { hairline, radius, smooth, space, useTheme } from '../theme';
+
+/**
+ * The paper Watch's lines are on, as wide as the screen. Under a video it's a sheet that goes on down past Finished,
+ * which is on the same paper; for an episode it's a page like the reader's (`ReaderPage`), with the player on the
+ * table under it. What's on it scrolls inside it.
+ */
+export function WatchPage({ sheet, children }: { sheet: boolean; children: React.ReactNode }) {
+  const { cards } = useTheme();
+  const round = sheet ? { borderTopLeftRadius: radius.card, borderTopRightRadius: radius.card } : { borderRadius: radius.card, borderWidth: hairline, borderColor: cards?.edge, marginHorizontal: -hairline, marginTop: space.s };
+  return (
+    <View style={{ flex: 1, ...round, ...smooth, backgroundColor: cards?.face, overflow: 'hidden' }}>
+      <OnPaper>{children}</OnPaper>
+    </View>
+  );
+}
