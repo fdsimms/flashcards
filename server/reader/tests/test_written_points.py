@@ -220,5 +220,5 @@ def test_the_app_reads_the_written_points() -> None:
     with TestClient(create_app(e, "open sesame")) as c:
         [point] = c.get("/api/grammar/written", headers=AUTH).json()["points"]
     assert point["id"] == "th.c1" and point["explanation"] == THEN["explanation"]
-    # After the catalog's 46 Thai points.
-    assert point["word_named"] is True and point["level"] == 47
+    # After the catalog's 47 Thai points.
+    assert point["word_named"] is True and point["level"] == 48

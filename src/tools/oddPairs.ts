@@ -76,7 +76,7 @@ const NOUN_RULES: readonly NounRule[] = [
   { in: /^(?:Can I have|\{\} is fine)/, not: [...NOT_GOODS, 'station'], nor: words('passport, id card') },
   // Handing over, carrying and putting down.
   { in: /^Could you pass me/, not: [...NOT_GOODS, 'large', 'unseen', 'animal'] },
-  { in: /^(?:Bring the|Take the|The \{\} is on the table|Don't forget the)/, not: [...NOT_GOODS, 'large', 'unseen', 'animal'] },
+  { in: /^(?:Bring the|Take the|The \{\} is (?:on|under) the table|Don't forget the)/, not: [...NOT_GOODS, 'large', 'unseen', 'animal'] },
   { in: /^(?:I need the|I want the)/, not: ['sky', 'weather', 'building', 'body', 'illness', 'measure', 'trait'], nor: words('bridge, sign') },
   { in: /^I'm looking for the/, not: ['sky', 'weather', 'building', 'body', 'illness', 'measure', 'trait', 'thought'] },
   { in: /^(?:Can you help me with|What kind of)/, not: ['sky', 'weather', 'body', 'measure', 'trait'] },
@@ -84,6 +84,7 @@ const NOUN_RULES: readonly NounRule[] = [
   { in: /^I have a /, not: ['sky', 'weather', 'building', 'body', 'measure', 'trait'], nor: words('bridge, sign, traffic light, road, street, side street, way, train, bus, streetcar, tram, subway, taxi, plane, airplane, ship, ferry, view, statue, sentence, word, letter (of the alphabet)'), who: 'close', whoToo: words('customer, client, guest, guide, driver, doctor') },
   { in: /^There's no/, not: ['body', 'illness', 'measure', 'trait', 'building'], nor: words('weather, climate, season') },
   { in: /^Whose/, not: NOT_GOODS },
+  { in: /^This is (?:my|your|our)/, not: NOT_GOODS, nor: words('animal'), who: 'mine' },
   { in: /^Thank you for the/, not: ['transit', 'sky', 'weather', 'building', 'body', 'illness', 'measure', 'trait', 'trouble', 'dull'] },
   // Liking and disliking.
   { in: /^I like \{\}/, needs: ['liked'], unlisted: ENJOYED },
@@ -108,6 +109,7 @@ const NOUN_RULES: readonly NounRule[] = [
     waitsFor: 'words for something you keep things in (bag, box, drawer)',
   },
   // Places.
+  { in: /^It's (?:next to|in front of|behind) the/, not: ['sky', 'land'] },
   { in: /^I work at a/, not: ['sky', 'land', 'room', 'station'], nor: words('pier') },
   { in: /^What time does the/, not: ['sky', 'land', 'room'], nor: words('atm, building, workplace, place to stay, accommodation') },
   { in: /^(?:I want to go to|I'm going to the|How do I get to)/, not: ['sky'] },
@@ -131,7 +133,13 @@ const NOUN_RULES: readonly NounRule[] = [
 export const OWN_OBJECT = /\{\} it\b/;
 
 /** A sentence for something unwelcome done to the speaker (Thai's โดน): "I got pushed.", never "I got opened." */
-export const DONE_TO_SPEAKER = /^I got \{\}/;
+const DONE_TO_SPEAKER = /^I got \{\}/;
+
+/** A question about what a verb is done to (Thai's จะกินอะไร): "What are you going to eat?", never "What are you going to sleep?" */
+const ASKS_WHAT = /^What are you going to \{\}/;
+
+/** Whether what the verb is done to is said elsewhere in the sentence (the speaker, or the "what" being asked), so the verb takes no "it". */
+export const objectElsewhere = (template: string): boolean => DONE_TO_SPEAKER.test(template) || ASKS_WHAT.test(template);
 
 /** What a verb must be for a sentence to take it. */
 export interface VerbSentence {
@@ -185,6 +193,12 @@ const VERB_SENTENCES: Readonly<Record<string, VerbSentence>> = {
   "I'm going to {}.": { needs: 'chosen|mishap', also: 'win, succeed, know, arrive' },
   "I'm planning to {}.": { needs: 'chosen', not: NOT_PLANNED },
   'When are you going to {}?': { needs: 'chosen', also: 'wake up', not: NOT_PLANNED.replace('find, ', '') },
+  // `object` is the verbs that can't do without one, and `also` the ones that can and still have a "what" to ask about.
+  'What are you going to {}?': {
+    needs: 'chosen object',
+    also: 'eat, drink, order, cook, bake, grill, fry, roast, watch, read, write, study, learn, teach, play, sing, draw, paint, sew, plan, prepare, practice, change, choose, decide, clean, wash, check, ask, answer, explain, translate, book, rent, pack, decorate, organize, perform, serve, share, donate, visit',
+    not: `${NOT_PLANNED}, allow, enjoy, face, guard, lift, look after, lower, shake, squeeze, take care of`,
+  },
   "I'll {} first.": { needs: 'chosen', not: NOT_PLANNED },
   "I think I'll {}.": { needs: 'chosen', not: 'find, be careful, hurry' },
   "I'll {}, okay?": { needs: 'chosen' },
@@ -324,7 +338,10 @@ export function oddVerb(template: string, meaning: string, said: { it: boolean; 
   const facts = known?.facts;
   // Done to the speaker, so whether it can stand with "it" says nothing.
   if (DONE_TO_SPEAKER.test(template)) return !facts?.has('unwelcome');
-  if (!said.phrase) {
+  // Nobody is a "what", and it is what the verb is done to, so no "it" is needed.
+  if (ASKS_WHAT.test(template)) {
+    if (!facts || facts.has('person')) return true;
+  } else if (!said.phrase) {
     if (!facts && !said.it) return true;
     if (facts?.has('never') || (facts?.has('object') && !said.it)) return true;
     if (said.it && (facts?.has('person') || /\(someone\)/.test(meaning))) return true;
@@ -362,7 +379,7 @@ const WAITS_FOR: Partial<Record<string, string>> = {
 /** What a sentence that only some words fit waits for ("words for a wish"), where the kind of word alone would mislead. `verb`: its gap takes a verb. */
 export const waitsForWords = (template: string, verb: boolean): string | undefined =>
   DONE_TO_SPEAKER.test(template) ? 'words for something done to you (push, ask, call)'
-    : OWN_OBJECT.test(template) ? 'words for something you do to a thing (open, read, buy)'
+    : OWN_OBJECT.test(template) || ASKS_WHAT.test(template) ? 'words for something you do to a thing (open, read, buy)'
       : verb ? verbRule(template).needs.flatMap(([first]) => WAITS_FOR[first] ?? [])[0]
         : MORE_OF.test(template) ? 'words for how you want something (slow, spicy, cheap)'
           : nounRule(template)?.waitsFor;

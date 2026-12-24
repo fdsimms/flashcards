@@ -57,6 +57,15 @@ describe('slotWordsWanted', () => {
     expect([...slotWordsWanted(notes, [card('g', { suspended: true }), card('w')])]).toEqual(['w']);
   });
 
+  it('picks the words a grammar point is said with, and no more for its gaps once they have enough', () => {
+    const said = (id: string, entry: string): Note => ({ ...omniNote({ Entry: entry, Meaning: id }), id, deck: THAI, tags: ['cat::none'] });
+    const things = ['k1', 'k2', 'k3', 'k4'];
+    const notes = [skill('g', 'grammar-th.location'), said('in', 'ใน'), said('on', 'บน'), said('under', 'ใต้'), said('other', 'ถ้า'), ...things.map((id) => word(id, ['cat::thing'])), word('p1', ['cat::thing'])];
+    const cards = [card('g', { suspended: true }), card('in'), settled('on'), card('under', { state: 1 }), card('other'), card('p1')];
+    expect([...slotWordsWanted(notes, [...cards, ...things.map(settled)])]).toEqual(['in']);
+    expect([...slotWordsWanted(notes, cards)].sort()).toEqual(['in', 'p1']);
+  });
+
   it("asks for one unit's words at a time in a language with a course, the earliest that has some to learn", () => {
     const skillAt = (id: string, step: string): Note => skill(id, step);
     // Each unit's first frame that takes a word of the deck's, as `word` tags one: not a name of its own, or only a country.

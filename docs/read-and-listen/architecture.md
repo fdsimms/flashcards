@@ -1717,7 +1717,7 @@ Added on 26 October 2026 at the owner's request: grammar to practice or avoid, f
 - **Points** (listed in `server/reader/src/franki_reader/grammar_points.json`, the catalog the app
   shares, docs/grammar.md; each one's finder in `grammar.py`). Spanish: preterite, imperfect, present perfect,
   pluperfect, future, conditional, progressive, present subjunctive, imperfect subjunctive (the
-  present is always allowed). Thai: the 46 points its course teaches, from ครับ and เป็น to passive
+  present is always allowed). Thai: the 47 points its course teaches, from ครับ and เป็น to passive
   ถูก and ตอนที่, in the course's order (5 December 2026, with the Thai course; their
   finders are in `grammar_thai.py`). The seven in nearly every line (polite endings, เป็น, มี,
   ของ, กับ, อยาก, ไม่) start as Know it, like case and aspect below. Since 12 November 2026, at the owner's request, the other languages

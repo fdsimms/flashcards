@@ -3,7 +3,7 @@ import type { CourseUnit } from '../courses';
 /**
  * Thai, A1 and A2: Franki's own course (docs/grammar.md, "A course for each language"), written once and checked by the
  * owner. Planned goal first: each unit has one thing the learner can do by its end (`goal`). Its points are
- * the grammar that goal first needs, from one list of what A2 Thai calls for (46 points, each taught once), so a unit has
+ * the grammar that goal first needs, from one list of what A2 Thai calls for (47 points, each taught once), so a unit has
  * as many as its goal does. Its words were picked by how often Thai uses them (the reader's th_common.txt), then by
  * what the scene needs, rather than to a fixed count. A point is one the catalog has with a card (a Thai frame pattern
  * naming it), in the catalog's level order, and a frame one Thai says with no point (tests/tools/courses.test.ts holds
@@ -108,8 +108,8 @@ export const THAI_COURSE: readonly CourseUnit[] = [
       ['ประตู', 'door'], ['หน้าต่าง', 'window'], ['โต๊ะ', 'table'], ['เก้าอี้', 'chair'], ['เตียง', 'bed'],
       ['ตู้เย็น', 'refrigerator'], ['แอร์', 'air conditioner'], ['พัดลม', 'fan'], ['ทีวี', 'TV'],
       ['นอน', 'to sleep; to lie down'], ['นั่ง', 'to sit'], ['ทำ', 'to do; to make'], ['ดู', 'to watch; to look'],
-      ['อยู่', 'to be at; to live'], ['เปิด', 'to open; to turn on'], ['ปิด', 'to close; to turn off'], ['บน', 'on; up'],
-      ['ใต้', 'under'], ['ข้างนอก', 'outside'], ['วาง', 'to put down'], ['เก็บ', 'to keep; to put away'],
+      ['อยู่', 'to be at; to live'], ['เปิด', 'to open; to turn on'], ['ปิด', 'to close; to turn off'], ['ใน', 'in; inside'],
+      ['บน', 'on; up'], ['ใต้', 'under'], ['ข้างนอก', 'outside'], ['วาง', 'to put down'], ['เก็บ', 'to keep; to put away'],
       ['ทิ้ง', 'to throw away'], ['ไฟ', 'light; fire'], ['พื้น', 'floor'], ['ยืน', 'to stand'],
     ],
   },
@@ -128,7 +128,7 @@ export const THAI_COURSE: readonly CourseUnit[] = [
       ['ตอนเย็น', 'in the evening'], ['กลางคืน', 'night'], ['เวลา', 'time'], ['ว่าง', 'free; not busy'], ['ยุ่ง', 'busy'],
       ['ไป', 'to go'], ['มา', 'to come'], ['ตอนนี้', 'now'], ['เดี๋ยว', 'in a moment'], ['ครั้ง', 'time (occasion)'],
       ['เดือน', 'month'], ['ปี', 'year'], ['นาน', 'a long time'], ['คืนนี้', 'tonight'], ['เมื่อไหร่', 'when'],
-      ['ครึ่ง', 'half'],
+      ['ที่ไหน', 'where'], ['ครึ่ง', 'half'],
     ],
   },
   {
@@ -138,13 +138,14 @@ export const THAI_COURSE: readonly CourseUnit[] = [
     level: 'A1',
     scene: 'Asking the way to the train station',
     tools: [{ tool: 'script', mode: 'read' }, { tool: 'hearing', group: 'consonants' }],
-    points: ['th.go_come', 'th.tag_question'],
+    points: ['th.beside', 'th.go_come', 'th.tag_question'],
     frames: ['where-is', 'get-to', 'go-to', 'opens'],
     words: [
-      ['ที่ไหน', 'where'], ['ตรงไป', 'go straight'], ['เลี้ยวซ้าย', 'turn left'], ['เลี้ยวขวา', 'turn right'],
+      ['ตรงไป', 'go straight'], ['เลี้ยวซ้าย', 'turn left'], ['เลี้ยวขวา', 'turn right'],
       ['ซ้าย', 'left'], ['ขวา', 'right'], ['ใกล้', 'near'], ['ไกล', 'far'], ['ถนน', 'road; street'], ['ซอย', 'side street'],
       ['สถานี', 'station'], ['ร้าน', 'shop'], ['โรงแรม', 'hotel'], ['โรงพยาบาล', 'hospital'], ['วัด', 'temple'],
-      ['ห้าง', 'shopping mall'], ['ข้าง', 'beside'], ['ตรงข้าม', 'opposite'], ['ถึง', 'to arrive; to reach'],
+      ['ห้าง', 'shopping mall'], ['ข้าง', 'beside'], ['หน้า', 'in front; face'],
+      ['หลัง', 'behind; back; after'], ['ตรงข้าม', 'opposite'], ['ถึง', 'to arrive; to reach'],
       ['หา', 'to look for'], ['ทาง', 'way; route'], ['ตรง', 'straight; exactly'], ['เข้า', 'to enter'],
       ['ออก', 'to go out; to exit'], ['ผ่าน', 'to pass'], ['เมือง', 'city; town'], ['ที่นั่น', 'there'],
       ['ตรงนี้', 'right here'], ['สถานที่', 'place'], ['แถว', 'area; around'],
@@ -164,7 +165,7 @@ export const THAI_COURSE: readonly CourseUnit[] = [
       ['รถ', 'car; vehicle'], ['รถแท็กซี่', 'taxi'], ['รถเมล์', 'bus'], ['รถไฟ', 'train'], ['รถไฟฟ้า', 'Skytrain'],
       ['มอเตอร์ไซค์', 'motorbike'], ['เครื่องบิน', 'airplane'], ['สนามบิน', 'airport'], ['ตั๋ว', 'ticket'],
       ['ขึ้น', 'to get on; to go up'], ['ลง', 'to get off; to go down'], ['จอด', 'to park; to stop'], ['ขับ', 'to drive'],
-      ['เร็ว', 'fast'], ['ช้า', 'slow'], ['รถติด', 'traffic jam'], ['กี่', 'how many'], ['นาที', 'minute'],
+      ['เร็ว', 'fast'], ['ช้า', 'slow'], ['รถติด', 'traffic jam'], ['กี่', 'how many'], ['ยังไง', 'how'], ['นาที', 'minute'],
       ['ชั่วโมง', 'hour'], ['เดิน', 'to walk'], ['กลับ', 'to go back; to return'], ['พา', 'to take (someone)'],
       ['รีบ', 'to hurry'], ['เรือ', 'boat'], ['บิน', 'to fly'],
     ],
@@ -202,7 +203,7 @@ export const THAI_COURSE: readonly CourseUnit[] = [
       ['เที่ยว', 'to go out; to travel for fun'], ['ทะเล', 'sea; the beach'], ['ภูเขา', 'mountain'],
       ['สวน', 'park; garden'], ['เพื่อน', 'friend'], ['ด้วยกัน', 'together'], ['สนุก', 'fun'], ['เบื่อ', 'bored'],
       ['นวด', 'massage; to massage'], ['ถ่ายรูป', 'to take photos'], ['เต้น', 'to dance'], ['ชวน', 'to invite'],
-      ['ข่าว', 'news'], ['ดนตรี', 'music'],
+      ['ข่าว', 'news'], ['ดนตรี', 'music'], ['ทำไม', 'why'],
     ],
   },
   {
@@ -254,7 +255,7 @@ export const THAI_COURSE: readonly CourseUnit[] = [
       ['ตื่น', 'to wake up'], ['ตื่นนอน', 'to get up'], ['อาบน้ำ', 'to shower'], ['แปรงฟัน', 'to brush your teeth'],
       ['แต่งตัว', 'to get dressed'], ['อาหารเช้า', 'breakfast'], ['อาหารกลางวัน', 'lunch'], ['อาหารเย็น', 'dinner'],
       ['ออกจากบ้าน', 'to leave home'], ['กลับบ้าน', 'to go home'], ['ทุกวัน', 'every day'], ['เสมอ', 'always'],
-      ['บ่อย', 'often'], ['ไม่ค่อย', 'not often; not very'], ['ก่อน', 'before'], ['หลัง', 'after; back'],
+      ['บ่อย', 'often'], ['ไม่ค่อย', 'not often; not very'], ['ก่อน', 'before'],
       ['แล้วก็', 'and then'], ['เช้า', 'morning; early'], ['สาย', 'late (in the morning)'], ['โมง', "o'clock"],
       ['เริ่ม', 'to start'], ['หยุด', 'to stop'], ['มัก', 'usually'], ['ปกติ', 'normally'],
       ['ตลอด', 'all the time; throughout'], ['หลับ', 'to fall asleep'], ['เตรียม', 'to prepare'], ['บางที', 'sometimes'],

@@ -6,7 +6,7 @@ import type { Card, Note } from '../core/types';
 import { correctedPlace } from './drillOrder';
 import { pointMissing } from './grammarCards';
 import { neededPoints, wordsToCome } from './lessonFirst';
-import { coverable, drillCapped, drillOfTags, fillerOf, fillersIn, languageOfDeck, skillLanguageDeck, type GrammarStep, holdable, knownIn, missingByCardSteps, releasable, retiredGroupCards, uncoverable, verbsIn, type SkillCardState } from './skills';
+import { coverable, drillCapped, drillOfTags, fillerOf, fillersIn, headwordsToCome, languageOfDeck, skillLanguageDeck, type GrammarStep, holdable, knownIn, missingByCardSteps, pointWordsWanted, releasable, retiredGroupCards, uncoverable, verbsIn, type SkillCardState } from './skills';
 
 /**
  * What a review session does to a collection's skill cards when it opens (`useSkillRelease`, which writes it), worked
@@ -38,9 +38,11 @@ function* skillCardStatesSteps(a: SkillCardsInput): Generator<void, SkillCardOf[
   const { cards, notes } = a;
   const missing = yield* missingByCardSteps(cards, notes, knownIn(notes.values(), cards), fillersIn(notes.values(), cards), verbsIn(notes.values(), cards));
   const toCome = wordsToCome(notes.values(), cards, (n, deck) => fillerOf(n, languageOfDeck(deck)?.language));
-  // A lesson short of words whose deck has enough of them still to learn: it will start, so what comes after it waits.
+  const headwords = headwordsToCome(notes.values(), cards);
+  // A lesson short of words whose deck has enough of them still to learn, its own included: it will start, so what comes after it waits.
   const coming = (card: Card, deck: string, { step, language }: NonNullable<ReturnType<typeof drillOfTags>>) =>
-    step.group === 'grammar' && missing.has(card.id) && !pointMissing(language, (step as GrammarStep).point, toCome(skillLanguageDeck(deck)), false);
+    step.group === 'grammar' && missing.has(card.id) && !pointMissing(language, (step as GrammarStep).point, toCome(skillLanguageDeck(deck)), false)
+    && !pointWordsWanted(step.id, language, { settled: [], started: headwords(skillLanguageDeck(deck)) }).length;
   const out: SkillCardOf[] = [];
   for (const card of cards) {
     const note = notes.get(card.noteId);
