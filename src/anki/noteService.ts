@@ -72,8 +72,15 @@ export function ordOf(note: Note, kind: Card['kind']): number {
   return kind.startsWith('t') ? Number(kind.slice(1)) : 0;
 }
 
-function frankiNoteId(now: Date): string {
-  return `franki:${now.getTime().toString(36)}${Math.floor(Math.random() * 36 ** 4).toString(36).padStart(4, '0')}`;
+/**
+ * An id for a note made in Franki. Notes added together share one `now`, which leaves only the four random characters
+ * to tell them apart, so one that's taken is drawn again: saving under it would replace the note that has it.
+ */
+async function frankiNoteId(store: Pick<Repo, 'getNote'>, now: Date): Promise<string> {
+  for (;;) {
+    const id = `franki:${now.getTime().toString(36)}${Math.floor(Math.random() * 36 ** 4).toString(36).padStart(4, '0')}`;
+    if (!await store.getNote(id)) return id;
+  }
 }
 
 /**
@@ -138,7 +145,7 @@ export async function saveNote(store: NoteStore, draft: NoteDraft, now: Date = n
       }
     }
   }
-  if (!note.id) note.id = frankiNoteId(now);
+  if (!note.id) note.id = await frankiNoteId(store, now);
 
   // Keep every card the note already has as it is (schedule, suspension, its Anki card); a new one
   // takes the Anki card just made for it.
