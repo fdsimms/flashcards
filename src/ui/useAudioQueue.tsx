@@ -257,12 +257,12 @@ function useAudioQueueHost(): AudioQueueHost {
       carried: (what) => {
         const item: QueueItem = what.kind === 'lesson' ? { kind: 'lesson', lesson: what.lesson }
           : what.kind === 'episode' ? what.episode
-          : { kind: 'text', textId: what.handoff.textId, title: what.handoff.title, language: what.handoff.language, from: what.handoff.from ?? null };
+          : { kind: 'text', textId: what.handoff.textId, title: what.handoff.title, language: what.handoff.language, from: what.handoff.from ?? null, ...(what.handoff.series ? { series: what.handoff.series } : {}) };
         const key = keyOf(item);
         // The queue's own copy keeps the text's form and length for its row.
         update((q) => {
           const known = [q.now, ...q.next].find((i) => i && keyOf(i) === key);
-          const merged = known && known.kind === 'text' && item.kind === 'text' ? { ...known, from: item.from } : item;
+          const merged = known && known.kind === 'text' && item.kind === 'text' ? { ...known, ...(item.series ? { series: item.series } : {}), from: item.from } : item;
           const moved = queueNow(q, merged);
           return what.kind === 'text' ? setResume(moved, key, what.handoff.current) : moved;
         });

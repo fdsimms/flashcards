@@ -2,6 +2,7 @@ import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useMemo } from 'react';
 import type { AudioLesson } from '../reader/api';
 import { useApp } from '../ui/AppContext';
+import { OnTable } from '../ui/look';
 import { ReadLesson } from '../ui/reader/ReadLesson';
 import { useAddMinedWord } from '../ui/useAddMinedWord';
 import { useWordAudio } from '../ui/useWordAudio';
@@ -21,13 +22,13 @@ export default function ReadLessonRoute() {
   }, [raw]);
   if (!reader.api || !lesson) return <Redirect href="/lessons" />;
   return (
-    <ReadLesson api={reader.api} lesson={lesson} onDeleted={() => leaveScreen(router, READ_PATH)}
+    <OnTable><ReadLesson api={reader.api} lesson={lesson} onDeleted={() => leaveScreen(router, READ_PATH)}
       onAddToDeck={reader.settings?.decks?.[lesson.language] ? () => router.push({ pathname: '/lesson-add', params: { lesson: raw! } }) : undefined}
       onPlayWord={playWord}
       onAddWord={async (word, meaning, lang, pronunciation) => {
         const wordDeck = { ...reader.settings?.decks, ...reader.settings?.glossOnlyDecks }[lang];
         return wordDeck ? addWord({ word, meaning, deck: wordDeck, language: lang, pronunciation }) : false;
       }}
-    />
+    /></OnTable>
   );
 }

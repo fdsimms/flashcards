@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
-import type { SFSymbol } from 'expo-symbols';
-import { View, type AccessibilityValue } from 'react-native';
+import { View } from 'react-native';
 import { LineScrubber } from './LineScrubber';
 import { LOOP_BREAK_NOTE, repeatBadge } from '../../reader/playback';
 import { isSlow, RATES } from '../../reader/playbackRate';
@@ -8,9 +7,10 @@ import { haptic } from '../haptics';
 import { LoopTextIcon, RepeatLineIcon, StartOverIcon } from './PlayerIcons';
 import { idleRecording, RecordYourself } from '../RecordYourself';
 import type { SelfRecording } from '../useSelfRecording';
-import { Icon, Segments, Tappable, Text } from '../kit';
+import { Segments, Text } from '../kit';
 import { LEDGE, radius, space, type, useTheme } from '../theme';
 import { PlayCircle } from '../PlayCircle';
+import { RoundButton } from './RoundButton';
 
 /**
  * The reader's controls, on the table under the page: which line is playing and the speed, the slider over the lines,
@@ -111,28 +111,5 @@ export function PlayerBar({ playing, current, total, skippable, onSkip, onSeekLi
         </>
       ) : null}
     </View>
-  );
-}
-
-/** Across a control beside Play. */
-const ROUND = 48;
-
-/** A control beside Play: a round patch of the table with a symbol, dark while `on`. */
-function RoundButton({ icon, label, value, on = false, disabled = false, onPress, children }: { icon?: SFSymbol; label: string; value?: AccessibilityValue; on?: boolean; disabled?: boolean; onPress: () => void; /** The control's own drawing, where SF Symbols has none. */ children?: React.ReactNode }) {
-  const c = useTheme();
-  return (
-    <Tappable
-      onPress={onPress}
-      disabled={disabled}
-      restOpacity={disabled ? 0.4 : 1}
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityValue={value}
-      accessibilityState={{ disabled }}
-      scaleTo={0.92}
-      style={{ width: ROUND, height: ROUND, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? c.accent : c.fill }}
-    >
-      {icon ? <Icon name={icon} size={18} color={c.text} weight="semibold" /> : children}
-    </Tappable>
   );
 }

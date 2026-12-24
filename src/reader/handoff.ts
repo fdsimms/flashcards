@@ -1,4 +1,5 @@
 import type { GlossLanguage, TextLine } from './api';
+import type { TextSeries } from './audioQueue';
 import { firstLine, nextLine, previousLine, wrapsToStart } from './playback';
 
 /**
@@ -29,6 +30,8 @@ export type Handoff = {
    * ends on a choice). Left out, it isn't logged.
    */
   from?: 'shelf' | 'past' | null;
+  /** The series it's an episode of (audioQueue.ts), for its cover in Now Playing. */
+  series?: TextSeries;
 };
 
 export type Step = { kind: 'again' } | { kind: 'line'; line: number } | { kind: 'wrap'; line: number } | { kind: 'end' };
