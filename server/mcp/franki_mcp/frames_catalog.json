@@ -2189,6 +2189,36 @@
    "kind": "question"
   },
   {
+   "id": "this-is-my",
+   "theme": "grammar",
+   "english": "This is my {}.",
+   "slot": [
+    "thing",
+    "person"
+   ],
+   "kind": "statement"
+  },
+  {
+   "id": "this-is-your",
+   "theme": "grammar",
+   "english": "This is your {}.",
+   "slot": [
+    "thing",
+    "person"
+   ],
+   "kind": "statement"
+  },
+  {
+   "id": "this-is-our",
+   "theme": "grammar",
+   "english": "This is our {}.",
+   "slot": [
+    "thing",
+    "person"
+   ],
+   "kind": "statement"
+  },
+  {
    "id": "go-with",
    "theme": "grammar",
    "english": "I'm going with {}.",
@@ -4849,6 +4879,51 @@
      },
      "n": {
       "text": "Czyje to _?"
+     }
+    }
+   },
+   "this-is-my": {
+    "text": "To jest mój _",
+    "point": "pl.possessive",
+    "genders": {
+     "m": {
+      "text": "To jest mój _"
+     },
+     "f": {
+      "text": "To jest moja _"
+     },
+     "n": {
+      "text": "To jest moje _"
+     }
+    }
+   },
+   "this-is-your": {
+    "text": "To jest twój _",
+    "point": "pl.possessive",
+    "genders": {
+     "m": {
+      "text": "To jest twój _"
+     },
+     "f": {
+      "text": "To jest twoja _"
+     },
+     "n": {
+      "text": "To jest twoje _"
+     }
+    }
+   },
+   "this-is-our": {
+    "text": "To jest nasz _",
+    "point": "pl.possessive",
+    "genders": {
+     "m": {
+      "text": "To jest nasz _"
+     },
+     "f": {
+      "text": "To jest nasza _"
+     },
+     "n": {
+      "text": "To jest nasze _"
      }
     }
    },

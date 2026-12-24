@@ -69,6 +69,7 @@ const NOUN_RULES: readonly NounRule[] = [
   { in: /^(?:I don't have any|I have a )/, not: ['sky', 'weather', 'building', 'body', 'measure', 'trait'], nor: words('bridge, sign') },
   { in: /^There's no/, not: ['body', 'illness', 'measure', 'trait', 'building'], nor: words('weather, climate, season') },
   { in: /^Whose/, not: NOT_GOODS },
+  { in: /^This is (?:my|your|our)/, not: NOT_GOODS, nor: words('sir, madam, animal, man, woman, person, people, adult, stranger, tourist, customer, passenger, police officer, policeman, driver, someone, everyone') },
   { in: /^Thank you for the/, not: ['transit', 'sky', 'weather', 'building', 'body', 'illness', 'measure', 'trait', 'trouble', 'dull'] },
   // Liking and disliking.
   { in: /^I'm hooked on/, only: words('phone, cell phone, computer, game, video game, book, magazine, news, movie, show, series, song, music, cigarette, wifi, internet, sweets, app, website') },

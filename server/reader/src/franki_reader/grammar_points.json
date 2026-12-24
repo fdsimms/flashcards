@@ -1618,6 +1618,11 @@
       "level": 4,
       "note": "Whose something is",
       "example": "mój brat, moja siostra, nasze dziecko",
+      "words": [
+        "mój",
+        "twój",
+        "nasz"
+      ],
       "explanation": "**Mój** (my), **twój** (your), **nasz** (our) and **wasz** (your, to more than one) agree with the thing owned, like an adjective: **mój brat**, **moja siostra**, **moje dziecko**.\n\n| | masculine | feminine | neuter | plural |\n| my | **mój** | **moja** | **moje** | **moi** (men), **moje** |\n| your | **twój** | **twoja** | **twoje** | **twoi** (men), **twoje** |\n| our | **nasz** | **nasza** | **nasze** | **nasi** (men), **nasze** |\n| your (more than one person) | **wasz** | **wasza** | **wasze** | **wasi** (men), **wasze** |\n\nThey change with its case too: **Nie mam mojego klucza**, \"I don't have my key\"; **Mieszkam z moją mamą**, \"I live with my mom\".\n\n**Jego** (his), **jej** (her) and **ich** (their) never change: **jego siostra**, **jej brat**.\n\nWhere the owner is the subject, Polish uses **swój** instead: **Ona kocha swojego psa**, \"She loves her (own) dog\". **Jej psa** would be someone else's.",
       "related": [
         "pl.demonstratives"

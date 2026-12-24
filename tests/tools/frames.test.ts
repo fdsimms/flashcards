@@ -234,6 +234,17 @@ describe('English wording', () => {
     expect(got('to push', { english: 'push it' })).toBe('I got pushed.');
     expect(got('to call; to be named', { transitive: true })).toBe('I got called.');
   });
+  it('says whose something is with the word that agrees with it', () => {
+    const mine = (frame: string, text: string, meaning: string, gender: 'm' | 'f' | 'n', noun: FrameFiller['noun'] = 'count') => {
+      const [filler] = fillersFor([{ id: text, text, meaning, gender, noun, categories: ['person'] }], frameSaying('pl', frame)!);
+      const view = filler && frameView('pl', { frame, filler });
+      return view && [view.text, view.english];
+    };
+    expect(mine('this-is-my', 'brat', 'brother', 'm')).toEqual(['To jest mój brat', 'This is my brother.']);
+    expect(mine('this-is-your', 'siostra', 'sister', 'f')).toEqual(['To jest twoja siostra', 'This is your sister.']);
+    expect(mine('this-is-our', 'dziecko', 'child', 'n')).toEqual(['To jest nasze dziecko', 'This is our child.']);
+    expect(mine('this-is-my', 'rodzice', 'parents', 'm', 'plural')).toBeUndefined();
+  });
   it('asks what a verb is done to without another object', () => {
     const asked = (meaning: string, more: Partial<FrameFiller>) => frameView('th', { frame: 'what-will', filler: { id: 'v', text: 'ดู', meaning, categories: ['action'], ...more } });
     expect(asked('to watch', { english: 'watch it' })).toMatchObject({ english: 'What are you going to watch?', text: expect.stringContaining('จะดูอะไร') });

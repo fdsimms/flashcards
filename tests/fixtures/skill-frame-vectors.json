@@ -2658,7 +2658,7 @@
        },
        {
         "front": "<div><b>Polish · Grammar: Mój, twój, nasz (my, your, our)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
-        "back": "<div><b>Czyj to ___?</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "back": "<div><b>Czyj to ___?</b></div><div><b>To jest mój ___</b></div><div><b>To jest twój ___</b></div><div><b>To jest nasz ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
         "tags": [
          "skill",
          "skill::drill::grammar-pl.possessive",
@@ -6219,7 +6219,7 @@
        },
        {
         "front": "<div><b>Polish · Grammar: Mój, twój, nasz (my, your, our)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
-        "back": "<div><b>Czyj to ___?</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "back": "<div><b>Czyj to ___?</b></div><div><b>To jest mój ___</b></div><div><b>To jest twój ___</b></div><div><b>To jest nasz ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
         "tags": [
          "skill",
          "skill::drill::grammar-pl.possessive",

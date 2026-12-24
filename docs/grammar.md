@@ -348,7 +348,7 @@ step is its own PR, and each that changes a screen is mocked up for the owner fi
      past well". The simulated beginner took three to five weeks to settle the Greek simple past, and over seven in one run of three.
    - **A point waits until each word its sentences are said with has been answered once** (`words` above, `pointWordsWanted`;
      24 December 2026, the owner, whose อยู่ lesson taught six place words at once and asked for ใน before its card had come
-     up). Answered, not settled: the lesson explains the word again, so it only mustn't be the first place it's met. Those
+     up). A lesson also practices each word it is named for: Polish's mój, twój, nasz only ever asked "Whose is it?". Answered, not settled: the lesson explains the word again, so it only mustn't be the first place it's met. Those
      words come up ahead of other new ones (`slotWordsWanted`), a card already live is held back if it was never answered, and
      one started is never taken away. Skill cards says "Starts once you have reviewed ใน".
    - **Which word fits comes after the lesson that explains its choice**, where one does (`ContrastSet.lesson`,

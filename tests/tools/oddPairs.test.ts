@@ -28,6 +28,7 @@ describe('nouns that make nonsense of a sentence', () => {
     expect(noun("I'm looking for the {}.", 'key', 'idea', 'pharmacy')).toEqual(['idea']);
     expect(noun("I'm going to the {}.", 'sky', 'sea', 'room')).toEqual(['sky']);
     expect(noun('Have you ever been to {}?', 'Krakow', 'kitchen', 'exit', 'park')).toEqual(['kitchen', 'exit']);
+    expect(noun('This is my {}.', 'phone', 'sister', 'sun', 'man', 'fever')).toEqual(['sun', 'man', 'fever']);
     expect(noun('The {} is under the table.', 'bag', 'train', 'idea')).toEqual(['train', 'idea']);
     expect(noun("It's in the {}.", 'bag', 'refrigerator', 'fork', 'chair', 'fan')).toEqual(['fork', 'chair', 'fan']);
     expect(oddNoun("It's in the {}.", 'market', false)).toBe(false);

@@ -31,7 +31,7 @@ import { THAI_ENDINGS, THAI_FRAMES } from './thai/frames';
  * A grammar point whose definition names several constructions (server/reader grammar_points.json: Norwegian
  * Future is skal and kommer til å, Greek θα is will and would) needs a frame for each one worth learning. A point
  * practiced by only one of them teaches the learner that the other doesn't exist: the lesson says both, the
- * cards drill one.
+ * cards drill one. tests/tools/lessonWords.test.ts fails on a new one (`.claude/rules/grammar-lessons.md`).
  */
 
 /** What kind of word a slot takes. A note joins one with the tag `cat::<id>` (`categoryTag`). */
@@ -202,6 +202,9 @@ const BUILTIN_FRAMES: readonly Frame[] = [
   { id: 'this-is', theme: 'grammar', english: 'This is the {}.', slot: ['thing', 'place', 'food'], kind: 'statement' },
   { id: 'i-have-a', theme: 'grammar', english: 'I have a {}.', slot: ['thing', 'person'], kind: 'statement' },
   { id: 'whose', theme: 'grammar', english: 'Whose {} is it?', slot: ['thing'], kind: 'question' },
+  { id: 'this-is-my', theme: 'grammar', english: 'This is my {}.', slot: ['thing', 'person'], kind: 'statement' },
+  { id: 'this-is-your', theme: 'grammar', english: 'This is your {}.', slot: ['thing', 'person'], kind: 'statement' },
+  { id: 'this-is-our', theme: 'grammar', english: 'This is our {}.', slot: ['thing', 'person'], kind: 'statement' },
   { id: 'go-with', theme: 'grammar', english: "I'm going with {}.", slot: ['person'], kind: 'statement' },
   { id: 'its-not', theme: 'grammar', english: "It's not {}.", slot: ['quality'], kind: 'statement' },
   { id: 'its-not-the', theme: 'grammar', english: "It's not the {}.", slot: ['thing', 'food', 'place'], kind: 'statement' },
