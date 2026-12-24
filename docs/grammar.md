@@ -374,9 +374,24 @@ step is its own PR, and each that changes a screen is mocked up for the owner fi
      has six of them. Polish **z** and **w** become **ze** and **we** where Polish says them so (`beforeWord`,
      src/tools/elision.ts), in every pattern with either.
    - **A word of the right kind can still make nonsense of a sentence** ("How much is the sun?", "I wish you a
-     prescription."), as about one in six did over 180 simulated days. `src/tools/oddPairs.ts` lists, by their English, which
-     nouns and verbs don't go in which sentences, and `fillersFor` leaves those out in every language. A new sentence that few
-     things fit gets a rule there, and a word no list names is offered as before.
+     prescription.", "Thank you for sleeping."), as about one in six did over 180 simulated days. `fillersFor` leaves those out
+     in every language, by their English:
+     - **Nouns and describing words** go by lists of what doesn't fit (`src/tools/oddPairs.ts`). A new sentence that few
+       things fit gets a rule there, and a word no list names is offered as before.
+     - **Verbs** go by facts (24 December 2026). `src/tools/verbFacts.ts` says of each verb whether it's done on purpose, can
+       be a favor, takes a while, is ever done, is fun and so on, and `VERB_SENTENCES` in `oddPairs.ts` says which of those each
+       sentence needs: "Thank you for ___" needs a favor. Every sentence with a verb in its gap has an entry in every
+       language, and every verb of the courses has its facts, or `tests/tools/oddPairs.test.ts` fails. A verb the table
+       doesn't have is offered only where any verb fits, and only when it's said with "it" or its note says its English
+       (`eng::`), since "I might figure out." is wrong in any sentence. **A bad pair is mended by correcting the verb's
+       facts**, which mends every sentence at once, and by the sentence's `not` list only when the facts are right.
+     - **The learner can say a sentence is odd** ("This sentence is odd", in Review's "…" menu; 24 December 2026). The word's
+       note gets a tag, `odd::<frame id>` (`oddTag`, src/tools/frames.ts), and `fillersFor` leaves the word out of that one
+       sentence everywhere. Another sentence takes its place on the card, unanswered (`insteadOf`, src/tools/oddSentence.ts),
+       and Undo brings the first back. A tag syncs, and it's how the MCP's `odd_sentences` finds the notes and facts to mend. After
+       Undo has gone, taking the tag off in the note editor lets the word come up there again.
+     - **A verb that takes an object** (`trans`) is offered in Thai and Japanese too, which leave the object out where English
+       says "it": อยากซื้อ is "I want to buy it." The other languages need a sentence with the pronoun (`withObject`).
    - **The forms these ask are filled in by the server**, once a day, for the languages it's turned on for
      (`src/anki/formsFill.ts`). Starting a language from zero turns it on, unless it was turned off, since a sentence or a
      lesson that asks a form waits for words that have one: over 90 simulated days, 28 lessons came with the forms filled

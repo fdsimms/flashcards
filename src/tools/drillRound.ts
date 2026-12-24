@@ -43,6 +43,13 @@ export function withRight(rounds: CardRounds, cardId: string, right: string[]): 
   return record ? { ...rounds, [cardId]: { ...record, right } } : rounds;
 }
 
+/** `rounds` with one question of the card's round, by its key, replaced by another. Unchanged when the round doesn't have it. */
+export function withSwapped(rounds: CardRounds, cardId: string, key: string, to: DrillQuestion): CardRounds {
+  const record = rounds[cardId];
+  const at = record ? record.round.findIndex((q) => questionKey(q) === key) : -1;
+  return at < 0 ? rounds : { ...rounds, [cardId]: { ...record, round: record.round.map((q, i) => (i === at ? to : q)) } };
+}
+
 /** `right` with `key` in it, or out of it. */
 export const marked = (right: readonly string[], key: string, isRight: boolean): string[] => [...right.filter((k) => k !== key), ...(isRight ? [key] : [])];
 
