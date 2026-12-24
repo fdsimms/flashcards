@@ -3,7 +3,7 @@ import { View } from 'react-native';
 import { showActionSheet } from './actionSheet';
 import type { MissReason } from '../core/misses';
 import { haptic } from './haptics';
-import { Icon, Tappable, Text } from './kit';
+import { Icon, Text } from './kit';
 import { radius, smooth, space, type, useTheme } from './theme';
 
 /**

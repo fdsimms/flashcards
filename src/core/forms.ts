@@ -1,5 +1,5 @@
 import { speechLangFor, isOmnilanguage } from './cards';
-import { studyDayKey, studyDayStart } from './day';
+import { studyDayStart } from './day';
 import { inheritedSetting, isInDeck } from './deckTree';
 import { isKana } from './kana';
 import { examplesOf } from './examples';
@@ -8,7 +8,7 @@ import { elidesBefore } from './gender';
 import { htmlToText } from './html';
 import { withoutTts } from './tts';
 import { canonicalText, foldYo, unaccented } from './letters';
-import type { Card, DeckSettings, Note, ReviewLogEntry } from './types';
+import type { Card, DeckSettings, Note } from './types';
 import { isNoForm } from './wordGrammar';
 
 /**
@@ -370,18 +370,6 @@ export interface PracticeRecord {
   practicedAt: string;
   /** What was typed or picked. Absent on practice logged before it was kept. */
   given?: string;
-}
-
-/** Keys missed in a note's latest practice (its latest study day with any), most recent first. */
-function missedLastTime(history: PracticeRecord[], dayStartsAtHour: number): string[] {
-  if (!history.length) return [];
-  const latest = history.reduce((a, b) => (a.practicedAt > b.practicedAt ? a : b));
-  const day = studyDayKey(new Date(latest.practicedAt), dayStartsAtHour);
-  const that = history.filter((r) => studyDayKey(new Date(r.practicedAt), dayStartsAtHour) === day);
-  // A form missed and then got right later that day isn't missed any more.
-  const last = new Map<string, PracticeRecord>();
-  for (const r of [...that].sort((a, b) => a.practicedAt.localeCompare(b.practicedAt))) last.set(r.key, r);
-  return [...last.values()].filter((r) => !r.correct).sort((a, b) => b.practicedAt.localeCompare(a.practicedAt)).map((r) => r.key);
 }
 
 /** Right answers in a row that put a missed form right again. A pick is one in three by luck, so one isn't enough. */

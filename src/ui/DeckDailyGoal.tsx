@@ -49,7 +49,6 @@ export function DeckDailyGoal({ deck, settings, maintaining, target, onChange, r
   /** What Shared does; undefined where this deck can't be in the budget. */
   share: BudgetShare | undefined;
 }) {
-  const c = useTheme();
   const on = hasGoal(settings);
   const unit = goalUnitOf(settings);
   const fit = goalFitOf(settings);

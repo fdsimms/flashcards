@@ -4,8 +4,6 @@ import { review } from '../../src/core/scheduler';
 import { MemoryRepo } from '../../src/db/repo';
 import { NOW, omniNote } from '../support/fixtures';
 
-const H = 4;
-
 describe('repo', () => {
   it('has swipe to answer off until it is turned on', async () => {
     const repo = new MemoryRepo();

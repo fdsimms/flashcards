@@ -3,7 +3,7 @@ import { Modal, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { haptic } from './haptics';
 import { Button, ErrorNote, Field, SheetHeader, Tappable, Text, TextButton } from './kit';
-import { MIN_TAP, radius, space, type, useTheme, smooth } from './theme';
+import { radius, space, type, useTheme, smooth } from './theme';
 import { failureText } from '../core/failure';
 
 /**

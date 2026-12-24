@@ -254,7 +254,7 @@ export function Reader({ api, playerHost, source, settings, onSettings, onPlayWo
 
   const keepPlaying = useKeepPlaying();
   // The audio, line by line (useLinePlayback.ts): this screen counts what's heard and moves on.
-  const { player, status, sounding, current, shaded, rate, slowOffered, repeat, played, loopText, breaking, silentLine, self, spoken, playLine, skip, togglePlay, changeRate, cycleRepeat, toggleLoop, startOver, reset: resetPlayback } = useLinePlayback({
+  const { player, sounding, current, shaded, rate, slowOffered, repeat, played, loopText, breaking, silentLine, self, spoken, playLine, skip, togglePlay, changeRate, cycleRepeat, toggleLoop, startOver, reset: resetPlayback } = useLinePlayback({
     api,
     playerHost,
     text,

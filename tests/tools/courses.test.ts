@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { Card, Note } from '../../src/core/types';
 import { SKILL_DRILL_TAG, SKILL_TAG } from '../../src/core/skillTag';
 import {
-  COURSES, courseUnitOf, courseDeck, courseKey, courseFramePosition, coursePointOrder, coursePosition, courseProgress, coursesIn, courseSuggestions, courseWordsIn, courseWordsWanted, frameStepId, pointsSettled, unitMet, unitShare, wordsUnit,
+  COURSES, courseUnitOf, courseDeck, courseKey, coursePointOrder, coursePosition, courseProgress, coursesIn, courseSuggestions, courseWordsIn, courseWordsWanted, frameStepId, pointsSettled, unitMet, unitShare, wordsUnit,
   type CourseUnit,
 } from '../../src/tools/courses';
 import type { Language } from '../../src/reader/api';

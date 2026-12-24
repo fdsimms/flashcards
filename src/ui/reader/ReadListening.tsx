@@ -9,7 +9,7 @@ import { LANGUAGE_ORDER, flaggedName } from '../../reader/languages';
 import { prefs, savePrefs } from '../../reader/storage';
 import { voicesSummary } from '../../reader/voiceSlots';
 import { router } from 'expo-router';
-import { Card, Group, Help, NavRow, Screen, Section, SECTION_GAP, Segments, SwitchRow } from '../kit';
+import { Group, Help, NavRow, Screen, Section, SECTION_GAP, SwitchRow } from '../kit';
 import { SettingAnchor, SettingFocus, useSettingFocus } from '../settingFocus';
 import { episodeDownloadsNow } from './EpisodeAutoDownloads';
 import { space, readable } from '../theme';

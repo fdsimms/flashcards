@@ -3,7 +3,7 @@ import { runwayText, type LowDeck } from '../reader/newWords';
 import { deckShortName } from './deckShortName';
 import { Banner } from './kit';
 import { Reveal, useLeaveAnimation } from './motion';
-import { type, useTheme } from './theme';
+import { useTheme } from './theme';
 import { useNewWords } from './useNewWords';
 
 /**

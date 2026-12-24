@@ -11,7 +11,7 @@ import { hasMedia, removeMedia, writeMedia } from '../../media/mediaFiles';
 import type { NoteEditorResult } from '../AppContext';
 import { haptic } from '../haptics';
 import { Button, CheckboxRow, ErrorNote, Group, Help, Loading, Screen, Tag } from '../kit';
-import { space, type, useTheme, readable } from '../theme';
+import { space, useTheme, readable } from '../theme';
 
 /**
  * Add a lesson's phrases to the deck (docs/read-and-listen/architecture.md, Audio lessons): the

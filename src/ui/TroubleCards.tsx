@@ -43,7 +43,6 @@ export function TroubleCards({ repo, agentFlags, onEditNote, onCardInfo, suggest
   /** Read & Listen's fix for a flagged card, while it's signed in. */
   fixFlaggedCard?: (request: FixRequest) => Promise<FixResponse>;
 }) {
-  const c = useTheme();
   const [data, setData] = useState<Data>();
   const [error, setError] = useState<string>();
   const [reloads, setReloads] = useState(0);

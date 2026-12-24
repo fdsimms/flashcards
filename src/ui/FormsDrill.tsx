@@ -55,7 +55,6 @@ export function FormsDrill({ repo, readerApi, request, onDone, onOpenGrammar }: 
   onOpenGrammar?: (id: string) => void;
 }) {
   const insets = useSafeAreaInsets();
-  const c = useTheme();
   const [prompts, setPrompts] = useState<FormPrompt[] | null>(null);
   const [notice, setNotice] = useState<string>();
   const [index, setIndex] = useState(0);

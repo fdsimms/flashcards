@@ -4,7 +4,7 @@ import { ActivityIndicator, Keyboard, Pressable, ScrollView, StyleSheet, useWind
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { parseSpotQuery, spotResults, wordActions, type SpotItem, type SpotTint } from '../../core/spotlight';
 import { haptic } from '../haptics';
-import { Chip, ErrorNote, Group, Help, Icon, NavRow, SectionTitle, Text, TextButton, TextInput } from '../kit';
+import { Chip, ErrorNote, Group, Help, Icon, NavRow, SectionTitle, TextButton, TextInput } from '../kit';
 import { hairline, lift, radius, smooth, space, type, useTheme, type Colors } from '../theme';
 import { useKeyboardInset } from '../useKeyboardInset';
 import { clearRecents, loadRecents } from './recents';

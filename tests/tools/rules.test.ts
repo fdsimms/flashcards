@@ -13,7 +13,6 @@ import type { Language } from '../../src/reader/api';
 
 const at = (hour: number, minute: number) => ({ hour, minute });
 const texts = (s: { everyday: Phrase; also: Phrase[] }, last: Phrase) => [s.everyday, ...s.also, last].map((p) => p.text);
-const readings = (s: { everyday: Phrase; also: Phrase[] }) => [s.everyday, ...s.also].map((p) => p.roman ?? '');
 
 /** Every way `language` says the time `h:m`: in conversation, other ways, formal. */
 function timeSaid(language: Language, h: number, m: number): string[] {

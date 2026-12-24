@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
+import { useCallback, useRef, useState, type RefObject } from 'react';
 import type { Api, ReaderText } from '../../reader/api';
 import { nextShadowLine, shadowStart, shadowTick } from '../../reader/shadow';
 import { LISTENING_MODE } from '../listeningAudio';

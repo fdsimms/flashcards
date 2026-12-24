@@ -3,7 +3,7 @@ import React from 'react';
 import { activeMode, vacationNotice, type VacationNotice, type VacationPrefs } from '../core/vacation';
 import { Banner } from './kit';
 import { Reveal } from './motion';
-import { type, useTheme } from './theme';
+import { useTheme } from './theme';
 import { useStudyToday, useVacationPrefs } from './vacationPrefs';
 
 /** A study-day key as the phone writes dates, "Sat, Nov 28". */

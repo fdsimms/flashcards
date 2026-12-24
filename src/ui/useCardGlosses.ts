@@ -3,7 +3,7 @@ import { examplesOf } from '../core/examples';
 import { htmlToText } from '../core/html';
 import type { Card, Note } from '../core/types';
 import type { Api, GlossLanguage, Language, Word } from '../reader/api';
-import { cardLanguage, glossesOf, glossKey, glossRequests, keptForDisk, parseKept, partsHeadword, partsKey } from '../reader/cardGlosses';
+import { cardLanguage, glossesOf, glossKey, glossRequests, partsHeadword, partsKey } from '../reader/cardGlosses';
 import type { Pronunciation } from '../reader/mining';
 import { kept, loadKept, rememberGlosses } from './keptGlosses';
 

@@ -5,7 +5,7 @@ import { ApiError, type Api, type StoryListItem } from '../../reader/api';
 import { storyName, storyNext, storyPlace, storyWriting } from '../../reader/stories';
 import { EmptyState, ErrorNote, Group, NavRow, Screen, SectionTitle } from '../kit';
 import { SkeletonList } from '../Skeleton';
-import { readable, space, type } from '../theme';
+import { readable, space } from '../theme';
 
 // While an episode is being written, check back this often.
 const POLL_MS = 10_000;

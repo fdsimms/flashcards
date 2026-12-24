@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Keyboard, ScrollView, useColorScheme, View } from 'react-native';
-import { type Api, ApiError, GlossLanguage, type Language, MAX_OWN_TITLE_CHARS, type OwnTextPreview } from '../../reader/api';
+import { type Api, ApiError, GlossLanguage, MAX_OWN_TITLE_CHARS, type OwnTextPreview } from '../../reader/api';
 import { flaggedName, glossInfo, isGlossOnly, TEXT_LANGUAGE_ORDER } from '../../reader/languages';
 import { scriptLanguage, shareSource, type SharedItem } from '../../core/shareInbox';
 import { charCount, costText, coverageNote, listenTime, moreNewWords, newWordsTitle, partsNote, percentKnown, tooLong } from '../../reader/ownText';

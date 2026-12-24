@@ -3,7 +3,7 @@ import { View } from 'react-native';
 import { lessonRequestWords, type LessonWord } from '../../core/lessonWords';
 import { ApiError, type Api, type Language } from '../../reader/api';
 import { Chip, ErrorNote, TextButton } from '../kit';
-import { space, type, useTheme } from '../theme';
+import { space } from '../theme';
 
 /**
  * The Lesson on a topic card's "Suggest topics": Claude writes a few scenes (fitted to the words chosen,
@@ -17,7 +17,6 @@ export function LessonTopics({ api, language, words, onPick }: {
   words: LessonWord[];
   onPick: (topic: string) => void;
 }) {
-  const c = useTheme();
   const [topics, setTopics] = useState<string[]>([]);
   const [asking, setAsking] = useState(false);
   const [error, setError] = useState<string | null>(null);

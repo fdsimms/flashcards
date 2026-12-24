@@ -4,7 +4,7 @@ import { failureText } from '../../core/failure';
 import { LANGUAGES } from '../../reader/languages';
 import { TEST_MINUTES, TEST_QUESTIONS, questionsFor, type TestCadence, type TestLength, type TestPrefs, type TestQuestions } from '../../tools/weeklyTest';
 import { saveTestPrefs, useWeeklyTests } from '../../tools/weeklyTestStorage';
-import { Card, Group, Help, Loading, Screen, Section, SECTION_GAP, Segments, Text } from '../kit';
+import { Card, Help, Loading, Screen, Section, SECTION_GAP, Segments, Text } from '../kit';
 import { readable, space, type, useTheme } from '../theme';
 import { useLanguageDecks } from '../useWeeklyTestsDue';
 

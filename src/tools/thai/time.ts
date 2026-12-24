@@ -1,4 +1,4 @@
-import { distinct, phrase, type Phrase, type Word } from '../phrase';
+import { distinct, phrase, type Word } from '../phrase';
 import type { ClockTime, TimeSaying } from '../time';
 import { thaiNumber } from './numbers';
 

@@ -4,7 +4,7 @@
 // and the repeat mode are decided here; src/ui/useAudioQueue.ts keeps it on the phone and drives
 // the player. Pure, so it's tested. Nothing here grades a card: a text played to its end is logged
 // as listened to (`listenLog`), as the reader logs a reading, and never as a rating.
-import type { AudioLesson, Form, GlossLanguage, Language, PastText, ReadingLog, ShelfText } from './api';
+import type { AudioLesson, Form, GlossLanguage, PastText, ReadingLog, ShelfText } from './api';
 import { clock } from './lessons';
 
 /**
