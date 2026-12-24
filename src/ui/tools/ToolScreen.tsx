@@ -26,7 +26,7 @@ import { keyboardPadding } from '../useKeyboardInset';
 import { PlayPill } from '../PlayButton';
 import { FootButton, MarkButtons } from './PracticeCard';
 import { stopSpeechIfRunning, usePhoneSpeech } from '../usePhoneSpeech';
-import { RomanizationButton, SettingRomanization, useRomanShown } from '../Romanization';
+import { AnswerButtons, RomanizationButton, SettingRomanization, useRomanShown } from '../Romanization';
 
 /**
  * What every Practice tool's screen shares: the language menu in the header, Another one and Show
@@ -241,7 +241,7 @@ export interface Answer {
  * `centered` is for a card's back (PracticeCard.tsx), where the corner's play button plays the
  * main answer, so the row has none of its own.
  */
-export function AnswerContent({ answer, rule, onPlay, centered }: { answer: Answer; rule?: string; onPlay: (p: Phrase) => void; centered?: boolean }) {
+export function AnswerContent({ answer, rule, onPlay, centered, play }: { answer: Answer; rule?: string; onPlay: (p: Phrase) => void; centered?: boolean; /** A centered answer's own play button, drawn beside the romanization button. */ play?: React.ReactNode }) {
   const c = useTheme();
   const ja = useJapaneseFont();
   const speech = useToolSpeech();
@@ -252,10 +252,11 @@ export function AnswerContent({ answer, rule, onPlay, centered }: { answer: Answ
         <View style={{ flex: 1, gap: space.xs }}>
           <Text selectable accessibilityLanguage={speech} style={{ ...type.cardBack, color: c.text, textAlign: centered ? 'center' : 'left', ...ja(answer.everyday.text) }}>{answer.everyday.text}</Text>
           {answer.everyday.roman && romanShown ? <Text accessibilityLanguage={romanLanguage(answer.everyday.roman, speech)} style={{ ...type.subhead, color: c.textSecondary, textAlign: centered ? 'center' : 'left', ...ja(answer.everyday.roman) }}>{answer.everyday.roman}</Text> : null}
-          {answer.everyday.roman ? <RomanizationButton /> : null}
+          {play ? null : answer.everyday.roman ? <RomanizationButton /> : null}
         </View>
         {centered ? null : <PlayButton label="Play the answer" onPress={() => onPlay(answer.everyday)} />}
       </View>
+      {play ? <AnswerButtons play={play} romanized={!!answer.everyday.roman} /> : null}
       {rule ? <RuleLine rule={rule} /> : null}
       {answer.also.length ? <Ways title="Also said" phrases={answer.also} onPlay={onPlay} /> : null}
       {answer.last ? <Ways title={answer.last.title} phrases={[answer.last.phrase]} onPlay={onPlay} /> : null}
