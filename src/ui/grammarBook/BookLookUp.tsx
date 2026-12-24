@@ -1,0 +1,137 @@
+import { useRouter } from 'expo-router';
+import React, { useDeferredValue, useMemo, useState } from 'react';
+import { View } from 'react-native';
+import type { Language } from '../../reader/api';
+import { LANGUAGES } from '../../reader/languages';
+import { caseName, governorId } from '../../tools/cases';
+import { grammarBook, pageRoute } from '../../tools/grammarBook/book';
+import { foundNothing, lookUp, LOOK_UP_EXAMPLES, type Reading } from '../../tools/grammarBook/lookUp';
+import { Chip, EmptyState, Field, Group, Help, PageTitle, Screen, Section, SECTION_GAP, Text } from '../kit';
+import { PlayPill } from '../PlayButton';
+import { SheetScroll } from '../SheetScroll';
+import { space, type, useTheme } from '../theme';
+import { useGrammarGlossing } from '../useGrammarGlossing';
+import { useKeyboardScroll } from '../useKeyboardScroll';
+import { BookRow, BookSentence, PageRow } from './BookRow';
+import { useBook, type LearnersBook } from './useBook';
+
+/**
+ * Look something up in a language's grammar book: a form met somewhere ("okna"), an ending ("-ach"), a word that takes
+ * a case ("bez") or a page's name. Forms and endings are found among the words in the learner's deck, all on the phone.
+ */
+export function BookLookUp({ language, initial = '' }: { language: Language; initial?: string }) {
+  const [typed, setTyped] = useState(initial);
+  const learner = useBook(language);
+  const { scrollProps, bottomPadding } = useKeyboardScroll();
+  const examples = LOOK_UP_EXAMPLES[language] ?? [];
+  return (
+    <Screen>
+      <SheetScroll
+        gap={SECTION_GAP}
+        keyboard={bottomPadding}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
+        {...scrollProps}
+        top={(
+          <View style={{ gap: space.m }}>
+            <PageTitle>Look it up</PageTitle>
+            <Field
+              label="A word, a form or an ending"
+              compact
+              keyboardLanguage={LANGUAGES[language].speech}
+              placeholder={examples.length ? `e.g. ${examples[0]}` : undefined}
+              value={typed}
+              onChangeText={setTyped}
+              autoFocus={!initial}
+              autoCapitalize="none"
+              autoCorrect={false}
+              spellCheck={false}
+              clearButtonMode="while-editing"
+              returnKeyType="search"
+            />
+            {typed.trim() ? null : (
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
+                {examples.map((e) => <Chip key={e} label={e} accessibilityLabel={`Look up ${e}`} onPress={() => setTyped(e)} />)}
+              </View>
+            )}
+          </View>
+        )}
+      >
+        <Found language={language} typed={typed} learner={learner} />
+      </SheetScroll>
+    </Screen>
+  );
+}
+
+function Found({ language, typed, learner }: { language: Language; typed: string; learner: LearnersBook }) {
+  const c = useTheme();
+  const { onPlayWord } = useGrammarGlossing();
+  // Looked up a moment after the letters are drawn: a big deck's forms are a few thousand.
+  const asked = useDeferredValue(typed);
+  const found = useMemo(() => lookUp(language, learner.words, asked), [language, learner.words, asked]);
+  if (!asked.trim()) return <EmptyState icon="text.magnifyingglass" title="Type a word" body="A word, a form of it, or an ending after a hyphen." />;
+  if (foundNothing(found)) {
+    // The deck may still be being read, and a form is only found there.
+    if (!learner.loaded) return null;
+    return <EmptyState icon="text.magnifyingglass" title={`Nothing found for "${asked.trim()}"`} body={asked.trim().startsWith('-') ? 'None of your words has a form ending this way.' : "No word in your deck has this form, and it isn't in the name of a page."} />;
+  }
+  return (
+    <>
+      {found.governors.map((g) => (
+        <Section key={governorId(g)} title="It takes">
+          <Group>
+            <BookRow first right={<PlayPill label={`Play "${g.example.text}"`} onPlay={() => onPlayWord(g.example.text, language)} />}>
+              <Text style={{ ...type.body, fontWeight: '600', color: c.text }}>{caseName(g.case)}</Text>
+              <Text style={{ ...type.subhead, color: c.textSecondary }}>{`${g.word}: ${g.meaning}`}</Text>
+              <BookSentence language={language} marked={g.example.text} english={g.example.translation} />
+            </BookRow>
+            <CasePage language={language} of={g.case} />
+          </Group>
+        </Section>
+      ))}
+      {found.words.map(({ word, readings }) => (
+        <Section key={word.noteId} title="It can be">
+          <Help>{word.meaning ? `From ${word.word}, ${word.meaning}` : `From ${word.word}`}</Help>
+          <Readings readings={readings} />
+        </Section>
+      ))}
+      {found.endings.length ? (
+        <Section title="On your words it is">
+          <Readings readings={found.endings.map((e) => e.reading)} samples={found.endings.map((e) => e.samples)} language={language} />
+        </Section>
+      ) : null}
+      {found.pages.length ? (
+        <Section title="Pages">
+          <Group>{found.pages.map((p, i) => <PageRow key={p.id} first={i === 0} id={p.id} name={p.name} note={p.note} />)}</Group>
+        </Section>
+      ) : null}
+    </>
+  );
+}
+
+/** What a form or an ending can be, each opening its page. `samples` are a few of the learner's words with the ending. */
+function Readings({ readings, samples, language }: { readings: readonly Reading[]; samples?: readonly (readonly string[])[]; language?: Language }) {
+  const c = useTheme();
+  const router = useRouter();
+  return (
+    <Group>
+      {readings.map((r, i) => {
+        const words = samples?.[i]?.join(', ');
+        return (
+          <BookRow key={r.key} first={i === 0} accessibilityLabel={[r.name, r.use, r.after, words].filter(Boolean).join('. ')} onPress={r.page ? () => router.push(pageRoute(r.page!)) : undefined}>
+            <Text style={{ ...type.body, fontWeight: '600', color: c.text }}>{r.name}</Text>
+            {r.use ? <Text style={{ ...type.subhead, color: c.textSecondary }}>{r.use}</Text> : null}
+            {r.after ? <Text style={{ ...type.subhead, color: c.textSecondary }}>{r.after}</Text> : null}
+            {words ? <Text accessibilityLanguage={language ? LANGUAGES[language].speech : undefined} style={{ ...type.body, color: c.accentInk }}>{words}</Text> : null}
+          </BookRow>
+        );
+      })}
+    </Group>
+  );
+}
+
+/** The page of the case a word takes. */
+function CasePage({ language, of }: { language: Language; of: string }) {
+  const guide = grammarBook(language)?.cases.find((g) => g.case === of);
+  return guide?.page ? <PageRow id={guide.page} name={`About the ${of}`} note={guide.use} /> : null;
+}

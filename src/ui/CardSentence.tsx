@@ -176,6 +176,7 @@ export function CardSentence({ gloss, segments, style, furigana, center, classes
       })}
       <GlossPopover
         tapped={tapped}
+        sentence={gloss.words}
         wordLanguage={gloss.language}
         grammar={null}
         api={gloss.api}

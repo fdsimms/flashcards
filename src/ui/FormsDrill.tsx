@@ -8,6 +8,7 @@ import { noteWithExample } from '../core/grammar';
 import type { Repo } from '../db/repo';
 import type { Api } from '../reader/api';
 import { practicingPoints } from '../reader/grammar';
+import { pageOpens } from '../tools/grammarBook/book';
 import { haptic } from './haptics';
 import { EmptyState, Field, HeaderAction, Help, Icon, Loading, Screen, Text, TextButton } from './kit';
 import { AnswerReading } from './AnswerReading';
@@ -53,8 +54,8 @@ export function FormsDrill({ repo, readerApi, request, onDone, onOpenGrammar }: 
   readerApi: Api | null;
   request: DrillRequest;
   onDone: () => void;
-  /** Opens a grammar point's page; missing while Read & Listen is off, since the page needs it. */
-  onOpenGrammar?: (id: string) => void;
+  /** Opens a grammar point's page, offered where the page has something to show (`pageOpens`). */
+  onOpenGrammar: (id: string) => void;
 }) {
   const insets = useSafeAreaInsets();
   const choiceGap = useChoiceGap();
@@ -265,7 +266,7 @@ export function FormsDrill({ repo, readerApi, request, onDone, onOpenGrammar }: 
         waiting={prompts.length - index - 1}
         progress={<RoundProgress results={prompts.map((_, i) => (answered[i] ? isRight(answered[i]) : undefined))} total={prompts.length} at={index} />}
         front={<View style={{ width: '100%' }}><Question prompt={prompt} reveal={current ? prompt.answers[0] : undefined} /></View>}
-        back={current ? <Feedback answered={current} picked={picking} onMark={markCorrect} onOpenGrammar={onOpenGrammar} /> : undefined}
+        back={current ? <Feedback answered={current} picked={picking} onMark={markCorrect} onOpenGrammar={prompt.grammar && pageOpens(prompt.grammar.id, !!readerApi) ? onOpenGrammar : undefined} /> : undefined}
       />
       </View>
     </Screen>

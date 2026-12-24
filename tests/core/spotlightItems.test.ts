@@ -2,7 +2,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { DeckRow } from '../../src/core/deckTree';
-import { deckItems, followItems, listVideoItems, SCREENS, screenItems, settingItems, shelfTextItems } from '../../src/core/spotlightItems';
+import { deckItems, followItems, grammarBookItems, listVideoItems, SCREENS, screenItems, settingItems, shelfTextItems } from '../../src/core/spotlightItems';
 import type { PodcastFollow, ShelfText, VideoFollow } from '../../src/reader/api';
 
 const APP = join(__dirname, '../../src/app');
@@ -79,5 +79,25 @@ describe('settingItems', () => {
     expect(found.length).toBeGreaterThan(0);
     expect(found[0].go).toMatchObject({ type: 'push' });
     expect(settingItems('')).toEqual([]);
+  });
+});
+
+describe('grammarBookItems', () => {
+  const found = grammarBookItems('pl');
+  const by = (id: string) => found.find((i) => i.id === id);
+
+  it('opens the contents, the look up and each page where it is', () => {
+    expect(by('grammar-book:pl')).toMatchObject({ title: 'Polish grammar', go: { path: '/tool', params: { id: 'grammar', language: 'pl' } } });
+    expect(by('grammar-look-up:pl')?.go).toEqual({ type: 'push', path: '/grammar-look-up', params: { language: 'pl' } });
+    expect(by('grammar:pl.genitive')?.go).toEqual({ type: 'push', path: '/read-grammar-point', params: { id: 'pl.genitive' } });
+    expect(by('grammar:pl.book.gender')?.go).toEqual({ type: 'push', path: '/grammar-page', params: { id: 'pl.book.gender' } });
+    expect(by('grammar:pl.book.sounds')?.go).toEqual({ type: 'push', path: '/sounds', params: { language: 'pl' } });
+    for (const i of found) expect(routeFile((i.go as { path: string }).path), i.id).toBeDefined();
+  });
+
+  it('has each row once, and nothing for a language with no book', () => {
+    expect(new Set(found.map((i) => i.id)).size).toBe(found.length);
+    expect(found.length).toBeGreaterThan(50);
+    expect(grammarBookItems('ru')).toEqual([]);
   });
 });

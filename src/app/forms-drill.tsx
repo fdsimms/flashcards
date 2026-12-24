@@ -1,6 +1,7 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import React from 'react';
 import type { DrillRequest } from '../core/forms';
+import { pageRoute } from '../tools/grammarBook/book';
 import { useApp } from '../ui/AppContext';
 import { FormsDrill } from '../ui/FormsDrill';
 import { leaveScreen } from '../ui/leaveScreen';
@@ -19,7 +20,7 @@ export default function FormsDrillRoute() {
         readerApi={reader.api}
         request={JSON.parse(request) as DrillRequest}
         onDone={() => leaveScreen(router, PRACTICE_PATH)}
-        onOpenGrammar={reader.api ? (id) => router.push({ pathname: '/read-grammar-point', params: { id } }) : undefined}
+        onOpenGrammar={(id) => router.push(pageRoute(id))}
       />
     </OnTable>
   );

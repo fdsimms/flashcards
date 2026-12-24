@@ -6,6 +6,7 @@ import { LANGUAGES } from '../reader/languages';
 import { rehearsalParams } from '../reader/situations';
 import { checkCourseRow, courseRows, courseSummary, courseTitle, lessonRow, unitLesson, unitPlace, unitTitle, wordsStudied, wordsToAdd, type CourseRow, type RowFill } from '../tools/courseCard';
 import { unitShare, type CourseProgress } from '../tools/courses';
+import { pageOpens, pageRoute } from '../tools/grammarBook/book';
 import { checkRow, levelsPassed, type UnitCheckRecord } from '../tools/unitCheck';
 import { useUnitChecks } from '../tools/unitCheckStorage';
 import { useApp } from './AppContext';
@@ -131,7 +132,7 @@ export function CourseCard({ course, index, records, unitLessons: { lessons, mak
       return { icon: 'chevron', onPress: () => router.push({ pathname: '/tool', params: { ...rehearsalParams(course.language, unit.unit.scene, words), partner: 'scene' } }) };
     }
     if (row.kind === 'point') {
-      const open = reader.api ? () => router.push({ pathname: '/read-grammar-point', params: { id: row.id } }) : undefined;
+      const open = pageOpens(row.id, !!reader.api) ? () => router.push(pageRoute(row.id)) : undefined;
       return { icon: open ? 'chevron' : 'none', onPress: open, play: row.done ? undefined : study };
     }
     return row.done ? { icon: 'none' } : { icon: 'play', onPress: study };

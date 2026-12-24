@@ -6,6 +6,7 @@ import type { DeckRow } from '../core/deckTree';
 import { useApp } from './AppContext';
 import { CardStack } from './CardPile';
 import { DeckTotalsTable } from './DeckCounts';
+import { GrammarBookRow } from './grammarBook/GrammarBookRow';
 import { HoldStrip } from './HoldUndo';
 import { Button, EmptyState, Group, NavRow, Screen, SectionTitle, Text, TextButton } from './kit';
 import { SheetBody, TableSheet } from './TableSheet';
@@ -105,6 +106,7 @@ export function DeckOverview({ deck }: { deck: string }) {
             <Group>
               {row.filtered ? null : <NavRow first label="Custom study" onPress={() => router.push({ pathname: '/custom-study', params: { deck } })} />}
               <NavRow first={!!row.filtered} label="Browse cards" onPress={() => router.push({ pathname: '/browse', params: { deck } })} />
+              <GrammarBookRow deck={deck} />
               <NavRow label="Deck counts" onPress={() => router.push({ pathname: '/deck-counts', params: { deck } })} />
             </Group>
             <DeckDescription overview={overview} />

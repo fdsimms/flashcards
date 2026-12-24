@@ -8,6 +8,7 @@ import { MakingBody } from '../MakingCard';
 import { ErrorNote, Icon, SheetHeader, Tappable, Text } from '../kit';
 import { hairline, radius, space, type, useTheme, smooth } from '../theme';
 import { failureText } from '../../core/failure';
+import { FormPages, WhyThisForm } from '../grammarBook/WhyThisForm';
 
 /**
  * The chip under a tapped word's meaning that names its grammatical form ("instrumental case"). It
@@ -86,9 +87,10 @@ export function FormTable({ table }: { table: NonNullable<FormPrimer['table']> }
  * What a word's grammatical form means, opened from its chip: a plain explanation, the endings or
  * pattern, examples, and what the form is in the word that was tapped. iOS's own page sheet, as the
  * leech hint sheet is. The explanation is fixed text written for each language (server/reader/.../
- * data/forms), never generated when it's opened. `onClose` ends the lookup, so it's the reader again.
+ * data/forms), never generated when it's opened. In a language with a grammar book it opens with why the word has
+ * that form in its sentence, and ends with the book's pages about it. `onClose` ends the lookup, so it's the reader again.
  */
-export function ReadFormSheet({ api, language, word, onClose }: { api: Api; language: Language; word: Word; onClose: () => void }) {
+export function ReadFormSheet({ api, language, word, sentence, onClose }: { api: Api; language: Language; word: Word; /** The words of the line it's in, the word itself among them. */ sentence?: readonly Word[]; onClose: () => void }) {
   const c = useTheme();
   const insets = useSafeAreaInsets();
   const { primers, error, retry } = usePrimers(api, language);
@@ -104,6 +106,7 @@ export function ReadFormSheet({ api, language, word, onClose }: { api: Api; lang
         <SheetHeader onClose={onClose}>
           <Text accessibilityRole="header" style={{ ...type.headline, color: c.text }}>{form.name.charAt(0).toUpperCase() + form.name.slice(1)}</Text>
         </SheetHeader>
+        <WhyThisForm language={language} word={word} sentence={sentence} />
         {primer ? (
           <>
             <Text style={{ ...type.body, color: c.text }}>{primer.summary}</Text>
@@ -131,6 +134,7 @@ export function ReadFormSheet({ api, language, word, onClose }: { api: Api; lang
           <Text style={{ ...type.overline, color: c.textSecondary }}>In your text</Text>
           <Text style={{ ...type.body, color: c.text }}>{aboutWord(word, form.name)}</Text>
         </View>
+        <FormPages language={language} word={word} sentence={sentence} onClose={onClose} />
       </ScrollView>
     </Modal>
   );

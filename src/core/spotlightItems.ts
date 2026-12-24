@@ -11,6 +11,7 @@ import { watchTarget } from '../reader/watchPlaylist';
 import type { PlaylistVideo } from '../reader/youtubePlaylist';
 import { courseTitle } from '../tools/courseCard';
 import type { CourseProgress } from '../tools/courses';
+import { bookPages, grammarBook, pageRoute } from '../tools/grammarBook/book';
 import { TOOLS } from '../tools/tools';
 import type { Cram } from './cram';
 import type { DeckRow } from './deckTree';
@@ -157,6 +158,30 @@ export function grammarItems(points: readonly GrammarPointInfo[]): SpotItem[] {
     id: `grammar:${p.id}`, group: 'read', title: p.name, detail: `${glossInfo(p.language).name} grammar: ${p.note}`, keywords: ['grammar', p.example],
     icon: 'text.book.closed.fill', tint: 'read', go: { type: 'push', path: '/read-grammar-point', params: { id: p.id } },
   }));
+}
+
+/** A language's grammar book: its contents, looking something up in it, and its pages, a point's under the id `grammarItems` gives it. */
+export function grammarBookItems(language: Language): SpotItem[] {
+  const book = grammarBook(language);
+  if (!book) return [];
+  const { name } = LANGUAGES[language];
+  return [
+    {
+      id: `grammar-book:${language}`, group: 'practice', title: `${name} grammar`, detail: 'Grammar book', keywords: ['grammar', 'book'], icon: 'text.book.closed.fill', tint: 'practice',
+      go: { type: 'push', path: '/tool', params: { id: 'grammar', language } },
+    },
+    {
+      id: `grammar-look-up:${language}`, group: 'practice', title: `Look up a ${name} form or ending`, detail: 'Grammar book', keywords: ['grammar', 'look up'], icon: 'text.magnifyingglass', tint: 'practice',
+      go: { type: 'push', path: '/grammar-look-up', params: { language } },
+    },
+    ...bookPages(language).map((p): SpotItem => {
+      const { pathname, params } = pageRoute(p.id);
+      return {
+        id: `grammar:${p.id}`, group: 'read', title: p.name, detail: `${name} grammar: ${p.note}`, keywords: ['grammar', ...(p.point ? [p.point.example] : []), ...(book.keywords[p.id] ?? [])],
+        icon: 'text.book.closed.fill', tint: 'read', go: { type: 'push', path: pathname, params },
+      };
+    }),
+  ];
 }
 
 export function courseItems(courses: readonly CourseProgress[]): SpotItem[] {

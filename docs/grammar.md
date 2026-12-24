@@ -193,6 +193,35 @@ gender is said about a man instead ("On właśnie _"), so it has a card before S
 is chosen. `tests/tools/courses.test.ts` checks every point a unit teaches
 has a pattern and every frame has one without a point.
 
+## The grammar book
+
+Since 24 December 2026 a language can have a grammar book to browse (`src/tools/grammarBook/`; Polish first, chosen from a
+mock): the same points and lessons, put in chapters (`polish.ts`) and by what you want to say (`goals`), with pages of the
+book's own where the catalog has none. It takes the place of the list in Practice, Grammar (`BookContents.tsx`), and opens
+from a language deck's overview, the pull-down search and a word's form. A language with no book keeps the list.
+
+- **A page is a point, or one of the book's own** (`OwnPage`, id `<language>.book.<name>`, `polishPages.ts`). A point needs a
+  finder on the server that spots it in a sentence, which gender, word order or a page about two words mixed up can't have,
+  so those are pages and not points: nothing drills them or has a card for them, though a page can name a Practice tool that
+  does (`practice`). A page about two words takes them from its Which word fits set (`contrast`, `contrastPage.ts`).
+  `tests/tools/grammarBook/book.test.ts` checks that every point of the language and every such set has its place, so a new
+  one fails the build until it's put in a chapter.
+- **All of it is in the app**, so it works offline and with Read & Listen off. `pageOpens` says whether a point's page can be
+  opened and `pageRoute` where; a link to a page uses both, never a check of its own. Read & Listen adds what needs its
+  server to a point's page: the choice, lines from your texts, the lesson, the drills and Ask Claude about this.
+- **Endings are shown on the learner's own words** (`yourWords.ts`), read from the Forms field of their notes and never made
+  up: the studied ones first, one of each kind of noun before a second of any. With none, the page says so and gives the rule alone.
+- **Look up takes a form, an ending or a word that decides a case** (`lookUp.ts`): "okien", "-ach", "bez". A form that can be
+  several things lists them all, as the sentence decides and the look up doesn't have it.
+- **Why this form?** (`why.ts`), on a tapped word's form, names what in its sentence asks for the form: a preposition or verb
+  from Which case (`cases.ts`), a negative, a number. It says so only where that's sure, and otherwise gives the form's uses. It
+  doesn't ask Claude.
+- **Where you are is read, never kept** (`whereYouAre.ts`): the unit and its card from the language's course, the last line
+  corrected on a point from the corrections already on the phone, and the same idea in the learner's other languages
+  (`elsewhere.ts`). Reading a page changes nothing.
+- **The pages were written by Claude**: their forms were checked against Wiktionary, and the explanations are for the owner to
+  read. A new book is a `GrammarBook` in `book.ts`'s `GRAMMAR_BOOKS`, and nothing on a screen names Polish.
+
 ## The plan
 
 Step 1 (this file's first version) is the catalog itself, with nothing on screen changed. Each later
@@ -224,8 +253,8 @@ step is its own PR, and each that changes a screen is mocked up for the owner fi
    its forms over the last 30 study days with the forms missed most (`pointPractice`) and a button
    to practice them (Practice forms opened on the language's deck with the point's groups and every
    pattern). It opens from the Grammar screen (a point's name), an Explain chip and the Forms drill's
-   grammar line ("More about ..."; the drill's link shows only while Read & Listen is on, as the
-   page needs its server). **Know it is suggested, never set**: at least `KNOW_IT_ANSWERS` (20)
+   grammar line ("More about ..."; outside a language with a grammar book, the drill's link shows
+   only while Read & Listen is on, as the page needs its server). **Know it is suggested, never set**: at least `KNOW_IT_ANSWERS` (20)
    answers at `KNOW_IT_SHARE` (90%) or more, for a point not already Know it (`suggestKnowIt`). A
    practiced point also moves to Know it by itself once learned, by the server's own rule (Rotation).
    "Not yet" is kept on the phone (`grammarHintsDismissed`, beside Forms practice's own results),
