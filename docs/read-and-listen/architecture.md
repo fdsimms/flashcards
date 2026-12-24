@@ -1011,7 +1011,7 @@ aloud is never heard by the phone.
   - **Reviews**: Again, and an answer that took longer than the lesson's own pause (under a minute,
     or the learner was away), note the turn's phrase (`POST /api/lessons/{id}/marks`, the
     `lesson_marks` table; a part being built up isn't noted). With 3 or more noted, the Listen tab
-    offers a review (a New lesson row, opening `LessonReviewPage.tsx`), made when asked for like any lesson: up to 12 phrases,
+    offers a review (a New lesson card, opening `LessonReviewPage.tsx`), made when asked for like any lesson: up to 12 phrases,
     each asked, then all again in the other order (`lesson.build_review`), with no Claude call. Its
     phrases are then taken; one noted again after its review waits for the next. Never a rating.
   - **Add to deck**: after a lesson (and from its screen), the phrases are offered for the language's
@@ -1072,7 +1072,7 @@ aloud is never heard by the phone.
   `lesson.build_lines` and `Say.recording` are gone. Lessons already made with that title stay in the
   list and play as any lesson does.
 - **Your words** (28 November 2026, the owner, from a mock; `src/core/listenWords.ts`,
-  `lesson.build_words`, `YourWordsPage.tsx`, a New lesson row): the deck's words to hear with the screen locked. The
+  `lesson.build_words`, `YourWordsPage.tsx`, a New lesson card): the deck's words to hear with the screen locked. The
   phone picks them, since it has the freshest answers: notes with a card due today, soonest due first,
   then notes with a card first answered in the last 14 days, newest first, up to 10, 30 or 60, skill
   cards and suspended cards left out. It sends each word, its Meaning and its first example with the
@@ -2423,6 +2423,14 @@ shows followed were seen only inside A podcast. The tabs now split by where atte
   whose point is a lesson (Today's plan's Listen, From zero) opens Lessons (`listenOnLessons`). The
   header's gear opens the shown page's settings: Videos' or Podcasts' switch, or Audio lessons.
   A single text is played from Past texts.
+- **Listen on the card table** (24 December 2026, the owner chose from a mock). The pages' control, the language chips, the
+  search field and the one episode to continue are on the table; everything there already is on the sheet under them. On
+  **Lessons**, New lesson is a small pile of cards for each kind there is to make now (`NewLessonCards.tsx`), side by side, or
+  one under another on a small phone or with large text. Your lessons (`LessonRow.tsx`) are rows of their own rather than
+  `NavRow`s: a tap plays one, so there's no chevron, and the button at the end downloads it (green once it's on this iPhone).
+  On **Podcasts**, only the episode played last is on a card, with a Play button; the rest of Continue listening are under
+  Also started on the sheet. A followed show, channel or playlist has its name under its picture, since two shows can look alike at this size.
+  Without a picture it has a color of its own (`useCoverColor`, as a text's book does), and a show's episodes have the show's (`showColor`).
 - **Five tabs still.** A sixth would have gone under iOS's More; folding audio lessons into Practice
   was the other option and was turned down, since a row among Cram and the tools would hide them.
   A tab bar of our own, to fit a sixth tab, was weighed on 8 December 2026 and turned down: it would
@@ -2694,7 +2702,7 @@ preparing within a monthly limit come after it.
   so a tap on Play and a Stop leaves nothing behind. A show's list tags each row Played or with the
   minutes left.
 - **Continue listening** heads Listen's Podcasts page: the five episodes started and not
-  finished, the one played last first, each with its show's artwork (the tab bar's player has it too). A tap plays it on and opens its player.
+  finished, the one played last on a card and the others under Also started, each with its show's artwork (the tab bar's player has it too). A tap plays it on and opens its player.
 - **Watch and Up Next are one player for an episode.** Opening Watch while something else plays puts
   the episode in its place, paused (what was playing goes to the top of Up Next, keeping its place);
   leaving Watch changes nothing about what's playing. A video still stops Up Next (`claim`).

@@ -15,12 +15,7 @@ import { SavedMark } from './SavedMark';
 /** Which color is a thing's own (a story's or a text's id picks it), so it keeps it wherever it shows. */
 const own = (key: string | number, colors: readonly string[]) => colors[deckTint(String(key), colors.length)];
 
-/** The faint tile behind a picture that isn't there yet, on Listen. */
-export function useCoverTint(key: string | number): string {
-  return own(key, useTheme().deckTints);
-}
-
-/** The color of a book's cover. */
+/** The color of a book's cover, and of a show, channel or video on Listen while its picture isn't there. */
 export function useCoverColor(key: string | number): string {
   return own(key, useTheme().covers);
 }
