@@ -134,6 +134,35 @@ def candidates(text: StoredText, lexicon: Checker) -> list[Row]:
     return list(found.values())[:MAX_WORDS]
 
 
+def sentence_batches(
+    sentences: list[tuple[str, str]], lexicon: Checker
+) -> list[tuple[list[Row], list[str]]]:
+    """`candidates` for cards' example sentences, as (sentence, its English): the calls to make, each
+    as its rows and the sentences those answer. A sentence is plain text, so it's segmented as the
+    card shows it (`reader.render_sentence`). One call asks about a word once (`keep` answers by
+    word), so a sentence repeating a word of the current call starts the next one, and at most
+    `MAX_WORDS` go in a call. A single word has no line to judge it by, so it is never asked about."""
+    batches: list[tuple[list[Row], list[str]]] = []
+    rows: list[Row] = []
+    asked: list[str] = []
+    words: set[str] = set()
+    for sentence, english in sentences:
+        pieces = [p for p in lexicon.segment(sentence) if is_word(p)]
+        found: dict[str, Row] = {}
+        for piece in pieces if len(pieces) > 1 else []:
+            if key(piece) not in found and (lemma := lemma_for(piece, lexicon)):
+                found[key(piece)] = (piece, lemma, sentence, english)
+        if asked and (words & found.keys() or len(rows) + len(found) > MAX_WORDS):
+            batches.append((rows, asked))
+            rows, asked, words = [], [], set()
+        rows += list(found.values())[:MAX_WORDS]
+        words |= found.keys()
+        asked.append(sentence)
+    if asked:
+        batches.append((rows, asked))
+    return batches
+
+
 def request_message(language: Code, rows: list[Row]) -> str:
     forms = "\n".join(f"- {i}: {n}" for i, n in form_primers.names(language).items())
     return _REQUEST.format(

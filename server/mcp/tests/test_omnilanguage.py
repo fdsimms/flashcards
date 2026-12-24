@@ -511,7 +511,8 @@ def gap_rules(tags):
 def test_notes_that_give_another_meaning_are_flagged_for_review():
     note = {**GERMAN_NOUN, "Entry": "Dampf", "Meaning": "steam; vapor", "Plural": "Dämpfe", "Gender": "m",
             "Context": "Der <b>Dampf</b> steigt auf.", "ContextTranslation": "The steam rises."}  # fmt: skip
-    for notes in ['Also means "to cough" (same spelling, same tone).', "can also mean smoke", "Another meaning: fumes"]:
+    for notes in ['Also means "to cough" (same spelling, same tone).', "can also mean smoke", "Another meaning: fumes",
+                  "Also: smoke (from a pipe).", "Literally: fumes."]:
         assert "notes-other-sense" in rules({**note, "Notes": notes}), notes
     # Usage, a collocation or a contrast is what Notes is for.
     for notes in ["Takes the dative.", "Common compounds: Wasserdampf steam, Abgas exhaust fumes.", "Also used in compounds.", ""]:
@@ -521,6 +522,13 @@ def test_notes_that_give_another_meaning_are_flagged_for_review():
     assert [(p.rule, p.level) for p in problems(flagged) if p.rule == "notes-other-sense"] == [("notes-other-sense", "review")]
     ready = o.prepare(flagged)
     assert not ready.refused and any(r.startswith("Notes:") for r in ready.review)
+
+
+def test_only_a_verbs_first_sense_has_to_start_with_to():
+    note = {**GERMAN_NOUN, "PartOfSpeech": "verb", "Context": "Ich <b>fliege</b>.<br>Das <b>Flugzeug</b> landet.",
+            "ContextTranslation": "I fly.<br>The plane lands.", "ContextLabels": "fly<br>airplane"}  # fmt: skip
+    assert "meaning-verb-to" not in rules({**note, "Meaning": "1. to fly<br>2. airplane"})
+    assert "meaning-verb-to" in rules({**note, "Meaning": "1. flies<br>2. airplane"})
 
 
 def test_kana_readings_parse_and_lint():
