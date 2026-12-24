@@ -9,7 +9,7 @@ import { omniNote } from '../support/fixtures';
 
 const THAI = '👅 Languages::🐘 ภาษาไทย';
 
-const word = (id: string, tags: string[], deck = THAI): Note => ({ ...omniNote({ Entry: `คำ${id}`, Meaning: `word ${id}` }), id, deck, tags: [...tags, 'en::count'] });
+const word = (id: string, tags: string[], deck = THAI, meaning = `word ${id}`): Note => ({ ...omniNote({ Entry: `คำ${id}`, Meaning: meaning }), id, deck, tags: [...tags, 'en::count'] });
 const skill = (id: string, step: string): Note => ({ ...omniNote({ Entry: step, Meaning: '' }), id, deck: `${THAI}::Skills`, tags: ['skill', `skill::drill::${step}`, 'skill::lang::th'] });
 const card = (noteId: string, over: { state?: number; scheduledDays?: number; suspended?: boolean } = {}): Card =>
   ({ id: `c-${noteId}`, noteId, suspended: over.suspended ?? false, retired: false, sched: { state: over.state ?? 0, scheduledDays: over.scheduledDays ?? 0 } }) as unknown as Card;
@@ -53,7 +53,7 @@ describe('slotWordsWanted', () => {
   it('reads a grammar card\'s slots from its point\'s plain frames', () => {
     const [frame] = framesOfPoint('th', 'th.must', false);
     const kind = frameSaying('th', frame)!.slot[0];
-    const notes = [skill('g', 'grammar-th.must'), word('w', [`cat::${kind}`])];
+    const notes = [skill('g', 'grammar-th.must'), word('w', [`cat::${kind}`], THAI, 'to eat')];
     expect([...slotWordsWanted(notes, [card('g', { suspended: true }), card('w')])]).toEqual(['w']);
   });
 

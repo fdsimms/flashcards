@@ -447,7 +447,8 @@ export interface FramePattern {
   /**
    * The sentence for a verb that takes an object, with the pronoun before the slot ("Je vais le _"): a verb whose note
    * has the `trans` tag (`FrameFiller.transitive`) is said with it, and is not offered to a verb frame that has none, since
-   * the English would say "it" and the sentence in this language would leave it out. Set in the app's own patterns only.
+   * the English would say "it" and the sentence in this language would leave it out, unless leaving it out is how the
+   * language says it (`DROPS_OBJECT`). Set in the app's own patterns only.
    */
   withObject?: { text: string; roman?: string };
   /**
@@ -561,17 +562,23 @@ export const ENDINGS: Partial<Record<Language, Record<Particle, { statement: End
 export const frameById = (id: string): Frame | undefined => FRAMES.find((f) => f.id === id);
 
 /** A language's pattern for a frame, with what it overrides worked out. */
-export interface FrameSaying { frame: Frame; pattern: FramePattern; english: string; slot: readonly FrameCategory[]; kind: SentenceKind; verb: boolean; inflect: EnglishForm | undefined; form: string | undefined }
+export interface FrameSaying { frame: Frame; pattern: FramePattern; english: string; slot: readonly FrameCategory[]; kind: SentenceKind; verb: boolean; inflect: EnglishForm | undefined; form: string | undefined; /** The language leaves out an object that is understood (`DROPS_OBJECT`). */ dropsObject: boolean }
 
 export function frameSaying(language: Language, frameId: string): FrameSaying | undefined {
   const frame = frameById(frameId);
   return frame && sayingOf(language, frame);
 }
 
+/**
+ * The languages that leave out an object everyone understands, so a verb that takes one is said alone where English says "it":
+ * อยากซื้อ and 買いたいです are both "I want to buy it." The others need the pronoun, from a pattern's `withObject`.
+ */
+const DROPS_OBJECT: readonly Language[] = ['th', 'ja'];
+
 function sayingOf(language: Language, frame: Frame): FrameSaying | undefined {
   const pattern = FRAME_PATTERNS[language]?.[frame.id];
   if (!pattern) return undefined;
-  return { frame, pattern, english: pattern.english ?? frame.english, slot: pattern.slot ?? frame.slot, kind: pattern.kind ?? frame.kind, verb: pattern.verb ?? frame.verb ?? false, inflect: pattern.inflect ?? frame.inflect, form: pattern.form };
+  return { frame, pattern, english: pattern.english ?? frame.english, slot: pattern.slot ?? frame.slot, kind: pattern.kind ?? frame.kind, verb: pattern.verb ?? frame.verb ?? false, inflect: pattern.inflect ?? frame.inflect, form: pattern.form, dropsObject: DROPS_OBJECT.includes(language) };
 }
 
 /** The frames a language says, in the order of `FRAMES`. */
@@ -614,11 +621,11 @@ const HELPER_FORMS: readonly string[] = [PERFECT_FORM, 'progressive · gerund'];
  */
 export const reflexiveVerb = (text: string): boolean => /^(?:se |s'|sich )|^\S*[aeií]rse(?: |$)/.test(text);
 
-/** The words of `fillers` that fit a slot taking `slot`: of its kind, with the form it asks for (or the classifier it counts with), not one the pattern skips, not a name where it takes none, not a reflexive verb after a helper verb, not a verb that takes an object where the pattern has no sentence for one (unless the object is already in it, or is the speaker), not a time that needs "last" where the pattern can't say it, and with a gender the pattern has a sentence for when its words agree. A noun also needs its `en::` tag, to read as English there (`slotEnglish`), and to make sense there (`oddTogether`). A pattern with `names` takes those and none of `fillers`, so a caller asking which of the words given fit skips it. */
-export const fillersFor = (fillers: readonly FrameFiller[], saying: Pick<FrameSaying, 'slot' | 'form' | 'english' | 'inflect'> & Partial<Pick<FrameSaying, 'verb'>> & { pattern: Pick<FramePattern, 'skip' | 'genders' | 'aspect' | 'counted' | 'withObject' | 'names' | 'commonNouns' | 'last'> }): FrameFiller[] =>
+/** The words of `fillers` that fit a slot taking `slot`: of its kind, with the form it asks for (or the classifier it counts with), not one the pattern skips, not a name where it takes none, not a reflexive verb after a helper verb, not a verb that takes an object where the pattern has no sentence for one (unless the language leaves it out, it is already in the sentence, or it is the speaker), not a time that needs "last" where the pattern can't say it, and with a gender the pattern has a sentence for when its words agree. A noun also needs its `en::` tag, to read as English there (`slotEnglish`), and to make sense there (`oddTogether`). A pattern with `names` takes those and none of `fillers`, so a caller asking which of the words given fit skips it. */
+export const fillersFor = (fillers: readonly FrameFiller[], saying: Pick<FrameSaying, 'slot' | 'form' | 'english' | 'inflect'> & Partial<Pick<FrameSaying, 'verb' | 'dropsObject'>> & { pattern: Pick<FramePattern, 'skip' | 'genders' | 'aspect' | 'counted' | 'withObject' | 'names' | 'commonNouns' | 'last'> }): FrameFiller[] =>
   saying.pattern.names?.map((n): FrameFiller => ({ id: `name:${n.text}`, text: n.text, ...(n.roman ? { roman: n.roman } : {}), meaning: n.english ?? n.text, categories: ['person'], noun: 'name' })) ?? fillers.filter((f) => f.categories.some((c) => saying.slot.includes(c)) && sayableInEnglish(f, saying) && !oddTogether(f, saying) && (!saying.form || !!f.forms?.[saying.form]) && !saying.pattern.skip?.includes(f.text)
     && !(saying.pattern.commonNouns && f.noun === 'name')
-    && !(f.transitive && saying.verb && !saying.pattern.withObject && !OWN_OBJECT.test(saying.english) && !DONE_TO_SPEAKER.test(saying.english))
+    && !(f.transitive && saying.verb && !saying.pattern.withObject && !saying.dropsObject && !OWN_OBJECT.test(saying.english) && !DONE_TO_SPEAKER.test(saying.english))
     && (!!saying.pattern.last || !addsLast(saying.english, f.noun))
     && (!saying.pattern.counted || !!f.classifier)
     && (!saying.pattern.aspect || f.aspect === saying.pattern.aspect)
@@ -669,6 +676,9 @@ const NAMED_PERSON = /\((?:someone|somebody|a person)\)|\b(?:someone|somebody)\b
 /** A trailing hint that the object is a person: "bring (a person)". */
 const PERSON_GLOSS = /^(?:a person|someone|somebody)$/i;
 
+/** The same for a thing as the object, which is "it" in a sentence: "lift something" and "lower (something)" are "lift it" and "lower it". */
+const NAMED_THING = /\s*\((?:something|a thing)\)|\s+something\b(?![^()]*\))(?!['’/])/i;
+
 /** Whether a verb's meaning says its object is a person, so the sentence says "him", not "it". */
 const personObject = (sense: string): boolean => NAMED_PERSON.test(sense) || PERSON_GLOSS.test(sense.match(/\(([^()]+)\)$/)?.[1].trim() ?? '');
 
@@ -689,7 +699,7 @@ function objectSentence<T extends { text: string }>(language: Language, said: T,
 function withObject(sense: string, object = 'it'): string {
   const words = sense.trim().split(/\s+/);
   const last = words[words.length - 1];
-  if (words.length < 2 || !PHRASAL_PARTICLES.test(last)) return `${sense} ${object}`;
+  if (words.length < 2 || !(PHRASAL_PARTICLES.test(last) || PHRASAL_VERBS.test(sense.trim()))) return `${sense} ${object}`;
   return [...words.slice(0, -1), object, last].join(' ');
 }
 
@@ -704,6 +714,9 @@ function withGloss(sense: string, object: boolean | undefined): string {
   if (object) {
     if (m && PERSON_GLOSS.test(m[2].trim())) return withObject(m[1], 'him');
     if (NAMED_PERSON.test(sense)) return sense.replace(NAMED_PERSON, 'him');
+    const thing = sense.match(NAMED_THING);
+    // At the end it goes where "it" does ("pick up something" is "pick it up"), and before the rest it stays put ("put it on").
+    if (thing) return sense.endsWith(thing[0]) ? withObject(sense.slice(0, -thing[0].length)) : sense.replace(NAMED_THING, ' it');
   }
   if (!m) return object ? withObject(sense) : sense;
   const [, verb, gloss] = m;
@@ -719,6 +732,8 @@ function withGloss(sense: string, object: boolean | undefined): string {
 function verbInSentence(sense: string, object: boolean | undefined): string {
   const bare = bareVerbPhrase(sense);
   const whole = sense.replace(/^to\s+(?=\S)/, '');
+  // "put something on" has its object where it goes, so its last word isn't a preposition left hanging.
+  if (object && NAMED_THING.test(whole)) return withGloss(whole, object);
   return object && bare !== whole ? `${whole} it` : withGloss(bare, object);
 }
 
@@ -744,8 +759,8 @@ function slotEnglish(f: FrameFiller, saying: SlotSaying): { slot: RegExp; text: 
   const sense = firstSense(f.meaning);
   const matched = f.categories.filter((c) => saying.slot.includes(c));
   const verbal = verbMeaning(sense);
-  // A verb's slot takes an activity only as a verb: "Have fun movie!"
-  if (!verbal && saying.verb && matched.every((c) => NOUN_CATEGORIES.includes(c))) return undefined;
+  // A verb's slot takes only a verb: "Have fun movie!", "I've louded." A note tagged as an action may still say its English as one with `eng::`.
+  if (!verbal && saying.verb && (!f.english || matched.every((c) => NOUN_CATEGORIES.includes(c)))) return undefined;
   if (!verbal && !saying.verb && matched.some((c) => NOUN_CATEGORIES.includes(c))) {
     if (!f.noun) return undefined;
     // A case form names its number ("accusative · singular"), and the English has to ask for the same one.
@@ -768,6 +783,8 @@ function slotEnglish(f: FrameFiller, saying: SlotSaying): { slot: RegExp; text: 
   // A verb asked in a frame that takes a bare verb reads without its "to" ("Can you wait for me?") and without a
   // preposition left hanging ("to wait for"). Other frames keep it ("I like to swim.").
   const bare = saying.verb ? verbInSentence(sense, f.transitive) : afterPreposition(template, verbal ? sense : bareSense(sense));
+  // As what the sentence is about, a verb is "Listening to music makes me happy.", not "To listen to music ...".
+  if (verbal && !saying.verb && !saying.inflect && template.startsWith('{}')) return { slot: /\{\}/, text: inFormOf(bare.replace(/^to\s+/, ''), 'gerund') };
   return { slot: /\{\}/, text: shape(bare) };
 }
 
@@ -779,14 +796,14 @@ const sayableInEnglish = (f: FrameFiller, saying: SlotSaying): boolean => slotEn
 /** Whether the word is of the slot's kind and still makes nonsense of the sentence ("How much is the sun?", oddPairs.ts). */
 function oddTogether(f: FrameFiller, saying: SlotSaying): boolean {
   const sense = firstSense(f.meaning);
-  if (verbMeaning(sense)) return !!saying.verb && oddVerb(saying.english, sense, !!f.transitive, saying.inflect === 'gerund');
+  if (verbMeaning(sense)) return !!saying.verb && oddVerb(saying.english, sense, { it: f.english ? /\bit\b/.test(f.english) : !!f.transitive, phrase: f.english });
   const matched = f.categories.filter((c) => saying.slot.includes(c));
-  if (matched.includes('quality') && oddQuality(saying.english, sense)) return true;
+  if (matched.includes('quality') && oddQuality(saying.english, sense, saying.inflect === 'comparative' || saying.inflect === 'superlative')) return true;
   return matched.some((c) => NOUN_CATEGORIES.includes(c)) && oddNoun(saying.english, sense, matched.every((c) => c === 'thing'));
 }
 
 /** A verb whose last word is part of it, not a preposition waiting for something: "check in" is not "check". */
-const PHRASAL_VERBS = /^(?:(?:check|log|sign|move|come|drop|fill|hand|go|give|stay|get|sleep|plug|turn) in|(?:turn|put|try|switch|hold|carry|keep|get|log|move|go|come) on)$/;
+const PHRASAL_VERBS = /^(?:(?:check|log|sign|move|come|drop|fill|hand|go|give|stay|get|sleep|plug|turn|put|let|bring) in|(?:turn|put|try|switch|hold|carry|keep|get|log|move|go|come) on)$/;
 
 function bareVerbPhrase(sense: string): string {
   const verb = sense.replace(/^to\s+(?=\S)/, '');

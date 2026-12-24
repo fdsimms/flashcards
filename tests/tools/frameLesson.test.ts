@@ -3,8 +3,8 @@ import { FRAME_PATTERNS, frameSaying, type FrameFiller } from '../../src/tools/f
 import { frameLessonExamples, frameLessonHead, LESSON_EXAMPLES, wordKind } from '../../src/tools/frameLesson';
 import { MAX_LESSON, patternProblems, parseUserFrames } from '../../src/tools/userFrames';
 
-const word = (id: string, text: string): FrameFiller => ({ id, text, meaning: `to ${text}`, categories: ['action'] });
-const WORDS = [word('1', 'avouer'), word('2', 'partir'), word('3', 'venir'), word('4', 'manger')];
+const word = (id: string, text: string, meaning: string): FrameFiller => ({ id, text, meaning, categories: ['action'] });
+const WORDS = [word('1', 'voyager', 'to travel'), word('2', 'partir', 'to leave'), word('3', 'venir', 'to come'), word('4', 'manger', 'to eat')];
 const seeded = (seed = 7) => { let state = seed; return () => { state = (state * 16807) % 2147483647; return state / 2147483647; }; };
 
 describe("a frame's lesson", () => {

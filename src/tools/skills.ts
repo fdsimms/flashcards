@@ -1688,7 +1688,7 @@ export function missingByCard(cards: Iterable<{ id: string; noteId: string; susp
       const have = saying ? fillersFor(fillers(skillLanguageDeck(n.deck)), saying).length : 0;
       // Hysteresis: a waiting card needs MIN_FILLERS to be released, a running one keeps going down to KEEP_FILLERS.
       const needs = c.suspended === false ? KEEP_FILLERS : MIN_FILLERS;
-      if (saying && have < needs) out.set(c.id, [moreWords(MIN_FILLERS - have, waitsForWords(saying.english) ?? `${saying.slot.map((c) => CATEGORY_LABELS[c]).join(' or ')} words`)]);
+      if (saying && have < needs) out.set(c.id, [moreWords(MIN_FILLERS - have, waitsForWords(saying.english, saying.verb) ?? `${saying.slot.map((c) => CATEGORY_LABELS[c]).join(' or ')} words`)]);
       continue;
     }
     const words = known(skillLanguageDeck(n.deck));
