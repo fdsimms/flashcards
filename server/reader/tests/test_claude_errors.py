@@ -84,6 +84,11 @@ def test_a_cut_off_answer_can_be_kept_for_a_caller_that_shows_part_of_one() -> N
         answer_text(answered("max_tokens", None), keep_cut_off=True)
 
 
+def test_an_answer_that_never_matched_its_schema_is_no_answer() -> None:
+    with pytest.raises(NoAnswer):
+        answer_text(answered("schema_enforcement_failed", '{"half": '))
+
+
 def test_no_text_is_no_answer_with_its_reason() -> None:
     with pytest.raises(NoAnswer) as none:
         answer_text(answered("end_turn", None))
