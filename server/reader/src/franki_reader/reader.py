@@ -20,6 +20,7 @@ from franki_reader.frequency import has_frequency_list, rank_of
 from franki_reader.ipa import ipa_for
 from franki_reader.japanese import JapaneseLexicon
 from franki_reader.kanji import kanji_of
+from franki_reader.languages import Code
 from franki_reader.spaced import fold, lemma
 from franki_reader.split_verbs import join_split_verbs
 from franki_reader.store import StoredText
@@ -211,17 +212,37 @@ def render_sentence(
     meanings: dict[str, str],
     deck_translits: dict[str, str],
     ai_ipa: Mapping[str, str] | None = None,
+    forms: dict[str, dict[str, str]] | None = None,
+    language: Code | None = None,
 ) -> list[dict[str, Any]]:
     """A card's example sentence split and glossed as a text's line is, for the card's word
     popovers. The sentence is plain text, not a model line: `|`, `*` and `~` mean nothing in it.
-    The pieces join back to the sentence as segmented, which the app checks before using them."""
+    The pieces join back to the sentence as segmented, which the app checks before using them.
+    `forms` is the sentence's picked word forms, of `language`."""
+    names = form_primers.names(language) if language else {}
     words = [
-        word_out(p, lexicon, meanings, deck_translits, ai_ipa=ai_ipa)
+        word_out(
+            p, lexicon, meanings, deck_translits, ai_ipa=ai_ipa, form=form_out(p, forms, names)
+        )
         for p in lexicon.segment(sentence)
     ]
     demote_capitalized_nouns(words, lexicon, {})
     join_split_verbs(words, lexicon, meanings, deck_translits, set())
     return words
+
+
+def form_out(
+    piece: str, forms: dict[str, dict[str, str]] | None, names: Mapping[str, str]
+) -> dict[str, str] | None:
+    """The form a word was picked to be in (forms.py), as the app takes it, if it's still one the
+    catalog (`names`) has."""
+    found = (forms or {}).get(piece.casefold())
+    if found is None or found["id"] not in names:
+        return None
+    out = {"id": found["id"], "name": names[found["id"]]}
+    if found.get("helper") and found.get("phrase"):
+        out |= {"helper": found["helper"], "phrase": found["phrase"]}
+    return out
 
 
 def compound_parts(entry: str, lexicon: Checker) -> list[str] | None:
@@ -288,16 +309,6 @@ def render_line(
     stretch = set(text.stretch)
     form_names = form_primers.names(text.language)
 
-    def form_of(piece: str) -> dict[str, str] | None:
-        """The form a word is marked as in this text, if it's still one the catalog has."""
-        found = (forms or {}).get(piece.casefold())
-        if found is None or found["id"] not in form_names:
-            return None
-        out = {"id": found["id"], "name": form_names[found["id"]]}
-        if found.get("helper") and found.get("phrase"):
-            out |= {"helper": found["helper"], "phrase": found["phrase"]}
-        return out
-
     at = 0
     words: list[dict[str, Any]] = []
     for piece, is_name in segment_line(source, lexicon, names):
@@ -317,7 +328,7 @@ def render_line(
                 translits=text.translits,
                 stretch=stretch,
                 point=point,
-                form=form_of(piece),
+                form=form_out(piece, forms, form_names),
                 ai_ipa=ai_ipa,
                 registers=text.registers,
                 deck_registers=deck_registers,

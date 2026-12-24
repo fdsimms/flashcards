@@ -53,7 +53,7 @@ export function GlossPopover({ tapped, docked, characters, onXray, language, mea
   characters?: StoryCharacter[];
   /** Opens the X-Ray sheet, offered on a character's name. */
   onXray?: () => void;
-  /** The language the word is in, for its form's explanation; none, and no form chip is shown (a card's sentence has no forms). */
+  /** The language the word is in, for its form's explanation; none, and no form chip is shown. */
   language?: Language;
   /**
    * Looks up the meaning of a word that has none (`needsMeaning`), asked when the popover opens on one and shown in

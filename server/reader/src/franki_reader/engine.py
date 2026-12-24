@@ -1049,6 +1049,44 @@ class Engine:
                 )
                 store.save_call_cost(self.conn, "forms", language, self.clock(), used.cost_usd())
 
+    async def fill_sentence_forms(self, sentences: list[tuple[str, str]], language: Code) -> None:
+        """`fill_forms` for cards' example sentences, as (sentence, its English): a sentence not
+        asked about yet has its words' forms the next time the card's words are asked for."""
+        if self.write_forms is None or not form_primers.primers(language):
+            return
+        async with self._forms_lock:
+            failed = self._forms_failed.get(language)
+            if failed is not None and self.clock() - failed < FAILURE_COOLDOWN:
+                return
+            kept = store.sentence_forms(self.conn, language, [s for s, _ in sentences])
+            new = {s: english for s, english in sentences if s not in kept}
+            if not new:
+                return
+            _, lexicon = self.snapshot(language)
+            for rows, asked in forms.sentence_batches(list(new.items()), lexicon):
+                picked: dict[str, forms.Picked] = {}
+                if rows:
+                    try:
+                        raw, used = await self.write_forms(language, rows)
+                    except forms.FormsFailed as e:
+                        log.warning("Couldn't pick forms for %s sentences: %s", language, e)
+                        if e.usage != Usage():
+                            store.save_call_cost(
+                                self.conn, "forms", language, self.clock(), e.usage.cost_usd()
+                            )
+                        self._forms_failed[language] = self.clock()
+                        return
+                    picked = forms.keep(language, raw, rows, self._lemmas(lexicon))
+                    store.save_call_cost(
+                        self.conn, "forms", language, self.clock(), used.cost_usd()
+                    )
+                of = {forms.key(word): sentence for word, _, sentence, _ in rows}
+                store.save_sentence_forms(
+                    self.conn,
+                    language,
+                    {s: {w: p for w, p in picked.items() if of[w] == s} for s in asked},
+                )
+
     @staticmethod
     def _lemmas(lexicon: Checker) -> Callable[[str], str | None]:
         """A word's dictionary form in `lexicon`, for the verbs that take a case (forms.keep)."""
