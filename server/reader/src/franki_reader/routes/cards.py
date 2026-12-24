@@ -434,6 +434,9 @@ def router(ctx: AppContext) -> APIRouter:
         async def after() -> None:
             await engine.refresh_lexicon(language)
             await engine.fill_sentence_meanings(sentences, language)
+            await engine.fill_sentence_forms(
+                [(s.text, s.english) for s in body.sentences if not s.parts], language
+            )
 
         background.add_task(after)
         if not entries:
@@ -443,13 +446,20 @@ def router(ctx: AppContext) -> APIRouter:
         own = store.sentence_meanings(engine.conn, language, [piece for piece, _ in sentences])
         translits = {e.text: e.translit for e in entries if e.translit}
         ai_ipa = engine.ai_ipa(language)
+        picked = store.sentence_forms(engine.conn, language, [s.text for s in body.sentences])
         return {
             "ready": True,
             "sentences": [
                 render_parts(s.text, lexicon, with_own(known, s, own, lexicon), translits, ai_ipa)
                 if s.parts
                 else render_sentence(
-                    s.text, lexicon, with_own(known, s, own, lexicon), translits, ai_ipa
+                    s.text,
+                    lexicon,
+                    with_own(known, s, own, lexicon),
+                    translits,
+                    ai_ipa,
+                    picked.get(s.text),
+                    language,
                 )
                 for s in body.sentences
             ],

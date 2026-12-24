@@ -2046,7 +2046,12 @@ Added on 26 October 2026 at the owner's request: grammar to practice or avoid, f
   written once per language, in the repo and reviewed, served by `GET /api/forms?language=`: nothing
   is generated when the chip is tapped. In the app the chip sits after the meaning, and opens a page
   sheet (`ReadFormSheet`) that ends with what the form is in the tapped word. Not done: the marked
-  words list (a mark isn't tied to a text) and a card's example sentences show no form.
+  words list (a mark isn't tied to a text) shows no form.
+  **Card sentences too** (24 December 2026): `/api/glosses` picks the forms of each sentence it's
+  asked about, after it answers (`Engine.fill_sentence_forms`, `forms.sentence_batches`), and keeps
+  them by sentence (`sentence_forms`), so each sentence is paid for once. The chip shows from the
+  next study session, as a sentence's own meanings do. A lone word has no line to judge it by and is
+  never asked about.
   **The word a form goes with** (15 November 2026): the same call also gives the one word in the
   line the form goes with and the English of the word with it: the preposition that puts a noun in its
   case ("в", "in hoods"), a verb that takes the case (помогает, dative), the auxiliary of a compound
