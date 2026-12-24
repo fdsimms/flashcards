@@ -24,11 +24,15 @@ function nextEpisode(story: StoryListItem): number {
   return story.next ? story.next.episode : story.read + 1;
 }
 
-/** Where a running story is ("Season 1", then "Episode 2 of 8" on the next line), or how much of an ended one was read. */
-export function storyPlace(story: StoryListItem): string {
+/** The episode a running story is on ("Episode 2 of 8"), or how much of an ended one was read. */
+export function storyAt(story: StoryListItem): string {
   if (!story.running) return story.read === 1 ? '1 episode read' : `${story.read} episodes read`;
-  const episode = episodeLabel(story, nextEpisode(story));
-  return story.season ? `Season ${story.season}\n${episode}` : episode;
+  return episodeLabel(story, nextEpisode(story));
+}
+
+/** `storyAt` with a running story's season on the line before it, for a place that doesn't name the season itself. */
+export function storyPlace(story: StoryListItem): string {
+  return story.running && story.season ? `Season ${story.season}\n${storyAt(story)}` : storyAt(story);
 }
 
 /** A running story's third line: whether its next episode is ready to read. Null for an ended one. */

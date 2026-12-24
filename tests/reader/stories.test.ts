@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { PastText, ShelfText, StoryListItem } from '../../src/reader/api';
-import { episodeItem, episodeSections, storyWriting, orderSections, parseSeasonChoices, seasonOpen, seasonsFold, seasonSummary, storyName, storyNext, storyPlace } from '../../src/reader/stories';
+import { episodeItem, episodeSections, storyWriting, orderSections, parseSeasonChoices, seasonOpen, seasonsFold, seasonSummary, storyAt, storyName, storyNext, storyPlace } from '../../src/reader/stories';
 
 const episode = (n: number): ShelfText => ({
   id: 10 + n, title: 'Le zoo', topic: 'Night at the Zoo', topic_id: 1, form: 'story', lines: 12,
@@ -29,6 +29,8 @@ describe('the Stories list', () => {
     expect(storyPlace(story({ season: undefined, season_episode: undefined, read: 4 }))).toBe('Episode 5');
     expect(storyPlace(story({ running: false, read: 8 }))).toBe('8 episodes read');
     expect(storyPlace(story({ running: false, read: 1 }))).toBe('1 episode read');
+    expect(storyAt(story({ next: episode(2) }))).toBe('Episode 2 of 8');
+    expect(storyAt(story({ running: false, read: 8 }))).toBe('8 episodes read');
   });
 
   it('says whether the next episode is ready, being written, failed, or not asked for yet', () => {

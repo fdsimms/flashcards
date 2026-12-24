@@ -1,23 +1,25 @@
 import { Stack, useFocusEffect } from 'expo-router';
 import React, { useCallback, useEffect, useState } from 'react';
-import { Alert, RefreshControl, ScrollView, View } from 'react-native';
+import { Alert, RefreshControl, View } from 'react-native';
 import { spokenLanguage } from '../../reader/languages';
-import { ApiError, type Api, type GlossLanguage, type PastText, type StoryListItem } from '../../reader/api';
-import { bannerOverline } from '../../reader/browse';
+import { ApiError, type Api, type GlossLanguage, type PastText, type StoryListItem, type Word } from '../../reader/api';
+import { seasonName } from '../../reader/browse';
 import { saidAs } from '../../reader/wordAudio';
 import type { EpisodeOrder } from '../../reader/prefs';
 import { MakingSteps } from '../MakingCard';
 import { textSteps } from '../../reader/making';
-import { episodeItem, episodeSections, orderSections, seasonOpen, seasonsFold, seasonSummary, storyName, storyPlace, type EpisodeRow } from '../../reader/stories';
+import { episodeItem, episodeSections, orderSections, seasonOpen, seasonsFold, seasonSummary, storyAt, storyName, type EpisodeRow } from '../../reader/stories';
 import { loadSeasonChoices, prefs, savePrefs, saveSeasonChoices } from '../../reader/storage';
 import { haptic } from '../haptics';
-import { Button, Divider, ErrorNote, Group, Icon, Screen, SectionTitle, Text } from '../kit';
+import { Button, Divider, ErrorNote, Group, Icon, Screen, Text } from '../kit';
+import { OnPaper } from '../look';
+import { SheetScroll } from '../SheetScroll';
 import { SkeletonList } from '../Skeleton';
-import { radius, readable, smooth, space, type, useTheme } from '../theme';
-import { SERIES_TITLE, useCoverTint } from './Cover';
+import { space, type, useTheme } from '../theme';
+import { BookShape, useCoverColor } from './Cover';
 import { PracticeWordRow } from './PracticeWordPill';
 import { ReadSeasonHeader } from './ReadSeasonHeader';
-import { ReadRecap } from './ReadRecap';
+import { ReadRecapRow } from './ReadRecap';
 import { StorySoFar } from './ReadStorySoFar';
 import { ReadStoryCharacters } from './ReadStoryCharacters';
 import { GlossPopover, type Tapped } from './GlossPopover';
@@ -28,9 +30,10 @@ import { useQueueMenu } from '../useQueueMenu';
 const POLL_MS = 10_000;
 
 /**
- * One story's page (docs/read-and-listen/architecture.md, Stories, Browse): a banner with its next
- * episode to play, Last time, and its episodes by season (newest first unless the ••• menu says otherwise, and each season folds), read ones to read again. The ••• in the
- * header pins it to the home's banner, ends it, or continues an ended one.
+ * One story's page (docs/read-and-listen/architecture.md, Stories, Browse): the series as a book on the table, with
+ * its next episode to play. On the sheet, Last time, the story so far, its characters, and its episodes by season
+ * (newest first unless the ••• menu says otherwise, and each season folds), read ones to read again. The ••• in the
+ * header pins it to the top of the Read tab, ends it, or continues an ended one.
  */
 export function ReadStory({ api, storyId, language, onOpen, onReadAgain, onPlayWord }: {
   api: Api;
@@ -42,13 +45,12 @@ export function ReadStory({ api, storyId, language, onOpen, onReadAgain, onPlayW
   onReadAgain: (text: PastText) => void;
   onPlayWord: (word: string, language: GlossLanguage, say?: string) => void;
 }) {
-  const c = useTheme();
   const [story, setStory] = useState<StoryListItem | null>(null);
   const [read, setRead] = useState<PastText[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [tapped, setTapped] = useState<Tapped | null>(null);
-  const tint = useCoverTint(`story:${storyId}`);
+  const color = useCoverColor(`story:${storyId}`);
   const queueMenu = useQueueMenu();
   const [order, setOrder] = useState<EpisodeOrder>(() => prefs().episodeOrder);
   // The seasons the reader opened or closed; the rest follow the default (the latest is open).
@@ -105,8 +107,29 @@ export function ReadStory({ api, storyId, language, onOpen, onReadAgain, onPlayW
     { text: 'End series', style: 'destructive', onPress: () => change(() => api.endStory(storyId), "Couldn't end this series. Try again.") },
   ]);
 
-  const next = story?.next ?? null;
-  const overline = !story ? '' : !story.running ? 'Ended series' : bannerOverline(story);
+  const sections = story ? episodeSections(story, read) : [];
+  const fold = seasonsFold(sections);
+  // An episode's touch and hold: Up Next's Play Now, Play Next and Play Later (useQueueMenu).
+  const queueFor = (row: EpisodeRow) => {
+    const item = story ? episodeItem(row, story, language) : null;
+    return item ? () => queueMenu(item) : undefined;
+  };
+  // What there is about the series, each row told whether it's the first.
+  const about: ((first: boolean) => React.ReactNode)[] = [];
+  if (story?.last_recap || story?.last_recap_line) {
+    about.push((first) => (
+      <ReadRecapRow
+        first={first}
+        recap={story.last_recap}
+        line={story.last_recap_line}
+        language={language}
+        tapped={tapped?.word ?? null}
+        onTap={(word, x, y) => { haptic.tap(); setTapped({ word, x, y }); }}
+      />
+    ));
+  }
+  if (story?.so_far?.recaps.length) about.push((first) => <StorySoFar soFar={story.so_far!} first={first} />);
+  if (story?.xray?.length) about.push((first) => <ReadStoryCharacters characters={story.xray!} read={story.read} first={first} />);
 
   return (
     <Screen
@@ -131,86 +154,77 @@ export function ReadStory({ api, storyId, language, onOpen, onReadAgain, onPlayW
         </Stack.Toolbar>
       ) : undefined}
     >
-      <ScrollView
-        contentInsetAdjustmentBehavior="automatic"
-        contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingTop: space.m, paddingBottom: space.xl, gap: space.m }}
+      <SheetScroll
+        gap={space.xl}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}
+        top={story ? (
+          <BookShape color={color} size="large">
+            <SeriesFace story={story} onOpen={onOpen} onWord={(word, x, y) => setTapped({ word, x, y })} />
+          </BookShape>
+        ) : undefined}
       >
         {error ? <ErrorNote message={error} onRetry={refresh} /> : null}
         {!story && !error ? <SkeletonList /> : null}
         {story ? (
           <>
-            <View style={{ padding: space.l + 4, borderRadius: radius.xl, ...smooth, backgroundColor: tint, gap: space.s }}>
-              <Text style={{ ...type.overline, color: c.accentInk }}>{overline}</Text>
-              <Text accessibilityRole="header" style={{ ...SERIES_TITLE, color: c.text }}>{name}</Text>
-              {story.about ? <Text style={{ ...type.subhead, color: c.textSecondary, lineHeight: 21 }}>{story.about}</Text> : null}
-              <Text style={{ ...type.subhead, color: c.textSecondary }}>{storyPlace(story)}</Text>
-              {story.running && story.writing && !next ? <MakingSteps steps={textSteps(story.stage)} /> : null}
-              {next && next.stretch.length > 0 ? (
-                <PracticeWordRow words={next.stretch} practice={next.practice} onTap={(word, x, y) => setTapped({ word, x, y })} />
-              ) : null}
-              {next ? <Button label={`Play episode ${next.episode}`} onPress={() => onOpen(next.id)} style={{ marginTop: space.s }} /> : null}
-            </View>
-
-            <ReadRecap
-              recap={story.last_recap}
-              line={story.last_recap_line}
-              language={language}
-              tapped={tapped?.word ?? null}
-              onTap={(word, x, y) => { haptic.tap(); setTapped({ word, x, y }); }}
-            />
-
-            {story.so_far ? <StorySoFar soFar={story.so_far} /> : null}
-
-            {story.xray?.length ? <ReadStoryCharacters characters={story.xray} read={story.read} /> : null}
-
-            {(() => {
-              const sections = episodeSections(story, read);
-              // An episode's touch and hold: Up Next's Play Now, Play Next and Play Later (useQueueMenu).
-              const queueFor = (row: EpisodeRow) => {
-                const item = episodeItem(row, story, language);
-                return item ? () => queueMenu(item) : undefined;
+            {about.length ? <Group>{about.map((row, i) => <React.Fragment key={i}>{row(i === 0)}</React.Fragment>)}</Group> : null}
+            {orderSections(sections, order).map((section) => {
+              const title = section.season > 0 ? `Season ${section.season}` : 'Episodes';
+              const open = !fold || seasonOpen(sections, section.season, chosen);
+              const toggle = () => {
+                const now = { ...chosen, [section.season]: !open };
+                setChosen(now);
+                saveSeasonChoices(storyId, now);
               };
-              const fold = seasonsFold(sections);
-              return orderSections(sections, order).map((section) => {
-                const title = section.season > 0 ? `Season ${section.season}` : 'Episodes';
-                const open = !fold || seasonOpen(sections, section.season, chosen);
-                const toggle = () => {
-                  const next = { ...chosen, [section.season]: !open };
-                  setChosen(next);
-                  saveSeasonChoices(storyId, next);
-                };
-                return (
-                  <View key={section.season} style={{ gap: space.s, paddingTop: space.s }}>
-                    {fold ? <ReadSeasonHeader title={title} summary={seasonSummary(section)} open={open} onToggle={toggle} /> : <SectionTitle>{title}</SectionTitle>}
-                    {open ? (
-                      <Group>
-                        {section.rows.map((row, i) => <EpisodeLine key={row.episode} row={row} first={i === 0} onOpen={onOpen} onReadAgain={onReadAgain} onQueue={queueFor(row)} />)}
-                      </Group>
-                    ) : null}
-                  </View>
-                );
-              });
-            })()}
+              return (
+                <View key={section.season}>
+                  <ReadSeasonHeader title={title} summary={seasonSummary(section)} open={open} onToggle={fold ? toggle : undefined} />
+                  {open ? (
+                    <Group>
+                      {section.rows.map((row, i) => <EpisodeLine key={row.episode} row={row} first={i === 0} onOpen={onOpen} onReadAgain={onReadAgain} onQueue={queueFor(row)} />)}
+                    </Group>
+                  ) : null}
+                </View>
+              );
+            })}
           </>
         ) : null}
-      </ScrollView>
-      <GlossPopover
-        tapped={tapped}
-        language={spokenLanguage(language)}
-        // A word of "Last time" is looked up in the sense of its line.
-        meaningLookup={(word) => api.wordMeaning(language, word.text, story?.last_recap_line?.words.includes(word) ? story.last_recap_line.english : undefined)}
-        grammar={null}
-        api={api}
-        grammarChosen={{}}
-        onGrammarChosen={() => undefined}
-        flagged={false}
-        onToggleFlag={null}
-        onPlay={() => { if (tapped) onPlayWord(tapped.word.text, language, saidAs(language, tapped.word.text, tapped.word.translit)); }}
-        onAddToDeck={null}
-        onClose={() => setTapped(null)}
-      />
+      </SheetScroll>
+      <OnPaper>
+        <GlossPopover
+          tapped={tapped}
+          language={spokenLanguage(language)}
+          // A word of "Last time" is looked up in the sense of its line.
+          meaningLookup={(word) => api.wordMeaning(language, word.text, story?.last_recap_line?.words.includes(word) ? story.last_recap_line.english : undefined)}
+          grammar={null}
+          api={api}
+          grammarChosen={{}}
+          onGrammarChosen={() => undefined}
+          flagged={false}
+          onToggleFlag={null}
+          onPlay={() => { if (tapped) onPlayWord(tapped.word.text, language, saidAs(language, tapped.word.text, tapped.word.translit)); }}
+          onAddToDeck={null}
+          onClose={() => setTapped(null)}
+        />
+      </OnPaper>
     </Screen>
+  );
+}
+
+/** What's on the series' book: its name and what it's about, the episode it's on, and that episode's practice words and play button. */
+function SeriesFace({ story, onOpen, onWord }: { story: StoryListItem; onOpen: (textId: number) => void; onWord: (word: Word, x: number, y: number) => void }) {
+  const c = useTheme();
+  const next = story.next;
+  return (
+    <View style={{ paddingVertical: space.l, paddingLeft: space.l, paddingRight: space.l + space.xs, paddingBottom: space.xl, gap: space.s }}>
+      <Text style={{ ...type.footnote, fontWeight: '600', color: c.textSecondary }}>{story.running ? seasonName(story) : 'Ended series'}</Text>
+      <Text accessibilityRole="header" style={{ ...type.hero, fontSize: 28, lineHeight: 34, color: c.text }}>{storyName(story)}</Text>
+      {story.about ? <Text style={{ ...type.subhead, color: c.textSecondary, lineHeight: 21 }}>{story.about}</Text> : null}
+      <Text style={{ ...type.subhead, fontWeight: '600', color: c.text }}>{storyAt(story)}</Text>
+      {story.running && story.writing && !next ? <MakingSteps steps={textSteps(story.stage)} /> : null}
+      {next && next.stretch.length > 0 ? <PracticeWordRow words={next.stretch} practice={next.practice} onTap={onWord} /> : null}
+      {next ? <Button label={`Play episode ${next.episode}`} onPress={() => onOpen(next.id)} style={{ marginTop: space.s }} /> : null}
+    </View>
   );
 }
 
@@ -231,18 +245,20 @@ function EpisodeLine({ row, first, onOpen, onReadAgain, onQueue }: { row: Episod
       onLongPress={onQueue}
       accessibilityRole="button"
       accessibilityState={{ disabled: !tappable }}
-      accessibilityLabel={`Episode ${row.episode}. "${row.title}". ${detail}`}
+      accessibilityLabel={tappable ? `Episode ${row.episode}. "${row.title}". ${detail}` : detail}
       style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: space.m, paddingVertical: space.m, paddingHorizontal: space.l, backgroundColor: pressed ? c.fill : 'transparent', opacity: tappable ? 1 : 0.6 })}
     >
-      {first ? null : <Divider inset={space.l + 30 + space.m} />}
-      <View style={{ minWidth: 30, minHeight: 30, borderRadius: radius.pill, backgroundColor: ready ? c.accent : c.fill, alignItems: 'center', justifyContent: 'center' }}>
-        <Text style={{ ...type.subhead, fontWeight: '700', color: ready ? c.onAccent : c.textSecondary }}>{row.episode}</Text>
+      {first ? null : <Divider inset={space.l} />}
+      <Text style={{ ...type.sheetTitle, minWidth: 28, textAlign: 'center', color: ready ? c.accentInk : c.textSecondary, fontVariant: ['tabular-nums'] }}>{row.episode}</Text>
+      <View style={{ flex: 1, gap: 2 }}>
+        {/* An episode not written yet has no title of its own, so its status is all there is to say. */}
+        {tappable ? <Text style={{ ...type.headline, color: c.text }}>{row.title}</Text> : null}
+        {row.kind === 'read' ? (
+          row.text.title_english ? <Text style={{ ...type.footnote, color: c.textSecondary }}>{row.text.title_english}</Text> : null
+        ) : <Text style={{ ...type.footnote, color: c.textSecondary }}>{detail}</Text>}
+        {writing && row.kind === 'next' ? <MakingSteps steps={textSteps(row.stage)} /> : null}
       </View>
-      <View style={{ flex: 1, gap: space.xs }}>
-        <Text style={{ ...type.headline, color: c.text }}>{row.title}</Text>
-        {row.kind === 'read' ? null : writing && row.kind === 'next' ? <MakingSteps steps={textSteps(row.stage)} /> : <Text style={{ ...type.footnote, color: ready ? c.countDue : c.textSecondary }}>{detail}</Text>}
-      </View>
-      {row.kind === 'read' ? <Icon name="checkmark" size={16} color={c.goodInk} weight="bold" /> : null}
+      {row.kind === 'read' ? <Icon name="checkmark" size={16} color={c.goodInk} weight="bold" /> : ready ? <Icon name="play.fill" size={16} color={c.text} /> : null}
     </HoverPressable>
   );
 }

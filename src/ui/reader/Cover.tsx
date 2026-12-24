@@ -1,48 +1,132 @@
 import React from 'react';
-import { ActivityIndicator, ScrollView, View } from 'react-native';
+import { ActivityIndicator, ScrollView, useWindowDimensions, View, type StyleProp, type ViewStyle } from 'react-native';
 import { deckTint } from '../../core/deckBadge';
+import type { SavedState } from '../../reader/downloads';
 import type { TextStage } from '../../reader/api';
+import { COVER_TITLE_SIZES, coverTitleSize } from '../../reader/browse';
 import { currentStep, textSteps } from '../../reader/making';
 import { haptic } from '../haptics';
-import { Meter, Text, TextButton } from '../kit';
-import { radius, smooth, space, type, useTheme, type Colors } from '../theme';
+import { Icon, Meter, Tappable, Text, TextButton } from '../kit';
+import { LookContext, smooth, space, type, useTheme, type Colors } from '../theme';
 import { HoverPressable } from '../hover';
+import { SHEET_PAD } from '../TableSheet';
+import { SavedMark } from './SavedMark';
 
-/** A cover's kind, small over its title ("Story", "Series"). */
-export const COVER_KIND = { ...type.overline, fontSize: 11 } as const;
-/** A cover's title. */
-export const COVER_TITLE = { fontSize: 19, fontWeight: '800', lineHeight: 22 } as const;
-/** A series' title at the head of its banner on the shelf and of its own page. */
-export const SERIES_TITLE = { fontSize: 30, fontWeight: '800', lineHeight: 34 } as const;
+/** Which color is a thing's own (a story's or a text's id picks it), so it keeps it wherever it shows. */
+const own = (key: string | number, colors: readonly string[]) => colors[deckTint(String(key), colors.length)];
 
-/** The tint a cover takes: from what it's about (a story's or a text's id), so it keeps its color wherever it shows. */
+/** The faint tile behind a picture that isn't there yet, on Listen. */
 export function useCoverTint(key: string | number): string {
-  const c = useTheme();
-  return c.deckTints[deckTint(String(key), c.deckTints.length)];
+  return own(key, useTheme().deckTints);
 }
 
+/** The color of a book's cover. */
+export function useCoverColor(key: string | number): string {
+  return own(key, useTheme().covers);
+}
+
+/** A book's corners, its spine, and how far its pages show past the cover. */
+const BOOK = {
+  thumb: { back: 3, front: 6, spine: 5, pages: 2 },
+  small: { back: 6, front: 14, spine: 8, pages: 3 },
+  large: { back: 8, front: 22, spine: 11, pages: 4 },
+} as const;
+/** What a book needs around it for the pages at its right and its foot, which are drawn outside its box. */
+const PAGES_ROOM = BOOK.small.pages + 1;
+
+const corners = ({ back, front }: { back: number; front: number }) => ({
+  borderTopLeftRadius: back, borderBottomLeftRadius: back, borderTopRightRadius: front, borderBottomRightRadius: front, ...smooth,
+});
+
+/** A book lying on the table or standing on the sheet: its cover, a darker spine, and its pages. What's on it takes a cover's colors (white words). */
+export function BookShape({ color, size = 'small', style, children }: { color: string; size?: keyof typeof BOOK; style?: StyleProp<ViewStyle>; children?: React.ReactNode }) {
+  const c = useTheme();
+  const { back, spine, pages } = BOOK[size];
+  return (
+    <View
+      style={[{
+        ...corners(BOOK[size]), backgroundColor: color, paddingLeft: spine,
+        ...(c.cards ? { boxShadow: [{ offsetX: pages, offsetY: pages, blurRadius: 0, color: c.cards.under }, { offsetX: pages + 1, offsetY: pages + 1, blurRadius: 0, color: c.cards.edge }] } : null),
+      }, style]}
+    >
+      <View pointerEvents="none" style={{ position: 'absolute', top: 0, bottom: 0, left: 0, width: spine, borderTopLeftRadius: back, borderBottomLeftRadius: back, ...smooth, backgroundColor: c.coverSpine }} />
+      <LookContext.Provider value="cover">{children}</LookContext.Provider>
+    </View>
+  );
+}
+
+/** A small blank book in a list's row, in the color its cover has on the shelf (`of` is what `useCoverColor` is given there). */
+export function BookThumb({ of }: { of: string | number }) {
+  return <BookShape color={useCoverColor(of)} size="thumb" style={{ width: 30, height: 40 }} />;
+}
+
+/** The margins of the words on a small book's cover. */
+const FACE = { paddingVertical: space.m, paddingHorizontal: space.m - 2 } as const;
+
 /**
- * A text or a story as a cover in a row that scrolls sideways: its kind small on top, its title
- * large, and a line at the foot (with a bar for how far through a season a story is). No pictures:
- * the tint and the title are the cover.
+ * The words on a book `width` wide: its kind small on top, the title, the title in English, and at the foot a
+ * line about it and its length, with the mark for being on the iPhone.
  */
-export function Cover({ tint, kind, title, meta, metaColor, progress, width = 220, onPress, onLongPress, accessibilityLabel, subtitle, corner, children }: {
-  tint: string;
+export function CoverFace({ width, sizes = COVER_TITLE_SIZES, kind, title, subtitle, meta, length, saved }: {
+  width: number;
+  /** The title's sizes, largest first: the first that keeps its longest word whole. */
+  sizes?: readonly number[];
   kind: string;
   title: string;
+  subtitle?: string;
   meta?: string;
-  metaColor?: string;
-  /** 0 to 1, drawn as a bar over the meta line; none when null or left out. */
+  length?: string;
+  saved?: SavedState | null;
+}) {
+  const c = useTheme();
+  const { fontScale } = useWindowDimensions();
+  const fontSize = coverTitleSize(title, (width - BOOK.small.spine - 2 * FACE.paddingHorizontal) / fontScale, sizes);
+  return (
+    <View style={{ ...FACE, flexGrow: 1, justifyContent: 'space-between', gap: space.m }}>
+      <View style={{ gap: space.xs }}>
+        <Text style={{ ...type.footnote, fontWeight: '600', color: c.textSecondary }}>{kind}</Text>
+        <Text style={{ fontSize, lineHeight: Math.round(fontSize * 1.25), fontWeight: '700', color: c.text }}>{title}</Text>
+        {subtitle ? <Text style={{ ...type.footnote, color: c.textSecondary }}>{subtitle}</Text> : null}
+      </View>
+      {meta || length || saved ? (
+        <View style={{ gap: space.xs }}>
+          {meta ? <Text style={{ ...type.footnote, color: c.textSecondary }}>{meta}</Text> : null}
+          {length || saved ? (
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.s }}>
+              <Text style={{ ...type.footnote, color: c.textSecondary, flexShrink: 1 }}>{length ?? ''}</Text>
+              {saved ? <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden><SavedMark state={saved} /></View> : null}
+            </View>
+          ) : null}
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+const WIDTH = 156;
+/** Between a book and the bar under it, and the bar's height (`Meter`). */
+const BAR_GAP = space.m + PAGES_ROOM;
+const BAR = 6;
+/** The least a book's height is: a story's stands a little taller than the rest, so a shelf isn't one flat line. */
+const HEIGHT = { short: 164, tall: 176 } as const;
+
+/** A text, a series or a book as a book in a `CoverRow`. No pictures: the color and the title are the cover. */
+export function Cover({ color, kind, title, subtitle, meta, length, saved, progress, tall, width = WIDTH, onPress, onLongPress, accessibilityLabel }: {
+  color: string;
+  kind: string;
+  title: string;
+  /** The title in English, right under it; none when left out or empty. */
+  subtitle?: string;
+  meta?: string;
+  length?: string;
+  saved?: SavedState | null;
+  /** 0 to 1, drawn as a bar under the book. Null keeps the bar's room, beside books that have one. */
   progress?: number | null;
+  tall?: boolean;
   width?: number;
   onPress: () => void;
   onLongPress?: () => void;
   accessibilityLabel?: string;
-  /** The title in English, right under it; none when left out or empty. */
-  subtitle?: string;
-  /** Drawn in the top right corner, with the kind and title kept clear of it. */
-  corner?: React.ReactNode;
-  children?: React.ReactNode;
 }) {
   const c = useTheme();
   return (
@@ -53,68 +137,85 @@ export function Cover({ tint, kind, title, meta, metaColor, progress, width = 22
       accessibilityLabel={accessibilityLabel ?? [kind, title, meta].filter(Boolean).join('. ')}
       accessibilityActions={onLongPress ? [{ name: 'more', label: 'More' }] : undefined}
       onAccessibilityAction={(e) => { if (e.nativeEvent.actionName === 'more') onLongPress?.(); }}
-      style={({ pressed }) => ({
-        width, minHeight: width < 200 ? 196 : 150, padding: space.m + 2, borderRadius: radius.l, ...smooth, backgroundColor: tint,
-        justifyContent: 'space-between', gap: space.s, opacity: pressed ? 0.75 : 1,
-      })}
+      style={({ pressed }) => ({ width, gap: BAR_GAP, opacity: pressed ? 0.75 : 1 })}
     >
-      <View style={{ gap: space.xs + 2, paddingRight: corner ? 22 + space.s : 0 }}>
-        <Text style={{ ...COVER_KIND, color: c.textSecondary }}>{kind}</Text>
-        <Text style={{ ...COVER_TITLE, color: c.text }}>{title}</Text>
-        {subtitle ? <Text style={{ ...type.subhead, color: c.textSecondary }}>{subtitle}</Text> : null}
-      </View>
-      {corner ? <View style={{ position: 'absolute', top: space.m + 2, right: space.m + 2 }}>{corner}</View> : null}
-      <View style={{ gap: space.s }}>
-        {children}
-        {progress != null ? (
-          <Meter value={progress} color={c.accent} track={c.border} />
-        ) : null}
-        {meta ? <Text style={{ ...type.footnote, color: metaColor ?? c.textSecondary }}>{meta}</Text> : null}
-      </View>
+      <BookShape color={color} style={{ minHeight: tall ? HEIGHT.tall : HEIGHT.short, flexGrow: 1 }}>
+        <CoverFace width={width} kind={kind} title={title} subtitle={subtitle} meta={meta} length={length} saved={saved} />
+      </BookShape>
+      {progress === undefined ? null : progress === null ? <View style={{ height: BAR }} /> : <Meter value={progress} color={c.button} />}
     </HoverPressable>
   );
 }
 
-/** A row of covers under a heading, with an action on the heading's right (See all, Play all). */
-export function CoverRow({ title, action, children }: {
+/** A row of books under a heading, with an action on the heading's right (See all, Play all). They stand on a shelf, but for a row with a bar under each. */
+export function CoverRow({ title, action, bars, children }: {
   title: string;
   action?: { label: string; accessibilityLabel?: string; onPress: () => void } | null;
+  /** Each book has its own bar under it (how far a series or a book is read), so there's no shelf. */
+  bars?: boolean;
   children: React.ReactNode;
 }) {
   const c = useTheme();
   return (
     <View style={{ gap: space.s }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.m, paddingHorizontal: space.l }}>
-        <Text accessibilityRole="header" style={{ ...type.title, fontSize: 20, color: c.text, flexShrink: 1 }}>{title}</Text>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.m, paddingHorizontal: SHEET_PAD }}>
+        <Text accessibilityRole="header" style={{ ...type.sheetTitle, color: c.text, flexShrink: 1 }}>{title}</Text>
         {action ? (
           <TextButton label={action.label} accessibilityLabel={action.accessibilityLabel ?? action.label} onPress={action.onPress} />
         ) : null}
       </View>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: space.l, gap: space.s + 2 }}>
-        {children}
-      </ScrollView>
+      <View>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={{ paddingHorizontal: SHEET_PAD, gap: space.l, alignItems: bars ? 'stretch' : 'flex-end', paddingBottom: bars ? 0 : PAGES_ROOM }}
+        >
+          {children}
+        </ScrollView>
+        {bars ? null : <View style={{ height: SHELF, backgroundColor: c.cards?.back ?? c.border }} />}
+      </View>
     </View>
   );
 }
 
-/** The dashed outline of a cover that isn't there yet: one being written, or the way to write or add one. */
-export function placeholderCover(c: Colors) {
-  return { width: 220, minHeight: 150, padding: space.m + 2, borderRadius: radius.l, ...smooth, borderWidth: 1.5, borderStyle: 'dashed', borderColor: c.controlEdge } as const;
+/** How thick the shelf the books stand on is. */
+const SHELF = 7;
+
+/** The dashed outline of a book that isn't there yet: one being written, or the way to add one. */
+function outline(c: Colors) {
+  return { ...corners(BOOK.small), minHeight: HEIGHT.short, padding: space.m, borderWidth: 1.5, borderStyle: 'dashed', borderColor: c.controlEdge } as const;
 }
 
-/** A text being written, or a pasted one, a video or an episode being translated: shown where it'll land, and not tappable until it does. */
+/** A text being written, or a pasted one being translated: shown where it'll land, and not tappable until it does. */
 export function WritingCover({ title, kind, stage }: { title: string; kind: string; stage?: TextStage | null }) {
   const c = useTheme();
+  const step = currentStep(textSteps(stage));
   return (
-    <View accessible accessibilityLabel={`${title}. ${currentStep(textSteps(stage))}.`} style={{ ...placeholderCover(c), justifyContent: 'space-between' }}>
-      <View style={{ gap: space.xs + 2 }}>
-        <Text style={{ ...COVER_KIND, color: c.textSecondary }}>{kind}</Text>
-        <Text style={{ ...COVER_TITLE, color: c.text }}>{title}</Text>
+    <View accessible accessibilityLabel={`${title}. ${step}.`} style={{ ...outline(c), width: WIDTH, justifyContent: 'space-between', gap: space.m }}>
+      <View style={{ gap: space.xs }}>
+        <Text style={{ ...type.footnote, fontWeight: '600', color: c.textSecondary }}>{kind}</Text>
+        <Text style={{ ...type.headline, color: c.text }}>{title}</Text>
       </View>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s }}>
         <ActivityIndicator size="small" color={c.textSecondary} />
-        <Text style={{ ...type.footnote, color: c.textSecondary }}>{currentStep(textSteps(stage))}</Text>
+        <Text style={{ ...type.footnote, color: c.textSecondary, flexShrink: 1 }}>{step}</Text>
       </View>
     </View>
+  );
+}
+
+/** The empty place at the end of a row, to add another there. */
+export function AddCover({ label, overBar, onPress }: { label: string; /** The row has a bar under each book, so this stops where the books do. */ overBar?: boolean; onPress: () => void }) {
+  const c = useTheme();
+  return (
+    <Tappable
+      onPress={() => { haptic.tap(); onPress(); }}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      style={{ ...outline(c), width: 112, marginBottom: overBar ? BAR_GAP + BAR : 0, alignItems: 'center', justifyContent: 'center', gap: space.s }}
+    >
+      <Icon name="plus" size={22} color={c.text} weight="semibold" />
+      <Text style={{ ...type.subhead, fontWeight: '600', color: c.text, textAlign: 'center' }}>{label}</Text>
+    </Tappable>
   );
 }

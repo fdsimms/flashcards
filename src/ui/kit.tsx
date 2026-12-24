@@ -445,7 +445,7 @@ export function Divider({ inset, end }: { inset: number; end?: number }) {
 /** The side of a row's artwork (NavRow's `artwork`), the same 56 as an episode's row in a show's list. */
 const ARTWORK_TILE = 56;
 
-export function NavRow({ label, value, detail, badge, facts, loading, making, working, onPress, onLongPress, first, icon, artwork, disabled, action, indent = 0 }: {
+export function NavRow({ label, value, detail, badge, facts, loading, making, working, onPress, onLongPress, first, icon, artwork, leading, disabled, action, indent = 0 }: {
   label: string;
   /** The setting's current value ("Off", "30 min"), short, at the right before the chevron, as iOS Settings shows one. */
   value?: string;
@@ -469,6 +469,8 @@ export function NavRow({ label, value, detail, badge, facts, loading, making, wo
   icon?: { name: SFSymbol; color?: string };
   /** A picture before the name (a podcast's artwork), square: its address, or '' for the show with none, which gets a microphone. Wins over `icon`. */
   artwork?: string;
+  /** Something small drawn before the name, no wider than a symbol's card (a series' book). Wins over `icon`. */
+  leading?: React.ReactNode;
   /** Dimmed and not tappable; the detail should say why. */
   disabled?: boolean;
   /** A round button before the chevron, for a second thing the row can do (Past texts' listen). */
@@ -478,7 +480,7 @@ export function NavRow({ label, value, detail, badge, facts, loading, making, wo
 }) {
   const c = useTheme();
   const tags: readonly TagProps[] = !badge ? [] : 'text' in badge ? [badge] : badge;
-  const tile = artwork !== undefined ? ARTWORK_TILE : icon && !icon.color ? SYMBOL_CARD.width : 30;
+  const tile = artwork !== undefined ? ARTWORK_TILE : leading || (icon && !icon.color) ? SYMBOL_CARD.width : 30;
   const start = space.l + indent * space.xl;
   return (
     <Hoverable effect={disabled ? 'none' : 'highlight'}>
@@ -494,11 +496,13 @@ export function NavRow({ label, value, detail, badge, facts, loading, making, wo
         paddingVertical: space.m, paddingLeft: start, paddingRight: space.l, backgroundColor: pressed ? c.fill : 'transparent',
       })}
     >
-      {first ? null : <Divider inset={start + (icon || artwork !== undefined ? tile + space.m : 0)} />}
+      {first ? null : <Divider inset={start + (icon || leading || artwork !== undefined ? tile + space.m : 0)} />}
       {artwork !== undefined ? (
         <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ opacity: disabled ? 0.45 : 1, width: tile, height: tile, borderRadius: radius.s, ...smooth, overflow: 'hidden', backgroundColor: c.accentFill, alignItems: 'center', justifyContent: 'center' }}>
           {artwork ? <Image source={{ uri: artwork }} accessibilityIgnoresInvertColors style={{ width: tile, height: tile }} /> : <Icon name="mic.fill" size={22} color={c.accentInk} />}
         </View>
+      ) : leading ? (
+        <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ opacity: disabled ? 0.45 : 1, width: tile }}>{leading}</View>
       ) : icon && !icon.color ? (
         <View style={{ opacity: disabled ? 0.45 : 1 }}><SymbolCard icon={icon.name} color={c.text} /></View>
       ) : icon ? (
@@ -1298,7 +1302,7 @@ export function Chip({ label, icon, selected = false, tight, onPress, disabled, 
   const look = useLook();
   const on = look === 'plain' ? c.accent : c.button;
   const onInk = look === 'plain' ? c.onAccent : c.onButton;
-  const edge = { plain: c.controlEdge, table: 'transparent', paper: c.raisedEdge, marked: c.border }[look];
+  const edge = { plain: c.controlEdge, table: 'transparent', paper: c.raisedEdge, cover: c.border, marked: c.border }[look];
   return (
     <Tappable
       onPress={() => { haptic.select(); onPress(); }}

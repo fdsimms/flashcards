@@ -105,6 +105,7 @@ def router(ctx: AppContext) -> APIRouter:
             "coverage": t.coverage,
             "form": t.form,
             "episode": t.episode,
+            "title_english": t.title_english,
         }
 
     @routes.get("/api/texts", dependencies=authed)

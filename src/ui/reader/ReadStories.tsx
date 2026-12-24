@@ -1,11 +1,13 @@
 import { Stack, useFocusEffect } from 'expo-router';
 import React, { useCallback, useEffect, useState } from 'react';
-import { RefreshControl, ScrollView, View } from 'react-native';
+import { RefreshControl, View } from 'react-native';
 import { ApiError, type Api, type StoryListItem } from '../../reader/api';
 import { storyName, storyNext, storyPlace, storyWriting } from '../../reader/stories';
 import { EmptyState, ErrorNote, Group, NavRow, Screen, SectionTitle } from '../kit';
 import { SkeletonList } from '../Skeleton';
-import { readable, space } from '../theme';
+import { SheetScroll } from '../SheetScroll';
+import { space } from '../theme';
+import { BookThumb } from './Cover';
 
 // While an episode is being written, check back this often.
 const POLL_MS = 10_000;
@@ -62,11 +64,7 @@ export function ReadStories({ api, onStory, onNew }: {
         </Stack.Toolbar>
       )}
     >
-      <ScrollView
-        contentInsetAdjustmentBehavior="automatic"
-        contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingTop: space.m, paddingBottom: space.xl, gap: space.s }}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}
-      >
+      <SheetScroll gap={space.s} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}>
         {error ? <ErrorNote message={error} onRetry={refresh} /> : null}
         {!stories && !error ? <SkeletonList /> : null}
         {stories ? (
@@ -87,7 +85,7 @@ export function ReadStories({ api, onStory, onNew }: {
             ) : null}
           </>
         ) : null}
-      </ScrollView>
+      </SheetScroll>
     </Screen>
   );
 }
@@ -97,5 +95,5 @@ function StoryRow({ story, first, onPress }: { story: StoryListItem; first: bool
   const next = storyNext(story);
   const writing = storyWriting(story);
   const detail = [storyPlace(story), writing ?? next?.text].filter(Boolean).join('\n');
-  return <NavRow first={first} label={name} detail={detail} working={!!writing} onPress={onPress} />;
+  return <NavRow first={first} leading={<BookThumb of={`story:${story.id}`} />} label={name} detail={detail} working={!!writing} onPress={onPress} />;
 }

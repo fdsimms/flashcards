@@ -1,6 +1,7 @@
 import { Redirect } from 'expo-router';
 import React from 'react';
 import { useApp } from '../ui/AppContext';
+import { OnTable } from '../ui/look';
 import { useAddMinedWord } from '../ui/useAddMinedWord';
 import { ReadWords } from '../ui/reader/ReadWords';
 import { deckOf } from '../reader/languages';
@@ -16,12 +17,12 @@ export default function ReadWordsRoute() {
   // `decks` is missing from a server older than the deck setting.
   const deck = reader.settings?.decks ? deckOf(reader.settings, reader.settings.language) ?? null : null;
   return (
-    <ReadWords
+    <OnTable><ReadWords
       api={reader.api}
       mining={deck ? {
         deck,
         onAdd: (w) => addWord({ word: w.word, meaning: w.gloss, deck, language: reader.settings?.language, pronunciation: w }),
       } : undefined}
-    />
+    /></OnTable>
   );
 }
