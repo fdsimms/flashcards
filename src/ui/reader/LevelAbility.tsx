@@ -12,7 +12,7 @@ import { canDo } from '../../tools/unitCheck';
 import { useUnitChecks } from '../../tools/unitCheckStorage';
 import { useApp } from '../AppContext';
 import { haptic } from '../haptics';
-import { Card, Help, Icon, Meter, Section, Text } from '../kit';
+import { Help, Icon, Meter, Section, Text } from '../kit';
 import { Swatch } from '../StatsPieces';
 import { space, type, useTheme, radius } from '../theme';
 import { useDayStartsAt } from '../useDayStartsAt';
@@ -59,7 +59,7 @@ function CanDoSection({ course }: { course: CourseProgress | undefined }) {
   if (!goals.length) return null;
   return (
     <Section title="What you can do">
-      <Card style={{ gap: space.m }}>
+      <View style={{ gap: space.m }}>
         {goals.map((g) => (
           <View key={g.unit} accessible accessibilityLabel={g.done ? `Done. ${g.goal}` : `Unit ${g.unit + 1}, under way. ${g.goal}`} style={{ flexDirection: 'row', gap: space.s + 2, alignItems: 'flex-start' }}>
             <View style={{ height: type.subhead.lineHeight, justifyContent: 'center' }}>
@@ -72,7 +72,7 @@ function CanDoSection({ course }: { course: CourseProgress | undefined }) {
           </View>
         ))}
         <Text style={{ ...type.footnote, color: c.textSecondary }}>{"Checked off when you pass the unit's check."}</Text>
-      </Card>
+      </View>
     </Section>
   );
 }
@@ -83,7 +83,7 @@ function SpeedSection({ speeds }: { speeds: readonly Speed[] }) {
   const summary = speedSummary(speeds);
   return (
     <Section title="Reading speed">
-      <Card style={{ gap: space.s }}>
+      <View style={{ gap: space.s }}>
         {summary ? (
           <>
             <Headline figure={String(summary.now)} of="words a minute" />
@@ -92,7 +92,7 @@ function SpeedSection({ speeds }: { speeds: readonly Speed[] }) {
             <Text style={{ ...type.footnote, color: c.text, fontWeight: '600' }}>{picked !== undefined && speeds[picked] ? speedText(speeds[picked]) : 'Tap a dot to see that text'}</Text>
           </>
         ) : <Text style={{ ...type.subhead, color: c.textSecondary }}>Not enough texts yet. Your speed shows once you have read 3.</Text>}
-      </Card>
+      </View>
     </Section>
   );
 }
@@ -128,7 +128,7 @@ function SpeedChart({ speeds, now, before, latest, picked, onPick }: {
             ))}
             {before !== undefined ? middle(before, 0, n - latest - 1, 0.55) : null}
             {middle(now, n - latest, n - 1, 1)}
-            {speeds.map((s, i) => <Circle key={i} cx={x(i)} cy={y(s.words_a_minute)} r={i === picked ? 6 : 4.5} fill={c.accent} stroke={c.surface} strokeWidth={2} />)}
+            {speeds.map((s, i) => <Circle key={i} cx={x(i)} cy={y(s.words_a_minute)} r={i === picked ? 6 : 4.5} fill={c.accent} stroke={c.bg} strokeWidth={2} />)}
             <SvgText x={PAD.left} y={HEIGHT - 4} fontSize={type.caption.fontSize} fill={c.textSecondary}>{dayText(speeds[0].day)}</SvgText>
             <SvgText x={width - PAD.right} y={HEIGHT - 4} textAnchor="end" fontSize={type.caption.fontSize} fill={c.textSecondary}>{dayText(speeds[n - 1].day)}</SvgText>
           </Svg>
@@ -151,7 +151,7 @@ function EarSection({ weeks, mondayOf }: { weeks: readonly EarWeek[]; mondayOf: 
   const headline = earHeadline(weeks, mondayOf);
   return (
     <Section title="Understood by ear">
-      <Card style={{ gap: space.s + 2 }}>
+      <View style={{ gap: space.s + 2 }}>
         {headline ? (
           <>
             <Headline figure={headline.figure} of={headline.of} />
@@ -169,7 +169,7 @@ function EarSection({ weeks, mondayOf }: { weeks: readonly EarWeek[]; mondayOf: 
             ))}
           </>
         ) : <Text style={{ ...type.subhead, color: c.textSecondary }}>{"No questions answered by ear yet. Today's plan brings an easy text to listen to, with questions before you see its words."}</Text>}
-      </Card>
+      </View>
     </Section>
   );
 }
@@ -185,14 +185,14 @@ function Settled({ words }: { words: LanguageWords }) {
   const rest = words.studied - words.settled;
   return (
     <Section title="Words" footer={<Help>{`Settled means a card has gone a week or more between reviews.${rest ? ` ${rest.toLocaleString('en-US')} more ${rest === 1 ? 'has' : 'have'} been studied but not settled.` : ''}`}</Help>}>
-      <Card style={{ gap: space.s + 2 }}>
+      <View style={{ gap: space.s + 2 }}>
         <Headline figure={words.settled.toLocaleString('en-US')} of={`${words.settled === 1 ? 'word' : 'words'} settled`} />
         <Meter value={words.settled / words.studied} color={c.accent} track={c.controlEdge} label={`${words.settled.toLocaleString('en-US')} of ${words.studied.toLocaleString('en-US')} studied words settled`} style={{ height: 10 }} />
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: space.l, rowGap: space.xs }}>
           <Swatch color={c.accent} label="Settled" />
           <Swatch color={c.controlEdge} label="Not settled yet" />
         </View>
-      </Card>
+      </View>
     </Section>
   );
 }

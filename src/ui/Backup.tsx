@@ -2,7 +2,7 @@ import * as DocumentPicker from 'expo-document-picker';
 import { File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 import React, { useEffect, useRef, useState } from 'react';
-import { Alert, Linking, ScrollView, View } from 'react-native';
+import { Alert, Linking, View } from 'react-native';
 import { dayKeyOf } from '../core/day';
 import { failureText } from '../core/failure';
 import { backupCardText, backupFileName, backupProgress, BACKUP_REMINDER_DAYS, fileUriToPath, type BackupInfo } from '../db/backup';
@@ -12,9 +12,10 @@ import { autoBackupPath, makeAutoBackup } from './autoBackup';
 import { AutoBackups } from './AutoBackups';
 import { saveBackupReminder, useBackupReminderOn } from './backupReminder';
 import { haptic } from './haptics';
-import { Button, Card, Group, Help, Icon, MessageList, NavRow, ProgressBar, Screen, Section, SECTION_GAP, SwitchRow, Text } from './kit';
+import { Button, Group, Help, Icon, MessageList, NavRow, ProgressBar, Screen, Section, SECTION_GAP, SwitchRow, Text } from './kit';
+import { SheetScroll } from './SheetScroll';
 import { notificationsAllowed } from './studyReminder';
-import { radius, readable, smooth, space, type, useTheme } from './theme';
+import { radius, smooth, space, type, usePaper } from './theme';
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
@@ -25,7 +26,7 @@ export function Backup({ store, syncOn, onBackedUp }: {
   /** A backup was made: the deck list's backup line and the reminders are worked out again. */
   onBackedUp: () => Promise<void>;
 }) {
-  const c = useTheme();
+  const c = usePaper();
   const reminderOn = useBackupReminderOn();
   const [info, setInfo] = useState<BackupInfo | null>();
   const [dayStartsAtHour, setDayStartsAtHour] = useState<number>();
@@ -172,19 +173,19 @@ export function Backup({ store, syncOn, onBackedUp }: {
 
   return (
     <Screen title="Backup">
-      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingBottom: space.l, gap: SECTION_GAP }}>
+      <SheetScroll gap={SECTION_GAP}>
         <Section footer={(
           <Help>
             {syncOn ? '' : 'Your decks and cards are only on this iPhone. '}A backup is one file with your decks, cards, review history, and the images and sounds imported from Anki. Choose "Save to Files" to keep it in iCloud Drive.
           </Help>
         )}>
           {progress ? (
-            <Card style={{ gap: space.s }}>
+            <View style={{ gap: space.s }}>
               <ProgressBar value={progress.fraction} label="Progress of the backup" />
               <Text style={{ ...type.subhead, color: c.textSecondary }}>{progress.text}</Text>
-            </Card>
+            </View>
           ) : last && (
-            <Card style={{ flexDirection: 'row', gap: space.m, alignItems: 'center' }}>
+            <View style={{ flexDirection: 'row', gap: space.m, alignItems: 'center' }}>
               <View style={{ width: 36, height: 36, borderRadius: radius.s + 2, ...smooth, alignItems: 'center', justifyContent: 'center', backgroundColor: last.overdue ? c.warningFill : c.goodFill }}>
                 <Icon name={last.overdue ? 'exclamationmark.triangle.fill' : 'checkmark.circle.fill'} color={last.overdue ? c.warningInk : c.goodInk} />
               </View>
@@ -192,7 +193,7 @@ export function Backup({ store, syncOn, onBackedUp }: {
                 <Text style={{ ...type.headline, color: last.overdue ? c.warningInk : c.text }}>{last.title}</Text>
                 {last.detail ? <Text style={{ ...type.subhead, color: c.textSecondary }}>{last.detail}</Text> : null}
               </View>
-            </Card>
+            </View>
           )}
           <Button label="Back up now" onPress={backUp} busy={busy === 'backup'} busyLabel="Backing up" disabled={busy !== null} />
         </Section>
@@ -212,7 +213,7 @@ export function Backup({ store, syncOn, onBackedUp }: {
           </Group>
         </Section>
         <MessageList lines={log} />
-      </ScrollView>
+      </SheetScroll>
     </Screen>
   );
 }

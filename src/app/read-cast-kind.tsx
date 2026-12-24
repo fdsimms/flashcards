@@ -3,6 +3,7 @@ import React, { useEffect } from 'react';
 import type { Language } from '../reader/api';
 import { castFor, isCastKind } from '../reader/storyCast';
 import { useApp } from '../ui/AppContext';
+import { OnTable } from '../ui/look';
 import { ReadCastKind } from '../ui/reader/ReadCastKind';
 import { leaveScreen } from '../ui/leaveScreen';
 import { DECKS_PATH } from '../ui/tabPaths';
@@ -16,5 +17,5 @@ export default function ReadCastKindRoute() {
   useEffect(() => { if (!reader.api) leaveScreen(router, DECKS_PATH); }, [reader.api, router]);
   const cast = castFor(reader.settings, language);
   if (!reader.api || !cast || !isCastKind(kind)) return null;
-  return <ReadCastKind api={reader.api} language={language} kind={kind} current={cast[kind]} onSettings={reader.setSettings} onAudition={() => router.push({ pathname: '/read-cast-audition', params: { language, kind } })} />;
+  return <OnTable><ReadCastKind api={reader.api} language={language} kind={kind} current={cast[kind]} onSettings={reader.setSettings} onAudition={() => router.push({ pathname: '/read-cast-audition', params: { language, kind } })} /></OnTable>;
 }

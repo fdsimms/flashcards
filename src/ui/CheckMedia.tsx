@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Alert, ScrollView } from 'react-native';
+import { Alert } from 'react-native';
 import { runBulkActionRecorded } from '../anki/browseActionService';
 import type { MediaCheck } from '../anki/mediaCheck';
 import { deleteUnusedMedia, runMediaCheck } from '../anki/mediaCheckService';
@@ -9,7 +9,8 @@ import type { Repo } from '../db/repo';
 import { listMedia, removeMedia } from '../media/mediaFiles';
 import { HoldStrip } from './HoldUndo';
 import { Button, EmptyState, Group, Help, Loading, Screen, Section, SECTION_GAP, Text, ValueRow } from './kit';
-import { readable, space, type, useTheme } from './theme';
+import { SheetScroll } from './SheetScroll';
+import { type, usePaper } from './theme';
 import type { UndoState } from './useUndo';
 
 /** How many names a list draws; the rest are counted. */
@@ -21,7 +22,7 @@ const SHOWN = 40;
  * files notes use that aren't here, whose notes can be tagged `missing-media`, as Anki's Tag Missing does.
  */
 export function CheckMedia({ repo, undo, sync }: { repo: Repo & AnkiLink; undo: UndoState; sync: (opts?: { afterRunning?: boolean }) => Promise<string | undefined> }) {
-  const c = useTheme();
+  const c = usePaper();
   const [result, setResult] = useState<MediaCheck>();
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -91,7 +92,7 @@ export function CheckMedia({ repo, undo, sync }: { repo: Repo & AnkiLink; undo: 
   return (
     <Screen title="Check media" floating={undo.offer ? <HoldStrip offer={undo.offer} onUndo={undo.onOffer} /> : undefined}>
       {!result ? <Loading error={error} onRetry={() => void check()} /> : (
-        <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, padding: space.l, gap: SECTION_GAP }}>
+        <SheetScroll gap={SECTION_GAP}>
           <Help>Compares the images and sounds on this iPhone with every note, as Anki's Check Media does. Franki syncs first, so files from your other devices are here.</Help>
           {!result.unused.length && !result.missing.length ? (
             <EmptyState icon="checkmark.circle" title="No problems found" body="Every file is used by a note, and every file a note uses is on this iPhone." />
@@ -108,7 +109,7 @@ export function CheckMedia({ repo, undo, sync }: { repo: Repo & AnkiLink; undo: 
               <Button label="Tag their notes missing-media" variant="secondary" onPress={() => void tagMissing()} busy={busy} />
             </Section>
           ) : null}
-        </ScrollView>
+        </SheetScroll>
       )}
     </Screen>
   );

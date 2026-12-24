@@ -1,11 +1,12 @@
 import React from 'react';
-import { ScrollView } from 'react-native';
+import { View } from 'react-native';
 import { LANGUAGES } from '../reader/languages';
 import { CHOICE_KINDS, PLAN_MINUTES, type ChoiceKind, type PlanMinutes } from '../tools/plan';
-import { Card, Group, Help, Loading, Screen, Section, SECTION_GAP, Segments, Select, SwitchRow } from './kit';
-import { readable, space } from './theme';
+import { Group, Help, Loading, Screen, Section, SECTION_GAP, Segments, Select, SwitchRow } from './kit';
+import { SheetScroll } from './SheetScroll';
 import { useMaintaining } from './maintainingPref';
 import { useTodayPlan } from './useTodayPlan';
+import { space } from './theme';
 
 const KIND_LABELS: Record<ChoiceKind, string> = {
   cram: "A cram's next step",
@@ -36,7 +37,7 @@ export function TodayPlanSettings() {
   const names = plan.languages.map((l) => LANGUAGES[l].name);
   return (
     <Screen title="Today's plan">
-      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingBottom: space.xl, gap: SECTION_GAP }}>
+      <SheetScroll gap={SECTION_GAP}>
         <Section footer={<Help>A few things for the day at the top of Today, checked off wherever you do them. With it off, a cram you're preparing for gets its own card on Today.</Help>}>
           <Group>
             <SwitchRow first label="Show today's plan" value={prefs.on} onValueChange={(on) => void plan.savePrefs({ ...prefs, on })} />
@@ -50,8 +51,9 @@ export function TodayPlanSettings() {
           />
         </Section>
         <Section title="Language" footer={<Help>{`The plan is in one language a day, from the decks Read & Listen knows the language of.${maintaining?.size ? " Languages you're maintaining aren't picked (Settings, Languages)." : ''}`}</Help>}>
-          <Card>
+          <View style={{ gap: space.m }}>
             <Select
+              first
               label="Plan in"
               options={[auto, ...names]}
               value={prefs.language === 'auto' || maintaining?.has(prefs.language) ? auto : LANGUAGES[prefs.language].name}
@@ -60,7 +62,7 @@ export function TodayPlanSettings() {
                 void plan.savePrefs({ ...prefs, language: picked ?? 'auto' });
               }}
             />
-          </Card>
+          </View>
         </Section>
         <Section title="What it can pick" footer={<Help>One thing to take in and one to produce, taking turns by day. A cram's step and grammar points that are due are always added.</Help>}>
           <Group>
@@ -69,7 +71,7 @@ export function TodayPlanSettings() {
             ))}
           </Group>
         </Section>
-      </ScrollView>
+      </SheetScroll>
     </Screen>
   );
 }

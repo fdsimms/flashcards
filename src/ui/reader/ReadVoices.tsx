@@ -1,12 +1,11 @@
 import React, { useEffect, useState } from 'react';
-import { ScrollView } from 'react-native';
 import { failureText } from '../../core/failure';
 import { azureVoiceName } from '../../core/voices';
 import type { Api, Language, Settings, Speakers } from '../../reader/api';
 import { LANGUAGES } from '../../reader/languages';
 import { hasVoiceSlots, sharesVoice, VOICE_SLOTS } from '../../reader/voiceSlots';
 import { ErrorNote, Group, Help, Loading, NavRow, Screen, Section, SECTION_GAP } from '../kit';
-import { space, readable } from '../theme';
+import { SheetScroll } from '../SheetScroll';
 
 /**
  * The Azure voices a language's texts are read in, by gender: a man's and a woman's, and a second
@@ -47,7 +46,7 @@ export function ReadVoices({ api, language, voices, onSettings, onPick, onCast }
 
   return (
     <Screen title={`${name} voices`}>
-      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingBottom: space.xl, gap: SECTION_GAP }}>
+      <SheetScroll gap={SECTION_GAP}>
         {error ? <ErrorNote message={error} onRetry={() => setAttempt((n) => n + 1)} /> : null}
         {!known && voices === undefined && !error ? <Loading /> : null}
         {outdated ? <ErrorNote message="Your Read & Listen server hasn't been updated for this yet. It updates itself within about 15 minutes of a new version, so try again then." /> : null}
@@ -79,7 +78,7 @@ export function ReadVoices({ api, language, voices, onSettings, onPick, onCast }
             ) : null}
           </Section>
         ) : null}
-      </ScrollView>
+      </SheetScroll>
     </Screen>
   );
 }

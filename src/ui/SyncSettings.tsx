@@ -1,19 +1,19 @@
 import React, { useRef, useState } from 'react';
-import { Alert, ScrollView, View, type TextInputInstance } from 'react-native';
-import { progressFraction, progressText } from '../anki/sync/progress';
-import { syncErrorText, syncStatusText } from '../anki/sync/runSync';
+import { Alert, View, type TextInputInstance } from 'react-native';
+import { syncErrorText } from '../anki/sync/runSync';
 import { signIn, turnOffSync } from '../anki/syncService';
 import { failureText } from '../core/failure';
 import type { AnkiLink, SyncSettings as Settings } from '../db/ankiLink';
-import { Button, Card, ErrorNote, Field, Group, Help, NavRow, ProgressBar, Screen, Section, SECTION_GAP, Text, ValueRow } from './kit';
-import { space, type, useTheme, readable } from './theme';
+import { Button, ErrorNote, Field, Group, Help, NavRow, Screen, Section, SECTION_GAP, Text, ValueRow } from './kit';
+import { SheetScroll } from './SheetScroll';
+import { SyncStatusCard } from './SyncStatusCard';
+import { space, type, usePaper } from './theme';
 import { useKeyboardScroll } from './useKeyboardScroll';
-import { useSyncProgress } from './useSyncProgress';
 
 /**
  * Setting up sync with an Anki sync server, and syncing by hand. Off until signed in. Sync itself
  * belongs to the app (useSync), since it also runs when the app opens and closes; what it is doing
- * right now comes from `useSyncProgress`, a store of its own so a count ticking redraws only this screen.
+ * right now is on the card at the top (SyncStatusCard).
  */
 export function SyncSettings(props: {
   repo: AnkiLink;
@@ -23,10 +23,8 @@ export function SyncSettings(props: {
   reload: () => Promise<void>;
 }) {
   const { scrollProps, bottomPadding } = useKeyboardScroll();
-  const c = useTheme();
+  const c = usePaper();
   const s = props.settings;
-  const progress = useSyncProgress();
-  const fraction = progress ? progressFraction(progress) : undefined;
   const [server, setServer] = useState(s?.server ?? '');
   const [user, setUser] = useState(s?.user ?? '');
   const [password, setPassword] = useState('');
@@ -34,8 +32,8 @@ export function SyncSettings(props: {
   const [error, setError] = useState<string>();
   /** A failure, shown as an ErrorNote; `error` is what to fix in what was typed. */
   const [failed, setFailed] = useState<string>();
-  /** What the last sync from this screen said, in place of the status line until the screen is left. */
-  const [last, setLast] = useState<string>();
+  /** What the last sync from this screen said, in place of the status line until the screen is left, and when the one before it had been. */
+  const [last, setLast] = useState<{ line: string; before: string | null }>();
   const userField = useRef<TextInputInstance>(null);
   const passwordField = useRef<TextInputInstance>(null);
 
@@ -54,8 +52,9 @@ export function SyncSettings(props: {
       await signIn(props.repo, server, user.trim(), password);
       setPassword('');
       await props.reload();
+      const before = s?.lastSyncAt ?? null;
       const line = await props.sync();
-      if (line) setLast(line);
+      if (line) setLast({ line, before });
     } catch (e) {
       setFailed(syncErrorText(e));
     } finally {
@@ -65,8 +64,9 @@ export function SyncSettings(props: {
   };
 
   const syncNow = async () => {
+    const before = s?.lastSyncAt ?? null;
     const line = await props.sync();
-    if (line) setLast(line);
+    if (line) setLast({ line, before });
   };
 
   // A one-way full sync on purpose (Anki's "force a one-way sync"), said first: it replaces one side.
@@ -79,8 +79,9 @@ export function SyncSettings(props: {
       { text: 'Cancel', style: 'cancel' },
       {
         text: force === 'upload' ? 'Upload' : 'Download', style: 'destructive', onPress: async () => {
+          const before = s?.lastSyncAt ?? null;
           const line = await props.sync({ force });
-          if (line) setLast(line);
+          if (line) setLast({ line, before });
         },
       },
     ],
@@ -104,29 +105,26 @@ export function SyncSettings(props: {
     ],
   );
 
+  // Never so wide that its label breaks mid-word: a long address goes on to a second line.
+  const value = { ...type.body, color: c.textSecondary, flexShrink: 1, maxWidth: '65%', textAlign: 'right' } as const;
   const host = s?.server.replace(/^https?:\/\//, '').replace(/\/$/, '');
   return (
     <Screen title="Sync">
-      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingBottom: space.l + bottomPadding, gap: SECTION_GAP }} keyboardShouldPersistTaps="handled" {...scrollProps}>
+      <SheetScroll
+        top={s?.enabled ? <SyncStatusCard settings={s} last={last} syncing={props.syncing} onSync={() => void syncNow()} /> : null}
+        gap={SECTION_GAP}
+        keyboard={bottomPadding}
+        keyboardShouldPersistTaps="handled"
+        {...scrollProps}
+      >
         {s?.enabled ? (
           <>
             <Section footer={<Help>Franki syncs when you open it, when you finish a deck and when you leave it, but not in the middle of studying, so Undo still works. Images and sounds come down with each sync.</Help>}>
               <Group>
-                <ValueRow first label="Server"><Text numberOfLines={1} style={{ ...type.body, color: c.textSecondary, flexShrink: 1 }}>{host}</Text></ValueRow>
-                <ValueRow label="Signed in as"><Text numberOfLines={1} style={{ ...type.body, color: c.textSecondary, flexShrink: 1 }}>{s.user}</Text></ValueRow>
+                <ValueRow first label="Server"><Text style={value}>{host}</Text></ValueRow>
+                <ValueRow label="Signed in as"><Text style={value}>{s.user}</Text></ValueRow>
               </Group>
             </Section>
-            <View style={{ gap: space.s }}>
-              {props.syncing && progress ? (
-                <View style={{ gap: space.s, paddingHorizontal: space.l }}>
-                  <Text accessibilityLiveRegion="polite" style={{ ...type.subhead, color: c.textSecondary, fontVariant: ['tabular-nums'] }}>{progressText(progress)}</Text>
-                  {fraction !== undefined ? <ProgressBar value={fraction} label="Progress of the sync" /> : null}
-                </View>
-              ) : s.lastError ? <ErrorNote message={s.lastError} /> : (
-                <Text style={{ ...type.subhead, color: c.textSecondary, paddingHorizontal: space.l }}>{last ?? syncStatusText(s, new Date())}</Text>
-              )}
-              <Button label="Sync now" onPress={syncNow} busy={props.syncing} busyLabel="Syncing" />
-            </View>
             <Section title="Replace one side" footer={<Help>For a collection that went wrong on one device, as Anki's one-way sync does.</Help>}>
               <Group>
                 <NavRow first label="Upload Franki's collection" detail="Replaces the server's" onPress={() => oneWay('upload')} disabled={props.syncing} />
@@ -141,7 +139,7 @@ export function SyncSettings(props: {
               Franki syncs with an Anki sync server you run yourself, the same one Anki on your computer and AnkiMobile use.
               It can't sync with AnkiWeb. The server folder of Franki's repository has the steps to set one up.
             </Help>
-            <Card>
+            <View style={{ gap: space.m }}>
               <Field label="Server address" value={server} onChangeText={setServer} placeholder="e.g. anki.example.com"
                 autoCapitalize="none" autoCorrect={false} keyboardType="url" textContentType="URL" error={!!error && !server.trim()}
                 returnKeyType="next" submitBehavior="submit" onSubmitEditing={() => userField.current?.focus()} />
@@ -153,11 +151,11 @@ export function SyncSettings(props: {
               {error ? <Text style={{ ...type.subhead, color: c.danger }}>{error}</Text> : null}
               {failed ? <ErrorNote message={failed} /> : null}
               <Button label="Sign in and sync" onPress={submit} busy={busy || props.syncing} />
-            </Card>
+            </View>
             <Help>Franki doesn't store your password. It keeps a sign-in key in the iPhone's Keychain.</Help>
           </>
         )}
-      </ScrollView>
+      </SheetScroll>
     </Screen>
   );
 }

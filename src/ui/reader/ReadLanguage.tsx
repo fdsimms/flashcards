@@ -1,6 +1,6 @@
 import { useFocusEffect } from 'expo-router';
 import React, { useCallback, useRef, useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { View } from 'react-native';
 import {
   ApiError, type Api, type DifficultyLevel, type Progress, type Settings, type SettingsChange, type StretchWords,
 } from '../../reader/api';
@@ -10,11 +10,12 @@ import { deckOf, glossInfo, splitDecks, spokenLanguage } from '../../reader/lang
 import { DEFAULT_REGISTER, REGISTER_LEVELS, type RegisterLevel } from '../../reader/registerLevel';
 import { describeProgress } from '../../reader/progress';
 import { voicesSummary } from '../../reader/voiceSlots';
-import { Card, ErrorNote, Group, Help, Loading, NavRow, Screen, Section, SECTION_GAP, Segments, Select, SwitchRow, Text } from '../kit';
+import { ErrorNote, Group, Help, Loading, NavRow, Screen, Section, SECTION_GAP, Segments, Select, SwitchRow, Text } from '../kit';
+import { SheetScroll } from '../SheetScroll';
 import { SettingAnchor, SettingFocus, useSettingFocus } from '../settingFocus';
 import { CommonWords } from './ReadCommonWords';
 import { LevelCard } from './ReadLevel';
-import { space, type, useTheme, readable } from '../theme';
+import { space, type, useTheme } from '../theme';
 
 /** The card a change was made in, where its failure is shown. */
 type FailureArea = 'words' | 'stretch' | 'difficulty' | 'register';
@@ -113,12 +114,7 @@ export function ReadLanguage({ api, deckNames, setting, onSettings, onVoices, on
   const focus = useSettingFocus(setting);
   return (
     <Screen title={name ? `${name} settings` : 'Settings'}>
-      <ScrollView
-        {...focus.scrollProps}
-        contentInsetAdjustmentBehavior="automatic"
-        contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingBottom: space.l, gap: SECTION_GAP }}
-        keyboardShouldPersistTaps="handled"
-      >
+      <SheetScroll gap={SECTION_GAP} {...focus.scrollProps} keyboardShouldPersistTaps="handled">
         {error ? <ErrorNote message={error} onRetry={load} /> : null}
         {!settings && !error ? <Loading /> : null}
 
@@ -129,11 +125,12 @@ export function ReadLanguage({ api, deckNames, setting, onSettings, onVoices, on
             <Section
               title={spoken ? 'Words and voices' : 'Words'}
             >
-              <Card>
+              <View style={{ gap: space.m }}>
                 {/* `decks` is missing from a server older than the deck setting. */}
                 {settings.decks ? (
                   <>
                     <Select
+                      first
                       label="Deck"
                       options={deckNames.includes(deckOf(settings, language) ?? '') ? deckNames : [deckOf(settings, language) ?? '', ...deckNames]}
                       value={deckOf(settings, language) ?? ''}
@@ -144,7 +141,7 @@ export function ReadLanguage({ api, deckNames, setting, onSettings, onVoices, on
                 ) : null}
                 <CommonWords settings={settings} onChange={(count) => change({ common: { [language]: count } }, 'words')} />
                 {failure('words')}
-              </Card>
+              </View>
               {spoken ? (
                 <Group>
                   {/* Thai counts only its deck, so it has no common words to check. */}
@@ -165,7 +162,7 @@ export function ReadLanguage({ api, deckNames, setting, onSettings, onVoices, on
                 value={settings.stretch_words}
                 onChange={(stretch_words) => change({ stretch_words }, 'stretch')}
               />
-              <View style={{ paddingHorizontal: space.l, gap: space.s }}>
+              <View style={{ gap: space.s }}>
                 {failure('stretch')}
                 <Help>
                   {settings.stretch_words === 'topic'
@@ -235,7 +232,7 @@ export function ReadLanguage({ api, deckNames, setting, onSettings, onVoices, on
           </>
         ) : null}
         </SettingFocus>
-      </ScrollView>
+      </SheetScroll>
     </Screen>
   );
 }
@@ -244,10 +241,10 @@ function ProgressCard({ progress }: { progress: Progress }) {
   const c = useTheme();
   const { headline, detail, next } = describeProgress(progress);
   return (
-    <Card style={{ gap: space.xs }}>
+    <View style={{ gap: space.xs }}>
       <Text style={{ ...type.headline, color: c.text }}>{headline}</Text>
       <Text style={{ ...type.subhead, color: c.textSecondary }}>{detail}</Text>
       <Text style={{ ...type.footnote, color: c.textSecondary }}>{next}</Text>
-    </Card>
+    </View>
   );
 }

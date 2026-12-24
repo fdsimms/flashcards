@@ -247,7 +247,8 @@ async function syncOnce(
     force,
   });
   await repo.saveSyncSettings({
-    lastSyncAt: report.collection === 'cancelled' ? settings.lastSyncAt : new Date().toISOString(),
+    // Canceled, or a server with no collection yet: nothing was synced.
+    lastSyncAt: report.collection === 'cancelled' || report.collection === 'serverEmpty' ? settings.lastSyncAt : new Date().toISOString(),
     lastError: report.mediaError ? `Images and sounds didn't finish syncing. ${report.mediaError}` : null,
   });
   return report;

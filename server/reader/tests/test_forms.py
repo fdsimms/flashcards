@@ -24,6 +24,7 @@ from franki_reader.forms import (
     keep,
     request_message,
     schema,
+    sentence_batches,
 )
 from franki_reader.generator import CHEAP_MODEL, Generated, Line, Usage
 from franki_reader.languages import LANGUAGES
@@ -546,3 +547,46 @@ def test_a_primer_is_well_formed(code: str) -> None:
             assert e["text"].count("*") % 2 == 0, (code, p["id"], e["text"])
         for row in table["rows"] if table else []:
             assert all(c.count("*") % 2 == 0 for c in row), (code, p["id"], row)
+
+
+# ==== Cards' example sentences ====
+
+
+def test_a_word_repeated_in_another_sentence_starts_another_call() -> None:
+    lexicon = lexicon_from(DECK, "nb", 1000)
+    sentences = [
+        ("Jeg snakket med henne.", "I talked with her."),
+        ("Gutten har gått.", "The boy has gone."),
+        ("Snakket han?", "Did he talk?"),
+    ]
+    batches = sentence_batches(sentences, lexicon)
+    assert [asked for _, asked in batches] == [
+        [sentences[0][0], sentences[1][0]],
+        [sentences[2][0]],
+    ]
+    for rows, asked in batches:
+        assert {r[2] for r in rows} <= set(asked)
+
+
+def test_a_lone_word_is_never_asked_about() -> None:
+    lexicon = lexicon_from(DECK, "nb", 1000)
+    assert sentence_batches([("snakket", "")], lexicon) == [([], ["snakket"])]
+
+
+def test_a_cards_sentence_shows_its_forms_from_the_next_time_and_is_paid_for_once() -> None:
+    conn = store.connect(":memory:")
+    store.save_snapshot(conn, DECK, NOW, "nb")
+    writer = Writer({"snakket": "past"})
+    engine = Engine(conn, None, None, lambda: NOW, random.Random(1), write_forms=writer)
+    c = started(create_app(engine, "open sesame"))
+    sentence = "Jeg snakket med henne."
+    body = {"language": "nb", "sentences": [{"text": sentence, "english": "I talked with her."}]}
+
+    first = c.post("/api/glosses", json=body, headers=AUTH).json()
+    assert all(w["form"] is None for w in first["sentences"][0])
+    again = c.post("/api/glosses", json=body, headers=AUTH).json()
+
+    forms_shown = {w["text"]: w["form"] for w in again["sentences"][0] if w["form"]}
+    assert forms_shown == {"snakket": {"id": "past", "name": form_primers.names("nb")["past"]}}
+    assert len(writer.asked) == 1
+    assert store.form_spending(conn, NOW - timedelta(days=1)) == {"nb": (1, 2.0)}

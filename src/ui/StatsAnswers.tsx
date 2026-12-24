@@ -1,9 +1,9 @@
 import React from 'react';
 import { View } from 'react-native';
 import { percent, type AnswerButtons, type ButtonCounts, type HourAnswers, type Rate, type RetentionRow } from '../core/stats';
-import { Card as Box, Help, Text } from './kit';
+import { Help, Text } from './kit';
 import { Bars } from './StatsBars';
-import { Swatch } from './StatsPieces';
+import { PartsBar, StatSection, Swatch } from './StatsPieces';
 import { hairline, space, type, useTheme } from './theme';
 
 const BUTTONS = ['Again', 'Hard', 'Good', 'Easy'] as const;
@@ -23,55 +23,55 @@ export function AnswerButtonsBox({ buttons }: { buttons: AnswerButtons }) {
   const fills = [c.again, c.hard, c.good, c.easy];
   const groups: [string, ButtonCounts][] = [['Learning', buttons.learning], ['Young', buttons.young], ['Mature', buttons.mature]];
   return (
-    <Box>
-      <Text style={{ ...type.headline, color: c.text }}>Answer buttons</Text>
-      {groups.map(([label, g]) => {
-        const p = percent({ passed: g.passed, total: g.total });
-        return (
-          <View
-            key={label}
-            accessible
-            accessibilityLabel={`${label}: ${g.total ? BUTTONS.map((b, i) => `${b} ${g.pressed[i].toLocaleString()}`).join(', ') : 'no answers'}`}
-            style={{ gap: space.xs }}
-          >
-            <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: space.s }}>
-              <Text style={{ ...type.body, color: c.text, flex: 1 }}>{label}</Text>
-              <Text style={{ ...type.body, color: c.text, fontVariant: ['tabular-nums'] }}>{p === null ? 'No answers' : `${p}% remembered`}</Text>
-              {p === null ? null : <Text style={{ ...type.footnote, color: c.textSecondary }}>of {g.total.toLocaleString()}</Text>}
+    <StatSection title="Answer buttons">
+      <View>
+        {groups.map(([label, g], row) => {
+          const p = percent({ passed: g.passed, total: g.total });
+          return (
+            <View
+              key={label}
+              accessible
+              accessibilityLabel={`${label}: ${p === null ? '' : `${p}% remembered of ${g.total.toLocaleString()}. `}${g.total ? BUTTONS.map((b, i) => `${b} ${g.pressed[i].toLocaleString()}`).join(', ') : 'no answers'}`}
+              style={{ gap: space.xs + 2, paddingBottom: space.m, ...(row ? { paddingTop: space.m, borderTopWidth: hairline, borderColor: c.border } : null) }}
+            >
+              {/* In large text the share goes under the name rather than squeezing it. */}
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: space.s }}>
+                <Text style={{ ...type.headline, color: c.text, flexGrow: 1 }}>{label}</Text>
+                <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: space.s }}>
+                  <Text style={{ ...type.subhead, fontWeight: '600', color: c.text, fontVariant: ['tabular-nums'] }}>{p === null ? 'No answers' : `${p}% remembered`}</Text>
+                  {p === null ? null : <Text style={{ ...type.footnote, color: c.textSecondary }}>of {g.total.toLocaleString()}</Text>}
+                </View>
+              </View>
+              <PartsBar parts={g.pressed.map((size, i) => ({ size, color: fills[i] }))} />
+              <View style={{ flexDirection: 'row' }} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+                {g.pressed.map((n, i) => <View key={i} style={{ flex: 1 }}><Swatch color={fills[i]} label={n.toLocaleString()} /></View>)}
+              </View>
             </View>
-            <View style={{ flexDirection: 'row', height: 14, gap: g.total ? 1 : 0, borderRadius: 4, overflow: 'hidden', backgroundColor: c.fill }}>
-              {g.pressed.map((n, i) => (n ? <View key={i} style={{ flex: n, backgroundColor: fills[i] }} /> : null))}
-            </View>
-                        <View style={{ flexDirection: 'row' }} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
-              {g.pressed.map((n, i) => <View key={i} style={{ flex: 1 }}><Swatch color={fills[i]} label={n.toLocaleString()} /></View>)}
-            </View>
-          </View>
-        );
-      })}
-            <View style={{ flexDirection: 'row' }} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+          );
+        })}
+      </View>
+      <View style={{ flexDirection: 'row' }} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
         {BUTTONS.map((b, i) => <View key={b} style={{ flex: 1 }}><Swatch color={fills[i]} label={b} /></View>)}
       </View>
-    </Box>
+    </StatSection>
   );
 }
 
 /** Answers by the hour of the day over the range chosen (`answersByHour`), the study day's first hour on the left. */
 export function HoursBox({ hours }: { hours: HourAnswers[] }) {
-  const c = useTheme();
   const what = (h: HourAnswers) => {
     const p = percent(h);
     return `${h.total.toLocaleString()} ${h.total === 1 ? 'answer' : 'answers'}${p === null ? '' : `, ${p}% remembered`}`;
   };
   return (
-    <Box>
-      <Text style={{ ...type.headline, color: c.text }}>By hour of the day</Text>
+    <StatSection title="By hour of the day">
       <Bars
         bars={hours.map((h) => ({ ...h, value: h.total }))}
         describe={(h) => [hourText(h.hour), what(h)]}
         first={hourText(hours[0].hour)} last={hourText(hours[hours.length - 1].hour)} peak="Busiest hour"
       />
-            <Help>The study day starts at {hourText(hours[0].hour)}.</Help>
-    </Box>
+      <Help>The study day starts at {hourText(hours[0].hour)}.</Help>
+    </StatSection>
   );
 }
 

@@ -1,13 +1,13 @@
 import React, { useState } from 'react';
 import { Stack } from 'expo-router';
-import { ScrollView } from 'react-native';
 import { failureText } from '../../core/failure';
 import type { Api, Language, Settings, VoiceSlot } from '../../reader/api';
 import { LANGUAGES } from '../../reader/languages';
 import { sampleLine, searchVoices, slotInfo, voicesForSlot } from '../../reader/voiceSlots';
 import { AzureVoiceRows, AzureVoiceTerms, useAzureSample, useAzureVoices } from '../AzureVoices';
 import { ErrorNote, Group, Help, Loading, Screen, Section } from '../kit';
-import { space, readable } from '../theme';
+import { SheetScroll } from '../SheetScroll';
+import { space } from '../theme';
 
 /**
  * One of a language's voice slots: the voices of its gender to choose from, the chosen one checked.
@@ -48,7 +48,7 @@ export function ReadVoicePick({ api, language, slot, selected, onSettings }: {
   return (
     <Screen title={label}>
       <Stack.SearchBar placeholder="Search voices" autoCapitalize="none" onChangeText={(e) => setQuery(e.nativeEvent.text)} />
-      <ScrollView contentInsetAdjustmentBehavior="automatic" keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingBottom: space.xl, gap: space.m }}>
+      <SheetScroll gap={space.m} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
         {error ? <ErrorNote message={error} /> : null}
         {azure.error ? <ErrorNote message={azure.error} onRetry={azure.retry} /> : null}
         {sample.error ? <ErrorNote message={sample.error} /> : null}
@@ -63,7 +63,7 @@ export function ReadVoicePick({ api, language, slot, selected, onSettings }: {
           {options && !searching && options.length === 0 ? <Help>{`Azure lists no ${gender === 'male' ? "men's" : "women's"} voices in ${LANGUAGES[language].name}.`}</Help> : null}
           {options ? <AzureVoiceTerms voices={options} /> : null}
         </Section>
-      </ScrollView>
+      </SheetScroll>
     </Screen>
   );
 }

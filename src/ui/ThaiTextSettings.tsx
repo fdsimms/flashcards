@@ -1,15 +1,16 @@
 import { useFocusEffect } from 'expo-router';
 import React, { useCallback, useState } from 'react';
-import { Alert, ScrollView } from 'react-native';
+import { Alert } from 'react-native';
 import { failureText } from '../core/failure';
 import { THAI_TEXT_CHOICES, thaiTextStyle, type ThaiTextSize } from '../core/script';
 import type { Repo } from '../db/repo';
 import { CheckRow, Group, Help, Screen, Section, SECTION_GAP, Text } from './kit';
-import { space, useTheme, readable } from './theme';
+import { SheetScroll } from './SheetScroll';
+import { usePaper } from './theme';
 
 /** Settings, Thai text size: how large Thai is on a card, with a line of it at the chosen size. */
 export function ThaiTextSettings({ repo }: { repo: Repo }) {
-  const c = useTheme();
+  const c = usePaper();
   const [size, setSize] = useState<ThaiTextSize>();
   useFocusEffect(useCallback(() => { repo.thaiTextSize().then(setSize).catch(() => undefined); }, [repo]));
 
@@ -25,7 +26,7 @@ export function ThaiTextSettings({ repo }: { repo: Repo }) {
 
   return (
     <Screen title="Thai text size">
-      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingBottom: space.xl, gap: SECTION_GAP }}>
+      <SheetScroll gap={SECTION_GAP}>
         <Section
           footer={(
             <Help>
@@ -39,9 +40,9 @@ export function ThaiTextSettings({ repo }: { repo: Repo }) {
               <CheckRow key={choice.value} first={i === 0} label={choice.label} selected={size === choice.value} onPress={() => void choose(choice.value)} />
             ))}
           </Group>
-          <Text accessibilityLanguage="th-TH" style={{ ...thaiTextStyle(size ?? 'large'), color: c.text, paddingHorizontal: space.l }}>วันแรกผมหลงทาง</Text>
+          <Text accessibilityLanguage="th-TH" style={{ ...thaiTextStyle(size ?? 'large'), color: c.text }}>วันแรกผมหลงทาง</Text>
         </Section>
-      </ScrollView>
+      </SheetScroll>
     </Screen>
   );
 }

@@ -7,6 +7,7 @@ import { classSpansBetween, type ClassSpan } from '../core/thaiClass';
 import { CLASS_COLORS } from '../tools/thai/letters';
 import { dotOffsets, sentencePieces, UNDERLINE_DOT, UNDERLINE_SPACE, wordBreaks } from '../reader/cardGlosses';
 import type { Word } from '../reader/api';
+import { spokenLanguage } from '../reader/languages';
 import { saidAs } from '../reader/wordAudio';
 import { GlossPopover, type Tapped } from './reader/GlossPopover';
 import { PhraseBar, phraseCorners, type PhrasePart } from './reader/ReadWord';
@@ -178,6 +179,7 @@ export function CardSentence({ gloss, segments, style, furigana, center, classes
         wordLanguage={gloss.language}
         grammar={null}
         api={gloss.api}
+        language={spokenLanguage(gloss.language)}
         grammarChosen={{}}
         onGrammarChosen={() => undefined}
         flagged={false}

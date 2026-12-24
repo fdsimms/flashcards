@@ -318,6 +318,14 @@ CREATE TABLE IF NOT EXISTS sentence_meanings (
     meaning TEXT NOT NULL,
     PRIMARY KEY (language, sentence, word)
 );
+-- The grammatical form of each inflected word of a card's example sentence (forms.py), as a text's
+-- `forms` is kept, by the sentence as the card shows it. '{}' is a sentence with none to show.
+CREATE TABLE IF NOT EXISTS sentence_forms (
+    language TEXT NOT NULL,
+    sentence TEXT NOT NULL,
+    forms TEXT NOT NULL,
+    PRIMARY KEY (language, sentence)
+);
 -- IPA written by Claude for words with none in Wiktionary's tables (ai_ipa.py), kept for the language
 -- by lower-case word. An empty ipa is a word Claude gave nothing usable for, so it isn't asked again.
 CREATE TABLE IF NOT EXISTS word_ipa (
@@ -1624,6 +1632,39 @@ def save_forms(conn: sqlite3.Connection, text_id: int, forms: dict[str, dict[str
             "UPDATE texts SET forms = ? WHERE id = ?",
             (json.dumps(forms, ensure_ascii=False), text_id),
         )
+
+
+def save_sentence_forms(
+    conn: sqlite3.Connection, language: Code, sentences: dict[str, dict[str, dict[str, str]]]
+) -> None:
+    """Keeps the forms picked for cards' example sentences (forms.py), by sentence; one with none
+    is kept too, so it isn't asked again."""
+    with conn:
+        conn.executemany(
+            "INSERT OR REPLACE INTO sentence_forms (language, sentence, forms) VALUES (?, ?, ?)",
+            [
+                (language, sentence, json.dumps(found, ensure_ascii=False))
+                for sentence, found in sentences.items()
+            ],
+        )
+
+
+def sentence_forms(
+    conn: sqlite3.Connection, language: Code, sentences: list[str]
+) -> dict[str, dict[str, dict[str, str]]]:
+    """The forms kept for `sentences`, as {sentence: {lower-case word: form}}; a sentence never
+    asked about is left out."""
+    found: dict[str, dict[str, dict[str, str]]] = {}
+    for i in range(0, len(sentences), 500):
+        chunk = sentences[i : i + 500]
+        rows = conn.execute(
+            "SELECT sentence, forms FROM sentence_forms WHERE language = ?"
+            f" AND sentence IN ({','.join('?' * len(chunk))})",
+            (language, *chunk),
+        )
+        for sentence, raw in rows:
+            found[sentence] = _read_forms(raw)
+    return found
 
 
 def save_questions(conn: sqlite3.Connection, text_id: int, questions: tuple[Question, ...]) -> None:

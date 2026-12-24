@@ -38,8 +38,8 @@ export function CardPile({ children }: { children: React.ReactNode }) {
 const STACK = { layers: 3, step: 5 };
 
 /**
- * A straight pile of cards with `children` on the top one: a deck on its own page, and what to do with no
- * decks yet. As tall as what's on it, and it fills the width it's given up to a phone's, or all of it with `wide`
+ * A straight pile of cards with `children` on the top one: a deck on its own page, when Sync last ran, and what to
+ * do with no decks yet. As tall as what's on it, and it fills the width it's given up to a phone's, or all of it with `wide`
  * (a question over its choices, which are as wide as the page). Lies on the table.
  */
 export function CardStack({ wide = false, children }: { wide?: boolean; children: React.ReactNode }) {

@@ -177,8 +177,9 @@ def test_a_register_is_kept_lowercase_and_a_plain_word_is_neutral() -> None:
 
 
 def test_notes_naming_another_meaning_are_left_out() -> None:
-    got = check(filled("ricane", notes="Also means to scoff."), {"ricane": ""}, "fr")
-    assert got is not None and "Notes" not in got[1]
+    for notes in ("Also means to scoff.", "Also: to scoff.", "Literally: to bray."):
+        got = check(filled("ricane", notes=notes), {"ricane": ""}, "fr")
+        assert got is not None and "Notes" not in got[1], notes
 
 
 def test_notes_and_part_of_speech_are_kept_and_a_bad_one_is_left_out() -> None:

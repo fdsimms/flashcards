@@ -1,13 +1,14 @@
 import { useFocusEffect } from 'expo-router';
 import React, { useCallback, useState } from 'react';
-import { Alert, ScrollView } from 'react-native';
+import { Alert, View } from 'react-native';
 import { failureText } from '../core/failure';
 import { FURIGANA_MODES, furiganaRuns, shownRuns, type FuriganaMode } from '../core/furigana';
 import { JAPANESE_FONT } from '../core/script';
 import type { Repo } from '../db/repo';
-import { Card, CheckRow, Group, Help, Screen, Section, SECTION_GAP } from './kit';
+import { CheckRow, Group, Help, Screen, Section, SECTION_GAP } from './kit';
+import { SheetScroll } from './SheetScroll';
 import { Ruby } from './Ruby';
-import { space, type, useTheme, readable } from './theme';
+import { space, type, usePaper } from './theme';
 
 // The example under the choices: 劇団, with 団 taken as learned, so each choice shows what it does.
 const EXAMPLE = furiganaRuns('劇団', 'げきだん', (k) => ({ 劇: ['げき'], 団: ['だん'] } as Record<string, string[]>)[k]);
@@ -15,7 +16,7 @@ const EXAMPLE_LEARNED = { kanji: new Set(['団']), vocabulary: new Set<string>()
 
 /** Settings, Furigana: where a Japanese word's reading is set above its kanji, once the answer shows. */
 export function FuriganaSettings({ repo, wanikaniOn }: { repo: Repo; wanikaniOn: boolean }) {
-  const c = useTheme();
+  const c = usePaper();
   const [mode, setMode] = useState<FuriganaMode>();
   useFocusEffect(useCallback(() => { repo.furiganaMode().then(setMode).catch(() => undefined); }, [repo]));
 
@@ -32,7 +33,7 @@ export function FuriganaSettings({ repo, wanikaniOn }: { repo: Repo; wanikaniOn:
   const shown = shownRuns(EXAMPLE, mode ?? 'off', EXAMPLE_LEARNED, '劇団');
   return (
     <Screen title="Furigana">
-      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingBottom: space.xl, gap: SECTION_GAP }}>
+      <SheetScroll gap={SECTION_GAP}>
         <Section
           footer={(
             <Help>
@@ -50,11 +51,11 @@ export function FuriganaSettings({ repo, wanikaniOn }: { repo: Repo; wanikaniOn:
               <CheckRow key={m.value} first={i === 0} label={m.label} selected={mode === m.value} onPress={() => void choose(m.value)} />
             ))}
           </Group>
-          <Card style={{ alignItems: 'center' }}>
+          <View style={{ gap: space.m, alignItems: 'center' }}>
             <Ruby runs={shown} style={{ ...type.cardFront, fontFamily: JAPANESE_FONT, color: c.text }} rubyColor={c.textSecondary} center />
-          </Card>
+          </View>
         </Section>
-      </ScrollView>
+      </SheetScroll>
     </Screen>
   );
 }

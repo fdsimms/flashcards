@@ -12,14 +12,15 @@ import { reviewWrites } from '../core/writeQueue';
 import type { AnkiLink } from '../db/ankiLink';
 import type { Repo } from '../db/repo';
 import { WANIKANI_SCOPE } from '../wanikani/log';
-import { Card as Box, Chip, Group, Help, NavRow, Screen, Section, Segments, Text } from './kit';
+import { Chip, Group, Help, NavRow, Screen, Section, SECTION_GAP, Segments, Text } from './kit';
+import { SheetScroll } from './SheetScroll';
 import { LoadingRows } from './Skeleton';
 import { AnswerButtonsBox, HoursBox, RetentionTable } from './StatsAnswers';
 import { Bars } from './StatsBars';
-import { StatFigures } from './StatsPieces';
+import { StatFigures, StatSection } from './StatsPieces';
 import { ForecastBox } from './StatsForecast';
 import { AnswerCalendar } from './StatsCalendar';
-import { space, type, useTheme, readable } from './theme';
+import { hairline, space, type, useTheme } from './theme';
 import { WordsKnown } from './WordsKnown';
 import { Figure } from './Figure';
 
@@ -39,7 +40,6 @@ const dayLabel = (d: Date) => d.toLocaleDateString(undefined, { weekday: 'short'
  * leave them out.
  */
 export function Stats({ repo, wanikani = [], onTrouble, onWeek }: { repo: Repo & AnkiLink; wanikani?: Answer[]; onTrouble: () => void; /** Opens the weekly review (src/core/week.ts). */ onWeek: () => void }) {
-  const c = useTheme();
   const [data, setData] = useState<{ notes: Note[]; cards: Card[]; answers: Answer[]; params: Map<string, DeckParams>; now: Date; dayStartsAtHour: number }>();
   const [scope, setScope] = useState<string | null>(null);
   const [rangeDays, setRangeDays] = useState(STATS_RANGES[0].days);
@@ -111,33 +111,29 @@ export function Stats({ repo, wanikani = [], onTrouble, onWeek }: { repo: Repo &
         <LoadingRows error={error} onRetry={() => setAttempt((n) => n + 1)} rows={4} />
       ) : null}
       {!stats ? null : (
-        <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingBottom: space.l, gap: space.m }}>
-          {tops.length > 1 ? (
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.s }}>
-              {[null, ...tops].map((d) => (
-                <Chip key={d ?? '*'} label={d ?? 'All decks'} selected={d === null ? scope === null : scope !== null && (scope === d || (d !== WANIKANI_SCOPE && isInDeck(scope, d)))} onPress={() => setScope(d)} />
+        <SheetScroll
+          gap={SECTION_GAP}
+          top={(
+            <View style={{ gap: space.m }}>
+              {tops.length > 1 ? (
+                <ChipRow>
+                  {[null, ...tops].map((d) => (
+                    <Chip key={d ?? '*'} label={d ?? 'All decks'} selected={d === null ? scope === null : scope !== null && (scope === d || (d !== WANIKANI_SCOPE && isInDeck(scope, d)))} onPress={() => setScope(d)} />
+                  ))}
+                </ChipRow>
+              ) : null}
+              {levels.map(({ parent, children }) => (
+                <ChipRow key={parent}>
+                  <Chip label={`All of ${parent.split('::').pop()}`} selected={scope === parent} onPress={() => setScope(parent)} />
+                  {children.map((d) => (
+                    <Chip key={d} label={d.split('::').pop()!} selected={scope !== null && isInDeck(scope, d)} onPress={() => setScope(d)} />
+                  ))}
+                </ChipRow>
               ))}
-            </ScrollView>
-          ) : null}
-          {levels.map(({ parent, children }) => (
-            <ScrollView key={parent} horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.s }}>
-              <Chip label={`All of ${parent.split('::').pop()}`} selected={scope === parent} onPress={() => setScope(parent)} />
-              {children.map((d) => (
-                <Chip key={d} label={d.split('::').pop()!} selected={scope !== null && isInDeck(scope, d)} onPress={() => setScope(d)} />
-              ))}
-            </ScrollView>
-          ))}
-
-          <Box>
-            <Text style={{ ...type.headline, color: c.text }}>Today</Text>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: space.m }}>
-              <Figure style={{ width: '50%' }} value={stats.today.answered.toLocaleString()} label={stats.today.answered === 1 ? 'answer' : 'answers'} />
-              <Figure style={{ width: '50%' }} value={durationText(stats.today.takenMs)} label="studying" />
-              <Figure style={{ width: '50%' }} value={stats.today.newCards.toLocaleString()} label={onWaniKani ? 'lessons' : 'new cards'} />
-              <Figure style={{ width: '50%' }} value={stats.today.again.toLocaleString()} label={onWaniKani ? 'missed along the way' : 'answered Again'} />
+              <TodayFigures today={stats.today} wanikani={onWaniKani} />
             </View>
-          </Box>
-
+          )}
+        >
           {onWaniKani || !data ? null : <WordsKnown notes={data.notes} cards={stats.cards} params={data.params} now={data.now} />}
 
           {onWaniKani ? (
@@ -151,19 +147,18 @@ export function Stats({ repo, wanikani = [], onTrouble, onWeek }: { repo: Repo &
             />
           )}
 
-          <Box>
-            <Text style={{ ...type.headline, color: c.text }}>Answers in the last {DAYS} days</Text>
+          <StatSection title={`Answers in the last ${DAYS} days`}>
             <Bars
               bars={stats.past.map((d) => ({ start: d.start, value: d.learn + d.review + d.relearn, takenMs: d.takenMs }))}
               describe={(d, i, all) => [i === all - 1 ? 'Today' : dayLabel(d.start), `${plural(d.value, 'answer', 'answers')}${d.takenMs ? `, ${durationText(d.takenMs)}` : ''}`]}
               first={`${DAYS - 1} days ago`} last="Today"
             />
-                        <PastFigures past={stats.past} />
-          </Box>
+            <PastFigures past={stats.past} />
+          </StatSection>
 
           <AnswerCalendar calendar={stats.calendar} />
 
-                    <Section title="Over the last">
+          <Section title="Over the last">
             <Segments
               options={STATS_RANGES.map((r) => ({ value: r.days, label: r.label }))}
               value={range.days}
@@ -175,39 +170,38 @@ export function Stats({ repo, wanikani = [], onTrouble, onWeek }: { repo: Repo &
 
           {onWaniKani ? null : (
           <>
-          <Box>
-            <Text style={{ ...type.headline, color: c.text }}>Cards</Text>
-            <Row label="New" value={stats.counts.new} />
-            <Row label="Learning" value={stats.counts.learning} />
-            <Row label="Relearning" hint="Forgotten, and being learned again" value={stats.counts.relearning} />
-            <Row label="Young" hint={`Reviews less than ${MATURE_DAYS} days apart`} value={stats.counts.young} />
-            <Row label="Mature" hint={`Reviews ${MATURE_DAYS} days or more apart`} value={stats.counts.mature} />
-            <Row label="Suspended" value={stats.counts.suspended} />
-            <Row label="Buried" hint="Held back until tomorrow" value={stats.counts.buried} />
-          </Box>
+          <StatSection title="Cards">
+            <View>
+              <Row first label="New" value={stats.counts.new} />
+              <Row label="Learning" value={stats.counts.learning} />
+              <Row label="Relearning" hint="Forgotten, and being learned again" value={stats.counts.relearning} />
+              <Row label="Young" hint={`Reviews less than ${MATURE_DAYS} days apart`} value={stats.counts.young} />
+              <Row label="Mature" hint={`Reviews ${MATURE_DAYS} days or more apart`} value={stats.counts.mature} />
+              <Row label="Suspended" value={stats.counts.suspended} />
+              <Row label="Buried" hint="Held back until tomorrow" value={stats.counts.buried} />
+            </View>
+          </StatSection>
 
-          <Box>
-            <Text style={{ ...type.headline, color: c.text }}>Review intervals</Text>
+          <StatSection title="Review intervals">
             <Bars
               bars={stats.intervals.groups.map((g) => ({ label: g.label, value: g.cards }))}
               describe={(g) => [g.label, plural(g.value, 'card', 'cards')]}
               first="1 day" last="Over 2 years" peak="Most cards"
             />
-                        {stats.intervals.total ? (
+            {stats.intervals.total ? (
               <StatFigures columns={2} figures={[
                 { value: intervalText(stats.intervals.average), label: 'on average' },
                 { value: intervalText(stats.intervals.longest), label: 'longest' },
               ]} />
             ) : <Help>No cards in review yet.</Help>}
-          </Box>
+          </StatSection>
           </>
           )}
 
-          <Box>
-            <Text style={{ ...type.headline, color: c.text }}>Remembered</Text>
+          <StatSection title="Remembered">
             <Help>
               {onWaniKani
-                                ? 'Reviews answered right the first time, meaning and reading.'
+                ? 'Reviews answered right the first time, meaning and reading.'
                 : 'Reviews not answered Again.'}
             </Help>
             <RetentionTable rows={stats.retention} splitByAge={!onWaniKani} />
@@ -215,17 +209,38 @@ export function Stats({ repo, wanikani = [], onTrouble, onWeek }: { repo: Repo &
               ? <Help>The decks here aim for {Math.round(stats.aim.target * 100)}% on average.</Help>
               : target ? <Help>This deck aims for {Math.round(target * 100)}%.</Help> : null}
             {stats.aim && retentionGapLine(stats.aim) ? <Help>{retentionGapLine(stats.aim)}</Help> : null}
-          </Box>
+          </StatSection>
 
           {onWaniKani ? null : (
             <Group>
-              <NavRow first icon={{ name: 'calendar', color: c.accent }} label="Your week" detail="Words learned, time and what you missed most, week by week" onPress={onWeek} />
-              <NavRow icon={{ name: 'exclamationmark.triangle.fill', color: c.again }} label="Trouble cards" detail="The cards you forget most, and what to do about them" onPress={onTrouble} />
+              <NavRow first icon={{ name: 'calendar' }} label="Your week" detail="Words learned, time and what you missed most, week by week" onPress={onWeek} />
+              <NavRow icon={{ name: 'exclamationmark.triangle' }} label="Trouble cards" detail="The cards you forget most, and what to do about them" onPress={onTrouble} />
             </Group>
           )}
-        </ScrollView>
+        </SheetScroll>
       )}
     </Screen>
+  );
+}
+
+/** A row of decks to pick from, scrolling sideways to the screen's edges. */
+function ChipRow({ children }: { children: React.ReactNode }) {
+  return <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -space.l }} contentContainerStyle={{ gap: space.s, paddingHorizontal: space.l }}>{children}</ScrollView>;
+}
+
+/** Today's numbers, on the table itself. */
+function TodayFigures({ today, wanikani }: { today: ReturnType<typeof computeStats>['today']; wanikani: boolean }) {
+  const c = useTheme();
+  return (
+    <View style={{ gap: space.s, paddingHorizontal: space.xs }}>
+      <Text accessibilityRole="header" style={{ ...type.headline, color: c.text }}>Today</Text>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: space.m }}>
+        <Figure large style={{ width: '50%' }} value={today.answered.toLocaleString()} label={today.answered === 1 ? 'answer' : 'answers'} />
+        <Figure large style={{ width: '50%' }} value={durationText(today.takenMs)} label="studying" />
+        <Figure large style={{ width: '50%' }} value={today.newCards.toLocaleString()} label={wanikani ? 'lessons' : 'new cards'} />
+        <Figure large style={{ width: '50%' }} value={today.again.toLocaleString()} label={wanikani ? 'missed along the way' : 'answered Again'} />
+      </View>
+    </View>
   );
 }
 
@@ -244,15 +259,15 @@ function PastFigures({ past }: { past: { learn: number; review: number; relearn:
   );
 }
 
-function Row({ label, hint, value }: { label: string; hint?: string; value: number }) {
+function Row({ label, hint, value, first }: { label: string; hint?: string; value: number; first?: boolean }) {
   const c = useTheme();
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.m }}>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.m, paddingVertical: space.s + 2, ...(first ? null : { borderTopWidth: hairline, borderColor: c.border }) }}>
       <View style={{ flex: 1 }}>
         <Text style={{ ...type.body, color: c.text }}>{label}</Text>
         {hint ? <Text style={{ ...type.footnote, color: c.textSecondary }}>{hint}</Text> : null}
       </View>
-      <Text style={{ ...type.body, color: c.text, fontVariant: ['tabular-nums'] }}>{value.toLocaleString()}</Text>
+      <Text style={{ ...type.headline, color: c.text, fontVariant: ['tabular-nums'] }}>{value.toLocaleString()}</Text>
     </View>
   );
 }

@@ -1,21 +1,19 @@
 import React, { memo, useCallback, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, View, type ScrollViewInstance } from 'react-native';
 import { answerStreaks, type Calendar, type CalendarDay } from '../core/stats';
-import { Card as Box, Help, Text } from './kit';
+import { Help, Text } from './kit';
 import { haptic } from './haptics';
-import { StatFigures } from './StatsPieces';
+import { StatFigures, StatSection } from './StatsPieces';
 import { type, space, useTheme } from './theme';
 
 /** A day's square and the gap between squares, in points. Squares hold no text, so they don't grow with the text size. */
-const CELL = 14;
-const GAP = 3;
+const CELL = 15;
+const GAP = 4;
 
 const answersText = (n: number) => `${n.toLocaleString()} ${n === 1 ? 'answer' : 'answers'}`;
 const dayLabel = (d: Date) => d.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
 
 const daysText = (n: number) => `${n.toLocaleString()} ${n === 1 ? 'day' : 'days'}`;
-
-
 
 /**
  * Answers per study day over the last year, as Anki's Calendar shows them: a column per week,
@@ -47,9 +45,8 @@ export function AnswerCalendar({ calendar }: { calendar: Calendar }) {
     : busiest ? `Busiest day: ${dayLabel(busiest.start)} (${answersText(busiest.answers)})` : 'Nothing yet.';
 
   return (
-    <Box>
-      <Text style={{ ...type.headline, color: c.text }}>Answers in the last year</Text>
-      <View style={{ gap: space.xs }}>
+    <StatSection title="Answers in the last year">
+      <View style={{ gap: space.s }}>
         <ScrollView
           ref={scroll}
           horizontal
@@ -76,13 +73,13 @@ export function AnswerCalendar({ calendar }: { calendar: Calendar }) {
         >
           <Text style={{ ...type.caption, color: c.textSecondary, marginRight: space.xs }}>Fewer</Text>
           {[c.fill, ...c.heat].map((color) => (
-            <View key={color} style={{ width: CELL, height: CELL, borderRadius: 3, backgroundColor: color }} />
+            <View key={color} style={{ width: CELL, height: CELL, borderRadius: 4, backgroundColor: color }} />
           ))}
           <Text style={{ ...type.caption, color: c.textSecondary, marginLeft: space.xs }}>More</Text>
         </View>
         <Text style={{ ...type.subhead, color: c.text }}>{caption}</Text>
       </View>
-            {calendar.total ? (
+      {calendar.total ? (
         // The streak, as Anki puts it under its calendar: the run now, then the longest in the year.
         <StatFigures columns={2} figures={[
           { value: `${calendar.studied.toLocaleString()} of ${calendar.days.toLocaleString()}`, label: 'days studied' },
@@ -91,7 +88,7 @@ export function AnswerCalendar({ calendar }: { calendar: Calendar }) {
           { value: daysText(streaks.longest), label: 'longest this year' },
         ]} />
       ) : <Help>Nothing answered in this time.</Help>}
-    </Box>
+    </StatSection>
   );
 }
 
@@ -114,7 +111,7 @@ const Week = memo(function Week({ week, picked, onPick }: {
           accessibilityState={{ selected: picked === d.key }}
           accessibilityLabel={`${dayLabel(d.start)}: ${answersText(d.answers)}`}
           style={{
-            width: CELL, height: CELL, borderRadius: 3,
+            width: CELL, height: CELL, borderRadius: 4,
             backgroundColor: d.level ? c.heat[d.level - 1] : c.fill,
             borderWidth: picked === d.key ? 2 : 0, borderColor: c.text,
           }}
