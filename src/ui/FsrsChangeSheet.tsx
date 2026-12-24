@@ -7,6 +7,7 @@ import type { AnkiLink } from '../db/ankiLink';
 import type { Repo } from '../db/repo';
 import { RescheduleChoice, useRescheduleCount } from './FsrsApplyChoice';
 import { Button, Group, Help, Screen, SECTION_GAP } from './kit';
+import { SHEET_PAD } from './TableSheet';
 import { hairline, readable, space, useTheme } from './theme';
 import { useFsrsServer } from './useFsrsServer';
 import { dateLabel, WeightsRow } from './WeightsRow';
@@ -44,7 +45,7 @@ export function FsrsChangeSheet({ repo, deck, view }: { repo: Repo & AnkiLink; d
         </>
       )}
     >
-      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, padding: space.l, paddingBottom: space.l + footerHeight, gap: SECTION_GAP }}>
+      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, paddingHorizontal: SHEET_PAD, paddingTop: space.l, paddingBottom: space.l + footerHeight, gap: SECTION_GAP }}>
         <Help>{`The weights of "${preset}" changed on ${dateLabel(serverDate(change.at))}.`}</Help>
         <Group>
           <WeightsRow first label="Earlier weights" weights={change.previous} />

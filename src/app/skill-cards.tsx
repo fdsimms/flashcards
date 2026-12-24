@@ -1,5 +1,6 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import React from 'react';
+import { OnTable } from '../ui/look';
 import { SkillCards } from '../ui/SkillCards';
 import { leaveScreen } from '../ui/leaveScreen';
 import { DECKS_PATH } from '../ui/tabPaths';
@@ -8,5 +9,5 @@ import { DECKS_PATH } from '../ui/tabPaths';
 export default function SkillCardsRoute() {
   const router = useRouter();
   const { deck } = useLocalSearchParams<{ deck: string }>();
-  return <SkillCards deck={deck} onDone={() => leaveScreen(router, DECKS_PATH)} onFrames={() => router.push({ pathname: '/sentence-frames', params: { deck } })} onTakes={() => router.push({ pathname: '/takes-check', params: { deck } })} />;
+  return <OnTable><SkillCards deck={deck} onDone={() => leaveScreen(router, DECKS_PATH)} onFrames={() => router.push({ pathname: '/sentence-frames', params: { deck } })} onTakes={() => router.push({ pathname: '/takes-check', params: { deck } })} /></OnTable>;
 }

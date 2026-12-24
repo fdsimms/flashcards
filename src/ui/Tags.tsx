@@ -1,6 +1,6 @@
 import { router, Stack, useFocusEffect } from 'expo-router';
 import React, { useCallback, useState } from 'react';
-import { Alert, ScrollView } from 'react-native';
+import { Alert } from 'react-native';
 import { showActionSheet } from './actionSheet';
 import type { NoteStore } from '../anki/noteService';
 import { clearUnusedTagsRecorded, deleteTagRecorded, loadTags, renameTagRecorded } from '../anki/upkeepService';
@@ -8,7 +8,7 @@ import { failureText } from '../core/failure';
 import { renameProblem } from '../core/tagMatcher';
 import { haptic } from './haptics';
 import { Group, Help, Loading, NavRow, Screen, Section, SECTION_GAP } from './kit';
-import { readable, space } from './theme';
+import { SheetScroll } from './SheetScroll';
 import type { UndoState } from './useUndo';
 
 /**
@@ -84,7 +84,7 @@ export function Tags({ repo, undo }: { repo: NoteStore; undo: UndoState }) {
       )}
     >
       {!view ? <Loading error={error} onRetry={load} /> : (
-        <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, padding: space.l, gap: SECTION_GAP }}>
+        <SheetScroll gap={SECTION_GAP}>
           <Section footer={<Help>Tap a tag to browse its notes, rename it or delete it. Subtags (a::b) go with their tag.</Help>}>
             {view.counts.length ? (
               <Group>
@@ -92,7 +92,7 @@ export function Tags({ repo, undo }: { repo: NoteStore; undo: UndoState }) {
               </Group>
             ) : <Help>No note has a tag yet.</Help>}
           </Section>
-        </ScrollView>
+        </SheetScroll>
       )}
     </Screen>
   );

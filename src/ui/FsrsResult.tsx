@@ -7,6 +7,7 @@ import type { AnkiLink } from '../db/ankiLink';
 import type { Repo } from '../db/repo';
 import { FitVerdictCard, RescheduleChoice, useRescheduleCount } from './FsrsApplyChoice';
 import { Button, Group, Help, Screen, SECTION_GAP, Text, TextButton, ValueRow } from './kit';
+import { SHEET_PAD } from './TableSheet';
 import { hairline, readable, space, type, useTheme } from './theme';
 import { useFsrsServer } from './useFsrsServer';
 import { dateLabel, WeightsRow } from './WeightsRow';
@@ -66,7 +67,7 @@ export function FsrsResult({ repo, deck, kind, result, found }: { repo: Repo & A
         </>
       ) : <Button label="Done" variant="secondary" onPress={() => router.back()} />}
     >
-      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, padding: space.l, paddingBottom: space.l + footerHeight, gap: SECTION_GAP }}>
+      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, paddingHorizontal: SHEET_PAD, paddingTop: space.l, paddingBottom: space.l + footerHeight, gap: SECTION_GAP }}>
         {opt && applying ? <FitVerdictCard verdict={fitVerdict(opt)} /> : null}
         <Help>{foundAt !== undefined ? `Found by your server's monthly check on ${dateLabel(serverDate(foundAt))}. ` : ''}{fromReviews(reviews, decks)}</Help>
         {opt && applying ? (

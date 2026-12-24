@@ -1,6 +1,7 @@
 import React from 'react';
 import { LANGUAGES } from '../reader/languages';
 import { useApp } from '../ui/AppContext';
+import { OnPaper } from '../ui/look';
 import { NorwegianTonesSheet } from '../ui/NorwegianTonesSheet';
 import { usePhoneSpeech } from '../ui/usePhoneSpeech';
 
@@ -8,5 +9,5 @@ import { usePhoneSpeech } from '../ui/usePhoneSpeech';
 export default function NorwegianTonesRoute() {
   const { repo } = useApp();
   const speech = usePhoneSpeech(repo);
-  return <NorwegianTonesSheet onSay={(word) => void speech.sayWord(word, LANGUAGES.nb.speech)} />;
+  return <OnPaper><NorwegianTonesSheet onSay={(word) => void speech.sayWord(word, LANGUAGES.nb.speech)} /></OnPaper>;
 }

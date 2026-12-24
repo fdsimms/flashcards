@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ScrollView, View, useColorScheme } from 'react-native';
+import { View, useColorScheme } from 'react-native';
 import { failureText } from '../core/failure';
 import { compareTyped } from '../core/typedCompare';
 import type { Api, Language } from '../reader/api';
@@ -9,7 +9,8 @@ import { AspectChip } from './AspectChip';
 import { haptic } from './haptics';
 import { Button, ErrorNote, Help, ProgressBar, Text, TextInput } from './kit';
 import { Reveal } from './motion';
-import { hairline, MIN_TAP, radius, readable, smooth, space, type, useTheme } from './theme';
+import { SheetScroll } from './SheetScroll';
+import { hairline, MIN_TAP, radius, smooth, space, type, usePaper } from './theme';
 import { TapSentence } from './TapSentence';
 import { useGlossAhead } from './useSentenceGloss';
 import { TypedDiff } from './TypedDiff';
@@ -31,7 +32,7 @@ export function UnitCheckSay({ api, language, questions, onDone }: {
   questions: SayQuestion[];
   onDone: (right: number, missed: SayMiss[]) => void;
 }) {
-  const c = useTheme();
+  const c = usePaper();
   const dark = useColorScheme() === 'dark';
   const name = LANGUAGES[language].name;
   const speech = LANGUAGES[language].speech;
@@ -83,7 +84,7 @@ export function UnitCheckSay({ api, language, questions, onDone }: {
   };
 
   return (
-    <ScrollView contentInsetAdjustmentBehavior="automatic" keyboardShouldPersistTaps="handled" contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingBottom: space.l, gap: space.m }}>
+    <SheetScroll gap={space.m} keyboardShouldPersistTaps="handled">
       <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
         <Text style={{ ...type.footnote, color: c.textSecondary, fontVariant: ['tabular-nums'] }}>{`Sentence ${at + 1} of ${questions.length}`}</Text>
         <Text style={{ ...type.footnote, color: c.textSecondary }}>Speaking</Text>
@@ -141,6 +142,6 @@ export function UnitCheckSay({ api, language, questions, onDone }: {
       {marked === null
         ? <Button label="Check" disabled={!typed.trim()} onPress={check} />
         : <Button label={at + 1 >= questions.length ? 'Done' : 'Next'} onPress={next} />}
-    </ScrollView>
+    </SheetScroll>
   );
 }

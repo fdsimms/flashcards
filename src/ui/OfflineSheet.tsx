@@ -3,6 +3,7 @@ import React from 'react';
 import { ScrollView } from 'react-native';
 import { Group, Help, Screen, ValueRow } from './kit';
 import { sheetClose } from './sheetClose';
+import { SHEET_PAD } from './TableSheet';
 import { readable, space, useTheme } from './theme';
 
 /**
@@ -14,7 +15,7 @@ export function OfflineSheet({ problem, lines }: { problem: 'offline' | 'server'
   const router = useRouter();
   return (
     <Screen title={problem === 'server' ? "Can't reach your server" : 'Offline'} largeTitle={false} offlineButton={false} toolbar={sheetClose(() => router.back())}>
-      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, padding: space.l, gap: space.m }}>
+      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, paddingHorizontal: SHEET_PAD, paddingVertical: space.l, gap: space.m }}>
         <Help>
           {problem === 'offline'
             ? "You can keep studying, and Franki sends what's waiting when you're back online."

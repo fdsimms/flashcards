@@ -5,6 +5,7 @@ import { headword } from '../core/forms';
 import type { AudioLesson } from '../reader/api';
 import { entryKeys } from '../reader/newWords';
 import { useApp, type NoteEditorResult } from '../ui/AppContext';
+import { OnPaper } from '../ui/look';
 import { LessonAddToDeck } from '../ui/reader/LessonAddToDeck';
 import { useRecorder } from '../ui/useRecorder';
 import type { MinedNote } from '../reader/mining';
@@ -32,15 +33,17 @@ export default function LessonAddRoute() {
   const edit = useCallback((note: MinedNote) => new Promise<NoteEditorResult | undefined>((resolve) => openNoteEditor(note, resolve)), [openNoteEditor]);
   if (!ready) return null;
   return (
-    <LessonAddToDeck
-      api={reader.api!}
-      lesson={lesson!}
-      language={lesson!.language}
-      deck={deck!}
-      recorder={recorder!}
-      loadEntries={loadEntries}
-      edit={edit}
-      onDone={() => leaveScreen(router, LESSONS_PATH)}
-    />
+    <OnPaper>
+      <LessonAddToDeck
+        api={reader.api!}
+        lesson={lesson!}
+        language={lesson!.language}
+        deck={deck!}
+        recorder={recorder!}
+        loadEntries={loadEntries}
+        edit={edit}
+        onDone={() => leaveScreen(router, LESSONS_PATH)}
+      />
+    </OnPaper>
   );
 }

@@ -9,6 +9,7 @@ import { saidAs } from '../reader/wordAudio';
 import { Button, Card, ErrorNote, Field, Help, Screen, Select, Text } from './kit';
 import { WorkingLine } from './WorkingMark';
 import { glossText } from './lookUpCache';
+import { SHEET_PAD } from './TableSheet';
 import { radius, readable, space, type, useTheme } from './theme';
 import type { CardGlossing } from './useCardGlosses';
 import { IpaPill } from './IpaPill';
@@ -78,7 +79,7 @@ export function LookUp({ glossing, initial, toolbar, readerLanguage }: {
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingTop: space.m, paddingBottom: space.l + bottomPadding, gap: space.m }}
+        contentContainerStyle={{ ...readable, paddingHorizontal: SHEET_PAD, paddingTop: space.m, paddingBottom: space.l + bottomPadding, gap: space.m }}
         {...scrollProps}
       >
         {!glossing || !language ? (

@@ -1395,6 +1395,8 @@ function DrawnSegments<T extends string | number>({ options, value, onChange, st
  */
 export function ProgressBar({ value, label = 'Progress through this session', style }: { value: number; label?: string; style?: StyleProp<ViewStyle> }) {
   const c = useTheme();
+  // On paper the table's own gold track would read as a bar already full.
+  const track = useLook() === 'paper' ? c.fill : c.cards?.back ?? c.fill;
   const reduce = useReduceMotion();
   // On the UI thread: a JS-driven width was reapplied at its old value by a React commit landing mid-animation
   // (an answer sets several states in a row), so the bar jumped back for a frame and then went on.
@@ -1409,7 +1411,7 @@ export function ProgressBar({ value, label = 'Progress through this session', st
       accessibilityRole="progressbar"
       accessibilityLabel={label}
       accessibilityValue={{ min: 0, max: 100, now: Math.round(value * 100) }}
-      style={[{ height: c.cards ? 6 : 4, borderRadius: radius.pill, backgroundColor: c.cards?.back ?? c.fill, overflow: 'hidden' }, style]}
+      style={[{ height: c.cards ? 6 : 4, borderRadius: radius.pill, backgroundColor: track, overflow: 'hidden' }, style]}
     >
       <Reanimated.View style={[{ height: '100%', borderRadius: radius.pill, backgroundColor: c.accent }, fill]} />
     </View>

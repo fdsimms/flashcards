@@ -1,7 +1,7 @@
 import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
 import { useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { View } from 'react-native';
 import { failureText } from '../core/failure';
 import type { Api, Language, ReaderText, TextStage } from '../reader/api';
 import { checkScore, isRight, type CheckPicks, type CheckQuestion } from '../reader/check';
@@ -15,13 +15,14 @@ import {
 } from '../tools/unitCheck';
 import { updateUnitChecks, useUnitChecks } from '../tools/unitCheckStorage';
 import { useApp } from './AppContext';
-import { Button, Card, ErrorNote, Help, Loading, Screen, Tag, Text } from './kit';
+import { Button, Card, ErrorNote, Help, Loading, Screen, SectionTitle, Tag, Text } from './kit';
 import { PlayCircle } from './PlayCircle';
 import { readStyle } from './reader/Reader';
 import { ReaderCheck } from './reader/ReaderCheck';
 import { useReadingFont } from './reader/useReadingFont';
 import { loadParticle } from './speakerPref';
-import { hairline, readable, space, type, useTheme } from './theme';
+import { sheetFooter, SheetScroll } from './SheetScroll';
+import { hairline, space, type, usePaper, useTheme } from './theme';
 import { UnitCheckSay, type SayMiss } from './UnitCheckSay';
 import { useCollection } from './useCrams';
 import { useCourses } from './useCourses';
@@ -43,7 +44,7 @@ const POLL_MS = 3000;
  * rates, schedules or writes a card.
  */
 export function UnitCheck({ language, unitId, only }: { language: Language; unitId: string; only?: CheckPart }) {
-  const c = useTheme();
+  const c = usePaper();
   const router = useRouter();
   const { repo, reader } = useApp();
   const api = reader.api;
@@ -86,7 +87,7 @@ export function UnitCheck({ language, unitId, only }: { language: Language; unit
 
   const title = index >= 0 ? `Unit ${index + 1} check` : 'Unit check';
   if (!course || !unit) {
-    return <Screen title={title}><ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, padding: space.l }}>{courses ? <Help>This unit is no longer in your course.</Help> : <Loading />}</ScrollView></Screen>;
+    return <Screen title={title}><SheetScroll>{courses ? <Help>This unit is no longer in your course.</Help> : <Loading />}</SheetScroll></Screen>;
   }
 
   // ==== Opening ====
@@ -94,21 +95,21 @@ export function UnitCheck({ language, unitId, only }: { language: Language; unit
     const which = only ? [only] : partsToTake(record);
     const needsReader = which.some((p) => p !== 'say') && !api;
     return (
-      <Screen title={title} footer={<Button label="Start" disabled={!loaded || (needsReader && !which.includes('say'))} onPress={() => void start(which)} />}>
-        <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, padding: space.l, gap: space.m }}>
-          <Text style={{ ...type.headline, color: c.text }}>{unit.unit.title}</Text>
-          <Card style={{ gap: space.s }}>
+      <Screen title={title} {...sheetFooter(c, <Button label="Start" disabled={!loaded || (needsReader && !which.includes('say'))} onPress={() => void start(which)} />)}>
+        <SheetScroll gap={space.m}>
+          <Text accessibilityRole="header" style={{ ...type.sheetTitle, color: c.text }}>{unit.unit.title}</Text>
+          <View style={{ gap: space.m }}>
             {which.map((p) => (
               <View key={p} style={{ gap: 2 }}>
                 <Text style={{ ...type.body, color: c.text }}>{PART_NAMES[p]}</Text>
                 <Text style={{ ...type.footnote, color: c.textSecondary }}>{PART_ABOUT[p]}</Text>
               </View>
             ))}
-          </Card>
+          </View>
           <Help>{`Each part is ${PART_QUESTIONS} questions, and ${PASS_AT} right passes it.`}</Help>
           {which.length > 1 ? <Help>About 5 minutes.</Help> : null}
           {needsReader ? <Help>Listening and Reading use Read & Listen. Turn it on in Settings, Read & Listen, to take them.</Help> : null}
-        </ScrollView>
+        </SheetScroll>
       </Screen>
     );
   }
@@ -142,10 +143,10 @@ export function UnitCheck({ language, unitId, only }: { language: Language; unit
             onDone={(right, missed) => finish('say', right, say.length, missed.map((m: SayMiss, i) => ({ part: 'say' as const, key: `say:${i}`, kind: 'said' as const, ...m })))}
           />
         ) : (
-          <View style={{ padding: space.l, gap: space.m }}>
+          <SheetScroll>
             <Help>{"There aren't enough words in your deck to make this part's sentences yet."}</Help>
             <Button label="Skip this part" onPress={() => finish('say', 0, 0, [])} />
-          </View>
+          </SheetScroll>
         )
       ) : api ? (
         <TextPart key={`${part}-${sitting}`} api={api} language={language} unit={unit} part={part} onDone={(right, of, missed) => finish(part, right, of, missed)} />
@@ -197,7 +198,7 @@ function TextPart({ api, language, unit, part, onDone }: {
   part: 'listen' | 'read';
   onDone: (right: number, of: number, missed: Miss[]) => void;
 }) {
-  const c = useTheme();
+  const c = usePaper();
   const { text, stage, problem, retry } = useCheckText(api, language, unit, part);
   const font = useReadingFont(language);
   const [asking, setAsking] = useState(false);
@@ -205,13 +206,13 @@ function TextPart({ api, language, unit, part, onDone }: {
   const started = useRef(Date.now());
   const questions = useMemo(() => (text ? textPartQuestions(text) : []), [text]);
 
-  if (problem) return <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, padding: space.l }}><ErrorNote message={problem} onRetry={retry} /></ScrollView>;
+  if (problem) return <SheetScroll><ErrorNote message={problem} onRetry={retry} /></SheetScroll>;
   if (!text) {
     return (
-      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, padding: space.l, gap: space.m }}>
+      <SheetScroll gap={space.m}>
         <Loading />
         <Help>{`${part === 'listen' ? 'The conversation' : 'The text'} is being written for this unit's words. ${stage ? `${STAGE[stage]}.` : ''}`.trim()}</Help>
-      </ScrollView>
+      </SheetScroll>
     );
   }
   const textStyle = readStyle(text, font, prefs().textSize);
@@ -237,12 +238,12 @@ function TextPart({ api, language, unit, part, onDone }: {
     );
   }
   return (
-    <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, padding: space.l, gap: space.l }}>
+    <SheetScroll gap={space.l}>
       {part === 'listen' ? (
         <ListenToText api={api} text={text} />
       ) : (
         <View style={{ gap: space.m }}>
-          <Text style={{ ...type.overline, color: c.textSecondary }}>Read it</Text>
+          <SectionTitle>Read it</SectionTitle>
           {text.lines.map((line, i) => (
             <Text key={i} selectable style={{ fontSize: textStyle.fontSize, lineHeight: textStyle.lineHeight, fontFamily: textStyle.font.fontFamily, color: c.text }}>
               {line.words.map((w) => w.text).join('')}
@@ -252,7 +253,7 @@ function TextPart({ api, language, unit, part, onDone }: {
       )}
       <Button label="Answer the questions" disabled={!questions.length} onPress={() => setAsking(true)} />
       {!questions.length ? <Help>{"This text has nothing to ask about. Try again for another."}</Help> : null}
-    </ScrollView>
+    </SheetScroll>
   );
 }
 
@@ -307,23 +308,23 @@ function CheckResults({ title, unit, language, outcomes, misses, onDone, onAgain
   onDone: () => void;
   onAgain: (part: CheckPart) => void;
 }) {
-  const c = useTheme();
+  const c = usePaper();
   const speech = LANGUAGES[language].speech;
   const taken = outcomes.filter((o) => o.of > 0);
   const notYet = taken.filter((o) => o.right < PASS_AT).map((o) => o.part);
   return (
     <Screen
       title={title}
-      footer={(
+      {...sheetFooter(c, (
         <View style={{ gap: space.s }}>
           <Button label="Done" onPress={onDone} />
           {notYet.length ? <Button variant="secondary" label={`Try ${PART_NAMES[notYet[0]].toLowerCase()} again now`} onPress={() => onAgain(notYet[0])} /> : null}
         </View>
-      )}
+      ))}
     >
-      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, padding: space.l, gap: space.m }}>
-        <Text style={{ ...type.headline, color: c.text }}>{unit.unit.title}</Text>
-        <Card style={{ gap: 0, paddingVertical: space.xs }}>
+      <SheetScroll gap={space.m}>
+        <Text accessibilityRole="header" style={{ ...type.sheetTitle, color: c.text }}>{unit.unit.title}</Text>
+        <View>
           {taken.map((o, i) => {
             const passed = o.right >= PASS_AT;
             return (
@@ -336,10 +337,10 @@ function CheckResults({ title, unit, language, outcomes, misses, onDone, onAgain
               </View>
             );
           })}
-        </Card>
+        </View>
         {misses.length ? (
           <View style={{ gap: space.s }}>
-            <Text style={{ ...type.overline, color: c.textSecondary }}>What you missed</Text>
+            <SectionTitle>What you missed</SectionTitle>
             {misses.map((m) => (
               <Card key={m.key} style={{ gap: space.xs }}>
                 {m.kind === 'said' ? (
@@ -368,7 +369,7 @@ function CheckResults({ title, unit, language, outcomes, misses, onDone, onAgain
             <Text style={{ ...type.footnote, color: c.textSecondary }}>{partHelp(p, unit)}</Text>
           </View>
         ))}
-      </ScrollView>
+      </SheetScroll>
     </Screen>
   );
 }

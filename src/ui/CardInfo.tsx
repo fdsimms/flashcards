@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { View } from 'react-native';
 import { cardHistory } from '../anki/cardHistory';
 import { cardInfo, type CardInfo as Info, type HistoryEntry } from '../core/cardInfo';
 import { flagName } from '../core/cardState';
@@ -12,7 +12,8 @@ import { reviewWrites } from '../core/writeQueue';
 import type { AnkiLink } from '../db/ankiLink';
 import type { Repo } from '../db/repo';
 import { Divider, Group, Loading, Screen, SectionTitle, Text } from './kit';
-import { space, type, useTheme, readable } from './theme';
+import { SheetScroll } from './SheetScroll';
+import { space, type, usePaper, useTheme } from './theme';
 
 const RATINGS = ['', 'Again', 'Hard', 'Good', 'Easy'];
 const date = (d: Date) => d.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
@@ -87,7 +88,7 @@ function HistoryRow({ entry, first }: { entry: HistoryEntry; first?: boolean }) 
  * from src/core/cardInfo.ts; this screen gathers and shows them.
  */
 export function CardInfo({ repo, cardId }: { repo: Repo & AnkiLink; cardId: string }) {
-  const c = useTheme();
+  const c = usePaper();
   const [data, setData] = useState<{ info: Info; history: HistoryEntry[]; dayStartsAtHour: number; flagLabels?: Record<string, string> } | null>();
   const [error, setError] = useState<string>();
   const [loads, setLoads] = useState(0);
@@ -117,7 +118,7 @@ export function CardInfo({ repo, cardId }: { repo: Repo & AnkiLink; cardId: stri
 
   return (
     <Screen title="Card info" largeTitle={false}>
-      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, padding: space.l, gap: space.m }}>
+      <SheetScroll gap={space.m}>
         {data === undefined ? <Loading error={error} onRetry={() => setLoads((n) => n + 1)} /> : null}
         {data === null ? <Text style={{ ...type.body, color: c.textSecondary }}>This card isn't in Franki anymore.</Text> : null}
         {data ? (
@@ -135,7 +136,7 @@ export function CardInfo({ repo, cardId }: { repo: Repo & AnkiLink; cardId: stri
             )}
           </>
         ) : null}
-      </ScrollView>
+      </SheetScroll>
     </Screen>
   );
 }

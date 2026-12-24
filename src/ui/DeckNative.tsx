@@ -1,6 +1,6 @@
 import { createAudioPlayer, type AudioPlayer } from 'expo-audio';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { View } from 'react-native';
 import { nativeWanted } from '../anki/nativeRecordings';
 import { replaceWithNative, type RecordDeps } from '../anki/recordService';
 import { isInDeck } from '../core/deckTree';
@@ -12,7 +12,8 @@ import { useApp } from './AppContext';
 import { Button, ErrorNote, Group, Help, Loading, Screen, SwitchRow, Text } from './kit';
 import { WorkingLine } from './WorkingMark';
 import { haptic } from './haptics';
-import { readable, space, type, useTheme } from './theme';
+import { sheetFooter, SheetScroll } from './SheetScroll';
+import { space, type, usePaper } from './theme';
 import { startIdleSession } from './listeningAudio';
 import { useOutputWake } from './useOutputWake';
 import { PlayDot } from './PlayCircle';
@@ -30,7 +31,7 @@ type Row = NativeCandidate & { found: NativeRecordingFound };
  * then Use these to put them in place of the Azure recordings, one at a time. Nothing changes until then.
  */
 export function DeckNative({ deck, api, recorder }: { deck: string; api: Api; recorder: RecordDeps }) {
-  const c = useTheme();
+  const c = usePaper();
   const { repo } = useApp();
   const wake = useOutputWake();
   const [state, setState] = useState<{ rows: Row[]; looked: number; total: number; noField: number; off: string[] } | null>(null);
@@ -118,15 +119,15 @@ export function DeckNative({ deck, api, recorder }: { deck: string; api: Api; re
 
   const chosen = state ? state.rows.filter((r) => !skip.has(r.noteId)).length : 0;
   return (
-    <Screen title="Native recordings" largeTitle={false} footer={state && state.rows.length && done === null ? (
+    <Screen title="Native recordings" largeTitle={false} {...sheetFooter(c, state && state.rows.length && done === null ? (
       <Button
         label={saving !== null ? `Keeping ${saving} of ${chosen}` : `Use these ${chosen}`}
         busy={saving !== null}
         disabled={!chosen || state.looked < state.total}
         onPress={() => void use()}
       />
-    ) : undefined}>
-      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingTop: space.m, paddingBottom: space.xl, gap: space.m }}>
+    ) : null)}>
+      <SheetScroll gap={space.m}>
         {error ? <ErrorNote message={error} onRetry={() => void look()} /> : null}
         {!state ? <Loading /> : done !== null ? (
           <Help>{done === 1 ? 'Kept 1 native recording.' : `Kept ${done} native recordings.`} They go to Anki with the next sync.</Help>
@@ -157,7 +158,7 @@ export function DeckNative({ deck, api, recorder }: { deck: string; api: Api; re
             ) : state.looked >= state.total ? <Text style={{ ...type.body, color: c.textSecondary }}>Nothing to change.</Text> : null}
           </>
         )}
-      </ScrollView>
+      </SheetScroll>
     </Screen>
   );
 }

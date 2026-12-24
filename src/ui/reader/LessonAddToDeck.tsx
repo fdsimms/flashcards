@@ -11,6 +11,7 @@ import { hasMedia, removeMedia, writeMedia } from '../../media/mediaFiles';
 import type { NoteEditorResult } from '../AppContext';
 import { haptic } from '../haptics';
 import { Button, CheckboxRow, ErrorNote, Group, Help, Loading, Screen, Tag } from '../kit';
+import { SHEET_PAD } from '../TableSheet';
 import { space, useTheme, readable } from '../theme';
 
 /**
@@ -93,7 +94,7 @@ export function LessonAddToDeck({ api, lesson, language, deck, recorder, loadEnt
   const count = chosen.size;
   return (
     <Screen title="Add to deck">
-      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, padding: space.l, gap: space.m }}>
+      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, paddingHorizontal: SHEET_PAD, paddingVertical: space.l, gap: space.m }}>
         <Help>
           {`Choose the phrases to study as cards in ${LANGUAGES[language].name}. Each opens in the note editor`}
           {clips ? ' with its recording from the lesson.' : ". This is an older lesson, so they come without its recording."}

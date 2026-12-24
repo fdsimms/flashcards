@@ -9,9 +9,10 @@ import { unitShare, type CourseProgress } from '../tools/courses';
 import { checkRow, levelsPassed, type UnitCheckRecord } from '../tools/unitCheck';
 import { useUnitChecks } from '../tools/unitCheckStorage';
 import { useApp } from './AppContext';
+import { CardStack } from './CardPile';
 import { CoursePractice } from './CoursePractice';
 import { Card, Icon, Meter, Tappable, Text } from './kit';
-import { hairline, radius, space, type, useTheme } from './theme';
+import { hairline, space, type, useTheme } from './theme';
 import { useReduceMotion } from './motion';
 import { useCoursesOpen } from './coursesOpenStorage';
 import { markDeckTap } from './useAnswerTiming';
@@ -85,19 +86,50 @@ function CourseSummary({ course }: { course: CourseProgress }) {
   );
 }
 
-/** The whole unit, on the course's own screen (CourseScreen.tsx): a row each for its words, its grammar, its sentence frames, its audio lesson, its scene, the Practice tools that fit it (CoursePractice.tsx) and its check (src/tools/unitCheck.ts), with the levels whose checks have all passed. The progress is read from the cards; nothing here grades or writes one. */
-export function CourseCard({ course, index, records, unitLessons: { lessons, making, make } }: { course: CourseProgress; /** The unit it shows; undefined once every unit is started. */ index: number | undefined; records: readonly UnitCheckRecord[]; unitLessons: ReturnType<typeof useUnitLessons> }) {
+/** The card at the top of the course's own screen (CourseScreen.tsx): the unit `index` names, what it teaches you to do and how much of it is started, with the levels whose checks have all passed. With no unit (every one is started) it says so. */
+export function CourseCard({ course, index, records }: { course: CourseProgress; index: number | undefined; records: readonly UnitCheckRecord[] }) {
+  const unit = index === undefined ? undefined : course.units[index];
+  const levels = index === course.current ? levelsPassed(course, records) : [];
+  return <CardStack><CourseCardFace course={course} index={index} unit={unit} levels={levels} /></CardStack>;
+}
+
+function CourseCardFace({ course, index, unit, levels }: { course: CourseProgress; index: number | undefined; unit: CourseProgress['units'][number] | undefined; levels: readonly string[] }) {
+  const c = useTheme();
+  return (
+    <View style={{ gap: space.s }}>
+      <Text style={{ ...type.footnote, fontWeight: '600', color: c.textSecondary }}>{`${LANGUAGES[course.language].name} course`}</Text>
+      <Text accessibilityRole="header" style={{ ...type.heroLong, color: c.text }}>{unit && index !== undefined ? unitTitle(course, index) : courseTitle(course)}</Text>
+      {unit && index !== undefined ? (
+        <>
+          <View style={{ gap: 2 }}>
+            <Text style={{ ...type.footnote, color: c.textSecondary }}>By the end you can</Text>
+            <Text style={{ ...type.body, color: c.text }}>{unit.unit.goal}</Text>
+          </View>
+          <Meter value={unitShare(unit)} color={c.accent} label={`${Math.round(unitShare(unit) * 100)}% of this unit started`} style={{ marginTop: space.xs }} />
+          <Text style={{ ...type.footnote, color: c.textSecondary }}>{unitPlace(course, index)}</Text>
+        </>
+      ) : null}
+      {levels.length ? (
+        <View style={{ gap: 2 }}>
+          <Text style={{ ...type.subhead, fontWeight: '600', color: c.goodInk }}>{`${levels[levels.length - 1]} done`}</Text>
+          <Text style={{ ...type.footnote, color: c.textSecondary }}>{"By Franki's unit checks, not an official test"}</Text>
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+/** The unit's parts, on the sheet under its card: a row each for its words, its grammar, its sentence frames, its audio lesson, its scene, the Practice tools that fit it (CoursePractice.tsx) and its check (src/tools/unitCheck.ts). The progress is read from the cards; nothing here grades or writes one. */
+export function CourseUnitRows({ course, index, records, unitLessons: { lessons, making, make } }: { course: CourseProgress; /** The unit it shows; undefined once every unit is started. */ index: number | undefined; records: readonly UnitCheckRecord[]; unitLessons: ReturnType<typeof useUnitLessons> }) {
   const c = useTheme();
   const router = useRouter();
   const { reader } = useApp();
   const study = useOpenOnce(() => { markDeckTap(); router.push({ pathname: '/review', params: { deck: course.deck } }); });
-  const name = LANGUAGES[course.language].name;
   const unit = index === undefined ? undefined : course.units[index];
   // Suggested words offers the course's words from the first unit not done, so a done unit's or a later one's can't be added there.
   const ahead = index !== undefined && course.current !== undefined && index > course.current;
   const toAdd = unit && !unit.done && !ahead ? wordsToAdd(unit) : 0;
   const check = index === undefined ? undefined : checkRow(course, index, records);
-  const levels = index === course.current ? levelsPassed(course, records) : [];
   const lesson = unit && lessons ? unitLesson(unit, lessons) : undefined;
   const rows: CourseRow[] = unit ? courseRows(unit).flatMap((r) => (r.kind === 'scene' ? [lessonRow(unit, lessons, making), r] : [r])) : [];
   if (check) rows.push(checkCourseRow(check));
@@ -137,37 +169,16 @@ export function CourseCard({ course, index, records, unitLessons: { lessons, mak
     return row.done ? { icon: 'none' } : { icon: 'play', onPress: study };
   };
 
+  if (!unit) return null;
   return (
-    <Card style={{ gap: 0, paddingVertical: space.s }}>
-      <View style={{ gap: space.xs, paddingVertical: space.s }}>
-        <Text style={{ ...type.overline, color: c.textSecondary }}>{`${name} course`}</Text>
-        {unit && index !== undefined ? (
-          <>
-            <Text style={{ ...type.headline, color: c.text }}>{unitTitle(course, index)}</Text>
-            <View style={{ gap: space.xs, padding: space.m, marginVertical: space.xs, borderRadius: radius.m, backgroundColor: c.fill }}>
-              <Text style={{ ...type.overline, color: c.textSecondary }}>By the end you can</Text>
-              <Text style={{ ...type.subhead, fontWeight: '600', color: c.text }}>{unit.unit.goal}</Text>
-            </View>
-            <Meter value={unitShare(unit)} color={c.accent} label={`${Math.round(unitShare(unit) * 100)}% of this unit started`} style={{ marginTop: space.xs }} />
-            <Text style={{ ...type.footnote, color: c.textSecondary }}>{unitPlace(course, index)}</Text>
-          </>
-        ) : (
-          <Text style={{ ...type.headline, color: c.text }}>{courseTitle(course)}</Text>
-        )}
-        {levels.length ? (
-          <>
-            <Text style={{ ...type.subhead, fontWeight: '600', color: c.goodInk }}>{`${levels[levels.length - 1]} done`}</Text>
-            <Text style={{ ...type.footnote, color: c.textSecondary }}>{"By Franki's unit checks, not an official test"}</Text>
-          </>
-        ) : null}
-      </View>
+    <View>
       {rows.filter((r) => r.kind !== 'check').map(rowView)}
-      {unit ? <CoursePractice language={course.language} unit={unit.unit} reader={!!reader.api} /> : null}
+      <CoursePractice language={course.language} unit={unit.unit} reader={!!reader.api} />
       {rows.filter((r) => r.kind === 'check').map(rowView)}
-    </Card>
+    </View>
   );
 
-  function rowView(row: CourseRow) {
+  function rowView(row: CourseRow, i: number) {
     const { icon, onPress, play } = act(row);
     const adding = row.kind === 'words' ? toAdd : 0;
     // A title with Thai gets a taller first line (kit's Text), so the circle is centered on that line, not on the plain one.
@@ -193,7 +204,7 @@ export function CourseCard({ course, index, records, unitLessons: { lessons, mak
       <Tappable key={row.id} onPress={onPress} accessibilityRole="button" accessibilityLabel={icon === 'play' ? `${label}. Start reviewing` : label} style={{ flex: 1 }}>{body}</Tappable>
     ) : <View accessible accessibilityLabel={label} accessibilityState={{ disabled: row.locked }} style={{ flex: 1 }}>{body}</View>;
     return (
-      <View key={row.id} style={{ flexDirection: 'row', alignItems: 'center', gap: space.s, borderTopWidth: 1, borderTopColor: c.border, opacity: row.locked ? 0.45 : 1 }}>
+      <View key={row.id} style={{ flexDirection: 'row', alignItems: 'center', gap: space.s, borderTopWidth: i || row.kind === 'check' ? hairline : 0, borderTopColor: c.border, opacity: row.locked ? 0.45 : 1 }}>
         {main}
         {play ? (
           <Tappable onPress={play} hitSlop={space.s} accessibilityRole="button" accessibilityLabel={`Practice ${row.title} in Review`}>

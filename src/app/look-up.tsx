@@ -2,6 +2,7 @@ import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import React from 'react';
 import { useApp } from '../ui/AppContext';
 import { leaveScreen } from '../ui/leaveScreen';
+import { OnPaper } from '../ui/look';
 import { LookUp } from '../ui/LookUp';
 import { shareInbox } from '../ui/shareInbox';
 import { DECKS_PATH } from '../ui/tabPaths';
@@ -20,15 +21,17 @@ export default function LookUpRoute() {
     leaveScreen(router, DECKS_PATH);
   };
   return (
-    <LookUp
-      glossing={glossing}
-      initial={shared?.text ?? text}
-      readerLanguage={reader.settings?.language}
-      toolbar={(
-        <Stack.Toolbar placement="left">
-          <Stack.Toolbar.Button accessibilityLabel="Done" onPress={done}>Done</Stack.Toolbar.Button>
-        </Stack.Toolbar>
-      )}
-    />
+    <OnPaper>
+      <LookUp
+        glossing={glossing}
+        initial={shared?.text ?? text}
+        readerLanguage={reader.settings?.language}
+        toolbar={(
+          <Stack.Toolbar placement="left">
+            <Stack.Toolbar.Button accessibilityLabel="Done" onPress={done}>Done</Stack.Toolbar.Button>
+          </Stack.Toolbar>
+        )}
+      />
+    </OnPaper>
   );
 }

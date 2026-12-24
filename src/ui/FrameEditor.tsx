@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, ScrollView } from 'react-native';
+import { Alert, View } from 'react-native';
 import { failureText } from '../core/failure';
 import { GRAMMAR_POINTS } from '../core/grammar';
 import { CATEGORY_LABELS, FRAME_CATEGORIES, FRAME_THEMES, FRAMES, patternForms, type FrameCategory, type FrameThemeId, type SentenceKind } from '../tools/frames';
@@ -11,7 +11,8 @@ import { LANGUAGES } from '../reader/languages';
 import { useApp } from './AppContext';
 import { haptic } from './haptics';
 import { Button, Card, CheckRow, ErrorNote, Field, Group, Help, Screen, Section, SECTION_GAP, Segments, Select, SwitchRow, Text } from './kit';
-import { readable, space, type, useTheme } from './theme';
+import { sheetFooter, SheetScroll } from './SheetScroll';
+import { space, type, usePaper } from './theme';
 
 const capitalized = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
@@ -38,7 +39,7 @@ const INFLECT_LABELS: { form: EnglishForm | undefined; label: string }[] = [
 
 export function FrameEditor({ deck, id, onDone }: { deck: string; id?: string; onDone: () => void }) {
   const { repo, refresh, reader } = useApp();
-  const c = useTheme();
+  const c = usePaper();
   const found = useMemo(() => languageOfDeck(deck), [deck]);
   const [all, setAll] = useState<UserFrames | undefined>();
   const [english, setEnglish] = useState('');
@@ -163,20 +164,20 @@ export function FrameEditor({ deck, id, onDone }: { deck: string; id?: string; o
 
   const languageName = found ? LANGUAGES[found.language].name : '';
   return (
-    <Screen title={id ? 'Edit frame' : 'New frame'} largeTitle={false} footer={found ? <Button label="Save" busy={saving} disabled={!all} onPress={() => void save()} /> : undefined}>
-      <ScrollView contentInsetAdjustmentBehavior="automatic" keyboardShouldPersistTaps="handled" contentContainerStyle={{ ...readable, padding: space.l, gap: SECTION_GAP }}>
+    <Screen title={id ? 'Edit frame' : 'New frame'} largeTitle={false} {...sheetFooter(c, found ? <Button label="Save" busy={saving} disabled={!all} onPress={() => void save()} /> : null)}>
+      <SheetScroll gap={SECTION_GAP} keyboardShouldPersistTaps="handled">
         {!found ? (
-          <Card><Help>{"This deck's name doesn't say which language it's in. Frames need a deck named after its language, e.g. Thai or Polski."}</Help></Card>
+          <Help>{"This deck's name doesn't say which language it's in. Frames need a deck named after its language, e.g. Thai or Polski."}</Help>
         ) : (
           <>
             <Section footer={<Help>Put ___ where the word goes. Each time the card comes up, a word from your deck takes its place.</Help>}>
-              <Card style={{ gap: space.m }}>
+              <View style={{ gap: space.m }}>
                 <Field label="English" value={english} onChangeText={setEnglish} placeholder="I want to see ___." autoCapitalize="sentences" autoCorrect keyboardLanguage="en-US" error={tried && !!problems.find((p) => p.startsWith('The English'))} />
                 <Field label={`${languageName} pattern`} value={pattern} onChangeText={setPattern} placeholder={`${languageName} with ___`} autoCapitalize="none" autoCorrect={false} keyboardLanguage={LANGUAGES[found.language].speech} error={tried && !!problems.find((p) => p.includes('pattern needs'))} />
                 {needsRoman ? (
                   <Field label={found.language === 'ja' ? 'Reading in kana' : 'Romanization'} value={roman} onChangeText={setRoman} placeholder="Same, with ___ in the same place" autoCapitalize="none" autoCorrect={false} error={tried && !!problems.find((p) => /romanization|reading/.test(p))} />
                 ) : null}
-              </Card>
+              </View>
             </Section>
             <Section footer={<Help>{reader.api ? 'Claude says whether a native speaker would put it this way, in everyday polite speech.' : 'Check with Claude uses Read & Listen. Turn it on in Settings, Read & Listen.'}</Help>}>
               <Button label="Check with Claude" variant="secondary" busy={checking} busyLabel="Checking" disabled={!reader.api || !checkRequest} onPress={() => void checkPattern()} />
@@ -231,7 +232,7 @@ export function FrameEditor({ deck, id, onDone }: { deck: string; id?: string; o
             {id ? <Button label="Remove frame…" variant="destructive" onPress={remove} /> : null}
           </>
         )}
-      </ScrollView>
+      </SheetScroll>
     </Screen>
   );
 }

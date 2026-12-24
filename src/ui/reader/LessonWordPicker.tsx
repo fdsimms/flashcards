@@ -8,7 +8,8 @@ import { hasLessonWord, pickerWords, PICKER_ROWS, WORD_FILTERS, type WordFilter 
 import type { Language } from '../../reader/api';
 import { LANGUAGES } from '../../reader/languages';
 import { haptic } from '../haptics';
-import { CheckboxRow, ErrorNote, Field, Loading, Screen, Segments, Text } from '../kit';
+import { CheckboxRow, ErrorNote, Field, Group, Loading, Screen, Segments, Text } from '../kit';
+import { SHEET_PAD } from '../TableSheet';
 import { readable, space, type, useTheme } from '../theme';
 import { useCollection, useCramClock } from '../useCrams';
 import { useLessonWords } from './useLessonWords';
@@ -56,7 +57,7 @@ export function LessonWordPicker({ repo, language }: { repo: NoteStore; language
       <FlatList
         contentInsetAdjustmentBehavior="automatic"
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingBottom: space.xl }}
+        contentContainerStyle={{ ...readable, paddingHorizontal: SHEET_PAD, paddingBottom: space.xl }}
         ListHeaderComponent={(
           <View style={{ gap: space.s, paddingVertical: space.m }}>
             <Field label={`${LANGUAGES[language].name} words`} value={query} onChangeText={setQuery} placeholder="Search by word or meaning" autoCapitalize="none" autoCorrect={false} clearButtonMode="while-editing" />
@@ -70,7 +71,9 @@ export function LessonWordPicker({ repo, language }: { repo: NoteStore; language
         renderItem={({ item, index }) => {
           const on = hasLessonWord(words, item.text);
           return (
-            <CheckboxRow first={index === 0} checked={on} onPress={() => toggle(item)} label={item.text} detail={item.english} />
+            <Group>
+              <CheckboxRow first={index === 0} checked={on} onPress={() => toggle(item)} label={item.text} detail={item.english} />
+            </Group>
           );
         }}
         ListEmptyComponent={<Text style={{ ...type.footnote, color: c.textSecondary }}>{empty}</Text>}
