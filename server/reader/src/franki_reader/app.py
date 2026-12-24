@@ -555,6 +555,7 @@ from franki_reader import (
     xray_spellings,
 )
 from franki_reader.auto_prepare import AutoPreparer
+from franki_reader.before_body import CheckBeforeBody
 from franki_reader.collection import AnkiDeck, SyncSettings
 from franki_reader.cram_themes import WriteThemes
 from franki_reader.engine import Engine
@@ -750,6 +751,20 @@ def create_app(
         if not any(matches):
             count_wrong(source)
             raise HTTPException(401, "Wrong passphrase or status key.")
+
+    async def check_route(request: Request) -> None:
+        """The matched route's own check, for CheckBeforeBody: the passphrase if it isn't known."""
+        authorization = request.headers.get("authorization")
+        route = request.scope.get("route")
+        if route is None:
+            await require_passphrase(request, authorization)
+            return
+        named = [d.dependency for d in route.dependencies]
+        for check in (require_passphrase, require_status_key):
+            if check in named:
+                await check(request, authorization)
+
+    app.add_middleware(CheckBeforeBody, check=check_route)
 
     transcripts = Transcripts(engine, transcribe) if transcribe else None
     auto = AutoPreparer(engine, podcasts, transcripts)

@@ -5,6 +5,7 @@ from __future__ import annotations
 import base64
 import hashlib
 import json
+import re
 import secrets
 import socket
 import sqlite3
@@ -24,6 +25,7 @@ from franki_mcp import auth
 from franki_mcp.__main__ import PROXY_NETWORKS, build_app
 from mcp import Client
 from mcp.client.streamable_http import streamable_http_client
+from mcp.server.transport_security import DEFAULT_MAX_REQUEST_BODY_SIZE
 from mcp.shared.auth import OAuthClientInformationFull
 
 pytestmark = pytest.mark.anyio
@@ -240,6 +242,45 @@ async def test_only_the_proxy_says_where_a_request_came_from(peer, forwarded, se
     scope = {"type": "http", "client": (peer, 1234), "headers": [(b"x-forwarded-for", forwarded.encode())]}
     await ProxyHeadersMiddleware(app, PROXY_NETWORKS)(scope, None, None)
     assert got["client"] == seen
+
+
+CADDYFILE = (Path(__file__).parents[2] / "Caddyfile").read_text()
+
+
+def body_limit(matcher: str) -> int:
+    """The largest body the Caddyfile lets through to the routes this matcher names, in bytes."""
+    size, unit = re.search(rf"request_body @{matcher} \{{\s*max_size (\d+)(KB|MB)\s*\}}", CADDYFILE).groups()
+    return int(size) * {"KB": 1000, "MB": 1000**2}[unit]
+
+
+def test_what_is_read_before_sign_in_is_small(served):
+    """The routes that answer before sign-in read a body from anyone, so Caddy keeps it small, and everything Claude
+    and the app send them fits many times over. /mcp takes the largest call the MCP does."""
+    assert "@mcp path /mcp /mcp/\n" in CADDYFILE and "@signin not path /mcp /mcp/\n" in CADDYFILE
+    assert body_limit("mcp") > DEFAULT_MAX_REQUEST_BODY_SIZE
+    sent: dict[str, int] = {}
+
+    def keep(request: httpx.Request) -> None:
+        sent[request.url.path] = max(sent.get(request.url.path, 0), len(request.content))
+
+    with httpx.Client(base_url=served, timeout=60, event_hooks={"request": [keep]}) as http:
+        t = sign_in(http, served, method="client_secret_post")
+        t2 = token(http, t["client"], {"grant_type": "refresh_token", "refresh_token": t["refresh_token"]}).json()
+        http.post("/revoke", data={"token": t2["access_token"], **client_auth(t["client"])["data"]})
+        key = hashlib.sha1(b"user:pass").hexdigest()
+        http.post("/franki/fsrs", headers={"Authorization": f"Bearer {key}"},
+                  json={"action": "apply", "deck": "ภาษาไทย" * 20, "preset_id": 1794408858016, "params": [0.123456789012345678] * 21, "reschedule": True})
+    assert set(sent) == {"/register", "/authorize", "/approve", "/token", "/revoke", "/franki/fsrs"}
+    assert max(sent.values()) * 10 < body_limit("signin") <= 100_000
+
+
+@pytest.mark.parametrize("authorization", ["", "Authorization: Bearer nope\r\n"])
+def test_the_mcp_answers_a_stranger_without_waiting_for_a_body(served, authorization):
+    """The token is checked before the body is read, which is why the Caddyfile lets /mcp's be large."""
+    at = urlparse(served)
+    with socket.create_connection((at.hostname, at.port), timeout=10) as s:
+        s.sendall(f"POST /mcp HTTP/1.1\r\nHost: {at.netloc}\r\nContent-Type: application/json\r\n{authorization}Content-Length: 4000000\r\n\r\n{{".encode())
+        assert s.recv(1000).startswith(b"HTTP/1.1 401 ")
 
 
 def test_codes_are_stored_only_as_hashes(served, tmp_path):

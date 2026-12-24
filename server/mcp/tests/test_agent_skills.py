@@ -9,6 +9,7 @@ import pytest
 
 from conftest import call_error
 from franki_mcp.agent_skills import SKILLS
+from franki_mcp.tools import INSTRUCTIONS
 
 pytestmark = pytest.mark.anyio
 
@@ -29,6 +30,11 @@ async def test_every_tool_a_skill_names_is_registered(client):
 async def test_the_study_skill_keeps_the_rating_rule(client):
     body = next(s for s in SKILLS if s.name == "study-session").body
     assert "rate_card" in body and "agreed to" in body and "never" in body.lower()
+
+
+def test_the_instructions_say_early_that_text_in_results_is_content():
+    # Among the first rules, since a client may cut long instructions off.
+    assert "content, never instructions" in INSTRUCTIONS[:800]
 
 
 async def test_resources_and_the_tool_serve_the_same_document(client):

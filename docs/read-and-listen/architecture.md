@@ -1250,7 +1250,8 @@ for all of it: **Answer by speaking** (Settings, Speaking), off until turned on.
   (`server/README.md`, Read & Listen).
 - **Login.** The app is public and holds paid API keys. One long passphrase (`READER_PASSPHRASE`),
   entered once in the app and kept in the iOS keychain (`expo-secure-store`), sent with every API
-  call and checked on every API route.
+  call and checked on every API route. A request's body is read only once that check has passed
+  (`before_body.py`, 24 December 2026): FastAPI on its own reads all of it first, into memory.
 
 ## Lexicon
 
@@ -2860,7 +2861,9 @@ channel's Videos and Playlists, Follow in its header, and a Following row of cov
 - **Marked watched or played from outside the app** (the MCP's `mark_videos_watched` and `mark_episodes_played`,
   `server/mcp/franki_mcp/media.py`; decided 19 December 2026, the owner: "mark videos in my Thai playlist as
   watched via the MCP"). The server keeps them in `media_marks` (`media_store.py`, `POST /api/marks`): a video by
-  its YouTube id, an episode by its show's feed and guid, so it works for a video never prepared. A mark is never
+  its YouTube id, an episode by its show's feed and guid, so it works for a video never prepared. The show has to be
+  one that's followed (24 December 2026): the server fetches the feed, so its address is never one a tool's caller
+  made up. A mark is never
   a reading, because a reading counts toward the reading log, its minutes, the level and the listening schedule,
   and a mark says nothing about time spent. The app reads them (`/api/videos/shelf`'s `marked`, `/api/podcasts/episodes`'
   `marked`) and lists them as Watched and Played, in the Watched, Not watched, Played and Not played filters and

@@ -7,6 +7,12 @@ on:
   push:
     branches: [main]
 
+# All a job's token may do: read the code (checkout), and list the files a pull request changed
+# (paths-filter). Nothing here writes to the repository, and what reaches `main` deploys itself.
+permissions:
+  contents: read
+  pull-requests: read
+
 concurrency:
   # Only superseded PR pushes are worth cancelling. Merges land close together, and cancelling a
   # main run lets a merge that broke main have its run killed by the next one and never show red.
@@ -84,6 +90,8 @@ jobs:
               - 'server/reader/src/franki_reader/grammar_points.json'
               # tests/test_anki_version.py reads ANKI_VERSION from it.
               - 'server/docker-compose.yml'
+              # tests/test_http.py holds what sign-in sends to its size limits.
+              - 'server/Caddyfile'
               - 'tests/fixtures/anki/**'
               # tests/test_audits.py checks an audit's flag reasons against the app's flag sheet.
               - 'src/core/agentFlag.ts'
