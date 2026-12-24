@@ -95,11 +95,13 @@ async def site_here(body: bytes, heads: list[str]) -> AsyncIterator[int]:
         server.close()
 
 
+# A name may end in a dot, which curl takes for a name of its own.
+@pytest.mark.parametrize("name", ["show.example.com", "show.example.com."])
 def test_a_request_as_a_browser_goes_to_the_address_that_was_checked(
-    monkeypatch: pytest.MonkeyPatch,
+    monkeypatch: pytest.MonkeyPatch, name: str
 ) -> None:
     async def here(host: str, port: int) -> list[str]:
-        assert host == "show.example.com"
+        assert host == name
         return ["127.0.0.1"]
 
     monkeypatch.setattr(podcast, "public_addresses", here)
@@ -107,11 +109,11 @@ def test_a_request_as_a_browser_goes_to_the_address_that_was_checked(
 
     async def ask() -> tuple[int, str | None, bytes]:
         async with site_here(b"feed", heads) as port:
-            return await podcast.browser_get(f"http://show.example.com:{port}/feed", 1000)
+            return await podcast.browser_get(f"http://{name}:{port}/feed", 1000)
 
     # The name isn't one that exists: only the address given leads anywhere.
     assert asyncio.run(ask())[0] == 206
-    assert "Host: show.example.com:" in heads[0]
+    assert f"Host: {name}:" in heads[0]
 
 
 @needs_ffmpeg

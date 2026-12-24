@@ -464,14 +464,15 @@ BrowserGet = Callable[[str, int], Awaitable[Answer]]
 async def browser_get(url: str, most: int) -> Answer:
     """One request with Chrome's TLS handshake. Cloudflare-fronted hosts (Patreon's feeds) answer
     403 to Python's handshake from a server's address, whatever the headers, and 200 to this. curl is
-    told the addresses that were checked, so it doesn't look the name up again."""
+    told the addresses that were checked, so it doesn't look the name up again: under the name exactly as
+    the address has it, since curl takes "example.com" and "example.com." for two names."""
     target = httpx.URL(url)
     host, port = target.raw_host.decode("ascii"), port_of(target)
     addresses = await public_addresses(host, port)
     reached = ",".join(f"[{a}]" if ":" in a else a for a in addresses)
     try:
         # trust_env: a proxy would look the name up itself.
-        options = {CurlOpt.RESOLVE: [f"{host.rstrip('.')}:{port}:{reached}"]}
+        options = {CurlOpt.RESOLVE: [f"{host}:{port}:{reached}"]}
         async with AsyncSession(trust_env=False, curl_options=options) as session:
             r = await session.get(
                 str(target),

@@ -147,7 +147,9 @@ and never the server's files, so searches, note adds, scheduling and sync behave
   follows routes): `mark_videos_watched` and `mark_episodes_played` write `media_marks`, which is never a reading, so a
   mark can't reach the reading log, the level or FSRS (`tests/reader/noGrading.test.ts` holds for the app; the server
   tests assert `readings` stays empty). A video or an episode watched to its end in Watch is left alone and reported
-  as `finished_in_watch`. The followed list holds only the video ids the phone listed when it last opened a playlist
+  as `finished_in_watch`. A show is one that's followed, by title or feed address, and any other address is refused
+  (`resolve_show`): what a tool passes on to be fetched is never an address its caller made up, except in a tool marked
+  `openWorldHint=True`. The followed list holds only the video ids the phone listed when it last opened a playlist
   (`seen`), so a playlist's titles and release dates are known only for the ones prepared (a date is sent by the app since 19 December 2026). Preparing, transcribing and turning
   Preparing automatically on all cost money or need the phone's captions, so they have no tool here.
 - **A routine with steps and "never" rules is a skill** (`agent_skills.py`), served as a `skill://franki/<name>/SKILL.md` resource and by `get_franki_skill`

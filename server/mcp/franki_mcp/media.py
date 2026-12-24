@@ -269,11 +269,17 @@ def register(server: MCPServer, client: ReaderClient) -> None:
         }
 
     async def resolve_show(show: str, language: str | None) -> dict[str, Any]:
-        if show.startswith(("http://", "https://")):
-            if language is None:
-                raise ToolError("Give `language` (a code, e.g. \"th\") with a feed address.")
-            return {"title": show, "feed": show, "language": language}
-        return resolve(await podcast_follows(language), show, ("title", "feed"), "show")
+        """The followed show that `show` names, by its title, part of it, or its feed address. Never any
+        other address: the server fetches what this returns, so it has to be one the user chose, and the
+        tools that call this are marked as reaching nothing else."""
+        follows = await podcast_follows(language)
+        if "://" in show and not any(str(f["feed"]).casefold() == show.strip().casefold() for f in follows):
+            options = ", ".join(f'"{f["title"]}"' for f in follows) or "none"
+            raise ToolError(
+                f"That isn't the feed of a show the user follows{f' in {language}' if language else ''}, so it wasn't read. "
+                f"They can follow it in Franki (Listen, Podcasts) first. Followed now: {options}."
+            )
+        return resolve(follows, show, ("title", "feed"), "show")
 
     async def episodes_of(show: dict[str, Any]) -> dict[str, Any]:
         listed = await post("/api/podcasts/episodes", {"link": show["feed"], "language": show["language"]})
@@ -296,8 +302,9 @@ def register(server: MCPServer, client: ReaderClient) -> None:
         """A followed show's episodes, newest first, from its feed: `guid`, `title`, `published`,
         `seconds`, `transcript` (it has one to read along with), `on_listen` ("yes", "preparing" or
         "no") and `played` ("finished": listened to the end in Watch; "marked": marked with
-        mark_episodes_played; null). `show` is a followed show's title or part of it (list_followed_media),
-        or a feed address with `language`. `played` keeps "yes" or "no" ones; `limit` is 1 to 500.
+        mark_episodes_played; null). `show` is a followed show's title or part of it, or its feed address
+        (list_followed_media has both); a show that isn't followed is refused. `language` looks only among
+        that language's shows. `played` keeps "yes" or "no" ones; `limit` is 1 to 500.
         An episode's place and Played mark in the app's own player are kept on the phone and aren't
         visible here. Reads the show's feed. Read-only."""
         if not 1 <= limit <= BATCH:
@@ -340,10 +347,10 @@ def register(server: MCPServer, client: ReaderClient) -> None:
         played: bool = True,
     ) -> dict[str, Any]:
         """Marks a followed show's episodes played in Franki (or takes the mark off with `played`
-        false). `show` is its title or part of it, or a feed address with `language`. Name the
-        episodes one of three ways: `guids` (from list_podcast_episodes), `through_guid` (every episode
-        from the show's first up to that one, in publication order, that one included unless `inclusive`
-        is false; episodes with no date count as the oldest), or `all_episodes` for the whole feed. Franki then shows them as Played and counts them under its Played filter. It's a mark and
+        false). `show` is its title or part of it, or its feed address; a show that isn't followed is
+        refused. `language` looks only among that language's shows. Name the episodes one of three
+        ways: `guids` (from list_podcast_episodes), `through_guid` (every episode from the show's first
+        up to that one, in publication order, that one included unless `inclusive` is false; episodes with no date count as the oldest), or `all_episodes` for the whole feed. Franki then shows them as Played and counts them under its Played filter. It's a mark and
         never a reading: it adds nothing to the reading log, and an episode listened to the end in Watch
         stays played whatever is done here (`finished_in_watch`). A Played mark made on the phone is
         unaffected. Returns `changed`, `already`, `finished_in_watch`, the `guids` changed and `range`: the

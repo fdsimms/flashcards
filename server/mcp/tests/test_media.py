@@ -33,6 +33,7 @@ class Scripted:
 
     def __init__(self):
         self.marks: list[dict] = []
+        self.read: list[str] = []  # the feeds asked for
         self.media = {"video": [item(video_id=B, text_id=2, title="Second", published="2026-03-14", finished_at="2026-12-02T00:00:00+00:00", readings=1)],
                       "episode": []}
         self.marked_videos: set[str] = {C}
@@ -66,6 +67,7 @@ class Scripted:
             (have.update if body["on"] else have.difference_update)(body["items"])
             return httpx.Response(200, json={"changed": len(before ^ have)})
         if path == "/api/podcasts/episodes":
+            self.read.append(body["link"])
             return httpx.Response(200, json={"show": {"title": "Cześć", "author": "Ania", "feed": FEED, "artwork": ""}, "picked": None,
                                              "episodes": [{**e, "marked": e["guid"] in self.marked_guids} for e in self.episodes]})
         return httpx.Response(404, json={"detail": "Not Found"})
@@ -165,9 +167,23 @@ async def test_lists_a_shows_episodes_with_which_are_played_and_which_are_prepar
         assert [(e["guid"], e["played"], e["on_listen"]) for e in got["episodes"]] == [("g2", "finished", "no"), ("g1", "marked", "yes")]
         unplayed = await call(c, "list_podcast_episodes", show="cze", played="no")
         assert unplayed["episodes"] == [] and unplayed["matching"] == 0
+        assert (await call(c, "list_podcast_episodes", show=FEED))["matching"] == 2
         assert (await call(c, "list_podcast_episodes", show=FEED, language="pl"))["matching"] == 2
-        assert "Give `language`" in await call_error(c, "list_podcast_episodes", show=FEED)
         assert "No followed show" in await call_error(c, "list_podcast_episodes", show="Deutsch")
+
+
+async def test_only_a_followed_shows_feed_is_read():
+    fake = Scripted()
+    other = "https://feeds.example.com/another.xml"
+    async with Client(server(fake)) as c:
+        for asked in ({"show": other}, {"show": other, "language": "pl"}, {"show": f"{FEED}?more=1"}, {"show": FEED, "language": "th"}):
+            for tool, how in (("list_podcast_episodes", {}), ("mark_episodes_played", {"all_episodes": True})):
+                refused = await call_error(c, tool, **asked, **how)
+                assert "isn't the feed of a show the user follows" in refused and "follow it in Franki" in refused
+        assert fake.read == [] and fake.marks == []
+        # The followed show's own address is what's asked for, however it was written.
+        await call(c, "list_podcast_episodes", show=FEED.upper())
+        assert fake.read == [FEED]
 
 
 async def test_marks_episodes_played_by_guid_or_through_one_or_all_of_the_feed():
