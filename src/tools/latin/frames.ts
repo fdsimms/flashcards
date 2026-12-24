@@ -127,6 +127,9 @@ export const POLISH_FRAMES: Readonly<Record<string, FramePattern>> = {
   // Pani with the verb's third person is how you speak to a woman you don't know; the English says so.
   'where-do-you': { text: 'Gdzie pani _?', english: "Where do you {}, ma'am?", form: 'present · on', point: 'pl.formal' },
   'whose': { text: 'Czyj to _?', point: 'pl.possessive', genders: { m: { text: 'Czyj to _?' }, f: { text: 'Czyja to _?' }, n: { text: 'Czyje to _?' } } },
+  'this-is-my': { text: 'To jest mój _', point: 'pl.possessive', genders: { m: { text: 'To jest mój _' }, f: { text: 'To jest moja _' }, n: { text: 'To jest moje _' } } },
+  'this-is-your': { text: 'To jest twój _', point: 'pl.possessive', genders: { m: { text: 'To jest twój _' }, f: { text: 'To jest twoja _' }, n: { text: 'To jest twoje _' } } },
+  'this-is-our': { text: 'To jest nasz _', point: 'pl.possessive', genders: { m: { text: 'To jest nasz _' }, f: { text: 'To jest nasza _' }, n: { text: 'To jest nasze _' } } },
   'vocative-thanks': { text: 'Dziękuję, _!', form: 'vocative · singular', point: 'pl.vocative' },
   // Dwa takes the plural that 2 to 4 take (dwa jabłka); a feminine noun takes dwie.
   'two-of': { text: 'Poproszę dwa _', form: 'nominative · plural', point: 'pl.numbers', genders: { m: { text: 'Poproszę dwa _' }, f: { text: 'Poproszę dwie _' }, n: { text: 'Poproszę dwa _' } } },

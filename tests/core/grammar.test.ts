@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { exampleParts, explanationBlocks, explanationParagraphs, GRAMMAR_POINTS, grammarPoint, grammarPointForForms, grammarPointsFor, parseWrittenPoints, setWrittenPoints, type GrammarLanguage } from '../../src/core/grammar';
 import type { Language } from '../../src/reader/api';
+import { frameSaying } from '../../src/tools/frames';
+import { framesOfPoint } from '../../src/tools/grammarCards';
 import { GRAMMAR_STEPS } from '../../src/tools/skills';
 
 // The catalog's languages are Read & Listen's: tsc fails here if one list gains a language the other hasn't.
@@ -56,6 +58,18 @@ describe('what a point is built on', () => {
     }
     expect(grammarPoint('el.tha')!.needs).toEqual(['el.past']);
     expect(grammarPoint('el.past')!.needs).toEqual([]);
+  });
+});
+
+describe("the words a point's sentences are said with", () => {
+  it('are each in one of them, so a lesson waits for no word it never asks', () => {
+    for (const p of GRAMMAR_POINTS) for (const w of p.words) {
+      const said = framesOfPoint(p.language as Language, p.id, false).map((f) => frameSaying(p.language as Language, f)!.pattern.text);
+      expect(said.some((t) => t.includes(w)), `${p.id} ${w}`).toBe(true);
+      expect(p.explanation, `${p.id} ${w}`).toContain(`**${w}**`);
+    }
+    expect(grammarPoint('th.location')!.words).toEqual(['ใน', 'บน', 'ใต้']);
+    expect(grammarPoint('th.to_be')!.words).toEqual([]);
   });
 });
 

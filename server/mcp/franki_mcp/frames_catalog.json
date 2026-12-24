@@ -401,197 +401,203 @@
    "course": 13,
    "level": 14
   },
+  "th.beside": {
+   "language": "th",
+   "name": "อยู่ with ข้าง, หน้า, หลัง (beside, in front of, behind)",
+   "course": 14,
+   "level": 15
+  },
   "th.go_come": {
    "language": "th",
    "name": "ไป and มา after a verb (away, toward)",
-   "course": 14,
-   "level": 15
+   "course": 15,
+   "level": 16
   },
   "th.tag_question": {
    "language": "th",
    "name": "ใช่ไหม (isn't it?)",
-   "course": 15,
-   "level": 16
+   "course": 16,
+   "level": 17
   },
   "th.already": {
    "language": "th",
    "name": "แล้ว (already, now)",
-   "course": 16,
-   "level": 17
+   "course": 17,
+   "level": 18
   },
   "th.about_to": {
    "language": "th",
    "name": "กำลังจะ (about to)",
-   "course": 17,
-   "level": 18
+   "course": 18,
+   "level": 19
   },
   "th.know_how": {
    "language": "th",
    "name": "เป็น after a verb (know how to)",
-   "course": 18,
-   "level": 19
+   "course": 19,
+   "level": 20
   },
   "th.since": {
    "language": "th",
    "name": "ตั้งแต่ (since, from)",
-   "course": 19,
-   "level": 20
+   "course": 20,
+   "level": 21
   },
   "th.together": {
    "language": "th",
    "name": "กัน (together, let's)",
-   "course": 20,
-   "level": 21
+   "course": 21,
+   "level": 22
   },
   "th.not_very": {
    "language": "th",
    "name": "ไม่ค่อย (not very, not often)",
-   "course": 21,
-   "level": 22
+   "course": 22,
+   "level": 23
   },
   "th.this_that": {
    "language": "th",
    "name": "นี้, นั้น, โน้น (this, that)",
-   "course": 22,
-   "level": 23
+   "course": 23,
+   "level": 24
   },
   "th.too": {
    "language": "th",
    "name": "เกินไป (too)",
-   "course": 23,
-   "level": 24
+   "course": 24,
+   "level": 25
   },
   "th.so": {
    "language": "th",
    "name": "จัง and จังเลย (so, really)",
-   "course": 24,
-   "level": 25
+   "course": 25,
+   "level": 26
   },
   "th.not_yet": {
    "language": "th",
    "name": "ยังไม่ (not yet)",
-   "course": 25,
-   "level": 26
+   "course": 26,
+   "level": 27
   },
   "th.must": {
    "language": "th",
    "name": "ต้อง (must, have to)",
-   "course": 26,
-   "level": 27
+   "course": 27,
+   "level": 28
   },
   "th.first": {
    "language": "th",
    "name": "ก่อน (first, before)",
-   "course": 27,
-   "level": 28
+   "course": 28,
+   "level": 29
   },
   "th.give": {
    "language": "th",
    "name": "ให้ (give, for, let)",
-   "course": 28,
-   "level": 29
+   "course": 29,
+   "level": 30
   },
   "th.try": {
    "language": "th",
    "name": "ลอง...ดู (try doing)",
-   "course": 29,
-   "level": 30
+   "course": 30,
+   "level": 31
   },
   "th.ever": {
    "language": "th",
    "name": "เคย (have ever)",
-   "course": 30,
-   "level": 31
+   "course": 31,
+   "level": 32
   },
   "th.got_to": {
    "language": "th",
    "name": "ได้ before a verb (got to, did)",
-   "course": 31,
-   "level": 32
+   "course": 32,
+   "level": 33
   },
   "th.duration": {
    "language": "th",
    "name": "มา...แล้ว (for, so far)",
-   "course": 32,
-   "level": 33
+   "course": 33,
+   "level": 34
   },
   "th.manage": {
    "language": "th",
    "name": "ไหว (can manage)",
-   "course": 33,
-   "level": 34
+   "course": 34,
+   "level": 35
   },
   "th.relative": {
    "language": "th",
    "name": "ที่ (that, which, who)",
-   "course": 34,
-   "level": 35
+   "course": 35,
+   "level": 36
   },
   "th.make_feel": {
    "language": "th",
    "name": "ทำให้ (makes someone feel)",
-   "course": 35,
-   "level": 36
+   "course": 36,
+   "level": 37
   },
   "th.comparison": {
    "language": "th",
    "name": "กว่า (more than)",
-   "course": 36,
-   "level": 37
+   "course": 37,
+   "level": 38
   },
   "th.superlative": {
    "language": "th",
    "name": "ที่สุด (the most)",
-   "course": 37,
-   "level": 38
+   "course": 38,
+   "level": 39
   },
   "th.if": {
    "language": "th",
    "name": "ถ้า (if)",
-   "course": 38,
-   "level": 39
+   "course": 39,
+   "level": 40
   },
   "th.think_that": {
    "language": "th",
    "name": "ว่า (that, after think, say, hope)",
-   "course": 39,
-   "level": 40
+   "course": 40,
+   "level": 41
   },
   "th.wish": {
    "language": "th",
    "name": "ขอให้ (may you, wishing you)",
-   "course": 40,
-   "level": 41
+   "course": 41,
+   "level": 42
   },
   "th.repeat": {
    "language": "th",
    "name": "Doubling a word (ช้าๆ, ดีๆ)",
-   "course": 41,
-   "level": 42
+   "course": 42,
+   "level": 43
   },
   "th.finish": {
    "language": "th",
    "name": "เสร็จ (finished doing)",
-   "course": 42,
-   "level": 43
+   "course": 43,
+   "level": 44
   },
   "th.because": {
    "language": "th",
    "name": "เพราะ (because)",
-   "course": 43,
-   "level": 44
+   "course": 44,
+   "level": 45
   },
   "th.passive": {
    "language": "th",
    "name": "โดน (got done to)",
-   "course": 44,
-   "level": 45
+   "course": 45,
+   "level": 46
   },
   "th.when": {
    "language": "th",
    "name": "ตอน and ตอนที่ (when, at the time)",
-   "course": 45,
-   "level": 46
+   "course": 46,
+   "level": 47
   },
   "de.perfect": {
    "language": "de",
@@ -2183,6 +2189,36 @@
    "kind": "question"
   },
   {
+   "id": "this-is-my",
+   "theme": "grammar",
+   "english": "This is my {}.",
+   "slot": [
+    "thing",
+    "person"
+   ],
+   "kind": "statement"
+  },
+  {
+   "id": "this-is-your",
+   "theme": "grammar",
+   "english": "This is your {}.",
+   "slot": [
+    "thing",
+    "person"
+   ],
+   "kind": "statement"
+  },
+  {
+   "id": "this-is-our",
+   "theme": "grammar",
+   "english": "This is our {}.",
+   "slot": [
+    "thing",
+    "person"
+   ],
+   "kind": "statement"
+  },
+  {
    "id": "go-with",
    "theme": "grammar",
    "english": "I'm going with {}.",
@@ -2251,6 +2287,53 @@
     "thing"
    ],
    "kind": "statement"
+  },
+  {
+   "id": "under-the-table",
+   "theme": "grammar",
+   "english": "The {} is under the table.",
+   "slot": [
+    "thing"
+   ],
+   "kind": "statement"
+  },
+  {
+   "id": "next-to",
+   "theme": "grammar",
+   "english": "It's next to the {}.",
+   "slot": [
+    "place"
+   ],
+   "kind": "statement"
+  },
+  {
+   "id": "in-front-of",
+   "theme": "grammar",
+   "english": "It's in front of the {}.",
+   "slot": [
+    "place"
+   ],
+   "kind": "statement"
+  },
+  {
+   "id": "behind",
+   "theme": "grammar",
+   "english": "It's behind the {}.",
+   "slot": [
+    "place"
+   ],
+   "kind": "statement"
+  },
+  {
+   "id": "what-will",
+   "theme": "grammar",
+   "english": "What are you going to {}?",
+   "slot": [
+    "action",
+    "task"
+   ],
+   "kind": "question",
+   "verb": true
   },
   {
    "id": "when-will",
@@ -3529,6 +3612,34 @@
     "roman": "_ yùu bon dtó",
     "point": "th.location"
    },
+   "under-the-table": {
+    "text": "_อยู่ใต้โต๊ะ",
+    "roman": "_ yùu dtâi dtó",
+    "point": "th.location"
+   },
+   "next-to": {
+    "text": "อยู่ข้าง_",
+    "roman": "yùu khâang _",
+    "commonNouns": true,
+    "point": "th.beside"
+   },
+   "in-front-of": {
+    "text": "อยู่หน้า_",
+    "roman": "yùu nâa _",
+    "commonNouns": true,
+    "point": "th.beside"
+   },
+   "behind": {
+    "text": "อยู่หลัง_",
+    "roman": "yùu lǎng _",
+    "commonNouns": true,
+    "point": "th.beside"
+   },
+   "what-will": {
+    "text": "จะ_อะไร",
+    "roman": "jà _ à-rai",
+    "point": "th.question_words"
+   },
    "when-will": {
     "text": "จะ_เมื่อไหร่",
     "roman": "jà _ mûea-rài",
@@ -4768,6 +4879,51 @@
      },
      "n": {
       "text": "Czyje to _?"
+     }
+    }
+   },
+   "this-is-my": {
+    "text": "To jest mój _",
+    "point": "pl.possessive",
+    "genders": {
+     "m": {
+      "text": "To jest mój _"
+     },
+     "f": {
+      "text": "To jest moja _"
+     },
+     "n": {
+      "text": "To jest moje _"
+     }
+    }
+   },
+   "this-is-your": {
+    "text": "To jest twój _",
+    "point": "pl.possessive",
+    "genders": {
+     "m": {
+      "text": "To jest twój _"
+     },
+     "f": {
+      "text": "To jest twoja _"
+     },
+     "n": {
+      "text": "To jest twoje _"
+     }
+    }
+   },
+   "this-is-our": {
+    "text": "To jest nasz _",
+    "point": "pl.possessive",
+    "genders": {
+     "m": {
+      "text": "To jest nasz _"
+     },
+     "f": {
+      "text": "To jest nasza _"
+     },
+     "n": {
+      "text": "To jest nasze _"
      }
     }
    },

@@ -197,16 +197,17 @@ def _counted(ws: list[str]) -> list[Span]:
     return out
 
 
-_PLACE_WORDS = frozenset(("ใน", "บน", "ใต้", "ข้าง", "หน้า", "หลัง", "ที่", "ตรง", "ระหว่าง", "ไหน"))
+def _where(*places: str) -> Finder:
+    """อยู่ with one of `places` after it, saying where: อยู่บน, อยู่ใน, อยู่ที่."""
 
+    def find(ws: list[str]) -> list[Span]:
+        return [
+            (i, i + 2)
+            for i, w in enumerate(ws)
+            if w == "อยู่" and i + 1 < len(ws) and ws[i + 1] in places
+        ]
 
-def _where(ws: list[str]) -> list[Span]:
-    """อยู่ with the word saying where after it: อยู่บน, อยู่ใน, อยู่ที่."""
-    return [
-        (i, i + 2)
-        for i, w in enumerate(ws)
-        if w == "อยู่" and i + 1 < len(ws) and ws[i + 1] in _PLACE_WORDS
-    ]
+    return find
 
 
 # Verbs that ไป or มา after them turns into a direction: เอามา (bring), กลับไป (go back).
@@ -412,11 +413,17 @@ FINDERS: dict[str, Finder] = {
         "กำลังจะ",
         not_before=("จะ",),
     ),
-    "th.location": _where,
+    "th.location": _where("ใน", "บน", "ใต้", "ที่", "ตรง", "ระหว่าง", "ไหน"),
+    # The second line is words of their own to the segmenter: อยู่หลังบ้าน comes as อยู่ and หลังบ้าน.
+    "th.beside": _where(
+        *("ข้าง", "หน้า", "หลัง"),
+        *("ข้างบ้าน", "หน้าบ้าน", "หลังบ้าน", "ข้างๆ", "ข้างหน้า", "ข้างหลัง"),
+    ),
     # Not จะ after กำลัง: กำลังจะ is "about to".
     "th.future": _thai("จะ", not_after=("กำลัง",)),
+    # Not ทำไม (why), which comes first, where the lesson says the others come at the end.
     "th.question_words": _word(
-        "อะไร", "ที่ไหน", "ไหน", "เมื่อไหร่", "ใคร", "ยังไง", "อย่างไร", "ทำไม", "กี่", "เท่าไหร่"
+        "อะไร", "ที่ไหน", "ไหน", "เมื่อไหร่", "ใคร", "ยังไง", "อย่างไร", "กี่", "เท่าไหร่"
     ),
     "th.go_come": _direction,
     "th.tag_question": _run("ใช่ไหม", "ใช่มั้ย", "ใช่หรือเปล่า", "ใช่ป่ะ"),

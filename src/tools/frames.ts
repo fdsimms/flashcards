@@ -5,7 +5,7 @@ import { leadingArticle, type Gender } from '../core/gender';
 import type { Speaker } from '../core/speaker';
 import { inFormOf, pluralOf, type EnglishForm } from './englishVerbs';
 import { addsLast, afterPreposition, nounPhrase, type EnglishNoun, type NounNumber } from './englishNouns';
-import { DONE_TO_SPEAKER, oddNoun, oddQuality, oddVerb, OWN_OBJECT } from './oddPairs';
+import { objectElsewhere, oddNoun, oddQuality, oddVerb, OWN_OBJECT } from './oddPairs';
 import { FRENCH_FRAMES, GERMAN_FRAMES, NORWEGIAN_FRAMES, POLISH_FRAMES, SPANISH_FRAMES } from './latin/frames';
 import { GREEK_FRAMES } from './greek/frames';
 import { pickOther } from './random';
@@ -31,7 +31,7 @@ import { THAI_ENDINGS, THAI_FRAMES } from './thai/frames';
  * A grammar point whose definition names several constructions (server/reader grammar_points.json: Norwegian
  * Future is skal and kommer til å, Greek θα is will and would) needs a frame for each one worth learning. A point
  * practiced by only one of them teaches the learner that the other doesn't exist: the lesson says both, the
- * cards drill one.
+ * cards drill one. tests/tools/lessonWords.test.ts fails on a new one (`.claude/rules/grammar-lessons.md`).
  */
 
 /** What kind of word a slot takes. A note joins one with the tag `cat::<id>` (`categoryTag`). */
@@ -202,6 +202,9 @@ const BUILTIN_FRAMES: readonly Frame[] = [
   { id: 'this-is', theme: 'grammar', english: 'This is the {}.', slot: ['thing', 'place', 'food'], kind: 'statement' },
   { id: 'i-have-a', theme: 'grammar', english: 'I have a {}.', slot: ['thing', 'person'], kind: 'statement' },
   { id: 'whose', theme: 'grammar', english: 'Whose {} is it?', slot: ['thing'], kind: 'question' },
+  { id: 'this-is-my', theme: 'grammar', english: 'This is my {}.', slot: ['thing', 'person'], kind: 'statement' },
+  { id: 'this-is-your', theme: 'grammar', english: 'This is your {}.', slot: ['thing', 'person'], kind: 'statement' },
+  { id: 'this-is-our', theme: 'grammar', english: 'This is our {}.', slot: ['thing', 'person'], kind: 'statement' },
   { id: 'go-with', theme: 'grammar', english: "I'm going with {}.", slot: ['person'], kind: 'statement' },
   { id: 'its-not', theme: 'grammar', english: "It's not {}.", slot: ['quality'], kind: 'statement' },
   { id: 'its-not-the', theme: 'grammar', english: "It's not the {}.", slot: ['thing', 'food', 'place'], kind: 'statement' },
@@ -209,6 +212,11 @@ const BUILTIN_FRAMES: readonly Frame[] = [
   { id: 'two-of', theme: 'grammar', english: 'Two {}, please.', slot: ['food', 'thing'], kind: 'statement', inflect: 'plural' },
   { id: 'its-in', theme: 'grammar', english: "It's in the {}.", slot: ['place', 'thing'], kind: 'statement' },
   { id: 'on-the-table', theme: 'grammar', english: 'The {} is on the table.', slot: ['thing'], kind: 'statement' },
+  { id: 'under-the-table', theme: 'grammar', english: 'The {} is under the table.', slot: ['thing'], kind: 'statement' },
+  { id: 'next-to', theme: 'grammar', english: "It's next to the {}.", slot: ['place'], kind: 'statement' },
+  { id: 'in-front-of', theme: 'grammar', english: "It's in front of the {}.", slot: ['place'], kind: 'statement' },
+  { id: 'behind', theme: 'grammar', english: "It's behind the {}.", slot: ['place'], kind: 'statement' },
+  { id: 'what-will', theme: 'grammar', english: 'What are you going to {}?', slot: ['action', 'task'], kind: 'question', verb: true },
   { id: 'when-will', theme: 'grammar', english: 'When are you going to {}?', slot: ['action', 'task'], kind: 'question', verb: true },
   { id: 'where-do-you', theme: 'grammar', english: 'Where do you {}?', slot: ['action', 'activity'], kind: 'question', verb: true },
   { id: 'bring', theme: 'grammar', english: 'Bring the {}.', slot: ['thing', 'food'], kind: 'statement' },
@@ -634,7 +642,7 @@ const HELPER_FORMS: readonly string[] = [PERFECT_FORM, 'progressive · gerund'];
  */
 export const reflexiveVerb = (text: string): boolean => /^(?:se |s'|sich )|^\S*[aeií]rse(?: |$)/.test(text);
 
-/** The words of `fillers` that fit a slot taking `slot`: of its kind, not one the learner said is odd there, with the form it asks for (or the classifier it counts with), not one the pattern skips, not a name where it takes none, not a reflexive verb after a helper verb, not a verb that takes an object where the pattern has no sentence for one (unless the language leaves it out, it is already in the sentence, or it is the speaker), not a time that needs "last" where the pattern can't say it, and with a gender the pattern has a sentence for when its words agree. A noun also needs its `en::` tag, to read as English there (`slotEnglish`), and to make sense there (`oddTogether`). A pattern with `names` takes those and none of `fillers`, so a caller asking which of the words given fit skips it. With `enough`, it stops once it has that many, for a caller that asks only whether there are. */
+/** The words of `fillers` that fit a slot taking `slot`: of its kind, not one the learner said is odd there, with the form it asks for (or the classifier it counts with), not one the pattern skips, not a name where it takes none, not a reflexive verb after a helper verb, not a verb that takes an object where the pattern has no sentence for one (unless the language leaves it out, it is already in the sentence, or it is the speaker or the "what" being asked), not a time that needs "last" where the pattern can't say it, and with a gender the pattern has a sentence for when its words agree. A noun also needs its `en::` tag, to read as English there (`slotEnglish`), and to make sense there (`oddTogether`). A pattern with `names` takes those and none of `fillers`, so a caller asking which of the words given fit skips it. With `enough`, it stops once it has that many, for a caller that asks only whether there are. */
 export function fillersFor(fillers: readonly FrameFiller[], saying: FillerSlot, enough = Infinity): FrameFiller[] {
   const { names } = saying.pattern;
   if (names) return names.map((n): FrameFiller => ({ id: `name:${n.text}`, text: n.text, ...(n.roman ? { roman: n.roman } : {}), meaning: n.english ?? n.text, categories: ['person'], noun: 'name' }));
@@ -651,7 +659,7 @@ type FillerSlot = Pick<FrameSaying, 'frame' | 'slot' | 'form' | 'english' | 'inf
 const fitsSlot = (f: FrameFiller, saying: FillerSlot): boolean =>
   f.categories.some((c) => saying.slot.includes(c)) && !f.odd?.includes(saying.frame.id) && (!saying.form || !!f.forms?.[saying.form]) && !saying.pattern.skip?.includes(f.text)
     && !(saying.pattern.commonNouns && f.noun === 'name')
-    && !(f.transitive && saying.verb && !saying.pattern.withObject && !saying.dropsObject && !OWN_OBJECT.test(saying.english) && !DONE_TO_SPEAKER.test(saying.english))
+    && !(f.transitive && saying.verb && !saying.pattern.withObject && !saying.dropsObject && !OWN_OBJECT.test(saying.english) && !objectElsewhere(saying.english))
     && (!!saying.pattern.last || !addsLast(saying.english, f.noun))
     && (!saying.pattern.counted || !!f.classifier)
     && (!saying.pattern.aspect || f.aspect === saying.pattern.aspect)
@@ -806,8 +814,8 @@ function slotEnglish(f: FrameFiller, saying: SlotSaying): { slot: RegExp; text: 
     const phrase = f.english ?? (f.transitive ? verbInSentence(sense, true) : undefined);
     return phrase && /\bit\b/.test(phrase) ? { slot: /\{\} it\b/, text: shape(phrase) } : undefined;
   }
-  // The speaker is who it's done to, so the verb has no other object: "I got pushed.", from "push it" too.
-  if (saying.verb && DONE_TO_SPEAKER.test(template)) return { slot: /\{\}/, text: shape(bareSense(sense).replace(/^to\s+(?=\S)/, '')) };
+  // The speaker is who it's done to, or "what" is what it's done to, so the verb has no other object: "I got pushed.", from "push it" too.
+  if (saying.verb && objectElsewhere(template)) return { slot: /\{\}/, text: shape(bareSense(sense).replace(/^to\s+(?=\S)/, '')) };
   if (f.english) return { slot: ENGLISH_SLOT, text: shape(f.english) };
   // "To be on one's phone" needs a person only an `eng::` phrase can give.
   if (/\bone's\b|\boneself\b/.test(sense)) return undefined;

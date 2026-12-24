@@ -223,15 +223,16 @@ ones.
 ## Rules that load by path
 
 Most of the architecture rules live in `.claude/rules/`, one file per area. Each loads only when a
-file its `paths:` frontmatter matches is read or edited, so a Thai drill doesn't pay for the sync
-rules. A comment or doc that cites "CLAUDE.md" for one of these sections means the file named here.
+file its `paths:` frontmatter matches is read or edited. A comment or doc that
+cites "CLAUDE.md" for one of these sections means the file named here.
 
-| Rules file | Loads with | Holds (the CLAUDE.md sections it took) |
+| Rules file | Loads with | Holds |
 |---|---|---|
-| `scheduling.md` | `src/core`, `src/db`, `src/wanikani`, Review and the deck screens | Scheduling: FSRS, steps, fuzz, limits, the v3 queue, burying, the progress gate, vacation, undo, misses |
+| `scheduling.md` | `src/core`, `src/db`, `src/wanikani`, Review and the deck screens | Scheduling: FSRS, the queue, limits, burying, the progress gate, vacation, undo, misses |
 | `import-and-cards.md` | `src/import`, templates and card rendering, `src/db` | Import, Card rendering |
 | `screens.md` | `src/ui`, `src/app` | Screens and styling, mocking a UI change |
 | `anki-collection.md` | `src/anki`, `src/db/anki*`, `modules/anki-unicase`, `tests/anki` | The Anki collection, Sync |
+| `grammar-lessons.md` | the grammar catalog, frames, courses | Writing a lesson |
 | `mcp.md` | `server/mcp`, `server/speech` | The MCP |
 | `read-and-listen.md` | `server/reader`, `src/reader`, `src/ui/reader`, its routes | Read & Listen |
 | `database.md` | `src/db`, the Backup screen | Backup, Database |

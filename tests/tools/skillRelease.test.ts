@@ -60,6 +60,27 @@ describe('planSkillRelease', () => {
     expect(needs(cards(reviewed(2), { suspended: false, ...reviewed(2) })).size).toBe(0);
   });
 
+  it('holds back a lesson never started until each word its sentences are said with has been answered once', () => {
+    const thai = (id: string, step: string): Note => ({ ...drill(id, step), deck: 'Thai::Skills', tags: ['skill', `skill::drill::${step}`, 'skill::lang::th'] });
+    const word = (entry: string, ...tags: string[]): Note => ({ id: entry, deck: 'Thai', model: 'Omnilanguage', tags, fields: { Entry: entry, Meaning: 'bag', Language: 'thai', Transliteration: 'x' } });
+    const things = ['กระเป๋า', 'กุญแจ', 'หนังสือ', 'แก้ว'].map((w) => word(w, 'cat::thing', 'en::count'));
+    const notes = [thai('where', 'grammar-th.location'), thai('will', 'grammar-th.future'), word('ใน'), word('บน'), word('ใต้'), ...things, ...['ไป', 'กิน', 'นอน', 'ดู'].map((w) => ({ ...word(w, 'cat::action'), fields: { Entry: w, Meaning: 'to go', Language: 'thai', Transliteration: 'x' } }))];
+    const cards = (where: Partial<Card>, inside?: Partial<Card>) => [card('where', where), card('will', { suspended: true }), ...notes.slice(2).flatMap((n) => (n.id !== 'ใน' ? [card(n.id, reviewed(8))] : inside ? [card(n.id, inside)] : []))];
+    const state = (list: Card[]) => skillCardStates({ cards: list, notes: new Map(notes.map((n) => [n.id, n])), paused: () => false }).find((s) => s.card.id === 'c-where')!.state;
+
+    expect(ids(plan(notes, cards({ suspended: false }, {}))!.hold)).toEqual(['c-where']);
+    expect(state(cards({ suspended: true }, {}))).toMatchObject({ missing: ['ใน'], coming: true });
+    // The deck has the word to learn, so the next unit's lesson waits for this one.
+    expect(plan(notes, cards({ suspended: true }, {}))).toBeUndefined();
+    // Answered once is enough: its lesson explains it.
+    expect(ids(plan(notes, cards({ suspended: true }, { sched: { ...newSchedState(NOW), state: 1 } }))!.release)).toEqual(['c-where']);
+    // With no note for it in the deck, it says so and holds nothing else back.
+    expect(state(cards({ suspended: true }))).toMatchObject({ missing: ['ใน'], coming: false });
+    expect(ids(plan(notes, cards({ suspended: true }))!.release)).toEqual(['c-will']);
+    // A lesson already answered stays.
+    expect(plan(notes, cards({ suspended: false, ...reviewed(2) }, {}))?.hold ?? []).toEqual([]);
+  });
+
   it('leaves the skill cards of a paused deck alone', () => {
     const frame = drill('f', 'frames-pl-how-much');
     expect(plan([frame, ...FOODS], [card('f', { suspended: true }), ...FOODS.map((n) => card(n.id, reviewed(8)))], true)).toBeUndefined();

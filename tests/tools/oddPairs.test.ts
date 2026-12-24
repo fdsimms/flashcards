@@ -32,6 +32,12 @@ describe('nouns that make nonsense of a sentence', () => {
     expect(noun("I'm looking for the {}.", 'key', 'idea', 'pharmacy')).toEqual(['idea']);
     expect(noun("I'm going to the {}.", 'sky', 'sea', 'room')).toEqual(['sky']);
     expect(noun('Have you ever been to {}?', 'Krakow', 'kitchen', 'exit', 'park')).toEqual(['kitchen', 'exit']);
+    expect(noun('This is my {}.', 'phone', 'sun', 'fever')).toEqual(['sun', 'fever']);
+    expect(nounAs('person')('This is my {}.', 'sister', 'friend', 'waiter', 'man')).toEqual(['waiter', 'man']);
+    expect(noun('The {} is under the table.', 'bag', 'train', 'idea')).toEqual(['train', 'idea']);
+    expect(noun("It's in the {}.", 'bag', 'refrigerator', 'fork', 'chair', 'fan')).toEqual(['fork', 'chair', 'fan']);
+    expect(nounAs('place')("It's in the {}.", 'market')).toEqual([]);
+    expect(noun("It's behind the {}.", 'station', 'entrance', 'province', 'sky')).toEqual(['province', 'sky']);
   });
 
   it('are all but a few in a wish, an allergy or a fear, which food and people aren\'t held to', () => {
@@ -152,6 +158,11 @@ describe('verbs that make nonsense of a sentence', () => {
   it('are welcome ones, in a sentence for something done to you', () => {
     expect(verb('I got {}.', 'to push', 'to open', 'to ask', 'to book', 'to look at')).toEqual(['to open', 'to book']);
     expect(oddVerb('I got {}.', 'to call', { it: true })).toBe(false);
+  });
+
+  it('have a "what" to ask about, in a question for it', () => {
+    expect(verb('What are you going to {}?', 'to eat', 'to sleep', 'to look for', 'to arrive', 'to watch', 'to invite', 'to flibber')).toEqual(['to sleep', 'to arrive', 'to invite', 'to flibber']);
+    expect(oddVerb('What are you going to {}?', 'to choose', { it: true })).toBe(false);
   });
 
   it('are ones whose English needs more after them, said without it', () => {

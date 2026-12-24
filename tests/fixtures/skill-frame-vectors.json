@@ -121,7 +121,7 @@
        },
        {
         "front": "<div><b>Thai · Grammar: อยู่ with ใน, บน, ใต้ (where things are)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
-        "back": "<div><b>อยู่ใน___</b> (yùu nai ___)</div><div><b>___อยู่บนโต๊ะ</b> (___ yùu bon dtó)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "back": "<div><b>อยู่ใน___</b> (yùu nai ___)</div><div><b>___อยู่บนโต๊ะ</b> (___ yùu bon dtó)</div><div><b>___อยู่ใต้โต๊ะ</b> (___ yùu dtâi dtó)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
         "tags": [
          "skill",
          "skill::drill::grammar-th.location",
@@ -141,10 +141,20 @@
        },
        {
         "front": "<div><b>Thai · Grammar: Question words (อะไร, ที่ไหน, เมื่อไหร่)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
-        "back": "<div><b>จะ___เมื่อไหร่</b> (jà ___ mûea-rài)</div><div><b>___ที่ไหน</b> (___ thîi-nǎi)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "back": "<div><b>จะ___อะไร</b> (jà ___ à-rai)</div><div><b>จะ___เมื่อไหร่</b> (jà ___ mûea-rài)</div><div><b>___ที่ไหน</b> (___ thîi-nǎi)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
         "tags": [
          "skill",
          "skill::drill::grammar-th.question_words",
+         "skill::lang::th"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Thai · Grammar: อยู่ with ข้าง, หน้า, หลัง (beside, in front of, behind)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>อยู่ข้าง___</b> (yùu khâang ___)</div><div><b>อยู่หน้า___</b> (yùu nâa ___)</div><div><b>อยู่หลัง___</b> (yùu lǎng ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-th.beside",
          "skill::lang::th"
         ],
         "suspended": true
@@ -2648,7 +2658,7 @@
        },
        {
         "front": "<div><b>Polish · Grammar: Mój, twój, nasz (my, your, our)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
-        "back": "<div><b>Czyj to ___?</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "back": "<div><b>Czyj to ___?</b></div><div><b>To jest mój ___</b></div><div><b>To jest twój ___</b></div><div><b>To jest nasz ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
         "tags": [
          "skill",
          "skill::drill::grammar-pl.possessive",
@@ -3623,7 +3633,7 @@
        },
        {
         "front": "<div><b>Thai · Grammar: อยู่ with ใน, บน, ใต้ (where things are)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
-        "back": "<div><b>อยู่ใน___</b> (yùu nai ___)</div><div><b>___อยู่บนโต๊ะ</b> (___ yùu bon dtó)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "back": "<div><b>อยู่ใน___</b> (yùu nai ___)</div><div><b>___อยู่บนโต๊ะ</b> (___ yùu bon dtó)</div><div><b>___อยู่ใต้โต๊ะ</b> (___ yùu dtâi dtó)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
         "tags": [
          "skill",
          "skill::drill::grammar-th.location",
@@ -3643,10 +3653,20 @@
        },
        {
         "front": "<div><b>Thai · Grammar: Question words (อะไร, ที่ไหน, เมื่อไหร่)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
-        "back": "<div><b>จะ___เมื่อไหร่</b> (jà ___ mûea-rài)</div><div><b>___ที่ไหน</b> (___ thîi-nǎi)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "back": "<div><b>จะ___อะไร</b> (jà ___ à-rai)</div><div><b>จะ___เมื่อไหร่</b> (jà ___ mûea-rài)</div><div><b>___ที่ไหน</b> (___ thîi-nǎi)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
         "tags": [
          "skill",
          "skill::drill::grammar-th.question_words",
+         "skill::lang::th"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Thai · Grammar: อยู่ with ข้าง, หน้า, หลัง (beside, in front of, behind)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>อยู่ข้าง___</b> (yùu khâang ___)</div><div><b>อยู่หน้า___</b> (yùu nâa ___)</div><div><b>อยู่หลัง___</b> (yùu lǎng ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-th.beside",
          "skill::lang::th"
         ],
         "suspended": true
@@ -6199,7 +6219,7 @@
        },
        {
         "front": "<div><b>Polish · Grammar: Mój, twój, nasz (my, your, our)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
-        "back": "<div><b>Czyj to ___?</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "back": "<div><b>Czyj to ___?</b></div><div><b>To jest mój ___</b></div><div><b>To jest twój ___</b></div><div><b>To jest nasz ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
         "tags": [
          "skill",
          "skill::drill::grammar-pl.possessive",
