@@ -3,7 +3,7 @@ import { ASPECT_LANGUAGES, type Aspect } from '../core/aspectTags';
 import { beforeWord } from './elision';
 import { leadingArticle, type Gender } from '../core/gender';
 import type { Speaker } from '../core/speaker';
-import { inFormOf, type EnglishForm } from './englishVerbs';
+import { inFormOf, pluralOf, type EnglishForm } from './englishVerbs';
 import { addsLast, afterPreposition, nounPhrase, type EnglishNoun, type NounNumber } from './englishNouns';
 import { DONE_TO_SPEAKER, oddNoun, oddQuality, oddVerb, OWN_OBJECT } from './oddPairs';
 import { FRENCH_FRAMES, GERMAN_FRAMES, NORWEGIAN_FRAMES, POLISH_FRAMES, SPANISH_FRAMES } from './latin/frames';
@@ -794,7 +794,10 @@ function slotEnglish(f: FrameFiller, saying: SlotSaying): { slot: RegExp; text: 
     // A case form names its number ("accusative · singular"), and the English has to ask for the same one.
     const number: NounNumber = saying.inflect === 'plural' ? 'many' : saying.form?.endsWith(' · singular') ? 'one' : 'either';
     // A gloss may carry its own article ("a table"), which the sentence's replaces.
-    const phrase = nounPhrase(template, bareSense(sense).replace(/^(?:a|an|the)\s+(?=\S)/i, ''), f.noun, matched.includes('person') || matched.includes('place'), number);
+    const noun = bareSense(sense).replace(/^(?:a|an|the)\s+(?=\S)/i, '');
+    // "Mangoes make me happy.", where the language's noun doesn't say how many: nobody means "the mango".
+    if (/^\{\} makes\b/.test(template) && number === 'either' && !f.english && (f.noun === 'count' || f.noun === 'plural')) return { slot: /\{\} makes\b/, text: `${f.noun === 'count' ? pluralOf(noun) : noun} make` };
+    const phrase = nounPhrase(template, noun, f.noun, matched.includes('person') || matched.includes('place'), number);
     if (phrase === undefined) return undefined;
     return f.english ? { slot: /(\b(?:a|the|any) )?\{\}/i, text: shape(f.english) } : { slot: /(\b(?:a|the|any) )?\{\}/i, text: phrase };
   }
@@ -827,7 +830,7 @@ function oddTogether(f: FrameFiller, saying: SlotSaying): boolean {
   if (verbMeaning(sense)) return !!saying.verb && oddVerb(saying.english, sense, { it: f.english ? /\bit\b/.test(f.english) : !!f.transitive, phrase: f.english });
   const matched = f.categories.filter((c) => saying.slot.includes(c));
   if (matched.includes('quality') && oddQuality(saying.english, sense, saying.inflect === 'comparative' || saying.inflect === 'superlative')) return true;
-  return matched.some((c) => NOUN_CATEGORIES.includes(c)) && oddNoun(saying.english, sense, matched.every((c) => c === 'thing'));
+  return matched.some((c) => NOUN_CATEGORIES.includes(c)) && oddNoun(saying.english, sense, { kinds: matched, name: f.noun === 'name' });
 }
 
 /** A verb whose last word is part of it, not a preposition waiting for something: "check in" is not "check". */

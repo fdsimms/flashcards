@@ -302,8 +302,8 @@ describe("a point's lesson", () => {
   });
 
   it('shows each ending the round asks, over the frames that ask it', () => {
-    const thing = (text: string, form: string): FrameFiller => ({ id: text, text, meaning: text, categories: ['thing'], noun: 'count', forms: { 'accusative · singular': { text: form } } });
-    const words = [thing('kawa', 'kawę'), thing('woda', 'wodę'), thing('książka', 'książkę'), thing('telefon', 'telefon'), thing('chleb', 'chleb')];
+    const thing = (text: string, form: string, meaning: string): FrameFiller => ({ id: text, text, meaning, categories: ['thing'], noun: 'count', forms: { 'accusative · singular': { text: form } } });
+    const words = [thing('kawa', 'kawę', 'coffee'), thing('woda', 'wodę', 'water'), thing('książka', 'książkę', 'book'), thing('telefon', 'telefon', 'phone'), thing('samochód', 'samochód', 'car')];
     const asked = [{ frame: 'like', filler: words[0] }, { frame: 'can-i-have', filler: words[3] }];
     for (let seed = 1; seed <= 40; seed++) {
       const out = lessonExamples('pl', 'pl.accusative', words, asked, seeded(seed));

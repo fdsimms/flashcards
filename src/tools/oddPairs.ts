@@ -1,3 +1,5 @@
+import type { FrameCategory } from './frames';
+import { nounFacts, nounNames, type NounFact } from './nounFacts';
 import { plainMeaning, verbFacts, type VerbFact } from './verbFacts';
 
 /**
@@ -6,9 +8,10 @@ import { plainMeaning, verbFacts, type VerbFact } from './verbFacts';
  * "How much is the sun?" or "I wish you a prescription." (seen in `npm run sim`).
  *
  * It goes by the English, the sentence's and the word's meaning, which are English in every language, so one list serves
- * them all. Nouns and describing words go by lists of what doesn't fit, and one no list names is offered. Verbs go by facts
- * (verbFacts.ts), and one with none is offered only where any verb fits. Leaving a good pair out costs little, since a card
- * needs only a few words that fit: when in doubt, leave it out.
+ * them all. Nouns and describing words go by lists of what doesn't fit, and one no list names is offered, except in the
+ * sentences about liking, habits and the people in the learner's life, where a noun goes by its facts (nounFacts.ts). Verbs
+ * go by facts everywhere (verbFacts.ts), and one with none is offered only where any verb fits. Leaving a good pair out costs
+ * little, since a card needs only a few words that fit: when in doubt, leave it out.
  */
 
 /** Nouns by what can be done with them. A word is found by its whole meaning or its last word ("swimming pool" is a pool). */
@@ -51,9 +54,20 @@ interface NounRule {
   nor?: ReadonlySet<string>;
   /** For a sentence few things fit: the things that do. Food and people aren't held to it. */
   only?: ReadonlySet<string>;
-  /** With `only`, what the sentence waits for, said for a person after "3 more ". */
+  /** The fact a noun needs (`NOUN_FACTS`), or either of two. It says all there is to say of a thing, a place, food or an activity, so no list is needed beside it. */
+  needs?: readonly NounFact[];
+  /** With `needs`, the kinds of word offered without a line in the table: nearly all food is something people like. */
+  unlisted?: readonly FrameCategory[];
+  /** The fact a person needs there. Anyone fits a sentence without it. */
+  who?: NounFact;
+  /** People it takes though their facts say no. */
+  whoToo?: ReadonlySet<string>;
+  /** What the sentence waits for, said for a person after "3 more ", where the kind of word alone would mislead. */
   waitsFor?: string;
 }
+
+/** Food and activities are things people like, nearly all of them. */
+const ENJOYED: readonly FrameCategory[] = ['food', 'activity'];
 
 const NOUN_RULES: readonly NounRule[] = [
   // Buying, ordering and asking for things.
@@ -66,15 +80,22 @@ const NOUN_RULES: readonly NounRule[] = [
   { in: /^(?:I need the|I want the)/, not: ['sky', 'weather', 'building', 'body', 'illness', 'measure', 'trait'], nor: words('bridge, sign') },
   { in: /^I'm looking for the/, not: ['sky', 'weather', 'building', 'body', 'illness', 'measure', 'trait', 'thought'] },
   { in: /^(?:Can you help me with|What kind of)/, not: ['sky', 'weather', 'body', 'measure', 'trait'] },
-  { in: /^(?:I don't have any|I have a )/, not: ['sky', 'weather', 'building', 'body', 'measure', 'trait'], nor: words('bridge, sign') },
+  { in: /^I don't have any/, not: ['sky', 'weather', 'building', 'body', 'measure', 'trait'], nor: words('bridge, sign') },
+  { in: /^I have a /, not: ['sky', 'weather', 'building', 'body', 'measure', 'trait'], nor: words('bridge, sign, traffic light, road, street, side street, way, train, bus, streetcar, tram, subway, taxi, plane, airplane, ship, ferry, view, statue, sentence, word, letter (of the alphabet)'), who: 'close', whoToo: words('customer, client, guest, guide, driver, doctor') },
   { in: /^There's no/, not: ['body', 'illness', 'measure', 'trait', 'building'], nor: words('weather, climate, season') },
   { in: /^Whose/, not: NOT_GOODS },
   { in: /^Thank you for the/, not: ['transit', 'sky', 'weather', 'building', 'body', 'illness', 'measure', 'trait', 'trouble', 'dull'] },
   // Liking and disliking.
-  { in: /^I'm hooked on/, only: words('phone, cell phone, computer, game, video game, book, magazine, news, movie, show, series, song, music, cigarette, wifi, internet, sweets, app, website') },
-  { in: /^I'm used to/, not: ['building', 'body', 'illness', 'measure', 'trait', 'trouble', 'errand', 'dull', 'station'] },
-  { in: /^(?:I like|\{\} is my favorite|The \{\} I like|\{\} makes me happy)/, not: ['building', 'body', 'illness', 'measure', 'trait', 'trouble', 'errand', 'dull', 'station', 'papers'], nor: words('entrance, exit, pill, sentence, question, answer, word, letter (of the alphabet)') },
-  { in: /^(?:I hate|I don't like|I'm sick of)/, not: ['building', 'body', 'illness', 'measure', 'trait'] },
+  { in: /^I like \{\}/, needs: ['liked'], unlisted: ENJOYED },
+  { in: /^(?:I hate|I don't like)/, needs: ['liked', 'bad'], unlisted: ENJOYED },
+  { in: /^\{\} makes me happy/, needs: ['joy'], unlisted: ENJOYED },
+  { in: /^I'm hooked on/, needs: ['habit'], unlisted: ENJOYED },
+  { in: /^I'm sick of/, needs: ['tiresome'], unlisted: ENJOYED },
+  { in: /^I'm used to/, needs: ['usual'], waitsFor: 'words for something you get used to (weather, bed, city)' },
+  // About one particular thing, so a glass can be the favorite or the one I like, which nobody says of glasses.
+  { in: /^(?:\{\} is my favorite|The \{\} I like)/, not: ['building', 'body', 'illness', 'measure', 'trait', 'trouble', 'errand', 'dull', 'station', 'papers'], nor: words('entrance, exit, pill, sentence, question, answer, word, letter (of the alphabet)') },
+  // The people in the learner's life.
+  { in: /^(?:I miss|I'm worried about|I'm proud of|He's proud of|I'm jealous of)/, who: 'close', waitsFor: 'words for people in your life (mother, friend, teacher)' },
   // What it is and what it's called.
   { in: /^(?:Is this|This is|These are|It's not the|I think it's the)/, not: ['measure', 'trait'] },
   { in: /^I'm thinking about the/, not: ['building', 'body', 'measure'] },
@@ -103,7 +124,7 @@ const NOUN_RULES: readonly NounRule[] = [
   { in: /^I'm allergic to/, only: words(`${NOUNS.animal}, flower, grass, tree, plant, leaf, pollen, dust, medicine, antibiotic, penicillin, soap, perfume, gold, silver, wool, metal, plastic, latex, sun, smoke, cold, cigarette`), nor: words('snack, beverage, drink, soup, candy, breakfast, lunch, dinner, meal, food') },
   // Counted back from now, these are "a minute ago" and "yesterday", not "last minute" and "last day".
   { in: /^Since /, nor: words('second, minute, hour, day') },
-  { in: /^I'm afraid of/, only: words(`${NOUNS.animal}, storm, thunder, lightning, wind, water, fire, the dark, dark, night, sea, height, plane, airplane, future, the future, death, disease, illness, pain, blood, mistake, problem, war, accident, exam, test, question, needle, knife, gun, elevator, ghost, love, change`) },
+  { in: /^I'm afraid of/, only: words(`${NOUNS.animal}, storm, thunder, lightning, wind, water, fire, the dark, dark, night, sea, height, plane, airplane, future, the future, death, disease, illness, pain, blood, mistake, problem, war, accident, exam, test, question, needle, knife, gun, elevator, ghost, love, change`), nor: words('rabbit, sheep, goat, change (money back)'), who: 'feared' },
 ];
 
 /** A verb sentence with its object already in it ("I'll {} it for you."): its word goes in with that "it", so only a verb that takes one fits. */
@@ -252,19 +273,25 @@ const HOW_MUCH = /^(?:It's too|It's so|It's not very|It's very|It's a little)/;
 const UNGRADED = words('right, wrong, correct, public, private, free, dead, alive, married, broken, open, closed, finished, late at night, same, different, necessary, real, fake, empty, full, true, false');
 const COLOR = /(?:^|\s)(?:red|blue|green|yellow|orange|purple|pink|brown|black|white|gray|gold|silver|beige)$/;
 
-/** The meaning with its note ("letter (of the alphabet)") and without, its last word, and each without a plural's -s, to look up. */
-function names(meaning: string): string[] {
-  const whole = plainMeaning(meaning);
-  const last = whole.split(' ').at(-1)!;
-  return [meaning.toLowerCase(), whole, last].flatMap((w) => [w, w.replace(/s$/, ''), w.replace(/es$/, '')]);
-}
+/** The rule a sentence with a noun in its gap goes by, or undefined for one that suits any noun. */
+export const nounRule = (template: string): NounRule | undefined => NOUN_RULES.find((r) => r.in.test(template));
 
-/** Whether a noun makes nonsense of the sentence. `thing`: it is there as a thing, not as food or a person. */
-export function oddNoun(template: string, meaning: string, thing: boolean): boolean {
-  const rule = NOUN_RULES.find((r) => r.in.test(template));
+/**
+ * Whether a noun makes nonsense of the sentence. `as` is what it is there: the kinds of word it is that the slot takes, and
+ * whether it is a name (`en::name`). A city or a country is something anyone gets used to, and the table can't list them.
+ */
+export function oddNoun(template: string, meaning: string, as: { kinds: readonly FrameCategory[]; name: boolean }): boolean {
+  const rule = nounRule(template);
   if (!rule) return false;
-  const found = names(meaning);
-  if (rule.only && thing && !found.some((n) => rule.only!.has(n))) return true;
+  const found = nounNames(meaning);
+  if (as.kinds.includes('person')) {
+    if (rule.who && !nounFacts(meaning)?.has(rule.who) && !found.some((n) => rule.whoToo?.has(n))) return true;
+  } else if (rule.needs) {
+    const facts = nounFacts(meaning);
+    if (!facts) return !as.name && !as.kinds.some((k) => rule.unlisted?.includes(k));
+    return !rule.needs.some((need) => facts.has(need));
+  }
+  if (rule.only && as.kinds.every((k) => k === 'thing') && !found.some((n) => rule.only!.has(n))) return true;
   return found.some((n) => rule.nor?.has(n)) || !!rule.not?.some((k) => found.some((n) => KINDS.get(k)!.has(n)));
 }
 
@@ -338,4 +365,4 @@ export const waitsForWords = (template: string, verb: boolean): string | undefin
     : OWN_OBJECT.test(template) ? 'words for something you do to a thing (open, read, buy)'
       : verb ? verbRule(template).needs.flatMap(([first]) => WAITS_FOR[first] ?? [])[0]
         : MORE_OF.test(template) ? 'words for how you want something (slow, spicy, cheap)'
-          : NOUN_RULES.find((r) => r.in.test(template))?.waitsFor;
+          : nounRule(template)?.waitsFor;
