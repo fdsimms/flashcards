@@ -35,6 +35,7 @@ from franki_reader import (
     by_ear,
     cast,
     comprehension,
+    editor,
     exposure,
     form_primers,
     forms,
@@ -54,7 +55,7 @@ from franki_reader import (
     xray_spellings,
 )
 from franki_reader.ai_ipa import Wanted as IpaWanted
-from franki_reader.coverage import Checker, Coverage, check, line_names, parse_line
+from franki_reader.coverage import MINIMUM, Checker, Coverage, check, line_names, parse_line
 from franki_reader.difficulty import Difficulty, after_reading, nearest_floor
 from franki_reader.gender import full_voices, voice_for
 from franki_reader.generator import (
@@ -220,6 +221,7 @@ class Engine:
         write_questions: comprehension.WriteQuestions | None = None,
         check_questions: comprehension.CheckQuestions | None = None,
         write_plan: season_plan.WritePlan | None = None,
+        edit_text: editor.EditText | None = None,
         write_forms: forms.WriteForms | None = None,
         write_ipa: ai_ipa.WriteIpa | None = None,
         synthesize_parts: SynthesizeParts | None = None,
@@ -261,6 +263,7 @@ class Engine:
         # (story, episode), so writing it again doesn't pay for another.
         self.write_plan = write_plan
         self._season_plans: dict[tuple[int, int], str] = {}
+        self.edit_text = edit_text  # an editor's pass over each finished text (editor.py)
         self.write_forms = write_forms
         # IPA Claude wrote for words Wiktionary's tables have none for (ai_ipa.py): the pass's
         # lock and last failure, as for meanings, and what's kept, read once per language and added
@@ -629,12 +632,15 @@ class Engine:
                     result.coverage.ratio * 100,
                     result.attempts,
                 )
+            result = await self._edited(
+                result, lexicon, request, by_ear.EAR_LEAST if job.reason == "ear" else MINIMUM
+            )
             # Pending until its audio is made, so a text is never served half-spoken.
             text_id = store.save_text(
                 self.conn,
                 topic_id,
                 result,
-                words,
+                list(result.stretch),
                 difficulty.floor,
                 self.clock(),
                 "pending",
@@ -676,6 +682,36 @@ class Engine:
             await self.make_audio(text)
             store.mark_ready(self.conn, text_id)
             return text
+
+    async def _edited(
+        self, result: Generated, lexicon: Checker, request: TextRequest, least: float
+    ) -> Generated:
+        """A finished text after the editor's pass (editor.py), or as it was when there's no editor
+        or the pass failed. What the pass cost is kept apart from the text's own, as "editing"."""
+        if self.edit_text is None:
+            return result
+        try:
+            edits, used = await self.edit_text(result, request)
+        except editor.EditFailed as e:
+            log.warning("Couldn't edit a %s text: %s", request.language, e)
+            if e.usage != Usage():
+                store.save_call_cost(
+                    self.conn, "editing", request.language, self.clock(), e.usage.cost_usd()
+                )
+            return result
+        store.save_call_cost(self.conn, "editing", request.language, self.clock(), used.cost_usd())
+        after, kept = editor.apply(result, edits, lexicon, request, least)
+        log.info(
+            "Edited a %s text: %d of %d changes kept, %.1f%% known before and %.1f%% after ($%.4f)%s",
+            request.language,
+            len(kept),
+            len(edits.changes),
+            result.coverage.ratio * 100,
+            after.coverage.ratio * 100,
+            used.cost_usd(),
+            "".join(f"; {c.part} {c.n}: {c.problem}" for c in kept),
+        )
+        return after
 
     def _request(
         self,
