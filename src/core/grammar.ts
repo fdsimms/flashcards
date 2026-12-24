@@ -24,6 +24,12 @@ export interface GrammarPointInfo {
    * (θα γράψω from έγραψα). Its card doesn't start until each of theirs has settled (`neededPoints`, src/tools/lessonFirst.ts).
    */
   needs: string[];
+  /**
+   * The words of the deck its sentences are said with besides the one in the gap (อยู่ใน_ needs ใน), as a note's Entry has them. Its
+   * card isn't started until each has been answered once (`stepNeeds`, src/tools/skillWords.ts), and its course teaches
+   * them by then.
+   */
+  words: string[];
   /** When to use it, how it's formed and what it's confused with, for its page: paragraphs split by a blank line, `**words in the language**`. */
   explanation: string;
   /** Points worth comparing it with, in the same language, by id. */
@@ -41,13 +47,14 @@ export interface GrammarPointInfo {
   written?: boolean;
 }
 
-type CatalogEntry = Omit<GrammarPointInfo, 'language' | 'forms' | 'needs' | 'wordNamed'> & { language: string; forms?: string[]; needs?: string[]; word_named?: boolean };
+type CatalogEntry = Omit<GrammarPointInfo, 'language' | 'forms' | 'needs' | 'words' | 'wordNamed'> & { language: string; forms?: string[]; needs?: string[]; words?: string[]; word_named?: boolean };
 
 export const GRAMMAR_POINTS: readonly GrammarPointInfo[] = (catalog.points as CatalogEntry[]).map((p) => ({
   ...p,
   language: p.language as GrammarLanguage,
   forms: p.forms ?? [],
   needs: p.needs ?? [],
+  words: p.words ?? [],
   wordNamed: p.word_named === true,
 }));
 
@@ -112,7 +119,7 @@ export function parseWrittenPoints(raw: unknown): GrammarPointInfo[] {
       id, name, note, example,
       language: p.language as GrammarLanguage,
       forms: [],
-      needs: [],
+      needs: [], words: [],
       explanation: text(p.explanation) ?? '',
       related: Array.isArray(p.related) ? p.related.filter((r: unknown): r is string => typeof r === 'string') : [],
       wordNamed: p.word_named === true,

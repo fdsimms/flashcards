@@ -37,6 +37,12 @@ Each point has:
   Its card doesn't start until each of theirs has settled (step 8). Only a clear case is listed, since a
   prerequisite can take a month to settle: a point that only mentions another, or teaches the form itself,
   doesn't need it. Each is an earlier `level` in the same language, and earlier in the course (the test checks).
+- **`words`** (optional): the words of the deck its sentences are said with besides the one in the gap, as a
+  note's Entry has them (`อยู่ใน_` needs ใน). Its card doesn't start until each has been answered once (step 8), and
+  its course teaches each by the point's unit (`tests/tools/courses.test.ts`). List only words with a meaning of their
+  own that have a note, not the ones the point itself is about (อยู่), and only ones a plain pattern asks. Keep it to
+  about three: words close in meaning taught together get mixed up, so a longer set is two points, as `th.location`
+  (in, on, under) and `th.beside` (beside, in front of, behind) are.
 - **`explanation`**: the point's page text: when to use it, how it's formed and what it's confused
   with, with examples and their English. Paragraphs are split by a blank line, and `**...**` marks
   words in the language (`explanationParagraphs`). User-facing, so the same copy rules; the test
@@ -107,7 +113,7 @@ grammar its goal needs, and its words were picked by how often the language uses
 scene (Polish redone that way on 5 December 2026, with 17 points added for it). Each unit of both also has, by its end, the
 fitting words every grammar and sentence card it teaches waits for (`tests/sim/course.test.ts`). In Polish 16 words moved for
 that on 23 December 2026, everyday verbs and things to Unit 1 and linking words to Unit 2. In Thai 12 cards moved to later
-units for it on 24 December 2026, with no word added or moved: ครับ and ค่ะ, ไหม, ของ and อยาก are taught by Units 3 to 5, and the sentences about feelings in Units 18 and 19. Signs and everyday replies (entrance, push, closed, "same to you",
+units for it on 24 December 2026, with no word added or moved: ครับ and ค่ะ, ไหม, ของ and อยาก are taught by Units 3 to 5, and the sentences about feelings in Units 18 and 19. ใน (Unit 5), and หน้า and หลัง (Unit 7), are there for the two lessons on where things are. Signs and everyday replies (entrance, push, closed, "same to you",
 "no problem") came in on 23 December 2026, 20 in Polish and 8 in Thai: the simulated learner had met none of them by day 90. **"I don't understand" and "say that again" are in
 Unit 1** as whole phrases (23 December 2026), since a conversation needs them from the first day; the words in them are taught in Unit 22. It is data written once and checked by the owner,
 never made up on the fly, and it decides only what comes next:
@@ -340,6 +346,11 @@ step is its own PR, and each that changes a screen is mocked up for the owner fi
      already live is held back if it was never answered (`holdable`), and one started is never taken away. A point with no
      card, stopped, or that can't start for want of words locks nothing. Skill cards says "Starts once you know the simple
      past well". The simulated beginner took three to five weeks to settle the Greek simple past, and over seven in one run of three.
+   - **A point waits until each word its sentences are said with has been answered once** (`words` above, `pointWordsWanted`;
+     24 December 2026, the owner, whose อยู่ lesson taught six place words at once and asked for ใน before its card had come
+     up). Answered, not settled: the lesson explains the word again, so it only mustn't be the first place it's met. Those
+     words come up ahead of other new ones (`slotWordsWanted`), a card already live is held back if it was never answered, and
+     one started is never taken away. Skill cards says "Starts once you have reviewed ใน".
    - **Which word fits comes after the lesson that explains its choice**, where one does (`ContrastSet.lesson`,
      `lessonBefore`): one action or ongoing after θα, preterite or imperfect after the imperfect. It waits for the
      lesson's first answer, then takes the next place (`drillRank`).
@@ -381,7 +392,7 @@ step is its own PR, and each that changes a screen is mocked up for the owner fi
      (`src/anki/formsFill.ts`). Starting a language from zero turns it on, unless it was turned off, since a sentence or a
      lesson that asks a form waits for words that have one: over 90 simulated days, 28 lessons came with the forms filled
      in and 9 without. The switch is in Deck options, Skill cards.
-   - **96 of the catalog's 120 points have a card** (5 December 2026). Thai 46 (all of them, in
+   - **96 of the catalog's 120 points have a card** (5 December 2026; Thai has 47 since 24 December). Thai 46 (all of them, in
      its course's order, `src/tools/courses/thai.ts`), Japanese 9 (ます, the past, てください, たい, ている, the volitional, conditionals, てしまう,
      the causative), Spanish 8 (preterite, progressive, present perfect, imperfect, future,
      conditional, present subjunctive, pluperfect), French 6 (near future, passé composé,

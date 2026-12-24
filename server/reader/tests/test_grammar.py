@@ -144,10 +144,18 @@ def test_a_pluperfects_haber_is_not_also_imperfect() -> None:
         ("เท่าไหร่คะ", "th.particles"),
         ("ขอบคุณค่ะ", "th.particles"),
         ("ไปนะ", "th.particles"),
+        ("แมวอยู่ใต้เตียง", "th.location"),
+        ("ร้านอยู่ข้างโรงแรม", "th.beside"),
+        ("เขาอยู่หลังบ้าน", "th.beside"),
     ],
 )
 def test_each_thai_point_is_found(text: str, point: str) -> None:
     assert point in found(text, TH)
+
+
+def test_beside_is_not_also_the_first_place_words() -> None:
+    assert "th.location" not in found("ร้านอยู่ข้างโรงแรม", TH)
+    assert "th.beside" not in found("แมวอยู่ใต้เตียง", TH)
 
 
 def test_want_is_not_must() -> None:
@@ -179,7 +187,7 @@ def test_thai_words_that_mean_something_else_next_to_a_marker_are_left_alone(
 
 
 def test_every_point_has_a_name_and_a_note() -> None:
-    assert len(points_for("es")) == 9 and len(points_for("th")) == 46
+    assert len(points_for("es")) == 9 and len(points_for("th")) == 47
     assert all(
         p.name and p.note and p.example and p.id.startswith(p.language + ".")
         for p in POINTS.values()

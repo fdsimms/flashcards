@@ -497,6 +497,12 @@ describe('where grammar cards show on Skill cards', () => {
     expect(row({ needs: ['el.past'], missing: ['3 more verbs'] })?.detail).toBe('Starts once you know the simple past and 3 more verbs well');
   });
 
+  it('asks only for a review of the words its sentences are said with', () => {
+    const row = (missing: string[]) => skillSections([{ ...info('grammar-th.location', { suspended: true, started: false, missing }), tags: ['skill', 'skill::drill::grammar-th.location', 'skill::lang::th'] }]).flatMap((s) => s.rows)[0];
+    expect(row(['ใน', 'ใต้'])).toMatchObject({ detail: 'Starts once you have reviewed ใน, ใต้', locked: true });
+    expect(row(['2 more place or thing words', 'ใน']).detail).toBe('Starts once you know 2 more place or thing words well and have reviewed ใน');
+  });
+
   it('says which lesson a typed drill or a sentence waits for', () => {
     const polish = (step: string, over: Partial<SkillCardInfo> = {}): SkillCardInfo => ({ ...info(step, over), tags: ['skill', `skill::drill::${step}`, 'skill::lang::pl'] });
     const waiting = { suspended: true, started: false };

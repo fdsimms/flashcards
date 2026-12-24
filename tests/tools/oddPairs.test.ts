@@ -24,6 +24,10 @@ describe('nouns that make nonsense of a sentence', () => {
     expect(noun("I'm looking for the {}.", 'key', 'idea', 'pharmacy')).toEqual(['idea']);
     expect(noun("I'm going to the {}.", 'sky', 'sea', 'room')).toEqual(['sky']);
     expect(noun('Have you ever been to {}?', 'Krakow', 'kitchen', 'exit', 'park')).toEqual(['kitchen', 'exit']);
+    expect(noun('The {} is under the table.', 'bag', 'train', 'idea')).toEqual(['train', 'idea']);
+    expect(noun("It's in the {}.", 'bag', 'refrigerator', 'fork', 'chair', 'fan')).toEqual(['fork', 'chair', 'fan']);
+    expect(oddNoun("It's in the {}.", 'market', false)).toBe(false);
+    expect(noun("It's behind the {}.", 'station', 'entrance', 'province', 'sky')).toEqual(['province', 'sky']);
   });
 
   it('are all but a few in a wish, an allergy or a fear, which food and people aren\'t held to', () => {

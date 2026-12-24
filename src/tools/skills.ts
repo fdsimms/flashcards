@@ -9,6 +9,7 @@ import { cardReading } from '../core/readings';
 import { isInDeck } from '../core/deckTree';
 import { atOnce } from '../core/slices';
 import { headword } from '../core/forms';
+import { grammarPoint } from '../core/grammar';
 import { htmlToText } from '../core/html';
 import { GRAMMAR_STEP_PREFIX, setAsideOf, SKILL_ASK_CLASS, SKILL_DRILL_TAG, SKILL_TAG, SKILL_UNCHECKED_TAG, SKILLS_SUBDECK, type SetAside } from '../core/skillTag';
 import { fitsSentences, isSettled } from '../core/progress';
@@ -1387,8 +1388,13 @@ function stepRow(step: DrillStep, cards: readonly SkillCardInfo[]): SkillRow | u
     return { title: step.title, detail: by ? `Covered by “${by.title}”` : 'Covered by a later step', locked: false, covered: true };
   }
   if (aside === 'stopped') return { title: step.title, detail: 'Stopped', locked: false, ...(card.noteId ? { action: { kind: 'start' as const, noteId: card.noteId } } : {}) };
-  const unknown = [...(card.needs ?? []).map(pointInLine), ...(card.missing?.length ? [card.missing.join(', ')] : [])];
-  if (card.suspended && unknown.length) return { title: step.title, detail: `Starts once you know ${unknown.join(' and ')} well`, locked: true };
+  // A grammar point's own words are waited for only until they have been reviewed once (`stepNeeds`).
+  const own = step.group === 'grammar' ? grammarPoint((step as GrammarStep).point)?.words ?? [] : [];
+  const toKnow = card.missing?.filter((m) => !own.includes(m)) ?? [];
+  const toReview = card.missing?.filter((m) => own.includes(m)) ?? [];
+  const unknown = [...(card.needs ?? []).map(pointInLine), ...(toKnow.length ? [toKnow.join(', ')] : [])];
+  const waits = [...(unknown.length ? [`know ${unknown.join(' and ')} well`] : []), ...(toReview.length ? [`have reviewed ${toReview.join(', ')}`] : [])];
+  if (card.suspended && waits.length) return { title: step.title, detail: `Starts once you ${waits.join(' and ')}`, locked: true };
   const language = drillOfTags(card.tags)?.language;
   const lesson = card.suspended && language ? lessonBefore(step, language) : undefined;
   const taught = lesson && cards.find((c) => c.tags.includes(`${SKILL_DRILL_TAG}${lesson}`));
@@ -1655,11 +1661,26 @@ export function knownIn(notes: Iterable<Note>, cards: Iterable<KnownCard>): (dec
   };
 }
 
+/** The headwords of a language deck with a card that can come up, known or not: what tells a word on its way from one the deck doesn't have (`wordsToCome` is the same of the words a gap takes). */
+export function headwordsToCome(notes: Iterable<Note>, cards: Iterable<KnownCard>): (deck: string) => string[] {
+  const allNotes = [...notes];
+  const allCards = [...cards];
+  const memo = new Map<string, string[]>();
+  return (deck) => {
+    let found = memo.get(deck);
+    if (!found) memo.set(deck, found = headwordsWith(() => true, allNotes, allCards, deck));
+    return found;
+  };
+}
+
 /** What each skill card's step still waits for, by card id, given the known headwords of its language deck (`knownIn`). */
 export const missingByCard = (...input: Parameters<typeof missingByCardSteps>): Map<string, string[]> => atOnce(missingByCardSteps(...input));
 
+/** The words a grammar card's sentences are said with that `known` hasn't started (`GrammarPointInfo.words`). */
+export const pointWordsWanted = (stepId: string, language: Language, known: KnownWords): string[] => stepNeeds(stepId, language).flatMap((need) => stillNeeded(need, known) ?? []);
+
 /** `missingByCard` a skill card at a time (`inSlices`): some hundred cards, each read against its deck's words. */
-export function* missingByCardSteps(cards: Iterable<{ id: string; noteId: string; suspended?: boolean }>, notes: ReadonlyMap<string, Note>, known: (languageDeck: string) => KnownWords, fillers: (languageDeck: string) => readonly FrameFiller[], verbs: (languageDeck: string) => readonly TenseVerb[]): Generator<void, Map<string, string[]>> {
+export function* missingByCardSteps(cards: Iterable<{ id: string; noteId: string; suspended?: boolean; sched?: Pick<Card['sched'], 'state'> }>, notes: ReadonlyMap<string, Note>, known: (languageDeck: string) => KnownWords, fillers: (languageDeck: string) => readonly FrameFiller[], verbs: (languageDeck: string) => readonly TenseVerb[]): Generator<void, Map<string, string[]>> {
   const out = new Map<string, string[]>();
   for (const c of cards) {
     const n = notes.get(c.noteId);
@@ -1667,9 +1688,11 @@ export function* missingByCardSteps(cards: Iterable<{ id: string; noteId: string
     if (!drill) continue;
     yield;
     if (drill.step.group === 'grammar') {
-      // A grammar point's card waits for words its plain frames can take, counted as the sentences they make.
-      const missing = pointMissing(drill.language, (drill.step as GrammarStep).point, fillers(skillLanguageDeck(n.deck)), c.suspended === false);
-      if (missing) out.set(c.id, [missing]);
+      // A grammar point's card waits for words its plain frames can take, counted as the sentences they make, and until its lesson has been answered for the words those sentences are said with.
+      const deck = skillLanguageDeck(n.deck);
+      const missing = pointMissing(drill.language, (drill.step as GrammarStep).point, fillers(deck), c.suspended === false);
+      const all = [...(missing ? [missing] : []), ...(c.sched?.state ? [] : pointWordsWanted(drill.step.id, drill.language, known(deck)))];
+      if (all.length) out.set(c.id, all);
       continue;
     }
     if (drill.step.group === 'tenses') {

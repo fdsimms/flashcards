@@ -52,7 +52,7 @@ const NOUN_RULES: readonly NounRule[] = [
   // Buying, ordering and asking for things.
   { in: /^(?:How much is|Do you have any|Can I have|No \{\}, please|What kinds of|We don't have any|I'd like \{\} too|I'll take this|Two \{\}, please|\{\} is fine)/, not: NOT_GOODS },
   // Handing over, carrying and putting down.
-  { in: /^(?:Bring the|Take the|Could you pass me|The \{\} is on the table|Don't forget the)/, not: [...NOT_GOODS, 'large'] },
+  { in: /^(?:Bring the|Take the|Could you pass me|The \{\} is (?:on|under) the table|Don't forget the)/, not: [...NOT_GOODS, 'large'] },
   { in: /^(?:I need the|I want the)/, not: ['sky', 'weather', 'building', 'body', 'illness', 'measure', 'trait'] },
   { in: /^I'm looking for the/, not: ['sky', 'weather', 'building', 'body', 'illness', 'measure', 'trait', 'thought'] },
   { in: /^(?:Can you help me with|What kind of)/, not: ['sky', 'weather', 'body', 'measure', 'trait'] },
@@ -67,8 +67,14 @@ const NOUN_RULES: readonly NounRule[] = [
   { in: /^(?:Is this|This is|These are|It's not the|I think it's the)/, not: ['measure', 'trait'] },
   { in: /^I'm thinking about the/, not: ['building', 'body', 'measure'] },
   { in: /^Where is the/, not: ['weather', 'body', 'illness', 'measure', 'trait', 'thought'] },
-  { in: /^It's in the/, not: ['sky', 'weather', 'building', 'body', 'illness', 'measure', 'trait', 'thought', 'animal'] },
+  // A thing has to hold something: "It's in the bag.", never "It's in the fork."
+  {
+    in: /^It's in the/,
+    not: ['sky', 'weather', 'building', 'body', 'illness', 'measure', 'trait', 'thought', 'animal'],
+    only: words('bag, backpack, purse, handbag, suitcase, luggage, box, package, drawer, closet, wardrobe, cabinet, cupboard, refrigerator, fridge, freezer, oven, microwave, washing machine, sink, bathtub, trash, trash can, car, truck, taxi, bus, train, boat, ship, plane, airplane, bottle, glass, cup, mug, can, jar, bowl, pot, pan, kettle, basket, bucket, envelope, wallet, pocket, tent, book, notebook, dictionary, newspaper, magazine, menu, letter, email, message, document, photo, picture, computer'),
+  },
   // Places.
+  { in: /^It's (?:next to|in front of|behind) the/, not: ['sky', 'land'] },
   { in: /^(?:I work at a|What time does the)/, not: ['sky', 'land', 'room'] },
   { in: /^(?:I want to go to|I'm going to the|How do I get to)/, not: ['sky'] },
   { in: /^(?:How long does it take|Have you ever been to)/, not: ['sky', 'room', 'building'] },

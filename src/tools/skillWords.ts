@@ -1,6 +1,8 @@
 import type { Language } from '../reader/api';
 import { LANGUAGES } from '../reader/languages';
+import { grammarPoint } from '../core/grammar';
 import { SKILL_WORDS_TAG } from '../core/priority';
+import { GRAMMAR_STEP_PREFIX } from '../core/skillTag';
 import { CONTRAST_STEP_PREFIX, contrastSet, waitsFor } from './contrasts';
 import { CATEGORY_LABELS, FRAMES_STEP_PREFIX, frameSaying } from './frames';
 import { knownAmong } from './knownWords';
@@ -341,6 +343,7 @@ export const mostOf = (words: number): number => words - Math.floor(words / 5);
  * What a drill step waits for in `language`: each set that names it, with the words the language has for it.
  * A Which word fits step waits for each of its set's words (contrasts.ts; `needs` where the set names others), which are the learner's own to add:
  * they aren't in `WORD_SETS`, so turning the skill on never adds them.
+ * A grammar point's waits for each of its own words to be started, not known: its lesson explains them, and is no place to meet one for the first time.
  */
 export function stepNeeds(stepId: string, language: Language): WordNeed[] {
   if (stepId.startsWith(FRAMES_STEP_PREFIX)) {
@@ -354,6 +357,10 @@ export function stepNeeds(stepId: string, language: Language): WordNeed[] {
     const found = contrastSet(stepId.slice(CONTRAST_STEP_PREFIX.length));
     if (!found || found.language !== language) return [];
     return waitsFor(found.set).map((w) => ({ words: [w], min: 1, label: w }));
+  }
+  if (stepId.startsWith(GRAMMAR_STEP_PREFIX)) {
+    const point = grammarPoint(stepId.slice(GRAMMAR_STEP_PREFIX.length));
+    return point?.language === language ? point.words.map((w) => ({ words: [w], min: 0, allStarted: true as const, label: w })) : [];
   }
   return WORD_SETS.flatMap((set): WordNeed[] => {
     const words = set.words[language];

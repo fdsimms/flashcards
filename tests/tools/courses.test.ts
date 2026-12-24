@@ -56,6 +56,14 @@ describe('each course', () => {
       }
     });
 
+    it(`${language}: has taught the words a point's sentences are said with by the unit that teaches the point`, () => {
+      const taught = new Set<string>();
+      for (const u of units) {
+        for (const [w] of u.words) taught.add(courseKey(w));
+        for (const id of u.points) for (const w of GRAMMAR_POINTS.find((p) => p.id === id)!.words) expect(taught.has(courseKey(w)), `${id} ${w}`).toBe(true);
+      }
+    });
+
     it(`${language}: names a frame's step as skills.ts does`, () => {
       const ids = new Set(DRILL_STEPS.map((s) => s.id));
       for (const u of units) for (const f of u.frames ?? []) expect(ids.has(frameStepId(language, f)), f).toBe(true);
@@ -91,7 +99,7 @@ describe('each course', () => {
     const byLevel = (language: 'th' | 'pl') => GRAMMAR_POINTS.filter((p) => p.language === language).sort((a, b) => a.level! - b.level!).map((p) => p.id);
     expect(coursePointOrder('th')).toEqual(byLevel('th'));
     expect(coursePointOrder('pl')).toEqual(byLevel('pl').filter((id) => id !== 'pl.modals'));
-    expect(coursePointOrder('th')).toHaveLength(46);
+    expect(coursePointOrder('th')).toHaveLength(47);
     expect(coursePosition('ja', 'ja.tai')).toBeUndefined();
   });
 });

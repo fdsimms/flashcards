@@ -121,7 +121,7 @@
        },
        {
         "front": "<div><b>Thai · Grammar: อยู่ with ใน, บน, ใต้ (where things are)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
-        "back": "<div><b>อยู่ใน___</b> (yùu nai ___)</div><div><b>___อยู่บนโต๊ะ</b> (___ yùu bon dtó)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "back": "<div><b>อยู่ใน___</b> (yùu nai ___)</div><div><b>___อยู่บนโต๊ะ</b> (___ yùu bon dtó)</div><div><b>___อยู่ใต้โต๊ะ</b> (___ yùu dtâi dtó)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
         "tags": [
          "skill",
          "skill::drill::grammar-th.location",
@@ -145,6 +145,16 @@
         "tags": [
          "skill",
          "skill::drill::grammar-th.question_words",
+         "skill::lang::th"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Thai · Grammar: อยู่ with ข้าง, หน้า, หลัง (beside, in front of, behind)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>อยู่ข้าง___</b> (yùu khâang ___)</div><div><b>อยู่หน้า___</b> (yùu nâa ___)</div><div><b>อยู่หลัง___</b> (yùu lǎng ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-th.beside",
          "skill::lang::th"
         ],
         "suspended": true
@@ -3623,7 +3633,7 @@
        },
        {
         "front": "<div><b>Thai · Grammar: อยู่ with ใน, บน, ใต้ (where things are)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
-        "back": "<div><b>อยู่ใน___</b> (yùu nai ___)</div><div><b>___อยู่บนโต๊ะ</b> (___ yùu bon dtó)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "back": "<div><b>อยู่ใน___</b> (yùu nai ___)</div><div><b>___อยู่บนโต๊ะ</b> (___ yùu bon dtó)</div><div><b>___อยู่ใต้โต๊ะ</b> (___ yùu dtâi dtó)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
         "tags": [
          "skill",
          "skill::drill::grammar-th.location",
@@ -3647,6 +3657,16 @@
         "tags": [
          "skill",
          "skill::drill::grammar-th.question_words",
+         "skill::lang::th"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Thai · Grammar: อยู่ with ข้าง, หน้า, หลัง (beside, in front of, behind)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>อยู่ข้าง___</b> (yùu khâang ___)</div><div><b>อยู่หน้า___</b> (yùu nâa ___)</div><div><b>อยู่หลัง___</b> (yùu lǎng ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-th.beside",
          "skill::lang::th"
         ],
         "suspended": true
