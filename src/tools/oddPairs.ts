@@ -175,7 +175,7 @@ const VERB_SENTENCES: Readonly<Record<string, VerbSentence>> = {
   'What are you going to {}?': {
     needs: 'chosen object',
     also: 'eat, drink, order, cook, bake, grill, fry, roast, watch, read, write, study, learn, teach, play, sing, draw, paint, sew, plan, prepare, practice, change, choose, decide, clean, wash, check, ask, answer, explain, translate, book, rent, pack, decorate, organize, perform, serve, share, donate, visit',
-    not: `${NOT_PLANNED}, allow, enjoy, face, guard, lift, look after, shake, squeeze, take care of`,
+    not: `${NOT_PLANNED}, allow, enjoy, face, guard, lift, look after, lower, shake, squeeze, take care of`,
   },
   "I'll {} first.": { needs: 'chosen', not: NOT_PLANNED },
   "I think I'll {}.": { needs: 'chosen', not: 'find, be careful, hurry' },
