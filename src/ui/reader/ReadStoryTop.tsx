@@ -104,6 +104,7 @@ export function ReadStoryTop({ api, shelf, saved, onPlayWord, onOpen, onStory, o
         <GlossPopover
           tapped={tapped}
           language={spokenLanguage(shelf.language)}
+          wordLanguage={shelf.language}
           meaningLookup={(word) => api.wordMeaning(shelf.language, word.text)}
           grammar={null}
           api={api}

@@ -3,6 +3,7 @@ import { View } from 'react-native';
 import { failureText } from '../../core/failure';
 import type { Note } from '../../core/types';
 import { LANGUAGES } from '../../reader/languages';
+import { studiedNoteIds } from '../../core/progress';
 import { CASE_LANGUAGES, caseName, caseNouns, casePatterns, caseRows, caseRule, checkCaseForm, drawGovernor, governorId, governorNote, inDeck, languageDeck, nounFor, type CaseNoun, type GovernedCase, type Governor } from '../../tools/cases';
 import { useApp } from '../AppContext';
 import { AnswerChoice, useChoiceGap } from '../AnswerChoice';
@@ -46,7 +47,7 @@ export function CasesTool({ tool, repo, params }: ToolScreenProps) {
     setError(null);
     (async () => {
       const [notes, cards] = await Promise.all([repo.listNotes(), repo.listCards()]);
-      const studied = new Set(cards.filter((card) => card.sched.state !== 0 && !card.retired).map((card) => card.noteId));
+      const studied = studiedNoteIds(cards);
       if (live) setDeck({ notes, studied });
     })().catch((e) => { if (live) setError(failureText(e, { what: "Couldn't read your decks.", next: 'Try again.' })); });
     return () => { live = false; };

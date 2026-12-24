@@ -14,8 +14,7 @@ import { newVideosLabel, type ListedVideo } from '../../reader/youtubeChannel';
 import { haptic } from '../haptics';
 import { useAudioQueue } from '../useAudioQueue';
 import { useQueueActions } from '../useQueueMenu';
-import { ArtworkTile, EpisodeRow, VideoTile, type LanguageMark } from './ArtworkGrid';
-import { useCoverTint } from './Cover';
+import { ArtworkTile, EpisodeRow, showColor, VideoTile, type LanguageMark } from './ArtworkGrid';
 import { HoldMenu, type HoldAction } from './HoldMenu';
 import { useEpisodeDownloadActions } from './useEpisodeDownloadActions';
 import { useOpenPlayer } from './useOpenPlayer';
@@ -31,20 +30,18 @@ const openInYouTube = (link: string): HoldAction => ({ label: 'Open in YouTube',
 
 /** A video added: its YouTube thumbnail and title, with its channel under it. */
 export function AddedVideo({ text, flag, onRemove }: { text: ShelfText; flag?: LanguageMark; onRemove?: () => void }) {
-  const tint = useCoverTint(text.id);
   return (
     <HoldMenu
       href={{ pathname: '/watch', params: { text: String(text.id) } }}
       actions={[...(text.video ? [openInYouTube(youtubeLink(text.video.id))] : []), ...removeAction(onRemove)]}
     >
-      {(open) => <VideoTile flag={flag} tint={tint} uri={text.video ? videoThumbnailUrl(text.video.id) : ''} title={text.title} subtitle={text.video?.channel ?? ''} onPress={open} />}
+      {(open) => <VideoTile flag={flag} of={text.id} uri={text.video ? videoThumbnailUrl(text.video.id) : ''} title={text.title} subtitle={text.video?.channel ?? ''} onPress={open} />}
     </HoldMenu>
   );
 }
 
 /** An episode added, which opens on Watch; its menu queues or downloads the episode itself. */
-export function AddedEpisode({ text, language, flag, onRemove }: { text: ShelfText; language: GlossLanguage; flag?: LanguageMark; onRemove?: () => void }) {
-  const tint = useCoverTint(text.id);
+export function AddedEpisode({ text, first, language, flag, onRemove }: { text: ShelfText; first?: boolean; language: GlossLanguage; flag?: LanguageMark; onRemove?: () => void }) {
   const queueActions = useQueueActions();
   const downloadActions = useEpisodeDownloadActions();
   const item = watchedEpisode({ title: text.title, language, podcast: text.podcast ? { ...text.podcast, audio: text.podcast.audio ?? '' } : undefined });
@@ -53,7 +50,7 @@ export function AddedEpisode({ text, language, flag, onRemove }: { text: ShelfTe
       href={{ pathname: '/watch', params: { text: String(text.id) } }}
       actions={[...(item ? queueActions(item, downloadActions.extras(item)) : []), ...removeAction(onRemove)]}
     >
-      {(open) => <EpisodeRow flag={flag} tint={tint} uri={text.podcast?.artwork ?? ''} title={text.title} show={text.podcast?.show ?? ''} length={`${minutesFor(text.lines)} min`} onPress={open} />}
+      {(open) => <EpisodeRow first={first} flag={flag} of={text.podcast?.feed ? showColor(text.podcast.feed) : text.id} uri={text.podcast?.artwork ?? ''} title={text.title} show={text.podcast?.show ?? ''} length={`${minutesFor(text.lines)} min`} onPress={open} />}
     </HoldMenu>
   );
 }
@@ -75,7 +72,6 @@ export function ShowTile({ api, show, count, newest, flag, onMoved, onUnfollow }
 }) {
   const queue = useAudioQueue();
   const openPlayer = useOpenPlayer();
-  const tint = useCoverTint(`show:${show.feed}`);
   const fresh = newEpisodesLabel(count);
   const move = (to: GlossLanguage) => {
     api.movePodcast(show.feed, to).then((moved) => { haptic.tap(); onMoved(moved); }, (e) => {
@@ -98,7 +94,8 @@ export function ShowTile({ api, show, count, newest, flag, onMoved, onUnfollow }
     >
       {(open) => (
         <ArtworkTile
-          tint={tint}
+          of={showColor(show.feed)}
+          icon="mic.fill"
           uri={show.artwork}
           title={show.title}
           fresh={!!fresh}
@@ -125,7 +122,6 @@ export function FollowTile({ api, follow, count, newest, flag, onUnfollow }: {
   onUnfollow: () => void;
 }) {
   const router = useRouter();
-  const tint = useCoverTint(`follow:${followKey(follow.kind, follow.source)}`);
   const fresh = newVideosLabel(count);
   // A video prepared already opens with its lines, as it does from the channel's own list.
   const play = async (id: string) => {
@@ -145,7 +141,8 @@ export function FollowTile({ api, follow, count, newest, flag, onUnfollow }: {
     >
       {(open) => (
         <ArtworkTile
-          tint={tint}
+          of={`follow:${followKey(follow.kind, follow.source)}`}
+          icon="play.rectangle.fill"
           uri={follow.thumbnail}
           title={follow.title}
           fresh={!!fresh}

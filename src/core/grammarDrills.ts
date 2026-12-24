@@ -146,7 +146,7 @@ export function drillPrompts(questions: DrillQuestionIn[], random: () => number 
       const names = gives ? [] : [point.name];
       out.push({
         pointId: q.for && grammarPoint(q.for) ? q.for : point.id, kind: 'gap', before: q.before, middle: q.answer, after: q.after, english: q.english,
-        label: [...names, q.hint].filter(Boolean).join(' · '),
+        label: [...names, q.hint].filter(Boolean).join('\n'),
         choices: shuffled([q.answer, ...q.wrong], random), answer: q.answer, typable: true,
       });
     }

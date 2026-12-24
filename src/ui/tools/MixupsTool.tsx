@@ -5,6 +5,7 @@ import { failureText } from '../../core/failure';
 import { hasThai, japaneseFont, romanLanguage, thaiTextStyle } from '../../core/script';
 import type { Language } from '../../reader/api';
 import { LANGUAGES } from '../../reader/languages';
+import { studiedNoteIds } from '../../core/progress';
 import { mixupQuestion, mixupSet, nextMixup, SIMILAR_MODES, similarModeIn, type MixupQuestion, type MixupSet, type MixupWord, type SimilarMode } from '../../tools/mixups';
 import { haptic } from '../haptics';
 import { AnswerChoice, ChoiceLine } from '../AnswerChoice';
@@ -59,8 +60,8 @@ export function MixupsTool({ tool, repo, params }: ToolScreenProps) {
     setError(null);
     (async () => {
       const [notes, cards, linked] = await Promise.all([repo.listNotes(), repo.listCards(), repo.listConfusedPairs()]);
-      // Studied: a card of the note has been answered, wherever (its state is past new).
-      const studied = new Set(cards.filter((card) => card.sched.state !== 0 && !card.retired).map((card) => card.noteId));
+      // Studied: a card of the note that isn't suspended has been answered (`studiedNoteIds`).
+      const studied = studiedNoteIds(cards);
       if (live) setSet(mixupSet(notes, studied, linked));
     })().catch((e) => { if (live) setError(failureText(e, { what: "Couldn't read your decks.", next: 'Try again.' })); });
     return () => { live = false; };

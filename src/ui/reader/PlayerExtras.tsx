@@ -52,7 +52,7 @@ export function PlayerExtras({ children }: { children?: React.ReactNode }) {
   );
 }
 
-/** A setting under the controls: a symbol over a short label, tinted while it's on. */
+/** A setting under the controls: a symbol over a short label, on a patch of the table while it's on. The label takes a second line where the row is narrow. */
 export function PlayerToggle({ icon, label, on, accessibilityLabel, onPress }: { icon: SFSymbol; label: string; on: boolean; accessibilityLabel: string; onPress: () => void }) {
   const c = useTheme();
   return (
@@ -61,10 +61,10 @@ export function PlayerToggle({ icon, label, on, accessibilityLabel, onPress }: {
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
       scaleTo={0.94}
-      style={{ flex: 1, minHeight: MIN_TAP + space.m, borderRadius: radius.m, ...smooth, paddingVertical: space.s, alignItems: 'center', justifyContent: 'center', gap: space.xs, backgroundColor: on ? c.accentFill : 'transparent' }}
+      style={{ flex: 1, minHeight: MIN_TAP + space.m, borderRadius: radius.m, ...smooth, paddingVertical: space.s, alignItems: 'center', gap: space.xs, backgroundColor: on ? c.accentFill : 'transparent' }}
     >
-      <Icon name={icon} size={18} color={on ? c.accentInk : c.textSecondary} />
-      <Text numberOfLines={1} style={{ ...type.caption, color: on ? c.accentInk : c.textSecondary }}>{label}</Text>
+      <Icon name={icon} size={20} color={on ? c.accentInk : c.text} />
+      <Text style={{ ...type.footnote, fontWeight: '600', color: on ? c.accentInk : c.text, textAlign: 'center' }}>{label}</Text>
     </Tappable>
   );
 }

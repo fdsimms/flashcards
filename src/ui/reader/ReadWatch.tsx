@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { Alert, AppState, Image, Linking, ScrollView, View, type ScrollViewInstance } from 'react-native';
+import { Alert, AppState, Linking, ScrollView, View, type ScrollViewInstance } from 'react-native';
 import { showActionSheet } from '../actionSheet';
 import { failureText } from '../../core/failure';
 import { type Api, type GlossLanguage, type ReaderText, type Word } from '../../reader/api';
@@ -16,12 +16,15 @@ import { prefs, savePrefs } from '../../reader/storage';
 import { shadowTick } from '../../reader/shadow';
 import { lineAt, loopBack, videoLength, youtubeLink } from '../../reader/video';
 import type { MediaRate } from '../../reader/playbackRate';
-import { markedPieces, ROMANIZED, searchTranscript } from '../../reader/transcriptSearch';
+import { ROMANIZED, searchTranscript } from '../../reader/transcriptSearch';
 import { saidAs } from '../../reader/wordAudio';
 import { besideNumber, wrapGroups } from '../../reader/wordLayout';
 import { haptic } from '../haptics';
-import { Button, ErrorNote, Field, Help, Icon, Loading, Screen, Tappable, Text } from '../kit';
-import { MIN_TAP, radius, readable, space, type, useTheme } from '../theme';
+import { Button, ErrorNote, Field, Help, Loading, Screen } from '../kit';
+import { OnPaper } from '../look';
+import { sheetFooter } from '../SheetScroll';
+import { SHEET_PAD } from '../TableSheet';
+import { footerGap, LookContext, readable, space, usePaper, useTheme } from '../theme';
 import { useConnectionProblem } from '../connection';
 import { GlossPopover, type Tapped } from './GlossPopover';
 import { TranslatingAgain } from './TranslatingAgain';
@@ -42,6 +45,9 @@ import type { QueueItem } from '../../reader/watchPlaylist';
 import { useHeardTime } from '../useHeardTime';
 import { useReadingTime } from './useReadingTime';
 import { WatchControls } from './WatchControls';
+import { WatchHidden } from './WatchHidden';
+import { WatchLine } from './WatchLine';
+import { WatchPage } from './WatchPage';
 import { ShadowPanel } from './ShadowPanel';
 import { useShadowing } from './useShadowing';
 import { useTheater } from './useTheater';
@@ -87,6 +93,7 @@ export function ReadWatch({ api, textId, at, list, autoplay = false, onSwitch, o
   onDone: () => void;
 }) {
   const c = useTheme();
+  const paper = usePaper();
   const [text, setText] = useState<ReaderText | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [line, setLine] = useState(-1);
@@ -396,6 +403,15 @@ export function ReadWatch({ api, textId, at, list, autoplay = false, onSwitch, o
     />
   );
 
+  const buttons = (
+    <View style={{ gap: footerGap(c) }}>
+      {playlist.bar ? <WatchPlaylistBar title={playlist.bar.title} position={playlist.bar.position} onOpen={onOpenList} onSwitch={playlist.switchTo} /> : null}
+      <Button label="Finished" variant="secondary" onPress={() => void finish()} busy={finishing} />
+    </View>
+  );
+  // What's on the page over the lines, which then start under it instead of under the page's rounded top.
+  const overLines = !!playerError || !!error || (searching && !hidden) || !!text.retranslating || (shadow.on && shadow.line >= 0);
+
   return (
     <Screen
       title={text.title}
@@ -410,20 +426,16 @@ export function ReadWatch({ api, textId, at, list, autoplay = false, onSwitch, o
       hideHeader={theater.on}
       titleDetail={text.podcast?.show}
       lockGesture={theater.on}
-      footer={(
-        <View style={{ gap: space.s }}>
-          {playlist.bar ? <WatchPlaylistBar title={playlist.bar.title} position={playlist.bar.position} onOpen={onOpenList} onSwitch={playlist.switchTo} /> : null}
-          <Button label="Finished" variant="secondary" onPress={() => void finish()} busy={finishing} />
-        </View>
-      )}
-      // Hidden rather than left out: the screen's layout, and the player in it, stay as they are through the turn.
-      footerStyle={theater.on ? { display: 'none' } : undefined}
+      // Under a video, on the same paper as the lines. Hidden in theater mode rather than left out: the screen's layout, and the player in it, stay as they are through the turn.
+      {...(video ? sheetFooter(paper, buttons, theater.on ? { display: 'none' } : undefined) : { footer: <OnPaper>{buttons}</OnPaper> })}
     >
       <StatusBar hidden={theater.on} />
       <View ref={header.ref} onLayout={header.onLayout} style={{ flex: 1, ...header.hold, paddingTop: theater.on ? 0 : header.top }}>
       {video ? (begin.ready ? <VideoPane id={video.id} rate={rate} autoplay={autoplay} start={begin.start} fill={theater.on} bind={bind} onTime={onTime} onPlaying={setPlaying} onEnded={playlist.onEnded} onError={setPlayerError} /> : <VideoPaneBlank fill={theater.on} />) : null}
-      <View style={{ ...readable, flex: 1, width: '100%', display: theater.on ? 'none' : 'flex' }}>
-        {video ? <View style={{ paddingHorizontal: space.l, paddingVertical: space.s }}>{controls}</View> : null}
+      <View style={{ flex: 1, display: theater.on ? 'none' : 'flex' }}>
+        {video ? <View style={{ ...readable, paddingHorizontal: SHEET_PAD, paddingVertical: space.m }}>{controls}</View> : null}
+        <WatchPage sheet={!!video}>
+        <View style={{ ...readable, flex: 1, paddingTop: overLines ? space.l : 0 }}>
         {playerError && video ? (
           <View style={{ paddingHorizontal: space.l, gap: space.s }}>
             <ErrorNote message={playerError} />
@@ -440,44 +452,24 @@ export function ReadWatch({ api, textId, at, list, autoplay = false, onSwitch, o
         {text.retranslating ? <TranslatingAgain {...text.retranslating} /> : null}
         <ShadowPanel shadow={shadow} count={text.lines.length} video={!!video} />
         {hidden ? (
-          episode ? (
-            <ScrollView contentContainerStyle={{ flexGrow: 1, alignItems: 'center', justifyContent: 'center', gap: space.s, padding: space.l }}>
-              {episode.artwork ? <Image source={{ uri: episode.artwork }} accessibilityIgnoresInvertColors style={{ width: 168, height: 168, borderRadius: radius.xl, backgroundColor: c.fill }} /> : null}
-              <Text style={{ ...type.title, color: c.text, textAlign: 'center' }}>{text.title}</Text>
-              <Text style={{ ...type.subhead, color: c.textSecondary, textAlign: 'center' }}>{episode.show}</Text>
-            </ScrollView>
-          ) : (
-            <View style={{ padding: space.l }}><Help>The text is hidden so you can listen first. Tap Hide text again to read along.</Help></View>
-          )
+          <WatchHidden title={text.title} episode={episode} />
         ) : (
-          <ScrollView ref={scroller} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" scrollEnabled={!phraseDrag.dragging} contentContainerStyle={{ paddingHorizontal: space.l, paddingBottom: space.xl + (video && !shadow.on ? WATCH_PLAY_CLEARANCE : 0), gap: space.xs }}>
-            {video?.generated ? <Help>{`These are YouTube's automatic ${info.name} subtitles, so a word may be misheard.`}</Help> : null}
+          <ScrollView ref={scroller} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" scrollEnabled={!phraseDrag.dragging} contentContainerStyle={{ paddingHorizontal: space.m, paddingTop: overLines ? 0 : space.l, paddingBottom: space.xl + (video && !shadow.on ? WATCH_PLAY_CLEARANCE : 0), gap: space.xs }}>
+            {video?.generated ? <View style={{ paddingHorizontal: space.s }}><Help>{`These are YouTube's automatic ${info.name} subtitles, so a word may be misheard.`}</Help></View> : null}
             {matches ? null : <HeardWordsCard words={heard.words} video={!!video} times={times} onJump={jump} />}
             {shown.map((i) => { const l = text.lines[i]; return (
-              <View
+              <WatchLine
                 key={i}
-                onLayout={(e) => { lineTops.current[i] = e.nativeEvent.layout.y; }}
-                style={{ flexDirection: 'row', gap: space.s, padding: space.s, borderRadius: radius.m, backgroundColor: i === line ? c.accentFill : 'transparent' }}
+                time={videoLength((times[i]?.[0] ?? 0) / 1000)}
+                now={i === line}
+                alone={once === i && playing}
+                onJump={() => jump(i)}
+                onPlay={shadow.on || !times[i] ? undefined : () => playOnce(i)}
+                english={english || matches ? l.english || null : null}
+                found={found.get(i)?.english ?? []}
+                lineProps={phraseDrag.lineProps}
+                onTop={(y) => { lineTops.current[i] = y; }}
               >
-                <View style={{ alignItems: 'center', gap: space.xs, minWidth: 40 }}>
-                  <Tappable onPress={() => jump(i)} accessibilityRole="button" accessibilityLabel={`Play from ${videoLength((times[i]?.[0] ?? 0) / 1000)}`} hitSlop={{ top: space.m, left: space.s, right: space.s }} style={{ paddingTop: 3 }}>
-                    <Text style={{ ...type.caption, color: i === line ? c.accentInk : c.textTertiary, fontVariant: ['tabular-nums'] }}>{videoLength((times[i]?.[0] ?? 0) / 1000)}</Text>
-                  </Tappable>
-                  {shadow.on || !times[i] ? null : (
-                    <Tappable
-                      onPress={() => playOnce(i)}
-                      accessibilityRole="button"
-                      accessibilityLabel={once === i && playing ? 'Pause line' : 'Play line'}
-                      scaleTo={0.9}
-                      hitSlop={(MIN_TAP - 32) / 2}
-                      style={{ width: 32, height: 32, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: once === i && playing ? c.accent : c.fill }}
-                    >
-                      <Icon name={once === i && playing ? 'pause.fill' : 'play.fill'} size={14} color={once === i && playing ? c.onAccent : c.textSecondary} />
-                    </Tappable>
-                  )}
-                </View>
-                <View style={{ flex: 1, gap: 2 }}>
-                  <View {...phraseDrag.lineProps} style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' }}>
                     {wrapGroups(l.words).map((chunk, j) => (
                       <View key={j} style={{ flexDirection: 'row', alignItems: 'center' }}>
                         {chunk.map((word, m) => (
@@ -501,21 +493,18 @@ export function ReadWatch({ api, textId, at, list, autoplay = false, onSwitch, o
                         ))}
                       </View>
                     ))}
-                  </View>
-                  {(english || matches) && l.english ? (
-                    <Text style={{ ...type.footnote, color: c.textSecondary }}>
-                      {markedPieces(l.english, found.get(i)?.english ?? []).map((piece, p) => (piece.found ? <Text key={p} style={{ backgroundColor: c.highlight, color: c.text }}>{piece.text}</Text> : piece.text))}
-                    </Text>
-                  ) : null}
-                </View>
-              </View>
+              </WatchLine>
             ); })}
           </ScrollView>
         )}
         {video && !shadow.on ? <WatchPlayButton playing={playing} onPress={togglePlaying} /> : null}
-        {episode ? <EpisodePane episode={episode} at={at} bind={bind} onTime={onTime} onPlaying={setPlaying} controls={controls} /> : null}
+        </View>
+        </WatchPage>
+        {episode ? <View style={readable}><EpisodePane episode={episode} at={at} bind={bind} onTime={onTime} onPlaying={setPlaying} controls={controls} /></View> : null}
       </View>
       {video && theater.on ? (
+        // Off the card table: its buttons and subtitles are over the video, where the table's ink wouldn't show.
+        <LookContext.Provider value="plain">
         <WatchTheater
           line={line >= 0 ? text.lines[line] ?? null : null}
           isHeard={(word) => isHeard(line, word)}
@@ -547,11 +536,14 @@ export function ReadWatch({ api, textId, at, list, autoplay = false, onSwitch, o
           )}
           onExit={theater.exit}
         />
+        </LookContext.Provider>
       ) : null}
       </View>
+      <OnPaper>
       <GlossPopover
         tapped={tapped}
         language={spokenLanguage(language)}
+        wordLanguage={language}
         meaningLookup={(word) => api.wordMeaning(language, word.text, tappedLine?.english)}
         grammar={null}
         api={api}
@@ -613,6 +605,7 @@ export function ReadWatch({ api, textId, at, list, autoplay = false, onSwitch, o
           onDone={() => { setCameUp(false); onDone(); }}
         />
       ) : null}
+      </OnPaper>
     </Screen>
   );
 }

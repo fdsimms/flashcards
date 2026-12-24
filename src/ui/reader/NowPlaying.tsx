@@ -2,16 +2,17 @@ import { useAudioPlayerStatus, type AudioPlayer } from 'expo-audio';
 import { useIsFocused, useRouter } from 'expo-router';
 import type { SFSymbol } from 'expo-symbols';
 import React, { useEffect, useState } from 'react';
-import { Image, ScrollView, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
+import type { GlossLanguage } from '../../reader/api';
 import { itemDetail, keyOf, languageOf, titleOf } from '../../reader/audioQueue';
 import { glossInfo } from '../../reader/languages';
 import { clock, SKIP_SECONDS } from '../../reader/lessons';
 import { NORMAL_RATE, SLOW_RATE } from '../../reader/playbackRate';
 import { rateLabel } from '../../reader/prefs';
-import { FLAG_IMAGES } from '../flagImages';
 import { haptic } from '../haptics';
 import { Button, ErrorNote, Help, Icon, Screen, Tappable, Text } from '../kit';
-import { MIN_TAP, radius, readable, smooth, space, type, useTheme } from '../theme';
+import { OnPaper } from '../look';
+import { footerGap, hairline, LEDGE, MIN_TAP, radius, readable, smooth, space, type, useTheme } from '../theme';
 import { useAudioQueue } from '../useAudioQueue';
 import { useReaderPlayerHost } from '../useReaderPlayer';
 import { EPISODE_BACK_SECONDS, EPISODE_FORWARD_SECONDS } from '../../reader/podcasts';
@@ -22,11 +23,14 @@ import type { ReaderSource } from './Reader';
 import { PlayCircle } from '../PlayCircle';
 import { placeOf } from '../../reader/episodePlaces';
 import { useEpisodePlaces } from './useEpisodePlaces';
+import { NowPlayingCover } from './NowPlayingCover';
 import { PlayerExtras, PlayerToggle } from './PlayerExtras';
+import { RoundButton } from './RoundButton';
 import { SpeedMenu } from './SpeedMenu';
 
 /**
- * Now Playing, opened from the tab bar's player: what Up Next is playing (useAudioQueue.ts), with
+ * Now Playing, opened from the tab bar's player: what Up Next is playing (useAudioQueue.ts), as a book on the table
+ * (NowPlayingCover) with the line playing on a card under it, then the controls, with
  * the previous and next item on the outside, the previous and next line (or 15 seconds back and
  * forward in a lesson) on the inside, and Play in the middle. Under them: the speed (Normal or Slow,
  * for a text in a language that offers Slow), a sleep timer, repeat (off, the whole queue, this
@@ -48,6 +52,8 @@ export function NowPlaying() {
   const now = queue.queue.now;
   // The line under a finger on the text's scrubber, shown in the label until it lifts.
   const [scrubbing, setScrubbing] = useState<number | null>(null);
+  // The same on a lesson's or an episode's, in seconds.
+  const [scrubAt, setScrubAt] = useState<number | null>(null);
   const readAlong = useEpisodeReadAlong(now?.kind === 'episode' ? now : null);
   // Emptied (a removal elsewhere, or Clear): nothing to show, so the sheet closes.
   useEffect(() => { if (!now && router.canGoBack()) router.back(); }, [now]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -96,41 +102,28 @@ export function NowPlaying() {
   };
 
   const control = (icon: SFSymbol, label: string, onPress: () => void, disabled = false) => (
-    <Tappable
-      onPress={tap(onPress)}
-      disabled={disabled}
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityState={{ disabled }}
-      scaleTo={0.88}
-      style={{ width: MIN_TAP + space.s, height: MIN_TAP + space.s, alignItems: 'center', justifyContent: 'center', opacity: disabled ? 0.35 : 1 }}
-    >
-      <Icon name={icon} size={24} color={c.text} weight="semibold" />
-    </Tappable>
+    <RoundButton icon={icon} iconSize={icon.startsWith('go') ? 24 : 18} label={label} disabled={disabled} onPress={tap(onPress)} />
   );
+  const time = { ...type.footnote, fontWeight: '600', color: c.text, fontVariant: ['tabular-nums'] } as const;
+  const hint = lesson ? 'Opens the lesson' : episode ? 'Opens Read along' : 'Opens the text in Read';
 
   return (
     <Screen title="Now Playing" largeTitle={false}>
       <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, paddingHorizontal: space.xl, paddingTop: space.l, paddingBottom: space.xxl, gap: space.l }}>
-        <View
-          accessibilityElementsHidden
-          importantForAccessibility="no-hide-descendants"
-          style={{ alignSelf: 'center', width: 168, height: 168, borderRadius: radius.xl, ...smooth, backgroundColor: c.accentFill, alignItems: 'center', justifyContent: 'center', gap: space.s }}
-        >
-          {episode?.artwork ? (
-            <Image source={{ uri: episode.artwork }} accessibilityIgnoresInvertColors style={{ width: 168, height: 168, borderRadius: radius.xl }} />
-          ) : (
-            <>
-              <Image source={FLAG_IMAGES[language]} style={{ width: 48, height: 48, borderRadius: radius.pill }} />
-              <Icon name={lesson ? 'waveform' : episode ? 'mic.fill' : 'book.fill'} size={26} color={c.accentInk} />
-            </>
-          )}
-        </View>
-
-        <Tappable onPress={tap(open)} accessibilityRole="button" accessibilityHint={lesson ? 'Opens the lesson' : episode ? 'Opens Read along' : 'Opens the text in Read'} scaleTo={0.98} style={{ gap: space.xs, alignItems: 'center' }}>
-          <Text style={{ ...type.title, color: c.text, textAlign: 'center' }}>{titleOf(now)}</Text>
-          {episode ? null : <Text style={{ ...type.subhead, color: c.textSecondary, textAlign: 'center' }}>{`${glossInfo(language).name}\n${lesson ? 'Audio lesson' : 'Read & Listen'}`}</Text>}
-        </Tappable>
+        {now.kind === 'text' ? (
+          // The title is on the cover, so the cover is what opens it.
+          <Tappable onPress={tap(open)} accessibilityRole="button" accessibilityLabel={[now.title, now.series ? `Episode ${now.series.episode}` : null, now.series?.name ?? glossInfo(language).name].filter(Boolean).join('. ')} accessibilityHint={hint} scaleTo={0.98} style={{ alignSelf: 'center' }}>
+            <NowPlayingCover item={now} />
+          </Tappable>
+        ) : (
+          <>
+            <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ alignSelf: 'center' }}><NowPlayingCover item={now} /></View>
+            <Tappable onPress={tap(open)} accessibilityRole="button" accessibilityHint={hint} scaleTo={0.98} style={{ gap: space.xs, alignItems: 'center' }}>
+              <Text style={{ ...type.title, color: c.text, textAlign: 'center' }}>{titleOf(now)}</Text>
+              {episode ? null : <Text style={{ ...type.subhead, color: c.textSecondary, textAlign: 'center' }}>{`${glossInfo(language).name}\nAudio lesson`}</Text>}
+            </Tappable>
+          </>
+        )}
         {episode ? (
           // The show's own page, as a tap on it in Listen opens: its episodes, this one among them.
           <Tappable onPress={tap(openShow)} accessibilityRole="link" accessibilityLabel={`${episode.show}, all episodes`} accessibilityHint="Opens the show's episodes" scaleTo={0.98} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', alignSelf: 'center', gap: space.xs, minHeight: MIN_TAP, marginTop: -space.m }}>
@@ -139,39 +132,32 @@ export function NowPlaying() {
           </Tappable>
         ) : null}
 
-        {queue.shown ? (
-          <View style={{ backgroundColor: c.fill, borderRadius: radius.m, ...smooth, paddingVertical: space.m, paddingHorizontal: space.l, gap: space.xs }}>
-            <Text style={{ fontSize: glossInfo(language).fontSize, lineHeight: glossInfo(language).fontSize * glossInfo(language).lineHeight, color: c.text, textAlign: 'center' }}>{queue.shown.text}</Text>
-            {queue.shown.english ? <Text style={{ ...type.footnote, color: c.textSecondary, textAlign: 'center' }}>{queue.shown.english}</Text> : null}
-          </View>
-        ) : null}
+        {queue.shown ? <OnPaper><ShownLine line={queue.shown} language={language} /></OnPaper> : null}
 
         {queue.problem ? <ErrorNote message={queue.problem} onRetry={queue.toggle} /> : null}
 
-        <View style={{ gap: space.s }}>
+        <View>
           {queue.live && seconds !== null ? (
             <>
-              <View style={{ height: 22, marginHorizontal: -space.l }}>
-                <LessonScrubber player={host.player} fallbackDuration={seconds} onScrub={() => undefined} onSeek={host.waits.moved} roomy />
-              </View>
-              <LessonTimes player={host.player} fallback={seconds} />
+              <LessonScrubber player={host.player} fallbackDuration={seconds} onScrub={setScrubAt} onSeek={host.waits.moved} />
+              <LessonTimes player={host.player} fallback={seconds} at={scrubAt} />
             </>
           ) : queue.line ? (
             <>
               <LineScrubber current={queue.line.n - 1} total={queue.line.of} onDrag={setScrubbing} onSeek={host.seekLine} />
               <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                <Text style={{ ...type.caption, color: c.textSecondary, fontVariant: ['tabular-nums'] }}>{`Line ${(scrubbing ?? queue.line.n - 1) + 1}`}</Text>
-                <Text style={{ ...type.caption, color: c.textSecondary }}>{`of ${queue.line.of}`}</Text>
+                <Text style={time}>{`Line ${(scrubbing ?? queue.line.n - 1) + 1}`}</Text>
+                <Text style={time}>{`of ${queue.line.of}`}</Text>
               </View>
             </>
           ) : (
             <Text style={{ ...type.footnote, color: c.textSecondary, textAlign: 'center' }}>{itemDetail(now)}</Text>
           )}
-          {yourTurn ? <Text style={{ ...type.subhead, fontWeight: '600', color: c.accentInk, textAlign: 'center' }}>Your turn</Text> : null}
+          {yourTurn ? <Text style={{ ...type.subhead, fontWeight: '600', color: c.accentInk, textAlign: 'center', paddingTop: space.s }}>Your turn</Text> : null}
         </View>
 
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-          {control('backward.fill', 'Previous item', queue.previous)}
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingBottom: LEDGE }}>
+          {control('backward.end.fill', 'Previous item', queue.previous)}
           {episode
             ? control('gobackward.15', `Back ${EPISODE_BACK_SECONDS} seconds`, () => host.skip(-1), !queue.live)
             : lesson
@@ -183,7 +169,7 @@ export function NowPlaying() {
             : lesson
             ? control('goforward.15', `Forward ${SKIP_SECONDS} seconds`, () => host.skip(1), !queue.live)
             : control('chevron.right', 'Next line', () => host.skip(1), !queue.live)}
-          {control('forward.fill', 'Next item', queue.next, queue.queue.next.length === 0 && queue.queue.repeat !== 'all')}
+          {control('forward.end.fill', 'Next item', queue.next, queue.queue.next.length === 0 && queue.queue.repeat !== 'all')}
         </View>
 
         <PlayerExtras>
@@ -209,29 +195,46 @@ export function NowPlaying() {
           ) : null}
         </PlayerExtras>
 
-        <Button label={lesson ? 'Open the lesson' : episode ? readAlong.label : 'Open in Read'} variant="secondary" disabled={episode ? readAlong.disabled : false} onPress={open} />
+        <OnPaper><View style={{ gap: footerGap(c) }}>
+          <Button label={lesson ? 'Open the lesson' : episode ? readAlong.label : 'Open in Read'} variant="secondary" disabled={episode ? readAlong.disabled : false} onPress={open} />
+          {episode ? (
+            <Button
+              label={placeOf(places, episode.feed, episode.guid)?.finished ? 'Mark as Unplayed' : 'Mark as Played'}
+              variant="secondary"
+              onPress={() => queue.setPlayed(!placeOf(places, episode.feed, episode.guid)?.finished)}
+            />
+          ) : null}
+        </View></OnPaper>
         {episode && readAlong.help ? <Help>{readAlong.help}</Help> : null}
-        {episode ? (
-          <Button
-            label={placeOf(places, episode.feed, episode.guid)?.finished ? 'Mark as Unplayed' : 'Mark as Played'}
-            variant="secondary"
-            onPress={() => queue.setPlayed(!placeOf(places, episode.feed, episode.guid)?.finished)}
-          />
-        ) : null}
         {now.kind === 'text' && now.from === 'shelf' ? <Help>Play a shelf text to the end and it counts as read.</Help> : null}
       </ScrollView>
     </Screen>
   );
 }
 
-function LessonTimes({ player, fallback }: { player: AudioPlayer; fallback: number }) {
+/** The line playing, on a card, with its English. */
+function ShownLine({ line, language }: { line: { text: string; english: string }; language: GlossLanguage }) {
+  const c = useTheme();
+  const { fontSize, lineHeight } = glossInfo(language);
+  return (
+    <View style={{ backgroundColor: c.bg, borderRadius: radius.xl, ...smooth, borderWidth: hairline, borderColor: c.cards?.edge ?? c.border, paddingVertical: space.m, paddingHorizontal: space.l, gap: space.xs }}>
+      <Text style={{ fontSize, lineHeight: fontSize * lineHeight, color: c.text, textAlign: 'center' }}>{line.text}</Text>
+      {line.english ? <Text style={{ ...type.subhead, color: c.textSecondary, textAlign: 'center' }}>{line.english}</Text> : null}
+    </View>
+  );
+}
+
+/** Where a lesson or an episode is, and how much of it is left; `at` is the time under a finger on the scrubber. */
+function LessonTimes({ player, fallback, at }: { player: AudioPlayer; fallback: number; at: number | null }) {
   const c = useTheme();
   const status = useAudioPlayerStatus(player);
   const duration = status.duration > 0 ? status.duration : fallback;
+  const seconds = at ?? status.currentTime;
+  const time = { ...type.footnote, fontWeight: '600', color: c.text, fontVariant: ['tabular-nums'] } as const;
   return (
     <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-      <Text style={{ ...type.caption, color: c.textSecondary, fontVariant: ['tabular-nums'] }}>{clock(status.currentTime)}</Text>
-      <Text style={{ ...type.caption, color: c.textSecondary, fontVariant: ['tabular-nums'] }}>{`-${clock(Math.max(0, duration - status.currentTime))}`}</Text>
+      <Text style={time}>{clock(seconds)}</Text>
+      <Text style={time}>{`-${clock(Math.max(0, duration - seconds))}`}</Text>
     </View>
   );
 }

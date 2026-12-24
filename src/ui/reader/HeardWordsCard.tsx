@@ -1,6 +1,5 @@
 import React from 'react';
 import { View } from 'react-native';
-import { RECENT_DAYS } from '../../core/listenWords';
 import { heardTitle, type HeardWord } from '../../reader/heardWords';
 import { videoLength } from '../../reader/video';
 import { Tappable, Text } from '../kit';
@@ -21,12 +20,12 @@ export function HeardWordsCard({ words, video, times, onJump }: {
   const c = useTheme();
   if (!words.length) return null;
   return (
-    <View style={{ padding: space.m, borderRadius: radius.m, backgroundColor: c.surface, gap: space.s }}>
+    <View style={{ paddingHorizontal: space.s, paddingBottom: space.s, gap: space.s }}>
       <View style={{ gap: 2 }}>
-        <Text style={{ ...type.subhead, fontWeight: '600', color: c.text }}>{heardTitle(words.length, video)}</Text>
-        <Text style={{ ...type.footnote, color: c.textSecondary }}>{`Words you started in the last ${RECENT_DAYS} days. Tap one to go to it.`}</Text>
+        <Text accessibilityRole="header" style={{ ...type.headline, color: c.text }}>{heardTitle(words.length, video)}</Text>
+        <Text style={{ ...type.footnote, color: c.textSecondary }}>Tap one to go to it.</Text>
       </View>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.xs }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
         {words.map((w) => {
           const at = videoLength((times[w.lines[0]]?.[0] ?? 0) / 1000);
           return (

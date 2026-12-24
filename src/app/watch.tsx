@@ -4,6 +4,7 @@ import { isKnownLanguage } from '../reader/languages';
 import { watchTarget, type QueueItem } from '../reader/watchPlaylist';
 import { useApp } from '../ui/AppContext';
 import { leaveScreen } from '../ui/leaveScreen';
+import { OnTable } from '../ui/look';
 import { ReadWatch } from '../ui/reader/ReadWatch';
 import { WatchVideo } from '../ui/reader/WatchVideo';
 import { LESSONS_PATH } from '../ui/tabPaths';
@@ -15,6 +16,10 @@ import { useWordAudio } from '../ui/useWordAudio';
  * plan); or a playlist's video with no text yet (`video`, in `language`), which plays without one.
  */
 export default function WatchRoute() {
+  return <OnTable><Watch /></OnTable>;
+}
+
+function Watch() {
   const router = useRouter();
   const { reader, repo } = useApp();
   const miningFor = useMiningFor();

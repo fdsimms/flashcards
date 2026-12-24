@@ -292,15 +292,15 @@ export const formGroups = (language: Language): string[] => [...new Set((FORM_LA
 export const TENSE_MIN_VERBS = 3;
 export const TENSE_KEEP_VERBS = 2;
 
-type KnownCard = { noteId: string; sched: Pick<Card['sched'], 'state' | 'scheduledDays'>; retired?: boolean };
+type KnownCard = { noteId: string; sched: Pick<Card['sched'], 'state' | 'scheduledDays'>; suspended?: boolean; retired?: boolean };
 
 /**
- * The verbs a tense card asks in `deck`: notes the learner knows (a card settled, as `knownHeadwords` counts), skill
+ * The verbs a tense card asks in `deck`: notes the learner knows (a card settled and not suspended), skill
  * cards left out, whose Forms field has lines a tense card can ask.
  */
 export function tenseVerbs(notes: Iterable<Note>, cards: Iterable<KnownCard>, deck: string): TenseVerb[] {
   const settled = new Set<string>();
-  for (const c of cards) if (!c.retired && isSettled(c)) settled.add(c.noteId);
+  for (const c of cards) if (!c.suspended && !c.retired && isSettled(c)) settled.add(c.noteId);
   const out: TenseVerb[] = [];
   for (const n of notes) {
     if (!settled.has(n.id) || n.tags.includes(SKILL_TAG) || !isInDeck(n.deck, deck)) continue;

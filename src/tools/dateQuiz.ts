@@ -28,7 +28,7 @@ const KANA_READING = /^[\p{Script=Hiragana}\p{Script=Katakana}ー\s]+$/u;
 export function acceptedForms(saying: DateSaying): Phrase[] {
   const forms = [saying.everyday, ...saying.also];
   const readings = forms.flatMap((f) => (f.roman && KANA_READING.test(f.roman)
-    ? [{ text: f.roman.replace(/\s/g, ''), note: [f.text, f.note].filter(Boolean).join(' · ') }]
+    ? [{ text: f.roman.replace(/\s/g, ''), note: [f.text, f.note].filter(Boolean).join('\n') }]
     : []));
   return distinct(readings.length ? readings : forms);
 }

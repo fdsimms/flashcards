@@ -35,10 +35,10 @@ function Row({ label, tone }: { label: string; tone: WordTone | undefined }) {
   const c = useTheme();
   return (
     <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: space.m }}>
-      <Text style={{ ...type.footnote, color: c.textSecondary, width: 76 }}>{label}</Text>
+      <Text style={{ ...type.footnote, color: c.textSecondary, minWidth: 76 }}>{label}</Text>
       <Text style={{ ...type.subhead, color: c.textSecondary, flexShrink: 1 }}>
         {tone ? <Text style={{ fontWeight: '600', color: c.text }}>{`Tone ${tone}`}</Text> : null}
-        {tone ? ` · ${wordToneShape(tone)}` : 'Pitch not clear enough to say'}
+        {tone ? `: ${wordToneShape(tone)}` : 'Pitch not clear enough to say'}
       </Text>
     </View>
   );

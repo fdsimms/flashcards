@@ -1,9 +1,10 @@
 import { useFocusEffect } from 'expo-router';
 import React, { useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { View } from 'react-native';
 import { useApp } from './AppContext';
 import { haptic } from './haptics';
 import { Icon, Tappable } from './kit';
-import { MIN_TAP, radius, useTheme } from './theme';
+import { MIN_TAP, radius, space, useTheme } from './theme';
 
 /**
  * Romanization on a skill card and in the Practice tools waits for a tap, as an Omnilanguage card's does,
@@ -48,7 +49,20 @@ export function SettingRomanization({ children }: { children: React.ReactNode })
   return <RomanizationProvider always={always}>{children}</RomanizationProvider>;
 }
 
-export function RomanizationButton() {
+/**
+ * A play button and the romanization button, side by side under an answer (never stacked, which read as
+ * two unrelated circles). Either may be absent: the other stays centered.
+ */
+export function AnswerButtons({ play, romanized }: { play: React.ReactNode; /** There's a romanized line to show. */ romanized: boolean }) {
+  return (
+    <View style={{ flexDirection: 'row', justifyContent: 'center', gap: space.l }}>
+      {play}
+      {romanized ? <RomanizationButton paired /> : null}
+    </View>
+  );
+}
+
+export function RomanizationButton({ paired = false }: { /** Beside a play button: it takes that button's fill, and an edge marks it as on. */ paired?: boolean }) {
   const c = useTheme();
   const { shown, toggle } = useContext(Romanization);
   if (!toggle) return null;
@@ -58,7 +72,7 @@ export function RomanizationButton() {
       accessibilityState={{ selected: shown }}
       accessibilityLabel="Romanization"
       onPress={() => { haptic.select(); toggle(); }}
-      style={{ alignSelf: 'center', width: MIN_TAP, height: MIN_TAP, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: shown ? c.accentFill : c.fill }}
+      style={{ alignSelf: 'center', width: MIN_TAP, height: MIN_TAP, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: paired || shown ? c.accentFill : c.fill, ...(paired ? { borderWidth: 2, borderColor: shown ? c.accentInk : 'transparent' } : null) }}
     >
       <Icon name="textformat" size={20} color={c.accentInk} />
     </Tappable>

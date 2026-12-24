@@ -60,7 +60,7 @@ export function AccentDictionarySettings() {
           ) : progress !== null ? (
             <Text style={{ ...type.subhead, color: c.textSecondary, fontVariant: ['tabular-nums'] }}>{`${Math.round(progress * 100)}%`}</Text>
           ) : (
-            <Button size="small" variant="secondary" label={`Download · ${sizeText(ACCENT_DICTIONARY.bytes)}`} onPress={() => void download()} />
+            <Button size="small" variant="secondary" label={`Download (${sizeText(ACCENT_DICTIONARY.bytes)})`} onPress={() => void download()} />
           )}
         </ValueRow>
       </Group>

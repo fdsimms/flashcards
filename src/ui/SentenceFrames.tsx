@@ -124,7 +124,7 @@ export function SentenceFrames({ deck, onWords, onNew, onEdit }: { deck: string;
               return (
                 <Section key={sec.id} title={sec.title} footer={si === sections.length - 1 ? <Help>Frames come in two at a time: a new one starts once you have reviewed one that started. Add frames from Skill cards.</Help> : undefined}>
                   <Group>
-                    <NavRow first label={shown ? 'Hide frames' : 'Show frames'} detail={`${sec.added} of ${sec.rows.length} added · ${sec.running} running`} onPress={() => setOpen((o) => ({ ...o, [sec.id]: !o[sec.id] }))} />
+                    <NavRow first label={shown ? 'Hide frames' : 'Show frames'} detail={`${sec.added} of ${sec.rows.length} added\n${sec.running} running`} onPress={() => setOpen((o) => ({ ...o, [sec.id]: !o[sec.id] }))} />
                     <SwitchRow label="Practice these frames" hint={on ? undefined : 'Switched off: no new cards are added for this theme. Ones already added stay.'} value={on} onValueChange={(v) => void setTheme(sec.group, v)} />
                   </Group>
                   {shown ? (

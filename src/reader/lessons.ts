@@ -75,12 +75,17 @@ export function stageSteps(stage: LessonStage | undefined): StageStep[] {
   return stepsAt(LESSON_STAGES, stage);
 }
 
-/** The lines under a lesson's name in the list: how it's going, why it failed, or how long it is and when it was made. */
+/** How long a finished lesson is, "14 min". */
+export const lessonLength = (lesson: AudioLesson): string => `${Math.max(1, Math.round(lesson.duration_ms / 60_000))} min`;
+
+/** The day a lesson was made, "Dec 22", or '' when the server didn't say. */
+export const lessonDate = (lesson: AudioLesson): string => shortDate(lesson.created_at);
+
+/** The lines under a lesson's name: how it's going, why it failed, or how long it is and when it was made. */
 export function lessonDetail(lesson: AudioLesson): string {
   if (lesson.state === 'making') return stageSteps(lesson.stage).find((s) => s.status === 'now')!.label + '.';
   if (lesson.state === 'failed') return lesson.error || "Couldn't make this lesson. Try again.";
-  const minutes = Math.max(1, Math.round(lesson.duration_ms / 60_000));
-    return [`${minutes} min`, shortDate(lesson.created_at)].filter(Boolean).join('\n');
+  return [lessonLength(lesson), lessonDate(lesson)].filter(Boolean).join('\n');
 }
 
 /** A narrator voice as kept, or '' (the server's own) for anything that isn't an English Azure voice's name. */

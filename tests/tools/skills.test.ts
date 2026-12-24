@@ -363,7 +363,7 @@ describe('skill progress', () => {
 
   it('counts a set of letters by how many have settled', () => {
     const sections = skillSections([info('skill::consonants', { settled: true }), info('skill::consonants'), info('skill::consonants', { started: false })]);
-    expect(sections).toEqual([{ title: 'Letters', rows: [{ title: 'Consonant classes', detail: '1 of 3 learned · 1 not started', meter: 33, locked: false }] }]);
+    expect(sections).toEqual([{ title: 'Letters', rows: [{ title: 'Consonant classes', detail: '1 of 3 learned\n1 not started', meter: 33, locked: false }] }]);
   });
 
   it('shows a covered step as done, a stopped one with Start again, and a run of clean weeks with Stop practicing', () => {
@@ -781,8 +781,8 @@ describe('counting things drills', () => {
     const q = { kind: 'count' as const, question: { noun: 0, n: 5 } };
     expect(questionText(q, 'pl')).toBe('5 kot');
     expect(questionText(q, 'ru')).toBe('5 кот');
-    expect(questionNote(q, 'pl')).toBe('cat · masculine');
-    expect(questionNote(q, 'ru')).toBe('kot · cat · masculine');
+    expect(questionNote(q, 'pl')).toBe('cat\nmasculine');
+    expect(questionNote(q, 'ru')).toBe('kot\ncat\nmasculine');
     expect(questionNote({ kind: 'money', amount: 100 }, 'pl')).toBeUndefined();
     expect(drillAnswer(q, 'pl')?.everyday.text).toBe('pięć kotów');
     expect(drillAnswer(q, 'ru')?.everyday.text).toBe('пять котов');
@@ -911,6 +911,10 @@ describe('Sentence frames skill cards', () => {
     const at = (scheduledDays: number, state = 2) => [{ noteId: '1', sched: { state, scheduledDays } }];
     expect([SENTENCE_WORD_DAYS - 1, SENTENCE_WORD_DAYS].map((d) => frameFillers(notes as never, at(d) as never, 'Thai').length)).toEqual([0, 1]);
     expect(frameFillers(notes as never, at(SENTENCE_WORD_DAYS, 3) as never, 'Thai')).toEqual([]);
+    // A suspended card doesn't make its word known; another card of the word still can.
+    const suspended = { ...at(30)[0], suspended: true };
+    expect(frameFillers(notes as never, [suspended] as never, 'Thai')).toEqual([]);
+    expect(frameFillers(notes as never, [suspended, ...at(30)] as never, 'Thai').length).toBe(1);
     // Skill-tagged, not yet known, no meaning, no category, and another language's deck are all left out.
     expect(found.map((f) => f.text)).toEqual(['ธนาคาร', 'ตลาด', 'น้ำ', 'โรงเรียน']);
     expect(found[0]).toEqual({ id: '1', text: 'ธนาคาร', meaning: 'bank; to bank', categories: ['place'], roman: 'r-1', noun: 'count' });
@@ -1221,5 +1225,14 @@ describe('an order card said one name at a time', () => {
     expect(rating([4])).toBe(2);
     expect(rating([4], false)).toBe(1);
     expect(rating([4, 9])).toBe(1);
+  });
+});
+
+describe('knownHeadwords', () => {
+  it('leaves out a word whose only settled card is suspended', () => {
+    const note = { id: 'n', deck: 'Thai', model: 'Basic', tags: [], fields: { Front: 'น้ำ' } };
+    const card = { noteId: 'n', sched: { state: 2 as const, scheduledDays: 30 } };
+    expect(knownHeadwords([note], [card])).toEqual(['น้ำ']);
+    expect(knownHeadwords([note], [{ ...card, suspended: true }])).toEqual([]);
   });
 });

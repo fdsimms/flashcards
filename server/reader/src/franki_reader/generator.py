@@ -132,6 +132,7 @@ PRICES = {
     # Prompts over 100K tokens cost $0.50 / $2.50, which none of the calls to it reach. The cache
     # figures are the usual 0.1x read and 1.25x write of the input price, not read off a price list.
     "claude-haiku-5-5": (0.10, 0.50, 0.01, 0.125),
+    "claude-opus-5-6": (4.00, 20.00, 0.20, 5.00),
     "claude-opus-5-5": (4.00, 20.00, 0.20, 5.00),
     "claude-opus-4-8": (5.00, 25.00, 0.50, 6.25),
 }
@@ -401,6 +402,12 @@ class Generated:
     speech: tuple[tuple[str, str], ...] = ()
     # The title in English, shown under it on the shelf's cover. Empty when the model gave none.
     title_english: str = ""
+    # Of `problems`, the ones that are mistakes in the text (who says what, a speaker's gender and
+    # politeness, names, grammar to keep out) rather than a target it missed. An edit may not add one
+    # (editor.py).
+    faults: tuple[str, ...] = ()
+    # The draft as the model returned it, which an edit is made to (editor.py).
+    draft: dict[str, Any] = field(default_factory=dict, compare=False, repr=False)
 
 
 DRAFT_SCHEMA: dict[str, Any] = {
@@ -1324,7 +1331,7 @@ async def generate(ask: Ask, lexicon: Checker, request: TextRequest) -> Generate
         try:
             draft, content, used = await ask(messages)
             usage += used
-            assessed, problems = _assess(draft, lexicon, request, attempt)
+            assessed, problems = assess(draft, lexicon, request, attempt)
         except GenerationFailed as e:
             usage += e.usage
             if result is None:
@@ -1432,9 +1439,11 @@ def _plain(text: object, lexicon: Checker) -> str:
     return parse_line(str(text), lexicon.spaced)[0].strip()
 
 
-def _assess(
+def assess(
     draft: dict[str, Any], lexicon: Checker, request: TextRequest, attempt: int
 ) -> tuple[Generated, list[str]]:
+    """A draft as it will be read, with everything code can check about it, and what a revision is
+    told to fix."""
     try:
         lines = _paragraphs(
             tuple(
@@ -1506,18 +1515,22 @@ def _assess(
         for ln in lines
         if ln.speaker in genders
     ]
+    faults: list[str] = []
     if request.story is not None:
         quote_issues, quote_gender_issues, quotations = _quote_issues(lines, request, speakers)
-        problems += quote_issues
+        faults += quote_issues
         gender_issues += quote_gender_issues
         polite_said += quotations
-    problems += gender_issues
-    problems += polite_i_problems(request.language, polite_said)
-    problems += kha_problems(request.language, [ln.text for ln in lines])
+    faults += gender_issues
+    faults += polite_i_problems(request.language, polite_said)
+    faults += kha_problems(request.language, [ln.text for ln in lines])
     name_issues = name_problems(coverage, lexicon.spaced)
-    problems += name_issues
+    faults += name_issues
+    problems += faults
     grammar_issues, grammar_misses = grammar_problems([ln.text for ln in lines], lexicon, request)
     problems += grammar_issues
+    # Too few uses of a practiced point is a target missed; a use of one to keep out is a fault.
+    faults += grammar_problems([ln.text for ln in lines], lexicon, replace(request, practice=()))[0]
     crowd_issues, crowded = crowding(coverage, request.floor)
     problems += crowd_issues
     # Stretch words are glossed from the deck, the meaning their card teaches, whatever the model
@@ -1560,6 +1573,8 @@ def _assess(
         speakers=speakers,
         xray=xray_told,
         speech=speech,
+        faults=tuple(faults),
+        draft=draft,
     )
     return generated, problems
 

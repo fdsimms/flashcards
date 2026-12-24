@@ -4,6 +4,7 @@ import { failureText } from '../../core/failure';
 import { headword } from '../../core/forms';
 import { LANGUAGES } from '../../reader/languages';
 import type { Language } from '../../reader/api';
+import { studiedNoteIds } from '../../core/progress';
 import { aspectOwnId, aspectSentences } from '../../tools/aspectExamples';
 import { speakerForms } from '../../tools/frames';
 import { tenseVerbOf } from '../../tools/tenseCards';
@@ -62,8 +63,8 @@ export function SentenceMode({ tool, repo, language, onLanguage, menu }: Pick<To
     setSets(null);
     (async () => {
       const [notes, cards] = await Promise.all([repo.listNotes(), repo.listCards()]);
-      // Studied: a card of the note has been answered, wherever (its state is past new), as Similar words counts it.
-      const studied = new Set(cards.filter((card) => card.sched.state !== 0 && !card.retired).map((card) => card.noteId));
+      // Studied: a card of the note that isn't suspended has been answered (`studiedNoteIds`).
+      const studied = studiedNoteIds(cards);
       const known = notes.filter((n) => studied.has(n.id));
       // Then the learner's own aspect examples (Russian, Polish), a set of one sentence each, under one chip.
       const own = aspectSentences(language, known.flatMap((n) => tenseVerbOf(n) ?? []));

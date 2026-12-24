@@ -995,7 +995,9 @@ aloud is never heard by the phone.
     is to say (the native line after a question, or the line just heard for a repeat), its meaning
     where it's a whole phrase, and `replay`, where its prompt starts. The player shows what's been
     said so far (`LessonTranscript.tsx`), so an answer stays hidden until it's said, and a tap on a
-    line goes back to it. A lesson made before transcripts has none, and the row says so.
+    line goes back to it. It's the first thing on the sheet under the player, open, with Hide beside
+    its heading (24 December 2026; it was behind a row). A lesson made before transcripts has none,
+    and the sheet says so.
   - **Again** at a turn plays its prompt once more and notes the phrase for a review.
   - **Carry on when I stop talking** (with Wait for my answer): at a turn the lesson waits at, the
     microphone's level is read (`voiceEnd.ts`: the room's quiet measured first, then speech, then
@@ -1011,7 +1013,7 @@ aloud is never heard by the phone.
   - **Reviews**: Again, and an answer that took longer than the lesson's own pause (under a minute,
     or the learner was away), note the turn's phrase (`POST /api/lessons/{id}/marks`, the
     `lesson_marks` table; a part being built up isn't noted). With 3 or more noted, the Listen tab
-    offers a review (a New lesson row, opening `LessonReviewPage.tsx`), made when asked for like any lesson: up to 12 phrases,
+    offers a review (a New lesson card, opening `LessonReviewPage.tsx`), made when asked for like any lesson: up to 12 phrases,
     each asked, then all again in the other order (`lesson.build_review`), with no Claude call. Its
     phrases are then taken; one noted again after its review waits for the next. Never a rating.
   - **Add to deck**: after a lesson (and from its screen), the phrases are offered for the language's
@@ -1072,7 +1074,7 @@ aloud is never heard by the phone.
   `lesson.build_lines` and `Say.recording` are gone. Lessons already made with that title stay in the
   list and play as any lesson does.
 - **Your words** (28 November 2026, the owner, from a mock; `src/core/listenWords.ts`,
-  `lesson.build_words`, `YourWordsPage.tsx`, a New lesson row): the deck's words to hear with the screen locked. The
+  `lesson.build_words`, `YourWordsPage.tsx`, a New lesson card): the deck's words to hear with the screen locked. The
   phone picks them, since it has the freshest answers: notes with a card due today, soonest due first,
   then notes with a card first answered in the last 14 days, newest first, up to 10, 30 or 60, skill
   cards and suspended cards left out. It sends each word, its Meaning and its first example with the
@@ -2244,6 +2246,27 @@ Added on 26 October 2026 at the owner's request: grammar to practice or avoid, f
   word (แกง ที่ แม่ ชอบ) is closed up (`close_up_title`), keeping a space between two clauses or beside a
   number. A gloss whose word the model marked as in the line (`*klebt*`) is kept under the plain
   word; under the marked one, tapping the word never found it.
+- **An editor reads every text** (`editor.py`, 24 December 2026, the owner, shown what it fixed). A draft
+  that passes every check can still say what no native speaker would: the word is known, the line isn't
+  natural. So once a draft has passed (or is the closest attempt kept), one call to a stronger model
+  (`EDIT_MODEL`) reads it as a native editor and returns only what it changed, in the lines, choices,
+  recap line and title, with a gloss for each word it brought in. Told only to fix the writer's own next
+  draft, the model kept its mistakes; told to read another's, it finds them.
+  - **The evidence:** four texts (two real Thai episodes, a new Thai draft and a new Spanish one), proofread
+    blind before and after by another model. Mistakes that would teach something wrong: 11, then 0. Small ones: 29,
+    then 5. The new drafts, written after the fix above, had 1 serious and 9 small, then 0 and 1.
+  - **Code still decides** (`apply`). The changes go into the draft and the writer's checks run over it again
+    (`assess`), so an edit can't take a man's line to ค่ะ, change how many quotations a line has, bring in
+    grammar set to be kept out, or lose the last use of a practice word or a practiced grammar point. When
+    the edited text breaks one, the changes are tried one at a time and only the ones that would break it are left out.
+  - **The right word may cost a little coverage:** up to 2 points under the text's floor (`SLACK`), never
+    under 85%, nor under 95% for the text heard with its words hidden (`EAR_LEAST`). A text already
+    under its floor isn't taken further under. In tests it moved by a point or less either way.
+  - **It eases what the quotas force** (#1330) without changing them: the writer still has to use a practiced
+    grammar point twice, and the editor may leave one of them.
+  - **A pass that fails** (no answer, a refusal, unreadable) is logged and the text is shown as written.
+  - **Its cost is kept apart**, as `editing` in `/api/costs`' `other_calls`, not in the text's own, so what
+    it adds can be seen. In tests it was about 13 to 28 cents a text, most of it thinking, more for a stiffer text.
 - **Names.** The model wraps a person's, pet's or place's name in tildes (`~Kasia~|mieszka`). A
   name is left out of the coverage count, for and against, so it never sends a draft back for an
   unknown word. The server limits it so the mark can't be used to get past the floor: at most
@@ -2423,6 +2446,22 @@ shows followed were seen only inside A podcast. The tabs now split by where atte
   whose point is a lesson (Today's plan's Listen, From zero) opens Lessons (`listenOnLessons`). The
   header's gear opens the shown page's settings: Videos' or Podcasts' switch, or Audio lessons.
   A single text is played from Past texts.
+- **Listen on the card table** (24 December 2026, the owner chose from a mock). The pages' control, the language chips, the
+  search field and the one episode to continue are on the table; everything there already is on the sheet under them. On
+  **Lessons**, New lesson is a small pile of cards for each kind there is to make now (`NewLessonCards.tsx`), side by side, or
+  one under another on a small phone or with large text. Your lessons (`LessonRow.tsx`) are rows of their own rather than
+  `NavRow`s: a tap plays one, so there's no chevron, and the button at the end downloads it (green once it's on this iPhone).
+  On **Podcasts**, only the episode played last is on a card, with a Play button; the rest of Continue listening are under
+  Also started on the sheet. A followed show, channel or playlist has its name under its picture, since two shows can look alike at this size.
+  Without a picture it has a color of its own (`useCoverColor`, as a text's book does), and a show's episodes have the show's (`showColor`).
+- **The players on the card table** (24 December 2026, the owner chose from a mock). What plays and its controls are on
+  the table, and what's read is on paper: a lesson's transcript, its phrases and its cards on the sheet under
+  `LessonControls`, and Watch's lines on a sheet under a video or on a page above an episode's player (`WatchPage`).
+  Their round buttons and scrubber are shared (`RoundButton`, `ScrubTrack`). Now Playing shows the thing itself
+  (`NowPlayingCover`): a text's book, an episode's artwork, or a small pile of cards for a lesson, with the line
+  being read on a card under it. A series' book has its number, its name and the series' own color, so an item in Up Next
+  keeps the series it's from (`TextSeries`, `seriesOf`; one put there by an older version has none until it's opened).
+  Theater mode isn't on the table: its controls are over the video.
 - **Five tabs still.** A sixth would have gone under iOS's More; folding audio lessons into Practice
   was the other option and was turned down, since a row among Cram and the tools would hide them.
   A tab bar of our own, to fit a sixth tab, was weighed on 8 December 2026 and turned down: it would
@@ -2507,7 +2546,7 @@ the YouTube app. A YouTube video's subtitles, read under the video as it plays (
   playing, filled when that isn't 1×, and opens iOS's menu of 0.5×, 0.75×, 1×, 1.25× and 1.5×, the owner's
   choice from a mock on 22 December 2026; a video's speed is kept, `prefs.watchRate`, an
   episode's is Up Next's `podcastRate`, and theater mode has the same button), Search,
-  Hide text and English, filled with the accent while on, and Theater first for a video. The owner chose
+  Hide text and English, each in the main button's color while on, and Theater first for a video. The owner chose
   them from a mock on 5 December 2026. A video's row sits under the picture. A podcast's sits in its
   player (`EpisodePane`), which is at the bottom with the lines above it, since the lines are what is
   read and the player is what the thumb reaches; it has its own play button, so the floating one is
@@ -2694,7 +2733,7 @@ preparing within a monthly limit come after it.
   so a tap on Play and a Stop leaves nothing behind. A show's list tags each row Played or with the
   minutes left.
 - **Continue listening** heads Listen's Podcasts page: the five episodes started and not
-  finished, the one played last first, each with its show's artwork (the tab bar's player has it too). A tap plays it on and opens its player.
+  finished, the one played last on a card and the others under Also started, each with its show's artwork (the tab bar's player has it too). A tap plays it on and opens its player.
 - **Watch and Up Next are one player for an episode.** Opening Watch while something else plays puts
   the episode in its place, paused (what was playing goes to the top of Up Next, keeping its place);
   leaving Watch changes nothing about what's playing. A video still stops Up Next (`claim`).

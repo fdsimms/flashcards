@@ -2691,6 +2691,7 @@ CallFeature = Literal[
     "transcribe",
     "photo",
     "xray_spellings",
+    "editing",
     "weekly_test",
     "talk",
 ]

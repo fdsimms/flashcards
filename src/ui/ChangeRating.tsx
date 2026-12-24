@@ -130,9 +130,18 @@ export function LastAnswerLine({ last, notice, onUndo, onChange, onFlipBack }: {
           </Reveal>
         </View>
       ) : last ? (
-        <Text numberOfLines={1} style={{ flex: 1, minWidth: 0, ...type.footnote, color: c.textSecondary }}>
-          {sentence ? 'Last sentence: ' : 'Last answer: '}<Text style={{ fontWeight: '600', color: c.text }}>{[last.word, name, last.interval].filter(Boolean).join(' · ')}</Text>
-        </Text>
+        // The word on the first line, however long; how it was rated always shows whole under it.
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Text numberOfLines={1} style={{ ...type.footnote, color: c.textSecondary }}>
+            {sentence ? 'Last sentence: ' : 'Last answer: '}<Text style={{ fontWeight: '600', color: c.text }}>{last.word || name}</Text>
+          </Text>
+          {last.word || last.interval ? (
+            <Text numberOfLines={1} style={{ ...type.footnote, color: c.textSecondary }}>
+              {last.word ? <Text style={{ fontWeight: '600', color: c.text }}>{name}</Text> : null}
+              {last.interval ? `${last.word ? ', due' : 'Due'} in ${last.interval}` : ''}
+            </Text>
+          ) : null}
+        </View>
       ) : null}
       {onFlipBack ? <LineButton onPress={onFlipBack} label="Show the front of the card again" ink={c.text} fill={c.fill} glyph="rectangle.2.swap" /> : null}
       {last ? (
