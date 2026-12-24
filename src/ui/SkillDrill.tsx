@@ -379,10 +379,15 @@ function DrillChip({ drill, label }: { drill: Drill; label?: string }) {
     : drill.step.group === 'grammar'
     ? <Tag text={drill.step.title} color={c.violetInk} fill={c.violetFill} icon={GROUP_ICONS.grammar} />
     : drill.step.group === 'verbs' || drill.step.group === 'nouns'
-    ? <Tag text={`${drill.step.group === 'verbs' ? 'Verb' : 'Noun'} · ${drill.step.title}`} color={c.accentInk} fill={c.accentFill} icon={GROUP_ICONS[drill.step.group]} />
+    ? <Tag text={drill.step.title} color={c.accentInk} fill={c.accentFill} icon={GROUP_ICONS[drill.step.group]} />
     : isFormStep(drill.step) || drill.step.group === 'articles'
-    ? <Tag text={`${LANGUAGES[drill.language].name} · ${drill.step.title.toLowerCase()}`} color={c.accentInk} fill={c.accentFill} icon={GROUP_ICONS[drill.step.group]} />
-    : <Tag text={`Skill · ${drill.step.group === 'contrast' ? contrastChip((drill.step as ContrastStep).set) : GROUP_TITLES[drill.step.group]}`} color={c.accentInk} fill={c.accentFill} icon={GROUP_ICONS[drill.step.group]} />;
+    ? (
+      <>
+        <Tag text={LANGUAGES[drill.language].name} color={c.accentInk} fill={c.accentFill} />
+        <Tag text={drill.step.title} color={c.accentInk} fill={c.accentFill} icon={GROUP_ICONS[drill.step.group]} />
+      </>
+    )
+    : <Tag text={drill.step.group === 'contrast' ? contrastChip((drill.step as ContrastStep).set) : GROUP_TITLES[drill.step.group]} color={c.accentInk} fill={c.accentFill} icon={GROUP_ICONS[drill.step.group]} />;
 }
 
 /** The card's face: the step's chip, then the question and its answer, or once done, how it went. */
@@ -405,7 +410,7 @@ export function SkillDrillCard({ skill, revealed, say, autoSay, prepare, romanSh
   if (drill && skill.allDone) {
     return (
       <View style={{ flex: 1, padding: space.xl, gap: space.xl, alignItems: 'center', justifyContent: 'center', width: '100%', maxWidth: READABLE_WIDTH, alignSelf: 'center' }}>
-        <DrillChip drill={drill} />
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: space.s }}><DrillChip drill={drill} /></View>
         <Text style={{ ...type.reading, color: c.textBody, textAlign: 'center' }}>You already got today's exercises right.</Text>
       </View>
     );

@@ -170,9 +170,11 @@ export function WeekReview({ repo, api, decks }: {
           <Tappable onPress={() => setWeeksBack((n) => n + 1)} accessibilityRole="button" accessibilityLabel="The week before" style={{ padding: space.s }}>
             <Icon name="chevron.left" size={15} color={c.accentInk} />
           </Tappable>
-          <Text style={{ ...type.subhead, fontWeight: '600', color: c.text, flex: 1, textAlign: 'center' }}>
-            {data ? `${weekRange(data.start)}${language ? ` · ${LANGUAGES[language].name}` : ''}` : ' '}
-          </Text>
+          <View accessible style={{ flex: 1, alignItems: 'center' }}>
+            <Text style={{ ...type.subhead, fontWeight: '600', color: c.text, textAlign: 'center' }}>{data ? weekRange(data.start) : ' '}</Text>
+            {/* Held open while the week loads, so what's under it doesn't move. */}
+            {!data || language ? <Text style={{ ...type.footnote, color: c.textSecondary, textAlign: 'center' }}>{data && language ? LANGUAGES[language].name : ' '}</Text> : null}
+          </View>
           <Tappable onPress={() => setWeeksBack((n) => Math.max(1, n - 1))} disabled={latest} accessibilityRole="button" accessibilityLabel="The week after" style={{ padding: space.s, opacity: latest ? 0.3 : 1 }}>
             <Icon name="chevron.right" size={15} color={c.accentInk} />
           </Tappable>
@@ -189,7 +191,7 @@ export function WeekReview({ repo, api, decks }: {
                 <Figure value={kept === null ? '–' : `${Math.round(kept * 100)}%`} label={target ? `kept (aim ${Math.round(target * 100)}%)` : 'kept (reviews passed)'} />
               </View>
               <Text style={{ ...type.footnote, color: c.textSecondary }}>
-                {`${week.started} new ${week.started === 1 ? 'word' : 'words'} started · ${week.reviews} ${week.reviews === 1 ? 'review' : 'reviews'} · studied ${week.days.filter((n) => n > 0).length} of ${WEEK_DAYS} days`}
+                {`${week.started} new ${week.started === 1 ? 'word' : 'words'} started\n${week.reviews} ${week.reviews === 1 ? 'review' : 'reviews'}\nStudied ${week.days.filter((n) => n > 0).length} of ${WEEK_DAYS} days`}
               </Text>
               <View accessible accessibilityLabel={`Studied ${week.days.filter((n) => n > 0).length} of ${WEEK_DAYS} days`} style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
                 {week.days.map((n, i) => (
@@ -218,7 +220,7 @@ export function WeekReview({ repo, api, decks }: {
               {themes.length ? themes.slice(0, 5).map((t) => (
                 <View key={t.key} style={{ gap: 2 }}>
                   <Text style={{ ...type.subhead, fontWeight: '600', color: c.text }}>{t.label}</Text>
-                  <Text style={{ ...type.footnote, color: c.textSecondary }}>{`${t.count} ${t.count === 1 ? 'miss' : 'misses'} · ${sourcesText(t.sources)}`}</Text>
+                  <Text style={{ ...type.footnote, color: c.textSecondary }}>{`${t.count} ${t.count === 1 ? 'miss' : 'misses'} in ${sourcesText(t.sources)}`}</Text>
                 </View>
               )) : <Text style={{ ...type.subhead, color: c.textSecondary }}>Nothing marked as missed this week.</Text>}
               <Help>From the reasons you gave on Again, forms practice{api ? ', grammar drills, your journal, Situations, Sentences and One-minute talk' : ''}.</Help>

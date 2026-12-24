@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { AudioLesson, PastText, ShelfText } from '../../src/reader/api';
 import {
   advance, back, backRestarts, clearNext, dropIndex, EMPTY_QUEUE, episodeItem, shiftFor, has, HISTORY_LIMIT, itemDetail, keepPlayingPick, keyOf, lessonItem,
-  listenLog, move, nextRepeat, parseQueue, pastItem, playLater, playNext, playNow, remove, restoreNext, setResume,
+  listenLog, move, nextRepeat, parseQueue, pastItem, playLater, playNext, playNow, remove, restoreNext, seriesOf, setResume,
   shelfItem, sleepDelay, sleepIn, sleepLabel, type AudioQueue, type QueueItem,
 } from '../../src/reader/audioQueue';
 
@@ -213,6 +213,20 @@ describe('the queue kept on the phone', () => {
   it('reads back what was written', () => {
     const q: AudioQueue = { ...queue({ ...text(1), resume: 2 }, lessonItem(lesson(3))), history: [text(9)], repeat: 'one', keepPlaying: true };
     expect(parseQueue(JSON.parse(JSON.stringify(q)))).toEqual(q);
+  });
+
+  it('keeps the series a text is an episode of, and drops one it can not read', () => {
+    const story = shelfItem({ ...card(5), topic: 'Love in Bangkok', episode: 3 }, 'th');
+    expect(story.series).toEqual({ name: 'Love in Bangkok', episode: 3 });
+    expect(text(1)).not.toHaveProperty('series');
+    expect(parseQueue(JSON.parse(JSON.stringify(queue(story)))).now).toEqual(story);
+    expect(parseQueue({ ...queue(story), now: { ...story, series: { name: 'Love in Bangkok' } } }).now).not.toHaveProperty('series');
+  });
+
+  it('knows an opened text\'s series by its story as well', () => {
+    expect(seriesOf({ topic: 'Love in Bangkok', episode: 3, story_id: 7 })).toEqual({ series: { name: 'Love in Bangkok', episode: 3, storyId: 7 } });
+    expect(seriesOf({ topic: 'market', episode: 0, story_id: null })).toEqual({});
+    expect(seriesOf({})).toEqual({});
   });
 
   it('drops what it can not read, and repeats', () => {

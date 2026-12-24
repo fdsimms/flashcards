@@ -16,9 +16,9 @@ const PERCENT_WIDTH = /width: `\$\{[^`]*\}%`/;
 const EXEMPT: Record<string, string> = {
   'src/ui/kit.tsx': 'Meter and ProgressBar themselves',
   'src/ui/Skeleton.tsx': "a placeholder's width while loading, not a reading",
-  'src/ui/reader/LessonScrubber.tsx': 'a scrubber to drag, with its own thumb',
-  'src/ui/reader/LineScrubber.tsx': 'a scrubber to drag, with its own thumb',
+  'src/ui/reader/LessonScrubber.tsx': "the mini-player's scrubber, with its own thumb",
   'src/ui/reader/ReadCastKind.tsx': 'a range between two marks on a slider',
+  'src/ui/reader/ScrubTrack.tsx': "a scrubber's line on the card table, with its thumb",
   'src/ui/reader/ReaderByEar.tsx': 'a line whose words are hidden, as long as the line, not a reading',
   'src/ui/reader/ReadInputTime.tsx': 'reading and listening stacked in one bar',
   'src/ui/WordsKnown.tsx': 'mature and young words stacked in one bar',

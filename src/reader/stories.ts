@@ -91,8 +91,10 @@ export function episodeSections(story: StoryListItem, read: PastText[]): Episode
  * it ends on a choice, which only the reader can make). Null for one that isn't written yet.
  */
 export function episodeItem(row: EpisodeRow, story: StoryListItem, language: GlossLanguage): QueuedText | null {
-  if (row.kind === 'read') return pastItem(row.text, language);
-  return story.next && row.textId === story.next.id ? shelfItem(story.next, language) : null;
+  const item = row.kind === 'read' ? pastItem(row.text, language)
+    : story.next && row.textId === story.next.id ? shelfItem(story.next, language)
+      : null;
+  return item?.series ? { ...item, series: { ...item.series, storyId: story.id } } : item;
 }
 
 /** The sections in the order chosen: `episodeSections` gives first to last, and newest first turns the seasons and the episodes in each around. */

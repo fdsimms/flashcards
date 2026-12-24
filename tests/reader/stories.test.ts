@@ -63,8 +63,8 @@ describe("a story's page", () => {
   it('gives Up Next an episode read before as a past text, and the one waiting as a shelf text', () => {
     const running = story({ read: 1, next: episode(2) });
     const [read, next] = episodeSections(running, [past(1)])[0].rows;
-    expect(episodeItem(read, running, 'fr')).toEqual({ kind: 'text', textId: 101, title: 'Titre 1', language: 'fr', form: 'story', from: 'past', past: past(1) });
-    expect(episodeItem(next, running, 'fr')).toEqual({ kind: 'text', textId: 12, title: 'Le zoo', language: 'fr', form: 'story', lines: 12, from: 'shelf' });
+    expect(episodeItem(read, running, 'fr')).toEqual({ kind: 'text', textId: 101, title: 'Titre 1', language: 'fr', form: 'story', series: { name: 'Night at the Zoo', episode: 1, storyId: 1 }, from: 'past', past: past(1) });
+    expect(episodeItem(next, running, 'fr')).toEqual({ kind: 'text', textId: 12, title: 'Le zoo', language: 'fr', form: 'story', lines: 12, series: { name: 'Night at the Zoo', episode: 2, storyId: 1 }, from: 'shelf' });
     // Not written yet: nothing to play.
     const writing = story({ read: 1, writing: true });
     expect(episodeItem(episodeSections(writing, [past(1)])[0].rows[1], writing, 'fr')).toBeNull();

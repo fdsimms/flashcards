@@ -113,7 +113,7 @@ export function wantedLine(note: Note, all: readonly Note[] | undefined): string
   const own = tagsOf(note);
   const lower = (tags: string[]) => new Set(tags.map((t) => t.toLocaleLowerCase()));
   const ownSet = lower(own);
-  if (own.length && synonyms.every((s) => !isSubset(ownSet, lower(tagsOf(s))))) return own.join(' · ');
+  if (own.length && synonyms.every((s) => !isSubset(ownSet, lower(tagsOf(s))))) return own.join(', ');
   const self = bareEntry(note).toLocaleLowerCase();
   const words: string[] = [];
   for (const s of synonyms) {

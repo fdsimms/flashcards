@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { AudioLesson } from '../../src/reader/api';
-import { anyMaking, atEnd, clock, hasPlace, lessonDetail, lessonsOffered, parseNarrator, particleOf, progressOf, reviewDetail, reviewMinutes, reviewSource, scrubTo, skipTo, stageSteps } from '../../src/reader/lessons';
+import { anyMaking, atEnd, clock, hasPlace, lessonDate, lessonDetail, lessonLength, lessonsOffered, parseNarrator, particleOf, progressOf, reviewDetail, reviewMinutes, reviewSource, scrubTo, skipTo, stageSteps } from '../../src/reader/lessons';
 
 const lesson = (over: Partial<AudioLesson> = {}): AudioLesson => ({
   id: 1, language: 'fr', scene: 'a café', title: 'At the café', state: 'ready', error: '',
@@ -73,6 +73,11 @@ describe('hasPlace', () => {
 describe('lessonDetail', () => {
     it('says how long a ready lesson is and when it was made, each on its own line', () => {
     expect(lessonDetail(lesson({ created_at: '2026-11-15T12:00:00' }))).toBe('4 min\nNov 15');
+  });
+  it('gives the length and the date on their own, for a row that shows them apart', () => {
+    expect(lessonLength(lesson())).toBe('4 min');
+    expect(lessonDate(lesson())).toBe('Nov 15');
+    expect(lessonDate(lesson({ created_at: '' }))).toBe('');
   });
   it('counts a short lesson as a minute', () => {
     expect(lessonDetail(lesson({ duration_ms: 20_000, created_at: '' }))).toBe('1 min');

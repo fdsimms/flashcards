@@ -57,7 +57,8 @@ export function RecordYourself({ rec, label, size, original = RECORDING }: {
     return (
       <Tappable onPress={() => rec.stop()} accessibilityRole="button" accessibilityLabel="Stop recording" scaleTo={0.94} style={{ ...chip, backgroundColor: c.dangerFill }}>
         <Icon name="stop.fill" size={iconSize} color={c.danger} weight="semibold" />
-        <Text style={{ ...text, color: c.danger, fontVariant: ['tabular-nums'] }}>Stop · {takeClock(rec.millis)}</Text>
+        <Text style={{ ...text, color: c.danger }}>Stop</Text>
+        <Text style={{ ...text, fontWeight: '400', color: c.danger, fontVariant: ['tabular-nums'] }}>{takeClock(rec.millis)}</Text>
       </Tappable>
     );
   }

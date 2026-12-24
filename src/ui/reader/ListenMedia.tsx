@@ -11,14 +11,15 @@ import { prefs } from '../../reader/storage';
 import { haptic } from '../haptics';
 import { useConnectionProblem } from '../connection';
 import { Group, Help, NavRow } from '../kit';
-import { space, useTheme } from '../theme';
+import { SheetBody, TableSheet } from '../TableSheet';
+import { space } from '../theme';
 import { FindField, MakingTile, SectionHeader, TileGrid, type LanguageMark } from './ArtworkGrid';
 import { AddedEpisode, AddedVideo, FollowTile, ShowTile } from './ListenItems';
 import { ListenLanguageChips } from './ListenLanguageChips';
 import { useFollowedShows } from './useFollowedShows';
 import { useFollowedVideos } from './useFollowedVideos';
 import { followKey } from '../../reader/videoFollows';
-import { ContinueListening } from './ContinueListening';
+import { AlsoStarted, ContinueCard, useStartedEpisodes } from './ContinueListening';
 import { unfollowShow } from './unfollowShow';
 import { toggleFollow } from './VideoList';
 
@@ -127,106 +128,99 @@ export function useListenMedia(api: Api, language: GlossLanguage) {
 export type ListenMediaState = ReturnType<typeof useListenMedia>;
 
 /**
- * The Videos page (a search field, the channels and playlists followed as a grid of thumbnails, then
- * the videos added) or the Podcasts page (a search field, Continue listening, the shows followed as a
- * grid of artwork, then the episodes added as rows). Downloads isn't here: it is in Settings, Reading
- * and listening.
+ * The Videos page (a search field, the channels and playlists followed as a grid of their pictures, then
+ * the videos added) or the Podcasts page (a search field, the episode to continue on a card, the others started,
+ * the shows followed as a grid of artwork, then the episodes added as rows). What finds more and what to continue
+ * lie on the table, and the rest on the sheet. Downloads isn't here: it is in Settings, Reading and listening.
  */
-export function ListenWatch({ media, only }: { media: ListenMediaState; only: 'videos' | 'podcasts' }) {
-  const c = useTheme();
+export function ListenWatch({ media, only, note }: { media: ListenMediaState; only: 'videos' | 'podcasts'; /** A line at the end of the sheet. */ note?: React.ReactNode }) {
   const router = useRouter();
   const { api, followed, moveShow, counts, canAdd, problem, chip } = media;
+  const videos = only === 'videos';
+  const started = useStartedEpisodes(chip, readAlongKeys(media.episodes));
+  const [next, ...others] = videos ? [] : started;
   // The flags show when the page lists every language together.
   const markOf = (language: GlossLanguage): LanguageMark | undefined => (chip === 'all' ? { language, name: glossInfo(language).name } : undefined);
   // Removing needs the server, so offline the menus leave it out.
   const remover = (t: ShelfText) => (problem ? undefined : () => media.removeText(t));
   // Adding starts in the chip's language, or the flag's on All.
-  const add = (kind: 'video' | 'podcast') => router.push({ pathname: '/read-write', params: { kind, ...(chip === 'all' ? {} : { language: chip }) } });
-  const videos = only === 'videos';
+  const kind = videos ? 'video' : 'podcast';
+  const add = () => router.push({ pathname: '/read-write', params: { kind, ...(chip === 'all' ? {} : { language: chip }) } });
   const added = videos ? media.videos : media.episodes;
   const making = videos ? media.makingVideos : media.makingEpisodes;
   const shows = videos ? media.videoFollows.length > 0 : followed.length > 0;
   const row = added.length > 0 || making.length > 0 || canAdd;
-  const readAlong = readAlongKeys(media.episodes);
-  // Nothing to show and no way to add (offline, or the server out of reach): say why, rather than an empty page.
-  if (!shows && !row) {
-    const what = videos ? 'videos' : 'podcasts';
-    return (
-      <View style={{ gap: space.l }}>
-        {videos ? null : <ContinueListening chip={chip} readAlong={readAlong} />}
-        {problem ? (
-          <View style={{ paddingHorizontal: space.l }}>
-            <Help>{problem === 'offline' ? `You're offline, so ${what} can't be added right now.` : `Couldn't reach your server, so ${what} can't be added right now.`}</Help>
-          </View>
-        ) : null}
-      </View>
-    );
-  }
-  const kind = videos ? 'video' : 'podcast';
-  const findLabel = `${videos ? 'Find a channel or playlist' : 'Find a podcast'}${chip === 'all' ? '' : ` in ${glossInfo(chip).name}`}`;
+  const chips = media.languages.length > 1;
+  const what = videos ? 'videos' : 'podcasts';
   return (
-    <View style={{ gap: space.l }}>
-      <ListenLanguageChips languages={media.languages} chip={chip} onPick={media.pickChip} />
-      {canAdd ? (
-        <FindField
-          label={findLabel}
-          accessibilityLabel={findLabel}
-          onPress={() => add(kind)}
-        />
-      ) : null}
-      {videos ? null : <ContinueListening chip={chip} readAlong={readAlong} />}
-      {shows && videos ? (
-        <View style={{ gap: space.s }}>
-          <SectionHeader title="Following" />
-          <TileGrid>
-            {media.videoFollows.map((f) => {
-              const key = followKey(f.kind, f.source);
-              return <FollowTile key={key} api={api} follow={f} count={media.videoCounts[key] ?? 0} newest={media.newestVideos[key] ?? []} flag={markOf(f.language)} onUnfollow={() => media.unfollowVideos(f)} />;
-            })}
-          </TileGrid>
-        </View>
-      ) : null}
-      {shows && !videos ? (
-        <View style={{ gap: space.s }}>
-          <SectionHeader title="Shows you follow" />
-          <TileGrid>
-            {followed.map((s) => <ShowTile key={s.feed} api={api} show={s} count={counts[s.feed] ?? 0} newest={media.newestEpisodes[s.feed] ?? []} flag={markOf(s.language)} onMoved={moveShow} onUnfollow={() => media.unfollow(s)} />)}
-          </TileGrid>
-        </View>
-      ) : null}
-
-      {row ? (
-        // On the Podcasts page under Shows you follow, the episodes' row is Episodes rather than a second "Podcasts".
-        <View style={{ gap: space.s }}>
-          <SectionHeader
-            title={videos ? 'Videos' : shows ? 'Episodes' : 'Podcasts'}
-            action={canAdd && added.length + making.length > 0 ? { label: 'Add', accessibilityLabel: videos ? 'Add a video' : 'Add a podcast episode', onPress: () => add(kind) } : null}
-          />
-          {videos ? (
-            <TileGrid>
-              {added.map((t) => <AddedVideo key={t.id} text={t} flag={markOf(t.language)} onRemove={remover(t)} />)}
-            </TileGrid>
-          ) : (
-            <View>
-              {added.map((t) => <AddedEpisode key={t.id} text={t} language={t.language} flag={markOf(t.language)} onRemove={remover(t)} />)}
-            </View>
-          )}
-          {making.map((w, i) => <MakingTile key={`${w.topic}:${i}`} title={w.topic} stage={w.stage ?? 'translating'} />)}
-          {added.length + making.length === 0 ? (
-            <View style={{ paddingHorizontal: space.l }}>
-              <Group>
-                <NavRow
-                  first
-                  icon={{ name: 'plus.circle.fill', color: c.accent }}
-                  label={videos ? 'Add a video' : 'Add a podcast episode'}
-                  detail={videos ? 'Watch a YouTube video with its subtitles.' : 'Listen to an episode with its transcript.'}
-                  onPress={() => add(kind)}
-                />
-              </Group>
+    <>
+      {chips || canAdd || next ? (
+        <View style={{ gap: space.m, paddingBottom: space.l }}>
+          {chips ? <ListenLanguageChips languages={media.languages} chip={chip} onPick={media.pickChip} /> : null}
+          {canAdd || next ? (
+            <View style={{ paddingHorizontal: space.l, gap: space.m }}>
+              {canAdd ? <FindField label={`${videos ? 'Find a channel or playlist' : 'Find a podcast'}${chip === 'all' ? '' : ` in ${glossInfo(chip).name}`}`} onPress={add} /> : null}
+              {next ? <ContinueCard episode={next} /> : null}
             </View>
           ) : null}
         </View>
       ) : null}
-    </View>
+      <TableSheet>
+        <View style={{ gap: space.xl }}>
+          <AlsoStarted episodes={others} />
+          {shows ? (
+            <View style={{ gap: space.m }}>
+              <SectionHeader title={videos ? 'Following' : 'Shows you follow'} />
+              <TileGrid>
+                {videos ? media.videoFollows.map((f) => {
+                  const key = followKey(f.kind, f.source);
+                  return <FollowTile key={key} api={api} follow={f} count={media.videoCounts[key] ?? 0} newest={media.newestVideos[key] ?? []} flag={markOf(f.language)} onUnfollow={() => media.unfollowVideos(f)} />;
+                }) : followed.map((s) => <ShowTile key={s.feed} api={api} show={s} count={counts[s.feed] ?? 0} newest={media.newestEpisodes[s.feed] ?? []} flag={markOf(s.language)} onMoved={moveShow} onUnfollow={() => media.unfollow(s)} />)}
+              </TileGrid>
+            </View>
+          ) : null}
+
+          {row ? (
+            // On the Podcasts page under Shows you follow, the episodes' row is Episodes rather than a second "Podcasts".
+            <View style={{ gap: videos ? space.m : space.xs }}>
+              <SectionHeader
+                title={videos ? 'Videos' : shows ? 'Episodes' : 'Podcasts'}
+                action={canAdd && added.length + making.length > 0 ? { label: 'Add', accessibilityLabel: videos ? 'Add a video' : 'Add a podcast episode', onPress: add } : null}
+              />
+              {videos ? (
+                <TileGrid>
+                  {added.map((t) => <AddedVideo key={t.id} text={t} flag={markOf(t.language)} onRemove={remover(t)} />)}
+                </TileGrid>
+              ) : (
+                <View>
+                  {added.map((t, i) => <AddedEpisode key={t.id} first={i === 0} text={t} language={t.language} flag={markOf(t.language)} onRemove={remover(t)} />)}
+                </View>
+              )}
+              {making.map((w, i) => <MakingTile key={`${w.topic}:${i}`} title={w.topic} stage={w.stage ?? 'translating'} />)}
+              {added.length + making.length === 0 ? (
+                <SheetBody>
+                  <Group>
+                    <NavRow
+                      first
+                      icon={{ name: 'plus' }}
+                      label={videos ? 'Add a video' : 'Add a podcast episode'}
+                      detail={videos ? 'Watch a YouTube video with its subtitles.' : 'Listen to an episode with its transcript.'}
+                      onPress={add}
+                    />
+                  </Group>
+                </SheetBody>
+              ) : null}
+            </View>
+          ) : null}
+          {/* Nothing to show and no way to add (offline, or the server out of reach): say why, rather than an empty page. */}
+          {!shows && !row && problem ? (
+            <SheetBody>
+              <Help>{problem === 'offline' ? `You're offline, so ${what} can't be added right now.` : `Couldn't reach your server, so ${what} can't be added right now.`}</Help>
+            </SheetBody>
+          ) : null}
+          {note ? <SheetBody>{note}</SheetBody> : null}
+        </View>
+      </TableSheet>
+    </>
   );
 }

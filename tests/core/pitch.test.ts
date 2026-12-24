@@ -129,9 +129,9 @@ describe('where the line shows', () => {
 
 describe("a Thai word's tones under the chart", () => {
   it('names each syllable\'s tone from its romanization', () => {
-    expect(toneCaption('khâao')).toBe('khâao · falling tone');
-    expect(toneCaption('maa')).toBe('maa · mid tone');
-    expect(toneCaption('phûu-yǐng')).toBe('phûu-yǐng · falling, rising');
+    expect(toneCaption('khâao')).toBe('khâao: falling tone');
+    expect(toneCaption('maa')).toBe('maa: mid tone');
+    expect(toneCaption('phûu-yǐng')).toBe('phûu-yǐng: falling, rising');
     expect(toneCaption('  ')).toBeNull();
   });
 });
