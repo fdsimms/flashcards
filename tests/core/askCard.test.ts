@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { cardForClaude, cardMessage, claudeChatLink, NOTE_REQUEST, noteDraft, WORD_REQUEST, wordDraft, withNoteRequest, withNotesAnswer, withQuestion, withWordRequest } from '../../src/core/askCard';
+import { cardForClaude, cardMessage, claudeChatLink, grammarForClaude, NOTE_REQUEST, noteDraft, WORD_REQUEST, wordDraft, withNoteRequest, withNotesAnswer, withQuestion, withWordRequest } from '../../src/core/askCard';
 import type { Note } from '../../src/core/types';
 
 const note = (fields: Record<string, string>, deck = 'Polski'): Note => ({
@@ -104,6 +104,12 @@ test('a reply with no clear word is null', () => {
   expect(wordDraft('| to succeed')).toBeNull();
   expect(wordDraft('I think the word is ทำสำเร็จ, meaning to succeed.')).toBeNull();
   expect(wordDraft(`${'x'.repeat(61)} | y`)).toBeNull();
+});
+
+test('a page of the grammar book is told as its text, without its marks', () => {
+  expect(grammarForClaude('A page of the grammar book; the back is its text.', { language: 'pl', name: 'Gender', explanation: '**Dom** is masculine.\n\n**Kawa** is feminine.' })).toEqual({
+    language: 'pl', front: 'Gender', back: 'Dom is masculine.\nKawa is feminine.', details: 'A page of the grammar book; the back is its text.', grammar: true,
+  });
 });
 
 test("a grammar point's card is asked about from its lesson, not its Front", () => {

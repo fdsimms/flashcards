@@ -4,6 +4,7 @@ import { ScrollView } from 'react-native';
 import { studyWeekStart, weekKey } from '../../core/week';
 import type { Language } from '../../reader/api';
 import { LANGUAGES } from '../../reader/languages';
+import { grammarBook, pageRoute } from '../../tools/grammarBook/book';
 import {
   TEST_QUESTIONS, isTestOpen, lockedText, previousResult, questionsFor, resultFor, resultOf, shownText, type TestAnswer, type TestQuestion, type TestResult,
 } from '../../tools/weeklyTest';
@@ -134,7 +135,7 @@ export function WeeklyTest({ language }: { language: Language }) {
       language={language}
       note={sitting.practice ? 'For practice. Your first try this week is the one kept.' : undefined}
       onPlay={(text) => void speech.sayLine(text, LANGUAGES[language].speech, false)}
-      onOpenPoint={reader.api ? (id) => router.push({ pathname: '/read-grammar-point', params: { id } }) : undefined}
+      onOpenPoint={reader.api || grammarBook(language) ? (id) => router.push(pageRoute(id)) : undefined}
       onAnswer={(given, right) => setAnswers((a) => [...a, { key: q.key, kind: q.kind, topic: q.topic, right, given, answer: q.answer, shown: shownText(q) }])}
       onNext={() => (at === questions.length - 1 ? finish(answers) : setAt(at + 1))}
     />

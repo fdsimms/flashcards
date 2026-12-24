@@ -66,13 +66,7 @@ export function cardForClaude(note: Note, noteType: NoteType | undefined, kind: 
   const drill = drillOfTags(note.tags);
   const point = drill?.step.group === 'grammar' ? grammarPoint((drill.step as GrammarStep).point) : undefined;
   if (drill && point) {
-    return {
-      language: drill.language,
-      front: point.name,
-      back: point.explanation.replace(/\*\*/g, '').replace(/\n\s*\n/g, '\n').trim(),
-      details: ['The card teaches this grammar point; the back is its lesson.', point.example ? `Examples: ${point.example}` : ''].filter(Boolean).join('\n'),
-      grammar: true,
-    };
+    return grammarForClaude('The card teaches this grammar point; the back is its lesson.', { ...point, language: drill.language });
   }
   // A skill drill is all in its front (language, step, what to do); its back is shared boilerplate.
   if (drill) {
@@ -81,6 +75,17 @@ export function cardForClaude(note: Note, noteType: NoteType | undefined, kind: 
   }
   const text = missedCardText(note, noteType, kind);
   return text ? { language: readerLanguageOf(note), front: text.question, back: text.answer, details: '' } : undefined;
+}
+
+/** A grammar point, or a page of the grammar book, as Claude is told about it: `about` says what the back is. */
+export function grammarForClaude(about: string, page: { language: Language; name: string; explanation: string; example?: string }): CardForClaude {
+  return {
+    language: page.language,
+    front: page.name,
+    back: page.explanation.replace(/\*\*/g, '').replace(/\n\s*\n/g, '\n').trim(),
+    details: [about, page.example ? `Examples: ${page.example}` : ''].filter(Boolean).join('\n'),
+    grammar: true,
+  };
 }
 
 /** The conversation as the server takes it: the new question added last. */

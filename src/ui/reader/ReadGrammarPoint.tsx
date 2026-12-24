@@ -4,16 +4,20 @@ import type { PracticeRecord } from '../../core/forms';
 import { grammarPoint } from '../../core/grammar';
 import { knowItReason, pointPractice, POINT_PRACTICE_DAYS, practiceSince, suggestKnowIt } from '../../core/grammarPage';
 import { formsPracticeDetail, practiceKinds, type GrammarAnswer } from '../../core/grammarDrills';
+import { bookPage, caseOfPage, relatedPages } from '../../tools/grammarBook/book';
 import { GRAMMAR_STEPS } from '../../tools/skills';
 import type { Note } from '../../core/types';
 import { ApiError, type Api, type GrammarChoice, type GrammarExample, type GrammarPointPage, type GrammarSetting } from '../../reader/api';
-import { canShuffleExamples, DEFAULT_MAX_PRACTICE, EXAMPLES_SHOWN, grammarChoiceOptions, grammarStateWord, seenLine } from '../../reader/grammar';
+import { canShuffleExamples, DEFAULT_MAX_PRACTICE, EXAMPLES_SHOWN, grammarChoiceOptions, seenLine } from '../../reader/grammar';
+import { AskAboutPage } from '../grammarBook/AskAboutPage';
+import { CaseUses, Endings, Governors } from '../grammarBook/CaseParts';
+import { CompareWith } from '../grammarBook/CompareWith';
+import { OtherLanguages, TenseOnYours, UnitLine, WhereYouSlipped } from '../grammarBook/PageParts';
+import type { LearnersBook } from '../grammarBook/useBook';
 import { GrammarExamples } from '../GrammarExamples';
 import { GrammarNote } from './GrammarNote';
 import { GrammarExplanation, type ExplanationGlossing } from './GrammarExplanation';
-import { haptic } from '../haptics';
-import { grammarTag } from '../grammarTag';
-import { ErrorNote, Group, HeaderAction, Help, NavRow, PageTitle, Screen, Section, SECTION_GAP, Segments, Tag, Tappable, Text } from '../kit';
+import { Button, ErrorNote, Group, HeaderAction, Help, NavRow, PageTitle, Screen, Section, SECTION_GAP, Segments, Text } from '../kit';
 import { SheetScroll } from '../SheetScroll';
 import { GrammarCardState } from './GrammarCardState';
 import { MakingCard } from '../MakingCard';
@@ -27,9 +31,17 @@ import { radius, space, type, usePaper, readable, smooth } from '../theme';
  * that has gone well. Only a suggestion: nothing changes until the owner taps. The phone's data
  * comes through `practice` rather than the repo, which Read & Listen's code never imports
  * (tests/reader/noGrading.test.ts): it only reads, and keeps when Not yet was chosen.
+ *
+ * In a language with a grammar book it is one of the book's pages (`learner`, docs/grammar.md, "The grammar book"): a
+ * case with its uses and its endings on the learner's words, a tense on one of their verbs, the last line they were
+ * corrected on, and how their other languages do it. All of that is in the app, so the page opens with no `api`, without
+ * what the server gives: the choice, lines from texts, the lesson and the drills.
  */
-export function ReadGrammarPoint({ api, glossing, practice: phone, id, dayStartsAtHour, practiceDeck, onOpenPoint, onPracticeForms, onDrill, onLesson, onOpenText }: {
-  api: Api;
+export function ReadGrammarPoint({ api, learner, glossing, practice: phone, id, dayStartsAtHour, practiceDeck, onPracticeForms, onDrill, onLesson, onOpenText }: {
+  /** Read & Listen's server, null while it's off: only a page of a grammar book is opened then. */
+  api: Api | null;
+  /** What the grammar book shows of the learner, on a page of one. */
+  learner?: LearnersBook;
   /** What a tapped word in the explanation does: play it, add it to the deck. */
   glossing: Omit<ExplanationGlossing, 'api'>;
   practice: {
@@ -40,7 +52,6 @@ export function ReadGrammarPoint({ api, glossing, practice: phone, id, dayStarts
   dayStartsAtHour: number;
   /** The language's deck, for practicing the point's forms; null when Read & Listen hasn't said. */
   practiceDeck: string | null;
-  onOpenPoint: (id: string) => void;
   onPracticeForms: (deck: string, groups: string[]) => void;
   /** Opens a grammar drill on this point (the Practice tab's Grammar tool). */
   onDrill: (id: string) => void;
@@ -63,6 +74,7 @@ export function ReadGrammarPoint({ api, glossing, practice: phone, id, dayStarts
   const choosing = useRef(false);
 
   const load = useCallback(async () => {
+    if (!api) return;
     setError(null);
     try {
       setPage(await api.grammarPoint(id));
@@ -74,7 +86,7 @@ export function ReadGrammarPoint({ api, glossing, practice: phone, id, dayStarts
   useEffect(() => { phone.load().then(setLocal); }, [phone]);
 
   const choose = async (state: GrammarSetting) => {
-    if (!page || choosing.current || page.state === state) return;
+    if (!api || !page || choosing.current || page.state === state) return;
     choosing.current = true;
     const before = page;
     setChoiceError(null);
@@ -93,7 +105,7 @@ export function ReadGrammarPoint({ api, glossing, practice: phone, id, dayStarts
   };
 
   const shuffle = async () => {
-    if (shuffling) return;
+    if (!api || shuffling) return;
     setShuffling(true);
     setShuffleError(null);
     try {
@@ -131,13 +143,19 @@ export function ReadGrammarPoint({ api, glossing, practice: phone, id, dayStarts
   const seen = page ? seenLine(page.seen, page.state, now, dayStartsAtHour) : null;
   const maxPractice = page?.max_practice ?? DEFAULT_MAX_PRACTICE;
   const practicingCount = Object.values(page?.choices ?? {}).filter((s) => s === 'practice').length;
-  const related = point.related.map((r) => grammarPoint(r)).filter((r) => r !== undefined);
+  const related = bookPage(id) ? relatedPages(id) : point.related.map((r) => grammarPoint(r)).filter((r) => r !== undefined);
+  const ofCase = learner ? caseOfPage(id) : undefined;
+  // A case's page opens with its uses, and the point's own text comes after its endings.
+  const uses = ofCase && !ofCase.plural && ofCase.guide.uses?.length ? ofCase.guide : undefined;
+  const explanation = <GrammarExplanation language={point.language} explanation={point.explanation} glossing={api ? { api, ...glossing } : undefined} />;
+  const status = error ? <ErrorNote message={error} onRetry={load} /> : api && !page ? <MakingCard title="Loading the page" detail={learner ? 'Getting lines from your texts' : 'Getting the explanation and examples'} /> : null;
   const kinds = practiceKinds(point);
+  const forms = kinds.includes('forms') && practiceDeck ? () => onPracticeForms(practiceDeck, point.forms) : undefined;
   const practice = [
-    { icon: 'list.bullet' as const, label: 'Lesson', detail: 'Example lines to hear, then a few questions.', onPress: () => onLesson(id) },
-    ...(kinds.includes('questions') ? [{ icon: 'questionmark.bubble' as const, label: 'Practice questions', detail: 'Name the grammar point in lines you read, and fill gaps.', onPress: () => onDrill(id) }] : []),
-    ...(kinds.includes('contrast') ? [{ icon: 'arrow.left.arrow.right' as const, label: 'Which one fits?', detail: 'Choose between this word and similar ones.', onPress: () => onDrill(id) }] : []),
-    ...(kinds.includes('forms') && practiceDeck ? [{ icon: 'textformat' as const, label: 'Forms practice', detail: formsPracticeDetail(point.forms), onPress: () => onPracticeForms(practiceDeck, point.forms) }] : []),
+    ...(api ? [{ icon: 'list.bullet' as const, label: 'Lesson', detail: 'Example lines to hear, then a few questions.', onPress: () => onLesson(id) }] : []),
+    ...(api && kinds.includes('questions') ? [{ icon: 'questionmark.bubble' as const, label: 'Practice questions', detail: 'Name the grammar point in lines you read, and fill gaps.', onPress: () => onDrill(id) }] : []),
+    ...(api && kinds.includes('contrast') ? [{ icon: 'arrow.left.arrow.right' as const, label: 'Which one fits?', detail: 'Choose between this word and similar ones.', onPress: () => onDrill(id) }] : []),
+    ...(forms && !uses ? [{ icon: 'textformat' as const, label: 'Forms practice', detail: formsPracticeDetail(point.forms), onPress: forms }] : []),
   ];
   // A point with a card of its own comes back in Review; the rest are practiced from here, when wanted.
   const nextLine = GRAMMAR_STEPS.some((step) => step.point === id)
@@ -151,6 +169,7 @@ export function ReadGrammarPoint({ api, glossing, practice: phone, id, dayStarts
         top={(
           <View style={{ gap: space.m }}>
             <PageTitle>{point.name}</PageTitle>
+            {learner ? <UnitLine language={point.language} point={id} course={learner.course} read={learner.courseRead} /> : null}
             {page ? (
               <View style={{ gap: space.s }}>
                 {page.has_card ? (
@@ -175,8 +194,7 @@ export function ReadGrammarPoint({ api, glossing, practice: phone, id, dayStarts
         )}
       >
         {point.written ? <WrittenByClaude /> : null}
-        {error ? <ErrorNote message={error} onRetry={load} /> : null}
-        {!page && !error ? <MakingCard title="Loading the page" detail="Getting the explanation and examples" /> : null}
+        {learner ? null : status}
         {suggestion && page && !page.has_card ? (
           <View style={{ backgroundColor: c.accentFill, borderRadius: radius.l, ...smooth, padding: space.l, gap: space.s }}>
             <Text style={{ ...type.headline, color: c.text }}>Set it to Know it?</Text>
@@ -189,44 +207,35 @@ export function ReadGrammarPoint({ api, glossing, practice: phone, id, dayStarts
         ) : null}
 
         <View style={{ gap: space.l }}>
-          <GrammarNote point={point} onPlay={glossing.onPlayWord} />
-          <GrammarExplanation language={point.language} explanation={point.explanation} glossing={{ api, ...glossing }} />
+          {uses ? <Text accessibilityRole="header" style={{ ...type.sheetTitle, color: c.text }}>{point.note}</Text> : <GrammarNote point={point} onPlay={glossing.onPlayWord} />}
+          {uses ? null : explanation}
         </View>
 
-        {related.length ? (
-          <Section title="Compare with">
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
-              {related.map((r) => {
-                const state = page?.choices[r.id];
-                return (
-                  <Tappable
-                    key={r.id}
-                    onPress={() => { haptic.tap(); onOpenPoint(r.id); }}
-                    accessibilityRole="button"
-                    accessibilityLabel={state ? `${r.name}, ${grammarStateWord(state)}` : r.name}
-                    hitSlop={{ top: space.s, bottom: space.s }}
-                    style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs, backgroundColor: c.accentFill, borderRadius: radius.m, ...smooth, paddingHorizontal: space.m, paddingVertical: space.s }}
-                  >
-                    <Text style={{ ...type.subhead, fontWeight: '600', color: c.accentInk }}>{r.name}</Text>
-                    {state ? <Tag {...grammarTag(c, state)} /> : null}
-                  </Tappable>
-                );
-              })}
-            </View>
-          </Section>
-        ) : null}
+        {uses ? <CaseUses language={point.language} guide={uses} onPlay={glossing.onPlayWord} /> : null}
+        {learner && ofCase ? <Endings language={point.language} guide={ofCase.guide} plural={ofCase.plural} words={learner.words} loaded={learner.loaded} /> : null}
+        {ofCase && !ofCase.plural ? <Governors language={point.language} of={ofCase.guide.case} title="Words it comes after" onPlay={glossing.onPlayWord} /> : null}
+        {uses ? <Section title="More about it"><View style={{ gap: space.l }}>{explanation}</View></Section> : null}
+        {learner ? point.forms.map((tense) => <TenseOnYours key={tense} language={point.language} tense={tense} notes={learner.notes} studied={learner.studied} />) : null}
+        {learner ? <WhereYouSlipped language={point.language} point={id} /> : null}
+        {learner ? <OtherLanguages page={id} languages={learner.languages} readerOn={!!api} /> : null}
 
-        {practice.length ? (
+        <CompareWith pages={related} choices={page?.choices} />
+
+        {practice.length || (uses && forms) ? (
           <Section title="Practice">
-            <Group>
-              {practice.map((p, i) => (
-                <NavRow key={p.label} first={i === 0} icon={{ name: p.icon }} label={p.label} detail={p.detail} onPress={p.onPress} />
-              ))}
-            </Group>
+            {uses && forms ? <Button label={`Practice the ${uses.case}`} onPress={forms} /> : null}
+            {practice.length ? (
+              <Group>
+                {practice.map((p, i) => (
+                  <NavRow key={p.label} first={i === 0} icon={{ name: p.icon }} label={p.label} detail={p.detail} onPress={p.onPress} />
+                ))}
+              </Group>
+            ) : null}
             {nextLine ? <Help>{nextLine}</Help> : null}
           </Section>
         ) : null}
 
+        {learner ? status : null}
         {page ? (
           <Section title="In your texts">
             {seen ? <Text style={{ ...type.subhead, color: c.textSecondary }}>{seen}</Text> : null}
@@ -268,6 +277,7 @@ export function ReadGrammarPoint({ api, glossing, practice: phone, id, dayStarts
             </View>
           </Section>
         ) : null}
+        {api && learner ? <AskAboutPage api={api} page={point} /> : null}
       </SheetScroll>
     </Screen>
   );

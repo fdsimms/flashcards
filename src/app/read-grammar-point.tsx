@@ -1,13 +1,16 @@
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useMemo } from 'react';
 import { grammarPoint } from '../core/grammar';
+import type { GrammarExample } from '../reader/api';
 import { exampleSource } from '../reader/grammar';
+import { bookPage } from '../tools/grammarBook/book';
 import { useApp } from '../ui/AppContext';
+import { BookPoint } from '../ui/grammarBook/BookPoint';
 import { OnTable } from '../ui/look';
 import { ReadGrammarPoint } from '../ui/reader/ReadGrammarPoint';
 import { useGrammarGlossing } from '../ui/useGrammarGlossing';
 
-/** A grammar point's page, for the point named by the `id` parameter (docs/grammar.md, step 4). */
+/** A grammar point's page, for the point named by the `id` parameter (docs/grammar.md, step 4). In a language with a grammar book it opens with Read & Listen off too. */
 export default function ReadGrammarPointRoute() {
   const router = useRouter();
   const { repo, reader } = useApp();
@@ -24,25 +27,22 @@ export default function ReadGrammarPointRoute() {
     },
     saveDismissed: (dismissed: Record<string, string>) => repo.saveGrammarHintsDismissed(dismissed),
   }), [repo]);
-  if (!reader.api) return <Redirect href="/read-settings" />;
+  const book = bookPage(id);
+  if (!reader.api && !book) return <Redirect href="/read-settings" />;
   const language = grammarPoint(id)?.language;
   // `decks` is missing from a server older than the deck setting.
   const deck = language && reader.settings?.decks ? reader.settings.decks[language] ?? null : null;
-  return (
-    <OnTable>
-      <ReadGrammarPoint
-        api={reader.api}
-        glossing={glossing}
-        practice={practice}
-        id={id}
-        dayStartsAtHour={reader.dayStartsAtHour}
-        practiceDeck={deck}
-        onOpenPoint={(next) => router.push({ pathname: '/read-grammar-point', params: { id: next } })}
-        onPracticeForms={(practiceDeck, groups) => router.push({ pathname: '/forms-practice', params: { deck: practiceDeck, groups: JSON.stringify(groups) } })}
-        onDrill={(point) => router.push({ pathname: '/tool', params: { id: 'grammar', points: JSON.stringify([point]) } })}
-        onLesson={(point) => router.push({ pathname: '/read-grammar-lesson', params: { id: point } })}
-        onOpenText={(example) => router.push({ pathname: '/reader', params: { source: JSON.stringify({ kind: 'past', text: exampleSource(example) }) } })}
-      />
-    </OnTable>
-  );
+  const page = {
+    api: reader.api,
+    glossing,
+    practice,
+    id,
+    dayStartsAtHour: reader.dayStartsAtHour,
+    practiceDeck: deck,
+    onPracticeForms: (practiceDeck: string, groups: string[]) => router.push({ pathname: '/forms-practice', params: { deck: practiceDeck, groups: JSON.stringify(groups) } }),
+    onDrill: (point: string) => router.push({ pathname: '/tool', params: { id: 'grammar', points: JSON.stringify([point]) } }),
+    onLesson: (point: string) => router.push({ pathname: '/read-grammar-lesson', params: { id: point } }),
+    onOpenText: (example: GrammarExample) => router.push({ pathname: '/reader', params: { source: JSON.stringify({ kind: 'past', text: exampleSource(example) }) } }),
+  };
+  return <OnTable>{book ? <BookPoint language={book.language} {...page} /> : <ReadGrammarPoint {...page} />}</OnTable>;
 }
