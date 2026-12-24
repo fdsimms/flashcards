@@ -79,7 +79,7 @@ const NOUN_RULES: readonly NounRule[] = [
   // Handing over, carrying and putting down.
   { in: /^Could you pass me/, not: [...NOT_GOODS, 'large', 'unseen', 'animal'] },
   { in: /^(?:Bring the|Take the|The \{\} is (?:on|under) the table|Don't forget the)/, not: [...NOT_GOODS, 'large', 'unseen', 'animal'] },
-  { in: /^(?:I need the|I want the)/, not: ['sky', 'weather', 'building', 'body', 'illness', 'measure', 'trait'], nor: words('bridge, sign') },
+  { in: /^(?:I need the|I want the|Do you want the)/, not: ['sky', 'weather', 'building', 'body', 'illness', 'measure', 'trait'], nor: words('bridge, sign') },
   { in: /^I'm looking for the/, not: ['sky', 'weather', 'building', 'body', 'illness', 'measure', 'trait', 'thought'] },
   { in: /^(?:Can you help me with|What kind of)/, not: ['sky', 'weather', 'body', 'measure', 'trait'] },
   { in: /^I don't have any/, not: ['sky', 'weather', 'building', 'body', 'measure', 'trait'], nor: words('bridge, sign') },
@@ -89,6 +89,7 @@ const NOUN_RULES: readonly NounRule[] = [
   { in: /^This is (?:my|your|our)/, not: NOT_GOODS, nor: words('animal'), who: 'mine' },
   { in: /^Thank you for the/, not: ['transit', 'sky', 'weather', 'building', 'body', 'illness', 'measure', 'trait', 'trouble', 'dull'] },
   // Liking and disliking.
+  { in: /^I like \{\} more than coffee/, not: ['seasoning'], nor: words('coffee, potato, fruit, vegetable') },
   { in: /^I like \{\}/, needs: ['liked'], unlisted: ENJOYED },
   { in: /^(?:I hate|I don't like)/, needs: ['liked', 'bad'], unlisted: ENJOYED },
   { in: /^\{\} makes me happy/, needs: ['joy'], unlisted: ENJOYED },
@@ -114,8 +115,10 @@ const NOUN_RULES: readonly NounRule[] = [
   { in: /^It's (?:next to|in front of|behind) the/, not: ['sky', 'land'] },
   { in: /^I work at a/, not: ['sky', 'land', 'room', 'station'], nor: words('pier') },
   { in: /^What time does the/, not: ['sky', 'land', 'room'], nor: words('atm, building, workplace, place to stay, accommodation') },
-  { in: /^(?:I want to go to|I'm going to the|How do I get to)/, not: ['sky'] },
+  { in: /^(?:I want to go to|How do I get to)/, not: ['sky'] },
+  { in: /^I'm walking to the/, not: ['sky'], nor: words('floor, street, side street, road, city, country, province, area, place') },
   { in: /^How long does it take/, not: ['sky', 'room', 'building'] },
+  { in: /^I'm driving to the/, not: ['sky', 'room', 'building'], nor: words('street, side street, road, sidewalk, path, bus stop, stop, platform, area, place') },
   { in: /^Have you ever been to/, not: ['sky', 'room', 'building', 'station'], nor: words('bus stop, stop, pier, side street, street, road, province') },
   { in: /^(?:Shall we go for|I'm craving)/, not: ['seasoning'] },
   // Sentences that only a few things fit.
@@ -168,6 +171,18 @@ const HABIT = { needs: 'busy|fun', also: 'live, stay, believe, know, like, love,
 const NEARLY = { needs: 'ends', not: 'study, learn, practice, exercise, look, look at, watch, use, try, work out, ask, say, taste, celebrate, hear, visit, stop, park' };
 const PLEASANT = { needs: 'fun', also: 'sleep, rest, meet, see, go, come, stay, help, speak, talk, hear, hold, use, try, go home, touch, buy, win' };
 const TOGETHER = { needs: 'together' };
+/** What someone may do for pleasure or know how to, so it is worth asking whether they do. */
+const HABITUAL = {
+  needs: 'fun|skill',
+  also: 'work, exercise, smoke',
+  not: 'speak, eat, apply, bargain, book, bow, celebrate, change, chat, check, check in, cross, enroll, explain, give alms, go out, hide, jump, log in, log out, make a reservation, massage, order, organize, park, party, pay, perform, prepare, race, register, roast, sign, sign up, spell, splash water, take a taxi, tell a story, transfer money, visit, wai, wash, withdraw cash, withdraw money',
+};
+/** What someone has to get done, at home as well as anywhere. */
+const HAS_TO_GET_DONE = { needs: 'chosen busy chore', also: 'babysit, bake, do, do homework, finish, fix, look after, pack, practice, prepare, repair, take care of, translate', not: 'buy, shop, go shopping, run, jog, drive, walk, move, go, travel, hurry' };
+/** And what keeps someone at home without being work. */
+const KEEPS_YOU_IN = { ...HAS_TO_GET_DONE, also: `${HAS_TO_GET_DONE.also}, sleep, rest, wait` };
+/** What a place is for, or lets you do. */
+const ALLOWED_HERE = { needs: 'chosen busy', also: 'live, stay, get on, get off, enter, sit down, lie down', not: `${AT_A_PLACE.not.replace('park, stop, call, ', '')}, speak, listen, do, stir, cut, cut out, cut up, slice, mix, pour, fill, fold, wipe, rinse` };
 
 /**
  * Every sentence with a verb in its gap, by its English, with what it needs of the verb. `tests/tools/oddPairs.test.ts` fails
@@ -222,7 +237,10 @@ const VERB_SENTENCES: Readonly<Record<string, VerbSentence>> = {
   "I'm about to {}.": { needs: 'chosen|mishap', also: 'arrive', not: 'remain, stay, be careful, find, hurry' },
   "I'll {} it myself.": { needs: 'chosen' },
   'Try {} it.': { needs: 'chosen', not: 'choose, confirm' },
-  "I'm staying because I have to {}.": { needs: 'chosen busy|chore', not: 'go, go back, go out, go shopping, go to work, go to school, drive, fly, travel, walk, run, move, hurry, return' },
+  "I'm staying because I have to {}.": KEEPS_YOU_IN,
+  "Since I have to {}, I'm staying home.": KEEPS_YOU_IN,
+  "I'm coming even though I have to {}.": HAS_TO_GET_DONE,
+  'I think that I have to {}.': { needs: 'chosen', not: NOT_PLANNED },
   'If you {}, you\'ll understand.': { needs: 'chosen busy', also: 'go, come, ask, see, meet, find out', not: 'sleep, take a shower, take a bath, shower, shave, bathe, get dressed, get undressed, get a haircut, lie down, hurry, park, take a nap' },
   // How long it takes, and whether it is done.
   "I'm {}.": { needs: 'busy' },
@@ -274,7 +292,9 @@ const VERB_SENTENCES: Readonly<Record<string, VerbSentence>> = {
   'I got {}.': { needs: 'unwelcome' },
   // Where.
   'Where do you {}?': AT_A_PLACE,
-  "Where do you {}, ma'am?": AT_A_PLACE,
+  'You can {} here.': ALLOWED_HERE,
+  'Do you {}, sir?': HABITUAL,
+  "Do you {}, ma'am?": HABITUAL,
 };
 
 /** A sentence that asks for more of something, and what can be asked for: "Slower, please.", never "More dangerous, please." */

@@ -72,6 +72,8 @@ export const GERMAN_FRAMES: Readonly<Record<string, FramePattern>> = {
   'i-had': { text: 'Ich hatte _', form: 'perfect · participle', skip: SEIN_VERBS, point: 'de.pluperfect', withObject: { text: 'Ich hatte es _' } },
   // The first clause is fixed; what is practiced is the verb going to the end after weil, the modal last of all.
   'because-must': { text: 'Ich bleibe, weil ich _ muss', point: 'de.subordinate', withObject: { text: 'Ich bleibe, weil ich es _ muss' } },
+  'think-must': { text: 'Ich glaube, dass ich _ muss', point: 'de.subordinate', withObject: { text: 'Ich glaube, dass ich es _ muss' } },
+  'even-though': { text: 'Ich komme, obwohl ich _ muss', point: 'de.subordinate', withObject: { text: 'Ich komme, obwohl ich es _ muss' } },
   // Favorit is masculine whatever the word, so only the article changes.
   'favorite': { text: 'Der _ ist mein Favorit', commonNouns: true, lesson: '**Der**, **Die** and **Das** match the word\'s gender: **Der Kaffee ist mein Favorit**, **Die Suppe ist mein Favorit**, **Das Brot ist mein Favorit**. **Mein Favorit** stays the same.', genders: { m: { text: 'Der _ ist mein Favorit' }, f: { text: 'Die _ ist mein Favorit' }, n: { text: 'Das _ ist mein Favorit' } } },
 };
@@ -124,8 +126,9 @@ export const POLISH_FRAMES: Readonly<Record<string, FramePattern>> = {
   'id-like-to': { text: 'Chciałbym _', point: 'pl.conditional', speakers: { masculine: { text: 'Chciałbym _' }, feminine: { text: 'Chciałabym _' } } },
   // The goal-led course's other points (src/tools/courses/polish.ts), each said the way its unit needs it.
   'i-am-doing': { text: 'Teraz _', english: "I'm {} now.", form: 'present · ja', aspect: 'imperfective', point: 'pl.present' },
-  // Pani with the verb's third person is how you speak to a woman you don't know; the English says so.
-  'where-do-you': { text: 'Gdzie pani _?', english: "Where do you {}, ma'am?", form: 'present · on', point: 'pl.formal' },
+  // Pan or pani with the verb's third person is how you speak to someone you don't know; the English says which.
+  'do-you-sir': { text: 'Czy pan _?', form: 'present · on', point: 'pl.formal' },
+  'do-you-maam': { text: 'Czy pani _?', form: 'present · on', point: 'pl.formal' },
   'whose': { text: 'Czyj to _?', point: 'pl.possessive', genders: { m: { text: 'Czyj to _?' }, f: { text: 'Czyja to _?' }, n: { text: 'Czyje to _?' } } },
   'this-is-my': { text: 'To jest mój _', point: 'pl.possessive', genders: { m: { text: 'To jest mój _' }, f: { text: 'To jest moja _' }, n: { text: 'To jest moje _' } } },
   'this-is-your': { text: 'To jest twój _', point: 'pl.possessive', genders: { m: { text: 'To jest twój _' }, f: { text: 'To jest twoja _' }, n: { text: 'To jest twoje _' } } },
@@ -134,16 +137,21 @@ export const POLISH_FRAMES: Readonly<Record<string, FramePattern>> = {
   // Dwa takes the plural that 2 to 4 take (dwa jabłka); a feminine noun takes dwie.
   'two-of': { text: 'Poproszę dwa _', form: 'nominative · plural', point: 'pl.numbers', genders: { m: { text: 'Poproszę dwa _' }, f: { text: 'Poproszę dwie _' }, n: { text: 'Poproszę dwa _' } } },
   'this-is': { text: 'To są _', english: 'These are {}.', inflect: 'plural', form: 'nominative · plural', point: 'pl.plural' },
-  'go-to': { text: 'Idę do _', commonNouns: true, english: "I'm going to the {}.", form: 'genitive · singular', point: 'pl.motion' },
+  // The English says how you go, which is what picks the verb.
+  'go-to': { text: 'Idę do _', commonNouns: true, english: "I'm walking to the {}.", form: 'genitive · singular', point: 'pl.motion' },
+  'drive-to': { text: 'Jadę do _', commonNouns: true, form: 'genitive · singular', point: 'pl.motion' },
   'think-its': { text: 'Myślę, że to _', point: 'pl.that' },
   'take-this': { text: 'Wezmę ten _', form: 'accusative · singular', point: 'pl.demonstratives', genders: { m: { text: 'Wezmę ten _' }, f: { text: 'Wezmę tę _' }, n: { text: 'Wezmę to _' } } },
   // A command not to do something takes the imperfective: nie mów, nie czekaj.
   'dont': { text: 'Nie _!', form: 'imperative · ty', aspect: 'imperfective', point: 'pl.imperative' },
   'one-must': { text: 'Trzeba _', point: 'pl.impersonal', withObject: { text: 'Trzeba to _' } },
+  'can-here': { text: 'Tu można _', point: 'pl.impersonal', withObject: { text: 'Tu można to _' } },
   'like-most': { text: 'Najbardziej lubię _', form: 'accusative · singular', point: 'pl.superlative' },
   'that-i-like': { text: '_, który lubię', point: 'pl.relative', genders: { m: { text: '_, który lubię' }, f: { text: '_, którą lubię' }, n: { text: '_, które lubię' } } },
   'because-must': { text: 'Zostaję, bo muszę _', point: 'pl.because', withObject: { text: 'Zostaję, bo muszę to _' } },
-  'like-more': { text: 'Bardziej lubię _', form: 'accusative · singular', point: 'pl.comparative' },
+  // Bo can't start the sentence, and ponieważ can.
+  'since-must': { text: 'Ponieważ muszę _, zostaję w domu', point: 'pl.because', withObject: { text: 'Ponieważ muszę to _, zostaję w domu' } },
+  'like-more': { text: 'Bardziej lubię _ niż kawę', form: 'accusative · singular', skip: ['kawa'], point: 'pl.comparative' },
   'if-time': { text: 'Jeśli masz czas, możemy _', point: 'pl.if', withObject: { text: 'Jeśli masz czas, możemy to _' } },
   'so-i-can': { text: 'Oszczędzam, żeby _', point: 'pl.purpose', withObject: { text: 'Oszczędzam, żeby to _' } },
   // The course's frames: sentences each unit's goal needs, with the case each verb or preposition takes.

@@ -2114,6 +2114,28 @@
    "verb": true
   },
   {
+   "id": "think-must",
+   "theme": "grammar",
+   "english": "I think that I have to {}.",
+   "slot": [
+    "action",
+    "task"
+   ],
+   "kind": "statement",
+   "verb": true
+  },
+  {
+   "id": "even-though",
+   "theme": "grammar",
+   "english": "I'm coming even though I have to {}.",
+   "slot": [
+    "action",
+    "task"
+   ],
+   "kind": "statement",
+   "verb": true
+  },
+  {
    "id": "i-am-doing",
    "theme": "grammar",
    "english": "I'm {}.",
@@ -2589,6 +2611,25 @@
    "kind": "question"
   },
   {
+   "id": "how-much-over-there",
+   "theme": "grammar",
+   "english": "How much is the {} over there?",
+   "slot": [
+    "thing",
+    "food"
+   ],
+   "kind": "question"
+  },
+  {
+   "id": "want-thing",
+   "theme": "grammar",
+   "english": "Do you want the {}?",
+   "slot": [
+    "thing"
+   ],
+   "kind": "question"
+  },
+  {
    "id": "too",
    "theme": "grammar",
    "english": "It's too {}.",
@@ -2683,12 +2724,22 @@
    "verb": true
   },
   {
+   "id": "can-here",
+   "theme": "grammar",
+   "english": "You can {} here.",
+   "slot": [
+    "action",
+    "task"
+   ],
+   "kind": "statement",
+   "verb": true
+  },
+  {
    "id": "like-more",
    "theme": "grammar",
-   "english": "I like {} more.",
+   "english": "I like {} more than coffee.",
    "slot": [
-    "food",
-    "thing"
+    "food"
    ],
    "kind": "statement"
   },
@@ -2701,6 +2752,48 @@
     "thing"
    ],
    "kind": "statement"
+  },
+  {
+   "id": "do-you-sir",
+   "theme": "grammar",
+   "english": "Do you {}, sir?",
+   "slot": [
+    "action",
+    "activity"
+   ],
+   "kind": "question",
+   "verb": true
+  },
+  {
+   "id": "do-you-maam",
+   "theme": "grammar",
+   "english": "Do you {}, ma'am?",
+   "slot": [
+    "action",
+    "activity"
+   ],
+   "kind": "question",
+   "verb": true
+  },
+  {
+   "id": "drive-to",
+   "theme": "grammar",
+   "english": "I'm driving to the {}.",
+   "slot": [
+    "place"
+   ],
+   "kind": "statement"
+  },
+  {
+   "id": "since-must",
+   "theme": "grammar",
+   "english": "Since I have to {}, I'm staying home.",
+   "slot": [
+    "action",
+    "task"
+   ],
+   "kind": "statement",
+   "verb": true
   },
   {
    "id": "if-time",
@@ -3574,6 +3667,11 @@
     "roman": "yàak jà _",
     "point": "th.want"
    },
+   "want-thing": {
+    "text": "อยากได้_ไหม",
+    "roman": "yàak dâai _ mǎi",
+    "point": "th.want"
+   },
    "not-want-to": {
     "text": "ไม่อยาก_",
     "roman": "mâi yàak _",
@@ -3723,6 +3821,16 @@
     "counted": {
      "text": "นั้น",
      "roman": "nán",
+     "last": true
+    },
+    "point": "th.this_that"
+   },
+   "how-much-over-there": {
+    "text": "_เท่าไหร่",
+    "roman": "_ thâo-rài",
+    "counted": {
+     "text": "โน้น",
+     "roman": "nóon",
      "last": true
     },
     "point": "th.this_that"
@@ -4645,6 +4753,20 @@
      "text": "Ich bleibe, weil ich es _ muss"
     }
    },
+   "think-must": {
+    "text": "Ich glaube, dass ich _ muss",
+    "point": "de.subordinate",
+    "withObject": {
+     "text": "Ich glaube, dass ich es _ muss"
+    }
+   },
+   "even-though": {
+    "text": "Ich komme, obwohl ich _ muss",
+    "point": "de.subordinate",
+    "withObject": {
+     "text": "Ich komme, obwohl ich es _ muss"
+    }
+   },
    "favorite": {
     "text": "Der _ ist mein Favorit",
     "commonNouns": true,
@@ -4867,9 +4989,13 @@
     "aspect": "imperfective",
     "point": "pl.present"
    },
-   "where-do-you": {
-    "text": "Gdzie pani _?",
-    "english": "Where do you {}, ma'am?",
+   "do-you-sir": {
+    "text": "Czy pan _?",
+    "form": "present · on",
+    "point": "pl.formal"
+   },
+   "do-you-maam": {
+    "text": "Czy pani _?",
     "form": "present · on",
     "point": "pl.formal"
    },
@@ -4964,7 +5090,13 @@
    "go-to": {
     "text": "Idę do _",
     "commonNouns": true,
-    "english": "I'm going to the {}.",
+    "english": "I'm walking to the {}.",
+    "form": "genitive · singular",
+    "point": "pl.motion"
+   },
+   "drive-to": {
+    "text": "Jadę do _",
+    "commonNouns": true,
     "form": "genitive · singular",
     "point": "pl.motion"
    },
@@ -5001,6 +5133,13 @@
      "text": "Trzeba to _"
     }
    },
+   "can-here": {
+    "text": "Tu można _",
+    "point": "pl.impersonal",
+    "withObject": {
+     "text": "Tu można to _"
+    }
+   },
    "like-most": {
     "text": "Najbardziej lubię _",
     "form": "accusative · singular",
@@ -5028,9 +5167,19 @@
      "text": "Zostaję, bo muszę to _"
     }
    },
+   "since-must": {
+    "text": "Ponieważ muszę _, zostaję w domu",
+    "point": "pl.because",
+    "withObject": {
+     "text": "Ponieważ muszę to _, zostaję w domu"
+    }
+   },
    "like-more": {
-    "text": "Bardziej lubię _",
+    "text": "Bardziej lubię _ niż kawę",
     "form": "accusative · singular",
+    "skip": [
+     "kawa"
+    ],
     "point": "pl.comparative"
    },
    "if-time": {

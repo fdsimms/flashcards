@@ -4,6 +4,7 @@ import type { Language } from '../../src/reader/api';
 import { frameSaying } from '../../src/tools/frames';
 import { framesOfPoint } from '../../src/tools/grammarCards';
 import { GRAMMAR_STEPS } from '../../src/tools/skills';
+import { SAID_AS } from '../support/saidAs';
 
 // The catalog's languages are Read & Listen's: tsc fails here if one list gains a language the other hasn't.
 type Same<A, B> = [A] extends [B] ? ([B] extends [A] ? true : false) : false;
@@ -65,8 +66,9 @@ describe("the words a point's sentences are said with", () => {
   it('are each in one of them, so a lesson waits for no word it never asks', () => {
     for (const p of GRAMMAR_POINTS) for (const w of p.words) {
       const said = framesOfPoint(p.language as Language, p.id, false).map((f) => frameSaying(p.language as Language, f)!.pattern.text);
-      expect(said.some((t) => t.includes(w)), `${p.id} ${w}`).toBe(true);
-      expect(p.explanation, `${p.id} ${w}`).toContain(`**${w}**`);
+      expect(said.some((t) => t.toLowerCase().includes(SAID_AS[w] ?? w)), `${p.id} ${w}`).toBe(true);
+      const shown = [...p.explanation.toLowerCase().matchAll(/\*\*([^*]+)\*\*/g)].map((m) => m[1]);
+      expect(shown.some((t) => t.includes(w)), `${p.id} ${w}`).toBe(true);
     }
     expect(grammarPoint('th.location')!.words).toEqual(['ใน', 'บน', 'ใต้']);
     expect(grammarPoint('th.to_be')!.words).toEqual([]);

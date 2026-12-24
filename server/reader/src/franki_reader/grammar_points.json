@@ -224,6 +224,9 @@
       "level": 3,
       "note": "With someone, or and between two",
       "example": "ไปกับเพื่อน, go with a friend",
+      "words": [
+        "ไป"
+      ],
       "explanation": "**กับ** means \"with\": **ไปกับเพื่อน**, \"I'm going with a friend\"; **อยู่กับพ่อแม่**, \"I live with my parents\".\n\nBetween two people or things it means \"and\": **พ่อกับแม่**, \"Mom and Dad\"; **ข้าวกับไข่**, \"rice and egg\". For longer lists Thai uses **และ**, which is more formal.\n\nSome verbs take กับ where English uses another word: **คุยกับ**, \"talk to\"; **ชินกับ**, \"used to\".\n\n**กับข้าว** is a different word: the dishes eaten with rice.",
       "related": [
         "th.together"
@@ -238,6 +241,9 @@
       "level": 8,
       "note": "Saying what you want",
       "example": "อยากไป, want to go",
+      "words": [
+        "อยาก"
+      ],
       "explanation": "**อยาก** goes before a verb: **อยากไปทะเล**, \"I want to go to the beach\"; **อยากกินส้มตำ**, \"I want to eat som tam\". **อยากจะ** means the same and sounds a little softer.\n\nBefore a thing, say **อยากได้**: **อยากได้เสื้อตัวนี้**, \"I want this shirt\".\n\n**ไม่อยาก** is \"don't want to\": **ไม่อยากไป**, \"I don't want to go\".\n\n**ต้องการ** also means \"want\" or \"need\", but it's formal or written. In a store or with friends, อยากได้ is what people say.",
       "related": [
         "th.must"
@@ -694,7 +700,10 @@
       "level": 40,
       "note": "Conditions",
       "example": "ถ้าฝนตก, if it rains",
-      "explanation": "**ถ้า** starts a condition: **ถ้าฝนตก จะไม่ไป**, \"if it rains, I won't go\".\n\nThe result often starts with **ก็**: **ถ้าว่าง ก็มาได้**, \"if you're free, you can come\".\n\nThai doesn't change the verb for an unreal condition. A word like **คง** (probably) often marks the result instead: **ถ้ามีเงิน คงซื้อไปแล้ว**, \"if I'd had the money, I'd probably have bought it\".\n\n**ถ้าอย่างนั้น** means \"in that case\", often shortened to **งั้น** in speech.",
+      "words": [
+        "บอก"
+      ],
+      "explanation": "**ถ้า** starts a condition: **ถ้าฝนตก จะไม่ไป**, \"if it rains, I won't go\"; **ถ้ารู้ จะบอก**, \"if I find out, I'll tell you\".\n\nThe result often starts with **ก็**: **ถ้าว่าง ก็มาได้**, \"if you're free, you can come\".\n\nThai doesn't change the verb for an unreal condition. A word like **คง** (probably) often marks the result instead: **ถ้ามีเงิน คงซื้อไปแล้ว**, \"if I'd had the money, I'd probably have bought it\".\n\n**ถ้าอย่างนั้น** means \"in that case\", often shortened to **งั้น** in speech.",
       "related": [
         "th.because"
       ]
@@ -1587,10 +1596,13 @@
       "level": 1,
       "note": "What is happening or usually happens",
       "example": "mam, robię, mieszkasz",
+      "words": [
+        "teraz"
+      ],
       "forms": [
         "present"
       ],
-      "explanation": "A verb's ending says who does it, so the pronoun is usually left out: **mieszkam w Krakowie**, \"I live in Kraków\"; **mieszkasz**, \"you live\".\n\nMost verbs follow one of three patterns. **-m, -sz**: **mam, masz, ma, mamy, macie, mają** (to have). **-ę, -isz**: **robię, robisz, robi, robimy, robicie, robią** (to do). **-ę, -esz**: **piszę, piszesz, pisze, piszemy, piszecie, piszą** (to write).\n\n| | mieć | robić | pisać |\n| ja (I) | ma**m** | rob**ię** | pisz**ę** |\n| ty (you) | ma**sz** | rob**isz** | pisz**esz** |\n| on / ona (he / she) | ma | rob**i** | pisz**e** |\n| my (we) | ma**my** | rob**imy** | pisz**emy** |\n| wy (you, plural) | ma**cie** | rob**icie** | pisz**ecie** |\n| oni / one (they) | ma**ją** | rob**ią** | pisz**ą** |\n\nThere is no separate \"-ing\" form: **czytam** is both \"I read\" and \"I'm reading\".\n\nOnly imperfective verbs have a present. The same endings on a perfective verb make its future: **zrobię**, \"I'll do it\".",
+      "explanation": "A verb's ending says who does it, so the pronoun is usually left out: **mieszkam w Krakowie**, \"I live in Kraków\"; **mieszkasz**, \"you live\".\n\nMost verbs follow one of three patterns. **-m, -sz**: **mam, masz, ma, mamy, macie, mają** (to have). **-ę, -isz**: **robię, robisz, robi, robimy, robicie, robią** (to do). **-ę, -esz**: **piszę, piszesz, pisze, piszemy, piszecie, piszą** (to write).\n\n| | mieć | robić | pisać |\n| ja (I) | ma**m** | rob**ię** | pisz**ę** |\n| ty (you) | ma**sz** | rob**isz** | pisz**esz** |\n| on / ona (he / she) | ma | rob**i** | pisz**e** |\n| my (we) | ma**my** | rob**imy** | pisz**emy** |\n| wy (you, plural) | ma**cie** | rob**icie** | pisz**ecie** |\n| oni / one (they) | ma**ją** | rob**ią** | pisz**ą** |\n\nThere is no separate \"-ing\" form: **czytam** is both \"I read\" and \"I'm reading\". Adding **teraz** (now) makes it the second: **teraz czytam**, \"I'm reading now\".\n\nOnly imperfective verbs have a present. The same endings on a perfective verb make its future: **zrobię**, \"I'll do it\".",
       "related": [
         "pl.past",
         "pl.imperfective"
@@ -1605,6 +1617,10 @@
       "level": 3,
       "note": "Speaking to someone politely",
       "example": "Skąd pani jest?, where are you from?",
+      "words": [
+        "pan",
+        "pani"
+      ],
       "explanation": "To someone you don't know, or an older person, \"you\" is **pan** (to a man), **pani** (to a woman) or **państwo** (to a group or a couple), and the verb takes its he, she or they form: **Skąd pani jest?**, \"Where are you from?\"; **Czy pan mówi po angielsku?**, \"Do you speak English?\"\n\nThey decline like nouns: **Dziękuję panu**, \"Thank you\" (to a man); **Czy mogę pani pomóc?**, \"Can I help you?\" (to a woman).\n\n| | ty | pan | pani |\n| Where are you from? | Skąd **jesteś**? | Skąd **pan jest**? | Skąd **pani jest**? |\n| Can I help you? | Czy mogę **ci** pomóc? | Czy mogę **panu** pomóc? | Czy mogę **pani** pomóc? |\n\nWith a first name it is still polite: **pani Anna**, **pan Tomek**. Friends and family use **ty** and the you form of the verb: **Skąd jesteś?**",
       "related": [
         "pl.vocative"
@@ -1677,6 +1693,10 @@
       "level": 14,
       "note": "Going somewhere",
       "example": "Idę do sklepu., Jadę do Warszawy.",
+      "words": [
+        "iść",
+        "jechać"
+      ],
       "needs": [
         "pl.genitive"
       ],
@@ -1746,6 +1766,10 @@
       "level": 22,
       "note": "What has to be done, or may be",
       "example": "Trzeba dodać sól., Tu można parkować.",
+      "words": [
+        "trzeba",
+        "można"
+      ],
       "explanation": "**Trzeba** means \"it's necessary\" and **można** \"it's possible\" or \"it's allowed\". Neither names a person; an infinitive follows: **Trzeba dodać sól**, \"You need to add salt\"; **Tu można parkować**, \"You can park here\".\n\nWith **nie**: **nie trzeba**, \"there's no need\"; **nie można**, \"you can't\".\n\nFor the past add **było**, for the future **będzie**: **Trzeba było zadzwonić**, \"You should have called\".\n\n**Warto** works the same way: **Warto tam pojechać**, \"It's worth going there\".",
       "related": [
         "pl.modals"
@@ -1787,6 +1811,10 @@
       "level": 25,
       "note": "Giving a reason",
       "example": "Jestem zmęczony, bo dużo pracuję.",
+      "words": [
+        "bo",
+        "ponieważ"
+      ],
       "explanation": "**Bo** gives a reason in everyday speech: **Jestem zmęczony, bo dużo pracuję**, \"I'm tired because I work a lot\".\n\n**Ponieważ** means the same but is more formal, and can start the sentence: **Ponieważ padało, zostaliśmy w domu**, \"Since it was raining, we stayed home\". **Bo** can't start one.\n\nBoth have a comma before them. To ask why, say **dlaczego** or, more casually, **czemu**.",
       "related": [
         "pl.that"
@@ -1800,6 +1828,10 @@
       "level": 26,
       "note": "Comparing two things",
       "example": "wyższy niż ja, lepiej, bardziej zmęczony",
+      "words": [
+        "bardziej",
+        "niż"
+      ],
       "needs": [
         "pl.accusative"
       ],
