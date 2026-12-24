@@ -55,9 +55,9 @@ export function RollingNumber({ value, style }: { value: number; style?: StylePr
   useEffect(() => {
     if (target !== shown.n) setShown({ n: target, down: target < shown.n });
   }, [target, shown.n]);
-  const chars = [...String(shown.n)];
+  const chars = [...shown.n.toLocaleString()];
   return (
-    <View accessible accessibilityRole="text" accessibilityLabel={String(target)} style={{ flexDirection: 'row', overflow: 'hidden' }}>
+    <View accessible accessibilityRole="text" accessibilityLabel={target.toLocaleString()} style={{ flexDirection: 'row', overflow: 'hidden' }}>
       <LayoutAnimationConfig skipEntering>
         {chars.map((ch, i) => (
           // Keyed by place from the right, so the units stay the units when the number gains a digit.

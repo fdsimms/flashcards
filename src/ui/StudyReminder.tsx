@@ -1,11 +1,11 @@
 import React from 'react';
-import { Alert, Linking, ScrollView } from 'react-native';
+import { Alert, Linking } from 'react-native';
 import { failureText } from '../core/failure';
 import type { ReminderPrefs } from '../core/reminder';
 import { Group, Help, Loading, Screen, Section, SECTION_GAP, SwitchRow } from './kit';
+import { SheetScroll } from './SheetScroll';
 import { TimeRow } from './SettingRows';
 import { badgeAllowed, notificationsAllowed, saveReminder, useReminderPrefs } from './studyReminder';
-import { space, readable } from './theme';
 
 /**
  * Settings, Study reminder: whether Franki sends a notification each day, and at what time
@@ -51,7 +51,7 @@ export function StudyReminder() {
 
   return (
     <Screen title="Study reminder" largeTitle={false}>
-      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, padding: space.l, gap: SECTION_GAP }}>
+      <SheetScroll gap={SECTION_GAP}>
         {!prefs ? <Loading /> : (
           <>
             <Section
@@ -83,7 +83,7 @@ export function StudyReminder() {
             </Group>
           </>
         )}
-      </ScrollView>
+      </SheetScroll>
     </Screen>
   );
 }

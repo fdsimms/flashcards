@@ -1,11 +1,11 @@
 import { useFocusEffect } from 'expo-router';
 import React, { useCallback, useState } from 'react';
-import { Alert, ScrollView } from 'react-native';
+import { Alert } from 'react-native';
 import { ANSWER_BUTTON_CHOICES, type AnswerButtons } from '../core/answerButtons';
 import { failureText } from '../core/failure';
 import type { Repo } from '../db/repo';
 import { CheckRow, Group, Help, Screen, Section, SECTION_GAP } from './kit';
-import { space, readable } from './theme';
+import { SheetScroll } from './SheetScroll';
 
 /** Settings, Answer buttons: which of Again, Hard, Good and Easy Review shows after the answer, for every deck. */
 export function AnswerButtonsSettings({ repo }: { repo: Repo }) {
@@ -24,7 +24,7 @@ export function AnswerButtonsSettings({ repo }: { repo: Repo }) {
 
   return (
     <Screen title="Answer buttons">
-      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingBottom: space.xl, gap: SECTION_GAP }}>
+      <SheetScroll gap={SECTION_GAP}>
         <Section
           footer={(
             <>
@@ -51,7 +51,7 @@ export function AnswerButtonsSettings({ repo }: { repo: Repo }) {
             ))}
           </Group>
         </Section>
-      </ScrollView>
+      </SheetScroll>
     </Screen>
   );
 }

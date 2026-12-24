@@ -1,5 +1,4 @@
 import React, { useState } from 'react';
-import { ScrollView } from 'react-native';
 import type { Language, Speakers } from '../../reader/api';
 import { endListening } from '../listeningActivity';
 import { useAudioQueue } from '../useAudioQueue';
@@ -10,9 +9,9 @@ import { prefs, savePrefs } from '../../reader/storage';
 import { voicesSummary } from '../../reader/voiceSlots';
 import { router } from 'expo-router';
 import { Group, Help, NavRow, Screen, Section, SECTION_GAP, SwitchRow } from '../kit';
+import { SheetScroll } from '../SheetScroll';
 import { SettingAnchor, SettingFocus, useSettingFocus } from '../settingFocus';
 import { episodeDownloadsNow } from './EpisodeAutoDownloads';
-import { space, readable } from '../theme';
 
 /**
  * Everything Read & Listen does once it's on, apart from turning it on (`ReadSettings`): each
@@ -47,7 +46,7 @@ export function ReadListening({ voices, setting, onVoices }: {
 
   return (
     <Screen title="Reading and listening">
-      <ScrollView {...focus.scrollProps} contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingBottom: space.l, gap: SECTION_GAP }}>
+      <SheetScroll gap={SECTION_GAP} {...focus.scrollProps}>
         <SettingFocus value={focus.found}>
         <Section
           title="Voices"
@@ -356,7 +355,7 @@ export function ReadListening({ voices, setting, onVoices }: {
           </Group>
         </Section>
         </SettingFocus>
-      </ScrollView>
+      </SheetScroll>
     </Screen>
   );
 }

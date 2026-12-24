@@ -3,6 +3,7 @@ import React, { useEffect } from 'react';
 import type { Language } from '../reader/api';
 import { castFor } from '../reader/storyCast';
 import { useApp } from '../ui/AppContext';
+import { OnTable } from '../ui/look';
 import { ReadVoices } from '../ui/reader/ReadVoices';
 import { leaveScreen } from '../ui/leaveScreen';
 import { DECKS_PATH } from '../ui/tabPaths';
@@ -16,13 +17,15 @@ export default function ReadVoicesRoute() {
   useEffect(() => { if (!reader.api) leaveScreen(router, DECKS_PATH); }, [reader.api, router]);
   if (!reader.api) return null;
   return (
-    <ReadVoices
-      api={reader.api}
-      language={language}
-      voices={reader.settings?.voices?.[language]}
-      onSettings={reader.setSettings}
-      onPick={(slot) => router.push({ pathname: '/read-voice', params: { language, slot } })}
-      onCast={castFor(reader.settings, language) ? () => router.push({ pathname: '/read-cast', params: { language } }) : undefined}
-    />
+    <OnTable>
+      <ReadVoices
+        api={reader.api}
+        language={language}
+        voices={reader.settings?.voices?.[language]}
+        onSettings={reader.setSettings}
+        onPick={(slot) => router.push({ pathname: '/read-voice', params: { language, slot } })}
+        onCast={castFor(reader.settings, language) ? () => router.push({ pathname: '/read-cast', params: { language } }) : undefined}
+      />
+    </OnTable>
   );
 }

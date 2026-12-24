@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ScrollView, useWindowDimensions, View } from 'react-native';
+import { useWindowDimensions, View } from 'react-native';
 import { studyDayKey } from '../core/day';
 import type { DeckRow } from '../core/deckTree';
 import { failureText } from '../core/failure';
@@ -13,9 +13,10 @@ import type { Language } from '../reader/api';
 import { LANGUAGES } from '../reader/languages';
 import { useApp } from './AppContext';
 import { Figure } from './Figure';
-import { Card, Divider, ErrorNote, Group, Help, Loading, Screen, Section, SECTION_GAP, Segments, Text } from './kit';
+import { Divider, ErrorNote, Group, Help, Loading, Screen, Section, SECTION_GAP, Segments, Text } from './kit';
+import { SheetScroll } from './SheetScroll';
 import { saveMaintaining, useMaintaining } from './maintainingPref';
-import { readable, space, type, useTheme } from './theme';
+import { space, type, useTheme } from './theme';
 import { easyTextsOn, usePlan } from './useMaintainedText';
 
 type Choice = 'learning' | 'maintaining';
@@ -84,15 +85,15 @@ export function Languages({ repo, decks, onChanged }: { repo: Repo & AnkiLink; d
   return (
     <Screen title="Languages">
       {!week || !maintaining ? <Loading error={loadError} onRetry={() => setAttempt((n) => n + 1)} /> : (
-        <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingBottom: space.xl, gap: SECTION_GAP }}>
+        <SheetScroll gap={SECTION_GAP}>
           {!languages.length ? (
             <Help>No deck here is named after a language yet. Name one after it, e.g. Thai or Polski, and it shows up here.</Help>
           ) : (
             <>
-              <Card style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start', columnGap: space.l, rowGap: space.m }}>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start', columnGap: space.l, rowGap: space.m }}>
                 <Figure value={`${learning} of ${languages.length}`} label={languages.length === 1 ? 'language learning' : 'languages learning'} style={{ flex: 1, minWidth: 120 }} />
                 {fresh?.all ? <Figure value={`${fresh.kept.toLocaleString()} of ${fresh.all.toLocaleString()}`} label="of last week's new cards would still have come" style={{ flex: 1, minWidth: 120 }} /> : null}
-              </Card>
+              </View>
               {problem ? <ErrorNote message={problem} /> : null}
               <Section
                 title={`Last week, ${week.range}`}
@@ -110,7 +111,7 @@ export function Languages({ repo, decks, onChanged }: { repo: Repo & AnkiLink; d
               </Section>
             </>
           )}
-        </ScrollView>
+        </SheetScroll>
       )}
     </Screen>
   );

@@ -1,5 +1,6 @@
 import { useRouter } from 'expo-router';
 import React, { useEffect } from 'react';
+import { OnTable } from '../ui/look';
 import { ReadNarratorPick } from '../ui/reader/ReadNarratorPick';
 import { useApp } from '../ui/AppContext';
 import { useNarrator } from '../ui/useNarrator';
@@ -14,5 +15,5 @@ export default function ReadNarratorRoute() {
   // Read & Listen was turned off (or its passphrase changed): back out.
   useEffect(() => { if (!reader.api) leaveScreen(router, DECKS_PATH); }, [reader.api, router]);
   if (!reader.api) return null;
-  return <ReadNarratorPick api={reader.api} current={narrator} serverDefault={reader.settings?.voices?.en?.male} />;
+  return <OnTable><ReadNarratorPick api={reader.api} current={narrator} serverDefault={reader.settings?.voices?.en?.male} /></OnTable>;
 }

@@ -1,11 +1,11 @@
 import React from 'react';
-import { Alert, ScrollView } from 'react-native';
+import { Alert } from 'react-native';
 import { failureText } from '../core/failure';
 import {
   activeMode, chooseLength, chooseMode, VACATION_LENGTHS, VACATION_NEW_CHOICES, VACATION_REVIEW_CHOICES, type VacationMode, type VacationPrefs,
 } from '../core/vacation';
 import { Help, Loading, Screen, SECTION_GAP, Section, Segments } from './kit';
-import { space, readable } from './theme';
+import { SheetScroll } from './SheetScroll';
 import { vacationDate } from './vacationNotice';
 import { saveVacation, useStudyToday, useVacationPrefs } from './vacationPrefs';
 
@@ -36,7 +36,7 @@ export function Vacation() {
 
   return (
     <Screen title="Vacation mode" largeTitle={false}>
-      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, padding: space.l, gap: SECTION_GAP }}>
+      <SheetScroll gap={SECTION_GAP}>
         {!prefs ? <Loading /> : (
           <>
             <Section
@@ -80,7 +80,7 @@ export function Vacation() {
             ) : null}
           </>
         )}
-      </ScrollView>
+      </SheetScroll>
     </Screen>
   );
 }

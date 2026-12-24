@@ -4,6 +4,7 @@ import { dailyTasksSummary } from '../reader/dailyTasks';
 import { settingsPage } from '../core/settingsPages';
 import { NONE_MAINTAINED } from '../core/maintaining';
 import { useApp } from '../ui/AppContext';
+import { OnTable } from '../ui/look';
 import { useMaintaining } from '../ui/maintainingPref';
 import { LessonSettingsRows } from '../ui/reader/LessonSettingsRows';
 import { SettingsPage } from '../ui/SettingsPage';
@@ -23,23 +24,25 @@ export default function SettingsPageRoute() {
   const open = (route: string) => router.push(route as never);
   if (!info) return <Redirect href="/settings" />;
   return (
-    <SettingsPage
-      page={info.id}
-      setting={setting}
-      repo={repo}
-      readerOn={!!reader.api}
-      dailySummary={dailyTasksSummary(reader.settings, maintaining)}
-      lessonRows={(
-        <LessonSettingsRows
-          readerOn={!!reader.api}
-          narrator={narrator}
-          defaultNarrator={reader.settings?.voices?.en?.male}
-          language={spokenLanguage(reader.settings?.language) ?? 'fr'}
-          particle={particle}
-          onOpen={open}
-        />
-      )}
-      onOpen={open}
-    />
+    <OnTable>
+      <SettingsPage
+        page={info.id}
+        setting={setting}
+        repo={repo}
+        readerOn={!!reader.api}
+        dailySummary={dailyTasksSummary(reader.settings, maintaining)}
+        lessonRows={(
+          <LessonSettingsRows
+            readerOn={!!reader.api}
+            narrator={narrator}
+            defaultNarrator={reader.settings?.voices?.en?.male}
+            language={spokenLanguage(reader.settings?.language) ?? 'fr'}
+            particle={particle}
+            onOpen={open}
+          />
+        )}
+        onOpen={open}
+      />
+    </OnTable>
   );
 }

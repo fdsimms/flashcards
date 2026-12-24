@@ -1,13 +1,14 @@
 import React, { useState } from 'react';
-import { Alert, ScrollView } from 'react-native';
+import { Alert, View } from 'react-native';
 import { showActionSheet } from './actionSheet';
 import { problemText, WaniKaniError } from '../wanikani/api';
 import { APPRENTICE_LIMIT_CHOICES, NEW_PER_DAY_CHOICES, parseLimit } from '../wanikani/prefs';
 import { PRODUCTION_BATCH } from '../wanikani/productionService';
-import { Button, Card, CheckRow, ErrorNote, Field, Group, Help, NavRow, Screen, Section, SECTION_GAP, SwitchRow, Text } from './kit';
+import { Button, CheckRow, ErrorNote, Field, Group, Help, NavRow, Screen, Section, SECTION_GAP, SwitchRow, Text } from './kit';
+import { SheetScroll } from './SheetScroll';
 import { NumberRow, PickerRow } from './SettingRows';
 import type { WaniKaniState } from './useWaniKani';
-import { space, type, useTheme, readable } from './theme';
+import { space, type, usePaper } from './theme';
 import { useKeyboardScroll } from './useKeyboardScroll';
 
 /**
@@ -20,7 +21,7 @@ export function WaniKaniSettings({ wanikani, decks }: {
   /** The Anki decks handed-off words can go in. */
   decks: string[];
 }) {
-  const c = useTheme();
+  const c = usePaper();
   const { scrollProps, bottomPadding } = useKeyboardScroll();
   const [value, setValue] = useState('');
   const [busy, setBusy] = useState(false);
@@ -67,16 +68,16 @@ export function WaniKaniSettings({ wanikani, decks }: {
 
   return (
     <Screen title="WaniKani">
-      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingBottom: space.xl + bottomPadding, gap: SECTION_GAP }} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive" {...scrollProps}>
-        <Card>
+      <SheetScroll gap={SECTION_GAP} keyboard={bottomPadding} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive" {...scrollProps}>
+        <View style={{ gap: space.m }}>
           <Help>
             Study your WaniKani reviews and lessons as a deck. Answers go to WaniKani, which keeps its own schedule,
             so your progress is the same on wanikani.com.
           </Help>
           <Help>Franki talks only to api.wanikani.com, and only once a token is entered here.</Help>
-        </Card>
+        </View>
         {wanikani.on === null ? null : wanikani.on ? (
-          <Card>
+          <View style={{ gap: space.m }}>
             <Text style={{ ...type.headline, color: c.text }}>WaniKani is on</Text>
             {wanikani.user ? <Help>{`Signed in as ${wanikani.user.username}, level ${wanikani.user.level}.`}</Help> : null}
             {wanikani.problem ? <ErrorNote message={problemText(wanikani.problem)} onRetry={() => wanikani.refresh(true)} /> : null}
@@ -84,9 +85,9 @@ export function WaniKaniSettings({ wanikani, decks }: {
               <Help>{`${wanikani.unsent} ${wanikani.unsent === 1 ? "answer hasn't" : "answers haven't"} reached WaniKani yet. Franki sends them once WaniKani answers.`}</Help>
             ) : null}
             <Button label="Turn off" variant="destructive" onPress={turnOff} />
-          </Card>
+          </View>
         ) : (
-          <Card>
+          <View style={{ gap: space.m }}>
             <Field
               label="API token"
               value={value}
@@ -102,7 +103,7 @@ export function WaniKaniSettings({ wanikani, decks }: {
             </Help>
             {error ? <ErrorNote message={error} /> : null}
             <Button label="Turn on" onPress={signIn} busy={busy} disabled={!value.trim()} />
-          </Card>
+          </View>
         )}
 
         <Section title="Answers">
@@ -227,7 +228,7 @@ export function WaniKaniSettings({ wanikani, decks }: {
           </Group>
           {prefs.production && wanikani.production.refused ? <ErrorNote message={`Couldn't hand off words at Guru. ${wanikani.production.refused}`} /> : null}
         </Section>
-      </ScrollView>
+      </SheetScroll>
     </Screen>
   );
 }

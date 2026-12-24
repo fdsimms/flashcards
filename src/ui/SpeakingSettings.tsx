@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Alert, ScrollView } from 'react-native';
+import { Alert } from 'react-native';
 import { failureText } from '../core/failure';
 import { supportsOnDevice } from '../../modules/speech-on-device';
 import { NORWEGIAN_TONES_CREDIT } from '../core/norwegianTones';
@@ -8,7 +8,8 @@ import type { Repo } from '../db/repo';
 import { LANGUAGE_ORDER, LANGUAGES } from '../reader/languages';
 import { SettingAnchor, SettingFocus, useSettingFocus } from './settingFocus';
 import { Group, Help, Screen, Section, SECTION_GAP, SwitchRow, Text, ValueRow } from './kit';
-import { space, type, useTheme, readable } from './theme';
+import { SheetScroll } from './SheetScroll';
+import { type, usePaper } from './theme';
 import { supportedLocales } from './useSpokenAnswer';
 import { AccentDictionarySettings } from './AccentDictionarySettings';
 import { pitchEveryLanguage } from './pitchPrefs';
@@ -26,7 +27,7 @@ export function SpeakingSettings({ repo, setting }: {
   /** The setting Settings' search opened the screen for (a `SettingsEntry.id`): the screen scrolls to it. */
   setting?: string;
 }) {
-  const c = useTheme();
+  const c = usePaper();
   const focus = useSettingFocus(setting);
   const [on, setOn] = useState<boolean>();
   const [locales, setLocales] = useState<string[] | null>(null);
@@ -45,7 +46,7 @@ export function SpeakingSettings({ repo, setting }: {
 
   return (
     <Screen title="Speaking">
-      <ScrollView {...focus.scrollProps} contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingBottom: space.xl, gap: SECTION_GAP }}>
+      <SheetScroll gap={SECTION_GAP} {...focus.scrollProps}>
         <SettingFocus value={focus.found}>
         <Section
           footer={(
@@ -118,7 +119,7 @@ export function SpeakingSettings({ repo, setting }: {
           </Group>
         </Section>
         </SettingFocus>
-      </ScrollView>
+      </SheetScroll>
     </Screen>
   );
 }

@@ -7,12 +7,12 @@ import type { Card, DeckParams, Note } from '../core/types';
 import type { AnkiLink } from '../db/ankiLink';
 import type { Repo } from '../db/repo';
 import { haptic } from './haptics';
-import { Card as Box, Chip, Help, Icon, Tappable, Text } from './kit';
+import { Chip, Help, Icon, Tappable, Text } from './kit';
 import { WorkingLine } from './WorkingMark';
 import { Bars } from './StatsBars';
 import { useMaintainedDecks } from './maintainingPref';
-import { StatFigures, Swatch } from './StatsPieces';
-import { MIN_TAP, radius, smooth, space, type, useTheme } from './theme';
+import { StatFigures, StatSection, Swatch } from './StatsPieces';
+import { hairline, MIN_TAP, radius, smooth, space, type, useTheme } from './theme';
 import { useForecastBase, useForecastRun } from './useForecast';
 
 const plural = (n: number, one: string, many: string) => `${n.toLocaleString()} ${n === 1 ? one : many}`;
@@ -65,9 +65,8 @@ export function ForecastBox({ repo, data, answers, scope, decks, fallback, days 
   const average = (f: Forecast) => Math.round(f.days.reduce((n, d) => n + totalOf(d), 0) / f.days.length);
 
   return (
-    <>
-      <Box>
-        <Text style={{ ...type.headline, color: c.text }}>Due in the next {days} days</Text>
+    <View style={{ gap: space.m }}>
+      <StatSection title={`Due in the next ${days} days`}>
         <Bars
           bars={bars}
           describe={(d, i) => {
@@ -86,7 +85,7 @@ export function ForecastBox({ repo, data, answers, scope, decks, fallback, days 
             {before ? <Swatch color={c.text} line label="Before your changes" /> : null}
           </View>
         ) : null}
-                <StatFigures figures={[
+        <StatFigures figures={[
           { value: shown ? totalOf(shown.days[1] ?? shown.days[0]) : fallback.days[1]?.due ?? 0, label: 'tomorrow' },
           shown
             ? { value: average(shown), label: before && average(before) !== average(shown) ? `a day, was ${average(before).toLocaleString()}` : 'a day' }
@@ -96,28 +95,25 @@ export function ForecastBox({ repo, data, answers, scope, decks, fallback, days 
         {shown ? (
           <Help>{`Expected assumes you remember ${Math.round(rate * 100)}% of reviews, as in the last ${days} days.`}</Help>
         ) : base ? <WorkingLine text="Working out what to expect" /> : null}
-      </Box>
+      </StatSection>
 
       {limits ? (
-        <Box>
+        <View style={{ gap: space.m, borderTopWidth: hairline, borderBottomWidth: hairline, borderColor: c.border, paddingVertical: space.xs }}>
           <Tappable
             onPress={() => { haptic.select(); setOpen((o) => !o); }}
             accessibilityRole="button"
             accessibilityState={{ expanded: open }}
-            hitSlop={{ top: space.m / 2, bottom: space.m / 2 }}
-            style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: MIN_TAP - space.m }}
+            style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: MIN_TAP }}
           >
             <Text style={{ ...type.headline, color: c.text, flex: 1 }}>What if I change my limits?</Text>
             <Icon name={open ? 'chevron.up' : 'chevron.down'} size={16} color={c.textSecondary} weight="semibold" />
           </Tappable>
           {open ? <WhatIf scope={scope} rows={rows} current={limits} edits={edits} setEdits={setEdits} base={own.forecast} trial={edited ? trial : undefined} days={days} /> : null}
-        </Box>
+        </View>
       ) : null}
-    </>
+    </View>
   );
 }
-
-
 
 function WhatIf({ scope, rows, current, edits, setEdits, base, trial, days }: {
   scope: string | null;
@@ -157,7 +153,7 @@ function WhatIf({ scope, rows, current, edits, setEdits, base, trial, days }: {
     after === undefined ? '' : before !== undefined && before !== after ? `${after.toLocaleString()} (was ${before.toLocaleString()})` : after.toLocaleString();
 
   return (
-    <View style={{ gap: space.l }}>
+    <View style={{ gap: space.l, paddingBottom: space.m }}>
       <Help>Try other daily limits and watch the chart change. Only a preview: your limits are set in Deck options.</Help>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
         <Chip label="Pause new cards" selected={false} onPress={() => allNew(() => 0)} />

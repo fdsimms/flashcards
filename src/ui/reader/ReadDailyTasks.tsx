@@ -1,14 +1,13 @@
 import { useFocusEffect } from 'expo-router';
 import React, { useCallback, useRef, useState } from 'react';
-import { ScrollView } from 'react-native';
 import { ApiError, type Api, type DailyTaskMode, type GlossLanguage, type Settings, type SettingsChange } from '../../reader/api';
 import { NONE_MAINTAINED } from '../../core/maintaining';
 import { clampRotateCount, DAILY_MODES, dailyModeOf, NO_TASKS_WHILE_MAINTAINING, noTasksIn, ROTATE_COUNT_RANGE } from '../../reader/dailyTasks';
 import { flaggedName, TEXT_LANGUAGE_ORDER } from '../../reader/languages';
 import { ErrorNote, Group, Help, Loading, Screen, Section, SECTION_GAP } from '../kit';
+import { SheetScroll } from '../SheetScroll';
 import { useMaintaining } from '../maintainingPref';
 import { PickerRow, StepperRow } from '../SettingRows';
-import { readable, space } from '../theme';
 
 /** The all-languages menu's value while the languages are on different modes. */
 const MIXED = 'mixed';
@@ -81,10 +80,7 @@ export function ReadDailyTasks({ api, onSettings }: {
 
   return (
     <Screen title="Daily reading tasks">
-      <ScrollView
-        contentInsetAdjustmentBehavior="automatic"
-        contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingBottom: space.l, gap: SECTION_GAP }}
-      >
+      <SheetScroll gap={SECTION_GAP}>
         {error ? <ErrorNote message={error} onRetry={load} /> : null}
         {!settings && !error ? <Loading /> : null}
         {settings && !supported ? (
@@ -143,7 +139,7 @@ export function ReadDailyTasks({ api, onSettings }: {
             {failed ? <ErrorNote message={failed} /> : null}
           </>
         ) : null}
-      </ScrollView>
+      </SheetScroll>
     </Screen>
   );
 }

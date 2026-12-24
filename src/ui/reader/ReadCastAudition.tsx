@@ -1,6 +1,6 @@
 import { Stack } from 'expo-router';
 import React, { useEffect, useRef, useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { View } from 'react-native';
 import { failureText } from '../../core/failure';
 import { azureVoiceName } from '../../core/voices';
 import type { Api, CastKind, CastVoice, Language, Settings } from '../../reader/api';
@@ -10,8 +10,9 @@ import { searchVoices } from '../../reader/voiceSlots';
 import { AzureVoiceRows, AzureVoiceTerms, useAzureVoices } from '../AzureVoices';
 import { haptic } from '../haptics';
 import { Button, Chip, ErrorNote, Group, Help, Loading, Screen, Section, SECTION_GAP, Text } from '../kit';
+import { SheetScroll } from '../SheetScroll';
 import { PitchButton } from './ReadCastKind';
-import { readable, space, type, useTheme } from '../theme';
+import { space, type, usePaper } from '../theme';
 import { useCastAudio } from './useCastAudio';
 
 // How long after the last tap on the pitch buttons the chosen voice is played again.
@@ -33,7 +34,7 @@ export function ReadCastAudition({ api, language, kind, current, onSettings, onS
   onSettings: (settings: Settings) => void;
   onSaved: () => void;
 }) {
-  const c = useTheme();
+  const c = usePaper();
   const { label, gender } = castInfo(kind);
   const azure = useAzureVoices(api, language);
   const audio = useCastAudio(api);
@@ -78,7 +79,7 @@ export function ReadCastAudition({ api, language, kind, current, onSettings, onS
   return (
     <Screen title="Audition">
       <Stack.SearchBar placeholder="Search voices" autoCapitalize="none" onChangeText={(e) => setQuery(e.nativeEvent.text)} />
-      <ScrollView contentInsetAdjustmentBehavior="automatic" keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingBottom: space.xl, gap: SECTION_GAP }}>
+      <SheetScroll gap={SECTION_GAP} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
         {error ? <ErrorNote message={error} /> : null}
         {azure.error ? <ErrorNote message={azure.error} onRetry={azure.retry} /> : null}
         {audio.error ? <ErrorNote message={audio.error} /> : null}
@@ -130,7 +131,7 @@ export function ReadCastAudition({ api, language, kind, current, onSettings, onS
             disabled={!listed}
           />
         </Section>
-      </ScrollView>
+      </SheetScroll>
     </Screen>
   );
 }

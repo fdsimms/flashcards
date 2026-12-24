@@ -1,12 +1,13 @@
 import { router } from 'expo-router';
 import React, { useCallback, useEffect, useState } from 'react';
-import { Alert, ScrollView } from 'react-native';
+import { Alert } from 'react-native';
 import { deleteEmptyCardsRecorded, loadEmptyCards, type NoteWithEmptyCards } from '../anki/emptyCards';
 import type { NoteStore } from '../anki/noteService';
 import { failureText } from '../core/failure';
 import { notePreview } from '../core/noteEditing';
 import { Button, Card, EmptyState, Help, Loading, Screen, SECTION_GAP, Text } from './kit';
-import { readable, space, type, useTheme } from './theme';
+import { sheetFooter, SheetScroll } from './SheetScroll';
+import { type, usePaper } from './theme';
 import type { UndoState } from './useUndo';
 
 /** How many notes the list draws; the rest are counted. */
@@ -18,7 +19,7 @@ const SHOWN = 50;
  * every card is empty keeps its first, as Anki does with "Keep notes with no valid cards".
  */
 export function EmptyCards({ repo, undo }: { repo: NoteStore; undo: UndoState }) {
-  const c = useTheme();
+  const c = usePaper();
   const [found, setFound] = useState<NoteWithEmptyCards[]>();
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -51,9 +52,9 @@ export function EmptyCards({ repo, undo }: { repo: NoteStore; undo: UndoState })
   };
 
   return (
-    <Screen title="Empty cards" largeTitle={false} footer={count ? <Button label={label} variant="destructive" onPress={() => void remove()} busy={busy} /> : undefined}>
+    <Screen title="Empty cards" largeTitle={false} {...sheetFooter(c, count ? <Button label={label} variant="destructive" onPress={() => void remove()} busy={busy} /> : null)}>
       {!found ? <Loading error={error} onRetry={() => void load()} /> : (
-        <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, padding: space.l, gap: SECTION_GAP }}>
+        <SheetScroll gap={SECTION_GAP}>
           {found.length
             ? <Help>Cards whose front would show nothing, e.g. a reverse card whose Back was cleared. Deleting them keeps the notes and their review history.</Help>
             : <EmptyState icon="checkmark.circle" title="No empty cards" body="Every card has something on its front." />}
@@ -65,7 +66,7 @@ export function EmptyCards({ repo, undo }: { repo: NoteStore; undo: UndoState })
             </Card>
           ))}
           {found.length > SHOWN ? <Help>{`And ${(found.length - SHOWN).toLocaleString('en-US')} more notes.`}</Help> : null}
-        </ScrollView>
+        </SheetScroll>
       )}
     </Screen>
   );

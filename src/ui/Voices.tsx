@@ -2,7 +2,7 @@ import { Stack, useFocusEffect } from 'expo-router';
 import * as Speech from 'expo-speech';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useOutputWake } from './useOutputWake';
-import { Alert, AppState, ScrollView } from 'react-native';
+import { Alert, AppState } from 'react-native';
 import {
   ALL_LANGUAGES, azureVoiceName, chosenRate, chosenVoice, deckLanguages, defaultRate, voiceQuality, voicesIn, VOICE_RATES,
   type DeckLanguage, type PhoneVoice, type VoiceChoice, type VoiceSettings,
@@ -18,9 +18,9 @@ import { searchVoices } from '../reader/voiceSlots';
 import { AzureVoiceRows, AzureVoiceTerms, useAzureSample, useAzureVoices } from './AzureVoices';
 import { SettingAnchor, SettingFocus, useSettingFocus } from './settingFocus';
 import { CheckRow, EmptyState, ErrorNote, Group, Help, Loading, NavRow, Screen, Section, SECTION_GAP, Segments, SwitchRow } from './kit';
+import { SheetScroll } from './SheetScroll';
 import { NativeRecordingsSetting } from './NativeRecordingsSetting';
 import { saveSoundPrefs, useSoundPrefs } from './soundPrefs';
-import { space, readable } from './theme';
 import { stopSpeechIfRunning } from './usePhoneSpeech';
 
 /** The speed choice with no `rate` saved: the language's own, else every language's, else the card's default. */
@@ -123,7 +123,7 @@ export function Voices({ repo, setting, onLanguage }: {
   const focus = useSettingFocus(setting);
   return (
     <Screen title="Voices">
-      <ScrollView {...focus.scrollProps} contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingBottom: space.xl, gap: SECTION_GAP }}>
+      <SheetScroll gap={SECTION_GAP} {...focus.scrollProps}>
         <SettingFocus value={focus.found}>
         <SettingAnchor id="muteInSilentMode">
         <Section
@@ -175,7 +175,7 @@ export function Voices({ repo, setting, onLanguage }: {
         </Section>
         {languages?.length ? <NativeRecordingsSetting repo={repo} languages={languages.filter((l) => l.key in LANGUAGES)} /> : null}
         </SettingFocus>
-      </ScrollView>
+      </SheetScroll>
     </Screen>
   );
 }
@@ -197,9 +197,9 @@ export function VoiceLanguage({ repo, api, languageKey }: { repo: VoicesRepo; ap
     return (
       <Screen title="">
         {languages ? (
-          <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, padding: space.l }}>
+          <SheetScroll>
             <EmptyState icon="speaker.slash" title="No deck is read aloud in this language anymore" />
-          </ScrollView>
+          </SheetScroll>
         ) : <Loading error={error} onRetry={retry} />}
       </Screen>
     );
@@ -218,7 +218,7 @@ export function VoiceLanguage({ repo, api, languageKey }: { repo: VoicesRepo; ap
   return (
     <Screen title={lang.name}>
       {api ? <Stack.SearchBar placeholder="Search Azure voices" autoCapitalize="none" onChangeText={(e) => setQuery(e.nativeEvent.text)} /> : null}
-      <ScrollView contentInsetAdjustmentBehavior="automatic" keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingBottom: space.xl, gap: SECTION_GAP }}>
+      <SheetScroll gap={SECTION_GAP} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
         <Section title="Recordings">
           {!api ? (
             <Help>Recording cards with Azure voices uses Read & Listen. Turn it on in Settings, Read & Listen.</Help>
@@ -290,7 +290,7 @@ export function VoiceLanguage({ repo, api, languageKey }: { repo: VoicesRepo; ap
             ))}
           </Group>
         </Section>
-      </ScrollView>
+      </SheetScroll>
     </Screen>
   );
 }

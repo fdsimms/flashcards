@@ -1,11 +1,11 @@
 import React, { useEffect, useState } from 'react';
-import { Alert, ScrollView } from 'react-native';
+import { Alert } from 'react-native';
 import { failureText } from '../core/failure';
 import { ANSWER_ACTIONS, GESTURE_ACTION_LABELS, gesturesFrom, QUESTION_ACTIONS, type GestureAction, type GestureSettings } from '../core/gestures';
 import type { Repo } from '../db/repo';
 import { Group, Help, Screen, Section, SECTION_GAP, SwitchRow } from './kit';
 import { PickerRow } from './SettingRows';
-import { readable, space } from './theme';
+import { SheetScroll } from './SheetScroll';
 
 const THIRDS = ['Left', 'Middle', 'Right'] as const;
 
@@ -37,7 +37,7 @@ export function TapsAndSwipes({ repo }: { repo: Repo }) {
 
   return (
     <Screen title="Taps and swipes">
-      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={[readable, { gap: SECTION_GAP, padding: space.l }]}>
+      <SheetScroll gap={SECTION_GAP}>
         <Section title="Swipe on the answer" footer={<Help>Up and down scroll the card. Practice's cards swipe for Got it and Missed it.</Help>}>
           <Group>
             <SwitchRow
@@ -81,7 +81,7 @@ export function TapsAndSwipes({ repo }: { repo: Repo }) {
           );
         }) : null}
         <Help>Left, middle and right are the card's thirds. A tap on a link, a play button or a field still does what it does, and holding a word still looks it up.</Help>
-      </ScrollView>
+      </SheetScroll>
     </Screen>
   );
 }

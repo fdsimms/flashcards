@@ -1,6 +1,6 @@
 import { Stack } from 'expo-router';
 import React, { useEffect, useRef, useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { View } from 'react-native';
 import { failureText } from '../../core/failure';
 import type { Api, CastKind, CastVoice, Language, Settings } from '../../reader/api';
 import { LANGUAGES } from '../../reader/languages';
@@ -9,7 +9,8 @@ import { searchVoices } from '../../reader/voiceSlots';
 import { AzureVoiceRows, AzureVoiceTerms, useAzureVoices } from '../AzureVoices';
 import { haptic } from '../haptics';
 import { Button, ErrorNote, Group, Help, Icon, Loading, NavRow, Screen, Section, SECTION_GAP, Tappable, Text } from '../kit';
-import { hairline, MIN_TAP, radius, readable, smooth, space, type, useTheme } from '../theme';
+import { SheetScroll } from '../SheetScroll';
+import { hairline, MIN_TAP, radius, smooth, space, type, usePaper, useTheme } from '../theme';
 import { useCastAudio } from './useCastAudio';
 
 // How long after the last tap on the pitch buttons the choice is saved and played.
@@ -30,7 +31,7 @@ export function ReadCastKind({ api, language, kind, current, onSettings, onAudit
   /** Opens the audition: the language's voices played side by side. */
   onAudition: () => void;
 }) {
-  const c = useTheme();
+  const c = usePaper();
   const { label, gender } = castInfo(kind);
   const azure = useAzureVoices(api, language);
   const audio = useCastAudio(api);
@@ -99,7 +100,7 @@ export function ReadCastKind({ api, language, kind, current, onSettings, onAudit
   return (
     <Screen title={label}>
       <Stack.SearchBar placeholder="Search voices" autoCapitalize="none" onChangeText={(e) => setQuery(e.nativeEvent.text)} />
-      <ScrollView contentInsetAdjustmentBehavior="automatic" keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingBottom: space.xl, gap: SECTION_GAP }}>
+      <SheetScroll gap={SECTION_GAP} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
         {error ? <ErrorNote message={error} /> : null}
         {azure.error ? <ErrorNote message={azure.error} onRetry={azure.retry} /> : null}
         {audio.error ? <ErrorNote message={audio.error} /> : null}
@@ -144,7 +145,7 @@ export function ReadCastKind({ api, language, kind, current, onSettings, onAudit
         <Help>
           {`Choosing a voice or changing the pitch plays a line. Use a higher pitch for a child and a lower one for an older person. Only ${gender === 'male' ? "men's" : "women's"} voices are listed.`}
         </Help>
-      </ScrollView>
+      </SheetScroll>
     </Screen>
   );
 }

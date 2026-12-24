@@ -3,6 +3,7 @@ import React, { useEffect } from 'react';
 import type { Language } from '../reader/api';
 import { isVoiceSlot } from '../reader/voiceSlots';
 import { useApp } from '../ui/AppContext';
+import { OnTable } from '../ui/look';
 import { ReadVoicePick } from '../ui/reader/ReadVoicePick';
 import { leaveScreen } from '../ui/leaveScreen';
 import { DECKS_PATH } from '../ui/tabPaths';
@@ -15,5 +16,5 @@ export default function ReadVoiceRoute() {
   // Read & Listen was turned off (or its passphrase changed): back to its settings.
   useEffect(() => { if (!reader.api) leaveScreen(router, DECKS_PATH); }, [reader.api, router]);
   if (!reader.api || !isVoiceSlot(slot)) return null;
-  return <ReadVoicePick api={reader.api} language={language} slot={slot} selected={reader.settings?.voices?.[language]?.[slot]} onSettings={reader.setSettings} />;
+  return <OnTable><ReadVoicePick api={reader.api} language={language} slot={slot} selected={reader.settings?.voices?.[language]?.[slot]} onSettings={reader.setSettings} /></OnTable>;
 }
