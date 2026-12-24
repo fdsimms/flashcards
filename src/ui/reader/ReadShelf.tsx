@@ -3,42 +3,38 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { steadyBuild, type SteadyCache } from '../../core/steady';
 import { ScrollView, View } from 'react-native';
 import { ApiError, type Api, type GlossLanguage, type PastText, type Settings, type Shelf, type ShelfText, type StoryListItem } from '../../reader/api';
-import { bannerLine, bannerOverline, pastMeta, readBefore, seasonProgress, storyCoverMeta } from '../../reader/browse';
-import { flaggedName, glossInfo, isGlossOnly, isKnownLanguage, spokenLanguage } from '../../reader/languages';
-import { saidAs } from '../../reader/wordAudio';
+import { pastMeta, readBefore, seasonProgress, storyCoverMeta } from '../../reader/browse';
+import { flaggedName, glossInfo, isGlossOnly, isKnownLanguage } from '../../reader/languages';
 import { FLAG_IMAGES } from '../flagImages';
 import { SAVED_LABEL, savedState, type SavedState } from '../../reader/downloads';
 import { ReadInputTime } from './ReadInputTime';
 import { ReadGrammarRotation } from './ReadGrammarRotation';
 import { ReadFromZero } from './ReadFromZero';
 import { ReadReviewFirst } from './ReadReviewFirst';
+import { ReadStoryTop } from './ReadStoryTop';
 import { cardDetail, makingByTab, ownByTab, playMinutes, playOrder, reasonLabel, upNextOrder, upNextSummary } from '../../reader/shelf';
 import { storyName } from '../../reader/stories';
 import { useApp } from '../AppContext';
 import { haptic } from '../haptics';
-import { Button, Chip, ErrorNote, Group, Help, Icon, NavRow, Screen, Tappable, Text } from '../kit';
-import { Cover, CoverRow, SERIES_TITLE, WritingCover, useCoverTint } from './Cover';
+import { Chip, ErrorNote, Group, Help, Icon, NavRow, Screen, Tappable, Text } from '../kit';
+import { AddCover, Cover, CoverRow, WritingCover, useCoverColor } from './Cover';
 import { ReadBooksRow } from './ReadBooksRow';
-import { PracticeWordRow } from './PracticeWordPill';
-import { GlossPopover, type Tapped } from './GlossPopover';
-import { MakingSteps } from '../MakingCard';
-import { textSteps } from '../../reader/making';
 import { SkeletonList } from '../Skeleton';
-import { radius, smooth, space, type, useTheme, readable } from '../theme';
+import { SheetBody, TableSheet } from '../TableSheet';
+import { radius, readable, smooth, space, type, useTheme } from '../theme';
 import { useConnectionProblem } from '../connection';
 import { prefs } from '../../reader/storage';
 import { useDownloads, useSaving } from './readerDownloads';
-import { SavedMark } from './SavedMark';
 import { pastItem, shelfItem } from '../../reader/audioQueue';
 import { useQueueMenu } from '../useQueueMenu';
 import { useNoteQueueBanner } from '../NoteQueueBanner';
 import { usePullToSearch } from '../spotlight/usePullToSearch';
 
 /**
- * The Read tab, Read & Listen's home: one language's texts as rows of covers, like a streaming app's
- * (docs/read-and-listen/architecture.md, Shelf, Browse). On top, a banner for the story pinned to it
- * with its next episode; then rows that scroll sideways: the other stories, the texts written
- * and not yet read (with Play all), your own texts, books, and texts read before. Videos, podcast
+ * The Read tab, Read & Listen's home: one language's texts as books (docs/read-and-listen/architecture.md,
+ * Shelf, Browse). On the table, the story pinned to it with its next episode (ReadStoryTop); on the sheet,
+ * rows that scroll sideways: the texts written and not yet read (with Play all), your own texts, books,
+ * texts read before, and the other stories. Videos, podcast
  * episodes and texts to hear again are on Listen (ListenMedia). Nothing is
  * written unasked, so opening a text never waits, since it's written already; the header's + has a
  * text added (`onNew`, a sheet of the kinds). The language is a menu in the header, and its
@@ -90,14 +86,13 @@ export function ReadShelf({ api, knownLanguage, onPlayWord, onOpen, onGrammarLes
   /** Opens a deck's review: the language's deck, from the card shown while its reviews are due. */
   onReview: (deck: string) => void;
 }) {
-  const c = useTheme();
   const pullToSearch = usePullToSearch();
   const [shelf, setShelf] = useState<Shelf | null>(null);
   const [error, setError] = useState<string | null>(null);
   // Undefined when the count couldn't be read (offline), so the row stops waiting for it.
   const [markedCount, setMarkedCount] = useState<number | null | undefined>(null);
   const noteQueue = useNoteQueueBanner();
-  // The stories besides the banner's and the texts read before; both need the server, and
+  // The stories besides the one at the top and the texts read before; both need the server, and
   // are left empty when it can't be reached.
   const [stories, setStories] = useState<StoryListItem[]>([]);
   const [past, setPast] = useState<PastText[]>([]);
@@ -266,23 +261,17 @@ export function ReadShelf({ api, knownLanguage, onPlayWord, onOpen, onGrammarLes
 
   return (
     <Screen
-      title={name}
-      largeTitle={false}
+      title="Read"
       toolbar={toolbar}
     >
-      <ScrollView
-        contentInsetAdjustmentBehavior="automatic"
-        // The rows of covers run to the screen's edges, so the gutter is on everything else instead.
-        contentContainerStyle={{ ...readable, paddingTop: space.m, paddingBottom: space.xl, gap: space.l }}
-        refreshControl={pullToSearch}
-      >
-        {error || actionError || !shelf ? (
-          <View style={{ paddingHorizontal: space.l, gap: space.m }}>
+      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={readable} refreshControl={pullToSearch}>
+        {error || actionError ? (
+          <View style={{ paddingHorizontal: space.l, paddingBottom: space.l, gap: space.m }}>
             {error ? <ErrorNote message={error} onRetry={load} /> : null}
             {actionError ? <ErrorNote message={actionError} /> : null}
-            {!shelf && !error ? <SkeletonList /> : null}
           </View>
         ) : null}
+        {!shelf && !error ? <TableSheet><SheetBody><SkeletonList /></SheetBody></TableSheet> : null}
 
         {shelf ? (
           <>
@@ -291,63 +280,69 @@ export function ReadShelf({ api, knownLanguage, onPlayWord, onOpen, onGrammarLes
               <ReadFromZero language={shelf.language} />
               <ReadReviewFirst language={shelf.language} onReview={onReview} />
             </View>
-            <StoryBanner api={api} shelf={shelf} saved={shelf.story?.next ? markOf(shelf.story.next.id) : null} onPlayWord={onPlayWord} onOpen={(id) => open(id)} onStory={onStory} onNew={onNewSeries} offline={!!problem} />
+            <ReadStoryTop api={api} shelf={shelf} saved={shelf.story?.next ? markOf(shelf.story.next.id) : null} onPlayWord={onPlayWord} onOpen={(id) => open(id)} onStory={onStory} onNew={onNewSeries} offline={!!problem} />
 
-            {others.length > 0 ? (
-              <CoverRow title="Your series" action={{ label: 'See all', accessibilityLabel: 'See all series', onPress: onStories }}>
-                {others.map((s) => <StoryCover key={s.id} story={s} onPress={() => onStory(s.id)} />)}
-              </CoverRow>
-            ) : null}
+            <TableSheet>
+              {/* The rows of books run to the sheet's edges, so they're in from them by themselves. */}
+              <View style={{ gap: space.xl }}>
+                {shelf.texts.length > 0 || written(shelf).length > 0 ? (
+                  <CoverRow
+                    title={problem ? 'Downloaded' : 'Texts'}
+                    // Toki Pona has no voices, so there is nothing to play through.
+                    action={summary && !isGlossOnly(shelf.language) ? { label: `Play all (${playMinutes(shelf)} min)`, accessibilityLabel: `Play all: ${summary}`, onPress: playAll } : null}
+                  >
+                    {shelf.texts.map((t) => <QuickTextCover key={t.id} text={t} saved={markOf(t.id)} onPress={() => open(t.id)} onLongPress={() => textActions(t)} />)}
+                    {written(shelf).map((w, i) => (
+                      <WritingCover key={`${w.topic}:${i}`} title={w.reason === 'asked' ? w.topic : 'A new text'} kind={w.form === 'story' ? 'Story' : 'Dialogue'} stage={w.stage} />
+                    ))}
+                    {/* Writing needs the server, so offline there's nothing to add. */}
+                    {problem ? null : <AddCover label="Add a text" onPress={onNew} />}
+                  </CoverRow>
+                ) : (
+                  <SheetBody>
+                    {problem ? (
+                      <Help>{`No ${glossInfo(shelf.language).name} texts are on this iPhone yet. They download when you're back online (Settings, Read & Listen).`}</Help>
+                    ) : (
+                      <>
+                        <SheetHeading>Texts</SheetHeading>
+                        <NewCover onPress={onNew} onKind={(kind) => (kind === 'series' ? onNewSeries() : kind === 'book' ? onAddBook() : onNewKind(kind))} />
+                      </>
+                    )}
+                  </SheetBody>
+                )}
 
-            {shelf.texts.length > 0 || written(shelf).length > 0 ? (
-              <CoverRow
-                title={problem ? 'Downloaded' : 'Texts'}
-                // Toki Pona has no voices, so there is nothing to play through.
-                action={summary && !isGlossOnly(shelf.language) ? { label: `Play all (${playMinutes(shelf)} min)`, accessibilityLabel: `Play all: ${summary}`, onPress: playAll } : null}
-              >
-                {shelf.texts.map((t) => <QuickTextCover key={t.id} text={t} saved={markOf(t.id)} onPress={() => open(t.id)} onLongPress={() => textActions(t)} />)}
-                {written(shelf).map((w, i) => (
-                  <WritingCover key={`${w.topic}:${i}`} title={w.reason === 'asked' ? w.topic : 'A new text'} kind={w.form === 'story' ? 'Story' : 'Dialogue'} stage={w.stage} />
-                ))}
-              </CoverRow>
-            ) : problem ? (
-              <View style={{ paddingHorizontal: space.l }}>
-                <Help>{`No ${glossInfo(shelf.language).name} texts are on this iPhone yet. They download when you're back online (Settings, Read & Listen).`}</Help>
+                {/* A video's or an episode's text is on Listen (ListenMedia), not here. */}
+                {ownByTab(shelf).read.length > 0 || makingByTab(shelf).read.length > 0 ? (
+                  <CoverRow title="Your texts">
+                    {ownByTab(shelf).read.map((t) => <QuickTextCover key={t.id} text={t} saved={markOf(t.id)} onPress={() => open(t.id)} onLongPress={() => textActions(t)} />)}
+                    {makingByTab(shelf).read.map((w, i) => <WritingCover key={`${w.topic}:${i}`} title={w.topic} kind="Your text" stage={w.stage} />)}
+                  </CoverRow>
+                ) : null}
+
+                <ReadBooksRow api={api} language={shelf.language} onBook={onBook} onAdd={onAddBook} />
+
+                {readBeforeTexts.length > 0 ? (
+                  <CoverRow title="Reread" action={{ label: 'See all', accessibilityLabel: 'See all texts read before', onPress: onPast }}>
+                    {readBeforeTexts.map((t) => <PastCover key={t.id} text={t} onPress={() => onReadAgain(t)} onLongPress={() => queueMenu(pastItem(t, shelf.language))} />)}
+                  </CoverRow>
+                ) : null}
+
+                {others.length > 0 ? (
+                  <CoverRow bars title="Your series" action={{ label: 'See all', accessibilityLabel: 'See all series', onPress: onStories }}>
+                    {others.map((s) => <StoryCover key={s.id} story={s} onPress={() => onStory(s.id)} />)}
+                  </CoverRow>
+                ) : null}
+
+                <SheetBody gap={space.xl}>
+                  <Group>
+                    {/* Words added while reading go to the note queue: reviewed here too, not only from Today's card. */}
+                    {noteQueue ? <NavRow first icon={{ name: 'tray' }} label="Queued notes" detail={noteQueue.message} onPress={noteQueue.open} /> : null}
+                    <NavRow first={!noteQueue} icon={{ name: 'flag' }} label="Marked words" loading={markedCount === null} detail={markedCount == null ? undefined : `${markedCount} marked as unknown`} onPress={onWords} />
+                  </Group>
+                  <ReadInputTime api={api} />
+                </SheetBody>
               </View>
-            ) : (
-              <View style={{ gap: space.s }}>
-                <Text accessibilityRole="header" style={{ ...type.title, fontSize: 20, color: c.text, paddingHorizontal: space.l }}>Texts</Text>
-                <NewCover onPress={onNew} onKind={(kind) => (kind === 'series' ? onNewSeries() : kind === 'book' ? onAddBook() : onNewKind(kind))} />
-              </View>
-            )}
-
-            {/* A video's or an episode's text is on Listen (ListenMedia), not here. */}
-            {ownByTab(shelf).read.length > 0 || makingByTab(shelf).read.length > 0 ? (
-              <CoverRow title="Your texts">
-                {ownByTab(shelf).read.map((t) => <QuickTextCover key={t.id} text={t} saved={markOf(t.id)} onPress={() => open(t.id)} onLongPress={() => textActions(t)} />)}
-                {makingByTab(shelf).read.map((w, i) => <WritingCover key={`${w.topic}:${i}`} title={w.topic} kind="Your text" stage={w.stage} />)}
-              </CoverRow>
-            ) : null}
-
-            <ReadBooksRow api={api} language={shelf.language} onBook={onBook} onAdd={onAddBook} />
-
-            {readBeforeTexts.length > 0 ? (
-              <CoverRow title="Reread" action={{ label: 'See all', accessibilityLabel: 'See all texts read before', onPress: onPast }}>
-                {readBeforeTexts.map((t) => <PastCover key={t.id} text={t} onPress={() => onReadAgain(t)} onLongPress={() => queueMenu(pastItem(t, shelf.language))} />)}
-              </CoverRow>
-            ) : null}
-
-            <View style={{ paddingHorizontal: space.l }}>
-              <Group>
-                {/* Words added while reading go to the note queue: reviewed here too, not only from Today's card. */}
-                {noteQueue ? <NavRow first label="Queued notes" detail={noteQueue.message} onPress={noteQueue.open} /> : null}
-                <NavRow first={!noteQueue} label="Marked words" loading={markedCount === null} detail={markedCount == null ? undefined : `${markedCount} marked as unknown`} onPress={onWords} />
-              </Group>
-            </View>
-
-            <View style={{ paddingHorizontal: space.l }}>
-              <ReadInputTime api={api} />
-            </View>
+            </TableSheet>
           </>
         ) : null}
       </ScrollView>
@@ -359,25 +354,27 @@ export function ReadShelf({ api, knownLanguage, onPlayWord, onOpen, onGrammarLes
 const READ_BEFORE = 10;
 
 function QuickTextCover({ text, saved, onPress, onLongPress }: { text: ShelfText; saved: SavedState | null; onPress: () => void; onLongPress?: () => void }) {
-  const c = useTheme();
-    const reason = reasonLabel(text);
+  const reason = reasonLabel(text);
   const { form, length } = cardDetail(text);
   return (
     <Cover
-      tint={useCoverTint(text.id)}
+      color={useCoverColor(text.id)}
+      tall={text.form === 'story'}
       kind={form}
       title={text.title}
       subtitle={text.title_english}
       meta={reason}
-      metaColor={text.reason === 'due' ? c.countDue : undefined}
+      length={length}
+      saved={saved}
       onPress={onPress}
       onLongPress={onLongPress}
       accessibilityLabel={`"${text.title}". ${text.title_english ? `"${text.title_english}". ` : ''}${form}. ${length}. ${reason}${saved ? `. ${SAVED_LABEL[saved]}` : ''}`}
-      corner={saved ? <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden><SavedMark state={saved} /></View> : null}
-    >
-      <Text style={{ ...type.footnote, color: c.textSecondary }}>{length}</Text>
-    </Cover>
+    />
   );
+}
+
+function SheetHeading({ children }: { children: string }) {
+  return <Text accessibilityRole="header" style={{ ...type.sheetTitle, color: useTheme().text }}>{children}</Text>;
 }
 
 // Texts being written for the shelf; pasted texts being translated and recorded are `makingByTab` (Your texts).
@@ -391,14 +388,14 @@ const written = (shelf: Shelf) => shelf.writing.filter((w) => w.reason !== 'own'
 function NewCover({ onPress, onKind }: { onPress: () => void; onKind: (kind: NewTextKind) => void }) {
   const c = useTheme();
   return (
-    <View style={{ marginHorizontal: space.l, padding: space.m + 2, gap: space.m, borderRadius: radius.l, ...smooth, borderWidth: 1.5, borderStyle: 'dashed', borderColor: c.controlEdge }}>
+    <View style={{ padding: space.m + 2, gap: space.m, borderRadius: radius.l, ...smooth, borderWidth: 1.5, borderStyle: 'dashed', borderColor: c.controlEdge }}>
       <Tappable
         onPress={() => { haptic.tap(); onPress(); }}
         accessibilityRole="button"
         accessibilityLabel="Add a text. Choose what kind."
         style={{ flexDirection: 'row', alignItems: 'center', gap: space.m }}
       >
-        <Icon name="plus" size={28} color={c.textSecondary} />
+        <Icon name="plus" size={24} color={c.text} weight="semibold" />
         <View style={{ flex: 1, gap: 2 }}>
           <Text style={{ ...type.headline, color: c.text }}>Add a text</Text>
           <Text style={{ ...type.footnote, color: c.textSecondary }}>Have one written, or add your own.</Text>
@@ -423,16 +420,12 @@ const NEW_TEXT_KINDS: { kind: NewTextKind; label: string }[] = [
 ];
 
 function StoryCover({ story, onPress }: { story: StoryListItem; onPress: () => void }) {
-  const c = useTheme();
-  const meta = storyCoverMeta(story);
   return (
     <Cover
-      tint={useCoverTint(`story:${story.id}`)}
-      width={150}
+      color={useCoverColor(`story:${story.id}`)}
       kind={story.running ? 'Series' : 'Ended series'}
       title={storyName(story)}
-      meta={meta.text}
-      metaColor={meta.ready ? c.countDue : undefined}
+      meta={storyCoverMeta(story)}
       progress={seasonProgress(story)}
       onPress={onPress}
     />
@@ -443,77 +436,13 @@ function PastCover({ text, onPress, onLongPress }: { text: PastText; onPress: ()
   const { reader } = useApp();
   return (
     <Cover
-      tint={useCoverTint(text.id)}
-      width={180}
+      color={useCoverColor(text.id)}
+      tall={text.form === 'story'}
       kind={text.form === 'story' ? 'Story' : 'Dialogue'}
       title={text.title}
       meta={pastMeta(text, new Date(), reader.dayStartsAtHour)}
       onPress={onPress}
       onLongPress={onLongPress}
     />
-  );
-}
-
-/**
- * The pinned story as a banner: its next episode to play, its practice words (tap one for its
- * meaning), and its page. With no story running, a way to start one.
- */
-function StoryBanner({ api, shelf, saved, onPlayWord, onOpen, onStory, onNew, offline }: {
-  api: Api;
-  shelf: Shelf;
-  saved: SavedState | null;
-  onPlayWord: (word: string, language: GlossLanguage, say?: string) => void;
-  onOpen: (textId: number) => void;
-  onStory: (storyId: number) => void;
-  onNew: () => void;
-  offline: boolean;
-}) {
-  const c = useTheme();
-  // A practice word's popover: its meaning, as in the reader.
-  const [tapped, setTapped] = useState<Tapped | null>(null);
-  const story = shelf.story;
-  const tint = useCoverTint(`story:${story?.id ?? 0}`);
-  if (!story) {
-    if (offline) return null;
-    return (
-      <View style={{ marginHorizontal: space.l, padding: space.l + 4, borderRadius: radius.xl, ...smooth, backgroundColor: tint, gap: space.m }}>
-        <Text style={{ ...type.overline, color: c.accentInk }}>Series</Text>
-        <Text style={{ ...SERIES_TITLE, color: c.text }}>Start a series</Text>
-        <Help>A story told in episodes. Each one picks up where the last ended, with the same people and places, and is written from the words in your deck.</Help>
-        <Button label="Start a series" onPress={onNew} />
-      </View>
-    );
-  }
-  const next = story.next;
-  return (
-    <View style={{ marginHorizontal: space.l, padding: space.l + 4, borderRadius: radius.xl, ...smooth, backgroundColor: tint, gap: space.s }}>
-      <Text style={{ ...type.overline, color: c.accentInk }}>{bannerOverline(story)}</Text>
-      <Text accessibilityRole="header" style={{ ...SERIES_TITLE, color: c.text }}>{storyName(story)}</Text>
-      <Text style={{ ...type.subhead, color: c.textSecondary }}>{bannerLine(story)}</Text>
-      {saved ? <SavedMark state={saved} labeled /> : null}
-      {story.writing && !next ? <MakingSteps steps={textSteps(story.stage)} /> : null}
-      {next && next.stretch.length > 0 ? (
-        <PracticeWordRow words={next.stretch} practice={next.practice} onTap={(word, x, y) => setTapped({ word, x, y })} />
-      ) : null}
-      <View style={{ flexDirection: 'row', gap: space.s, paddingTop: space.s }}>
-        {next ? <Button label={`Play episode ${next.episode}`} onPress={() => onOpen(next.id)} style={{ flex: 1 }} /> : null}
-        {offline ? null : <Button label={next ? 'Episodes' : 'Open series'} variant="secondary" onPress={() => onStory(story.id)} style={next ? undefined : { flex: 1 }} />}
-      </View>
-      <GlossPopover
-        tapped={tapped}
-        language={spokenLanguage(shelf.language)}
-        // A word of "Last time" is looked up in the sense of its line.
-        meaningLookup={(word) => api.wordMeaning(shelf.language, word.text, story.last_recap_line?.words.includes(word) ? story.last_recap_line.english : undefined)}
-        grammar={null}
-        api={api}
-        grammarChosen={{}}
-        onGrammarChosen={() => undefined}
-        flagged={false}
-        onToggleFlag={null}
-        onPlay={() => { if (tapped) onPlayWord(tapped.word.text, shelf.language, saidAs(shelf.language, tapped.word.text, tapped.word.translit)); }}
-        onAddToDeck={null}
-        onClose={() => setTapped(null)}
-      />
-    </View>
   );
 }

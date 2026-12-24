@@ -1,6 +1,7 @@
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import React from 'react';
 import { useApp } from '../ui/AppContext';
+import { OnTable } from '../ui/look';
 import { ReadStory } from '../ui/reader/ReadStory';
 import { useWordAudio } from '../ui/useWordAudio';
 
@@ -13,13 +14,13 @@ export default function ReadStoryRoute() {
   if (!reader.api) return <Redirect href="/read-settings" />;
   if (!story) return <Redirect href="/read" />;
   return (
-    <ReadStory
+    <OnTable><ReadStory
       api={reader.api}
       storyId={Number(story)}
       language={reader.settings?.language ?? 'fr'}
       onPlayWord={playWord}
       onOpen={(textId) => router.push({ pathname: '/reader', params: { source: JSON.stringify({ kind: 'shelf', textId, order: [textId] }) } })}
       onReadAgain={(text) => router.push({ pathname: '/reader', params: { source: JSON.stringify({ kind: 'past', text }) } })}
-    />
+    /></OnTable>
   );
 }

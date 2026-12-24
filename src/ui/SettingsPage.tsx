@@ -102,7 +102,7 @@ function TodayRows({ onOpen }: { onOpen: (route: string) => void }) {
       <NavRow label="Study reminder" value={!reminder ? undefined : reminder.on ? reminderTime(reminder) : 'Off'} onPress={() => onOpen('/reminder')} />
       <NavRow label="Vacation mode" value={away?.value} detail={away?.detail} onPress={() => onOpen('/vacation')} />
       <SettingAnchor id="tiltedCards" row>
-        <SwitchRow label="Tilted cards" hint="The cards at the top of Today lie at a slight angle. Off, they lie straight." value={tilted} onValueChange={setTiltedCards} />
+        <SwitchRow label="Tilted cards" hint="The cards at the top of Today and the book at the top of Read lie at a slight angle. Off, they lie straight." value={tilted} onValueChange={setTiltedCards} />
       </SettingAnchor>
     </Group>
   );

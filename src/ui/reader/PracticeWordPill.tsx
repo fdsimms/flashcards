@@ -6,8 +6,8 @@ import { Tappable, Text } from '../kit';
 import { radius, space, type, useTheme } from '../theme';
 
 /**
- * A practice word as a pill: bold gold on a gold tint, the same in the reader and on a story's
- * banner and page. With `onPress` it opens the word's meaning (given where it was tapped, to place the
+ * A practice word as a pill: bold gold on a gold tint, the same in the reader and on the Read tab;
+ * on a series' book, white on a darker patch of its cover. With `onPress` it opens the word's meaning (given where it was tapped, to place the
  * popover); without, a server that sent no practice words, it's only shown.
  */
 export function PracticeWordPill({ word, onPress }: { word: string; onPress?: (x: number, y: number) => void }) {
@@ -28,8 +28,8 @@ export function PracticeWordPill({ word, onPress }: { word: string; onPress?: (x
 }
 
 /**
- * The next episode's practice words under a "Practice words" label, so a bare word on a story's
- * banner or page says what it is. Each pill opens its meaning when the server sent the word's
+ * The next episode's practice words under a "Practice words" label, so a bare word at the top of the
+ * Read tab or on a series' book says what it is. Each pill opens its meaning when the server sent the word's
  * details (`practice`); a server older than that sends none, and the pills are only shown.
  */
 export function PracticeWordRow({ words, practice, onTap }: {

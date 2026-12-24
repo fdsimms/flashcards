@@ -1,7 +1,7 @@
 import * as DocumentPicker from 'expo-document-picker';
 import { File } from 'expo-file-system';
 import React, { useEffect, useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { View } from 'react-native';
 import { failureText } from '../../core/failure';
 import type { SharedItem } from '../../core/shareInbox';
 import type { Api, GlossLanguage } from '../../reader/api';
@@ -9,7 +9,8 @@ import { bookLanguage, fitChapters } from '../../reader/books';
 import { readEpub, type EpubBook } from '../../reader/epub';
 import { flaggedName, TEXT_LANGUAGE_ORDER } from '../../reader/languages';
 import { Button, Card, ErrorNote, Help, Loading, Screen, Select, Text } from '../kit';
-import { readable, space, type, useTheme } from '../theme';
+import { SheetScroll, sheetFooter } from '../SheetScroll';
+import { space, type, usePaper } from '../theme';
 
 /**
  * Adding a book (src/reader/epub.ts, books.ts): an EPUB chosen in Files here, or shared to Franki
@@ -23,7 +24,7 @@ export function ReadBookAdd({ api, language: readerLanguage, shared, onAdded, to
   onAdded: (id: number) => void;
   toolbar: React.ReactNode;
 }) {
-  const c = useTheme();
+  const c = usePaper();
   const [book, setBook] = useState<EpubBook | null>(null);
   const [language, setLanguage] = useState<GlossLanguage>(readerLanguage);
   const [busy, setBusy] = useState<'reading' | 'adding' | null>(null);
@@ -72,9 +73,9 @@ export function ReadBookAdd({ api, language: readerLanguage, shared, onAdded, to
       title="A book"
       largeTitle={false}
       toolbar={toolbar}
-      footer={book ? <Button label="Add book" onPress={() => void add()} busy={busy === 'adding'} /> : undefined}
+      {...sheetFooter(c, book ? <Button label="Add book" onPress={() => void add()} busy={busy === 'adding'} /> : null)}
     >
-      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingTop: space.m, paddingBottom: space.xl, gap: space.m }}>
+      <SheetScroll>
         <Help>
           Choose an EPUB without DRM, e.g. from Wolne Lektury, Project Gutenberg, Aozora Bunko or Standard Ebooks. Franki reads its chapters on your
           phone and keeps the book on your server. Nothing is translated or recorded until you open a chapter, and each one asks first with its price.
@@ -105,7 +106,7 @@ export function ReadBookAdd({ api, language: readerLanguage, shared, onAdded, to
             </View>
           </>
         ) : null}
-      </ScrollView>
+      </SheetScroll>
     </Screen>
   );
 }

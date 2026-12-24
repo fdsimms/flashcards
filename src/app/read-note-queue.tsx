@@ -6,6 +6,7 @@ import { noteQueueStore } from '../reader/noteQueueStore';
 import { adoptionLine } from '../wanikani/handoff';
 import { deckShortName } from '../ui/deckShortName';
 import { useApp } from '../ui/AppContext';
+import { OnTable } from '../ui/look';
 import { ReadNoteQueue } from '../ui/reader/ReadNoteQueue';
 import { heldWords, useHeldWords } from '../ui/held';
 import { useAdoptQueued, useApproveQueued } from '../ui/useApproveQueued';
@@ -43,7 +44,7 @@ export default function ReadNoteQueueRoute() {
   useEffect(() => clearDropped, [clearDropped]);
   if (!reader.api) return <Redirect href="/read-settings" />;
   return (
-    <ReadNoteQueue
+    <OnTable><ReadNoteQueue
       queue={queue}
       error={error}
       dropped={dropped}
@@ -61,6 +62,6 @@ export default function ReadNoteQueueRoute() {
         await remove(note.id);
       }}
       onRefresh={refresh}
-    />
+    /></OnTable>
   );
 }

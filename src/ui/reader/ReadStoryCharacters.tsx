@@ -1,26 +1,19 @@
 import React, { useState } from 'react';
 import type { StoryCharacter } from '../../reader/api';
-import { View } from 'react-native';
-import { SectionTitle, Tappable } from '../kit';
-import { space } from '../theme';
-import { ReaderXray, XrayCard } from './ReaderXray';
+import { NavRow } from '../kit';
+import { ReaderXray } from './ReaderXray';
 
 /**
- * A series page's Characters: everyone the episodes read so far have introduced (X-Ray). Tapping
- * one opens the same sheet the reader has, which lists them all.
+ * A series page's Characters: how many the episodes read so far have introduced (X-Ray). Tapping it
+ * opens the same sheet the reader has, which lists them.
  */
-export function ReadStoryCharacters({ characters, read }: { characters: StoryCharacter[]; read: number }) {
+export function ReadStoryCharacters({ characters, read, first }: { characters: StoryCharacter[]; read: number; first?: boolean }) {
   const [open, setOpen] = useState(false);
   if (characters.length === 0) return null;
   return (
-    <View style={{ gap: space.s }}>
-      <SectionTitle>Characters</SectionTitle>
-      {characters.map((ch) => (
-        <Tappable key={ch.name} onPress={() => setOpen(true)} accessibilityRole="button" accessibilityHint="Shows every character">
-          <XrayCard character={ch} />
-        </Tappable>
-      ))}
+    <>
+      <NavRow first={first} label="Characters" value={String(characters.length)} onPress={() => setOpen(true)} />
       {open ? <ReaderXray characters={characters} episode={read} onClose={() => setOpen(false)} /> : null}
-    </View>
+    </>
   );
 }

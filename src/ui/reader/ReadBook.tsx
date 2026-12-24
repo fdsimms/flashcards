@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, ScrollView, View } from 'react-native';
+import { Alert, View } from 'react-native';
 import { Stack } from 'expo-router';
 import { failureText } from '../../core/failure';
 import type { Api, BookDetail, ChapterPreview } from '../../reader/api';
@@ -7,7 +7,9 @@ import { chapterDetail, nextChapter } from '../../reader/books';
 import { costText } from '../../reader/ownText';
 import { haptic } from '../haptics';
 import { Button, Card, Divider, ErrorNote, Group, Help, Icon, Loading, Meter, Screen, Tappable, Text } from '../kit';
-import { readable, space, type, useTheme } from '../theme';
+import { SheetScroll } from '../SheetScroll';
+import { space, type, usePaper, useTheme } from '../theme';
+import { BookShape, useCoverColor } from './Cover';
 
 /** While a chapter is being made, the book is asked again this often. */
 const MAKING_POLL_MS = 5000;
@@ -27,7 +29,8 @@ export function ReadBook({ api, bookId, onOpenText, onRemoved }: {
   onOpenText: (textId: number, after: number[]) => void;
   onRemoved: () => void;
 }) {
-  const c = useTheme();
+  const c = usePaper();
+  const color = useCoverColor(`book:${bookId}`);
   const [book, setBook] = useState<BookDetail | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [asking, setAsking] = useState<Asking | null>(null);
@@ -111,13 +114,10 @@ export function ReadBook({ api, bookId, onOpenText, onRemoved }: {
         </Stack.Toolbar>
       )}
     >
-      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingTop: space.m, paddingBottom: space.xl, gap: space.m }}>
+      <SheetScroll top={book ? <BookShape color={color} size="large"><BookFace book={book} /></BookShape> : undefined}>
         {error ? <ErrorNote message={error} onRetry={book ? undefined : () => void load()} /> : null}
         {!book ? (error ? null : <Loading />) : (
           <>
-            <Text style={{ ...type.subhead, color: c.textSecondary }}>
-              {[book.author, `${book.chapters.length} ${book.chapters.length === 1 ? 'chapter' : 'chapters'}`].filter(Boolean).join('\n')}
-            </Text>
             {asking && chapter ? (
               <Card style={{ gap: space.s }}>
                 <Text style={{ ...type.headline, color: c.text }}>{chapter.title}</Text>
@@ -144,9 +144,9 @@ export function ReadBook({ api, bookId, onOpenText, onRemoved }: {
                   onPress={() => void tap(ch.index)}
                   accessibilityRole="button"
                   accessibilityLabel={`${ch.title}. ${chapterDetail(ch)}${ch.index === following ? '. Next' : ''}`}
-                  style={{ flexDirection: 'row', alignItems: 'center', gap: space.m, paddingVertical: space.m, paddingHorizontal: space.m }}
+                  style={{ flexDirection: 'row', alignItems: 'center', gap: space.m, paddingVertical: space.m, paddingHorizontal: space.l }}
                 >
-                  {i === 0 ? null : <Divider inset={space.m + 22 + space.m} />}
+                  {i === 0 ? null : <Divider inset={space.l + 22 + space.m} />}
                   <View style={{ width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: ch.state === 'read' ? c.good : 'transparent', borderWidth: 2, borderColor: ch.state === 'read' ? c.good : c.border }}>
                     {ch.state === 'read' ? <Icon name="checkmark" size={11} color={c.onRating} weight="bold" /> : null}
                   </View>
@@ -161,7 +161,18 @@ export function ReadBook({ api, bookId, onOpenText, onRemoved }: {
             <Help>This is based on your deck today, so it goes up as you learn more words.</Help>
           </>
         )}
-      </ScrollView>
+      </SheetScroll>
     </Screen>
+  );
+}
+
+function BookFace({ book }: { book: BookDetail }) {
+  const c = useTheme();
+  return (
+    <View style={{ paddingVertical: space.xl, paddingHorizontal: space.l, gap: space.s }}>
+      <Text accessibilityRole="header" style={{ ...type.heroLong, color: c.text }}>{book.title}</Text>
+      {book.author ? <Text style={{ ...type.subhead, color: c.textSecondary }}>{book.author}</Text> : null}
+      <Text style={{ ...type.subhead, fontWeight: '600', color: c.text }}>{`${book.chapters.length} ${book.chapters.length === 1 ? 'chapter' : 'chapters'}`}</Text>
+    </View>
   );
 }

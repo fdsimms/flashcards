@@ -3,14 +3,14 @@ import { Modal, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { SoFar } from '../../reader/api';
 import { awayText, recapsShown, RECENT_EPISODES, WELCOME_BACK_DAYS } from '../../reader/welcomeBack';
-import { haptic } from '../haptics';
-import { Button, Card, Icon, SectionTitle, SheetHeader, Tappable, Text, TextButton } from '../kit';
-import { MIN_TAP, space, type, useTheme } from '../theme';
+import { Button, SectionTitle, SheetHeader, Text, TextButton } from '../kit';
+import { space, type, useTheme } from '../theme';
+import { FoldRow } from './FoldRow';
 import { XrayCard } from './ReaderXray';
 
 /**
  * A series' "Story so far" (docs/read-and-listen/architecture.md, Stories, Welcome back): the English
- * recap of each episode told. `StorySoFar` is the card on the series page, open by itself after a
+ * recap of each episode told. `StorySoFar` is a row on the series page, open by itself after a
  * week away; `WelcomeBack` is the sheet an episode opens on in that case, before it plays.
  */
 
@@ -29,36 +29,24 @@ function EpisodeRecaps({ recaps }: { recaps: SoFar['recaps'] }) {
   );
 }
 
-export function StorySoFar({ soFar }: { soFar: SoFar }) {
-  const c = useTheme();
+export function StorySoFar({ soFar, first }: { soFar: SoFar; first?: boolean }) {
   const away = soFar.away_days !== null && soFar.away_days >= WELCOME_BACK_DAYS;
   const [open, setOpen] = useState(away);
   const [all, setAll] = useState(false);
   if (soFar.recaps.length === 0) return null;
   const more = soFar.recaps.length > RECENT_EPISODES;
   return (
-    <Card style={{ gap: space.s }}>
-      <Tappable
-        onPress={() => { haptic.select(); setOpen(!open); }}
-        accessibilityRole="button"
-        accessibilityState={{ expanded: open }}
-        accessibilityLabel={`Story so far, ${open ? 'hide' : 'show'}`}
-        style={{ minHeight: MIN_TAP, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.m }}
-      >
-        <Text style={{ ...type.overline, color: c.textSecondary, flex: 1 }}>
-          {away && soFar.away_days !== null ? `Story so far (back after ${awayText(soFar.away_days)})` : 'Story so far'}
-        </Text>
-        <Icon name={open ? 'chevron.up' : 'chevron.down'} size={12} color={c.accent} weight="semibold" />
-      </Tappable>
-      {open ? (
-        <>
-          <EpisodeRecaps recaps={recapsShown(soFar, all)} />
-          {more ? (
-            <TextButton label={all ? 'Latest episodes only' : `All ${soFar.recaps.length} episodes`} accessibilityState={{ expanded: all }} onPress={() => setAll(!all)} style={{ alignSelf: 'flex-start' }} />
-          ) : null}
-        </>
+    <FoldRow
+      title={away && soFar.away_days !== null ? `Story so far (back after ${awayText(soFar.away_days)})` : 'Story so far'}
+      first={first}
+      open={open}
+      onToggle={() => setOpen(!open)}
+    >
+      <EpisodeRecaps recaps={recapsShown(soFar, all)} />
+      {more ? (
+        <TextButton label={all ? 'Latest episodes only' : `All ${soFar.recaps.length} episodes`} accessibilityState={{ expanded: all }} onPress={() => setAll(!all)} style={{ alignSelf: 'flex-start' }} />
       ) : null}
-    </Card>
+    </FoldRow>
   );
 }
 

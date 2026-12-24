@@ -2316,7 +2316,11 @@ topics, favorites and constant setting changes awkward, though the texts themsel
   where the last one ended), **Dialogue** and **Story** (a one-off), each of those two with Surprise
   me, or a topic, and Written by; it isn't shown offline, and neither are the rows that need the
   server. The app says "Series" for the running kind, while the server's routes and tables keep
-  `story`. A series' own page (`GET /api/stories/{id}`, with the banner's Last time and practice words) has its next
+  `story`. **On the card table** (24 December 2026, the owner chose from a mock) every text, series and book is a book
+  with a colored cover (`Cover.tsx`): the pinned story's next episode lies on the gold with Play and Episodes beside it
+  (`ReadStoryTop.tsx`), and the rest stand on shelves on the cream sheet, in the order Texts, Your texts, Your books,
+  Reread, Your series, then Queued notes, Marked words and This week. A series' own page (`GET /api/stories/{id}`, with
+  its Last time and practice words) has its next
   episode, Last time, and its episodes by season, and its ••• sets the order, pins it to the top, ends it or
   continues it. The newest season and episode come first (••• sets newest or oldest first, kept in the
   reader's settings as `episodeOrder`). With several seasons each folds under its header: the latest
