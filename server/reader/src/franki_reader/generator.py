@@ -20,7 +20,6 @@ conversation (append-only, so the model's thinking stays valid across turns).
 
 import json
 import logging
-import re
 from collections.abc import Callable, Coroutine, Iterable
 from dataclasses import dataclass, field, replace
 from typing import Any, Literal, cast
@@ -71,6 +70,7 @@ from franki_reader.lexicon import Entry
 from franki_reader.met import MetWord
 from franki_reader.register import DEFAULT as DEFAULT_REGISTER
 from franki_reader.register import Register, instruction
+from franki_reader.typography import QUOTATION_MARKS, close_up_title, written
 from franki_reader.xray import Told
 
 # The models a text can be asked to be written by (the shelf's "Written by").
@@ -87,6 +87,18 @@ NATURAL_ENGLISH = (
     "word order the sentence needs, even where the language marks none of them (a language without "
     'tenses still gives English a future for "tomorrow", a past for "yesterday"), and never carry '
     "the source's word order or structure over."
+)
+# What every text's prompt says about a word the learner doesn't have: with few words to use, the
+# model stretched a known one over the gap and let the English say what was meant (rain "gets big",
+# snow is "emptied out"), the most common mistake in every language (architecture.md, Generation and
+# coverage, "A known word is never a stand-in").
+RIGHT_WORD = (
+    "Use every word only in a meaning, and beside the words, a native speaker uses it with. When the "
+    "right word for something isn't one the learner knows, use the right word and gloss it, or have "
+    "something simpler happen. Never make a known word stand in for it, like rain that gets big "
+    "(for heavy) or snow that is emptied out (for cleared away). The English says what the line "
+    "says, no more and no less: if it has to say something better than the line does, rewrite the "
+    "line."
 )
 Effort = Literal["low", "medium", "high", "xhigh", "max"]
 EFFORT: Effort = "high"
@@ -533,14 +545,23 @@ classifier, particle, auxiliary or connective to fit a listed word in, and never
 words together as a list or a fragment. A word that grammar needs is worth more than coverage: add \
 it even when it is not on the list, and gloss it. The learner can look it up, but they can't learn \
 from a sentence that isn't Thai.
-- Before you answer, go through your draft word by word and check each one is on the list. Replace \
-any that isn't with a listed word or a simpler way of saying it, unless the line needs that word to \
-be grammatical. Getting this right first time matters more than a clever text.
+- Every line must make sense where it is: something a person would really say in that situation, \
+following from the line before it. Sense comes before coverage. With few words to work with, choose \
+a simple, ordinary situation rather than joining unrelated words into a scene. Never write a line \
+only because its words are on the list.
+- {right_word}
+- Before you answer, go through your draft word by word and check each one is on the list, then read \
+each line as a Thai speaker would and rewrite any that doesn't make sense or isn't what they would \
+say. Replace a word that isn't on the list with a listed word that means the same or a simpler way \
+of saying it, unless the line needs that word to be right.
 - Write natural Thai, the way a Thai speaker would say it, never a word-for-word translation of an \
 English phrase or idiom. If an English idea has no plain Thai equivalent, say something else. Pair \
 each verb with the nouns Thai uses it with (นั่ง|เรือ and นั่ง|รถ for riding in a boat or a car; \
 ขี่ only for a bicycle, a motorbike or a horse), and say that a person does something where Thai \
 does, not a part of them (เขา|ยิ้ม, not หน้า|ของ|เขา|ยิ้ม).
+- A verb of saying takes ว่า before what was said, and fits it: ถาม|ว่า before a question, ตอบ|ว่า \
+before an answer, พูด|ว่า or บอก|ว่า before anything else, with the person asked in between \
+(ถาม|แม่|ว่า). A promise, a plan or a prediction has จะ (สัญญา|ว่า|จะ|มา).
 - A dialogue is natural, everyday spoken Thai between two speakers, A and B. In "roles", give \
 each speaker a first name, written in Latin letters, that suits the speaker and the language, like \
 "Nok" and "Somchai". Where the situation gives them a job (waiter, shopkeeper, doctor, teacher), put it \
@@ -586,7 +607,8 @@ person from Thailand.
 break and nowhere else: never between words of the same clause, never before a particle like \
 ครับ, ค่ะ or นะ, and never right after a connective that opens a clause (แล้ว, และ, แต่, หรือ, \
 เพราะ, ถ้า, ก็, จึง): write เขา|ดู|เด็ก แล้ว|เดิน|มา, not เขา|ดู|เด็ก แล้ว เดิน|มา.
-- Give "title_english", a natural English translation of the title.
+- Write the title as Thai is written, with no | and no space between its words. Give \
+"title_english", a natural English translation of it.
 - Give "english", a natural English translation of each line. {natural_english}
 - Give "register" for each line: how a native speaker would say it in that situation: \
 "casual" (everyday speech with friends or family), "neutral", "formal" (polite, official or written) \
@@ -635,6 +657,7 @@ preposition, article, auxiliary, conjunction or ending to fit a listed word in, 
 listed words together as a list or a fragment. A word that grammar needs is worth more than \
 coverage: add it even when it is neither an allowed common word nor on the list, and gloss it. \
 The learner can look it up, but they can't learn from a sentence that isn't {name}.
+- {right_word}
 - Before you answer, go through your draft word by word and check each one is either an allowed \
 common word or on the list, then read each line as a native speaker would and rewrite any that \
 doesn't make sense or isn't grammatical. Replace a word that isn't allowed with an allowed word or \
@@ -695,7 +718,9 @@ learned)
 
 
 # The Thai text has braces of its own, so it is filled by name rather than with `format`.
-_THAI_INSTRUCTIONS = _INSTRUCTIONS.replace("{natural_english}", NATURAL_ENGLISH)
+_THAI_INSTRUCTIONS = _INSTRUCTIONS.replace("{natural_english}", NATURAL_ENGLISH).replace(
+    "{right_word}", RIGHT_WORD
+)
 
 
 def _instructions(language: Code) -> str:
@@ -717,6 +742,7 @@ def _instructions(language: Code) -> str:
         ),
         writing=info.writing,
         natural_english=NATURAL_ENGLISH,
+        right_word=RIGHT_WORD,
     )
 
 
@@ -816,7 +842,7 @@ def request_message(request: TextRequest) -> str:
             " still differ, but keep to this as the default."
         )
     if request.story is not None:
-        parts.append(_story_part(request.story))
+        parts.append(_story_part(request.story, request.language))
     if request.practice:
         parts.append(
             f"Grammar to practice: use each of these at least {grammar.PRACTICE_USES} times, "
@@ -865,7 +891,9 @@ _CHOICES_ASK = (
     "the moment the episode ends on (an answer to what was just asked, what to do about what just "
     "happened), and each costs or risks something the others don't, so picking one gives "
     "something up (taking the job means missing the train home; going home means losing the "
-    "job). Never an option that ignores the moment, like going to the park while the teacher "
+    "job). The cost can be left for the reader to see from the episode: never end one option after "
+    'another on an "even though", and an option\'s English says only what its line says. '
+    "Never an option that ignores the moment, like going to the park while the teacher "
     "waits for an answer, and never one that only fetches or checks something. Write each option about the story's characters in the third "
     'person, by name, the way the narrator tells it ("Fai waits here for the police"): never '
     "as the reader or a character speaking, so no I, we, us, our or you. "
@@ -901,7 +929,7 @@ _RECAP_ASK = (
 )
 
 
-def _speakers_ask(story: StoryContext) -> str:
+def _speakers_ask(story: StoryContext, language: Code) -> str:
     """How a story episode says who speaks each quotation, so each character is read in a voice of
     their own (cast.py). The characters who already have a voice are listed, and the model adds
     only the new ones: a character's voice is fixed once it's given."""
@@ -915,7 +943,7 @@ def _speakers_ask(story: StoryContext) -> str:
     return (
         "Voices: the learner hears each character in a voice of their own, and the narrator in "
         "another. Put what a character says aloud in quotation marks inside the narrator's line, "
-        "the language's usual pair of these: « » or “ ” or „ “ or 「 」. Use quotation marks for "
+        f"always {QUOTATION_MARKS[language]}. Use quotation marks for "
         "nothing else, and none for thoughts. Vary how a quotation comes in: once it's clear who "
         "is talking, let one follow what the character does (she looked at the ring and smiled, "
         "then the quotation) or stand on its own, and use asked, answered or called where they "
@@ -977,7 +1005,7 @@ def _characters_ask(story: StoryContext) -> str:
     )
 
 
-def _story_part(story: StoryContext) -> str:
+def _story_part(story: StoryContext, language: Code) -> str:
     return (
         _story_intro(story)
         + " "
@@ -985,7 +1013,7 @@ def _story_part(story: StoryContext) -> str:
         + " "
         + _CHOICES_ASK
         + "\n"
-        + _speakers_ask(story)
+        + _speakers_ask(story, language)
         + "\n"
         + _speech_ask(story)
         + "\n"
@@ -1399,29 +1427,9 @@ def _rank(result: Generated, request: TextRequest) -> tuple[int, float, int, int
     )
 
 
-# The languages whose sentence-ending period goes after a closing quotation mark, never before it
-# (Russian «Иду домой»., Spanish «Voy a casa».), with the closing marks they use. The model put it
-# inside, English-style, in most Russian lines that ended on a quotation.
-_PERIOD_AFTER_QUOTE: dict[str, str] = {"ru": "»", "es": "»”"}
-
-
-def period_after_quote(text: str, language: Code) -> str:
-    """`text` with a period written just inside a closing quotation mark moved after it, in a
-    language that puts it there. An ellipsis (… or ...) stays inside, as it belongs to the quote."""
-    marks = _PERIOD_AFTER_QUOTE.get(language)
-    if not marks:
-        return text
-    return re.sub(rf"(?<![.…])\.([{marks}])", r"\1.", text)
-
-
-# Japanese is written with full-width ！ and ？. The model sometimes wrote the ASCII ones, which
-# showed as a narrow mark pressed against the next word (もう何もするな!大きい音が出るよ).
-_FULL_WIDTH = str.maketrans({"!": "！", "?": "？"})
-
-
-def full_width_marks(text: str, language: Code) -> str:
-    """`text` with `!` and `?` written full-width, in Japanese. Other languages are left as written."""
-    return text.translate(_FULL_WIDTH) if language == "ja" else text
+def _plain(text: object, lexicon: Checker) -> str:
+    """Text the model wrote like a line (`ทาง|*ป่า*`) as it reads, without the markup."""
+    return parse_line(str(text), lexicon.spaced)[0].strip()
 
 
 def _assess(
@@ -1432,9 +1440,7 @@ def _assess(
             tuple(
                 Line(
                     ln["speaker"],
-                    full_width_marks(
-                        period_after_quote(ln["text"], request.language), request.language
-                    ),
+                    written(ln["text"], request.language),
                     ln["english"],
                     bool(ln.get("paragraph")),
                     ln["register"] if ln.get("register") in REGISTERS else "",
@@ -1444,14 +1450,16 @@ def _assess(
             ),
             request.form,
         )
-        glosses = {g["word"]: g["english"] for g in draft["glosses"]}
+        # The model sometimes marks a gloss's word as in the lines (*klebt*, ~พลอย~), and a gloss
+        # kept that way is never found by the word it's for.
+        glosses = {_plain(g["word"], lexicon): g["english"] for g in draft["glosses"]}
         translits = {
-            g["word"]: g["translit"].strip()
+            _plain(g["word"], lexicon): g["translit"].strip()
             for g in draft["glosses"]
             if isinstance(g.get("translit"), str) and g["translit"].strip()
         }
         # The model sometimes writes the title like a line (ทาง|ป่า), and the shelf showed the bars.
-        title = parse_line(str(draft["title"]), lexicon.spaced)[0].strip()
+        title = close_up_title(_plain(draft["title"], lexicon), request.language, lexicon.segment)
         title_english = str(draft.get("title_english") or "").strip()
         roles = {k: str(v).strip() for k, v in draft.get("roles", {}).items() if str(v).strip()}
         genders = {
@@ -1467,7 +1475,7 @@ def _assess(
         recap, series, cast_, plan = (
             str(draft.get(k) or "").strip() for k in ("recap", "series", "cast", "plan")
         )
-        series = parse_line(series, lexicon.spaced)[0].strip()
+        series = close_up_title(_plain(series, lexicon), request.language, lexicon.segment)
         choices = _choices(draft, request)
         recap_line, recap_english = _recap_line(draft, request)
         speakers = parse_speakers(draft.get("speakers")) if request.story is not None else ()
@@ -1581,9 +1589,7 @@ def _choices(draft: dict[str, Any], request: TextRequest) -> tuple[Choice, ...]:
     if request.story is None:
         return ()
     found = [
-        Choice(
-            full_width_marks(str(c["text"]).strip(), request.language), str(c["english"]).strip()
-        )
+        Choice(written(str(c["text"]).strip(), request.language), str(c["english"]).strip())
         for c in draft.get("choices") or []
         if str(c["text"]).strip() and str(c["english"]).strip()
     ]
@@ -1598,7 +1604,7 @@ def _recap_line(draft: dict[str, Any], request: TextRequest) -> tuple[str, str]:
     if request.story is None or not isinstance(raw, dict):
         return "", ""
     text, english = str(raw.get("text") or "").strip(), str(raw.get("english") or "").strip()
-    text = full_width_marks(text, request.language)
+    text = written(text, request.language)
     return (text, english) if text and english else ("", "")
 
 

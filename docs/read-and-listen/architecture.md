@@ -2223,6 +2223,26 @@ Added on 26 October 2026 at the owner's request: grammar to practice or avoid, f
   were), picked from the same 15, and is told to let them shape what happens (the owner's choice,
   18 December 2026). Asked for "1 to N that fit", a story's episodes kept to one word, the food of
   yet another dinner scene; a story can go wherever its words need it to, where a typed topic can't.
+- **A known word is never a stand-in** (24 December 2026). Proofreading 15 texts in seven languages as a
+  native editor would, the most common mistake in nearly every one was a known word stretched over
+  one the learner lacks, with the English quietly saying what was meant: rain that "gets big"
+  (大きくなる for 強くなる), snow that is "emptied out" (tømme for måke bort), a tableful of tom yum called ซุป.
+  The learner takes the line as right, so it teaches a mistake. `RIGHT_WORD`, in every
+  language's prompt, says to use the right word and gloss it, or have something simpler happen, and
+  that the English says no more than the line. Thai's prompt also says "Sense comes before coverage",
+  which the others had already, and the English of a story's choice says only what its line says: it
+  named a cost the line left out in most episodes. The line isn't told to state the cost: asked to,
+  the model wrote abstract ones ("pierde las palabras") or made every option "X, even though Y". The
+  coverage floor and the revisions are unchanged.
+  - *What it does, and doesn't.* Seven drafts in Thai and seven in Spanish from the prompt before and the one
+    after, proofread blind, lines only. Thai: words stretched 11 times, then 3; mistakes that would
+    teach something wrong 5, then 1; small ones 30, then 36. Spanish: stretched 5, then 7; serious 3, then
+    3; small ones 39, then 29. Coverage stayed the same (measured in Thai). So it helps, most in Thai, and
+    it doesn't make a text right.
+- **Titles and glosses as they're read** (24 December 2026). A Thai title the model spaced out word by
+  word (แกง ที่ แม่ ชอบ) is closed up (`close_up_title`), keeping a space between two clauses or beside a
+  number. A gloss whose word the model marked as in the line (`*klebt*`) is kept under the plain
+  word; under the marked one, tapping the word never found it.
 - **Names.** The model wraps a person's, pet's or place's name in tildes (`~Kasia~|mieszka`). A
   name is left out of the coverage count, for and against, so it never sends a draft back for an
   unknown word. The server limits it so the mark can't be used to get past the floor: at most
@@ -3430,11 +3450,24 @@ in the current language, with when one was last read to the end. Nothing else le
     never closed starts nothing. A line whose names don't match its quotations in number, or that
     names someone not in `speakers`, goes back for revision like a vocabulary miss. A text whose
     attributions never fit is kept as the closest attempt, its unnamed quotations read by the narrator.
-  - **Russian and Spanish put a sentence's period after the closing mark** («Иду домой».), and the
-    model wrote it inside, English-style. `period_after_quote` moves it when a draft is read (18
-    December 2026); a question or exclamation mark, or an ellipsis, stays inside. Other languages are
-    left as written, since their rule depends on whether the quotation is a whole sentence. The
-    period left on its own after the mark is read with the quotation, not alone (`_join_unspoken`).
+  - **Quotations are punctuated the way the language's own books do it, by code** (`typography.py`,
+    24 December 2026, widening the period rule of 18 December). The model writes them the English way
+    now and then in every language, and each has one right form, so `written` puts it right when a
+    draft is read, in the lines, the choices and the recap line, rather than sending it back for
+    another draft. A sentence's period goes after the closing mark in Russian, Spanish and Polish
+    («Иду домой».); in other languages that depends on whether the quotation is a whole sentence, so
+    it's left as written. The comma before "she said" goes after the mark everywhere but in English
+    («Jeg er her», sier hun). Russian and Polish get their dash before who said it («Иду», — говорит
+    Аня. „Idę” – mówi Ania.), only after a quotation ending on a mark or a comma, so a name in
+    quotation marks («Метро» закрыто) gets none. A question or exclamation mark, or an ellipsis, stays
+    inside. A period left on its own after the mark is read with the quotation (`_join_unspoken`).
+  - **In Thai a verb of saying takes ว่า before the quotation** (ถามแม่ว่า “...”; `with_that`). None
+    of the 43 in the six latest Thai episodes had it, which reads as notes for a script. The prompt
+    asks for it, and for ถาม before a question where the model wrote พูด. Right after a
+    quotation nothing introduced, the verb belongs to that one (“ทำไมล่ะคะ” พลอยถาม “...”), so nothing is
+    added: there it would hand one character the other's words.
+  - **Each language's marks are named in the request** (`QUOTATION_MARKS`), not "the usual pair", which got « »
+    in Thai. Thai's « » become “ ” in code.
   - `assign` gives each new character a voice and a pitch no one else in the story has, from the
     language's voices for their gender (the four slots, as chosen in the app): first an unused
     voice at the pitch their age asks for (child +8%, adult 0, elder -8%), then the same voices
