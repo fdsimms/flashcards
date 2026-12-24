@@ -128,7 +128,7 @@ export const THAI_COURSE: readonly CourseUnit[] = [
       ['ตอนเย็น', 'in the evening'], ['กลางคืน', 'night'], ['เวลา', 'time'], ['ว่าง', 'free; not busy'], ['ยุ่ง', 'busy'],
       ['ไป', 'to go'], ['มา', 'to come'], ['ตอนนี้', 'now'], ['เดี๋ยว', 'in a moment'], ['ครั้ง', 'time (occasion)'],
       ['เดือน', 'month'], ['ปี', 'year'], ['นาน', 'a long time'], ['คืนนี้', 'tonight'], ['เมื่อไหร่', 'when'],
-      ['ครึ่ง', 'half'],
+      ['ที่ไหน', 'where'], ['ครึ่ง', 'half'],
     ],
   },
   {
@@ -141,7 +141,7 @@ export const THAI_COURSE: readonly CourseUnit[] = [
     points: ['th.beside', 'th.go_come', 'th.tag_question'],
     frames: ['where-is', 'get-to', 'go-to', 'opens'],
     words: [
-      ['ที่ไหน', 'where'], ['ตรงไป', 'go straight'], ['เลี้ยวซ้าย', 'turn left'], ['เลี้ยวขวา', 'turn right'],
+      ['ตรงไป', 'go straight'], ['เลี้ยวซ้าย', 'turn left'], ['เลี้ยวขวา', 'turn right'],
       ['ซ้าย', 'left'], ['ขวา', 'right'], ['ใกล้', 'near'], ['ไกล', 'far'], ['ถนน', 'road; street'], ['ซอย', 'side street'],
       ['สถานี', 'station'], ['ร้าน', 'shop'], ['โรงแรม', 'hotel'], ['โรงพยาบาล', 'hospital'], ['วัด', 'temple'],
       ['ห้าง', 'shopping mall'], ['ข้าง', 'beside'], ['หน้า', 'in front; face'],
@@ -165,7 +165,7 @@ export const THAI_COURSE: readonly CourseUnit[] = [
       ['รถ', 'car; vehicle'], ['รถแท็กซี่', 'taxi'], ['รถเมล์', 'bus'], ['รถไฟ', 'train'], ['รถไฟฟ้า', 'Skytrain'],
       ['มอเตอร์ไซค์', 'motorbike'], ['เครื่องบิน', 'airplane'], ['สนามบิน', 'airport'], ['ตั๋ว', 'ticket'],
       ['ขึ้น', 'to get on; to go up'], ['ลง', 'to get off; to go down'], ['จอด', 'to park; to stop'], ['ขับ', 'to drive'],
-      ['เร็ว', 'fast'], ['ช้า', 'slow'], ['รถติด', 'traffic jam'], ['กี่', 'how many'], ['นาที', 'minute'],
+      ['เร็ว', 'fast'], ['ช้า', 'slow'], ['รถติด', 'traffic jam'], ['กี่', 'how many'], ['ยังไง', 'how'], ['นาที', 'minute'],
       ['ชั่วโมง', 'hour'], ['เดิน', 'to walk'], ['กลับ', 'to go back; to return'], ['พา', 'to take (someone)'],
       ['รีบ', 'to hurry'], ['เรือ', 'boat'], ['บิน', 'to fly'],
     ],
@@ -203,7 +203,7 @@ export const THAI_COURSE: readonly CourseUnit[] = [
       ['เที่ยว', 'to go out; to travel for fun'], ['ทะเล', 'sea; the beach'], ['ภูเขา', 'mountain'],
       ['สวน', 'park; garden'], ['เพื่อน', 'friend'], ['ด้วยกัน', 'together'], ['สนุก', 'fun'], ['เบื่อ', 'bored'],
       ['นวด', 'massage; to massage'], ['ถ่ายรูป', 'to take photos'], ['เต้น', 'to dance'], ['ชวน', 'to invite'],
-      ['ข่าว', 'news'], ['ดนตรี', 'music'],
+      ['ข่าว', 'news'], ['ดนตรี', 'music'], ['ทำไม', 'why'],
     ],
   },
   {

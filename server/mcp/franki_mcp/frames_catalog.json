@@ -2295,6 +2295,17 @@
    "kind": "statement"
   },
   {
+   "id": "what-will",
+   "theme": "grammar",
+   "english": "What are you going to {}?",
+   "slot": [
+    "action",
+    "task"
+   ],
+   "kind": "question",
+   "verb": true
+  },
+  {
    "id": "when-will",
    "theme": "grammar",
    "english": "When are you going to {}?",
@@ -3593,6 +3604,11 @@
     "roman": "yùu lǎng _",
     "commonNouns": true,
     "point": "th.beside"
+   },
+   "what-will": {
+    "text": "จะ_อะไร",
+    "roman": "jà _ à-rai",
+    "point": "th.question_words"
    },
    "when-will": {
     "text": "จะ_เมื่อไหร่",

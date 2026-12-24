@@ -421,8 +421,9 @@ FINDERS: dict[str, Finder] = {
     ),
     # Not จะ after กำลัง: กำลังจะ is "about to".
     "th.future": _thai("จะ", not_after=("กำลัง",)),
+    # Not ทำไม (why), which comes first, where the lesson says the others come at the end.
     "th.question_words": _word(
-        "อะไร", "ที่ไหน", "ไหน", "เมื่อไหร่", "ใคร", "ยังไง", "อย่างไร", "ทำไม", "กี่", "เท่าไหร่"
+        "อะไร", "ที่ไหน", "ไหน", "เมื่อไหร่", "ใคร", "ยังไง", "อย่างไร", "กี่", "เท่าไหร่"
     ),
     "th.go_come": _direction,
     "th.tag_question": _run("ใช่ไหม", "ใช่มั้ย", "ใช่หรือเปล่า", "ใช่ป่ะ"),

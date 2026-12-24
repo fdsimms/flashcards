@@ -66,6 +66,11 @@ describe('verbs that make nonsense of a sentence', () => {
     expect(oddVerb('I got {}.', 'to call', true, false)).toBe(false);
   });
 
+  it('have a "what" to ask about, in a question for it', () => {
+    expect(verb('What are you going to {}?', 'to eat', 'to sleep', 'to look for', 'to arrive', 'to watch')).toEqual(['to sleep', 'to arrive']);
+    expect(oddVerb('What are you going to {}?', 'to choose', true, false)).toBe(false);
+  });
+
   it('are ones that need more words after them, anywhere', () => {
     expect(verb('You have to {}.', 'to feel', 'to rest', 'to think')).toEqual(['to feel', 'to think']);
     expect(verb("He's almost {}.", 'to think', 'to fall')).toEqual(['to think']);

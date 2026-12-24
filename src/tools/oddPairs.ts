@@ -108,8 +108,15 @@ const TO_A_PERSON = words('meet, get to know, know, invite, marry, greet, thank,
 export const OWN_OBJECT = /\{\} it\b/;
 
 /** A sentence for something unwelcome done to the speaker (Thai's โดน), and the verbs for it: "I got pushed.", never "I got opened." or "I got booked." */
-export const DONE_TO_SPEAKER = /^I got \{\}/;
+const DONE_TO_SPEAKER = /^I got \{\}/;
 const UNWELCOME = words('ask, call, push, pull, check, search, inspect, look at, stare at, watch, follow, catch, arrest, stop, hit, slap, punch, kick, beat, bite, sting, scratch, hurt, attack, scold, yell at, shout at, laugh at, tease, blame, criticize, insult, complain about, gossip about, warn, threaten, bother, disturb, annoy, interrupt, cheat, trick, deceive, lie to, rob, fine, punish, fire, reject, dump, abandon, leave behind, forget, kick out, run over, force');
+
+/** A question about what a verb is done to (Thai's จะกินอะไร), and the verbs with a "what" to ask about: "What are you going to eat?", never "What are you going to sleep?" */
+const ASKS_WHAT = /^What are you going to \{\}/;
+const HAS_A_WHAT = words('eat, drink, buy, order, cook, make, bake, do, watch, see, read, write, study, learn, teach, sell, wear, put on, play, sing, listen to, draw, paint, build, choose, pick, bring, take, give, send, look for, find, say, ask, talk about, try, taste, use, wash, clean, repair, fix, change, open, cut, book, reserve, collect, plant, grow, rent, borrow, translate, explain, pay for, throw away, save, keep, plan, prepare, practice, call, check, visit');
+
+/** Whether what the verb is done to is said elsewhere in the sentence (the speaker, or the "what" being asked), so the verb takes no "it". */
+export const objectElsewhere = (template: string): boolean => DONE_TO_SPEAKER.test(template) || ASKS_WHAT.test(template);
 
 /** A sentence that asks for more of something, and what can be asked for: "Slower, please.", never "More dangerous, please." */
 const MORE_OF = /^\{\}, please/;
@@ -149,8 +156,9 @@ export function oddNoun(template: string, meaning: string, thing: boolean): bool
 /** Whether a verb makes nonsense of the sentence. `transitive`: it is said with "it". `gerund`: it is said with -ing, as being late isn't ("He'll be being late"). */
 export function oddVerb(template: string, meaning: string, transitive: boolean, gerund: boolean): boolean {
   const verb = plain(meaning);
-  // Done to the speaker, so whether it can stand with "it" says nothing.
+  // The object is said elsewhere, so whether it can stand with "it" says nothing.
   if (DONE_TO_SPEAKER.test(template)) return !UNWELCOME.has(verb);
+  if (ASKS_WHAT.test(template)) return !HAS_A_WHAT.has(verb);
   return UNFINISHED.has(verb)
     || (gerund && verb.startsWith('be '))
     || (transitive && (TO_A_PERSON.has(verb) || /\(someone\)/.test(meaning)))
@@ -166,6 +174,6 @@ export const oddQuality = (template: string, meaning: string): boolean => MORE_O
 /** What a sentence that only a few words fit waits for ("words for a wish"), where the kind of word alone would mislead. */
 export const waitsForWords = (template: string): string | undefined =>
   DONE_TO_SPEAKER.test(template) ? 'words for something done to you (push, ask, call)'
-    : OWN_OBJECT.test(template) ? 'words for something you do to a thing (open, read, buy)'
+    : OWN_OBJECT.test(template) || ASKS_WHAT.test(template) ? 'words for something you do to a thing (open, read, buy)'
       : MORE_OF.test(template) ? 'words for how you want something (slow, spicy, cheap)'
         : NOUN_RULES.find((r) => r.in.test(template))?.waitsFor;

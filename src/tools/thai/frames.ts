@@ -150,6 +150,7 @@ export const THAI_FRAMES: Readonly<Record<string, FramePattern>> = {
   'next-to': { text: 'อยู่ข้าง_', roman: 'yùu khâang _', commonNouns: true, point: 'th.beside' },
   'in-front-of': { text: 'อยู่หน้า_', roman: 'yùu nâa _', commonNouns: true, point: 'th.beside' },
   'behind': { text: 'อยู่หลัง_', roman: 'yùu lǎng _', commonNouns: true, point: 'th.beside' },
+  'what-will': { text: 'จะ_อะไร', roman: 'jà _ à-rai', point: 'th.question_words' },
   'when-will': { text: 'จะ_เมื่อไหร่', roman: 'jà _ mûea-rài', point: 'th.question_words' },
   'where-do-you': { text: '_ที่ไหน', roman: '_ thîi-nǎi', point: 'th.question_words' },
   'bring': { text: 'เอา_มา', roman: 'ao _ maa', point: 'th.go_come' },

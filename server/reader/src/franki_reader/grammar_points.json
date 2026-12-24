@@ -338,7 +338,12 @@
       "level": 14,
       "note": "Asking what, where and when",
       "example": "ไปไหน, where are you going?",
-      "explanation": "Thai question words go where the answer would go, usually at the end: **กินอะไร**, \"what are you eating?\"; **ไปไหน**, \"where are you going?\"; **จะไปเมื่อไหร่**, \"when are you going?\"\n\nThe common ones are **อะไร** (what), **ที่ไหน** or **ไหน** (where), **เมื่อไหร่** (when), **ใคร** (who), **ยังไง** (how) and **กี่** (how many, before a classifier: **กี่คน**).\n\n| Word | Meaning | Example |\n| **อะไร** | what | กิน**อะไร** |\n| **ที่ไหน**, **ไหน** | where | ไป**ไหน** |\n| **เมื่อไหร่** | when | จะไป**เมื่อไหร่** |\n| **ใคร** | who | **ใคร**มา |\n| **ยังไง** | how | ไป**ยังไง** |\n| **กี่** | how many | **กี่**คน |\n| **ทำไม** | why | **ทำไม**ไม่ไป |\n\n**ทำไม** (why) usually comes first: **ทำไมไม่ไป**, \"why aren't you going?\"\n\nThe question needs no ไหม: the question word does the asking.",
+      "words": [
+        "อะไร",
+        "ที่ไหน",
+        "เมื่อไหร่"
+      ],
+      "explanation": "Thai question words go where the answer would go, usually at the end: **กินที่ร้าน**, \"eat at the shop\", and **กินที่ไหน**, \"eat where?\"\n\n**อะไร** (what): **จะกินอะไร**, \"what are you going to eat?\"\n\n**ที่ไหน** (where): **ทำงานที่ไหน**, \"where do you work?\" After ไป it's often just **ไหน**: **ไปไหน**, \"where are you going?\"\n\n**เมื่อไหร่** (when): **จะไปเมื่อไหร่**, \"when are you going?\"\n\nThe question needs no ไหม: the question word does the asking.",
       "related": [
         "th.yes_no"
       ]

@@ -223,6 +223,11 @@ describe('English wording', () => {
     expect(got('to push', { english: 'push it' })).toBe('I got pushed.');
     expect(got('to call; to be named', { transitive: true })).toBe('I got called.');
   });
+  it('asks what a verb is done to without another object', () => {
+    const asked = (meaning: string, more: Partial<FrameFiller>) => frameView('th', { frame: 'what-will', filler: { id: 'v', text: 'ดู', meaning, categories: ['action'], ...more } });
+    expect(asked('to watch', { english: 'watch it' })).toMatchObject({ english: 'What are you going to watch?', text: expect.stringContaining('จะดูอะไร') });
+    expect(asked('to look for', { transitive: true })?.english).toBe('What are you going to look for?');
+  });
   it('keeps the preposition of a verb that has its object after it', () => {
     const need = (meaning: string, transitive: boolean) => frameView('fr', { frame: 'need-to', filler: { id: 'v', text: 'x', meaning, categories: ['action'], transitive } })?.english;
     expect(need('to look for', true)).toBe('I need to look for it.');

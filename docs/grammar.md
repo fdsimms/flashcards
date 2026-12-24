@@ -113,7 +113,7 @@ grammar its goal needs, and its words were picked by how often the language uses
 scene (Polish redone that way on 5 December 2026, with 17 points added for it). Each unit of both also has, by its end, the
 fitting words every grammar and sentence card it teaches waits for (`tests/sim/course.test.ts`). In Polish 16 words moved for
 that on 23 December 2026, everyday verbs and things to Unit 1 and linking words to Unit 2. In Thai 12 cards moved to later
-units for it on 24 December 2026, with no word added or moved: ครับ and ค่ะ, ไหม, ของ and อยาก are taught by Units 3 to 5, and the sentences about feelings in Units 18 and 19. ใน (Unit 5), and หน้า and หลัง (Unit 7), are there for the two lessons on where things are. Signs and everyday replies (entrance, push, closed, "same to you",
+units for it on 24 December 2026, with no word added or moved: ครับ and ค่ะ, ไหม, ของ and อยาก are taught by Units 3 to 5, and the sentences about feelings in Units 18 and 19. ใน (Unit 5), and หน้า and หลัง (Unit 7), are there for the two lessons on where things are. ที่ไหน moved to Unit 6 for the lesson on question words, and ยังไง and ทำไม came in as words when that lesson was cut from seven to three. Signs and everyday replies (entrance, push, closed, "same to you",
 "no problem") came in on 23 December 2026, 20 in Polish and 8 in Thai: the simulated learner had met none of them by day 90. **"I don't understand" and "say that again" are in
 Unit 1** as whole phrases (23 December 2026), since a conversation needs them from the first day; the words in them are taught in Unit 22. It is data written once and checked by the owner,
 never made up on the fly, and it decides only what comes next:

@@ -141,7 +141,7 @@
        },
        {
         "front": "<div><b>Thai · Grammar: Question words (อะไร, ที่ไหน, เมื่อไหร่)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
-        "back": "<div><b>จะ___เมื่อไหร่</b> (jà ___ mûea-rài)</div><div><b>___ที่ไหน</b> (___ thîi-nǎi)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "back": "<div><b>จะ___อะไร</b> (jà ___ à-rai)</div><div><b>จะ___เมื่อไหร่</b> (jà ___ mûea-rài)</div><div><b>___ที่ไหน</b> (___ thîi-nǎi)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
         "tags": [
          "skill",
          "skill::drill::grammar-th.question_words",
@@ -3653,7 +3653,7 @@
        },
        {
         "front": "<div><b>Thai · Grammar: Question words (อะไร, ที่ไหน, เมื่อไหร่)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
-        "back": "<div><b>จะ___เมื่อไหร่</b> (jà ___ mûea-rài)</div><div><b>___ที่ไหน</b> (___ thîi-nǎi)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "back": "<div><b>จะ___อะไร</b> (jà ___ à-rai)</div><div><b>จะ___เมื่อไหร่</b> (jà ___ mûea-rài)</div><div><b>___ที่ไหน</b> (___ thîi-nǎi)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
         "tags": [
          "skill",
          "skill::drill::grammar-th.question_words",
