@@ -14,8 +14,10 @@ import type { Language, QueuedNote } from '../../reader/api';
 import { LANGUAGES } from '../../reader/languages';
 import { haptic } from '../haptics';
 import { CheckboxRow, ErrorNote, Field, Group, Help, NavRow, Screen, Text } from '../kit';
+import { OnPaper } from '../look';
 import { LoadingRows } from '../Skeleton';
-import { radius, readable, space, type, useTheme } from '../theme';
+import { SHEET_PAD, SheetEnd, SheetTop } from '../TableSheet';
+import { readable, space, type, usePaper } from '../theme';
 import { capCramCards, cramsNow, saveCram, setCramTag, useCollection, useCrams } from '../useCrams';
 import { useKeyboardScroll } from '../useKeyboardScroll';
 import { CramAsk } from './CramAsk';
@@ -51,7 +53,7 @@ export function CramWords({ repo, id, initial, card, findWords, queue, queued, a
   /** Opens a ready queued note in the note editor and takes it off the queue once saved; true when it was saved. */
   approve?: (note: QueuedNote) => Promise<boolean>;
 }) {
-  const c = useTheme();
+  const c = usePaper();
   const router = useRouter();
   const { crams } = useCrams(repo);
   const collection = useCollection(repo);
@@ -150,45 +152,47 @@ export function CramWords({ repo, id, initial, card, findWords, queue, queued, a
         contentInsetAdjustmentBehavior="automatic"
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
-        contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingBottom: space.xl + bottomPadding }}
+        contentContainerStyle={{ ...readable, paddingTop: space.s, paddingBottom: bottomPadding }}
         ListHeaderComponent={(
-          <View style={{ gap: space.m, paddingVertical: space.m }}>
-            <Field
-              label={`${inCram.length === 1 ? '1 word' : `${inCram.length} words`} in "${cram.name}"`}
-              value={query}
-              onChangeText={setQuery}
-              placeholder={name ? 'A word, a meaning, or something to say' : 'Search by word or meaning'}
-              autoFocus={!initial}
-              autoCapitalize="none"
-              autoCorrect={false}
-              clearButtonMode="while-editing"
-              returnKeyType="search"
-            />
-            <Help>{name ? `Type in ${name} or English. Searches your ${name} words by word and meaning, or a tag.` : 'Searches every word by word and meaning, or a tag.'}</Help>
-            {typed && !exact && language && findWords && !card ? (
-              <CramAsk key={typed} text={typed} language={language} findWords={(t) => findWords(language, t)} listed={notListed} add={keepPhrases} />
-            ) : null}
-            {typed && !exact && language && findWords && queue && card ? (
-              <CramAsk key={typed} text={typed} language={language} findWords={(t) => findWords(language, t)} listed={notListed} ask={ask} queued={queued} approve={approve ? async (note) => { const saved = await approve(note); if (saved) collection.reload(); return saved; } : undefined} />
-            ) : null}
-            {!typed && !card && language && findWords ? (
-              <Group>
-                <NavRow first icon={{ name: 'sparkles', color: c.accent }} label="Suggest words for this cram" detail="Claude picks them from the cram's name." onPress={() => router.push({ pathname: '/cram-suggest', params: { id } })} />
-              </Group>
-            ) : null}
-            {tagMatch && tagged.length ? (
-              <Group>
-                <NavRow first icon={{ name: 'tag', color: c.accent }} label={`Add all ${tagged.length} tagged ${tagMatch}`} onPress={() => void addMany(tagged)} />
-              </Group>
-            ) : null}
-            {unchecked.length > 1 && !(tagMatch && tagged.length) ? (
-              <Group>
-                <NavRow first icon={{ name: 'plus', color: c.accent }} label={`Add all ${unchecked.length} shown`} onPress={() => void addMany(unchecked)} />
-              </Group>
-            ) : null}
-            {problem ? <ErrorNote message={problem} /> : null}
-            {rows.length ? <Text style={{ ...type.subhead, color: c.textSecondary }}>{typed ? 'In your deck' : 'Added most recently'}</Text> : null}
-          </View>
+          <SheetTop>
+            <View style={{ gap: space.m, paddingHorizontal: SHEET_PAD, paddingBottom: space.xs }}>
+              <Field
+                label={`${inCram.length === 1 ? '1 word' : `${inCram.length} words`} in "${cram.name}"`}
+                value={query}
+                onChangeText={setQuery}
+                placeholder={name ? 'A word, a meaning, or something to say' : 'Search by word or meaning'}
+                autoFocus={!initial}
+                autoCapitalize="none"
+                autoCorrect={false}
+                clearButtonMode="while-editing"
+                returnKeyType="search"
+              />
+              <Help>{name ? `Type in ${name} or English. Searches your ${name} words by word and meaning, or a tag.` : 'Searches every word by word and meaning, or a tag.'}</Help>
+              {typed && !exact && language && findWords && !card ? (
+                <CramAsk key={typed} text={typed} language={language} findWords={(t) => findWords(language, t)} listed={notListed} add={keepPhrases} />
+              ) : null}
+              {typed && !exact && language && findWords && queue && card ? (
+                <CramAsk key={typed} text={typed} language={language} findWords={(t) => findWords(language, t)} listed={notListed} ask={ask} queued={queued} approve={approve ? async (note) => { const saved = await approve(note); if (saved) collection.reload(); return saved; } : undefined} />
+              ) : null}
+              {!typed && !card && language && findWords ? (
+                <Group>
+                  <NavRow first icon={{ name: 'sparkles' }} label="Suggest words for this cram" detail="Claude picks them from the cram's name." onPress={() => router.push({ pathname: '/cram-suggest', params: { id } })} />
+                </Group>
+              ) : null}
+              {tagMatch && tagged.length ? (
+                <Group>
+                  <NavRow first icon={{ name: 'tag' }} label={`Add all ${tagged.length} tagged ${tagMatch}`} onPress={() => void addMany(tagged)} />
+                </Group>
+              ) : null}
+              {unchecked.length > 1 && !(tagMatch && tagged.length) ? (
+                <Group>
+                  <NavRow first icon={{ name: 'plus' }} label={`Add all ${unchecked.length} shown`} onPress={() => void addMany(unchecked)} />
+                </Group>
+              ) : null}
+              {problem ? <ErrorNote message={problem} /> : null}
+              {rows.length ? <Text style={{ ...type.subhead, color: c.textSecondary }}>{typed ? 'In your deck' : 'Added most recently'}</Text> : null}
+            </View>
+          </SheetTop>
         )}
         data={rows}
         keyExtractor={(n) => n.id}
@@ -196,7 +200,8 @@ export function CramWords({ repo, id, initial, card, findWords, queue, queued, a
           const on = checked(item);
           const meaning = meaningOf(item);
           return (
-            <View style={{ backgroundColor: c.surface, borderTopLeftRadius: index === 0 ? radius.l : 0, borderTopRightRadius: index === 0 ? radius.l : 0, borderBottomLeftRadius: index === rows.length - 1 ? radius.l : 0, borderBottomRightRadius: index === rows.length - 1 ? radius.l : 0, overflow: 'hidden' }}>
+            // In line with the words over it: a row has its own margin inside.
+            <OnPaper><View style={{ backgroundColor: c.bg, paddingHorizontal: SHEET_PAD - space.l }}>
               <CheckboxRow
                 first={index === 0}
                 label={headword(item) || 'Untitled'}
@@ -205,11 +210,21 @@ export function CramWords({ repo, id, initial, card, findWords, queue, queued, a
                 onPress={() => void toggle(item)}
                 trailing={noteHasTag(item, tag) !== on ? <Text style={{ ...type.caption, color: c.textSecondary }}>Saving</Text> : undefined}
               />
-            </View>
+            </View></OnPaper>
           );
         }}
-        ListEmptyComponent={typed ? <Help>{`None of your ${name ?? ''} words match.`.replace('  ', ' ')}</Help> : undefined}
-        ListFooterComponent={rows.length === SHOWN ? <Text style={{ ...type.footnote, color: c.textSecondary, paddingTop: space.m }}>{typed ? `Showing the best ${SHOWN} matches.` : `Showing the ${SHOWN} most recently added. Search to find others.`}</Text> : undefined}
+        ListEmptyComponent={typed ? <OnPaper><View style={{ backgroundColor: c.bg, paddingHorizontal: SHEET_PAD }}><Help>{`None of your ${name ?? ''} words match.`.replace('  ', ' ')}</Help></View></OnPaper> : undefined}
+        ListFooterComponent={(
+          <>
+            {rows.length === SHOWN ? (
+              <View style={{ backgroundColor: c.bg, paddingHorizontal: SHEET_PAD, paddingTop: space.m }}>
+                <Text style={{ ...type.footnote, color: c.textSecondary }}>{typed ? `Showing the best ${SHOWN} matches.` : `Showing the ${SHOWN} most recently added. Search to find others.`}</Text>
+              </View>
+            ) : null}
+            {/* The paper goes on past the last word, so the table never shows under it. */}
+            <SheetEnd />
+          </>
+        )}
       />
     </Screen>
   );

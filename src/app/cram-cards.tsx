@@ -1,5 +1,6 @@
 import { Redirect, useLocalSearchParams } from 'expo-router';
 import React from 'react';
+import { OnTable } from '../ui/look';
 import { loadParticle } from '../ui/speakerPref';
 import { quickAddDecks } from '../reader/noteQueue';
 import { useApp } from '../ui/AppContext';
@@ -16,15 +17,17 @@ export default function CramCardsRoute() {
   if (!api) return <Redirect href="/read-settings" />;
   const options = reader.settings ? quickAddDecks(reader.settings.decks, decks.map((d) => d.deck), spokenLanguage(reader.settings.language)) : [];
   return (
-    <CramMakeCards
-      repo={repo}
-      id={id}
-      deckFor={(language) => options.find((o) => o.language === language)?.deck}
-      findWords={async (language, text) => api.lessonWords(language, text, await loadParticle())}
-      queue={async (language, entries) => {
-        const deck = options.find((o) => o.language === language)?.deck;
-        return deck ? queue.add(language, deck, entries) : undefined;
-      }}
-    />
+    <OnTable>
+      <CramMakeCards
+        repo={repo}
+        id={id}
+        deckFor={(language) => options.find((o) => o.language === language)?.deck}
+        findWords={async (language, text) => api.lessonWords(language, text, await loadParticle())}
+        queue={async (language, entries) => {
+          const deck = options.find((o) => o.language === language)?.deck;
+          return deck ? queue.add(language, deck, entries) : undefined;
+        }}
+      />
+    </OnTable>
   );
 }

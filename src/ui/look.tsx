@@ -2,8 +2,8 @@ import React from 'react';
 import { LookContext } from './theme';
 
 /**
- * The card table (Today, Decks, Practice, Review and WaniKani): `OnTable` around a screen draws everything in it on the
- * gold table (brown in dark mode), and `OnPaper` around part of it draws that part on cream paper, i.e. what's
+ * The card table (Today, Decks, Practice with its crams, forms, weekly test and grammar pages, Review and WaniKani):
+ * `OnTable` around a screen draws everything in it on the gold table (brown in dark mode), and `OnPaper` around part of it draws that part on cream paper, i.e. what's
  * on a card or on the sheet under the table. A screen that comes up as a sheet is all paper: `OnPaper` around
  * it. They only choose which colors `useTheme` gives (theme.ts), so the background itself is still drawn by
  * whoever wraps: `Screen` for a whole screen, the card or sheet for part of one.

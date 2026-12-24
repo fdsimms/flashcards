@@ -11,8 +11,12 @@ import type { Language } from '../reader/api';
 import { checkCell, conjugationTable, mixedPrompts, tableKey, type MixedPrompt, type Table, type TableVerb } from '../tools/conjugationTables';
 import { ColumnHeads, PERSON_WIDTH } from './ConjugationTable';
 import { haptic } from './haptics';
-import { Button, EmptyState, ErrorNote, Field, Loading, ProgressBar, Screen, Text, TextInput } from './kit';
-import { radius, readable, smooth, space, type, useTheme } from './theme';
+import { Button, EmptyState, ErrorNote, Field, Help, Loading, PageTitle, ProgressBar, Screen, Text, TextInput } from './kit';
+import { SheetScroll, sheetFooter } from './SheetScroll';
+import type { CardMotion } from './SwipeCard';
+import { radius, readable, smooth, space, type, usePaper } from './theme';
+import { FootButton, PickFooter, PracticeCard } from './tools/PracticeCard';
+import { useHeaderInset } from './useHeaderInset';
 
 /**
  * A tense's conjugation practice (conjugationTables.ts): two verbs' tables filled in, then their forms in mixed order.
@@ -49,29 +53,33 @@ export function ConjugationPractice({ repo, language, tense, deck, onDone }: { r
   if (!table) {
     return (
       <Screen title={title} largeTitle={false}>
-        {table === null
-          ? <EmptyState icon="textformat" title="Not enough verbs" body="Practice needs two regular verbs in this deck with their forms filled in." />
-          : <Loading error={error} onRetry={() => setLoads((n) => n + 1)} />}
+        <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, padding: space.l }}>
+          {table === null
+            ? <EmptyState icon="textformat" title="Not enough verbs" body="Practice needs two regular verbs in this deck with their forms filled in." />
+            : <Loading error={error} onRetry={() => setLoads((n) => n + 1)} />}
+        </ScrollView>
       </Screen>
     );
   }
   const verbs = table.fill.length;
   // The bar's three parts: the tables, the mixed forms, the end.
   const progress = step < verbs ? (step + 1) / (verbs * 3) : step === verbs ? 2 / 3 : 1;
-  const bar = <ProgressBar value={progress} style={{ marginHorizontal: space.l, marginTop: space.s }} />;
+  const bar = <ProgressBar value={progress} />;
   if (step < verbs) {
     return <FillTable key={step} title={title} bar={bar} language={language} table={table} verb={table.fill[step]} last={step === verbs - 1} onNext={() => setStep(step + 1)} />;
   }
   if (step === verbs) return <Mixed title={title} bar={bar} language={language} prompts={prompts} error={error} onFinish={finish} />;
   return (
     <Screen title={title} largeTitle={false} footer={(
-      <View style={{ gap: space.s }}>
-        <Button label="Done" onPress={onDone} />
-        <Button variant="tinted" label="Practice again" onPress={() => { setPrompts(mixedPrompts(table)); setStep(0); }} />
+      <View style={{ gap: space.m }}>
+        <FootButton label="Done" onPress={onDone} />
+        <FootButton variant="secondary" label="Practice again" onPress={() => { setPrompts(mixedPrompts(table)); setStep(0); }} />
       </View>
     )}>
-      {bar}
-      <EmptyState icon="checkmark.circle" title="Forms practiced" body="Cards that ask for these forms can now ask you their questions." />
+      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, padding: space.l, paddingTop: space.s, gap: space.l }}>
+        {bar}
+        <EmptyState icon="checkmark.circle" title="Forms practiced" body="Cards that ask for these forms can now ask you their questions." />
+      </ScrollView>
     </Screen>
   );
 }
@@ -80,7 +88,7 @@ interface Cell { text: string; verdict?: Verdict }
 
 /** One verb's table, filled in in any order. Return checks a field and goes to the next empty one. */
 function FillTable({ title, bar, language, table, verb, last, onNext }: { title: string; bar: React.ReactNode; language: Language; table: Table; verb: TableVerb; last: boolean; onNext: () => void }) {
-  const c = useTheme();
+  const c = usePaper();
   const labels = table.shape.rows.flatMap((r) => r.labels);
   const [cells, setCells] = useState<Record<string, Cell>>({});
   const fields = useRef<Record<string, TextInputInstance | null>>({});
@@ -100,12 +108,20 @@ function FillTable({ title, bar, language, table, verb, last, onNext }: { title:
     <Screen
       title={title}
       largeTitle={false}
-      footer={<Button label={checked ? (last ? 'Mix them up' : 'Next verb') : 'Check'} onPress={checked ? () => { haptic.select(); onNext(); } : checkAll} disabled={!checked && !labels.some((l) => at(l).text.trim())} />}
+      {...sheetFooter(c, <Button label={checked ? (last ? 'Mix them up' : 'Next verb') : 'Check'} onPress={checked ? () => { haptic.select(); onNext(); } : checkAll} disabled={!checked && !labels.some((l) => at(l).text.trim())} />)}
     >
-      {bar}
-      <ScrollView automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" contentContainerStyle={{ ...readable, padding: space.l, gap: space.s }}>
-        <Text accessibilityRole="header" style={{ ...type.title, color: c.text }}>{verb.entry}</Text>
-        {verb.meaning ? <Text style={{ ...type.subhead, color: c.textSecondary }}>{verb.meaning}</Text> : null}
+      <SheetScroll
+        automaticallyAdjustKeyboardInsets
+        keyboardShouldPersistTaps="handled"
+        gap={space.s}
+        top={(
+          <View style={{ gap: space.s }}>
+            {bar}
+            <PageTitle>{verb.entry}</PageTitle>
+            {verb.meaning ? <Help>{verb.meaning}</Help> : null}
+          </View>
+        )}
+      >
         <ColumnHeads columns={table.shape.columns} />
         {table.shape.rows.map((row) => (
           <View key={row.person} style={{ flexDirection: 'row', gap: space.s }}>
@@ -113,7 +129,7 @@ function FillTable({ title, bar, language, table, verb, last, onNext }: { title:
             {row.labels.map((label, column) => {
               const cell = at(label);
               const wrong = cell.verdict === 'wrong';
-              const color = !cell.verdict ? c.border : wrong ? c.danger : cell.verdict === 'almost' ? c.warning : c.goodInk;
+              const color = !cell.verdict ? c.controlEdge : wrong ? c.danger : cell.verdict === 'almost' ? c.warning : c.goodInk;
               return (
                 <View key={label} style={{ flex: 1, gap: space.xs }}>
                   <TextInput
@@ -144,14 +160,17 @@ function FillTable({ title, bar, language, table, verb, last, onNext }: { title:
             })}
           </View>
         ))}
-      </ScrollView>
+      </SheetScroll>
     </Screen>
   );
 }
 
 /** The forms of both verbs, one at a time in no order. */
 function Mixed({ title, bar, language, prompts, error, onFinish }: { title: string; bar: React.ReactNode; language: Language; prompts: MixedPrompt[]; error: string | null; onFinish: () => void }) {
-  const c = useTheme();
+  const c = usePaper();
+  // The card isn't in a ScrollView, so nothing else moves it below the header.
+  const header = useHeaderInset();
+  const motion = useRef<CardMotion | null>(null);
   const [index, setIndex] = useState(0);
   const [text, setText] = useState('');
   const [verdict, setVerdict] = useState<Verdict>();
@@ -187,7 +206,13 @@ function Mixed({ title, bar, language, prompts, error, onFinish }: { title: stri
       title={title}
       largeTitle={false}
       footer={(
-        <View style={{ gap: space.s }}>
+        <PickFooter
+          answered={!!verdict}
+          next={last ? 'Finish' : 'Next'}
+          busy={saving}
+          onNext={next}
+          check={<FootButton label="Check" disabled={!text.trim()} onPress={check} />}
+        >
           <Field
             ref={input}
             label="Your answer"
@@ -204,21 +229,34 @@ function Mixed({ title, bar, language, prompts, error, onFinish }: { title: stri
             submitBehavior="submit"
             error={verdict === 'wrong'}
           />
-          {verdict
-            ? <Button label={last ? 'Finish' : 'Next'} busy={saving} onPress={next} />
-            : <Button label="Check" disabled={!text.trim()} onPress={check} />}
-        </View>
+        </PickFooter>
       )}
     >
-      {bar}
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ ...readable, padding: space.l, gap: space.m, alignItems: 'center' }}>
-        <Text accessibilityRole="header" style={{ ...type.largeTitle, color: c.text, textAlign: 'center' }}>{prompt.person}</Text>
-        <Text style={{ ...type.title, color: c.text, textAlign: 'center' }}>{prompt.entry}</Text>
-        {prompt.meaning ? <Text style={{ ...type.subhead, color: c.textSecondary, textAlign: 'center' }}>{prompt.meaning}</Text> : null}
-        {verdict ? <Text selectable accessibilityLiveRegion="polite" style={{ ...type.cardBack, color, textAlign: 'center' }}>{prompt.answers[0]}</Text> : null}
-        <Text style={{ ...type.footnote, color: c.textSecondary }}>{`${index + 1} of ${prompts.length}`}</Text>
-        {error ? <ErrorNote message={error} /> : null}
-      </ScrollView>
+      <View ref={header.ref} onLayout={header.onLayout} style={{ flex: 1, ...header.hold, paddingTop: header.top }}>
+        <PracticeCard
+          questionKey={String(index)}
+          cardKey={`${index}|${verdict ? 'answered' : 'open'}`}
+          swipe={false}
+          motion={motion}
+          onMark={() => {}}
+          waiting={prompts.length - index - 1}
+          progress={bar}
+          front={(
+            <View style={{ width: '100%', alignItems: 'center', gap: space.s }}>
+              <Text style={{ ...type.footnote, color: c.textSecondary }}>{`${index + 1} of ${prompts.length}`}</Text>
+              <Text accessibilityRole="header" style={{ ...type.largeTitle, color: c.text, textAlign: 'center' }}>{prompt.person}</Text>
+              <Text style={{ ...type.title, color: c.text, textAlign: 'center' }}>{prompt.entry}</Text>
+              {prompt.meaning ? <Text style={{ ...type.subhead, color: c.textSecondary, textAlign: 'center' }}>{prompt.meaning}</Text> : null}
+            </View>
+          )}
+          back={verdict ? (
+            <>
+              <Text selectable accessibilityLiveRegion="polite" style={{ ...type.cardBack, color, textAlign: 'center' }}>{prompt.answers[0]}</Text>
+              {error ? <ErrorNote message={error} /> : null}
+            </>
+          ) : undefined}
+        />
+      </View>
     </Screen>
     </View>
   );

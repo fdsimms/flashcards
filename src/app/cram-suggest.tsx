@@ -3,6 +3,7 @@ import React from 'react';
 import { quickAddDecks } from '../reader/noteQueue';
 import { useApp } from '../ui/AppContext';
 import { CramSuggest } from '../ui/cram/CramSuggest';
+import { OnTable } from '../ui/look';
 import { useNoteQueue } from '../ui/useNoteQueue';
 import { spokenLanguage } from '../reader/languages';
 
@@ -15,16 +16,18 @@ export default function CramSuggestRoute() {
   const options = reader.settings ? quickAddDecks(reader.settings.decks, decks.map((d) => d.deck), spokenLanguage(reader.settings.language)) : [];
   if (!reader.api) return <Redirect href="/read-settings" />;
   return (
-    <CramSuggest
-      repo={repo}
-      api={reader.api}
-      cramId={id}
-      initialMode={mode === 'phrases' ? 'phrases' : 'words'}
-      queue={async (language, entries) => {
-        const deck = options.find((o) => o.language === language)?.deck;
-        return deck ? queue.add(language, deck, entries) : undefined;
-      }}
-      onDone={() => router.dismissTo({ pathname: '/cram', params: { id } })}
-    />
+    <OnTable>
+      <CramSuggest
+        repo={repo}
+        api={reader.api}
+        cramId={id}
+        initialMode={mode === 'phrases' ? 'phrases' : 'words'}
+        queue={async (language, entries) => {
+          const deck = options.find((o) => o.language === language)?.deck;
+          return deck ? queue.add(language, deck, entries) : undefined;
+        }}
+        onDone={() => router.dismissTo({ pathname: '/cram', params: { id } })}
+      />
+    </OnTable>
   );
 }

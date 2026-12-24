@@ -50,6 +50,36 @@ export function noteWithExample(p: { note: string; example: string }): string {
   return `${p.note}. Example: ${p.example}`;
 }
 
+/** A piece of a point's example on its page: the language's words, their English under them where it's given, and whether they can be read aloud. */
+export interface ExamplePart {
+  text: string;
+  english?: string;
+  /** Every word of `text` is the language's own, so a voice in it can say it. */
+  playable: boolean;
+}
+
+const LATIN = /[a-z]/i;
+
+/**
+ * A point's example in the pieces its page shows: "ไปนะ, I'm off, okay?" is the Thai with its English, and
+ * "θα πάω, I'll go; θα ήθελα, I'd like" two of them. In a language written in Latin letters nothing marks where the
+ * English starts, except lowercase words after a finished sentence ("Skąd pani jest?, where are you from?"), so the
+ * rest is one piece. One of those Claude wrote may hold English anywhere, so it isn't read aloud, and neither is a
+ * pattern ("will + infinitive").
+ */
+export function exampleParts(p: Pick<GrammarPointInfo, 'example' | 'language' | 'written'>): ExamplePart[] {
+  if (['th', 'ru', 'el', 'ja'].includes(p.language)) {
+    if (!LATIN.test(p.example)) return [{ text: p.example, playable: true }];
+    return p.example.split('; ').map((piece) => {
+      const at = /^([^a-z]+?), (.*)$/i.exec(piece);
+      return at ? { text: at[1], english: at[2], playable: true } : { text: piece, playable: !LATIN.test(piece) };
+    });
+  }
+  const said = /^(.*[.?!]), ([a-z].*)$/.exec(p.example);
+  if (said) return [{ text: said[1], english: said[2], playable: true }];
+  return [{ text: p.example, playable: !p.written && !p.example.includes('+') }];
+}
+
 // The points Claude wrote, as Read & Listen's server last listed them (setWrittenPoints).
 let writtenPoints: readonly GrammarPointInfo[] = [];
 

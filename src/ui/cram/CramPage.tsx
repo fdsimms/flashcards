@@ -1,6 +1,6 @@
 import { Stack, useRouter } from 'expo-router';
 import React, { useEffect, useMemo, useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { View } from 'react-native';
 import { showActionSheet } from '../actionSheet';
 import {
   cramLanguageOf, cramLines, cramNextStep, cramNotes, cramReadiness, cramStarting, cramTextTopic, daysUntil, finishedCounts, lessonPhrases, fullDate, reviewByDay, isAwaitingFinish, isRunning, lastDayToFinish, lastMissed, pendingRequests, hasPractice, practiceItems, practiceLabel, practiceProgress, stageOf, textWords, withoutCapture, type Cram,
@@ -12,30 +12,32 @@ import type { Api, Language } from '../../reader/api';
 import { LANGUAGES } from '../../reader/languages';
 import type { AppRepo } from '../AppContext';
 import { haptic } from '../haptics';
-import { Button, Card as Box, ErrorNote, Group, Help, NavRow, PageTitle, Screen, SectionTitle, Text } from '../kit';
+import { CardStack } from '../CardPile';
+import { Button, ErrorNote, Group, Help, NavRow, PageTitle, Screen, Section, SECTION_GAP, Text } from '../kit';
+import { SheetScroll } from '../SheetScroll';
 import { LoadingRows } from '../Skeleton';
 import { leaveScreen } from '../leaveScreen';
 import { PRACTICE_PATH } from '../tabPaths';
-import { readable, space, type, useTheme } from '../theme';
+import { space, type, usePaper, useTheme } from '../theme';
 import { capCramCards, saveCram, setCramTag, useCollection, useCramClock, useCrams } from '../useCrams';
 import { StageTrack } from './CramBits';
 import { LastLessonSection } from './LastLesson';
-import { CramReadinessCard } from './CramReadiness';
+import { CramLines, CramReadinessMeter } from './CramReadiness';
 import { useCramIntroduced } from './useCramIntroduced';
 import { canListen, CramListen } from './CramListen';
 import { CramNext, openRehearsal } from './CramNext';
 import type { LineStanding } from './CramReadiness';
 
 /**
- * A cram's page, the plan for the day. A track of its four stages (Plan, Prepare, Lesson, Wrap up) and
- * the Next card (`CramNext`): the one thing to do today (`cramNextStep`), the same as its card on Today,
- * with where practice stands under it (`CramReadinessCard`).
- * Then Your plan, what was collected for it, one row each: Talking points, Words and phrases, Questions
+ * A cram's page, the plan for the day. On the table, its name and day, a track of its four stages (Plan,
+ * Prepare, Lesson, Wrap up) and the Next card (`CramNext`): the one thing to do today (`cramNextStep`), the
+ * same as its card on Today, with where practice stands on it (`CramReadinessMeter`).
+ * On the sheet under it, the cram's lines (`CramLines`) and Your plan, what was collected for it, one row each: Talking points, Words and phrases, Questions
  * to ask, and Plan more (planning's steps again). Then More ways to practice: Practice and lesson mode
  * where the Next card isn't showing them, and one row that opens to Listen, Read a text and Rehearse. Once the lesson is over,
  * what was typed in it, to make cards from, and when it finishes by itself if it isn't finished (`autoFinished`).
  * How formal to be and the cram's Anki tag are under Edit. A cram with talking points is practiced by its lines:
- * the readiness card lists them, each with where it stands, and Words in your lines sorts the words they use
+ * Show the lines lists them, each with where it stands, and Words in your lines sorts the words they use
  * (`lineWordsReport`). Opening it tags the words its lines use that aren't known yet (`lineWordsToTag`), so they
  * get a review before the day and come first among new cards, like any word of the cram.
  * Opening it also puts any of its reviews scheduled after the day on the day (`capCramCards`), and
@@ -50,6 +52,7 @@ export function CramPage(props: {
 }) {
   const { repo, id } = props;
   const c = useTheme();
+  const paper = usePaper();
   const router = useRouter();
   const { crams, loaded } = useCrams(repo);
   const { now, dayStartsAtHour: H } = useCramClock(repo);
@@ -150,42 +153,51 @@ export function CramPage(props: {
         </Stack.Toolbar>
       )}
     >
-      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingBottom: space.xl, gap: space.m }}>
-        <PageTitle>{cram.name}</PageTitle>
-        <View>
-          <Text style={{ ...type.subhead, color: c.textSecondary }}>{`${when}, ${fullDate(cram)}`}</Text>
-          {language ? <Text style={{ ...type.subhead, color: c.textSecondary }}>{LANGUAGES[language].name}</Text> : null}
-        </View>
-        {cram.finishedAt ? null : <StageTrack stage={stageOf(step)} />}
-        <Box style={cram.finishedAt ? undefined : { borderColor: c.accent }}>
-          {cram.finishedAt ? (
-            <>
-              <Text style={{ ...type.headline, color: c.text }}>Finished</Text>
-              <Help>{finishedText(cram, crams)}</Help>
-            </>
-          ) : (
-            <>
-              <Text style={{ ...type.overline, color: c.accentInk }}>Next</Text>
-              <CramNext repo={repo} api={api} cram={cram} notes={notes} language={language} step={step} dayStartsAtHour={H} startDeck={starting.deck} onPage />
-            </>
-          )}
-        </Box>
-        {/* Below the Next card, so the one thing to do is first; the lines themselves open behind a tap. */}
-        {running && readiness.total ? <CramReadinessCard readiness={readiness} lines={byLine ? lineStandings : []} /> : null}
+      <SheetScroll
+        gap={SECTION_GAP}
+        top={(
+          <View style={{ gap: space.l }}>
+            <View style={{ gap: space.m, paddingHorizontal: space.xs }}>
+              <View style={{ gap: space.xs }}>
+                <PageTitle>{cram.name}</PageTitle>
+                <Text style={{ ...type.subhead, color: c.textSecondary }}>{`${when}, ${fullDate(cram)}`}</Text>
+                {language ? <Text style={{ ...type.subhead, color: c.textSecondary }}>{LANGUAGES[language].name}</Text> : null}
+              </View>
+              {cram.finishedAt ? null : <StageTrack stage={stageOf(step)} />}
+            </View>
+            <CardStack>
+              <View style={{ gap: space.m }}>
+                {cram.finishedAt ? (
+                  <>
+                    <Text style={{ ...type.title, color: paper.text }}>Finished</Text>
+                    <Help>{finishedText(cram, crams)}</Help>
+                  </>
+                ) : (
+                  <CramNext repo={repo} api={api} cram={cram} notes={notes} language={language} step={step} dayStartsAtHour={H} startDeck={starting.deck} onPage>
+                    {running && readiness.total ? <CramReadinessMeter readiness={readiness} /> : null}
+                  </CramNext>
+                )}
+              </View>
+            </CardStack>
+          </View>
+        )}
+      >
+        {running && lineStandings.length && byLine ? <CramLines lines={lineStandings} /> : null}
         {capProblem ? <ErrorNote message={capProblem} /> : null}
         {tagProblem ? <ErrorNote message={tagProblem} /> : null}
 
-        <SectionTitle>Your plan</SectionTitle>
-        <Group>
-          <NavRow first icon={{ name: 'bubble.left.and.bubble.right', color: c.accent }} label="Talking points" value={String(talks.length)} detail={talks.length ? talks.map((t) => t.title).join(', ') : 'None yet'} onPress={() => go('/cram-talks')} />
-          {report && !cram.finishedAt ? (
-            <NavRow icon={{ name: 'list.bullet', color: c.accent }} label="Words in your lines" value={String(report.shaky.length + report.known.length)} detail={lineWordsDetail} onPress={() => go('/cram-list')} />
-          ) : (
-            <NavRow icon={{ name: 'list.bullet', color: c.accent }} label="Words and phrases" value={String(thingsToSay)} detail={wordsDetail} onPress={() => go('/cram-list')} />
-          )}
-          <NavRow icon={{ name: 'questionmark.circle', color: c.accent }} label={`Questions about ${language ? LANGUAGES[language].name : 'the language'}`} value={String(questions.length)} detail="To ask in the lesson." onPress={() => go('/cram-questions')} />
-          {more ? <NavRow icon={{ name: 'sparkles', color: c.accent }} label="Plan more" detail="Talk about something else, or add words." onPress={() => go(api ? '/cram-say' : '/cram-plan-words')} /> : null}
-        </Group>
+        <Section title="Your plan">
+          <Group>
+            <NavRow first icon={{ name: 'bubble.left.and.bubble.right' }} label="Talking points" value={String(talks.length)} detail={talks.length ? talks.map((t) => t.title).join(', ') : 'None yet'} onPress={() => go('/cram-talks')} />
+            {report && !cram.finishedAt ? (
+              <NavRow icon={{ name: 'list.bullet' }} label="Words in your lines" value={String(report.shaky.length + report.known.length)} detail={lineWordsDetail} onPress={() => go('/cram-list')} />
+            ) : (
+              <NavRow icon={{ name: 'list.bullet' }} label="Words and phrases" value={String(thingsToSay)} detail={wordsDetail} onPress={() => go('/cram-list')} />
+            )}
+            <NavRow icon={{ name: 'questionmark.circle' }} label={`Questions about ${language ? LANGUAGES[language].name : 'the language'}`} value={String(questions.length)} detail="To ask in the lesson." onPress={() => go('/cram-questions')} />
+            {more ? <NavRow icon={{ name: 'sparkles' }} label="Plan more" detail="Talk about something else, or add words." onPress={() => go(api ? '/cram-say' : '/cram-plan-words')} /> : null}
+          </Group>
+        </Section>
 
         {cram.lastLesson && !cram.finishedAt ? (
           <LastLessonSection
@@ -196,37 +208,34 @@ export function CramPage(props: {
           />
         ) : null}
         {cram.lessonNotes ? (
-          <>
-            <SectionTitle>Lesson notes</SectionTitle>
-            <Box><Text selectable style={{ ...type.body, color: c.text }}>{cram.lessonNotes}</Text></Box>
-          </>
+          <Section title="Lesson notes">
+            <Text selectable style={{ ...type.body, color: paper.text }}>{cram.lessonNotes}</Text>
+          </Section>
         ) : null}
         {cram.captured?.length ? (
-          <>
-            <SectionTitle>From the lesson</SectionTitle>
+          <Section title="From the lesson">
             <Group>
               {cram.captured.map((text, i) => <NavRow key={text} first={i === 0} label={text} detail="Tap to make a card." onPress={() => captureMenu(text)} />)}
             </Group>
             {api && language && cram.captured.length > 1 ? (
               <Button variant="secondary" label={`Make cards for all ${cram.captured.length}`} onPress={() => go('/cram-cards')} />
             ) : null}
-          </>
+          </Section>
         ) : null}
 
         {more ? (
-          <>
-            <SectionTitle>More ways to practice</SectionTitle>
+          <Section title="More ways to practice">
             <Group>
               {practiceRow ? (
-                <NavRow first icon={{ name: 'checkmark.circle', color: c.accent }} label={practiceLabel(cram, ids, { now, dayStartsAtHour: H })} detail={byLine ? 'Lines you miss come first.' : 'Words you miss come first.'} onPress={() => go('/cram-round')} />
+                <NavRow first icon={{ name: 'checkmark.circle' }} label={practiceLabel(cram, ids, { now, dayStartsAtHour: H })} detail={byLine ? 'Lines you miss come first.' : 'Words you miss come first.'} onPress={() => go('/cram-round')} />
               ) : null}
               {lessonRow ? (
-                <NavRow first={!practiceRow} icon={{ name: 'calendar', color: c.accent }} label="Lesson" detail="Everything on one screen to check off during the lesson, and a place to jot down new words." onPress={() => go('/cram-lesson')} />
+                <NavRow first={!practiceRow} icon={{ name: 'calendar' }} label="Lesson" detail="Everything on one screen to check off during the lesson, and a place to jot down new words." onPress={() => go('/cram-lesson')} />
               ) : null}
               {/* Listen, Read a text and Rehearse fold into one row, opened in place so a lesson being made keeps its state. */}
               <NavRow
                 first={!practiceRow && !lessonRow}
-                icon={{ name: showOther ? 'chevron.up' : 'ellipsis.circle', color: c.accent }}
+                icon={{ name: showOther ? 'chevron.up' : 'ellipsis.circle' }}
                 label={step.kind === 'listen' ? 'Read or rehearse' : step.kind === 'rehearse' ? 'Listen or read' : 'Listen, read or rehearse'}
                 detail={showOther ? undefined : 'Other ways to practice these.'}
                 onPress={() => { haptic.tap(); setShowOther(!showOther); }}
@@ -234,7 +243,7 @@ export function CramPage(props: {
               {showOther && step.kind !== 'listen' ? <CramListen repo={repo} api={api} cram={cram} notes={notes} language={language} /> : null}
               {showOther ? (
                 <NavRow
-                  icon={{ name: 'book', color: c.teal }}
+                  icon={{ name: 'book' }}
                   label="Read a text"
                   detail={!api ? readerOff : !language ? 'Needs words in a language Read & Listen supports.' : !words.length ? "Needs words you've studied at least once." : 'A short text using some of these words.'}
                   disabled={!api || !language || !words.length}
@@ -243,7 +252,7 @@ export function CramPage(props: {
               ) : null}
               {showOther && step.kind !== 'rehearse' ? (
                 <NavRow
-                  icon={{ name: 'bubble.left.and.bubble.right', color: c.accent }}
+                  icon={{ name: 'bubble.left.and.bubble.right' }}
                   label="Rehearse"
                   detail={!api ? readerOff : !language ? 'Needs words in a language Read & Listen supports.' : talks.length ? 'Claude asks about your talking points, and you try your answers.' : rehearsalWords.length ? `Talk it through with Claude, using ${rehearsalWords.length === 1 ? '1 word' : `${rehearsalWords.length} words`}.` : 'Talk it through with Claude.'}
                   disabled={!api || !language}
@@ -251,13 +260,13 @@ export function CramPage(props: {
                 />
               ) : null}
             </Group>
-          </>
+          </Section>
         ) : null}
 
         {problem ? <ErrorNote message={problem} /> : null}
         {running ? <Help>{`These words come up for review by ${reviewByDay(cram, now, H)}. After that, they go back to their usual schedule.`}</Help> : null}
         {over ? <Help>{`If you don't finish it, it finishes by itself after ${lastDayToFinish(cram)}. Anything not checked off goes into your next cram.`}</Help> : null}
-      </ScrollView>
+      </SheetScroll>
     </Screen>
   );
 }

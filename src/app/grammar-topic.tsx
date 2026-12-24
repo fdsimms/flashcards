@@ -5,6 +5,7 @@ import { topicFocus } from '../reader/topics';
 import { useApp } from '../ui/AppContext';
 import { GrammarTopicPage } from '../ui/GrammarTopicPage';
 import { leaveScreen } from '../ui/leaveScreen';
+import { OnTable } from '../ui/look';
 import { READ_PATH } from '../ui/tabPaths';
 
 /** A grammar topic's page, for the topic named by the `id` parameter (Your topics). */
@@ -16,15 +17,17 @@ export default function GrammarTopicRoute() {
   if (!reader.api) return <Redirect href="/read-settings" />;
   if (!Number.isInteger(topicId)) return <Redirect href="/read-settings" />;
   return (
-    <GrammarTopicPage
-      api={reader.api}
-      id={topicId}
-      onSituations={(topic) => {
-        // Situations opens in the language it was last used in, so set it to the topic's.
-        saveToolPrefs({ language: topic.language });
-        router.push({ pathname: '/tool', params: { id: 'situations', focus: JSON.stringify(topicFocus(topic)) } });
-      }}
-      onDeleted={() => leaveScreen(router, READ_PATH)}
-    />
+    <OnTable>
+      <GrammarTopicPage
+        api={reader.api}
+        id={topicId}
+        onSituations={(topic) => {
+          // Situations opens in the language it was last used in, so set it to the topic's.
+          saveToolPrefs({ language: topic.language });
+          router.push({ pathname: '/tool', params: { id: 'situations', focus: JSON.stringify(topicFocus(topic)) } });
+        }}
+        onDeleted={() => leaveScreen(router, READ_PATH)}
+      />
+    </OnTable>
   );
 }

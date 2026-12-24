@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
 import React, { useEffect, useRef, useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { View } from 'react-native';
 import type { NoteStore } from '../../anki/noteService';
 import { afterCardsAsked, cramLanguageOf } from '../../core/cram';
 import { failureText, Refusal } from '../../core/failure';
@@ -11,7 +11,8 @@ import { haptic } from '../haptics';
 import { Button, Card, ErrorNote, Help, Icon, Screen, Tappable, Text, TextButton } from '../kit';
 import { LoadingRows } from '../Skeleton';
 import { CandidateChips } from './CramBits';
-import { radius, smooth, readable, space, type, useTheme } from '../theme';
+import { SheetScroll, sheetFooter } from '../SheetScroll';
+import { radius, smooth, space, type, usePaper } from '../theme';
 import { cramsNow, saveCram, useCollection, useCrams } from '../useCrams';
 import { useWordInDeck } from '../useWordInDeck';
 import { WorkingLine } from '../WorkingMark';
@@ -34,7 +35,7 @@ export function CramMakeCards({ repo, id, deckFor, findWords, queue }: {
   findWords: (language: Language, text: string) => Promise<LessonWordCandidate[]>;
   queue: (language: Language, entries: { entry: string; meaning: string }[]) => Promise<'queued' | 'held' | undefined>;
 }) {
-  const c = useTheme();
+  const c = usePaper();
   const router = useRouter();
   const { crams } = useCrams(repo);
   const collection = useCollection(repo);
@@ -77,7 +78,7 @@ export function CramMakeCards({ repo, id, deckFor, findWords, queue }: {
   if (!language) {
     return (
       <Screen title="Make cards" largeTitle={false}>
-        <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, padding: space.l }}><Help>Choose the cram's language first (Edit, on its page).</Help></ScrollView>
+        <SheetScroll><Help>Choose the cram's language first (Edit, on its page).</Help></SheetScroll>
       </Screen>
     );
   }
@@ -120,15 +121,15 @@ export function CramMakeCards({ repo, id, deckFor, findWords, queue }: {
     <Screen
       title="Make cards"
       largeTitle={false}
-      footer={(
+      {...sheetFooter(c, (
         <>
           {problem ? <ErrorNote message={problem} /> : null}
           <Button label={chosen.length === 1 ? 'Make 1 card' : `Make ${chosen.length} cards`} onPress={make} busy={busy} disabled={!chosen.length || looking} />
           <Text style={{ ...type.footnote, color: c.textSecondary, textAlign: 'center' }}>Claude writes them. Approve them on the cram's page and they join it.</Text>
         </>
-      )}
+      ))}
     >
-      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, padding: space.l, gap: space.m }}>
+      <SheetScroll>
         {words.map((w) => {
           const l = lookups.get(w);
           const at = l?.state === 'found' ? pickAt(w, l.list) : 0;
@@ -179,7 +180,7 @@ export function CramMakeCards({ repo, id, deckFor, findWords, queue }: {
             </Card>
           );
         })}
-      </ScrollView>
+      </SheetScroll>
     </Screen>
   );
 }

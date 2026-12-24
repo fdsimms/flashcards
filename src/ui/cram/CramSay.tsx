@@ -1,6 +1,6 @@
 import { Stack } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { View } from 'react-native';
 import { cramLanguageOf, themeTopic, withThemes } from '../../core/cram';
 import { frameLines } from '../../core/cramFrames';
 import { answersFromTurns, canAskMore, freeTitle, hasAnswer, questionRequest, saidFromText, saidFromTurns, SAY_SAID_MAX, SAY_TURN_CHARS, type SayTurn } from '../../core/cramSay';
@@ -12,7 +12,8 @@ import { loadParticle } from '../speakerPref';
 import { LANGUAGES } from '../../reader/languages';
 import { haptic } from '../haptics';
 import { Button, Card, ErrorNote, Field, Group, Help, Icon, NavRow, PageTitle, Screen, Segments, Tappable, Text, TextButton } from '../kit';
-import { MIN_TAP, radius, readable, smooth, space, type, useTheme } from '../theme';
+import { SheetScroll, sheetFooter } from '../SheetScroll';
+import { MIN_TAP, radius, smooth, space, type, usePaper, useTheme } from '../theme';
 import { SpeakButton } from '../SpeakButton';
 import { cramsNow, saveCram, useCollection, useCrams } from '../useCrams';
 import { useKeyboardScroll } from '../useKeyboardScroll';
@@ -48,7 +49,7 @@ export function CramSay({ repo, api, cramId, onIdeas, onNext, onSkip }: {
   onNext: () => void;
   onSkip: () => void;
 }) {
-  const c = useTheme();
+  const c = usePaper();
   const { crams, loaded: cramsLoaded } = useCrams(repo);
   const collection = useCollection(repo);
   const cram = crams.find((x) => x.id === cramId);
@@ -196,22 +197,37 @@ export function CramSay({ repo, api, cramId, onIdeas, onNext, onSkip }: {
     <Screen
       title="Plan"
       largeTitle={false}
-      footer={footer}
+      {...sheetFooter(c, footer)}
       toolbar={(
         <Stack.Toolbar placement="right">
           <Stack.Toolbar.Button accessibilityLabel="Skip to words" onPress={() => { haptic.tap(); spoken.stop(); onSkip(); }}>Skip</Stack.Toolbar.Button>
         </Stack.Toolbar>
       )}
     >
-      <ScrollView contentInsetAdjustmentBehavior="automatic" keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive" contentContainerStyle={{ ...readable, padding: space.l, paddingBottom: space.l + bottomPadding, gap: space.m }} {...scrollProps}>
-        <PlanSteps step={1} of={2} />
-        {stuck ? <Help>{stuck}</Help> : null}
-        {ready && stage !== 'result' ? (
-          <>
-            <PageTitle>What do you want to talk about?</PageTitle>
-            <Help>{topic ? `Say it in English, about "${topic}". Your talking points are written from it, so they say what you'd really say.` : "Say it in English. Your talking points are written from it, so they say what you'd really say."}</Help>
-          </>
-        ) : null}
+      <SheetScroll
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="interactive"
+        keyboard={bottomPadding}
+        {...scrollProps}
+        top={(
+          <View style={{ gap: space.m }}>
+            <PlanSteps step={1} of={2} />
+            {stuck ? <Help>{stuck}</Help> : null}
+            {ready && stage !== 'result' ? (
+              <>
+                <PageTitle>What do you want to talk about?</PageTitle>
+                <Help>{topic ? `Say it in English, about "${topic}". Your talking points are written from it, so they say what you'd really say.` : "Say it in English. Your talking points are written from it, so they say what you'd really say."}</Help>
+              </>
+            ) : null}
+            {ready && stage === 'result' && written && cram ? (
+              <>
+                <PageTitle>{written.theme.title}</PageTitle>
+                <Help>Your talking points, from what you said. Tap a line to hear it.</Help>
+              </>
+            ) : null}
+          </View>
+        )}
+      >
         {ready && stage === 'write' && cram?.lastLesson ? (
           // What was picked up last time, to build on: its words the deck has are in this cram, so the lines use them.
           <Card>
@@ -227,7 +243,7 @@ export function CramSay({ repo, api, cramId, onIdeas, onNext, onSkip }: {
               <View style={{ alignItems: 'flex-end' }}><SpeakButton spoken={spoken} label="Dictate" size="small" /></View>
             </Card>
             <Group>
-              <NavRow first icon={{ name: 'bubble.left.and.bubble.right', color: c.accent }} label="Have Claude ask me instead" detail="A few questions, one at a time." onPress={startAsk} />
+              <NavRow first icon={{ name: 'bubble.left.and.bubble.right' }} label="Have Claude ask me instead" detail="A few questions, one at a time." onPress={startAsk} />
             </Group>
           </>
         ) : null}
@@ -239,8 +255,6 @@ export function CramSay({ repo, api, cramId, onIdeas, onNext, onSkip }: {
         ) : null}
         {ready && stage === 'result' && written && cram ? (
           <>
-            <PageTitle>{written.theme.title}</PageTitle>
-            <Help>Your talking points, from what you said. Tap a line to hear it.</Help>
             <Segments<'comfortable' | 'stretch'>
               options={[{ value: 'comfortable', label: 'Comfortable' }, { value: 'stretch', label: 'Stretch' }]}
               value={written.stretch ? 'stretch' : 'comfortable'}
@@ -255,7 +269,7 @@ export function CramSay({ repo, api, cramId, onIdeas, onNext, onSkip }: {
           </>
         ) : null}
         {problem ? <ErrorNote message={problem.message} onRetry={problem.retry} /> : null}
-      </ScrollView>
+      </SheetScroll>
     </Screen>
   );
 }

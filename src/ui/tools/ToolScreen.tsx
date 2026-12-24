@@ -17,8 +17,7 @@ import { haptic } from '../haptics';
 import { Icon, Screen, Tappable, Text } from '../kit';
 import { Reveal } from '../motion';
 import { hairline, MIN_TAP, space, type, usePaper, useTheme } from '../theme';
-import { OnPaper } from '../look';
-import { SheetScroll } from '../SheetScroll';
+import { SheetScroll, sheetFooter } from '../SheetScroll';
 import { useLanguageFont } from '../AppFont';
 import { textMenu, useTextFont } from '../textMenu';
 import { useHeaderInset } from '../useHeaderInset';
@@ -199,8 +198,7 @@ export function ToolScreen({ tool, language, onLanguage, shown, onRandomize, onS
         </Stack.Toolbar>
       )}
       lockGesture={lockGesture}
-      footer={fill || !buttons ? buttons : <OnPaper>{buttons}</OnPaper>}
-      footerStyle={fill ? undefined : { backgroundColor: paper.bg, borderTopWidth: hairline, borderColor: paper.raisedEdge }}
+      {...(fill ? { footer: buttons } : sheetFooter(paper, buttons))}
     >
       {fill ? (
         <View ref={header.ref} onLayout={header.onLayout} style={{ flex: 1, ...header.hold, paddingTop: header.top }}><ToolLanguage.Provider value={language}>{children}</ToolLanguage.Provider></View>

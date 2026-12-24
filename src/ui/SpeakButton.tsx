@@ -13,7 +13,7 @@ type Spoken = ReturnType<typeof useSpokenAnswer>;
  * it stops by itself on a pause; tapped while listening, it stops. Nothing when speaking is off or
  * the language can't be heard on this iPhone. `label` names it for VoiceOver ("Say it").
  */
-export function SpeakButton({ spoken, label = 'Say it', size = 'large' }: { spoken: Spoken; label?: string; size?: 'hero' | 'large' | 'small' }) {
+export function SpeakButton({ spoken, label = 'Say it', size = 'large', light }: { spoken: Spoken; label?: string; size?: 'hero' | 'large' | 'small'; light?: boolean }) {
   if (!spoken.available) return null;
   if (size === 'hero') return <HeroSpeak spoken={spoken} label={label} />;
   return (
@@ -23,6 +23,7 @@ export function SpeakButton({ spoken, label = 'Say it', size = 'large' }: { spok
       label={label}
       activeLabel="Stop listening"
       size={size}
+      light={light}
     />
   );
 }
@@ -30,15 +31,16 @@ export function SpeakButton({ spoken, label = 'Say it', size = 'large' }: { spok
 /**
  * The round microphone beside a card's footer button: gray, and red with a stop icon while it listens
  * or records. SpeakButton (Answer by speaking) and RecordMicButton (Record yourself) are both this,
- * so the two look and size alike.
+ * so the two look and size alike. `light` is for one beside an answer box on the table, as light as the box.
  */
-export function MicButton({ active, onPress, label, activeLabel, hint, size = 'large' }: {
+export function MicButton({ active, onPress, label, activeLabel, hint, size = 'large', light }: {
   active: boolean;
   onPress: () => void;
   label: string;
   activeLabel: string;
   hint?: string;
   size?: 'large' | 'small';
+  light?: boolean;
 }) {
   const c = useTheme();
   const side = size === 'large' ? 52 : MIN_TAP;
@@ -52,7 +54,7 @@ export function MicButton({ active, onPress, label, activeLabel, hint, size = 'l
       scaleTo={0.95}
       style={{
         width: side, height: side, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center',
-        backgroundColor: active ? c.dangerFill : c.fill,
+        backgroundColor: active ? c.dangerFill : light ? c.surface : c.fill,
       }}
     >
       <Icon name={active ? 'stop.fill' : 'mic.fill'} size={size === 'large' ? 20 : 17} color={active ? c.danger : c.text} />

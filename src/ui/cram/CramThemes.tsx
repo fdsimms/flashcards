@@ -1,6 +1,6 @@
 import { Stack } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, ScrollView, View } from 'react-native';
+import { Alert, View } from 'react-native';
 import type { NoteStore } from '../../anki/noteService';
 import { cramLanguageOf, talkSummary, themeTopic } from '../../core/cram';
 import { frameLines } from '../../core/cramFrames';
@@ -16,7 +16,8 @@ import { toolById } from '../../tools/tools';
 import { haptic } from '../haptics';
 import { Button, Card, ErrorNote, Help, Icon, PageTitle, Screen, Segments, Tag, Tappable, Text, TextButton } from '../kit';
 import { SkeletonList } from '../Skeleton';
-import { MIN_TAP, hairline, readable, space, type, useTheme, type Colors } from '../theme';
+import { SheetScroll, sheetFooter } from '../SheetScroll';
+import { type Colors, hairline, MIN_TAP, space, type, usePaper } from '../theme';
 import { useCollection, useCrams } from '../useCrams';
 import { PlanSteps } from './CramBits';
 import { WorkingLine } from '../WorkingMark';
@@ -65,7 +66,7 @@ export function CramThemes({ repo, api, cramId, onOpen, onUse, onSkip }: {
   /** On to the words with no talking point. */
   onSkip: () => void;
 }) {
-  const c = useTheme();
+  const c = usePaper();
   const { scrollProps, bottomPadding } = useKeyboardScroll();
   const { suggested } = useThemeState();
   const { crams, loaded: cramsLoaded } = useCrams(repo);
@@ -155,18 +156,25 @@ export function CramThemes({ repo, api, cramId, onOpen, onUse, onSkip }: {
     <Screen
       title="Plan"
       largeTitle={false}
-      footer={chosen.length ? <Button label={`Use ${chosen.length} ${plural(chosen.length, 'talking point', 'talking points')}`} busy={using} onPress={() => { void use(); }} /> : undefined}
+      {...sheetFooter(c, chosen.length ? <Button label={`Use ${chosen.length} ${plural(chosen.length, 'talking point', 'talking points')}`} busy={using} onPress={() => { void use(); }} /> : null)}
       toolbar={(
         <Stack.Toolbar placement="right">
           <Stack.Toolbar.Button accessibilityLabel="Skip to words" onPress={() => { haptic.tap(); onSkip(); }}>Skip</Stack.Toolbar.Button>
         </Stack.Toolbar>
       )}
     >
-      <ScrollView contentInsetAdjustmentBehavior="automatic" keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive" contentContainerStyle={{ ...readable, padding: space.l, paddingBottom: space.l + bottomPadding, gap: space.m }} {...scrollProps}>
-        <PlanSteps step={1} of={2} />
-        <PageTitle>Get ideas</PageTitle>
-        {cram && collection.loaded && !language ? <Help>Choose the cram's language first (Edit, on its page).</Help> : null}
-        {cram && language ? <Help>{topic ? `Ways to talk about "${topic}", from your ${LANGUAGES[language].name} words and your recent mistakes in Practice.` : `Things to talk about, from your ${LANGUAGES[language].name} words and your recent mistakes in Practice. The cram is named after the one you pick.`}</Help> : null}
+      <SheetScroll
+        keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive" keyboard={bottomPadding}
+        {...scrollProps}
+        top={(
+          <View style={{ gap: space.m }}>
+            <PlanSteps step={1} of={2} />
+            <PageTitle>Get ideas</PageTitle>
+            {cram && collection.loaded && !language ? <Help>Choose the cram's language first (Edit, on its page).</Help> : null}
+            {cram && language ? <Help>{topic ? `Ways to talk about "${topic}", from your ${LANGUAGES[language].name} words and your recent mistakes in Practice.` : `Things to talk about, from your ${LANGUAGES[language].name} words and your recent mistakes in Practice. The cram is named after the one you pick.`}</Help> : null}
+          </View>
+        )}
+      >
         <Segments<'comfortable' | 'stretch'>
           options={[{ value: 'comfortable', label: 'Comfortable' }, { value: 'stretch', label: 'Stretch' }]}
           value={stretch ? 'stretch' : 'comfortable'}
@@ -207,7 +215,7 @@ export function CramThemes({ repo, api, cramId, onOpen, onUse, onSkip }: {
         {shown ? (
           <TextButton icon="sparkles" label="Show different ideas" busy={asking} busyLabel="Thinking of ideas" onPress={() => void ask(true, stretch)} style={{ alignSelf: 'center' }} />
         ) : null}
-      </ScrollView>
+      </SheetScroll>
     </Screen>
   );
 }

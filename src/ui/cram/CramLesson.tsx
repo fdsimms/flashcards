@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { View } from 'react-native';
 import type { NoteStore } from '../../anki/noteService';
 import { cramLanguageOf, cramNotes, hasTalkLines, lineRoundId, lineSaid, linesSaid, meaningOf, talkSummary, withCapture, withLineSaid, withoutCapture, withQuestionAsked, type Cram, type CramTalk, type LineKind, type PracticeLine } from '../../core/cram';
 import { Stack } from 'expo-router';
@@ -8,9 +8,10 @@ import { headword } from '../../core/forms';
 import { talkTextStyle } from '../../reader/fonts';
 import { LANGUAGES } from '../../reader/languages';
 import { haptic } from '../haptics';
-import { Button, Card, CheckboxRow, ErrorNote, Field, Group, Help, Icon, RemovableChip, Screen, SectionTitle, Tappable, Text } from '../kit';
+import { Button, Card, CheckboxRow, ErrorNote, Field, Group, Help, Icon, PageTitle, RemovableChip, Screen, SectionTitle, Tappable, Text } from '../kit';
 import { LoadingRows } from '../Skeleton';
-import { radius, readable, smooth, space, type, useTheme } from '../theme';
+import { SheetScroll, sheetFooter } from '../SheetScroll';
+import { radius, smooth, space, type, usePaper, useTheme } from '../theme';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useKeyboardScroll } from '../useKeyboardScroll';
 import { keyboardPadding } from '../useKeyboardInset';
@@ -39,7 +40,7 @@ import { useTextFont } from '../textMenu';
  * back to. Finish ends the cram: the lines not said (or the words not used) go into the next cram.
  */
 export function CramLesson({ repo, id, onDone }: { repo: NoteStore; id: string; onDone: () => void }) {
-  const c = useTheme();
+  const c = usePaper();
   const { crams } = useCrams(repo);
   const collection = useCollection(repo);
   const playWord = useWordAudio(repo);
@@ -120,8 +121,7 @@ export function CramLesson({ repo, id, onDone }: { repo: NoteStore; id: string; 
       title="Lesson"
       largeTitle={false}
       toolbar={<Stack.Toolbar placement="right">{talkSizeMenu(size, chooseSize, lessonText)}</Stack.Toolbar>}
-      footerStyle={keyboard ? { marginBottom: keyboardPadding(keyboard, insets.bottom) } : undefined}
-      footer={(
+      {...sheetFooter(c, (
         <>
           {problem ? <ErrorNote message={problem} /> : null}
           <Field
@@ -139,10 +139,9 @@ export function CramLesson({ repo, id, onDone }: { repo: NoteStore; id: string; 
             {`${count} of ${total} ${byLine ? 'said' : 'used'}.${rest ? ` ${rest === 1 ? '1 goes' : `${rest} go`} into your next cram.` : ''}`}
           </Text>
         </>
-      )}
+      ), keyboard ? { marginBottom: keyboardPadding(keyboard, insets.bottom) } : undefined)}
     >
-      <ScrollView contentInsetAdjustmentBehavior="automatic" keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive" contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingBottom: space.xl, gap: space.m }}>
-        <Text style={{ ...type.headline, color: c.text }}>{cram.name}</Text>
+      <SheetScroll keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive" top={<PageTitle>{cram.name}</PageTitle>}>
         {missed.length ? <LessonMissed cram={cram} lines={missed} labelSize={inLanguage} onSaid={(text, on) => { haptic.select(); keep((now) => withPhraseUsed(now, text, on), "Couldn't save that check mark."); }} /> : null}
         {talks.map((talk) => (
           <LessonTalk
@@ -244,7 +243,7 @@ export function CramLesson({ repo, id, onDone }: { repo: NoteStore; id: string; 
             <Help>These stay with the cram. Make cards from them on its page after the lesson.</Help>
           </Card>
         ) : null}
-      </ScrollView>
+      </SheetScroll>
     </Screen>
   );
 }

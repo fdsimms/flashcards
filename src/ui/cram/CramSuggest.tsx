@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { View } from 'react-native';
 import type { NoteStore } from '../../anki/noteService';
 import { cramLanguageOf, cramNotes, lessonPhrases, practiceOrder, withRequest, type CramPhrase } from '../../core/cram';
 import { addPhrases, phraseKey, phrasesNotAddedText } from '../../core/cramPhrases';
@@ -12,7 +12,8 @@ import { loadParticle } from '../speakerPref';
 import { haptic } from '../haptics';
 import { Button, CheckboxRow, ErrorNote, Field, Group, Help, Screen, SectionTitle, Segments, Text, TextButton } from '../kit';
 import { SkeletonList } from '../Skeleton';
-import { readable, space, type, useTheme } from '../theme';
+import { SheetScroll, sheetFooter } from '../SheetScroll';
+import { space, type, usePaper } from '../theme';
 import { capCramCards, cramsNow, saveCram, setCramTag, useCollection, useCramClock, useCrams } from '../useCrams';
 import { WorkingLine } from '../WorkingMark';
 import { useKeyboardScroll } from '../useKeyboardScroll';
@@ -41,7 +42,7 @@ export function CramSuggest({ repo, api, cramId, initialMode, queue, onDone }: {
   /** Leaves the screen once the words are added. */
   onDone: () => void;
 }) {
-  const c = useTheme();
+  const c = usePaper();
   const { scrollProps, bottomPadding } = useKeyboardScroll();
   const { crams, loaded: cramsLoaded } = useCrams(repo);
   const collection = useCollection(repo);
@@ -203,14 +204,14 @@ export function CramSuggest({ repo, api, cramId, initialMode, queue, onDone }: {
     <Screen
       title="Suggest"
       largeTitle={false}
-      footer={pickedCount ? (
+      {...sheetFooter(c, pickedCount ? (
         <View style={{ gap: space.xs }}>
           <Button label={summary.label} busy={adding} onPress={() => { void add(); }} />
           {summary.detail ? <Text style={{ ...type.footnote, color: c.textSecondary, textAlign: 'center' }}>{summary.detail}</Text> : null}
         </View>
-      ) : undefined}
+      ) : null)}
     >
-      <ScrollView contentInsetAdjustmentBehavior="automatic" keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" contentContainerStyle={{ ...readable, padding: space.l, paddingBottom: space.l + bottomPadding, gap: space.m }} {...scrollProps}>
+      <SheetScroll keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" keyboard={bottomPadding} {...scrollProps}>
         {!cram || !collection.loaded ? <SkeletonList /> : null}
         {cram && collection.loaded && !language ? <Help>Choose the cram's language first (Edit, on its page).</Help> : null}
         {cram && language ? (
@@ -261,7 +262,7 @@ export function CramSuggest({ repo, api, cramId, initialMode, queue, onDone }: {
         {!empty ? (
           <TextButton icon="sparkles" label={phraseMode ? 'More phrases' : 'More words'} busy={busy} busyLabel={thinking} disabled={adding} onPress={() => void ask(mode, true)} style={{ alignSelf: 'center' }} />
         ) : null}
-      </ScrollView>
+      </SheetScroll>
     </Screen>
   );
 }

@@ -2,6 +2,7 @@ import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 import React, { useCallback, useRef } from 'react';
 import { useApp } from '../ui/AppContext';
 import { CramPage } from '../ui/cram/CramPage';
+import { OnTable } from '../ui/look';
 import { useReadWithWords } from '../ui/useReadWithWords';
 
 /** A cram's page, by its `id`. Read a text writes one with the cram's words and opens it, as Review's does (useReadWithWords). */
@@ -13,11 +14,13 @@ export default function CramRoute() {
   const here = useRef(false);
   useFocusEffect(useCallback(() => { here.current = true; return () => { here.current = false; }; }, []));
   return (
-    <CramPage
-      repo={repo}
-      id={id}
-      readerApi={reader.api}
-      onRead={(language, words, own) => { readWithWords(language, words, () => here.current, own); }}
-    />
+    <OnTable>
+      <CramPage
+        repo={repo}
+        id={id}
+        readerApi={reader.api}
+        onRead={(language, words, own) => { readWithWords(language, words, () => here.current, own); }}
+      />
+    </OnTable>
   );
 }

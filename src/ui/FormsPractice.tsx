@@ -9,8 +9,9 @@ import type { Card as StoredCard, Note } from '../core/types';
 import type { Repo } from '../db/repo';
 import type { Api } from '../reader/api';
 import { practicingPoints } from '../reader/grammar';
-import { Button, Card, Chip, EmptyState, Help, Loading, Screen, SectionTitle, Segments, Text } from './kit';
-import { space, type, useTheme, readable } from './theme';
+import { Button, Chip, EmptyState, Help, Loading, Screen, SECTION_GAP, SectionTitle, Segments, Text } from './kit';
+import { SheetScroll, sheetFooter } from './SheetScroll';
+import { readable, space, type, usePaper } from './theme';
 
 type Answering = 'pick' | 'type' | 'sentence';
 
@@ -31,7 +32,7 @@ export function FormsPractice({ repo, readerApi, deck, startGroups, onStart }: {
   startGroups?: string[];
   onStart: (request: DrillRequest) => void;
 }) {
-  const c = useTheme();
+  const c = usePaper();
   const [words, setWords] = useState<PracticeWord[] | null>(null);
   const [patterns, setPatterns] = useState<string[]>([]);
   const [groups, setGroups] = useState<string[]>([]);
@@ -92,62 +93,64 @@ export function FormsPractice({ repo, readerApi, deck, startGroups, onStart }: {
   return (
     <Screen
       title="Practice forms"
-      footer={words?.length ? (
+      {...sheetFooter(c, words?.length ? (
         <Button label={asked ? `Start: up to ${upTo} ${upTo === 1 ? 'prompt' : 'prompts'}` : 'Nothing to practice'} onPress={start} disabled={!asked} />
-      ) : undefined}
+      ) : null)}
     >
-      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingBottom: space.l, gap: space.l }}>
-        {!words ? <Loading error={loadError} onRetry={() => setLoads((n) => n + 1)} /> : !words.length ? (
-          <EmptyState
-            icon="textformat"
-            title="No words to practice yet"
-            body={`Practice uses words in ${name} that you've already studied and whose notes list their forms: a Forms field with one form per line, like "present · yo: espero", or a Gender, Plural or Classifier field.`}
-          />
-        ) : (
-          <>
-            <ChipGroup label="Pattern" options={choices.patterns} selected={patterns} onToggle={(v) => toggle(patterns, setPatterns, v)} />
-            <ChipGroup
-              label="Forms"
-              options={choices.groups}
-              selected={groups}
-              onToggle={(v) => toggle(groups, setGroups, v)}
-              help={preselected && sameItems(groups, preselected.groups) ? preselected.line : undefined}
+      {!words?.length ? (
+        <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, padding: space.l }}>
+          {!words ? <Loading error={loadError} onRetry={() => setLoads((n) => n + 1)} /> : (
+            <EmptyState
+              icon="textformat"
+              title="No words to practice yet"
+              body={`Practice uses words in ${name} that you've already studied and whose notes list their forms: a Forms field with one form per line, like "present · yo: espero", or a Gender, Plural or Classifier field.`}
             />
-            <View style={{ gap: space.s }}>
-              <SectionTitle>Answer by</SectionTitle>
-              <Segments<Answering>
-                options={[{ value: 'pick', label: 'Pick' }, { value: 'type', label: 'Type' }, { value: 'sentence', label: 'In a sentence' }]}
-                value={answering}
-                onChange={setAnswering}
-              />
-              {answering === 'sentence' ? <Help>Asks only the forms that appear in a word's example sentence, typed into the gap.</Help> : null}
-              {answering === 'sentence' && forms && !asked ? <Help>None of these words have an example sentence that contains one of these forms. Choose another way to answer.</Help> : null}
-            </View>
-            <View style={{ gap: space.s }}>
-              <SectionTitle>Prompts</SectionTitle>
-              <Segments<number>
-                options={PATTERN_PROMPT_LIMITS.map((n) => (n ? { value: n, label: String(n), accessibilityLabel: `${n} prompts` } : { value: 0, label: 'No limit', accessibilityLabel: 'No limit on prompts' }))}
-                value={limit}
-                onChange={setLimit}
-              />
-            </View>
-            <Card style={{ gap: space.s }}>
-              <Text style={{ ...type.headline, color: c.text }}>
-                {chosen.length === 1 ? "1 word you've studied" : `${chosen.length} words you've studied`}
+          )}
+        </ScrollView>
+      ) : (
+        <SheetScroll gap={SECTION_GAP}>
+          <ChipGroup label="Pattern" options={choices.patterns} selected={patterns} onToggle={(v) => toggle(patterns, setPatterns, v)} />
+          <ChipGroup
+            label="Forms"
+            options={choices.groups}
+            selected={groups}
+            onToggle={(v) => toggle(groups, setGroups, v)}
+            help={preselected && sameItems(groups, preselected.groups) ? preselected.line : undefined}
+          />
+          <View style={{ gap: space.s }}>
+            <SectionTitle>Answer by</SectionTitle>
+            <Segments<Answering>
+              options={[{ value: 'pick', label: 'Pick' }, { value: 'type', label: 'Type' }, { value: 'sentence', label: 'In a sentence' }]}
+              value={answering}
+              onChange={setAnswering}
+            />
+            {answering === 'sentence' ? <Help>Asks only the forms that appear in a word's example sentence, typed into the gap.</Help> : null}
+            {answering === 'sentence' && forms && !asked ? <Help>None of these words have an example sentence that contains one of these forms. Choose another way to answer.</Help> : null}
+          </View>
+          <View style={{ gap: space.s }}>
+            <SectionTitle>Prompts</SectionTitle>
+            <Segments<number>
+              options={PATTERN_PROMPT_LIMITS.map((n) => (n ? { value: n, label: String(n), accessibilityLabel: `${n} prompts` } : { value: 0, label: 'No limit', accessibilityLabel: 'No limit on prompts' }))}
+              value={limit}
+              onChange={setLimit}
+            />
+          </View>
+          <View style={{ gap: space.s }}>
+            <Text accessibilityRole="header" style={{ ...type.sheetTitle, color: c.text }}>
+              {chosen.length === 1 ? "1 word you've studied" : `${chosen.length} words you've studied`}
+            </Text>
+            {chosen.length ? (
+              <Text style={{ ...type.subhead, color: c.textSecondary }}>
+                {chosen.slice(0, NAMED_WORDS).map((w) => headword(w.note)).join(', ')}
+                {chosen.length > NAMED_WORDS ? `, and ${chosen.length - NAMED_WORDS} more` : ''}
               </Text>
-              {chosen.length ? (
-                <Text style={{ ...type.subhead, color: c.textSecondary, lineHeight: 21 }}>
-                  {chosen.slice(0, NAMED_WORDS).map((w) => headword(w.note)).join(', ')}
-                  {chosen.length > NAMED_WORDS ? `, and ${chosen.length - NAMED_WORDS} more` : ''}
-                </Text>
-              ) : (
-                <Help>Pick at least one pattern and one kind of form.</Help>
-              )}
-              <Help>Uses only words you've already studied.</Help>
-            </Card>
-          </>
-        )}
-      </ScrollView>
+            ) : (
+              <Help>Pick at least one pattern and one kind of form.</Help>
+            )}
+            <Help>Uses only words you've already studied.</Help>
+          </View>
+        </SheetScroll>
+      )}
     </Screen>
   );
 }

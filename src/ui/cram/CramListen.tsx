@@ -11,7 +11,6 @@ import { loadParticle } from '../speakerPref';
 import { lessonDetail, lessonsOffered, POLL_MS, stageSteps } from '../../reader/lessons';
 import { haptic } from '../haptics';
 import { NavRow } from '../kit';
-import { useTheme } from '../theme';
 import { cramsNow, saveCram, useCramClock } from '../useCrams';
 import { studyDayKey } from '../../core/day';
 
@@ -25,7 +24,6 @@ import { studyDayKey } from '../../core/day';
  * lessons in the cram's language (`canListen`). Opening it marks the cram listened to today (`listenedOn`).
  */
 export function CramListen({ repo, api, cram, notes, language, first }: { repo: NoteStore; api: Api | null; cram: Cram; notes: Note[]; language?: Language; first?: boolean }) {
-  const c = useTheme();
   const router = useRouter();
   const clock = useCramClock(repo);
   const { dayStartsAtHour } = clock;
@@ -81,7 +79,7 @@ export function CramListen({ repo, api, cram, notes, language, first }: { repo: 
     router.push({ pathname: '/read-lesson', params: { lesson: JSON.stringify(lesson) } });
   };
 
-  const icon = { name: 'headphones' as const, color: c.violet };
+  const icon = { name: 'headphones' as const };
   if (!api) return <NavRow first={first} icon={icon} label="Listen" detail="Uses Read & Listen. Turn it on in Settings, Read & Listen." disabled onPress={() => undefined} />;
   if (!language || !lessonsOffered(language)) {
     return <NavRow first={first} icon={icon} label="Listen" detail={language ? `Audio lessons aren't made in ${LANGUAGES[language].name} yet.` : 'Needs words in a language Read & Listen supports.'} disabled onPress={() => undefined} />;

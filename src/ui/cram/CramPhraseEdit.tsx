@@ -1,5 +1,4 @@
 import React, { useState } from 'react';
-import { ScrollView } from 'react-native';
 import type { NoteStore } from '../../anki/noteService';
 import { cramLanguageOf, textKey } from '../../core/cram';
 import { phraseKey, withPhraseEdited } from '../../core/cramPhrases';
@@ -9,7 +8,8 @@ import { LANGUAGES } from '../../reader/languages';
 import { haptic } from '../haptics';
 import { Button, ErrorNote, Field, Help, Screen, Text } from '../kit';
 import { LoadingRows } from '../Skeleton';
-import { readable, space, type, useTheme } from '../theme';
+import { SheetScroll, sheetFooter } from '../SheetScroll';
+import { type, usePaper } from '../theme';
 import { cramsNow, saveCram, useCollection, useCrams } from '../useCrams';
 import { useKeyboardScroll } from '../useKeyboardScroll';
 
@@ -19,7 +19,7 @@ import { useKeyboardScroll } from '../useKeyboardScroll';
  * reason, and changing the line unchecks it as used (`withPhraseEdited`). Writes only to the cram.
  */
 export function CramPhraseEdit({ repo, id, text, onDone }: { repo: NoteStore; id: string; text: string; onDone: () => void }) {
-  const c = useTheme();
+  const c = usePaper();
   const { scrollProps, bottomPadding } = useKeyboardScroll();
   const { crams } = useCrams(repo);
   const collection = useCollection(repo);
@@ -36,7 +36,7 @@ export function CramPhraseEdit({ repo, id, text, onDone }: { repo: NoteStore; id
 
   if (!cram || !collection.loaded) return <Screen title="Edit phrase" largeTitle={false}><LoadingRows /></Screen>;
   if (!phrase) {
-    return <Screen title="Edit phrase" largeTitle={false}><ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, padding: space.l }}><Help>This phrase isn't in the cram anymore.</Help></ScrollView></Screen>;
+    return <Screen title="Edit phrase" largeTitle={false}><SheetScroll><Help>This phrase isn't in the cram anymore.</Help></SheetScroll></Screen>;
   }
   const nextLine = line ?? phrase.text;
   const nextEnglish = english ?? phrase.english;
@@ -66,8 +66,8 @@ export function CramPhraseEdit({ repo, id, text, onDone }: { repo: NoteStore; id
   };
   const speech = language ? LANGUAGES[language].speech : undefined;
   return (
-    <Screen title="Edit phrase" largeTitle={false} footer={<Button label="Save" busy={saving} disabled={!changed || !valid} onPress={() => { void save(); }} />}>
-      <ScrollView contentInsetAdjustmentBehavior="automatic" keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive" contentContainerStyle={{ ...readable, padding: space.l, paddingBottom: space.l + bottomPadding, gap: space.m }} {...scrollProps}>
+    <Screen title="Edit phrase" largeTitle={false} {...sheetFooter(c, <Button label="Save" busy={saving} disabled={!changed || !valid} onPress={() => { void save(); }} />)}>
+      <SheetScroll keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive" keyboard={bottomPadding} {...scrollProps}>
         <Field label={language ? LANGUAGES[language].name : 'Phrase'} value={nextLine} onChangeText={setLine} autoCapitalize="none" autoCorrect={false} keyboardLanguage={speech} multiline />
         {language && ROMANIZED_LESSON_LANGUAGES.includes(language) ? (
           <Field label="Reading (optional)" value={nextReading} onChangeText={setReading} autoCapitalize="none" autoCorrect={false} />
@@ -75,7 +75,7 @@ export function CramPhraseEdit({ repo, id, text, onDone }: { repo: NoteStore; id
         <Field label="English" value={nextEnglish} onChangeText={setEnglish} multiline />
         {problem ? <Text style={{ ...type.subhead, color: c.danger }}>{problem}</Text> : null}
         {failed ? <ErrorNote message={failed} /> : null}
-      </ScrollView>
+      </SheetScroll>
     </Screen>
   );
 }

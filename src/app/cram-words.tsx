@@ -1,5 +1,6 @@
 import { useLocalSearchParams } from 'expo-router';
 import React from 'react';
+import { OnTable } from '../ui/look';
 import { loadParticle } from '../ui/speakerPref';
 import { quickAddDecks } from '../reader/noteQueue';
 import { useApp } from '../ui/AppContext';
@@ -17,23 +18,25 @@ export default function CramWordsRoute() {
   const api = reader.api;
   const options = reader.settings ? quickAddDecks(reader.settings.decks, decks.map((d) => d.deck), spokenLanguage(reader.settings.language)) : [];
   return (
-    <CramWords
-      repo={repo}
-      id={id}
-      initial={q}
-      card={card === '1'}
-      findWords={api ? async (language, text) => api.lessonWords(language, text, await loadParticle()) : undefined}
-      queue={api ? async (language, entries) => {
-        const deck = options.find((o) => o.language === language)?.deck;
-        return deck ? queue.add(language, deck, entries) : undefined;
-      } : undefined}
-      queued={queue.queue?.items}
-      // Saving in the note editor is the approval, and the note leaves the queue once it's saved.
-      approve={api ? async (note) => {
-        if (!(await review(note))) return false;
-        await queue.remove(note.id);
-        return true;
-      } : undefined}
-    />
+    <OnTable>
+      <CramWords
+        repo={repo}
+        id={id}
+        initial={q}
+        card={card === '1'}
+        findWords={api ? async (language, text) => api.lessonWords(language, text, await loadParticle()) : undefined}
+        queue={api ? async (language, entries) => {
+          const deck = options.find((o) => o.language === language)?.deck;
+          return deck ? queue.add(language, deck, entries) : undefined;
+        } : undefined}
+        queued={queue.queue?.items}
+        // Saving in the note editor is the approval, and the note leaves the queue once it's saved.
+        approve={api ? async (note) => {
+          if (!(await review(note))) return false;
+          await queue.remove(note.id);
+          return true;
+        } : undefined}
+      />
+    </OnTable>
   );
 }

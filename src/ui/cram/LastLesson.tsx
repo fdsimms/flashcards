@@ -3,7 +3,7 @@ import { meaningOf, type LastLesson } from '../../core/cram';
 import { lineWordIndex, notesForWords } from '../../core/cramLines';
 import type { Note } from '../../core/types';
 import type { Language } from '../../reader/api';
-import { Card, Group, Help, NavRow, SectionTitle, Text } from '../kit';
+import { Group, Help, NavRow, Section, Text } from '../kit';
 import { type, useTheme } from '../theme';
 
 /**
@@ -22,8 +22,7 @@ export function LastLessonSection({ last, notes, language, onMakeCard }: {
   const c = useTheme();
   const words = useMemo(() => notesForWords(last.words, language ? lineWordIndex(notes, language) : []), [last.words, notes, language]);
   return (
-    <>
-      <SectionTitle>From your last lesson</SectionTitle>
+    <Section title="From your last lesson" footer={last.from ? <Help>{`Picked up at "${last.from}".`}</Help> : null}>
       {words.length ? (
         <Group>
           {words.map(({ word, note }, i) => (
@@ -31,19 +30,14 @@ export function LastLessonSection({ last, notes, language, onMakeCard }: {
               key={word}
               first={i === 0}
               label={word}
-              detail={note ? `${meaningOf(note)} · In your deck` : onMakeCard ? 'Not in your deck. Tap to make a card.' : 'Not in your deck.'}
+              detail={note ? `${meaningOf(note)}\nIn your deck` : onMakeCard ? 'Not in your deck. Tap to make a card.' : 'Not in your deck.'}
               disabled={!!note || !onMakeCard}
               onPress={() => onMakeCard?.(word)}
             />
           ))}
         </Group>
       ) : null}
-      {last.notes ? (
-        <Card>
-          <Text selectable style={{ ...type.body, color: c.text }}>{last.notes}</Text>
-        </Card>
-      ) : null}
-      {last.from ? <Help>{`Picked up at "${last.from}".`}</Help> : null}
-    </>
+      {last.notes ? <Text selectable style={{ ...type.body, color: c.text }}>{last.notes}</Text> : null}
+    </Section>
   );
 }

@@ -1,14 +1,15 @@
 import { useAudioPlayer } from 'expo-audio';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { ScrollView } from 'react-native';
 import { failureText } from '../../core/failure';
 import { grammarPoint } from '../../core/grammar';
 import type { Api, GrammarLesson, GrammarLessonExample, Language } from '../../reader/api';
 import { GrammarExamples } from '../GrammarExamples';
-import { Button, ErrorNote, Help, Loading, Screen, SectionTitle, Card, Text } from '../kit';
+import { Button, ErrorNote, Help, Loading, Screen, Section, SECTION_GAP } from '../kit';
+import { SheetScroll, sheetFooter } from '../SheetScroll';
 import { MakingCard } from '../MakingCard';
 import { WrittenByClaude } from '../WrittenByClaude';
-import { space, type, useTheme, readable } from '../theme';
+import { space, usePaper, readable } from '../theme';
 import { useOutputWake } from '../useOutputWake';
 import { useTrackedPlayer } from '../useSoundingButton';
 import { GrammarExplanation, type ExplanationGlossing } from './GrammarExplanation';
@@ -34,7 +35,7 @@ export function ReadGrammarLesson({ api, id, glossing, onSay, onPractice }: {
   /** Opens the point's practice questions. */
   onPractice: (id: string) => void;
 }) {
-  const c = useTheme();
+  const paper = usePaper();
   const point = grammarPoint(id);
   const [lesson, setLesson] = useState<GrammarLesson | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -104,21 +105,16 @@ export function ReadGrammarLesson({ api, id, glossing, onSay, onPractice }: {
   return (
     <Screen
       title={point.name}
-      footer={ready ? <Button label="Practice 5 questions" onPress={() => onPractice(id)} /> : undefined}
+      {...sheetFooter(paper, ready ? <Button label="Practice 5 questions" onPress={() => onPractice(id)} /> : null)}
     >
-      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, padding: space.l, gap: space.l }}>
-        <Text style={{ ...type.subhead, color: c.textSecondary }}>{point.note}</Text>
+      <SheetScroll gap={SECTION_GAP} top={<Help>{point.note}</Help>}>
         {point.written ? <WrittenByClaude /> : null}
 
-        <View style={{ gap: space.s }}>
-          <SectionTitle>About it</SectionTitle>
-          <Card style={{ gap: space.m }}>
-            <GrammarExplanation language={point.language} explanation={point.explanation} glossing={{ api, ...glossing }} />
-          </Card>
-        </View>
+        <Section title="About it">
+          <GrammarExplanation language={point.language} explanation={point.explanation} glossing={{ api, ...glossing }} />
+        </Section>
 
-        <View style={{ gap: space.s }}>
-          <SectionTitle>Examples</SectionTitle>
+        <Section title="Examples">
           {error ? <ErrorNote message={error} onRetry={load} /> : null}
           {!lesson && !error ? <Loading /> : null}
           {lesson?.status === 'writing' && !lesson.examples.length ? (
@@ -132,8 +128,8 @@ export function ReadGrammarLesson({ api, id, glossing, onSay, onPractice }: {
               examples={lesson.examples.map((ex) => ({ line: ex.line, english: ex.english, words: ex.words, onPlay: () => { void play(ex); } }))}
             />
           ) : null}
-        </View>
-      </ScrollView>
+        </Section>
+      </SheetScroll>
     </Screen>
   );
 }

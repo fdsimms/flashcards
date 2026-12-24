@@ -114,10 +114,12 @@ export function FootButton({ style, ...props }: React.ComponentProps<typeof Butt
  * don't jump up under the finger when it appears. `giveUp` (I don't know) is a small pill in that room: quieter
  * than the choices, so it isn't taken for one. A quiz without it has no Show answer, since a choice is the answer.
  */
-export function PickFooter({ answered, next = 'Next', onNext, giveUp, check, children }: {
+export function PickFooter({ answered, next = 'Next', busy, onNext, giveUp, check, children }: {
   answered: boolean;
   /** What the button says (See how you did, at a round's end). */
   next?: string;
+  /** The button is working (saving that the round is done). */
+  busy?: boolean;
   onNext: () => void;
   giveUp?: { label: string; onPress: () => void };
   /** In Next's place until it's answered, for an answer that's typed: its Check. */
@@ -128,7 +130,7 @@ export function PickFooter({ answered, next = 'Next', onNext, giveUp, check, chi
   return (
     <View style={{ gap }}>
       {children}
-      {answered ? <FootButton label={next} onPress={onNext} /> : check ?? (
+      {answered ? <FootButton label={next} busy={busy} onPress={onNext} /> : check ?? (
         <View style={{ minHeight: FOOTER_BUTTON_HEIGHT, alignItems: 'center', justifyContent: 'center' }}>
           {giveUp ? <TextButton label={giveUp.label} onPress={giveUp.onPress} /> : null}
         </View>
