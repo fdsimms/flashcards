@@ -2,10 +2,14 @@ import { describe, expect, it } from 'vitest';
 import type { Language } from '../../src/reader/api';
 import { COURSES } from '../../src/tools/courses';
 import { fillersFor, firstSense, FRAME_PATTERNS, framesIn, frameSaying, type FrameCategory, type FrameFiller } from '../../src/tools/frames';
-import { LISTED_SENTENCES, oddNoun, oddQuality, oddVerb, waitsForWords } from '../../src/tools/oddPairs';
+import { KNOWN_NOUNS, NOUN_FACTS, nounFacts } from '../../src/tools/nounFacts';
+import { LISTED_SENTENCES, nounRule, oddNoun, oddQuality, oddVerb, waitsForWords } from '../../src/tools/oddPairs';
 import { KNOWN_VERBS, VERB_FACTS, verbFacts } from '../../src/tools/verbFacts';
+import { THAI_WORD_FACTS } from '../../sim/thaiWords';
+import { WORD_FACTS } from '../../sim/words';
 
-const noun = (template: string, ...meanings: string[]) => meanings.filter((m) => oddNoun(template, m, true));
+const nounAs = (kind: FrameCategory) => (template: string, ...meanings: string[]) => meanings.filter((m) => oddNoun(template, m, { kinds: [kind], name: false }));
+const noun = nounAs('thing');
 const verb = (template: string, ...meanings: string[]) => meanings.filter((m) => oddVerb(template, m, { it: false }));
 const verbIt = (template: string, ...meanings: string[]) => meanings.filter((m) => oddVerb(template, m, { it: true }));
 
@@ -34,8 +38,7 @@ describe('nouns that make nonsense of a sentence', () => {
     expect(noun('I wish you {}.', 'health', 'good luck', 'hat', 'prescription', 'age')).toEqual(['hat', 'prescription', 'age']);
     expect(noun("I'm allergic to {}.", 'cat', 'shirt', 'TV')).toEqual(['shirt', 'TV']);
     expect(noun("I'm afraid of {}.", 'dog', 'temperature', 'project')).toEqual(['temperature', 'project']);
-    expect(oddNoun("I'm allergic to {}.", 'milk', false)).toBe(false);
-    expect(oddNoun("I'm afraid of {}.", 'boss', false)).toBe(false);
+    expect(nounAs('food')("I'm allergic to {}.", 'milk')).toEqual([]);
     expect(waitsForWords('I wish you {}.', false)).toContain('wish');
     expect(waitsForWords('I got {}.', true)).toContain('done to you');
     expect(waitsForWords("I'll {} it for you.", true)).toContain('do to a thing');
@@ -51,6 +54,76 @@ describe('nouns that make nonsense of a sentence', () => {
 
   it('leave a sentence no rule names alone', () => {
     expect(noun('What do you call the {} in Polish?', 'sun', 'fever', 'kilo')).toEqual([]);
+  });
+});
+
+describe('nouns in a sentence about liking or a habit', () => {
+  it('are ones that make someone happy, or that people get hooked on, used to or sick of', () => {
+    expect(noun('{} makes me happy.', 'song', 'spoon', 'gift', 'wall', 'homework')).toEqual(['spoon', 'wall', 'homework']);
+    expect(noun("I'm hooked on {}.", 'phone', 'ball', 'game', 'letter (mail)')).toEqual(['ball', 'letter (mail)']);
+    expect(noun("I'm used to the {}.", 'weather', 'ball', 'bed', 'ticket (travel, entry)')).toEqual(['ball', 'ticket (travel, entry)']);
+    expect(noun("I'm sick of {}.", 'homework', 'key (for a lock)', 'rain')).toEqual(['key (for a lock)']);
+  });
+
+  it('can be hated without being liked', () => {
+    expect(noun('I like {}.', 'homework', 'mosquito', 'hats', 'spoon')).toEqual(['homework', 'mosquito', 'spoon']);
+    expect(noun("I don't like {}.", 'homework', 'mosquito', 'hats', 'spoon')).toEqual(['spoon']);
+  });
+
+  it('are any food or activity the table does not have, but not any thing', () => {
+    expect(nounAs('food')("I'm hooked on {}.", 'boat noodles', 'salt', 'pad Thai')).toEqual(['salt']);
+    expect(nounAs('activity')('{} makes me happy.', 'yoga', 'meeting')).toEqual(['meeting']);
+    expect(noun('{} makes me happy.', 'flibber')).toEqual(['flibber']);
+    expect(nounAs('food')("I'm used to the {}.", 'mango', 'coffee')).toEqual(['mango']);
+  });
+
+  it('are any city or country, which anyone gets used to', () => {
+    expect(oddNoun("I'm used to the {}.", 'Krakow', { kinds: ['place'], name: true })).toBe(false);
+    expect(nounAs('place')("I'm used to the {}.", 'waterfall', 'city')).toEqual(['waterfall']);
+  });
+
+  it('go in the practical sentences as before, whether the table has them or not', () => {
+    expect(noun('Where is the {}?', 'spoon', 'flibber')).toEqual([]);
+    expect(noun("Don't forget the {}.", 'spoon', 'flibber')).toEqual([]);
+  });
+});
+
+describe('people in a sentence about the learner\'s life', () => {
+  const person = nounAs('person');
+
+  it('are ones to miss, be proud of or be afraid of', () => {
+    for (const s of ['I miss {}.', "I'm proud of {}.", "I'm worried about {}.", "I'm jealous of {}."]) expect(person(s, 'mother', 'repairman', 'teacher', 'friend', 'customer')).toEqual(['repairman', 'customer']);
+    expect(person("I'm afraid of {}.", 'boss', 'younger sister', 'older sister', 'dentist', 'tour guide')).toEqual(['younger sister', 'tour guide']);
+    expect(person('I have a {}.', 'older brother', 'customer', 'tourist')).toEqual(['tourist']);
+  });
+
+  it('are anyone, to trust, visit or be angry at', () => {
+    for (const s of ['I trust {}.', "I'm angry at {}.", "I'm going to see {}."]) expect(person(s, 'repairman', 'mother', 'flibber')).toEqual([]);
+  });
+});
+
+describe('what the app knows of nouns', () => {
+  /** The sentences that suit any noun of their kind. A new sentence goes here, or in NOUN_RULES (oddPairs.ts) with what it needs. */
+  const ANY = ["I'm going to see {}.", "I'm going with {}.", "I'm angry at {}.", 'I trust {}.', 'I feel sorry for {}.', "I'm annoyed by {}.", "We're talking about {}.", "I'm helping {}.", 'Thank you, {}!', "I'm a {}.", "I'm from {}.", 'Last {}.', 'What do you call the {} in Thai?', 'What do you call the {} in Polish?'];
+  const NOUN_SLOTS: readonly FrameCategory[] = ['thing', 'food', 'place', 'activity', 'person', 'time'];
+
+  it('is asked for by every sentence with a noun in its gap, or the sentence suits any', () => {
+    const said = Object.keys(FRAME_PATTERNS).flatMap((l) => framesIn(l as Language)).filter((s) => !s.verb && !s.pattern.names && s.slot.some((c) => NOUN_SLOTS.includes(c))).map((s) => s.english);
+    expect([...new Set(said)].filter((s) => !nounRule(s)).sort()).toEqual([...ANY].sort());
+  });
+
+  it('is only ever a fact there is', () => {
+    expect(KNOWN_NOUNS.flatMap((n) => [...nounFacts(n)!]).filter((f) => !(f in NOUN_FACTS))).toEqual([]);
+    expect(KNOWN_NOUNS).toEqual([...KNOWN_NOUNS].sort());
+  });
+
+  it('covers every thing and person of the courses', () => {
+    const missing = Object.entries(COURSES).flatMap(([language, units]) => units!.flatMap((u) => u.words.flatMap(([entry, meaning]) => {
+      const known = language === 'th' ? THAI_WORD_FACTS.get(entry) : WORD_FACTS.get(entry);
+      return known?.kind === 'noun' && (known.category === 'thing' || known.category === 'person') && !nounFacts(firstSense(meaning)) ? [firstSense(meaning)] : [];
+    })));
+    // One left out of nounFacts.ts is never asked about liking or closeness. Add its line, with no facts when none fit.
+    expect([...new Set(missing)]).toEqual([]);
   });
 });
 
@@ -160,10 +233,10 @@ describe('the words a sentence is asked with', () => {
   it('are never none, whichever sentence is asked, with a deck of everyday words', () => {
     const everyday = [
       ...['dog', 'cat', 'horse', 'phone', 'book', 'bag', 'key', 'ticket', 'health', 'luck', 'money', 'time', 'success', 'question', 'music'].map((m) => thing(m)),
-      ...['bread', 'milk', 'soup', 'apple', 'coffee'].map((m) => thing(m, ['food'])), ...['bank', 'school', 'park', 'office', 'pharmacy'].map((m) => thing(m, ['place'])),
+      ...['bread', 'milk', 'soup', 'apple', 'coffee'].map((m) => thing(m, ['food'])), ...['bank', 'school', 'park', 'office', 'pharmacy', 'house'].map((m) => thing(m, ['place'])),
       ...['to buy', 'to travel', 'to learn', 'to go', 'to visit', 'to rest', 'to cook', 'to swim', 'to drive', 'to dance', 'to clean', 'to read', 'to write', 'to fall', 'to forget', 'to get lost', 'to cry', 'to be late'].map((m) => thing(m, ['action', 'task', 'activity'])),
       ...['to push', 'to pull', 'to call', 'to ask', 'to check'].map((m) => ({ ...thing(m, ['action']), english: `${m.slice(3)} it` })),
-      ...['doctor', 'teacher', 'friend', 'boss', 'guest'].map((m) => thing(m, ['person'])), ...['busy', 'tired', 'happy', 'bad', 'good', 'big', 'cheap', 'slow', 'quiet'].map((m) => thing(m, ['quality', 'feeling'])),
+      ...['doctor', 'teacher', 'friend', 'boss', 'guest', 'mother', 'brother'].map((m) => thing(m, ['person'])), ...['busy', 'tired', 'happy', 'bad', 'good', 'big', 'cheap', 'slow', 'quiet'].map((m) => thing(m, ['quality', 'feeling'])),
       ...['week', 'month', 'year', 'evening', 'weekend'].map((m) => thing(m, ['time'])),
     ].map((f) => ({ ...f, classifier: { text: 'อัน' } }));
     const short = framesIn('th').filter((s) => s.frame.id !== 'im-from' && !s.form && fillersFor(everyday, s).length < 5).map((s) => `${s.english} ${fillersFor(everyday, s).length}`);
