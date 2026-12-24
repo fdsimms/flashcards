@@ -4,7 +4,9 @@ import { failureText } from '../core/failure';
 import { CONFUSION_MISSES, CONFUSION_WORDS, FORM_CLEARED_AFTER } from '../core/forms';
 import { practiceStats, type PracticeStats, type WeakFormStat } from '../core/formsStats';
 import type { Repo } from '../db/repo';
-import { Card, EmptyState, Help, Loading, Meter, Screen, SectionTitle, Text } from './kit';
+import { EmptyState, Help, Loading, Meter, Screen, Section, SECTION_GAP, Text } from './kit';
+import { CardStack } from './CardPile';
+import { SheetScroll } from './SheetScroll';
 import { hairline, space, type, useTheme, readable } from './theme';
 
 /** How many forms "Still needs work" lists before "and N more". */
@@ -32,9 +34,13 @@ export function FormsHistory({ repo, deck }: { repo: Repo; deck: string }) {
 
   return (
     <Screen title="Practice history">
-      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingBottom: space.l, gap: space.m }}>
-        {!stats ? <Loading error={error} onRetry={() => setLoads((n) => n + 1)} /> : !stats.answers ? <Empty /> : <Content stats={stats} />}
-      </ScrollView>
+      {stats?.answers ? (
+        <SheetScroll gap={SECTION_GAP} top={<Totals stats={stats} />}><Content stats={stats} /></SheetScroll>
+      ) : (
+        <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, padding: space.l }}>
+          {!stats ? <Loading error={error} onRetry={() => setLoads((n) => n + 1)} /> : <Empty />}
+        </ScrollView>
+      )}
     </Screen>
   );
 }
@@ -45,67 +51,70 @@ function Empty() {
   );
 }
 
+const percent = (right: number, answers: number) => Math.round((right / answers) * 100);
+
+/** Every answer so far and the share right, on the card at the top. */
+function Totals({ stats }: { stats: PracticeStats }) {
+  return (
+    <CardStack>
+      <View style={{ flexDirection: 'row', gap: space.l }}>
+        <Total value={String(stats.answers)} label={`answers in ${stats.days === 1 ? '1 day' : `${stats.days} days`}`} />
+        <Total value={`${percent(stats.right, stats.answers)}%`} label="right" />
+      </View>
+    </CardStack>
+  );
+}
+
 function Content({ stats }: { stats: PracticeStats }) {
   const c = useTheme();
-  const percent = (right: number, answers: number) => Math.round((right / answers) * 100);
   const shown = stats.weak.slice(0, LISTED_FORMS);
   const hidden = stats.weak.length - shown.length;
   return (
     <>
-      <View style={{ flexDirection: 'row', gap: space.m }}>
-        <Total value={String(stats.answers)} label={`answers in ${stats.days === 1 ? '1 day' : `${stats.days} days`}`} />
-        <Total value={`${percent(stats.right, stats.answers)}%`} label="right" />
-      </View>
+      <Section title="Still needs work" footer={<Help>{`Each miss takes ${FORM_CLEARED_AFTER} right answers to clear. The retry right after a miss, on the same day, doesn't count. These come first in practice.`}</Help>}>
+        {shown.length
+          ? <View>{shown.map((w, i) => <WeakRow key={`${w.noteId}:${w.key}`} form={w} first={!i} />)}</View>
+          : <Help>Nothing right now. You've cleared every form you missed.</Help>}
+        {hidden > 0 ? <Help>{hidden === 1 ? 'And 1 more form.' : `And ${hidden} more forms.`}</Help> : null}
+      </Section>
 
-      <SectionTitle>Still needs work</SectionTitle>
-      {shown.length ? (
-        <Card style={{ gap: 0, paddingVertical: space.xs }}>
-          {shown.map((w, i) => <WeakRow key={`${w.noteId}:${w.key}`} form={w} first={!i} />)}
-        </Card>
-      ) : (
-        <Card><Help>Nothing right now. You've cleared every form you missed.</Help></Card>
-      )}
-      {hidden > 0 ? <Help>{hidden === 1 ? 'And 1 more form.' : `And ${hidden} more forms.`}</Help> : null}
-      <Help>{`Each miss takes ${FORM_CLEARED_AFTER} right answers to clear. The retry right after a miss, on the same day, doesn't count. These come first in practice.`}</Help>
+      <Section title="Mixed up" footer={<Help>{`Shown when you give the same wrong answer ${CONFUSION_MISSES} times across ${CONFUSION_WORDS} or more words. These come up sooner in practice.`}</Help>}>
+        {stats.mixedUp.length ? (
+          <View>
+            {stats.mixedUp.map((m, i) => (
+              <Row
+                key={`${m.kind}:${m.expected}:${m.given}`}
+                first={!i}
+                // An answer is quoted as typed; a form is named ("present subjunctive · yo for preterite · yo").
+                label={m.kind === 'form' ? `${m.given} for ${m.expected}` : `“${m.given}” for “${m.expected}”`}
+                detail={`${m.misses} times, across ${m.words} words`}
+              />
+            ))}
+          </View>
+        ) : null}
+      </Section>
 
-      <SectionTitle>Mixed up</SectionTitle>
-      {stats.mixedUp.length ? (
-        <Card style={{ gap: 0, paddingVertical: space.xs }}>
-          {stats.mixedUp.map((m, i) => (
-            <Row
-              key={`${m.kind}:${m.expected}:${m.given}`}
-              first={!i}
-              // An answer is quoted as typed; a form is named ("present subjunctive · yo for preterite · yo").
-              label={m.kind === 'form' ? `${m.given} for ${m.expected}` : `“${m.given}” for “${m.expected}”`}
-              detail={`${m.misses} times, across ${m.words} words`}
-            />
-          ))}
-        </Card>
-      ) : null}
-      <Help>
-        {`Shown when you give the same wrong answer ${CONFUSION_MISSES} times across ${CONFUSION_WORDS} or more words. These come up sooner in practice.`}
-      </Help>
-
-      <SectionTitle>By kind of form</SectionTitle>
-      <Card style={{ gap: 0, paddingVertical: space.xs }}>
-        {stats.byGroup.map((g, i) => {
-          const p = percent(g.right, g.answers);
-          return (
-            <View
-              key={g.group}
-              accessible
-              accessibilityLabel={`${g.group}: ${p} percent right, ${g.answers} answers`}
-              style={{ flexDirection: 'row', alignItems: 'center', gap: space.m, minHeight: 52, paddingVertical: space.s, borderTopWidth: i ? hairline : 0, borderTopColor: c.border }}
-            >
-              <View style={{ flex: 1, gap: space.xs }}>
-                <Text style={{ ...type.headline, color: c.text }}>{g.group}</Text>
-                <Meter value={p / 100} color={c.chart} />
+      <Section title="By kind of form">
+        <View>
+          {stats.byGroup.map((g, i) => {
+            const p = percent(g.right, g.answers);
+            return (
+              <View
+                key={g.group}
+                accessible
+                accessibilityLabel={`${g.group}: ${p} percent right, ${g.answers} answers`}
+                style={{ flexDirection: 'row', alignItems: 'center', gap: space.m, minHeight: 52, paddingVertical: space.s, borderTopWidth: i ? hairline : 0, borderTopColor: c.border }}
+              >
+                <View style={{ flex: 1, gap: space.xs }}>
+                  <Text style={{ ...type.headline, color: c.text }}>{g.group}</Text>
+                  <Meter value={p / 100} color={c.chart} />
+                </View>
+                <Text style={{ ...type.subhead, fontWeight: '600', color: c.text, minWidth: 48, textAlign: 'right', fontVariant: ['tabular-nums'] }}>{`${p}%`}</Text>
               </View>
-              <Text style={{ ...type.subhead, fontWeight: '600', color: c.text, minWidth: 48, textAlign: 'right', fontVariant: ['tabular-nums'] }}>{`${p}%`}</Text>
-            </View>
-          );
-        })}
-      </Card>
+            );
+          })}
+        </View>
+      </Section>
     </>
   );
 }
@@ -113,10 +122,10 @@ function Content({ stats }: { stats: PracticeStats }) {
 function Total({ value, label }: { value: string; label: string }) {
   const c = useTheme();
   return (
-    <Card style={{ flex: 1, gap: 0 }}>
-      <Text style={{ ...type.title, color: c.text, fontVariant: ['tabular-nums'] }}>{value}</Text>
-      <Text style={{ ...type.footnote, color: c.textSecondary }}>{label}</Text>
-    </Card>
+    <View style={{ flex: 1 }}>
+      <Text style={{ ...type.hero, color: c.text, fontVariant: ['tabular-nums'] }}>{value}</Text>
+      <Text style={{ ...type.subhead, color: c.textSecondary }}>{label}</Text>
+    </View>
   );
 }
 

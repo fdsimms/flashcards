@@ -7,8 +7,9 @@ import { cramLanguageOf, cramNextStep, cramNotes, cramStarting, cramStepText, da
 import { useApp } from '../AppContext';
 import { haptic } from '../haptics';
 import { canListen } from './CramListen';
-import { Button, EmptyState, Group, NavRow, Screen, SectionTitle, SwipeAction, SwipeToReveal } from '../kit';
-import { readable, space, useTheme } from '../theme';
+import { Button, EmptyState, Group, NavRow, Screen, Section, SECTION_GAP, SwipeAction, SwipeToReveal } from '../kit';
+import { SheetScroll } from '../SheetScroll';
+import { readable, space } from '../theme';
 import { deleteCram, useCollection, useCramClock, useCrams } from '../useCrams';
 import { useCramIntroduced } from './useCramIntroduced';
 
@@ -18,7 +19,6 @@ import { useCramIntroduced } from './useCramIntroduced';
  * editor's Delete does.
  */
 export function CramList({ repo }: { repo: NoteStore }) {
-  const c = useTheme();
   const router = useRouter();
   const { crams, loaded } = useCrams(repo);
   const { now, dayStartsAtHour: H } = useCramClock(repo);
@@ -67,24 +67,25 @@ export function CramList({ repo }: { repo: NoteStore }) {
         </Stack.Toolbar>
       )}
     >
-      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingBottom: space.xl, gap: space.m }}>
-        {loaded && !crams.length ? (
-                    <EmptyState icon="calendar" title="No crams yet" body="Get ready for a day you'll speak the language, e.g. a lesson or a trip: collect the words, questions and things to talk about, and practice them before the day. The words come up for review by then too.">
+      {loaded && !crams.length ? (
+        <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, padding: space.l }}>
+          <EmptyState icon="calendar" title="No crams yet" body="Get ready for a day you'll speak the language, e.g. a lesson or a trip: collect the words, questions and things to talk about, and practice them before the day. The words come up for review by then too.">
             <Button label="New cram" onPress={() => { haptic.tap(); router.push('/cram-edit'); }} />
           </EmptyState>
-        ) : null}
+        </ScrollView>
+      ) : (
+      <SheetScroll gap={SECTION_GAP}>
         {current.length ? (
           <Group>
             {current.map((cram, i) => (
               <CramSwipe key={cram.id} cram={cram} open={openRow === cram.id} onOpenChange={(o) => setOpenRow(o ? cram.id : null)} onDelete={confirmDelete}>
-                <NavRow first={i === 0} icon={{ name: 'calendar', color: c.accent }} label={cram.name} detail={detail(cram)} onPress={() => open(cram)} />
+                <NavRow first={i === 0} icon={{ name: 'calendar' }} label={cram.name} detail={detail(cram)} onPress={() => open(cram)} />
               </CramSwipe>
             ))}
           </Group>
         ) : null}
         {past.length ? (
-          <>
-            <SectionTitle>Finished</SectionTitle>
+          <Section title="Finished">
             <Group>
               {past.map((cram, i) => (
                 <CramSwipe key={cram.id} cram={cram} open={openRow === cram.id} onOpenChange={(o) => setOpenRow(o ? cram.id : null)} onDelete={confirmDelete}>
@@ -97,9 +98,10 @@ export function CramList({ repo }: { repo: NoteStore }) {
                 </CramSwipe>
               ))}
             </Group>
-          </>
+          </Section>
         ) : null}
-      </ScrollView>
+      </SheetScroll>
+      )}
     </Screen>
   );
 }

@@ -3,14 +3,11 @@ import React from 'react';
 import { View } from 'react-native';
 import { haptic } from './haptics';
 import { HoverPressable } from './hover';
-import { Divider, Icon, Tappable, Text } from './kit';
+import { Divider, Icon, SymbolCard, Tappable, Text } from './kit';
 import { OnPaper } from './look';
 import { SHEET_PAD } from './TableSheet';
 import { pileEdges, radius, smooth, space, type, useTheme, type ToolColor } from './theme';
 
-const TILE = { width: 38, height: 44 };
-/** How far the card under a tool's tile sticks out below it. */
-const TILE_STEP = 3;
 /** The cards under Cram's, and how far each sticks out. */
 const UNDER = { layers: 2, step: 4 };
 
@@ -48,18 +45,6 @@ function CramFace() {
   );
 }
 
-/** A tool's symbol, in its color, on a small card. */
-function ToolTile({ icon, color }: { icon: SFSymbol; color: ToolColor }) {
-  const c = useTheme();
-  return (
-    <View style={{ paddingBottom: TILE_STEP }}>
-      <View style={{ ...TILE, borderRadius: radius.s, ...smooth, borderWidth: 1, borderColor: c.cards?.edge ?? c.border, backgroundColor: c.surface, alignItems: 'center', justifyContent: 'center', ...(c.cards ? pileEdges(c.cards, 1, 0, TILE_STEP) : null) }}>
-        <Icon name={icon} size={20} color={c.toolInks[color]} />
-      </View>
-    </View>
-  );
-}
-
 /** A Practice tool in a list on the sheet, reaching its edges so a press fills the row. Lies on paper, outside a `SheetBody`. */
 export function ToolRow({ icon, color, title, detail, first, disabled, onPress }: {
   icon: SFSymbol;
@@ -82,7 +67,7 @@ export function ToolRow({ icon, color, title, detail, first, disabled, onPress }
       style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: space.m + 2, minHeight: 68, paddingVertical: space.s + 1, paddingHorizontal: SHEET_PAD, backgroundColor: pressed ? c.fill : 'transparent' })}
     >
       {first ? null : <Divider inset={SHEET_PAD} end={SHEET_PAD} />}
-      <View style={{ opacity: disabled ? 0.45 : 1 }}><ToolTile icon={icon} color={color} /></View>
+      <View style={{ opacity: disabled ? 0.45 : 1 }}><SymbolCard icon={icon} color={c.toolInks[color]} /></View>
       <View style={{ flex: 1, gap: 2 }}>
         {/* Only the name dims when disabled: the detail says why, so it stays readable. */}
         <Text style={{ ...type.headline, color: disabled ? c.textTertiary : c.text }}>{title}</Text>

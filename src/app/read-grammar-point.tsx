@@ -3,6 +3,7 @@ import React, { useMemo } from 'react';
 import { grammarPoint } from '../core/grammar';
 import { exampleSource } from '../reader/grammar';
 import { useApp } from '../ui/AppContext';
+import { OnTable } from '../ui/look';
 import { ReadGrammarPoint } from '../ui/reader/ReadGrammarPoint';
 import { useGrammarGlossing } from '../ui/useGrammarGlossing';
 
@@ -28,18 +29,20 @@ export default function ReadGrammarPointRoute() {
   // `decks` is missing from a server older than the deck setting.
   const deck = language && reader.settings?.decks ? reader.settings.decks[language] ?? null : null;
   return (
-    <ReadGrammarPoint
-      api={reader.api}
-      glossing={glossing}
-      practice={practice}
-      id={id}
-      dayStartsAtHour={reader.dayStartsAtHour}
-      practiceDeck={deck}
-      onOpenPoint={(next) => router.push({ pathname: '/read-grammar-point', params: { id: next } })}
-      onPracticeForms={(practiceDeck, groups) => router.push({ pathname: '/forms-practice', params: { deck: practiceDeck, groups: JSON.stringify(groups) } })}
-      onDrill={(point) => router.push({ pathname: '/tool', params: { id: 'grammar', points: JSON.stringify([point]) } })}
-      onLesson={(point) => router.push({ pathname: '/read-grammar-lesson', params: { id: point } })}
-      onOpenText={(example) => router.push({ pathname: '/reader', params: { source: JSON.stringify({ kind: 'past', text: exampleSource(example) }) } })}
-    />
+    <OnTable>
+      <ReadGrammarPoint
+        api={reader.api}
+        glossing={glossing}
+        practice={practice}
+        id={id}
+        dayStartsAtHour={reader.dayStartsAtHour}
+        practiceDeck={deck}
+        onOpenPoint={(next) => router.push({ pathname: '/read-grammar-point', params: { id: next } })}
+        onPracticeForms={(practiceDeck, groups) => router.push({ pathname: '/forms-practice', params: { deck: practiceDeck, groups: JSON.stringify(groups) } })}
+        onDrill={(point) => router.push({ pathname: '/tool', params: { id: 'grammar', points: JSON.stringify([point]) } })}
+        onLesson={(point) => router.push({ pathname: '/read-grammar-lesson', params: { id: point } })}
+        onOpenText={(example) => router.push({ pathname: '/reader', params: { source: JSON.stringify({ kind: 'past', text: exampleSource(example) }) } })}
+      />
+    </OnTable>
   );
 }

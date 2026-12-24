@@ -3,6 +3,7 @@ import React from 'react';
 import { LANGUAGE_ORDER } from '../reader/languages';
 import { useApp } from '../ui/AppContext';
 import { GrammarTopicNew } from '../ui/GrammarTopicNew';
+import { OnTable } from '../ui/look';
 
 /** Asking for a grammar topic in the language named by the `language` parameter (Your topics). */
 export default function GrammarTopicNewRoute() {
@@ -13,6 +14,6 @@ export default function GrammarTopicNewRoute() {
   if (!reader.api || !known) return <Redirect href="/read-settings" />;
   return (
     // Replaces this screen, so Back from the page returns to the Grammar list.
-    <GrammarTopicNew api={reader.api} language={known} onWriting={(topic) => router.replace({ pathname: '/grammar-topic', params: { id: String(topic.id) } })} />
+    <OnTable><GrammarTopicNew api={reader.api} language={known} onWriting={(topic) => router.replace({ pathname: '/grammar-topic', params: { id: String(topic.id) } })} /></OnTable>
   );
 }

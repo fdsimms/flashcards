@@ -44,7 +44,7 @@ const SHAKE_MS = 64;
  * green or red with everything on it in white, so what's in it takes its colors from its own `useTheme`
  * (`ChoiceLine` for a line of text), never from the screen's.
  */
-export function AnswerChoice({ state, onPress, layout = 'row', label, labelStyle, lang, accessibilityLabel, lead, children, trail, style }: {
+export function AnswerChoice({ state, onPress, layout = 'row', label, labelStyle, lang, accessibilityLabel, lead, children, trail, solid, style }: {
   state: AnswerState;
   onPress: () => void;
   layout?: 'row' | 'grid';
@@ -59,6 +59,8 @@ export function AnswerChoice({ state, onPress, layout = 'row', label, labelStyle
   lead?: React.ReactNode;
   children?: React.ReactNode;
   trail?: React.ReactNode;
+  /** Marked in solid green or red on paper too, as on the table: choices that lie on the question's own card (a weekly test). */
+  solid?: boolean;
   /** The outer box's place in its row (`flex: 1`, a `flexBasis`). */
   style?: StyleProp<ViewStyle>;
 }) {
@@ -94,12 +96,14 @@ export function AnswerChoice({ state, onPress, layout = 'row', label, labelStyle
   const moving = useAnimatedStyle(() => ({ transform: [{ translateX: shift.value }, { scale: scale.value }] }));
 
   const said = accessibilityLabel ?? label ?? '';
-  const box = !onTable ? answerLook(c, state)
+  const marked = state === 'right' || state === 'wrong';
+  const fill = state === 'right' ? c.good : c.again;
+  const box = !onTable ? { ...answerLook(c, state), ...(solid && marked ? { backgroundColor: fill, borderColor: fill } : null) }
     : state === 'right' ? { ...buttonShape(c, c.cards?.goodEdge), backgroundColor: c.good }
       : state === 'wrong' ? { ...buttonShape(c, c.cards?.againEdge), backgroundColor: c.again }
         : { ...buttonShape(c, c.cards?.edge), backgroundColor: c.surface };
   // What's in it is on paper until it's marked. One provider whatever the state, so marking a choice doesn't mount its contents again.
-  const inside: Look = !onTable ? look : state === 'right' || state === 'wrong' ? 'marked' : 'paper';
+  const inside: Look = marked && (onTable || solid) ? 'marked' : onTable ? 'paper' : look;
   return (
     <Reanimated.View style={[style, moving]}>
       <Tappable

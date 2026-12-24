@@ -1,13 +1,14 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ScrollView, View, useColorScheme } from 'react-native';
+import { View, useColorScheme } from 'react-native';
 import { failureText } from '../core/failure';
 import { ApiError, type Api, type GrammarTopic, type GrammarTopicRow, type Language } from '../reader/api';
 import { LANGUAGES } from '../reader/languages';
 import { prefs } from '../reader/storage';
 import { TOPIC_TITLE_MAX, topicIdeas, topicTitle } from '../reader/topics';
-import { Button, Chip, ErrorNote, Help, Screen, Text, TextInput } from './kit';
+import { Button, Chip, ErrorNote, Help, Screen, SectionTitle, TextInput } from './kit';
+import { SheetScroll, sheetFooter } from './SheetScroll';
 import { TopicImagePicker, type PickedImage } from './TopicImagePicker';
-import { hairline, MIN_TAP, radius, smooth, space, type, useTheme, readable } from './theme';
+import { MIN_TAP, radius, smooth, space, type, usePaper } from './theme';
 import { useKeyboardScroll } from './useKeyboardScroll';
 
 /**
@@ -25,7 +26,7 @@ export function GrammarTopicNew({ api, language, onWriting }: {
   /** The page being written, to open in place of this screen. */
   onWriting: (topic: GrammarTopic) => void;
 }) {
-  const c = useTheme();
+  const c = usePaper();
   const { scrollProps, bottomPadding } = useKeyboardScroll();
   const dark = useColorScheme() === 'dark';
   const [title, setTitle] = useState('');
@@ -76,10 +77,10 @@ export function GrammarTopicNew({ api, language, onWriting }: {
   };
 
   return (
-    <Screen title="New topic" largeTitle={false} footer={<Button label="Write the page" onPress={start} disabled={!ready} busy={busy} />}>
-      <ScrollView contentInsetAdjustmentBehavior="automatic" keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive" contentContainerStyle={{ ...readable, padding: space.l, paddingBottom: space.l + bottomPadding, gap: space.l }} {...scrollProps}>
+    <Screen title="New topic" largeTitle={false} {...sheetFooter(c, <Button label="Write the page" onPress={start} disabled={!ready} busy={busy} />)}>
+      <SheetScroll keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive" keyboard={bottomPadding} {...scrollProps}>
         <View style={{ gap: space.s }}>
-          <Text style={{ ...type.overline, color: c.textSecondary }}>{`What do you want to learn in ${name}?`}</Text>
+          <SectionTitle>{`What do you want to learn in ${name}?`}</SectionTitle>
           <TextInput
             value={title}
             onChangeText={setTitle}
@@ -95,7 +96,7 @@ export function GrammarTopicNew({ api, language, onWriting }: {
             editable={!reading}
             style={{
               ...type.body, color: c.text, backgroundColor: c.surface, ...smooth, borderRadius: radius.m,
-              borderWidth: hairline, borderColor: c.border, paddingHorizontal: space.m, paddingVertical: space.s, minHeight: MIN_TAP,
+              borderWidth: 1.5, borderColor: c.controlEdge, paddingHorizontal: space.m, paddingVertical: space.s, minHeight: MIN_TAP,
             }}
           />
         </View>
@@ -112,7 +113,7 @@ export function GrammarTopicNew({ api, language, onWriting }: {
         ) : null}
         {topicIdeas(language, have).length ? (
           <View style={{ gap: space.s }}>
-            <Text style={{ ...type.overline, color: c.textSecondary }}>Ideas</Text>
+            <SectionTitle>Ideas</SectionTitle>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
               {topicIdeas(language, have).map((idea) => (
                 <Chip key={idea} label={idea} accessibilityLabel={`Use the idea: ${idea}`} onPress={() => setTitle(idea)} />
@@ -122,7 +123,7 @@ export function GrammarTopicNew({ api, language, onWriting }: {
         ) : null}
         {error ? <ErrorNote message={error} /> : null}
         <Help>Takes about 20 seconds and one request to Claude. The examples use only words you know.{fromImage ? ' An image is sent to Claude to read the topic and isn\'t saved.' : ''}</Help>
-      </ScrollView>
+      </SheetScroll>
     </Screen>
   );
 }

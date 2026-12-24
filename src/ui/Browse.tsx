@@ -25,9 +25,10 @@ import { haptic } from './haptics';
 import { headerDone } from './headerDone';
 import { OnPaper } from './look';
 import { SelectBar } from './SelectBar';
+import { sheetFooter } from './SheetScroll';
 import { SHEET_PAD, SheetEnd, SheetTop } from './TableSheet';
 import { useSelection } from './useSelection';
-import { hairline, radius, readable, space, type, usePaper, useTheme } from './theme';
+import { radius, readable, space, type, usePaper, useTheme } from './theme';
 import { useKeyboardScroll } from './useKeyboardScroll';
 import { HoverPressable } from './hover';
 import { BrowseNotePanel } from './BrowseNotePanel';
@@ -180,20 +181,21 @@ export function Browse({ repo, undo, onEditNote, onCardInfo, initialDeck, initia
     <Screen
       title="Browse"
       floating={undo.offer && !sel.selecting ? <HoldStrip offer={undo.offer} onUndo={undo.onOffer} /> : undefined}
-      footerStyle={{ backgroundColor: paper.bg, borderTopWidth: hairline, borderColor: paper.raisedEdge }}
-      footer={sel.selecting ? (<OnPaper>
-        {actions.dueDateSheet}
-        {actions.repositionPanel ?? (
-          <SelectBar
-            count={pickedIds.length}
-            total={found.length}
-            onSelectAll={pick(() => sel.selectAll(foundIds))}
-            onClear={pick(sel.clear)}
-            status={actions.status}
-            actions={[...actions.barActions, { label: 'Delete notes', icon: 'trash', hint: 'Asks first', destructive: true, onPress: deleteSelected }]}
-          />
-        )}
-      </OnPaper>) : undefined}
+      {...sheetFooter(paper, sel.selecting ? (
+        <>
+          {actions.dueDateSheet}
+          {actions.repositionPanel ?? (
+            <SelectBar
+              count={pickedIds.length}
+              total={found.length}
+              onSelectAll={pick(() => sel.selectAll(foundIds))}
+              onClear={pick(sel.clear)}
+              status={actions.status}
+              actions={[...actions.barActions, { label: 'Delete notes', icon: 'trash', hint: 'Asks first', destructive: true, onPress: deleteSelected }]}
+            />
+          )}
+        </>
+      ) : null)}
       toolbar={
         <Stack.Toolbar placement="right">
           {sel.selecting ? null : undoMenu(undo)}

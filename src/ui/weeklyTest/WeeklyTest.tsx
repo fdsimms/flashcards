@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
 import React, { useEffect, useMemo, useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { ScrollView } from 'react-native';
 import { studyWeekStart, weekKey } from '../../core/week';
 import type { Language } from '../../reader/api';
 import { LANGUAGES } from '../../reader/languages';
@@ -9,7 +9,7 @@ import {
 } from '../../tools/weeklyTest';
 import { recordTestResult, useWeeklyTests } from '../../tools/weeklyTestStorage';
 import { useApp } from '../AppContext';
-import { Button, Help, Loading, Meter, Screen, Text } from '../kit';
+import { Help, Loading, Screen, Text } from '../kit';
 import { useQuiet } from '../quietPrefs';
 import { readable, space, type, useTheme } from '../theme';
 import { useCoursesIn } from '../useCourses';
@@ -17,7 +17,7 @@ import { useCollection } from '../useCrams';
 import { usePhoneSpeech } from '../usePhoneSpeech';
 import { useStudyDay } from '../useStudyDay';
 import { useLanguageDecks, useWeeklyTestsDue } from '../useWeeklyTestsDue';
-import { TestQuestionView } from './TestQuestionView';
+import { TestQuestionScreen } from './TestQuestionView';
 import { useWeeklyTestQuestions } from './useWeeklyTestQuestions';
 import { WeeklyTestResults } from './WeeklyTestResults';
 
@@ -83,80 +83,60 @@ export function WeeklyTest({ language }: { language: Language }) {
     if (!practice) void recordTestResult(done);
   };
 
-  const body = (() => {
-    if (!tests || !courses) return <Loading />;
-    if (result) {
-      const missed = result.questions.filter((x) => answers.some((a) => a.key === x.key && !a.right));
-      return (
-        <WeeklyTestResults
-          result={result.result}
-          previous={previousResult(tests.results, language, week)}
-          practice={result.practice}
-          language={language}
-          deck={deck}
-          notes={collection.notes}
-          cards={collection.cards}
-          onPracticeMissed={() => start({ practice: true, only: missed })}
-          onRetake={() => start({ practice: true })}
-        />
-      );
-    }
-    if (kept && !sitting.practice) {
-      // Taken already this week: its results, and practice from there.
-      return (
-        <WeeklyTestResults
-          result={kept}
-          previous={previousResult(tests.results, language, week)}
-          practice={false}
-          language={language}
-          deck={deck}
-          notes={collection.notes}
-          cards={collection.cards}
-          onRetake={() => start({ practice: true })}
-        />
-      );
-    }
-    if (!open && !due) return <Help>{`There's no ${name} test this week. Turn it on in Settings, Weekly test.`}</Help>;
-    if (!open) return <Help>{`${lockedText(name)}.`}</Help>;
-    if (!questions) {
-      return (
-        <View style={{ gap: space.m }}>
+  const title = `${name} test`;
+  const say = (text: string) => (
+    <Screen title={title} largeTitle={false}>
+      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, padding: space.l }}><Help>{text}</Help></ScrollView>
+    </Screen>
+  );
+  if (!tests || !courses) return <Screen title={title} largeTitle={false}><Loading /></Screen>;
+  // Taken already this week: its results, and practice from there.
+  const over = result ?? (kept && !sitting.practice ? { result: kept, practice: false, questions: undefined } : undefined);
+  if (over) {
+    const missed = over.questions?.filter((x) => answers.some((a) => a.key === x.key && !a.right));
+    return (
+      <WeeklyTestResults
+        title={title}
+        result={over.result}
+        previous={previousResult(tests.results, language, week)}
+        practice={over.practice}
+        language={language}
+        deck={deck}
+        notes={collection.notes}
+        cards={collection.cards}
+        onPracticeMissed={missed ? () => start({ practice: true, only: missed }) : undefined}
+        onRetake={() => start({ practice: true })}
+        onDone={() => router.back()}
+      />
+    );
+  }
+  if (!open && !due) return say(`There's no ${name} test this week. Turn it on in Settings, Weekly test.`);
+  if (!open) return say(`${lockedText(name)}.`);
+  if (!questions) {
+    return (
+      <Screen title={title} largeTitle={false}>
+        <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, padding: space.l, gap: space.m }}>
           <Loading />
           <Text style={{ ...type.subhead, color: c.textSecondary, textAlign: 'center' }}>{drawn.waiting}</Text>
-        </View>
-      );
-    }
-    if (!questions.length) {
-      return <Help>{`Nothing to test yet. A test asks about your ${name} skill cards once you've studied some.`}</Help>;
-    }
-    if (!q) return <Loading />;
-    return (
-      <View style={{ gap: space.l }}>
-        <View style={{ gap: space.xs }}>
-          <Text style={{ ...type.footnote, color: c.textSecondary, fontVariant: ['tabular-nums'] }}>{`${at + 1} of ${questions.length}`}</Text>
-          <Meter value={at / questions.length} color={c.accent} />
-        </View>
-        <TestQuestionView
-          key={`${sitting.n}:${q.key}`}
-          q={q}
-          language={language}
-          last={at === questions.length - 1}
-          onPlay={(text) => void speech.sayLine(text, LANGUAGES[language].speech, false)}
-          onOpenPoint={reader.api ? (id) => router.push({ pathname: '/read-grammar-point', params: { id } }) : undefined}
-          onAnswer={(given, right) => setAnswers((a) => [...a, { key: q.key, kind: q.kind, topic: q.topic, right, given, answer: q.answer, shown: shownText(q) }])}
-          onNext={() => (at === questions.length - 1 ? finish(answers) : setAt(at + 1))}
-        />
-        {sitting.practice ? <Text style={{ ...type.footnote, color: c.textSecondary }}>For practice. Your first try this week is the one kept.</Text> : null}
-      </View>
+        </ScrollView>
+      </Screen>
     );
-  })();
-
+  }
+  if (!questions.length) return say(`Nothing to test yet. A test asks about your ${name} skill cards once you've studied some.`);
+  if (!q) return <Screen title={title} largeTitle={false}><Loading /></Screen>;
   return (
-    <Screen title={`${name} test`}>
-      <ScrollView keyboardShouldPersistTaps="handled" contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, padding: space.l, paddingBottom: space.xl, gap: space.l }}>
-        {body}
-        {result || (kept && !sitting.practice) ? <Button variant="secondary" label="Done" onPress={() => router.back()} /> : null}
-      </ScrollView>
-    </Screen>
+    <TestQuestionScreen
+      title={title}
+      questionKey={`${sitting.n}:${q.key}`}
+      q={q}
+      at={at}
+      total={questions.length}
+      language={language}
+      note={sitting.practice ? 'For practice. Your first try this week is the one kept.' : undefined}
+      onPlay={(text) => void speech.sayLine(text, LANGUAGES[language].speech, false)}
+      onOpenPoint={reader.api ? (id) => router.push({ pathname: '/read-grammar-point', params: { id } }) : undefined}
+      onAnswer={(given, right) => setAnswers((a) => [...a, { key: q.key, kind: q.kind, topic: q.topic, right, given, answer: q.answer, shown: shownText(q) }])}
+      onNext={() => (at === questions.length - 1 ? finish(answers) : setAt(at + 1))}
+    />
   );
 }

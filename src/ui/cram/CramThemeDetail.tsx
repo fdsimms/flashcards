@@ -1,6 +1,6 @@
 import { Stack } from 'expo-router';
 import React, { useState } from 'react';
-import { Alert, ScrollView, View } from 'react-native';
+import { Alert, View } from 'react-native';
 import { talkOf, type ThemeWord } from '../../core/cramThemes';
 import { failureText } from '../../core/failure';
 import type { Repo } from '../../db/repo';
@@ -9,7 +9,8 @@ import { talkTextStyle, type TextSize } from '../../reader/fonts';
 import { LANGUAGES } from '../../reader/languages';
 import { haptic } from '../haptics';
 import { Card, ErrorNote, Group, Help, Icon, NavRow, Screen, Tappable, Text } from '../kit';
-import { radius, readable, smooth, space, type, useTheme } from '../theme';
+import { SheetScroll } from '../SheetScroll';
+import { radius, smooth, space, type, usePaper } from '../theme';
 import { useWordInDeck } from '../useWordInDeck';
 import { TalkBody } from './CramTalk';
 import { talkSizeMenu, useTalkSize } from './talkSize';
@@ -19,8 +20,8 @@ import { useThemeState } from './themeStore';
 type AddWords = (language: Language, deck: string, entries: { entry: string; meaning: string }[]) => Promise<'queued' | 'held' | undefined>;
 
 /**
- * One theme from the ideas (CramThemes): the words of yours it uses (the ones already in this cram in
- * gold), words you lack with a + to send each to Claude through the note queue (saving the note in the
+ * One theme from the ideas (CramThemes): the words of yours it uses (the ones already in this cram
+ * checked), words you lack with a + to send each to Claude through the note queue (saving the note in the
  * editor is the approval), and its talking point (`TalkBody`): what you'll say, the questions the other person
  * may ask with your answer and the ones you could ask, each read aloud when tapped, with a word you
  * haven't studied underlined. Use keeps it on the cram it was asked for and goes on to planning's words
@@ -56,7 +57,7 @@ export function CramThemeDetail({ repo, index, decks, add, onRehearse, onUse }: 
   if (!suggested || !theme) {
     return (
       <Screen title="Theme" largeTitle={false}>
-        <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, padding: space.l }}><Help>These ideas are gone. Go back and ask for ideas again.</Help></ScrollView>
+        <SheetScroll><Help>These ideas are gone. Go back and ask for ideas again.</Help></SheetScroll>
       </Screen>
     );
   }
@@ -75,7 +76,7 @@ function Theme({ repo, theme, language, words, size, deck, add, onRehearse, tool
   onRehearse: () => void;
   toolbar: React.ReactNode;
 }) {
-  const c = useTheme();
+  const c = usePaper();
   const [added, setAdded] = useState<Set<string>>(new Set());
   const inDeck = useWordInDeck(repo);
   const [problem, setProblem] = useState<string>();
@@ -99,7 +100,7 @@ function Theme({ repo, theme, language, words, size, deck, add, onRehearse, tool
   const overline = { ...type.overline, color: c.textSecondary };
   return (
     <Screen title={theme.title} largeTitle={false} toolbar={toolbar}>
-      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, padding: space.l, gap: space.m }}>
+      <SheetScroll>
         {theme.why ? <Text style={{ ...type.subhead, color: c.textSecondary }}>{theme.why}</Text> : null}
         {words.length ? (
           <Card>
@@ -109,13 +110,14 @@ function Theme({ repo, theme, language, words, size, deck, add, onRehearse, tool
                 const mine = w.kind === 'cram';
                 return (
                   <View key={w.noteId} style={{ backgroundColor: mine ? c.accentFill : c.fill, borderRadius: radius.s, ...smooth, paddingVertical: space.xs + 1, paddingHorizontal: space.s + 1, flexDirection: 'row', alignItems: 'baseline', gap: space.xs + 2 }}>
+                    {mine ? <Icon name="checkmark" size={12} color={c.accentInk} weight="bold" /> : null}
                     <Text style={{ ...talkTextStyle(info, size, 0.75), color: mine ? c.accentInk : c.text }}>{w.text}</Text>
                     <Text style={{ ...type.footnote, color: c.textSecondary }}>{w.english}</Text>
                   </View>
                 );
               })}
             </View>
-            {words.some((w) => w.kind === 'cram') ? <Help>Gold: already in this cram.</Help> : null}
+            {words.some((w) => w.kind === 'cram') ? <Help>Checked: already in this cram.</Help> : null}
           </Card>
         ) : null}
         {theme.new_words.length ? (
@@ -151,9 +153,9 @@ function Theme({ repo, theme, language, words, size, deck, add, onRehearse, tool
           {unknown.length ? <Help>A dotted word isn't one you've studied yet. Tap it for its meaning.</Help> : null}
         </Card>
         <Group>
-          <NavRow first icon={{ name: 'bubble.left.and.bubble.right', color: c.accent }} label="Rehearse" detail="Claude asks about it, and you try your answers." onPress={() => { haptic.tap(); onRehearse(); }} />
+          <NavRow first icon={{ name: 'bubble.left.and.bubble.right' }} label="Rehearse" detail="Claude asks about it, and you try your answers." onPress={() => { haptic.tap(); onRehearse(); }} />
         </Group>
-      </ScrollView>
+      </SheetScroll>
     </Screen>
   );
 }

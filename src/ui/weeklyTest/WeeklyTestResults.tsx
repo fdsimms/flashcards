@@ -9,8 +9,10 @@ import { focusDrill, shiftWeek, studyWeekStart, weekKey } from '../../core/week'
 import type { Language } from '../../reader/api';
 import { KIND_NAMES, focusOffer, pointCard, topicsByMissed, weekLabel, type TestKind, type TestResult } from '../../tools/weeklyTest';
 import { useApp } from '../AppContext';
-import { Button, Card as Box, Divider, Group, Meter, Section, Text } from '../kit';
-import { space, type, useTheme } from '../theme';
+import { CardStack } from '../CardPile';
+import { Button, Meter, Screen, Section, SECTION_GAP, Text } from '../kit';
+import { SheetScroll, sheetFooter } from '../SheetScroll';
+import { hairline, space, type, usePaper, useTheme } from '../theme';
 import { saveWeekFocus, useWeekState } from '../weekStorage';
 
 /** A row of the breakdown: a name, right of asked, and a bar as long as the share right. */
@@ -28,11 +30,12 @@ function Bar({ label, right, asked }: { label: string; right: number; asked: num
 }
 
 /**
- * A weekly test's results: the score and the last test's, how each kind of question and each grammar point went, the
- * point missed most with what its card expects, what was missed, and ways on: next week's focus, practice, the test
- * again. `practice` is a retake, which isn't kept. Nothing here changes a card.
+ * A weekly test's results: the score and the last test's on the card with the ways on from there, then how each kind of question and each grammar point went, the
+ * point missed most with what its card expects, what was missed, and next week's
+ * focus. `practice` is a retake, which isn't kept. Nothing here changes a card.
  */
-export function WeeklyTestResults({ result, previous, practice, language, deck, notes, cards, onPracticeMissed, onRetake }: {
+export function WeeklyTestResults({ title, result, previous, practice, language, deck, notes, cards, onPracticeMissed, onRetake, onDone }: {
+  title: string;
   result: TestResult;
   previous?: TestResult;
   practice: boolean;
@@ -43,8 +46,9 @@ export function WeeklyTestResults({ result, previous, practice, language, deck, 
   /** Missing for a result kept from earlier in the week, whose questions aren't kept. */
   onPracticeMissed?: () => void;
   onRetake: () => void;
+  onDone: () => void;
 }) {
-  const c = useTheme();
+  const c = usePaper();
   const router = useRouter();
   const { repo, reader } = useApp();
   const hour = reader.dayStartsAtHour;
@@ -72,68 +76,73 @@ export function WeeklyTestResults({ result, previous, practice, language, deck, 
 
   const kinds = (Object.entries(result.byKind) as [TestKind, [number, number]][]);
   return (
-    <View style={{ gap: space.xl }}>
-      <View style={{ gap: space.xs }}>
-        <Text accessibilityRole="header" style={{ ...type.largeTitle, color: c.text }}>{`${result.right} of ${result.asked} right`}</Text>
-        {practice ? <Text style={{ ...type.subhead, color: c.textSecondary }}>For practice. Your first try this week is the one kept.</Text> : null}
-        {previous ? <Text style={{ ...type.subhead, color: c.textSecondary }}>{`Last test: ${previous.right} of ${previous.asked}`}</Text> : null}
-        <Text style={{ ...type.subhead, color: c.textSecondary }}>{weekLabel(result.week)}</Text>
-      </View>
-
-      {kinds.length > 1 ? (
-        <Section title="By kind of question">
-          <Box style={{ gap: 0, paddingVertical: space.s }}>
-            {kinds.map(([kind, [right, asked]]) => <Bar key={kind} label={KIND_NAMES[kind]} right={right} asked={asked} />)}
-          </Box>
-        </Section>
-      ) : null}
-
-      <Section title="By grammar point">
-        <Box style={{ gap: 0, paddingVertical: space.s }}>
-          {topics.map((t) => (
-            <View key={t.key}>
-              <Bar label={t.label} right={t.right} asked={t.asked} />
-              {focus && t.key === focus.key && chance !== undefined ? (
-                <View style={{ gap: space.s, paddingBottom: space.s }}>
-                  <Text style={{ ...type.footnote, color: c.textSecondary }}>{`Your card for this point expects you to get it right ${chance}% of the time.`}</Text>
-                  {drill ? <Button size="small" variant="secondary" label="Practice it now" onPress={() => router.push(drill)} /> : null}
-                </View>
-              ) : null}
+    <Screen title={title} largeTitle={false} {...sheetFooter(c, <Button label="Done" onPress={onDone} />)}>
+      <SheetScroll
+        gap={SECTION_GAP}
+        top={(
+          <CardStack>
+            <View style={{ gap: space.l }}>
+              <View style={{ gap: space.xs }}>
+                <Text style={{ ...type.subhead, fontWeight: '600', color: c.textSecondary }}>{weekLabel(result.week)}</Text>
+                <Text accessibilityRole="header" style={{ ...type.hero, color: c.text }}>{`${result.right} of ${result.asked} right`}</Text>
+                {previous ? <Text style={{ ...type.subhead, color: c.textSecondary }}>{`Last test: ${previous.right} of ${previous.asked}`}</Text> : null}
+                {practice ? <Text style={{ ...type.subhead, color: c.textSecondary }}>For practice. Your first try this week is the one kept.</Text> : null}
+              </View>
+              <View style={{ gap: space.m }}>
+                {result.missed.length && onPracticeMissed ? <Button label="Practice what I missed" onPress={onPracticeMissed} /> : null}
+                <Button variant="secondary" label="Take it again for practice" onPress={onRetake} />
+              </View>
             </View>
-          ))}
-        </Box>
-      </Section>
+          </CardStack>
+        )}
+      >
+        {kinds.length > 1 ? (
+          <Section title="By kind of question">
+            <View>{kinds.map(([kind, [right, asked]]) => <Bar key={kind} label={KIND_NAMES[kind]} right={right} asked={asked} />)}</View>
+          </Section>
+        ) : null}
 
-      {result.missed.length ? (
-        <Section title="Missed">
-          <Group>
-            {result.missed.map((m, i) => (
-              <View key={i} style={{ gap: 2, padding: space.m }}>
-                {i ? <Divider inset={space.m} /> : null}
-                <Text style={{ ...type.body, color: c.text }}>{m.shown}</Text>
-                <Text style={{ ...type.subhead, color: c.danger }}>{`You: ${m.given}`}</Text>
-                <Text style={{ ...type.subhead, color: c.goodInk }}>{`Answer: ${m.answer}`}</Text>
+        <Section title="By grammar point">
+          <View>
+            {topics.map((t) => (
+              <View key={t.key}>
+                <Bar label={t.label} right={t.right} asked={t.asked} />
+                {focus && t.key === focus.key && chance !== undefined ? (
+                  <View style={{ gap: space.s, paddingBottom: space.s, alignItems: 'flex-start' }}>
+                    <Text style={{ ...type.footnote, color: c.textSecondary }}>{`Your card for this point expects you to get it right ${chance}% of the time.`}</Text>
+                    {drill ? <Button size="small" variant="secondary" label="Practice it now" onPress={() => router.push(drill)} /> : null}
+                  </View>
+                ) : null}
               </View>
             ))}
-          </Group>
+          </View>
         </Section>
-      ) : null}
 
-      {focus ? (
-        <Section title="Next week's focus">
-          <Box>
-            <Text style={{ ...type.body, color: c.text }}>{focus.label}</Text>
-            {focusSet
-              ? <Text style={{ ...type.subhead, color: c.textSecondary }}>Set as next week's focus</Text>
-              : <Button size="small" variant="secondary" label="Make it next week's focus" onPress={() => void saveWeekFocus(repo, language, { key: focus.key, label: focus.label, week: nextWeek })} />}
-          </Box>
-        </Section>
-      ) : null}
+        {result.missed.length ? (
+          <Section title="Missed">
+            <View>
+              {result.missed.map((m, i) => (
+                <View key={i} style={{ gap: 2, paddingVertical: space.m, borderTopWidth: i ? hairline : 0, borderTopColor: c.border }}>
+                  <Text style={{ ...type.body, color: c.text }}>{m.shown}</Text>
+                  <Text style={{ ...type.subhead, color: c.danger }}>{`You: ${m.given}`}</Text>
+                  <Text style={{ ...type.subhead, color: c.goodInk }}>{`Answer: ${m.answer}`}</Text>
+                </View>
+              ))}
+            </View>
+          </Section>
+        ) : null}
 
-      <View style={{ gap: space.s }}>
-        {result.missed.length && onPracticeMissed ? <Button label="Practice what I missed" onPress={onPracticeMissed} /> : null}
-        <Button variant="secondary" label="Take it again for practice" onPress={onRetake} />
-      </View>
-    </View>
+        {focus ? (
+          <Section title="Next week's focus">
+            <View style={{ gap: space.s, alignItems: 'flex-start' }}>
+              <Text style={{ ...type.body, color: c.text }}>{focus.label}</Text>
+              {focusSet
+                ? <Text style={{ ...type.subhead, color: c.textSecondary }}>Set as next week's focus</Text>
+                : <Button size="small" variant="secondary" label="Make it next week's focus" onPress={() => void saveWeekFocus(repo, language, { key: focus.key, label: focus.label, week: nextWeek })} />}
+            </View>
+          </Section>
+        ) : null}
+      </SheetScroll>
+    </Screen>
   );
 }

@@ -83,16 +83,16 @@ const STAGES: { key: CramStage; label: string }[] = [
   { key: 'wrap', label: 'Wrap up' },
 ];
 
-/** The four stages of a cram (`stageOf`), the one it's in marked and the ones before it done. */
+/** The four stages of a cram (`stageOf`): a bar for each, the ones reached filled, and the one it's in named in bold. On the table. */
 export function StageTrack({ stage }: { stage: CramStage }) {
   const c = useTheme();
   const at = STAGES.findIndex((s) => s.key === stage);
   return (
-    <View style={{ flexDirection: 'row', gap: space.xs }} accessible accessibilityLabel={`Stage: ${STAGES[at].label}, ${at + 1} of ${STAGES.length}`}>
+    <View style={{ flexDirection: 'row', gap: space.s }} accessible accessibilityLabel={`Stage: ${STAGES[at].label}, ${at + 1} of ${STAGES.length}`}>
       {STAGES.map((s, i) => (
-        <View key={s.key} style={{ flex: 1, gap: space.xs, alignItems: 'center' }}>
-          <Text style={{ ...type.caption, color: i === at ? c.accentInk : i < at ? c.textSecondary : c.textTertiary, fontWeight: i === at ? '600' : '400' }}>{s.label}</Text>
-          <View style={{ alignSelf: 'stretch', height: 3, borderRadius: radius.pill, backgroundColor: i === at ? c.accent : i < at ? c.accentFill : c.fill }} />
+        <View key={s.key} style={{ flex: 1, gap: space.xs + 2 }}>
+          <View style={{ height: 6, borderRadius: radius.pill, backgroundColor: i <= at ? c.accent : c.fill }} />
+          <Text style={{ ...type.footnote, color: i === at ? c.text : c.textSecondary, fontWeight: i === at ? '700' : '400' }}>{s.label}</Text>
         </View>
       ))}
     </View>

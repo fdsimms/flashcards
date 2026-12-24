@@ -1,6 +1,6 @@
 import { Stack, useRouter } from 'expo-router';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, ScrollView, View } from 'react-native';
+import { Alert, View } from 'react-native';
 import { showActionSheet } from '../actionSheet';
 import { youSaidText } from '../../core/cramMissed';
 import { cramLanguageOf, cramLines, cramNotes, hasTalkLines, meaningOf, MISSED_MAX, pendingRequests, withoutRequest, wordState, type Cram, type CramPhrase, type WordState } from '../../core/cram';
@@ -21,7 +21,8 @@ import { HoldStrip } from '../HoldUndo';
 import { CheckboxRow, ErrorNote, Group, Help, NavRow, Screen, SwipeAction, SwipeToReveal } from '../kit';
 import { LoadingRows } from '../Skeleton';
 import { SelectBar } from '../SelectBar';
-import { readable, space, useTheme, type Colors } from '../theme';
+import { SheetScroll, sheetFooter } from '../SheetScroll';
+import { type Colors, space, usePaper } from '../theme';
 import { capCramCards, deleteCramWords, saveCram, setCramTag, useCollection, useCrams } from '../useCrams';
 import type { UndoState } from '../useUndo';
 import { usePhoneSpeech } from '../usePhoneSpeech';
@@ -58,7 +59,7 @@ export function CramWordList(props: {
   acceptDraft?: (id: number) => Promise<QueuedNote | undefined>;
 }) {
   const { repo, id } = props;
-  const c = useTheme();
+  const c = usePaper();
   const router = useRouter();
   const { crams } = useCrams(repo);
   const collection = useCollection(repo);
@@ -224,7 +225,7 @@ export function CramWordList(props: {
       title="Words and phrases"
       largeTitle={false}
       floating={props.undo.offer && !sel.selecting ? <HoldStrip offer={props.undo.offer} onUndo={props.undo.onOffer} /> : undefined}
-      footer={sel.selecting ? (
+      {...sheetFooter(c, sel.selecting ? (
         <SelectBar
           count={sel.selected.size}
           total={listed.length}
@@ -235,14 +236,14 @@ export function CramWordList(props: {
             { label: 'Delete notes', hint: 'Asks first', destructive: true, onPress: deleteSelected },
           ]}
         />
-      ) : undefined}
+      ) : null)}
       toolbar={sel.selecting ? (
         <Stack.Toolbar placement="right">
           <Stack.Toolbar.Button accessibilityLabel="Done selecting" onPress={sel.stop}>Done</Stack.Toolbar.Button>
         </Stack.Toolbar>
       ) : undefined}
     >
-      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, padding: space.l, gap: space.m }}>
+      <SheetScroll>
         {open && missed.length && !sel.selecting ? (
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
             <Pill label={`Add ${missed.length} missed recently`} icon="plus" ink={c.danger} fill={c.dangerFill} onPress={addMissed} />
@@ -254,7 +255,7 @@ export function CramWordList(props: {
             {report ? null : (
               <NavRow
                 first
-                icon={{ name: 'sparkles', color: c.accent }}
+                icon={{ name: 'sparkles' }}
                 label="Suggest words and phrases"
                 detail={!props.readerApi ? readerOff : !language ? "Choose the cram's language first (Edit)." : 'Claude picks some for this cram, from your deck and new ones.'}
                 disabled={!props.readerApi || !language}
@@ -262,9 +263,9 @@ export function CramWordList(props: {
               />
             )}
             {hasFrames(language) ? (
-              <NavRow first={!!report} icon={{ name: 'list.bullet', color: c.accent }} label="Sentences from frames" detail="Your sentence frames, with this cram's words in the slot." onPress={() => go('/cram-plan-words', { frames: '1' })} />
+              <NavRow first={!!report} icon={{ name: 'list.bullet' }} label="Sentences from frames" detail="Your sentence frames, with this cram's words in the slot." onPress={() => go('/cram-plan-words', { frames: '1' })} />
             ) : null}
-            <NavRow first={!!report && !hasFrames(language)} icon={{ name: 'plus', color: c.accent }} label="Add a word or phrase" detail="Search your deck, or type something to say." onPress={() => go('/cram-words')} />
+            <NavRow first={!!report && !hasFrames(language)} icon={{ name: 'plus' }} label="Add a word or phrase" detail="Search your deck, or type something to say." onPress={() => go('/cram-words')} />
           </Group>
         ) : null}
         {report && !sel.selecting ? (
@@ -338,7 +339,7 @@ export function CramWordList(props: {
           <Help>No words or phrases yet. Suggest some, or add your own.</Help>
         )}
         {problem ? <ErrorNote message={problem} /> : null}
-      </ScrollView>
+      </SheetScroll>
     </Screen>
   );
 }

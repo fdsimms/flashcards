@@ -1,11 +1,10 @@
 import React from 'react';
-import { ScrollView } from 'react-native';
 import { cramLanguageOf, withTalkLine, type CramLine } from '../../core/cram';
 import type { Api } from '../../reader/api';
 import type { AppRepo } from '../AppContext';
 import { Help, Screen } from '../kit';
 import { LoadingRows } from '../Skeleton';
-import { readable, space } from '../theme';
+import { SheetScroll } from '../SheetScroll';
 import { cramsNow, saveCram, useCollection, useCrams } from '../useCrams';
 import { LineEditor } from './LineEditor';
 import { useTalkSize } from './talkSize';
@@ -28,7 +27,7 @@ export function CramLineEdit({ repo, api, id, title, index, onDone }: { repo: Ap
   if (!cram || !line || !language) {
     return (
       <Screen title={title} largeTitle={false}>
-        <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, padding: space.l }}><Help>{!language && line ? "Choose the cram's language first (Edit, on its page)." : 'This line is gone from the talking point.'}</Help></ScrollView>
+        <SheetScroll><Help>{!language && line ? "Choose the cram's language first (Edit, on its page)." : 'This line is gone from the talking point.'}</Help></SheetScroll>
       </Screen>
     );
   }
@@ -39,7 +38,7 @@ export function CramLineEdit({ repo, api, id, title, index, onDone }: { repo: Ap
   };
   return (
     <Screen title={title} largeTitle={false}>
-      <ScrollView contentInsetAdjustmentBehavior="automatic" keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive" contentContainerStyle={{ ...readable, padding: space.l, paddingBottom: space.l + bottomPadding, gap: space.m }} {...scrollProps}>
+      <SheetScroll keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive" keyboard={bottomPadding} {...scrollProps}>
         <LineEditor
           line={line}
           language={language}
@@ -48,7 +47,7 @@ export function CramLineEdit({ repo, api, id, title, index, onDone }: { repo: Ap
           onSave={save}
           onCancel={onDone}
         />
-      </ScrollView>
+      </SheetScroll>
     </Screen>
   );
 }

@@ -24,13 +24,12 @@ import { AspectPartnerTyped } from '../AspectCheck';
 import { AspectChip } from '../AspectChip';
 import { Side, useCardEdge } from '../CardSide';
 import { haptic } from '../haptics';
-import { Button, Card as Box, ErrorNote, Field, Help, Screen, Text } from '../kit';
+import { Button, ErrorNote, Field, Help, Screen, Text } from '../kit';
 import { LoadingRows } from '../Skeleton';
 import { PlayButton } from '../tools/ToolScreen';
 import { RoundProgress } from '../RoundProgress';
-import { RoundScore } from '../RoundScore';
 import { ListeningNote, SpeakButton } from '../SpeakButton';
-import { hairline, readable, space, type, useTheme } from '../theme';
+import { hairline, readable, space, type, usePaper, useTheme } from '../theme';
 import { TypedDiff } from '../TypedDiff';
 import { saveCram, useCollection, useCramClock, useCrams } from '../useCrams';
 import { useSpokenAnswer } from '../useSpokenAnswer';
@@ -39,7 +38,9 @@ import { useCardGlosses } from '../useCardGlosses';
 import { useWordAudio } from '../useWordAudio';
 import { keyboardPadding, useKeyboardInset } from '../useKeyboardInset';
 import type { CardMotion } from '../SwipeCard';
-import { MarkButtons, PracticeCard, useSwipeSetting } from '../tools/PracticeCard';
+import { FootButton, MarkButtons, PracticeCard, useSwipeSetting } from '../tools/PracticeCard';
+import { RoundCard, RoundSection } from '../tools/RoundResults';
+import { useHeaderInset } from '../useHeaderInset';
 import { LineWordRow } from './LineWords';
 import { useApp } from '../AppContext';
 import { RomanizationButton, RomanizationProvider, RomanOnly } from '../Romanization';
@@ -60,7 +61,9 @@ const isLineId = (id: string) => isLineRoundId(id) || isPhraseRoundId(id);
  * Leaving before that asks first.
  */
 export function CramRound({ repo, id, onDone }: { repo: NoteStore; id: string; onDone: () => void }) {
-  const c = useTheme();
+  const c = usePaper();
+  // The card isn't in a ScrollView, so nothing else moves it below the header.
+  const header = useHeaderInset();
   // The keyboard's height pads the whole screen, so the field and Show answer in the footer stay above it.
   const keyboard = useKeyboardInset(undefined, false);
   const insets = useSafeAreaInsets();
@@ -191,7 +194,7 @@ export function CramRound({ repo, id, onDone }: { repo: NoteStore; id: string; o
   if (!cram || !round) return <Screen title="Practice" largeTitle={false}><LoadingRows /></Screen>;
   if (empty) {
     return (
-      <Screen title="Practice" largeTitle={false} footer={<Button label="Done" onPress={onDone} />}>
+      <Screen title="Practice" largeTitle={false} footer={<FootButton label="Done" onPress={onDone} />}>
         <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, padding: space.l }}>
           <Help>{`"${cram.name}" has nothing to practice yet. Add a talking point or some words from its page, then practice them.`}</Help>
         </ScrollView>
@@ -218,49 +221,49 @@ export function CramRound({ repo, id, onDone }: { repo: NoteStore; id: string; o
         largeTitle={false}
         footer={(
           <View style={{ flexDirection: 'row', gap: space.s }}>
-            <Button variant="secondary" label="Another round" style={{ flex: 1 }} onPress={again} />
-            <Button label="Done" style={{ flex: 1 }} onPress={onDone} />
+            <FootButton variant="secondary" label="Another round" style={{ flex: 1 }} onPress={again} />
+            <FootButton label="Done" style={{ flex: 1 }} onPress={onDone} />
           </View>
         )}
       >
-        <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, padding: space.l, gap: space.l }}>
-          <RoundScore right={total - round.missed.length} asked={total} what="right the first time" />
-          {missedCount ? (
-            <View style={{ gap: space.s }}>
-              <Text style={{ ...type.overline, color: c.textSecondary, paddingHorizontal: space.xs }}>To go over</Text>
-              <Box style={{ gap: 0, paddingVertical: space.xs }}>
-                {missedNotes.map((n, i) => {
-                  const word = headword(n);
-                  const lang = readerLanguageOf(n);
-                  return (
+        <View ref={header.ref} onLayout={header.onLayout} style={{ flex: 1, ...header.hold, paddingTop: header.top }}>
+          <RoundCard right={total - round.missed.length} asked={total} what="right the first time">
+            {missedCount ? (
+              <RoundSection title="To go over" gap={space.s}>
+                <View>
+                  {missedNotes.map((n, i) => {
+                    const word = headword(n);
+                    const lang = readerLanguageOf(n);
+                    return (
+                      <MissedRow
+                        key={n.id}
+                        first={i === 0}
+                        text={word}
+                        under={meaningOf(n)}
+                        speech={lang ? LANGUAGES[lang].speech : undefined}
+                        onPlay={lang ? () => { playWord(word, lang).catch(() => undefined); } : undefined}
+                      />
+                    );
+                  })}
+                  {missedLines.map((l, i) => (
                     <MissedRow
-                      key={n.id}
-                      first={i === 0}
-                      text={word}
-                      under={meaningOf(n)}
-                      speech={lang ? LANGUAGES[lang].speech : undefined}
-                      onPlay={lang ? () => { playWord(word, lang).catch(() => undefined); } : undefined}
+                      key={l.id}
+                      first={!missedNotes.length && i === 0}
+                      text={l.text}
+                      under={l.english}
+                      speech={lineSpeech}
+                      onPlay={lineSpeech ? () => phone.sayLine(l.text, lineSpeech, false) : undefined}
                     />
-                  );
-                })}
-                {missedLines.map((l, i) => (
-                  <MissedRow
-                    key={l.id}
-                    first={!missedNotes.length && i === 0}
-                    text={l.text}
-                    under={l.english}
-                    speech={lineSpeech}
-                    onPlay={lineSpeech ? () => phone.sayLine(l.text, lineSpeech, false) : undefined}
-                  />
-                ))}
-              </Box>
-              <Help>{`Another round asks ${missedCount === 1 ? 'it' : 'them'} first, and so does the next practice.`}</Help>
-            </View>
-          ) : null}
-          {problem ? (
-            <ErrorNote message={problem} onRetry={() => { setProblem(undefined); setSaved(false); }} />
-          ) : null}
-        </ScrollView>
+                  ))}
+                </View>
+                <Help>{`Another round asks ${missedCount === 1 ? 'it' : 'them'} first, and so does the next practice.`}</Help>
+              </RoundSection>
+            ) : null}
+            {problem ? (
+              <ErrorNote message={problem} onRetry={() => { setProblem(undefined); setSaved(false); }} />
+            ) : null}
+          </RoundCard>
+        </View>
       </Screen>
     );
   }
@@ -273,10 +276,10 @@ export function CramRound({ repo, id, onDone }: { repo: NoteStore; id: string; o
   if (onLine && line) {
     front = (
       <View style={{ alignItems: 'center', gap: space.m }}>
-        <Text style={{ ...type.overline, color: c.textSecondary, ...centered }}>{lineOverline(line.kind, cramLanguage ? languageName(cramLanguage) : undefined)}</Text>
+        <Text style={{ ...type.headline, color: c.textSecondary, ...centered }}>{askedOf(line.kind, cramLanguage ? languageName(cramLanguage) : undefined)}</Text>
         {line.kind === 'answer' && line.question ? (
           <>
-            <Text accessibilityLanguage={lineSpeech} style={{ ...type.title, color: c.text, ...centered }}>{line.question.text}</Text>
+            <Text accessibilityLanguage={lineSpeech} style={{ ...type.heroLong, color: c.text, ...centered }}>{line.question.text}</Text>
             <View style={{ flexDirection: 'row', gap: space.s, alignSelf: 'stretch' }}>
               {lineSpeech ? <Button variant="secondary" label="Play the question" style={{ flex: 1 }} onPress={playQuestion} /> : null}
               {questionEnglish || revealed ? null : <Button variant="secondary" label="Show the English" style={{ flex: 1 }} onPress={() => setQuestionEnglish(true)} />}
@@ -284,7 +287,7 @@ export function CramRound({ repo, id, onDone }: { repo: NoteStore; id: string; o
             {questionEnglish || revealed ? <Text style={{ ...type.subhead, color: c.textSecondary, ...centered }}>{line.question.english}</Text> : null}
           </>
         ) : (
-          <Text style={{ ...type.title, color: c.text, ...centered }}>{line.english}</Text>
+          <Text style={{ ...type.heroLong, color: c.text, ...centered }}>{line.english}</Text>
         )}
         {line.aspect ? <AspectChip aspect={line.aspect} /> : null}
         {line.talk ? <Help>{line.talk}</Help> : null}
@@ -293,8 +296,8 @@ export function CramRound({ repo, id, onDone }: { repo: NoteStore; id: string; o
     back = revealed ? (
       <View style={{ gap: space.m }}>
         <View style={{ alignItems: 'center', gap: space.s }}>
-          {line.kind === 'answer' ? <Text style={{ ...type.overline, color: c.textSecondary, ...centered }}>Your answer, ready</Text> : null}
-          <Text accessibilityLanguage={lineSpeech} style={{ ...type.title, color: c.text, ...centered }}>{line.text}</Text>
+          {line.kind === 'answer' ? <Text style={{ ...type.headline, color: c.textSecondary, ...centered }}>Your answer, ready</Text> : null}
+          <Text accessibilityLanguage={lineSpeech} style={{ ...type.heroLong, color: c.text, ...centered }}>{line.text}</Text>
           {line.reading ? <><RomanOnly><Text style={{ ...type.subhead, color: c.textSecondary, ...centered }}>{line.reading}</Text></RomanOnly><RomanizationButton /></> : null}
           {line.kind === 'answer' ? <Text style={{ ...type.subhead, color: c.textSecondary, ...centered }}>{line.english}</Text> : null}
         </View>
@@ -302,7 +305,7 @@ export function CramRound({ repo, id, onDone }: { repo: NoteStore; id: string; o
         {comparison ? <TypedDiff comparison={comparison} showExpected={false} lang={speechLang} typedLabel={spokenIn ? 'You said' : 'Yours'} /> : null}
         {lineWords.length ? (
           <View style={{ gap: space.s }}>
-            <Text style={{ ...type.overline, color: c.textSecondary }}>Words to watch</Text>
+            <Text accessibilityRole="header" style={{ ...type.headline, color: c.text }}>Words to watch</Text>
             {lineWords.map((w) => <LineWordRow key={w.note.id} word={w} />)}
           </View>
         ) : null}
@@ -315,7 +318,7 @@ export function CramRound({ repo, id, onDone }: { repo: NoteStore; id: string; o
   } else if (rendered) {
     front = (
       <View style={{ gap: space.m }}>
-        <Text style={{ ...type.overline, color: c.textSecondary, ...centered }}>{language ? `Say it in ${languageName(language)}` : 'Say the word'}</Text>
+        <Text style={{ ...type.headline, color: c.textSecondary, ...centered }}>{language ? `Say it in ${languageName(language)}` : 'Say the word'}</Text>
         <Side key={`${note.id}-front`} side={rendered.front} which="front" revealed={revealed} showHints={showHints || revealed} thaiSize={thaiSize} speechLang={rendered.speechLang} />
       </View>
     );
@@ -337,6 +340,7 @@ export function CramRound({ repo, id, onDone }: { repo: NoteStore; id: string; o
     mark(got);
   };
   const swipe = swipeOn && revealed;
+  const typeHint = `${line?.kind === 'answer' ? 'Type your answer' : 'Type it'}${spoken.available ? ' (or say it)' : ''}`;
   return (
     <RomanizationProvider always={showHints}>
     <View style={{ flex: 1, paddingBottom: revealed ? 0 : keyboardPadding(keyboard, insets.bottom) }}>
@@ -347,20 +351,23 @@ export function CramRound({ repo, id, onDone }: { repo: NoteStore; id: string; o
       footer={revealed ? (
         <MarkButtons onMark={markAndMove} />
       ) : (
-        <View style={{ gap: space.s }}>
+        <View style={{ gap: space.m }}>
           {typeable ? (
-            <>
-              <Field label="Type it (or say it)" value={typed} onChangeText={(t) => { setTyped(t); setSpokenIn(false); }} onSubmitEditing={reveal} autoCapitalize="none" autoCorrect={false} keyboardLanguage={speechLang} placeholder={line ? (line.kind === 'answer' ? 'Type your answer' : 'Type the line') : 'Type the word'} />
+            <View style={{ gap: space.s }}>
+              <View style={{ flexDirection: 'row', gap: space.s, alignItems: 'center' }}>
+                <View style={{ flex: 1 }}>
+                  <Field compact label={typeHint} placeholder={typeHint} value={typed} onChangeText={(t) => { setTyped(t); setSpokenIn(false); }} onSubmitEditing={reveal} autoCapitalize="none" autoCorrect={false} keyboardLanguage={speechLang} />
+                </View>
+                <SpeakButton spoken={spoken} light />
+              </View>
               {language ?? cramLanguage ? <ListeningNote spoken={spoken} language={languageName((language ?? cramLanguage)!)} /> : null}
-            </>
+            </View>
           ) : null}
-          <View style={{ flexDirection: 'row', gap: space.s, alignItems: 'center' }}>
-            {typeable ? <SpeakButton spoken={spoken} /> : null}
-            <Button label={typed.trim() ? 'Check' : 'Show answer'} style={{ flex: 1 }} onPress={reveal} />
-          </View>
+          <FootButton label={typed.trim() ? 'Check' : 'Show answer'} onPress={reveal} />
         </View>
       )}
     >
+      <View ref={header.ref} onLayout={header.onLayout} style={{ flex: 1, ...header.hold, paddingTop: header.top }}>
       <PracticeCard
         questionKey={`${noteId ?? ''}|${turn}`}
         cardKey={`${noteId ?? ''}|${turn}|${revealed}`}
@@ -368,14 +375,13 @@ export function CramRound({ repo, id, onDone }: { repo: NoteStore; id: string; o
         motion={motion}
         edge={cardEdge}
         onMark={markAndMove}
-        front={(
-          <View style={{ gap: space.xl, width: '100%' }}>
-            <RoundProgress {...roundStrip(round)} total={total} />
-            {front}
-          </View>
-        )}
+        // The words left after this one: a missed word comes back, so they aren't the ones not seen yet.
+        waiting={round.queue.length - 1}
+        progress={<RoundProgress {...roundStrip(round)} total={total} />}
+        front={<View style={{ width: '100%' }}>{front}</View>}
         back={back}
       />
+      </View>
     </Screen>
     </View>
     </RomanizationProvider>
@@ -383,7 +389,7 @@ export function CramRound({ repo, id, onDone }: { repo: NoteStore; id: string; o
 }
 
 /** What a line asks for, over its prompt. */
-function lineOverline(kind: PracticeLine['kind'], language: string | undefined): string {
+function askedOf(kind: PracticeLine['kind'], language: string | undefined): string {
   const inLanguage = language ? ` in ${language}` : '';
   if (kind === 'answer') return 'They may ask';
   if (kind === 'ask') return `Ask them${inLanguage}`;

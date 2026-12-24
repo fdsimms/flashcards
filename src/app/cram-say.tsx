@@ -3,6 +3,7 @@ import React from 'react';
 import { useApp } from '../ui/AppContext';
 import { CramSay } from '../ui/cram/CramSay';
 import { setThemeState } from '../ui/cram/themeStore';
+import { OnTable } from '../ui/look';
 
 /**
  * Planning the cram named by `id`, step 1: what you want to talk about, written into a talking point
@@ -17,13 +18,15 @@ export default function CramSayRoute() {
   if (!api) return <Redirect href="/read-settings" />;
   const words = () => router.replace({ pathname: '/cram-plan-words', params: { id } });
   return (
-    <CramSay
-      repo={repo}
-      api={api}
-      cramId={id}
-      onIdeas={() => { setThemeState({ suggested: undefined }); router.replace({ pathname: '/cram-themes', params: { id, plan: '1' } }); }}
-      onNext={words}
-      onSkip={() => { setThemeState({ planned: undefined }); words(); }}
-    />
+    <OnTable>
+      <CramSay
+        repo={repo}
+        api={api}
+        cramId={id}
+        onIdeas={() => { setThemeState({ suggested: undefined }); router.replace({ pathname: '/cram-themes', params: { id, plan: '1' } }); }}
+        onNext={words}
+        onSkip={() => { setThemeState({ planned: undefined }); words(); }}
+      />
+    </OnTable>
   );
 }

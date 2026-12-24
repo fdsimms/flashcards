@@ -25,7 +25,7 @@ import { makingSpoken, type StageStep } from '../reader/making';
 import { MakingProgress } from './MakingProgress';
 import { WorkingMark } from './WorkingMark';
 import { Hoverable, HoverPressable } from './hover';
-import { buttonShape, footerGap, hairline, lift, MIN_TAP, radius, smooth, space, type, useLook, useTheme, type Colors } from './theme';
+import { buttonShape, footerGap, hairline, lift, MIN_TAP, pileEdges, radius, smooth, space, type, useLook, useTheme, type Colors } from './theme';
 
 /**
  * The shared pieces every screen is built from, so a header, a button or a card looks the same
@@ -465,7 +465,8 @@ export function NavRow({ label, value, detail, badge, facts, loading, making, wo
   /** A menu of more things to do with it (Up Next's Play Next and Play Later). */
   onLongPress?: () => void;
   first?: boolean;
-  icon?: { name: SFSymbol; color: string };
+  /** A symbol before the name, on a tile of `color`; with no color it's in ink on a small card, as a page of the card table draws its own rows. */
+  icon?: { name: SFSymbol; color?: string };
   /** A picture before the name (a podcast's artwork), square: its address, or '' for the show with none, which gets a microphone. Wins over `icon`. */
   artwork?: string;
   /** Dimmed and not tappable; the detail should say why. */
@@ -477,7 +478,7 @@ export function NavRow({ label, value, detail, badge, facts, loading, making, wo
 }) {
   const c = useTheme();
   const tags: readonly TagProps[] = !badge ? [] : 'text' in badge ? [badge] : badge;
-  const tile = artwork !== undefined ? ARTWORK_TILE : 30;
+  const tile = artwork !== undefined ? ARTWORK_TILE : icon && !icon.color ? SYMBOL_CARD.width : 30;
   const start = space.l + indent * space.xl;
   return (
     <Hoverable effect={disabled ? 'none' : 'highlight'}>
@@ -498,6 +499,8 @@ export function NavRow({ label, value, detail, badge, facts, loading, making, wo
         <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ opacity: disabled ? 0.45 : 1, width: tile, height: tile, borderRadius: radius.s, ...smooth, overflow: 'hidden', backgroundColor: c.accentFill, alignItems: 'center', justifyContent: 'center' }}>
           {artwork ? <Image source={{ uri: artwork }} accessibilityIgnoresInvertColors style={{ width: tile, height: tile }} /> : <Icon name="mic.fill" size={22} color={c.accentInk} />}
         </View>
+      ) : icon && !icon.color ? (
+        <View style={{ opacity: disabled ? 0.45 : 1 }}><SymbolCard icon={icon.name} color={c.text} /></View>
       ) : icon ? (
         <View style={{ opacity: disabled ? 0.45 : 1, width: tile, height: tile, borderRadius: 7, ...smooth, backgroundColor: icon.color, alignItems: 'center', justifyContent: 'center' }}>
           <Icon name={icon.name} size={17} color={c.onRating} />
@@ -534,6 +537,22 @@ export function NavRow({ label, value, detail, badge, facts, loading, making, wo
       {making || working ? <WorkingMark /> : <Icon name="chevron.right" size={14} color={c.textTertiary} weight="semibold" />}
     </Pressable>
     </Hoverable>
+  );
+}
+
+const SYMBOL_CARD = { width: 38, height: 44 };
+/** How far the card under a symbol's sticks out below it. */
+const SYMBOL_CARD_STEP = 3;
+
+/** A row's symbol on a small card with another under it (a Practice tool, a cram's plan). */
+export function SymbolCard({ icon, color }: { icon: SFSymbol; color: string }) {
+  const c = useTheme();
+  return (
+    <View style={{ paddingBottom: SYMBOL_CARD_STEP }}>
+      <View style={{ ...SYMBOL_CARD, borderRadius: radius.s, ...smooth, borderWidth: 1, borderColor: c.cards?.edge ?? c.border, backgroundColor: c.surface, alignItems: 'center', justifyContent: 'center', ...(c.cards ? pileEdges(c.cards, 1, 0, SYMBOL_CARD_STEP) : null) }}>
+        <Icon name={icon} size={20} color={color} />
+      </View>
+    </View>
   );
 }
 
@@ -1138,23 +1157,27 @@ export function MessageList({ lines }: { lines: string[] }) {
  * the field opens on that language's keyboard when the person has it, and a Thai one has Thai's room
  * from the start (kit's `TextInput`).
  * `code` sets it in the system's monospaced face, for a card template or styling.
- * On paper the box is a lighter one with an edge. `open` leaves the box out there, for a form that is all fields
+ * On paper, and on the table over the buttons, the box is a lighter one with an edge. `open` leaves the box out there, for a form that is all fields
  * (the note editor): the label sits over what's typed, with a line above each, and it colors while it's typed in.
  */
 export function Field({ label, error, ref, onFocus, onBlur, keyboardLanguage, code, compact, tone, locked, open, trailing, ...input }: TextInputProps & { label: string; error?: boolean; keyboardLanguage?: string; code?: boolean; /** Fills the box once its answer is checked: right, only an accent off, or wrong. */ tone?: 'good' | 'near' | 'bad'; /** An answer already checked: typing is ignored and the caret hidden, but the box stays editable, since iOS drops the keyboard when one stops being. */ locked?: boolean; /** Draws no label line (VoiceOver still reads it), for a field whose placeholder says the same, where height is short. */ compact?: boolean; /** No box around it on paper. */ open?: boolean; /** A round button in the box, at its right (the microphone). */ trailing?: React.ReactNode; ref?: React.Ref<TextInputInstance> }) {
   const c = useTheme();
-  const onPaper = useLook() === 'paper';
+  const look = useLook();
+  const onPaper = look === 'paper';
   const noKeyboard = useMissingKeyboard(keyboardLanguage);
   const dark = useColorScheme() === 'dark';
   const [focused, setFocused] = React.useState(false);
   const row = onPaper && !!open;
+  // On the table it is as light as the cards there, and as tall as the microphone beside it.
+  const onTable = look === 'table';
+  const light = onPaper || onTable;
   const labelColor = row && error ? c.danger : row && focused ? c.accentInk : c.textSecondary;
   const box: TextStyle = row
     ? { paddingHorizontal: 0, paddingTop: 0, paddingBottom: space.s, minHeight: MIN_TAP - space.m }
     : {
-      backgroundColor: tone ? { good: c.good, near: c.hard, bad: c.again }[tone] : onPaper ? c.surface : c.fill, ...smooth,
-      borderColor: error ? c.danger : focused && !tone ? c.accent : onPaper && !tone ? c.controlEdge : 'transparent', borderWidth: 1.5, borderRadius: radius.m,
-      paddingHorizontal: space.m, paddingVertical: space.s, minHeight: trailing ? MIN_TAP + space.s : MIN_TAP,
+      backgroundColor: tone ? { good: c.good, near: c.hard, bad: c.again }[tone] : light ? c.surface : c.fill, ...smooth,
+      borderColor: error ? c.danger : focused && !tone ? c.accent : light && !tone ? c.controlEdge : 'transparent', borderWidth: 1.5, borderRadius: radius.m,
+      paddingHorizontal: space.m, paddingVertical: space.s, minHeight: trailing || onTable ? MIN_TAP + space.s : MIN_TAP,
       ...(trailing ? { paddingRight: MIN_TAP + space.s + space.xs } : null),
     };
   const typed = (

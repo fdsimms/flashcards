@@ -1,6 +1,6 @@
 import { Stack, useRouter } from 'expo-router';
 import React, { useState } from 'react';
-import { Alert, ScrollView } from 'react-native';
+import { Alert } from 'react-native';
 import { showActionSheet } from '../actionSheet';
 import { cramLanguageOf, withoutTalk, type Cram, type CramTalk as Talk } from '../../core/cram';
 import { failureText } from '../../core/failure';
@@ -9,7 +9,7 @@ import type { AppRepo } from '../AppContext';
 import { haptic } from '../haptics';
 import { ErrorNote, Group, Help, NavRow, Screen } from '../kit';
 import { LoadingRows } from '../Skeleton';
-import { readable, space, useTheme } from '../theme';
+import { SheetScroll } from '../SheetScroll';
 import { saveCram, useCollection, useCrams } from '../useCrams';
 import { useTextFont } from '../textMenu';
 import { CramTalk } from './CramTalk';
@@ -22,7 +22,6 @@ import { talkSizeMenu, useTalkSize } from './talkSize';
  * another.
  */
 export function CramTalks({ repo, api, id }: { repo: AppRepo; api: Api | null; id: string }) {
-  const c = useTheme();
   const router = useRouter();
   const { crams } = useCrams(repo);
   const collection = useCollection(repo);
@@ -70,7 +69,7 @@ export function CramTalks({ repo, api, id }: { repo: AppRepo; api: Api | null; i
       largeTitle={false}
       toolbar={talks.length ? <Stack.Toolbar placement="right">{talkSizeMenu(size, chooseSize, font)}</Stack.Toolbar> : undefined}
     >
-      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, padding: space.l, gap: space.m }}>
+      <SheetScroll>
         {talks.map((talk) => (
           <CramTalk
             key={talk.title}
@@ -88,7 +87,7 @@ export function CramTalks({ repo, api, id }: { repo: AppRepo; api: Api | null; i
           <Group>
             <NavRow
               first
-              icon={{ name: 'sparkles', color: c.accent }}
+              icon={{ name: 'sparkles' }}
               label={talks.length ? 'Talk about something else' : 'Say what you want to talk about'}
               detail={!api ? 'Uses Read & Listen. Turn it on in Settings, Read & Listen.' : !language ? "Choose the cram's language first (Edit)." : 'Say it in English, and Claude writes what you would say from your words.'}
               disabled={!api || !language}
@@ -97,7 +96,7 @@ export function CramTalks({ repo, api, id }: { repo: AppRepo; api: Api | null; i
           </Group>
         ) : null}
         {problem ? <ErrorNote message={problem} /> : null}
-      </ScrollView>
+      </SheetScroll>
     </Screen>
   );
 }

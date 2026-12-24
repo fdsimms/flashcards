@@ -1,14 +1,15 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, ScrollView, View } from 'react-native';
+import { Alert, View } from 'react-native';
 import { failureText } from '../core/failure';
 import { ApiError, type Api, type GrammarTopic } from '../reader/api';
 import { TOPIC_POLL_MS, topicWriting } from '../reader/topics';
 import { GrammarExamples } from './GrammarExamples';
 import { GrammarExplanation } from './reader/GrammarExplanation';
 import { useGrammarGlossing } from './useGrammarGlossing';
-import { Button, Card, ErrorNote, Group, Help, Loading, NavRow, Screen, SectionTitle, Text } from './kit';
+import { Button, Card, ErrorNote, Group, Help, Loading, NavRow, PageTitle, Screen, Section, SECTION_GAP, Text } from './kit';
 import { MakingCard } from './MakingCard';
-import { hairline, space, type, useTheme, readable } from './theme';
+import { SheetScroll } from './SheetScroll';
+import { space, type, usePaper } from './theme';
 import { WrittenByClaude } from './WrittenByClaude';
 
 /**
@@ -25,7 +26,7 @@ export function GrammarTopicPage({ api, id, onSituations, onDeleted }: {
   /** Leaves after the topic is deleted. */
   onDeleted: () => void;
 }) {
-  const c = useTheme();
+  const c = usePaper();
   const glossing = useGrammarGlossing();
   const [topic, setTopic] = useState<GrammarTopic | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -88,8 +89,8 @@ export function GrammarTopicPage({ api, id, onSituations, onDeleted }: {
   const hasPage = !!topic && topic.lead.length > 0;
 
   return (
-    <Screen title={topic?.title ?? ''} largeTitle={false}>
-      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingBottom: space.xl, gap: space.l }}>
+    <Screen>
+      <SheetScroll gap={SECTION_GAP} top={topic ? <PageTitle>{topic.title}</PageTitle> : undefined}>
         {error ? <ErrorNote message={error} onRetry={load} /> : null}
         {!topic && !error ? <Loading /> : null}
 
@@ -112,31 +113,25 @@ export function GrammarTopicPage({ api, id, onSituations, onDeleted }: {
               {topic.note ? <Text style={{ ...type.subhead, color: c.danger }}>{topic.note}</Text> : null}
             </WrittenByClaude>
 
-            <View style={{ gap: space.s }}>
-              <SectionTitle>About it</SectionTitle>
-              <Card style={{ gap: space.m }}>
-                <Text style={{ ...type.headline, color: c.text, lineHeight: 24 }}>{topic.lead}</Text>
-                <View style={{ height: hairline, backgroundColor: c.border }} />
-                <GrammarExplanation language={topic.language} explanation={topic.explanation} glossing={{ api, ...glossing }} />
-              </Card>
+            <View style={{ gap: space.m }}>
+              <Text style={{ ...type.headline, color: c.text }}>{topic.lead}</Text>
+              <GrammarExplanation language={topic.language} explanation={topic.explanation} glossing={{ api, ...glossing }} />
             </View>
 
-            <View style={{ gap: space.s }}>
-              <SectionTitle>Examples</SectionTitle>
+            <Section title="Examples">
               <GrammarExamples
                 language={topic.language}
                 examples={topic.examples.map((e) => ({ ...e, source: { label: 'Written for this topic' } }))}
                 generation={generation}
                 action={{ label: 'More examples', onPress: () => start(() => api.moreTopicExamples(id), "Couldn't get more examples."), busy: busy || writing }}
               />
-            </View>
+            </Section>
 
-            <View style={{ gap: space.s }}>
-              <SectionTitle>Practice</SectionTitle>
+            <Section title="Practice">
               <Group>
-                <NavRow first label="Situations" detail="Act out a scene that needs it. Claude checks it." onPress={() => onSituations(topic)} />
+                <NavRow first icon={{ name: 'bubble.left.and.bubble.right' }} label="Situations" detail="Act out a scene that needs it. Claude checks it." onPress={() => onSituations(topic)} />
               </Group>
-            </View>
+            </Section>
 
             <View style={{ gap: space.s }}>
               <Button label="Write the page again" variant="secondary" onPress={rewrite} disabled={busy || writing} />
@@ -144,7 +139,7 @@ export function GrammarTopicPage({ api, id, onSituations, onDeleted }: {
             </View>
           </>
         ) : null}
-      </ScrollView>
+      </SheetScroll>
     </Screen>
   );
 }

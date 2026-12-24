@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { explanationBlocks, explanationParagraphs, GRAMMAR_POINTS, grammarPoint, grammarPointForForms, grammarPointsFor, parseWrittenPoints, setWrittenPoints, type GrammarLanguage } from '../../src/core/grammar';
+import { exampleParts, explanationBlocks, explanationParagraphs, GRAMMAR_POINTS, grammarPoint, grammarPointForForms, grammarPointsFor, parseWrittenPoints, setWrittenPoints, type GrammarLanguage } from '../../src/core/grammar';
 import type { Language } from '../../src/reader/api';
 
 // The catalog's languages are Read & Listen's: tsc fails here if one list gains a language the other hasn't.
@@ -89,6 +89,38 @@ describe("each point's page", () => {
     ]);
     expect(grammarPoint('es.preterite')?.related).toEqual(['es.imperfect', 'es.present_perfect']);
     expect(grammarPoint('es.nope')).toBeUndefined();
+  });
+});
+
+describe("a point's example on its page", () => {
+  const parts = (language: GrammarLanguage, example: string, written?: boolean) => exampleParts({ language, example, written });
+
+  it('puts the English under the words it translates', () => {
+    expect(parts('th', "ไปนะ, I'm off, okay?")).toEqual([{ text: 'ไปนะ', english: "I'm off, okay?", playable: true }]);
+    expect(parts('el', "θα πάω, I'll go; θα ήθελα, I'd like")).toEqual([
+      { text: 'θα πάω', english: "I'll go", playable: true },
+      { text: 'θα ήθελα', english: "I'd like", playable: true },
+    ]);
+    expect(parts('pl', 'Skąd pani jest?, where are you from?')).toEqual([{ text: 'Skąd pani jest?', english: 'where are you from?', playable: true }]);
+  });
+
+  it('keeps an example with no English whole', () => {
+    expect(parts('es', 'hablé, comió, fueron')).toEqual([{ text: 'hablé, comió, fueron', playable: true }]);
+    expect(parts('ja', '行きます, 食べました')).toEqual([{ text: '行きます, 食べました', playable: true }]);
+    expect(parts('pl', 'Dziękuję, mamo!, Cześć, Aniu!')).toEqual([{ text: 'Dziękuję, mamo!, Cześć, Aniu!', playable: true }]);
+    expect(parts('ru', 'он читал; она пошла')).toEqual([{ text: 'он читал; она пошла', playable: true }]);
+  });
+
+  it("isn't read aloud where it may hold English", () => {
+    expect(parts('de', 'kann, muss + infinitive')).toEqual([{ text: 'kann, muss + infinitive', playable: false }]);
+    expect(parts('es', 'llevo dos años, I have been here two years', true)).toEqual([{ text: 'llevo dos años, I have been here two years', playable: false }]);
+    expect(parts('ru', 'он or она')).toEqual([{ text: 'он or она', playable: false }]);
+  });
+
+  it('reads no English in the voice of a language with its own script', () => {
+    for (const p of GRAMMAR_POINTS.filter((x) => ['th', 'ru', 'el', 'ja'].includes(x.language))) {
+      for (const part of exampleParts(p)) expect(part.playable && /[a-z]/i.test(part.text), p.id).toBe(false);
+    }
   });
 });
 

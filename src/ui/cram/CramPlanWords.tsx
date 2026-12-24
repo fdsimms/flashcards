@@ -1,6 +1,6 @@
 import { Stack } from 'expo-router';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ScrollView } from 'react-native';
+import { View } from 'react-native';
 import type { NoteStore } from '../../anki/noteService';
 import { cramLanguageOf, cramNotes, hasTalkLines, withRequest, type CramPhrase } from '../../core/cram';
 import { framePhrases, hasFrames } from '../../core/cramFrames';
@@ -14,7 +14,8 @@ import { loadParticle } from '../speakerPref';
 import type { Particle } from '../../reader/lessons';
 import { haptic } from '../haptics';
 import { Button, CheckboxRow, ErrorNote, Group, Help, PageTitle, Screen, SectionTitle, Tag, TextButton } from '../kit';
-import { readable, space, useTheme } from '../theme';
+import { SheetScroll, sheetFooter } from '../SheetScroll';
+import { space, usePaper } from '../theme';
 import { capCramCards, cramsNow, saveCram, setCramTag, useCollection, useCrams } from '../useCrams';
 import { WorkingLine } from '../WorkingMark';
 import { PlanSteps } from './CramBits';
@@ -166,7 +167,7 @@ export function CramPlanWords({ repo, api, cramId, queue, onDone, onMore, frames
   };
   const done = (then: () => void = onDone) => then();
 
-  const c = useTheme();
+  const c = usePaper();
   // A word the deck lacks gets a "New" tag after its text (the New count's blue), so it reads as a card that will be made.
   const row = (key: string, label: string, detail: string | undefined, i: number, isNew = false) => (
     <CheckboxRow
@@ -183,16 +184,21 @@ export function CramPlanWords({ repo, api, cramId, queue, onDone, onMore, frames
     <Screen
       title={framesOnly ? 'Sentences from frames' : 'Plan'}
       largeTitle={false}
-      footer={framesOnly && !count ? undefined : <Button label={framesOnly ? `Add ${count}` : planFinishLabel(count)} busy={adding} disabled={!cram || !language} onPress={() => { void finish(); }} />}
+      {...sheetFooter(c, framesOnly && !count ? null : <Button label={framesOnly ? `Add ${count}` : planFinishLabel(count)} busy={adding} disabled={!cram || !language} onPress={() => { void finish(); }} />)}
       toolbar={framesOnly ? undefined : (
         <Stack.Toolbar placement="right">
           <Stack.Toolbar.Button accessibilityLabel="Skip, add nothing" onPress={() => { haptic.tap(); done(); }}>Skip</Stack.Toolbar.Button>
         </Stack.Toolbar>
       )}
     >
-      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, padding: space.l, gap: space.m }}>
-        {framesOnly ? null : <PlanSteps step={2} of={2} />}
-        {framesOnly ? null : <PageTitle>Words and phrases</PageTitle>}
+      <SheetScroll
+        top={framesOnly ? undefined : (
+          <View style={{ gap: space.m }}>
+            <PlanSteps step={2} of={2} />
+            <PageTitle>Words and phrases</PageTitle>
+          </View>
+        )}
+      >
         {cram && collection.loaded && !language ? <Help>Choose the cram's language first (Edit, on its page).</Help> : null}
         {fromCount ? (
           <>
@@ -224,7 +230,7 @@ export function CramPlanWords({ repo, api, cramId, queue, onDone, onMore, frames
         {nothing && !byLine ? <Help>{framesOnly ? "No frame takes this cram's words yet. A frame takes a word with a category, like a place or a food, and offers one sentence for each frame." : "Nothing to add yet. Add words from the cram's page, or suggest some below."}</Help> : null}
         {api && language && !framesOnly && !byLine ? <TextButton icon="sparkles" label={count ? `Add ${count}, then suggest more` : 'Suggest more'} busy={adding} onPress={() => { void finish(onMore); }} style={{ alignSelf: 'center' }} /> : null}
         {problem ? <ErrorNote message={problem} /> : null}
-      </ScrollView>
+      </SheetScroll>
     </Screen>
   );
 }
