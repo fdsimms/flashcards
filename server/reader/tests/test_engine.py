@@ -12,13 +12,20 @@ from scripted import BAD, ENTRIES, IN_RANGE, WITHOUT_KIN, ScriptedModel
 
 from franki_reader import store, week_store, xray, xray_spellings
 from franki_reader.difficulty import Difficulty
+from franki_reader.editor import Change, EditFailed, Edits
 from franki_reader.engine import (
     MISSED_FLOOR,
     Engine,
     NotAvailable,
     NotFound,
 )
-from franki_reader.generator import PRACTICE_WORDS, GenerationFailed, Usage
+from franki_reader.generator import (
+    PRACTICE_WORDS,
+    Generated,
+    GenerationFailed,
+    TextRequest,
+    Usage,
+)
 from franki_reader.lexicon import Entry
 from franki_reader.store import Reading, StoredText
 from franki_reader.tts import SLOW_RATE, Spoken
@@ -1564,6 +1571,67 @@ def test_a_season_plan_is_written_once_for_an_episode_written_again() -> None:
     assert first.planned and again.planned and first.plan == again.plan == "The plan."
     assert paid != Usage() and free == Usage()
     assert len(planner.asked) == 1
+
+
+class Editor:
+    """An editor (editor.py) that makes the given changes, or fails, and keeps what it was asked."""
+
+    def __init__(self, *changes: Change, fail: bool = False) -> None:
+        self.changes, self.fail = changes, fail
+        self.asked: list[Generated] = []
+
+    async def __call__(self, result: Generated, request: TextRequest) -> tuple[Edits, Usage]:
+        self.asked.append(result)
+        used = Usage(1000, 1000, model="claude-opus-5-6")
+        if self.fail:
+            raise EditFailed("No edits (refusal)", used)
+        return Edits(self.changes), used
+
+
+def _editing(e: Engine) -> list[float]:
+    rows = e.conn.execute("SELECT cost_usd FROM call_costs WHERE feature = 'editing'").fetchall()
+    return [float(cost) for (cost,) in rows]
+
+
+def test_a_finished_text_is_edited_before_it_is_shown_and_the_cost_is_kept_apart() -> None:
+    e = engine(ScriptedModel(IN_RANGE))
+    topic = store.add_topic(e.conn, "Food stall", NOW)
+    editing = Editor(
+        Change("line", 2, "stiff", IN_RANGE["lines"][1]["text"], "Mango sticky rice!"),
+        Change("title", 1, "stiff", "ข้าว", "Rice"),
+    )
+    e.edit_text = editing
+
+    text = run(lambda: fetch(e, topic.id))
+
+    assert text.lines[1].english == "Mango sticky rice!" and text.title == "ข้าว"
+    assert text.lines[0].english == "line 0"
+    assert len(editing.asked) == 1 and editing.asked[0].passed
+    (cost,) = e.conn.execute("SELECT cost_usd FROM texts WHERE id = ?", (text.id,)).fetchone()
+    assert cost == pytest.approx(Usage(100, 500, 2000, 0).cost_usd())
+    assert _editing(e) == [pytest.approx(Usage(1000, 1000, model="claude-opus-5-6").cost_usd())]
+
+
+def test_a_text_the_editor_could_not_read_is_shown_as_written() -> None:
+    e = engine(ScriptedModel(IN_RANGE))
+    topic = store.add_topic(e.conn, "Food stall", NOW)
+    e.edit_text = Editor(fail=True)
+
+    text = run(lambda: fetch(e, topic.id))
+
+    assert text.lines[1].english == "line 1"
+    assert len(_editing(e)) == 1  # the call was still paid for
+
+
+def test_a_dropped_text_is_not_edited() -> None:
+    e = engine(ScriptedModel(BAD))
+    topic = store.add_topic(e.conn, "Food stall", NOW)
+    editing = Editor()
+    e.edit_text = editing
+
+    assert run(lambda: e.make_text(topic.id)) is None
+
+    assert not editing.asked and not _editing(e)
 
 
 def test_a_story_episode_is_written_at_the_story_effort_and_a_plain_text_is_not() -> None:

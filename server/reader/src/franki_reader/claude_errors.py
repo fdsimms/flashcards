@@ -81,7 +81,8 @@ def is_cut_off(response: BetaMessage) -> bool:
 
 def answer_text(response: BetaMessage, *, keep_cut_off: bool = False) -> str:
     """The text of Claude's answer. Raises `Refused` for a refusal, `CutOff` for an answer that
-    stopped at `max_tokens`, and `NoAnswer` for a response with no text.
+    stopped at `max_tokens`, and `NoAnswer` for a response with no text, or with text that never
+    matched the schema it was asked for (which the 5.6 models can stop on, and the API says to discard).
 
     `keep_cut_off` returns a cut-off answer's text as it is, for a caller that can show part of
     one (a free-text reply to a question); with no text at all it still raises `CutOff`."""
@@ -91,6 +92,6 @@ def answer_text(response: BetaMessage, *, keep_cut_off: bool = False) -> str:
         raise Refused(reason)
     if is_cut_off(response) and (text is None or not keep_cut_off):
         raise CutOff(reason)
-    if text is None:
+    if text is None or str(reason) == "schema_enforcement_failed":
         raise NoAnswer(reason)
     return text

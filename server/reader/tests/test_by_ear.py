@@ -14,7 +14,9 @@ from test_engine import Clock, FakeVoice
 
 from franki_reader import by_ear, store
 from franki_reader.app import create_app
+from franki_reader.editor import Change, Edits
 from franki_reader.engine import Engine
+from franki_reader.generator import Generated, TextRequest, Usage
 from franki_reader.tts import AudioCache
 
 NOW = datetime(2026, 11, 28, 12)
@@ -185,3 +187,28 @@ def test_time_a_video_or_an_episode_played_counts_as_listening() -> None:
     day = NOW.replace(hour=0)
     assert store.reading_seconds_by_language(conn, day, day + timedelta(days=1)) == {"pl": 720}
     assert store.reading_seconds(conn, day, day + timedelta(days=1)) == 720
+
+
+def test_the_editor_may_not_take_an_easy_text_under_the_least_it_is_heard_at(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Set apart from the target less the editor's slack (editor.SLACK), which it happens to equal.
+    monkeypatch.setattr(by_ear, "EAR_LEAST", 0.99)
+    engine = spoken(tmp_path, ScriptedModel(GOOD))
+    asked: list[Generated] = []
+
+    async def edit(result: Generated, request: TextRequest) -> tuple[Edits, Usage]:
+        asked.append(result)
+        # One word in about 36 the learner doesn't know, which is inside the slack.
+        words = "ผม|อยาก|กิน|ครับ|" * 8 + "*ข้าวเหนียวมะม่วง*|ทอน"
+        harder = Change("line", 1, "wrong word", words, "Harder.")
+        same = Change("line", 2, "stiff English", GOOD["lines"][1]["text"], "Edited.")
+        return Edits((harder, same)), Usage()
+
+    engine.edit_text = edit
+    c = started(create_app(engine, "open sesame"))
+    text = waited(c)
+    full = c.get(f"/api/texts/{text['id']}", headers=AUTH).json()
+
+    assert len(asked) == 1 and full["coverage"] == 1.0
+    assert full["lines"][0]["english"] != "Harder." and full["lines"][1]["english"] == "Edited."
