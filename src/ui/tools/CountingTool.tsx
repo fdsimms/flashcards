@@ -8,12 +8,12 @@ import { languageHeadwords } from '../../tools/skills';
 import type { Phrase } from '../../tools/phrase';
 import { COUNTING } from '../../tools/tools';
 import { haptic } from '../haptics';
-import { AnswerChoice, answerStateOf } from '../AnswerChoice';
+import { AnswerChoice, answerStateOf, ChoiceLine, useChoiceGap } from '../AnswerChoice';
 import { Text } from '../kit';
 import type { CardMotion } from '../SwipeCard';
-import { space, type, useTheme } from '../theme';
+import { space, type, usePaper } from '../theme';
 import type { ToolScreenProps } from './index';
-import { NextButton, PracticeCard, SayFooter, useSwipeSetting } from './PracticeCard';
+import { PickFooter, PracticeCard, SayFooter, useSwipeSetting } from './PracticeCard';
 import { AnswerContent, RuleLine, Status, ToolScreen, useAnswer, useToolLanguage, useToolPref } from './ToolScreen';
 import { drawFromBag } from '../../tools/drillSeenStorage';
 import { useMarks } from './useMarks';
@@ -33,7 +33,7 @@ const MODES: { value: CountMode; label: string }[] = [{ value: 'say', label: 'Sa
  * and nouns missed lately (useMarks), and one missed comes back once a few questions later.
  */
 export function CountingTool({ tool, repo, params }: ToolScreenProps) {
-  const c = useTheme();
+  const c = usePaper();
   const [language, setLanguage] = useToolLanguage(tool, params.language);
   const answer = useAnswer(repo, language);
   const marks = useMarks(tool.id, language);
@@ -101,7 +101,7 @@ export function CountingTool({ tool, repo, params }: ToolScreenProps) {
   };
 
   const noun = question && counting ? counting.nouns[question.noun] : undefined;
-    const answered = mode === 'pick' ? !!pick : answer.shown;
+  const answered = mode === 'pick' ? !!pick : answer.shown;
   const missedPick = !!pick && pick.index !== correct;
 
   // A mark, from a button or a swipe: Missed it with a rule keeps the answer up with the rule until Next.
@@ -142,10 +142,9 @@ export function CountingTool({ tool, repo, params }: ToolScreenProps) {
   let footer: React.ReactNode;
   if (mode === 'pick') {
     footer = (
-      <View style={{ gap: space.s }}>
+      <PickFooter answered={!!pick} onNext={() => next()}>
         <Choices speech={LANGUAGES[language].speech} choices={choices} correct={correct} picked={pick} byReading={!!counting?.pickByReading} onChoose={choose} />
-        <NextButton ready={!!pick} onPress={() => next()} />
-      </View>
+      </PickFooter>
     );
   } else footer = <SayFooter shown={answer.shown} missed={answer.missed} onShow={showAnswer} onNext={() => next()} onMark={markAndMove} />;
 
@@ -204,10 +203,10 @@ function Choices({ speech, choices, correct, picked, byReading, onChoose }: {
   picked: { index: number | null } | null;
   onChoose: (index: number) => void;
 }) {
-  const c = useTheme();
+  const gap = useChoiceGap();
   const answered = !!picked;
   return (
-    <View style={{ gap: space.s }}>
+    <View style={{ gap }}>
       {choices.map((p, i) => (
         <AnswerChoice
           key={choiceText(p, byReading)}
@@ -216,7 +215,7 @@ function Choices({ speech, choices, correct, picked, byReading, onChoose }: {
           label={choiceText(p, byReading)}
           lang={speech}
         >
-          {answered && p.roman ? (byReading ? <Text accessibilityLanguage={byReading ? speech : romanLanguage(p.roman, speech)} style={{ ...type.footnote, color: c.textSecondary }}>{byReading ? p.text : p.roman}</Text> : <RomanOnly><Text accessibilityLanguage={byReading ? speech : romanLanguage(p.roman, speech)} style={{ ...type.footnote, color: c.textSecondary }}>{byReading ? p.text : p.roman}</Text></RomanOnly>) : null}
+          {answered && p.roman ? (byReading ? <ChoiceLine lang={speech}>{p.text}</ChoiceLine> : <RomanOnly><ChoiceLine lang={romanLanguage(p.roman, speech)}>{p.roman}</ChoiceLine></RomanOnly>) : null}
         </AnswerChoice>
       ))}
     </View>

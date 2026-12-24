@@ -1,12 +1,14 @@
 import React from 'react';
-import { ScrollView, View } from 'react-native';
+import { View } from 'react-native';
 import type { RegisterLevel } from '../../reader/registerLevel';
 import { LANGUAGES } from '../../reader/languages';
 import type { Partner, Rehearsal, Starter } from '../../reader/situations';
 import { haptic } from '../haptics';
 import { Button, Help, Screen, Segments, Tag, Text } from '../kit';
 import { RegisterPicker } from '../reader/RegisterPicker';
-import { radius, readable, smooth, space, type, useTheme } from '../theme';
+import { CardStack } from '../CardPile';
+import { SheetScroll } from '../SheetScroll';
+import { space, type, usePaper } from '../theme';
 import type { Correction } from '../../reader/api';
 import { HandsFreeStart } from './HandsFreeBar';
 import { FromLastTime } from './SituationEarlier';
@@ -36,18 +38,23 @@ export function SituationRehearse({ title, rehearsal, register, settingsRegister
   onStart: (handsFree: boolean) => void;
   onPickOther: () => void;
 }) {
-  const c = useTheme();
+  const c = usePaper();
   const n = rehearsal.words.length;
   return (
     <Screen title={title} largeTitle={false}>
-      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, padding: space.l, gap: space.m }}>
-        <View style={{ backgroundColor: c.surface, borderRadius: radius.m, ...smooth, padding: space.l, gap: space.s, alignItems: 'center' }}>
-          <Text style={{ ...type.overline, color: c.textSecondary }}>Your scene</Text>
-          <Text style={{ ...type.title, color: c.text, textAlign: 'center' }}>{rehearsal.scene}</Text>
-          <Text style={{ ...type.subhead, color: c.textSecondary, textAlign: 'center' }}>Claude plays the other person using words from your deck, and tells you at the end what to fix.</Text>
-          {n ? <Tag text={`Leaning on ${n} ${n === 1 ? 'word' : 'words'}`} color={c.accentInk} fill={c.accentFill} /> : null}
-          {rehearsal.prepared.length && partner === 'tutor' ? <Tag text="Asks about your talking points" color={c.accentInk} fill={c.accentFill} /> : null}
-        </View>
+      <SheetScroll
+        top={(
+          <CardStack>
+            <View style={{ gap: space.s, alignItems: 'center' }}>
+              <Text style={{ ...type.overline, color: c.textSecondary }}>Your scene</Text>
+              <Text style={{ ...type.title, color: c.text, textAlign: 'center' }}>{rehearsal.scene}</Text>
+              <Text style={{ ...type.subhead, color: c.textSecondary, textAlign: 'center' }}>Claude plays the other person using words from your deck, and tells you at the end what to fix.</Text>
+              {n ? <Tag text={`Leaning on ${n} ${n === 1 ? 'word' : 'words'}`} color={c.accentInk} fill={c.accentFill} /> : null}
+              {rehearsal.prepared.length && partner === 'tutor' ? <Tag text="Asks about your talking points" color={c.accentInk} fill={c.accentFill} /> : null}
+            </View>
+          </CardStack>
+        )}
+      >
         <View style={{ gap: space.s }}>
           <Segments<Partner>
             options={[{ value: 'tutor', label: 'A conversation' }, { value: 'scene', label: 'A scene' }]}
@@ -62,7 +69,7 @@ export function SituationRehearse({ title, rehearsal, register, settingsRegister
         <Button label="Start" onPress={() => { haptic.tap(); onStart(false); }} />
         <HandsFreeStart speech={LANGUAGES[rehearsal.language].speech} onStart={() => onStart(true)} />
         <Button label="Pick a different scene" variant="secondary" onPress={() => { haptic.tap(); onPickOther(); }} />
-      </ScrollView>
+      </SheetScroll>
     </Screen>
   );
 }

@@ -1,7 +1,7 @@
 import React from 'react';
 import { View } from 'react-native';
-import { AnswerChoice, answerStateOf } from '../AnswerChoice';
-import { space, type } from '../theme';
+import { AnswerChoice, answerStateOf, useChoiceGap } from '../AnswerChoice';
+import { radius, type, useLook, useTheme } from '../theme';
 
 /**
  * A few buttons to pick one answer from (a syllable's tone, a letter's class, a vowel's length):
@@ -15,8 +15,9 @@ export function OptionChoices<T extends string>({ options, right, picked, onChoo
   picked: { choice: T | null } | null;
   onChoose: (value: T) => void;
 }) {
+  const gap = useChoiceGap();
   return (
-    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap }}>
       {options.map(({ value, label, dot }) => (
         <AnswerChoice
           key={value}
@@ -25,10 +26,17 @@ export function OptionChoices<T extends string>({ options, right, picked, onChoo
           onPress={() => onChoose(value)}
           label={label}
           labelStyle={type.headline}
-          lead={dot ? <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: dot }} /> : undefined}
+          lead={dot ? <Dot color={dot} /> : undefined}
           style={{ flexGrow: 1, flexBasis: 90 }}
         />
       ))}
     </View>
   );
+}
+
+/** White once its choice is filled green or red, where its own color could be lost. */
+function Dot({ color }: { color: string }) {
+  const c = useTheme();
+  const marked = useLook() === 'marked';
+  return <View style={{ width: 10, height: 10, borderRadius: radius.pill, backgroundColor: marked ? c.text : color }} />;
 }

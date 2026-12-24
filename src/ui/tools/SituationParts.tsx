@@ -7,12 +7,13 @@ import { lineParts, linesToCheck, type Chat } from '../../reader/situations';
 import { haptic } from '../haptics';
 import { Button, Segments, Tappable, Text, TextButton } from '../kit';
 import { WorkingLine } from '../WorkingMark';
-import { hairline, MIN_TAP, radius, smooth, space, type, useTheme } from '../theme';
+import { hairline, MIN_TAP, space, type, useTheme } from '../theme';
 import { useSoundingButton } from '../useSoundingButton';
 import { RoundScore } from '../RoundScore';
 import { PlayDot } from '../PlayCircle';
 import { SituationLineResult, type LineLook, type TextLook } from './SituationLineResult';
 import { SituationWhole } from './SituationWhole';
+import { myBubble, theirBubble } from './bubble';
 
 /**
  * One of their lines in a Situation (SituationsTool.tsx): its words, a word outside the deck picked
@@ -53,7 +54,7 @@ export function TheirLine({ turn, name, look, lang, heardOnly, onPlay, lookup }:
   const lookingUp = known === null && !!lookup && word !== null && needsMeaning(word);
   const meaning = known ?? '';
   return (
-    <View style={{ alignSelf: 'flex-start', maxWidth: '88%', backgroundColor: c.surface, borderRadius: radius.l, borderBottomLeftRadius: radius.s / 2, ...smooth, padding: space.m, gap: space.xs }}>
+    <View style={theirBubble(c)}>
       <Text style={{ ...type.headline, color: c.onSpeakerB }}>{name}</Text>
       <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space.s }}>
         {shown ? (
@@ -101,7 +102,7 @@ export function MyLine({ text, look, lang, onPress }: { text: string; look: Text
       accessibilityLabel={text}
       accessibilityHint="Goes back to this line to say it again"
       scaleTo={0.99}
-      style={{ alignSelf: 'flex-end', maxWidth: '88%', backgroundColor: c.accentFill, borderRadius: radius.l, borderBottomRightRadius: radius.s / 2, ...smooth, padding: space.m }}
+      style={myBubble(c)}
     >
       <Text accessibilityLanguage={lang} style={{ ...look, color: c.text }}>
         {lineParts(text).map((p, i) => (p.asked

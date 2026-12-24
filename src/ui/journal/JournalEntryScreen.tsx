@@ -8,7 +8,7 @@ import { LANGUAGES } from '../../reader/languages';
 import { CASE_LANGUAGES } from '../../tools/cases';
 import { haptic } from '../haptics';
 import { Button, Chip, ErrorNote, Field, Help, Icon, Loading, Screen, Text } from '../kit';
-import { readable, radius, smooth, space, type, useTheme } from '../theme';
+import { hairline, readable, space, type, useTheme } from '../theme';
 import { useKeyboardScroll } from '../useKeyboardScroll';
 import { useNoteQueue } from '../useNoteQueue';
 import { checkOrHold, journalDrafts, newEntryKey } from './journalWork';
@@ -219,28 +219,27 @@ export function JournalEntryScreen({ api, onSay, language, entryId, prompt: give
         {entry.check.filled.map((f) => {
           const state = added[f.word];
           return (
-            <View key={f.word} style={{ flexDirection: 'row', alignItems: 'center', gap: space.m, backgroundColor: c.surface, borderColor: c.border, borderWidth: 1, borderRadius: radius.m, ...smooth, padding: space.m }}>
+            <View key={f.word} style={{ flexDirection: 'row', alignItems: 'center', gap: space.m, borderTopWidth: hairline, borderTopColor: c.border, paddingTop: space.m }}>
               <View style={{ flex: 1 }}>
                 <Text style={{ ...type.headline, color: c.text }} accessibilityLanguage={info.speech}>{f.word}</Text>
                 <Text style={{ ...type.footnote, color: c.textSecondary }}>{state === 'failed' ? "Couldn't add it. Try again." : f.english}</Text>
               </View>
               {deck ? (
                 state === 'added' ? <Icon name="checkmark.circle.fill" size={22} color={c.goodInk} /> : (
-                  <Button label="Add to deck" variant="secondary" onPress={() => void add(f.word, f.english)} busy={state === 'adding'} />
+                  <Button label="Add to deck" variant="secondary" size="small" onPress={() => void add(f.word, f.english)} busy={state === 'adding'} />
                 )
               ) : null}
             </View>
           );
         })}
         {error ? <ErrorNote message={error} /> : null}
-        <Button label="Done" onPress={() => router.back()} />
         {entryId ? <Button label="Delete entry" variant="destructive" onPress={() => remove(entry)} /> : null}
       </View>
     );
   }
 
   return (
-    <Screen title={title} largeTitle={false} toolbar={toolbar}>
+    <Screen title={title} largeTitle={false} toolbar={toolbar} footer={stage.kind === 'corrections' ? <Button label="Done" onPress={() => router.back()} /> : undefined}>
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
         keyboardShouldPersistTaps="handled"

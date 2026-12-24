@@ -58,11 +58,11 @@ export function CardSurface({ children, color, language, edge, top }: {
 }
 
 /** The cards waiting under the one on screen, on the table: they stay put while it's swiped away, and there are fewer as they run out. */
-export function CardsUnder({ waiting }: { waiting: number }) {
+export function CardsUnder({ waiting, top }: { waiting: number; /** `CardSurface`'s. */ top?: number }) {
   const c = useTheme();
   const layers = pileLayers(waiting);
   if (!c.cards || !layers) return null;
-  const at = cardMargins(c);
+  const at = cardMargins(c, top);
   return (
     <View
       pointerEvents="none"
@@ -79,7 +79,6 @@ export type CardMotion = {
   /** An answer was given: the card washes over in its button's color and fades back, over the next card. */
   flash: (rating: RatingValue) => void;
 };
-/** How strong an answer's flash starts, and how long it takes to fade. It washes over the next card so the color can be registered after the tap; much longer than this and that card reads as slow to arrive. */
 /** How strong an answer's flash starts (the swipe tint's own peak), and how long it takes to fade. It washes over the next card, so a long fade reads as that card being slow to arrive. */
 const FLASH_PEAK = 0.35;
 const FLASH_MS = 350;
@@ -125,7 +124,7 @@ const ARRIVE_MS = 160;
  * the finger even while the screen is busy rendering the next card; only the decision to answer
  * and the haptic hop back to JS.
  */
-export function SwipeCard({ enabled, waiting = 0, cardKey, shown, motion, onRate, language, words, edge, offstage = false, children }: {
+export function SwipeCard({ enabled, waiting = 0, cardKey, shown, motion, onRate, language, words, edge, top, offstage = false, children }: {
   enabled: boolean;
   /** How many cards come after this one, drawn under it on the table. */
   waiting?: number;
@@ -136,8 +135,9 @@ export function SwipeCard({ enabled, waiting = 0, cardKey, shown, motion, onRate
   offstage?: boolean;
   /** What the tint says at each edge: Review's answers by default; Practice's Missed it and Got it. */
   words?: { right: string; left: string };
-  /** `CardSurface`'s colored outline. */
+  /** `CardSurface`'s colored outline, and the gap above it. */
   edge?: string;
+  top?: number;
   /** Present when the deck mixes languages (`studiedSubdecks`). */
   language?: CardLanguage;
   /** Names the card on screen and how many answers there are: a swipe that lands after this changed (an answer button, an undo) is dropped. */
@@ -236,10 +236,10 @@ export function SwipeCard({ enabled, waiting = 0, cardKey, shown, motion, onRate
       accessibilityElementsHidden={offstage}
       importantForAccessibility={offstage ? 'no-hide-descendants' : 'auto'}
     >
-      {offstage ? null : <CardsUnder waiting={waiting} />}
+      {offstage ? null : <CardsUnder waiting={waiting} top={top} />}
       <GestureDetector gesture={pan}>
         <Animated.View style={[{ flex: 1 }, cardStyle]}>
-          <CardSurface language={language} edge={edge}>
+          <CardSurface language={language} edge={edge} top={top}>
             {children}
             <Animated.View pointerEvents="none" style={[fill, { backgroundColor: c.good }, rightTint]} />
             <Animated.View pointerEvents="none" style={[fill, { backgroundColor: c.again }, leftTint]} />

@@ -3,13 +3,16 @@ import { Pressable, ScrollView, View, type ScrollViewInstance } from 'react-nati
 import type { RatingValue } from '../../core/scheduler';
 import type { Repo } from '../../db/repo';
 import type { Phrase } from '../../tools/phrase';
+import { AnswerButton } from '../AnswerButton';
+import { useChoiceGap } from '../AnswerChoice';
 import { haptic } from '../haptics';
-import { Button, Tappable, Text } from '../kit';
+import { Button, Text, TextButton } from '../kit';
 import { Reveal } from '../motion';
 import { PLAY_BUTTON_CLEARANCE, PlayButton, playButtonScrollInsets } from '../PlayButton';
 import { PlayCircle } from '../PlayCircle';
+import { FOOTER_BUTTON_HEIGHT } from '../ReviewFooter';
 import { SwipeCard, type CardMotion } from '../SwipeCard';
-import { hairline, radius, smooth, space, type, useTheme } from '../theme';
+import { hairline, space, type, usePaper, useTheme } from '../theme';
 import { useSoundingButton } from '../useSoundingButton';
 import { AnswerContent, Status, type Answer } from './ToolScreen';
 import type { ListenCheck } from './Listen';
@@ -29,7 +32,7 @@ import { useAnswerScroll } from '../useAnswerScroll';
 /** SwipeCard's two directions: Again (left) and Good (right), read here as Missed it and Got it. */
 const MARKS: RatingValue[] = [1, 3];
 
-export function PracticeCard({ questionKey, typing = false, cardKey, swipe, motion, onMark, onTap, onPlay, speech, edge, front, back }: {
+export function PracticeCard({ questionKey, typing = false, cardKey, swipe, motion, onMark, onTap, onPlay, speech, edge, waiting = Infinity, progress, front, back }: {
   /** Names the question: each new one fades in. */
   questionKey: string;
   /** The front holds an answer box: it isn't mounted again for each question, which would drop the keyboard. */
@@ -49,18 +52,23 @@ export function PracticeCard({ questionKey, typing = false, cardKey, swipe, moti
   speech?: string;
   /** `CardSurface`'s colored outline (a cram's verb with an aspect). */
   edge?: string;
+  /** How many questions come after this one, for the pile under it on the table. A drill with no end always has another. */
+  waiting?: number;
+  /** Over the card: how far the round has got (`RoundProgress`). */
+  progress?: React.ReactNode;
   front: React.ReactNode;
   /** The answer, under a divider; none until it's shown. */
   back?: React.ReactNode;
 }) {
   // Romanization opened on the last question closes on this one.
   useRomanFace(questionKey);
-  const c = useTheme();
+  const paper = usePaper();
   const scroll = useRef<ScrollViewInstance>(null);
   const answerScroll = useAnswerScroll(scroll, questionKey, !!back, space.xl);
   return (
     <View style={{ flex: 1 }}>
-      <SwipeCard edge={edge} enabled={swipe} cardKey={cardKey} shown={MARKS} motion={motion} onRate={async (r) => onMark(r === 3)} words={{ right: 'Got it', left: 'Missed it' }}>
+      {progress ? <View style={{ paddingHorizontal: space.xl, paddingTop: space.s }}>{progress}</View> : null}
+      <SwipeCard edge={edge} waiting={waiting} top={progress ? space.m : undefined} enabled={swipe} cardKey={cardKey} shown={MARKS} motion={motion} onRate={async (r) => onMark(r === 3)} words={{ right: 'Got it', left: 'Missed it' }}>
         {/* Not an accessibility element itself: the card's text stays readable, and Show answer is the control VoiceOver uses. */}
         <Pressable accessible={false} disabled={!onTap} onPress={() => { haptic.select(); onTap?.(); }} style={{ flex: 1 }}>
           <ScrollView
@@ -74,7 +82,7 @@ export function PracticeCard({ questionKey, typing = false, cardKey, swipe, moti
             {back ? (
               <Reveal rise={14} style={{ gap: space.xl }}>
                 {/* Not `border`: the card takes a tint while it's swiped, and `border` is too close to a dark tinted card to show. */}
-                <View {...answerScroll.mark} style={{ height: hairline, backgroundColor: c.textTertiary, opacity: 0.6 }} />
+                <View {...answerScroll.mark} style={{ height: hairline, backgroundColor: paper.textTertiary, opacity: 0.6 }} />
                 {back}
               </Reveal>
             ) : null}
@@ -86,43 +94,45 @@ export function PracticeCard({ questionKey, typing = false, cardKey, swipe, moti
   );
 }
 
-/** The footer once the answer shows: Missed it and Got it, the shape and press of Review's Again and Good. */
+/** The footer once the answer shows: Missed it and Got it, Review's Again and Good. */
 export function MarkButtons({ onMark }: { onMark: (right: boolean) => void }) {
-  const c = useTheme();
-  const buttons = [{ right: false, label: 'Missed it', color: c.again }, { right: true, label: 'Got it', color: c.good }];
   return (
     <Reveal rise={6} style={{ flexDirection: 'row', gap: space.s }}>
-      {buttons.map((b) => (
-        <Tappable
-          key={b.label}
-          onPress={() => onMark(b.right)}
-          accessibilityRole="button"
-          accessibilityLabel={b.label}
-          scaleTo={0.95}
-          dimTo={0.85}
-          style={{ flex: 1, minHeight: 60, borderRadius: radius.m + 2, ...smooth, alignItems: 'center', justifyContent: 'center', backgroundColor: b.color }}
-        >
-          <Text style={{ ...type.headline, color: c.onRating }}>{b.label}</Text>
-        </Tappable>
-      ))}
+      <AnswerButton kind="again" label="Missed it" onPress={() => onMark(false)} />
+      <AnswerButton kind="good" label="Got it" onPress={() => onMark(true)} />
     </Reveal>
   );
 }
 
+/** A button at a tool's foot, as tall as Missed it and Got it, so the card keeps its size as one takes the other's place. */
+export function FootButton({ style, ...props }: React.ComponentProps<typeof Button>) {
+  return <Button {...props} style={[{ minHeight: FOOTER_BUTTON_HEIGHT }, style]} />;
+}
+
 /**
- * Next under a quiz's choices. Before a choice is made it is there but invisible and untouchable, so
- * the choices above it don't jump up under the finger when it appears. There is no Show answer in
- * its place: a choice is the answer.
+ * The footer of a quiz: the choices, then Next once it's answered. Until then its room is kept, so the choices
+ * don't jump up under the finger when it appears. `giveUp` (I don't know) is a small pill in that room: quieter
+ * than the choices, so it isn't taken for one. A quiz without it has no Show answer, since a choice is the answer.
  */
-export function NextButton({ ready, onPress }: { ready: boolean; onPress: () => void }) {
+export function PickFooter({ answered, next = 'Next', onNext, giveUp, check, children }: {
+  answered: boolean;
+  /** What the button says (See how you did, at a round's end). */
+  next?: string;
+  onNext: () => void;
+  giveUp?: { label: string; onPress: () => void };
+  /** In Next's place until it's answered, for an answer that's typed: its Check. */
+  check?: React.ReactNode;
+  children: React.ReactNode;
+}) {
+  const gap = useChoiceGap();
   return (
-    <View
-      style={{ opacity: ready ? 1 : 0 }}
-      pointerEvents={ready ? 'auto' : 'none'}
-      accessibilityElementsHidden={!ready}
-      importantForAccessibility={ready ? 'auto' : 'no-hide-descendants'}
-    >
-      <Button label="Next" onPress={onPress} />
+    <View style={{ gap }}>
+      {children}
+      {answered ? <FootButton label={next} onPress={onNext} /> : check ?? (
+        <View style={{ minHeight: FOOTER_BUTTON_HEIGHT, alignItems: 'center', justifyContent: 'center' }}>
+          {giveUp ? <TextButton label={giveUp.label} onPress={giveUp.onPress} /> : null}
+        </View>
+      )}
     </View>
   );
 }
@@ -136,22 +146,41 @@ export function useSwipeSetting(repo: Repo): boolean {
 
 /** The footer of a tool you answer by saying it: Show answer, then Missed it and Got it, or Next after a miss that keeps its rule up. */
 export function SayFooter({ shown, missed, onShow, onNext, onMark }: { shown: boolean; missed: boolean; onShow: () => void; onNext: () => void; onMark: (right: boolean) => void }) {
-  if (!shown) return <Button label="Show answer" onPress={onShow} />;
-  if (missed) return <Button label="Next" onPress={onNext} />;
+  if (!shown) return <FootButton label="Show answer" onPress={onShow} />;
+  if (missed) return <FootButton label="Next" onPress={onNext} />;
   return <MarkButtons onMark={onMark} />;
 }
 
-/** A listening question: a large play button to hear it again, what to do, and the tool's answer field under them. */
-export function ListenPrompt({ label, hint, onPlay, wave, children }: { label: string; hint: string; onPlay: () => void; /** A sound wave over the button, for a word heard rather than a time or an amount. */ wave?: boolean; children?: React.ReactNode }) {
+/**
+ * A listening question: a large play button to hear it again, what's asked, what to do, and the tool's answer
+ * field under them. Once it's `answered` the button is a small one beside the wave, to leave the card's room to
+ * what was right.
+ */
+export function ListenPrompt({ label, question, hint, onPlay, wave, answered, children }: {
+  /** What the button plays, for VoiceOver ("Play the word again"). */
+  label: string;
+  question?: string;
+  hint?: string;
+  onPlay: () => void;
+  /** A sound wave by the button, for a word heard rather than a time or an amount. */
+  wave?: boolean;
+  answered?: boolean;
+  children?: React.ReactNode;
+}) {
   const c = useTheme();
   const button = useSoundingButton();
   return (
     <View style={{ gap: space.l }}>
-      <View style={{ alignItems: 'center', gap: space.m }}>
+      <View style={{ alignItems: 'center', justifyContent: 'center', ...(answered ? { flexDirection: 'row', gap: space.l } : { gap: space.xl }) }}>
         {wave ? <SoundWave /> : null}
-        <PlayCircle playing={button.playing} onPress={() => button.tap(onPlay)} accessibilityLabel={button.playing ? 'Pause' : label} />
-        <Text style={{ ...type.subhead, color: c.textSecondary, textAlign: 'center' }}>{hint}</Text>
+        <PlayCircle size={answered ? 'bar' : 'large'} playing={button.playing} onPress={() => button.tap(onPlay)} accessibilityLabel={button.playing ? 'Pause' : label} />
       </View>
+      {answered || !(question || hint) ? null : (
+        <View style={{ alignItems: 'center', gap: space.xs }}>
+          {question ? <Text style={{ ...type.heroLong, color: c.text, textAlign: 'center' }}>{question}</Text> : null}
+          {hint ? <Text style={{ ...type.subhead, color: c.textSecondary, textAlign: 'center' }}>{hint}</Text> : null}
+        </View>
+      )}
       {children}
     </View>
   );
@@ -171,23 +200,23 @@ export function ListenBack({ right, wrong, answer, rule, onPlay, listen }: { rig
 
 /** The footer of a listening tool: Check, then Next, with Try again beside it after a miss. */
 export function ListenFooter({ verdict, canCheck, onCheck, onRetry, onNext }: { verdict: { right: boolean } | null; canCheck: boolean; onCheck: () => void; onRetry: () => void; onNext: () => void }) {
-  if (!verdict) return <Button label="Check" onPress={onCheck} disabled={!canCheck} />;
-  if (verdict.right) return <Button label="Next" onPress={onNext} />;
+  if (!verdict) return <FootButton label="Check" onPress={onCheck} disabled={!canCheck} />;
+  if (verdict.right) return <FootButton label="Next" onPress={onNext} />;
   return (
     <View style={{ flexDirection: 'row', gap: space.s }}>
-      <Button variant="secondary" label="Try again" style={{ flex: 1 }} onPress={onRetry} />
-      <Button label="Next" style={{ flex: 1 }} onPress={onNext} />
+      <FootButton variant="secondary" label="Try again" style={{ flex: 1 }} onPress={onRetry} />
+      <FootButton label="Next" style={{ flex: 1 }} onPress={onNext} />
     </View>
   );
 }
 
-/** A still sound wave: bars of uneven height in the accent, over a play button. Decorative. */
-const WAVE = [14, 26, 38, 20, 46, 30, 18, 40, 52, 34, 22, 44, 28, 16, 36, 48, 24, 42, 30, 18, 38, 26, 14];
+/** A still sound wave: bars of uneven height, by a play button. Decorative. */
+const WAVE = [14, 26, 40, 30, 46, 22, 34, 50, 28, 38, 18, 30, 12];
 function SoundWave() {
   const c = useTheme();
   return (
-    <View accessible={false} importantForAccessibility="no-hide-descendants" style={{ flexDirection: 'row', alignItems: 'center', gap: 3, height: 54 }}>
-      {WAVE.map((h, i) => <View key={i} style={{ width: 4, height: h, borderRadius: 2, backgroundColor: c.accent, opacity: 0.8 }} />)}
+    <View accessible={false} importantForAccessibility="no-hide-descendants" style={{ flexDirection: 'row', alignItems: 'center', gap: 4, height: 54 }}>
+      {WAVE.map((h, i) => <View key={i} style={{ width: 5, height: h, borderRadius: 3, backgroundColor: c.chart }} />)}
     </View>
   );
 }

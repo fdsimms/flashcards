@@ -12,7 +12,7 @@ import { CURRENCY_OF, MONEY_SAYERS } from '../../tools/tools';
 import { haptic } from '../haptics';
 import { Field, Text } from '../kit';
 import type { CardMotion } from '../SwipeCard';
-import { space, type, useTheme } from '../theme';
+import { space, type, usePaper } from '../theme';
 import { Cash } from './Cash';
 import type { ToolScreenProps } from './index';
 import { useListenCheck, useSpeakEach } from './Listen';
@@ -36,7 +36,7 @@ const ANSWERS: { value: AnswerMode; label: string }[] = [{ value: 'say', label: 
  * typed is checked against it (Listen.tsx); Counting and Prices don't apply there.
  */
 export function MoneyTool({ tool, repo, params }: ToolScreenProps) {
-  const c = useTheme();
+  const c = usePaper();
   const [language, setLanguage] = useToolLanguage(tool, params.language);
   const answer = useAnswer(repo, language);
   const marks = useMarks(tool.id, language);
@@ -108,7 +108,7 @@ export function MoneyTool({ tool, repo, params }: ToolScreenProps) {
   let footer: React.ReactNode;
   if (listening) {
     front = (
-      <ListenPrompt label="Play the price again" hint="Listen, then type the price you heard." onPlay={() => saying && answer.speak(saying.everyday)}>
+      <ListenPrompt answered={!!listen.verdict} label="Play the price again" hint="Listen, then type the price you heard." onPlay={() => saying && answer.speak(saying.everyday)}>
         <PriceField question={key} label={`The price you heard, in ${currency.symbol}`} typed={typedText} onType={(text) => setTyped({ key, text })} onSubmit={check} checked={listen.verdict} />
         {listen.verdict ? null : (
           <Text style={{ ...type.footnote, color: c.textSecondary, paddingHorizontal: space.xs }}>

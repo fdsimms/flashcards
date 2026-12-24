@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Alert, ScrollView, View } from 'react-native';
+import { Alert, View } from 'react-native';
 import { failureText } from '../core/failure';
 import type { Language } from '../reader/api';
 import { FRIENDS, forget, forgetAll, rememberedFor, type Memory } from '../reader/justTalk';
@@ -7,7 +7,8 @@ import { loadMemory, saveMemory } from '../reader/justTalkStorage';
 import { LANGUAGE_ORDER, LANGUAGES } from '../reader/languages';
 import { haptic } from './haptics';
 import { Button, Divider, Group, Help, Icon, Loading, Screen, Section, SwitchRow, Tappable, Text } from './kit';
-import { MIN_TAP, readable, space, type, useTheme } from './theme';
+import { SheetScroll } from './SheetScroll';
+import { MIN_TAP, space, type, usePaper } from './theme';
 
 const dateOf = (at: number) => new Date(at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 
@@ -17,7 +18,7 @@ const dateOf = (at: number) => new Date(at).toLocaleDateString('en-US', { month:
  * `language` comes first when given (opened from that language's card).
  */
 export function JustTalkMemory({ language }: { language?: Language }) {
-  const c = useTheme();
+  const c = usePaper();
   const [memory, setMemory] = useState<Memory | null>(null);
   useEffect(() => {
     let live = true;
@@ -40,7 +41,7 @@ export function JustTalkMemory({ language }: { language?: Language }) {
   ]);
   return (
     <Screen title="What they remember">
-      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, padding: space.l, gap: space.xl }}>
+      <SheetScroll gap={space.xl}>
         {!memory ? <Loading /> : (
           <>
             <Section footer={<Help>After each Just talk call, your friend notes a few things you told them and may ask about them next time. Kept on this iPhone, and sent with each call.</Help>}>
@@ -74,7 +75,7 @@ export function JustTalkMemory({ language }: { language?: Language }) {
             {lists.length ? <Button variant="destructive" label="Forget everything" onPress={forgetEverything} /> : null}
           </>
         )}
-      </ScrollView>
+      </SheetScroll>
     </Screen>
   );
 }

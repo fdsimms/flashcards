@@ -2,6 +2,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import React from 'react';
 import { toolLink } from '../tools/tools';
 import { useApp } from '../ui/AppContext';
+import { OnTable } from '../ui/look';
 import { TOOL_SCREENS } from '../ui/tools';
 import { leaveScreen } from '../ui/leaveScreen';
 import { PRACTICE_PATH } from '../ui/tabPaths';
@@ -17,5 +18,5 @@ export default function ToolRoute() {
   const link = toolLink(id, rest);
   if (!link) return null;
   const { Screen } = TOOL_SCREENS[link.tool.id];
-  return <Screen tool={link.tool} repo={repo} readerApi={reader.api} params={link.params} onClose={() => leaveScreen(router, PRACTICE_PATH)} />;
+  return <OnTable><Screen tool={link.tool} repo={repo} readerApi={reader.api} params={link.params} onClose={() => leaveScreen(router, PRACTICE_PATH)} /></OnTable>;
 }

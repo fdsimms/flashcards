@@ -3,6 +3,31 @@ import { StyleSheet, useColorScheme } from 'react-native';
 import { READABLE_WIDTH } from '../core/wide';
 import type { Aspect } from '../core/aspectTags';
 
+/** The Practice tools' colors as a symbol drawn straight on a card: lighter in dark mode, where a tile's color is too dark to show without the tile. */
+const toolInksLight = {
+  indigo: '#4a55b0',
+  rose: '#b23a6a',
+  teal: '#2f7d7a',
+  orange: '#b0601e',
+  hard: '#8a5a14',
+  good: '#2f7a4c',
+  easy: '#4279b6',
+  again: '#b8453a',
+  violet: '#7a4fb5',
+};
+
+const toolInksDark: typeof toolInksLight = {
+  indigo: '#aab3f5',
+  rose: '#efa0c0',
+  teal: '#7fcfca',
+  orange: '#f0b072',
+  hard: '#e9bd78',
+  good: '#86d3a1',
+  easy: '#8dbdf5',
+  again: '#f5a297',
+  violet: '#c6aef0',
+};
+
 /**
  * The design tokens. Screens take every color, gap, corner and text size from here, never a
  * literal: a hard-coded '#fff' is the one that stays white on a dark background.
@@ -72,6 +97,7 @@ const light = {
   teal: '#2f7d7a',
   rose: '#b23a6a',
   indigo: '#4a55b0',
+  toolInks: toolInksLight,
   /** A grammar point being practiced: its chip's text and fill, in the Grammar tool's violet. */
   violetInk: '#6b43a3',
   violetFill: 'rgba(122, 79, 181, 0.12)',
@@ -240,6 +266,7 @@ const dark: typeof light = {
   teal: '#2a6e6b',
   rose: '#9c3560',
   indigo: '#434c9c',
+  toolInks: toolInksDark,
   violetInk: '#c4a6f0',
   violetFill: 'rgba(150, 110, 210, 0.24)',
   goodInk: '#6cc08a',
@@ -467,20 +494,42 @@ const paperDark: Colors = {
   cards: cardsDark,
 };
 
+/** What's on a choice filled in the good or the again color once it's marked (AnswerChoice): white, and a fill for its play button that shows on both. */
+const onMark = {
+  fill: 'rgba(255, 255, 255, 0.2)',
+  text: '#ffffff',
+  textSecondary: '#ffffff',
+  textBody: '#ffffff',
+  textTertiary: '#ffffff',
+  textDim: '#ffffff',
+  border: 'rgba(255, 255, 255, 0.35)',
+  accent: '#ffffff',
+  accentInk: '#ffffff',
+  accentFill: 'rgba(255, 255, 255, 0.2)',
+} as const;
+
+const markedLight: Colors = { ...paperLight, ...onMark };
+const markedDark: Colors = { ...paperDark, ...onMark };
+
 export type Colors = typeof light;
 
+/** One of the tools' colors (`TOOL_SCREENS`): the theme has each as a tile's fill, and in `toolInks` as a symbol's. */
+export type ToolColor = keyof Colors['toolInks'];
+
 /**
- * What the screen is drawn as from here down: `plain`, or the card `table` and the `paper` on it. It is a
- * context `useTheme` reads, so a shared piece (a warning, a deck's row, a card's text) takes the colors of
- * where it's put without knowing where that is. Set it with `OnTable` and `OnPaper` (look.tsx).
+ * What the screen is drawn as from here down: `plain`, or the card `table`, the `paper` on it, and what's on a
+ * choice `marked` right or wrong. It is a context `useTheme` reads, so a shared piece (a warning, a deck's row,
+ * a card's text) takes the colors of where it's put without knowing where that is. Set it with `OnTable` and
+ * `OnPaper` (look.tsx); `marked` is AnswerChoice's own.
  */
-export type Look = 'plain' | 'table' | 'paper';
+export type Look = 'plain' | 'table' | 'paper' | 'marked';
 export const LookContext = createContext<Look>('plain');
 
 const PALETTES: Record<Look, { light: Colors; dark: Colors }> = {
   plain: { light, dark },
   table: { light: tableLight, dark: tableDark },
   paper: { light: paperLight, dark: paperDark },
+  marked: { light: markedLight, dark: markedDark },
 };
 
 /** What this is drawn on, for a shared piece whose shape differs there and not only its colors (a `Group` has no box on paper). */

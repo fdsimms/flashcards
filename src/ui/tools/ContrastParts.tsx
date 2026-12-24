@@ -5,7 +5,7 @@ import type { Language } from '../../reader/api';
 import { LANGUAGES } from '../../reader/languages';
 import { hasThai, romanLanguage } from '../../core/script';
 import { haptic } from '../haptics';
-import { AnswerChoice, answerStateOf } from '../AnswerChoice';
+import { AnswerChoice, answerStateOf, useChoiceGap } from '../AnswerChoice';
 import { Icon, Tappable, Text } from '../kit';
 import { TapSentence } from '../TapSentence';
 import { useGlossAhead } from '../useSentenceGloss';
@@ -80,10 +80,11 @@ export function ContrastSentenceView({ shown, answered, verdict, language }: { s
 export function ContrastChoices({ set, language, answer, picked, onPick }: { set: ContrastSet; language: Language; answer: number; picked: number | undefined; onPick: (index: number) => void }) {
   const c = useTheme();
   const speech = LANGUAGES[language].speech;
+  const gap = useChoiceGap();
   return (
-    <View style={{ gap: space.s }}>
+    <View style={{ gap }}>
       {set.verbs && picked === undefined ? <Text style={{ ...type.footnote, color: c.textSecondary, textAlign: 'center' }}>Pick the verb. It changes form to fit the sentence.</Text> : null}
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap }}>
       {set.words.map((w, i) => (
         <AnswerChoice
           key={w.word}

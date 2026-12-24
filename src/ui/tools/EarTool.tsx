@@ -5,18 +5,18 @@ import { Stack } from 'expo-router';
 import { BANDS, bandById, boostCurve, drawEar, earPatterns, questionKey, ROUND_LENGTH, roundResults, weakestBand, type BandId, type BandResult, type EarAnswer, type EarQuestion } from '../../tools/ear/eq';
 import { haptic } from '../haptics';
 import { AnswerChoice } from '../AnswerChoice';
-import { type AnswerState, Button, Card, Help, Meter, Text } from '../kit';
+import { type AnswerState, Button, Help, Text } from '../kit';
 import type { CardMotion } from '../SwipeCard';
-import { space, type, useTheme } from '../theme';
+import { footerGap, space, type, usePaper, useTheme } from '../theme';
 import type { ToolScreenProps } from './index';
-import { ListenPrompt, PracticeCard } from './PracticeCard';
+import { FootButton, ListenPrompt, PickFooter, PracticeCard } from './PracticeCard';
+import { RoundResults } from './RoundResults';
 import { Status, ToolScreen } from './ToolScreen';
 import { useEarAudio } from './useEarAudio';
 import { useMarks } from './useMarks';
 import { useRetries } from './useRetries';
 import { useToolLanguage } from './ToolScreen';
 import { RoundProgress } from '../RoundProgress';
-import { RoundScore } from '../RoundScore';
 
 /** The marks, retries and plan count are kept under one language: the sounds aren't a language's. */
 const MARK_LANGUAGE = 'en';
@@ -32,6 +32,7 @@ const MARK_LANGUAGE = 'en';
  */
 export function EarTool({ tool, params }: ToolScreenProps) {
   const c = useTheme();
+  const paper = usePaper();
   const [language, setLanguage] = useToolLanguage(tool, params.language);
   const audio = useEarAudio();
   const marks = useMarks(tool.id, MARK_LANGUAGE);
@@ -105,29 +106,24 @@ export function EarTool({ tool, params }: ToolScreenProps) {
   if (results) {
     const firstTry = answers.filter((a) => a.right).length;
     const weakest = weakestBand(results);
-    body = <RoundResults results={results} right={firstTry} asked={answers.length} weakest={weakest} />;
+    body = <RoundResults title="By band" parts={results.map((r) => ({ ...r, id: r.band }))} right={firstTry} asked={answers.length} weakest={weakest?.band} note={weakest ? `${weakest.label} boosts will come up more often until you get them right more.` : undefined} />;
     footer = (
-      <View style={{ gap: space.s }}>
-        <Button label="Another round" onPress={() => newRound(only)} />
+      <View style={{ gap: footerGap(c) }}>
+        <FootButton label="Another round" onPress={() => newRound(only)} />
         {weakest && only !== weakest.band ? <Button variant="secondary" label={`Practice ${weakest.label.toLowerCase()} boosts`} onPress={() => newRound(weakest.band)} /> : null}
       </View>
     );
   } else if (question && band) {
     const front = (
-      <View style={{ gap: space.xl, width: '100%' }}>
-        <RoundProgress results={Array.from({ length: ROUND_LENGTH }, (_, i) => answers[i]?.right)} total={ROUND_LENGTH} at={answered ? answers.length - 1 : answers.length} />
-        <ListenPrompt label="Play the sound again" hint="Same noise twice: flat, then with one band turned up. Headphones work best." onPlay={() => void audio.play(question)}>
-          <Text style={{ ...type.title, color: c.text, textAlign: 'center' }}>Is the boost low, mid or high?</Text>
-        </ListenPrompt>
-      </View>
+      <ListenPrompt answered={answered} label="Play the sound again" question="Is the boost low, mid or high?" hint="Same noise twice: flat, then with one band turned up. Headphones work best." onPlay={() => void audio.play(question)} />
     );
     const back = answered ? (
       <View style={{ gap: space.m }}>
         <View style={{ alignItems: 'center' }}>
           {right ? <Status tone="good">Right.</Status> : <Status tone="bad">{`Incorrect. It was ${band.label.toLowerCase()}.`}</Status>}
         </View>
-        <Text style={{ ...type.headline, color: c.text }}>{`${band.label}: ${band.name}, up 15 dB.`}</Text>
-        <Text style={{ ...type.body, color: c.textBody }}>{`${band.like} ${band.sounds}`}</Text>
+        <Text style={{ ...type.headline, color: paper.text }}>{`${band.label}: ${band.name}, up 15 dB.`}</Text>
+        <Text style={{ ...type.body, color: paper.textBody }}>{`${band.like} ${band.sounds}`}</Text>
         <BoostCurve band={band.id} />
         <View style={{ flexDirection: 'row', gap: space.s }}>
           <Button variant="secondary" label="Flat, then boosted" style={{ flex: 1 }} onPress={() => void audio.play(question)} />
@@ -143,19 +139,18 @@ export function EarTool({ tool, params }: ToolScreenProps) {
         swipe={false}
         motion={motion}
         onMark={() => {}}
+        waiting={ROUND_LENGTH - answers.length - (answered ? 0 : 1)}
+        progress={<RoundProgress results={Array.from({ length: ROUND_LENGTH }, (_, i) => answers[i]?.right)} total={ROUND_LENGTH} at={answered ? answers.length - 1 : answers.length} />}
         front={front}
         back={back}
       />
     );
     footer = (
-      <View style={{ gap: space.s }}>
+      <PickFooter answered={answered} next={roundDone ? 'See how you did' : 'Next'} onNext={next} giveUp={{ label: "I don't know", onPress: () => choose(null) }}>
         {BANDS.map((b) => (
           <BandChoice key={b.id} label={b.label} state={!picked ? 'open' : b.id === question.band ? 'right' : b.id === picked ? 'wrong' : 'other'} onPress={() => choose(b.id)} />
         ))}
-        {answered
-          ? <Button label={roundDone ? 'See how you did' : 'Next'} onPress={next} />
-          : <Button variant="secondary" label="I don't know" onPress={() => choose(null)} />}
-      </View>
+      </PickFooter>
     );
   }
 
@@ -201,33 +196,6 @@ function BoostCurve({ band }: { band: BandId }) {
       <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
         {['20 Hz', '200 Hz', '2 kHz', '20 kHz'].map((t) => <Text key={t} style={{ ...type.caption, color: c.textSecondary }}>{t}</Text>)}
       </View>
-    </View>
-  );
-}
-
-/** A round's end: how many were heard right, and each band's share, the weakest first. */
-function RoundResults({ results, right, asked, weakest }: { results: BandResult[]; right: number; asked: number; weakest: BandResult | undefined }) {
-  const c = useTheme();
-  return (
-    <View style={{ padding: space.l, gap: space.m }}>
-      <Card>
-        <RoundScore right={right} asked={asked} what="heard right" />
-      </Card>
-      <Card>
-        <Text style={{ ...type.overline, color: c.textSecondary }}>By band</Text>
-        <View style={{ gap: space.m }}>
-          {results.map((r) => (
-            <View key={r.band} style={{ gap: space.xs }} accessible accessibilityLabel={`${r.label}: ${r.right} of ${r.asked} right`}>
-              <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: space.s }}>
-                <Text style={{ ...type.subhead, color: c.text, flex: 1 }}>{r.label}</Text>
-                <Text style={{ ...type.subhead, color: c.textSecondary, fontVariant: ['tabular-nums'] }}>{`${r.right} / ${r.asked}`}</Text>
-              </View>
-              <Meter value={r.right / r.asked} color={r === weakest ? c.danger : c.countDue} />
-            </View>
-          ))}
-        </View>
-        {weakest ? <Help>{`${weakest.label} boosts will come up more often until you get them right more.`}</Help> : null}
-      </Card>
     </View>
   );
 }

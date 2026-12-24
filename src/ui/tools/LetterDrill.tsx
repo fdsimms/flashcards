@@ -9,10 +9,10 @@ import { haptic } from '../haptics';
 import { LANGUAGES } from '../../reader/languages';
 import { thaiVerticalRoom } from '../../core/script';
 import type { CardMotion } from '../SwipeCard';
-import { hairline, radius, space, type, useTheme } from '../theme';
+import { hairline, radius, space, type, usePaper } from '../theme';
 import type { ToolScreenProps } from './index';
 import { OptionChoices } from './OptionChoices';
-import { NextButton, PracticeCard } from './PracticeCard';
+import { PickFooter, PracticeCard } from './PracticeCard';
 import { Status, ToolScreen, useAnswer } from './ToolScreen';
 import { drawFromBag } from '../../tools/drillSeenStorage';
 import { useMarks } from './useMarks';
@@ -38,7 +38,7 @@ export function LetterDrill({ tool, repo, language, onLanguage, mode, practice }
   mode: LetterMode;
   practice: React.ReactNode[] | undefined;
 }) {
-  const c = useTheme();
+  const c = usePaper();
   const answer = useAnswer(repo, language);
   const marks = useMarks(tool.id, language);
   const retries = useRetries<number>();
@@ -117,14 +117,13 @@ export function LetterDrill({ tool, repo, language, onLanguage, mode, practice }
     </View>
   ) : undefined;
   const footer = (
-    <View style={{ gap: space.s }}>
+    <PickFooter answered={!!pick} onNext={next}>
       {right !== undefined ? (
         consonants
           ? <OptionChoices options={CLASS_OPTIONS} right={right as typeof CLASSES[number]} picked={pick as { choice: typeof CLASSES[number] | null } | null} onChoose={choose} />
           : <OptionChoices options={[...LENGTHS]} right={right as 'short' | 'long'} picked={pick as { choice: 'short' | 'long' | null } | null} onChoose={choose} />
       ) : null}
-      <NextButton ready={!!pick} onPress={next} />
-    </View>
+    </PickFooter>
   );
 
   return (

@@ -8,13 +8,13 @@ import { datePatterns } from '../../tools/patterns';
 import { dateRule } from '../../tools/rules';
 import { DATE_SAYERS, WEEK_STARTS_ON } from '../../tools/tools';
 import { haptic } from '../haptics';
-import { Button, Text } from '../kit';
+import { Text } from '../kit';
 import type { CardMotion } from '../SwipeCard';
-import { space, type, useTheme } from '../theme';
+import { space, type, usePaper } from '../theme';
 import { CalendarMonth, dateLabel } from './CalendarMonth';
 import { DateFront, PickBack, PickChoices, TapBack, TapFront, today, TypeBack, TypeField, useDateQuiz } from './DateQuiz';
 import type { ToolScreenProps } from './index';
-import { ListenFooter, NextButton, PracticeCard, SayFooter, useSwipeSetting } from './PracticeCard';
+import { FootButton, ListenFooter, PickFooter, PracticeCard, SayFooter, useSwipeSetting } from './PracticeCard';
 import { AnswerContent, ToolScreen, useAnswer, useToolLanguage, useToolPref } from './ToolScreen';
 import { drawFromBag } from '../../tools/drillSeenStorage';
 import { useMarks } from './useMarks';
@@ -34,7 +34,7 @@ const MODE_LABELS: Record<DateMode, string> = { say: 'Say it', pick: 'Pick', typ
  * later (useRetries). Changing the date or what is said hides the answer again.
  */
 export function DateTool({ tool, repo, params }: ToolScreenProps) {
-  const c = useTheme();
+  const c = usePaper();
   const [language, setLanguage] = useToolLanguage(tool, params.language);
   const answer = useAnswer(repo, language);
   const marks = useMarks(tool.id, language);
@@ -103,7 +103,7 @@ export function DateTool({ tool, repo, params }: ToolScreenProps) {
         <AnswerContent centered answer={full} rule={rule} onPlay={answer.speak} />
       </View>
     ) : undefined;
-    footer = <Button label="Random date" onPress={newDate} />;
+    footer = <FootButton label="Random date" onPress={newDate} />;
   } else if (mode === 'say') {
     front = <DateFront date={date} parts={parts} />;
     back = answer.shown && full ? <AnswerContent centered answer={full} rule={answer.missed ? rule : undefined} onPlay={answer.speak} /> : undefined;
@@ -114,10 +114,9 @@ export function DateTool({ tool, repo, params }: ToolScreenProps) {
     front = <DateFront date={date} parts={parts} />;
     back = answered ? <PickBack quiz={quiz} rule={rule} /> : undefined;
     footer = (
-      <View style={{ gap: space.s }}>
+      <PickFooter answered={answered} onNext={next}>
         <PickChoices quiz={quiz} />
-        <NextButton ready={answered} onPress={next} />
-      </View>
+      </PickFooter>
     );
     playable = answered && !!saying;
   } else if (mode === 'type') {
@@ -134,7 +133,7 @@ export function DateTool({ tool, repo, params }: ToolScreenProps) {
     const answered = !!quiz.tapped || quiz.revealed;
     front = <TapFront quiz={quiz} saying={saying} date={date} weekStartsOn={weekStartsOn} />;
     back = answered ? <TapBack quiz={quiz} date={date} rule={rule} /> : undefined;
-    footer = answered ? <Button label="Next" onPress={next} /> : <Button label="Show answer" onPress={quiz.reveal} />;
+    footer = answered ? <FootButton label="Next" onPress={next} /> : <FootButton label="Show answer" onPress={quiz.reveal} />;
   }
 
   return (

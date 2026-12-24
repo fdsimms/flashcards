@@ -11,10 +11,12 @@ import type { Repo } from '../../db/repo';
 import { ApiError, type Api } from '../../reader/api';
 import { sendGrammarAnswers } from '../reader/useGrammarRotation';
 import { LANGUAGES } from '../../reader/languages';
+import { useChoiceGap } from '../AnswerChoice';
 import { ChoiceButton, type ChoiceState } from '../FormsDrill';
 import { haptic } from '../haptics';
-import { Button, Card, EmptyState, ErrorNote, Field, Help, Loading, Screen, Text, TextButton } from '../kit';
-import { hairline, radius, space, type, useTheme, readable } from '../theme';
+import { EmptyState, ErrorNote, Field, Help, Loading, Screen, Text, TextButton } from '../kit';
+import { hairline, radius, space, type, usePaper, readable } from '../theme';
+import { useHeaderInset } from '../useHeaderInset';
 import { keyboardPadding } from '../useKeyboardInset';
 import { useReservedKeyboard } from '../useReservedKeyboard';
 import { TranslationRow } from '../TranslationRow';
@@ -24,9 +26,9 @@ import { stopSpeechIfRunning, usePhoneSpeech } from '../usePhoneSpeech';
 import { Status } from './ToolScreen';
 import { useAnswerModeToolbar, type AnswerMode } from '../AnswerModeMenu';
 import type { CardMotion } from '../SwipeCard';
-import { PracticeCard } from './PracticeCard';
+import { FootButton, PickFooter, PracticeCard } from './PracticeCard';
 import { RoundProgress } from '../RoundProgress';
-import { RoundScore } from '../RoundScore';
+import { RoundResults } from './RoundResults';
 
 interface Answered {
   prompt: DrillPrompt;
@@ -52,7 +54,10 @@ const promptSpeech = (p: DrillPrompt) => LANGUAGES[promptLanguage(p)].speech;
 
 export function GrammarDrill({ api, repo, points, count = DRILL_QUESTIONS, onDone }: { api: Api; repo: Repo; points: string[]; /** Questions in the round. */ count?: number; onDone: () => void }) {
   const insets = useSafeAreaInsets();
-  const c = useTheme();
+  const c = usePaper();
+  const choiceGap = useChoiceGap();
+  // The card isn't in a ScrollView, so nothing else moves it below the header.
+  const header = useHeaderInset();
   const [prompts, setPrompts] = useState<DrillPrompt[] | null>(null);
   const [note, setNote] = useState<string>();
   const [error, setError] = useState<string | null>(null);
@@ -107,7 +112,7 @@ export function GrammarDrill({ api, repo, points, count = DRILL_QUESTIONS, onDon
   const title = points.length === 1 ? grammarPoint(points[0])?.name ?? 'Grammar' : 'Grammar';
   if (error) {
     return (
-      <Screen title={title} largeTitle={false} footer={<Button label="Done" onPress={onDone} />}>
+      <Screen title={title} largeTitle={false} footer={<FootButton label="Done" onPress={onDone} />}>
         <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, padding: space.l }}>
           <ErrorNote message={error} onRetry={load} />
         </ScrollView>
@@ -118,7 +123,7 @@ export function GrammarDrill({ api, repo, points, count = DRILL_QUESTIONS, onDon
 
   if (!prompts.length) {
     return (
-      <Screen title={title} largeTitle={false} footer={<Button label="Done" onPress={onDone} />}>
+      <Screen title={title} largeTitle={false} footer={<FootButton label="Done" onPress={onDone} />}>
         <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, padding: space.l, gap: space.m }}>
           <EmptyState icon="questionmark.bubble" title="No questions yet" body={note} />
         </ScrollView>
@@ -133,23 +138,13 @@ export function GrammarDrill({ api, repo, points, count = DRILL_QUESTIONS, onDon
     const right = answered.filter((a) => a.right).length;
     const byPoint = [...new Set(answered.map((a) => a.prompt.pointId))].map((id) => {
       const mine = answered.filter((a) => a.prompt.pointId === id);
-      return { id, right: mine.filter((a) => a.right).length, total: mine.length };
+      return { id, label: grammarPoint(id)?.name ?? id, right: mine.filter((a) => a.right).length, asked: mine.length };
     });
     return (
-      <Screen title={title} largeTitle={false} footer={<Button label="Done" onPress={onDone} />}>
-        <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingBottom: space.l, gap: space.m }}>
-          <RoundScore right={right} asked={answered.length} what="right" />
-          <Card style={{ gap: space.s }}>
-            {byPoint.map((p) => (
-              <Text key={p.id} style={{ ...type.body, color: c.text }}>
-                <Text style={{ fontWeight: '600' }}>{grammarPoint(p.id)?.name ?? p.id}</Text>
-                {`: ${p.right} of ${p.total} right`}
-              </Text>
-            ))}
-          </Card>
-          
-          {note ? <Help>{note}</Help> : null}
-        </ScrollView>
+      <Screen title={title} largeTitle={false} footer={<FootButton label="Done" onPress={onDone} />}>
+        <View ref={header.ref} onLayout={header.onLayout} style={{ flex: 1, ...header.hold, paddingTop: header.top }}>
+          <RoundResults title="Grammar points" what="right" right={right} asked={answered.length} parts={byPoint} note={note} />
+        </View>
       </Screen>
     );
   }
@@ -214,36 +209,39 @@ export function GrammarDrill({ api, repo, points, count = DRILL_QUESTIONS, onDon
     />
   );
   const footer = (
-    <View style={{ gap: space.s }}>
+    <PickFooter
+      answered={!!current}
+      next={index === prompts.length - 1 ? 'See how you did' : 'Next'}
+      onNext={next}
+      giveUp={{ label: "I don't know", onPress: () => answer('', true) }}
+      check={picking ? undefined : <FootButton label="Check" onPress={() => answer(typed, false)} disabled={!typed.trim()} />}
+    >
       {picking ? (
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: choiceGap }}>
           {prompt.choices.map((choice) => (
             <ChoiceButton key={choice} speech={promptSpeech(prompt)} label={choice} state={state(choice)} onPress={() => answer(choice, true)} />
           ))}
         </View>
       ) : field}
-      {current
-        ? <Button label={index === prompts.length - 1 ? 'See how you did' : 'Next'} onPress={next} />
-        : picking
-          ? <Button variant="secondary" label="I don't know" onPress={() => answer('', true)} />
-          : <Button label="Check" onPress={() => answer(typed, false)} disabled={!typed.trim()} />}
-    </View>
+    </PickFooter>
   );
 
   return (
     <View style={{ flex: 1, paddingBottom: picking ? 0 : keyboardPadding(keyboard, insets.bottom) }}>
     <Screen title={title} largeTitle={false} toolbar={toolbar} footer={footer}>
+      <View ref={header.ref} onLayout={header.onLayout} style={{ flex: 1, ...header.hold, paddingTop: header.top }}>
       <PracticeCard
         questionKey={String(index)}
         cardKey={`${index}|${current ? 'answered' : 'open'}`}
         swipe={false}
         motion={motion}
         onMark={() => {}}
+        waiting={prompts.length - index - 1}
+        progress={<RoundProgress results={prompts.map((_, i) => answered[i]?.right)} total={prompts.length} at={index} />}
         onPlay={current ? () => say(prompt) : undefined}
         speech={promptSpeech(prompt)}
         front={(
-          <View style={{ gap: space.xl, width: '100%' }}>
-            <RoundProgress results={prompts.map((_, i) => answered[i]?.right)} total={prompts.length} at={index} />
+          <View style={{ width: '100%' }}>
             <View style={{ alignItems: 'center', gap: space.s }}>
               {prompt.label ? (
                 <View style={{ paddingHorizontal: space.m, paddingVertical: space.xs, borderRadius: radius.pill, backgroundColor: c.fill }}>
@@ -307,6 +305,7 @@ export function GrammarDrill({ api, repo, points, count = DRILL_QUESTIONS, onDon
           </View>
         ) : undefined}
       />
+      </View>
     </Screen>
     </View>
   );

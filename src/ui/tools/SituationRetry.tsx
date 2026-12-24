@@ -29,7 +29,7 @@ export function SituationRetry({ retry, waiting, look, lang, onPlay }: {
     <View style={{ gap: space.m }}>
       <Text accessibilityRole="header" style={{ ...type.overline, color: c.textSecondary, textAlign: 'center' }}>Trying again from here</Text>
       {!waiting ? null : shown ? (
-        <View style={{ backgroundColor: c.surface, borderRadius: radius.l, ...smooth, padding: space.m, gap: space.xs }}>
+        <View style={{ backgroundColor: c.fill, borderRadius: radius.l, ...smooth, padding: space.m, gap: space.xs }}>
           <Text style={{ ...type.overline, color: c.textSecondary }}>{corrected ? 'Last time, corrected' : 'Last time'}</Text>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s }}>
             <Text accessibilityLanguage={lang} style={{ ...look, color: c.text, flex: 1 }}>{corrected ?? retry.said}</Text>

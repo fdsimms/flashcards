@@ -2,7 +2,7 @@ import * as Speech from 'expo-speech';
 import { AUTOPLAY_WAIT_MS, sounding, whenQuiet } from '../../core/sounding';
 import { Stack, useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Repo } from '../../db/repo';
 import { japaneseFont, romanLanguage } from '../../core/script';
@@ -14,16 +14,18 @@ import type { ToolPrefs } from '../../tools/prefs';
 import { loadToolPrefs, saveToolPrefs, toolPrefs } from '../../tools/storage';
 import { toolLanguage, type ToolInfo } from '../../tools/tools';
 import { haptic } from '../haptics';
-import { Button, Icon, Screen, Tappable, Text } from '../kit';
+import { Icon, Screen, Tappable, Text } from '../kit';
 import { Reveal } from '../motion';
-import { hairline, MIN_TAP, space, type, useTheme, readable } from '../theme';
+import { hairline, MIN_TAP, space, type, usePaper, useTheme } from '../theme';
+import { OnPaper } from '../look';
+import { SheetScroll } from '../SheetScroll';
 import { useLanguageFont } from '../AppFont';
 import { textMenu, useTextFont } from '../textMenu';
 import { useHeaderInset } from '../useHeaderInset';
 import { useKeyboardScroll } from '../useKeyboardScroll';
 import { keyboardPadding } from '../useKeyboardInset';
 import { PlayPill } from '../PlayButton';
-import { MarkButtons } from './PracticeCard';
+import { FootButton, MarkButtons } from './PracticeCard';
 import { stopSpeechIfRunning, usePhoneSpeech } from '../usePhoneSpeech';
 import { RomanizationButton, SettingRomanization, useRomanShown } from '../Romanization';
 
@@ -115,7 +117,7 @@ export interface ToolActions {
   primary: { label: string; onPress: () => void; disabled?: boolean };
 }
 
-export function ToolScreen({ tool, language, onLanguage, shown, onRandomize, onShow, onMark, actions, menu, footer, fill, lockGesture, children }: {
+export function ToolScreen({ tool, language, onLanguage, shown, onRandomize, onShow, onMark, actions, menu, footer, fill, lockGesture, top, children }: {
   tool: ToolInfo;
   language: Language;
   onLanguage: (l: Language) => void;
@@ -135,10 +137,12 @@ export function ToolScreen({ tool, language, onLanguage, shown, onRandomize, onS
    * header keeps its two buttons and the title its room. A card tool keeps its options off the card.
    */
   menu?: React.ReactNode[];
-  /** Replaces the whole footer, for a card tool whose buttons are its own (PracticeCard.tsx). */
+  /** Replaces the whole footer, for a card tool whose buttons are its own (PracticeCard.tsx); `false` for none. */
   footer?: React.ReactNode;
-  /** The tool is one card that fills the screen between the header and the footer, as Review's does, instead of a scrolling column. */
+  /** The tool is one card that fills the screen between the header and the footer, as Review's does, instead of a page that scrolls on the sheet. */
   fill?: boolean;
+  /** Without `fill`: what lies on the table over the sheet, the one thing to do next (`SheetScroll`). */
+  top?: React.ReactNode;
   /** Turns off the screen's swipe back, for a card that is swiped sideways. */
   lockGesture?: boolean;
   children: React.ReactNode;
@@ -150,9 +154,26 @@ export function ToolScreen({ tool, language, onLanguage, shown, onRandomize, onS
   // A `fill` tool isn't a ScrollView, so nothing moves it below the native header: pad it (useHeaderInset).
   const header = useHeaderInset();
   const router = useRouter();
+  const paper = usePaper();
   const name = LANGUAGES[language].name;
   const text = useTextFont(language);
   const openSettings = () => router.push({ pathname: '/settings-page', params: { page: 'practice' } });
+  // A page on the sheet has its buttons on the paper too; a card's lie on the table under it.
+  const buttons = footer ?? (!actions && shown ? <MarkButtons onMark={onMark} /> : (
+    <View style={{ flexDirection: 'row', gap: space.s }}>
+      {actions ? (
+        <>
+          {actions.secondary ? <FootButton variant="secondary" label={actions.secondary.label} style={{ flex: 1 }} onPress={actions.secondary.onPress} /> : null}
+          <FootButton label={actions.primary.label} style={{ flex: 1 }} onPress={actions.primary.onPress} disabled={actions.primary.disabled} />
+        </>
+      ) : (
+        <>
+          <FootButton variant="secondary" label="Another one" style={{ flex: 1 }} onPress={onRandomize} />
+          <FootButton label="Show answer" style={{ flex: 1 }} onPress={onShow} />
+        </>
+      )}
+    </View>
+  ));
   return (
     <SettingRomanization>
     <View style={{ flex: 1, paddingBottom: keyboardPadding(keyboard, insets.bottom) }}>
@@ -178,39 +199,20 @@ export function ToolScreen({ tool, language, onLanguage, shown, onRandomize, onS
         </Stack.Toolbar>
       )}
       lockGesture={lockGesture}
-      footer={footer ?? (!actions && shown ? <MarkButtons onMark={onMark} /> : (
-        <View style={{ flexDirection: 'row', gap: space.s }}>
-          {actions ? (
-            <>
-              {actions.secondary ? <Button variant="secondary" label={actions.secondary.label} style={{ flex: 1 }} onPress={actions.secondary.onPress} /> : null}
-              <Button label={actions.primary.label} style={{ flex: 1 }} onPress={actions.primary.onPress} disabled={actions.primary.disabled} />
-            </>
-          ) : (
-            <>
-              <Button variant="secondary" label="Another one" style={{ flex: 1 }} onPress={onRandomize} />
-              <Button label="Show answer" style={{ flex: 1 }} onPress={onShow} />
-            </>
-          )}
-        </View>
-      ))}
+      footer={fill || !buttons ? buttons : <OnPaper>{buttons}</OnPaper>}
+      footerStyle={fill ? undefined : { backgroundColor: paper.bg, borderTopWidth: hairline, borderColor: paper.raisedEdge }}
     >
       {fill ? (
         <View ref={header.ref} onLayout={header.onLayout} style={{ flex: 1, ...header.hold, paddingTop: header.top }}><ToolLanguage.Provider value={language}>{children}</ToolLanguage.Provider></View>
       ) : (
-        <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, padding: space.l, gap: space.l }} keyboardShouldPersistTaps="handled" {...scrollProps}>
+        <SheetScroll top={top} keyboardShouldPersistTaps="handled" {...scrollProps}>
           <ToolLanguage.Provider value={language}>{children}</ToolLanguage.Provider>
-        </ScrollView>
+        </SheetScroll>
       )}
     </Screen>
     </View>
     </SettingRomanization>
   );
-}
-
-/** A small all-caps label over a tool's control, as over a group of rows. */
-export function ControlLabel({ children }: { children: string }) {
-  const c = useTheme();
-  return <Text accessibilityRole="header" style={{ ...type.overline, color: c.textSecondary, paddingHorizontal: space.xs }}>{children}</Text>;
 }
 
 /**

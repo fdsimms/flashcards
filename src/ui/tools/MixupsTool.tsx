@@ -7,14 +7,14 @@ import type { Language } from '../../reader/api';
 import { LANGUAGES } from '../../reader/languages';
 import { mixupQuestion, mixupSet, nextMixup, SIMILAR_MODES, similarModeIn, type MixupQuestion, type MixupSet, type MixupWord, type SimilarMode } from '../../tools/mixups';
 import { haptic } from '../haptics';
-import { AnswerChoice } from '../AnswerChoice';
-import { type AnswerState, Button, EmptyState, ErrorNote, Help, Loading, Text } from '../kit';
+import { AnswerChoice, ChoiceLine } from '../AnswerChoice';
+import { type AnswerState, EmptyState, ErrorNote, Help, Loading, Text } from '../kit';
 import type { CardMotion } from '../SwipeCard';
-import { space, type, useTheme } from '../theme';
+import { space, type, usePaper } from '../theme';
 import { useLanguageFont } from '../AppFont';
 import { useWordAudio } from '../useWordAudio';
 import type { ToolScreenProps } from './index';
-import { ListenPrompt, PracticeCard } from './PracticeCard';
+import { ListenPrompt, PickFooter, PracticeCard } from './PracticeCard';
 import { PlayButton, Status, ToolScreen, useToolLanguage, useToolPref } from './ToolScreen';
 import { SentenceMode } from './SentenceMode';
 import { useRetries } from './useRetries';
@@ -35,7 +35,7 @@ const detail = (w: MixupWord) => [w.roman, w.meaning].filter(Boolean).join(', ')
  * menu for a language with no sets; a link to the old `contrast` tool opens it (tools.ts, `toolLink`). Nothing here grades a card.
  */
 export function MixupsTool({ tool, repo, params }: ToolScreenProps) {
-  const c = useTheme();
+  const c = usePaper();
   const [savedLanguage, setLanguage] = useToolLanguage(tool);
   const [savedMode, setMode] = useToolPref('mixupMode');
   // Opened with words to practice: their language and mode, until another is chosen here.
@@ -123,7 +123,7 @@ export function MixupsTool({ tool, repo, params }: ToolScreenProps) {
             {question.target.partOfSpeech ? <Text style={{ ...type.footnote, color: c.textSecondary }}>{question.target.partOfSpeech}</Text> : null}
           </View>
         ) : (
-          <ListenPrompt wave label="Play the word again" hint="Which did you hear?" onPlay={() => void play(question.target.word, language)} />
+          <ListenPrompt wave answered={answered} label="Play the word again" question="Which did you hear?" onPlay={() => void play(question.target.word, language)} />
         )}
         {owed ? <Help>{`From your last session: ${owed} more ${owed === 1 ? 'word' : 'words'} to go.`}</Help> : null}
       </View>
@@ -138,7 +138,7 @@ export function MixupsTool({ tool, repo, params }: ToolScreenProps) {
       </View>
     ) : undefined;
     footer = (
-      <View style={{ gap: space.s }}>
+      <PickFooter answered={answered} onNext={next} giveUp={{ label: "I don't know", onPress: () => choose(null) }}>
         {question.choices.map((w) => (
           <Choice
             key={w.noteId}
@@ -148,8 +148,7 @@ export function MixupsTool({ tool, repo, params }: ToolScreenProps) {
             onPlay={picked === undefined ? undefined : () => void play(w.word, language)}
           />
         ))}
-        {answered ? <Button label="Next" onPress={next} /> : <Button variant="secondary" label="I don't know" onPress={() => choose(null)} />}
-      </View>
+      </PickFooter>
     );
   } else {
     footer = <View />;
@@ -183,7 +182,7 @@ export function MixupsTool({ tool, repo, params }: ToolScreenProps) {
     >
       {error ? <View style={{ padding: space.l }}><ErrorNote message={error} onRetry={() => setLoads((n) => n + 1)} /></View> : !set ? <View style={{ flex: 1, padding: space.l }}><Loading /></View> : !question ? (
         <View style={{ padding: space.l }}>
-                    {mode === 'ear' ? (
+          {mode === 'ear' ? (
             <EmptyState icon="ear" title="No sound-alikes" body={`None of the ${LANGUAGES[language].name} words you're studying sound like another one in your deck.`} />
           ) : mode === 'pairs' ? (
             <EmptyState icon="arrow.left.arrow.right" title="No pairs yet" body="When you mix up two words in Review, touch and hold Again and choose Mixed up with another word." />
@@ -213,7 +212,6 @@ function Choice({ word, state, onPress, onPlay }: {
   onPress: () => void;
   onPlay?: () => void;
 }) {
-  const c = useTheme();
   const romanShown = useRomanShown();
   const font = useLanguageFont(word.language);
   const wordStyle = { ...(hasThai(word.word) ? { ...thaiTextStyle('large'), fontSize: 26 } : { ...type.title, fontWeight: '400' as const }), ...japaneseFont(word.word, word.language, font) };
@@ -229,8 +227,8 @@ function Choice({ word, state, onPress, onPlay }: {
     >
       {state === 'open' ? null : (
         <>
-          {word.roman ? <RomanOnly><Text accessibilityLanguage={romanLanguage(word.roman, LANGUAGES[word.language].speech)} style={{ ...type.subhead, color: c.textSecondary, marginTop: space.xs }}>{word.roman}</Text></RomanOnly> : null}
-          {word.meaning ? <Text style={{ ...type.subhead, color: c.text, marginTop: space.xs }}>{word.meaning}</Text> : null}
+          {word.roman ? <RomanOnly><ChoiceLine lang={romanLanguage(word.roman, LANGUAGES[word.language].speech)} style={{ ...type.subhead, marginTop: space.xs }}>{word.roman}</ChoiceLine></RomanOnly> : null}
+          {word.meaning ? <ChoiceLine strong style={{ ...type.subhead, marginTop: space.xs }}>{word.meaning}</ChoiceLine> : null}
         </>
       )}
     </AnswerChoice>

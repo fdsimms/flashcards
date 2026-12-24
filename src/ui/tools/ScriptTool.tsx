@@ -10,12 +10,12 @@ import { SYLLABLES, TONE_NAMES, toneOf, toneSteps, type Tone } from '../../tools
 import { SCRIPTS } from '../../tools/tools';
 import { haptic } from '../haptics';
 import type { CardMotion } from '../SwipeCard';
-import { hairline, space, type, useTheme } from '../theme';
+import { hairline, space, type, usePaper } from '../theme';
 import { useLanguageFont } from '../AppFont';
 import type { ToolScreenProps } from './index';
 import { AnswerContent, Status, ToolScreen, useAnswer, useToolLanguage, useToolPref } from './ToolScreen';
 import { LetterDrill } from './LetterDrill';
-import { NextButton, PracticeCard, SayFooter, useSwipeSetting } from './PracticeCard';
+import { PickFooter, PracticeCard, SayFooter, useSwipeSetting } from './PracticeCard';
 import { ToneContour, ToneContours } from './ToneContour';
 import { drawFromBag } from '../../tools/drillSeenStorage';
 import { useHearingAudio } from './useHearingAudio';
@@ -43,7 +43,7 @@ export function practiceMenu(mode: ScriptMode, onChange: (m: ScriptMode) => void
  * letters and tone rules missed lately (useMarks), and one missed comes back a few words later.
  */
 export function ScriptTool({ tool, repo, readerApi, params }: ToolScreenProps) {
-  const c = useTheme();
+  const c = usePaper();
   const [language, setLanguage] = useToolLanguage(tool, params.language);
   const font = useLanguageFont(language);
   // A word is said by Azure's voice when Read & Listen is on or the word was recorded before (shared with Hearing sounds), else the phone's: iOS's Thai voice reads ข้าว as "kha rao".
@@ -149,10 +149,9 @@ export function ScriptTool({ tool, repo, readerApi, params }: ToolScreenProps) {
       </View>
     ) : undefined;
     footer = (
-      <View style={{ gap: space.s }}>
+      <PickFooter answered={!!pick} onNext={next}>
         <ToneContours tone={tone} picked={pick} onChoose={chooseTone} />
-        <NextButton ready={!!pick} onPress={next} />
-      </View>
+      </PickFooter>
     );
   } else {
     // Here the romanization is the answer being checked, so it's never behind a tap.

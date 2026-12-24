@@ -1275,7 +1275,7 @@ export function Chip({ label, icon, selected = false, tight, onPress, disabled, 
   const look = useLook();
   const on = look === 'plain' ? c.accent : c.button;
   const onInk = look === 'plain' ? c.onAccent : c.onButton;
-  const edge = { plain: c.controlEdge, table: 'transparent', paper: c.raisedEdge }[look];
+  const edge = { plain: c.controlEdge, table: 'transparent', paper: c.raisedEdge, marked: c.border }[look];
   return (
     <Tappable
       onPress={() => { haptic.select(); onPress(); }}
