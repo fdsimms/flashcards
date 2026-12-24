@@ -171,7 +171,7 @@ export function grammarBookItems(language: Language): SpotItem[] {
       go: { type: 'push', path: '/tool', params: { id: 'grammar', language } },
     },
     {
-      id: `grammar-look-up:${language}`, group: 'practice', title: `Look up a ${name} form or ending`, detail: 'Grammar book', keywords: ['grammar', 'look up'], icon: 'text.magnifyingglass', tint: 'practice',
+      id: `grammar-look-up:${language}`, group: 'practice', title: book.lookUp.title, detail: 'Grammar book', keywords: ['grammar', 'look up'], icon: 'text.magnifyingglass', tint: 'practice',
       go: { type: 'push', path: '/grammar-look-up', params: { language } },
     },
     ...bookPages(language).map((p): SpotItem => {

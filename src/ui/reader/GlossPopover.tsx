@@ -13,6 +13,8 @@ import { ReadWordTitle } from './ReadWordTitle';
 import { ReadGlossLine } from './ReadWordTips';
 import { ReadGrammarNote } from './ReadGrammarNote';
 import { ReadFormChip, ReadFormSheet } from './ReadFormSheet';
+import { hereIs } from '../../tools/grammarBook/smallWords';
+import { WhatItDoes } from '../grammarBook/WhatItDoes';
 import { ReadFrequency } from './ReadFrequency';
 import { ReadKanji } from './ReadKanji';
 import { GuessPrompt, QuizChoices, rightAnswer } from './ReadWordGuess';
@@ -44,7 +46,7 @@ const POPOVER_GAP = 28;
 
 export function GlossPopover({ tapped, sentence, docked, characters, onXray, language, wordLanguage, meaningLookup, grammar, api, grammarChosen, onGrammarChosen, flagged, onToggleFlag, onAsk, onReveal, onQuizAnswer, onPlay, onAddToDeck, noDeckFor, about, onClose }: {
   tapped: Tapped | null;
-  /** The words of the line the tapped word is in, itself among them: what says why it has its form (ReadFormSheet). Left out where it isn't in a line. */
+  /** The words of the line the tapped word is in, itself among them: what says why it has its form (ReadFormSheet), or what a small word does there (WhatItDoes). Left out where it isn't in a line. */
   sentence?: readonly Word[];
   /**
    * On a window wide enough (`sidePanelFits`), the same content stays in a panel at the screen's right edge
@@ -101,13 +103,15 @@ export function GlossPopover({ tapped, sentence, docked, characters, onXray, lan
   const [side, setSide] = useState<'above' | 'below' | null>(null);
   // The form chip's explanation replaces the popover while it's open.
   const [showForm, setShowForm] = useState(false);
+  // As does what a small Thai word does in its sentence (ได้, แล้ว), which opens from a chip of its own.
+  const [showHere, setShowHere] = useState(false);
   // A word whose meaning is held back (`tapped.guess`): whether it has been shown, and the quiz
   // choice picked (null for "I don't know").
   const [revealed, setRevealed] = useState(false);
   const [picked, setPicked] = useState<number | null>(null);
   // The meaning looked up for the tapped word: null while it's being asked for, '' when there is none to show.
   const [looked, setLooked] = useState<string | null>('');
-  useEffect(() => { setPopHeight(0); setShowForm(false); setRevealed(false); setPicked(null); setSide(null); }, [tapped]);
+  useEffect(() => { setPopHeight(0); setShowForm(false); setShowHere(false); setRevealed(false); setPicked(null); setSide(null); }, [tapped]);
   // A Japanese word's reading with its accent, once the accent dictionary is downloaded (Settings, Speaking).
   const accentDictionary = useAccentDictionary();
   // A Norwegian word's tone, from the tone dictionary shipped in the app (src/core/norwegianTones.ts).
@@ -138,7 +142,10 @@ export function GlossPopover({ tapped, sentence, docked, characters, onXray, lan
   const word = unstudiedInDeck ? { ...tapped.word, deck: true } : tapped.word;
   // The form chip's explanation: in place of the popover, and over the panel, which stays and shows the word again once it's closed.
   const formSheet = showForm && language && tapped.word.form ? <ReadFormSheet api={api} language={language} word={tapped.word} sentence={sentence} onClose={docked ? () => setShowForm(false) : onClose} /> : null;
-  if (formSheet && !docked) return formSheet;
+  const here = sentence && language ? hereIs(language, sentence, sentence.indexOf(tapped.word)) : undefined;
+  const hereSheet = showHere && language && here ? <WhatItDoes language={language} word={tapped.word} here={here} onPlay={onPlay} onClose={docked ? () => setShowHere(false) : onClose} /> : null;
+  const sheet = formSheet ?? hereSheet;
+  if (sheet && !docked) return sheet;
   const popWidth = Math.min(POPOVER_WIDTH, width - 2 * space.l);
   const left = Math.min(Math.max(tapped.x - 40, space.l), width - popWidth - space.l);
   // Above the word when it clears the status bar, so the finger and the word both stay visible;
@@ -200,6 +207,7 @@ export function GlossPopover({ tapped, sentence, docked, characters, onXray, lan
                   <Text style={{ ...type.subhead, color: c.textSecondary }}>{(tapped.word.form && helperNote(tapped.word.form)) || tapped.word.contraction}</Text>
                 ) : null}
                 {tapped.word.form && language ? <ReadFormChip name={tapped.word.form.name} onPress={() => setShowForm(true)} /> : null}
+                {here ? <ReadFormChip name="What it does here" onPress={() => setShowHere(true)} /> : null}
                 {tapped.word.translit ? <Text style={{ ...type.body, color: c.textSecondary }} selectable>{(language === 'ja' && accentDictionary && readingWithAccents(tapped.word.translit, accentsOf(accentDictionary, tapped.word.text, tapped.word.translit))) || tapped.word.translit}</Text> : null}
                 {tones.length ? (
                   // The popup closes first: iOS won't open a sheet over it.
@@ -229,7 +237,7 @@ export function GlossPopover({ tapped, sentence, docked, characters, onXray, lan
     </>
   );
   const card = { ...popupBox(c), padding: space.l, gap: space.xs };
-  if (docked) return <><ReaderWordPanel><View style={card}>{content}</View></ReaderWordPanel>{formSheet}</>;
+  if (docked) return <><ReaderWordPanel><View style={card}>{content}</View></ReaderWordPanel>{sheet}</>;
   return (
     <Modal visible transparent animationType="fade" onRequestClose={onClose}>
       <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityRole="button" accessibilityLabel="Close" />

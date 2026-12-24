@@ -201,12 +201,12 @@ has a pattern and every frame has one without a point.
 
 ## The grammar book
 
-Since 24 December 2026 a language can have a grammar book to browse (`src/tools/grammarBook/`; Polish first, chosen from a
-mock): the same points and lessons, put in chapters (`polish.ts`) and by what you want to say (`goals`), with pages of the
+Since 24 December 2026 a language can have a grammar book to browse (`src/tools/grammarBook/`; Polish, then Thai, each chosen
+from a mock): the same points and lessons, put in chapters (`polish.ts`, `thai.ts`) and by what you want to say (`goals`), with pages of the
 book's own where the catalog has none. It takes the place of the list in Practice, Grammar (`BookContents.tsx`), and opens
 from a language deck's overview, the pull-down search and a word's form. A language with no book keeps the list.
 
-- **A page is a point, or one of the book's own** (`OwnPage`, id `<language>.book.<name>`, `polishPages.ts`). A point needs a
+- **A page is a point, or one of the book's own** (`OwnPage`, id `<language>.book.<name>`, `polishPages.ts`, `thaiPages.ts`). A point needs a
   finder on the server that spots it in a sentence, which gender, word order or a page about two words mixed up can't have,
   so those are pages and not points: nothing drills them or has a card for them, though a page can name a Practice tool that
   does (`practice`). A page about two words takes them from its Which word fits set (`contrast`, `contrastPage.ts`).
@@ -218,15 +218,26 @@ from a language deck's overview, the pull-down search and a word's form. A langu
 - **Endings are shown on the learner's own words** (`yourWords.ts`), read from the Forms field of their notes and never made
   up: the studied ones first, one of each kind of noun before a second of any. With none, the page says so and gives the rule alone.
 - **Look up takes a form, an ending or a word that decides a case** (`lookUp.ts`): "okien", "-ach", "bez". A form that can be
-  several things lists them all, as the sentence decides and the look up doesn't have it.
+  several things lists them all, as the sentence decides and the look up doesn't have it. What can be typed differs by
+  language, so each book has its own wording for it (`GrammarBook.lookUp`): Thai has no forms, and takes a small word, an
+  English word with several ways into Thai ("can") or a noun to count.
+- **Small words** (`thaiSmallWords.ts`): Thai has no endings, and a word's place does their work. A word with several uses
+  has each of them listed with where it sits, and those show on its page, in the look up and in "What it does here" on a
+  word tapped in a text (`hereIs`, `smallWords.ts`; `WhatItDoes.tsx`). `hereIs` names one use only when the words around it
+  settle which it is, and lists them all otherwise (ให้ between two verbs can be "for", "let" or "so that"): a wrong reason
+  is worse than a list. The page about ได้ puts it before and after a verb the learner studies (`dai.ts`); its verbs are
+  written out, since the English changes with each.
+- **The classifier page is the learner's own nouns** (`counted.ts`): the Classifier field of their notes, grouped, with
+  a number, กี่, นี้ or ไหน put around the one picked. A noun with more than one is under each. A noun counts in English only when
+  its note is tagged `en::count` ("two dogs"), so "two rices" never shows.
 - **Why this form?** (`why.ts`), on a tapped word's form, names what in its sentence asks for the form: a preposition or verb
   from Which case (`cases.ts`), a negative, a number. It says so only where that's sure, and otherwise gives the form's uses. It
   doesn't ask Claude.
 - **Where you are is read, never kept** (`whereYouAre.ts`): the unit and its card from the language's course, the last line
   corrected on a point from the corrections already on the phone, and the same idea in the learner's other languages
   (`elsewhere.ts`). Reading a page changes nothing.
-- **The pages were written by Claude**: their forms were checked against Wiktionary, and the explanations are for the owner to
-  read. A new book is a `GrammarBook` in `book.ts`'s `GRAMMAR_BOOKS`, and nothing on a screen names Polish.
+- **The pages were written by Claude**: Polish's forms were checked against Wiktionary, Thai's letters, tones, numbers, times and
+  dates against the app's own tools (`thaiPages.test.ts`), and the explanations are for the owner to read. A new book is a `GrammarBook` in `book.ts`'s `GRAMMAR_BOOKS`, and nothing on a screen names Polish.
 
 ## The plan
 

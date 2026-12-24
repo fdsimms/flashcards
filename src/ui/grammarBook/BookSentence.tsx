@@ -19,7 +19,7 @@ export function BookSentence({ language, before = '', marked = '', after = '', e
           {segments.map((s, i) => (s.marked ? <Text key={i} style={markStyle}>{s.text}</Text> : s.text))}
         </Text>
       </TapSentence>
-      <Text style={{ ...type.subhead, color: c.textSecondary }}>{english}</Text>
+      {english ? <Text style={{ ...type.subhead, color: c.textSecondary }}>{english}</Text> : null}
     </View>
   );
 }

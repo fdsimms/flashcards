@@ -3,6 +3,7 @@ import { studiedNoteIds } from '../../core/progress';
 import type { Note } from '../../core/types';
 import type { Language } from '../../reader/api';
 import type { CourseProgress } from '../../tools/courses';
+import { countedNouns, type CountedNoun } from '../../tools/grammarBook/counted';
 import { deckLanguages } from '../../tools/grammarBook/elsewhere';
 import { bookWords, type BookWord } from '../../tools/grammarBook/yourWords';
 import { useApp } from '../AppContext';
@@ -16,6 +17,8 @@ export interface LearnersBook {
   notes: readonly Note[];
   studied: ReadonlySet<string>;
   words: readonly BookWord[];
+  /** Their nouns with a classifier (Thai). */
+  counted: readonly CountedNoun[];
   course?: CourseProgress;
   /** False until the course has been worked out, which takes a moment longer than the words. */
   courseRead: boolean;
@@ -30,6 +33,7 @@ export function useBook(language: Language): LearnersBook {
   const { notes, cards, loaded } = collection;
   const studied = useMemo(() => studiedNoteIds(cards), [cards]);
   const words = useMemo(() => bookWords(notes, studied, language), [notes, studied, language]);
+  const counted = useMemo(() => countedNouns(notes, studied, language), [notes, studied, language]);
   const languages = useMemo(() => deckLanguages(notes), [notes]);
-  return { loaded, notes, studied, words, course: courses?.find((c) => c.language === language), courseRead: !!courses, languages };
+  return { loaded, notes, studied, words, counted, course: courses?.find((c) => c.language === language), courseRead: !!courses, languages };
 }

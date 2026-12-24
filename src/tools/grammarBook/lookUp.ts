@@ -5,14 +5,17 @@ import type { Language } from '../../reader/api';
 import { CASE_LANGUAGES, type Governor } from '../cases';
 import { englishPerson } from '../personLabels';
 import { bookPages, grammarBook, type BookPage } from './book';
-import type { CaseGuide } from './types';
+import { countedNamed, classifierNamed, type ClassifierRow, type CountedNoun } from './counted';
+import { smallWord } from './smallWords';
+import type { CaseGuide, EnglishWays, SmallWord } from './types';
 import type { BookWord } from './yourWords';
 
 /**
  * Looking up a form met somewhere: "okna" says which cases it can be, "-ach" what the ending means on the learner's own
- * words, "bez" the case it takes, and anything else finds the pages it's on. Read from the notes' Forms fields and the
- * book, so it works offline. It says every reading a form can have and never picks one: which it is depends on the
- * sentence.
+ * words, "bez" the case it takes, and anything else finds the pages it's on. In a language with no endings it's a small
+ * word, whose uses go by where it sits (แล้ว), a noun or its classifier (รถ, ตัว), or the English for something with more
+ * than one way to say it ("can"). Read from the notes and the book, so it works offline. It says every reading a form can
+ * have and never picks one: which it is depends on the sentence.
  */
 
 /** One thing a form or an ending can be: "Genitive plural", what that's for, and the page about it. */
@@ -31,6 +34,14 @@ export interface LookUp {
   words: { word: BookWord; readings: Reading[] }[];
   /** An ending's readings, the commonest first, each with a few of the words it's on. */
   endings: { reading: Reading; samples: string[]; count: number }[];
+  /** The small word it is, with everything that word does. */
+  small?: SmallWord;
+  /** The ways to say it, for an English word with more than one. */
+  ways?: EnglishWays;
+  /** The nouns of the deck it is, by the word or its meaning, each with what counts it. */
+  nouns: CountedNoun[];
+  /** The classifier it is, with the learner's nouns it counts. */
+  classifier?: ClassifierRow;
   pages: BookPage[];
 }
 
@@ -124,14 +135,24 @@ export function pagesNamed(language: Language, typed: string): BookPage[] {
   return ranked.sort((a, b) => a.rank - b.rank).slice(0, MAX_PAGES).map((r) => r.page);
 }
 
-/** What the book and the learner's words say about what was typed. Everything empty for nothing typed. */
-export function lookUp(language: Language, words: readonly BookWord[], typed: string): LookUp {
-  const none: LookUp = { governors: [], words: [], endings: [], pages: [] };
+/**
+ * What the book and the learner's words say about what was typed: `words` are the ones with forms (`bookWords`), `counted`
+ * the ones with a classifier (`countedNouns`). Everything empty for nothing typed.
+ */
+export function lookUp(language: Language, words: readonly BookWord[], counted: readonly CountedNoun[], typed: string): LookUp {
+  const none: LookUp = { governors: [], words: [], endings: [], nouns: [], pages: [] };
   if (isEnding(typed)) return { ...none, endings: endingsOf(words, language, fold(typed.replace(/^\s*[-–—]\s*/, ''))) };
   const q = fold(typed);
   if (!q) return none;
   const found = formsNamed(words, q);
+  const small = smallWord(language, q);
+  const ways = grammarBook(language)?.ways?.find((w) => w.says.includes(q));
+  const classifier = classifierNamed(counted, q);
   return {
+    ...(small ? { small } : {}),
+    ...(ways ? { ways } : {}),
+    ...(classifier ? { classifier } : {}),
+    nouns: countedNamed(counted, typed).slice(0, MAX_WORDS),
     governors: governorsNamed(language, q, found.filter((w) => w.word.kind === 'verb').map((w) => w.word.word)),
     words: found
       // The word itself first (typed as the dictionary has it), then ones being studied.
@@ -143,7 +164,4 @@ export function lookUp(language: Language, words: readonly BookWord[], typed: st
   };
 }
 
-export const foundNothing = (r: LookUp): boolean => !r.governors.length && !r.words.length && !r.endings.length && !r.pages.length;
-
-/** What to try, on the empty page. */
-export const LOOK_UP_EXAMPLES: Partial<Record<Language, readonly string[]>> = { pl: ['okna', 'mamie', 'córek', '-ach', 'bez'] };
+export const foundNothing = (r: LookUp): boolean => !r.governors.length && !r.words.length && !r.endings.length && !r.small && !r.ways && !r.nouns.length && !r.classifier && !r.pages.length;

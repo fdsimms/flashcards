@@ -3,12 +3,15 @@ import { exampleParts, grammarPoint } from '../../core/grammar';
 import type { Note } from '../../core/types';
 import type { Language } from '../../reader/api';
 
+/** A point of another language with how it differs, or, where the catalog has no point about it, that language's own example. */
+type Compared = { point: string; line: string } | { language: Language; name: string; example: string; english: string; line: string };
+
 /**
  * "In your other languages" on a page of the grammar book: how a language the learner also has a deck for does the same
  * thing, in a line, with that point's own example from the catalog. Written once, by page, and only where the comparison
  * says something: a page with none has no such part.
  */
-const ELSEWHERE: Readonly<Record<string, readonly { point: string; line: string }[]>> = {
+const ELSEWHERE: Readonly<Record<string, readonly Compared[]>> = {
   'pl.accusative': [
     { point: 'ru.accusative', line: "The same job, and where you're going after в and на." },
     { point: 'de.accusative', line: 'Only the words for masculine nouns change: der becomes den.' },
@@ -104,14 +107,57 @@ const ELSEWHERE: Readonly<Record<string, readonly { point: string; line: string 
     { point: 'ru.genitive', line: 'The genitive plural after five and up too. After two, three and four it is the genitive singular.' },
     { point: 'th.classifiers', line: 'The number comes after the noun, with its classifier.' },
   ],
+  'th.classifiers': [
+    // The catalog has no point about Japanese counters; Counting things has them (japanese/counting.ts).
+    { language: 'ja', name: 'Counters', example: 'コーヒー二杯', english: 'two coffees', line: 'The same idea: a counting word goes with the number, chosen by the kind of thing.' },
+    { point: 'pl.numbers', line: "No classifiers. The noun's ending changes with the number." },
+    { point: 'ru.genitive', line: "No classifiers. The noun's ending changes with the number: genitive plural after five." },
+  ],
+  'th.relative': [{ point: 'pl.relative', line: 'Który changes its ending with the noun, where ที่ never changes.' }],
+  'th.comparison': [
+    { point: 'pl.comparative', line: 'An ending on the describing word says it.' },
+    { point: 'ru.comparative', line: 'An ending on the describing word says it, or более before it.' },
+  ],
+  'th.book.tenses': [
+    { point: 'pl.past', line: "The verb's ending says when, and who." },
+    { point: 'es.preterite', line: "The verb's ending says when, and who." },
+    { point: 'ja.past', line: "The verb's ending says when, and never who." },
+  ],
+  'th.ongoing': [
+    { point: 'ja.te_iru', line: 'Goes after the verb, as อยู่ does.' },
+    { point: 'es.progressive', line: 'Estar goes before the verb, whose ending changes too.' },
+  ],
+  'th.future': [
+    { point: 'es.future', line: "An ending on the verb says it, where จะ goes before a verb that doesn't change." },
+    { point: 'pl.future', line: 'Będę changes with who, where จะ never changes.' },
+    { point: 'ru.future', line: 'Буду changes with who, where จะ never changes.' },
+  ],
+  'th.want': [
+    { point: 'ja.tai', line: 'An ending on the verb says it, not a word before it.' },
+    { point: 'el.na', line: 'Θέλω, then να and the verb.' },
+  ],
+  'th.must': [
+    { point: 'pl.modals', line: 'The word for "must" changes with who, where ต้อง never changes.' },
+    { point: 'de.modals', line: 'The word for "must" changes with who, where ต้อง never changes.' },
+  ],
+  'th.if': [
+    { point: 'pl.if', line: 'Jeśli, in the same place as ถ้า.' },
+    { point: 'ja.conditional', line: 'An ending on the verb says it.' },
+  ],
+  'th.together': [{ point: 'ja.volitional', line: 'An ending on the verb makes it "let\'s".' }],
+  'th.make_feel': [{ point: 'ja.causative', line: 'An ending on the verb says it: make someone do it, or let them.' }],
+  'th.passive': [{ point: 'de.passive', line: 'For anything done to someone or something, unwelcome or not.' }],
+  'th.particles': [{ point: 'ja.masu', line: "The verb's ending is the polite part, not a word at the end." }],
 };
 
-/** The same idea in another language: its point's page, the point's first example, and how it differs. */
-export interface Elsewhere { point: string; language: Language; name: string; example: string; english?: string; line: string }
+/** The same idea in another language: its point's page where there is one, an example, and how it differs. */
+export interface Elsewhere { point?: string; language: Language; name: string; example: string; english?: string; line: string }
 
 /** What a page says of the learner's other languages (`languages`), in the order written. */
 export function elsewhere(page: string, languages: ReadonlySet<Language>): Elsewhere[] {
-  return (ELSEWHERE[page] ?? []).flatMap(({ point: id, line }) => {
+  return (ELSEWHERE[page] ?? []).flatMap((row): Elsewhere[] => {
+    if (!('point' in row)) return languages.has(row.language) ? [row] : [];
+    const { point: id, line } = row;
     const point = grammarPoint(id);
     if (!point || !languages.has(point.language)) return [];
     const example = exampleParts(point)[0];
@@ -120,7 +166,7 @@ export function elsewhere(page: string, languages: ReadonlySet<Language>): Elsew
 }
 
 /** Every page with a comparison, for the test that checks its points exist. */
-export const ELSEWHERE_PAGES = Object.entries(ELSEWHERE).map(([page, rows]) => ({ page, points: rows.map((r) => r.point), lines: rows.map((r) => r.line) }));
+export const ELSEWHERE_PAGES = Object.entries(ELSEWHERE).map(([page, rows]) => ({ page, points: rows.flatMap((r) => ('point' in r ? [r.point] : [])), languages: rows.flatMap((r) => ('point' in r ? [] : [r.language])), lines: rows.map((r) => r.line) }));
 
 /** The languages the learner has vocabulary notes in. */
 export function deckLanguages(notes: Iterable<Note>): Set<Language> {

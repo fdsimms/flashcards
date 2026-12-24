@@ -83,6 +83,11 @@ describe('settingItems', () => {
 });
 
 describe('grammarBookItems', () => {
+  it('names the look up as each language needs it', () => {
+    expect((['pl', 'th'] as const).map((l) => grammarBookItems(l).find((i) => i.id === `grammar-look-up:${l}`)?.title)).toEqual(['Look up a Polish form or ending', 'Look up what a Thai word does']);
+    for (const i of grammarBookItems('th')) expect(routeFile((i.go as { path: string }).path), i.id).toBeDefined();
+  });
+
   const found = grammarBookItems('pl');
   const by = (id: string) => found.find((i) => i.id === id);
 

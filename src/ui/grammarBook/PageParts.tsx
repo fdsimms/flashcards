@@ -88,8 +88,9 @@ export function OtherLanguages({ page, languages, readerOn }: { page: string; la
       <Group>
         {rows.map((r, i) => {
           const name = LANGUAGES[r.language].name;
+          const { point } = r;
           return (
-            <BookRow key={r.point} first={i === 0} accessibilityLabel={[`${name}: ${r.name}`, r.example, r.english, r.line].filter(Boolean).join('. ')} onPress={pageOpens(r.point, readerOn) ? () => router.push(pageRoute(r.point)) : undefined}>
+            <BookRow key={point ?? r.name} first={i === 0} accessibilityLabel={[`${name}: ${r.name}`, r.example, r.english, r.line].filter(Boolean).join('. ')} onPress={point && pageOpens(point, readerOn) ? () => router.push(pageRoute(point)) : undefined}>
               <Text style={{ ...type.subhead, color: c.textSecondary }}>{name}</Text>
               <Text accessibilityLanguage={LANGUAGES[r.language].speech} style={{ ...type.deckName, color: c.text }}>{r.example}</Text>
               {r.english ? <Text style={{ ...type.subhead, color: c.textSecondary }}>{r.english}</Text> : null}

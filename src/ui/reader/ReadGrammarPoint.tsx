@@ -1,18 +1,22 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ScrollView, View } from 'react-native';
+import { useRouter } from 'expo-router';
 import type { PracticeRecord } from '../../core/forms';
 import { grammarPoint } from '../../core/grammar';
 import { knowItReason, pointPractice, POINT_PRACTICE_DAYS, practiceSince, suggestKnowIt } from '../../core/grammarPage';
 import { formsPracticeDetail, practiceKinds, type GrammarAnswer } from '../../core/grammarDrills';
 import { bookPage, caseOfPage, relatedPages } from '../../tools/grammarBook/book';
+import { CLASSIFIER_PAGE } from '../../tools/grammarBook/counted';
 import { GRAMMAR_STEPS } from '../../tools/skills';
 import type { Note } from '../../core/types';
 import { ApiError, type Api, type GrammarChoice, type GrammarExample, type GrammarPointPage, type GrammarSetting } from '../../reader/api';
 import { canShuffleExamples, DEFAULT_MAX_PRACTICE, EXAMPLES_SHOWN, grammarChoiceOptions, seenLine } from '../../reader/grammar';
 import { AskAboutPage } from '../grammarBook/AskAboutPage';
 import { CaseUses, Endings, Governors } from '../grammarBook/CaseParts';
+import { Classifiers } from '../grammarBook/ClassifierParts';
 import { CompareWith } from '../grammarBook/CompareWith';
 import { OtherLanguages, TenseOnYours, UnitLine, WhereYouSlipped } from '../grammarBook/PageParts';
+import { UsesOnPage } from '../grammarBook/SmallWordParts';
 import type { LearnersBook } from '../grammarBook/useBook';
 import { GrammarExamples } from '../GrammarExamples';
 import { GrammarNote } from './GrammarNote';
@@ -61,6 +65,7 @@ export function ReadGrammarPoint({ api, learner, glossing, practice: phone, id, 
   onOpenText: (example: GrammarExample) => void;
 }) {
   const c = usePaper();
+  const router = useRouter();
   const point = grammarPoint(id);
   const [page, setPage] = useState<GrammarPointPage | null>(null);
   const [local, setLocal] = useState<{ notes: Note[]; practice: PracticeRecord[]; dismissed: Record<string, string>; drills: GrammarAnswer[] } | null>(null);
@@ -147,6 +152,8 @@ export function ReadGrammarPoint({ api, learner, glossing, practice: phone, id, 
   const ofCase = learner ? caseOfPage(id) : undefined;
   // A case's page opens with its uses, and the point's own text comes after its endings.
   const uses = ofCase && !ofCase.plural && ofCase.guide.uses?.length ? ofCase.guide : undefined;
+  // The classifier page is the learner's own nouns, once they're read; without any it's the point's text.
+  const classifiers = learner && id === CLASSIFIER_PAGE ? (learner.loaded ? (learner.counted.length ? 'theirs' : undefined) : 'loading') : undefined;
   const explanation = <GrammarExplanation language={point.language} explanation={point.explanation} glossing={api ? { api, ...glossing } : undefined} />;
   const status = error ? <ErrorNote message={error} onRetry={load} /> : api && !page ? <MakingCard title="Loading the page" detail={learner ? 'Getting lines from your texts' : 'Getting the explanation and examples'} /> : null;
   const kinds = practiceKinds(point);
@@ -155,6 +162,7 @@ export function ReadGrammarPoint({ api, learner, glossing, practice: phone, id, 
     ...(api ? [{ icon: 'list.bullet' as const, label: 'Lesson', detail: 'Example lines to hear, then a few questions.', onPress: () => onLesson(id) }] : []),
     ...(api && kinds.includes('questions') ? [{ icon: 'questionmark.bubble' as const, label: 'Practice questions', detail: 'Name the grammar point in lines you read, and fill gaps.', onPress: () => onDrill(id) }] : []),
     ...(api && kinds.includes('contrast') ? [{ icon: 'arrow.left.arrow.right' as const, label: 'Which one fits?', detail: 'Choose between this word and similar ones.', onPress: () => onDrill(id) }] : []),
+    ...(id === CLASSIFIER_PAGE ? [{ icon: 'number' as const, label: 'Practice counting', detail: 'A number with a noun and its classifier.', onPress: () => router.push({ pathname: '/tool', params: { id: 'counting', language: point.language } }) }] : []),
     ...(forms && !uses ? [{ icon: 'textformat' as const, label: 'Forms practice', detail: formsPracticeDetail(point.forms), onPress: forms }] : []),
   ];
   // A point with a card of its own comes back in Review; the rest are practiced from here, when wanted.
@@ -208,9 +216,11 @@ export function ReadGrammarPoint({ api, learner, glossing, practice: phone, id, 
 
         <View style={{ gap: space.l }}>
           {uses ? <Text accessibilityRole="header" style={{ ...type.sheetTitle, color: c.text }}>{point.note}</Text> : <GrammarNote point={point} onPlay={glossing.onPlayWord} />}
-          {uses ? null : explanation}
+          {uses || classifiers ? null : explanation}
         </View>
 
+        {learner && classifiers === 'theirs' ? <Classifiers language={point.language} nouns={learner.counted} onPlay={glossing.onPlayWord} /> : null}
+        {learner ? <UsesOnPage page={id} language={point.language} onPlay={glossing.onPlayWord} /> : null}
         {uses ? <CaseUses language={point.language} guide={uses} onPlay={glossing.onPlayWord} /> : null}
         {learner && ofCase ? <Endings language={point.language} guide={ofCase.guide} plural={ofCase.plural} words={learner.words} loaded={learner.loaded} /> : null}
         {ofCase && !ofCase.plural ? <Governors language={point.language} of={ofCase.guide.case} title="Words it comes after" onPlay={glossing.onPlayWord} /> : null}
