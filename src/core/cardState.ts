@@ -50,6 +50,18 @@ export function withCardState(card: Card, state: CardState, now: Date): Card {
   };
 }
 
+/**
+ * The present copies of cards a longer piece of work read a while ago, out of the `current` ones: what it decided holds for
+ * a card whose schedule is as it was then. One answered or rescheduled since, or gone, is left out, for the next time to decide.
+ */
+export function stillAsRead(read: readonly Card[], current: readonly Card[]): Card[] {
+  const byId = new Map(current.map((c) => [c.id, c]));
+  return read.flatMap((was) => {
+    const c = byId.get(was.id);
+    return c && c.sched.reps === was.sched.reps && c.sched.due === was.sched.due ? [c] : [];
+  });
+}
+
 /** The cards Anki's "Bury note" buries: every card of the note that's still studied. */
 export function noteCards(card: Card, cards: Card[]): Card[] {
   return cards.filter((c) => c.noteId === card.noteId && !c.retired && !c.suspended);

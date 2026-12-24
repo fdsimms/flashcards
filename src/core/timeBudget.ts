@@ -3,6 +3,7 @@ import { isInDeck } from './deckTree';
 import { averagedDays, deckSeconds, deckSlice, goalLoad, heldByLimits, MAX_DAILY_MINUTES, newCardCeiling, playDeck, type GoalBase, type GoalFit, type GoalResult, type GoalRun } from './dailyGoal';
 import { passRate } from './forecast';
 import { skillCardIds } from './skillTag';
+import { atOnce } from './slices';
 import type { Answer } from './stats';
 import type { DeckSettings } from './types';
 
@@ -216,6 +217,5 @@ export function* tuneBudgetSteps(input: BudgetInput): Generator<void, Map<string
 
 /** The whole search at once (tests; a screen runs `tuneBudgetSteps` a day at a time). */
 export function tuneBudget(input: BudgetInput): Map<string, GoalResult> {
-  const steps = tuneBudgetSteps(input);
-  for (let step = steps.next(); ; step = steps.next()) if (step.done) return step.value;
+  return atOnce(tuneBudgetSteps(input));
 }

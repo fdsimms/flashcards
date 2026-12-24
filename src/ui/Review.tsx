@@ -639,7 +639,7 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
     if (found && isFormStep(found.step)) {
       if (!cards) return undefined;
       const verbs = tenseVerbs(notes.values(), cards, skillLanguageDeck(note!.deck));
-      return tenseVerbCount(found.language, found.step.tense, verbs) >= TENSE_KEEP_VERBS ? { ...found, verbs, practice: forms.practice, onPractice: keepPractice, onMark: markPractice, newVerbCard: newVerbCard(skillLanguageDeck(note!.deck), found.step.group === 'declension' ? 'noun' : 'verb') } : undefined;
+      return tenseVerbCount(found.step.tense, verbs) >= TENSE_KEEP_VERBS ? { ...found, verbs, practice: forms.practice, onPractice: keepPractice, onMark: markPractice, newVerbCard: newVerbCard(skillLanguageDeck(note!.deck), found.step.group === 'declension' ? 'noun' : 'verb') } : undefined;
     }
     // Articles and adjectives ask the learner's nouns and adjectives; with too few (a deck edited since) it shows as a plain card.
     if (found?.step.group === 'articles') {

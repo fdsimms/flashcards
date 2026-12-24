@@ -273,6 +273,13 @@ describe("a grammar card's sentences", () => {
     expect(filler.forms?.['desire · past']).toEqual({ text: '食べたかった', roman: 'たべたかった' });
   });
 
+  it('reads an edited note afresh', () => {
+    const note = { id: 'n', deck: 'Polski', model: 'Omnilanguage', tags: ['cat::task'], fields: { Entry: 'kupić', Meaning: 'to buy' } } as unknown as Note;
+    expect(fillerOf(note, 'pl')?.meaning).toBe('to buy');
+    expect(fillerOf(note, 'pl')).toBe(fillerOf(note, 'pl'));
+    expect(fillerOf({ ...note, fields: { ...note.fields, Meaning: 'to purchase' } }, 'pl')?.meaning).toBe('to purchase');
+  });
+
   it("reads a Polish verb's aspect from its note's tag, and none from a note with neither or both", () => {
     const note = (tags: string[]) => ({ id: 'n', deck: 'Polski', model: 'Omnilanguage', tags: ['cat::task', ...tags], fields: { Entry: 'kupić', Meaning: 'to buy', Forms: 'past · on: kupił' } } as unknown as Note);
     expect(fillerOf(note(['perfective']), 'pl')?.aspect).toBe('perfective');
