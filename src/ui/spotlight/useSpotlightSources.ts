@@ -14,6 +14,7 @@ import { prefs } from '../../reader/storage';
 import { loadVideoFollowsCopy, saveVideoFollowsCopy } from '../../reader/videoFollowStorage';
 import { fetchChannel } from '../../reader/youtubeChannel';
 import { fetchPlaylist, type PlaylistVideo } from '../../reader/youtubePlaylist';
+import { grammarBook } from '../../tools/grammarBook/book';
 import { studiedLanguages } from '../../tools/tools';
 import { useApp } from '../AppContext';
 import { useEpisodePlaces } from '../reader/useEpisodePlaces';
@@ -188,7 +189,8 @@ export function useSpotlightSources(typed: string) {
       ...items.storyItems(served.stories),
       ...items.bookItems(served.books),
       ...items.pastTextItems(served.past),
-      ...(hasReader ? items.grammarItems(studied.flatMap((l) => grammarPointsFor(l))) : []),
+      // A grammar book is all in the app; the other languages' points need Read & Listen.
+      ...studied.flatMap((l) => (grammarBook(l) ? items.grammarBookItems(l) : hasReader ? items.grammarItems(grammarPointsFor(l)) : [])),
     ];
   }, [places, videoPlaces, served, fed, listed, studied, hasReader]);
 

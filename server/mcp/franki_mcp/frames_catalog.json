@@ -3206,6 +3206,9 @@
    },
    "without": {
     "text": "ไม่ใส่_",
+    "slot": [
+     "food"
+    ],
     "lesson": "**ไม่** means \"not\" and **ใส่** means \"put in\": **ไม่ใส่น้ำตาล**.",
     "roman": "mâi sài _"
    },
@@ -4004,6 +4007,9 @@
    },
    "without": {
     "text": "_抜きでお願いします",
+    "slot": [
+     "food"
+    ],
     "lesson": "**抜きで** means \"without\". **お願いします** makes it a polite request: **わさび抜きでお願いします**.",
     "roman": "_ぬきでおねがいします"
    },

@@ -42,8 +42,10 @@ const POPOVER_WIDTH = 290;
 // Space between the tap and the popover's edge, enough to clear the tapped word.
 const POPOVER_GAP = 28;
 
-export function GlossPopover({ tapped, docked, characters, onXray, language, wordLanguage, meaningLookup, grammar, api, grammarChosen, onGrammarChosen, flagged, onToggleFlag, onAsk, onReveal, onQuizAnswer, onPlay, onAddToDeck, noDeckFor, about, onClose }: {
+export function GlossPopover({ tapped, sentence, docked, characters, onXray, language, wordLanguage, meaningLookup, grammar, api, grammarChosen, onGrammarChosen, flagged, onToggleFlag, onAsk, onReveal, onQuizAnswer, onPlay, onAddToDeck, noDeckFor, about, onClose }: {
   tapped: Tapped | null;
+  /** The words of the line the tapped word is in, itself among them: what says why it has its form (ReadFormSheet). Left out where it isn't in a line. */
+  sentence?: readonly Word[];
   /**
    * On a window wide enough (`sidePanelFits`), the same content stays in a panel at the screen's right edge
    * (ReaderWordPanel.tsx) instead of opening over the text: there with no word tapped too, so the text never shifts.
@@ -135,7 +137,7 @@ export function GlossPopover({ tapped, docked, characters, onXray, language, wor
   const character = characterOfWord(tapped.word, characters);
   const word = unstudiedInDeck ? { ...tapped.word, deck: true } : tapped.word;
   // The form chip's explanation: in place of the popover, and over the panel, which stays and shows the word again once it's closed.
-  const formSheet = showForm && language && tapped.word.form ? <ReadFormSheet api={api} language={language} word={tapped.word} onClose={docked ? () => setShowForm(false) : onClose} /> : null;
+  const formSheet = showForm && language && tapped.word.form ? <ReadFormSheet api={api} language={language} word={tapped.word} sentence={sentence} onClose={docked ? () => setShowForm(false) : onClose} /> : null;
   if (formSheet && !docked) return formSheet;
   const popWidth = Math.min(POPOVER_WIDTH, width - 2 * space.l);
   const left = Math.min(Math.max(tapped.x - 40, space.l), width - popWidth - space.l);

@@ -29,7 +29,7 @@ const NOUNS = {
   trouble: 'problem, trouble, mistake, error, lie, fear, death, war, accident, traffic jam, bill',
   transit: 'bus, train, streetcar, tram, taxi, plane, airplane, boat, ship, ferry, truck, subway, vehicle, traffic light, tuk-tuk, bridge, road, street, sign, view, statue, cow, elephant, pig, sheep, bear, monkey, tiger, lion',
   large: 'car, bus, train, streetcar, tram, taxi, plane, airplane, boat, ship, ferry, truck, subway, motorbike, motorcycle, tuk-tuk, bicycle, bike, vehicle, bed, wardrobe, closet, table, sofa, couch, desk, refrigerator, fridge, stove, oven, washing machine, bathtub, sink, toilet, shower, air conditioner, air conditioning, tree, horse, cow, elephant, pig, sheep, bear, monkey, tiger, lion, animal, statue, view, reservation, movie, traffic light',
-  animal: 'animal, dog, cat, bird, horse, cow, elephant, pig, sheep, goat, bear, monkey, tiger, lion, snake, mouse, rat, rabbit, frog, insect, spider, mosquito, ant, bee, fly',
+  animal: 'animal, pet, dog, cat, bird, horse, cow, elephant, pig, sheep, goat, bear, monkey, tiger, lion, snake, mouse, rat, rabbit, frog, insect, spider, mosquito, ant, bee, fly',
   errand: 'check, bill, prescription, medicine, reservation, ticket, message, passport, cash, card, forecast, document, receipt, form, visa, appointment, time, task, answer',
   seasoning: 'sugar, salt, pepper, oil, butter, onion, garlic, egg, flour, vinegar, sauce, fish sauce, spice, chili, shallot, basil, holy basil, lime, cilantro, soy sauce, oyster sauce, paste, shrimp paste, breakfast',
   papers: 'passport, id card, credit card, card, receipt, document, form, visa, homework, address, phone number, license, certificate',
@@ -71,9 +71,11 @@ const ENJOYED: readonly FrameCategory[] = ['food', 'activity'];
 
 const NOUN_RULES: readonly NounRule[] = [
   // Buying, ordering and asking for things.
-  { in: /^(?:What kinds of|No \{\}, please|I'd like \{\} too|I'll take this|Two \{\}, please|Do you have any|We don't have any)/, not: [...NOT_GOODS, 'papers'], nor: words('bill, check, letter, package, parcel') },
+  { in: /^(?:What kinds of|I'll take this|Do you have any|We don't have any)/, not: [...NOT_GOODS, 'papers'], nor: words('bill, check, letter, package, parcel') },
+  // Said to a waiter, so not of a dog, which can be asked about ("Do you have any dogs?") and bought.
+  { in: /^(?:No \{\}, please|I'd like \{\} too|Two \{\}, please)/, not: [...NOT_GOODS, 'papers', 'animal'], nor: words('bill, check, letter, package, parcel') },
   { in: /^How much is/, not: [...NOT_GOODS, 'station', 'papers'], nor: words('letter, bill, check, package, parcel') },
-  { in: /^(?:Can I have|\{\} is fine)/, not: [...NOT_GOODS, 'station'], nor: words('passport, id card') },
+  { in: /^(?:Can I have|\{\} is fine)/, not: [...NOT_GOODS, 'station', 'animal'], nor: words('passport, id card') },
   // Handing over, carrying and putting down.
   { in: /^Could you pass me/, not: [...NOT_GOODS, 'large', 'unseen', 'animal'] },
   { in: /^(?:Bring the|Take the|The \{\} is (?:on|under) the table|Don't forget the)/, not: [...NOT_GOODS, 'large', 'unseen', 'animal'] },

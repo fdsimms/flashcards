@@ -20,6 +20,12 @@ describe('nouns that make nonsense of a sentence', () => {
     expect(noun("I'd like {} too.", 'time', 'fever', 'cold', 'tea')).toEqual(['time', 'fever', 'cold']);
   });
 
+  it('are animals, in a sentence for ordering, though a shop can have some', () => {
+    for (const s of ['Two {}, please.', "I'd like {} too.", 'Can I have the {}?', 'No {}, please.']) expect(noun(s, 'dog', 'pet', 'bag'), s).toEqual(['dog', 'pet']);
+    for (const s of ['Do you have any {}?', 'How much is that {}?', 'I have a {}.']) expect(noun(s, 'dog', 'pet', 'bag'), s).toEqual([]);
+    expect(nounAs('food')('Two {}, please.', 'fish', 'duck')).toEqual([]);
+  });
+
   it('are found by the last word, the first without its notes, and in the plural', () => {
     expect(noun('How much is the {}?', 'living room', 'the sun', 'teeth', 'mountains', 'floor (of a building)', 'swimming cap')).toEqual(['living room', 'the sun', 'teeth', 'floor (of a building)']);
     expect(noun('I work at a {}.', 'room', 'river', 'mountains', 'bank', 'swimming pool')).toEqual(['room', 'river', 'mountains']);
@@ -240,6 +246,13 @@ describe('what the app knows of verbs', () => {
 
 describe('the words a sentence is asked with', () => {
   const thing = (meaning: string, categories: FrameCategory[] = ['thing']): FrameFiller => ({ id: meaning, text: meaning, meaning, categories, noun: 'count' });
+
+  it('are food only, where the language says "don\'t put it in" for "No {}, please."', () => {
+    const fit = (language: Language) => fillersFor([thing('phone'), thing('ice', ['food'])].map((f) => ({ ...f, forms: { 'genitive · singular': { text: f.text } } })), frameSaying(language, 'without')!).map((f) => f.meaning);
+    expect(fit('th')).toEqual(['ice']);
+    expect(fit('ja')).toEqual(['ice']);
+    expect(fit('pl')).toEqual(['phone', 'ice']);
+  });
 
   it('leave the odd ones out', () => {
     const fit = (id: string, ...words: FrameFiller[]) => fillersFor(words, frameSaying('th', id)!).map((f) => f.meaning);

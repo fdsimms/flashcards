@@ -1051,6 +1051,7 @@ export function Reader({ api, playerHost, source, settings, onSettings, onPlayWo
       <OnPaper>
       <GlossPopover
         tapped={tapped}
+        sentence={tapped ? text?.lines.find((l) => l.words.includes(tapped.word))?.words : undefined}
         docked={wordPanel}
         characters={text?.xray}
         onXray={text?.xray?.length ? () => { setTapped(null); setXrayOpen(true); } : undefined}

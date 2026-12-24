@@ -29,7 +29,8 @@ export const THAI_FRAMES: Readonly<Record<string, FramePattern>> = {
   // From the owner's own phrase notes (ไม่ใส่, แพ้ยา, กี่โมง, ลดหน่อยได้ไหม, อะไรบ้าง, แบบไหน, ไม่มี, อย่าลืม, ไม่...แล้ว, ไปหา, เป็นห่วง,
   // คิดถึง) and learner sources. ไม่ ... แล้ว and แพ้ were checked on 29 November 2026: "no longer hot" is ไม่ร้อนแล้ว, and
   // "allergic to peanuts" is แพ้ถั่ว.
-  'without': { text: 'ไม่ใส่_', lesson: '**ไม่** means "not" and **ใส่** means "put in": **ไม่ใส่น้ำตาล**.', roman: 'mâi sài _' },
+  // "Don't put it in", which is said of food: ไม่ใส่โทรศัพท์ isn't "No phone, please".
+  'without': { text: 'ไม่ใส่_', slot: ['food'], lesson: '**ไม่** means "not" and **ใส่** means "put in": **ไม่ใส่น้ำตาล**.', roman: 'mâi sài _' },
   'allergic': { text: 'แพ้_', lesson: '**แพ้** means "be allergic to". The thing comes right after it: **แพ้ถั่ว**.', roman: 'pháae _' },
   'what-kinds': { text: 'มี_อะไรบ้าง', lesson: '**อะไรบ้าง** asks for a list, so the answer is several things: **มีผลไม้อะไรบ้าง**.', roman: 'mii _ à-rai bâang' },
   'what-kind': { text: '_แบบไหน', lesson: '**แบบไหน** means "what kind". **ไหน** means "which": **กาแฟแบบไหน**.', roman: '_ bàaep nǎi' },
