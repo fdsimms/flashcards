@@ -16,20 +16,20 @@ interface Classifier {
 }
 
 const CLASSIFIERS: Record<string, Classifier> = {
-  tua: { word: ['ตัว', 'dtua'], counts: THAI_COUNTING_WORDS['ตัว'].counts },
-  khon: { word: ['คน', 'khon'], counts: THAI_COUNTING_WORDS['คน'].counts },
-  lem: { word: ['เล่ม', 'lêm'], counts: THAI_COUNTING_WORDS['เล่ม'].counts },
-  khan: { word: ['คัน', 'khan'], counts: THAI_COUNTING_WORDS['คัน'].counts },
-  bai: { word: ['ใบ', 'bai'], counts: THAI_COUNTING_WORDS['ใบ'].counts },
-  luuk: { word: ['ลูก', 'lûuk'], counts: THAI_COUNTING_WORDS['ลูก'].counts },
-  lang: { word: ['หลัง', 'lǎng'], counts: THAI_COUNTING_WORDS['หลัง'].counts },
-  khuat: { word: ['ขวด', 'khùat'], counts: THAI_COUNTING_WORDS['ขวด'].counts },
-  gaew: { word: ['แก้ว', 'gâew'], counts: THAI_COUNTING_WORDS['แก้ว'].counts },
+  tua: { word: ['ตัว', THAI_COUNTING_WORDS['ตัว'].roman], counts: THAI_COUNTING_WORDS['ตัว'].counts },
+  khon: { word: ['คน', THAI_COUNTING_WORDS['คน'].roman], counts: THAI_COUNTING_WORDS['คน'].counts },
+  lem: { word: ['เล่ม', THAI_COUNTING_WORDS['เล่ม'].roman], counts: THAI_COUNTING_WORDS['เล่ม'].counts },
+  khan: { word: ['คัน', THAI_COUNTING_WORDS['คัน'].roman], counts: THAI_COUNTING_WORDS['คัน'].counts },
+  bai: { word: ['ใบ', THAI_COUNTING_WORDS['ใบ'].roman], counts: THAI_COUNTING_WORDS['ใบ'].counts },
+  luuk: { word: ['ลูก', THAI_COUNTING_WORDS['ลูก'].roman], counts: THAI_COUNTING_WORDS['ลูก'].counts },
+  lang: { word: ['หลัง', THAI_COUNTING_WORDS['หลัง'].roman], counts: THAI_COUNTING_WORDS['หลัง'].counts },
+  khuat: { word: ['ขวด', THAI_COUNTING_WORDS['ขวด'].roman], counts: THAI_COUNTING_WORDS['ขวด'].counts },
+  gaew: { word: ['แก้ว', THAI_COUNTING_WORDS['แก้ว'].roman], counts: THAI_COUNTING_WORDS['แก้ว'].counts },
 };
 
 /** `alsoRight`: another classifier that's also correct for it (a drink by the glass or the bottle), so never offered as a wrong one. */
 const NOUNS: { word: Word; meaning: string; classifier: keyof typeof CLASSIFIERS; alsoRight?: keyof typeof CLASSIFIERS }[] = [
-  { word: ['แมว', 'maew'], meaning: 'cat', classifier: 'tua' },
+  { word: ['แมว', 'maaeo'], meaning: 'cat', classifier: 'tua' },
   { word: ['หมา', 'mǎa'], meaning: 'dog', classifier: 'tua' },
   { word: ['โต๊ะ', 'dtó'], meaning: 'table', classifier: 'tua' },
   { word: ['เสื้อ', 'sûea'], meaning: 'shirt', classifier: 'tua' },
@@ -42,7 +42,7 @@ const NOUNS: { word: Word; meaning: string; classifier: keyof typeof CLASSIFIERS
   { word: ['ส้ม', 'sôm'], meaning: 'orange', classifier: 'luuk' },
   { word: ['บ้าน', 'bâan'], meaning: 'house', classifier: 'lang' },
   { word: ['เบียร์', 'bia'], meaning: 'beer', classifier: 'khuat', alsoRight: 'gaew' },
-  { word: ['กาแฟ', 'gaa-fae'], meaning: 'coffee', classifier: 'gaew', alsoRight: 'khuat' },
+  { word: ['กาแฟ', 'gaa-faae'], meaning: 'coffee', classifier: 'gaew', alsoRight: 'khuat' },
 ];
 
 const counted = (noun: number, n: number, classifier: Classifier) => phrase([NOUNS[noun].word, ...thaiNumber(n), classifier.word], '');

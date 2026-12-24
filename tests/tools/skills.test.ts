@@ -1,7 +1,8 @@
 import { CONTRAST_STEP_PREFIX, contrastSet } from '../../src/tools/contrasts';
 import type { Card, Note } from '../../src/core/types';
 import { afterEach, describe, expect, it } from 'vitest';
-import { FRAME_CATEGORIES, JAPANESE_FORM_LABELS, builtinFormLabels, FRAME_THEMES, type FrameCategory } from '../../src/tools/frames';
+import { FRAME_THEMES } from '../../src/tools/frames';
+import { EVERY_FRAME_FILLERS } from '../support/frameFillers';
 import {
   retiredGroupCards, isOwnRound,
   CONTRAST_STEPS, FRAMES_STEPS, frameStepPoint, frameFillers, frameSections, frameWordCounts, frameGroupTheme, fillersIn, COUNT_STEPS, DATE_STEPS, DRILL_STEPS, drawQuestion, drawRound, DRILL_QUESTIONS, drillQuestions, MONEY_STEPS, questionText, drillAnswer, drillOfTags, drillStep, hasDrills, NUMBER_STEPS, questionKey, releasable, SKILL_TAG,
@@ -20,7 +21,6 @@ import { COURSES, frameStepId } from '../../src/tools/courses';
 const seq = (values: number[]) => { let i = 0; return () => values[i++ % values.length]; };
 
 /** Words for a frames step to draw from, in every category. */
-const FRAME_FILLERS = ['ธนาคาร', 'ตลาด', 'โรงเรียน', 'น้ำ', 'กุญแจ', 'ร้านกาแฟ', 'โชค', 'สุขภาพ'].map((text, i) => ({ id: String(i), text, roman: `w${i}`, meaning: ['luck', 'health'][i - 6] ?? `word ${i}`, noun: i < 4 ? 'count' as const : i < 6 ? 'name' as const : 'mass' as const, categories: [...FRAME_CATEGORIES] as FrameCategory[], gender: (['m', 'f', 'n'] as const)[i % 3], aspect: (['perfective', 'imperfective'] as const)[i % 2], classifier: { text: 'อัน', roman: 'an' }, forms: Object.fromEntries([...JAPANESE_FORM_LABELS, ...Object.values(builtinFormLabels()).flat()].map((label) => [label, { text: `${text}-${label}`, roman: `w${i}-${label}` }])) }));
 
 describe('skill drills', () => {
   it('gives every step a unique id, and each later step the one before it', () => {
@@ -63,9 +63,9 @@ describe('skill drills', () => {
     // A tense card's round is drawn whole from the learner's verbs (tenseCards.test.ts).
     // Months and weekdays have one question each, so there is no other to ask.
     for (const step of DRILL_STEPS.filter((s) => !isOwnRound(s) && s.group !== 'order')) {
-      let previous = drawQuestion(step, undefined, seq([0.3]), undefined, undefined, undefined, FRAME_FILLERS);
+      let previous = drawQuestion(step, undefined, seq([0.3]), undefined, undefined, undefined, EVERY_FRAME_FILLERS);
       for (let k = 0; k < 50; k++) {
-        const next = drawQuestion(step, previous, undefined, undefined, undefined, undefined, FRAME_FILLERS);
+        const next = drawQuestion(step, previous, undefined, undefined, undefined, undefined, EVERY_FRAME_FILLERS);
         expect(questionKey(next)).not.toBe(questionKey(previous));
         previous = next;
       }
@@ -932,7 +932,7 @@ describe('Sentence frames skill cards', () => {
   it("reads a Thai word's classifier from its Classifier field, with its romanization when the app knows it", () => {
     const th = (id: string, entry: string, classifier: string) => ({ id, deck: 'Thai', model: 'Omnilanguage', fields: { Entry: entry, Meaning: entry, Transliteration: 'x', Classifier: classifier }, tags: ['cat::food'] });
     const [coffee, tea, rice] = frameFillers([th('c', 'กาแฟ', 'แก้ว'), th('t', 'ชา', ''), th('r', 'ข้าว', 'จาน, ถ้วย')] as never, [settled('c'), settled('t'), settled('r')] as never, 'Thai');
-    expect(coffee.classifier).toEqual({ text: 'แก้ว', roman: 'gâew' });
+    expect(coffee.classifier).toEqual({ text: 'แก้ว', roman: 'gâaeo' });
     expect(tea.classifier).toBeUndefined();
     expect(rice.classifier?.text).toBe('จาน'); // the first, when it names several
   });

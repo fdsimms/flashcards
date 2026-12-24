@@ -85,7 +85,7 @@ describe('each course', () => {
     expect(coursePosition('pl', 'pl.future')).toBe(17);
     // Modals have no card of their own: want-to, can and need-to are frames.
     expect(coursePosition('pl', 'pl.modals')).toBeUndefined();
-    expect(coursePointOrder('th').slice(0, 6)).toEqual(['th.particles', 'th.to_be', 'th.yes_no', 'th.have', 'th.possessive', 'th.with']);
+    expect(coursePointOrder('th').slice(0, 6)).toEqual(['th.to_be', 'th.have', 'th.with', 'th.yes_no', 'th.negation', 'th.either']);
     // Each course's catalog levels are its order, so rotation and the Grammar dial (for a deck with no grammar cards yet) start the next point the course teaches.
     // Polish's modals, with no card, sit at the level where the course first uses them, in the café.
     const byLevel = (language: 'th' | 'pl') => GRAMMAR_POINTS.filter((p) => p.language === language).sort((a, b) => a.level! - b.level!).map((p) => p.id);

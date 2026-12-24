@@ -47,7 +47,7 @@ def test_cards_being_learned_are_practiced_earliest_in_the_course_first_up_to_th
     store.save_card_grammar(c, "th", learning)
     practiced = sorted(p for p, s in store.load_grammar(c).items() if s == "practice")
     assert len(practiced) == grammar.MAX_PRACTICE == 2
-    assert practiced == ["th.ever", "th.yes_no"]  # levels 31 and 3, before th.because's 44
+    assert practiced == ["th.ever", "th.yes_no"]  # levels 31 and 4, before th.because's 44
     # A point practiced by hand takes one of the places.
     store.set_grammar_many(c, {"th.if": "practice"}, NOW)
     choices = store.load_grammar(c)

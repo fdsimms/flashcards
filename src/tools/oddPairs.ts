@@ -81,6 +81,8 @@ const NOUN_RULES: readonly NounRule[] = [
   },
   { in: /^I'm interested in/, only: words(`${NOUNS.animal}, ${NOUNS.sky}, book, music, song, movie, photo, picture, art, computer, language, word, story, history, car, train, plane, bike, map, plant, tree, flower, garden, weather, money, recipe, idea, plan, dream, project, sport, game, culture, religion, tradition, law, news, clothes, the future, future, health, politics, science, technology, question, problem, job, work, apartment, reservation, ticket, offer`) },
   { in: /^I'm allergic to/, only: words(`${NOUNS.animal}, flower, grass, tree, plant, leaf, pollen, dust, medicine, antibiotic, penicillin, soap, perfume, gold, silver, wool, metal, plastic, latex, sun, smoke, cold, cigarette`) },
+  // Counted back from now, these are "a minute ago" and "yesterday", not "last minute" and "last day".
+  { in: /^Since /, nor: words('second, minute, hour, day') },
   { in: /^I'm afraid of/, only: words(`${NOUNS.animal}, storm, thunder, lightning, wind, water, fire, the dark, dark, night, sea, height, plane, airplane, future, the future, death, disease, illness, pain, blood, mistake, problem, war, accident, exam, test, question, needle, knife, gun, elevator, ghost, love, change`) },
 ];
 
@@ -95,6 +97,17 @@ const MEANT = /^(?:I want|I don't want|I wanted|I'd like to|Let's|Shall we|If yo
 
 /** Verbs done to a person, which "it" can't stand for: "we can meet it". */
 const TO_A_PERSON = words('meet, get to know, know, invite, marry, greet, thank, hug, kiss, introduce, help, love, miss, raise, treat, take, worry about, call, tell, teach');
+
+/** A verb sentence with its object already in it ("I'll {} it for you."): its word goes in with that "it", so only a verb that takes one fits. */
+export const OWN_OBJECT = /\{\} it\b/;
+
+/** A sentence for something unwelcome done to the speaker (Thai's โดน), and the verbs for it: "I got pushed.", never "I got opened." or "I got booked." */
+export const DONE_TO_SPEAKER = /^I got \{\}/;
+const UNWELCOME = words('ask, call, push, pull, check, search, inspect, look at, stare at, watch, follow, catch, arrest, stop, hit, slap, punch, kick, beat, bite, sting, scratch, hurt, attack, scold, yell at, shout at, laugh at, tease, blame, criticize, insult, complain about, gossip about, warn, threaten, bother, disturb, annoy, interrupt, cheat, trick, deceive, lie to, rob, fine, punish, fire, reject, dump, abandon, leave behind, forget, kick out, run over, force');
+
+/** A sentence that asks for more of something, and what can be asked for: "Slower, please.", never "More dangerous, please." */
+const MORE_OF = /^\{\}, please/;
+const ADJUSTABLE = words('fast, quick, slow, loud, quiet, soft, gentle, light, strong, big, small, long, short, tall, high, low, wide, narrow, thick, thin, near, close, far, early, late, hot, warm, cool, cold, bright, dark, clear, clean, tidy, neat, careful, sweet, sour, salty, spicy, crispy, tender, fresh, cheap, easy, simple, pretty, good, new, tight, loose, straight');
 
 /** What someone saves money for. */
 const COSTLY = words('buy, travel, go, go out, fly, visit, see, study, learn, move, rent, build, get married, celebrate, rest, help, invite, pay, change, quit, go sightseeing, renovate, open, order, give, return, come back, retire');
@@ -130,6 +143,8 @@ export function oddNoun(template: string, meaning: string, thing: boolean): bool
 /** Whether a verb makes nonsense of the sentence. `transitive`: it is said with "it". `gerund`: it is said with -ing, as being late isn't ("He'll be being late"). */
 export function oddVerb(template: string, meaning: string, transitive: boolean, gerund: boolean): boolean {
   const verb = plain(meaning);
+  // Done to the speaker, so whether it can stand with "it" says nothing.
+  if (DONE_TO_SPEAKER.test(template)) return !UNWELCOME.has(verb);
   return UNFINISHED.has(verb)
     || (gerund && verb.startsWith('be '))
     || (transitive && (TO_A_PERSON.has(verb) || /\(someone\)/.test(meaning)))
@@ -139,5 +154,12 @@ export function oddVerb(template: string, meaning: string, transitive: boolean, 
     || (EVERY_DAY.test(template) && NOT_DAILY.has(verb));
 }
 
-/** What a sentence that only a few things fit waits for ("words for a wish"), where the kind of word alone would mislead. */
-export const waitsForWords = (template: string): string | undefined => NOUN_RULES.find((r) => r.in.test(template))?.waitsFor;
+/** Whether a describing word makes nonsense of the sentence. */
+export const oddQuality = (template: string, meaning: string): boolean => MORE_OF.test(template) && !ADJUSTABLE.has(plain(meaning));
+
+/** What a sentence that only a few words fit waits for ("words for a wish"), where the kind of word alone would mislead. */
+export const waitsForWords = (template: string): string | undefined =>
+  DONE_TO_SPEAKER.test(template) ? 'words for something done to you (push, ask, call)'
+    : OWN_OBJECT.test(template) ? 'words for something you do to a thing (open, read, buy)'
+      : MORE_OF.test(template) ? 'words for how you want something (slow, spicy, cheap)'
+        : NOUN_RULES.find((r) => r.in.test(template))?.waitsFor;

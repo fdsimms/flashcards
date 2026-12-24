@@ -10,13 +10,13 @@ import { thaiNumber } from './numbers';
  */
 
 const MOHNG: Word = ['โมง', 'moong'];
-const CHAO: Word = ['เช้า', 'cháo'];
+const CHAO: Word = ['เช้า', 'cháao'];
 const BAAI: Word = ['บ่าย', 'bàai'];
 const YEN: Word = ['เย็น', 'yen'];
 const THUM: Word = ['ทุ่ม', 'thûm'];
 const DTII: Word = ['ตี', 'dtii'];
 const THIANG: Word = ['เที่ยง', 'thîang'];
-const KHUEN: Word = ['คืน', 'khuen'];
+const KHUEN: Word = ['คืน', 'khuuen'];
 const WAN: Word = ['วัน', 'wan'];
 const KHRUENG: Word = ['ครึ่ง', 'khrûeng'];
 const NAATHII: Word = ['นาที', 'naa-thii'];

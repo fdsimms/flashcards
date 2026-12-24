@@ -80,7 +80,7 @@ export const CONSONANTS: Consonant[] = [
   { letter: 'ย', say: 'ยอ ยักษ์', name: 'yaaw yák', word: 'ยักษ์', meaning: 'giant', initial: 'y', final: 'y', cls: 'low' },
   { letter: 'ร', say: 'รอ เรือ', name: 'raaw ruea', word: 'เรือ', meaning: 'boat', initial: 'r', final: 'n', cls: 'low' },
   { letter: 'ล', say: 'ลอ ลิง', name: 'laaw ling', word: 'ลิง', meaning: 'monkey', initial: 'l', final: 'n', cls: 'low' },
-  { letter: 'ว', say: 'วอ แหวน', name: 'waaw wǎen', word: 'แหวน', meaning: 'ring', initial: 'w', final: 'w', cls: 'low' },
+  { letter: 'ว', say: 'วอ แหวน', name: 'waaw wǎaen', word: 'แหวน', meaning: 'ring', initial: 'w', final: 'w', cls: 'low' },
   { letter: 'ฬ', say: 'ลอ จุฬา', name: 'laaw jù-laa', word: 'จุฬา', meaning: 'a kind of kite', initial: 'l', final: 'n', cls: 'low', rarity: 'uncommon' },
   { letter: 'ฮ', say: 'ฮอ นกฮูก', name: 'haaw nók-hûuk', word: 'นกฮูก', meaning: 'owl', initial: 'h', cls: 'low' },
 ];
@@ -138,8 +138,8 @@ export const VOWELS: Vowel[] = [
   { shown: 'โก', sound: 'oo', long: true, hint: 'o, as in "go", held steady', example: { text: 'โทร', roman: 'thoo', meaning: 'phone, call' } },
   { shown: 'กอ', sound: 'aaw', long: true, hint: 'aw, as in "saw"', example: { text: 'พ่อ', roman: 'phâaw', meaning: 'father' } },
   { shown: 'เกอ', sound: 'əə', long: true, hint: 'er, as in "her"', example: { text: 'เธอ', roman: 'thəə', meaning: 'she, you' } },
-  { shown: 'กัว', sound: 'uua', long: true, example: { text: 'ตัว', roman: 'dtuua', meaning: 'body, classifier for animals' } },
-  { shown: 'เกีย', sound: 'iia', long: true, example: { text: 'เรียน', roman: 'riian', meaning: 'study' } },
+  { shown: 'กัว', sound: 'ua', long: true, example: { text: 'ตัว', roman: 'dtua', meaning: 'body, classifier for animals' } },
+  { shown: 'เกีย', sound: 'ia', long: true, example: { text: 'เรียน', roman: 'rian', meaning: 'study' } },
   { shown: 'เกือ', sound: 'uea', long: true, example: { text: 'เรือ', roman: 'ruea', meaning: 'boat' } },
   // Short vowels that carry their own ending, so the syllable is live: among the first a beginner meets.
   { shown: 'กำ', sound: 'am', long: false, hint: 'um, as in "drum"', endsIn: 'm', example: { text: 'ทำ', roman: 'tham', meaning: 'do, make' } },

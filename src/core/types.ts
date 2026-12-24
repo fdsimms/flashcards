@@ -247,7 +247,7 @@ export interface RenderedSide {
     /** With `senses`: the reading each sense takes (index 0 is sense 1), for a word read differently by meaning; the screen heads each run of senses with its reading (readings.ts). */
     senseReadings?: string[];
     /** A `counting` block's lines, an `asks` block's forms, or a `contrast` block's pairs. */
-    rows?: { label: string; value: string; /** A `counting` row's note on what its counting word counts: "hèng" and "places and institutions". */ counts?: { roman: string; what: string }; /** A `counting` row whose counting word is the word itself (`COUNTS_ITSELF`). */ itself?: boolean }[];
+    rows?: { label: string; value: string; /** A `counting` row's note on what its counting word counts: "hàeng" and "places and institutions". */ counts?: { roman: string; what: string }; /** A `counting` row whose counting word is the word itself (`COUNTS_ITSELF`). */ itself?: boolean }[];
     /** Shown dimmed before an emphasized word: этот / эта / это before a Russian noun, as Anki's template does. */
     prefix?: string;
     /** The gender whose color `prefix` takes when the word has none of its own: Polish's ci before a plural of men, masculine's. */

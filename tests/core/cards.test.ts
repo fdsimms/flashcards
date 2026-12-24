@@ -260,7 +260,7 @@ describe('cards', () => {
   it('shows a Thai noun counted with its counting word, not as a form', () => {
     const back = (over: Record<string, string>) => renderCard(omniNote(over), 'forward').back.blocks;
     const counting = back({ Entry: 'โรงพยาบาล', Classifier: 'แห่ง' }).find((b) => b.role === 'counting');
-    expect(counting).toMatchObject({ label: 'Counting', rows: [{ label: 'แห่ง', value: 'โรงพยาบาลสองแห่ง', counts: { roman: 'hèng', what: expect.stringContaining('hospitals') } }] });
+    expect(counting).toMatchObject({ label: 'Counting', rows: [{ label: 'แห่ง', value: 'โรงพยาบาลสองแห่ง', counts: { roman: 'hàeng', what: expect.stringContaining('hospitals') } }] });
     // A counting word with no description still shows counted.
     expect(back({ Classifier: 'ซอง' }).find((b) => b.role === 'counting')?.rows).toEqual([{ label: 'ซอง', value: 'หนังสือสองซอง' }]);
     // A word that counts itself is shown as "two times", not with its own noun in front.

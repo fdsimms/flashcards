@@ -49,7 +49,7 @@ export const THAI_FRAMES: Readonly<Record<string, FramePattern>> = {
   // กินข้าวหรือยัง, ถึงหรือยัง. The English asks it as "Have you eaten yet?" from the verb (englishVerbs.ts).
   'done-yet': { text: '_หรือยัง', lesson: '**หรือยัง** asks "yet?": **กินข้าวหรือยัง**.', roman: '_ rǔue-yang' },
   // The slot is only an example word: what is drilled is the question, and any word fits it.
-  'call-in-thai': { text: 'ภาษาไทยเรียก_ว่าอะไร', lesson: '**ภาษาไทยเรียก...ว่าอะไร** asks for the Thai word for something: **ภาษาไทยเรียกโต๊ะว่าอะไร**.', roman: 'phaa-sǎa-thai rîiak _ wâa à-rai' },
+  'call-in-thai': { text: 'ภาษาไทยเรียก_ว่าอะไร', lesson: '**ภาษาไทยเรียก...ว่าอะไร** asks for the Thai word for something: **ภาษาไทยเรียกโต๊ะว่าอะไร**.', roman: 'phaa-sǎa-thai rîak _ wâa à-rai' },
   // Grammar words. Verb slots (a bare verb after the word), in everyday polite speech: ได้ after the verb is "can", ต้อง before it is "must".
   'just': { text: 'เพิ่ง_', lesson: '**เพิ่ง** before a verb means "just did": **เพิ่งมา**.', roman: 'phə̂ng _' },
   'almost': { text: 'เกือบ_', lesson: '**เกือบ** before a verb means "almost": **เกือบลืม**.', roman: 'gùeap _' },
@@ -59,7 +59,7 @@ export const THAI_FRAMES: Readonly<Record<string, FramePattern>> = {
   'can': { text: '_ได้', lesson: '**ได้** after a verb means "can": **ไปได้**.', roman: '_ dâai' },
   'need-to': { text: 'ต้อง_', roman: 'dtâwng _', point: 'th.must' },
   'might': { text: 'อาจจะ_', lesson: '**อาจจะ** before a verb means "might": **อาจจะไป**.', roman: 'àat jà _' },
-  'risk': { text: 'เสี่ยงที่จะ_', lesson: '**เสี่ยงที่จะ** before a verb means "risk doing" or "be likely to, and it would be bad": **เสี่ยงที่จะสาย**.', roman: 'sìang tîi jà _' },
+  'risk': { text: 'เสี่ยงที่จะ_', lesson: '**เสี่ยงที่จะ** before a verb means "risk doing" or "be likely to, and it would be bad": **เสี่ยงที่จะสาย**.', roman: 'sìang thîi jà _' },
   'also': { text: '_เหมือนกัน', lesson: '**เหมือนกัน** at the end means "too" or "the same": **ไปเหมือนกัน**.', roman: '_ mǔean-gan' },
   'myself': { text: '_เอง', lesson: '**เอง** after a verb means "by oneself": **ทำเอง**.', roman: '_ eeng' },
   'right-now': { text: 'กำลัง_อยู่', roman: 'gam-lang _ yùu', point: 'th.ongoing' },
@@ -74,9 +74,9 @@ export const THAI_FRAMES: Readonly<Record<string, FramePattern>> = {
   // A grammar point's own sentences (`point`, grammarCards.ts): the point's card in Review asks them, and they get no frames card.
   'have-done': { text: '_แล้ว', roman: '_ láaeo', point: 'th.already' },
   'ever': { text: 'เคย_ไหม', roman: 'khəəi _ mǎi', point: 'th.ever', later: true },
-  'or-not': { text: '_หรือเปล่า', roman: '_ rǔue-plàao', point: 'th.yes_no' },
+  'or-not': { text: '_หรือเปล่า', roman: '_ rǔue-bplàao', point: 'th.yes_no' },
   // Two clauses with one slot: the second half is fixed, so only the condition changes.
-  'if-tell': { text: 'ถ้า_ จะบอก', roman: 'thâa _ jà bàwk', point: 'th.if' },
+  'if-tell': { text: 'ถ้า_ จะบอก', roman: 'thâa _ jà bàawk', point: 'th.if' },
   // The usual short answer to ทำไม: a reason on its own.
   'because-its': { text: 'เพราะมัน_', roman: 'phráw man _', point: 'th.because' },
   // Feelings. Each is the feeling word with its object straight after it, as in the deck's own เป็นห่วง and คิดถึง;
@@ -130,7 +130,7 @@ export const THAI_FRAMES: Readonly<Record<string, FramePattern>> = {
   // นะ softens what it ends: ไปนะ, "I'm off, okay?". The polite ending still goes after it (กินนะครับ).
   'okay-then': { text: '_นะ', roman: '_ ná', point: 'th.particles' },
   'i-am-a': { text: 'เป็น_', roman: 'bpen _', point: 'th.to_be' },
-  'this-is': { text: 'นี่คือ_', roman: 'nîi khue _', point: 'th.to_be' },
+  'this-is': { text: 'นี่คือ_', roman: 'nîi khuue _', point: 'th.to_be' },
   'i-have-a': { text: 'มี_', roman: 'mii _', point: 'th.have' },
   'i-have-no': { text: 'ไม่มี_', roman: 'mâi mii _', point: 'th.have', later: true },
   'whose': { text: '_ของใคร', roman: '_ khǎawng khrai', point: 'th.possessive' },
@@ -151,23 +151,25 @@ export const THAI_FRAMES: Readonly<Record<string, FramePattern>> = {
   'take-away': { text: 'เอา_ไป', roman: 'ao _ bpai', point: 'th.go_come' },
   'isnt-it': { text: '_ใช่ไหม', roman: '_ châi mǎi', point: 'th.tag_question' },
   'about-to': { text: 'กำลังจะ_', roman: 'gam-lang jà _', point: 'th.about_to' },
-  'since': { text: 'ตั้งแต่_', roman: 'dtâng-dtàae _', point: 'th.since' },
+  // ตั้งแต่วันจันทร์, but ตั้งแต่อาทิตย์ที่แล้ว: "since last week" says "last" in Thai too.
+  'since': { text: 'ตั้งแต่_', roman: 'dtâng-dtàae _', last: { text: 'ตั้งแต่_ที่แล้ว', roman: 'dtâng-dtàae _ thîi láaeo' }, point: 'th.since' },
   'know-how': { text: '_เป็น', roman: '_ bpen', point: 'th.know_how' },
   'know-how-q': { text: '_เป็นไหม', roman: '_ bpen mǎi', point: 'th.know_how' },
   'shall-we': { text: '_กันไหม', roman: '_ gan mǎi', point: 'th.together' },
   'lets': { text: '_กันเถอะ', roman: '_ gan thə̀', point: 'th.together' },
-  'not-very': { text: 'ไม่ค่อย_', roman: 'mâi khâwi _', point: 'th.not_very' },
+  'not-very': { text: 'ไม่ค่อย_', roman: 'mâi khâawi _', point: 'th.not_very' },
   // The classifier and นี้ or นั้น after the noun: เสื้อตัวนี้, "this shirt".
   'take-this': { text: 'เอา_', roman: 'ao _', counted: { text: 'นี้', roman: 'níi', last: true }, point: 'th.this_that' },
   'how-much-that': { text: '_เท่าไหร่', roman: '_ thâo-rài', counted: { text: 'นั้น', roman: 'nán', last: true }, point: 'th.this_that' },
   'too': { text: '_เกินไป', roman: '_ gəən bpai', point: 'th.too' },
   'so': { text: '_จัง', roman: '_ jang', point: 'th.so' },
   'not-yet': { text: 'ยังไม่ได้_', roman: 'yang mâi dâai _', point: 'th.not_yet' },
-  'first': { text: '_ก่อน', roman: '_ gàwn', point: 'th.first' },
+  'first': { text: '_ก่อน', roman: '_ gàawn', point: 'th.first' },
   // A request, not a question, so a woman ends it with ค่ะ.
   'pass-me': { text: 'เอา_ให้หน่อย', roman: 'ao _ hâi nàwi', kind: 'statement', point: 'th.give' },
   'for-you': { text: '_ให้', roman: '_ hâi', point: 'th.give' },
-  'try-it': { text: 'ลอง_ดู', roman: 'laawng _ duu', point: 'th.try' },
+  // "Try looking at it" is only ลองดู, not ลองดูดู.
+  'try-it': { text: 'ลอง_ดู', roman: 'laawng _ duu', skip: ['ดู'], point: 'th.try' },
   'got-to': { text: 'ได้_', roman: 'dâai _', point: 'th.got_to' },
   'did-not': { text: 'ไม่ได้_', roman: 'mâi dâai _', point: 'th.got_to', later: true },
   'for-two-days': { text: '_มาสองวันแล้ว', roman: '_ maa sǎawng wan láaeo', point: 'th.duration' },
