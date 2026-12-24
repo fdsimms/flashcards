@@ -17,6 +17,7 @@ from __future__ import annotations
 import json
 import re
 import unicodedata
+from collections.abc import Iterable
 from pathlib import Path
 from typing import Any
 
@@ -264,6 +265,19 @@ def language_code(value: str) -> str:
 # ---- the tools ----
 
 
+ODD_TAG = "odd::"  # ODD_TAG_PREFIX in src/tools/frames.ts
+
+
+def odd_frames(tags: Iterable[str]) -> list[str]:
+    """The ids of the frames a note's tags leave its word out of (the app's `oddFrames`)."""
+    return [t.lower()[len(ODD_TAG):] for t in tags if t.lower().startswith(ODD_TAG) and len(t) > len(ODD_TAG)]
+
+
+def _plain(html: str) -> str:
+    """A field's text on one line, without its tags."""
+    return re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", html)).strip()
+
+
 def _norm_english(s: Any) -> Any:
     """The English as stored: `{}` where the word goes, from what a person writes (___)."""
     return s.replace(SLOT_MARK, "{}", 1) if isinstance(s, str) and "{}" not in s else s
@@ -350,7 +364,7 @@ def _listed(data: dict[str, Any], language: str) -> list[dict[str, Any]]:
 
 
 def register(server: MCPServer, cm: CollectionManager) -> None:
-    """The frame tools: list_frames, suggest_frames, add_frames and remove_frames."""
+    """The frame tools: list_frames, odd_sentences, suggest_frames, add_frames and remove_frames."""
 
     @server.tool(annotations=READ)
     async def list_frames(language: str = "") -> dict[str, Any]:
@@ -363,6 +377,43 @@ def register(server: MCPServer, cm: CollectionManager) -> None:
             raise ToolError(f'"{language}" is not a language Franki has. Use a code or a name: {", ".join(f"{c} ({n})" for c, n in LANGUAGES.items())}.')
         data, problems = parse(await cm.read(_stored))
         return {"language": code or None, "themes": THEMES, "kinds_of_word": list(CATEGORIES), "frames": _listed(data, code), "problems": problems}
+
+    @server.tool(annotations=READ)
+    async def odd_sentences(language: str = "") -> dict[str, Any]:
+        """The sentences the learner said are odd in Review ("This sentence is odd"), as an odd:: tag on the word's note: each with the word, its
+        meaning and tags, and the frame's `english` ({} where the word goes) and `pattern`. Franki already leaves that word out of that
+        frame. Look for what made it odd, since the same fault makes other sentences odd: a wrong or missing trans, eng::, en:: or cat:: tag
+        (note_guide says what each is for), a first sense of Meaning that isn't the everyday one, or, with the tags right, a word that
+        only never fits this frame. Show the user what you'd change and wait for their go-ahead. Once the note is mended, offer to take
+        the odd:: tag off (update_notes remove_tags) so the word can come up there again; leave it on a word that never fits."""
+        code = language_code(language) if language else ""
+        if language and not code:
+            raise ToolError(f'"{language}" is not a language Franki has. Use a code or a name: {", ".join(f"{c} ({n})" for c, n in LANGUAGES.items())}.')
+
+        def look(col: Collection) -> list[dict[str, Any]]:
+            by_language: dict[str, dict[str, dict[str, Any]]] = {}
+            data, _ = parse(_stored(col))
+            found = []
+            for nid in col.find_notes(f'"tag:{ODD_TAG}*"'):
+                n = col.get_note(nid)
+                said = language_code(_plain(n["Language"])) if "Language" in n else ""
+                if code and said != code:
+                    continue
+                if said not in by_language:
+                    by_language[said] = {f["id"].lower(): f for f in _listed(data, said)}
+                for fid in odd_frames(n.tags):
+                    frame = by_language[said].get(fid)
+                    pattern = frame.get("pattern") if frame else None
+                    found.append({
+                        "note_id": nid, "entry": _plain(n["Entry"]) if "Entry" in n else "", "meaning": _plain(n["Meaning"]) if "Meaning" in n else "",
+                        "language": said or None, "tags": list(n.tags), "odd_tag": ODD_TAG + fid,
+                        # A frame the learner removed since, or one a later version of the app dropped, has neither.
+                        "english": frame["english"] if frame else None, "pattern": pattern["text"] if pattern else None,
+                    })
+            return found
+
+        sentences = await cm.read(look)
+        return {"total": len(sentences), "sentences": sentences}
 
     @server.tool(annotations=READ)
     async def suggest_frames(language: str, limit: int = 60) -> dict[str, Any]:
@@ -382,7 +433,7 @@ def register(server: MCPServer, cm: CollectionManager) -> None:
             found = []
             for nid in list(ids)[: max(1, min(limit, 200))]:
                 n = col.get_note(nid)
-                strip = lambda f: re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", n[f] if f in n else "")).strip()  # noqa: E731
+                strip = lambda f: _plain(n[f] if f in n else "")  # noqa: E731
                 found.append({"note_id": nid, "entry": strip("Entry"), "meaning": strip("Meaning"), "example": strip("Context")})
             return len(ids), found
 

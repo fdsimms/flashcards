@@ -44,6 +44,7 @@ function word(language: Language, labels: ReturnType<typeof formLabels>, entry: 
     ...(facts.aspect ? [facts.aspect] : []),
     ...(facts.transitive ? ['trans'] : []),
     ...(facts.withIt ? ['eng::do_it'] : []),
+    ...(facts.said ? ['eng::do_a_thing'] : []),
   ];
   const lines = facts.kind === 'other' ? [] : labels[facts.kind];
   // Word to meaning always; meaning to word for one the learner would say; listening for the everyday two in five (Words to add's own choice, `say` and `hear`).

@@ -324,6 +324,17 @@ export const englishOverride = (tags: readonly string[]): string | undefined => 
 export const TRANSITIVE_TAG = 'trans';
 export const isTransitive = (tags: readonly string[]): boolean => tags.some((t) => t.toLowerCase() === TRANSITIVE_TAG);
 
+/**
+ * A note's tag for a sentence its word reads oddly in, by the sentence's id: `odd::going-to`. The learner adds it from
+ * Review ("This sentence is odd"), and the word is left out of that sentence from then on (`fitsSlot`). It's a tag so
+ * that it syncs, can be taken off in the note editor, and is where the MCP finds what to mend (`odd_sentences`).
+ */
+export const ODD_TAG_PREFIX = 'odd::';
+export const oddTag = (frameId: string): string => `${ODD_TAG_PREFIX}${frameId}`;
+/** The ids of the sentences a note's tags leave its word out of. Tags compare without case, as Anki's do. */
+export const oddFrames = (tags: readonly string[]): string[] =>
+  tags.map((t) => t.toLowerCase()).filter((t) => t.startsWith(ODD_TAG_PREFIX) && t.length > ODD_TAG_PREFIX.length).map((t) => t.slice(ODD_TAG_PREFIX.length));
+
 /** The gap in a pattern's text and its romanization. */
 export const GAP = '_';
 
@@ -606,6 +617,8 @@ export interface FrameFiller {
   forms?: Record<string, { text: string; roman?: string }>;
   /** A Thai noun's classifier, the first its Classifier field gives (`thaiCountingWords`), for a pattern that counts it (`FramePattern.counted`). */
   classifier?: { text: string; roman?: string };
+  /** The sentences the learner said the word is odd in, by id (`oddFrames`): it isn't offered there again. */
+  odd?: readonly string[];
 }
 
 /** A frame in a drill: which frame, and the word in its slot. */
@@ -621,7 +634,7 @@ const HELPER_FORMS: readonly string[] = [PERFECT_FORM, 'progressive · gerund'];
  */
 export const reflexiveVerb = (text: string): boolean => /^(?:se |s'|sich )|^\S*[aeií]rse(?: |$)/.test(text);
 
-/** The words of `fillers` that fit a slot taking `slot`: of its kind, with the form it asks for (or the classifier it counts with), not one the pattern skips, not a name where it takes none, not a reflexive verb after a helper verb, not a verb that takes an object where the pattern has no sentence for one (unless the language leaves it out, it is already in the sentence, or it is the speaker), not a time that needs "last" where the pattern can't say it, and with a gender the pattern has a sentence for when its words agree. A noun also needs its `en::` tag, to read as English there (`slotEnglish`), and to make sense there (`oddTogether`). A pattern with `names` takes those and none of `fillers`, so a caller asking which of the words given fit skips it. With `enough`, it stops once it has that many, for a caller that asks only whether there are. */
+/** The words of `fillers` that fit a slot taking `slot`: of its kind, not one the learner said is odd there, with the form it asks for (or the classifier it counts with), not one the pattern skips, not a name where it takes none, not a reflexive verb after a helper verb, not a verb that takes an object where the pattern has no sentence for one (unless the language leaves it out, it is already in the sentence, or it is the speaker), not a time that needs "last" where the pattern can't say it, and with a gender the pattern has a sentence for when its words agree. A noun also needs its `en::` tag, to read as English there (`slotEnglish`), and to make sense there (`oddTogether`). A pattern with `names` takes those and none of `fillers`, so a caller asking which of the words given fit skips it. With `enough`, it stops once it has that many, for a caller that asks only whether there are. */
 export function fillersFor(fillers: readonly FrameFiller[], saying: FillerSlot, enough = Infinity): FrameFiller[] {
   const { names } = saying.pattern;
   if (names) return names.map((n): FrameFiller => ({ id: `name:${n.text}`, text: n.text, ...(n.roman ? { roman: n.roman } : {}), meaning: n.english ?? n.text, categories: ['person'], noun: 'name' }));
@@ -633,10 +646,10 @@ export function fillersFor(fillers: readonly FrameFiller[], saying: FillerSlot, 
   return fit;
 }
 
-type FillerSlot = Pick<FrameSaying, 'slot' | 'form' | 'english' | 'inflect'> & Partial<Pick<FrameSaying, 'verb' | 'dropsObject'>> & { pattern: Pick<FramePattern, 'skip' | 'genders' | 'aspect' | 'counted' | 'withObject' | 'names' | 'commonNouns' | 'last'> };
+type FillerSlot = Pick<FrameSaying, 'frame' | 'slot' | 'form' | 'english' | 'inflect'> & Partial<Pick<FrameSaying, 'verb' | 'dropsObject'>> & { pattern: Pick<FramePattern, 'skip' | 'genders' | 'aspect' | 'counted' | 'withObject' | 'names' | 'commonNouns' | 'last'> };
 
 const fitsSlot = (f: FrameFiller, saying: FillerSlot): boolean =>
-  f.categories.some((c) => saying.slot.includes(c)) && (!saying.form || !!f.forms?.[saying.form]) && !saying.pattern.skip?.includes(f.text)
+  f.categories.some((c) => saying.slot.includes(c)) && !f.odd?.includes(saying.frame.id) && (!saying.form || !!f.forms?.[saying.form]) && !saying.pattern.skip?.includes(f.text)
     && !(saying.pattern.commonNouns && f.noun === 'name')
     && !(f.transitive && saying.verb && !saying.pattern.withObject && !saying.dropsObject && !OWN_OBJECT.test(saying.english) && !DONE_TO_SPEAKER.test(saying.english))
     && (!!saying.pattern.last || !addsLast(saying.english, f.noun))

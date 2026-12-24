@@ -1100,7 +1100,8 @@ Etymology: the real origin, or a cognate or false friend in a language the learn
   several people: a family) or en::name (no article: Bangkok, Monday, yesterday). Judge the first sense of Meaning.
   When the words the frame would say still read wrong, an eng:: tag gives the whole phrase, underscores for spaces
   (eng::some_water, eng::open_it). A verb that needs an object (delete, open, buy; not go, wait, sleep) also gets a
-  trans tag, so a Sentence frames card says "I'm going to delete it." and not "I'm going to delete.". A false friend of English, a word that looks like an English word but means
+  trans tag, so a Sentence frames card says "I'm going to delete it." and not "I'm going to delete.". An odd:: tag is the
+  learner's (odd_sentences lists them): keep it when you change a note's tags. A false friend of English, a word that looks like an English word but means
   something else (German Gift, poison; Spanish embarazada, pregnant), gets a false-friend:: tag with the
   English word it looks like, underscores for spaces (false-friend::gift, false-friend::embarrassed): Franki
   badges it on the answer, False friend: not "gift". No em dashes in what is written about a word (Meaning,

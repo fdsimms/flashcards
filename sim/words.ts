@@ -598,6 +598,8 @@ export interface WordFacts {
   transitive?: boolean;
   /** A verb whose note's English for a sentence has "it" ("open it"): `eng::`. */
   withIt?: boolean;
+  /** A verb whose note's English for a sentence is a phrase without "it" ("tell a story"): `eng::`. */
+  said?: boolean;
   /** A noun's counting word, for a language that counts with one. */
   classifier?: string;
   /** Its `cat::` tag, or none. */

@@ -10,7 +10,7 @@ import { tenseCue } from '../tools/tenseCue';
 import { TenseCueFace } from './TenseCueFace';
 import { loadParticle } from './speakerPref';
 import type { Particle } from '../reader/lessons';
-import { frameView, type FrameFiller, type FrameQuestion } from '../tools/frames';
+import { frameQuestionKey, frameView, type FrameFiller, type FrameQuestion } from '../tools/frames';
 import { lessonExamples } from '../tools/grammarCards';
 import { frameLessonExamples, frameLessonHead } from '../tools/frameLesson';
 import type { Table } from '../tools/conjugationTables';
@@ -18,7 +18,8 @@ import { ConjugationTable } from './ConjugationTable';
 import { grammarPoint } from '../core/grammar';
 import { drillMissedMonths, drillSeenFor, loadDrillSeen, noteDrillAsked, noteDrillMonth } from '../tools/drillSeenStorage';
 import { questionsToAsk, singleHadRight } from '../tools/drillRound';
-import { drillRightOf, drillRoundFor, keepDrillRight, keepDrillRound, loadDrillRounds, markDrillRight } from '../tools/drillRoundStorage';
+import { drillRightOf, drillRoundFor, keepDrillRight, keepDrillRound, keepDrillSwap, loadDrillRounds, markDrillRight } from '../tools/drillRoundStorage';
+import { insteadOf } from '../tools/oddSentence';
 import { studyDayKey } from '../core/day';
 import { haptic } from './haptics';
 import { ListeningNote, SpeakButton } from './SpeakButton';
@@ -185,12 +186,17 @@ export function useSkillDrill(showing: string | undefined, drill: Drill | undefi
   // A card that waited for its table stays on its lesson once the table is done, until its button starts the questions and their timing.
   useEffect(() => { if (waiting && showing) setLesson({ key: showing, mode: 'intro' }); }, [waiting, showing]);
   // Chosen for the round they open, so every kind of word it asks is shown first (`chooseExamples`).
-  const examples = useMemo((): FrameQuestion[] => {
+  const chosen = useMemo((): FrameQuestion[] => {
     if (!drill || !showing) return [];
     const asked = (first?.questions ?? []).flatMap((q) => (q.kind === 'frame' ? [q] : []));
     if (drill.step.group === 'grammar') return lessonExamples(drill.language, (drill.step as GrammarStep).point, drill.fillers ?? [], asked);
     return drill.step.group === 'frames' ? frameLessonExamples(drill.language, (drill.step as FramesStep).frame, drill.fillers ?? [], asked) : [];
   }, [showing, drill?.step.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Not one said to be odd since, when the lesson is opened again.
+  const examples = useMemo(() => {
+    const odd = new Set(drill?.fillers?.flatMap((f) => (f.odd ?? []).map((frame) => frameQuestionKey({ frame, filler: f }))));
+    return chosen.filter((q) => !odd.has(frameQuestionKey(q)));
+  }, [chosen, drill?.fillers]);
   const live: DrillState | null = state && state.key === showing ? state : first && !nothingLeft && showing ? { key: showing, question: first.questions[0], total: first.questions.length, upcoming: first.questions.slice(1), missed: [], shown: false, results: [], verdicts: [], askedAt: first.at, times: [], spoken: [], named: 0, slipped: [], trail: [] } : null;
   // One question and no marks: the card is answered like any other, so showing the answer is the end of the drill.
   const single = !!live && live.total === 1;
@@ -203,6 +209,17 @@ export function useSkillDrill(showing: string | undefined, drill: Drill | undefi
     });
   };
   const order = live && drill && live.question.kind === 'order' ? orderWords(live.question.list, drill.language).length : 0;
+  // The sentence being asked: none on the lesson, or once the round's score is up.
+  const sentence = live && live.question.kind === 'frame' && lesson === 'off' && (single || !done) ? live.question : undefined;
+  // `to` in the place of `from`, in the day's round and on screen, asked afresh. False when `from` isn't on screen anymore.
+  const swap = (from: FrameQuestion, to: DrillQuestion): boolean => {
+    const key = questionKey({ kind: 'frame', ...from });
+    if (!live || !sentence || questionKey(live.question) !== key) return false;
+    if (cardId) keepDrillSwap(cardId, key, to);
+    const given = live.shown ? -1 : undefined; // an answer already shown was timed: that time goes with its question
+    setState({ ...live, question: to, shown: false, heard: undefined, askedAt: Date.now(), times: live.times.slice(0, given), spoken: live.spoken.slice(0, given) });
+    return true;
+  };
   return {
     drill,
     /** The day's exercises are all had right: the card shows that, and its rating buttons. */
@@ -324,6 +341,19 @@ export function useSkillDrill(showing: string | undefined, drill: Drill | undefi
       if (cardId) markDrillRight(cardId, questionKey(previous.question), false);
       setState({ ...previous, askedAt: Date.now(), trail: live.trail.slice(0, -1) });
     },
+    /** The sentence on screen with a word of the learner's in it, which can be said to be odd (useOddSentence.ts). */
+    sentence,
+    /** Another sentence in the odd one's place, returned when it's on screen: none when that one has gone, or the card has too few words left. */
+    replaceOdd: (odd: FrameQuestion): FrameQuestion | undefined => {
+      if (!drill || !live) return undefined;
+      const round = (cardId && drillRoundFor(cardId, studyDayKey(new Date(), dayStartsAtHour), drill.step.id)?.round) || [...live.trail.map((t) => t.question), live.question, ...live.upcoming];
+      const to = insteadOf(odd, drill, round, drillSeenFor(drill.language, drill.step.id));
+      if (to?.kind !== 'frame' || !swap(odd, to)) return undefined;
+      noteDrillAsked(drill.language, drill.step.id, questionKey(to));
+      return to;
+    },
+    /** Undo of `replaceOdd`: the first sentence back, if its replacement is still on screen. */
+    putBack: (replacement: FrameQuestion, odd: FrameQuestion): boolean => swap(replacement, { kind: 'frame', ...odd }),
     /** The card was answered. Marked questions are already kept; a showing with no marks is decided here. */
     rated: (rating: number) => {
       if (!cardId || !drill || !first) return;

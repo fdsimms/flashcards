@@ -1,6 +1,6 @@
 import { Paths } from 'expo-file-system';
 import { readJsonSafely, writeJsonSafely } from '../media/safeJson';
-import { marked, mergeRounds, parseRounds, roundOf, withRight, withRound, type CardRound, type CardRounds } from './drillRound';
+import { marked, mergeRounds, parseRounds, roundOf, withRight, withRound, withSwapped, type CardRound, type CardRounds } from './drillRound';
 import type { DrillQuestion } from './skills';
 
 /**
@@ -48,6 +48,14 @@ export function keepDrillRight(cardId: string, right: string[]): void {
 
 /** One question of the card marked right, or not after all. */
 export const markDrillRight = (cardId: string, key: string, isRight: boolean): void => keepDrillRight(cardId, marked(drillRightOf(cardId), key, isRight));
+
+/** One question of the card's round was swapped for another ("This sentence is odd", or its Undo): kept, and saved. */
+export function keepDrillSwap(cardId: string, key: string, to: DrillQuestion): void {
+  const next = withSwapped(rounds, cardId, key, to);
+  if (next === rounds) return;
+  rounds = next;
+  save();
+}
 
 /** The card's right answers as they are now, to put back on an undo. */
 export const drillRightOf = (cardId: string): string[] => rounds[cardId]?.right ?? [];

@@ -385,6 +385,11 @@ step is its own PR, and each that changes a screen is mocked up for the owner fi
        doesn't have is offered only where any verb fits, and only when it's said with "it" or its note says its English
        (`eng::`), since "I might figure out." is wrong in any sentence. **A bad pair is mended by correcting the verb's
        facts**, which mends every sentence at once, and by the sentence's `not` list only when the facts are right.
+     - **The learner can say a sentence is odd** ("This sentence is odd", in Review's "…" menu; 24 December 2026). The word's
+       note gets a tag, `odd::<frame id>` (`oddTag`, src/tools/frames.ts), and `fillersFor` leaves the word out of that one
+       sentence everywhere. Another sentence takes its place on the card, unanswered (`insteadOf`, src/tools/oddSentence.ts),
+       and Undo brings the first back. A tag syncs, and it's how the MCP's `odd_sentences` finds the notes and facts to mend. After
+       Undo has gone, taking the tag off in the note editor lets the word come up there again.
      - **A verb that takes an object** (`trans`) is offered in Thai and Japanese too, which leave the object out where English
        says "it": อยากซื้อ is "I want to buy it." The other languages need a sentence with the pronoun (`withObject`).
    - **The forms these ask are filled in by the server**, once a day, for the languages it's turned on for
