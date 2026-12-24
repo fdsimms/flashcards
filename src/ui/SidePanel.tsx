@@ -13,8 +13,9 @@ import { useHeaderInset } from './useHeaderInset';
  * never shifts sideways.
  *
  * Laid over the screen's right edge; the screen's scroll view leaves `SIDE_PANEL_WIDTH` clear for
- * it (a right margin). It starts under the native header, which covers the top of a view that
- * isn't the screen's scroll view (useHeaderInset). `footer` stays at its foot while the rest scrolls.
+ * it (a right margin). Beside a screen on the card table it is paper: wrap it in `OnPaper`. It starts
+ * under the native header, which covers the top of a view that isn't the screen's scroll view
+ * (useHeaderInset). `footer` stays at its foot while the rest scrolls.
  */
 export function SidePanel({ label, empty, footer, children }: { label: string; empty: string; footer?: React.ReactNode; children?: React.ReactNode }) {
   const c = useTheme();
@@ -23,7 +24,7 @@ export function SidePanel({ label, empty, footer, children }: { label: string; e
     <View
       ref={header.ref}
       onLayout={header.onLayout}
-      style={{ position: 'absolute', top: 0, bottom: 0, right: 0, width: SIDE_PANEL_WIDTH, ...header.hold, paddingTop: header.top, borderLeftWidth: hairline, borderLeftColor: c.border }}
+      style={{ position: 'absolute', top: 0, bottom: 0, right: 0, width: SIDE_PANEL_WIDTH, backgroundColor: c.bg, ...header.hold, paddingTop: header.top, borderLeftWidth: hairline, borderLeftColor: c.border }}
     >
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: space.l, gap: space.m, flexGrow: 1 }}>
         <Text accessibilityRole="header" style={{ ...type.overline, color: c.textSecondary }}>{label}</Text>

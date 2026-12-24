@@ -15,7 +15,7 @@ import type { Repo } from '../db/repo';
 import { mediaFileUri } from '../media/mediaFiles';
 import { connection, useConnectionProblem } from './connection';
 import { heldRecordings, useHeldRecordings } from './held';
-import { Button, ErrorNote, Help } from './kit';
+import { ErrorNote, Help, TextButton } from './kit';
 
 /**
  * The note editor's recording (src/core/recording.ts): Record audio puts a recording of the Entry
@@ -115,7 +115,7 @@ export function RecordAudio({ recorder, note, settings, onRecorded }: {
 
   return (
     <>
-      <Button label={`Record audio with ${azureVoiceName(voice)}`} variant="secondary" onPress={record} busy={busy} />
+      <TextButton label={`Record audio with ${azureVoiceName(voice)}`} busyLabel="Recording" onPress={record} busy={busy} style={{ alignSelf: 'flex-start' }} />
       {error ? <ErrorNote message={error} onRetry={record} /> : null}
       {!error && held.some((h) => h.noteId === note.id) ? <Help>{problem === 'server' ? `Couldn't reach your server. This note will be recorded with ${azureVoiceName(voice)} once it answers.` : `You're offline. This note will be recorded with ${azureVoiceName(voice)} when you're back online.`}</Help> : null}
     </>

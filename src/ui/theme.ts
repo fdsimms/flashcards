@@ -15,7 +15,7 @@ import type { Aspect } from '../core/aspectTags';
 const light = {
   bg: '#f6f4ef',
   surface: '#ffffff',
-  /** A quieter fill inside a surface: chips, inputs, the guide line of a subdeck. */
+  /** A quieter fill inside a surface: chips and inputs. */
   fill: '#efebe2',
   /** Something floating over a surface (the hold strip over the review card): set apart from it by its fill and edge, not only its shadow. */
   raised: '#f1ede4',
@@ -483,9 +483,21 @@ const PALETTES: Record<Look, { light: Colors; dark: Colors }> = {
   paper: { light: paperLight, dark: paperDark },
 };
 
+/** What this is drawn on, for a shared piece whose shape differs there and not only its colors (a `Group` has no box on paper). */
+export const useLook = (): Look => useContext(LookContext);
+
 export function useTheme(): Colors {
-  const look = useContext(LookContext);
+  const look = useLook();
   return PALETTES[look][useColorScheme() === 'dark' ? 'dark' : 'light'];
+}
+
+/**
+ * The paper's colors from a screen on the table, for the box of what lies on it that the screen itself colors: its
+ * footer, the native search field, the space of an empty list. Off the table, the screen's own.
+ */
+export function usePaper(): Colors {
+  const look = useLook();
+  return PALETTES[look === 'table' ? 'paper' : look][useColorScheme() === 'dark' ? 'dark' : 'light'];
 }
 
 /** Spacing, doubling-ish from 4. Use these for padding, margin and gap. */
@@ -557,6 +569,8 @@ export const type = {
   sheetTitle: { fontSize: 20, lineHeight: 28, fontWeight: '700' },
   deckName: { fontSize: 19, lineHeight: 26, fontWeight: '700' },
   deckCount: { fontSize: 24, lineHeight: 30, fontWeight: '700' },
+  /** What's due and new today in a deck, on its own page. */
+  figure: { fontSize: 52, lineHeight: 58, fontWeight: '700', letterSpacing: -1 },
   // The sizes below carry iOS's own line heights, so wrapped text isn't set at the font's default leading.
   // A style that spreads one and changes `fontSize` has to set its own `lineHeight` too, or the lines overlap.
   headline: { fontSize: 17, lineHeight: 22, fontWeight: '600' },

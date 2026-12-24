@@ -11,7 +11,7 @@ import type { Card, Note } from '../core/types';
 import { LANGUAGES } from '../reader/languages';
 import { linkCandidates, mixupLanguage, mixupSet, searchWords, type MixupWord } from '../tools/mixups';
 import { haptic } from './haptics';
-import { Button, Divider, ErrorNote, Field, Group, Help, Icon, SheetHeader, Tag, Tappable, Text, TextButton } from './kit';
+import { Button, Divider, ErrorNote, Field, Group, Help, Icon, SectionTitle, SheetHeader, Tag, Tappable, Text, TextButton } from './kit';
 import { hairline, MIN_TAP, radius, smooth, space, type, useTheme } from './theme';
 import { useFont } from './AppFont';
 
@@ -39,7 +39,7 @@ function WordRow({ word, onPress, label, children }: { word: MixupWord; onPress?
       disabled={!onPress}
       accessibilityRole={onPress ? 'button' : undefined}
       accessibilityLabel={label}
-      style={{ flexDirection: 'row', alignItems: 'center', gap: space.m, minHeight: MIN_TAP + 12, paddingHorizontal: space.m, paddingVertical: space.s }}
+      style={{ flexDirection: 'row', alignItems: 'center', gap: space.m, minHeight: MIN_TAP + 12, paddingHorizontal: space.l, paddingVertical: space.s }}
     >
       <View style={{ flex: 1, gap: space.xs }}>
         <Text accessibilityLanguage={LANGUAGES[word.language].speech} style={{ ...wordStyle, color: c.text }}>{word.word}</Text>
@@ -127,7 +127,7 @@ export function ConfusedLinkSheet({ note, notes, cards, pairs, visible = true, o
           <Group>
             {candidates.map((cand, i) => (
               <View key={cand.word.noteId}>
-                {i ? <Divider inset={space.m} /> : null}
+                {i ? <Divider inset={space.l} /> : null}
                 <WordRow word={cand.word} label={`Link ${cand.word.word}, ${cand.why}`} onPress={() => run(() => onLink(cand.word.noteId), true)}>
                   <Tag text={cand.why} color={c.textSecondary} fill={c.fill} />
                 </WordRow>
@@ -141,7 +141,7 @@ export function ConfusedLinkSheet({ note, notes, cards, pairs, visible = true, o
           <Group>
             {found.map((w, i) => (
               <View key={w.noteId}>
-                {i ? <Divider inset={space.m} /> : null}
+                {i ? <Divider inset={space.l} /> : null}
                 <WordRow word={w} label={`Link ${w.word}`} onPress={() => run(() => onLink(w.noteId), true)} />
               </View>
             ))}
@@ -150,11 +150,11 @@ export function ConfusedLinkSheet({ note, notes, cards, pairs, visible = true, o
 
         {linkedWords.length ? (
           <View style={{ gap: space.s }}>
-            <Text style={{ ...type.overline, color: c.textSecondary, paddingHorizontal: space.xs }}>Linked now</Text>
+            <SectionTitle>Linked now</SectionTitle>
             <Group>
               {linkedWords.map((w, i) => (
                 <View key={w.noteId}>
-                  {i ? <Divider inset={space.m} /> : null}
+                  {i ? <Divider inset={space.l} /> : null}
                   <WordRow word={w} label={`${w.word}, linked`}>
                     <TextButton label="Unlink" accessibilityLabel={`Unlink ${w.word}`} destructive onPress={() => run(() => onUnlink(w.noteId), false)} />
                   </WordRow>

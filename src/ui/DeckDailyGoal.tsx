@@ -8,7 +8,7 @@ import { hasGoal, inBudget, type TimeBudget } from '../core/timeBudget';
 import type { DeckSettings } from '../core/types';
 import { Bars } from './StatsBars';
 import { DeckBudgetShare, type BudgetShare } from './DeckBudgetShare';
-import { Card, ErrorNote, Group, Help, Section, Segments, SwitchRow, Text } from './kit';
+import { Card, ErrorNote, Group, Help, InLine, Section, Segments, SwitchRow, Text } from './kit';
 import { LimitNotice } from './LimitNotice';
 import { NumberRow } from './SettingRows';
 import { WorkingLine } from './WorkingMark';
@@ -169,13 +169,13 @@ export function DeckDailyGoal({ deck, settings, maintaining, target, onChange, r
                 value={fit}
                 onChange={changeFit}
               />
-              <View style={{ paddingHorizontal: space.l }}>
+              <InLine>
                 <Help>
                   {fit === 'average'
                     ? `Franki shows the most new cards that keep the average day at the goal, over the next ${GOAL_DAYS} days or until the new cards start to run out. Some days will take longer than the goal.`
                     : `Franki shows the most new cards that keep every one of the next ${GOAL_DAYS} days at or under the goal. One busy day can hold new cards back.`}
                 </Help>
-              </View>
+              </InLine>
               {busy ? working
                 : problem ? <ErrorNote message={problem} />
                 : tuned ? <Card><Outcome result={tuned} notice={notice} /></Card> : null}

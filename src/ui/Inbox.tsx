@@ -46,26 +46,26 @@ export function Inbox() {
         ) : items.map((item) => (
           <Card key={item.key} style={{ gap: space.m }}>
             <View style={{ flexDirection: 'row', gap: space.m }}>
-              <Icon name={ROW_ICON[item.kind]} size={22} color={item.kind === 'notes-failed' ? c.warning : c.accent} />
-              <View style={{ flex: 1 }}>
+              <Icon name={ROW_ICON[item.kind]} size={24} color={item.kind === 'notes-failed' ? c.warning : c.text} />
+              <View style={{ flex: 1, gap: 2 }}>
                 {item.kind === 'fsrs' ? (
                   <>
-                    <Text style={{ ...type.callout, color: c.text }}>{`New FSRS weights for ${decksPhrase(item.proposal.decks_sharing_it.map(deckShortName))}`}</Text>
+                    <Text style={{ ...type.headline, color: c.text }}>{`New FSRS weights for ${decksPhrase(item.proposal.decks_sharing_it.map(deckShortName))}`}</Text>
                     <Text style={{ ...type.footnote, color: c.textSecondary }}>Found by the monthly check. Nothing changes until you apply them.</Text>
                   </>
                 ) : item.kind === 'prepared' ? (
                   <>
-                    <Text style={{ ...type.callout, color: c.text }}>{preparedLine(item.episodes, item.videos)}</Text>
+                    <Text style={{ ...type.headline, color: c.text }}>{preparedLine(item.episodes, item.videos)}</Text>
                     <Text style={{ ...type.footnote, color: c.textSecondary }}>Prepared by the server since you last looked.</Text>
                   </>
                 ) : item.kind === 'notes' || item.kind === 'notes-failed' ? (
                   <>
-                    <Text style={{ ...type.callout, color: c.text }}>{item.kind === 'notes' ? `${item.count === 1 ? '1 new note' : `${item.count} new notes`} written by Claude` : `Couldn't fill in ${item.count === 1 ? '1 note' : `${item.count} notes`}`}</Text>
+                    <Text style={{ ...type.headline, color: c.text }}>{item.kind === 'notes' ? `${item.count === 1 ? '1 new note' : `${item.count} new notes`} written by Claude` : `Couldn't fill in ${item.count === 1 ? '1 note' : `${item.count} notes`}`}</Text>
                     <Text style={{ ...type.footnote, color: c.textSecondary }}>{item.kind === 'notes' ? 'Nothing is added until you approve it.' : 'Open them to see why and try again.'}</Text>
                   </>
                 ) : (
                   <>
-                    <Text style={{ ...type.callout, color: c.text }}>{`${item.count} new skill ${item.count === 1 ? 'card' : 'cards'} in ${deckShortName(item.deck)}`}</Text>
+                    <Text style={{ ...type.headline, color: c.text }}>{`${item.count} new skill ${item.count === 1 ? 'card' : 'cards'} in ${deckShortName(item.deck)}`}</Text>
                     <Text style={{ ...type.footnote, color: c.textSecondary }}>Added by the server since you last looked.</Text>
                   </>
                 )}
@@ -73,24 +73,24 @@ export function Inbox() {
             </View>
             {item.kind === 'fsrs' ? (
               <Button
-                size="small" variant="tinted" label="Compare"
+                size="small" label="Compare"
                 accessibilityLabel={`Compare the new FSRS weights for ${decksPhrase(item.proposal.decks_sharing_it.map(deckShortName))}`}
                 onPress={() => { router.back(); showFsrsResult(item.proposal.decks_sharing_it[0], 'optimize', item.proposal, { found: true }); }}
               />
             ) : item.kind === 'prepared' ? (
               <View style={{ flexDirection: 'row', gap: space.s }}>
-                <Button size="small" variant="tinted" label="Open Listen" accessibilityLabel="Open Listen to read or hear the new episodes and videos" onPress={() => { void markPreparedLookedAt(item.ids); router.back(); router.navigate('/lessons'); }} style={{ flex: 1 }} />
+                <Button size="small" label="Open Listen" accessibilityLabel="Open Listen to read or hear the new episodes and videos" onPress={() => { void markPreparedLookedAt(item.ids); router.back(); router.navigate('/lessons'); }} style={{ flex: 1 }} />
                 <Button size="small" variant="secondary" label="Mark as seen" accessibilityLabel="Mark the new episodes and videos as seen" onPress={() => { void markPreparedLookedAt(item.ids); }} style={{ flex: 1 }} />
               </View>
             ) : item.kind === 'notes' || item.kind === 'notes-failed' ? (
               <Button
-                size="small" variant="tinted" label={item.kind === 'notes' ? 'Review notes' : 'See why'}
+                size="small" label={item.kind === 'notes' ? 'Review notes' : 'See why'}
                 accessibilityLabel={item.kind === 'notes' ? 'Review the new notes Claude wrote' : "See why Claude couldn't fill in some notes"}
                 onPress={openQueue}
               />
             ) : (
               <View style={{ flexDirection: 'row', gap: space.s }}>
-                <Button size="small" variant="tinted" label="Look through" accessibilityLabel={`Look through the new skill cards in ${deckShortName(item.deck)}`} onPress={() => { void lookThrough(item); }} style={{ flex: 1 }} />
+                <Button size="small" label="Look through" accessibilityLabel={`Look through the new skill cards in ${deckShortName(item.deck)}`} onPress={() => { void lookThrough(item); }} style={{ flex: 1 }} />
                 <Button size="small" variant="secondary" label="Mark as seen" accessibilityLabel={`Mark the new skill cards in ${deckShortName(item.deck)} as seen`} onPress={() => { void markSkillsLookedAt(item.deck); }} style={{ flex: 1 }} />
               </View>
             )}

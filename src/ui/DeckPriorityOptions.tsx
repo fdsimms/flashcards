@@ -1,10 +1,11 @@
 import React, { useMemo, useState } from 'react';
+import { View } from 'react-native';
 import { DEFAULT_PRIORITY_DAYS, DEFAULT_PRIORITY_PERCENT, MAX_PRIORITY_DAYS, parsePriorityNumber, priorityMatchCount, prioritySettings, tagCounts } from '../core/priority';
 import type { DeckSettings, Note } from '../core/types';
-import { Card, Group, Help, Section, SwitchRow, Text } from './kit';
+import { Group, Help, Section, SwitchRow, Text } from './kit';
 import { NumberRow } from './SettingRows';
 import { TagTokenField } from './TagTokenField';
-import { type, useTheme } from './theme';
+import { space, type, useTheme } from './theme';
 
 /**
  * Deck options for "tagged cards first" (`prioritySettings`). It applies to the deck and its
@@ -48,14 +49,14 @@ export function DeckPriorityOptions({ deck, all, notes, onChange }: {
           <SwitchRow first label="Study tagged cards first" value={p.on} onValueChange={(v) => onChange({ priorityFirst: v })} />
         </Group>
         {p.on ? (
-          <Card>
+          <View style={{ gap: space.s, paddingBottom: space.s }}>
             <TagTokenField label="Tags" tags={p.tags} onChange={(tags) => onChange({ priorityTag: tags.join(' ') })} counts={counts} placeholder="Add a tag" />
             <Text style={{ ...type.subhead, color: p.tags.length && matched ? c.textSecondary : c.warningInk }}>
               {!p.tags.length ? 'Add a tag. Nothing comes first until you do.'
                 : matched ? `${matched} ${matched === 1 ? 'note' : 'notes'} in this deck ${matched === 1 ? 'has' : 'have'} ${p.tags.length === 1 ? 'this tag' : 'these tags'}.`
                 : `No notes in this deck have ${p.tags.length === 1 ? 'this tag' : 'these tags'}. Nothing comes first until some do.`}
             </Text>
-          </Card>
+          </View>
         ) : null}
         {p.on ? (
           <Group>

@@ -1,8 +1,22 @@
-import { useSyncExternalStore } from 'react';
+import { useMemo, useSyncExternalStore } from 'react';
 import { resolveFontFace } from '../core/fonts';
 import { isInstantLanding, subscribeInstantLanding } from '../core/linkLanding';
 import { useFont } from './AppFont';
-import { useTheme } from './theme';
+import { useTheme, type Colors } from './theme';
+
+/**
+ * The header's titles, in the app's font and `c`'s ink. A screen on the card table sets them again (`Screen`):
+ * the navigator's own are the plain look's, and a style set here replaces the whole of one, its font included.
+ */
+export function useHeaderTitles(c: Colors) {
+  const font = useFont();
+  const title = resolveFontFace(font, '600');
+  const largeTitle = resolveFontFace(font, '700');
+  return useMemo(() => ({
+    headerTitleStyle: { color: c.text, ...(title ? { fontFamily: title } : {}) },
+    headerLargeTitleStyle: { color: c.text, ...(largeTitle ? { fontFamily: largeTitle } : {}) },
+  }), [c.text, title, largeTitle]);
+}
 
 /**
  * The native stack's look, shared by the root stack and each tab's own stack. The header is native, so
@@ -13,15 +27,12 @@ import { useTheme } from './theme';
  */
 export function useStackScreenOptions() {
   const c = useTheme();
-  const font = useFont();
-  const title = resolveFontFace(font, '600');
-  const largeTitle = resolveFontFace(font, '700');
+  const titles = useHeaderTitles(c);
   const instant = useSyncExternalStore(subscribeInstantLanding, isInstantLanding);
   return {
     ...(instant ? { animation: 'none' as const } : {}),
     headerTintColor: c.accent,
-    headerTitleStyle: { color: c.text, ...(title ? { fontFamily: title } : {}) },
-    headerLargeTitleStyle: { color: c.text, ...(largeTitle ? { fontFamily: largeTitle } : {}) },
+    ...titles,
     // No headerLargeStyle background: on iOS 26 a background on the large title hides its text.
     contentStyle: { backgroundColor: c.bg },
   };

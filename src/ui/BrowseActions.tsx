@@ -14,7 +14,8 @@ import type { AnkiLink } from '../db/ankiLink';
 import { keepBrowseScope, scopeLabel } from './browseScope';
 import { DueDateSheet } from './DueDateSheet';
 import { haptic } from './haptics';
-import { Button, Field, SwitchRow, Text } from './kit';
+import { Button, Field, Group, SwitchRow, Text } from './kit';
+import type { SelectAction } from './SelectBar';
 import type { UndoState } from './useUndo';
 import { space, type, useTheme } from './theme';
 
@@ -130,12 +131,12 @@ export function useBrowseActions({ repo, undo: appUndo, flagLabels, picked, card
   };
 
   const suspended = picked.length > 0 && allSuspended(picked.flatMap(cardsOf));
-  const barActions = [
+  const barActions: SelectAction[] = [
     suspended
-      ? { label: 'Unsuspend', onPress: () => run({ kind: 'unsuspend' }) }
-      : { label: 'Suspend', onPress: () => run({ kind: 'suspend' }) },
-    { label: 'Tags', onPress: () => { haptic.tap(); tags(); } },
-    { label: 'More', onPress: more },
+      ? { label: 'Unsuspend', icon: 'play.fill', onPress: () => run({ kind: 'unsuspend' }) }
+      : { label: 'Suspend', icon: 'pause.fill', onPress: () => run({ kind: 'suspend' }) },
+    { label: 'Tags', icon: 'tag', onPress: () => { haptic.tap(); tags(); } },
+    { label: 'More', icon: 'ellipsis', onPress: more },
   ];
 
   const repositionPanel = repositioning ? (
@@ -174,14 +175,16 @@ function RepositionPanel({ notes, onCancel, onReposition }: {
   const [shift, setShift] = useState(false);
   const [problem, setProblem] = useState<string>();
   return (
-    <View style={{ gap: space.s, paddingHorizontal: space.l, paddingTop: space.s }}>
-      <Text style={{ ...type.subhead, color: c.textSecondary, fontWeight: '600' }}>{`Reposition the new cards of ${notes === 1 ? '1 note' : `${notes} notes`}`}</Text>
+    <View style={{ gap: space.m }}>
+      <Text style={{ ...type.headline, color: c.text }}>{`Reposition the new cards of ${notes === 1 ? '1 note' : `${notes} notes`}`}</Text>
       <View style={{ flexDirection: 'row', gap: space.m }}>
         <View style={{ flex: 1 }}><Field label="Start position" value={start} onChangeText={(t) => { setStart(t); setProblem(undefined); }} keyboardType="number-pad" /></View>
         <View style={{ flex: 1 }}><Field label="Step" value={step} onChangeText={(t) => { setStep(t); setProblem(undefined); }} keyboardType="number-pad" /></View>
       </View>
-      <SwitchRow first label="Randomize order" value={randomize} onValueChange={setRandomize} />
-      <SwitchRow label="Shift positions of existing cards" value={shift} onValueChange={setShift} />
+      <Group>
+        <SwitchRow first label="Randomize order" value={randomize} onValueChange={setRandomize} />
+        <SwitchRow label="Shift positions of existing cards" value={shift} onValueChange={setShift} />
+      </Group>
       {problem ? <Text style={{ ...type.subhead, color: c.danger }}>{problem}</Text> : null}
       <View style={{ flexDirection: 'row', gap: space.s }}>
         <View style={{ flex: 1 }}><Button label="Cancel" variant="secondary" onPress={onCancel} /></View>

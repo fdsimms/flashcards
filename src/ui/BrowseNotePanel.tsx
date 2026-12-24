@@ -3,7 +3,7 @@ import { View } from 'react-native';
 import { noteDetail } from '../core/noteDetail';
 import type { Card, Note, NoteType } from '../core/types';
 import type { Repo } from '../db/repo';
-import { Button, Divider, Group, NavRow, Text } from './kit';
+import { Button, Divider, Group, NavRow, SectionTitle, Text } from './kit';
 import { SidePanel } from './SidePanel';
 import { space, type, useTheme } from './theme';
 
@@ -75,7 +75,7 @@ export function BrowseNotePanel({ repo, note, cards, now, dayStartsAtHour, onEdi
       </Group>
       {detail.cards.length ? (
         <>
-          <Text accessibilityRole="header" style={{ ...type.overline, color: c.textSecondary, paddingTop: space.s }}>Cards</Text>
+          <SectionTitle>Cards</SectionTitle>
           <Group>
             {detail.cards.map((card, i) => <NavRow key={card.id} first={i === 0} label={card.type} detail={card.state} onPress={() => onCardInfo(card.id)} />)}
           </Group>

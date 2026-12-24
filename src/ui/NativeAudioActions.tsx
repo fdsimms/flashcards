@@ -9,7 +9,7 @@ import { readerLanguageOf } from '../core/leechHint';
 import { canKeepNative, CREDIT_FIELD, hasNative, nativeName, nextSpeaker, withNative, withoutNative } from '../core/nativeRecording';
 import type { Note } from '../core/types';
 import { useApp } from './AppContext';
-import { Button, ErrorNote } from './kit';
+import { ErrorNote, TextButton } from './kit';
 import { space } from './theme';
 
 /**
@@ -64,14 +64,10 @@ export function NativeAudioActions({ recorder, note, onChange }: {
 
   return (
     <View style={{ gap: space.s }}>
-      {native ? (
-        <View style={{ flexDirection: 'row', gap: space.s }}>
-          <Button variant="secondary" label="Another speaker" onPress={() => void another()} busy={busy} style={{ flex: 1 }} />
-          <Button variant="secondary" label="Use Azure voice" onPress={() => onChange(withoutNative(note))} style={{ flex: 1 }} />
-        </View>
-      ) : (
-        <Button variant="secondary" label="Find a native recording" onPress={() => void another()} busy={busy} />
-      )}
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
+        <TextButton label={native ? 'Another speaker' : 'Find a native recording'} busyLabel="Looking for one" onPress={() => void another()} busy={busy} />
+        {native ? <TextButton label="Use Azure voice" onPress={() => onChange(withoutNative(note))} /> : null}
+      </View>
       {error ? <ErrorNote message={error} /> : null}
     </View>
   );

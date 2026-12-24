@@ -40,8 +40,9 @@ import { DECK_OPTION_PAGES, gateValue, goalValue, type DeckOptionPage } from '..
 import { DeckPriorityOptions } from './DeckPriorityOptions';
 import { DeckRecordings } from './DeckRecordings';
 import { HoldStrip } from './HoldUndo';
-import { Group, Help, Loading, NavRow, Screen, SECTION_GAP, Section, SwitchRow } from './kit';
+import { Group, Help, Loading, NavRow, Screen, Section, SwitchRow } from './kit';
 import { NumberRow } from './SettingRows';
+import { SheetBody, TableSheet } from './TableSheet';
 import { space, readable } from './theme';
 import { useKeyboardScroll } from './useKeyboardScroll';
 
@@ -284,8 +285,8 @@ export function DeckOptions({ repo, deck, page, onPage, onCustomStudy, onSkillCa
   return (
     <Screen title={page ? DECK_OPTION_PAGES[page] : name} floating={undo.offer ? <HoldStrip offer={undo.offer} onUndo={undo.onOffer} /> : undefined}>
       {!settings ? <Loading error={loadError} onRetry={() => setAttempt((n) => n + 1)} /> : (
-      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingBottom: space.l + bottomPadding, gap: SECTION_GAP }} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive" {...scrollProps}>
-        {body}
+      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, paddingTop: space.s, paddingBottom: bottomPadding }} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive" {...scrollProps}>
+        <TableSheet><SheetBody gap={space.l}>{body}</SheetBody></TableSheet>
       </ScrollView>
       )}
     </Screen>
