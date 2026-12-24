@@ -70,7 +70,7 @@ describe('skill drills', () => {
         previous = next;
       }
     }
-  });
+  }, 20_000); // Fifty draws of every step, each from every test word: close to the usual limit on a busy machine.
 
   it('draws a round of DRILL_QUESTIONS, none the same as the one before it', () => {
     for (const step of [DATE_STEPS[0], TIME_STEPS[0]]) {

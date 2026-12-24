@@ -14,9 +14,9 @@ describe('a noun in an English sentence', () => {
 
   it.each([
     ['do-you-have', word('book', 'thing', 'count'), 'Do you have any books?'],
-    ['do-you-have', word('sand', 'thing', 'mass'), 'Do you have any sand?'],
+    ['do-you-have', word('paper', 'thing', 'mass'), 'Do you have any paper?'],
     ['i-have-a', word('umbrella', 'thing', 'count'), 'I have an umbrella.'],
-    ['i-have-a', word('sand', 'thing', 'mass'), null],
+    ['i-have-a', word('paper', 'thing', 'mass'), null],
     ['i-have-a', word('socks', 'thing', 'plural'), null],
     ['on-the-table', word('socks', 'thing', 'plural'), null],
     ['i-am-a', word('older sister', 'person', 'count'), "I'm an older sister."],

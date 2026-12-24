@@ -1,9 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { fillersFor, framesIn, frameSaying, type FrameCategory, type FrameFiller } from '../../src/tools/frames';
-import { oddNoun, oddQuality, oddVerb, waitsForWords } from '../../src/tools/oddPairs';
+import type { Language } from '../../src/reader/api';
+import { COURSES } from '../../src/tools/courses';
+import { fillersFor, firstSense, FRAME_PATTERNS, framesIn, frameSaying, type FrameCategory, type FrameFiller } from '../../src/tools/frames';
+import { LISTED_SENTENCES, oddNoun, oddQuality, oddVerb, waitsForWords } from '../../src/tools/oddPairs';
+import { KNOWN_VERBS, VERB_FACTS, verbFacts } from '../../src/tools/verbFacts';
 
 const noun = (template: string, ...meanings: string[]) => meanings.filter((m) => oddNoun(template, m, true));
-const verb = (template: string, ...meanings: string[]) => meanings.filter((m) => oddVerb(template, m, false, false));
+const verb = (template: string, ...meanings: string[]) => meanings.filter((m) => oddVerb(template, m, { it: false }));
+const verbIt = (template: string, ...meanings: string[]) => meanings.filter((m) => oddVerb(template, m, { it: true }));
 
 describe('nouns that make nonsense of a sentence', () => {
   it('are what nobody sells, in a sentence for buying', () => {
@@ -36,11 +40,13 @@ describe('nouns that make nonsense of a sentence', () => {
     expect(noun("I'm afraid of {}.", 'dog', 'temperature', 'project')).toEqual(['temperature', 'project']);
     expect(oddNoun("I'm allergic to {}.", 'milk', false)).toBe(false);
     expect(oddNoun("I'm afraid of {}.", 'boss', false)).toBe(false);
-    expect(waitsForWords('I wish you {}.')).toContain('wish');
-    expect(waitsForWords('I got {}.')).toContain('done to you');
-    expect(waitsForWords("I'll {} it for you.")).toContain('do to a thing');
-    expect(waitsForWords('{}, please.')).toContain('how you want');
-    expect(waitsForWords('I like {}.')).toBeUndefined();
+    expect(waitsForWords('I wish you {}.', false)).toContain('wish');
+    expect(waitsForWords('I got {}.', true)).toContain('done to you');
+    expect(waitsForWords("I'll {} it for you.", true)).toContain('do to a thing');
+    expect(waitsForWords('{}, please.', false)).toContain('how you want');
+    expect(waitsForWords('Have fun {}!', true)).toContain('something fun');
+    expect(waitsForWords('I might {}.', true)).toBeUndefined();
+    expect(waitsForWords('I like {}.', false)).toBeUndefined();
   });
 
   it('are times too short to be the last one, in a sentence for when something started', () => {
@@ -54,54 +60,100 @@ describe('nouns that make nonsense of a sentence', () => {
 
 describe('describing words that make nonsense of a sentence', () => {
   it('are ones nobody asks for more of', () => {
-    const asked = (template: string, ...meanings: string[]) => meanings.filter((m) => oddQuality(template, m));
+    const asked = (template: string, ...meanings: string[]) => meanings.filter((m) => oddQuality(template, m, false));
     expect(asked('{}, please.', 'slow', 'dangerous', 'cheap', 'wrong', 'spicy')).toEqual(['dangerous', 'wrong']);
-    expect(asked("It's too {}.", 'dangerous', 'wrong')).toEqual([]);
+    expect(asked("It's too {}.", 'dangerous', 'wrong', 'public')).toEqual(['wrong', 'public']);
+  });
+
+  it('are ones with no more or less of them, or that need a noun after them', () => {
+    expect(['cheap', 'single', 'dark blue', 'free'].filter((m) => oddQuality("It's {}.", m, true))).toEqual(['single', 'dark blue', 'free']);
+    expect(['free', 'many', 'dark blue'].filter((m) => oddQuality("It's not {}.", m, false))).toEqual(['many']);
   });
 });
 
 describe('verbs that make nonsense of a sentence', () => {
+  it('are what nobody is thanked for, asked to do or plans', () => {
+    expect(verb('Thank you for {}.', 'to wait', 'to sleep', 'to explain', 'to fall', 'to quit')).toEqual(['to sleep', 'to fall', 'to quit']);
+    expect(verb('Could you {}?', 'to wait', 'to sleep', 'to arrive')).toEqual(['to sleep', 'to arrive']);
+    expect(verb("I'm planning to {}.", 'to travel', 'to forget', 'to hurry', 'to get up')).toEqual(['to forget', 'to hurry']);
+    expect(verb("I'd like to {}.", 'to eat', 'to hurry', 'to lose', 'to breathe')).toEqual(['to hurry', 'to lose', 'to breathe']);
+    expect(verb("Don't {}.", 'to be late', 'to forget', 'to joke', 'to arrive')).toEqual(['to arrive']);
+  });
+
   it('are welcome ones, in a sentence for something done to you', () => {
     expect(verb('I got {}.', 'to push', 'to open', 'to ask', 'to book', 'to look at')).toEqual(['to open', 'to book']);
-    expect(oddVerb('I got {}.', 'to call', true, false)).toBe(false);
+    expect(oddVerb('I got {}.', 'to call', { it: true })).toBe(false);
   });
 
   it('have a "what" to ask about, in a question for it', () => {
-    expect(verb('What are you going to {}?', 'to eat', 'to sleep', 'to look for', 'to arrive', 'to watch')).toEqual(['to sleep', 'to arrive']);
-    expect(oddVerb('What are you going to {}?', 'to choose', true, false)).toBe(false);
+    expect(verb('What are you going to {}?', 'to eat', 'to sleep', 'to look for', 'to arrive', 'to watch', 'to invite', 'to flibber')).toEqual(['to sleep', 'to arrive', 'to invite', 'to flibber']);
+    expect(oddVerb('What are you going to {}?', 'to choose', { it: true })).toBe(false);
   });
 
-  it('are ones that need more words after them, anywhere', () => {
-    expect(verb('You have to {}.', 'to feel', 'to rest', 'to think')).toEqual(['to feel', 'to think']);
-    expect(verb("He's almost {}.", 'to think', 'to fall')).toEqual(['to think']);
+  it('are ones whose English needs more after them, said without it', () => {
+    expect(verb('I might {}.', 'to feel', 'to rest', 'to keep', 'to figure out')).toEqual(['to feel', 'to keep', 'to figure out']);
+    expect(verbIt('I might {}.', 'to feel', 'to keep', 'to figure out')).toEqual(['to feel']);
+    // Nobody is "it".
+    expect(verbIt('If you have time, we can {}.', 'to meet', 'to know (someone)', 'to cook')).toEqual(['to meet', 'to know (someone)']);
+    expect(verb('If you have time, we can {}.', 'to meet')).toEqual([]);
   });
 
-  it('are what nobody means to do, where it is meant', () => {
-    expect(verb('I want to {}.', 'to lose', 'to be late', 'to eat')).toEqual(['to lose', 'to be late']);
-    expect(verb('Please {}.', 'to be late', 'to get up')).toEqual(['to be late']);
-    expect(verb("Don't {}.", 'to be late', 'to forget')).toEqual([]);
-    expect(verb("I've almost {}.", 'to lose', 'to forget')).toEqual([]);
+  it('are over in a moment, or never done, where the sentence says otherwise', () => {
+    expect(verb("I'm {} right now.", 'to cook', 'to arrive', 'to find out', 'to wait')).toEqual(['to arrive', 'to find out']);
+    expect(verb("I'll be {} all day.", 'to cook', 'to finish', 'to work', 'to get dressed')).toEqual(['to finish', 'to get dressed']);
+    expect(verb('Have you {} yet?', 'to eat', 'to pay', 'to sleep', 'to wait')).toEqual(['to sleep', 'to wait']);
+    expect(verb('I want to {} every day.', 'to swim', 'to exercise', 'to get married', 'to decide')).toEqual(['to get married', 'to decide']);
+    expect(verb("I'm saving up so I can {}.", 'to travel', 'to get up', 'to laugh')).toEqual(['to get up', 'to laugh']);
   });
 
-  it('are ones done to a person where the sentence says "it", and being something with -ing', () => {
-    expect(oddVerb('If you have time, we can {}.', 'to meet', true, false)).toBe(true);
-    expect(oddVerb('I need to {}.', 'to know (someone)', true, false)).toBe(true);
-    expect(oddVerb('If you have time, we can {}.', 'to meet', false, false)).toBe(false);
-    expect(oddVerb("He'll be {}.", 'to be late', false, true)).toBe(true);
+  it('can make sense once they are said with "it"', () => {
+    expect(verb('Have you ever {}?', 'to fly', 'to eat', 'to open')).toEqual(['to eat', 'to open']);
+    expect(verbIt('Have you ever {}?', 'to eat', 'to open', 'to remember')).toEqual(['to remember']);
   });
 
-  it('are what is over in a moment, or no way to spend a day, in a sentence about all day', () => {
-    const all = ['to cook', 'to write', 'to sit', 'to play', 'to finish', 'to arrive', 'to decide', 'to know', 'to get dressed'];
-    expect(verb("I'll be {} all day.", ...all)).toEqual(['to finish', 'to arrive', 'to decide', 'to know', 'to get dressed']);
-    expect(verb('He was {} all day.', 'to read', 'to leave')).toEqual(['to leave']);
+  it('go by the note\'s own phrase, which is what the sentence says, before its meaning', () => {
+    expect(oddVerb("I'm {} right now.", 'to look for', { it: true, phrase: 'find it' })).toBe(true);
+    expect(oddVerb("I'm {} right now.", 'to look for', { it: true })).toBe(false);
+    expect(oddVerb('Where do you {}?', 'to park', { it: false, phrase: 'park here' })).toBe(true);
   });
 
-  it('are what is done once, in a sentence about every day', () => {
-    expect(verb('I want to {} every day.', 'to cook', 'to swim', 'to go out', 'to get married', 'to decide', 'to stay')).toEqual(['to get married', 'to decide', 'to stay']);
+  it('are any the table does not have, in a sentence that needs something of its verb or without an object', () => {
+    const unknown = 'to flibber';
+    expect(oddVerb('Thank you for {}.', unknown, { it: true })).toBe(true);
+    expect(oddVerb('I might {}.', unknown, { it: true })).toBe(false);
+    expect(oddVerb('I might {}.', unknown, { it: false })).toBe(true);
+    expect(oddVerb('I might {}.', unknown, { it: false, phrase: 'flibber here' })).toBe(false);
   });
 
-  it('are what nobody saves up for', () => {
-    expect(verb("I'm saving up so I can {}.", 'to buy', 'to travel', 'to get up', 'to laugh')).toEqual(['to get up', 'to laugh']);
+  it('are the same in a sentence the learner wrote that opens like one of the app\'s', () => {
+    expect(verb('I want to {} tonight.', 'to eat', 'to lose')).toEqual(['to lose']);
+    expect(verb('My sister {} on Mondays.', 'to eat', 'to lose')).toEqual([]);
+  });
+});
+
+describe('what the app knows of verbs', () => {
+  const said = Object.keys(FRAME_PATTERNS).flatMap((l) => framesIn(l as Language)).filter((s) => s.verb).map((s) => s.english);
+
+  it('is asked for by every sentence with a verb in its gap, in every language', () => {
+    // A new one goes in VERB_SENTENCES (oddPairs.ts) with what it needs of the verb, or "Thank you for sleeping." comes back.
+    expect([...new Set(said)].filter((s) => !LISTED_SENTENCES.has(s))).toEqual([]);
+    expect([...LISTED_SENTENCES.keys()].filter((s) => !said.includes(s))).toEqual([]);
+  });
+
+  it('is only ever a fact there is, about a verb there is', () => {
+    const facts = new Set([...Object.keys(VERB_FACTS), 'it']);
+    const sentences = [...LISTED_SENTENCES.values()];
+    expect(sentences.flatMap((s) => s.needs.split(/[ |]/)).filter((f) => f && !facts.has(f))).toEqual([]);
+    expect(KNOWN_VERBS.flatMap((v) => [...verbFacts(v)!.facts]).filter((f) => !facts.has(f))).toEqual([]);
+    expect(sentences.flatMap((s) => [s.also, s.not]).flatMap((list) => list?.split(', ') ?? []).filter((v) => !KNOWN_VERBS.includes(v))).toEqual([]);
+    expect(KNOWN_VERBS).toEqual([...KNOWN_VERBS].sort());
+  });
+
+  it('covers every verb of the courses', () => {
+    const meanings = Object.values(COURSES).flatMap((units) => units!.flatMap((u) => u.words.map(([, meaning]) => meaning)));
+    const verbs = meanings.map(firstSense).filter((m) => /^to (?!the )/.test(m));
+    expect(verbs.length).toBeGreaterThan(100);
+    expect([...new Set(verbs)].filter((v) => !verbFacts(v))).toEqual([]);
   });
 });
 
@@ -118,7 +170,7 @@ describe('the words a sentence is asked with', () => {
     const everyday = [
       ...['dog', 'cat', 'horse', 'phone', 'book', 'bag', 'key', 'ticket', 'health', 'luck', 'money', 'time', 'success', 'question', 'music'].map((m) => thing(m)),
       ...['bread', 'milk', 'soup', 'apple', 'coffee'].map((m) => thing(m, ['food'])), ...['bank', 'school', 'park', 'office', 'pharmacy'].map((m) => thing(m, ['place'])),
-      ...['to buy', 'to travel', 'to learn', 'to go', 'to visit', 'to rest'].map((m) => thing(m, ['action', 'task', 'activity'])),
+      ...['to buy', 'to travel', 'to learn', 'to go', 'to visit', 'to rest', 'to cook', 'to swim', 'to drive', 'to dance', 'to clean', 'to read', 'to write', 'to fall', 'to forget', 'to get lost', 'to cry', 'to be late'].map((m) => thing(m, ['action', 'task', 'activity'])),
       ...['to push', 'to pull', 'to call', 'to ask', 'to check'].map((m) => ({ ...thing(m, ['action']), english: `${m.slice(3)} it` })),
       ...['doctor', 'teacher', 'friend', 'boss', 'guest'].map((m) => thing(m, ['person'])), ...['busy', 'tired', 'happy', 'bad', 'good', 'big', 'cheap', 'slow', 'quiet'].map((m) => thing(m, ['quality', 'feeling'])),
       ...['week', 'month', 'year', 'evening', 'weekend'].map((m) => thing(m, ['time'])),

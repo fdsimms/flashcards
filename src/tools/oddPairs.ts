@@ -1,31 +1,38 @@
+import { plainMeaning, verbFacts, type VerbFact } from './verbFacts';
+
 /**
  * Words that are the right kind for a sentence's slot and still make nonsense of it. A slot takes a kind of word
  * (`cat::thing`), which can't tell that a phone has a price and the sun doesn't: about one practice sentence in six was
  * "How much is the sun?" or "I wish you a prescription." (seen in `npm run sim`).
  *
  * It goes by the English, the sentence's and the word's meaning, which are English in every language, so one list serves
- * them all. A word no list names is offered as before. Leaving a good pair out costs little, since a card needs only a
- * few words that fit: when in doubt, a word goes on the list.
+ * them all. Nouns and describing words go by lists of what doesn't fit, and one no list names is offered. Verbs go by facts
+ * (verbFacts.ts), and one with none is offered only where any verb fits. Leaving a good pair out costs little, since a card
+ * needs only a few words that fit: when in doubt, leave it out.
  */
 
 /** Nouns by what can be done with them. A word is found by its whole meaning or its last word ("swimming pool" is a pool). */
 const NOUNS = {
-  sky: 'sun, moon, sky, star, cloud, world, earth, ground, soil, nature, horizon, space',
+  sky: 'sun, moon, sky, star, cloud, world, earth, ground, soil, sand, wave, nature, horizon, space',
   weather: 'weather, wind, rain, snow, sunshine, storm, thunder, lightning, fog, air, climate, season',
   land: 'city, town, country, river, sea, ocean, mountain, hill, lake, forest, field, beach, island, waterfall, coast, desert, cave, road, street, way, route, corner, square, bridge, intersection, sidewalk, path, alley, countryside, area, place, stop, bus stop, platform, floor, ground, center, neighborhood, border, view, side street, province',
   room: 'room, bedroom, bathroom, restroom, toilet, entrance, exit, living room, dining room, kitchen, hallway, balcony, basement, attic, stairs, elevator, house, home, apartment, village',
   building: 'wall, window, door, floor, ceiling, roof, room, corner, stairs, gate, fence',
-  body: 'body, head, face, eye, ear, mouth, nose, neck, throat, hand, arm, leg, foot, feet, stomach, belly, back, tooth, teeth, tongue, lip, hair, beard, mustache, heart, blood, skin, knee, finger, toe, shoulder, elbow, chest, bone, brain, muscle, nail, voice',
+  body: 'body, head, face, eye, ear, mouth, nose, neck, throat, hand, arm, leg, foot, feet, stomach, belly, back, tooth, teeth, tongue, lip, hair, beard, mustache, heart, blood, skin, knee, finger, toe, shoulder, elbow, chest, bone, brain, muscle, nail, voice, wing, tail',
   illness: 'illness, sickness, disease, symptom, fever, cold, flu, cough, headache, stomachache, toothache, pain, infection, wound, allergy',
   measure: 'kilo, kilogram, gram, liter, meter, centimeter, kilometer, mile, inch, pound, degree, percent, dollar, euro, zloty, baht, yen, ruble, krone, crown, half, quarter, dozen, piece, number, amount, height, weight, length, width, speed, distance, price',
   trait: 'age, size, color, shape, temperature, health, happiness, luck, bad luck, joy, love, hate, anger, sadness, fear, feeling, mood, emotion, personality, character, looks, appearance, youth, beauty, strength, courage, patience, peace, freedom, success, the future, future, past, life, death, name, first name, last name, surname, nationality, occupation, smell, taste, flavor, relationship, friendship, background, reality, truth',
-  thought: 'time, idea, plan, goal, dream, wish, thought, memory, opinion, reason, cause, example, chance, opportunity, experience, problem, trouble, mistake, error, question, answer, word, sentence, meaning, grammar, language, story, matter, news, information, conversation, secret, lie, promise, decision, choice, change, difference, result, situation, event, tradition, culture, religion, law, rule, task, project, homework, job, work, music, song, money, salary, forecast, line, turn, habit, thing, stuff, way, kind, type, part, side, end, beginning',
+  thought: 'time, idea, plan, goal, dream, wish, thought, memory, opinion, reason, cause, example, chance, opportunity, experience, problem, trouble, mistake, error, question, answer, word, letter (of the alphabet), sentence, meaning, grammar, language, story, matter, news, information, conversation, secret, lie, promise, decision, choice, change, difference, result, situation, event, tradition, culture, religion, law, rule, task, project, homework, job, work, music, song, money, salary, forecast, line, turn, habit, thing, stuff, way, kind, type, part, side, end, beginning',
   trouble: 'problem, trouble, mistake, error, lie, fear, death, war, accident, traffic jam, bill',
-  transit: 'bus, train, streetcar, tram, taxi, plane, airplane, boat, ship, ferry, truck, subway, vehicle, traffic light, view, statue, cow, elephant, pig, sheep, bear, monkey, tiger, lion',
-  large: 'car, bus, train, streetcar, tram, taxi, plane, airplane, boat, ship, ferry, truck, subway, motorbike, motorcycle, vehicle, bed, wardrobe, closet, table, sofa, couch, desk, refrigerator, fridge, stove, oven, washing machine, bathtub, sink, toilet, shower, air conditioner, tree, horse, cow, elephant, pig, sheep, bear, monkey, tiger, lion, animal, statue, view, reservation, movie, traffic light',
+  transit: 'bus, train, streetcar, tram, taxi, plane, airplane, boat, ship, ferry, truck, subway, vehicle, traffic light, tuk-tuk, bridge, road, street, sign, view, statue, cow, elephant, pig, sheep, bear, monkey, tiger, lion',
+  large: 'car, bus, train, streetcar, tram, taxi, plane, airplane, boat, ship, ferry, truck, subway, motorbike, motorcycle, tuk-tuk, bicycle, bike, vehicle, bed, wardrobe, closet, table, sofa, couch, desk, refrigerator, fridge, stove, oven, washing machine, bathtub, sink, toilet, shower, air conditioner, air conditioning, tree, horse, cow, elephant, pig, sheep, bear, monkey, tiger, lion, animal, statue, view, reservation, movie, traffic light',
   animal: 'animal, dog, cat, bird, horse, cow, elephant, pig, sheep, goat, bear, monkey, tiger, lion, snake, mouse, rat, rabbit, frog, insect, spider, mosquito, ant, bee, fly',
   errand: 'check, bill, prescription, medicine, reservation, ticket, message, passport, cash, card, forecast, document, receipt, form, visa, appointment, time, task, answer',
-  seasoning: 'sugar, salt, pepper, oil, butter, onion, garlic, egg, flour, vinegar, sauce, fish sauce, spice, chili, shallot, basil, holy basil, lime, breakfast',
+  seasoning: 'sugar, salt, pepper, oil, butter, onion, garlic, egg, flour, vinegar, sauce, fish sauce, spice, chili, shallot, basil, holy basil, lime, cilantro, soy sauce, oyster sauce, paste, shrimp paste, breakfast',
+  papers: 'passport, id card, credit card, card, receipt, document, form, visa, homework, address, phone number, license, certificate',
+  dull: 'lid, plug, trash can, garbage bag, garbage, trash, sign, receipt, drinking straw, straw, id card, credit card, basket, box, towel, socket, cable, charger',
+  station: 'atm, building, workplace, platform, port, accommodation, place to stay',
+  unseen: 'wifi, internet, signal, model, network, app, website',
 } as const;
 type Kind = keyof typeof NOUNS;
 
@@ -50,35 +57,43 @@ interface NounRule {
 
 const NOUN_RULES: readonly NounRule[] = [
   // Buying, ordering and asking for things.
-  { in: /^(?:How much is|Do you have any|Can I have|No \{\}, please|What kinds of|We don't have any|I'd like \{\} too|I'll take this|Two \{\}, please|\{\} is fine)/, not: NOT_GOODS },
+  { in: /^(?:What kinds of|No \{\}, please|I'd like \{\} too|I'll take this|Two \{\}, please|Do you have any|We don't have any)/, not: [...NOT_GOODS, 'papers'], nor: words('bill, check, letter, package, parcel') },
+  { in: /^How much is/, not: [...NOT_GOODS, 'station', 'papers'], nor: words('letter, bill, check, package, parcel') },
+  { in: /^(?:Can I have|\{\} is fine)/, not: [...NOT_GOODS, 'station'], nor: words('passport, id card') },
   // Handing over, carrying and putting down.
-  { in: /^(?:Bring the|Take the|Could you pass me|The \{\} is (?:on|under) the table|Don't forget the)/, not: [...NOT_GOODS, 'large'] },
-  { in: /^(?:I need the|I want the)/, not: ['sky', 'weather', 'building', 'body', 'illness', 'measure', 'trait'] },
+  { in: /^Could you pass me/, not: [...NOT_GOODS, 'large', 'unseen', 'animal'] },
+  { in: /^(?:Bring the|Take the|The \{\} is (?:on|under) the table|Don't forget the)/, not: [...NOT_GOODS, 'large', 'unseen', 'animal'] },
+  { in: /^(?:I need the|I want the)/, not: ['sky', 'weather', 'building', 'body', 'illness', 'measure', 'trait'], nor: words('bridge, sign') },
   { in: /^I'm looking for the/, not: ['sky', 'weather', 'building', 'body', 'illness', 'measure', 'trait', 'thought'] },
   { in: /^(?:Can you help me with|What kind of)/, not: ['sky', 'weather', 'body', 'measure', 'trait'] },
-  { in: /^(?:I don't have any|I have a )/, not: ['sky', 'weather', 'building', 'body', 'measure', 'trait'] },
+  { in: /^(?:I don't have any|I have a )/, not: ['sky', 'weather', 'building', 'body', 'measure', 'trait'], nor: words('bridge, sign') },
   { in: /^There's no/, not: ['body', 'illness', 'measure', 'trait', 'building'], nor: words('weather, climate, season') },
   { in: /^Whose/, not: NOT_GOODS },
-  { in: /^Thank you for the/, not: ['transit', 'sky', 'weather', 'building', 'body', 'illness', 'measure', 'trait', 'trouble'] },
+  { in: /^Thank you for the/, not: ['transit', 'sky', 'weather', 'building', 'body', 'illness', 'measure', 'trait', 'trouble', 'dull'] },
   // Liking and disliking.
-  { in: /^(?:I like|\{\} is my favorite|The \{\} I like|\{\} makes me happy|I'm hooked on|I'm used to)/, not: ['building', 'body', 'illness', 'measure', 'trait', 'trouble', 'errand'] },
+  { in: /^I'm hooked on/, only: words('phone, cell phone, computer, game, video game, book, magazine, news, movie, show, series, song, music, cigarette, wifi, internet, sweets, app, website') },
+  { in: /^I'm used to/, not: ['building', 'body', 'illness', 'measure', 'trait', 'trouble', 'errand', 'dull', 'station'] },
+  { in: /^(?:I like|\{\} is my favorite|The \{\} I like|\{\} makes me happy)/, not: ['building', 'body', 'illness', 'measure', 'trait', 'trouble', 'errand', 'dull', 'station', 'papers'], nor: words('entrance, exit, pill, sentence, question, answer, word, letter (of the alphabet)') },
   { in: /^(?:I hate|I don't like|I'm sick of)/, not: ['building', 'body', 'illness', 'measure', 'trait'] },
   // What it is and what it's called.
   { in: /^(?:Is this|This is|These are|It's not the|I think it's the)/, not: ['measure', 'trait'] },
   { in: /^I'm thinking about the/, not: ['building', 'body', 'measure'] },
   { in: /^Where is the/, not: ['weather', 'body', 'illness', 'measure', 'trait', 'thought'] },
-  // A thing has to hold something: "It's in the bag.", never "It's in the fork."
   {
     in: /^It's in the/,
-    not: ['sky', 'weather', 'building', 'body', 'illness', 'measure', 'trait', 'thought', 'animal'],
-    only: words('bag, backpack, purse, handbag, suitcase, luggage, box, package, drawer, closet, wardrobe, cabinet, cupboard, refrigerator, fridge, freezer, oven, microwave, washing machine, sink, bathtub, trash, trash can, car, truck, taxi, bus, train, boat, ship, plane, airplane, bottle, glass, cup, mug, can, jar, bowl, pot, pan, kettle, basket, bucket, envelope, wallet, pocket, tent, book, notebook, dictionary, newspaper, magazine, menu, letter, email, message, document, photo, picture, computer'),
+    only: words('bag, backpack, suitcase, luggage, purse, wallet, pocket, box, basket, drawer, closet, wardrobe, cupboard, cabinet, shelf, refrigerator, fridge, freezer, oven, pot, pan, bowl, cup, glass, water glass, bottle, can, jar, trash can, garbage bag, trash, garbage, envelope, package, parcel, book, notebook, newspaper, magazine, letter, message, document, menu, dictionary, computer, phone, cell phone, car, taxi, bus, train, van, boat, ship, truck, airplane, plane, tent, bed, sink, bathtub, washing machine, jacket, coat, water'),
+    // Places, which aren't held to the list, that something is at or on.
+    nor: words('letter (of the alphabet), pier, side street, street, road, platform, entrance, exit, atm, workplace, beach, island, place to stay, accommodation'),
+    waitsFor: 'words for something you keep things in (bag, box, drawer)',
   },
   // Places.
   { in: /^It's (?:next to|in front of|behind) the/, not: ['sky', 'land'] },
-  { in: /^(?:I work at a|What time does the)/, not: ['sky', 'land', 'room'] },
+  { in: /^I work at a/, not: ['sky', 'land', 'room', 'station'], nor: words('pier') },
+  { in: /^What time does the/, not: ['sky', 'land', 'room'], nor: words('atm, building, workplace, place to stay, accommodation') },
   { in: /^(?:I want to go to|I'm going to the|How do I get to)/, not: ['sky'] },
-  { in: /^(?:How long does it take|Have you ever been to)/, not: ['sky', 'room', 'building'] },
-  { in: /^Shall we go for/, not: ['seasoning'] },
+  { in: /^How long does it take/, not: ['sky', 'room', 'building'] },
+  { in: /^Have you ever been to/, not: ['sky', 'room', 'building', 'station'], nor: words('bus stop, stop, pier, side street, street, road, province') },
+  { in: /^(?:Shall we go for|I'm craving)/, not: ['seasoning'] },
   // Sentences that only a few things fit.
   {
     in: /^I wish you/,
@@ -86,62 +101,175 @@ const NOUN_RULES: readonly NounRule[] = [
     waitsFor: 'words for a wish (health, luck, success)',
   },
   { in: /^I'm interested in/, only: words(`${NOUNS.animal}, ${NOUNS.sky}, book, music, song, movie, photo, picture, art, computer, language, word, story, history, car, train, plane, bike, map, plant, tree, flower, garden, weather, money, recipe, idea, plan, dream, project, sport, game, culture, religion, tradition, law, news, clothes, the future, future, health, politics, science, technology, question, problem, job, work, apartment, reservation, ticket, offer`) },
-  { in: /^I'm allergic to/, only: words(`${NOUNS.animal}, flower, grass, tree, plant, leaf, pollen, dust, medicine, antibiotic, penicillin, soap, perfume, gold, silver, wool, metal, plastic, latex, sun, smoke, cold, cigarette`) },
+  { in: /^I'm allergic to/, only: words(`${NOUNS.animal}, flower, grass, tree, plant, leaf, pollen, dust, medicine, antibiotic, penicillin, soap, perfume, gold, silver, wool, metal, plastic, latex, sun, smoke, cold, cigarette`), nor: words('snack, beverage, drink, soup, candy, breakfast, lunch, dinner, meal, food') },
   // Counted back from now, these are "a minute ago" and "yesterday", not "last minute" and "last day".
   { in: /^Since /, nor: words('second, minute, hour, day') },
   { in: /^I'm afraid of/, only: words(`${NOUNS.animal}, storm, thunder, lightning, wind, water, fire, the dark, dark, night, sea, height, plane, airplane, future, the future, death, disease, illness, pain, blood, mistake, problem, war, accident, exam, test, question, needle, knife, gun, elevator, ghost, love, change`) },
 ];
 
-/** Verbs no sentence here can say without more words after them: "You have to feel.", "He's almost thought." */
-const UNFINISHED = words('be glad, feel, seem, become, look, look like, feel like, mean, happen, cost, fit, suit, belong, need, think, be, be called, be born, be about, intend, prefer, taste, smell, have, contain, depend');
-
-/** What nobody means to do, so nobody plans it, asks for it or thanks you for it. */
-const UNWANTED = words('lose, get lost, forget, be late, be afraid, fall, fall down, trip, cough, sneeze, hurt, get hurt, break, break down, fail, die, cry, worry, get sick, be sick, catch a cold, have a cold, hate, miss, suspect, steal, make a mistake, be wrong, run out, be left over, be bored, regret, suffer');
-
-/** Sentences about something meant: a wish, a plan, a request, advice, a thank-you. */
-const MEANT = /^(?:I want|I don't want|I wanted|I'd like to|Let's|Shall we|If you have time|I'm saving up|I'm planning|Could you|Can you|Please|You should|You have to|I need to|I know how|Do you know how|I can \{\}|I can't \{\} any more|I got to|I'm glad|Thank you for|Have fun|I'm too lazy|I'm staying because|When are you going to|Where do you|I'll \{\} (?:it|first)|I'll \{\}, okay|I'll make him|I'm about to|Have you \{\} yet|I haven't|I've finished|I'm going to \{\}|Try)/;
-
-/** Verbs done to a person, which "it" can't stand for: "we can meet it". */
-const TO_A_PERSON = words('meet, get to know, know, invite, marry, greet, thank, hug, kiss, introduce, help, love, miss, raise, treat, take, worry about, call, tell, teach');
-
 /** A verb sentence with its object already in it ("I'll {} it for you."): its word goes in with that "it", so only a verb that takes one fits. */
 export const OWN_OBJECT = /\{\} it\b/;
 
-/** A sentence for something unwelcome done to the speaker (Thai's โดน), and the verbs for it: "I got pushed.", never "I got opened." or "I got booked." */
+/** A sentence for something unwelcome done to the speaker (Thai's โดน): "I got pushed.", never "I got opened." */
 const DONE_TO_SPEAKER = /^I got \{\}/;
-const UNWELCOME = words('ask, call, push, pull, check, search, inspect, look at, stare at, watch, follow, catch, arrest, stop, hit, slap, punch, kick, beat, bite, sting, scratch, hurt, attack, scold, yell at, shout at, laugh at, tease, blame, criticize, insult, complain about, gossip about, warn, threaten, bother, disturb, annoy, interrupt, cheat, trick, deceive, lie to, rob, fine, punish, fire, reject, dump, abandon, leave behind, forget, kick out, run over, force');
 
-/** A question about what a verb is done to (Thai's จะกินอะไร), and the verbs with a "what" to ask about: "What are you going to eat?", never "What are you going to sleep?" */
+/** A question about what a verb is done to (Thai's จะกินอะไร): "What are you going to eat?", never "What are you going to sleep?" */
 const ASKS_WHAT = /^What are you going to \{\}/;
-const HAS_A_WHAT = words('eat, drink, buy, order, cook, make, bake, do, watch, see, read, write, study, learn, teach, sell, wear, put on, play, sing, listen to, draw, paint, build, choose, pick, bring, take, give, send, look for, find, say, ask, talk about, try, taste, use, wash, clean, repair, fix, change, open, cut, book, reserve, collect, plant, grow, rent, borrow, translate, explain, pay for, throw away, save, keep, plan, prepare, practice, call, check, visit');
 
 /** Whether what the verb is done to is said elsewhere in the sentence (the speaker, or the "what" being asked), so the verb takes no "it". */
 export const objectElsewhere = (template: string): boolean => DONE_TO_SPEAKER.test(template) || ASKS_WHAT.test(template);
+
+/** What a verb must be for a sentence to take it. */
+export interface VerbSentence {
+  /**
+   * The facts it needs (`VERB_FACTS`), all of them, or either of two joined by `|`. `it` is for a verb said with "it",
+   * which makes some sentences sensible for any verb: "Have you ever eaten?" is an odd question and "Have you ever eaten
+   * it?" is not. Empty for a sentence that suits any verb.
+   */
+  needs: string;
+  /** Verbs it takes though their facts say no, and verbs it doesn't though they say yes: the pairs a fact can't tell apart. */
+  also?: string;
+  not?: string;
+}
+
+/** What fits "I'm not up to it", which asks for effort, among verbs that take a while. */
+const NO_EFFORT = 'order, book, pay, check in, choose, decide, withdraw cash, transfer money, call, chat, park, buy, sell, send, relax, rest, record, print, hurry, look, get a haircut, take a photo, change, check, get in touch';
+/** What can't be planned, put off or timed, though it is done on purpose. */
+const NOT_PLANNED = 'hurry, find, be careful, look, look at, touch, hold, catch, smile, pay attention, continue, keep, shout, scream, whisper';
+/** What someone does at a place others would ask about. */
+const AT_A_PLACE = { needs: 'chosen busy', also: 'live, stay, go, get on, get off, sit down', not: 'hurry, try, try hard, decide, choose, follow, move, help, carry, hold, correct, compare, pay attention, wear, complain, laugh, smile, whisper, look, look at, look for, search, check, explain, tell a story, think, think about, take medicine, park, stop, call, translate, shout, lift, decorate, compete, scroll on the phone, push, pull' };
+/** What was done over and over, or was so for a long time. */
+const HABIT = { needs: 'busy|fun', also: 'live, stay, believe, know, like, love, hate, forget, be late, be afraid, lose, win, go, come, lie, hope, be happy' };
+/** What there is a moment of nearly having done. */
+const NEARLY = { needs: 'ends', not: 'study, learn, practice, exercise, look, look at, watch, use, try, work out, ask, say, taste, celebrate, hear, visit, stop, park' };
+const PLEASANT = { needs: 'fun', also: 'sleep, rest, meet, see, go, come, stay, help, speak, talk, hear, hold, use, try, go home, touch, buy, win' };
+const TOGETHER = { needs: 'together' };
+
+/**
+ * Every sentence with a verb in its gap, by its English, with what it needs of the verb. `tests/tools/oddPairs.test.ts` fails
+ * when a language's sentence isn't here, so a new one has to say what suits it. To stop one bad pair, correct the verb's facts
+ * (verbFacts.ts) when they are wrong, which mends every sentence at once, and add it to `not` when they aren't.
+ */
+const VERB_SENTENCES: Readonly<Record<string, VerbSentence>> = {
+  // Any verb: something that may happen, did or didn't.
+  'I might {}.': { needs: '' },
+  'I {} too.': { needs: '', not: 'breathe, wake up' },
+  "I didn't {}.": { needs: '' },
+  'I {}.': { needs: '' },
+  'I have {}.': { needs: '' },
+  'I had {}.': { needs: '' },
+  'He {}.': { needs: '' },
+  "He'll {}.": { needs: '' },
+  'He would {}.': { needs: '' },
+  // Asking someone, and thanking them.
+  'Can you {} for me?': { needs: 'favor', not: 'hurry, look, look at, search, watch, listen' },
+  'Could you {}?': { needs: 'favor', not: 'search' },
+  "I'll {} it for you.": { needs: 'favor', not: 'give, lend, show, say, keep, recommend, suggest, share, answer, drop off' },
+  'Thank you for {}.': { needs: 'favor', also: 'remember, understand, visit, believe', not: 'hang up' },
+  'Please {}.': { needs: 'chosen', also: 'remember, understand, breathe, wake up', not: 'get lost, steal, quit, refuse, run away, compete' },
+  // Meaning to, wanting to, having to, being able to.
+  "I'm going to {}.": { needs: 'chosen|mishap', also: 'win, succeed, know, arrive' },
+  "I'm planning to {}.": { needs: 'chosen', not: NOT_PLANNED },
+  'When are you going to {}?': { needs: 'chosen', also: 'wake up', not: NOT_PLANNED.replace('find, ', '') },
+  // `object` is the verbs that can't do without one, and `also` the ones that can and still have a "what" to ask about.
+  'What are you going to {}?': {
+    needs: 'chosen object',
+    also: 'eat, drink, order, cook, bake, grill, fry, roast, watch, read, write, study, learn, teach, play, sing, draw, paint, sew, plan, prepare, practice, change, choose, decide, clean, wash, check, ask, answer, explain, translate, book, rent, pack, decorate, organize, perform, serve, share, donate, visit',
+    not: `${NOT_PLANNED}, allow, enjoy, face, guard, lift, look after, shake, squeeze, take care of`,
+  },
+  "I'll {} first.": { needs: 'chosen', not: NOT_PLANNED },
+  "I think I'll {}.": { needs: 'chosen', not: 'find, be careful, hurry' },
+  "I'll {}, okay?": { needs: 'chosen' },
+  'I would {}.': { needs: 'chosen|wished' },
+  "I'll {}.": { needs: 'chosen|wished|mishap' },
+  "I won't {}.": { needs: 'chosen|wished|mishap' },
+  "I'll make him {}.": { needs: 'chosen|wished|mishap' },
+  'I want to {}.': { needs: 'chosen|wished', not: 'hurry' },
+  'I wanted to {}.': { needs: 'chosen|wished', not: 'hurry' },
+  "I'd like to {}.": { needs: 'chosen|wished', not: 'hurry, wake up, shout, scream' },
+  'I want you to {}.': { needs: 'chosen|wished' },
+  'I want him to {}.': { needs: 'chosen|wished' },
+  "I don't want to {}.": { needs: 'chosen|wished|mishap' },
+  'I need to {}.': { needs: 'chosen|wished', also: 'breathe' },
+  'You have to {}.': { needs: 'chosen', also: 'understand, remember, know, believe, win, wake up, breathe' },
+  'You should {}.': { needs: 'chosen', also: 'understand, remember, know, forget, wake up' },
+  'I can {}.': { needs: 'chosen|wished', also: 'breathe', not: 'live, cry, disappear, fall asleep, wake up' },
+  "Don't {}.": { needs: 'chosen|mishap', also: 'worry, lie, joke, kid, breathe, wake up', not: 'find' },
+  "I'm about to {}.": { needs: 'chosen|mishap', also: 'arrive', not: 'remain, stay, be careful, find, hurry' },
+  "I'll {} it myself.": { needs: 'chosen' },
+  'Try {} it.': { needs: 'chosen', not: 'choose, confirm' },
+  "I'm staying because I have to {}.": { needs: 'chosen busy|chore', not: 'go, go back, go out, go shopping, go to work, go to school, drive, fly, travel, walk, run, move, hurry, return' },
+  'If you {}, you\'ll understand.': { needs: 'chosen busy', also: 'go, come, ask, see, meet, find out', not: 'sleep, take a shower, take a bath, shower, shave, bathe, get dressed, get undressed, get a haircut, lie down, hurry, park, take a nap' },
+  // How long it takes, and whether it is done.
+  "I'm {}.": { needs: 'busy' },
+  "I'm {} now.": { needs: 'busy' },
+  "I'm {} right now.": { needs: 'busy' },
+  "I'm not {} right now.": { needs: 'busy' },
+  "I'm still {}.": { needs: 'busy' },
+  'I was {}.': { needs: 'busy', also: 'joke, kid' },
+  "He'll be {}.": { needs: 'busy' },
+  'Someone called while I was {}.': { needs: 'busy', not: 'call, decide, hope, worry' },
+  "I've been {} for two days.": { needs: 'long' },
+  'He was {} all day.': { needs: 'long', also: 'eat, drink, laugh, speak' },
+  "I'll be {} all day.": { needs: 'long', also: 'eat, drink, laugh, speak' },
+  "I've finished {}.": { needs: 'busy ends', also: 'work, teach, play, use', not: 'look, park, choose' },
+  "I've just {}.": { needs: 'ends' },
+  "He's just {}.": { needs: 'ends' },
+  "I've almost {}.": NEARLY,
+  "He's almost {}.": NEARLY,
+  "I've already {}.": { needs: 'ends' },
+  'He has already {}.': { needs: 'ends' },
+  'He finally {}.': { needs: 'ends', also: 'sleep, rest, laugh, stay' },
+  'Have you {} yet?': { needs: 'ends', not: 'fall asleep, stop, park, fall, fall down, get lost, fail, trip, spill, drop, break' },
+  "I haven't {} yet.": { needs: 'ends', not: 'stop, park, fall, fall down, look' },
+  "I didn't {} yesterday.": { needs: 'chosen|ends|wished' },
+  'If I {}, I\'ll tell you.': { needs: 'ends|wished' },
+  // Before now, and how often.
+  "I've {} before.": { needs: 'rare|it', not: 'remember, confirm, choose, find' },
+  'Have you ever {}?': { needs: 'rare|it', not: 'remember, confirm, choose, find' },
+  'I used to {}.': HABIT,
+  'He used to {}.': HABIT,
+  'I want to {} every day.': { needs: 'fun', also: 'work, exercise, go, rest, sleep, train, work out, meditate, jog, listen' },
+  // Company, enjoyment, effort and fear.
+  "Let's {}.": TOGETHER,
+  'Shall we {}?': TOGETHER,
+  'If you have time, we can {}.': { needs: 'together', not: 'hurry, give up, quit, stop, get up, run away, wait, keep' },
+  'Have fun {}!': { needs: 'fun' },
+  'I got to {}.': PLEASANT,
+  "I'm glad I got to {}.": PLEASANT,
+  "I'm saving up so I can {}.": { needs: 'costly' },
+  'I know how to {}.': { needs: 'skill' },
+  'Do you know how to {}?': { needs: 'skill' },
+  'Can you manage to {}?': { needs: 'chosen busy|chore', not: NO_EFFORT },
+  "I can't {} any more.": { needs: 'chosen busy|chore', not: NO_EFFORT },
+  "I'm too lazy to {}.": { needs: 'chore' },
+  "I'm afraid to {}.": { needs: 'scary' },
+  "I'm afraid I'll {}.": { needs: 'mishap' },
+  'I risk {}.': { needs: 'mishap' },
+  "I've {} by mistake.": { needs: 'chosen it', also: 'enter, get on, get off, go, leave, call, order, fall asleep' },
+  'I got {}.': { needs: 'unwelcome' },
+  // Where.
+  'Where do you {}?': AT_A_PLACE,
+  "Where do you {}, ma'am?": AT_A_PLACE,
+};
 
 /** A sentence that asks for more of something, and what can be asked for: "Slower, please.", never "More dangerous, please." */
 const MORE_OF = /^\{\}, please/;
 const ADJUSTABLE = words('fast, quick, slow, loud, quiet, soft, gentle, light, strong, big, small, long, short, tall, high, low, wide, narrow, thick, thin, near, close, far, early, late, hot, warm, cool, cold, bright, dark, clear, clean, tidy, neat, careful, sweet, sour, salty, spicy, crispy, tender, fresh, cheap, easy, simple, pretty, good, new, tight, loose, straight');
 
-/** What someone saves money for. */
-const COSTLY = words('buy, travel, go, go out, fly, visit, see, study, learn, move, rent, build, get married, celebrate, rest, help, invite, pay, change, quit, go sightseeing, renovate, open, order, give, return, come back, retire');
-const SAVING_UP = /^I'm saving up/;
+/** Describing words that can't stand alone after "is": "many people", never "It's many." */
+const NOT_ALONE = words('many, several, few, single, only, every, each, all, other, another, main, whole, own, certain, various');
 
-/** What is over in a moment, or is a state nobody is busy with: "I'll be finishing all day.", "He was knowing all day." */
-const NOT_ALL_DAY = words('arrive, leave, leave behind, depart, go, go in, go out, go away, go home, go back, go to bed, come, come in, come out, come back, return, enter, exit, get in, get on, get off, get out, get up, get down, stand up, sit down, lie down, wake up, fall asleep, get dressed, get undressed, put on, take off, put, place, put down, pick up, take, bring, give, give back, get, receive, send, show, buy, pay, open, close, shut, lock, turn on, turn off, start, begin, finish, end, complete, stop, continue, quit, find, find out, lose, win, forget, remember, notice, recognize, realize, see, hear, meet, get to know, marry, get married, get engaged, get divorced, be born, die, live, exist, decide, choose, agree, accept, refuse, promise, join, enroll, register, sign up, sign, add, change, throw, throw away, drop, fall, fall down, trip, break, know, understand, believe, want, like, love, hate, own, invite, say, answer, reserve, cancel, graduate, retire, allow, let, succeed, fail, turn, cross, appear, disappear');
-const ALL_DAY = /\ball day\.$/;
+/** A sentence that says how much of something it is, and the words that have no more or less: "It's too public." */
+const HOW_MUCH = /^(?:It's too|It's so|It's not very|It's very|It's a little)/;
+const UNGRADED = words('right, wrong, correct, public, private, free, dead, alive, married, broken, open, closed, finished, late at night, same, different, necessary, real, fake, empty, full, true, false');
+const COLOR = /(?:^|\s)(?:red|blue|green|yellow|orange|purple|pink|brown|black|white|gray|gold|silver|beige)$/;
 
-/** What is done once, or has no "every day" to it: "I want to be born every day.", "I want to decide every day." */
-const NOT_DAILY = words('arrive, leave, leave behind, depart, go away, enter, exit, start, begin, finish, end, stop, continue, quit, decide, choose, agree, accept, refuse, be born, die, get married, marry, get engaged, get divorced, graduate, retire, move, stay, remain, live, exist, wait, last, enroll, register, sign up, join, meet, get to know, return, come back, find out, know, understand, notice, realize, recognize, remember, change, appear, disappear');
-const EVERY_DAY = /\bevery day\.$/;
-
-/** A word's meaning as the lists write it: no notes in parentheses, no article or "to", in lowercase. */
-const plain = (meaning: string): string => meaning.replace(/\s*\([^()]*\)/g, '').replace(/^(?:a|an|the|to)\s+(?=\S)/i, '').trim().toLowerCase();
-
-/** The meaning, its last word, and each without a plural's -s, to look up. */
+/** The meaning with its note ("letter (of the alphabet)") and without, its last word, and each without a plural's -s, to look up. */
 function names(meaning: string): string[] {
-  const whole = plain(meaning);
+  const whole = plainMeaning(meaning);
   const last = whole.split(' ').at(-1)!;
-  return [whole, last].flatMap((w) => [w, w.replace(/s$/, ''), w.replace(/es$/, '')]);
+  return [meaning.toLowerCase(), whole, last].flatMap((w) => [w, w.replace(/s$/, ''), w.replace(/es$/, '')]);
 }
 
 /** Whether a noun makes nonsense of the sentence. `thing`: it is there as a thing, not as food or a person. */
@@ -153,27 +281,77 @@ export function oddNoun(template: string, meaning: string, thing: boolean): bool
   return found.some((n) => rule.nor?.has(n)) || !!rule.not?.some((k) => found.some((n) => KINDS.get(k)!.has(n)));
 }
 
-/** Whether a verb makes nonsense of the sentence. `transitive`: it is said with "it". `gerund`: it is said with -ing, as being late isn't ("He'll be being late"). */
-export function oddVerb(template: string, meaning: string, transitive: boolean, gerund: boolean): boolean {
-  const verb = plain(meaning);
-  // The object is said elsewhere, so whether it can stand with "it" says nothing.
-  if (DONE_TO_SPEAKER.test(template)) return !UNWELCOME.has(verb);
-  if (ASKS_WHAT.test(template)) return !HAS_A_WHAT.has(verb);
-  return UNFINISHED.has(verb)
-    || (gerund && verb.startsWith('be '))
-    || (transitive && (TO_A_PERSON.has(verb) || /\(someone\)/.test(meaning)))
-    || (MEANT.test(template) && UNWANTED.has(verb))
-    || (SAVING_UP.test(template) && !COSTLY.has(verb))
-    || (ALL_DAY.test(template) && NOT_ALL_DAY.has(verb))
-    || (EVERY_DAY.test(template) && NOT_DAILY.has(verb));
+/** A sentence's needs ready to check: each of `needs`' words split at its `|`. */
+interface VerbRule { needs: readonly (readonly string[])[]; also: ReadonlySet<string>; not: ReadonlySet<string> }
+const ruleOf = ({ needs, also = '', not = '' }: VerbSentence): VerbRule => ({ needs: needs.split(' ').filter(Boolean).map((n) => n.split('|')), also: words(also), not: words(not) });
+const ANY_VERB = ruleOf({ needs: '' });
+const VERB_RULES: ReadonlyMap<string, VerbRule> = new Map(Object.entries(VERB_SENTENCES).map(([template, sentence]) => [template, ruleOf(sentence)]));
+
+/** The verb sentences by how they open, the shortest of each, for a sentence that has no entry of its own. */
+const opening = (template: string): string => template.split('{}')[0];
+const BY_OPENING: ReadonlyMap<string, VerbRule> = new Map([...VERB_RULES].sort(([a], [b]) => b.length - a.length).map(([template, rule]) => [opening(template), rule]));
+
+/**
+ * What a sentence needs of its verb: its own entry, or for one the learner wrote (userFrames.ts), the entry that opens the same
+ * way ("I want to {} tonight." is "I want to {}."). One that opens like none of them suits any verb.
+ */
+const verbRule = (template: string): VerbRule => VERB_RULES.get(template) ?? BY_OPENING.get(opening(template)) ?? ANY_VERB;
+
+/** Every verb sentence with an entry of its own, for the tests. */
+export const LISTED_SENTENCES: ReadonlyMap<string, VerbSentence> = new Map(Object.entries(VERB_SENTENCES));
+
+/**
+ * Whether a verb makes nonsense of the sentence. `said` is what its note says of its English: `it`, that it is said with
+ * "it" (its `trans` tag, or an `eng::` phrase with "it"), and `phrase`, its own `eng::` phrase, which is whole as it is and
+ * is what the sentence says, so its facts come first: หา is "to look for", said as "find it".
+ */
+export function oddVerb(template: string, meaning: string, said: { it: boolean; phrase?: string }): boolean {
+  const known = (said.phrase ? verbFacts(said.phrase) : undefined) ?? verbFacts(meaning);
+  const facts = known?.facts;
+  // Done to the speaker, so whether it can stand with "it" says nothing.
+  if (DONE_TO_SPEAKER.test(template)) return !facts?.has('unwelcome');
+  // Nobody is a "what", and it is what the verb is done to, so no "it" is needed.
+  if (ASKS_WHAT.test(template)) {
+    if (!facts || facts.has('person')) return true;
+  } else if (!said.phrase) {
+    if (!facts && !said.it) return true;
+    if (facts?.has('never') || (facts?.has('object') && !said.it)) return true;
+    if (said.it && (facts?.has('person') || /\(someone\)/.test(meaning))) return true;
+  }
+  const rule = verbRule(template);
+  const verb = known?.verb ?? plainMeaning(meaning);
+  if (rule.also.has(verb)) return false;
+  if (rule.not.has(verb)) return true;
+  return !rule.needs.every((either) => either.some((need) => (need === 'it' ? said.it : !!facts?.has(need as VerbFact))));
 }
 
-/** Whether a describing word makes nonsense of the sentence. */
-export const oddQuality = (template: string, meaning: string): boolean => MORE_OF.test(template) && !ADJUSTABLE.has(plain(meaning));
+/** Whether a describing word makes nonsense of the sentence. `compared`: the sentence says "cleaner" or "cleanest". */
+export function oddQuality(template: string, meaning: string, compared: boolean): boolean {
+  const word = plainMeaning(meaning);
+  if (MORE_OF.test(template)) return !ADJUSTABLE.has(word);
+  return NOT_ALONE.has(word) || ((compared || HOW_MUCH.test(template)) && UNGRADED.has(word)) || (compared && COLOR.test(word));
+}
 
-/** What a sentence that only a few words fit waits for ("words for a wish"), where the kind of word alone would mislead. */
-export const waitsForWords = (template: string): string | undefined =>
+/** What a card waits for when its sentence needs a fact, said for a person after "3 more ". What is done on purpose is most verbs, so it says nothing more than the kind of word does. */
+const WAITS_FOR: Partial<Record<string, string>> = {
+  favor: 'words for something you ask someone to do (wait, open, explain)',
+  busy: 'words for something that takes a while (cook, read, wait)',
+  long: 'words for something that can take all day (work, travel, study)',
+  ends: 'words for something you get done (eat, pay, arrive)',
+  fun: 'words for something fun (dance, travel, swim)',
+  together: 'words for something you do together (eat, go, wait)',
+  skill: 'words for something you learn to do (swim, drive, cook)',
+  scary: 'words for something people are afraid to do (ask, fly, quit)',
+  chore: 'words for something people put off (clean, study, get up)',
+  costly: 'words for something you save money for (buy, travel, move)',
+  rare: 'words for something not everyone has done (fly, swim, get lost)',
+  mishap: 'words for something that goes wrong (fall, forget, get lost)',
+};
+
+/** What a sentence that only some words fit waits for ("words for a wish"), where the kind of word alone would mislead. `verb`: its gap takes a verb. */
+export const waitsForWords = (template: string, verb: boolean): string | undefined =>
   DONE_TO_SPEAKER.test(template) ? 'words for something done to you (push, ask, call)'
     : OWN_OBJECT.test(template) || ASKS_WHAT.test(template) ? 'words for something you do to a thing (open, read, buy)'
-      : MORE_OF.test(template) ? 'words for how you want something (slow, spicy, cheap)'
-        : NOUN_RULES.find((r) => r.in.test(template))?.waitsFor;
+      : verb ? verbRule(template).needs.flatMap(([first]) => WAITS_FOR[first] ?? [])[0]
+        : MORE_OF.test(template) ? 'words for how you want something (slow, spicy, cheap)'
+          : NOUN_RULES.find((r) => r.in.test(template))?.waitsFor;

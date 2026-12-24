@@ -202,6 +202,22 @@ async def test_offers_a_languages_phrase_notes_and_how_to_write_a_frame(client, 
     assert out["from_lessons"] == []
 
 
+async def test_lists_the_sentences_the_learner_said_are_odd_with_the_note_to_mend(client, desktop):
+    assert await call(client, "odd_sentences") == {"total": 0, "sentences": []}
+    _phrase_deck(desktop)
+    cat, phrase = [(await call(client, "find_notes", query=f"Entry:{w}"))["notes"][0]["note_id"] for w in ("แมว", "ไม่ใส่ผักชี")]
+    # A tag's case doesn't matter, and a sentence the app no longer has is still listed, with no English.
+    await call(client, "update_notes", updates=[{"note_id": cat, "add_tags": ["odd::go-to", "Odd::gone"]}])
+    out = await call(client, "odd_sentences", language="thai")
+    assert out["total"] == 2 and {s["note_id"] for s in out["sentences"]} == {cat} and phrase not in {s["note_id"] for s in out["sentences"]}
+    go = next(s for s in out["sentences"] if s["odd_tag"] == "odd::go-to")
+    assert go["entry"] == "แมว" and go["meaning"] == "cat" and go["language"] == "th" and "{}" in go["english"] and go["pattern"] == "อยากไป_"
+    gone = next(s for s in out["sentences"] if s["odd_tag"] == "odd::gone")
+    assert gone["english"] is None and gone["pattern"] is None
+    assert (await call(client, "odd_sentences", language="pl"))["total"] == 0
+    assert "not a language" in await call_error(client, "odd_sentences", language="klingon")
+
+
 async def test_looks_first_at_what_came_up_in_the_latest_lessons(client, cm):
     def cram(id_, name, created, **rest):
         return {"id": id_, "name": name, "date": created[:10], "createdAt": created, **rest}
