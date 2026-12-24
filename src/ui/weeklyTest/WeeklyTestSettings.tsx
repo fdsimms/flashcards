@@ -1,11 +1,12 @@
 import React from 'react';
-import { Alert, ScrollView, View } from 'react-native';
+import { Alert, View } from 'react-native';
 import { failureText } from '../../core/failure';
 import { LANGUAGES } from '../../reader/languages';
 import { TEST_MINUTES, TEST_QUESTIONS, questionsFor, type TestCadence, type TestLength, type TestPrefs, type TestQuestions } from '../../tools/weeklyTest';
 import { saveTestPrefs, useWeeklyTests } from '../../tools/weeklyTestStorage';
-import { Card, Help, Loading, Screen, Section, SECTION_GAP, Segments, Text } from '../kit';
-import { readable, space, type, useTheme } from '../theme';
+import { Help, Loading, Screen, Section, SECTION_GAP, Segments, Text } from '../kit';
+import { SheetScroll } from '../SheetScroll';
+import { space, type, usePaper } from '../theme';
 import { useLanguageDecks } from '../useWeeklyTestsDue';
 
 type Often = TestCadence | 'off';
@@ -18,7 +19,7 @@ const QUESTIONS: { value: TestQuestions; label: string; help: string }[] = [
 
 /** Settings, Weekly test (src/tools/weeklyTest.ts): which languages have one and how often, its length, and each language's kinds of question. */
 export function WeeklyTestSettings() {
-  const c = useTheme();
+  const c = usePaper();
   const tests = useWeeklyTests();
   const languages = useLanguageDecks();
   if (!tests) return <Screen title="Weekly test"><Loading /></Screen>;
@@ -37,7 +38,7 @@ export function WeeklyTestSettings() {
   };
   return (
     <Screen title="Weekly test">
-      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingBottom: space.xl, gap: SECTION_GAP }}>
+      <SheetScroll gap={SECTION_GAP}>
         <Section
           title="Languages"
           footer={(
@@ -48,11 +49,11 @@ export function WeeklyTestSettings() {
           )}
         >
           {languages.length ? (
-            <View style={{ gap: space.m }}>
+            <View style={{ gap: space.xl }}>
               {languages.map((l) => {
                 const questions = questionsFor(prefs, l.language);
                 return (
-                  <Card key={l.language}>
+                  <View key={l.language} style={{ gap: space.m }}>
                     <Text style={{ ...type.body, color: c.text }}>{LANGUAGES[l.language].name}</Text>
                     <Segments<Often>
                       options={[{ value: 'off', label: 'Off' }, { value: 'weekly', label: 'Every week' }, { value: 'fortnightly', label: 'Every 2 weeks' }]}
@@ -70,7 +71,7 @@ export function WeeklyTestSettings() {
                         <Text style={{ ...type.footnote, color: c.textSecondary }}>{QUESTIONS.find((q) => q.value === questions)?.help}</Text>
                       </>
                     ) : null}
-                  </Card>
+                  </View>
                 );
               })}
             </View>
@@ -90,7 +91,7 @@ export function WeeklyTestSettings() {
           />
           <Help>{`${TEST_QUESTIONS[prefs.length]} questions, about ${TEST_MINUTES[prefs.length]} minutes.`}</Help>
         </Section>
-      </ScrollView>
+      </SheetScroll>
     </Screen>
   );
 }

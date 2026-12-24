@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Alert, ScrollView } from 'react-native';
+import { Alert } from 'react-native';
 import { saveCollectionPrefsRecorded } from '../anki/optionsUndo';
 import { FLAG_NAMES } from '../core/cardState';
 import { prefsOf } from '../core/collectionPrefs';
@@ -8,7 +8,8 @@ import type { AnkiLink } from '../db/ankiLink';
 import type { Repo } from '../db/repo';
 import { HoldStrip } from './HoldUndo';
 import { Group, Help, NavRow, Screen, Section, SECTION_GAP } from './kit';
-import { readable, space, useTheme } from './theme';
+import { SheetScroll } from './SheetScroll';
+import { usePaper } from './theme';
 import type { UndoState } from './useUndo';
 
 /**
@@ -17,7 +18,7 @@ import type { UndoState } from './useUndo';
  * say it. An empty name goes back to the flag's color.
  */
 export function FlagNames({ repo, undo }: { repo: Repo & AnkiLink; undo: UndoState }) {
-  const c = useTheme();
+  const c = usePaper();
   const [labels, setLabels] = useState<Record<string, string>>();
   useEffect(() => {
     repo.collectionSettings().then((cs) => setLabels(prefsOf(cs).flagLabels)).catch(() => setLabels({}));
@@ -49,7 +50,7 @@ export function FlagNames({ repo, undo }: { repo: Repo & AnkiLink; undo: UndoSta
 
   return (
     <Screen title="Flag names" floating={undo.offer ? <HoldStrip offer={undo.offer} onUndo={undo.onOffer} /> : undefined}>
-      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingBottom: space.l, gap: SECTION_GAP }}>
+      <SheetScroll gap={SECTION_GAP}>
         <Section footer={<Help>Name a flag for what you use it for. Anki and AnkiMobile show the same names after a sync.</Help>}>
           <Group>
             {[1, 2, 3, 4, 5, 6, 7].map((flag, i) => {
@@ -58,7 +59,7 @@ export function FlagNames({ repo, undo }: { repo: Repo & AnkiLink; undo: UndoSta
             })}
           </Group>
         </Section>
-      </ScrollView>
+      </SheetScroll>
     </Screen>
   );
 }

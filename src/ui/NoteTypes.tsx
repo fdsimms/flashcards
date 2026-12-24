@@ -1,12 +1,11 @@
 import { useFocusEffect } from 'expo-router';
 import React, { useCallback, useState } from 'react';
-import { ScrollView } from 'react-native';
 import { failureText } from '../core/failure';
 import { noteTypeSummary } from '../core/noteTypeEdits';
 import type { NoteType } from '../core/types';
 import type { Repo } from '../db/repo';
 import { EmptyState, ErrorNote, Group, Help, Loading, NavRow, Screen, Section, SECTION_GAP } from './kit';
-import { readable, space } from './theme';
+import { SheetScroll } from './SheetScroll';
 
 /** Settings, Decks and cards, Note types: the collection's note types, each opening its own screen. */
 export function NoteTypes({ repo, onOpen }: { repo: Repo; onOpen: (name: string) => void }) {
@@ -29,7 +28,7 @@ export function NoteTypes({ repo, onOpen }: { repo: Repo; onOpen: (name: string)
 
   return (
     <Screen title="Note types">
-      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ padding: space.l, gap: SECTION_GAP, ...readable }}>
+      <SheetScroll gap={SECTION_GAP}>
         <Section footer={rows?.length ? <Help>Change how a note type's cards look. Changes reach Anki at the next sync. Fields and card types are added in Anki.</Help> : undefined}>
           {error ? <ErrorNote message={error} onRetry={() => setAttempt((n) => n + 1)} /> : !rows ? <Loading /> : rows.length ? (
             <Group>
@@ -37,7 +36,7 @@ export function NoteTypes({ repo, onOpen }: { repo: Repo; onOpen: (name: string)
             </Group>
           ) : <EmptyState icon="doc.text" title="No note types yet" body="They come with a deck imported or synced from Anki." />}
         </Section>
-      </ScrollView>
+      </SheetScroll>
     </Screen>
   );
 }

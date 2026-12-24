@@ -1,5 +1,5 @@
 import React from 'react';
-import { Alert, ScrollView, View } from 'react-native';
+import { Alert, View } from 'react-native';
 import { downloadBytes, isAvailable, languageFontChoices, sizeText } from '../core/fontDownloads';
 import { APP_FONT_OPTIONS, ENGLISH_FONT_LANGUAGES, FONT_GROUPS, englishChoice, fontOption, languageChoice, togglePoolFont, withEnglishFont, withLanguageFont, type AppFont, type FontSettings } from '../core/fonts';
 import { LANGUAGE_ORDER, LANGUAGES } from '../reader/languages';
@@ -7,7 +7,7 @@ import { failureText } from '../core/failure';
 import { useFontSettings } from './AppFont';
 import { FontRow } from './FontRows';
 import { Group, Help, Screen, Section, SECTION_GAP, Select, SwitchRow } from './kit';
-import { space, readable } from './theme';
+import { SheetScroll } from './SheetScroll';
 
 /** What a language set to follow the app's font is called in its picker. */
 const APP_FONT_LABEL = 'App font';
@@ -55,7 +55,7 @@ export function AppFontSettings() {
 
   return (
     <Screen title="Font">
-      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingBottom: space.xl, gap: SECTION_GAP }}>
+      <SheetScroll gap={SECTION_GAP}>
         <Group>
           <SwitchRow
             first
@@ -110,14 +110,15 @@ export function AppFontSettings() {
             </Help>
           )}
         >
-          <View style={{ gap: space.m }}>
-            {LANGUAGE_ORDER.map((code) => {
+          <View>
+            {LANGUAGE_ORDER.map((code, i) => {
               const chosen = languageChoice(settings, code);
               const name = LANGUAGES[code].name;
               const english = englishChoice(settings, code);
               return (
                 <React.Fragment key={code}>
                   <Select
+                    first={i === 0}
                     label={name}
                     options={[APP_FONT_LABEL, ...languageFontChoices(code, installed).map((id) => fontOption(id).label)]}
                     value={chosen ? fontOption(chosen).label : APP_FONT_LABEL}
@@ -136,7 +137,7 @@ export function AppFontSettings() {
             })}
           </View>
         </Section>
-      </ScrollView>
+      </SheetScroll>
     </Screen>
   );
 }

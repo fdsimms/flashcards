@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Alert, ScrollView } from 'react-native';
+import { Alert } from 'react-native';
 import { saveCollectionPrefsRecorded } from '../anki/optionsUndo';
 import { NO_COLLECTION } from '../anki/noteService';
 import { parseMinutes, prefsOf, type CollectionPrefs } from '../core/collectionPrefs';
@@ -7,8 +7,8 @@ import { failureText } from '../core/failure';
 import type { AnkiLink } from '../db/ankiLink';
 import type { Repo } from '../db/repo';
 import { Group, Help, Loading, Screen, Section, SECTION_GAP, SwitchRow } from './kit';
+import { SheetScroll } from './SheetScroll';
 import { NumberRow, PickerRow } from './SettingRows';
-import { readable, space } from './theme';
 import { useKeyboardScroll } from './useKeyboardScroll';
 import { HoldStrip } from './HoldUndo';
 import type { UndoState } from './useUndo';
@@ -82,7 +82,7 @@ export function SchedulingSettings({ repo, undo, onSaved }: { repo: Repo & AnkiL
   return (
     <Screen title="Scheduling" floating={undo.offer ? <HoldStrip offer={undo.offer} onUndo={undo.onOffer} /> : undefined}>
       {!prefs || hasCollection === undefined ? <Loading error={loadError} onRetry={() => setAttempt((n) => n + 1)} /> : (
-        <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingBottom: space.xl + bottomPadding, gap: SECTION_GAP }} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive" {...scrollProps}>
+        <SheetScroll gap={SECTION_GAP} keyboard={bottomPadding} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive" {...scrollProps}>
           {!hasCollection ? <Help>{NO_COLLECTION}</Help> : (
             <>
               <Help>These apply to every deck, and to Anki on every device that syncs with this collection.</Help>
@@ -122,7 +122,7 @@ export function SchedulingSettings({ repo, undo, onSaved }: { repo: Repo & AnkiL
               </Section>
             </>
           )}
-        </ScrollView>
+        </SheetScroll>
       )}
     </Screen>
   );

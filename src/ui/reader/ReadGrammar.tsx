@@ -1,13 +1,14 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { View } from 'react-native';
 import { noteWithExample } from '../../core/grammar';
 import { ApiError, type Api, type GrammarChoice, type GrammarList, type GrammarSetting } from '../../reader/api';
 import { DEFAULT_MAX_PRACTICE, grammarChoiceOptions, jlptName, seenLine } from '../../reader/grammar';
-import { Card, EmptyState, ErrorNote, HeaderAction, Help, Icon, Loading, Screen, Segments, Tag, Tappable, Text } from '../kit';
+import { EmptyState, ErrorNote, HeaderAction, Help, Icon, Loading, Screen, SECTION_GAP, Segments, Tag, Tappable, Text } from '../kit';
+import { SheetScroll } from '../SheetScroll';
 import { haptic } from '../haptics';
 import { GrammarCardState } from './GrammarCardState';
 import { ReadGrammarLevel } from './ReadGrammarLevel';
-import { hairline, space, type, useTheme, readable } from '../theme';
+import { hairline, space, type, usePaper } from '../theme';
 
 /**
  * The current language's grammar points, each practiced (used at least twice in every text), known
@@ -22,7 +23,7 @@ import { hairline, space, type, useTheme, readable } from '../theme';
 type Where = 'practicing' | 'least' | 'list';
 
 export function ReadGrammar({ api, dayStartsAtHour, onOpenPoint }: { api: Api; dayStartsAtHour: number; onOpenPoint: (id: string) => void }) {
-  const c = useTheme();
+  const c = usePaper();
   const [list, setList] = useState<GrammarList | null>(null);
   const [error, setError] = useState<string | null>(null);
   // A change that failed, shown under the row it was made on: the list is long, and a message at the top would be out of sight.
@@ -60,7 +61,7 @@ export function ReadGrammar({ api, dayStartsAtHour, onOpenPoint }: { api: Api; d
   const full = practicing.length >= max;
   return (
     <Screen title="Grammar">
-      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingBottom: space.l, gap: space.m }}>
+      <SheetScroll gap={SECTION_GAP}>
         <Help>
           {`Practice: used at least twice in every text, at most ${max} at a time. Know it: used freely, and the ones you've seen least are worked into texts. Don't know it: kept out of texts. Not set: at most 2 uses in a text, underlined and explained. Applies to texts written from now on.`}
         </Help>
@@ -74,9 +75,9 @@ export function ReadGrammar({ api, dayStartsAtHour, onOpenPoint }: { api: Api; d
         {points && points.length === 0 ? <EmptyState icon="text.book.closed" title="No grammar points yet" body="There are none for this language yet." /> : null}
         {points ? <ReadGrammarLevel api={api} points={points} onList={setList} /> : null}
         {points && points.length > 0 ? (
-          <Card style={{ gap: space.s }}>
+          <View style={{ gap: space.s }}>
             <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: space.s }}>
-              <Text style={{ ...type.headline, color: c.text }}>Practicing</Text>
+              <Text accessibilityRole="header" style={{ ...type.sheetTitle, color: c.text }}>Practicing</Text>
               <Text style={{ ...type.footnote, color: c.textSecondary }}>{`${practicing.length} of ${max}`}</Text>
             </View>
             {practicing.length === 0 ? (
@@ -98,11 +99,11 @@ export function ReadGrammar({ api, dayStartsAtHour, onOpenPoint }: { api: Api; d
                 ))}
               </>
             )}
-          </Card>
+          </View>
         ) : null}
         {least.length > 0 ? (
-          <Card style={{ gap: space.s }}>
-            <Text style={{ ...type.headline, color: c.text }}>Seen least of what you know</Text>
+          <View style={{ gap: space.s }}>
+            <Text accessibilityRole="header" style={{ ...type.sheetTitle, color: c.text }}>Seen least of what you know</Text>
             <Text style={{ ...type.subhead, color: c.textSecondary }}>
               {full
                 ? 'These are being worked into your next texts. Remove a practiced grammar point above to practice one of these.'
@@ -120,10 +121,11 @@ export function ReadGrammar({ api, dayStartsAtHour, onOpenPoint }: { api: Api; d
                 {failure(p.id, 'least')}
               </View>
             ))}
-          </Card>
+          </View>
         ) : null}
         {points && points.length > 0 ? (
-          <Card style={{ paddingVertical: 0, gap: 0 }}>
+          <View>
+            <Text accessibilityRole="header" style={{ ...type.sheetTitle, color: c.text }}>All grammar points</Text>
             {points.map((p, i) => {
               const seen = seenLine(p.seen, p.state, now, dayStartsAtHour);
               return (
@@ -160,10 +162,10 @@ export function ReadGrammar({ api, dayStartsAtHour, onOpenPoint }: { api: Api; d
                 </View>
               );
             })}
-          </Card>
+          </View>
         ) : null}
         <Help>Most texts follow these settings.</Help>
-      </ScrollView>
+      </SheetScroll>
     </Screen>
   );
 }

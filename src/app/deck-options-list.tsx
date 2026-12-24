@@ -2,6 +2,7 @@ import { useRouter } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import { useApp } from '../ui/AppContext';
 import { DeckOptionsList } from '../ui/DeckOptionsList';
+import { OnTable } from '../ui/look';
 
 /** Every deck's options, from Settings and the Decks and cards settings page. */
 export default function DeckOptionsListRoute() {
@@ -15,5 +16,5 @@ export default function DeckOptionsListRoute() {
   useEffect(() => {
     if (!loaded) refresh().finally(() => setLoaded(true));
   }, []); // eslint-disable-line react-hooks/exhaustive-deps -- once, as the screen opens
-  return <DeckOptionsList decks={decks} loaded={loaded} onOpen={(deck) => router.push({ pathname: '/deck-options', params: { deck } })} />;
+  return <OnTable><DeckOptionsList decks={decks} loaded={loaded} onOpen={(deck) => router.push({ pathname: '/deck-options', params: { deck } })} /></OnTable>;
 }

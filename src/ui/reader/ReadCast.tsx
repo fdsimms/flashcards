@@ -1,11 +1,10 @@
 import React, { useState } from 'react';
-import { ScrollView } from 'react-native';
 import { failureText } from '../../core/failure';
 import type { Api, CastKind, CastVoice, Language, Settings } from '../../reader/api';
 import { LANGUAGES } from '../../reader/languages';
 import { audioKey, CAST_KINDS, castDetail, resetChange } from '../../reader/storyCast';
 import { Button, ErrorNote, Group, Help, NavRow, Screen, Section, SECTION_GAP } from '../kit';
-import { space, readable } from '../theme';
+import { SheetScroll } from '../SheetScroll';
 import { useCastAudio } from './useCastAudio';
 
 /**
@@ -52,7 +51,7 @@ export function ReadCast({ api, language, cast, narrator, onSettings, onPick }: 
 
   return (
     <Screen title="Series characters">
-      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingBottom: space.xl, gap: SECTION_GAP }}>
+      <SheetScroll gap={SECTION_GAP}>
         {error ? <ErrorNote message={error} /> : null}
         {audio.error ? <ErrorNote message={audio.error} /> : null}
         <Button label="Play the scene" onPress={scene} busy={audio.busy} accessibilityLabel={`Play a scene in ${name} read by the narrator and two characters`} />
@@ -78,7 +77,7 @@ export function ReadCast({ api, language, cast, narrator, onSettings, onPick }: 
           </Group>
         </Section>
         <Button label="Reset to defaults" variant="secondary" onPress={reset} busy={resetting} />
-      </ScrollView>
+      </SheetScroll>
     </Screen>
   );
 }

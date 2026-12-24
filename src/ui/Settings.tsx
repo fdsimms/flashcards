@@ -1,6 +1,5 @@
 import { Stack, useFocusEffect } from 'expo-router';
 import React, { useCallback, useState } from 'react';
-import { ScrollView } from 'react-native';
 import type { SFSymbol } from 'expo-symbols';
 import { DECK_OPTIONS_LIST, SETTINGS_PAGES, searchSettings, settingPageTitle, settingTarget, type SettingsEntry, type SettingsPageId } from '../core/settingsPages';
 import type { BackupStatus } from '../db/backup';
@@ -8,7 +7,8 @@ import type { Repo } from '../db/repo';
 import { useFontSettings } from './AppFont';
 import { fontOption } from '../core/fonts';
 import { Group, Help, NavRow, Screen, SECTION_GAP } from './kit';
-import { space, useTheme, readable } from './theme';
+import { SheetScroll } from './SheetScroll';
+import { usePaper } from './theme';
 
 /** Each page's row shows its tab's own symbol (src/app/(tabs)/_layout.tsx), so the list reads like the tab bar. */
 const PAGE_ICONS: Record<SettingsPageId, SFSymbol> = {
@@ -43,7 +43,7 @@ export function Settings({ repo, backup, wanikaniOn, onAnki, onBackup, onWaniKan
   /** Opens a screen by its route. */
   onOpen: (route: string) => void;
 }) {
-  const c = useTheme();
+  const c = usePaper();
   const [speaking, setSpeaking] = useState<boolean>();
   const [query, setQuery] = useState('');
   const { settings: fontSettings, font: shownFont } = useFontSettings();
@@ -62,7 +62,7 @@ export function Settings({ repo, backup, wanikaniOn, onAnki, onBackup, onWaniKan
   return (
     <Screen title="Settings">
       <Stack.SearchBar placeholder="Search settings" autoCapitalize="none" onChangeText={(e) => setQuery(e.nativeEvent.text)} />
-      <ScrollView contentInsetAdjustmentBehavior="automatic" keyboardShouldPersistTaps="handled" contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingBottom: space.xl, gap: SECTION_GAP }}>
+      <SheetScroll gap={SECTION_GAP} keyboardShouldPersistTaps="handled">
         {query.trim() ? (
           found.length ? (
             <Group>
@@ -92,7 +92,7 @@ export function Settings({ repo, backup, wanikaniOn, onAnki, onBackup, onWaniKan
             </Group>
           </>
         )}
-      </ScrollView>
+      </SheetScroll>
     </Screen>
   );
 }

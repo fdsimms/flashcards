@@ -1,13 +1,14 @@
 import { usePreventRemove } from 'expo-router';
 import React, { useEffect, useRef, useState } from 'react';
-import { Alert, ScrollView, View } from 'react-native';
+import { Alert, View } from 'react-native';
 import { saveNoteTypeLook } from '../anki/noteTypeService';
 import type { NoteStore } from '../anki/noteService';
 import { failureText } from '../core/failure';
 import { drawnByFranki, templateProblems } from '../core/noteTypeEdits';
 import type { NoteType } from '../core/types';
-import { Button, Card, ErrorNote, Field, Help, Loading, Screen, SectionTitle, Tag, Text } from './kit';
-import { readable, space, type as typeScale, useTheme } from './theme';
+import { Button, ErrorNote, Field, Help, Loading, Screen, SectionTitle, Tag, Text } from './kit';
+import { sheetFooter, SheetScroll } from './SheetScroll';
+import { space, type as typeScale, usePaper } from './theme';
 import { useHeaderInset } from './useHeaderInset';
 import { useKeyboardScroll } from './useKeyboardScroll';
 
@@ -20,7 +21,7 @@ type Draft = Pick<NoteType, 'templates' | 'css'>;
  * Anki would refuse is said under the template as it's typed, from the same check the save runs.
  */
 export function NoteTypeEditor({ repo, name, onClose }: { repo: NoteStore; name: string; onClose: () => void }) {
-  const c = useTheme();
+  const c = usePaper();
   const [saved, setSaved] = useState<NoteType | null>();
   const [draft, setDraft] = useState<Draft>();
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -83,14 +84,9 @@ export function NoteTypeEditor({ repo, name, onClose }: { repo: NoteStore; name:
       title={name}
       largeTitle={false}
       lockGesture={changed}
-      footer={edited ? <Button label="Save" onPress={save} busy={busy} disabled={!changed || problems.length > 0} /> : undefined}
+      {...sheetFooter(c, edited ? <Button label="Save" onPress={save} busy={busy} disabled={!changed || problems.length > 0} /> : null)}
     >
-      <ScrollView
-        contentInsetAdjustmentBehavior="automatic"
-        contentContainerStyle={{ ...readable, padding: space.l, paddingBottom: space.l + bottomPadding, gap: space.m }}
-        keyboardShouldPersistTaps="handled"
-        {...scrollProps}
-      >
+      <SheetScroll gap={space.m} keyboard={bottomPadding} keyboardShouldPersistTaps="handled" {...scrollProps}>
         {loadError ? <ErrorNote message={loadError} /> : saved === undefined ? <Loading /> : !edited ? (
           <Help>Franki has no note type called {name} anymore. It may have been renamed or deleted in Anki.</Help>
         ) : (
@@ -102,13 +98,13 @@ export function NoteTypeEditor({ repo, name, onClose }: { repo: NoteStore; name:
                 : 'Changes show on these cards here at once, and reach Anki at the next sync.'}
             </Help>
             <SectionTitle>Fields</SectionTitle>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s, paddingHorizontal: space.l }} accessibilityLabel={`Fields: ${edited.fields.join(', ')}`}>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }} accessibilityLabel={`Fields: ${edited.fields.join(', ')}`}>
               {edited.fields.map((f) => <Tag key={f} text={f} color={c.textSecondary} fill={c.fill} />)}
             </View>
             {edited.templates.map((t) => (
               <React.Fragment key={t.ord}>
                 <SectionTitle>{t.name}</SectionTitle>
-                <Card>
+                <View style={{ gap: space.m }}>
                   {(['front', 'back'] as const).map((side) => {
                     const problem = problemAt(t.ord, side);
                     return (
@@ -128,11 +124,11 @@ export function NoteTypeEditor({ repo, name, onClose }: { repo: NoteStore; name:
                       </View>
                     );
                   })}
-                </Card>
+                </View>
               </React.Fragment>
             ))}
             <SectionTitle>Styling</SectionTitle>
-            <Card>
+            <View style={{ gap: space.m }}>
               <Field
                 label="Styling (CSS), for every card type"
                 code
@@ -143,10 +139,10 @@ export function NoteTypeEditor({ repo, name, onClose }: { repo: NoteStore; name:
                 value={draft!.css}
                 onChangeText={(css) => { setError(null); setDraft((d) => d && { ...d, css }); }}
               />
-            </Card>
+            </View>
           </>
         )}
-      </ScrollView>
+      </SheetScroll>
     </Screen>
   );
 }

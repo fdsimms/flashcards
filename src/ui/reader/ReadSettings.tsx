@@ -1,10 +1,11 @@
 import React, { useState } from 'react';
-import { Alert, ScrollView } from 'react-native';
+import { Alert, View } from 'react-native';
 import { ApiError, createApi, readerAddress } from '../../reader/api';
 import { guardedFetch } from '../connection';
 import { savePassphrase } from '../../reader/storage';
-import { Button, Card, ErrorNote, Field, Group, Help, Screen, Section, SECTION_GAP, SwitchRow, Text } from '../kit';
-import { space, type, useTheme, readable } from '../theme';
+import { Button, ErrorNote, Field, Group, Help, Screen, Section, SECTION_GAP, SwitchRow, Text } from '../kit';
+import { SheetScroll } from '../SheetScroll';
+import { space, type, usePaper } from '../theme';
 import { useKeyboardScroll } from '../useKeyboardScroll';
 
 /**
@@ -26,7 +27,7 @@ export function ReadSettings({ syncServer, signedIn, notice, onSignedIn, onSignO
   shareCounts: boolean;
   onShareCounts: (on: boolean) => void;
 }) {
-  const c = useTheme();
+  const c = usePaper();
   const { scrollProps, bottomPadding } = useKeyboardScroll();
   const [value, setValue] = useState('');
   const [busy, setBusy] = useState(false);
@@ -61,8 +62,8 @@ export function ReadSettings({ syncServer, signedIn, notice, onSignedIn, onSignO
 
   return (
     <Screen title="Server">
-      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingBottom: space.l + bottomPadding, gap: SECTION_GAP }} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive" {...scrollProps}>
-        <Card>
+      <SheetScroll gap={SECTION_GAP} keyboard={bottomPadding} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive" {...scrollProps}>
+        <View style={{ gap: space.m }}>
           <Help>
             Short dialogues and stories written from the words in your language decks, with audio. Tap any word for its meaning. Reading never changes your cards.
           </Help>
@@ -71,22 +72,22 @@ export function ReadSettings({ syncServer, signedIn, notice, onSignedIn, onSignO
             Azure for audio. Nothing goes anywhere until you turn this on.
           </Help>
           <Help>Where Wiktionary has no pronunciation (IPA), Claude writes one, labeled as written by AI. Wiktionary's are under the Creative Commons BY-SA 4.0 license.</Help>
-        </Card>
+        </View>
         {notice ? <Text style={{ ...type.subhead, color: c.warning }}>{notice}</Text> : null}
         {!address ? (
-          <Card>
+          <View style={{ gap: space.m }}>
             <Text style={{ ...type.headline, color: c.text }}>Set up sync first</Text>
             <Help>Read & Listen runs on your Anki sync server, so Franki needs to sync with it before this can be turned on.</Help>
             <Button label="Set up sync" onPress={onSyncSetup} />
-          </Card>
+          </View>
         ) : signedIn ? (
-          <Card>
+          <View style={{ gap: space.m }}>
             <Text style={{ ...type.headline, color: c.text }}>On</Text>
             <Help>{`Texts come from ${address}.`}</Help>
             <Button label="Turn off" variant="destructive" onPress={turnOff} />
-          </Card>
+          </View>
         ) : (
-          <Card>
+          <View style={{ gap: space.m }}>
             <Field
               label="Passphrase"
               value={value}
@@ -100,7 +101,7 @@ export function ReadSettings({ syncServer, signedIn, notice, onSignedIn, onSignO
             <Help>{`It's the passphrase you set on your Read & Listen server. Franki checks it with ${address} and keeps it in the Keychain.`}</Help>
             {error ? <ErrorNote message={error} /> : null}
             <Button label="Turn on" onPress={signIn} busy={busy} disabled={!value.trim()} />
-          </Card>
+          </View>
         )}
         {address && signedIn ? (
           <>
@@ -118,7 +119,7 @@ export function ReadSettings({ syncServer, signedIn, notice, onSignedIn, onSignO
             </Section>
           </>
         ) : null}
-      </ScrollView>
+      </SheetScroll>
     </Screen>
   );
 }

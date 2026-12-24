@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { View } from 'react-native';
 import Svg, { Circle, Line, Path, Text as SvgText } from 'react-native-svg';
 import { failureText } from '../../core/failure';
 import { ApiError, type Api, type GlossLanguage, type Level } from '../../reader/api';
@@ -10,12 +10,13 @@ import { pointsSettled, type CourseProgress } from '../../tools/courses';
 import { levelsPassed } from '../../tools/unitCheck';
 import { useUnitChecks } from '../../tools/unitCheckStorage';
 import { Card, ErrorNote, Help, Loading, Meter, Screen, Section, SECTION_GAP, Tappable, Text } from '../kit';
+import { SheetScroll } from '../SheetScroll';
 import { useApp } from '../AppContext';
 import { useCoursesIn } from '../useCourses';
 import { useCollection } from '../useCrams';
 import { haptic } from '../haptics';
 import { LevelAbility } from './LevelAbility';
-import { radius, readable, space, type, useTheme } from '../theme';
+import { radius, space, type, usePaper, useTheme } from '../theme';
 
 const count = (n: number) => n.toLocaleString('en-US');
 
@@ -64,7 +65,7 @@ export function LevelCard({ api, language, onOpen }: { api: Api; language: Gloss
 
 /** Your level, in full: what the learner can do (LevelAbility.tsx), then the course, the bands of common words, the share of everyday speech, and the trend. */
 export function ReadLevel({ api, language }: { api: Api; language: GlossLanguage }) {
-  const c = useTheme();
+  const c = usePaper();
   const { level, error, load } = useLevel(api, language);
   const name = glossInfo(language).name;
   const { repo } = useApp();
@@ -72,7 +73,7 @@ export function ReadLevel({ api, language }: { api: Api; language: GlossLanguage
   const course = useCoursesIn(collection)?.find((p) => p.language === language);
   return (
     <Screen title="Your level">
-      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingBottom: space.xl, gap: SECTION_GAP }}>
+      <SheetScroll gap={SECTION_GAP}>
         <LevelAbility api={api} language={language} collection={collection} course={course} />
         {error ? <ErrorNote message={error} onRetry={() => void load()} /> : null}
         {!level && !error ? <Loading /> : null}
@@ -84,21 +85,21 @@ export function ReadLevel({ api, language }: { api: Api; language: GlossLanguage
               ? "Counts the words you are studying (cards seen at least once) and the ones learned in WaniKani. Common words you've chosen to treat as known aren't included."
               : "Counts the words you are studying (cards seen at least once). Common words you've chosen to treat as known aren't included."}</Help>}
             >
-              <Card style={{ gap: space.s }}>
+              <View style={{ gap: space.s }}>
                 <Text style={{ ...type.largeTitle, color: c.text, fontVariant: ['tabular-nums'] }}>{count(level.known_top)}</Text>
                 <Text style={{ ...type.subhead, color: c.textSecondary }}>{`of the ${count(level.top)} most common ${name} words are in your deck and studied`}</Text>
                 <View style={{ gap: space.s, marginTop: space.xs }}>
                   {level.bands.map((b) => <BandRow key={b.start} band={b} />)}
                 </View>
-              </Card>
+              </View>
             </Section>
             {speechPercent(level) != null ? <SpeechCard percent={speechPercent(level)!} measured={language === 'th' ? 'Based on film and TV subtitles' : 'Based on subtitles, websites and books'} /> : null}
             <Section title={`Last ${CHART_DAYS / 7} weeks`}>
-              <Card><Trend level={level} /></Card>
+              <View style={{ gap: space.m }}><Trend level={level} /></View>
             </Section>
           </>
         ) : null}
-      </ScrollView>
+      </SheetScroll>
     </Screen>
   );
 }
@@ -121,7 +122,7 @@ function SpeechCard({ percent, measured }: { percent: number; /** Where the freq
   const ticks = [90, 98];
   return (
     <Section title="Everyday speech" footer={<Help>{`${measured}, word by word. At about 90%, most learners follow the gist of a conversation; at about 98%, a text reads without a dictionary.`}</Help>}>
-      <Card style={{ gap: space.s }}>
+      <View style={{ gap: space.s }}>
         <Text style={{ ...type.body, color: c.text }}>
           <Text style={{ fontWeight: '700' }}>{`${percent}%`}</Text>
           {' of the words in it are ones you know'}
@@ -135,7 +136,7 @@ function SpeechCard({ percent, measured }: { percent: number; /** Where the freq
             {ticks.map((t) => <Text key={t} style={{ ...type.caption, color: c.textTertiary, position: 'absolute', left: `${t}%`, transform: [{ translateX: -8 }] }}>{t}</Text>)}
           </View>
         </View>
-      </Card>
+      </View>
     </Section>
   );
 }
@@ -186,12 +187,12 @@ function CourseLevel({ course }: { course: CourseProgress | undefined }) {
   const levels = levelsPassed(course, records);
   return (
     <Section title="Course" footer={levels.length ? <Help>{"A level is done once every unit of it has passed its unit check. It's Franki's check, not an official test."}</Help> : undefined}>
-      <Card style={{ gap: space.s }}>
+      <View style={{ gap: space.s }}>
         <Text style={{ ...type.headline, color: c.text }}>{courseTitle(course)}</Text>
         {course.current === undefined ? null : <Text style={{ ...type.footnote, color: c.textSecondary }}>{unitPlace(course, course.current)}</Text>}
         <Text style={{ ...type.body, color: c.text }}>{`Grammar points settled: ${points.settled} of ${points.of}`}</Text>
         {levels.length ? <Text style={{ ...type.body, fontWeight: '600', color: c.goodInk }}>{`${levels[levels.length - 1]} done`}</Text> : null}
-      </Card>
+      </View>
     </Section>
   );
 }

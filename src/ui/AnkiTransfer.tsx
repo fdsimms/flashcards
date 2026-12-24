@@ -2,7 +2,7 @@ import * as DocumentPicker from 'expo-document-picker';
 import { File } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, ScrollView } from 'react-native';
+import { Alert } from 'react-native';
 import { changesSomething, deckPackagePreviewText, deckPackageResultLines } from '../anki/apkgMerge';
 import { buildPackageForAnki, importCollectionPackage, openDeckPackage, refreshFromKeptCollection, type OpenedDeckPackage } from '../anki/transfer';
 import { failureText } from '../core/failure';
@@ -12,9 +12,10 @@ import { fileUriToPath } from '../db/backup';
 import type { Repo } from '../db/repo';
 import type { BackupStore } from '../db/sqliteRepo';
 import { Button, Group, Help, MessageList, NavRow, Screen, Section, SECTION_GAP, Text } from './kit';
+import { SheetScroll } from './SheetScroll';
 import { importWordList, wordListSummary } from '../anki/wordListService';
 import { countMovable, moveToAnki } from '../anki/moveToAnki';
-import { space, type, useTheme, readable } from './theme';
+import { type, usePaper } from './theme';
 
 /** Warnings listed per import. Past this the rest are counted, never dropped silently. */
 const MAX_WARNINGS = 20;
@@ -33,7 +34,7 @@ export function AnkiTransfer({ repo, syncOn, onSyncSettings }: {
   syncOn: boolean;
   onSyncSettings: () => void;
 }) {
-  const c = useTheme();
+  const c = usePaper();
   const [log, setLog] = useState<string[]>([]);
   const [busy, setBusy] = useState<'import' | 'send' | 'move' | null>(null);
   const [status, setStatus] = useState<AnkiStatus>();
@@ -239,7 +240,7 @@ export function AnkiTransfer({ repo, syncOn, onSyncSettings }: {
   const sentLine = status?.lastSentAt ? ` Last sent ${new Date(status.lastSentAt).toLocaleDateString()}.` : '';
   return (
     <Screen title="Anki">
-      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingBottom: space.l, gap: SECTION_GAP }}>
+      <SheetScroll gap={SECTION_GAP}>
         <Group>
           <NavRow
             first
@@ -274,7 +275,7 @@ export function AnkiTransfer({ repo, syncOn, onSyncSettings }: {
             title="Send your answers to Anki"
             footer={<Help>Makes a collection file with every answer given here. Open it in AnkiMobile, which replaces its collection, then sync Anki. Don't study in AnkiMobile in between.</Help>}
           >
-            <Text style={{ ...type.subhead, color: status.unsent ? c.warningInk : c.textSecondary, paddingHorizontal: space.l }}>
+            <Text style={{ ...type.subhead, color: status.unsent ? c.warningInk : c.textSecondary }}>
               {status.unsent
                 ? `${plural(status.unsent, 'answer', 'answers')} ${status.unsent === 1 ? "isn't" : "aren't"} in Anki yet.${sentLine}`
                 : `Everything studied here is in Anki.${sentLine}`}
@@ -283,7 +284,7 @@ export function AnkiTransfer({ repo, syncOn, onSyncSettings }: {
           </Section>
         ) : null}
         <MessageList lines={log} />
-      </ScrollView>
+      </SheetScroll>
     </Screen>
   );
 }

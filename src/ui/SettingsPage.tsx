@@ -1,6 +1,6 @@
 import { useFocusEffect } from 'expo-router';
 import React, { useCallback, useEffect, useState } from 'react';
-import { Alert, ScrollView } from 'react-native';
+import { Alert } from 'react-native';
 import { ANSWER_BUTTON_CHOICES, type AnswerButtons } from '../core/answerButtons';
 import { failureText } from '../core/failure';
 import { THAI_TEXT_CHOICES, type ThaiTextSize } from '../core/script';
@@ -9,6 +9,7 @@ import { DECK_OPTIONS_LIST, settingsPage, type SettingsPageId } from '../core/se
 import type { AnkiLink } from '../db/ankiLink';
 import type { Repo } from '../db/repo';
 import { Group, NavRow, Screen, SECTION_GAP, Section, SwitchRow } from './kit';
+import { SheetScroll } from './SheetScroll';
 import type { PlanPrefs } from '../tools/plan';
 import { loadPlan, subscribePlan } from '../tools/planStorage';
 import { testSettingValue } from '../tools/weeklyTest';
@@ -21,7 +22,6 @@ import { SettingAnchor, SettingFocus, useSettingFocus } from './settingFocus';
 import { reminderTime, useReminderPrefs } from './studyReminder';
 import { useStudyToday, useVacationPrefs } from './vacationPrefs';
 import { vacationRow } from './vacationNotice';
-import { space, readable } from './theme';
 import { setTiltedCards, useTiltedCards } from './tiltedCards';
 
 /**
@@ -47,7 +47,7 @@ export function SettingsPage({ page, setting, repo, readerOn, dailySummary, less
   const focus = useSettingFocus(setting);
   return (
     <Screen title={settingsPage(page)?.title ?? 'Settings'}>
-      <ScrollView {...focus.scrollProps} contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingBottom: space.xl, gap: SECTION_GAP }}>
+      <SheetScroll gap={SECTION_GAP} {...focus.scrollProps}>
         <SettingFocus value={focus.found}>
         {page === 'today' ? <TodayRows onOpen={onOpen} /> : null}
         {page === 'decks' ? <DeckRows repo={repo} onOpen={onOpen} /> : null}
@@ -58,7 +58,7 @@ export function SettingsPage({ page, setting, repo, readerOn, dailySummary, less
         <Group>
           <NavRow first label="All settings" detail="Every page's settings, and search" onPress={() => onOpen('/settings')} />
         </Group>
-      </ScrollView>
+      </SheetScroll>
     </Screen>
   );
 }

@@ -1,9 +1,10 @@
 import React from 'react';
-import { Alert, ScrollView } from 'react-native';
+import { Alert, View } from 'react-native';
 import { SPACE_CHOICES, keptNewestFirst, queuedOf, savedKey, sizeLabel, totalBytes, usageLabel, type EpisodeSpace } from '../../reader/episodeDownloads';
 import { Button, Group, Help, Meter, NavRow, Screen, Section, SECTION_GAP, Segments, SwitchRow, Text } from '../kit';
+import { SheetScroll } from '../SheetScroll';
 import { SettingAnchor, SettingFocus, useSettingFocus } from '../settingFocus';
-import { readable, space, type, useTheme } from '../theme';
+import { space, type, usePaper } from '../theme';
 import { useAudioQueue } from '../useAudioQueue';
 import { useQueueMenu } from '../useQueueMenu';
 import { useOpenPlayer } from './useOpenPlayer';
@@ -19,7 +20,7 @@ import { AutoPrepareLimit } from './AutoPrepareLimit';
  * Podcasts page and from Settings, Reading and listening, Podcasts.
  */
 export function EpisodeDownloads({ setting }: { setting?: string }) {
-  const c = useTheme();
+  const c = usePaper();
   const focus = useSettingFocus(setting);
   const kept = useEpisodeDownloads();
   const settings = useEpisodeDownloadSettings();
@@ -36,9 +37,10 @@ export function EpisodeDownloads({ setting }: { setting?: string }) {
 
   return (
     <Screen title="Downloads">
-      <ScrollView {...focus.scrollProps} contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingBottom: space.l, gap: SECTION_GAP }}>
+      <SheetScroll gap={SECTION_GAP} {...focus.scrollProps}>
         <SettingFocus value={focus.found}>
         <SettingAnchor id="episodeDownloads">
+        <View style={{ gap: SECTION_GAP }}>
         <Section
           footer={<Help>New episodes wait once this is full. You can still download one yourself.</Help>}
         >
@@ -67,6 +69,7 @@ export function EpisodeDownloads({ setting }: { setting?: string }) {
             onChange={(space) => episodeDownloads.setSettings({ space })}
           />
         </Section>
+        </View>
         </SettingAnchor>
         <AutoPrepareLimit />
         <Section
@@ -97,7 +100,7 @@ export function EpisodeDownloads({ setting }: { setting?: string }) {
           ) : null}
         </Section>
         </SettingFocus>
-      </ScrollView>
+      </SheetScroll>
     </Screen>
   );
 }

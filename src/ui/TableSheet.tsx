@@ -9,8 +9,8 @@ import { radius, smooth, space, useTheme } from './theme';
  */
 export const SHEET_PAD = space.l + space.xs;
 
-/** How far the sheet's paper goes on below its content: past the tab bar, and past the end of the scroll when it's pulled up. */
-const BLEED = 1000;
+/** How far the sheet's paper goes on below its content: to the bottom of an iPad held upright from a page with two lines on it, and past the end of the scroll when it's pulled up. */
+const BLEED = 1400;
 
 const corners = { borderTopLeftRadius: radius.card, borderTopRightRadius: radius.card, ...smooth } as const;
 

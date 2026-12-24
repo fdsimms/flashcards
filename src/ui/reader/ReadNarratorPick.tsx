@@ -1,13 +1,13 @@
 import React, { useState } from 'react';
 import { Stack } from 'expo-router';
-import { ScrollView } from 'react-native';
 import { azureVoiceName } from '../../core/voices';
 import type { Api, AzureVoice } from '../../reader/api';
 import { saveNarrator } from '../../reader/lessonStorage';
 import { narratorVoices, sampleLine, searchVoices, type Gender } from '../../reader/voiceSlots';
 import { AzureVoiceRows, AzureVoiceTerms, useAzureSample, useAzureVoices } from '../AzureVoices';
 import { ErrorNote, Group, Help, Loading, Screen, Section, Segments, Text } from '../kit';
-import { space, type, useTheme, readable } from '../theme';
+import { SheetScroll } from '../SheetScroll';
+import { space, type, usePaper } from '../theme';
 
 /**
  * The English voice that narrates audio lessons ("How do you say..."), from Azure's English voices.
@@ -21,7 +21,7 @@ export function ReadNarratorPick({ api, current, serverDefault }: {
   /** The server's own English voice, named on the first row. */
   serverDefault: string | undefined;
 }) {
-  const c = useTheme();
+  const c = usePaper();
   // What was picked on this screen; until then the saved choice, which loads after the screen opens.
   const [picked, setChosen] = useState<string>();
   const chosen = picked ?? current;
@@ -51,7 +51,7 @@ export function ReadNarratorPick({ api, current, serverDefault }: {
   return (
     <Screen title="Narrator">
       <Stack.SearchBar placeholder="Name, region or gender" autoCapitalize="none" onChangeText={(e) => setQuery(e.nativeEvent.text)} />
-      <ScrollView contentInsetAdjustmentBehavior="automatic" keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingBottom: space.xl, gap: space.m }}>
+      <SheetScroll gap={space.m} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
         {azure.error ? <ErrorNote message={azure.error} onRetry={azure.retry} /> : null}
         {sample.error ? <ErrorNote message={sample.error} /> : null}
         {!azure.voices && !azure.error ? <Loading /> : null}
@@ -78,7 +78,7 @@ export function ReadNarratorPick({ api, current, serverDefault }: {
           ) : null}
           {options ? <AzureVoiceTerms voices={options} /> : null}
         </Section>
-      </ScrollView>
+      </SheetScroll>
     </Screen>
   );
 }

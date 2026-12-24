@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { View } from 'react-native';
 import { goalTarget, type GoalFit, type GoalResult, limitHold, type LimitHold, meanLoad } from '../core/dailyGoal';
 import type { DeckRow } from '../core/deckTree';
 import { failureText } from '../core/failure';
@@ -8,12 +8,13 @@ import type { DeckParams, DeckSettings } from '../core/types';
 import type { AnkiLink } from '../db/ankiLink';
 import type { Repo } from '../db/repo';
 import { Outcome } from './DeckDailyGoal';
-import { Card, ErrorNote, Group, Help, Loading, NavRow, Screen, Section, SECTION_GAP, Segments, SwitchRow, Text, TextButton } from './kit';
+import { ErrorNote, Group, Help, Loading, NavRow, Screen, Section, SECTION_GAP, Segments, SwitchRow, Text, TextButton } from './kit';
+import { SheetScroll } from './SheetScroll';
 import { HoldStrip } from './HoldUndo';
 import { LimitNotice } from './LimitNotice';
 import { raiseLimit } from './raiseLimit';
 import { NumberRow, PickerRow } from './SettingRows';
-import { readable, space, type, useTheme } from './theme';
+import { space, type, usePaper } from './theme';
 import { addToBudget, removeFromBudget, setBudgetFit, setBudgetLevel, setBudgetMinutes, turnBudgetOff, turnBudgetOn } from './timeBudget';
 import { useMaintainedDecks } from './maintainingPref';
 import { useKeyboardScroll } from './useKeyboardScroll';
@@ -33,7 +34,7 @@ const deckName = (deck: string) => deck.split('::').pop() ?? deck;
  * hold its new cards back says so in its row, with a button that raises it.
  */
 export function TimeBudget({ repo, undo, decks, onChanged }: { repo: Repo & AnkiLink; undo: UndoState; decks: DeckRow[]; onChanged: () => void }) {
-  const c = useTheme();
+  const c = usePaper();
   const { scrollProps, bottomPadding } = useKeyboardScroll();
   const [budget, setBudget] = useState<Budget | undefined | null>(null);
   const [settings, setSettings] = useState<Map<string, DeckSettings>>(new Map());
@@ -93,7 +94,7 @@ export function TimeBudget({ repo, undo, decks, onChanged }: { repo: Repo & Anki
   return (
     <Screen title="Daily time budget" floating={undo.offer ? <HoldStrip offer={undo.offer} onUndo={undo.onOffer} /> : undefined}>
       {budget === null ? <Loading error={loadError} onRetry={() => setAttempt((n) => n + 1)} /> : (
-        <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingBottom: space.l + bottomPadding, gap: SECTION_GAP }} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive" {...scrollProps}>
+        <SheetScroll gap={SECTION_GAP} keyboard={bottomPadding} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive" {...scrollProps}>
           <Section>
             <Group>
               <SwitchRow
@@ -121,25 +122,23 @@ export function TimeBudget({ repo, undo, decks, onChanged }: { repo: Repo & Anki
                   value={budget.fit ?? 'ceiling'}
                   onChange={(next) => { if (next !== (budget.fit ?? 'ceiling')) run(() => setBudgetFit(repo, next)); }}
                 />
-                <View style={{ paddingHorizontal: space.l }}>
-                  <Help>
-                    {budget.fit === 'average'
-                      ? 'The days average out at the total, over the next 30 days or until the new cards start to run out. Some days take longer.'
-                      : 'None of the next 30 days goes over the total. One busy day can hold new cards back.'}
-                  </Help>
-                </View>
+                <Help>
+                  {budget.fit === 'average'
+                    ? 'The days average out at the total, over the next 30 days or until the new cards start to run out. Some days take longer.'
+                    : 'None of the next 30 days goes over the total. One busy day can hold new cards back.'}
+                </Help>
                 {busy ? <WorkingLine text="Working out today's values" />
                   : problem ? <ErrorNote message={problem} />
                   : together ? (
-                    <Card>
+                    <View style={{ gap: space.m }}>
                       <Outcome result={together} />
                       <Text style={{ ...type.footnote, color: c.textSecondary }}>
                         {borrowed === 0
                           ? "Times are each deck's own over the last 30 days."
                           : `Times are each deck's own over the last 30 days, except ${plural(borrowed, 'deck', 'decks')} with little history, which use the average across your decks.`}
                       </Text>
-                    </Card>
-                  ) : budget.decks.size === 0 ? <View style={{ paddingHorizontal: space.l }}><Help>Add the decks to keep to this budget.</Help></View> : null}
+                    </View>
+                  ) : budget.decks.size === 0 ? <Help>Add the decks to keep to this budget.</Help> : null}
               </>
             ) : null}
           </Section>
@@ -182,7 +181,7 @@ export function TimeBudget({ repo, undo, decks, onChanged }: { repo: Repo & Anki
               </Group>
             </Section>
           ) : null}
-        </ScrollView>
+        </SheetScroll>
       )}
     </Screen>
   );
