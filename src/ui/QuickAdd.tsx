@@ -65,7 +65,6 @@ export function QuickAdd({ decks, initial, initialWords, note, collection, onQue
   onDeckChosen?: (deck: string) => void;
   onDone: () => void;
 }) {
-  const c = useTheme();
   const { scrollProps, bottomPadding } = useKeyboardScroll();
   const [deck, setDeck] = useState(initial);
   const [mode, setMode] = useState<Mode>('one');

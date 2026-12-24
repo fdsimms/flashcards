@@ -5,7 +5,7 @@ import { reviewFirst } from '../../reader/reviewFirst';
 import { useApp } from '../AppContext';
 import { Banner } from '../kit';
 import { Reveal } from '../motion';
-import { type, useTheme } from '../theme';
+import { useTheme } from '../theme';
 
 /**
  * The shelf's row while the language's deck has reviews due (`reviewFirst`): a word due today and

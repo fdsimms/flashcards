@@ -1,5 +1,4 @@
 import React from 'react';
-import type { SFSymbol } from 'expo-symbols';
 import { View } from 'react-native';
 import { haptic } from '../haptics';
 import { Icon, Tappable, Text } from '../kit';

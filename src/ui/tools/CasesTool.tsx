@@ -234,7 +234,6 @@ export function CasesTool({ tool, repo, params }: ToolScreenProps) {
 
 /** The language's cases to choose from: each a name over a short cue, in rows of at most three. */
 function CaseChoices({ cases, onChoose }: { cases: GovernedCase[]; onChoose: (k: GovernedCase) => void }) {
-  const c = useTheme();
   let from = 0;
   return (
     <View style={{ gap: space.s }}>

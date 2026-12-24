@@ -18,8 +18,6 @@ export interface SimWord extends WordTraits {
   fields: Record<string, string>;
 }
 
-const VERB_SLOTS = new Set(['activity', 'action', 'task']);
-
 /** The Forms lines a language's frames, tenses and cases ask for, so every word has what a filled-in note has. */
 function formLabels(language: Language): { verb: string[]; noun: string[]; adjective: string[] } {
   const verb = new Set<string>();

@@ -68,7 +68,6 @@ export function DeckTotalsCard({ totals: t, compact = false, waiting, waitingPar
  * deck list's own row (`deckRows`), so it agrees with the line under the deck's name.
  */
 export function DeckCounts({ row, repo }: { row?: DeckRow; repo: Pick<Repo, 'listCards' | 'listNotes' | 'listDeckSettings'> }) {
-  const c = useTheme();
   const t = row?.totals;
   // New reverse and listening cards held until their word is recognized: the deck's own count leaves them out.
   const [waiting, setWaiting] = useState<{ deck: string; notes: number; cards: number }>();

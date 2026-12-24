@@ -8,7 +8,7 @@ import type { CramTheme, Language } from '../../reader/api';
 import { talkTextStyle, type TextSize } from '../../reader/fonts';
 import { LANGUAGES } from '../../reader/languages';
 import { haptic } from '../haptics';
-import { Button, Card, ErrorNote, Group, Help, Icon, NavRow, Screen, Tappable, Text } from '../kit';
+import { Card, ErrorNote, Group, Help, Icon, NavRow, Screen, Tappable, Text } from '../kit';
 import { radius, readable, smooth, space, type, useTheme } from '../theme';
 import { useWordInDeck } from '../useWordInDeck';
 import { TalkBody } from './CramTalk';

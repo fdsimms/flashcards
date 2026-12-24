@@ -1,7 +1,7 @@
 import { router, Stack } from 'expo-router';
 import React, { useEffect, useRef, useState } from 'react';
 import { Alert, Image, ScrollView, View } from 'react-native';
-import { type Api, ApiError, type GlossLanguage, type PodcastEpisodes, type PodcastFollow, type PodcastPreview } from '../../reader/api';
+import { type Api, ApiError, type GlossLanguage, type PodcastEpisodes, type PodcastPreview } from '../../reader/api';
 import { episodeItem, episodeKey } from '../../reader/audioQueue';
 import { isAuto, savedOf } from '../../reader/episodeDownloads';
 import { placeOf } from '../../reader/episodePlaces';

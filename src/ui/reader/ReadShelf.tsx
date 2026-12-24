@@ -2,7 +2,7 @@ import { Stack, useFocusEffect } from 'expo-router';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { steadyBuild, type SteadyCache } from '../../core/steady';
 import { ScrollView, View } from 'react-native';
-import { ApiError, type Api, type GlossLanguage, type Language, type PastText, type Settings, type Shelf, type ShelfText, type StoryListItem } from '../../reader/api';
+import { ApiError, type Api, type GlossLanguage, type PastText, type Settings, type Shelf, type ShelfText, type StoryListItem } from '../../reader/api';
 import { bannerLine, bannerOverline, pastMeta, readBefore, seasonProgress, storyCoverMeta } from '../../reader/browse';
 import { flaggedName, glossInfo, isGlossOnly, isKnownLanguage, spokenLanguage } from '../../reader/languages';
 import { saidAs } from '../../reader/wordAudio';

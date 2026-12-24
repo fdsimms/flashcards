@@ -33,10 +33,9 @@ import {
 } from '../anki/writeback';
 import type { SqlValue, SyncDb } from '../anki/sync/collectionSync';
 import type { MediaState } from '../anki/sync/mediaSync';
-import type { RatingValue } from '../core/scheduler';
 import type { RevlogRow } from '../core/stats';
 import type { CardState } from '../core/cardState';
-import type { Card, CollectionSettings } from '../core/types';
+import type { CollectionSettings } from '../core/types';
 import { File } from 'expo-file-system';
 import { attachDatabase, detachDatabase } from './attached';
 import { fileUriToPath } from './backup';

@@ -13,7 +13,7 @@ import { boostFor } from '../src/core/priority';
 import { isSettled } from '../src/core/progress';
 import { answerCounts, siblingsToBury, type StudiedToday } from '../src/core/queue';
 import { cardAnswerParams } from '../src/core/cardParams';
-import { newSchedState, paramsForDeck, review, type RatingValue } from '../src/core/scheduler';
+import { newSchedState, review, type RatingValue } from '../src/core/scheduler';
 import { bumpStudied } from '../src/core/session';
 import { afterAnswer, comesBackToday, presentSession, sessionOf } from '../src/core/sessionQueue';
 import { isSkillNote, SKILL_COVERED_TAG } from '../src/core/skillTag';

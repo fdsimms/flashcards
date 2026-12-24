@@ -3,7 +3,6 @@ import React from 'react';
 import { View } from 'react-native';
 import { LESSON_MAX_WORDS } from '../../core/cram';
 import type { LessonWord } from '../../core/lessonWords';
-import { haptic } from '../haptics';
 import { RemovableChip, Text, TextButton } from '../kit';
 import { space, type, useTheme } from '../theme';
 
