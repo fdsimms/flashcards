@@ -543,6 +543,7 @@ export function ReadWatch({ api, textId, at, list, autoplay = false, onSwitch, o
       <GlossPopover
         tapped={tapped}
         language={spokenLanguage(language)}
+        wordLanguage={language}
         meaningLookup={(word) => api.wordMeaning(language, word.text, tappedLine?.english)}
         grammar={null}
         api={api}

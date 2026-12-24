@@ -243,6 +243,7 @@ export function ReadPhoto({ api, language: readerLanguage, shared, onPlayWord, m
         <GlossPopover
           tapped={tapped}
           language={spokenLanguage(language)}
+          wordLanguage={language}
           meaningLookup={(word) => api.wordMeaning(language, word.text)}
           grammar={null}
           api={api}
