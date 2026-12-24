@@ -62,19 +62,22 @@ function rows(info: Info, dayStartsAtHour: number, flagLabels: Record<string, st
 function HistoryRow({ entry, first }: { entry: HistoryEntry; first?: boolean }) {
   const c = useTheme();
   const what = entry.rating > 0 ? `${entry.kind}: ${RATINGS[entry.rating]}` : entry.interval ? 'Due date set' : 'Reset to new';
-  const detail = [entry.interval, entry.timeMs !== undefined ? `${Math.round(entry.timeMs / 1000)} s` : undefined].filter(Boolean).join(' · ');
+  const took = entry.timeMs !== undefined ? `${Math.round(entry.timeMs / 1000)} s` : undefined;
   return (
     <View
       accessible
-      accessibilityLabel={`${dateTime(entry.at)}. ${what}${detail ? `. ${detail}` : ''}`}
+      accessibilityLabel={[dateTime(entry.at), what, entry.interval, took].filter(Boolean).join('. ')}
       style={{ paddingVertical: space.m, paddingHorizontal: space.l, gap: space.xs }}
     >
       {first ? null : <Divider inset={space.l} />}
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: space.m }}>
         <Text style={{ ...type.body, color: entry.rating === 1 ? c.danger : c.text, flexShrink: 1 }}>{what}</Text>
-        {detail ? <Text style={{ ...type.body, color: c.textSecondary, flexShrink: 1, textAlign: 'right' }}>{detail}</Text> : null}
+        {entry.interval ? <Text style={{ ...type.body, color: c.textSecondary, flexShrink: 1, textAlign: 'right' }}>{entry.interval}</Text> : null}
       </View>
-      <Text style={{ ...type.footnote, color: c.textSecondary }}>{dateTime(entry.at)}</Text>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: space.m }}>
+        <Text style={{ ...type.footnote, color: c.textSecondary, flexShrink: 1 }}>{dateTime(entry.at)}</Text>
+        {took ? <Text style={{ ...type.footnote, color: c.textSecondary, fontVariant: ['tabular-nums'] }}>{took}</Text> : null}
+      </View>
     </View>
   );
 }

@@ -202,12 +202,12 @@ function Row({ row, mode, noteType, first, last, onPress }: { row: TroubleRow; m
   const missed = mode === 'most'
     ? `Forgotten ${row.misses.toLocaleString()} ${row.misses === 1 ? 'time' : 'times'} in ${row.answers.toLocaleString()} ${row.answers === 1 ? 'answer' : 'answers'}`
     : `Again ${row.misses.toLocaleString()} of ${row.answers.toLocaleString()} ${row.answers === 1 ? 'review' : 'reviews'}`;
-  const detail = [cardTypeName(row.card, noteType), missed, row.leech ? 'Leech' : '', row.card.flag === AGENT_FLAG ? 'Flagged for Claude' : ''].filter(Boolean).join(' · ');
+  const details = [cardTypeName(row.card, noteType), missed, row.leech ? 'Leech' : '', row.card.flag === AGENT_FLAG ? 'Flagged for Claude' : ''].filter(Boolean);
   return (
     <HoverPressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={[front || 'Empty note', back, detail].filter(Boolean).join(', ')}
+      accessibilityLabel={[front || 'Empty note', back, ...details].filter(Boolean).join(', ')}
       accessibilityHint="Shows what you can do about this card"
       style={({ pressed }) => ({
         flexDirection: 'row', alignItems: 'center', gap: space.m,
@@ -223,7 +223,7 @@ function Row({ row, mode, noteType, first, last, onPress }: { row: TroubleRow; m
         <Text numberOfLines={1} style={{ ...type.body, color: c.text }}>
           {front || '(empty)'}{back ? <Text style={{ color: c.textSecondary }}>{`  ${back}`}</Text> : null}
         </Text>
-        <Text style={{ ...type.footnote, color: c.textSecondary }}>{detail}</Text>
+        <Text style={{ ...type.footnote, color: c.textSecondary }}>{details.join('\n')}</Text>
       </View>
       {row.card.flag === AGENT_FLAG ? <Icon name="flag.fill" size={15} color={c.flags[AGENT_FLAG]} /> : null}
       <View style={{ minWidth: 32, alignItems: 'center', paddingHorizontal: space.s, paddingVertical: space.xs, borderRadius: radius.pill, backgroundColor: c.dangerFill }}>

@@ -69,7 +69,7 @@ export function reminderText(rows: DeckRow[]): { title: string; body: string } |
     .filter((r) => r.depth === 0 && r.due + r.fresh > 0)
     .sort((a, b) => b.due + b.fresh - (a.due + a.fresh))
     .map((r) => `${r.name} ${(r.due + r.fresh).toLocaleString()}`)
-    .join(' · ');
+    .join(', ');
   return { title, body };
 }
 

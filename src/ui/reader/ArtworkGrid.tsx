@@ -1,42 +1,63 @@
+import type { SFSymbol } from 'expo-symbols';
 import React from 'react';
 import { ActivityIndicator, Image, useWindowDimensions, View, type GestureResponderEvent } from 'react-native';
 import type { GlossLanguage, TextStage } from '../../reader/api';
+import { READABLE_WIDTH } from '../../core/wide';
 import { currentStep, textSteps } from '../../reader/making';
 import { FLAG_IMAGES } from '../flagImages';
 import { haptic } from '../haptics';
 import { HoverPressable } from '../hover';
-import { Icon, Tappable, Text, TextButton } from '../kit';
-import { radius, smooth, space, type, useTheme } from '../theme';
+import { Divider, Icon, Tappable, Text, TextButton } from '../kit';
+import { SHEET_PAD } from '../TableSheet';
+import { MIN_TAP, radius, smooth, space, type, usePaper, useTheme } from '../theme';
+import { useCoverColor } from './Cover';
 
 /**
  * What Listen's Videos and Podcasts pages are built from: the shows, channels and playlists followed
- * as a grid of square artwork (three across, a dot for new ones), the videos added as a grid of
- * thumbnails, and the episodes added as rows with their artwork. A show or channel with no picture
- * is its tint and its title.
+ * as a grid of square artwork (three across, its name under it, a dot for new ones), the videos added as a grid of
+ * thumbnails, and the episodes added as rows with their artwork. All of it lies on the sheet, and the
+ * field that finds more is on the table over it.
  */
 
-const GAP = space.s;
+/** What picks a show's color while its artwork isn't there, the same wherever the show is. */
+export const showColor = (feed: string): string => `show:${feed}`;
 
-/** The width of one of `across` tiles in a row that fills the screen between the page's margins. */
+/** Between two tiles side by side, and between one row of them and the next. */
+const GAP = { across: space.m, down: space.l };
+/** How round a picture's corners are, by its size. */
+const ROUND = { tile: radius.l + 2, thumbnail: radius.l - 2, row: radius.m } as const;
+
+/** The width of one of `across` tiles in a row that fills the sheet between its margins. */
 function useTileWidth(across: number): number {
   const { width } = useWindowDimensions();
-  return Math.floor((width - 2 * space.l - GAP * (across - 1)) / across);
+  return Math.floor((Math.min(width, READABLE_WIDTH) - 2 * SHEET_PAD - GAP.across * (across - 1)) / across);
+}
+
+/** A square picture (a show's artwork, a channel's), or its own color with a microphone while it has none. */
+export function Artwork({ uri, of, size }: { uri: string; /** What it's a picture of, which picks its color (`useCoverColor`). */ of: string | number; size: number }) {
+  const color = useCoverColor(of);
+  const c = useTheme();
+  return (
+    <View style={{ width: size, height: size, borderRadius: ROUND.row, ...smooth, overflow: 'hidden', backgroundColor: color, alignItems: 'center', justifyContent: 'center' }}>
+      {uri ? <Image source={{ uri }} accessibilityIgnoresInvertColors style={{ width: size, height: size }} /> : <Icon name="mic.fill" size={Math.round(size / 3)} color={c.onRating} />}
+    </View>
+  );
 }
 
 /** A heading with an action on its right (Add, Edit), as a CoverRow's is. */
 export function SectionHeader({ title, action }: { title: string; action?: { label: string; accessibilityLabel?: string; onPress: () => void } | null }) {
   const c = useTheme();
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.m, paddingHorizontal: space.l }}>
-      <Text accessibilityRole="header" style={{ ...type.title, fontSize: 20, color: c.text, flexShrink: 1 }}>{title}</Text>
+    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.m, paddingHorizontal: SHEET_PAD }}>
+      <Text accessibilityRole="header" style={{ ...type.sheetTitle, color: c.text, flexShrink: 1 }}>{title}</Text>
       {action ? <TextButton label={action.label} accessibilityLabel={action.accessibilityLabel ?? action.label} onPress={action.onPress} /> : null}
     </View>
   );
 }
 
-/** Tiles that wrap onto as many rows as they need, inside the page's margins. */
+/** Tiles that wrap onto as many rows as they need, inside the sheet's margins. */
 export function TileGrid({ children }: { children: React.ReactNode }) {
-  return <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: GAP, paddingHorizontal: space.l }}>{children}</View>;
+  return <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: GAP.across, rowGap: GAP.down, paddingHorizontal: SHEET_PAD }}>{children}</View>;
 }
 
 /** A language as a tile marks it: its flag, and its name for VoiceOver. */
@@ -58,31 +79,33 @@ function FlagBadge({ flag, size = 22 }: { flag: LanguageMark; size?: number }) {
 }
 
 /** The field that looks like a search box and opens the way to find and add one (Find a podcast, Find a channel). */
-export function FindField({ label, accessibilityLabel, onPress }: { label: string; accessibilityLabel: string; onPress: () => void }) {
+export function FindField({ label, onPress }: { label: string; onPress: () => void }) {
   const c = useTheme();
+  const paper = usePaper();
   return (
-    <View style={{ paddingHorizontal: space.l }}>
-      <Tappable
-        onPress={() => { haptic.tap(); onPress(); }}
-        accessibilityRole="button"
-        accessibilityLabel={accessibilityLabel}
-        style={{ flexDirection: 'row', alignItems: 'center', gap: space.s, minHeight: 44, paddingHorizontal: space.m, borderRadius: radius.m, ...smooth, backgroundColor: c.fill }}
-      >
-        <Icon name="magnifyingglass" size={16} color={c.textSecondary} />
-        <Text style={{ ...type.body, color: c.textSecondary, flexShrink: 1 }}>{label}</Text>
-      </Tappable>
-    </View>
+    <Tappable
+      onPress={() => { haptic.tap(); onPress(); }}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      style={{ flexDirection: 'row', alignItems: 'center', gap: space.s, minHeight: MIN_TAP + 2, paddingVertical: space.s, paddingHorizontal: space.l, borderRadius: radius.xl, ...smooth, borderWidth: 1, borderColor: c.cards?.edge, backgroundColor: paper.bg }}
+    >
+      <Icon name="magnifyingglass" size={17} color={paper.textSecondary} />
+      <Text style={{ ...type.body, color: paper.textSecondary, flexShrink: 1 }}>{label}</Text>
+    </Tappable>
   );
 }
 
 /**
- * A show, channel or playlist followed: its picture as a square, three to a row, with a dot when it
- * has something new.
+ * A show, channel or playlist followed: its picture as a square, three to a row, with a dot on its corner when it
+ * has something new and its name under it.
  */
-export function ArtworkTile({ uri, title, tint, fresh, flag, onPress, accessibilityLabel }: {
+export function ArtworkTile({ uri, icon, title, of, fresh, flag, onPress, accessibilityLabel }: {
   uri: string;
+  /** Drawn while there's no picture. */
+  icon: SFSymbol;
   title: string;
-  tint: string;
+  /** What it's a picture of, which picks its color while it has none (`useCoverColor`). */
+  of: string;
   fresh: boolean;
   /** The language's flag, when the page lists several languages together. */
   flag?: LanguageMark;
@@ -90,6 +113,7 @@ export function ArtworkTile({ uri, title, tint, fresh, flag, onPress, accessibil
   accessibilityLabel: string;
 }) {
   const c = useTheme();
+  const color = useCoverColor(of);
   const size = useTileWidth(3);
   return (
     <HoverPressable
@@ -97,33 +121,37 @@ export function ArtworkTile({ uri, title, tint, fresh, flag, onPress, accessibil
       onPress={(e) => { haptic.tap(); onPress(e); }}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
-      style={({ pressed }) => ({ width: size, height: size, borderRadius: radius.m, ...smooth, overflow: 'hidden', backgroundColor: tint, opacity: pressed ? 0.75 : 1 })}
+      style={({ pressed }) => ({ width: size, borderRadius: ROUND.tile, ...smooth, gap: space.xs + 2, opacity: pressed ? 0.75 : 1 })}
     >
-      {uri ? (
-        <Image source={{ uri }} accessibilityIgnoresInvertColors style={{ width: size, height: size }} />
-      ) : (
-        <View style={{ flex: 1, justifyContent: 'flex-end', padding: space.s + 2 }}>
-          <Text numberOfLines={4} style={{ ...type.subhead, fontWeight: '800', color: c.text }}>{title}</Text>
+      <View>
+        <View style={{ width: size, height: size, borderRadius: ROUND.tile, ...smooth, overflow: 'hidden', backgroundColor: color, alignItems: 'center', justifyContent: 'center' }}>
+          {uri ? <Image source={{ uri }} accessibilityIgnoresInvertColors style={{ width: size, height: size }} /> : <Icon name={icon} size={34} color={c.onRating} />}
         </View>
-      )}
-      {fresh ? (
-        <View style={{ position: 'absolute', top: space.xs + 2, right: space.xs + 2, width: 14, height: 14, borderRadius: radius.pill, backgroundColor: c.countDue, borderWidth: 2, borderColor: c.bg }} />
-      ) : null}
-      {flag ? <FlagBadge flag={flag} /> : null}
+        {fresh ? (
+          <View style={{ position: 'absolute', top: -NEW / 3, right: -NEW / 3, width: NEW, height: NEW, borderRadius: radius.pill, backgroundColor: c.countDue, borderWidth: 2, borderColor: c.bg }} />
+        ) : null}
+        {flag ? <FlagBadge flag={flag} /> : null}
+      </View>
+      <Text numberOfLines={2} style={{ ...type.footnote, fontWeight: '600', color: c.text }}>{title}</Text>
     </HoverPressable>
   );
 }
 
+/** The dot for something new on a tile's corner. */
+const NEW = 16;
+
 /** A video added: its thumbnail in 16:9, two to a row, with its title and channel under it. */
-export function VideoTile({ uri, title, subtitle, tint, flag, onPress }: {
+export function VideoTile({ uri, title, subtitle, of, flag, onPress }: {
   uri: string;
   title: string;
   subtitle: string;
-  tint: string;
+  /** What it's a picture of, which picks its color until the picture loads (`useCoverColor`). */
+  of: number;
   flag?: LanguageMark;
   onPress: (e: GestureResponderEvent) => void;
 }) {
   const c = useTheme();
+  const color = useCoverColor(of);
   const width = useTileWidth(2);
   return (
     <HoverPressable
@@ -131,14 +159,16 @@ export function VideoTile({ uri, title, subtitle, tint, flag, onPress }: {
       onPress={(e) => { haptic.tap(); onPress(e); }}
       accessibilityRole="button"
       accessibilityLabel={[title, subtitle, flag?.name].filter(Boolean).join('. ')}
-      style={({ pressed }) => ({ borderRadius: radius.m, ...smooth, width, gap: space.xs + 2, opacity: pressed ? 0.75 : 1 })}
+      style={({ pressed }) => ({ borderRadius: ROUND.thumbnail, ...smooth, width, gap: space.xs + 2, opacity: pressed ? 0.75 : 1 })}
     >
-      <View style={{ width, height: Math.round((width * 9) / 16), borderRadius: radius.m, ...smooth, overflow: 'hidden', backgroundColor: tint }}>
+      <View style={{ width, height: Math.round((width * 9) / 16), borderRadius: ROUND.thumbnail, ...smooth, overflow: 'hidden', backgroundColor: color }}>
         {uri ? <Image source={{ uri }} accessibilityIgnoresInvertColors style={{ width, height: Math.round((width * 9) / 16) }} /> : null}
         {flag ? <FlagBadge flag={flag} /> : null}
       </View>
-      <Text numberOfLines={2} style={{ ...type.subhead, fontWeight: '600', color: c.text }}>{title}</Text>
-      {subtitle ? <Text numberOfLines={1} style={{ ...type.footnote, color: c.textSecondary }}>{subtitle}</Text> : null}
+      <View style={{ gap: 2 }}>
+        <Text numberOfLines={2} style={{ ...type.callout, fontWeight: '600', color: c.text }}>{title}</Text>
+        {subtitle ? <Text numberOfLines={1} style={{ ...type.footnote, color: c.textSecondary }}>{subtitle}</Text> : null}
+      </View>
     </HoverPressable>
   );
 }
@@ -148,7 +178,7 @@ export function MakingTile({ title, stage }: { title: string; stage?: TextStage 
   const c = useTheme();
   const step = currentStep(textSteps(stage));
   return (
-    <View accessible accessibilityLabel={`${title}. ${step}.`} style={{ flexDirection: 'row', alignItems: 'center', gap: space.m, marginHorizontal: space.l, padding: space.m, borderRadius: radius.m, ...smooth, borderWidth: 1.5, borderStyle: 'dashed', borderColor: c.controlEdge }}>
+    <View accessible accessibilityLabel={`${title}. ${step}.`} style={{ flexDirection: 'row', alignItems: 'center', gap: space.m, marginHorizontal: SHEET_PAD, padding: space.m, borderRadius: radius.m, ...smooth, borderWidth: 1.5, borderStyle: 'dashed', borderColor: c.controlEdge }}>
       <ActivityIndicator size="small" color={c.textSecondary} />
       <View style={{ flex: 1, gap: 2 }}>
         <Text numberOfLines={2} style={{ ...type.subhead, fontWeight: '600', color: c.text }}>{title}</Text>
@@ -159,12 +189,13 @@ export function MakingTile({ title, stage }: { title: string; stage?: TextStage 
 }
 
 /** An episode added: its show's artwork, its title, then its show and its length, each on its own line. */
-export function EpisodeRow({ uri, title, show, length, tint, flag, onPress }: {
+export function EpisodeRow({ first, uri, title, show, length, of, flag, onPress }: {
+  first?: boolean;
   uri: string;
   title: string;
   show: string;
   length: string;
-  tint: string;
+  of: string | number;
   flag?: LanguageMark;
   onPress: (e: GestureResponderEvent) => void;
 }) {
@@ -174,19 +205,19 @@ export function EpisodeRow({ uri, title, show, length, tint, flag, onPress }: {
       onPress={(e) => { haptic.tap(); onPress(e); }}
       accessibilityRole="button"
       accessibilityLabel={[title, show, length, flag?.name].filter(Boolean).join('. ')}
-      style={({ pressed }) => ({ borderRadius: radius.m, ...smooth, flexDirection: 'row', alignItems: 'center', gap: space.m, paddingHorizontal: space.l, paddingVertical: space.s, opacity: pressed ? 0.75 : 1 })}
+      style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: space.m, minHeight: 74, paddingHorizontal: SHEET_PAD, paddingVertical: space.s, backgroundColor: pressed ? c.fill : 'transparent' })}
     >
-      <View style={{ width: 56, height: 56 }}>
-        <View style={{ width: 56, height: 56, borderRadius: radius.s, ...smooth, overflow: 'hidden', backgroundColor: tint }}>
-          {uri ? <Image source={{ uri }} accessibilityIgnoresInvertColors style={{ width: 56, height: 56 }} /> : null}
-        </View>
+      {first ? null : <Divider inset={SHEET_PAD} end={SHEET_PAD} />}
+      <View>
+        <Artwork uri={uri} of={of} size={56} />
         {flag ? <FlagBadge flag={flag} size={20} /> : null}
       </View>
       <View style={{ flex: 1, gap: 2 }}>
-        <Text numberOfLines={2} style={{ ...type.body, fontWeight: '600', color: c.text }}>{title}</Text>
+        <Text numberOfLines={2} style={{ ...type.headline, color: c.text }}>{title}</Text>
         {show ? <Text numberOfLines={1} style={{ ...type.footnote, color: c.textSecondary }}>{show}</Text> : null}
         <Text style={{ ...type.footnote, color: c.textSecondary }}>{length}</Text>
       </View>
+      <Icon name="chevron.right" size={14} color={c.textTertiary} weight="semibold" />
     </HoverPressable>
   );
 }

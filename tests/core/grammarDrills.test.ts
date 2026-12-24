@@ -57,7 +57,7 @@ describe("a drill's questions as the screen asks them", () => {
       { kind: 'gap', id: 1, point: 'es.preterite', before: 'Ayer ', answer: 'fuimos', after: ' al mercado.', english: 'Yesterday we went.', wrong: ['íbamos', 'vamos', 'iremos'], hint: 'ir, nosotros' },
       { kind: 'gap', id: 2, point: 'th.ever', before: 'คุณ', answer: 'เคย', after: 'ไปเชียงใหม่ไหม', english: 'Have you ever been to Chiang Mai?', wrong: ['กำลัง', 'จะ', 'ต้อง'], hint: '' },
     ], random);
-    expect(es).toMatchObject({ label: 'Preterite · ir, nosotros', answer: 'fuimos', typable: true });
+    expect(es).toMatchObject({ label: 'Preterite\nir, nosotros', answer: 'fuimos', typable: true });
     expect([...es.choices].sort()).toEqual(['fuimos', 'iremos', 'vamos', 'íbamos']);
     expect(th.label).toBe('');
   });
@@ -76,7 +76,7 @@ describe("a drill's questions as the screen asks them", () => {
     expect(gap('ja.te_iru', '食べている', '食べる')).toBe('食べる');
     expect(gap('ru.future', 'буду читать', 'читать, я')).toBe('читать, я');
     expect(gap('pl.future', 'będę czytać', 'czytać, ja')).toBe('czytać, ja');
-    expect(gap('nb.past', 'passet', 'passe')).toBe('Past tense · passe');
+    expect(gap('nb.past', 'passet', 'passe')).toBe('Past tense\npasse');
     expect(namesAnswer('Past tense', 'pastaen')).toBe(false);
   });
 

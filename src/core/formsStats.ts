@@ -83,7 +83,7 @@ export function practiceStats(deck: string, notes: Iterable<Note>, history: Prac
       weak.push({
         noteId: w.note.id,
         key: f.key,
-        name: [word, f.label, ...(f.group && f.group !== f.label ? [f.group] : [])].join(' · '),
+        name: `${word}\n${[f.label, ...(f.group && f.group !== f.label ? [f.group] : [])].join(', ')}`,
         answer: f.answers[0],
         attempts: rows.length,
         misses: rows.filter((r) => !r.correct).length,

@@ -3,25 +3,28 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { useHeaderHeight } from 'expo-router/react-navigation';
 import { Alert, ScrollView, View, type ScrollViewInstance } from 'react-native';
 import { ApiError, type Api, type AudioLesson, type Language, type LessonReview } from '../../reader/api';
-import { anyMaking, lessonDetail, POLL_MS, reviewMinutes, reviewSource } from '../../reader/lessons';
+import { anyMaking, POLL_MS, reviewMinutes, reviewSource } from '../../reader/lessons';
 import { DEFAULT_LISTEN_COUNT, LISTEN_MIN, listenMinutes, listenSummary } from '../../core/listenWords';
-import { EmptyState, ErrorNote, Group, Help, Loading, NavRow, Screen, SectionTitle, SwipeAction, SwipeToReveal } from '../kit';
+import { EmptyState, ErrorNote, Group, Help, Loading, Screen, Section, SwipeAction, SwipeToReveal, Text } from '../kit';
+import { SheetBody, TableSheet } from '../TableSheet';
 import { LessonMakingRow } from './LessonMakingRow';
 import type { NewLessonKind } from './LessonNew';
+import { LessonRow } from './LessonRow';
+import { NewLessonCards, type NewLesson } from './NewLessonCards';
 import { useListenWords } from '../useListenWords';
 import { useConnectionProblem } from '../connection';
 import { useApp } from '../AppContext';
 import { useLessonDownloads } from './useLessonDownloads';
 import { lessonItem } from '../../reader/audioQueue';
 import { useQueueMenu } from '../useQueueMenu';
-import { space, readable, useTheme } from '../theme';
+import { space, readable, type, useTheme } from '../theme';
 import { usePullToSearch } from '../spotlight/usePullToSearch';
 
 /**
  * The Listen tab's Lessons page (ListenTab owns the tabs): audio lessons
- * (docs/read-and-listen/architecture.md, Audio lessons). New lesson's rows each open their own screen
+ * (docs/read-and-listen/architecture.md, Audio lessons). New lesson's cards, on the table, each open their own screen
  * (LessonNew: the review on offer, Your words, a lesson on a topic), where a lesson is asked for and the
- * server writes and speaks it in the background; under them, the lessons made so far. A lesson being made is asked
+ * server writes and speaks it in the background; under them on the sheet, the lessons made so far. A lesson being made is asked
  * about every few seconds until it's ready or failed. Opening one plays it (ReadLesson.tsx).
  * Nothing here grades a card or writes a note.
  */
@@ -32,7 +35,7 @@ export function ReadLessons({ api, language, toolbar, top, page, onOpen }: {
   toolbar?: React.ReactNode;
   /** The segments that switch pages, drawn first on every page. */
   top?: React.ReactNode;
-  /** Drawn in place of the lessons when the tab is on another page, full width so its rows of covers run to the screen's edges. The lessons keep loading behind it. */
+  /** Drawn in place of the lessons when the tab is on another page, with its own sheet. The lessons keep loading behind it. */
   page?: React.ReactNode;
   onOpen: (lesson: AudioLesson) => void;
 }) {
@@ -95,6 +98,11 @@ export function ReadLessons({ api, language, toolbar, top, page, onOpen }: {
 
   const openNew = (kind: NewLessonKind) => router.push({ pathname: '/lesson-new', params: { kind, language, ...(kind === 'review' && review ? { review: JSON.stringify(review) } : {}) } });
   const words = yourWords.words && yourWords.words.length >= LISTEN_MIN ? yourWords.words : null;
+  const newLessons: NewLesson[] = [
+    ...(review ? [{ kind: 'review' as const, icon: 'arrow.counterclockwise' as const, title: 'Review', detail: reviewSource(review), minutes: reviewMinutes(review.phrases) }] : []),
+    ...(words ? [{ kind: 'words' as const, icon: 'rectangle.stack' as const, title: 'Your words', detail: listenSummary(words, true), minutes: listenMinutes(words) }] : []),
+    { kind: 'topic', icon: 'bubble.left.and.bubble.right', title: 'On a topic', detail: 'A scene you choose' },
+  ];
 
   const remove = async (lesson: AudioLesson) => {
     try {
@@ -120,32 +128,24 @@ export function ReadLessons({ api, language, toolbar, top, page, onOpen }: {
         ref={scroller}
         contentInsetAdjustmentBehavior="automatic"
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingBottom: space.l, gap: space.m }}
+        contentContainerStyle={{ ...readable, paddingTop: space.s }}
         refreshControl={pullToSearch}
       >
         {top}
-        {page ? (
-          // The covers run to the screen's edges, past the gutter the lessons keep.
-          <View style={{ marginHorizontal: -space.l, paddingTop: space.s, paddingBottom: space.s }}>{page}</View>
-        ) : (
+        {page ?? (
         <>
-        <SectionTitle>New lesson</SectionTitle>
-        <Group>
-          {review ? (
-            <NavRow first icon={{ name: 'arrow.counterclockwise', color: c.accent }} label="Review" detail={reviewSource(review)} value={`${reviewMinutes(review.phrases)} min`} onPress={() => openNew('review')} />
-          ) : null}
-          {words ? (
-            <NavRow first={!review} icon={{ name: 'rectangle.stack', color: c.accent }} label="Your words" detail={listenSummary(words)} value={`${listenMinutes(words)} min`} onPress={() => openNew('words')} />
-          ) : null}
-          <NavRow first={!review && !words} icon={{ name: 'bubble.left.and.bubble.right', color: c.accent }} label="On a topic" detail="A scene you choose, with about five new words" onPress={() => openNew('topic')} />
-        </Group>
+        <View style={{ paddingHorizontal: space.l, paddingTop: space.s, paddingBottom: space.l, gap: space.m }}>
+          <Text accessibilityRole="header" style={{ ...type.sheetTitle, color: c.text, paddingHorizontal: space.xs }}>New lesson</Text>
+          <NewLessonCards lessons={newLessons} onOpen={openNew} />
+        </View>
+        <View onLayout={(e) => { listTop.current = e.nativeEvent.layout.y; }}>
+        <TableSheet><SheetBody>
         {error ? <ErrorNote message={error} onRetry={load} /> : null}
         {lessons === null && !error ? <Loading /> : null}
         {problem ? <Help>{problem === 'offline' ? "You're offline, so only lessons on this iPhone are listed." : "Couldn't reach your server, so only lessons on this iPhone are listed."}</Help> : null}
-        {lessons !== null && lessons.length === 0 && !problem ? <EmptyState icon="text.bubble" title="No lessons yet" body="Choose one of the New lesson rows above to make your first." /> : null}
+        {lessons !== null && lessons.length === 0 && !problem ? <EmptyState icon="text.bubble" title="No lessons yet" body="Choose one of the New lesson cards above to make your first." /> : null}
         {lessons !== null && lessons.length > 0 ? (
-          <View onLayout={(e) => { listTop.current = e.nativeEvent.layout.y; }} style={{ gap: space.s }}>
-          <SectionTitle>Your lessons</SectionTitle>
+          <Section title="Your lessons">
           <Group>
             {lessons.map((l, i) => (
               <View key={l.id}>
@@ -158,22 +158,23 @@ export function ReadLessons({ api, language, toolbar, top, page, onOpen }: {
                     onFullSwipe={() => confirmDelete(l)}
                     action={<SwipeAction destructive icon="trash" label="Delete" accessibilityLabel={`Delete "${l.title}"`} onPress={() => { setOpenLesson(null); confirmDelete(l); }} />}
                   >
-                    <NavRow
+                    <LessonRow
+                      lesson={l}
                       first={i === 0}
-                      label={l.title}
-                      detail={lessonDetail(l)}
                       // Tapping a row that's slid open closes it, rather than opening the lesson.
                       onPress={() => (openLesson === l.id ? setOpenLesson(null) : l.state === 'ready' ? onOpen(l) : confirmDelete(l))}
                       onLongPress={l.state === 'ready' ? () => queueMenu(lessonItem(l)) : undefined}
-                      action={l.state === 'failed' ? { icon: 'trash', label: `Delete "${l.title}"`, onPress: () => confirmDelete(l) } : l.state === 'ready' ? downloadButton(l) : undefined}
+                      action={l.state === 'failed' ? { icon: 'trash', label: `Delete "${l.title}"`, onPress: () => confirmDelete(l) } : downloadButton(l)}
                     />
                   </SwipeToReveal>
                 )}
               </View>
             ))}
           </Group>
-          </View>
+          </Section>
         ) : null}
+        </SheetBody></TableSheet>
+        </View>
         </>
         )}
       </ScrollView>

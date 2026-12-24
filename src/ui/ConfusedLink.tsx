@@ -43,7 +43,7 @@ function WordRow({ word, onPress, label, children }: { word: MixupWord; onPress?
     >
       <View style={{ flex: 1, gap: space.xs }}>
         <Text accessibilityLanguage={LANGUAGES[word.language].speech} style={{ ...wordStyle, color: c.text }}>{word.word}</Text>
-        <Text style={{ ...type.subhead, color: c.textSecondary }}>{[word.roman, word.meaning].filter(Boolean).join(' · ')}</Text>
+        <Text style={{ ...type.subhead, color: c.textSecondary }}>{[word.roman, word.meaning].filter(Boolean).join('\n')}</Text>
       </View>
       {children}
     </Tappable>
@@ -102,7 +102,7 @@ export function ConfusedLinkSheet({ note, notes, cards, pairs, visible = true, o
   };
 
   const word = headword(note);
-  const gloss = [text(note.fields.Transliteration), text(note.fields.Meaning)].filter(Boolean).join(' · ');
+  const gloss = [text(note.fields.Transliteration), text(note.fields.Meaning)].filter(Boolean).join('\n');
   return (
     <Modal visible={visible} onDismiss={onDismiss} animationType="fade" transparent onRequestClose={onClose}>
       <KeyboardAvoidingView
@@ -174,8 +174,8 @@ export function ConfusedLinkSheet({ note, notes, cards, pairs, visible = true, o
 }
 
 /**
- * Under a revealed answer: the words this card's note is linked to, as "Often mixed up with ก่อน ·
- * before", and how many more there are. Tapping it opens the link sheet, where they can be changed.
+ * Under a revealed answer: the words this card's note is linked to, as "Often mixed up with ก่อน"
+ * with what it means under it, and how many more there are. Tapping it opens the link sheet, where they can be changed.
  * Nothing when the card has no partners, and only on the answer side, so it never gives one away.
  */
 export function ConfusedRow({ note, partners, notes, onPress }: {
@@ -212,9 +212,9 @@ export function ConfusedRow({ note, partners, notes, onPress }: {
               ? <Text key={k} style={{ color: c.accentInk, textDecorationLine: 'underline' }}>{s.text}</Text>
               : <React.Fragment key={k}>{s.text}</React.Fragment>))}
           </Text>
-          {meaning ? ` · ${meaning}` : ''}
           {more}
         </Text>
+        {meaning ? <Text style={{ ...type.subhead, color: c.textSecondary }}>{meaning}</Text> : null}
       </View>
       <Icon name="chevron.right" size={14} color={c.textTertiary} />
     </Tappable>

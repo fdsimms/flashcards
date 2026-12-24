@@ -13,7 +13,7 @@ export type NewLessonKind = 'review' | 'words' | 'topic';
 const TITLES: Record<NewLessonKind, string> = { review: 'Review', words: 'Your words', topic: 'Lesson on a topic' };
 
 /**
- * One of the Listen tab's New lesson rows, opened (the `lesson-new` route): the review on offer, Your words, or
+ * One of the Listen tab's New lesson cards, opened (the `lesson-new` route): the review on offer, Your words, or
  * a lesson on a topic, each with its choices and its button. Once the lesson is asked for, `onMade` goes back to
  * the list, which shows it being made.
  */

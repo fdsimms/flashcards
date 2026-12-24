@@ -265,7 +265,7 @@ export function useTodayPlan() {
 
   // A cram's step changes as it's done, so its detail is written as shown.
   const cramDetail = cram && cramStep && language
-    ? `${cramStepText(cramStep, cram, cramWords.map((n) => n.id), LANGUAGES[language].name, { now, dayStartsAtHour: hour }).headline} · ${dayName(cram, now, hour)}`
+    ? `${cramStepText(cramStep, cram, cramWords.map((n) => n.id), LANGUAGES[language].name, { now, dayStartsAtHour: hour }).headline}\n${dayName(cram, now, hour)}`
     : undefined;
   const shown = useMemo(() => {
     if (!items) return null;

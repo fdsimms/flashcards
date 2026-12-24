@@ -19,8 +19,8 @@ describe("Anki options' groups", () => {
     expect(at('limits')).toBe('20 new, 1,500 reviews');
     expect(at('thisDeck')).toBe('None');
     expect(at('thisDeck', {}, { newLimit: 3, reviewToday: 40 })).toBe('3 new, 40 reviews today');
-    expect(at('steps')).toBe('1m 10m · 10m');
-    expect(groupSummary('steps', { options: { ...OPTIONS, learnSteps: [], relearnSteps: [] }, more: MORE, own: {} })).toBe('No steps · no relearning steps');
+    expect(at('steps')).toBe('Learning steps: 1m 10m\nRelearning steps: 10m');
+    expect(groupSummary('steps', { options: { ...OPTIONS, learnSteps: [], relearnSteps: [] }, more: MORE, own: {} })).toBe('No learning steps\nNo relearning steps');
     expect(at('scheduling')).toBe('0.90 retention, up to 36,500 days');
     expect(at('burying')).toBe('None');
     expect(at('burying', { buryNew: true, buryInterdayLearning: true })).toBe('New siblings, Interday learning');

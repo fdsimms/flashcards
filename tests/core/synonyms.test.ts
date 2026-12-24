@@ -77,7 +77,7 @@ describe('wantedLine', () => {
     expect(wantedLine(ookii, [ookina])).toBe('i-adjective');
     expect(wantedLine(ookina, [ookii])).toBe('pre-noun adjectival');
     const formal = es('c', 'aguardar', 'to wait', { PartOfSpeech: 'verb', Register: 'formal' });
-    expect(wantedLine(formal, [es('d', 'esperar', 'to wait', { PartOfSpeech: 'Verb' })])).toBe('verb · formal');
+    expect(wantedLine(formal, [es('d', 'esperar', 'to wait', { PartOfSpeech: 'Verb' })])).toBe('verb, formal');
   });
   it("names the synonyms' words, without articles, when the tags don't tell them apart", () => {
     const esperar = es('a', 'esperar', 'to wait', { PartOfSpeech: 'verb' });
