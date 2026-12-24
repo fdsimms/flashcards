@@ -83,7 +83,6 @@ import { capDays, cramNewCards } from '../core/cram';
 import { QuietChip } from './QuietChip';
 import { chooseQuietLength } from './quietSheet';
 import { saveQuiet, useQuiet } from './quietPrefs';
-import { idleMode } from './listeningAudio';
 import { useSoundPrefs } from './soundPrefs';
 import { useLoudVolume } from './useLoudVolume';
 import { VolumeStrip } from './VolumeStrip';
@@ -1600,7 +1599,6 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
     const minutes = waitingFor ? Math.max(1, Math.ceil((waitingFor.getTime() - Date.now()) / 60000) - collection.learnAheadMinutes) : 0;
     const studiedWords = practice ? practiceWords(history.map((h) => ({ noteId: h.before.noteId, deck: h.deck })), notes, practice.languageDeck) : [];
     const reading = !!(studiedWords.length && practice);
-    const mixing = sessionMisses.practice.length;
     // What can be done with the session just finished: rows in the list, so the footer stays two buttons.
     const steps: NextStep[] = [
       ...(pendingHints.length ? [{

@@ -549,7 +549,6 @@ function GrammarLesson({ skill, say, onAsk }: { skill: SkillDrillState; say: (te
   const glossing = useLessonGlossing(drill?.language);
   if (!drill || drill.step.group !== 'grammar') return null;
   const point = grammarPoint((drill.step as GrammarStep).point);
-  const speech = LANGUAGES[drill.language].speech;
   return (
     <View style={{ alignSelf: 'stretch', gap: space.m }}>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
