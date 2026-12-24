@@ -1,13 +1,15 @@
 import { Stack, useRouter } from 'expo-router';
 import React, { useMemo, useRef, useState } from 'react';
-import { Animated, Image, PanResponder, ScrollView, View } from 'react-native';
-import { dropIndex, itemDetail, keyOf, languageOf, shiftFor, titleOf, type QueueItem } from '../../reader/audioQueue';
-import { FLAG_IMAGES } from '../flagImages';
+import { Animated, PanResponder, ScrollView, View } from 'react-native';
+import { dropIndex, itemDetail, keyOf, shiftFor, titleOf, type QueueItem } from '../../reader/audioQueue';
+import { CardStack } from '../CardPile';
 import { haptic } from '../haptics';
-import { EmptyState, Group, HeaderAction, Icon, NavRow, Screen, SectionTitle, SwipeAction, SwipeToReveal, SwitchRow, Tappable, Text } from '../kit';
-import { lift, MIN_TAP, radius, readable, smooth, space, type, useTheme } from '../theme';
+import { Group, Help, Icon, NavRow, Screen, Section, SECTION_GAP, SwipeAction, SwipeToReveal, SwitchRow, Tappable, Text, TextButton } from '../kit';
+import { SHEET_PAD } from '../TableSheet';
+import { hairline, lift, MIN_TAP, radius, readable, smooth, space, type, useTheme } from '../theme';
 import { useAudioQueue } from '../useAudioQueue';
 import { useQueueMenu } from '../useQueueMenu';
+import { QueueCover } from './QueueCover';
 
 /**
  * Up Next, over Now Playing: the one playing, then what comes after it in order. Drag a row by its
@@ -46,68 +48,81 @@ export function UpNext() {
       <ScrollView
         scrollEnabled={!dragging}
         contentInsetAdjustmentBehavior="automatic"
-        contentContainerStyle={{ ...readable, paddingTop: space.m, paddingBottom: space.xxl, gap: space.m }}
+        contentContainerStyle={{ ...readable, paddingHorizontal: SHEET_PAD, paddingTop: space.m, paddingBottom: space.xxl, gap: SECTION_GAP }}
       >
         {now ? (
-          <>
-            <SectionTitle>Now Playing</SectionTitle>
-            <Group>
-              <NavRow first label={titleOf(now)} artwork={now.kind === 'episode' ? now.artwork : undefined} detail={queue.live && queue.line ? `Line ${queue.line.n} of ${queue.line.of}` : itemDetail(now)} onPress={() => router.back()} />
-            </Group>
-          </>
+          <Section title="Now playing">
+            <CardStack>
+              <NowRow item={now} detail={queue.live && queue.line ? `Line ${queue.line.n} of ${queue.line.of}` : itemDetail(now)} onPress={() => router.back()} />
+            </CardStack>
+          </Section>
         ) : null}
 
-        <SectionTitle>{next.length > 0 ? `Next (${next.length})` : 'Next'}</SectionTitle>
-        {undo ? (
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.m, paddingHorizontal: space.l }}>
-            <Text style={{ ...type.footnote, color: c.textSecondary, flex: 1 }}>{`Cleared ${undo.count} ${undo.count === 1 ? 'item' : 'items'}.`}</Text>
-            <HeaderAction label="Undo" onPress={() => { undo.run(); setUndo(null); }} />
-          </View>
-        ) : null}
-        {next.length === 0 ? (
-          <EmptyState icon="list.bullet" title="Nothing up next" body="Touch and hold a text on Read or in Reread, or a lesson on Listen, and choose Play Next or Play Later." />
-        ) : (
-          <DragList
-            items={next}
-            openRow={openRow}
-            onOpenRow={setOpenRow}
-            onDragging={setDragging}
-            onMove={(from, to) => { setUndo(null); queue.move(from, to); }}
-            onRemove={(key) => { setUndo(null); queue.remove(key); }}
-            onPlay={(item) => { setUndo(null); queue.playNow(item); router.back(); }}
-          />
-        )}
-
-        <Group>
-          <SwitchRow
-            first
-            label="Keep playing the shelf"
-            hint="When Up Next runs out after a shelf text, play the next unread text in the same language."
-            value={queue.queue.keepPlaying}
-            onValueChange={queue.setKeepPlaying}
-          />
-        </Group>
+        <Section title={next.length > 0 ? `Next (${next.length})` : 'Next'}>
+          {undo ? (
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.m }}>
+              <Text style={{ ...type.footnote, color: c.textSecondary, flex: 1 }}>{`Cleared ${undo.count} ${undo.count === 1 ? 'item' : 'items'}.`}</Text>
+              <TextButton label="Undo" onPress={() => { undo.run(); setUndo(null); }} />
+            </View>
+          ) : null}
+          {next.length === 0 ? (
+            <Help>Nothing up next. Touch and hold a text on Read or in Reread, or a lesson on Listen, and choose Play Next or Play Later.</Help>
+          ) : (
+            <DragList
+              items={next}
+              openRow={openRow}
+              onOpenRow={setOpenRow}
+              onDragging={setDragging}
+              onMove={(from, to) => { setUndo(null); queue.move(from, to); }}
+              onRemove={(key) => { setUndo(null); queue.remove(key); }}
+              onPlay={(item) => { setUndo(null); queue.playNow(item); router.back(); }}
+            />
+          )}
+          <Group>
+            <SwitchRow
+              first
+              label="Keep playing the shelf"
+              hint="When Up Next runs out after a shelf text, play the next unread text in the same language."
+              value={queue.queue.keepPlaying}
+              onValueChange={queue.setKeepPlaying}
+            />
+          </Group>
+        </Section>
 
         {history.length > 0 ? (
-          <>
-            <SectionTitle>Recently Played</SectionTitle>
+          <Section title="Recently played">
             <Group>
               {history.map((item, i) => (
                 <NavRow
                   key={keyOf(item)}
                   first={i === 0}
                   label={titleOf(item)}
-                  artwork={item.kind === 'episode' ? item.artwork : undefined}
+                  leading={<QueueCover item={item} />}
                   detail={itemDetail(item)}
                   onPress={() => { haptic.tap(); queue.playNow(item); router.back(); }}
                   onLongPress={() => menu(item)}
                 />
               ))}
             </Group>
-          </>
+          </Section>
         ) : null}
       </ScrollView>
     </Screen>
+  );
+}
+
+/** What's playing, on its card: a tap closes the sheet, back to Now Playing. */
+function NowRow({ item, detail, onPress }: { item: QueueItem; detail: string; onPress: () => void }) {
+  const c = useTheme();
+  return (
+    <Tappable onPress={onPress} scaleTo={1} accessibilityRole="button" accessibilityLabel={`${titleOf(item)}. ${detail}`} accessibilityHint="Goes back to Now Playing" style={{ minHeight: MIN_TAP, flexDirection: 'row', alignItems: 'center', gap: space.m }}>
+      <QueueCover item={item} />
+      <View style={{ flex: 1, gap: 2 }}>
+        <Text numberOfLines={2} style={{ ...type.headline, color: c.text }}>{titleOf(item)}</Text>
+        <Text style={{ ...type.footnote, color: c.textSecondary }}>{detail}</Text>
+      </View>
+      <Icon name="waveform" size={20} color={c.accentInk} />
+    </Tappable>
   );
 }
 
@@ -204,8 +219,8 @@ function DragList({ items, openRow, onOpenRow, onDragging, onMove, onRemove, onP
                 scaleTo={1}
                 style={{ minHeight: MIN_TAP + space.m, flexDirection: 'row', alignItems: 'center', gap: space.m, paddingLeft: space.l, paddingVertical: space.s }}
               >
-                {i === 0 || lifted ? null : <View style={{ position: 'absolute', top: 0, left: space.l, right: 0, height: 0.5, backgroundColor: c.border }} />}
-                <Image source={FLAG_IMAGES[languageOf(item)]} style={{ width: 28, height: 28, borderRadius: radius.pill }} />
+                {i === 0 || lifted ? null : <View style={{ position: 'absolute', top: 0, left: space.l, right: space.l, height: hairline, backgroundColor: c.border }} />}
+                <QueueCover item={item} />
                 <View style={{ flex: 1, gap: space.xs }}>
                   <Text numberOfLines={1} style={{ ...type.body, color: c.text }}>{titleOf(item)}</Text>
                   <Text numberOfLines={2} style={{ ...type.footnote, color: c.textSecondary }}>{itemDetail(item)}</Text>

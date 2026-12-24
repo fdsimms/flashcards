@@ -1,23 +1,22 @@
 import { router, Stack } from 'expo-router';
 import React, { useEffect, useRef, useState } from 'react';
-import { Alert, Image, ScrollView, View } from 'react-native';
+import { Alert, View } from 'react-native';
 import { type Api, ApiError, type GlossLanguage, type PodcastEpisodes, type PodcastPreview } from '../../reader/api';
 import { episodeItem, episodeKey } from '../../reader/audioQueue';
 import { isAuto, savedOf } from '../../reader/episodeDownloads';
-import { placeOf } from '../../reader/episodePlaces';
+import { placeLabel, placeOf } from '../../reader/episodePlaces';
 import { viewOf } from '../../reader/episodeView';
 import { itemState, MAX_BATCH, prepareLabel } from '../../reader/library';
-import { coverageNote, costText, moreNewWords, newWordsTitle, percentKnown } from '../../reader/ownText';
 import { newEpisodeGuids, newestWithTranscript, readableTextId, rememberShow, showPlayFrom, transcribeAsk } from '../../reader/podcasts';
 import { loadShows, saveFollowsCopy, saveShows } from '../../reader/podcastStorage';
 import { prefs } from '../../reader/storage';
-import { videoLength } from '../../reader/video';
 import { failureText } from '../../core/failure';
 import { haptic } from '../haptics';
-import { Button, Card, ErrorNote, Help, Loading, Meter, Screen, Text } from '../kit';
+import { Button, ErrorNote, Help, Loading, Screen, Section } from '../kit';
 import { PaintSelectionProvider } from '../PaintSelection';
 import { SelectionBar, selectionToolbar } from '../SelectionBar';
-import { radius, readable, smooth, space, type, useTheme } from '../theme';
+import { sheetFooter, SheetScroll } from '../SheetScroll';
+import { space, usePaper } from '../theme';
 import { useAudioQueue } from '../useAudioQueue';
 import { useOpenOnce } from '../useOpenOnce';
 import { useQueueMenu } from '../useQueueMenu';
@@ -25,7 +24,10 @@ import { unfollowShow } from './unfollowShow';
 import { useRenderWindow } from '../useRenderWindow';
 import { useRowSelection } from '../useRowSelection';
 import { showActionSheet } from '../actionSheet';
-import { EpisodeDetail } from './EpisodeDetail';
+import { showColor } from './ArtworkGrid';
+import { EpisodeActions, EpisodeTop } from './EpisodeDetail';
+import { EpisodePreview, EpisodePreviewTop } from './EpisodePreview';
+import { MediaHeader } from './MediaHeader';
 import { episodeDownloads, useEpisodeDownloads } from './episodeDownloadStore';
 import { ShowEpisodeList, shownEpisodes, type Episode } from './ShowEpisodeList';
 import { UpNextCard } from './UpNextCard';
@@ -76,10 +78,10 @@ export function ShowPage({ api, language, feed, guid, at }: { api: Api; language
   if (!on) {
     return (
       <Screen title="Podcast" largeTitle={false}>
-        <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingTop: space.m, gap: space.m }}>
+        <SheetScroll>
           <Help>Listening to podcasts with their transcripts is off. Turn it on in Settings, Reading and listening, Podcasts. Your server then asks Apple's podcast directory and a show's feed when you look for an episode.</Help>
           <Button label="Open Reading and listening" variant="secondary" onPress={() => router.push('/read-listening')} />
-        </ScrollView>
+        </SheetScroll>
       </Screen>
     );
   }
@@ -94,13 +96,12 @@ export function ShowPage({ api, language, feed, guid, at }: { api: Api; language
 }
 
 function ShowBody({ api, language, first, shows, guid, at }: { api: Api; language: GlossLanguage; first: PodcastEpisodes; shows: ReturnType<typeof useFollowedShows>; guid?: string; at?: number }) {
-  const c = useTheme();
+  const paper = usePaper();
   const [listed, setListed] = useState(first);
   const feed = listed.show.feed;
   const [step, setStep] = useState<Step>({ kind: 'episodes' });
   const [busy, setBusy] = useState<'check' | 'transcribe' | 'add' | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [footerHeight, setFooterHeight] = useState(0);
   const queue = useAudioQueue();
   const queueMenu = useQueueMenu();
   const openPlayer = useOpenPlayer();
@@ -342,7 +343,6 @@ function ShowBody({ api, language, first, shows, guid, at }: { api: Api; languag
   const allPicked = shownGuids.length > 0 && shownGuids.every((g) => select.selected.has(g));
   // The whole list, whatever the view leaves out: Played is a mark or a finished listen, as in each row's tag.
   const playedCount = listed.episodes.filter((e) => e.marked || placeOf(places, feed, e.guid)?.finished).length;
-  const start = showPlayFrom(listed.episodes.filter((e) => !archived.has(e.guid)), (g) => placeOf(places, feed, g));
   const play = (e: Episode) => { queue.playNow(itemOf(e)); openPlayer(itemOf(e)); };
 
   const toolbar = step.kind !== 'episodes'
@@ -364,7 +364,7 @@ function ShowBody({ api, language, first, shows, guid, at }: { api: Api; languag
       </Stack.Toolbar>
     );
 
-  const footer = step.kind === 'preview'
+  const buttons = step.kind === 'preview'
     ? <Button label="Add to Listen" onPress={() => void add()} busy={busy === 'add'} busyLabel="Adding" />
     : step.kind === 'episode'
       ? <Button label="Back to episodes" variant="secondary" onPress={() => { setError(null); setStep({ kind: 'episodes' }); }} disabled={busy === 'check'} />
@@ -380,12 +380,26 @@ function ShowBody({ api, language, first, shows, guid, at }: { api: Api; languag
       ]} />
     : undefined;
 
+  const start = select.selecting ? undefined : showPlayFrom(listed.episodes.filter((e) => !archived.has(e.guid)), (g) => placeOf(places, feed, g));
+  // While something is worked out, the page is only what it's waiting for.
+  const top = busy === 'check' || busy === 'transcribe' ? null
+    : step.kind === 'preview' ? <EpisodePreviewTop show={listed.show} preview={step.found} />
+    : step.kind === 'episode' ? (opened ? <EpisodeTop listed={listed} episode={opened} language={language} onPlay={() => play(opened)} /> : null)
+    : batch.phase === 'idle' ? (
+      <View style={{ gap: space.m }}>
+        <MediaHeader kind="show" of={showColor(feed)} uri={listed.show.artwork} title={listed.show.title} lines={[listed.show.author, `${listed.episodes.length} episodes`]} />
+        <UpNextCard
+          next={start ? { title: start.episode.title, playLabel: start.resume ? 'Resume' : 'Play', left: placeLabel(placeOf(places, feed, start.episode.guid)), onPlay: () => play(start.episode) } : undefined}
+          progress={{ done: playedCount, total: listed.episodes.length, verb: 'played' }}
+        />
+      </View>
+    ) : null;
+
   const transcribing = (
-    <Card style={{ gap: space.s }}>
-      <Text style={{ ...type.overline, color: c.textTertiary }}>Transcribing</Text>
+    <Section title="Transcribing">
       <Help>About a minute for a half-hour episode. You can leave this page: it carries on, and the episode shows as transcribed next time.</Help>
       <Loading />
-    </Card>
+    </Section>
   );
 
   return (
@@ -393,109 +407,56 @@ function ShowBody({ api, language, first, shows, guid, at }: { api: Api; languag
       title={select.selecting ? `${select.selected.size} selected` : step.kind === 'episodes' ? listed.show.title : opened?.title ?? listed.show.title}
       largeTitle={false}
       toolbar={toolbar}
-      footer={footer}
-      onFooterLayout={setFooterHeight}
+      {...sheetFooter(paper, buttons)}
     >
       <PaintSelectionProvider enabled={select.selecting} selected={select.selected} setSelected={select.setSelected} onPaintingChange={select.setPainting}>
-        <ScrollView scrollEnabled={!select.painting} onScroll={drawn.onScroll} scrollEventThrottle={64} contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingTop: space.m, paddingBottom: space.l + (footer ? footerHeight : 0), gap: space.m }}>
+        <SheetScroll top={top} scrollEnabled={!select.painting} onScroll={drawn.onScroll} scrollEventThrottle={64}>
           {error ? <ErrorNote message={error} /> : null}
           {busy === 'check' ? <Loading /> : busy === 'transcribe' ? transcribing : step.kind === 'preview' ? (
-            <PodcastPreviewCards preview={step.found} />
+            <EpisodePreview preview={step.found} />
           ) : step.kind === 'episode' ? (
             opened ? (
-              <EpisodeDetail
+              <EpisodeActions
                 listed={listed}
                 episode={opened}
                 language={language}
-                onPlay={() => play(opened)}
+                share={known.get(opened.guid)}
                 onTranscribe={() => askTranscribe(opened)}
                 onCheck={() => void check(opened.guid)}
                 onOpenText={openText}
               />
             ) : <Help>This episode isn't in the show's list any more.</Help>
           ) : (
-            <>
-              {batch.phase === 'idle' ? (
-                <View style={{ alignItems: 'center', gap: space.xs }}>
-                  {listed.show.artwork ? <Image source={{ uri: listed.show.artwork }} accessibilityIgnoresInvertColors style={{ width: 160, height: 160, borderRadius: radius.l, ...smooth, backgroundColor: c.fill }} /> : null}
-                  <Text style={{ ...type.title, color: c.text, textAlign: 'center' }}>{listed.show.title}</Text>
-                  {listed.show.author ? <Text style={{ ...type.subhead, color: c.textSecondary, textAlign: 'center' }}>{listed.show.author}</Text> : null}
-                  <Text style={{ ...type.footnote, color: c.textSecondary }}>{`${listed.episodes.length} episodes`}</Text>
-                </View>
-              ) : null}
-              {batch.phase === 'idle' ? (
-                <UpNextCard next={start && !select.selecting ? { title: start.episode.title, playLabel: start.resume ? 'Resume' : 'Play', onPlay: () => play(start.episode) } : undefined} progress={{ done: playedCount, total: listed.episodes.length, verb: 'played' }} />
-              ) : null}
-              <ShowEpisodeList
-                listed={listed}
-                known={known}
-                fresh={fresh}
-                batch={batch}
-                select={select}
-                limit={drawn.limit}
-                onOpen={(e) => { setError(null); setStep({ kind: 'episode', guid: e.guid }); }}
-                places={places}
-                onPlay={play}
-                onMenu={(e) => {
-                  const item = itemOf(e);
-                  const isArchived = archived.has(e.guid);
-                  const played = placeOf(places, item.feed, item.guid)?.finished;
-                  queueMenu(item, [
-                    ...downloadActions.extras(item),
-                    { label: played ? 'Mark as Unplayed' : 'Mark as Played', onPress: () => setPlayed([e.guid], !played) },
-                    { label: isArchived ? 'Unarchive' : 'Archive', onPress: () => archive([e.guid], !isArchived) },
-                    { label: 'Select', onPress: () => select.start(e.guid) },
-                  ]);
-                }}
-                markOf={downloadActions.mark}
-                view={view}
-                onView={(v) => setEpisodeView(feed, v)}
-                archived={archived}
-                isDownloaded={isDownloaded}
-              />
-            </>
+            <ShowEpisodeList
+              listed={listed}
+              known={known}
+              fresh={fresh}
+              batch={batch}
+              select={select}
+              limit={drawn.limit}
+              onOpen={(e) => { setError(null); setStep({ kind: 'episode', guid: e.guid }); }}
+              places={places}
+              onPlay={play}
+              onMenu={(e) => {
+                const item = itemOf(e);
+                const isArchived = archived.has(e.guid);
+                const played = placeOf(places, item.feed, item.guid)?.finished;
+                queueMenu(item, [
+                  ...downloadActions.extras(item),
+                  { label: played ? 'Mark as Unplayed' : 'Mark as Played', onPress: () => setPlayed([e.guid], !played) },
+                  { label: isArchived ? 'Unarchive' : 'Archive', onPress: () => archive([e.guid], !isArchived) },
+                  { label: 'Select', onPress: () => select.start(e.guid) },
+                ]);
+              }}
+              markOf={downloadActions.mark}
+              view={view}
+              onView={(v) => setEpisodeView(feed, v)}
+              archived={archived}
+              isDownloaded={isDownloaded}
+            />
           )}
-        </ScrollView>
+        </SheetScroll>
       </PaintSelectionProvider>
     </Screen>
-  );
-}
-
-/** What adding it would give: the episode, how much is known, the new words, and the cost. */
-function PodcastPreviewCards({ preview }: { preview: PodcastPreview }) {
-  const c = useTheme();
-  const note = coverageNote(preview);
-  const more = moreNewWords(preview);
-  return (
-    <>
-      <Card style={{ gap: space.xs }}>
-        <Text style={{ ...type.headline, color: c.text }}>{preview.title}</Text>
-        <Text style={{ ...type.footnote, color: c.textSecondary }}>{`${preview.show}\n${videoLength(preview.seconds)}`}</Text>
-      </Card>
-      <Card style={{ gap: space.s }}>
-        <Text style={{ ...type.overline, color: c.textSecondary }}>Words you know</Text>
-        <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: space.s }} accessible accessibilityLabel={`${percentKnown(preview)} of the words in it`}>
-          <Text style={{ ...type.title, fontSize: 30, color: c.text, fontVariant: ['tabular-nums'] }}>{percentKnown(preview)}</Text>
-          <Text style={{ ...type.subhead, color: c.textSecondary }}>of the words in it</Text>
-        </View>
-        <Meter value={preview.coverage} color={c.accent} />
-        {note ? <Help>{note}</Help> : null}
-      </Card>
-      <Card style={{ gap: space.s }}>
-        <Text style={{ ...type.overline, color: c.textSecondary }}>{newWordsTitle(preview)}</Text>
-        {preview.new_words.length ? (
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.xs + 2 }}>
-            {preview.new_words.map((w) => (
-              <Text key={w} style={{ ...type.subhead, color: c.text, backgroundColor: c.fill, borderRadius: radius.s, overflow: 'hidden', paddingHorizontal: space.s, paddingVertical: 3 }}>{w}</Text>
-            ))}
-            {more ? <Text style={{ ...type.subhead, color: c.textSecondary, paddingHorizontal: space.s, paddingVertical: 3 }}>{`+${more}`}</Text> : null}
-          </View>
-        ) : null}
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: space.m }}>
-          <Text style={{ ...type.subhead, color: c.text, flex: 1 }}>{`${preview.lines} lines, translating`}</Text>
-          <Text style={{ ...type.subhead, color: c.textSecondary, fontVariant: ['tabular-nums'] }}>{costText(preview.cost_usd)}</Text>
-        </View>
-      </Card>
-    </>
   );
 }

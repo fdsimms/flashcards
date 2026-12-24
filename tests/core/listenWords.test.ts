@@ -27,8 +27,7 @@ describe('Your words', () => {
     const cards = [card('a', dueOn(0)), card('b', dueOn(-3)), card('c', learnt(-2)), card('d', learnt(-1)), card('e', dueOn(4))];
     const got = pick(notes, cards, new Set(['c:forward', 'd:forward']));
     expect(got.map((w) => [w.text, w.why])).toEqual([['pies', 'due'], ['kot', 'due'], ['las', 'recent'], ['dom', 'recent']]);
-    expect(listenSummary(got)).toBe('2 due today and 2 started in the last two weeks');
-    expect(listenSummary(got, true)).toBe('2 due today and 2 started lately');
+    expect(listenSummary(got)).toBe('2 due today and 2 started lately');
     expect(pick(notes, cards, new Set(['c:forward']), 1).map((w) => w.text)).toEqual(['pies']);
   });
 

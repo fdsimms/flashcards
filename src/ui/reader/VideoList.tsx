@@ -1,28 +1,31 @@
 import { router, Stack } from 'expo-router';
 import React, { useEffect, useMemo, useState } from 'react';
-import { Alert, Image, Linking, ScrollView, View } from 'react-native';
+import { Alert, Linking, View } from 'react-native';
 import type { Api, GlossLanguage } from '../../reader/api';
 import { failureText } from '../../core/failure';
 import { firstRows } from '../../core/renderWindow';
 import { emptyLine, VIDEO_FILTERS, VIDEO_SORTS, videoViewOf, viewVideos } from '../../reader/episodeView';
 import { glossInfo } from '../../reader/languages';
 import { MAX_BATCH, prepareLabel, skippedNote } from '../../reader/library';
+import { followKey } from '../../reader/videoFollows';
 import { videoLength, videoThumbnailUrl, youtubeLink } from '../../reader/video';
 import { firstToPlay, sharedChannel, shuffledIds, watchQueue, watchTarget, type QueueItem, type ShelfEntry, type WatchList } from '../../reader/watchPlaylist';
 import { fetchVideoCaptions } from '../../reader/youtubeCaptions';
 import type { Playlist, PlaylistVideo } from '../../reader/youtubePlaylist';
 import { showActionSheet } from '../actionSheet';
 import { haptic } from '../haptics';
-import { Button, Group, Help, Screen, Text, TextButton } from '../kit';
+import { Button, Group, Help, Screen, Section, TextButton } from '../kit';
 import { PaintSelectionProvider } from '../PaintSelection';
 import { SelectionBar, selectionToolbar } from '../SelectionBar';
-import { radius, readable, smooth, space, type, useTheme } from '../theme';
+import { sheetFooter, SheetScroll } from '../SheetScroll';
+import { space, usePaper } from '../theme';
 import { useOpenOnce } from '../useOpenOnce';
 import { useRenderWindow } from '../useRenderWindow';
 import { useRowSelection } from '../useRowSelection';
 import { useStableCallback } from '../useStableCallback';
 import { EpisodeViewBar } from './EpisodeViewBar';
 import { BatchProgress, BatchReview } from './LibraryBatch';
+import { MediaHeader } from './MediaHeader';
 import { UpNextCard } from './UpNextCard';
 import { useAutoPrepareSwitch } from './useAutoPrepareSwitch';
 import { setEpisodesArchived, setVideoView, useEpisodeListState } from './useEpisodeView';
@@ -44,10 +47,10 @@ const PREPARING_POLL_MS = 5000;
  * the header's menu) to pick them, hold on the dots and drag to pick a run, and the bar marks them watched,
  * archives them or prepares them (checked first, with the price). The header's menu also follows it, turns
  * on preparing its new videos, and opens it in YouTube. `fresh`: the videos new since a followed one was
- * last opened, listed apart. `above`: the channel's Videos and Playlists, and `instead` what its Playlists
- * shows in place of the videos.
+ * last opened, listed apart. `tabs`: the channel's Videos and Playlists, on the table, and `instead` what its
+ * Playlists shows on the sheet in place of the videos. `note` is under the videos.
  */
-export function VideoList({ api, language, list, kind, cover, follows, details, fresh, link, above, instead }: {
+export function VideoList({ api, language, list, kind, cover, follows, details, fresh, link, tabs, instead, note }: {
   api: Api;
   language: GlossLanguage;
   list: Playlist & { videos: (PlaylistVideo & { published?: string })[] };
@@ -59,12 +62,12 @@ export function VideoList({ api, language, list, kind, cover, follows, details, 
   fresh: ReadonlySet<string>;
   /** Where Open in YouTube goes. */
   link: string;
-  above?: React.ReactNode;
+  tabs?: React.ReactNode;
   instead?: React.ReactNode;
+  note?: string;
 }) {
-  const c = useTheme();
+  const paper = usePaper();
   const name = glossInfo(language).name;
-  const [footerHeight, setFooterHeight] = useState(0);
   const [shelf, setShelf] = useState<Map<string, ShelfEntry>>(new Map());
   const batch = usePrepareBatch();
   const select = useRowSelection();
@@ -228,7 +231,7 @@ export function VideoList({ api, language, list, kind, cover, follows, details, 
       </Stack.Toolbar.Menu>
     </Stack.Toolbar>
   );
-  const footer = batch.phase === 'review'
+  const buttons = batch.phase === 'review'
     ? <Button label={prepareLabel(batch.checked.length)} onPress={() => void prepare()} />
     : select.selecting
     ? <SelectionBar count={select.selected.size} actions={[
@@ -239,16 +242,34 @@ export function VideoList({ api, language, list, kind, cover, follows, details, 
     ]} />
     : undefined;
 
+  const top = reviewing ? null : (
+    <View style={{ gap: space.m }}>
+      <MediaHeader
+        kind={kind}
+        of={`follow:${followKey(kind, details.source)}`}
+        uri={cover}
+        title={list.title}
+        lines={kind === 'playlist' ? [byChannel, `${list.videos.length}${list.truncated ? '+' : ''} videos`] : []}
+      />
+      {tabs}
+      {instead ? null : (
+        <UpNextCard
+          next={start && !select.selecting ? { title: start.title, playLabel: 'Play', thumbnail: videoThumbnailUrl(start.id), onPlay: () => play(start), onShuffle: shuffle } : undefined}
+          progress={{ done: watchedCount, total: list.videos.length, verb: 'watched' }}
+        />
+      )}
+    </View>
+  );
+
   return (
     <Screen
       title={select.selecting ? `${select.selected.size} selected` : list.title}
       largeTitle={false}
       toolbar={toolbar}
-      footer={footer}
-      onFooterLayout={setFooterHeight}
+      {...sheetFooter(paper, buttons)}
     >
       <PaintSelectionProvider enabled={select.selecting} selected={select.selected} setSelected={select.setSelected} onPaintingChange={select.setPainting}>
-        <ScrollView scrollEnabled={!select.painting} onScroll={drawn.onScroll} scrollEventThrottle={64} contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingTop: space.m, paddingBottom: space.l + (footer ? footerHeight : 0), gap: space.m }}>
+        <SheetScroll top={top} scrollEnabled={!select.painting} onScroll={drawn.onScroll} scrollEventThrottle={64}>
           {batch.phase === 'checking' || batch.phase === 'adding' ? (
             <BatchProgress label={batch.phase === 'checking' ? 'Checking videos' : 'Preparing videos'} done={batch.progress.done} total={batch.progress.total} />
           ) : batch.phase === 'review' ? (
@@ -256,33 +277,20 @@ export function VideoList({ api, language, list, kind, cover, follows, details, 
               <BatchReview checked={batch.checked} skipped={batch.skipped} />
               <TextButton label="Not now" onPress={batch.cancel} />
             </>
-          ) : (
+          ) : instead ?? (
             <>
-              <View style={{ alignItems: 'center', gap: space.xs }}>
-                {cover ? <Image source={{ uri: cover }} accessibilityIgnoresInvertColors style={{ width: kind === 'channel' ? 120 : 240, aspectRatio: kind === 'channel' ? 1 : 16 / 9, borderRadius: kind === 'channel' ? 60 : radius.m, ...smooth, backgroundColor: c.fill }} /> : null}
-                <Text style={{ ...type.title, color: c.text, textAlign: 'center' }}>{list.title}</Text>
-                {kind === 'playlist' && byChannel ? <Text style={{ ...type.subhead, color: c.textSecondary, textAlign: 'center' }}>{byChannel}</Text> : null}
-                {kind === 'playlist' ? <Text style={{ ...type.footnote, color: c.textSecondary }}>{`${list.videos.length}${list.truncated ? '+' : ''} videos`}</Text> : null}
-              </View>
-              {above}
-              {instead ?? (
-                <>
-                  <UpNextCard next={start && !select.selecting ? { title: start.title, playLabel: 'Play', thumbnail: videoThumbnailUrl(start.id), onPlay: () => play(start), onShuffle: shuffle } : undefined} progress={{ done: watchedCount, total: list.videos.length, verb: 'watched' }} />
-                  <EpisodeViewBar sort={view.sort} filter={view.filter} sorts={VIDEO_SORTS} filters={VIDEO_FILTERS} defaultFilter="all" onSort={(sort) => setVideoView(list.id, { ...view, sort })} onFilter={(filter) => setVideoView(list.id, { ...view, filter })} hideWatched={{ on: view.hideWatched, onToggle: () => setVideoView(list.id, { ...view, hideWatched: !view.hideWatched }) }} shown={shown.length} total={list.videos.length} noun="videos" />
-                  {left ? <Help>{left}</Help> : null}
-                  {newShown.length ? (
-                    <View style={{ gap: space.xs }}>
-                      <Text style={{ ...type.overline, color: c.textTertiary }}>New since you last looked</Text>
-                      <Group>{newShown.map(row)}</Group>
-                    </View>
-                  ) : null}
-                  {shown.length ? <Group>{restShown.map(row)}</Group> : <Help>{emptyLine(view.filter, 'video', view.hideWatched)}</Help>}
-                  {list.truncated ? <Help>{`Only the first ${list.videos.length} videos are listed.`}</Help> : null}
-                </>
-              )}
+              <EpisodeViewBar sort={view.sort} filter={view.filter} sorts={VIDEO_SORTS} filters={VIDEO_FILTERS} defaultFilter="all" onSort={(sort) => setVideoView(list.id, { ...view, sort })} onFilter={(filter) => setVideoView(list.id, { ...view, filter })} hideWatched={{ on: view.hideWatched, onToggle: () => setVideoView(list.id, { ...view, hideWatched: !view.hideWatched }) }} shown={shown.length} total={list.videos.length} noun="videos" />
+              {left ? <Help>{left}</Help> : null}
+              {newShown.length ? <Section title="New since you last looked"><Group>{newShown.map(row)}</Group></Section> : null}
+              {!shown.length ? <Help>{emptyLine(view.filter, 'video', view.hideWatched)}</Help>
+                : !restShown.length ? null
+                : newShown.length ? <Section title="Earlier"><Group>{restShown.map(row)}</Group></Section>
+                : <Group>{restShown.map(row)}</Group>}
+              {list.truncated ? <Help>{`Only the first ${list.videos.length} videos are listed.`}</Help> : null}
+              {note ? <Help>{note}</Help> : null}
             </>
           )}
-        </ScrollView>
+        </SheetScroll>
       </PaintSelectionProvider>
     </Screen>
   );

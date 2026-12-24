@@ -5,70 +5,95 @@ import { episodeItem } from '../../reader/audioQueue';
 import { placeLabel, placeOf } from '../../reader/episodePlaces';
 import { episodeDetail, transcribePrice } from '../../reader/podcasts';
 import { itemState } from '../../reader/library';
-import { Button, Help, Text } from '../kit';
-import { space, type, useTheme } from '../theme';
+import { CardStack } from '../CardPile';
+import { Button, Group, Help, NavRow, Text } from '../kit';
+import { space, type, usePaper } from '../theme';
+import { showColor } from './ArtworkGrid';
+import { EpisodeKnown } from './EpisodeKnown';
+import { MediaHeader } from './MediaHeader';
 import { useEpisodeDownloadActions } from './useEpisodeDownloadActions';
 import { useEpisodePlaces } from './useEpisodePlaces';
 
+type Shown = { listed: PodcastEpisodes; episode: PodcastEpisodes['episodes'][number]; language: GlossLanguage };
+
+/** Its Download, Stop Downloading or Remove Download, whichever it is now. */
+function useDownload({ listed, episode, language }: Shown) {
+  const actions = useEpisodeDownloadActions();
+  return episode.audio ? actions.extras(episodeItem(listed.show, { ...episode, audio: episode.audio }, language))[0] : undefined;
+}
+
 /**
- * One episode of a show's list, opened by a tap on its row (docs/read-and-listen/architecture.md,
-  * "Playing an episode"): its title, date, length, place and whether it's on this iPhone, then what can be
- * done with it as buttons. Play (the Play button's own action), Download (or Stop Downloading; Remove
- * Download is in the header's ⋯ menu, ReadPodcast's `episodeMenu`), and one for
- * reading along: Read along when it's on Listen, Add to Listen when it has a transcript, Transcribe
- * with its price when it has none, which `onTranscribe` confirms before anything is paid for.
+ * The top of one episode of a show's list, opened by a tap on its row (docs/read-and-listen/architecture.md,
+ * "Playing an episode"): its show with its date, length or place and whether it's on this iPhone, then the card
+ * with its name and Play (the Play button's own action).
  */
-export function EpisodeDetail({ listed, episode, language, onPlay, onTranscribe, onCheck, onOpenText }: {
-  listed: PodcastEpisodes;
-  episode: PodcastEpisodes['episodes'][number];
-  language: GlossLanguage;
-  onPlay: () => void;
+export function EpisodeTop({ onPlay, ...shown }: Shown & { onPlay: () => void }) {
+  const c = usePaper();
+  const { listed, episode } = shown;
+  const places = useEpisodePlaces();
+  const download = useDownload(shown);
+  const now = new Date();
+  return (
+    <View style={{ gap: space.m }}>
+      <MediaHeader
+        kind="episode"
+        of={showColor(listed.show.feed)}
+        uri={listed.show.artwork}
+        title={listed.show.title}
+        lines={[
+          episodeDetail({ published: episode.published }, now),
+          episodeDetail({ seconds: episode.seconds }, now),
+          placeLabel(placeOf(places, listed.show.feed, episode.guid)),
+          download?.destructive ? 'Downloaded' : null,
+        ]}
+      />
+      <CardStack>
+        <View style={{ gap: space.l }}>
+          <Text accessibilityRole="header" style={{ ...type.heroLong, color: c.text }}>{episode.title}</Text>
+          {episode.audio ? <Button label="Play" onPress={onPlay} /> : null}
+        </View>
+      </CardStack>
+    </View>
+  );
+}
+
+/**
+ * What else can be done with the episode, on the sheet: one row for reading along (Read along when it's on Listen,
+ * Add to Listen when it has a transcript, Transcribe with its price when it has none, which `onTranscribe` confirms
+ * before anything is paid for), one for its download (Remove Download is in the header's ⋯ menu, ShowPage's
+ * `removal`), and how much of it the deck knows (`share`, once the server has scored it).
+ */
+export function EpisodeActions({ share, onTranscribe, onCheck, onOpenText, ...shown }: Shown & {
+  share: number | null | undefined;
   onTranscribe: () => void;
   onCheck: () => void;
   onOpenText: (id: number) => void;
 }) {
-  const c = useTheme();
-  const places = useEpisodePlaces();
-  const downloadActions = useEpisodeDownloadActions();
-  const now = new Date();
-  const date = episodeDetail({ published: episode.published }, now);
-  const length = episodeDetail({ seconds: episode.seconds }, now);
-  const place = placeLabel(placeOf(places, listed.show.feed, episode.guid));
+  const { episode } = shown;
+  const download = useDownload(shown);
   const state = itemState({ textId: episode.text_id, preparing: episode.preparing });
-  const audio = episode.audio;
-  const download = audio ? downloadActions.extras(episodeItem(listed.show, { ...episode, audio }, language))[0] : undefined;
-    const downloaded = !!download?.destructive;
-  const facts = [date, length, place, downloaded ? 'Downloaded' : null].filter(Boolean);
-  const noTranscript = state !== 'ready' && state !== 'preparing' && !episode.transcript && episode.transcribe_usd == null;
-
+  const loading = download?.label === 'Download';
+  const read = state === 'ready' && episode.text_id != null
+    ? { label: 'Read along', detail: 'Tap any word for its meaning.', onPress: () => onOpenText(episode.text_id as number) }
+    : state === 'preparing'
+      ? { label: 'Being prepared', detail: "It shows on Listen when it's ready." }
+      : episode.transcript
+        ? { label: 'Add to Listen', detail: 'To read along and tap its words. You see the price first.', onPress: onCheck }
+        : episode.transcribe_usd != null
+          ? { label: 'Transcribe for reading along', detail: `It has no transcript yet. Making one costs about ${transcribePrice(episode.transcribe_usd)}.`, onPress: onTranscribe }
+          : null;
   return (
-    <View style={{ gap: space.m }}>
-      <View style={{ gap: space.xs }}>
-        <Text style={{ ...type.title, color: c.text }}>{episode.title}</Text>
-        {facts.map((f) => <Text key={f} style={{ ...type.subhead, color: c.textSecondary }}>{f}</Text>)}
-      </View>
-      <View style={{ gap: space.s }}>
-        {audio ? <Button label="Play" icon="play.fill" onPress={onPlay} /> : null}
-                {state === 'ready' && episode.text_id != null ? <Button label="Read along" variant="secondary" icon="captions.bubble" onPress={() => onOpenText(episode.text_id as number)} /> : null}
-        {download && !downloaded ? (
-          <Button
-            label={download.label}
-            variant="secondary"
-            icon={download.label === 'Download' ? 'arrow.down.circle' : 'xmark.circle'}
-            onPress={download.onPress}
-          />
-        ) : null}
-                {state === 'ready' && episode.text_id != null
-          ? null
-          : state === 'preparing'
-            ? <Button label="Being prepared" variant="secondary" disabled onPress={() => undefined} />
-            : episode.transcript
-              ? <Button label="Add to Listen" variant="secondary" icon="captions.bubble" onPress={onCheck} />
-              : episode.transcribe_usd != null
-                ? <Button label={`Transcribe for reading along (${transcribePrice(episode.transcribe_usd)})`} variant="secondary" icon="captions.bubble" onPress={onTranscribe} />
-                : null}
-      </View>
-      {noTranscript ? <Help>This episode has no transcript, so it can't be read along.</Help> : null}
-    </View>
+    <>
+      {read || (download && !download.destructive) ? (
+        <Group>
+          {read ? <NavRow first icon={{ name: 'captions.bubble' }} label={read.label} detail={read.detail} disabled={!read.onPress} onPress={read.onPress ?? (() => undefined)} /> : null}
+          {download && !download.destructive ? (
+            <NavRow first={!read} icon={{ name: loading ? 'arrow.down.circle' : 'xmark.circle' }} label={download.label} detail={loading ? 'To play with no connection' : undefined} onPress={download.onPress} />
+          ) : null}
+        </Group>
+      ) : null}
+      {read ? null : <Help>This episode has no transcript, so it can't be read along.</Help>}
+      {share == null ? null : <EpisodeKnown coverage={share} />}
+    </>
   );
 }

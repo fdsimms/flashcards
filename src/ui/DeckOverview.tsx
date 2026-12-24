@@ -4,6 +4,7 @@ import { ScrollView, View } from 'react-native';
 import { leadingEmoji } from '../core/deckBadge';
 import type { DeckRow } from '../core/deckTree';
 import { useApp } from './AppContext';
+import { CardFigures } from './CardFigures';
 import { CardStack } from './CardPile';
 import { DeckTotalsTable } from './DeckCounts';
 import { HoldStrip } from './HoldUndo';
@@ -17,17 +18,11 @@ import { markDeckTap } from './useAnswerTiming';
 /** What's due and new today in a deck, as two figures: its row's own counts, so the overview and the list agree. On paper. */
 export function DeckFigures({ row }: { row: DeckRow }) {
   const c = useTheme();
-  const figure = (value: number, label: string, color: string) => (
-    <View style={{ flex: 1, alignItems: 'center' }}>
-      <Text numberOfLines={1} adjustsFontSizeToFit style={{ ...type.figure, color: value ? color : c.textDim, fontVariant: ['tabular-nums'] }}>{value.toLocaleString()}</Text>
-      <Text style={{ ...type.subhead, color: c.textSecondary }}>{label}</Text>
-    </View>
-  );
   return (
-    <View accessible accessibilityLabel={`${row.due} due today, ${row.fresh} new today`} style={{ flexDirection: 'row', gap: space.m }}>
-      {figure(row.due, 'due today', c.countDue)}
-      {figure(row.fresh, 'new today', c.countNew)}
-    </View>
+    <CardFigures
+      spoken={`${row.due} due today, ${row.fresh} new today`}
+      figures={[{ value: row.due, label: 'due today', color: c.countDue }, { value: row.fresh, label: 'new today', color: c.countNew }]}
+    />
   );
 }
 

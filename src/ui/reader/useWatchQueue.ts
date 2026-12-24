@@ -23,6 +23,8 @@ export function useWatchQueue(api: Api | null, listId: string | undefined, refre
   const archived = useEpisodeListState().archived;
   const marked = useWatchedVideos();
   const [shelf, setShelf] = useState<Map<string, ShelfEntry> | null>(null);
+  // Videos marked watched from outside the app (the MCP's mark_videos_watched): they read Watched here as they do in the list.
+  const [serverMarked, setServerMarked] = useState<readonly string[]>([]);
   const [tick, setTick] = useState(0);
   const active = list && listId && list.id === listId ? list : null;
   const language = now?.language;
@@ -32,7 +34,11 @@ export function useWatchQueue(api: Api | null, listId: string | undefined, refre
     if (!api || !active || !language) return;
     let current = true;
     api.videoShelf(language, active.videos.map((v) => v.id)).then(
-      (got) => { if (current) setShelf(new Map(got.videos.map((v) => [v.video_id, { textId: v.text_id, preparing: v.preparing, watched: v.watched }]))); },
+      (got) => {
+        if (!current) return;
+        setShelf(new Map(got.videos.map((v) => [v.video_id, { textId: v.text_id, preparing: v.preparing, watched: v.watched }])));
+        setServerMarked(got.marked);
+      },
       () => undefined,
     );
     return () => { current = false; };
@@ -48,7 +54,7 @@ export function useWatchQueue(api: Api | null, listId: string | undefined, refre
   const hidden = active ? archived[active.id] : undefined;
   return useMemo(() => {
     if (!active || !shelf) return null;
-    const queue = watchQueue(active, (id) => shelf.get(id), new Set(hidden ?? []), marked, videoId);
+    const queue = watchQueue(active, (id) => shelf.get(id), new Set(hidden ?? []), serverMarked.length ? new Set([...marked, ...serverMarked]) : marked, videoId);
     return { list: active, queue, position: queuePosition(queue, videoId) };
-  }, [active, shelf, hidden, marked, videoId]);
+  }, [active, shelf, hidden, marked, serverMarked, videoId]);
 }

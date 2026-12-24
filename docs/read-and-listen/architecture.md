@@ -2690,12 +2690,12 @@ preparing within a monthly limit come after it.
   episode from the show's site. Check your connection, then try again.", as a lesson that won't load
   now says too.
 - **A tap on an episode's row opens the episode** (`EpisodeDetail.tsx`, a step of `ReadPodcast.tsx`), with
-  Back to episodes under it: its title, date, length, place and Downloaded when it's on this iPhone, then
-  Play, Read along when it's on Listen, Download (or Stop Downloading) and the other ways to read along,
-  each a full-width button. Remove Download is in the header's ⋯ menu, out of the way of Play (18 December
-  2026, the owner, from a mock). The ways to read along are Read along when
-  the episode is on Listen, Add to Listen when it has a transcript, and "Transcribe for reading along
-  ($0.54)" when it has none, which asks first with the price and length, since Azure is paid for it. Play
+  Back to episodes under it: its show, date, length, place and Downloaded when it's on this iPhone on the
+  table, its title and Play on the card, then a row on the sheet for each other thing to do (24 December 2026,
+  the owner, from a mock) and Words you know, how much of it the deck knows. Remove Download is in the header's
+  ⋯ menu, out of the way of Play (18 December 2026, the owner, from a mock). The ways to read along are Read along
+  when the episode is on Listen, Add to Listen when it has a transcript, and Transcribe for reading along
+  when it has none, its price under it, which asks first with the price and length, since Azure is paid for it. Play
   starts the episode and opens its player, from the row's Play button as well, so there is always
   something on screen saying it plays. Decided 10 December 2026, from a mock.
 - **Controls**: the tab bar's player and Now Playing as for a lesson, with the show's artwork and
@@ -2986,9 +2986,10 @@ swipe to select several "à la dundundun").
   but the archived (`watchQueue`), prepared or not, so the next one plays when one ends. The bar under
   Watch says where it is ("2 of 206").
 - **An Up next card sits above the list** (`UpNextCard.tsx`, the owner's choice from a mock, 22 December
-  2026): the video Play starts, Play and Shuffle, and the bar with "0 of 206 watched", with Sort, Filter
-  and Hide watched under the card. A show's page has the same card with Play or Resume, no thumbnail and no
-  Shuffle.
+  2026): the video Play starts, Play and Shuffle, and the bar with "0 of 206 watched". On the card table (24
+  December 2026, the owner, from a mock) the picture, name and count are over it (`MediaHeader.tsx`), with a
+  channel's Videos and Playlists, and Sort, Filter, Hide watched and the list are on the sheet under it. A
+  show's page has the same card with a round play button, no thumbnail and no Shuffle.
 - **Selecting several** (`useRowSelection`, `SelectionBar.tsx`, `PaintSelection.tsx`, from dundundun's
   `RowSelection`): a swipe to the left on a row (a full swipe picks it at once), Select in the row's menu, or
   Select videos (episodes) in the header's ⋯ menu starts it. Each row then has a circle, a finger held on
@@ -3004,10 +3005,11 @@ swipe to select several "à la dundundun").
   once followed Prepare new ones automatically and, for a show, Download new episodes; a playlist's also
   Open in YouTube.
 - **A show's page leads with listening.** Resume (the episode in progress most recently) or Play (the
-  newest not played) under its cover (`showPlayFrom`), and each row's play button, as before.
-- **An episode's row** (the owner's pick from a mock, 22 December 2026): the date over the name, which
-  has the row's full width, and under it a play button saying the length, the time left or Played
-  (`playPill`, `EpisodeRow`). The price to transcribe is on the episode's page, not the row.
+  newest not played) under its cover (`showPlayFrom`) on its card, and each row's play button, as before.
+- **An episode's row** (the owner's pick from a mock, 24 December 2026, in place of the one of 22 December): the
+  name with its date and "% known" under it, and at the right a play button saying the length, the time left
+  with the part played filled in, or Played (`playPill`, `EpisodeRow`). It has no ⋯ button: a touch and hold
+  opens the menu, and so does VoiceOver's More. The price to transcribe is on the episode's page, not the row.
 
 ## The speaker's voice
 

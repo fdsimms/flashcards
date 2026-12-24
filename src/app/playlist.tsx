@@ -3,6 +3,7 @@ import React from 'react';
 import { isKnownLanguage } from '../reader/languages';
 import { useApp } from '../ui/AppContext';
 import { Loading, Screen } from '../ui/kit';
+import { OnTable } from '../ui/look';
 import { PlaylistPage } from '../ui/reader/VideoPages';
 import { LESSONS_PATH } from '../ui/tabPaths';
 
@@ -13,7 +14,7 @@ export default function PlaylistRoute() {
   if (!reader.api) return <Redirect href="/read-settings" />;
   if (!id) return <Redirect href={LESSONS_PATH} />;
   const lang = language && isKnownLanguage(language) ? language : reader.settings?.language;
-  if (!lang) return <Screen title="Playlist" largeTitle={false}><Loading /></Screen>;
+  if (!lang) return <OnTable><Screen title="Playlist" largeTitle={false}><Loading /></Screen></OnTable>;
   // A new playlist starts the page afresh.
-  return <PlaylistPage key={id} api={reader.api} language={lang} id={id} />;
+  return <OnTable><PlaylistPage key={id} api={reader.api} language={lang} id={id} /></OnTable>;
 }

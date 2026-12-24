@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { AudioLesson } from '../../src/reader/api';
-import { anyMaking, atEnd, clock, hasPlace, lessonDate, lessonDetail, lessonLength, lessonsOffered, parseNarrator, particleOf, progressOf, reviewDetail, reviewMinutes, reviewSource, scrubTo, skipTo, stageSteps } from '../../src/reader/lessons';
+import { anyMaking, atEnd, clock, hasPlace, lessonDate, lessonDetail, lessonLength, lessonsOffered, parseNarrator, particleOf, progressOf, reviewMinutes, reviewSource, scrubTo, skipTo, stageSteps } from '../../src/reader/lessons';
 
 const lesson = (over: Partial<AudioLesson> = {}): AudioLesson => ({
   id: 1, language: 'fr', scene: 'a café', title: 'At the café', state: 'ready', error: '',
@@ -133,10 +133,7 @@ describe('particleOf', () => {
 
 describe('review', () => {
   it('says how many phrases from how many lessons', () => {
-    expect(reviewDetail({ phrases: 9, lessons: [{ title: 'A', count: 4 }, { title: 'B', count: 3 }, { title: 'C', count: 2 }] }))
-      .toBe('9 phrases from 3 earlier lessons: the ones you asked to hear again or answered slowly.');
-    expect(reviewDetail({ phrases: 3, lessons: [{ title: 'A', count: 3 }] }))
-            .toBe('3 phrases from an earlier lesson: the ones you asked to hear again or answered slowly.');
+    expect(reviewSource({ phrases: 3, lessons: [{ title: 'A', count: 3 }] })).toBe('3 phrases from an earlier lesson');
     expect(reviewSource({ phrases: 9, lessons: [{ title: 'A', count: 4 }, { title: 'B', count: 3 }, { title: 'C', count: 2 }] })).toBe('9 phrases from 3 earlier lessons');
   });
 

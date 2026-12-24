@@ -1,6 +1,5 @@
 import { router } from 'expo-router';
 import React, { useEffect, useRef, useState } from 'react';
-import { ScrollView } from 'react-native';
 import type { Api, GlossLanguage } from '../../reader/api';
 import { failureText } from '../../core/failure';
 import { prefs } from '../../reader/storage';
@@ -8,7 +7,7 @@ import { videoThumbnailUrl } from '../../reader/video';
 import { fetchChannel, fetchChannelPlaylists, type Channel, type ChannelPlaylist } from '../../reader/youtubeChannel';
 import { fetchPlaylist, type Playlist } from '../../reader/youtubePlaylist';
 import { Button, ErrorNote, Group, Help, Loading, NavRow, Screen, Segments } from '../kit';
-import { readable, space } from '../theme';
+import { SheetScroll } from '../SheetScroll';
 import { useOpenOnce } from '../useOpenOnce';
 import { useFollowedVideos, type FollowDetails } from './useFollowedVideos';
 import { VideoList } from './VideoList';
@@ -22,10 +21,10 @@ function Waiting({ title, error, onRetry }: { title: string; error: string | nul
   if (!prefs().videos) {
     return (
       <Screen title={title} largeTitle={false}>
-        <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingTop: space.m, gap: space.m }}>
+        <SheetScroll>
           <Help>Watching videos with their subtitles is off. Turn it on in Settings, Reading and listening, Videos. Your iPhone then asks YouTube for a video's subtitles when you add one, and sends them to your server.</Help>
           <Button label="Open Reading and listening" variant="secondary" onPress={() => router.push('/read-listening')} />
-        </ScrollView>
+        </SheetScroll>
       </Screen>
     );
   }
@@ -123,7 +122,8 @@ export function ChannelPage({ api, language, id }: { api: Api; language: GlossLa
       details={details}
       fresh={got.fresh}
       link={`https://www.youtube.com/channel/${channel.id}`}
-      above={<>{tabs}<Help>{PLAYER_NOTE}</Help></>}
+      tabs={tabs}
+      note={PLAYER_NOTE}
       instead={instead}
     />
   );

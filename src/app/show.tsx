@@ -3,6 +3,7 @@ import React from 'react';
 import { isKnownLanguage } from '../reader/languages';
 import { useApp } from '../ui/AppContext';
 import { Loading, Screen } from '../ui/kit';
+import { OnTable } from '../ui/look';
 import { ShowPage } from '../ui/reader/ShowPage';
 import { LESSONS_PATH } from '../ui/tabPaths';
 
@@ -17,7 +18,7 @@ export default function ShowRoute() {
   if (!reader.api) return <Redirect href="/read-settings" />;
   if (!feed) return <Redirect href={LESSONS_PATH} />;
   const lang = language && isKnownLanguage(language) ? language : reader.settings?.language;
-  if (!lang) return <Screen title="Podcast" largeTitle={false}><Loading /></Screen>;
+  if (!lang) return <OnTable><Screen title="Podcast" largeTitle={false}><Loading /></Screen></OnTable>;
   // A new show starts the page afresh.
-  return <ShowPage key={`${feed}:${guid ?? ''}`} api={reader.api} language={lang} feed={feed} guid={guid || undefined} at={Number(at) > 0 ? Number(at) : undefined} />;
+  return <OnTable><ShowPage key={`${feed}:${guid ?? ''}`} api={reader.api} language={lang} feed={feed} guid={guid || undefined} at={Number(at) > 0 ? Number(at) : undefined} /></OnTable>;
 }

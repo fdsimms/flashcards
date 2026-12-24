@@ -2,7 +2,7 @@ import React from 'react';
 import { View } from 'react-native';
 import { batchTotals, minutesText, skippedNote, type Checked } from '../../reader/library';
 import { costText } from '../../reader/ownText';
-import { Card, Help, Meter, Text } from '../kit';
+import { Help, Meter, Section, Text } from '../kit';
 import { space, type, useTheme } from '../theme';
 
 /**
@@ -16,22 +16,21 @@ export function BatchReview({ checked, skipped }: { checked: readonly Checked[];
   const left = skippedNote(skipped);
   return (
     <>
-      <Card style={{ gap: space.s }}>
-        <Text style={{ ...type.overline, color: c.textSecondary }}>{`${totals.count} to prepare`}</Text>
+      <Section title={`${totals.count} to prepare`}>
         {checked.map((item) => (
           <View key={item.key} style={{ flexDirection: 'row', justifyContent: 'space-between', gap: space.m }}>
-            <Text style={{ ...type.subhead, color: c.text, flex: 1 }}>{item.title}</Text>
-            <Text style={{ ...type.subhead, color: c.textSecondary, fontVariant: ['tabular-nums'] }}>{`${Math.round(item.coverage * 100)}% known`}</Text>
+            <Text style={{ ...type.body, color: c.text, flex: 1 }}>{item.title}</Text>
+            <Text style={{ ...type.body, color: c.textSecondary, fontVariant: ['tabular-nums'] }}>{`${Math.round(item.coverage * 100)}% known`}</Text>
           </View>
         ))}
-      </Card>
-      <Card style={{ gap: space.xs }}>
+      </Section>
+      <View style={{ gap: space.xs }}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: space.m }}>
-          <Text style={{ ...type.subhead, color: c.text, flex: 1 }}>{`${minutesText(totals.seconds)}, translating`}</Text>
-          <Text style={{ ...type.subhead, color: c.textSecondary, fontVariant: ['tabular-nums'] }}>{costText(totals.costUsd)}</Text>
+          <Text style={{ ...type.body, color: c.text, flex: 1 }}>{`${minutesText(totals.seconds)}, translating`}</Text>
+          <Text style={{ ...type.body, color: c.textSecondary, fontVariant: ['tabular-nums'] }}>{costText(totals.costUsd)}</Text>
         </View>
         <Help>They're made one after another in the background and show on Listen as each one is ready. One that is already there isn't made again.</Help>
-      </Card>
+      </View>
       {left ? <Help>{left}</Help> : null}
     </>
   );
@@ -41,10 +40,9 @@ export function BatchReview({ checked, skipped }: { checked: readonly Checked[];
 export function BatchProgress({ label, done, total }: { label: string; done: number; total: number }) {
   const c = useTheme();
   return (
-    <Card style={{ gap: space.s }}>
-      <Text style={{ ...type.overline, color: c.textSecondary }}>{label}</Text>
+    <Section title={label}>
       <Meter value={total ? done / total : 0} color={c.accent} label={`${done} of ${total}`} />
       <Help>{`${done} of ${total}`}</Help>
-    </Card>
+    </Section>
   );
 }
