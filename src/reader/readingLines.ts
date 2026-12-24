@@ -2,6 +2,7 @@
 // word (server reading_lines.py), under the note's own example sentence, a different one at each review while
 // there are several. A word is learned from meeting it in several contexts, and the note's sentence is the same
 // every time. Pure, so it's tested; src/ui/useReadingLines.ts asks the server. Nothing here grades a card.
+import { READING_SOURCE } from '../core/cardParts';
 import { isOmnilanguage } from '../core/cards';
 import { markSegments } from '../core/highlight';
 import { htmlToText } from '../core/html';
@@ -61,7 +62,7 @@ const isExample = (b: Block) => b.role === 'example' || b.role === 'exampleRoman
  */
 export function withReadingLine(blocks: readonly Block[], line: ReadingLine | undefined, word: string): Block[] {
   if (!line) return [...blocks];
-  const box: Block[] = [{ text: line.line, role: 'example', segments: markSegments(line.line, line.word || word), source: `your reading, ${line.title}` }];
+  const box: Block[] = [{ text: line.line, role: 'example', segments: markSegments(line.line, line.word || word), source: `${READING_SOURCE}${line.title}` }];
   if (line.english) box.push({ text: line.english, role: 'exampleTranslation', tapLabel: 'Show translation' });
   let at = -1;
   blocks.forEach((b, i) => { if (isExample(b)) at = i; });

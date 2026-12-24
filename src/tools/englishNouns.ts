@@ -1,4 +1,5 @@
 import { pluralOf, presentParticiple } from './englishVerbs';
+import { nounFacts } from './nounFacts';
 
 /**
  * How a noun behaves in English, which its note says with an `en::` tag. A sentence frame puts the word into an English
@@ -26,8 +27,8 @@ export const englishNounOf = (tags: readonly string[]): EnglishNoun | undefined 
   return ENGLISH_NOUNS.find((n) => lower.has(`${ENGLISH_NOUN_TAG_PREFIX}${n}`));
 };
 
-/** A relative, said as the learner's own: "I miss my mother", not "the mother". */
-const RELATIVE = /\b(?:mother|father|mom|dad|parents?|(?:grand|step)\w+|(?:older |younger |big |little )?(?:brother|sister)s?|siblings?|son|daughter|child|children|kids?|husband|wife|family|aunt|uncle|cousins?|niece|nephew)$/i;
+/** Words for calling someone, which can't be talked about: "Thank you, sir!", never "I miss the sir". "You" is neither. */
+const FOR_CALLING = /^(?:sir|madam|ma'am|miss|mister|mr|mrs|ms|you)\.?$/i;
 
 /** The article before the slot that a noun's own words replace. */
 const DETERMINER = /(\b(?:a|the|any) )?\{\}/i;
@@ -60,6 +61,7 @@ export function nounPhrase(template: string, noun: string, kind: EnglishNoun, pe
   if (kind === 'name' && NOT_A_NAME.test(template)) return undefined;
   const determiner = found[1]?.trim().toLowerCase();
   const before = template.slice(0, found.index);
+  if (people && FOR_CALLING.test(noun) && (!/, $/.test(before) || /^you$/i.test(noun))) return undefined;
   const several = () => (kind === 'count' || kind === 'group' ? pluralOf(noun) : noun);
   // "Two {}, please."
   if (number === 'many') return kind === 'count' ? pluralOf(noun) : undefined;
@@ -87,7 +89,8 @@ export function nounPhrase(template: string, noun: string, kind: EnglishNoun, pe
   if (kind === 'name' || kind === 'mass') return noun;
   // "There's no phone.": "is" takes one of them, whatever the language says.
   if (/\bThere's no $/i.test(before)) return noun;
-  if (people && RELATIVE.test(noun)) return `my ${noun}`;
+  // "I miss my mother", not "the mother", and "He's proud of his wife".
+  if (people && nounFacts(noun)?.has('mine')) return `${/^He\b/.test(template) ? 'his' : 'my'} ${noun}`;
   if (people && kind === 'plural') return noun;
   if (people || /^\{\} (?:is|makes)\b/.test(template)) return `the ${noun}`;
   if (number !== 'one') return several();

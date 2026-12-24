@@ -4,6 +4,7 @@ import { Alert, Keyboard, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { NoteStore } from '../../anki/noteService';
 import { typeItAnswers } from '../../core/activeRecall';
+import { cardParts } from '../../core/cardParts';
 import { isOmnilanguage, renderCard } from '../../core/cards';
 import { cramLanguageOf, cramNotes, isLineRoundId, lastMissed, lineOfRoundId, meaningOf, practiceWords, withRound, type PracticeLine } from '../../core/cram';
 import { cardsByNote, lineWordIndex, standingOf, wordsOfLine } from '../../core/cramLines';
@@ -23,6 +24,8 @@ import { usePhoneSpeech } from '../usePhoneSpeech';
 import { AspectPartnerTyped } from '../AspectCheck';
 import { AspectChip } from '../AspectChip';
 import { Side, useCardEdge } from '../CardSide';
+import { CardBack } from '../CardBack';
+import { AnswerCheck } from '../AnswerCheck';
 import { haptic } from '../haptics';
 import { Button, ErrorNote, Field, Help, Screen, Text } from '../kit';
 import { LoadingRows } from '../Skeleton';
@@ -324,9 +327,15 @@ export function CramRound({ repo, id, onDone }: { repo: NoteStore; id: string; o
     );
     back = revealed ? (
       <View style={{ gap: space.m }}>
-        <Side key={`${note.id}-back`} side={rendered.back} which="back" showHints={showHints} thaiSize={thaiSize} speechLang={rendered.speechLang} gloss={glossFor(reverse, note)} />
-        {comparison ? <TypedDiff comparison={comparison} showExpected={false} lang={rendered.speechLang} typedLabel={spokenIn ? 'You said' : 'Yours'} /> : null}
-        <AspectPartnerTyped note={note} card={reverse} answers={answers} typed={typed} />
+        <CardBack
+          key={`${note.id}-back`}
+          parts={cardParts(rendered.back.blocks)}
+          check={<AnswerCheck comparison={comparison} spoken={spokenIn} lang={rendered.speechLang} partner={<AspectPartnerTyped note={note} card={reverse} answers={answers} typed={typed} />} />}
+          showHints={showHints}
+          thaiSize={thaiSize}
+          speechLang={rendered.speechLang}
+          gloss={glossFor(reverse, note)}
+        />
       </View>
     ) : undefined;
   } else {

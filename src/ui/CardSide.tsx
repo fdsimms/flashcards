@@ -265,8 +265,9 @@ export function Side({ side, which, revealed, genderCue, showHints, openWordRead
   // Hidden lines are round icon buttons: under the word (transliteration, pronunciation, reading), or at the left of an
   // example's box under its sentence (romanization, translation). A button highlights while its line is open, a second
   // tap closes it, and its name stays as the accessibility label.
-  const hintIcons = (items: Item[], inExample = false) => (
-    <View key="icons" style={inExample ? { flexDirection: 'row', gap: space.m, paddingHorizontal: space.m, paddingTop: space.xs, paddingBottom: space.m } : { flexDirection: 'row', justifyContent: 'center', gap: space.m }}>
+  // The word's own row takes its chips as well, where they fit, so the two aren't a line each.
+  const hintIcons = (items: Item[], inExample = false, beside?: React.ReactNode) => (
+    <View key="icons" style={inExample ? { flexDirection: 'row', gap: space.m, paddingHorizontal: space.m, paddingTop: space.xs, paddingBottom: space.m } : { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', columnGap: space.m, rowGap: space.s }}>
       {items.map((it) => {
         const on = shownHints.has(it.i);
         const { label, icon } = hintButton(it.b);
@@ -283,8 +284,30 @@ export function Side({ side, which, revealed, genderCue, showHints, openWordRead
           </Tappable>
         );
       })}
+      {beside}
     </View>
   );
+
+  // The word's tags as small pills: its part of speech, gender, register.
+  const chipRow = (b: Block, i: number) => (
+    <View key={i} style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: space.xs + 2 }}>
+      {(b.chips ?? []).map((chip) => {
+        const look = chipLook(c, b, chip);
+        if (b.toneChip && chip === b.toneChip) return <NorwegianToneChip key={chip} chip={chip} />;
+        if (b.aspect && chip === b.aspect) return <AspectChip key={chip} aspect={b.aspect} />;
+        return (
+          // Every chip has the same hairline edge, clear unless it marks something, so none is a different size.
+          <View key={chip} style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs + 2, backgroundColor: look.fill, borderWidth: hairline, borderColor: look.edge ?? 'transparent', borderStyle: look.edge ? 'dashed' : 'solid', borderRadius: radius.pill, paddingHorizontal: space.m - 1, paddingVertical: space.xs }}>
+            {b.gender && chip === GENDER_WORDS[b.gender] ? <GenderMark gender={b.gender} c={c} /> : null}
+            <Text style={{ ...type.footnote, color: look.ink }}>{chip}</Text>
+          </View>
+        );
+      })}
+    </View>
+  );
+  // The row of hint buttons the chips go in: the last one ahead of them, when there is one.
+  const chipsAt = groups.findIndex(([first]) => first.b.role === 'chips');
+  const chipBar = groups.slice(0, Math.max(0, chipsAt)).filter((g) => bars.has(g)).pop();
 
   const line = ({ b, i }: Item) => {
     if (b.role === 'example' || b.role === 'heard') {
@@ -358,7 +381,7 @@ export function Side({ side, which, revealed, genderCue, showHints, openWordRead
           );
         }
         if (bars.has(group)) {
-          return hintIcons(group);
+          return hintIcons(group, false, group === chipBar ? chipRow(groups[chipsAt][0].b, groups[chipsAt][0].i) : undefined);
         }
         // A closed line shows through its button in the row above.
         if (hidden(first)) return null;
@@ -368,24 +391,7 @@ export function Side({ side, which, revealed, genderCue, showHints, openWordRead
         const cue = genderCue && b.genderCue ? { textDecorationLine: 'underline' as const, textDecorationColor: genderColor(c, b.genderCue) } : null;
         if (b.role === 'pronunciation' && ipaLanguage && !b.text.includes('\n')) return <IpaPill key={i} ipa={b.text} language={ipaLanguage} />;
         if (b.role === 'reading' && b.pitch) return <PitchReading key={i} pitch={b.pitch} label={b.text} style={ja(b.pitch.reading)} />;
-        if (b.role === 'chips') {
-          return (
-            <View key={i} style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: space.xs + 2 }}>
-              {(b.chips ?? []).map((chip) => {
-                const look = chipLook(c, b, chip);
-                if (b.toneChip && chip === b.toneChip) return <NorwegianToneChip key={chip} chip={chip} />;
-                if (b.aspect && chip === b.aspect) return <AspectChip key={chip} aspect={b.aspect} />;
-                return (
-                  // Every chip has the same hairline edge, clear unless it marks something, so none is a different size.
-                  <View key={chip} style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs + 2, backgroundColor: look.fill, borderWidth: hairline, borderColor: look.edge ?? 'transparent', borderStyle: look.edge ? 'dashed' : 'solid', borderRadius: radius.pill, paddingHorizontal: space.m - 1, paddingVertical: space.xs }}>
-                    {b.gender && chip === GENDER_WORDS[b.gender] ? <GenderMark gender={b.gender} c={c} /> : null}
-                    <Text style={{ ...type.footnote, color: look.ink }}>{chip}</Text>
-                  </View>
-                );
-              })}
-            </View>
-          );
-        }
+        if (b.role === 'chips') return chipBar ? null : chipRow(b, i);
         if (b.role === 'counting') {
           return (
             <View key={i} style={{ gap: space.xs }}>

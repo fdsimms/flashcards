@@ -17,7 +17,8 @@ export const LINE_HEIGHT = 44;
  * for that kind of card for the rest of the session. `kind` names the kind of card (a typed answer, a skill
  * drill, an ordinary card): each keeps its own tallest, so one typed card doesn't leave a gap under every
  * ordinary card after it. Content sits at the bottom, so the buttons stay where they are.
- * `twoRows` (a card that asks for the word first, ReviewAsk.tsx) reserves a second, small row of buttons from the first card on, so listening doesn't move the word.
+ * `twoRows` reserves a second, small row of buttons from the first card on, so nothing that comes and goes there moves the word: what's under the
+ * microphone on a card that asks for the word first (ReviewAsk.tsx), and the pills for the parts of a long answer (useCardJump.tsx).
  * `compact` (a field is being typed in with the keyboard up) drops the reserved height and doesn't count towards the tallest, so the card keeps the room.
  */
 export function ReviewFooter({ children, compact = false, twoRows = false, kind = 'plain' }: { children: React.ReactNode; compact?: boolean; twoRows?: boolean; kind?: string }) {

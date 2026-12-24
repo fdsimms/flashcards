@@ -1,11 +1,10 @@
 import { useNavigation } from 'expo-router';
 import { useHeaderHeight } from 'expo-router/react-navigation';
 import React, { createContext, useCallback, useContext, useEffect, useRef, type ComponentRef } from 'react';
-import { StyleSheet, View, type LayoutChangeEvent, type ScrollViewInstance } from 'react-native';
-import Reanimated, { useAnimatedStyle, useSharedValue, withDelay, withSequence, withTiming } from 'react-native-reanimated';
+import { View, type LayoutChangeEvent, type ScrollViewInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useReduceMotion } from './motion';
-import { radius, smooth, space, useTheme } from './theme';
+import { radius, space } from './theme';
+import { useFlash } from './useFlash';
 
 /**
  * Settings' search opens the page or screen a setting is on with the setting's id
@@ -18,8 +17,7 @@ import { radius, smooth, space, useTheme } from './theme';
 
 type Found = (ids: readonly string[], view: ComponentRef<typeof View>, flash: () => void) => void;
 
-/** How long the tint holds before it fades, once the scroll has had time to land. */
-const SCROLL_TIME = 350;
+/** How long the tint holds before it fades. */
 const HOLD = 900;
 const FocusContext = createContext<Found | null>(null);
 
@@ -35,22 +33,12 @@ export function SettingAnchor({ id, row, children }: { id: string | readonly str
   const found = useContext(FocusContext);
   const ref = useRef<ComponentRef<typeof View>>(null);
   const ids = typeof id === 'string' ? [id] : id;
-  const c = useTheme();
-  const reduce = useReduceMotion();
-  const tint = useSharedValue(0);
-  const tintStyle = useAnimatedStyle(() => ({ opacity: tint.value }));
-  // Reduce Motion: the tint shows and goes at once rather than fading.
-  const flash = () => {
-    tint.value = reduce
-      ? withSequence(withDelay(SCROLL_TIME, withTiming(1, { duration: 0 })), withDelay(HOLD + 400, withTiming(0, { duration: 0 })))
-      : withSequence(withDelay(SCROLL_TIME, withTiming(1, { duration: 200 })), withDelay(HOLD, withTiming(0, { duration: 700 })));
-  };
+  const { flash, tint } = useFlash(HOLD, { borderRadius: row ? 0 : radius.l });
   const onLayout = found ? () => { if (ref.current) found(ids, ref.current, flash); } : undefined;
   return (
     <View ref={ref} onLayout={onLayout}>
       {children}
-      {/* Over the row rather than behind it: a row's own background would hide a tint under it. */}
-      {found ? <Reanimated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: c.accentFill, borderRadius: row ? 0 : radius.l, ...smooth }, tintStyle]} /> : null}
+      {found ? tint : null}
     </View>
   );
 }

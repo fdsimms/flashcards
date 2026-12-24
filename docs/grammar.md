@@ -388,7 +388,15 @@ step is its own PR, and each that changes a screen is mocked up for the owner fi
      prescription.", "Thank you for sleeping."), as about one in six did over 180 simulated days. `fillersFor` leaves those out
      in every language, by their English:
      - **Nouns and describing words** go by lists of what doesn't fit (`src/tools/oddPairs.ts`). A new sentence that few
-       things fit gets a rule there, and a word no list names is offered as before.
+       things fit gets a rule there, and a word no list names is offered as before. Every sentence with a noun in its gap has a
+       rule or is listed as suiting any noun, or `tests/tools/oddPairs.test.ts` fails.
+     - **Nouns in a sentence about liking, a habit or someone in the learner's life** go by facts instead (24 December 2026):
+       `src/tools/nounFacts.ts` says whether people like it, hate it, get hooked on it, used to it or sick of it, and who is
+       "my friend" and who is "the waiter". Those were nearly all of the odd sentences left ("The spoon makes me happy.", "I'm proud
+       of the repairman."). It is looser than with verbs on purpose, as there are far more nouns: a thing the table doesn't have
+       is left out of these sentences only, and still goes in every practical one ("Where is the ___?"), and food and
+       activities are offered unless the table says otherwise. Every thing and person of the courses has a line, or the
+       test fails.
      - **Verbs** go by facts (24 December 2026). `src/tools/verbFacts.ts` says of each verb whether it's done on purpose, can
        be a favor, takes a while, is ever done, is fun and so on, and `VERB_SENTENCES` in `oddPairs.ts` says which of those each
        sentence needs: "Thank you for ___" needs a favor. Every sentence with a verb in its gap has an entry in every
