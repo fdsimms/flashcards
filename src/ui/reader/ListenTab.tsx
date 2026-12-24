@@ -1,12 +1,13 @@
 import { useFocusEffect } from 'expo-router';
 import React, { useCallback, useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { ScrollView } from 'react-native';
 import type { Api, AudioLesson, Language } from '../../reader/api';
 import { LANGUAGES } from '../../reader/languages';
 import { lessonsOffered } from '../../reader/lessons';
 import { LISTEN_PAGE_LABELS, listenPages, shownListenPage, type ListenPage } from '../../reader/listenPages';
 import { prefs, savePrefs } from '../../reader/storage';
 import { Help, Screen, Segments } from '../kit';
+import { SheetBody, TableSheet } from '../TableSheet';
 import { readable, space } from '../theme';
 import { ListenWatch, useListenMedia } from './ListenMedia';
 import { ReadLessons } from './ReadLessons';
@@ -42,17 +43,18 @@ export function ListenTab({ api, language, toolbar, onOpen }: {
       options={pages.map((p) => ({ value: p, label: LISTEN_PAGE_LABELS[p] }))}
       value={page}
       onChange={pick}
+      style={{ paddingHorizontal: space.l, paddingBottom: space.m }}
     />
   ) : null;
-  const watch = page === 'videos' || page === 'podcasts' ? <ListenWatch media={media} only={page} /> : undefined;
+  const noLessons = offered ? null : <Help>{`There are no audio lessons in ${LANGUAGES[language].name}. Choose another language from the flag at the top.`}</Help>;
+  const watch = page === 'videos' || page === 'podcasts' ? <ListenWatch media={media} only={page} note={noLessons} /> : undefined;
 
   if (!offered) {
     return (
       <Screen title="Listen" toolbar={toolbar(page)}>
-        <ScrollView refreshControl={pullToSearch} contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingTop: space.m, paddingBottom: space.l, gap: space.l }}>
+        <ScrollView refreshControl={pullToSearch} contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, paddingTop: space.s }}>
           {segments}
-          {watch ? <View style={{ marginHorizontal: -space.l }}>{watch}</View> : null}
-          <Help>{`There are no audio lessons in ${LANGUAGES[language].name}. Choose another language from the flag at the top.`}</Help>
+          {watch ?? <TableSheet><SheetBody>{noLessons}</SheetBody></TableSheet>}
         </ScrollView>
       </Screen>
     );

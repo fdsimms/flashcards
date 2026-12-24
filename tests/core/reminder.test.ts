@@ -44,7 +44,7 @@ describe('the app icon badge', () => {
 
 describe('what the reminder says', () => {
   it('counts the top-level decks only, so a subdeck isn\'t counted twice, busiest first', () => {
-    expect(reminderText(rows)).toEqual({ title: '434 reviews and 10 new cards', body: '👅 Languages 379 · 🧠 Trivia 65' });
+    expect(reminderText(rows)).toEqual({ title: '434 reviews and 10 new cards', body: '👅 Languages 379, 🧠 Trivia 65' });
   });
 
   it('leaves out a part with nothing in it, and says nothing when nothing is waiting', () => {

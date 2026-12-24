@@ -36,11 +36,11 @@ function drillRow(note: Note, selfCheck: string): { word: string; meaning: strin
 /**
  * A skill card with no drill step (a native card, such as which case a word takes): its Front's
  * blocks are the key (the first) and what it shows and asks, so the row reads "po" over
- * "after · Which case does it take?" and not every block run together on one line.
+ * "after" and "Which case does it take?", and not every block run together on one line.
  */
 function skillCardRow(note: Note): { word: string; meaning: string } {
   const parts = (note.fields.Front ?? '').split('</div>').map((h) => htmlToText(h).replace(/\s+/g, ' ').trim()).filter(Boolean);
-  return { word: parts[0] ?? firstText(note), meaning: parts.slice(1).join(' · ') };
+  return { word: parts[0] ?? firstText(note), meaning: parts.slice(1).join('\n') };
 }
 
 export interface MixupRequest {
@@ -132,7 +132,7 @@ export function SessionMissList({ rows, onOpen }: { rows: SessionMissRow[]; /** 
             <View style={{ flex: 1, gap: space.xs }}>
               {r.card ? <Text numberOfLines={2} style={{ ...type.footnote, color: c.textSecondary }}>{r.card.question}</Text> : null}
               <Text style={{ ...type.headline, color: c.text }}>{r.card ? r.card.answer : r.word}</Text>
-              {!r.card && r.meaning ? <Text numberOfLines={2} style={{ ...type.subhead, color: c.textSecondary }}>{r.meaning}</Text> : null}
+              {!r.card && r.meaning ? <Text numberOfLines={3} style={{ ...type.subhead, color: c.textSecondary }}>{r.meaning}</Text> : null}
               {cardName ? <Text style={{ ...type.footnote, color: c.textSecondary }}>{cardName}</Text> : null}
             </View>
             {/* What went wrong, beside the word rather than a line of its own. */}

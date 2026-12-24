@@ -1,4 +1,3 @@
-import type { SFSymbol } from 'expo-symbols';
 import { Alert } from 'react-native';
 import type { Api, AudioLesson } from '../../reader/api';
 import { asksBeforeLesson, megabytes } from '../../reader/downloads';
@@ -6,13 +5,14 @@ import { prefs } from '../../reader/storage';
 import { failureText } from '../../core/failure';
 import { connection } from '../connection';
 import { haptic } from '../haptics';
+import type { LessonRowAction } from './LessonRow';
 import { downloads, useDownloads, useSaving } from './readerDownloads';
 
 // At 48 kbit/s, Azure's lesson MP3 runs about 6 KB a second.
 const BYTES_PER_MS = 6;
 
 /**
- * A ready lesson's round button on Audio lessons, as iOS shows a download: an outlined arrow to
+ * A ready lesson's button in Your lessons, as iOS shows a download: an outlined arrow to
  * download it (asking first on cellular, unless Settings says any connection), a dotted one while it
  * saves, and a filled one once it's on this iPhone, which asks before removing it.
  */
@@ -45,10 +45,10 @@ export function useLessonDownloads(api: Api) {
     ]);
   };
 
-  return (lesson: AudioLesson): { icon: SFSymbol; label: string; onPress: () => void } => {
+  return (lesson: AudioLesson): LessonRowAction => {
     if (saving.has(lesson.id)) return { icon: 'arrow.down.circle.dotted', label: `Downloading "${lesson.title}"`, onPress: () => undefined };
     if (kept.lessons.some((l) => l.lesson.id === lesson.id && l.complete)) {
-      return { icon: 'arrow.down.circle.fill', label: `"${lesson.title}" is on this iPhone. Remove it`, onPress: () => remove(lesson) };
+      return { icon: 'arrow.down.circle.fill', label: `"${lesson.title}" is on this iPhone. Remove it`, kept: true, onPress: () => remove(lesson) };
     }
     return { icon: 'arrow.down.circle', label: `Download "${lesson.title}"`, onPress: () => download(lesson) };
   };

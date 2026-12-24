@@ -4,6 +4,7 @@ import { steadyBuild, type SteadyCache } from '../../../core/steady';
 import { spokenLanguage } from '../../../reader/languages';
 import type { ListenPage } from '../../../reader/listenPages';
 import { useApp } from '../../../ui/AppContext';
+import { OnTable } from '../../../ui/look';
 import { textMenu, useTextFont } from '../../../ui/textMenu';
 import { LessonLanguageMenu } from '../../../ui/reader/LessonLanguageMenu';
 import { ListenTab } from '../../../ui/reader/ListenTab';
@@ -44,11 +45,11 @@ export default function LessonsRoute() {
     </>
   ));
   return (
-    <ListenTab
+    <OnTable><ListenTab
       api={reader.api}
       language={language}
       toolbar={toolbar}
       onOpen={(lesson) => router.push({ pathname: '/read-lesson', params: { lesson: JSON.stringify(lesson) } })}
-    />
+    /></OnTable>
   );
 }

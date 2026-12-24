@@ -59,7 +59,7 @@ describe('the accepted forms of a date', () => {
       'にせんにじゅうろくねんじゅういちがつじゅうさんにちきんよう',
       'れいわはちねんじゅういちがつじゅうさんにちきんようび',
     ]);
-    expect(forms[2].note).toBe('令和八年十一月十三日金曜日 · The year of the era (令和)');
+    expect(forms[2].note).toBe('令和八年十一月十三日金曜日\nThe year of the era (令和)');
     expect(checkTyped('2026年11月13日（金）', forms).verdict).toBe('different');
   });
 });

@@ -36,7 +36,7 @@ describe('practiceStats', () => {
       rec('c', 'field:Gender', false, 1, 'to'), rec('c', 'field:Gender', true, 2), rec('c', 'field:Gender', true, 3),
     ];
     const { weak } = practiceStats(DECK, notes, history, NOW, DAY_START);
-    expect(weak.map((w) => w.name)).toEqual(['córka · gender', 'kuzynka · gender']);
+    expect(weak.map((w) => w.name)).toEqual(['córka\ngender', 'kuzynka\ngender']);
     expect(weak[0]).toMatchObject({ answer: 'ta', attempts: 3, misses: 2, rightSince: 1, owed: 3 });
     expect(weak[1]).toMatchObject({ attempts: 1, misses: 1, rightSince: 0, owed: 2 });
   });
@@ -50,7 +50,7 @@ describe('practiceStats', () => {
   it('keeps a word that has a form in a group on its own and names the group when it differs from the label', () => {
     const verb: Note = { ...omniNote({ Entry: 'esperar', Language: 'spanish', Forms: 'present · yo: espero' }), id: 'v', deck: DECK };
     const { weak } = practiceStats(DECK, [verb], [rec('v', 'present · yo', false, 1, 'esperas')], NOW, DAY_START);
-    expect(weak[0].name).toBe('esperar · yo · present');
+    expect(weak[0].name).toBe('esperar\nyo, present');
   });
 
   it('finds mix-ups across the deck, and groups the right rate by kind of form, weakest first', () => {

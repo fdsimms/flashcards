@@ -363,7 +363,7 @@ describe('skill progress', () => {
 
   it('counts a set of letters by how many have settled', () => {
     const sections = skillSections([info('skill::consonants', { settled: true }), info('skill::consonants'), info('skill::consonants', { started: false })]);
-    expect(sections).toEqual([{ title: 'Letters', rows: [{ title: 'Consonant classes', detail: '1 of 3 learned · 1 not started', meter: 33, locked: false }] }]);
+    expect(sections).toEqual([{ title: 'Letters', rows: [{ title: 'Consonant classes', detail: '1 of 3 learned\n1 not started', meter: 33, locked: false }] }]);
   });
 
   it('shows a covered step as done, a stopped one with Start again, and a run of clean weeks with Stop practicing', () => {
@@ -781,8 +781,8 @@ describe('counting things drills', () => {
     const q = { kind: 'count' as const, question: { noun: 0, n: 5 } };
     expect(questionText(q, 'pl')).toBe('5 kot');
     expect(questionText(q, 'ru')).toBe('5 кот');
-    expect(questionNote(q, 'pl')).toBe('cat · masculine');
-    expect(questionNote(q, 'ru')).toBe('kot · cat · masculine');
+    expect(questionNote(q, 'pl')).toBe('cat\nmasculine');
+    expect(questionNote(q, 'ru')).toBe('kot\ncat\nmasculine');
     expect(questionNote({ kind: 'money', amount: 100 }, 'pl')).toBeUndefined();
     expect(drillAnswer(q, 'pl')?.everyday.text).toBe('pięć kotów');
     expect(drillAnswer(q, 'ru')?.everyday.text).toBe('пять котов');
