@@ -980,7 +980,7 @@ export function Reader({ api, playerHost, source, settings, onSettings, onPlayWo
                   </Tappable>
                 ) : null}
                 {!listenOnly ? (
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s }}>
+                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.s }}>
                     {english || lineEnglish.includes(i) ? null : (
                       <LineLink filled={shaded === i} label="Translation" accessibilityLabel={`Show translation for line ${i + 1}`} onPress={() => toggleLineEnglish(i)} />
                     )}
