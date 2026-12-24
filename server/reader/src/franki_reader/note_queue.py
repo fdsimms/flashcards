@@ -40,7 +40,7 @@ from typing import Any, Protocol, cast
 import anthropic
 from anthropic.types.beta import BetaMessageParam, BetaOutputConfigParam
 from franki_speech.icons import icon_drawing
-from franki_speech.notes import OTHER_SENSE
+from franki_speech.notes import names_other_sense
 from franki_speech.thai_romanization import THAI_SCHEME, is_toneless, letters_wrong, wrong_syllables
 
 from franki_reader import store
@@ -395,8 +395,8 @@ plural: socks, pants, siblings), "group" (one of them is several people: a famil
 (takes no article: Bangkok, Monday, yesterday). An empty string for every other part of speech
 - notes: one short line of what helps remember or use the entry: how it differs from a near word, a \
 common compound or collocation with its meaning, a usage restriction. Never another meaning of the entry \
-(no "also means" or "can also mean"): leave other meanings out. An empty string when there is nothing \
-worth saying; never filler
+(no "also means", "also: to ..." or "literally: ..."): leave other meanings out. An empty string \
+when there is nothing worth saying; never filler
 - say: "yes" if the learner would plausibly say or write this themselves, in everyday conversation, \
 travel or their own messages; "no" if it is a word to recognize only: literary, technical, dated or \
 rare, or met on signs, menus, forms and in the news
@@ -724,7 +724,7 @@ def checked(
     if part and part.casefold() in PARTS_OF_SPEECH:
         fields["PartOfSpeech"] = part.casefold()
     # A second meaning is left out with the line it's in (franki_speech.notes).
-    if (note := _plain(raw.get("notes"), MAX_NOTES)) and not OTHER_SENSE.search(note):
+    if (note := _plain(raw.get("notes"), MAX_NOTES)) and not names_other_sense(note, entry):
         fields["Notes"] = note
     lines: dict[str, list[str]] = {}
     for extra in EXTRAS.get(language, ()):

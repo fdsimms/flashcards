@@ -31,8 +31,8 @@ give each one's complete new value. Keep everything else in a field as it is: HT
 marks around the word in an example sentence, and any [sound:...] or <img> reference. Never add or \
 remove a media reference. Never rewrite a field that was fine. If the fix needs a new recording or a \
 new image, or you are not sure what is wrong, change nothing and say so. Never write another meaning \
-of the word into Notes (no "also means"): a meaning belongs in Meaning. Explain the change in one \
-or two plain sentences, for the learner, without em dashes. If you change nothing, say why.
+of the word into Notes (no "also means" or "literally: ..."): a meaning belongs in Meaning. \
+Explain the change in one or two plain sentences, for the learner, without em dashes. If you change nothing, say why.
 
 When the chat's last turn is the learner replying to a change you suggested, answer them in the \
 explanation, in up to four plain sentences. A question gets a direct answer first, and you change \

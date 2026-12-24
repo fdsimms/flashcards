@@ -27,7 +27,7 @@ from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 
 from franki_speech.icons import icon_drawing, similar_names, tabler_name_of
-from franki_speech.notes import OTHER_SENSE
+from franki_speech.notes import names_other_sense
 from franki_speech.thai_romanization import (
     LETTERS_ADVICE, THAI_SCHEME, TONELESS_ADVICE, is_toneless, letters_wrong, tone_mismatch,
 )
@@ -675,7 +675,8 @@ def problems(fields: Mapping[str, str], tags: Sequence[str] = ()) -> list[Proble
                     f"At most {MAX_GLOSSES} glosses to a sense. If they are different senses, number them, one to a line.")  # fmt: skip
             if any(len(item) > MAX_MEANING for item in items):
                 add("meaning-long", "Meaning", "format", f"Keep each sense under {MAX_MEANING} characters; usage goes in Notes.")
-            if pos == "verb" and any(gl and not gl[0].startswith("to ") for gl in gloss_lists):
+            # Only the first sense: a later one can be the same word as a noun ("1. to fly", "2. airplane").
+            if pos == "verb" and gloss_lists and gloss_lists[0] and not gloss_lists[0][0].startswith("to "):
                 add("meaning-verb-to", "Meaning", "review", 'A verb\'s gloss starts with "to".')
 
     # -- Sense --
@@ -893,7 +894,7 @@ def problems(fields: Mapping[str, str], tags: Sequence[str] = ()) -> list[Proble
             add("em-dash", name, "format", "No em dashes: use a period, colon, comma or parentheses.")
     if "already known" in txt("Notes").lower():
         add("notes-already-known", "Notes", "format", 'Never write "already known": say what the part means, or leave it out.')
-    if OTHER_SENSE.search(txt("Notes")) and not (lang and lang.definition):
+    if names_other_sense(txt("Notes"), entry) and not (lang and lang.definition):
         # Notes sits below the gloss, so a second meaning written there is not seen as one and cannot be marked as missed.
         add("notes-other-sense", "Notes", "review",
             'Notes says the word also means something else. A meaning worth knowing goes in Meaning as its own numbered line '
@@ -1078,9 +1079,10 @@ Icon: a picture of the word, only for a thing that can be pictured. One emoji wh
   action, a quality or an idea. Empty for most notes.
 Notes: at most two short lines of what helps use the word: what it takes ("Takes the dative."), a collocation
   with its meaning, a contrast with a near word. A breakdown gives each part its meaning ("กลับ (return) +
-  บ้าน (home)"). Never "already known". Never another meaning of the word ("Also means ..."): Notes sits below
-  the answer, where a meaning is read as usage and can't be marked as missed. A meaning worth knowing is a numbered
-  line of Meaning with an example of its own, whatever its part of speech.
+  บ้าน (home)"). Never "already known". Never another meaning of the word ("Also means ...", "Also: to invest", "Literally: ..."):
+  Notes sits below the answer, where a meaning is read as usage and can't be marked as missed. A meaning worth
+  knowing is a numbered line of Meaning with an example of its own, whatever its part of speech. The plain sense
+  behind a slang or figurative word is one (peo, "mess": 2. fart).
 Etymology: the real origin, or a cognate or false friend in a language the learner knows. Mnemonic: a sound
   or image hook only. Tags: topic, source and status. A word met in a game, a show, a book or a song gets
   that title's tag, "source::" then the title in lowercase words joined by hyphens (source::the-last-train),
