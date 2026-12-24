@@ -133,18 +133,16 @@ export interface TenseQuestion {
 }
 
 /** A verb's question for one of its lines in `tense`: a perfect or progressive is asked whole, with its helping verb. */
-function questionOf(language: Language, verb: TenseVerb, form: WordForm, tense: string): TenseQuestion | undefined {
+function questionOf(language: Language, verb: TenseVerb, form: WordForm, tense: string): TenseQuestion {
   const compound = tense === 'perfect' || tense === 'progressive' ? COMPOUND[language]?.[tense] : undefined;
   const verbForms = verb.forms.filter((f) => !f.key.startsWith('field:'));
   const otherForms = verbForms.filter((f) => f.key !== form.key).flatMap((f) => f.answers.map((text) => ({ text, name: f.key })));
   const base = { noteId: verb.noteId, entry: verb.entry, meaning: verb.meaning, key: form.key, tense, otherForms, irregular: !!form.irregular };
   if (!compound) {
     // A line of its own person ("preterite · yo"); Greek's perfect and Japanese forms are lines like any other.
-    if (form.group !== tense) return undefined;
     const sentence = verb.note ? sentenceFor(verb.note, form, [...verbForms]) : undefined;
     return { ...base, person: form.label, answers: [...form.answers], ...(sentence ? { sentence } : {}) };
   }
-  if (form.group !== tense) return undefined;
   const v: CompoundVerb = {
     reflexive: isReflexive(language, verb.entry),
     withBe: language === 'de' ? /^sein$/i.test((verb.auxiliary ?? '').trim()) : language === 'fr' && ETRE_VERBS.includes(bareVerb(verb.entry)),
@@ -157,11 +155,16 @@ function questionOf(language: Language, verb: TenseVerb, form: WordForm, tense: 
 /** A noun's nominative singular is the word itself (caseCards.ts), so no card asks it. */
 const NOT_ASKED = 'nominative · singular';
 
-/** Every question a verb (or a noun, by case: caseCards.ts) can be asked in `tense`. */
-export function verbQuestions(language: Language, verb: TenseVerb, tense: string): TenseQuestion[] {
-  if (verb.adjective) return [];
-  return verb.forms.filter((f) => f.key !== NOT_ASKED).map((f) => questionOf(language, verb, f, tense)).filter((q): q is TenseQuestion => !!q);
-}
+/**
+ * The lines a verb (or a noun, by case: caseCards.ts) can be asked in `tense`: one question each (`verbQuestions`). Whether
+ * there are any is asked of every known word for every tense as a deck opens, so it is answered without making the questions.
+ */
+export const askedForms = (verb: TenseVerb, tense: string): WordForm[] =>
+  verb.adjective ? [] : verb.forms.filter((f) => f.group === tense && f.key !== NOT_ASKED);
+
+/** Every question a verb (or a noun) can be asked in `tense`. */
+export const verbQuestions = (language: Language, verb: TenseVerb, tense: string): TenseQuestion[] =>
+  askedForms(verb, tense).map((f) => questionOf(language, verb, f, tense));
 
 /**
  * The questions a tense card asks: `count` of them, each from a different verb where there are enough, and the forms
@@ -312,6 +315,14 @@ export function tenseVerbs(notes: Iterable<Note>, cards: Iterable<KnownCard>, de
 
 /** A note as a verb a tense or verb card asks: undefined for a skill card or a note with no Forms lines a card can ask. */
 export function tenseVerbOf(n: Note): TenseVerb | undefined {
+  if (!verbsRead.has(n)) verbsRead.set(n, readVerb(n));
+  return verbsRead.get(n);
+}
+
+/** Each note's verb as last read. A note is replaced when it's edited, never changed in place, so an edited one is read afresh. */
+const verbsRead = new WeakMap<Note, TenseVerb | undefined>();
+
+function readVerb(n: Note): TenseVerb | undefined {
   if (n.tags.includes(SKILL_TAG) || !n.fields.Forms) return undefined;
   const forms = formsOf(n).forms.filter((f) => !f.key.startsWith('field:') && f.group);
   const entry = headword(n);
@@ -321,12 +332,12 @@ export function tenseVerbOf(n: Note): TenseVerb | undefined {
 }
 
 /** How many of `verbs` a tense card can ask in `tense`. */
-export const tenseVerbCount = (language: Language, tense: string, verbs: readonly TenseVerb[]): number =>
-  verbs.filter((v) => verbQuestions(language, v, tense).length > 0).length;
+export const tenseVerbCount = (tense: string, verbs: readonly TenseVerb[]): number =>
+  verbs.filter((v) => askedForms(v, tense).length > 0).length;
 
 /** What a tense card waits for, said for a person ("2 more verbs"), or undefined when it has enough. `running`: released already. */
-export function tenseMissing(language: Language, tense: string, verbs: readonly TenseVerb[], running: boolean): string | undefined {
-  const have = tenseVerbCount(language, tense, verbs);
+export function tenseMissing(tense: string, verbs: readonly TenseVerb[], running: boolean): string | undefined {
+  const have = tenseVerbCount(tense, verbs);
   if (have >= (running ? TENSE_KEEP_VERBS : TENSE_MIN_VERBS)) return undefined;
   const more = TENSE_MIN_VERBS - have;
   return `${more} more ${more === 1 ? 'verb' : 'verbs'} with the ${tense} filled in`;

@@ -2,12 +2,13 @@ import type { Language } from '../reader/api';
 import { isInDeck, isTierDeck } from '../core/deckTree';
 import { studyDayKey } from '../core/day';
 import { weakForms, type PracticeRecord } from '../core/forms';
+import { atOnce } from '../core/slices';
 import { SKILL_LEARNED_TAG, SKILL_TAG, SKILL_UNCHECKED_TAG, setAsideOf } from '../core/skillTag';
 import { takesCardOf } from './takesCards';
 import type { Card, Note, ReviewLogEntry } from '../core/types';
 import { drillFront, drillBack, drillOfTags, esc, GROUP_TITLES, isFormStep, type DrillStep, type SkillGroup } from './skills';
 import { CASE_LADDERS } from './caseCards';
-import { TENSE_LADDERS, VERB_QUESTIONS, verbQuestions, type TenseQuestion, type TenseVerb } from './tenseCards';
+import { askedForms, TENSE_LADDERS, VERB_QUESTIONS, verbQuestions, type TenseQuestion, type TenseVerb } from './tenseCards';
 
 export { VERB_QUESTIONS };
 
@@ -169,7 +170,7 @@ export function verbCardsWanted(
   kind: WordCardKind = 'verb',
 ): TenseVerb[] {
   const tenses = WORD_CARDS[kind].ladders[language] ?? [];
-  const candidates = verbs.filter((v) => !have.has(v.noteId) && irregularQuestions(language, v, tenses).length > 0);
+  const candidates = verbs.filter((v) => !have.has(v.noteId) && tenses.some((t) => askedForms(v, t).some((f) => f.irregular)));
   const missedAt = new Map<string, string>();
   for (const r of history) {
     if (r.correct) continue;
@@ -300,7 +301,10 @@ export function learnedCandidates(notes: ReadonlyMap<string, Note>, cards: reado
  * the waiting ones released a couple a day (`verbReleases`, in any deck whose skill cards are on); and the ones done with
  * set aside (`verbLearned`).
  */
-export function planVerbCards(input: VerbCardInput): VerbCardPlan {
+export const planVerbCards = (input: VerbCardInput): VerbCardPlan => atOnce(verbCardSteps(input));
+
+/** `planVerbCards` in steps: it reads the whole collection while a session's first card is up, so the session runs it in slices (`inSlices`). */
+export function* verbCardSteps(input: VerbCardInput): Generator<void, VerbCardPlan> {
   const { notes, cards, practice, now, dayStartsAtHour: H } = input;
   const cardsOf = new Map<string, Card[]>();
   for (const c of cards) if (!c.retired) cardsOf.set(c.noteId, [...(cardsOf.get(c.noteId) ?? []), c]);
@@ -308,6 +312,7 @@ export function planVerbCards(input: VerbCardInput): VerbCardPlan {
   const skillDecks = new Map<string, { language: Language; kind: WordCardKind }>();
   const wordNotes: { note: Note; wordNoteId: string; language: Language; kind: WordCardKind }[] = [];
   for (const n of notes.values()) {
+    yield;
     const drill = drillOfTags(n.tags);
     const kind = KINDS.find((k) => WORD_CARDS[k].group === drill?.step.group);
     if (drill && kind && n.deck.endsWith('::Skills')) skillDecks.set(`${n.deck}|${kind}`, { language: drill.language, kind });
@@ -327,6 +332,7 @@ export function planVerbCards(input: VerbCardInput): VerbCardPlan {
     }
   }
   for (const { note, wordNoteId, language, kind } of wordNotes) {
+    yield;
     const settings = input.settingsOf(languageDeckOf(note.deck));
     const aside = !!setAsideOf(note.tags);
     const front = refreshedFront(note.fields.Front ?? '', language, input.verbsIn(languageDeckOf(note.deck)).find((v) => v.noteId === wordNoteId), kind);
@@ -347,6 +353,7 @@ export function planVerbCards(input: VerbCardInput): VerbCardPlan {
   plan.release = verbReleases(states.filter((s) => !learnedIds.has(s.id)));
 
   for (const [key, { language, kind }] of skillDecks) {
+    yield;
     const skillsDeck = key.slice(0, key.lastIndexOf('|'));
     const deck = languageDeckOf(skillsDeck);
     const settings = input.settingsOf(deck);

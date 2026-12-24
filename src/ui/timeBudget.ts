@@ -6,6 +6,7 @@ import { PASS_RATE_DAYS } from '../core/forecast';
 import { answersFrom } from '../core/stats';
 import type { DeckRow } from '../core/deckTree';
 import { BUDGET_WEIGHTS, budgetTunedToday, tuneBudgetSteps, type BudgetLevel } from '../core/timeBudget';
+import { inSlices } from '../core/slices';
 import { reviewWrites } from '../core/writeQueue';
 import type { AnkiLink } from '../db/ankiLink';
 import type { Repo } from '../db/repo';
@@ -21,9 +22,6 @@ import { loadForecastBase } from './useForecast';
  * (`useDailyGoals`) and at once after any change here, in the same queue as the goals' tunings so none
  * reads what another is still writing.
  */
-
-/** Hands the thread back, so the screen keeps scrolling while the forecast runs. */
-const breathe = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
 
 /** Tunes the budget now, behind whatever is queued, and returns what was set. */
 export function tuneBudgetNow(repo: Repo & AnkiLink): Promise<GoalResult[]> {
@@ -42,11 +40,9 @@ export async function tuneBudgetOnce(repo: Repo & AnkiLink): Promise<GoalResult[
   const since = addCalendarDays(studyDayStart(now, collection.dayStartsAtHour), -PASS_RATE_DAYS);
   const [reviews, revlog] = await Promise.all([repo.listReviews(since), repo.ankiReviewLog(since)]);
   const answers = answersFrom({ revlog, reviews, cards });
-  const steps = tuneBudgetSteps({ ...base, budget, answers });
-  let step = steps.next();
-  while (!step.done) { await breathe(); step = steps.next(); }
+  const tuned = await inSlices(tuneBudgetSteps({ ...base, budget, answers }));
   const applied: GoalResult[] = [];
-  for (const [deck, r] of step.value) {
+  for (const [deck, r] of tuned) {
     const done = await applyTuning(repo, deck, r, answeredToday(answers, deckSlice(base, deck).own, now, collection.dayStartsAtHour));
     if (done) applied.push(done);
   }

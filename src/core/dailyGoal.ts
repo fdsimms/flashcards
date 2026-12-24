@@ -6,6 +6,7 @@ import { studiable } from './queue';
 import { skillCardIds } from './skillTag';
 import type { Answer } from './stats';
 import { paramsForDeck } from './scheduler';
+import { atOnce } from './slices';
 import type { DeckParams, DeckSettings } from './types';
 import { vacationPlan } from './vacation';
 import { LIMIT_MAX } from './presetOptions';
@@ -511,8 +512,7 @@ export function* tuneSteps(input: GoalInput): Generator<void, GoalResult> {
 
 /** The whole search at once (tests; a screen runs `tuneSteps` a day at a time). */
 export function tune(input: GoalInput): GoalResult {
-  const steps = tuneSteps(input);
-  for (let step = steps.next(); ; step = steps.next()) if (step.done) return step.value;
+  return atOnce(tuneSteps(input));
 }
 
 /**

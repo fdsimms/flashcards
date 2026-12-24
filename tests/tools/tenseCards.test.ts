@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { PracticeRecord, WordForm } from '../../src/core/forms';
 import { FORM_LABELS } from '../../src/tools/frames';
 import {
-  TENSE_LADDERS, TENSE_QUESTIONS, checkTense, formGroups, isReflexive, tenseGiven, tenseQuestions, tenseRating, tenseRecord, tenseStepId, verbQuestions,
+  TENSE_LADDERS, TENSE_QUESTIONS, askedForms, checkTense, formGroups, isReflexive, tenseGiven, tenseQuestions, tenseRating, tenseRecord, tenseStepId, verbQuestions,
   type TenseVerb,
   tenseVerbs,
 } from '../../src/tools/tenseCards';
@@ -42,6 +42,20 @@ describe('the ladders', () => {
   it('give each tense a stable id of its language', () => {
     expect(tenseStepId('es', 'present subjunctive')).toBe('tense-es-present-subjunctive');
     expect(tenseStepId('ja', 'te-form')).toBe('tense-ja-te-form');
+  });
+});
+
+describe('askedForms', () => {
+  it('are the forms of one tense, the ones its questions are made from', () => {
+    expect(askedForms(tener, 'preterite').map((f) => f.key)).toEqual(['preterite · yo', 'preterite · él']);
+    expect(askedForms(tener, 'preterite').map((f) => f.key)).toEqual(verbQuestions('es', tener, 'preterite').map((q) => q.key));
+    expect(askedForms(hablar, 'imperfect')).toEqual([]);
+  });
+
+  it('never ask an adjective, or a noun for the word itself', () => {
+    expect(askedForms({ ...hablar, adjective: true } as TenseVerb, 'present')).toEqual([]);
+    const noun = verb('dom', 'dom', [form('nominative · singular', ['dom']), form('nominative · plural', ['domy'])]);
+    expect(askedForms(noun, 'nominative').map((f) => f.key)).toEqual(['nominative · plural']);
   });
 });
 

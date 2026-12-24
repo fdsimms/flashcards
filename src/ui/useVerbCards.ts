@@ -4,16 +4,18 @@ import { skillSettingsIn } from '../anki/skillSettings';
 import { maintainedDecks } from '../core/maintaining';
 import { SKILL_LEARNED_TAG } from '../core/skillTag';
 import type { Card, Note, ReviewLogEntry } from '../core/types';
+import { inSlices } from '../core/slices';
 import { reviewWrites } from '../core/writeQueue';
 import { startPass } from './busyMonitor';
+import { useSessionNow } from './useSessionNow';
 import type { AnkiLink } from '../db/ankiLink';
 import type { Repo } from '../db/repo';
 import { languageOfDeck, SKILL_NOTE_TYPE, verbsIn } from '../tools/skills';
-import { learnedCandidates, planVerbCards, verbCardDraft, WORD_CARDS, type WordCardKind } from '../tools/verbCards';
+import { learnedCandidates, verbCardDraft, verbCardSteps, WORD_CARDS, type WordCardKind } from '../tools/verbCards';
 
 /**
- * Verb and noun cards (src/tools/verbCards.ts), once when a review session's cards are first loaded, behind any answer being
- * written: adds the ones a deck with automatic skill cards and Tenses on wants (a verb missed on an irregular form, or a
+ * Verb and noun cards (src/tools/verbCards.ts), once when a review session's cards are first loaded, worked out in slices so
+ * Show answer never waits for it (`inSlices`), and written behind any answer being written: adds the ones a deck with automatic skill cards and Tenses on wants (a verb missed on an irregular form, or a
  * first-tier verb with irregular forms), releases the waiting ones a couple a day, and sets aside the ones done with
  * (`skill::learned`, suspended). Notes go through `saveNote` and suspension through `setCardStates`, so Anki and sync
  * carry them. `onSaved` gets the cards and notes as written, new ones included, for the open session to take them in.
@@ -28,6 +30,7 @@ export function useVerbCards(
   const saved = useRef(onSaved);
   saved.current = onSaved;
   const done = useRef(false);
+  const session = useSessionNow(cards, notes);
   const [autoDecks, setAutoDecks] = useState<(deck: string, kind: WordCardKind) => boolean>(() => () => false);
   useEffect(() => {
     if (done.current || !cards || !notes.size) return;
@@ -53,15 +56,14 @@ export function useVerbCards(
         for (const r of await repo.listReviews(since)) if (candidates.has(r.cardId)) logs.set(r.cardId, [...(logs.get(r.cardId) ?? []), r]);
       }
       const now = new Date();
-      const endPass = startPass('verb cards');
-      const plan = planVerbCards({
+      const plan = await inSlices(verbCardSteps({
         notes, cards, practice, now, dayStartsAtHour,
         settingsOf,
         logOf: (id) => logs.get(id) ?? [],
         verbsIn: verbsIn(notes.values(), cards),
         languageOf: (deck) => languageOfDeck(deck)?.language,
-      });
-      endPass();
+      }), { wanted: session.open, onSlice: () => startPass('verb cards') });
+      if (!plan) return;
       if (!plan.add.length && !plan.release.length && !plan.learned.length && !plan.refresh.length) return;
       reviewWrites.add(async () => {
         const written = new Map<string, Card>();
@@ -86,16 +88,18 @@ export function useVerbCards(
           const fresh = all.filter((c) => added.has(c.noteId));
           if (fresh.length) for (const c of (await setCardStates(repo, fresh, (s) => ({ ...s, suspended: true }), now, dayStartsAtHour)).cards) written.set(c.id, c);
           for (const r of plan.refresh) {
-            const n = notes.get(r.noteId);
+            const n = session.note(r.noteId);
             if (n) savedNotes.push(await saveNote(repo, { id: n.id, deck: n.deck, model: n.model, fields: { ...n.fields, Front: r.front }, tags: n.tags }, now));
           }
-          for (const l of plan.learned) {
-            const n = savedNotes.find((x) => x.id === l.noteId) ?? notes.get(l.noteId); // the refreshed copy, so its new Front stays
+          // A verb with a card answered since the pass read it isn't set aside: the next session decides with that answer.
+          const learned = plan.learned.filter((l) => session.cards(cards.filter((c) => l.cardIds.includes(c.id))).length === l.cardIds.length);
+          for (const l of learned) {
+            const n = savedNotes.find((x) => x.id === l.noteId) ?? session.note(l.noteId); // the refreshed copy, so its new Front stays
             if (n && !n.tags.includes(SKILL_LEARNED_TAG)) savedNotes.push(await saveNote(repo, { id: n.id, deck: n.deck, model: n.model, fields: n.fields, tags: [...n.tags, SKILL_LEARNED_TAG] }, now));
           }
-          const learnedCards = cards.filter((c) => plan.learned.some((l) => l.cardIds.includes(c.id)) && !c.suspended);
+          const learnedCards = session.cards(cards.filter((c) => learned.some((l) => l.cardIds.includes(c.id)))).filter((c) => !c.suspended);
           if (learnedCards.length) for (const c of (await setCardStates(repo, learnedCards, (s) => ({ ...s, suspended: true }), now, dayStartsAtHour)).cards) written.set(c.id, c);
-          const release = cards.filter((c) => plan.release.includes(c.id));
+          const release = session.cards(cards.filter((c) => plan.release.includes(c.id)));
           if (release.length) for (const c of (await setCardStates(repo, release, (s) => ({ ...s, suspended: false }), now, dayStartsAtHour)).cards) written.set(c.id, c);
         } finally {
           if (written.size || savedNotes.length) saved.current([...written.values()], savedNotes);

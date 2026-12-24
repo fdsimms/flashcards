@@ -92,11 +92,25 @@ const usable = (language: Language, ids: readonly string[], fillers: readonly Fr
  * what a card is released on (`MIN_SENTENCES`) and kept running on (`KEEP_FILLERS`).
  */
 export function pointSentences(language: Language, point: string, fillers: readonly FrameFiller[]): { have: number; words: string } {
-  const sayings = framesOfPoint(language, point, false).flatMap((id) => frameSaying(language, id) ?? []);
-  const have = sentenceCount(language, point, fillers, false);
-  const kinds = [...new Set(sayings.flatMap((s) => s.slot))].map((c) => CATEGORY_LABELS[c]);
-  return { have, words: `${kinds.join(' or ')} words` };
+  const { have, words } = pointWords(language, point, fillers);
+  return { have, words };
 }
+
+/** `pointSentences`, with how many different words those sentences use between them. With `enough`, it stops at the first frame that has that many words: no count past it is needed. */
+function pointWords(language: Language, point: string, fillers: readonly FrameFiller[], enough = Infinity): { have: number; different: number; words: string } {
+  const sayings = framesOfPoint(language, point, false).flatMap((id) => frameSaying(language, id) ?? []);
+  const fit: FrameFiller[] = [];
+  for (const s of sayings) {
+    const found = fillersFor(fillers, s, enough);
+    fit.push(...found);
+    if (found.length >= enough) break;
+  }
+  const kinds = [...new Set(sayings.flatMap((s) => s.slot))].map((c) => CATEGORY_LABELS[c]);
+  return { have: fit.length, different: new Set(fit.map((f) => f.id)).size, words: `${kinds.join(' or ')} words` };
+}
+
+/** As many words as settle every line `pointMissing` draws: one frame with these has the sentences and the different words. */
+const POINT_ENOUGH = Math.max(MIN_SENTENCES, MIN_WORDS, KEEP_FILLERS);
 
 /**
  * How many different sentences a point's card can ask: its frames (with the later ones when `later`) times the words
@@ -108,10 +122,8 @@ export function sentenceCount(language: Language, point: string, fillers: readon
 
 /** What a point's card still waits for, said for a person, or undefined when it has enough: a waiting card needs more than a running one, as a frames card does. */
 export function pointMissing(language: Language, point: string, fillers: readonly FrameFiller[], running: boolean): string | undefined {
-  const { have, words } = pointSentences(language, point, fillers);
+  const { have, different, words } = pointWords(language, point, fillers, POINT_ENOUGH);
   if (running) return have < KEEP_FILLERS ? moreWords(MIN_SENTENCES - have, words) : undefined;
-  const sayings = framesOfPoint(language, point, false).flatMap((id) => frameSaying(language, id) ?? []);
-  const different = new Set(sayings.flatMap((s) => fillersFor(fillers, s).map((f) => f.id))).size;
   const short = Math.max(MIN_SENTENCES - have, MIN_WORDS - different);
   return short > 0 ? moreWords(short, words) : undefined;
 }

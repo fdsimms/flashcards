@@ -42,10 +42,10 @@ describe('a case card\'s questions', () => {
   });
 
   it('wait for three nouns with the case filled in, and keep going with two', () => {
-    expect(caseMissing('pl', 'genitive', [dom], false)).toBe('2 more nouns with the genitive filled in');
-    expect(caseMissing('pl', 'genitive', [dom, kot], false)).toBe('1 more noun with the genitive filled in');
-    expect(caseMissing('pl', 'genitive', [dom, kot], true)).toBeUndefined();
-    expect(caseMissing('pl', 'locative', [dom, kot, lampa], true)).toBe('3 more nouns with the locative filled in');
+    expect(caseMissing('genitive', [dom], false)).toBe('2 more nouns with the genitive filled in');
+    expect(caseMissing('genitive', [dom, kot], false)).toBe('1 more noun with the genitive filled in');
+    expect(caseMissing('genitive', [dom, kot], true)).toBeUndefined();
+    expect(caseMissing('locative', [dom, kot, lampa], true)).toBe('3 more nouns with the locative filled in');
   });
 });
 

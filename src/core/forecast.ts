@@ -8,6 +8,7 @@ import { balancerFrom, loadDayIndex } from './loadBalance';
 import { ankiToday } from './order';
 import { studiable, type StudiedToday } from './queue';
 import { review, type RatingValue } from './scheduler';
+import { atOnce } from './slices';
 import type { Answer } from './stats';
 import type { Card, CollectionSettings, DeckParams, DeckSettings, Note } from './types';
 import type { VacationPrefs } from './vacation';
@@ -126,8 +127,7 @@ function seedFor(card: Card): bigint {
 
 /** The whole forecast at once: what `forecastSteps` returns once it has been run to the end. */
 export function forecast(input: ForecastInput): Forecast {
-  const steps = forecastSteps(input);
-  for (let step = steps.next(); ; step = steps.next()) if (step.done) return step.value;
+  return atOnce(forecastSteps(input));
 }
 
 /**
