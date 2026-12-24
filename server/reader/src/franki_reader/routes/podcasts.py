@@ -347,7 +347,8 @@ def router(ctx: AppContext) -> APIRouter:
         except TranscribeFailed as e:
             failed[key] = str(e)
         except Exception as e:
-            log.exception("Transcribing %s failed", episode.audio)
+            # Its name, not its address: a paid show's holds the subscriber's key.
+            log.exception("Transcribing %s failed", episode.title)
             failed[key] = f"Couldn't transcribe the episode. Try again ({type(e).__name__})."
         finally:
             transcribing.discard(key)

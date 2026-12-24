@@ -19,7 +19,7 @@ curl -fsSL https://get.docker.com | sh                  # installs Docker
 git clone https://github.com/fdsimms/flashcards.git     # or copy just this server/ folder over
 cd flashcards/server
 cp .env.example .env
-chmod 600 .env                                          # only root can read it: it holds every key
+chmod 600 .env                                          # only root can read it: it holds every key (update.sh keeps it so)
 openssl rand -base64 24                                 # a long random password, for ANKI_PASSWORD
 nano .env                                               # set DOMAIN, ANKI_USER, ANKI_PASSWORD and TZ
 docker compose up -d --build
@@ -107,7 +107,16 @@ It needs more memory than the rest (up to about 350 MB with Thai and Spanish, an
 
 Then run `docker compose up -d --build`. Check `https://<your domain>/reader/health` shows `{"status":"ok"}`. Then in Franki, open **Settings**, **Read & Listen**, and enter the passphrase. Franki finds the server at `https://<your domain>/reader` by itself, from the sync settings.
 
-**Show what's due in dundundun.** dundundun can add a "Franki" task when reviews are waiting, and a Read & Listen task when a text is waiting and none was read today. It reads `https://<your domain>/reader/api/status`, which says what's due (Anki's own counts) and nothing else. Set `READER_STATUS_TOKEN` in `.env` to a long key of its own and run `docker compose up -d` again, then enter that address and key in dundundun. The key opens that one route only, so dundundun never holds the passphrase. Set `TZ` too (above): the counts are for the study day in that time zone. For dundundun to count new cards the way Franki's deck list does (progress gates included), turn on **Share today's counts** in Franki's Settings, Read & Listen.
+**Show what's due in dundundun.** dundundun can add a "Franki" task when reviews are waiting, and a Read & Listen task when a text is waiting and none was read today. It reads `https://<your domain>/reader/api/status`. Set `READER_STATUS_TOKEN` in `.env` to a long key of its own and run `docker compose up -d` again, then enter that address and key in dundundun. The key opens that one route only, so dundundun never holds the passphrase. Set `TZ` too (above): the counts are for the study day in that time zone. For dundundun to count new cards the way Franki's deck list does (progress gates included), turn on **Share today's counts and crams** in Franki's Settings, Read & Listen.
+
+Anyone with that key can see:
+
+- what's due now and the learning cards coming back later (Anki's own counts), with the name of each deck that has something due
+- how many texts are waiting in each language, when you last read one, which languages you're maintaining, and today's reading tasks
+- the last 7 study days: how many cards you answered, how long that took, and how long you read and listened in each language
+- while **Share today's counts and crams** is on: the deck list's totals, your WaniKani review and lesson counts, and your crams (their names, dates, when you practiced them and their next step). Turning it off takes the crams away; the last WaniKani counts stay, with when they were sent
+
+It doesn't show a card, a note or a text, and it can't change anything or spend money.
 
 ### Moving it from Fly
 

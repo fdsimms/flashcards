@@ -555,6 +555,7 @@ from franki_reader import (
     written_points,
     xray_spellings,
 )
+from franki_reader.access_log import leave_out_queries
 from franki_reader.auto_prepare import AutoPreparer
 from franki_reader.before_body import CheckBeforeBody
 from franki_reader.collection import AnkiDeck, SyncSettings
@@ -664,6 +665,7 @@ def create_app(
     transcribe: podcast.Transcribe | None = None,
     native_dir: Path | None = None,
     clip_episode: podcast.ClipEpisode | None = None,
+    measure_episode: podcast.MeasureEpisode | None = None,
     clips_dir: Path | None = None,
     write_aspect: aspect.WriteAspect | None = None,
     ask_about_card: ask_card.AskCard | None = None,
@@ -768,7 +770,7 @@ def create_app(
     app.add_middleware(CheckBeforeBody, check=check_route)
 
     transcripts = Transcripts(engine, transcribe) if transcribe else None
-    auto = AutoPreparer(engine, podcasts, transcripts)
+    auto = AutoPreparer(engine, podcasts, transcripts, measure_episode)
     ctx = AppContext(
         engine=engine,
         speech=speech,
@@ -830,6 +832,7 @@ def create_app(
 def production_app() -> FastAPI:
     """Built on startup by `uvicorn --factory franki_reader.app:production_app`, so importing this module
     (as the tests do) opens no database and reads no secrets."""
+    leave_out_queries()
     settings = config.load()
     if settings.short_passphrase():
         logging.getLogger(__name__).warning(
@@ -1046,6 +1049,11 @@ def production_app() -> FastAPI:
         # A podcast line's clip is cut from the episode on the show's own site, only when the
         # learner adds a word from it or shadows it (routes/clips.py).
         clip_episode=podcast.episode_clipper(podcast.public_client(), "franki-reader-podcasts/1.0"),
+        # Preparing automatically reads an episode through to see how long it is before it pays for
+        # a transcript (auto_prepare.py).
+        measure_episode=podcast.episode_measurer(
+            podcast.public_client(), "franki-reader-podcasts/1.0"
+        ),
         clips_dir=settings.audio_dir / "clips",
         write_aspect=write_aspect,
         ask_about_card=ask_about_card,

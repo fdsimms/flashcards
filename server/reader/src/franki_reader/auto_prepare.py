@@ -31,6 +31,7 @@ PER_PASS = 3
 
 LEFT_TOO_LONG = "It's longer than episodes that can be added."
 LEFT_NO_LENGTH = "Its show doesn't say how long it is, and transcribing a long one could go over this month's limit."
+LEFT_NOT_MEASURED = "How long it is couldn't be checked, and transcribing a long one could go over this month's limit."
 LEFT_NO_TRANSCRIPT = "It has no transcript, and Azure isn't set up to make one."
 
 
@@ -56,10 +57,12 @@ class AutoPreparer:
         engine: Engine,
         podcasts: podcast.Podcasts | None,
         transcripts: Transcripts | None,
+        measure: podcast.MeasureEpisode | None = None,
     ) -> None:
         self.engine = engine
         self.podcasts = podcasts
         self.transcripts = transcripts
+        self.measure = measure
         self._running = asyncio.Lock()
         self._tasks: set[asyncio.Task[None]] = set()
 
@@ -77,6 +80,7 @@ class AutoPreparer:
         if self.podcasts is None or self._running.locked():
             return
         async with self._running:
+            titles = {f.feed: f.title for f in podcast_store.follows(self.engine.conn)}
             for source in auto_store.sources(self.engine.conn, "podcast"):
                 try:
                     if not await self._show(self.podcasts, source):
@@ -84,7 +88,10 @@ class AutoPreparer:
                 except NotAvailable:
                     return
                 except Exception:
-                    log.exception("Preparing %s's new episodes failed", source.source)
+                    # Its name, not its address: a paid show's holds the subscriber's key.
+                    log.exception(
+                        "Preparing %s's new episodes failed", titles.get(source.source, "a show")
+                    )
 
     async def _show(self, podcasts: podcast.Podcasts, source: auto_store.Source) -> bool:
         """One show's new episodes; False once the limit is reached, so the pass stops."""
@@ -143,9 +150,9 @@ class AutoPreparer:
         if cues is None:
             if self.transcripts is None:
                 return LEFT_NO_TRANSCRIPT
-            # An episode whose feed doesn't say how long it is could be the longest Azure takes.
-            if not self.budget().fits(transcribe_cost(episode.seconds or LONGEST_TRANSCRIBED)):
-                return auto_store.LIMIT if episode.seconds else LEFT_NO_LENGTH
+            left = await self._too_long_to_transcribe(episode)
+            if left is not None:
+                return left
             try:
                 cues = await self.transcripts.make(
                     language,
@@ -169,6 +176,28 @@ class AutoPreparer:
         text_id = self.engine.add_podcast(language, feed, episode, cues)
         auto_store.spend(conn, clock(), text_id=text_id, estimate_usd=preview.cost_usd)
         return auto_store.PREPARED
+
+    async def _too_long_to_transcribe(self, episode: podcast.Episode) -> str | Later | None:
+        """Why an episode isn't to be transcribed, for its length: it's over the longest there can be,
+        or Azure's price for it doesn't fit the month's limit. Azure charges for the audio there is, so
+        the audio is measured, whatever its feed says. None when it may be."""
+        seconds: float | None = episode.seconds
+        if seconds and not self.budget().fits(transcribe_cost(seconds)):
+            return auto_store.LIMIT
+        unknown = LEFT_NO_LENGTH
+        if self.measure is not None:
+            try:
+                seconds = await self.measure(episode.audio)
+            except podcast.PodcastRefused as e:
+                if e.temporary:
+                    return Later(str(e))
+                seconds, unknown = None, LEFT_NOT_MEASURED
+        if seconds and seconds > podcast.MAX_EPISODE_SECONDS:
+            return LEFT_TOO_LONG
+        # One whose length isn't known could be the longest Azure takes.
+        if not self.budget().fits(transcribe_cost(seconds or LONGEST_TRANSCRIBED)):
+            return auto_store.LIMIT if seconds else unknown
+        return None
 
     def add_video(
         self, source: auto_store.Source, captions: video.Captions

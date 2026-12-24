@@ -2953,6 +2953,12 @@ channel or playlist is the asking, for each new one.
   hours (`MAX_EPISODE_SECONDS`) it's left, as a tap would be. One whose feed doesn't say how long it is
   counts as the longest Azure takes (five hours, about $5) when the limit is checked, and is left with
   that reason when so long a one wouldn't fit (22 December 2026: counted as free, it went past any limit).
+- **An episode is measured before Azure is asked to transcribe it** (24 December 2026), since Azure charges for
+  the audio there is, and a feed or a file's own header can say it's shorter. The server reads the audio through
+  with ffmpeg (`podcast.episode_measurer`; nothing is kept or decoded), and the length measured is what's checked
+  against the two hours and the month's limit. One whose audio can't be read counts as the longest Azure takes,
+  like one with no length. A site that's down is a passing failure. A tap on Transcribe isn't measured: it shows
+  its price from the feed's length, and the person decides.
 - **Videos are prepared from the phone while Franki is open**, since YouTube refuses the server: at
   launch and on coming back, at most every half hour (`runAutoVideos`, called by `EpisodeAutoDownloads`
   while Videos is on), the phone lists each channel and playlist set to (`listedNow`), asks the server
@@ -3422,7 +3428,8 @@ are listed at the top of `server/reader/src/franki_reader/app.py`.
 
 `GET /api/status` (12 November 2026) is for another app, not Franki: dundundun's "Franki" task
 (fdsimms/flashcards#79). It says what's due in Anki now and whether a Read & Listen text is waiting
-in the current language, with when one was last read to the end. Nothing else leaves the server.
+in the current language, with when one was last read to the end. What's been added since is below, and
+`server/README.md` lists all of it for whoever gives out the key: add to that list with the answer.
 
 - **Every language** (`read_and_listen_languages`, 17 November 2026): each language the app can show,
   with `waiting` (often 0) and `last_read_at`, so dundundun can make one task per language and

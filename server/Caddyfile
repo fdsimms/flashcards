@@ -8,6 +8,18 @@
 # a body from anyone, and theirs is small. Sync has Anki's own limit (MAX_SYNC_PAYLOAD_MEGS). CI
 # checks this file (.github/workflows/test.yml, `deploy`): a mistake here would take all three down at
 # the next update.
+{
+	# What Caddy writes about a request (one that failed, say because Anki is restarting) leaves out
+	# the sync key, which devices send in the anki-sync header or as ?k=. The whole query goes, since
+	# Read & Listen's can hold a private podcast's address and the MCP's the codes Claude signs in with.
+	# Caddy leaves out Authorization on its own.
+	log {
+		format filter {
+			request>headers>Anki-Sync delete
+			request>uri regexp \?.*
+		}
+	}
+}
 {$DOMAIN} {
 	header Strict-Transport-Security "max-age=31536000"
 	@anki path /sync/* /msync/* /health

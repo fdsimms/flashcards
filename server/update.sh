@@ -14,6 +14,13 @@ if command -v flock >/dev/null 2>&1; then
   flock -n 9 || { echo "Another update is running."; exit 0; }
 fi
 
+# .env holds every password and key, so only its owner may read it. Nothing but `docker compose` does, as
+# whoever runs it: root here, and whoever set the server up by hand. At every run, since a .env made
+# again (cp .env.example .env) is open again.
+if [ -f .env ]; then
+  chmod 600 .env || echo "Couldn't make .env readable by its owner only."
+fi
+
 # Read & Listen's server, if it has stopped answering /health (its compose healthcheck): Docker
 # only marks it unhealthy, and nothing else would restart it.
 reader=$(docker compose ps -q reader 2>/dev/null || true)
