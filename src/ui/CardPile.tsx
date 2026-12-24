@@ -39,12 +39,13 @@ const STACK = { layers: 3, step: 5 };
 
 /**
  * A straight pile of cards with `children` on the top one: a deck on its own page, and what to do with no
- * decks yet. As tall as what's on it, and it fills the width it's given up to a phone's. Lies on the table.
+ * decks yet. As tall as what's on it, and it fills the width it's given up to a phone's, or all of it with `wide`
+ * (a question over its choices, which are as wide as the page). Lies on the table.
  */
-export function CardStack({ children }: { children: React.ReactNode }) {
+export function CardStack({ wide = false, children }: { wide?: boolean; children: React.ReactNode }) {
   const c = useTheme();
   return (
-    <View style={{ width: '100%', maxWidth: PILE_WIDTH, alignSelf: 'center', paddingBottom: STACK.layers * STACK.step }}>
+    <View style={{ width: '100%', maxWidth: wide ? undefined : PILE_WIDTH, alignSelf: 'center', paddingBottom: STACK.layers * STACK.step }}>
       <View style={{ borderRadius: radius.card, ...smooth, borderWidth: 1, borderColor: c.cards?.edge, backgroundColor: c.cards?.face, paddingTop: space.l, paddingHorizontal: space.l + space.xs, paddingBottom: space.l + LEDGE, ...(c.cards ? pileEdges(c.cards, STACK.layers, 0, STACK.step) : null) }}>
         <OnPaper>{children}</OnPaper>
       </View>

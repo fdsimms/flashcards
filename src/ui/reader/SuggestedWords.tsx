@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, ScrollView, View } from 'react-native';
+import { Alert, View } from 'react-native';
 import { failureText } from '../../core/failure';
 import type { Api, Language, WordSuggestions } from '../../reader/api';
 import {
@@ -9,8 +9,9 @@ import { isSoundGloss, rankFrequency } from '../../reader/frequency';
 import { connection } from '../connection';
 import { haptic } from '../haptics';
 import { FrequencyMeter } from './FrequencyMeter';
-import { Button, CloseButton, Divider, EmptyState, ErrorNote, Group, Help, Icon, Loading, Screen, SectionTitle, Tappable, Text } from '../kit';
-import { readable, space, type, useTheme } from '../theme';
+import { Button, CloseButton, Divider, EmptyState, ErrorNote, Group, Help, Icon, Loading, Screen, Section, SECTION_GAP, Tappable, Text } from '../kit';
+import { sheetFooter, SheetScroll } from '../SheetScroll';
+import { space, type, usePaper } from '../theme';
 
 /**
  * Suggested words for a language deck running low on new cards (src/reader/newWords.ts, server/reader's
@@ -35,7 +36,7 @@ export function SuggestedWords({ deck, name, language, perDay, tick, api, loadDe
   onAdd: (language: Language, deck: string, entries: { entry: string; meaning: string }[]) => Promise<'queued' | 'held' | undefined>;
   onDone: () => void;
 }) {
-  const c = useTheme();
+  const c = usePaper();
   const [found, setFound] = useState<{ words: WordSuggestions; entries: Set<string>; perNote: number; course: { word: string; meaning: string }[]; courseRanks: ReadonlyMap<string, number | null> } | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [dismissed, setDismissed] = useState<Set<string>>(new Set());
@@ -123,13 +124,12 @@ export function SuggestedWords({ deck, name, language, perDay, tick, api, loadDe
   ) : undefined;
 
   return (
-    <Screen title="Suggested words" footer={footer}>
+    <Screen title="Suggested words" {...sheetFooter(c, footer)}>
       {!found ? <Loading error={loadError} onRetry={load} /> : (
-        <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingBottom: space.l, gap: space.m }}>
+        <SheetScroll gap={SECTION_GAP}>
           <Help>{`Words for ${name} that aren't in the deck yet. Claude fills in each word you add, then you check it and save it, as with Quick add.`}</Help>
           {sections.length ? sections.map((s) => (
-            <View key={s.key} style={{ gap: space.s }}>
-              <SectionTitle>{s.title}</SectionTitle>
+            <Section key={s.key} title={s.title}>
               <Group accessibilityRole="list">
                 {s.words.map((w, i) => {
                   const on = picked.has(w.word);
@@ -158,12 +158,12 @@ export function SuggestedWords({ deck, name, language, perDay, tick, api, loadDe
                   );
                 })}
               </Group>
-            </View>
+            </Section>
           )) : <EmptyState icon="sparkles" title={`No ${name} words to suggest`} body="Read a text and its new words will show here." />}
           {found.words.written_error ? <ErrorNote message={`Couldn't get rare words from Claude. ${found.words.written_error}`} /> : null}
           {error ? <ErrorNote message={error} /> : null}
           {sections.length ? <Help>The x leaves a word out of later suggestions too.</Help> : null}
-        </ScrollView>
+        </SheetScroll>
       )}
     </Screen>
   );

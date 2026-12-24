@@ -42,7 +42,7 @@ export function GuessPrompt({ mode, onPick, onGiveUp }: {
           </HoverPressable>
         ))}
         <Button variant="tinted" label="I don't know" onPress={onGiveUp} />
-        <View style={{ height: hairline, backgroundColor: c.border, marginVertical: space.xs }} />
+        {c.cards ? null : <View style={{ height: hairline, backgroundColor: c.border, marginVertical: space.xs }} />}
       </View>
     );
   }

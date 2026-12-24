@@ -4,9 +4,11 @@ import type { ReaderText } from '../../reader/api';
 import { barWidths, knownShare, type EarQuestion, type EarResult } from '../../reader/byEar';
 import type { CheckPicks } from '../../reader/check';
 import { haptic } from '../haptics';
-import { answerLook, Button, Card, Help, Icon, Tappable, Text, TextButton } from '../kit';
+import { AnswerChoice, answerStateOf } from '../AnswerChoice';
+import { Help, Icon, Text, TextButton } from '../kit';
 import { Reveal } from '../motion';
-import { MIN_TAP, radius, readable, smooth, space, type, useTheme } from '../theme';
+import { hairline, radius, readable, smooth, space, type, useTheme } from '../theme';
+import { PickFooter } from '../tools/PracticeCard';
 import { LinePlay } from './ReaderParts';
 import { Speaker, speakerSize } from './ReadSpeaker';
 
@@ -14,6 +16,7 @@ import { Speaker, speakerSize } from './ReadSpeaker';
  * The reader on an easy text to listen to (reader/byEar.ts), in place of its lines until its words show:
  * what to do, or once every line has played the text's questions, and the lines as bars, each filled in as
  * it plays. A line can be played again at any time, the questions' included. Nothing here grades a card.
+ * It lies on the reader's page (ReaderPage), so nothing on it has a box of its own.
  */
 export function ReaderByEar({ text, questions, heard, needed, playing, onPlayLine, onShow, onAnswered }: {
   text: ReaderText;
@@ -31,20 +34,20 @@ export function ReaderByEar({ text, questions, heard, needed, playing, onPlayLin
   const c = useTheme();
   const widths = barWidths(text.lines);
   return (
-    <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingBottom: space.l, gap: space.l }}>
+    <ScrollView contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingTop: space.xl, paddingBottom: space.xl, gap: space.l }}>
       <View style={{ gap: space.xs }}>
         {/* In English while the words are hidden: its own title can hold one of them. */}
-        <Text style={{ ...type.title, color: c.text }}>{text.title_english || text.title}</Text>
-        <Text style={{ ...type.footnote, color: c.textSecondary }}>{knownShare(text.coverage)}</Text>
+        <Text accessibilityRole="header" style={{ ...type.cardBack, fontWeight: '700', color: c.text }}>{text.title_english || text.title}</Text>
+        <Text style={{ ...type.subhead, color: c.textSecondary }}>{knownShare(text.coverage)}</Text>
       </View>
       {questions ? <EarQuestions questions={questions} onAnswered={onAnswered} /> : (
-        <Card style={{ gap: space.m }}>
+        <View style={{ gap: space.m, alignItems: 'flex-start' }}>
           <View style={{ flexDirection: 'row', gap: space.m }}>
-            <Icon name="ear" size={22} color={c.accentInk} />
+            <Icon name="ear" size={22} color={c.text} />
             <Text style={{ ...type.subhead, color: c.text, flex: 1 }}>{`Listen first. The words show once every line has played ${needed === 2 ? 'twice' : 'through'}.`}</Text>
           </View>
           <TextButton label="Show the text now" icon="eye" onPress={onShow} />
-        </Card>
+        </View>
       )}
       <View style={{ gap: space.xs }}>
         {text.lines.map((line, i) => (
@@ -82,43 +85,23 @@ function EarQuestions({ questions, onAnswered }: { questions: EarQuestion[]; onA
     setPicks((prev) => ({ ...prev, [q.key]: pick }));
   };
   return (
-    <Reveal key={q.key} rise={10}>
-      <Card style={{ gap: space.m }}>
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: space.m }}>
-          <Text style={{ ...type.overline, color: c.accentInk }}>By ear</Text>
-          {questions.length > 1 ? <Text style={{ ...type.footnote, color: c.textSecondary, fontVariant: ['tabular-nums'] }}>{`Question ${at + 1} of ${questions.length}`}</Text> : null}
-        </View>
-        <Text accessibilityRole="header" style={{ ...type.headline, color: c.text }}>{q.english}</Text>
-        <View accessibilityRole="radiogroup" style={{ gap: space.s }}>
-          {q.choices.map((choice, i) => {
-            const right = answered && i === q.answer;
-            const wrongPick = answered && picks[q.key] === i && i !== q.answer;
-            return (
-              <Tappable
-                key={i}
-                onPress={() => choose(i)}
-                disabled={answered}
-                accessibilityRole="radio"
-                accessibilityState={{ selected: picks[q.key] === i, disabled: answered }}
-                accessibilityLabel={`${choice.english}${right ? '. Right answer' : wrongPick ? '. Your answer' : ''}`}
-                scaleTo={0.98}
-                style={{
-                  minHeight: MIN_TAP, justifyContent: 'center', gap: space.xs, paddingHorizontal: space.l, paddingVertical: space.m,
-                  ...answerLook(c, right ? 'right' : wrongPick ? 'wrong' : 'open'),
-                  opacity: answered && !right && !wrongPick ? 0.5 : 1,
-                }}
-              >
-                <Text style={{ ...type.body, color: c.text, fontWeight: right ? '600' : '400' }}>{choice.english}</Text>
-                {wrongPick ? <Text style={{ ...type.caption, color: c.textSecondary }}>Your answer</Text> : null}
-              </Tappable>
-            );
-          })}
-        </View>
-        {answered
-          ? <Button label={last ? 'Show the text' : 'Next'} onPress={() => (last ? onAnswered(picks) : setAt(at + 1))} />
-          : <Button variant="tinted" label="I don't know" onPress={() => choose(null)} />}
-        <Help>These are the text's own questions, asked before you see the words.</Help>
-      </Card>
+    <Reveal key={q.key} rise={10} style={{ gap: space.m, paddingBottom: space.l, borderBottomWidth: hairline, borderBottomColor: c.border }}>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: space.m }}>
+        <Text style={{ ...type.subhead, fontWeight: '600', color: c.textSecondary }}>By ear</Text>
+        {questions.length > 1 ? <Text style={{ ...type.subhead, fontWeight: '600', color: c.textSecondary, fontVariant: ['tabular-nums'] }}>{`${at + 1} of ${questions.length}`}</Text> : null}
+      </View>
+      <Text accessibilityRole="header" style={{ ...type.sheetTitle, color: c.text }}>{q.english}</Text>
+      <PickFooter
+        answered={answered}
+        next={last ? 'Show the text' : 'Next'}
+        onNext={() => (last ? onAnswered(picks) : setAt(at + 1))}
+        giveUp={{ label: "I don't know", onPress: () => choose(null) }}
+      >
+        {q.choices.map((choice, i) => (
+          <AnswerChoice key={i} state={answerStateOf(answered, i === q.answer, picks[q.key] === i)} label={choice.english} onPress={() => choose(i)} />
+        ))}
+      </PickFooter>
+      <Help>These are the text's own questions, asked before you see the words.</Help>
     </Reveal>
   );
 }
@@ -128,23 +111,21 @@ export function ReaderEarResult({ result, playing, onPlayLine }: { result: EarRe
   const c = useTheme();
   const all = result.missed.length === 0;
   return (
-    <Reveal>
-      <Card style={{ gap: space.m }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s }}>
-          <Icon name={all ? 'checkmark' : 'ear'} size={18} color={all ? c.goodInk : c.accentInk} weight="semibold" />
-          <Text accessibilityRole="header" style={{ ...type.headline, color: all ? c.goodInk : c.text, flex: 1 }}>{result.headline}</Text>
-        </View>
-        {result.missed.map((m) => (
-          <View key={m.key} style={{ flexDirection: 'row', alignItems: 'center', gap: space.m }}>
-            <View style={{ flex: 1, gap: 2 }}>
-              <Text style={{ ...type.subhead, color: c.textSecondary }}>{m.question}</Text>
-              <Text style={{ ...type.body, color: c.text }}>{m.answer}</Text>
-              <Text style={{ ...type.footnote, color: c.textSecondary }}>{`Listen for it in line ${m.line + 1}.`}</Text>
-            </View>
-            <LinePlay playing={playing === m.line} accessibilityLabel={playing === m.line ? `Pause line ${m.line + 1}` : `Play line ${m.line + 1}`} onPress={() => onPlayLine(m.line)} />
+    <Reveal style={{ gap: space.m }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s }}>
+        <Icon name={all ? 'checkmark' : 'ear'} size={18} color={all ? c.goodInk : c.accentInk} weight="semibold" />
+        <Text accessibilityRole="header" style={{ ...type.headline, color: all ? c.goodInk : c.text, flex: 1 }}>{result.headline}</Text>
+      </View>
+      {result.missed.map((m) => (
+        <View key={m.key} style={{ flexDirection: 'row', alignItems: 'center', gap: space.m }}>
+          <View style={{ flex: 1, gap: 2 }}>
+            <Text style={{ ...type.subhead, color: c.textSecondary }}>{m.question}</Text>
+            <Text style={{ ...type.body, color: c.text }}>{m.answer}</Text>
+            <Text style={{ ...type.footnote, color: c.textSecondary }}>{`Listen for it in line ${m.line + 1}.`}</Text>
           </View>
-        ))}
-      </Card>
+          <LinePlay playing={playing === m.line} accessibilityLabel={playing === m.line ? `Pause line ${m.line + 1}` : `Play line ${m.line + 1}`} onPress={() => onPlayLine(m.line)} />
+        </View>
+      ))}
     </Reveal>
   );
 }

@@ -3,7 +3,7 @@ import { View } from 'react-native';
 import { Icon, Tappable } from './kit';
 import { LEDGE, MIN_TAP, radius, useTheme } from './theme';
 
-/** The two sizes: `bar` in the reader's player bar along the foot of a text, `large` anywhere it's the screen's one big control (a lesson, Now Playing, a line or a Practice question to listen to). */
+/** The two sizes: `bar` beside something else (a journal entry's text, a listening question once it's answered), `large` anywhere it's the screen's one big control (the reader, a lesson, Now Playing, a line or a Practice question to listen to). */
 const SIZES = { bar: { box: 52, icon: 22 }, large: { box: 68, icon: 30 } } as const;
 
 /**

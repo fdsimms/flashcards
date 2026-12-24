@@ -464,6 +464,9 @@ const paperLight: Colors = {
   toneFalling: '#a63c31',
   toneHigh: '#9c4f0c',
   toneRising: '#2a6642',
+  // Behind a word in a text: each shows on the paper and on `fill`, the band of the line playing.
+  highlight: '#fad4b0',
+  spoken: '#f2d791',
   shadow: '#5c3a05',
   cards: cardsLight,
 };
@@ -500,6 +503,9 @@ const paperDark: Colors = {
   toneFalling: '#f5a297',
   toneHigh: '#f0b072',
   toneRising: '#86d3a1',
+  highlight: '#6a4020',
+  nameFill: '#234560',
+  spoken: '#5f4a20',
   cards: cardsDark,
 };
 
@@ -609,6 +615,11 @@ export function buttonShape(c: Colors, edge?: string) {
     ...(c.cards && edge ? { boxShadow: [{ offsetX: 0, offsetY: LEDGE, blurRadius: 0, color: edge }] } : null),
   };
 }
+
+/** A popup's box over the text it's about (a word's meaning, a phrase's explanation). Its shadow is `lift`'s. */
+export const popupBox = (c: Colors) => ({
+  backgroundColor: c.surface, borderWidth: hairline, borderColor: c.cards?.edge ?? c.border, borderRadius: c.cards ? radius.xl : radius.l, ...smooth,
+});
 
 /** Between two rows of buttons at a screen's foot: wider on the table, where the upper one's thick edge takes some of it. */
 export const footerGap = (c: Colors) => (c.cards ? space.m : space.s);

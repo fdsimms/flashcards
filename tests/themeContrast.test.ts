@@ -145,6 +145,13 @@ describe.each([['table', 'light'], ['table', 'dark'], ['paper', 'light'], ['pape
       expect(contrast(cover.onButton, cover.button), 'the button').toBeGreaterThanOrEqual(4.5);
     });
 
+    it("reads a text's words on what marks them, and tells each mark from the page and from the line playing", () => {
+      for (const mark of ['highlight', 'nameFill', 'spoken']) {
+        for (const ink of ['text', 'accent']) expect(contrast(t[ink], t[mark]), `${ink} on ${mark}`).toBeGreaterThanOrEqual(4.5);
+        for (const under of ['bg', 'fill']) expect(contrast(t[mark], t[under]), `${mark} on ${under}`).toBeGreaterThanOrEqual(1.08);
+      }
+    });
+
     it("tells a bar's two parts from the paper", () => {
       for (const name of ['chart', 'chartSecond']) expect(contrast(t[name], t.bg), name).toBeGreaterThanOrEqual(3);
     });

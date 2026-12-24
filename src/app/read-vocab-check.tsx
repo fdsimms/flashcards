@@ -2,6 +2,7 @@ import { Redirect, useRouter } from 'expo-router';
 import React from 'react';
 import { useApp } from '../ui/AppContext';
 import { useAddMinedWord } from '../ui/useAddMinedWord';
+import { OnTable } from '../ui/look';
 import { ReadVocabCheck } from '../ui/reader/ReadVocabCheck';
 import { useWordAudio } from '../ui/useWordAudio';
 import { leaveScreen } from '../ui/leaveScreen';
@@ -20,18 +21,20 @@ export default function ReadVocabCheckRoute() {
   // Thai has no common words setting, and a server older than the setting doesn't send it.
   if (!reader.api || !language || current === undefined) return <Redirect href={reader.api ? '/read-language' : '/read-settings'} />;
   return (
-    <ReadVocabCheck
-      api={reader.api}
-      language={language}
-      current={current}
-      onSettings={reader.setSettings}
-      onPlayWord={playWord}
-      // `decks` is missing from a server older than the deck setting.
-      mining={deck ? {
-        deck,
-        onAdd: (word, meaning) => addWord({ word, meaning, deck, language }),
-      } : undefined}
-      onDone={() => leaveScreen(router, READ_PATH)}
-    />
+    <OnTable>
+      <ReadVocabCheck
+        api={reader.api}
+        language={language}
+        current={current}
+        onSettings={reader.setSettings}
+        onPlayWord={playWord}
+        // `decks` is missing from a server older than the deck setting.
+        mining={deck ? {
+          deck,
+          onAdd: (word, meaning) => addWord({ word, meaning, deck, language }),
+        } : undefined}
+        onDone={() => leaveScreen(router, READ_PATH)}
+      />
+    </OnTable>
   );
 }

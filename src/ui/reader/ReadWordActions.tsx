@@ -4,7 +4,7 @@ import type { SFSymbol } from 'expo-symbols';
 import { haptic } from '../haptics';
 import { Divider, Icon, Text } from '../kit';
 import { useSoundingButton } from '../useSoundingButton';
-import { MIN_TAP, radius, smooth, space, type, useTheme } from '../theme';
+import { hairline, MIN_TAP, radius, smooth, space, type, useTheme } from '../theme';
 import { HoverPressable } from '../hover';
 import { PlayDot } from '../PlayCircle';
 
@@ -19,8 +19,10 @@ export function WordPlayButton({ onPress }: { onPress: () => void }) {
   return <PlayDot label="Play word" playing={playing} onPress={() => tap(onPress)} />;
 }
 
+/** On paper the rows lie on the popup itself, each under a line, in line with the words over them; elsewhere they share a box. */
 export function WordActionGroup({ children }: { children: React.ReactNode }) {
   const c = useTheme();
+  if (c.cards) return <View style={{ marginTop: space.s, marginBottom: -space.s, marginHorizontal: -space.l }}>{children}</View>;
   return <View style={{ marginTop: space.m, backgroundColor: c.fill, borderRadius: radius.m, overflow: 'hidden', ...smooth }}>{children}</View>;
 }
 
@@ -37,6 +39,7 @@ export function WordActionRow({ icon, label, accessibilityLabel, onPress, first,
   chevron?: boolean;
 }) {
   const c = useTheme();
+  const side = c.cards ? space.l : space.m + space.xs;
   return (
     <HoverPressable
       onPress={() => { haptic.tap(); onPress(); }}
@@ -44,13 +47,15 @@ export function WordActionRow({ icon, label, accessibilityLabel, onPress, first,
       accessibilityLabel={accessibilityLabel ?? label}
       style={({ pressed }) => ({
         minHeight: MIN_TAP + space.xs, flexDirection: 'row', alignItems: 'center', gap: space.m,
-        // The group is already on the fill color (`WordActionGroup`), so a pressed row darkens to the border color instead.
-        paddingHorizontal: space.m + space.xs, paddingVertical: space.s, backgroundColor: pressed ? c.border : 'transparent',
+        // In a box the group is already on the fill color (`WordActionGroup`), so a pressed row darkens to the border color instead.
+        paddingHorizontal: side, paddingVertical: space.s, backgroundColor: pressed ? (c.cards ? c.fill : c.border) : 'transparent',
       })}
     >
-      {first ? null : <Divider inset={space.m + space.xs + ICON + space.m} />}
-      <Icon name={icon} size={ICON} color={c.accent} />
-      <Text style={{ ...type.body, color: c.text, flex: 1 }}>{label}</Text>
+      {c.cards
+        ? <View style={{ position: 'absolute', top: 0, left: side, right: side, height: hairline, backgroundColor: c.border }} />
+        : first ? null : <Divider inset={side + ICON + space.m} />}
+      <Icon name={icon} size={ICON} color={c.cards ? c.text : c.accent} />
+      <Text style={{ ...(c.cards ? type.headline : type.body), color: c.text, flex: 1 }}>{label}</Text>
       {chevron ? <Icon name="chevron.right" size={14} color={c.textTertiary} weight="semibold" /> : null}
     </HoverPressable>
   );

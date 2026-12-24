@@ -17,7 +17,7 @@ import { Pop } from '../motion';
 import { PhraseAskField, PhraseThread } from './ReaderPhraseAsk';
 import { usePhraseQuestions } from './usePhraseQuestions';
 import { useKeyboardInset } from '../useKeyboardInset';
-import { hairline, lift, MIN_TAP, radius, space, type, useTheme, smooth } from '../theme';
+import { lift, MIN_TAP, popupBox, radius, space, type, useTheme } from '../theme';
 
 /** Adding the phrase to the deck: the note editor opens with it, and saving there is the approval. */
 export type PhraseMining = {
@@ -137,7 +137,7 @@ export function PhraseExplanation({ source, phrase, anchor, mining, heard = null
       >
         <Pop
           from={0.96}
-          style={{ maxHeight, backgroundColor: c.surface, borderWidth: hairline, borderColor: c.border, borderRadius: radius.l, ...smooth, padding: space.m, gap: space.s, ...lift(c, 'high') }}
+          style={{ maxHeight, ...popupBox(c), padding: c.cards ? space.l : space.m, gap: space.s, ...lift(c, 'high') }}
         >
           {/* The heading scrolls with the explanation, so a long phrase can be scrolled past instead of taking the popup; only the close button and the buttons below stay. */}
           <ScrollView

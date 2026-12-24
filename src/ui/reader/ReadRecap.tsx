@@ -44,7 +44,7 @@ export function ReadRecap(props: Recap) {
   return (
     <View style={{ marginTop: space.s, paddingTop: space.m, gap: space.xs, borderTopWidth: hairline, borderTopColor: c.border }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.m }}>
-        <Text style={{ ...type.overline, color: c.textSecondary }}>Last time</Text>
+        <Text style={{ ...type.subhead, fontWeight: '600', color: c.textSecondary }}>Last time</Text>
         {props.line ? <EnglishButton english={english} onChange={setEnglish} /> : null}
       </View>
       <RecapWords {...props} english={english} />

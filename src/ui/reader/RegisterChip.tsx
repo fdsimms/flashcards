@@ -10,7 +10,7 @@ import { radius, space, type, useTheme } from '../theme';
  * Claude's, kept with the line, and only shown: nothing here grades a word or touches a card.
  * Nothing for a text from before registers.
  */
-export function RegisterChip({ register, inline = false }: { register: string | undefined; inline?: boolean }) {
+export function RegisterChip({ register, inline = false, filled = false }: { register: string | undefined; inline?: boolean; /** On the line playing, whose row is already this chip's own color. */ filled?: boolean }) {
   const c = useTheme();
   const label = registerLabel(register);
   if (!label) return null;
@@ -18,7 +18,7 @@ export function RegisterChip({ register, inline = false }: { register: string | 
     <View
       accessible
       accessibilityLabel={`Register: ${label}`}
-      style={{ marginLeft: inline ? 0 : 'auto', alignSelf: 'center', backgroundColor: c.fill, borderRadius: radius.pill, paddingHorizontal: space.m, paddingVertical: space.xs }}
+      style={{ marginLeft: inline ? 0 : 'auto', alignSelf: 'center', backgroundColor: filled ? c.surface : c.fill, borderRadius: radius.pill, paddingHorizontal: space.m, paddingVertical: space.xs }}
     >
       <Text style={{ ...type.footnote, fontWeight: '600', color: c.textSecondary }}>{label}</Text>
     </View>

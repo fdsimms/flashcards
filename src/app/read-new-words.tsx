@@ -8,6 +8,7 @@ import { courseProgress, coursesIn, courseSuggestions } from '../tools/courses';
 import { useApp } from '../ui/AppContext';
 import { deckShortName } from '../ui/deckShortName';
 import { useHeldWords } from '../ui/held';
+import { OnTable } from '../ui/look';
 import { SuggestedWords } from '../ui/reader/SuggestedWords';
 import { loadSettledOnce } from '../ui/settledOnce';
 import { useNoteQueue } from '../ui/useNoteQueue';
@@ -35,17 +36,19 @@ export default function ReadNewWordsRoute() {
   if (!reader.api) return <Redirect href="/read-settings" />;
   if (!deck || !language) return <Redirect href="/" />;
   return (
-    <SuggestedWords
-      deck={deck}
-      name={deckShortName(deck)}
-      language={language}
-      perDay={Number(perDay) || 1}
-      tick={first ? Number(first) || undefined : undefined}
-      api={reader.api}
-      loadDeck={loadDeck}
-      held={heldForDeck}
-      onAdd={queue.add}
-      onDone={() => leaveScreen(router, READ_PATH)}
-    />
+    <OnTable>
+      <SuggestedWords
+        deck={deck}
+        name={deckShortName(deck)}
+        language={language}
+        perDay={Number(perDay) || 1}
+        tick={first ? Number(first) || undefined : undefined}
+        api={reader.api}
+        loadDeck={loadDeck}
+        held={heldForDeck}
+        onAdd={queue.add}
+        onDone={() => leaveScreen(router, READ_PATH)}
+      />
+    </OnTable>
   );
 }

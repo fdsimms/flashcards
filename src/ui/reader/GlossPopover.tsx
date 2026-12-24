@@ -28,7 +28,7 @@ import { useDeckLookup } from '../useDeckHasWord';
 import { useHeldWords } from '../held';
 import { useNoteQueue } from '../useNoteQueue';
 import { wordQueued } from '../../reader/noteQueue';
-import { hairline, lift, radius, smooth, space, type, useTheme } from '../theme';
+import { lift, popupBox, space, type, useTheme } from '../theme';
 import { Icon, Tappable, Text } from '../kit';
 
 /** A tapped word and where, with how its meaning is held back (`guess`, reader/guess.ts), none to show it at once. */
@@ -221,7 +221,7 @@ export function GlossPopover({ tapped, docked, characters, onXray, language, mea
         ) : null}
     </>
   );
-  const card = { backgroundColor: c.surface, borderColor: c.border, borderWidth: hairline, borderRadius: radius.l, ...smooth, padding: space.l, gap: space.xs };
+  const card = { ...popupBox(c), padding: space.l, gap: space.xs };
   if (docked) return <><ReaderWordPanel><View style={card}>{content}</View></ReaderWordPanel>{formSheet}</>;
   return (
     <Modal visible transparent animationType="fade" onRequestClose={onClose}>
