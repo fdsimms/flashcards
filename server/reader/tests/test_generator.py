@@ -28,7 +28,7 @@ from franki_reader.generator import (
     request_message,
     system_prompt,
 )
-from franki_reader.languages import LANGUAGES
+from franki_reader.languages import LANGUAGES, Code
 from franki_reader.lexicon import Entry
 
 T = TypeVar("T")
@@ -1122,6 +1122,64 @@ def test_a_title_written_like_a_line_loses_its_markup() -> None:
     assert run(ScriptedModel(series), _episode()).series == "ร้านมะลิ"
 
 
+def test_a_thai_title_and_series_lose_the_spaces_between_words() -> None:
+    spaced = {**_episode_draft(), "title": "แกง ที่ แม่ ชอบ", "series": "ร้าน ของ มะลิ"}
+    result = run(ScriptedModel(spaced), _episode())
+    assert (result.title, result.series) == ("แกงที่แม่ชอบ", "ร้านของมะลิ")
+
+
+def test_a_gloss_marked_like_a_word_in_a_line_is_found_by_the_word() -> None:
+    # The model copied the line's markup into the gloss (*klebt*, ~พลอย~), and no lookup found it.
+    marked = draft("ผม|กิน|ข้าว|ทอน|ครับ", glosses={"*ทอน*": "to give change"})
+    marked["glosses"][0]["translit"] = "thaawn"
+    result = run(ScriptedModel(marked, marked, marked), TextRequest("food"))
+    assert result.glosses["ทอน"] == "to give change"
+    assert result.translits == {"ทอน": "thaawn"}
+
+
+def test_an_episodes_lines_choices_and_recap_are_punctuated_as_the_language_writes() -> None:
+    said = "~Noi~|ถาม|แม่ «กิน|ไหม»"
+    line = {"speaker": "N", "text": said, "english": "Noi asks.", "quotes": ["Noi"]}
+    episode = _episode_draft((said, "Noi asks."), ("ฉัน|กิน", "I eat.")) | {
+        "lines": [line],
+        "recap_line": {"text": said, "english": "Noi asks."},
+    }
+    result = run(ScriptedModel(episode, episode, episode), _episode())
+    right = "~Noi~|ถาม|แม่|ว่า “กิน|ไหม”"
+    assert (result.lines[0].text, result.choices[0].text, result.recap_line) == (right,) * 3
+
+
+def test_every_prompt_says_a_known_word_never_stands_in_for_the_right_one() -> None:
+    for language in ("th", "es", "ja"):
+        prompt = system_prompt(ENTRIES, language)
+        assert generator.RIGHT_WORD in prompt and "{right_word}" not in prompt
+        assert "Sense comes before coverage" in prompt
+
+
+def test_the_thai_prompt_says_how_speech_is_reported_and_a_title_written() -> None:
+    prompt = system_prompt(ENTRIES)
+    assert "ถาม|ว่า before a question" in prompt
+    assert "no space between its words" in prompt
+
+
+def test_an_episode_is_asked_for_its_own_languages_quotation_marks() -> None:
+    from franki_reader.generator import StoryContext
+
+    expected: dict[Code, str] = {"th": "“ ”", "ru": "« »", "pl": "„ ”", "ja": "「 」"}
+    for language, marks in expected.items():
+        sent = request_message(
+            TextRequest("a stall", language=language, story=StoryContext(2, "", "Noi's stall"))
+        )
+        assert f"always {marks}." in sent
+
+
+def test_a_choices_english_is_asked_to_say_only_what_its_line_says() -> None:
+    from franki_reader.generator import StoryContext
+
+    sent = request_message(TextRequest("a stall", story=StoryContext(2, "", "Noi's stall")))
+    assert "an option's English says only what its line says" in sent
+
+
 def test_name_spellings_count_the_episodes_using_each_most_used_first() -> None:
     from franki_reader.generator import name_spellings
 
@@ -1203,29 +1261,3 @@ def test_a_language_prompt_shows_only_its_own_names_and_grammar_traps() -> None:
             assert info.traps in prompt
     assert "Kasia" not in generator._instructions("es")
     assert "z kotem" in generator._instructions("pl")
-
-
-def test_a_period_goes_after_a_closing_quotation_mark_in_russian_and_spanish() -> None:
-    from franki_reader.generator import period_after_quote
-
-    assert period_after_quote("Он|сказал: «Иду|*домой*.»", "ru") == "Он|сказал: «Иду|*домой*»."
-    assert period_after_quote("Dijo: «Voy|a|casa.»", "es") == "Dijo: «Voy|a|casa»."
-    assert period_after_quote("Dijo: “Voy|a|casa.”", "es") == "Dijo: “Voy|a|casa”."
-    # A question, an exclamation and an ellipsis belong to the quotation.
-    for kept in ("«Ты|где?»", "«Иди!»", "«Ну...»", "«Ну…»"):
-        assert period_after_quote(kept, "ru") == kept
-    # Other languages are left as written.
-    assert period_after_quote("Sie|sagte: »Ich|gehe.«", "de") == "Sie|sagte: »Ich|gehe.«"
-    assert period_after_quote("Elle|dit: «Je|pars.»", "fr") == "Elle|dit: «Je|pars.»"
-
-
-def test_japanese_exclamation_and_question_marks_are_written_full_width() -> None:
-    from franki_reader.generator import full_width_marks
-
-    assert full_width_marks("「もう|何|も|する|な!大きい|音|が|出る|よ」", "ja") == (
-        "「もう|何|も|する|な！大きい|音|が|出る|よ」"
-    )
-    assert full_width_marks("だれ|です|か?", "ja") == "だれ|です|か？"
-    # Other languages keep their own marks.
-    assert full_width_marks("Wer|bist|du?", "de") == "Wer|bist|du?"
-    assert full_width_marks("Иди!", "ru") == "Иди!"
