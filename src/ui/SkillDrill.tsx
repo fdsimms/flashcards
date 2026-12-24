@@ -43,7 +43,7 @@ import { GrammarExplanation } from './reader/GrammarExplanation';
 import { useLessonGlossing } from './useLessonGlossing';
 import { atThaiSize } from '../core/script';
 import { useThaiTextSize } from './useThaiTextSize';
-import { RomanizationButton, RomanizationProvider, useRomanShown } from './Romanization';
+import { AnswerButtons, RomanizationButton, RomanizationProvider, useRomanShown } from './Romanization';
 import { adjectiveQuestions } from '../tools/adjectiveDrills';
 import { aspectRound } from '../tools/aspectExamples';
 import { formLabel } from '../tools/personLabels';
@@ -457,8 +457,7 @@ export function SkillDrillCard({ skill, revealed, say, autoSay, prepare, romanSh
           {!cue && questionNote(question, drill.language) ? <Text style={{ ...type.reading, color: c.textBody, textAlign: 'center' }}>{questionNote(question, drill.language)}</Text> : null}
           {question.kind === 'tense' ? <TenseFace skill={skill} mark={answerScroll.mark} /> : null}
           {question.kind === 'takes' ? <TakesFace mark={answerScroll.mark} question={question} language={drill.language} shown={skill.shown} heard={skill.heard} say={say} /> : null}
-          {answer && question.kind === 'frame' ? <FrameAnswer question={question} language={drill.language} heard={skill.heard} /> : null}
-          {answer && question.kind === 'frame' && speech ? <RoundPlay label="Play the answer" onPress={() => say(answer.everyday.text, speech)} /> : null}
+          {answer && question.kind === 'frame' ? <FrameAnswer question={question} language={drill.language} heard={skill.heard} play={speech ? <RoundPlay label="Play the answer" onPress={() => say(answer.everyday.text, speech)} /> : null} /> : null}
           {/* A frame's lesson again, once its sentence is shown: before that, the pattern would give the answer away. */}
           {answer && question.kind === 'frame' ? <TextButton label="See the lesson" onPress={() => { haptic.select(); skill.openLesson(); }} style={{ alignSelf: 'center' }} /> : null}
           {question.kind === 'order' ? <OrderNames skill={skill} say={say} scroll={scroll} /> : null}
@@ -471,8 +470,7 @@ export function SkillDrillCard({ skill, revealed, say, autoSay, prepare, romanSh
                   <Text accessibilityLanguage={LANGUAGES[drill.language].speech} style={{ ...type.subhead, color: c.textSecondary, textAlign: 'center' }}>{`Heard: ${skill.heard.text || 'nothing'}`}</Text>
                 </View>
               ) : null}
-              <ToolLanguage.Provider value={drill.language}><AnswerContent centered answer={answer} onPlay={(p) => { if (speech) say(p.text, speech); }} /></ToolLanguage.Provider>
-              {speech ? <RoundPlay label="Play the answer" onPress={() => say(answer.everyday.text, speech)} /> : null}
+              <ToolLanguage.Provider value={drill.language}><AnswerContent centered answer={answer} onPlay={(p) => { if (speech) say(p.text, speech); }} play={speech ? <RoundPlay label="Play the answer" onPress={() => say(answer.everyday.text, speech)} /> : undefined} /></ToolLanguage.Provider>
             </View>
           ) : null}
           </RomanizationProvider>
@@ -517,7 +515,7 @@ function RoundPlay({ label, onPress }: { label: string; onPress: () => void }) {
   const c = useTheme();
   return (
     <Tappable onPress={() => { haptic.select(); onPress(); }} accessibilityRole="button" accessibilityLabel={label} scaleTo={0.95} style={{ alignSelf: 'center', width: 44, height: 44, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: c.accentFill }}>
-      <Icon name="speaker.wave.2.fill" size={16} color={c.accentInk} />
+      <Icon name="speaker.wave.2.fill" size={20} color={c.accentInk} />
     </Tappable>
   );
 }
@@ -693,7 +691,7 @@ function AskedSentences({ skill }: { skill: SkillDrillState }) {
 }
 
 /** A sentence frame's answer: the language's own sentence with the fixed words plain and the slot's word marked, and the same romanized below it. */
-function FrameAnswer({ question, language, heard }: { question: DrillQuestion; language: Language; heard?: { text: string; right: boolean } }) {
+function FrameAnswer({ question, language, heard, play }: { question: DrillQuestion; language: Language; heard?: { text: string; right: boolean }; play: React.ReactNode }) {
   const c = useTheme();
   const romanShown = useRomanShown();
   if (question.kind !== 'frame') return null;
@@ -719,10 +717,10 @@ function FrameAnswer({ question, language, heard }: { question: DrillQuestion; l
           {view.roman.before}<Text style={{ color: c.accentInk, fontWeight: '700' }}>{view.roman.slot}</Text>{view.roman.after}
         </Text>
       ) : null}
-      {view.roman ? <RomanizationButton /> : null}
       {view.infinitive ? (
         <Text selectable accessibilityLanguage={speech} style={{ ...type.subhead, color: c.textSecondary, textAlign: 'center' }}>{`Infinitive: ${view.infinitive}`}</Text>
       ) : null}
+      <AnswerButtons play={play} romanized={!!view.roman} />
     </View>
   );
 }

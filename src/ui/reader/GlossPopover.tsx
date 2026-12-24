@@ -3,7 +3,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { ipaGuideFor } from '../../tools/ipaGuide';
 import { Modal, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { type Api, type GrammarChoice, type Language, type StoryCharacter, type TextGrammar, type Word } from '../../reader/api';
+import { type Api, type GlossLanguage, type GrammarChoice, type Language, type StoryCharacter, type TextGrammar, type Word } from '../../reader/api';
 import { helperNote } from '../../reader/formPrimer';
 import { COMMON_WORD_STATUS, inDeck, needsMeaning, wordStatus } from '../../reader/languages';
 import { wordFrequency } from '../../reader/frequency';
@@ -42,7 +42,7 @@ const POPOVER_WIDTH = 290;
 // Space between the tap and the popover's edge, enough to clear the tapped word.
 const POPOVER_GAP = 28;
 
-export function GlossPopover({ tapped, docked, characters, onXray, language, meaningLookup, grammar, api, grammarChosen, onGrammarChosen, flagged, onToggleFlag, onAsk, onReveal, onQuizAnswer, onPlay, onAddToDeck, noDeckFor, about, onClose }: {
+export function GlossPopover({ tapped, docked, characters, onXray, language, wordLanguage, meaningLookup, grammar, api, grammarChosen, onGrammarChosen, flagged, onToggleFlag, onAsk, onReveal, onQuizAnswer, onPlay, onAddToDeck, noDeckFor, about, onClose }: {
   tapped: Tapped | null;
   /**
    * On a window wide enough (`sidePanelFits`), the same content stays in a panel at the screen's right edge
@@ -55,6 +55,11 @@ export function GlossPopover({ tapped, docked, characters, onXray, language, mea
   onXray?: () => void;
   /** The language the word is in, for its form's explanation; none, and no form chip is shown. */
   language?: Language;
+  /**
+   * The language the word is in, for whether the deck has it or it's waiting in the note queue. Required: without it a
+   * word the deck has reads "Not in your deck" and offers Add to deck.
+   */
+  wordLanguage: GlossLanguage | undefined;
   /**
    * Looks up the meaning of a word that has none (`needsMeaning`), asked when the popover opens on one and shown in
    * its place ("Looking up the meaning" until it answers). Left out where the screen doesn't know the line's English.
@@ -107,11 +112,11 @@ export function GlossPopover({ tapped, docked, characters, onXray, language, mea
   const norwegianTones = useNorwegianTones(isNorwegian(language ?? undefined));
   const tones = tapped && norwegianTones ? tonesOf(norwegianTones, tapped.word.text) : [];
   // A word the deck has as a new card reads as unknown to the server; the phone's collection knows better.
-  const { has: unstudiedInDeck, pending: deckPending } = useDeckLookup(tapped?.word, language);
+  const { has: unstudiedInDeck, pending: deckPending } = useDeckLookup(tapped?.word, wordLanguage);
   // A word already added is in the note queue (or held for it) until it's approved, and isn't a note yet.
   const { queue } = useNoteQueue(api);
   const held = useHeldWords();
-  const queued = !!tapped && !!language && wordQueued(queue?.items ?? [], held, language, [tapped.word.text, tapped.word.lemma]);
+  const queued = !!tapped && !!wordLanguage && wordQueued(queue?.items ?? [], held, wordLanguage, [tapped.word.text, tapped.word.lemma]);
   useEffect(() => {
     // Waits for the deck lookup: its answer adds or removes rows, and the popup would open at one height and then resize.
     if (!tapped || side || popHeight <= 0 || deckPending) return;

@@ -30,6 +30,16 @@ export function isSettled(card: { sched: Pick<Card['sched'], 'state' | 'schedule
 }
 
 /**
+ * The notes a drill may ask about: one of their cards has been answered, and that card is still in play. A suspended
+ * card doesn't count, so suspending a word takes it out of drills.
+ */
+export function studiedNoteIds(cards: Iterable<{ noteId: string; suspended?: boolean; retired?: boolean; sched: { state: number } }>): Set<string> {
+  const out = new Set<string>();
+  for (const c of cards) if (c.sched.state !== 0 && !c.suspended && !c.retired) out.add(c.noteId);
+  return out;
+}
+
+/**
  * How far out a word's next review is before a sentence can use it (a grammar point's card, a sentence frame, a unit
  * check): less than a settled word's week. A course unit's grammar waits for five such words, and at a week its last
  * card started two weeks after the unit's words did, with no better answers for the wait (seen in `npm run sim`).

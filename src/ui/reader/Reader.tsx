@@ -1055,6 +1055,7 @@ export function Reader({ api, playerHost, source, settings, onSettings, onPlayWo
         characters={text?.xray}
         onXray={text?.xray?.length ? () => { setTapped(null); setXrayOpen(true); } : undefined}
         language={spokenLanguage(text?.language)}
+        wordLanguage={text?.language}
         // The line the word is in tells Claude which sense is meant; a recap's word is in "Last time"'s line.
         meaningLookup={text ? (word) => api.wordMeaning(text.language, word.text, text.lines.find((l) => l.words.includes(word))?.english ?? (text.last_time?.line?.words.includes(word) ? text.last_time.line.english : undefined)) : undefined}
         grammar={tapped && text ? grammarOf(text, tapped.word) : null}
