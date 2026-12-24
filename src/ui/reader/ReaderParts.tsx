@@ -2,8 +2,7 @@ import React from 'react';
 import { View } from 'react-native';
 import { haptic } from '../haptics';
 import { Icon, Tappable, Text } from '../kit';
-import { hairline, MIN_TAP, radius, smooth, space, type, useTheme } from '../theme';
-import { Figure } from '../Figure';
+import { MIN_TAP, radius, space, type, useTheme } from '../theme';
 
 export function ChipRow({ label, children }: { label: string; children: React.ReactNode }) {
   const c = useTheme();
@@ -36,13 +35,16 @@ export function LinePlay({ playing, accessibilityLabel, onPress }: { playing: bo
       scaleTo={0.9}
       style={{ width: MIN_TAP, minHeight: MIN_TAP, alignItems: 'center', justifyContent: 'center', marginRight: -space.s }}
     >
-      <Icon name={playing ? 'pause.fill' : 'play.fill'} size={16} color={c.accentInk} />
+      <Icon name={playing ? 'pause.fill' : 'play.fill'} size={18} color={c.text} />
     </Tappable>
   );
 }
 
-/** A small gray pill under a line (Translation, Explain), quieter than `TextButton` since every line has them. A full tap target's height. */
-export function LineLink({ label, accessibilityLabel, expanded, onPress }: { label: string; accessibilityLabel: string; expanded?: boolean; onPress: () => void }) {
+/**
+ * A small pill under a line (Translation, Explain), quieter than `TextButton` since every line has them. A full tap
+ * target's height. `filled` for the line playing, whose row is already the pill's own color.
+ */
+export function LineLink({ label, accessibilityLabel, expanded, filled = false, onPress }: { label: string; accessibilityLabel: string; expanded?: boolean; filled?: boolean; onPress: () => void }) {
   const c = useTheme();
   return (
     <Tappable
@@ -53,18 +55,9 @@ export function LineLink({ label, accessibilityLabel, expanded, onPress }: { lab
       scaleTo={0.96}
       style={{ minHeight: MIN_TAP, justifyContent: 'center' }}
     >
-      <View style={{ paddingHorizontal: space.m, paddingVertical: space.xs, borderRadius: radius.pill, backgroundColor: expanded ? c.accentFill : c.fill }}>
-        <Text style={{ ...type.footnote, fontWeight: '600', color: expanded ? c.accentInk : c.textSecondary }}>{label}</Text>
+      <View style={{ paddingHorizontal: space.m, paddingVertical: space.xs, borderRadius: radius.pill, backgroundColor: expanded ? c.accentFill : filled ? c.surface : c.fill }}>
+        <Text style={{ ...type.footnote, fontWeight: '600', color: expanded ? c.accentInk : c.text }}>{label}</Text>
       </View>
     </Tappable>
-  );
-}
-
-export function Stat({ value, label }: { value: string; label: string }) {
-  const c = useTheme();
-  return (
-    <View style={{ flex: 1, backgroundColor: c.surface, borderColor: c.border, borderWidth: hairline, borderRadius: radius.m, ...smooth, padding: space.m }}>
-      <Figure value={value} label={label} />
-    </View>
   );
 }

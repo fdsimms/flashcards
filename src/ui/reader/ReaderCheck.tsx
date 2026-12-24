@@ -10,22 +10,30 @@ import { hasSlow } from '../../reader/prefs';
 import { prefs, savePrefs } from '../../reader/storage';
 import { saidAs } from '../../reader/wordAudio';
 import { haptic } from '../haptics';
-import { answerLook, Button, Card, Chip, Help, Icon, ProgressBar, Segments, Tappable, Text } from '../kit';
+import { AnswerChoice, answerStateOf, ChoiceLine } from '../AnswerChoice';
+import { CardStack } from '../CardPile';
+import { Button, Card, Chip, Help, Icon, ProgressBar, Segments, Text } from '../kit';
+import { OnPaper } from '../look';
 import { Reveal } from '../motion';
 import { PlayPill } from '../PlayButton';
 import { useSoundingButton, useTrackedPlayer } from '../useSoundingButton';
 import { useOutputWake } from '../useOutputWake';
 import type { ReadTextStyle } from './ReadWord';
-import { hairline, MIN_TAP, radius, smooth, space, type, useTheme, readable } from '../theme';
+import { radius, smooth, space, type, useLook, useTheme, readable } from '../theme';
 import { TranslationRow } from '../TranslationRow';
 import { PlayCircle, PlayDot } from '../PlayCircle';
 import { RoundScore } from '../RoundScore';
+import { PickFooter } from '../tools/PracticeCard';
 
 /**
  * The check after reading (reader/check.ts), one question at a time, in place of the reader's end
  * view until it's done or left. Each answer is marked at once, with the line that answers it, and
  * stays until Next. `picks` lives in the reader, so the score is logged with the reading however the
  * screen is left. Nothing here grades a card.
+ *
+ * It scrolls as a whole, where Practice's quizzes keep their choices at the foot: a choice here can be a sentence, and
+ * the line that answers it opens under them. On the card table the question is on a card; a unit's check (UnitCheck)
+ * draws the same questions off it.
  */
 export function ReaderCheck({ api, text, questions, picks, textStyle, onPick, onPlayWord, onDone }: {
   api: Api;
@@ -77,111 +85,116 @@ export function ReaderCheck({ api, text, questions, picks, textStyle, onPick, on
   const line = text.lines[q.line];
 
   return (
-    <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingBottom: space.l, gap: space.m }}>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-        <Text style={{ ...type.footnote, color: c.textSecondary, fontVariant: ['tabular-nums'] }}>{`Question ${at + 1} of ${questions.length}`}</Text>
-        <Text style={{ ...type.footnote, color: c.textSecondary }}>{KIND_LABEL[q.kind]}</Text>
+    <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingTop: space.s, paddingBottom: space.l, gap: space.l }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.m, paddingHorizontal: space.s }}>
+        <Text accessibilityLabel={`Question ${at + 1} of ${questions.length}`} style={{ ...type.subhead, fontWeight: '600', color: c.text, fontVariant: ['tabular-nums'] }}>{`${at + 1} of ${questions.length}`}</Text>
+        <ProgressBar value={at / questions.length} label="Progress through this check" style={{ flex: 1 }} />
       </View>
-      <ProgressBar value={at / questions.length} label="Progress through this check" />
-      <Reveal key={q.key} rise={10} style={{ gap: space.m }}>
-        {q.kind === 'text' ? (
-          // The question sits on the screen itself, not in a card, so a boxed row is always something to tap.
-          <View style={{ gap: space.s, paddingHorizontal: space.xs, paddingTop: space.s }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.m }}>
-              <Text style={{ ...type.overline, color: c.accentInk }}>Question</Text>
-              <Chip label="English" selected={english} onPress={toggleEnglish} />
-            </View>
-            <Text selectable style={{ fontSize: textStyle.fontSize * 1.25, lineHeight: textStyle.lineHeight * 1.25, ...textStyle.font.strong, color: c.text }}>
-              {q.question}
-            </Text>
-            {english || answered ? <Text style={{ ...type.subhead, color: c.textSecondary }}>{q.english}</Text> : null}
-            <View style={{ height: hairline, backgroundColor: c.border, marginTop: space.xs }} />
-          </View>
-        ) : (
-        <Card style={{ gap: space.s, paddingVertical: space.l }}>
-          {q.kind === 'listen' ? (
-            <View style={{ alignItems: 'center', gap: space.s }}>
-              <Text style={{ ...type.headline, color: c.text, textAlign: 'center' }}>Which line did you hear?</Text>
-              <PlayCircle playing={listenButton.playing} onPress={() => listenButton.tap(() => play(q.line))} accessibilityLabel={listenButton.playing ? 'Pause' : 'Play the line again'} />
-              {slowOffered ? (
-                <Segments
-                  style={{ alignSelf: 'stretch' }}
-                  options={RATES.map((r) => ({ value: r, label: isSlow(r) ? 'Slow' : 'Normal', accessibilityLabel: isSlow(r) ? 'Slow speed' : 'Normal speed' }))}
-                  value={rate}
-                  onChange={changeRate}
-                />
-              ) : null}
-              <Help>Play it as often as you like.</Help>
-            </View>
-          ) : (
-            <View style={{ alignItems: 'center', gap: space.xs }}>
-              <Text style={{ ...type.footnote, color: c.textSecondary }}>What does this mean here?</Text>
-              <Text selectable style={{ fontSize: textStyle.fontSize * 1.4, lineHeight: textStyle.lineHeight * 1.4, ...textStyle.font.strong, color: c.text, textAlign: 'center' }}>
-                {q.word}
-              </Text>
-              <LineWords line={line} word={q.word} textStyle={textStyle} centered />
-              <View style={{ marginTop: space.xs }}>
-                <PlayPill
-                  label={`Play ${q.word}`}
-                  onPlay={() => onPlayWord(q.word, text.language, saidAs(text.language, q.word, line?.words.find((w) => w.text === q.word)?.translit))}
-                  speech={glossInfo(text.language).speech}
-                />
-              </View>
-            </View>
-          )}
-        </Card>
-        )}
-        <View accessibilityRole="radiogroup" style={{ gap: space.s }}>
+      <Reveal key={q.key} rise={10} style={{ gap: space.l }}>
+        <QuestionCard>
+          {q.kind === 'text' ? <TextQuestion q={q} textStyle={textStyle} english={english} answered={answered} onEnglish={toggleEnglish} />
+            : q.kind === 'word' ? <WordQuestion q={q} line={line} language={text.language} textStyle={textStyle} onPlayWord={onPlayWord} />
+              : <ListenQuestion rate={rate} slowOffered={slowOffered} onRate={changeRate} playing={listenButton.playing} onPlay={() => listenButton.tap(() => play(q.line))} />}
+        </QuestionCard>
+        <PickFooter
+          answered={answered}
+          next={last ? 'See how you did' : 'Next'}
+          onNext={() => (last ? onDone() : setAt(at + 1))}
+          giveUp={{ label: "I don't know", onPress: () => choose(null) }}
+        >
           {q.choices.map((choice, i) => {
-            const label = typeof choice === 'string' ? choice : choice.text;
-            const under = typeof choice === 'string' ? null : choice.english;
-            const right = answered && i === q.answer;
-            const wrongPick = answered && picks[q.key] === i && i !== q.answer;
-            const mark = right ? c.good : wrongPick ? c.danger : null;
+            const state = answerStateOf(answered, i === q.answer, picks[q.key] === i);
+            if (typeof choice === 'string') return <AnswerChoice key={i} state={state} label={choice} onPress={() => choose(i)} />;
             return (
-              <Tappable
-                key={i}
-                onPress={() => choose(i)}
-                disabled={answered}
-                accessibilityRole="radio"
-                accessibilityState={{ selected: picks[q.key] === i, disabled: answered }}
-                accessibilityLabel={`${label}${under ? `. ${under}` : ''}${right ? '. Right answer' : wrongPick ? '. Your answer' : ''}`}
-                scaleTo={0.98}
-                style={{
-                  minHeight: MIN_TAP, justifyContent: 'center', gap: space.xs, paddingHorizontal: space.l, paddingVertical: under === null ? space.m : space.s,
-                  ...answerLook(c, right ? 'right' : wrongPick ? 'wrong' : 'open'),
-                  opacity: answered && !mark ? 0.5 : 1,
-                }}
-              >
-                {typeof choice === 'string' ? (
-                  <Text style={{ ...type.body, color: c.text, fontWeight: right ? '600' : '400' }}>{label}</Text>
-                ) : (
-                  // The text and its English share a line so four answers fit above the evidence and Next;
-                  // a long text wraps and the English drops under it.
-                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', justifyContent: 'space-between', columnGap: space.m }}>
-                    <Text style={{ fontSize: textStyle.fontSize, lineHeight: textStyle.lineHeight, fontFamily: textStyle.font.fontFamily, ...(right ? textStyle.font.strong : { fontWeight: '400' as const }), color: c.text, flexShrink: 1 }}>{label}</Text>
-                    {under && (english || answered) ? <Text style={{ ...type.footnote, color: c.textSecondary, marginLeft: 'auto', textAlign: 'right' }}>{under}</Text> : null}
-                  </View>
-                )}
-                {wrongPick ? <Text style={{ ...type.caption, color: c.textSecondary }}>Your answer</Text> : null}
-              </Tappable>
+              <AnswerChoice key={i} state={state} onPress={() => choose(i)} accessibilityLabel={`${choice.text}. ${choice.english}`}>
+                <SentenceChoice text={choice.text} english={english || answered ? choice.english : null} textStyle={textStyle} />
+              </AnswerChoice>
             );
           })}
-        </View>
+          {answered && line ? (
+            <Reveal rise={6}><Evidence line={line} index={q.line} word={q.kind === 'word' ? q.word : null} textStyle={textStyle} onPlay={line.audio ? () => play(q.line) : null} /></Reveal>
+          ) : null}
+        </PickFooter>
       </Reveal>
-      {answered ? (
-        <Reveal rise={6} style={{ gap: space.m }}>
-          {line ? <Evidence line={line} index={q.line} word={q.kind === 'word' ? q.word : null} textStyle={textStyle} onPlay={line.audio ? () => play(q.line) : null} /> : null}
-          <Button label={last ? 'See how you did' : 'Next'} onPress={() => (last ? onDone() : setAt(at + 1))} />
-        </Reveal>
-      ) : (
-        <Button variant="tinted" label="I don't know" onPress={() => choose(null)} />
-      )}
     </ScrollView>
   );
 }
 
-const KIND_LABEL: Record<CheckQuestion['kind'], string> = { text: 'About the text', listen: 'Listening', word: 'A word from the text' };
+/** What a question is on: the top card of a pile on the table, and a card off it. */
+function QuestionCard({ children }: { children: React.ReactNode }) {
+  return useLook() === 'table' ? <CardStack wide>{children}</CardStack> : <Card>{children}</Card>;
+}
+
+type Asked<K extends CheckQuestion['kind']> = Extract<CheckQuestion, { kind: K }>;
+
+/** A question on the text in its own language, its English behind the button until it's answered. */
+function TextQuestion({ q, textStyle, english, answered, onEnglish }: { q: Asked<'text'>; textStyle: ReadTextStyle; english: boolean; answered: boolean; onEnglish: () => void }) {
+  const c = useTheme();
+  return (
+    <View style={{ gap: space.s }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.m }}>
+        <Text style={{ ...type.subhead, fontWeight: '600', color: c.textSecondary, flexShrink: 1 }}>About the text</Text>
+        <Chip label="English" selected={english} onPress={onEnglish} />
+      </View>
+      <Text selectable style={{ fontSize: textStyle.fontSize * 1.25, lineHeight: textStyle.lineHeight * 1.25, ...textStyle.font.strong, color: c.text }}>
+        {q.question}
+      </Text>
+      {english || answered ? <Text style={{ ...type.subhead, color: c.textSecondary }}>{q.english}</Text> : null}
+    </View>
+  );
+}
+
+/** A line to hear, as often as it takes. */
+function ListenQuestion({ rate, slowOffered, onRate, playing, onPlay }: { rate: number; slowOffered: boolean; onRate: (rate: number) => void; playing: boolean; onPlay: () => void }) {
+  const c = useTheme();
+  return (
+    <View style={{ alignItems: 'center', gap: space.m }}>
+      <Text style={{ ...type.headline, color: c.text, textAlign: 'center' }}>Which line did you hear?</Text>
+      <PlayCircle playing={playing} onPress={onPlay} accessibilityLabel={playing ? 'Pause' : 'Play the line again'} />
+      {slowOffered ? (
+        <Segments
+          style={{ alignSelf: 'stretch', marginTop: space.xs }}
+          options={RATES.map((r) => ({ value: r, label: isSlow(r) ? 'Slow' : 'Normal', accessibilityLabel: isSlow(r) ? 'Slow speed' : 'Normal speed' }))}
+          value={rate}
+          onChange={onRate}
+        />
+      ) : null}
+      <Help>Play it as often as you like.</Help>
+    </View>
+  );
+}
+
+/** A word from the text, in the line it was read in. */
+function WordQuestion({ q, line, language, textStyle, onPlayWord }: { q: Asked<'word'>; line: TextLine | undefined; language: GlossLanguage; textStyle: ReadTextStyle; onPlayWord: (word: string, language: GlossLanguage, say?: string) => void }) {
+  const c = useTheme();
+  return (
+    <View style={{ alignItems: 'center', gap: space.xs }}>
+      <Text style={{ ...type.subhead, fontWeight: '600', color: c.textSecondary }}>What does this mean here?</Text>
+      <Text selectable style={{ fontSize: textStyle.fontSize * 1.4, lineHeight: textStyle.lineHeight * 1.4, ...textStyle.font.strong, color: c.text, textAlign: 'center' }}>
+        {q.word}
+      </Text>
+      {line ? <LineWords line={line} word={q.word} textStyle={textStyle} centered /> : null}
+      <View style={{ marginTop: space.s }}>
+        <PlayPill
+          label={`Play ${q.word}`}
+          onPlay={() => onPlayWord(q.word, language, saidAs(language, q.word, line?.words.find((w) => w.text === q.word)?.translit))}
+          speech={glossInfo(language).speech}
+        />
+      </View>
+    </View>
+  );
+}
+
+/** A choice in the text's language. Its English shares its line, so four answers fit above the evidence and Next; under a long one it drops below. */
+function SentenceChoice({ text, english, textStyle }: { text: string; english: string | null; textStyle: ReadTextStyle }) {
+  const c = useTheme();
+  return (
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', justifyContent: 'space-between', columnGap: space.m }}>
+      <Text style={{ fontSize: textStyle.fontSize, lineHeight: textStyle.lineHeight, ...textStyle.font.strong, color: c.text }}>{text}</Text>
+      {english ? <ChoiceLine style={{ marginLeft: 'auto', textAlign: 'right' }}>{english}</ChoiceLine> : null}
+    </View>
+  );
+}
 
 /** Plays one of the text's lines at `rate` (the reader's speed unless one is given), on a player of its own. */
 export function useLinePlayer(api: Api, text: ReaderText, rate: number) {
@@ -214,10 +227,14 @@ function LineWords({ line, word, textStyle, centered }: { line: TextLine; word: 
 }
 
 /** The line that answers a question, shown once it's answered: its words, its English and its audio. */
-function Evidence({ line, index, word, textStyle, onPlay }: { line: TextLine; index: number; word: string | null; textStyle: ReadTextStyle; onPlay: (() => void) | null }) {
+function Evidence(props: { line: TextLine; index: number; word: string | null; textStyle: ReadTextStyle; onPlay: (() => void) | null }) {
+  return useLook() === 'table' ? <OnPaper><EvidenceBox {...props} /></OnPaper> : <EvidenceBox {...props} />;
+}
+
+function EvidenceBox({ line, index, word, textStyle, onPlay }: React.ComponentProps<typeof Evidence>) {
   const c = useTheme();
   return (
-    <View style={{ backgroundColor: c.fill, borderRadius: radius.m, ...smooth, padding: space.m, gap: space.xs }}>
+    <View style={{ backgroundColor: c.cards?.face ?? c.fill, borderRadius: radius.m, ...smooth, padding: space.m, gap: space.xs }}>
       <Text style={{ ...type.overline, color: c.textSecondary }}>{`From line ${index + 1}`}</Text>
       <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space.m }}>
         <View style={{ flex: 1, gap: space.xs }}>
@@ -233,7 +250,7 @@ function Evidence({ line, index, word, textStyle, onPlay }: { line: TextLine; in
 }
 
 /**
- * The check's card in the end view: an offer to start it, then once it's been taken, how it went,
+ * What's on the check's card in the end view: an offer to start it, then once it's been taken, how it went,
  * with each miss's right answer. Shown only when the text has something to ask about.
  */
 export function CheckCard({ text, questions, picks, onStart }: {
@@ -252,19 +269,19 @@ export function CheckCard({ text, questions, picks, onStart }: {
       : ' Low scores on this text and your last one make new texts a level easier, and high scores a level harder (Settings, Text difficulty). Questions on words don\'t count toward it.';
   if (!picks) {
     return (
-      <Card style={{ gap: space.s }}>
-        <Text accessibilityRole="header" style={{ ...type.title, color: c.text }}>Check what you understood</Text>
+      <View style={{ gap: space.s }}>
+        <Text accessibilityRole="header" style={{ ...type.heroLong, color: c.text }}>Check what you understood</Text>
         <Help>
           {`${questions.length} ${questions.length === 1 ? 'question' : 'questions'} on this text${listening ? `, ${listening === 1 ? 'one' : listening} by ear` : ''}.${effect}`}
         </Help>
-        <Button label="Start" onPress={onStart} />
-      </Card>
+        <Button label="Start" onPress={onStart} style={{ marginTop: space.s }} />
+      </View>
     );
   }
   const { right, asked } = checkScore(questions, picks);
   const unanswered = questions.length - asked;
   return (
-    <Card style={{ gap: space.s }}>
+    <View style={{ gap: space.s }}>
       <View style={{ paddingVertical: space.xs }}>
         <RoundScore right={right} asked={asked} what="right on this text" />
       </View>
@@ -286,7 +303,7 @@ export function CheckCard({ text, questions, picks, onStart }: {
         );
       })}
       {unanswered > 0 ? <Help>{`${unanswered} skipped, so ${unanswered === 1 ? "it doesn't" : "they don't"} count.`}</Help> : null}
-    </Card>
+    </View>
   );
 }
 

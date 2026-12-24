@@ -14,7 +14,7 @@ export function ReadFrequency({ word }: { word: Pick<Word, 'status' | 'rank' | '
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s }} accessible accessibilityLabel={found.spoken}>
       <View style={{ flexDirection: 'row', gap: 3 }}>
         {Array.from({ length: BAR_COUNT }, (_, i) => (
-          <View key={i} style={{ width: 16, height: 6, borderRadius: radius.pill, backgroundColor: i < found.bars ? c.accent : c.border }} />
+          <View key={i} style={{ width: 16, height: 6, borderRadius: radius.pill, backgroundColor: c.cards ? (i < found.bars ? c.text : c.fill) : i < found.bars ? c.accent : c.border }} />
         ))}
       </View>
       <Text style={{ ...type.footnote, color: c.textSecondary }}>{`${found.band}\n${found.place}`}</Text>

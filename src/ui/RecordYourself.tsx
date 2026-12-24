@@ -7,26 +7,6 @@ import { hairline, MIN_TAP, radius, space, type, useTheme } from './theme';
 import type { SelfRecording } from './useSelfRecording';
 
 /**
- * The idle Record button as a round, icon-only button the size of the reader player's Repeat
- * button, for sitting beside it. Once a take is made or being made, RecordYourself's capsule
- * takes over on a row of its own, so the reader shows this only while `idleRecording(rec)`.
- */
-export function RecordIconButton({ rec, label }: { rec: SelfRecording; label: string }) {
-  const c = useTheme();
-  return (
-    <Tappable
-      onPress={rec.start}
-      accessibilityRole="button"
-      accessibilityLabel={`${label}. Records your voice to play back next to the recording.`}
-      scaleTo={0.92}
-      style={{ width: MIN_TAP, height: MIN_TAP, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: c.fill }}
-    >
-      <Icon name="mic.fill" size={18} color={c.textSecondary} weight="semibold" />
-    </Tappable>
-  );
-}
-
-/**
  * Record yourself's mic in a card's footer, on a card whose footer has no Answer by speaking mic (no
  * Type it word, or speaking is off or can't hear the language). Tap to record, tap again to stop.
  * Where the speaking mic is shown it makes the take itself (`useSpokenAnswer`'s `keepTake`).

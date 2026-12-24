@@ -1,17 +1,22 @@
 import React, { useState } from 'react';
 import type { SFSymbol } from 'expo-symbols';
-import { View } from 'react-native';
+import { View, type AccessibilityValue } from 'react-native';
 import { LineScrubber } from './LineScrubber';
 import { LOOP_BREAK_NOTE, repeatBadge } from '../../reader/playback';
 import { isSlow, RATES } from '../../reader/playbackRate';
 import { haptic } from '../haptics';
 import { LoopTextIcon, RepeatLineIcon, StartOverIcon } from './PlayerIcons';
-import { idleRecording, RecordIconButton, RecordYourself } from '../RecordYourself';
+import { idleRecording, RecordYourself } from '../RecordYourself';
 import type { SelfRecording } from '../useSelfRecording';
 import { Icon, Segments, Tappable, Text } from '../kit';
-import { MIN_TAP, radius, space, type, useTheme } from '../theme';
+import { LEDGE, radius, space, type, useTheme } from '../theme';
 import { PlayCircle } from '../PlayCircle';
 
+/**
+ * The reader's controls, on the table under the page: which line is playing and the speed, the slider over the lines,
+ * then Play in the middle of the four buttons for how the text is gone through. Each button's place is kept when it
+ * has nothing to do, so Play stays in the middle and nothing moves once a line has played.
+ */
 export function PlayerBar({ playing, current, total, skippable, onSkip, onSeekLine, rate, slowOffered, repeat, played, loopText, breaking, silentLine, onToggle, onRate, onRepeat, onLoop, onStartOver, rec, pitch }: {
   playing: boolean;
   current: number | null;
@@ -48,103 +53,86 @@ export function PlayerBar({ playing, current, total, skippable, onSkip, onSeekLi
   // The line under a finger on the scrubber, shown in the label until it lifts.
   const [scrubbing, setScrubbing] = useState<number | null>(null);
   const repeating = repeat > 1;
-  const play = (
-    <PlayCircle size="bar" playing={playing} onPress={() => { haptic.tap(); onToggle(); }} accessibilityLabel={playing ? 'Pause' : 'Play'} />
-  );
   const repeatNote = repeat === Infinity ? 'Repeating this line' : `Repeating this line (${Math.min(played, repeat)} of ${repeat})`;
   const loopNote = repeating ? `${repeatNote}. Looping the whole text.` : 'Looping the whole text';
   const note = breaking ? LOOP_BREAK_NOTE : silentLine !== null ? `Line ${silentLine + 1} has no audio.` : loopText ? loopNote : repeating ? repeatNote : skippable ? null : "Tap a line's play button to replay it";
   const shown = scrubbing ?? current;
-  const label = shown === null && !note ? null : (
-    <View style={{ alignItems: 'center' }}>
-      {shown === null ? null : <Text style={{ ...type.subhead, fontWeight: '600', color: c.text, fontVariant: ['tabular-nums'] }}>{`Line ${shown + 1} of ${total}`}</Text>}
-      {note ? <Text style={{ ...type.footnote, color: c.textSecondary, textAlign: 'center' }}>{note}</Text> : null}
-    </View>
-  );
   // One tap steps Off, 2×, 3×, 5×, ∞ (playback.ts), so the choices share one button: unfilled when off,
   // filled with the count in a badge when on.
   const badge = repeatBadge(repeat);
-  const chip = (
-    <Tappable
-      onPress={() => { haptic.select(); onRepeat(); }}
-      accessibilityRole="button"
-      accessibilityLabel="Repeat line"
-      accessibilityValue={{ text: repeating ? (repeat === Infinity ? 'Until turned off' : `${repeat} times`) : 'Off' }}
-      scaleTo={0.92}
-      style={{ width: MIN_TAP, height: MIN_TAP, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: repeating ? c.accent : c.fill }}
-    >
-      <RepeatLineIcon color={repeating ? c.onAccent : c.textSecondary} />
-      {badge ? (
-        <View style={{ position: 'absolute', top: -2, right: -2, minWidth: 18, minHeight: 18, paddingHorizontal: 4, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: c.text, borderWidth: 2, borderColor: c.surface }}>
-          <Text style={{ ...type.caption, fontWeight: '700', color: c.bg }}>{badge}</Text>
-        </View>
-      ) : null}
-    </Tappable>
-  );
-  // Loop text sits beside Repeat line: the same loop around a block of lines, filled while on.
-  const loop = (
-    <Tappable
-      onPress={() => { haptic.select(); onLoop(); }}
-      accessibilityRole="button"
-      accessibilityLabel="Loop text"
-      accessibilityValue={{ text: loopText ? 'On' : 'Off' }}
-      scaleTo={0.92}
-      style={{ width: MIN_TAP, height: MIN_TAP, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: loopText ? c.accent : c.fill }}
-    >
-      <LoopTextIcon color={loopText ? c.onAccent : c.textSecondary} />
-    </Tappable>
-  );
-  const startOver = (
-    <Tappable
-      onPress={() => { haptic.tap(); onStartOver(); }}
-      accessibilityRole="button"
-      accessibilityLabel="Start over"
-      scaleTo={0.92}
-      style={{ minWidth: MIN_TAP, minHeight: MIN_TAP, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: c.fill }}
-    >
-      <StartOverIcon color={c.textSecondary} />
-    </Tappable>
-  );
+  const recordable = rec && current !== null ? rec : null;
+  const skips = skippable && total > 1;
   return (
     <View style={{ gap: space.m }}>
-      {label}
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.m }}>
-        {startOver}
-        {skippable ? <SkipButton icon="backward.end.fill" label="Previous line" onPress={() => onSkip(-1)} /> : null}
-        {play}
-        {skippable ? <SkipButton icon="forward.end.fill" label="Next line" onPress={() => onSkip(1)} /> : null}
-        {/* Start over's width on the other side keeps Play in the middle. */}
-        <View style={{ width: MIN_TAP }} />
-      </View>
-      {total > 1 ? <LineScrubber current={current} total={total} onDrag={setScrubbing} onSeek={onSeekLine} /> : null}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.m }}>
-        {slowOffered ? <Segments style={{ flex: 1 }} options={RATES.map((r) => ({ value: r, label: isSlow(r) ? 'Slow' : 'Normal', accessibilityLabel: isSlow(r) ? 'Slow speed' : 'Normal speed' }))} value={rate} onChange={onRate} /> : <View style={{ flex: 1 }} />}
-        {chip}
-        {loop}
-        {rec && current !== null && idleRecording(rec) ? <RecordIconButton rec={rec} label={`Record line ${current + 1}`} /> : null}
+        <View style={{ flex: 1 }}>
+          {/* How many there are until one has played, so the controls don't move when it does. */}
+          <Text style={{ ...type.headline, color: c.text, fontVariant: ['tabular-nums'] }}>{shown !== null ? `Line ${shown + 1} of ${total}` : total === 1 ? '1 line' : `${total} lines`}</Text>
+          {note ? <Text style={{ ...type.footnote, color: c.textSecondary }}>{note}</Text> : null}
+        </View>
+        {slowOffered ? <Segments style={{ flex: 1 }} options={RATES.map((r) => ({ value: r, label: isSlow(r) ? 'Slow' : 'Normal', accessibilityLabel: isSlow(r) ? 'Slow speed' : 'Normal speed' }))} value={rate} onChange={onRate} /> : null}
       </View>
-      {rec && current !== null && !idleRecording(rec) ? (
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.s }}>
-          <RecordYourself rec={rec} label={`Record line ${current + 1}`} size="player" />
+      {total > 1 ? (
+        // A line back or on is at the slider's ends: the same thing by one line, and the row of five stays the same in every text.
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.m }}>
+          {skips ? <RoundButton icon="backward.end.fill" label="Previous line" onPress={() => { haptic.tap(); onSkip(-1); }} /> : null}
+          <View style={{ flex: 1 }}><LineScrubber current={current} total={total} onDrag={setScrubbing} onSeek={onSeekLine} /></View>
+          {skips ? <RoundButton icon="forward.end.fill" label="Next line" onPress={() => { haptic.tap(); onSkip(1); }} /> : null}
         </View>
       ) : null}
-      {rec && current !== null && !idleRecording(rec) ? pitch : null}
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingBottom: LEDGE }}>
+        <RoundButton label="Start over" onPress={() => { haptic.tap(); onStartOver(); }}><StartOverIcon color={c.text} /></RoundButton>
+        <RoundButton on={repeating} label="Repeat line" value={{ text: repeating ? (repeat === Infinity ? 'Until turned off' : `${repeat} times`) : 'Off' }} onPress={() => { haptic.select(); onRepeat(); }}>
+          <RepeatLineIcon color={repeating ? c.onAccent : c.text} />
+          {badge ? (
+            <View style={{ position: 'absolute', top: -2, right: -2, minWidth: 18, minHeight: 18, paddingHorizontal: 4, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: c.text, borderWidth: 2, borderColor: c.bg }}>
+              <Text style={{ ...type.caption, fontWeight: '700', color: c.bg }}>{badge}</Text>
+            </View>
+          ) : null}
+        </RoundButton>
+        <PlayCircle playing={playing} onPress={() => { haptic.tap(); onToggle(); }} accessibilityLabel={playing ? 'Pause' : 'Play'} />
+        <RoundButton on={loopText} label="Loop text" value={{ text: loopText ? 'On' : 'Off' }} onPress={() => { haptic.select(); onLoop(); }}>
+          <LoopTextIcon color={loopText ? c.onAccent : c.text} />
+        </RoundButton>
+        {/* Dimmed until a line has played, and while there's a take, whose own buttons are on the row below. */}
+        <RoundButton
+          icon="mic.fill"
+          label={current === null ? 'Record a line. Play a line first.' : `Record line ${current + 1}. Records your voice to play back next to the recording.`}
+          disabled={!recordable || !idleRecording(recordable)}
+          onPress={() => recordable?.start()}
+        />
+      </View>
+      {recordable && !idleRecording(recordable) ? (
+        <>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.s }}>
+            <RecordYourself rec={recordable} label={`Record line ${current! + 1}`} size="player" />
+          </View>
+          {pitch}
+        </>
+      ) : null}
     </View>
   );
 }
 
-/** Previous or next line in the player bar. */
-function SkipButton({ icon, label, onPress }: { icon: SFSymbol; label: string; onPress: () => void }) {
+/** Across a control beside Play. */
+const ROUND = 48;
+
+/** A control beside Play: a round patch of the table with a symbol, dark while `on`. */
+function RoundButton({ icon, label, value, on = false, disabled = false, onPress, children }: { icon?: SFSymbol; label: string; value?: AccessibilityValue; on?: boolean; disabled?: boolean; onPress: () => void; /** The control's own drawing, where SF Symbols has none. */ children?: React.ReactNode }) {
   const c = useTheme();
   return (
     <Tappable
-      onPress={() => { haptic.tap(); onPress(); }}
+      onPress={onPress}
+      disabled={disabled}
+      restOpacity={disabled ? 0.4 : 1}
       accessibilityRole="button"
       accessibilityLabel={label}
+      accessibilityValue={value}
+      accessibilityState={{ disabled }}
       scaleTo={0.92}
-      style={{ minWidth: MIN_TAP, minHeight: MIN_TAP, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: c.fill }}
+      style={{ width: ROUND, height: ROUND, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? c.accent : c.fill }}
     >
-      <Icon name={icon} size={16} color={c.textSecondary} weight="semibold" />
+      {icon ? <Icon name={icon} size={18} color={c.text} weight="semibold" /> : children}
     </Tappable>
   );
 }

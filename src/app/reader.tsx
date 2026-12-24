@@ -1,6 +1,7 @@
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useMemo } from 'react';
 import { useApp } from '../ui/AppContext';
+import { OnTable } from '../ui/look';
 import { Reader, type ReaderSource } from '../ui/reader/Reader';
 import { useMiningFor } from '../ui/useMiningFor';
 import { useReaderPlayerHost } from '../ui/useReaderPlayer';
@@ -26,17 +27,19 @@ export default function ReaderRoute() {
   }, [raw]);
   if (!readerApi || !source) return <Redirect href={readerApi ? '/read' : '/read-settings'} />;
   return (
-    <Reader
-      api={readerApi}
-      playerHost={playerHost}
-      source={source}
-      settings={reader.settings}
-      onSettings={reader.setSettings}
-      onPlayWord={playWord}
-      onNext={(next) => router.setParams({ source: JSON.stringify(next) })}
-      onDone={() => leaveScreen(router, READ_PATH)}
-      onOpenGrammar={(id) => router.push({ pathname: '/read-grammar-point', params: { id } })}
-      miningFor={miningFor}
-    />
+    <OnTable>
+      <Reader
+        api={readerApi}
+        playerHost={playerHost}
+        source={source}
+        settings={reader.settings}
+        onSettings={reader.setSettings}
+        onPlayWord={playWord}
+        onNext={(next) => router.setParams({ source: JSON.stringify(next) })}
+        onDone={() => leaveScreen(router, READ_PATH)}
+        onOpenGrammar={(id) => router.push({ pathname: '/read-grammar-point', params: { id } })}
+        miningFor={miningFor}
+      />
+    </OnTable>
   );
 }

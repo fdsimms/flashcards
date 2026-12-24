@@ -82,7 +82,7 @@ export function ReadGlossLine({ word, below, meaning }: { word: Word; below: boo
   const [markX, setMarkX] = useState(0);
   return (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space.s, rowGap: space.xs }}>
-      {meaning ?? <Text style={{ ...type.body, color: c.text, flexShrink: 1 }}>{meaningOf(word)}</Text>}
+      {meaning ?? <Text style={{ ...(c.cards ? type.headline : type.body), color: c.text, flexShrink: 1 }}>{meaningOf(word)}</Text>}
       <RegisterChip register={word.register} inline />
       {inDeck(word) ? (
         <View onLayout={(e) => setMarkX(e.nativeEvent.layout.x)}>

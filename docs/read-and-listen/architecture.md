@@ -2306,6 +2306,13 @@ topics, favorites and constant setting changes awkward, though the texts themsel
   reader's settings as `episodeOrder`). With several seasons each folds under its header: the latest
   starts open and earlier ones closed, and what the reader opens or closes is kept per series on the phone. **Audio lessons moved to a tab of their own** (Lessons, shown while Read & Listen
   is signed in), since they're speaking drills rather than texts to browse.
+- **The reader on the card table** (24 December 2026, the owner chose from a mock). A text is a page of paper as wide
+  as the screen, between the header and the player, whose controls lie on the gold (`ReaderPage.tsx`, `PlayerBar.tsx`).
+  The text scrolls inside the page, so a line is followed by its place on the page rather than on the screen
+  (`src/reader/follow.ts`). The line playing is a band across the page. After Done, the three numbers are on the gold,
+  the check is a card on a pile, and what was marked and "For the next ones" are on the sheet under it
+  (`ReaderEnd.tsx`). The check's questions and the vocabulary check's are cards on a pile too, with the same choices
+  as Practice's quizzes.
 - **The language's settings page** (the shelf's gear button) holds what's set once: the deck,
   common words, voices, grammar, practice words, and the progress
   summary (moved off the home screen). The story that used to be here (start a new one, Read from the

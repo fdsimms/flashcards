@@ -1,7 +1,6 @@
 import { Stack, usePreventRemove } from 'expo-router';
-import { useHeaderHeight } from 'expo-router/react-navigation';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, AppState, ScrollView, useWindowDimensions, View, type ScrollViewInstance } from 'react-native';
+import { Alert, AppState, ScrollView, useWindowDimensions, View, type ScrollViewInstance } from 'react-native';
 import { ApiError, type Api, type GlossLanguage, type GrammarChoice, type Length, type PastText, type ReaderText, type Settings, type TextStage, type Word } from '../../reader/api';
 import { heardIn } from '../../reader/heardLine';
 import { countOutsideDeck, isName, isOutsideDeck, underFloor } from '../../reader/deckWords';
@@ -17,7 +16,7 @@ import { firstLine, paragraphs, playableNear, rangeOf } from '../../reader/playb
 import { nextInOrder, playOrder, stepLength, upNextOrder, type GrammarStep, type LengthStep } from '../../reader/shelf';
 import { shelfCards } from '../../reader/downloads';
 import { untranslated, UNTRANSLATED_NOTE } from '../../reader/ownText';
-import { activeSeconds, answerQuiz, formatDuration, heard, isFlagged, listenedOnly, lookUp, setActive, setHidden, startSession, toggleFlag, toLog, type Session } from '../../reader/session';
+import { activeSeconds, answerQuiz, heard, isFlagged, listenedOnly, lookUp, setActive, setHidden, startSession, toggleFlag, toLog, type Session } from '../../reader/session';
 import { locate, phraseRange, phrasePart, phraseText, type PhrasePick } from '../../reader/phrase';
 import { textPhrase } from '../../reader/phraseSource';
 import { choicesView, holdsPlayAll } from '../../reader/choices';
@@ -28,7 +27,6 @@ import { prefs, savePrefs } from '../../reader/storage';
 import { besideNumber, wrapGroups } from '../../reader/wordLayout';
 import { haptic } from '../haptics';
 import { ReadRecap } from './ReadRecap';
-import { Reveal } from '../motion';
 import { LineExplanation } from './ReaderExplain';
 import { RegisterChip } from './RegisterChip';
 import { ReaderJumpToLine } from './ReaderJumpToLine';
@@ -36,13 +34,15 @@ import { PhraseExplanation, type PhraseAnchor, type PhraseMining } from './Reade
 import { SIDE_PANEL_WIDTH, sidePanelFits } from '../../core/wide';
 import { steadyBuild, type SteadyCache } from '../../core/steady';
 import { ReadChoices } from './ReadChoices';
-import { CheckCard, ReaderCheck } from './ReaderCheck';
+import { ReaderCheck } from './ReaderCheck';
+import { endHasSheet, ReaderEnd, type EndSteer } from './ReaderEnd';
+import { ReaderOpening, ReaderPage } from './ReaderPage';
 import { usePhraseDrag } from './usePhraseDrag';
 import type { NewWordsStep } from '../../reader/difficulty';
 import { createSteer } from '../../reader/steer';
-import { ReadSteerRow, useSteer } from './ReadSteerRow';
-import { ReadGrammarDial, type GrammarMemory } from './ReadGrammarDial';
-import { ReadNewWordsDial, type NewWordsMemory } from './ReadNewWordsDial';
+import { useSteer } from './ReadSteerRow';
+import type { GrammarMemory } from './ReadGrammarDial';
+import type { NewWordsMemory } from './ReadNewWordsDial';
 import { ReaderFormQuiz } from './ReaderFormQuiz';
 import { useFormQuiz } from './useFormQuiz';
 import { PracticeWordPill, TintPill } from './PracticeWordPill';
@@ -58,29 +58,31 @@ import { LinePitchLine } from './LinePitchLine';
 import { useConnectionProblem } from '../connection';
 import { recordExtraRead } from '../../tools/extrasStorage';
 import type { ReaderPlayerHost } from '../useReaderPlayer';
-import { Button, Card, ErrorNote, HeaderAction, Help, Screen, Tappable, Text } from '../kit';
-import { MakingCard } from '../MakingCard';
-import { textSteps } from '../../reader/making';
-import { hairline, lift, MIN_TAP, radius, smooth, space, type, useTheme, readable } from '../theme';
+import { Button, Help, Screen, Tappable, Text, TextButton } from '../kit';
+import { OnPaper } from '../look';
+import { sheetFooter } from '../SheetScroll';
+import { SHEET_PAD } from '../TableSheet';
+import { footerGap, hairline, MIN_TAP, space, type, usePaper, useTheme, readable } from '../theme';
 import { GlossPopover, type Tapped } from './GlossPopover';
 import { PlayerBar } from './PlayerBar';
 import { ReaderByEar, ReaderEarResult } from './ReaderByEar';
-import { ChipRow, LineLink, LinePlay, Stat, ToggleRow } from './ReaderParts';
+import { ChipRow, LineLink, LinePlay, ToggleRow } from './ReaderParts';
 import { useByEar } from './useByEar';
 import { isEarText, knownShare } from '../../reader/byEar';
 import { recordPlanItem } from '../../tools/planStorage';
-import { glossFor, grammarOf, phraseHeard, practicedGrammar } from '../../reader/textParts';
+import { grammarOf, phraseHeard, practicedGrammar } from '../../reader/textParts';
 
 /**
  * The reader: a text split into words by the server, a gloss on tap, audio line by line, and a
  * check after it (docs/read-and-listen/architecture.md, Client). Nothing here answers a card.
  *
- * Layout: the title, practice words, the lines (each with
+ * Layout: on the card table, the text is one page of paper that scrolls between the header and the player
+ * (ReaderPage.tsx): the title, practice words, the lines (each with
  * a play mark at its right, and quiet Translation and Explain links under its words: Translation shows that line's English
- * alone, Explain opens Claude's note on its grammar and vocabulary under it), then Done, with
- * the player pinned under the scroll view. Done swaps the lines for the end view (the check, stats,
- * words marked unknown). The gloss popover is a transparent Modal, so a tap's page coordinates
- * place it directly.
+ * alone, Explain opens Claude's note on its grammar and vocabulary under it), then Done. The player lies on the
+ * table under it. Done swaps the page for the end view (ReaderEnd.tsx: the check, how it went,
+ * words marked unknown). Sheets and popups are paper too, so each is drawn in `OnPaper`. The gloss popover is a
+ * transparent Modal, so a tap's page coordinates place it directly.
  *
  * Reading options (Show English, Paragraphs, and Text for the font and size) are one header menu, so the text
  * starts right under the practice words. The key to the marks on words, with a switch for each, is a
@@ -168,7 +170,9 @@ export function Reader({ api, playerHost, source, settings, onSettings, onPlayWo
   onDone: () => void;
 }) {
   const review = source.kind === 'past';
-  const c = useTheme();
+  // What this draws itself lies on the page; the player and the end view take the table's own colors.
+  const c = usePaper();
+  const table = useTheme();
   const [text, setText] = useState<ReaderText | null>(null);
   // Add to deck goes into the deck of the text on screen's language, whatever the reader's own setting says.
   const mining = miningFor?.(text?.language);
@@ -286,13 +290,8 @@ export function Reader({ api, playerHost, source, settings, onSettings, onPlayWo
 
   const scroller = useRef<ScrollViewInstance>(null);
   const lineBoxes = useRef<Box[]>([]);
-  // Null until the first scroll: the view opens at the top, which is at minus the header's overlap.
-  const scrollY = useRef<number | null>(null);
+  const scrollY = useRef(0);
   const viewHeight = useRef(0);
-  // How far down the window the scroll view's frame starts. The header covers the part of the frame
-  // above `headerHeight`, which iOS insets the content by, so a line followed to has to land below it.
-  const viewTop = useRef(0);
-  const headerHeight = useHeaderHeight();
 
   // Which way the current line lies from what's on screen, for the button that scrolls back to it.
   const [lineOff, setLineOff] = useState<'above' | 'below' | null>(null);
@@ -300,16 +299,15 @@ export function Reader({ api, playerHost, source, settings, onSettings, onPlayWo
     const at = current === null ? -1 : paras ? rangeOf(paras, current) : current;
     return at < 0 ? undefined : lineBoxes.current[at];
   };
-  const frame = () => ({ height: viewHeight.current, insetTop: Math.max(0, headerHeight - viewTop.current) });
   const updateLineOff = () => {
     const box = currentBox();
-    const side = listenOnly || !box || !viewHeight.current ? null : lineSide(box, scrollY.current ?? -frame().insetTop, frame());
+    const side = listenOnly || !box || !viewHeight.current ? null : lineSide(box, scrollY.current, viewHeight.current);
     setLineOff((prev) => (prev === side ? prev : side));
   };
   const followCurrent = () => {
     const box = currentBox();
     if (!box || !viewHeight.current) return;
-    const y = scrollTarget(box, scrollY.current ?? -frame().insetTop, frame());
+    const y = scrollTarget(box, scrollY.current, viewHeight.current);
     if (y !== null) scroller.current?.scrollTo({ y, animated: true });
   };
 
@@ -352,7 +350,7 @@ export function Reader({ api, playerHost, source, settings, onSettings, onPlayWo
     byEar.reset();
     baseLength.current = settings?.lines ?? 8;
     lineBoxes.current = [];
-    scrollY.current = null; // back at the top, which is at minus the header's overlap
+    scrollY.current = 0;
     logged.current = false;
     try {
       if (source.kind === 'past' || source.kind === 'shelf') {
@@ -426,7 +424,7 @@ export function Reader({ api, playerHost, source, settings, onSettings, onPlayWo
   const showText = () => {
     setListenGate(0);
     setListenOnly(false);
-    scrollY.current = null; // the lines' scroll view is mounted fresh, at the top
+    scrollY.current = 0; // the lines' scroll view is mounted fresh, at the top
   };
 
   // A new text opens with its words hidden, with the setting on, or if it was written to be heard first.
@@ -623,7 +621,7 @@ export function Reader({ api, playerHost, source, settings, onSettings, onPlayWo
     setListenOnly(true);
     setPhrase(null);
     setEnded(false);
-    scrollY.current = null; // the lines' scroll view is mounted fresh, at the top
+    scrollY.current = 0; // the lines' scroll view is mounted fresh, at the top
     const start = firstLine(text.lines);
     if (start !== null) playLine(start, true);
   };
@@ -715,53 +713,40 @@ export function Reader({ api, playerHost, source, settings, onSettings, onPlayWo
     </Stack.Toolbar>
   ) : undefined));
 
+  // The end view: what it steers, and the buttons that leave it, on its sheet when there is one.
+  const steer: EndSteer | null = source.kind === 'shelf' && !earText && (!problem || steered)
+    ? { api, length: lengthRow, onLength: chooseLength, newWords: newWordsMemory, grammar: grammarMemory } : null;
+  const unsent = source.kind === 'shelf' ? problem : null;
+  const leave = (
+    <View style={{ gap: footerGap(table) }}>
+      {source.kind !== 'shelf' ? <Button label="Next text" onPress={() => finish('next')} busy={leaving === 'next'} /> : null}
+      <Button variant="secondary" label={review ? 'Back to the list' : earText ? 'Done' : 'Back to Read'} onPress={() => finish('back')} busy={leaving === 'back'} />
+    </View>
+  );
+  const controls = text && hasAudio ? (
+    <PlayerBar playing={sounding} current={current} total={text.lines.length} skippable={paras !== null} onSkip={skip} onSeekLine={(i) => { const to = playableNear(text.lines, i); if (to !== null) playLine(to, true); }}
+      rate={rate} slowOffered={slowOffered} repeat={repeat} played={played} loopText={loopText} breaking={breaking} silentLine={silentLine} onToggle={togglePlay} onRate={changeRate} onRepeat={cycleRepeat} onLoop={toggleLoop} onStartOver={startOver}
+      rec={current !== null ? self : null}
+      pitch={<LinePitchLine api={api} rec={current !== null ? self : null} textId={text.id} line={current} speechLang={glossInfo(text.language).speech} hasAudio={current !== null && !!text.lines[current]?.audio} realSpeaker={!!text.podcast} />} />
+  ) : <Help>No audio for this text.</Help>;
+  const footer = !text || (ended && checking) ? {}
+    : !ended ? { footer: controls, footerStyle: { paddingHorizontal: SHEET_PAD, paddingTop: space.l } }
+      : session && endHasSheet(session, unsent, steer) ? sheetFooter(c, leave) : { footer: leave };
+
   return (
     <Screen
       largeTitle={false}
-      // The player is a panel of its own, so the controls read as separate from the lines above.
-      footerStyle={text && !ended && hasAudio ? {
-        backgroundColor: c.surface, borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, ...smooth,
-        borderTopWidth: hairline, borderColor: c.border, paddingTop: space.l,
-        ...lift(c, 'high'), shadowOffset: { width: 0, height: -4 },
-      } : undefined}
+      {...footer}
       // The swipe back would take the touch from a phrase drag that starts near the left edge or
       // runs left to right. iOS decides whether a touch can be a back swipe when the finger lands,
       // so locking it once the long press has fired (`phraseDrag.dragging`) was too late: it is off
       // for as long as the words can be selected. The Back button and Back to topics still leave.
       lockGesture={!!text && !!session && !ended && !listenOnly}
       toolbar={toolbar}
-      footer={text && !ended ? (
-        <>
-          {hasAudio ? (
-            <PlayerBar playing={sounding} current={current} total={text.lines.length} skippable={paras !== null} onSkip={skip} onSeekLine={(i) => { const to = playableNear(text.lines, i); if (to !== null) playLine(to, true); }}
-              rate={rate} slowOffered={slowOffered} repeat={repeat} played={played} loopText={loopText} breaking={breaking} silentLine={silentLine} onToggle={togglePlay} onRate={changeRate} onRepeat={cycleRepeat} onLoop={toggleLoop} onStartOver={startOver}
-              rec={current !== null ? self : null}
-              pitch={<LinePitchLine api={api} rec={current !== null ? self : null} textId={text.id} line={current} speechLang={glossInfo(text.language).speech} hasAudio={current !== null && !!text.lines[current]?.audio} realSpeaker={!!text.podcast} />} />
-          ) : <Help>No audio for this text.</Help>}
-        </>
-      ) : undefined}
     >
-      {/* Centered in the whole screen frame, which runs under the native header. The automatic inset
-          would add the header's height on top of that centering and push the spinner below the middle. */}
-      {!text ? (
-        <ScrollView contentInsetAdjustmentBehavior="never" contentContainerStyle={{ ...readable, flexGrow: 1, justifyContent: 'center' }}>
-          {error ? (
-            <View style={{ padding: space.l }}><ErrorNote message={error} onRetry={load} /></View>
-          ) : (
-            writing ? (
-              <View style={{ padding: space.l }}>
-                <MakingCard title={source.kind === 'topic' ? source.topic.name : 'A new text'} steps={textSteps(writeStage)} />
-              </View>
-            ) : (
-              <View style={{ padding: space.xxl, alignItems: 'center', gap: space.m }}>
-                <ActivityIndicator color={c.accent} />
-                <Text style={{ ...type.subhead, color: c.textSecondary, textAlign: 'center' }}>Opening the text</Text>
-              </View>
-            )
-          )}
-        </ScrollView>
-      ) : null}
+      {!text ? <ReaderOpening error={error} onRetry={load} writing={writing} title={source.kind === 'topic' ? source.topic.name : 'A new text'} stage={writeStage} /> : null}
 
+      <OnPaper>
       {welcomeOpen && text?.so_far && text.episode ? (
         <WelcomeBack
           soFar={text.so_far}
@@ -775,8 +760,10 @@ export function Reader({ api, playerHost, source, settings, onSettings, onPlayWo
       {keyOpen && text ? (
         <ReaderKey examples={keyMarks} language={text.language ?? 'th'} textStyle={readStyle(text, readingFont, textSize)} shown={markShown} onChange={showMark} onClose={() => setKeyOpen(false)} />
       ) : null}
+      </OnPaper>
 
       {text && session && !ended && earText && listenGate ? (
+        <ReaderPage>
         <ReaderByEar
           text={text}
           questions={byEar.questions}
@@ -788,34 +775,31 @@ export function Reader({ api, playerHost, source, settings, onSettings, onPlayWo
           // Heard and answered: listening, whatever is read of it after, and logged however the screen is left.
           onAnswered={(picks) => { byEar.answered(picks); setSession((s) => (s ? listenedOnly(s) : s)); showText(); }}
         />
+        </ReaderPage>
       ) : null}
 
       {text && session && !ended && !(earText && listenGate) ? (
+        <ReaderPage dock={wordPanel ? SIDE_PANEL_WIDTH : 0}>
         <ScrollView
           ref={scroller}
-          contentInsetAdjustmentBehavior="automatic"
-          style={wordPanel ? { marginRight: SIDE_PANEL_WIDTH } : undefined}
           // Room under the last control for the jump-to-line pill (ReaderJumpToLine), which floats over the bottom edge.
           contentContainerStyle={{ ...readable, paddingBottom: space.l + space.m + MIN_TAP }}
-          onLayout={(e) => {
-            viewHeight.current = e.nativeEvent.layout.height;
-            scroller.current?.measureInWindow((_x, y) => { viewTop.current = y; });
-          }}
+          onLayout={(e) => { viewHeight.current = e.nativeEvent.layout.height; }}
           onScroll={(e) => { scrollY.current = e.nativeEvent.contentOffset.y; updateLineOff(); }}
           scrollEventThrottle={100}
           // Off while a phrase is dragged, or the scroll takes the finger back on its first move.
           scrollEnabled={!phraseDrag.dragging}
         >
-          <View style={{ paddingHorizontal: space.l, paddingBottom: space.l, gap: space.l }}>
+          <View style={{ paddingHorizontal: space.l, paddingTop: space.xl, paddingBottom: space.l, gap: space.l }}>
             <View style={{ gap: space.xs }}>
-              <Text style={{ ...type.title, color: c.text }}>{text.title}</Text>
-              <Text style={{ ...type.footnote, color: c.textSecondary }}>
+              <Text accessibilityRole="header" style={{ ...type.cardBack, fontWeight: '700', color: c.text }}>{text.title}</Text>
+              <Text style={{ ...type.subhead, color: c.textSecondary }}>
                 {earText ? knownShare(text.coverage) : (text.reason === 'own'
                   // A pasted text's topic is its own title, and its coverage is whatever it is, so it's always said.
                   ? ['Your text', listenOnly ? '' : `${Math.round(text.coverage * 100)}% words known`]
                   : [
                     text.episode ? `${text.topic}\nEpisode ${text.episode}` : (text.topic ?? (source.kind === 'topic' ? source.topic.name : source.kind === 'past' ? source.text.topic : '')),
-                                        !listenOnly && underFloor(text) ? `${Math.round(text.coverage * 100)}% words known` : '',
+                    !listenOnly && underFloor(text) ? `${Math.round(text.coverage * 100)}% words known` : '',
                   ]).filter(Boolean).join('\n')}
               </Text>
               {untranslated(text) ? <Help>{UNTRANSLATED_NOTE}</Help> : null}
@@ -831,7 +815,7 @@ export function Reader({ api, playerHost, source, settings, onSettings, onPlayWo
             </View>
             {byEar.result ? <ReaderEarResult result={byEar.result} playing={shaded} onPlayLine={(i) => (shaded === i ? togglePlay() : playLine(i, false))} /> : null}
             {text.stretch.length > 0 || practicedGrammar(text).length > 0 ? (
-              <Card style={{ padding: space.m, gap: space.m }}>
+              <View style={{ gap: space.m }}>
                 {text.stretch.length > 0 ? (
                   <ChipRow label="Practice words">
                     {text.stretch.map((w) => <PracticeWordPill key={w} word={w} onPress={(x, y) => openPracticeWord(w, x, y)} />)}
@@ -842,27 +826,27 @@ export function Reader({ api, playerHost, source, settings, onSettings, onPlayWo
                     {practicedGrammar(text).map((g) => <TintPill key={g.id} text={g.name} bg={c.speakerB} fg={c.onSpeakerB} />)}
                   </ChipRow>
                 ) : null}
-              </Card>
+              </View>
             ) : null}
             {text.roles.A || text.roles.B ? (
-              <Card style={{ padding: space.m, gap: space.s }}>
-                <Text style={{ ...type.footnote, color: c.textSecondary }}>In this text</Text>
+              <View style={{ gap: space.s }}>
+                <Text style={{ ...type.footnote, fontWeight: '600', color: c.textSecondary }}>In this text</Text>
                 {(['A', 'B'] as const).map((who) => text.roles[who] ? (
                   <View key={who} style={{ flexDirection: 'row', alignItems: 'center', gap: space.s }}>
                     <Speaker text={text} who={who} size={speakerSize(text, who, true)} />
                     <Text style={{ ...type.body, color: c.text, flexShrink: 1 }}>{text.roles[who]}</Text>
                   </View>
                 ) : null)}
-              </Card>
+              </View>
             ) : null}
             {source.kind === 'past' && !listenOnly && hasAudio ? (
               <ToggleRow label="Hear it again">
-                <HeaderAction label="Listen without the text" onPress={listenWithoutText} />
+                <TextButton label="Listen without the text" onPress={listenWithoutText} />
               </ToggleRow>
             ) : null}
             {listenOnly ? (
               <ToggleRow label={listenGate ? `Listen first. The words show once every line has played ${listenGate === 2 ? 'twice' : 'through'}.` : 'Listening without the text'}>
-                <HeaderAction label={listenGate ? 'Show the text now' : 'Show the text'} onPress={showText} />
+                <TextButton label={listenGate ? 'Show the text now' : 'Show the text'} onPress={showText} />
               </ToggleRow>
             ) : (
               <>
@@ -935,7 +919,7 @@ export function Reader({ api, playerHost, source, settings, onSettings, onPlayWo
               style={{
                 flexDirection: 'row', gap: space.m, paddingHorizontal: space.l, paddingVertical: space.m,
                 borderBottomWidth: hairline, borderBottomColor: c.border,
-                backgroundColor: shaded === i ? c.surface : undefined,
+                backgroundColor: shaded === i ? c.fill : undefined,
               }}
             >
               {line.speaker === 'N' ? null : (
@@ -982,7 +966,7 @@ export function Reader({ api, playerHost, source, settings, onSettings, onPlayWo
                     ))}
                   </View>
                 )}
-                                {/* The translation sits right under the words, above the quiet links. Tap the English again
+                {/* The translation sits right under the words, above the quiet links. Tap the English again
                     to hide it. With Show English on it's always shown. */}
                 {!listenOnly && (english || lineEnglish.includes(i)) ? (
                   <Tappable
@@ -994,22 +978,23 @@ export function Reader({ api, playerHost, source, settings, onSettings, onPlayWo
                   >
                     <Text style={{ ...type.subhead, color: c.textSecondary }}>{line.english}</Text>
                   </Tappable>
-                                ) : null}
+                ) : null}
                 {!listenOnly ? (
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.l }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s }}>
                     {english || lineEnglish.includes(i) ? null : (
-                      <LineLink label="Translation" accessibilityLabel={`Show translation for line ${i + 1}`} onPress={() => toggleLineEnglish(i)} />
+                      <LineLink filled={shaded === i} label="Translation" accessibilityLabel={`Show translation for line ${i + 1}`} onPress={() => toggleLineEnglish(i)} />
                     )}
                     <LineLink
+                      filled={shaded === i}
                       label="Explain"
                       accessibilityLabel={explained.includes(i) ? `Hide explanation for line ${i + 1}` : `Explain line ${i + 1}`}
                       expanded={explained.includes(i)}
                       onPress={() => toggleExplained(i)}
                     />
-                    <RegisterChip register={line.register} />
+                    <RegisterChip register={line.register} filled={shaded === i} />
                   </View>
                 ) : null}
-                                {!listenOnly && explained.includes(i) ? <LineExplanation api={api} textId={text.id} line={i} grammarChosen={grammarChosen} onGrammarChosen={chooseGrammar} onOpenGrammar={onOpenGrammar} /> : null}
+                {!listenOnly && explained.includes(i) ? <LineExplanation api={api} textId={text.id} line={i} grammarChosen={grammarChosen} onGrammarChosen={chooseGrammar} onOpenGrammar={onOpenGrammar} /> : null}
               </View>
               {line.audio ? (
                 <LinePlay
@@ -1042,10 +1027,8 @@ export function Reader({ api, playerHost, source, settings, onSettings, onPlayWo
             </View>
           )}
         </ScrollView>
-      ) : null}
-
-      {text && session && !ended && !listenOnly && lineOff && current !== null ? (
-        <ReaderJumpToLine line={current + 1} side={lineOff} dock={wordPanel ? SIDE_PANEL_WIDTH : 0} onPress={followCurrent} />
+        {!listenOnly && lineOff && current !== null ? <ReaderJumpToLine line={current + 1} side={lineOff} onPress={followCurrent} /> : null}
+        </ReaderPage>
       ) : null}
 
       {text && session && ended && checking ? (
@@ -1062,57 +1045,10 @@ export function Reader({ api, playerHost, source, settings, onSettings, onPlayWo
       ) : null}
 
       {text && session && ended && !checking ? (
-        <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingBottom: space.l }}>
-          <Reveal style={{ gap: space.m }}>
-            {check.length ? (
-              <CheckCard text={text} questions={check} picks={checkPicks} onStart={() => { setCheckPicks((prev) => prev ?? {}); setChecking(true); }} />
-            ) : null}
-            <View style={{ flexDirection: 'row', gap: space.s }}>
-              <Stat value={`${Math.round(text.coverage * 100)}%`} label="Words you know" />
-              <Stat value={String(session.glossed.length)} label="Words looked up" />
-              <Stat value={formatDuration(seconds)} label="Time" />
-            </View>
-            {session.flagged.length > 0 ? (
-              <Card style={{ gap: 0 }}>
-                <Text style={{ ...type.headline, color: c.text, paddingBottom: space.s }}>Marked as unknown</Text>
-                {session.flagged.map((w, i) => (
-                  <View key={w} style={{ flexDirection: 'row', alignItems: 'center', gap: space.m, paddingVertical: space.s, borderTopWidth: i === 0 ? 0 : hairline, borderTopColor: c.border }}>
-                    <Text style={{ ...type.body, color: c.text }}>{w}</Text>
-                    <Text style={{ ...type.subhead, color: c.textSecondary, flex: 1 }}>{glossFor(text, w) ?? ''}</Text>
-                  </View>
-                ))}
-                <View style={{ paddingTop: space.s }}><Help>You'll find these in Marked words, where you can add the ones not in your deck.</Help></View>
-              </Card>
-            ) : null}
-            {problem && source.kind === 'shelf' && !review ? (
-              <Help>{problem === 'offline'
-                ? "You're offline. This reading is saved on this iPhone and will go through when you're back online."
-                : "Couldn't reach your server. This reading is saved on this iPhone and will go through when the server responds."}</Help>
-            ) : null}
-            {source.kind === 'shelf' && !earText && (!problem || steered) ? (
-              <Card style={{ gap: space.m }}>
-                <View style={{ gap: space.xs }}>
-                  <Text style={{ ...type.headline, color: c.text }}>For the next ones</Text>
-                  <Help>Each choice saves when you tap it, for texts written from now on.</Help>
-                </View>
-                <ReadSteerRow<LengthStep>
-                  label="Length"
-                  options={[{ value: 'shorter', label: 'Shorter' }, { value: 'same', label: 'Same' }, { value: 'longer', label: 'Longer' }]}
-                  state={lengthRow}
-                  onChange={chooseLength}
-                />
-                <ReadNewWordsDial api={api} memory={newWordsMemory} />
-                <ReadGrammarDial api={api} memory={grammarMemory} />
-              </Card>
-            ) : null}
-            {source.kind !== 'shelf' ? (
-              <Button label="Next text" onPress={() => finish('next')} busy={leaving === 'next'} />
-            ) : null}
-            <Button label={review ? 'Back to the list' : earText ? 'Done' : 'Back to Read'} variant={source.kind === 'shelf' ? 'primary' : 'secondary'} onPress={() => finish('back')} busy={leaving === 'back'} />
-          </Reveal>
-        </ScrollView>
+        <ReaderEnd text={text} session={session} seconds={seconds} check={check} picks={checkPicks} problem={unsent} steer={steer} onStartCheck={() => { setCheckPicks((prev) => prev ?? {}); setChecking(true); }} />
       ) : null}
 
+      <OnPaper>
       <GlossPopover
         tapped={tapped}
         docked={wordPanel}
@@ -1175,6 +1111,7 @@ export function Reader({ api, playerHost, source, settings, onSettings, onPlayWo
           onClose={() => setPhrase(null)}
         />
       ) : null}
+      </OnPaper>
     </Screen>
   );
 }
