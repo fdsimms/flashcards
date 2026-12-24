@@ -173,7 +173,27 @@ jobs:
               - '.github/workflows/test.yml'
       - if: github.event_name != 'pull_request' || steps.paths.outputs.deploy == 'true'
         name: Caddy loads the Caddyfile
-        run: docker run --rm -e DOMAIN=example.com -v "$PWD/server/Caddyfile:/etc/caddy/Caddyfile:ro" caddy:2 caddy validate --config /etc/caddy/Caddyfile
+        # The build the server runs, from its compose file: another version could read the file differently.
+        run: |
+          caddy=$(sed -n 's/^ *image: \(caddy:.*\)$/\1/p' server/docker-compose.yml)
+          echo "CADDY_IMAGE=$caddy" >> "$GITHUB_ENV"
+          docker run --rm -e DOMAIN=example.com -v "$PWD/server/Caddyfile:/etc/caddy/Caddyfile:ro" "$caddy" caddy validate --config /etc/caddy/Caddyfile
+      - if: github.event_name != 'pull_request' || steps.paths.outputs.deploy == 'true'
+        name: Caddy's log leaves out the sync key and what follows a ?
+        # Nothing answers behind this Caddy, so it logs each request as one that failed, headers and all.
+        run: |
+          docker run --rm -d --name caddy -e DOMAIN=http://localhost -p 8080:80 -v "$PWD/server/Caddyfile:/etc/caddy/Caddyfile:ro" "$CADDY_IMAGE"
+          timeout 30 sh -c 'until curl -so /dev/null http://localhost:8080/; do sleep 1; done'
+          curl -so /dev/null -H 'anki-sync: {"v":11,"k":"the-sync-key"}' http://localhost:8080/sync/meta
+          curl -so /dev/null "http://localhost:8080/msync/begin?k=the-sync-key"
+          curl -so /dev/null "http://localhost:8080/reader/api/podcasts/transcript?feed=the-feed-key"
+          docker logs caddy > caddy.log 2>&1
+          docker stop caddy
+          grep -q '"uri":"/sync/meta' caddy.log
+          grep -q '"uri":"/msync/begin' caddy.log
+          grep -q '"uri":"/reader/api/podcasts/transcript' caddy.log
+          if grep -E 'the-(sync|feed)-key' caddy.log; then exit 1; fi
+          rm caddy.log
       - if: github.event_name != 'pull_request' || steps.paths.outputs.deploy == 'true'
         name: The compose file and the update scripts parse
         run: |

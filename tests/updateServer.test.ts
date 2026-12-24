@@ -1,5 +1,5 @@
 import { execFileSync, spawnSync } from 'node:child_process';
-import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -157,6 +157,27 @@ describe('update.sh', () => {
     expect(record()).toBeNull();
     rmSync(join(dir, 'up-fails'));
     expect(update()).toMatchObject({ status: 0, builds: 1 });
+  });
+
+  it('leaves .env readable by its owner only, with something to deploy or not', () => {
+    const env = join(server, 'server/.env');
+    const mode = () => (statSync(env).mode & 0o777).toString(8);
+    writeFileSync(env, 'DOMAIN=example.com\n');
+    chmodSync(env, 0o644);
+    expect(update()).toMatchObject({ status: 0, builds: 1 });
+    expect(mode()).toBe('600');
+    chmodSync(env, 0o644);
+    expect(update()).toMatchObject({ status: 0, log: '', ups: 0 });
+    expect(mode()).toBe('600');
+    expect(readFileSync(env, 'utf8')).toBe('DOMAIN=example.com\n');
+  });
+
+  it('still updates when the mode of .env cannot be changed', () => {
+    writeFileSync(join(server, 'server/.env'), '');
+    writeFileSync(join(dir, 'bin/chmod'), '#!/bin/sh\nexit 1\n', { mode: 0o755 });
+    const run = update();
+    expect(run).toMatchObject({ status: 0, builds: 1 });
+    expect(run.log).toContain("Couldn't make .env readable by its owner only.");
   });
 
   it('still updates when the reader that stopped answering will not restart', () => {

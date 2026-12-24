@@ -133,11 +133,16 @@ class PodcastRefused(ValueError):
 # the episode's address and the line's start and end in milliseconds, giving MP3.
 ClipEpisode = Callable[[str, int, int], Awaitable[bytes]]
 
+# How long an episode's audio really is, in seconds, from its address.
+MeasureEpisode = Callable[[str], Awaitable[float]]
+
 # A clip starts and ends a little outside its line, since a cue's times are a transcript's guess.
 CLIP_MARGIN_MS = 150
 # A longer line is cut at this length: a card's clip is one sentence, and the pitch line reads 8 s.
 MAX_CLIP_MS = 20_000
 CLIP_TIMEOUT_SECONDS = 60
+# Reading a two-hour episode through takes a minute or two from a slow site.
+MEASURE_TIMEOUT_SECONDS = 600
 
 
 def public_client() -> httpx.AsyncClient:
@@ -172,7 +177,10 @@ async def _final_url(client: httpx.AsyncClient, url: str, user_agent: str) -> st
     redirect again."""
     async with _episode_file(client, url, user_agent, "bytes=0-0") as r:
         if r.status_code not in (200, 206):
-            raise PodcastRefused(f"The episode's site answered {r.status_code}. Try again later.")
+            raise PodcastRefused(
+                f"The episode's site answered {r.status_code}. Try again later.",
+                temporary=temporary_status(r.status_code),
+            )
         return str(r.url)
 
 
@@ -188,49 +196,114 @@ def clip_window(start_ms: int, end_ms: int) -> tuple[float, float]:
 _AUDIO_FORMATS = "mp3,aac,mov,ogg,wav,flac,matroska"
 
 
+async def _ffmpeg(
+    client: httpx.AsyncClient,
+    url: str,
+    user_agent: str,
+    before: Sequence[str],
+    after: Sequence[str],
+    seconds: float,
+) -> tuple[bool, bytes, str]:
+    """Runs ffmpeg on an episode, with its options `before` and `after` the input: whether it worked,
+    what it wrote, and the last thing it said. ffmpeg only ever reads from this machine (relay.py):
+    `client` makes the requests, so where they go is checked. Raises PodcastRefused when the episode
+    can't be reached, and TimeoutError after `seconds`."""
+    try:
+        final = await _final_url(client, url, user_agent)
+    except httpx.HTTPError as e:
+        raise PodcastRefused(
+            "Couldn't reach the episode's site. Try again later.", temporary=True
+        ) from e
+    except NotPublic as e:
+        raise PodcastRefused(NOT_PUBLIC) from e
+    exe = shutil.which("ffmpeg")
+    if exe is None:
+        raise PodcastRefused("ffmpeg isn't installed on the server, so it can't read an episode.")
+    dropped: list[httpx.HTTPError] = []
+
+    @asynccontextmanager
+    async def fetch(wanted: str | None) -> AsyncIterator[httpx.Response]:
+        try:
+            async with _episode_file(client, final, user_agent, wanted) as r:
+                yield r
+        except httpx.HTTPError as e:
+            dropped.append(e)
+            raise
+
+    async with relay(fetch) as here:
+        proc = await asyncio.create_subprocess_exec(
+            exe,
+            *("-hide_banner", "-nostats", "-loglevel", "error"),
+            *("-protocol_whitelist", "http,tcp", "-format_whitelist", _AUDIO_FORMATS),
+            *(*before, "-i", here, *after),
+            stdout=asyncio.subprocess.PIPE,
+            stderr=asyncio.subprocess.PIPE,
+        )
+        try:
+            out, err = await asyncio.wait_for(proc.communicate(), seconds)
+        finally:
+            # Taking too long, or the request given up on.
+            if proc.returncode is None:
+                proc.kill()
+    if proc.returncode != 0 and dropped:
+        raise PodcastRefused(
+            "The episode's site stopped answering. Try again later.", temporary=True
+        ) from dropped[0]
+    said = err.decode(errors="replace").strip().splitlines()[-1:] or ["no message"]
+    return proc.returncode == 0, out, said[0]
+
+
 def episode_clipper(client: httpx.AsyncClient, user_agent: str) -> ClipEpisode:
     """Cuts a line out of an episode with ffmpeg, which asks for the parts of the file it needs rather
     than downloading the whole episode. An MP3, which has no exact index, it reads up to the line:
-    `-fflags +fastseek` would jump there, by a guess that can be seconds off. ffmpeg only ever reads from this machine
-    (relay.py): `client` makes the requests, so where they go is checked. The clip comes back as it
-    is in the episode; the route levels it."""
+    `-fflags +fastseek` would jump there, by a guess that can be seconds off. The clip comes back as
+    it is in the episode; the route levels it."""
 
     async def clip(url: str, start_ms: int, end_ms: int) -> bytes:
-        try:
-            final = await _final_url(client, url, user_agent)
-        except httpx.HTTPError as e:
-            raise PodcastRefused("Couldn't reach the episode's site. Try again later.") from e
-        except NotPublic as e:
-            raise PodcastRefused(NOT_PUBLIC) from e
-        exe = shutil.which("ffmpeg")
-        if exe is None:
-            raise PodcastRefused("ffmpeg isn't installed on the server, so a line can't be cut.")
         begin, length = clip_window(start_ms, end_ms)
-        async with relay(lambda wanted: _episode_file(client, final, user_agent, wanted)) as here:
-            proc = await asyncio.create_subprocess_exec(
-                exe,
-                *("-hide_banner", "-nostats", "-loglevel", "error"),
-                *("-protocol_whitelist", "http,tcp", "-format_whitelist", _AUDIO_FORMATS),
-                *("-ss", f"{begin:.3f}", "-i", here),
-                *("-t", f"{length:.3f}", "-vn", "-ac", "1", "-c:a", "libmp3lame", "-b:a", "64k"),
-                *("-f", "mp3", "pipe:1"),
-                stdout=asyncio.subprocess.PIPE,
-                stderr=asyncio.subprocess.PIPE,
+        before = ("-ss", f"{begin:.3f}")
+        after = (
+            *("-t", f"{length:.3f}", "-vn", "-ac", "1", "-c:a", "libmp3lame", "-b:a", "64k"),
+            *("-f", "mp3", "pipe:1"),
+        )
+        try:
+            worked, out, said = await _ffmpeg(
+                client, url, user_agent, before, after, CLIP_TIMEOUT_SECONDS
             )
-            try:
-                out, err = await asyncio.wait_for(proc.communicate(), CLIP_TIMEOUT_SECONDS)
-            except TimeoutError as e:
-                raise PodcastRefused("Cutting the line from the episode took too long.") from e
-            finally:
-                # Taking too long, or the request given up on.
-                if proc.returncode is None:
-                    proc.kill()
-        if proc.returncode != 0 or not out:
-            tail = err.decode(errors="replace").strip().splitlines()[-1:] or ["no message"]
-            raise PodcastRefused(f"Couldn't cut the line from the episode ({tail[0]}).")
+        except TimeoutError as e:
+            raise PodcastRefused("Cutting the line from the episode took too long.") from e
+        if not worked or not out:
+            raise PodcastRefused(f"Couldn't cut the line from the episode ({said}).")
         return out
 
     return clip
+
+
+def episode_measurer(client: httpx.AsyncClient, user_agent: str) -> MeasureEpisode:
+    """How long an episode is, by reading its audio through without decoding it: what the feed or the
+    file's own header says can be wrong. It stops a minute past the longest episode there can be
+    (MAX_EPISODE_SECONDS), so a longer one reads as that. Nothing is kept."""
+
+    async def measure(url: str) -> float:
+        # -xerror: a site that stops sending partway is a failure, not the end of a short episode.
+        after = (
+            *("-map", "0:a:0", "-c", "copy", "-t", str(MAX_EPISODE_SECONDS + 60)),
+            *("-xerror", "-progress", "pipe:1", "-f", "null", "-"),
+        )
+        try:
+            worked, out, said = await _ffmpeg(
+                client, url, user_agent, (), after, MEASURE_TIMEOUT_SECONDS
+            )
+        except TimeoutError as e:
+            raise PodcastRefused(
+                "Reading the episode to see how long it is took too long.", temporary=True
+            ) from e
+        times = re.findall(rb"^out_time_us=(\d+)", out, re.MULTILINE)
+        if not worked or not times or not int(times[-1]):
+            raise PodcastRefused(f"Couldn't read how long the episode is ({said}).")
+        return int(times[-1]) / 1_000_000
+
+    return measure
 
 
 @dataclass(frozen=True)

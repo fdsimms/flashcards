@@ -14,7 +14,12 @@ from franki_speech import public_web
 from test_podcast import FEED, FEED_BODY
 
 from franki_reader import podcast
-from franki_reader.podcast import PodcastRefused, Podcasts, episode_clipper
+from franki_reader.podcast import (
+    PodcastRefused,
+    Podcasts,
+    episode_clipper,
+    episode_measurer,
+)
 
 needs_ffmpeg = pytest.mark.skipif(shutil.which("ffmpeg") is None, reason="needs ffmpeg")
 
@@ -40,15 +45,21 @@ def test_a_name_that_leads_to_the_servers_own_network_isnt_read() -> None:
 
     shows = Podcasts(client(httpx.MockTransport(web)), "test")
     clip = episode_clipper(client(httpx.MockTransport(web)), "test")
+    measure = episode_measurer(client(httpx.MockTransport(web)), "test")
 
     async def cut(url: str) -> bytes:
         return await clip(url, 0, 1000)
+
+    async def measured(url: str) -> float:
+        return await measure(url)
 
     for url in ("http://inside.example.com/feed", "https://moved.example.com/feed"):
         with pytest.raises(PodcastRefused, match="public internet"):
             asyncio.run(shows.feed(url))
         with pytest.raises(PodcastRefused, match="public internet"):
             asyncio.run(cut(url))
+        with pytest.raises(PodcastRefused, match="public internet"):
+            asyncio.run(measured(url))
     assert "inside.example.com" not in asked
     assert asyncio.run(shows.feed(FEED)).title == "Polski z Anią"
 
@@ -63,8 +74,9 @@ def test_the_apps_own_client_looks_names_up_itself() -> None:
 
 
 @asynccontextmanager
-async def site_here(body: bytes, heads: list[str]) -> AsyncIterator[int]:
-    """A site on this machine, which answers ranges, and keeps what it was asked."""
+async def site_here(body: bytes, heads: list[str], sends: int | None = None) -> AsyncIterator[int]:
+    """A site on this machine, which answers ranges, and keeps what it was asked. It hangs up after
+    the file's first `sends` bytes."""
 
     async def serve(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
         head = (await reader.readuntil(b"\r\n\r\n")).decode()
@@ -81,8 +93,9 @@ async def site_here(body: bytes, heads: list[str]) -> AsyncIterator[int]:
             f"Content-Range: bytes {start}-{end}/{len(body)}\r\nConnection: close\r\n\r\n".encode()
         )
         try:
-            for at in range(start, end + 1, 65536):
-                writer.write(body[at : min(at + 65536, end + 1)])
+            stop = end + 1 if sends is None else min(end + 1, sends)
+            for at in range(start, stop, 65536):
+                writer.write(body[at : min(at + 65536, stop)])
                 await writer.drain()
         except ConnectionError:
             pass
@@ -156,6 +169,38 @@ def test_a_line_is_cut_out_of_a_long_episode_without_reading_it_all(
 
 
 @needs_ffmpeg
+def test_an_episodes_length_is_its_audios_whatever_its_header_says(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    episode = tmp_path / "ep.mp3"
+    subprocess.run(
+        ["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "sine=frequency=300:duration=600"]
+        + ["-ar", "22050", "-b:a", "32k", str(episode)],
+        check=True,
+    )
+    # The file's own header (Info, then flags, then how many frames there are) made to say a minute.
+    body = bytearray(episode.read_bytes())
+    frames = body.index(b"Info") + 8
+    count = int.from_bytes(body[frames : frames + 4], "big")
+    body[frames : frames + 4] = (count // 10).to_bytes(4, "big")
+    monkeypatch.setattr(podcast, "public_url", lambda url: url)
+
+    async def measured(sends: int | None = None) -> float:
+        async with site_here(bytes(body), [], sends) as port:
+            measure = episode_measurer(httpx.AsyncClient(), "test")
+            return await measure(f"http://127.0.0.1:{port}/ep.mp3")
+
+    assert asyncio.run(measured()) == pytest.approx(600, abs=1)
+    # A site that hangs up partway hasn't said how long the episode is.
+    with pytest.raises(PodcastRefused) as stopped:
+        asyncio.run(measured(len(body) // 2))
+    assert stopped.value.temporary
+    # One past the longest there can be isn't read to its end.
+    monkeypatch.setattr(podcast, "MAX_EPISODE_SECONDS", 120)
+    assert asyncio.run(measured()) == pytest.approx(180, abs=1)
+
+
+@needs_ffmpeg
 def test_ffmpeg_cant_be_sent_anywhere_by_what_it_reads() -> None:
     reached: list[str] = []
 
@@ -166,8 +211,11 @@ def test_ffmpeg_cant_be_sent_anywhere_by_what_it_reads() -> None:
             def web(request: httpx.Request) -> httpx.Response:
                 return httpx.Response(200, text=playlist.format(inside=inside))
 
+            url = "https://cdn.example.com/ep.mp3"
+            with pytest.raises(PodcastRefused, match="Couldn't read how long"):
+                await episode_measurer(client(httpx.MockTransport(web)), "test")(url)
             clip = episode_clipper(client(httpx.MockTransport(web)), "test")
-            await clip("https://cdn.example.com/ep.mp3", 0, 1000)
+            await clip(url, 0, 1000)
 
     for playlist in (
         "#EXTM3U\n#EXT-X-TARGETDURATION:5\n#EXTINF:5,\n{inside}\n#EXT-X-ENDLIST\n",

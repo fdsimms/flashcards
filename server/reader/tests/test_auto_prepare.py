@@ -10,6 +10,7 @@ from typing import Any
 from zoneinfo import ZoneInfo
 
 import httpx
+import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from franki_speech.transcribe import TranscribeFailed, Transcription
@@ -19,7 +20,7 @@ from test_video import CHANNEL, ID, sent
 
 from franki_reader import auto_prepare, auto_store, store
 from franki_reader.app import create_app
-from franki_reader.podcast import Podcasts
+from franki_reader.podcast import PodcastRefused, Podcasts
 from franki_reader.study_day import study_month_start
 
 OLD = item("old", "Mon, 03 Nov 2026 08:00:00 GMT", VTT_TAG)
@@ -330,6 +331,118 @@ def test_an_episode_of_unknown_length_is_only_transcribed_when_the_longest_would
         decided = auto_store.considered(e.conn, "podcast", FEED)
         # Left or not, it doesn't stop the pass from going on to the next one.
         assert (decided["unknown"], decided["new"]) == (outcome, "prepared")
+
+
+class Measured:
+    """How long each episode's audio is, by its guid, or why that can't be read."""
+
+    def __init__(self, **lengths: float | PodcastRefused) -> None:
+        self.lengths = lengths
+        self.asked: list[str] = []
+
+    async def __call__(self, url: str) -> float:
+        guid = url.rsplit("/", 1)[1].removesuffix(".mp3")
+        self.asked.append(guid)
+        found = self.lengths[guid]
+        if isinstance(found, PodcastRefused):
+            raise found
+        return found
+
+
+@pytest.mark.parametrize(
+    ("says", "length", "limit", "outcome"),
+    [
+        # What it says fits, and what it is doesn't.
+        ("10:00", 5400, 1.0, "limit"),
+        ("10:00", 7260, 50, auto_prepare.LEFT_TOO_LONG),
+        ("10:00", 612, 1.0, "prepared"),
+        # A show that says nothing is taken at the length measured.
+        ("", 600, 1.0, "prepared"),
+        ("", 5400, 1.0, "limit"),
+        # Its audio can't be read: it could be the longest there is.
+        ("10:00", PodcastRefused("No audio in it."), 1.0, auto_prepare.LEFT_NOT_MEASURED),
+        ("10:00", PodcastRefused("No audio in it."), 6.0, "prepared"),
+    ],
+)
+def test_an_episode_is_measured_before_its_transcript_is_paid_for(
+    says: str, length: float | PodcastRefused, limit: float, outcome: str
+) -> None:
+    e = engine()
+    web = Web(rss(OLD))
+    p = source(web)
+    azure, measured = Azure(), Measured(bare=length)
+    app = create_app(e, "open sesame", None, podcasts=p, transcribe=azure, measure_episode=measured)
+    followed(app)
+    with TestClient(app) as c:
+        c.patch("/api/settings", json={"auto_prepare_usd": limit}, headers=AUTH)
+        web.feed = rss(item("bare", "Tue, 25 Nov 2026 07:00:00 GMT", duration=says), OLD)
+        p._feeds.clear()
+        asyncio.run(e_pass(c, e))
+        spent = c.get("/api/auto-prepare", headers=AUTH).json()["spent_usd"]
+    assert measured.asked == ["bare"]
+    assert auto_store.considered(e.conn, "podcast", FEED)["bare"] == outcome
+    assert len(azure.asked) == (outcome == "prepared")
+    assert (spent > 0) == (outcome == "prepared")
+
+
+def test_an_episode_is_only_measured_when_it_would_be_transcribed() -> None:
+    e = engine()
+    web = Web(rss(OLD))
+    p = source(web)
+    azure, measured = Azure(), Measured()
+    app = create_app(e, "open sesame", None, podcasts=p, transcribe=azure, measure_episode=measured)
+    followed(app)
+    with TestClient(app) as c:
+        c.patch("/api/settings", json={"auto_prepare_usd": 1}, headers=AUTH)
+        # One with its own transcript, then one whose show already says it's over the limit.
+        long = item("long", "Mon, 10 Nov 2026 08:00:00 GMT", duration="1:30:00")
+        web.feed = rss(NEW, long, OLD)
+        p._feeds.clear()
+        asyncio.run(e_pass(c, e))
+    decided = auto_store.considered(e.conn, "podcast", FEED)
+    assert (decided["new"], decided["long"]) == ("prepared", "limit")
+    assert measured.asked == [] and azure.asked == []
+
+
+def test_an_episode_whose_site_was_down_when_it_was_measured_is_tried_again() -> None:
+    now = Clock()
+    e = engine()
+    e.clock = now
+    web = Web(rss(OLD))
+    p = source(web)
+    azure = Azure()
+    measured = Measured(bare=PodcastRefused("Couldn't reach it.", temporary=True))
+    app = create_app(e, "open sesame", None, podcasts=p, transcribe=azure, measure_episode=measured)
+    followed(app)
+    web.feed = rss(BARE, OLD)
+    p._feeds.clear()
+    with TestClient(app) as c:
+        asyncio.run(e_pass(c, e))
+        assert "bare" not in auto_store.considered(e.conn, "podcast", FEED)
+        assert azure.asked == []
+        measured.lengths["bare"] = 600
+        now.at += timedelta(hours=2)
+        asyncio.run(e_pass(c, e))
+    assert auto_store.considered(e.conn, "podcast", FEED)["bare"] == "prepared"
+
+
+def test_a_pass_that_fails_is_logged_with_the_shows_name_and_not_its_address(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    async def broken(url: str) -> float:
+        raise RuntimeError("no")
+
+    e = engine()
+    web = Web(rss(OLD))
+    p = source(web)
+    app = create_app(e, "open sesame", None, podcasts=p, transcribe=Azure(), measure_episode=broken)
+    followed(app)
+    web.feed = rss(BARE, OLD)
+    p._feeds.clear()
+    with TestClient(app) as c:
+        asyncio.run(e_pass(c, e))
+    assert "Preparing Polski z Anią's new episodes failed" in caplog.text
+    assert FEED not in caplog.text
 
 
 def test_a_transcription_that_heard_nothing_still_counts_against_the_limit() -> None:
