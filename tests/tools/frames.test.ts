@@ -302,6 +302,8 @@ describe('the frames added from the deck\'s own phrases', () => {
     expect(categoriesOf(['cat::feeling'])).toEqual(['feeling']);
     expect(fillersFor([HOT, tired], frameSaying('th', 'feel')!)).toEqual([tired]);
     expect(fillersFor([HOT, tired], frameSaying('th', 'is-it')!)).toEqual([HOT]);
+    // Asked only whether there are enough, it stops at that many that fit, not at that many words.
+    expect(fillersFor([HOT, tired, { ...tired, id: 'tired-2' }], frameSaying('th', 'feel')!, 1)).toEqual([tired]);
     expect(frameView('th', { frame: 'no-longer', filler: tired })).toMatchObject({ english: "I'm not tired anymore.", text: 'ไม่เหนื่อยแล้วครับ' });
     expect(frameView('th', { frame: 'are-you', filler: tired }, 'kha')?.text).toBe('เหนื่อยไหมคะ');
   });

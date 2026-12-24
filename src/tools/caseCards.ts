@@ -31,8 +31,8 @@ export const caseSelfCheck = (kase: string): string => kase === 'nominative'
   : `Say three nouns from your deck in the ${kase}, singular and plural, then check them.`;
 
 /** What a case card waits for, said for a person ("2 more nouns"), or undefined when it has enough. `running`: released already. */
-export function caseMissing(language: Language, kase: string, nouns: readonly TenseVerb[], running: boolean): string | undefined {
-  const have = tenseVerbCount(language, kase, nouns);
+export function caseMissing(kase: string, nouns: readonly TenseVerb[], running: boolean): string | undefined {
+  const have = tenseVerbCount(kase, nouns);
   if (have >= (running ? TENSE_KEEP_VERBS : TENSE_MIN_VERBS)) return undefined;
   const more = TENSE_MIN_VERBS - have;
   return `${more} more ${more === 1 ? 'noun' : 'nouns'} with the ${kase} filled in`;

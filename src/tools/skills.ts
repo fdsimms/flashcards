@@ -7,6 +7,7 @@ import { THAI_COUNTING_WORDS } from '../core/thaiCounting';
 import { studyDayStart } from '../core/day';
 import { cardReading } from '../core/readings';
 import { isInDeck } from '../core/deckTree';
+import { atOnce } from '../core/slices';
 import { headword } from '../core/forms';
 import { htmlToText } from '../core/html';
 import { GRAMMAR_STEP_PREFIX, setAsideOf, SKILL_ASK_CLASS, SKILL_DRILL_TAG, SKILL_TAG, SKILL_UNCHECKED_TAG, SKILLS_SUBDECK, type SetAside } from '../core/skillTag';
@@ -1548,8 +1549,18 @@ export function frameFillers(notes: Iterable<Note>, cards: Iterable<KnownCard>, 
   return out;
 }
 
-/** A note as a frame's slot word: undefined for a skill card, or a note with no category, word or meaning. A cram fills its frames the same way (cramFrames.ts). */
+/** Each note's slot word as last read, by language. A note is replaced when it's edited, never changed in place, so an edited one is read afresh. */
+const fillersRead = new WeakMap<Note, Map<Language | undefined, FrameFiller | undefined>>();
+
+/** A note as a frame's slot word: undefined for a skill card, or a note with no category, word or meaning. A cram fills its frames the same way (cramFrames.ts). Read once per note, since a queue and what's released each go through every word. */
 export function fillerOf(n: Note, language: Language | undefined): FrameFiller | undefined {
+  let read = fillersRead.get(n);
+  if (!read) fillersRead.set(n, read = new Map());
+  if (!read.has(language)) read.set(language, readFiller(n, language));
+  return read.get(language);
+}
+
+function readFiller(n: Note, language: Language | undefined): FrameFiller | undefined {
   if (n.tags.includes(SKILL_TAG)) return undefined;
   const categories = categoriesOf(n.tags);
   const text = headword(n);
@@ -1645,12 +1656,16 @@ export function knownIn(notes: Iterable<Note>, cards: Iterable<KnownCard>): (dec
 }
 
 /** What each skill card's step still waits for, by card id, given the known headwords of its language deck (`knownIn`). */
-export function missingByCard(cards: Iterable<{ id: string; noteId: string; suspended?: boolean }>, notes: Map<string, Note>, known: (languageDeck: string) => KnownWords, fillers: (languageDeck: string) => readonly FrameFiller[], verbs: (languageDeck: string) => readonly TenseVerb[]): Map<string, string[]> {
+export const missingByCard = (...input: Parameters<typeof missingByCardSteps>): Map<string, string[]> => atOnce(missingByCardSteps(...input));
+
+/** `missingByCard` a skill card at a time (`inSlices`): some hundred cards, each read against its deck's words. */
+export function* missingByCardSteps(cards: Iterable<{ id: string; noteId: string; suspended?: boolean }>, notes: ReadonlyMap<string, Note>, known: (languageDeck: string) => KnownWords, fillers: (languageDeck: string) => readonly FrameFiller[], verbs: (languageDeck: string) => readonly TenseVerb[]): Generator<void, Map<string, string[]>> {
   const out = new Map<string, string[]>();
   for (const c of cards) {
     const n = notes.get(c.noteId);
     const drill = n && drillOfTags(n.tags);
     if (!drill) continue;
+    yield;
     if (drill.step.group === 'grammar') {
       // A grammar point's card waits for words its plain frames can take, counted as the sentences they make.
       const missing = pointMissing(drill.language, (drill.step as GrammarStep).point, fillers(skillLanguageDeck(n.deck)), c.suspended === false);
@@ -1659,7 +1674,7 @@ export function missingByCard(cards: Iterable<{ id: string; noteId: string; susp
     }
     if (drill.step.group === 'tenses') {
       // A tense card waits for verbs the learner knows with the tense filled in.
-      const missing = tenseMissing(drill.language, (drill.step as TenseStep).tense, verbs(skillLanguageDeck(n.deck)), c.suspended === false);
+      const missing = tenseMissing((drill.step as TenseStep).tense, verbs(skillLanguageDeck(n.deck)), c.suspended === false);
       if (missing) out.set(c.id, [missing]);
       continue;
     }
@@ -1678,14 +1693,14 @@ export function missingByCard(cards: Iterable<{ id: string; noteId: string; susp
     }
     if (drill.step.group === 'declension') {
       // A case card waits for nouns the learner knows with the case filled in.
-      const missing = caseMissing(drill.language, (drill.step as CaseStep).tense, verbs(skillLanguageDeck(n.deck)), c.suspended === false);
+      const missing = caseMissing((drill.step as CaseStep).tense, verbs(skillLanguageDeck(n.deck)), c.suspended === false);
       if (missing) out.set(c.id, [missing]);
       continue;
     }
     if (drill.step.group === 'frames') {
       // A frames card waits for words of its slot's categories (cat:: tags), not for named words.
       const saying = frameSaying(drill.language, (drill.step as FramesStep).frame);
-      const have = saying ? fillersFor(fillers(skillLanguageDeck(n.deck)), saying).length : 0;
+      const have = saying ? fillersFor(fillers(skillLanguageDeck(n.deck)), saying, MIN_FILLERS).length : 0;
       // Hysteresis: a waiting card needs MIN_FILLERS to be released, a running one keeps going down to KEEP_FILLERS.
       const needs = c.suspended === false ? KEEP_FILLERS : MIN_FILLERS;
       if (saying && have < needs) out.set(c.id, [moreWords(MIN_FILLERS - have, waitsForWords(saying.english, saying.verb) ?? `${saying.slot.map((c) => CATEGORY_LABELS[c]).join(' or ')} words`)]);

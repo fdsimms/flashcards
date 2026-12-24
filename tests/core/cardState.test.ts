@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cardStateOf, flagLabel, flagName, flagNames, noteCards, withCardState } from '../../src/core/cardState';
+import { cardStateOf, flagLabel, flagName, flagNames, noteCards, stillAsRead, withCardState } from '../../src/core/cardState';
 import { makeCards } from '../../src/core/cards';
 import type { Card } from '../../src/core/types';
 import { NOW, omniNote } from '../support/fixtures';
@@ -54,5 +54,19 @@ describe('flagLabel', () => {
     expect(flagName(4, labels)).toBe('Ask tutor');
     expect(flagName(2, labels)).toBe('Orange');
     expect(flagNames(labels)).toEqual(['Hard words', 'Orange', 'Green', 'Ask tutor', 'Pink', 'Turquoise', 'Purple']);
+  });
+});
+
+describe('stillAsRead', () => {
+  it("gives a card's present copy while its schedule is as it was read", () => {
+    const suspended = { ...card, suspended: true };
+    expect(stillAsRead([card, sibling], [sibling, suspended])).toEqual([suspended, sibling]);
+  });
+
+  it('leaves out a card answered or rescheduled since, or gone', () => {
+    const answered: Card = { ...card, sched: { ...card.sched, reps: card.sched.reps + 1 } };
+    const moved: Card = { ...sibling, sched: { ...sibling.sched, due: new Date(2026, 10, 20, 9).toISOString() } };
+    expect(stillAsRead([card, sibling], [answered, moved])).toEqual([]);
+    expect(stillAsRead([card], [])).toEqual([]);
   });
 });

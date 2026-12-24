@@ -7,6 +7,7 @@ import type { DeckRow } from '../core/deckTree';
 import type { DeckSettings } from '../core/types';
 import { PASS_RATE_DAYS } from '../core/forecast';
 import { answersFrom } from '../core/stats';
+import { inSlices } from '../core/slices';
 import { reviewWrites } from '../core/writeQueue';
 import type { AnkiLink } from '../db/ankiLink';
 import type { Repo } from '../db/repo';
@@ -21,14 +22,11 @@ import { loadForecastBase } from './useForecast';
  * options calls `tuneDeck` when the goal is changed, so the new value shows at once.
  *
  * Tuning plays a month forward several times, so it runs a forecast day at a time, handing the
- * thread back between days, and one deck at a time.
+ * thread back every few milliseconds (`inSlices`), and one deck at a time.
  */
 
 /** One tuning at a time: each reads the collection after the one before has written its value. */
 let running: Promise<unknown> = Promise.resolve();
-
-/** Hands the thread back, so the screen keeps scrolling while the forecast runs. */
-const breathe = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
 
 /**
  * Tunes a deck to its goal and sets what the tuning chose. Undefined when the deck has no goal, or
@@ -60,10 +58,8 @@ export async function tuneOnce(repo: Repo & AnkiLink, deck: string): Promise<Goa
   const since = addCalendarDays(studyDayStart(now, collection.dayStartsAtHour), -PASS_RATE_DAYS);
   const [reviews, revlog] = await Promise.all([repo.listReviews(since), repo.ankiReviewLog(since)]);
   const answers = answersFrom({ revlog, reviews, cards });
-  const steps = tuneSteps({ ...base, deck, goal, unit: goalUnitOf(settings.get(deck)), fit: goalFitOf(settings.get(deck)), answers });
-  let step = steps.next();
-  while (!step.done) { await breathe(); step = steps.next(); }
-  return applyTuning(repo, deck, step.value, answeredToday(answers, deckSlice(base, deck).own, now, collection.dayStartsAtHour));
+  const tuned = await inSlices(tuneSteps({ ...base, deck, goal, unit: goalUnitOf(settings.get(deck)), fit: goalFitOf(settings.get(deck)), answers }));
+  return applyTuning(repo, deck, tuned, answeredToday(answers, deckSlice(base, deck).own, now, collection.dayStartsAtHour));
 }
 
 /** A deck with a goal and a gate both on (set before they excluded each other) keeps the goal: the gate's cap is dropped. */

@@ -13,6 +13,18 @@ const norm = (w: string) => w.normalize('NFC').toLocaleLowerCase().replace(/ё/g
  * there it has to be the whole headword.
  */
 export function knownAmong(words: readonly string[], headwords: readonly string[]): boolean[] {
-  const known = new Set(headwords.flatMap((t) => [norm(t), ...norm(t).split(/[^\p{L}\p{N}]+/u)]).filter(Boolean));
+  const known = wordsOf(headwords);
   return words.map((w) => known.has(norm(w)));
 }
+
+/**
+ * Every word the headwords have, kept for as long as the list itself is: as a deck opens, each skill card asks about
+ * its own few words of the same list (a deck's thousand headwords, some hundred times). A list handed to `knownAmong`
+ * is never added to afterwards.
+ */
+const wordsOf = (headwords: readonly string[]): ReadonlySet<string> => {
+  let words = wordsIn.get(headwords);
+  if (!words) wordsIn.set(headwords, words = new Set(headwords.flatMap((t) => { const w = norm(t); return [w, ...w.split(/[^\p{L}\p{N}]+/u)]; }).filter(Boolean)));
+  return words;
+};
+const wordsIn = new WeakMap<readonly string[], ReadonlySet<string>>();

@@ -97,6 +97,22 @@ export function wordsLookAlike(a: string, b: string, lang?: string): boolean {
   return shared >= MIN_SHARED && shared >= MIN_SHARE * shorter;
 }
 
+interface LookalikeWord { id: string; lang: string; word: string; forms: Set<string> }
+
+/** Each note's word as last read. The index is built again whenever a note changes in a session; a note is replaced when it's edited, never changed in place, so only that one is read afresh. */
+const wordsRead = new WeakMap<Note, LookalikeWord | undefined>();
+
+function lookalikeWord(n: Note): LookalikeWord | undefined {
+  if (!isOmnilanguage(n)) return undefined;
+  const lang = noteLanguage(n);
+  const word = lookalikeForm(headword(n), lang);
+  if (!word) return undefined;
+  const forms = new Set<string>();
+  for (const f of formsOf(n).forms.filter(isFormOfWord)) for (const a of f.answers) forms.add(lookalikeForm(a, lang));
+  for (const k of keyFormValues(n.fields.KeyForms)) forms.add(lookalikeForm(k, lang));
+  return { id: n.id, lang, word, forms };
+}
+
 /**
  * Each note's lookalikes, by note id. Two notes are lookalikes when their words look alike, or
  * when one's word is among the other's listed forms (Forms, KeyForms; not Gender or the counting word).
@@ -108,16 +124,11 @@ export function lookalikeIndex(notes: Note[]): Map<string, Set<string>> {
     (out.get(a) ?? out.set(a, new Set()).get(a)!).add(b);
     (out.get(b) ?? out.set(b, new Set()).get(b)!).add(a);
   };
-  const byLang = new Map<string, { id: string; word: string; forms: Set<string> }[]>();
+  const byLang = new Map<string, LookalikeWord[]>();
   for (const n of notes) {
-    if (!isOmnilanguage(n)) continue;
-    const lang = noteLanguage(n);
-    const word = lookalikeForm(headword(n), lang);
-    if (!word) continue;
-    const forms = new Set<string>();
-    for (const f of formsOf(n).forms.filter(isFormOfWord)) for (const a of f.answers) forms.add(lookalikeForm(a, lang));
-    for (const k of keyFormValues(n.fields.KeyForms)) forms.add(lookalikeForm(k, lang));
-    (byLang.get(lang) ?? byLang.set(lang, []).get(lang)!).push({ id: n.id, word, forms });
+    if (!wordsRead.has(n)) wordsRead.set(n, lookalikeWord(n));
+    const read = wordsRead.get(n);
+    if (read) (byLang.get(read.lang) ?? byLang.set(read.lang, []).get(read.lang)!).push(read);
   }
   for (const [lang, words] of byLang) {
     // Words sharing a beginning of MIN_SHARED letters (JA_MIN_SHARED characters) are the only ones that can look alike.
