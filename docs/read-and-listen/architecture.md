@@ -995,7 +995,9 @@ aloud is never heard by the phone.
     is to say (the native line after a question, or the line just heard for a repeat), its meaning
     where it's a whole phrase, and `replay`, where its prompt starts. The player shows what's been
     said so far (`LessonTranscript.tsx`), so an answer stays hidden until it's said, and a tap on a
-    line goes back to it. A lesson made before transcripts has none, and the row says so.
+    line goes back to it. It's the first thing on the sheet under the player, open, with Hide beside
+    its heading (24 December 2026; it was behind a row). A lesson made before transcripts has none,
+    and the sheet says so.
   - **Again** at a turn plays its prompt once more and notes the phrase for a review.
   - **Carry on when I stop talking** (with Wait for my answer): at a turn the lesson waits at, the
     microphone's level is read (`voiceEnd.ts`: the room's quiet measured first, then speech, then
@@ -2431,6 +2433,14 @@ shows followed were seen only inside A podcast. The tabs now split by where atte
   On **Podcasts**, only the episode played last is on a card, with a Play button; the rest of Continue listening are under
   Also started on the sheet. A followed show, channel or playlist has its name under its picture, since two shows can look alike at this size.
   Without a picture it has a color of its own (`useCoverColor`, as a text's book does), and a show's episodes have the show's (`showColor`).
+- **The players on the card table** (24 December 2026, the owner chose from a mock). What plays and its controls are on
+  the table, and what's read is on paper: a lesson's transcript, its phrases and its cards on the sheet under
+  `LessonControls`, and Watch's lines on a sheet under a video or on a page above an episode's player (`WatchPage`).
+  Their round buttons and scrubber are shared (`RoundButton`, `ScrubTrack`). Now Playing shows the thing itself
+  (`NowPlayingCover`): a text's book, an episode's artwork, or a small pile of cards for a lesson, with the line
+  being read on a card under it. A series' book has its number, its name and the series' own color, so an item in Up Next
+  keeps the series it's from (`TextSeries`, `seriesOf`; one put there by an older version has none until it's opened).
+  Theater mode isn't on the table: its controls are over the video.
 - **Five tabs still.** A sixth would have gone under iOS's More; folding audio lessons into Practice
   was the other option and was turned down, since a row among Cram and the tools would hide them.
   A tab bar of our own, to fit a sixth tab, was weighed on 8 December 2026 and turned down: it would
@@ -2515,7 +2525,7 @@ the YouTube app. A YouTube video's subtitles, read under the video as it plays (
   playing, filled when that isn't 1×, and opens iOS's menu of 0.5×, 0.75×, 1×, 1.25× and 1.5×, the owner's
   choice from a mock on 22 December 2026; a video's speed is kept, `prefs.watchRate`, an
   episode's is Up Next's `podcastRate`, and theater mode has the same button), Search,
-  Hide text and English, filled with the accent while on, and Theater first for a video. The owner chose
+  Hide text and English, each in the main button's color while on, and Theater first for a video. The owner chose
   them from a mock on 5 December 2026. A video's row sits under the picture. A podcast's sits in its
   player (`EpisodePane`), which is at the bottom with the lines above it, since the lines are what is
   read and the player is what the thumb reaches; it has its own play button, so the floating one is

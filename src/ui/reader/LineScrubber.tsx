@@ -2,17 +2,11 @@ import React, { useMemo, useRef, useState } from 'react';
 import { PanResponder, View } from 'react-native';
 import { lineAtX } from '../../reader/playback';
 import { haptic } from '../haptics';
-import { hairline, radius, space, useTheme } from '../theme';
-
-/** The touch area; the line itself is thinner and sits in the middle. */
-const TOUCH_HEIGHT = 28;
-/** Across the thumb on the card table. */
-const THUMB = 22;
+import { ScrubTrack, SCRUB_HEIGHT } from './ScrubTrack';
 
 /**
  * Where the player is in a text, by line, and a way to move it. The fill shows the lines played so
- * far (the current one included) and a thumb marks the current line while a finger is on it, or always on
- * the card table, where the line is one of the reader's controls.
+ * far (the current one included), with a thumb at the end of it to drag.
  * Dragging shows the line under the finger and ticks as it crosses to the next; the player jumps
  * when the finger lifts, so a drag doesn't start and cut off a line for every one it passes.
  * `onDrag` gives the line under the finger (null once it lifts) for the label above to show.
@@ -25,7 +19,6 @@ export function LineScrubber({ current, total, onDrag, onSeek }: {
   /** Called once, with the line the finger lifted on. */
   onSeek: (line: number) => void;
 }) {
-  const c = useTheme();
   const [dragAt, setDragAt] = useState<number | null>(null);
   const width = useRef(0);
   // The pan handlers outlive a render, so what they need is read from here.
@@ -63,8 +56,6 @@ export function LineScrubber({ current, total, onDrag, onSeek }: {
 
   const shown = dragAt ?? current;
   const progress = total > 0 ? (shown === null ? 0 : shown + 1) / total : 0;
-  const dragging = dragAt !== null;
-  const line = dragging || c.cards ? 6 : 4;
   return (
     <View
       {...pan.panHandlers}
@@ -78,17 +69,9 @@ export function LineScrubber({ current, total, onDrag, onSeek }: {
         const to = (shown ?? -1) + (e.nativeEvent.actionName === 'increment' ? 1 : -1);
         if (to >= 0 && to < total) onSeek(to);
       }}
-      style={{ height: TOUCH_HEIGHT, justifyContent: 'center', marginHorizontal: c.cards ? 0 : space.s }}
+      style={{ height: SCRUB_HEIGHT, justifyContent: 'center' }}
     >
-      <View pointerEvents="none" style={{ height: line, borderRadius: radius.pill, backgroundColor: c.cards?.back ?? c.fill }}>
-        <View style={{ width: `${progress * 100}%`, height: '100%', borderRadius: radius.pill, backgroundColor: c.accent }} />
-        {c.cards ? (
-          // Kept on the line at both ends, where a thumb centered on them would hang off it.
-          <View style={{ position: 'absolute', left: `${progress * 100}%`, top: (line - THUMB) / 2, marginLeft: -THUMB * progress, width: THUMB, height: THUMB, borderRadius: radius.pill, backgroundColor: c.cards.face, borderWidth: hairline, borderColor: c.cards.edge }} />
-        ) : dragging ? (
-          <View style={{ position: 'absolute', left: `${progress * 100}%`, top: -3, marginLeft: -6, width: 12, height: 12, borderRadius: radius.pill, backgroundColor: c.accent }} />
-        ) : null}
-      </View>
+      <ScrubTrack progress={progress} />
     </View>
   );
 }

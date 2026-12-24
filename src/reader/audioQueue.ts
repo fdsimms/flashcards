@@ -7,6 +7,15 @@
 import type { AudioLesson, Form, GlossLanguage, PastText, ReadingLog, ShelfText } from './api';
 import { clock } from './lessons';
 
+/** The series a text is an episode of, for its cover in Now Playing. `storyId` picks the cover's color, and is missing where the list it was queued from doesn't say it. */
+export type TextSeries = { name: string; episode: number; storyId?: number };
+
+/** Spread on a queued text: its series, when it's an episode of one. */
+export function seriesOf(text: { topic?: string; episode?: number; story_id?: number | null }): { series?: TextSeries } {
+  if (!text.topic || !text.episode) return {};
+  return { series: { name: text.topic, episode: text.episode, ...(text.story_id ? { storyId: text.story_id } : {}) } };
+}
+
 /**
  * A Read & Listen text. `from` says how it's logged once played to its end: a shelf text is read
  * (listen only), a past text is heard again (relisten), and null is logged by nobody (the reader
@@ -20,6 +29,7 @@ export type QueuedText = {
   form?: Form;
   /** Its number of lines, when known (a shelf text's card says). */
   lines?: number;
+  series?: TextSeries;
   from: 'shelf' | 'past' | null;
   /** A past text as the list gave it, so the reader can open it as one (`ReaderSource` 'past'). */
   past?: PastText;
@@ -238,13 +248,13 @@ export function repeatLabel(mode: RepeatMode): string {
 }
 
 /** A shelf text as a queue item. */
-export function shelfItem(text: Pick<ShelfText, 'id' | 'title' | 'form' | 'lines'>, language: GlossLanguage): QueuedText {
-  return { kind: 'text', textId: text.id, title: text.title, language, form: text.form, lines: text.lines, from: 'shelf' };
+export function shelfItem(text: Pick<ShelfText, 'id' | 'title' | 'form' | 'lines' | 'topic' | 'episode'>, language: GlossLanguage): QueuedText {
+  return { kind: 'text', textId: text.id, title: text.title, language, form: text.form, lines: text.lines, ...seriesOf(text), from: 'shelf' };
 }
 
 /** A text read before, as a queue item: played to its end it counts as heard again. */
 export function pastItem(text: PastText, language: GlossLanguage): QueuedText {
-  return { kind: 'text', textId: text.id, title: text.title, language, form: text.form, from: 'past', past: text };
+  return { kind: 'text', textId: text.id, title: text.title, language, form: text.form, ...seriesOf(text), from: 'past', past: text };
 }
 
 export function lessonItem(lesson: AudioLesson): QueuedLesson {
@@ -340,6 +350,7 @@ function validItem(raw: unknown): QueueItem | null {
       kind: 'text', textId: o.textId, title: o.title, language: o.language, from,
       ...(o.form ? { form: o.form } : {}),
       ...(typeof o.lines === 'number' ? { lines: o.lines } : {}),
+      ...(typeof o.series?.name === 'string' && typeof o.series.episode === 'number' ? { series: o.series } : {}),
       ...(o.past && typeof o.past.id === 'number' ? { past: o.past } : {}),
       ...resume,
     };

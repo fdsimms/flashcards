@@ -7,8 +7,10 @@ import { videoLength, youtubeLink } from '../../reader/video';
 import { isReadable, videoStatus, type QueueItem } from '../../reader/watchPlaylist';
 import { haptic } from '../haptics';
 import { HoverPressable } from '../hover';
-import { Button, ErrorNote, Screen, Text } from '../kit';
-import { MIN_TAP, readable, space, type, useTheme } from '../theme';
+import { Button, ErrorNote, Screen, SectionTitle, Text } from '../kit';
+import { sheetFooter } from '../SheetScroll';
+import { SheetBody, TableSheet } from '../TableSheet';
+import { MIN_TAP, readable, space, type, usePaper, useTheme } from '../theme';
 import { useHeardTime } from '../useHeardTime';
 import { useReaderPlayerHost } from '../useReaderPlayer';
 import { ReadAlongCard } from './ReadAlongCard';
@@ -50,6 +52,7 @@ export function WatchVideo({ api, videoId, language, list, autoplay, startAt, on
   onOpenList: () => void;
 }) {
   const c = useTheme();
+  const paper = usePaper();
   const { list: held } = useWatchListState();
   const video = held?.videos.find((v) => v.id === videoId);
   const [playerError, setPlayerError] = useState<string | null>(null);
@@ -105,9 +108,9 @@ export function WatchVideo({ api, videoId, language, list, autoplay, startAt, on
     <Screen
       title={title}
       largeTitle={false}
-      footer={playlist.bar ? <WatchPlaylistBar title={playlist.bar.title} position={playlist.bar.position} onOpen={onOpenList} onSwitch={playlist.switchTo} /> : undefined}
+      {...sheetFooter(paper, playlist.bar ? <WatchPlaylistBar title={playlist.bar.title} position={playlist.bar.position} onOpen={onOpenList} onSwitch={playlist.switchTo} /> : null)}
     >
-      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, paddingBottom: space.xl }}>
+      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={readable}>
         {begin.ready ? (
           <VideoPane
             id={videoId}
@@ -121,14 +124,14 @@ export function WatchVideo({ api, videoId, language, list, autoplay, startAt, on
             onError={setPlayerError}
           />
         ) : <VideoPaneBlank />}
-        <View style={{ alignItems: 'center', paddingTop: space.s }}>
+        <View style={{ alignItems: 'center', paddingVertical: space.m }}>
           <SpeedCircle rate={rate} onRate={(r) => { setRate(r); savePrefs({ watchRate: r }); }} size={MIN_TAP} fill={c.fill} ink={c.text} />
         </View>
-        <View style={{ ...readable, width: '100%', paddingHorizontal: space.l, paddingTop: space.m, gap: space.m }}>
+        <TableSheet><SheetBody gap={space.l}>
           {video ? (
             <View style={{ gap: 2 }}>
-              <Text style={{ ...type.headline, color: c.text }}>{video.title}</Text>
-              {video.channel ? <Text style={{ ...type.footnote, color: c.textSecondary }}>{video.channel}</Text> : null}
+              <Text accessibilityRole="header" style={{ ...type.sheetTitle, color: paper.text }}>{video.title}</Text>
+              {video.channel ? <Text style={{ ...type.footnote, color: paper.textSecondary }}>{video.channel}</Text> : null}
             </View>
           ) : null}
           {playerError ? (
@@ -140,7 +143,7 @@ export function WatchVideo({ api, videoId, language, list, autoplay, startAt, on
           <ReadAlongCard api={api} language={language} videoId={videoId} preparing={preparing} onAdded={() => setAsked((n) => n + 1)} />
           {upNext.length ? (
             <View style={{ gap: space.xs }}>
-              <Text style={{ ...type.overline, color: c.textTertiary }}>Up next</Text>
+              <SectionTitle>Up next</SectionTitle>
               {upNext.map((v) => (
                 <HoverPressable
                   key={v.id}
@@ -151,14 +154,14 @@ export function WatchVideo({ api, videoId, language, list, autoplay, startAt, on
                 >
                   <VideoThumb id={v.id} length={v.seconds ? videoLength(v.seconds) : null} />
                   <View style={{ flex: 1, gap: 2, paddingTop: 1 }}>
-                    <Text numberOfLines={2} style={{ ...type.subhead, fontWeight: '500', color: c.text }}>{v.title}</Text>
-                    {videoStatus(v) ? <Text style={{ ...type.footnote, color: isReadable(v) && !v.watched ? c.goodInk : c.textSecondary }}>{videoStatus(v)}</Text> : null}
+                    <Text numberOfLines={2} style={{ ...type.subhead, fontWeight: '500', color: paper.text }}>{v.title}</Text>
+                    {videoStatus(v) ? <Text style={{ ...type.footnote, color: isReadable(v) && !v.watched ? paper.goodInk : paper.textSecondary }}>{videoStatus(v)}</Text> : null}
                   </View>
                 </HoverPressable>
               ))}
             </View>
           ) : null}
-        </View>
+        </SheetBody></TableSheet>
       </ScrollView>
     </Screen>
   );
