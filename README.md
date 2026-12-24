@@ -107,6 +107,8 @@ Tap a deck to study it with its subdecks. **Overview** in a deck's menu (a long 
 
 Outside studying, adding or editing a note (in the editor or **Quick add**), deleting notes or a deck, **Suspend all** or **Unsuspend all**, Browse's **Select** actions and upkeep tools, **Delete skill cards**, saving **Anki options** (with the cards a new retention rescheduled), the **Scheduling** settings, and building, rebuilding or emptying a filtered deck can be undone too. Right after one, a strip at the bottom offers **Undo**. After it fades, the **Undo** button at the top of the deck list and Browse takes back the latest change, whichever screen it was made on, and offers **Redo** for the one just undone. A deleted note comes back with its review history. Undo goes back to the last sync, and not past a change to the same cards since (an answer, say) until that is undone first.
 
+What you typed or said shows right under the word, with how close it was. When a language card's answer is longer than the screen, pills under the card (**Word**, **Notes**, **Examples**, **Reading** and so on) name its parts: tap one to scroll to it.
+
 The button with three dots in the top right flags, buries or suspends the card on screen (or every card of its note), as in Anki. **Mark note** adds Anki's `marked` tag (Browse shows a **Marked** marker and filter), and **Replay audio** plays the side's sounds again (on the answer side, the question's first, unless the deck's options skip them). It has more:
 
 - **Reposition** (a new card) moves it among the new cards, e.g. to 1 to study it next; **Shift others** moves the cards already there along.

@@ -8,8 +8,8 @@ import type { ScrollViewInstance, ViewInstance } from 'react-native';
  *
  * `mark` goes on the divider above the answer and `scrollProps` on the ScrollView. It scrolls until the
  * divider is `clearance` from the top; iOS stops at the end of the content, so a short answer only
- * scrolls as far as it needs. A touch on the card ends it, so editing the answer doesn't jump. A new
- * `face`, or the front again, starts at the top.
+ * scrolls as far as it needs. A touch on the card ends it, so editing the answer doesn't jump; `stop` ends it for a
+ * scroll the screen starts itself (a jump pill). A new `face`, or the front again, starts at the top.
  */
 export function useAnswerScroll(scroll: RefObject<ScrollViewInstance | null>, face: string | undefined, answered: boolean, clearance: number) {
   const divider = useRef<ViewInstance>(null);
@@ -27,5 +27,6 @@ export function useAnswerScroll(scroll: RefObject<ScrollViewInstance | null>, fa
     mark: { ref: divider, onLayout: show },
     // The room changes as the footer's buttons and the counts swap on Show answer.
     scrollProps: { onLayout: show, onTouchStart: () => { touched.current = true; } },
+    stop: () => { touched.current = true; },
   };
 }

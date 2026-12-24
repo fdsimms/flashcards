@@ -26,7 +26,11 @@ describe('a noun in an English sentence', () => {
     ['visit', word('doctor', 'person', 'count'), "I'm going to see the doctor."],
     ['miss', word('siblings', 'person', 'plural'), 'I miss my siblings.'],
     ['miss', word('mother', 'person', 'count'), 'I miss my mother.'],
-    ['like', word('knife', 'thing', 'count'), 'I like knives.'],
+    ['what-kinds', word('knife', 'thing', 'count'), 'What kinds of knives do you have?'],
+    ['like', word('book', 'thing', 'count'), 'I like books.'],
+    ['makes-me-happy', word('banana', 'food', 'count'), 'Bananas make me happy.'],
+    ['makes-me-happy', word('flowers', 'thing', 'plural'), 'Flowers make me happy.'],
+    ['makes-me-happy', word('rice', 'food', 'mass'), 'Rice makes me happy.'],
     ['like', word('banana', 'food', 'count'), 'I like bananas.'],
     ['like', word('rice', 'food', 'mass'), 'I like rice.'],
     ['favorite', word('banana', 'food', 'count'), 'The banana is my favorite.'],
@@ -66,6 +70,19 @@ describe('calling someone', () => {
   it('leaves a noun that is only ever plural as it is', () => {
     expect(nounPhrase('Thank you, {}!', 'parents', 'plural', true, 'either')).toBe('parents');
     expect(nounPhrase('Thank you, {}!', 'doctor', 'count', true, 'either')).toBe('doctor');
+  });
+
+  it('are the learner\'s own when they are friends or a boss, as family is', () => {
+    const who = (template: string, noun: string, kind: EnglishNoun = 'count') => nounPhrase(template, noun, kind, true, 'either');
+    expect(['friend', 'boyfriend', 'boss', 'older sister', 'grandchild', 'mother-in-law'].map((n) => who('I miss {}.', n))).toEqual(['my friend', 'my boyfriend', 'my boss', 'my older sister', 'my grandchild', 'my mother-in-law']);
+    expect(['waiter', 'teacher', 'police officer'].map((n) => who('I trust {}.', n))).toEqual(['the waiter', 'the teacher', 'the police officer']);
+    expect(who("He's proud of {}.", 'wife')).toBe('his wife');
+    expect(who("I'm a {}.", 'friend')).toBe('a friend');
+  });
+
+  it('are left out when their word is only for calling someone', () => {
+    expect(['sir', 'madam', 'you'].map((n) => nounPhrase('I miss {}.', n, 'count', true, 'either'))).toEqual([undefined, undefined, undefined]);
+    expect(['sir', 'you'].map((n) => nounPhrase('Thank you, {}!', n, 'count', true, 'either'))).toEqual(['sir', undefined]);
   });
 });
 
