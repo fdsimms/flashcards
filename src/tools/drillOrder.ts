@@ -4,7 +4,7 @@ import type { Language } from '../reader/api';
 import { correctedPoints } from './correctedPoints';
 import { COURSES, courseFramePosition, coursePosition, courseUnitOf } from './courses';
 import { lessonStepId } from './lessonFirst';
-import { drillOfTags, GRAMMAR_STEPS, isFormStep, type DrillGroup, type DrillStep, type FramesStep, type GrammarStep } from './skills';
+import { drillOfTags, drillStep, GRAMMAR_STEPS, isFormStep, lessonBefore, type DrillGroup, type DrillStep, type FramesStep, type GrammarStep } from './skills';
 import type { ToolId } from './tools';
 
 /**
@@ -41,6 +41,9 @@ export function drillRank(language: Language, step: DrillStep): number {
     const unit = courseUnitOf(language, step.id);
     return unit === undefined ? LAST : unit * UNIT + PART + courseFramePosition(language, (step as FramesStep).frame)!;
   }
+  // A Which word fits set whose choice a lesson explains comes right after that lesson.
+  const explained = step.group === 'contrast' ? drillStep(lessonBefore(step, language) ?? '') : undefined;
+  if (explained) return drillRank(language, explained) + 0.5;
   // A typed drill comes with the unit whose lesson explains its form.
   const lesson = isFormStep(step) ? lessonStepId(step.language, step.tense) : undefined;
   const tool = TOOL_OF_GROUP[step.group];

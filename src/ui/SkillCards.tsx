@@ -4,7 +4,7 @@ import { Alert, ScrollView } from 'react-native';
 import { cardHistory } from '../anki/cardHistory';
 import { markSkillsLookedAt } from './inboxStore';
 import { addSkillCards, canWriteWords, deleteSkillCards, missingDrafts, missingWordDrafts, SkillsRefused, setSkillsPaused, setStepStopped } from '../anki/skillCards';
-import { DEFAULT_SKILL_SETTINGS, type SkillSettings } from '../anki/skillSettings';
+import { DEFAULT_SKILL_SETTINGS, skillsPausedIn, type SkillSettings } from '../anki/skillSettings';
 import { refreshFromKeptCollection } from '../anki/transfer';
 import { studyDayStart } from '../core/day';
 import { failureText } from '../core/failure';
@@ -14,7 +14,8 @@ import { paramsForDeck } from '../core/scheduler';
 import { isDrillNote } from '../core/skillTag';
 import type { Note } from '../core/types';
 import { SKILL_WORD_NOTE_TYPE } from '../tools/skillWords';
-import { cleanWeeks, drillCapped, DRILL_STEPS, fillersIn, verbsIn, FRAMES_NONE, framesRowDetail, languageOfDeck, knownIn, missingByCard, SKILL_TAG, SKILLS_SUBDECK, skillGroups, skillSections, type SkillSection } from '../tools/skills';
+import { neededByCard, skillCardStates } from '../tools/skillRelease';
+import { cleanWeeks, drillCapped, DRILL_STEPS, FRAMES_NONE, framesRowDetail, languageOfDeck, SKILL_TAG, SKILLS_SUBDECK, skillGroups, skillSections, type SkillSection } from '../tools/skills';
 import { useApp } from './AppContext';
 import { FormsFillRow } from './FormsFillRow';
 import { SkillRowView } from './SkillRowView';
@@ -62,7 +63,10 @@ export function SkillCards({ deck, onDone, onFrames, onTakes }: { deck: string; 
       const now = new Date();
       const H = settings.dayStartsAtHour;
       const today = studyDayStart(now, H).getTime();
-      const missing = missingByCard(cards, new Map(notes.map((n) => [n.id, n])), knownIn(notes, cards), fillersIn(notes, cards), verbsIn(notes, cards));
+      // What each card waits for, worked out as the next review session does.
+      const states = skillCardStates({ cards, notes: new Map(notes.map((n) => [n.id, n])), paused: (d) => skillsPausedIn(d, saved) });
+      const waits = new Map(states.map(({ state }) => [state.id, state]));
+      const needs = neededByCard(states);
       const skillNotes = new Map(notes.filter((n) => n.tags.includes(SKILL_TAG) && (n.deck === deck || n.deck.startsWith(`${deck}::`))).map((n) => [n.id, n]));
       const info = await Promise.all(cards.filter((cd) => skillNotes.has(cd.noteId) && !cd.retired).map(async (cd) => {
         const n = skillNotes.get(cd.noteId)!;
@@ -74,7 +78,7 @@ export function SkillCards({ deck, onDone, onFrames, onTakes }: { deck: string; 
           tags: n.tags, suspended: !!cd.suspended, started: cd.sched.state !== 0, settled: cd.sched.state !== 0 && !isInProgress(cd),
           dueInDays: Math.round((studyDayStart(new Date(cd.sched.due), H).getTime() - today) / 86_400_000),
           percent: r === undefined ? undefined : Math.round(r * 100),
-          missing: missing.get(cd.id),
+          missing: waits.get(cd.id)?.missing, needs: needs.get(cd.id),
         };
       }));
       if (live) { setSections(skillSections(info)); setNotes(notes); setCanWords(canWriteWords(noteTypes.get(SKILL_WORD_NOTE_TYPE))); setSettings(saved.get(deck) ?? DEFAULT_SKILL_SETTINGS); }

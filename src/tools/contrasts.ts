@@ -83,6 +83,11 @@ export interface ContrastSet {
    * deck rarely has a note for and every learner meets in their first sentences. Its words when left out.
    */
   needs?: readonly string[];
+  /**
+   * The grammar point whose lesson explains the choice (`el.tha` for one action or ongoing), where one does: the set's card
+   * waits until that lesson has been answered (`lessonBefore`, skills.ts) and comes right after it (`drillRank`).
+   */
+  lesson?: string;
   /** The words are verbs in their dictionary form (ser, fragen) and the gap takes the sentence's own form of one (es, fragt): the card says so above the choices. */
   verbs?: true;
 }

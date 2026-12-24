@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { exampleParts, explanationBlocks, explanationParagraphs, GRAMMAR_POINTS, grammarPoint, grammarPointForForms, grammarPointsFor, parseWrittenPoints, setWrittenPoints, type GrammarLanguage } from '../../src/core/grammar';
 import type { Language } from '../../src/reader/api';
+import { GRAMMAR_STEPS } from '../../src/tools/skills';
 
 // The catalog's languages are Read & Listen's: tsc fails here if one list gains a language the other hasn't.
 type Same<A, B> = [A] extends [B] ? ([B] extends [A] ? true : false) : false;
@@ -41,6 +42,20 @@ describe('the grammar catalog', () => {
       const groups = grammarPointsFor(language).flatMap((p) => p.forms.map((f) => f.toLocaleLowerCase()));
       expect(new Set(groups).size).toBe(groups.length);
     }
+  });
+});
+
+describe('what a point is built on', () => {
+  it("names other points of its language, taught earlier, both by level and in the order the cards come", () => {
+    const place = new Map(GRAMMAR_STEPS.map((s, i) => [s.point, i]));
+    for (const p of GRAMMAR_POINTS) for (const need of p.needs) {
+      expect(grammarPoint(need)?.language, `${p.id} needs ${need}`).toBe(p.language);
+      expect(grammarPoint(need)!.level!, `${p.id} needs ${need}`).toBeLessThan(p.level!);
+      // A point whose own comes after it would wait for it while it waits for the point, and neither would start.
+      if (place.has(p.id) && place.has(need)) expect(place.get(need)!, `${p.id} needs ${need}`).toBeLessThan(place.get(p.id)!);
+    }
+    expect(grammarPoint('el.tha')!.needs).toEqual(['el.past']);
+    expect(grammarPoint('el.past')!.needs).toEqual([]);
   });
 });
 

@@ -154,6 +154,9 @@ const BUILTIN_FRAMES: readonly Frame[] = [
   { id: 'there-is-no', theme: 'grammar', english: "There's no {}.", slot: ['thing', 'food'], kind: 'statement' },
   // Said only in a grammar point's card (grammarCards.ts): the plain, negative and past sentences of a point, which no language has as a frame of its own.
   { id: 'will-do', theme: 'grammar', english: "I'll {}.", slot: ['action', 'task'], kind: 'statement', verb: true },
+  // The ongoing half of a choice the plain future and "I want to" make in one (Greek's θα γράφω and θα γράψω).
+  { id: 'will-be-all-day', theme: 'grammar', english: "I'll be {} all day.", slot: ['action', 'task'], kind: 'statement', verb: true, inflect: 'gerund' },
+  { id: 'want-to-every-day', theme: 'grammar', english: 'I want to {} every day.', slot: ['action', 'task'], kind: 'statement', verb: true },
   { id: 'wont', theme: 'grammar', english: "I won't {}.", slot: ['action', 'task'], kind: 'statement', verb: true },
   { id: 'did-not', theme: 'grammar', english: "I didn't {}.", slot: ['action', 'task'], kind: 'statement', verb: true },
   { id: 'have-done', theme: 'grammar', english: "I've already {}.", slot: ['action', 'task'], kind: 'statement', verb: true, inflect: 'participle' },

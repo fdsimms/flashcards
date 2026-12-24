@@ -50,6 +50,7 @@
   "contrast-fr-see",
   "contrast-fr-spend",
   "contrast-el-see",
+  "contrast-el-aspect",
   "contrast-pl-know",
   "contrast-pl-hear",
   "contrast-pl-because",
@@ -62,6 +63,7 @@
   "contrast-ru-walk",
   "contrast-ru-ride",
   "contrast-es-be",
+  "contrast-es-past",
   "contrast-ru-aspect-own",
   "contrast-pl-aspect-own",
   "tense-es-present",
@@ -480,6 +482,8 @@
   "frames-el-favorite",
   "frames-el-want-to",
   "frames-el-will-do",
+  "frames-el-will-be-all-day",
+  "frames-el-want-to-every-day",
   "frames-el-was-doing",
   "frames-el-used-to",
   "frames-el-he-used-to",
@@ -7658,7 +7662,7 @@
         "skill::drill::contrast-es-past",
         "skill::lang::es"
        ],
-       "suspended": false
+       "suspended": true
       },
       {
        "front": "<div><b>Spanish · Which word fits: lo / la / le</b></div><div>Say a sentence aloud with each word, then check it against the rules on the back.</div>",
@@ -17188,14 +17192,14 @@
        "suspended": true
       },
       {
-       "front": "<div><b>Greek · Which word fits: imperfective / perfective</b></div><div>Say a sentence aloud with each word, then check it against the rules on the back.</div>",
-       "back": "<div><b>imperfective</b>: After να or θα, the present stem: something ongoing, repeated or habitual. θα γράφω: I'll be writing, I'll write regularly.</div><div><b>perfective</b>: After να or θα, the perfective stem: one whole action, done. θα γράψω: I'll write it.</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "front": "<div><b>Greek · Which word fits: ongoing / one action</b></div><div>Say a sentence aloud with each word, then check it against the rules on the back.</div>",
+       "back": "<div><b>ongoing</b>: After να or θα, the present: something going on, repeated or a habit. θα γράφω: I'll be writing, I'll write regularly.</div><div><b>one action</b>: After να or θα, the stem from the simple past: one whole action, done. έγραψα, θα γράψω: I'll write it.</div><div>Rate how it went. In Franki this card is a short drill.</div>",
        "tags": [
         "skill",
         "skill::drill::contrast-el-aspect",
         "skill::lang::el"
        ],
-       "suspended": false
+       "suspended": true
       }
      ],
      "words": []

@@ -56,7 +56,7 @@ export const SPANISH_CONTRASTS: readonly ContrastSet[] = [
     ['En 2010 _ a Madrid.', 0, 'In 2010 we moved to Madrid.', 'nos mudamos'],
     ['De niña, _ al parque todos los días.', 1, 'As a kid, I went to the park every day.', 'iba', 'feminine'],
     ['Cuando _ pequeño, vivía en Sevilla.', 1, 'When I was little, I lived in Seville.', 'era', 'masculine'],
-  ], []),
+  ], [], 'es.imperfect'),
   plainSet('es-object', [
     { word: 'lo', rule: 'Him, or it for a masculine thing: the one the action is done to.' },
     { word: 'la', rule: 'Her, or it for a feminine thing: the one the action is done to.' },

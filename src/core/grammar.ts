@@ -19,6 +19,11 @@ export interface GrammarPointInfo {
   example: string;
   /** The Forms field's groups this point is ("preterite"), as Forms practice reads them. */
   forms: string[];
+  /**
+   * The points it is built on, by id: ones whose lesson teaches a form its sentences use, or the form theirs is made from
+   * (θα γράψω from έγραψα). Its card doesn't start until each of theirs has settled (`neededPoints`, src/tools/lessonFirst.ts).
+   */
+  needs: string[];
   /** When to use it, how it's formed and what it's confused with, for its page: paragraphs split by a blank line, `**words in the language**`. */
   explanation: string;
   /** Points worth comparing it with, in the same language, by id. */
@@ -36,12 +41,13 @@ export interface GrammarPointInfo {
   written?: boolean;
 }
 
-type CatalogEntry = Omit<GrammarPointInfo, 'language' | 'forms' | 'wordNamed'> & { language: string; forms?: string[]; word_named?: boolean };
+type CatalogEntry = Omit<GrammarPointInfo, 'language' | 'forms' | 'needs' | 'wordNamed'> & { language: string; forms?: string[]; needs?: string[]; word_named?: boolean };
 
 export const GRAMMAR_POINTS: readonly GrammarPointInfo[] = (catalog.points as CatalogEntry[]).map((p) => ({
   ...p,
   language: p.language as GrammarLanguage,
   forms: p.forms ?? [],
+  needs: p.needs ?? [],
   wordNamed: p.word_named === true,
 }));
 
@@ -106,6 +112,7 @@ export function parseWrittenPoints(raw: unknown): GrammarPointInfo[] {
       id, name, note, example,
       language: p.language as GrammarLanguage,
       forms: [],
+      needs: [],
       explanation: text(p.explanation) ?? '',
       related: Array.isArray(p.related) ? p.related.filter((r: unknown): r is string => typeof r === 'string') : [],
       wordNamed: p.word_named === true,

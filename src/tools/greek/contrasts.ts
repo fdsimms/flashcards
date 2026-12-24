@@ -19,8 +19,8 @@ export const GREEK_CONTRASTS: readonly ContrastSet[] = [
     ['Μην _ το κινητό σου στο τραπέζι.', 1, "Don't look at your phone at the table.", 'κοιτάς'],
   ])),
   plainSet('el-aspect', [
-    { word: 'imperfective', label: true, rule: 'After να or θα, the present stem: something ongoing, repeated or habitual. θα γράφω: I\'ll be writing, I\'ll write regularly.' },
-    { word: 'perfective', label: true, rule: 'After να or θα, the perfective stem: one whole action, done. θα γράψω: I\'ll write it.' },
+    { word: 'ongoing', label: true, rule: 'After να or θα, the present: something going on, repeated or a habit. θα γράφω: I\'ll be writing, I\'ll write regularly.' },
+    { word: 'one action', label: true, rule: 'After να or θα, the stem from the simple past: one whole action, done. έγραψα, θα γράψω: I\'ll write it.' },
   ], [
     ['Αύριο θα _ στη γιαγιά μου.', 1, "Tomorrow I'll call my grandmother.", 'τηλεφωνήσω'],
     ['Από τώρα και πέρα θα _ κάθε μέρα.', 0, "From now on I'll exercise every day.", 'γυμνάζομαι'],
@@ -34,5 +34,5 @@ export const GREEK_CONTRASTS: readonly ContrastSet[] = [
     ['Συνήθιζε να _ καφέ το πρωί.', 0, 'He used to drink coffee in the morning.', 'πίνει'],
     ['Θέλεις να _ μια ταινία απόψε;', 1, 'Do you want to watch a movie tonight?', 'δούμε'],
     ['Τα παιδιά θέλουν να _ στον κήπο όλη μέρα.', 0, 'The kids want to play in the yard all day.', 'παίζουν'],
-  ], []),
+  ], [], 'el.tha'),
 ];

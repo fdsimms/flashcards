@@ -4,8 +4,8 @@ import { drillDueTooFar, setAsideOf } from '../core/skillTag';
 import type { Card, Note } from '../core/types';
 import { correctedPlace } from './drillOrder';
 import { pointMissing } from './grammarCards';
-import { wordsToCome } from './lessonFirst';
-import { coverable, drillCapped, drillOfTags, fillerOf, fillersIn, languageOfDeck, skillLanguageDeck, type GrammarStep, holdable, knownIn, missingByCard, releasable, retiredGroupCards, uncoverable, verbsIn } from './skills';
+import { neededPoints, wordsToCome } from './lessonFirst';
+import { coverable, drillCapped, drillOfTags, fillerOf, fillersIn, languageOfDeck, skillLanguageDeck, type GrammarStep, holdable, knownIn, missingByCard, releasable, retiredGroupCards, uncoverable, verbsIn, type SkillCardState } from './skills';
 
 /**
  * What a review session does to a collection's skill cards when it opens (`useSkillRelease`, which writes it), worked
@@ -15,7 +15,7 @@ import { coverable, drillCapped, drillOfTags, fillerOf, fillersIn, languageOfDec
 export interface SkillReleasePlan {
   /** Suspended cards to unsuspend: the next step of a ladder, or one whose words are now known (`releasable`). */
   release: Card[];
-  /** Live cards to suspend until their words are known again (`holdable`). */
+  /** Live cards to suspend until their words are known again, or the grammar an unstarted one waits for is (`holdable`). */
   hold: Card[];
   /** Cards a later step or a grammar point's card now asks everything of (`coverable`): tagged covered and suspended. */
   cover: Card[];
@@ -25,6 +25,31 @@ export interface SkillReleasePlan {
   far: Card[];
   /** Cards of a group their language no longer offers (`retiredGroupCards`): tagged covered. */
   retired: Card[];
+}
+
+/** A skill card with what the ladder reads of it (`SkillCardState`): what a session's plan and the Skill cards screen both go by. `perDay` is each deck's New drill cards a day, which only releasing needs. */
+export function skillCardStates(a: { cards: readonly Card[]; notes: Map<string, Note>; paused: (deck: string) => boolean; perDay?: DrillRules['perDay'] }): { card: Card; state: SkillCardState }[] {
+  const { cards, notes } = a;
+  const missing = missingByCard(cards, notes, knownIn(notes.values(), cards), fillersIn(notes.values(), cards), verbsIn(notes.values(), cards));
+  const toCome = wordsToCome(notes.values(), cards, (n, deck) => fillerOf(n, languageOfDeck(deck)?.language));
+  // A lesson short of words whose deck has enough of them still to learn: it will start, so what comes after it waits.
+  const coming = (card: Card, deck: string, { step, language }: NonNullable<ReturnType<typeof drillOfTags>>) =>
+    step.group === 'grammar' && missing.has(card.id) && !pointMissing(language, (step as GrammarStep).point, toCome(skillLanguageDeck(deck)), false);
+  return cards.flatMap((card) => {
+    const note = notes.get(card.noteId);
+    const drill = note && drillOfTags(note.tags);
+    if (!note || !drill || card.retired) return [];
+    return [{ card, state: { id: card.id, stepId: drill.step.id, language: drill.language, suspended: !!card.suspended, settled: isSettled(card), fresh: card.sched.state === 0, paused: a.paused(note.deck), missing: missing.get(card.id), setAside: setAsideOf(note.tags), coming: coming(card, note.deck, drill), atOnce: a.perDay?.(drillDeck(note.deck)), corrected: correctedPlace(drill.language, drill.step) } }];
+  });
+}
+
+/** The points each unstarted grammar card still waits for, by card id (`neededPoints`): what Skill cards says a locked one waits for, as the next session decides it. */
+export function neededByCard(states: readonly { state: SkillCardState }[]): Map<string, string[]> {
+  const all = states.map((s) => s.state);
+  return new Map(all.flatMap((state): [string, string[]][] => {
+    const needs = state.fresh ? neededPoints(state, all) : [];
+    return needs.length ? [[state.id, needs]] : [];
+  }));
 }
 
 /** The session's plan, or undefined with nothing to do. `paused` says whether a deck's skill cards are switched off (`skillsPausedIn`): nothing there is released or held. */
@@ -38,17 +63,7 @@ export function planSkillRelease(a: {
   dayStartsAtHour: number;
 }): SkillReleasePlan | undefined {
   const { cards, notes, now, dayStartsAtHour } = a;
-  const missing = missingByCard(cards, notes, knownIn(notes.values(), cards), fillersIn(notes.values(), cards), verbsIn(notes.values(), cards));
-  const toCome = wordsToCome(notes.values(), cards, (n, deck) => fillerOf(n, languageOfDeck(deck)?.language));
-  // A lesson short of words whose deck has enough of them still to learn: it will start, so what comes after it waits.
-  const coming = (card: Card, deck: string, { step, language }: NonNullable<ReturnType<typeof drillOfTags>>) =>
-    step.group === 'grammar' && missing.has(card.id) && !pointMissing(language, (step as GrammarStep).point, toCome(skillLanguageDeck(deck)), false);
-  const skill = cards.flatMap((card) => {
-    const note = notes.get(card.noteId);
-    const drill = note && drillOfTags(note.tags);
-    if (!note || !drill || card.retired) return [];
-    return [{ card, state: { id: card.id, stepId: drill.step.id, language: drill.language, suspended: !!card.suspended, settled: isSettled(card), fresh: card.sched.state === 0, paused: a.paused(note.deck), missing: missing.get(card.id), setAside: setAsideOf(note.tags), coming: coming(card, note.deck, drill), atOnce: a.drills.perDay(drillDeck(note.deck)), corrected: correctedPlace(drill.language, drill.step) } }];
-  });
+  const skill = skillCardStates({ cards, notes, paused: a.paused, perDay: a.drills.perDay });
   // A frames card covered by a grammar point that no longer asks its frame goes back to being a frame of its own: the tag comes off, and it is released as if it had never been set aside.
   const uncover = new Set(uncoverable(skill.map((s) => s.state)));
   const states = skill.map((s) => (uncover.has(s.state.id) ? { ...s.state, setAside: undefined } : s.state));

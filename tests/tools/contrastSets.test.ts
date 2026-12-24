@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { CONTRAST_SETS, isGap, showSentence, type ContrastSet } from '../../src/tools/contrasts';
 import { plainSet } from '../../src/tools/contrastBuild';
 import type { Language } from '../../src/reader/api';
+import { grammarPoint } from '../../src/core/grammar';
 
 /** The rules every language's Which word fits sets keep (Thai's romanization has its own test, tests/tools/thai/contrasts.test.ts). */
 const all = Object.entries(CONTRAST_SETS) as [Language, readonly ContrastSet[]][];
@@ -46,6 +47,10 @@ describe('every Which word fits set', () => {
         });
       }
     }
+  });
+
+  it("names a lesson only among its language's grammar points", () => {
+    for (const [language, sets] of Object.entries(CONTRAST_SETS)) for (const set of sets!) if (set.lesson) expect(grammarPoint(set.lesson)?.language, set.id).toBe(language);
   });
 
   it('keeps em dashes out of what is shown', () => {

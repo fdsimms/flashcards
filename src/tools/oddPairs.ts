@@ -100,6 +100,14 @@ const TO_A_PERSON = words('meet, get to know, know, invite, marry, greet, thank,
 const COSTLY = words('buy, travel, go, go out, fly, visit, see, study, learn, move, rent, build, get married, celebrate, rest, help, invite, pay, change, quit, go sightseeing, renovate, open, order, give, return, come back, retire');
 const SAVING_UP = /^I'm saving up/;
 
+/** What is over in a moment, or is a state nobody is busy with: "I'll be finishing all day.", "He was knowing all day." */
+const NOT_ALL_DAY = words('arrive, leave, leave behind, depart, go, go in, go out, go away, go home, go back, go to bed, come, come in, come out, come back, return, enter, exit, get in, get on, get off, get out, get up, get down, stand up, sit down, lie down, wake up, fall asleep, get dressed, get undressed, put on, take off, put, place, put down, pick up, take, bring, give, give back, get, receive, send, show, buy, pay, open, close, shut, lock, turn on, turn off, start, begin, finish, end, complete, stop, continue, quit, find, find out, lose, win, forget, remember, notice, recognize, realize, see, hear, meet, get to know, marry, get married, get engaged, get divorced, be born, die, live, exist, decide, choose, agree, accept, refuse, promise, join, enroll, register, sign up, sign, add, change, throw, throw away, drop, fall, fall down, trip, break, know, understand, believe, want, like, love, hate, own, invite, say, answer, reserve, cancel, graduate, retire, allow, let, succeed, fail, turn, cross, appear, disappear');
+const ALL_DAY = /\ball day\.$/;
+
+/** What is done once, or has no "every day" to it: "I want to be born every day.", "I want to decide every day." */
+const NOT_DAILY = words('arrive, leave, leave behind, depart, go away, enter, exit, start, begin, finish, end, stop, continue, quit, decide, choose, agree, accept, refuse, be born, die, get married, marry, get engaged, get divorced, graduate, retire, move, stay, remain, live, exist, wait, last, enroll, register, sign up, join, meet, get to know, return, come back, find out, know, understand, notice, realize, recognize, remember, change, appear, disappear');
+const EVERY_DAY = /\bevery day\.$/;
+
 /** A word's meaning as the lists write it: no notes in parentheses, no article or "to", in lowercase. */
 const plain = (meaning: string): string => meaning.replace(/\s*\([^()]*\)/g, '').replace(/^(?:a|an|the|to)\s+(?=\S)/i, '').trim().toLowerCase();
 
@@ -126,7 +134,9 @@ export function oddVerb(template: string, meaning: string, transitive: boolean, 
     || (gerund && verb.startsWith('be '))
     || (transitive && (TO_A_PERSON.has(verb) || /\(someone\)/.test(meaning)))
     || (MEANT.test(template) && UNWANTED.has(verb))
-    || (SAVING_UP.test(template) && !COSTLY.has(verb));
+    || (SAVING_UP.test(template) && !COSTLY.has(verb))
+    || (ALL_DAY.test(template) && NOT_ALL_DAY.has(verb))
+    || (EVERY_DAY.test(template) && NOT_DAILY.has(verb));
 }
 
 /** What a sentence that only a few things fit waits for ("words for a wish"), where the kind of word alone would mislead. */

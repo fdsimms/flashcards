@@ -129,9 +129,9 @@ suspended, in the app and the MCP alike (`setAsideOf`, `setAsideTags`).
 **A drill that is one thing to know has no cap** (`drillCapped`, `src/tools/skills.ts`): a grammar point's card (`src/tools/grammarCards.ts`,
 docs/grammar.md step 8) and a frame of one sentence, which FSRS spaces like a word, and which are never offered Stop practicing. **A frame that takes
 its word as written asks one sentence** (`drillQuestions`) and is answered like any card, with no marks and no rating outlined; one that asks for a form of the word asks three. Points start in the catalog's order, as many at once as the deck
-starts drills a day, one just corrected in a conversation first (docs/grammar.md step 8), frames in course order, one asking a case or tense after its lesson (`releasable`), with words 4 days out (`fitsSentences`). A frame a point asks has no card of its own (`coverable` sets an old one aside,
+starts drills a day, one just corrected in a conversation first, each once the points it `needs` have settled (`neededPoints`; docs/grammar.md step 8), frames in course order, one asking a case or tense after its lesson (`releasable`), with words 4 days out (`fitsSentences`). A frame a point asks has no card of its own (`coverable` sets an old one aside,
 `uncoverable` gives it back when the point stops asking it). A point's card asks only the point itself: a pattern with a word of its own is a frame.
-**A frame's card opens with its lesson while it is new** (`frameLessonHead`, `frameLessonExamples`, `src/tools/frameLesson.ts`; `Drill.lesson`), the way a grammar card does: the pattern with its slot blank, its own `lesson` text, and examples from the deck's words, ended by Got it, which only starts the card. It reopens from Review's menu before the answer and See the lesson after, and never rates or schedules.
+**A frame's card opens with its lesson while it is new** (`frameLessonHead`, `frameLessonExamples`, `src/tools/frameLesson.ts`; `Drill.lesson`), as a grammar card does: its pattern, `lesson` text and examples from the deck's words, ended by Got it, which starts the card. It reopens from Review's menu or See the lesson, and never rates.
 **A deck starts `drillsPerDay` new drill cards a day** (Deck options, 1 by default; `heldDrillCards`), by `noteRank` (`src/tools/drillOrder.ts`): the course's order, not when each was added.
 
 **Tense and verb cards are typed, and their answers are forms practice** (`src/tools/tenseCards.ts`, `verbCards.ts`). A
@@ -159,7 +159,7 @@ store biler) and the definite with double definiteness (den store bilen), and Ja
 linking forms. The forms come from the adjective's Forms lines (`forms.py`); an adjective is never a tense, case or word
 card's word (`TenseVerb.adjective`).
 **Which word fits waits for its set's words, or for `needs`** (`ContrastSet.needs`, `waitsFor`): a set of particles or endings
-(は and が, por and para, preterite and imperfect) waits for none, and a choice that is an English name is a `label`. **Aspect in
+(は and が, por and para, one action or ongoing) waits for none, or for its `lesson`, and a choice that is an English name is a `label`. **Aspect in
 the learner's own examples** (`src/tools/aspectExamples.ts`, `ASPECT_OWN_STEPS`, Russian and Polish) is a Which word fits card
 whose sentences are the Context lines of their verbs with an AspectPartner, labeled imperfective or perfective, the bold verb
 taken out; each question carries its own pair (`ContrastQuestion.set`), and the card waits for `ASPECT_MIN_SENTENCES` of them; Practice's In a sentence offers the same sentences under one chip (`inScope`).

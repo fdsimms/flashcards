@@ -15,7 +15,7 @@ import { planSkillRelease } from '../tools/skillRelease';
  * started, and its next review a week or more out (the progress gate's line, `isSettled`), and the
  * deck knows the words the step needs (`stepNeeds`: the months for dates, a hundred for the hundreds),
  * each one's card settled the same way. A first step that waits only for words is released once they are
- * known, and a step that's live without them is held back again (`holdable`). A step a later one of its ladder asks everything
+ * known, and a step that's live without them is held back again (`holdable`), as is one not started whose grammar isn't known yet (`neededPoints`). A step a later one of its ladder asks everything
  * of is set aside once that one has settled (`coverable`): tagged `skill::covered` and suspended, as is a card of a group its language no longer offers (`retiredGroupCards`), and a frames card set aside for a grammar point that no longer asks its frame gets its tag taken off again (`uncoverable`). A drill card due more than a week
  * out is brought into the week with Set Due Date (`drillDueTooFar`), so the weekly cap holds for one scheduled before it. Nothing is released or held while the deck's skill
  * cards are paused. `planSkillRelease` (src/tools/skillRelease.ts) works out what to do, and this
