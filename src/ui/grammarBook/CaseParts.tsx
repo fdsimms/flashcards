@@ -11,7 +11,8 @@ import { ExplanationTable } from '../ExplanationTable';
 import { Chip, Group, Help, InLine, Section, Segments, Text, TextButton } from '../kit';
 import { PlayPill } from '../PlayButton';
 import { radius, smooth, space, type, useTheme } from '../theme';
-import { BookRow, BookSentence, Form, MarkedText } from './BookRow';
+import { BookRow, Form, MarkedText } from './BookRow';
+import { BookSentence } from './BookSentence';
 
 /** Plays a word or a line (`useGrammarGlossing`): its recording where the deck has one, else the phone's voice. */
 export type OnPlay = (text: string, language: Language) => void;

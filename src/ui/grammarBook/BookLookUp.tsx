@@ -12,7 +12,8 @@ import { SheetScroll } from '../SheetScroll';
 import { space, type, useTheme } from '../theme';
 import { useGrammarGlossing } from '../useGrammarGlossing';
 import { useKeyboardScroll } from '../useKeyboardScroll';
-import { BookRow, BookSentence, PageRow } from './BookRow';
+import { BookRow, PageRow } from './BookRow';
+import { BookSentence } from './BookSentence';
 import { useBook, type LearnersBook } from './useBook';
 
 /**

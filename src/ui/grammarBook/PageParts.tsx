@@ -17,7 +17,8 @@ import { Group, Section, Text, TextButton } from '../kit';
 import { PlayPill } from '../PlayButton';
 import { speakerPref } from '../speakerPref';
 import { space, type, useTheme } from '../theme';
-import { BookRow, BookSentence } from './BookRow';
+import { BookRow } from './BookRow';
+import { BookSentence } from './BookSentence';
 import type { OnPlay } from './CaseParts';
 
 /** Where a point is in its language's course, under its page's name. Held open while the course is worked out, so the page doesn't move when it's in. */

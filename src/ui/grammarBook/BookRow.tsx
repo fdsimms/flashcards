@@ -7,7 +7,6 @@ import { LANGUAGES } from '../../reader/languages';
 import { pageRoute } from '../../tools/grammarBook/book';
 import { HoverPressable } from '../hover';
 import { Divider, Icon, NavRow, Text } from '../kit';
-import { TapSentence } from '../TapSentence';
 import { MIN_TAP, space, type, useTheme } from '../theme';
 
 /**
@@ -65,24 +64,6 @@ export function MarkedText({ text, language, style }: { text: string; language: 
         </Text>
       ))}
     </>
-  );
-}
-
-/** A line in the language with its English, its words to tap once Read & Listen has them. `marked` is the part it's there to show. */
-export function BookSentence({ language, before = '', marked = '', after = '', english }: { language: Language; before?: string; marked?: string; after?: string; english: string }) {
-  const c = useTheme();
-  const style: TextStyle = { ...type.deckName, color: c.text };
-  const markStyle: TextStyle = { color: c.accentInk };
-  const segments = [{ text: before, marked: false }, { text: marked, marked: true }, { text: after, marked: false }].filter((s) => s.text);
-  return (
-    <View style={{ gap: 2 }}>
-      <TapSentence language={language} segments={segments} english={english} style={style} markStyle={markStyle}>
-        <Text selectable accessibilityLanguage={LANGUAGES[language].speech} style={style}>
-          {segments.map((s, i) => (s.marked ? <Text key={i} style={markStyle}>{s.text}</Text> : s.text))}
-        </Text>
-      </TapSentence>
-      <Text style={{ ...type.subhead, color: c.textSecondary }}>{english}</Text>
-    </View>
   );
 }
 
