@@ -1,4 +1,5 @@
 import { cardHomeDeck, isInDeck } from './deckTree';
+import { decodeEntities } from './html';
 import { isBuried } from './queue';
 import type { Card, Note } from './types';
 
@@ -7,11 +8,9 @@ import type { Card, Note } from './types';
  * cards Unbury would bring back, as Anki's overview shows them before studying.
  */
 
-const ENTITIES: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', '#39': "'", apos: "'", nbsp: ' ' };
-
 /**
  * A deck's description as plain text. Anki keeps it as HTML (or Markdown, which reads fine as it is):
- * line breaks and block ends become new lines, other tags go, and the common entities are read.
+ * line breaks and block ends become new lines, other tags go, and character references are read.
  */
 export function deckDescriptionText(description: string | undefined): string {
   if (!description) return '';
@@ -19,7 +18,7 @@ export function deckDescriptionText(description: string | undefined): string {
     .replace(/<br\s*\/?>/gi, '\n')
     .replace(/<\/(p|div|li|h\d)>/gi, '\n')
     .replace(/<[^>]*>/g, '')
-    .replace(/&(#?\w+);/g, (m, name: string) => ENTITIES[name.toLowerCase()] ?? (name.startsWith('#') ? String.fromCodePoint(Number(name.slice(1))) || m : m))
+    .replace(/&[^;\s]+;/g, decodeEntities)
     .replace(/[ \t]+\n/g, '\n')
     .replace(/\n{3,}/g, '\n\n')
     .trim();
