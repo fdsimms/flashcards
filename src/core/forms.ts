@@ -1,3 +1,4 @@
+import { studiedNoteIds } from './progress';
 import { speechLangFor, isOmnilanguage } from './cards';
 import { studyDayStart } from './day';
 import { inheritedSetting, isInDeck } from './deckTree';
@@ -875,9 +876,9 @@ export type DrillRequest =
   | { kind: 'words'; noteIds: string[]; perWord: number }
   | { kind: 'pattern'; deck: string; patterns: string[]; groups: string[]; sentence: boolean; /** Most prompts to ask; absent means every one. */ limit?: number };
 
-/** Words in `deck` (and its subdecks) with forms, that have a card answered at least once. */
+/** Words in `deck` (and its subdecks) with forms, that are studied (`studiedNoteIds`). */
 export function studiedWords(deck: string, notes: Iterable<Note>, cards: Card[]): PracticeWord[] {
-  const studied = new Set(cards.filter((c) => c.sched.state !== 0).map((c) => c.noteId));
+  const studied = studiedNoteIds(cards);
   return practicePool(notes).filter((w) => isInDeck(w.note.deck, deck) && studied.has(w.note.id));
 }
 

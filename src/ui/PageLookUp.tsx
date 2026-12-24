@@ -40,6 +40,7 @@ export function usePageLookUp(glossing: CardGlossing | undefined, card: Card | n
   const popover = glossing ? (
     <GlossPopover
       tapped={tapped}
+      wordLanguage={tapped?.language}
       grammar={null}
       api={glossing.api}
       grammarChosen={{}}

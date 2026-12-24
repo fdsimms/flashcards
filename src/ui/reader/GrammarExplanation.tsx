@@ -76,6 +76,7 @@ export function GrammarExplanation({ language, explanation, glossing }: { langua
       )))}
       {glossing ? <GlossPopover
         tapped={tapped}
+        wordLanguage={language}
         grammar={null}
         api={glossing.api}
         grammarChosen={{}}
