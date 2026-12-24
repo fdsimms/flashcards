@@ -2,7 +2,8 @@ import React from 'react';
 import { View } from 'react-native';
 import { haptic } from './haptics';
 import { Icon, Tappable, Text } from './kit';
-import { MIN_TAP, radius, space, type, useTheme } from './theme';
+import { FOOTER_BUTTON_HEIGHT } from './ReviewFooter';
+import { buttonShape, MIN_TAP, radius, space, type, useTheme } from './theme';
 import type { useSpokenAnswer } from './useSpokenAnswer';
 
 type Spoken = ReturnType<typeof useSpokenAnswer>;
@@ -62,7 +63,8 @@ export function MicButton({ active, onPress, label, activeLabel, hint, size = 'l
 /** The microphone as the main control on a card: a large gold circle with two faint rings around it, red while it listens. */
 function HeroSpeak({ spoken, label }: { spoken: Spoken; label: string }) {
   const c = useTheme();
-  const ring = spoken.listening ? c.danger : c.accent;
+  // The red is the Again button's, which white reads on in both modes; `danger` is a color for words, too light for it in dark.
+  const ring = spoken.listening ? c.again : c.accent;
   return (
     <View style={{ width: 84, height: 84, alignItems: 'center', justifyContent: 'center' }}>
       <View pointerEvents="none" style={{ position: 'absolute', top: -9, right: -9, bottom: -9, left: -9, borderRadius: radius.pill, borderWidth: 1, borderColor: ring, opacity: 0.35 }} />
@@ -73,7 +75,7 @@ function HeroSpeak({ spoken, label }: { spoken: Spoken; label: string }) {
         accessibilityLabel={spoken.listening ? 'Stop listening' : label}
         accessibilityState={{ busy: spoken.listening }}
         scaleTo={0.95}
-        style={{ width: 84, height: 84, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: spoken.listening ? c.danger : c.accent }}
+        style={{ width: 84, height: 84, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: ring }}
       >
         <Icon name={spoken.listening ? 'stop.fill' : 'mic.fill'} size={34} color={spoken.listening ? c.onRating : c.onAccent} />
       </Tappable>
@@ -114,12 +116,13 @@ export function HoldToTalk({ spoken, disabled, onRelease }: { spoken: Spoken; di
       restOpacity={disabled ? 0.45 : 1}
       scaleTo={0.98}
       style={{
-        flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.s, minHeight: 56, borderRadius: radius.pill,
-        paddingHorizontal: space.l, backgroundColor: spoken.listening ? c.danger : c.accent,
+        flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.s, minHeight: FOOTER_BUTTON_HEIGHT,
+        ...buttonShape(c, spoken.listening ? c.cards?.againEdge : c.cards?.buttonEdge),
+        paddingHorizontal: space.l, backgroundColor: spoken.listening ? c.again : c.button,
       }}
     >
-      <Icon name="mic.fill" size={20} color={spoken.listening ? c.onRating : c.onAccent} />
-      <Text style={{ ...type.headline, color: spoken.listening ? c.onRating : c.onAccent }}>{spoken.listening ? 'Let go to send' : 'Hold to talk'}</Text>
+      <Icon name="mic.fill" size={20} color={spoken.listening ? c.onRating : c.onButton} />
+      <Text style={{ ...type.headline, color: spoken.listening ? c.onRating : c.onButton }}>{spoken.listening ? 'Let go to send' : 'Hold to talk'}</Text>
     </Tappable>
   );
 }

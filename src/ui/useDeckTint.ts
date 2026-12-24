@@ -4,8 +4,7 @@ import { useApp } from './AppContext';
 import { useTheme } from './theme';
 
 /**
- * A deck's tint (`deckTintSlots`: siblings never share one), the same on the deck list and in
- * Review. A deck the list doesn't have (yet) takes the tint its name prefers.
+ * A deck's tint in Review (`deckTintSlots`: siblings never share one). A deck the list doesn't have (yet) takes the tint its name prefers.
  */
 export function useDeckTint(): (deck: string) => string {
   const c = useTheme();

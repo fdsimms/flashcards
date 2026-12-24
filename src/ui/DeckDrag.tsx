@@ -4,7 +4,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { deckDropTarget, deckMove, type DeckDropTarget, type DeckMove, type RowSlot } from '../core/deckOrder';
 import { deckRowX } from './deckLayout';
 import { haptic } from './haptics';
-import { lift, radius, smooth, useTheme } from './theme';
+import { OnPaper } from './look';
+import { SHEET_PAD } from './TableSheet';
+import { lift, radius, smooth, space, useTheme } from './theme';
 
 /** A thin ring of the screen's color around a mark, so it reads over text. */
 const halo = (color: string) => ({ shadowColor: color, shadowOpacity: 1, shadowRadius: 1.5, shadowOffset: { width: 0, height: 0 } }) as const;
@@ -22,9 +24,8 @@ const halo = (color: string) => ({ shadowColor: color, shadowOpacity: 1, shadowR
  * touch back on the first move. Nothing re-renders while the finger moves: the card and the line
  * are Animated values set directly, and the list renders only when a drag starts and ends.
  *
- * Unlike that list, the rows don't slide apart to open a gap: they sit in rounded cards that clip
- * them, and a gap can be in a card or between two. The line shows where the deck will land
- * instead, indented to its depth, the way a sidebar does. The lifted deck is a small pill held at
+ * Unlike that list, the rows don't slide apart to open a gap, since one gap can hold the deck at several
+ * depths. The line shows where the deck will land instead, indented to its depth, the way a sidebar does. The lifted deck is a small pill held at
  * the row's right edge (where its handle is) rather than the whole row, because a full-width card
  * covers the gap it's choosing: the gap is picked from the card's middle, so the line was always
  * under it. The pill is centered on the row's middle, so the gap is picked as it always was.
@@ -86,7 +87,6 @@ export function useDeckDrag(opts: {
   /** The row as the card being dragged draws it. */
   renderCard: (deck: string) => React.ReactNode;
 }) {
-  const c = useTheme();
   const insets = useSafeAreaInsets();
   const [dragging, setDragging] = useState<string | null>(null);
   const [card, setCard] = useState<{ deck: string; at: Measured } | null>(null);
@@ -248,15 +248,26 @@ export function useDeckDrag(opts: {
     onContentSizeChange: (_w: number, h: number) => { contentHeight.current = h; },
   };
 
-  // Last inside the view holding the rows, so it's drawn over them and outside their cards. The
-  // line comes first so the pill passes over its right end; its halo, in the screen's color, keeps
-  // it apart from the text of the rows it crosses.
+  // Last inside the view holding the rows, so it's drawn over them and outside the sheet they lie on.
   const overlay = card ? (
+    <OnPaper><Lifted at={card.at} cardX={cardX} cardY={cardY} lineX={lineX} lineY={lineY}>{latest.current.renderCard(card.deck)}</Lifted></OnPaper>
+  ) : null;
+
+  return { dragging, begin, rowRef, contentProps, scrollProps, overlay };
+}
+
+/**
+ * The lifted deck and the line where it would land. The line comes first so the pill passes over its right
+ * end; its halo, in the paper's color, keeps it apart from the text of the rows it crosses.
+ */
+function Lifted({ at, cardX, cardY, lineX, lineY, children }: { at: Measured; cardX: Animated.Value; cardY: Animated.Value; lineX: Animated.Value; lineY: Animated.Value; children: React.ReactNode }) {
+  const c = useTheme();
+  return (
     <>
       <Animated.View
         pointerEvents="none"
         style={{
-          position: 'absolute', top: -DOT / 2, left: lineX, width: Animated.subtract(card.at.x + card.at.width, lineX),
+          position: 'absolute', top: -DOT / 2, left: lineX, width: Animated.subtract(at.x + at.width - SHEET_PAD, lineX),
           flexDirection: 'row', alignItems: 'center', transform: [{ translateY: lineY }],
         }}
       >
@@ -266,17 +277,15 @@ export function useDeckDrag(opts: {
       <Animated.View
         pointerEvents="none"
         style={{
-          position: 'absolute', left: card.at.x, width: card.at.width, top: card.at.y + (card.at.height - CHIP_HEIGHT) / 2,
+          position: 'absolute', left: at.x, width: at.width - space.s, top: at.y + (at.height - CHIP_HEIGHT) / 2,
           alignItems: 'flex-end', transform: [{ translateX: cardX }, { translateY: cardY }],
         }}
       >
-        <View style={{ maxWidth: CHIP_MAX_WIDTH, borderRadius: radius.pill, ...smooth, backgroundColor: c.surface, ...lift(c, 'high') }}>
+        <View style={{ maxWidth: CHIP_MAX_WIDTH, borderRadius: radius.pill, ...smooth, backgroundColor: c.raised, ...lift(c, 'high') }}>
           {/* Clipped inside the shadow's box: a view that clips can't also cast one. */}
-          <View style={{ height: CHIP_HEIGHT, borderRadius: radius.pill, ...smooth, overflow: 'hidden', justifyContent: 'center' }}>{latest.current.renderCard(card.deck)}</View>
+          <View style={{ height: CHIP_HEIGHT, borderRadius: radius.pill, ...smooth, overflow: 'hidden', justifyContent: 'center' }}>{children}</View>
         </View>
       </Animated.View>
     </>
-  ) : null;
-
-  return { dragging, begin, rowRef, contentProps, scrollProps, overlay };
+  );
 }

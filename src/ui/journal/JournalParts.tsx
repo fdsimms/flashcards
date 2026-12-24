@@ -5,10 +5,10 @@ import type { JournalCheck, JournalSentence, Language } from '../../reader/api';
 import { firstTry, journalHeadline } from '../../reader/journal';
 import { haptic } from '../haptics';
 import { Icon, Tappable, Text } from '../kit';
-import { radius, smooth, space, type, useTheme } from '../theme';
+import { hairline, radius, smooth, space, type, useTheme } from '../theme';
 import { TapSentence } from '../TapSentence';
 import { TypedDiff } from '../TypedDiff';
-import { PlayDot } from '../PlayCircle';
+import { PlayCircle } from '../PlayCircle';
 
 /**
  * The journal's check, drawn (src/reader/journal.ts): the headline, the first try's marked sentences and
@@ -24,7 +24,7 @@ function Headline({ check, corrections }: { check: JournalCheck; corrections: bo
   return (
     <View accessible accessibilityRole="text" style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space.s }}>
       <Icon name={icon} size={20} color={tone} />
-      <Text style={{ ...type.headline, color: tone, flex: 1 }}>{journalHeadline(check, corrections)}</Text>
+      <Text style={{ ...(corrections ? type.sheetTitle : type.headline), color: tone, flex: 1 }}>{journalHeadline(check, corrections)}</Text>
     </View>
   );
 }
@@ -94,13 +94,13 @@ function CorrectedSentence({ sentence, language, lang, onKind }: { sentence: Jou
       <TypedDiff comparison={compareTyped(sentence.corrected, sentence.written)} showExpected size="body" lang={lang} expectedLabel="Corrected" showLine={false} tap={{ language, english: sentence.english ?? '' }} />
       {sentence.english ? <Text style={{ ...type.footnote, color: c.textSecondary }}>{sentence.english}</Text> : null}
       {sentence.mistakes.map((m, i) => (
-        <View key={i} style={{ gap: space.xs }}>
+        <View key={i} style={{ gap: space.s, backgroundColor: c.fill, borderRadius: radius.m, ...smooth, padding: space.m }}>
           <Text style={{ ...type.subhead, color: c.text }}>{m.note || m.hint}</Text>
           <Tappable
             onPress={() => onKind(m.kind, m.kind === 'case' && m.case ? `case:${m.case}` : m.kind)}
             accessibilityRole="button"
             accessibilityLabel={`${m.name}. Practice it`}
-            style={{ alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: space.xs, paddingHorizontal: space.s, paddingVertical: 3, borderRadius: radius.pill, backgroundColor: c.accentFill }}
+            style={{ alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: space.xs, paddingHorizontal: space.s, paddingVertical: 3, borderRadius: radius.pill, backgroundColor: c.surface }}
           >
             <Text style={{ ...type.caption, fontWeight: '600', color: c.accentInk }}>{m.name}</Text>
             <Icon name="chevron.right" size={10} color={c.accentInk} />
@@ -126,12 +126,14 @@ export function JournalCorrections({ check, language, lang, onPlay, onKind }: {
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.m }}>
         <View style={{ flex: 1 }}><Headline check={check} corrections /></View>
         {onPlay ? (
-          <PlayDot label="Play the corrected entry" onPress={() => { haptic.tap(); onPlay(); }} />
+          <PlayCircle size="bar" playing={false} accessibilityLabel="Play the corrected entry" onPress={() => { haptic.tap(); onPlay(); }} />
         ) : null}
       </View>
-      <View style={{ backgroundColor: c.surface, borderColor: c.border, borderWidth: 1, borderRadius: radius.m, ...smooth, padding: space.m, gap: space.l }}>
-        {check.sentences.map((s, i) => <CorrectedSentence key={i} sentence={s} language={language} lang={lang} onKind={onKind} />)}
-      </View>
+      {check.sentences.map((s, i) => (
+        <View key={i} style={{ borderTopWidth: i ? hairline : 0, borderTopColor: c.border, paddingTop: i ? space.m : 0 }}>
+          <CorrectedSentence sentence={s} language={language} lang={lang} onKind={onKind} />
+        </View>
+      ))}
     </View>
   );
 }

@@ -137,7 +137,7 @@ export const startedTotal = (s: StageCounts): number => STAGE_GROUPS.reduce((n, 
 /** The row's line under the name: the level, and how many kanji are left before the next one. */
 export function levelLine(level: number, progress: LevelProgress | null): string {
   if (!progress || progress.level !== level || progress.remaining === 0) return `Level ${level}`;
-  return `Level ${level} · ${progress.remaining} kanji to level ${level + 1}`;
+  return `Level ${level}, ${progress.remaining} kanji to level ${level + 1}`;
 }
 
 /** What the row's stage bar says aloud. */

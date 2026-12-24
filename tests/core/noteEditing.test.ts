@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addDraftChanged, asEdited, deckChipRows, deleteNoteWarning, duplicateOf, editTextToField, fieldToEditText, matchesNoteFilter, notePreview, notesStillThere, parseTags, searchNotes, startModelFor, startNoteFor } from '../../src/core/noteEditing';
+import { addDraftChanged, asEdited, deckChipRows, deleteNoteWarning, duplicateOf, editTextToField, fieldToEditText, matchesNoteFilter, noteDeckLabel, notePreview, notesStillThere, parseTags, searchNotes, startModelFor, startNoteFor } from '../../src/core/noteEditing';
 import { NOTE_LANGUAGES } from '../../src/core/cards';
 import type { Card, Note } from '../../src/core/types';
 import { NOW, omniNote } from '../support/fixtures';
@@ -251,6 +251,23 @@ describe('startNoteFor', () => {
     expect(names).toContain('Cantonese');
     expect(names).not.toContain('Polski');
     expect(new Set(NOTE_LANGUAGES.map((l) => l.tag)).size).toBe(NOTE_LANGUAGES.length);
+  });
+});
+
+describe('noteDeckLabel', () => {
+  const thai = '👅 Languages::🐘 ภาษาไทย';
+  it('names the parent of a deck whose own name could be one of several', () => {
+    expect(noteDeckLabel(`${thai}::Tier 1`, null)).toEqual({ name: 'Tier 1', parent: 'ภาษาไทย' });
+    expect(noteDeckLabel(`${thai}::Tier 1`, '👅 Languages')).toEqual({ name: 'Tier 1', parent: 'ภาษาไทย' });
+    expect(noteDeckLabel('Languages::Thai', null)).toEqual({ name: 'Thai', parent: 'Languages' });
+  });
+  it('leaves it out once the picked deck says which one it is', () => {
+    expect(noteDeckLabel(`${thai}::Tier 1`, thai)).toEqual({ name: 'Tier 1' });
+    expect(noteDeckLabel(`${thai}::Tier 1`, `${thai}::Tier 1`)).toEqual({ name: 'Tier 1' });
+  });
+  it('leaves it out for a top deck and one with its own emoji', () => {
+    expect(noteDeckLabel('🧠 Trivia', null)).toEqual({ name: 'Trivia' });
+    expect(noteDeckLabel(thai, null)).toEqual({ name: 'ภาษาไทย' });
   });
 });
 

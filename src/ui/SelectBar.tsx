@@ -1,8 +1,11 @@
+import type { SFSymbol } from 'expo-symbols';
 import React from 'react';
 import { View } from 'react-native';
 import { selectedText } from '../core/selection';
-import { Button, Text, TextButton } from './kit';
-import { space, type, useTheme } from './theme';
+import { Button, Icon, Tappable, Text, TextButton } from './kit';
+import { radius, smooth, space, type, useTheme } from './theme';
+
+export interface SelectAction { label: string; /** Drawn as a tile, the symbol over the label. */ icon?: SFSymbol; hint?: string; destructive?: boolean; onPress: () => void }
 
 /**
  * The bar at the bottom of a list in Select mode (the screen's `footer`): how many rows are picked,
@@ -14,15 +17,15 @@ export function SelectBar({ count, total, onSelectAll, onClear, actions, status 
   total: number;
   onSelectAll: () => void;
   onClear: () => void;
-  actions: { label: string; hint?: string; destructive?: boolean; onPress: () => void }[];
+  actions: SelectAction[];
   status?: { text: string; onUndo?: () => void };
 }) {
   const c = useTheme();
   const all = count > 0 && count === total;
   return (
-    <View style={{ gap: space.s, paddingHorizontal: space.l, paddingTop: space.s }}>
+    <View style={{ gap: space.m }}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-        <Text style={{ ...type.subhead, color: c.textSecondary, fontWeight: '600' }}>{selectedText(count)}</Text>
+        <Text style={{ ...type.headline, color: c.text }}>{selectedText(count)}</Text>
         <TextButton label={all ? 'Deselect all' : 'Select all'} onPress={all ? onClear : onSelectAll} />
       </View>
       {status ? (
@@ -32,7 +35,7 @@ export function SelectBar({ count, total, onSelectAll, onClear, actions, status 
         </View>
       ) : null}
       <View style={{ flexDirection: 'row', gap: space.s }}>
-        {actions.map((a) => (
+        {actions.map((a) => (a.icon ? <ActionTile key={a.label} action={a} icon={a.icon} disabled={count === 0} /> : (
           <Button
             key={a.label}
             size="small"
@@ -43,8 +46,29 @@ export function SelectBar({ count, total, onSelectAll, onClear, actions, status 
             onPress={a.onPress}
             style={{ flex: 1 }}
           />
-        ))}
+        )))}
       </View>
     </View>
+  );
+}
+
+/** One of four or so things to do in one row on a phone, where a wide button's label wouldn't fit. */
+function ActionTile({ action, icon, disabled }: { action: SelectAction; icon: SFSymbol; disabled: boolean }) {
+  const c = useTheme();
+  const ink = action.destructive ? c.danger : c.text;
+  return (
+    <Tappable
+      onPress={action.onPress}
+      disabled={disabled}
+      restOpacity={disabled ? 0.45 : 1}
+      accessibilityRole="button"
+      accessibilityLabel={action.label}
+      accessibilityHint={action.hint}
+      accessibilityState={{ disabled }}
+      style={{ flex: 1, minHeight: 58, alignItems: 'center', justifyContent: 'center', gap: space.xs, paddingVertical: space.s, paddingHorizontal: 2, borderRadius: radius.l, ...smooth, backgroundColor: action.destructive ? c.dangerFill : c.fill }}
+    >
+      <Icon name={icon} size={20} color={ink} weight="semibold" />
+      <Text style={{ ...type.footnote, fontWeight: '600', color: ink, textAlign: 'center' }}>{action.label}</Text>
+    </Tappable>
   );
 }

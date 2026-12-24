@@ -5,7 +5,6 @@ import { ScrollView, View } from 'react-native';
 import { deckListTotals, todayDeckRows, type DeckRow } from '../core/deckTree';
 import { EmptyDeckCard } from './EmptyDeckCard';
 import { groupByTopLevel, NoDecksCard, WarningBanner, type DeckAction } from './DeckList';
-import { DeckGroup } from './DeckCardRow';
 import { DeckRowLink } from './DeckRowView';
 import { useInboxItems } from './inboxStore';
 import { useStableCallback } from './useStableCallback';
@@ -23,7 +22,7 @@ import { usePullToSearch } from './spotlight/usePullToSearch';
 import { SyncingPill, useSyncTap, type SyncProp } from './syncTap';
 import { space, useTheme } from './theme';
 import { TodayDue } from './TodayDue';
-import { SheetCards, TodaySheet } from './TodaySheet';
+import { SheetCards, TableSheet } from './TableSheet';
 import { TodaySkeleton } from './TodaySkeleton';
 import { TodayTable } from './TodayTable';
 import { useHeaderInset } from './useHeaderInset';
@@ -164,7 +163,7 @@ export function Today(props: {
           ) : <TodayTable plan={props.plan} due={totals.due} fresh={totals.fresh} />}
           sheet={(
             // The paper is there from the skeleton on, and only what's written on it fades in (ready).
-            <TodaySheet>
+            <TableSheet>
               <Reveal style={{ gap: space.l }}>
                 {backup?.overdue || props.loadProblem || props.sync?.failed || vacation || quiet ? (
                   <SheetCards>
@@ -188,7 +187,7 @@ export function Today(props: {
                     <View>
                       {extraShown ? props.extra?.node : null}
                       {groups.map((g, at) => (
-                        <DeckGroup key={g[0].deck}>
+                        <View key={g[0].deck}>
                           {g.map((row, i) => (
                             <DeckRowLink
                               key={row.deck}
@@ -202,7 +201,7 @@ export function Today(props: {
                               onToggle={props.onToggleCollapsed ? onToggle : undefined}
                             />
                           ))}
-                        </DeckGroup>
+                        </View>
                       ))}
                     </View>
                   </View>
@@ -219,7 +218,7 @@ export function Today(props: {
                   <WeekCard />
                 </SheetCards>
               </Reveal>
-            </TodaySheet>
+            </TableSheet>
           )}
         />
       </ScrollView>

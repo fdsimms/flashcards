@@ -5,6 +5,7 @@ import { LANGUAGES } from '../reader/languages';
 import { useApp } from '../ui/AppContext';
 import { JournalEntryScreen } from '../ui/journal/JournalEntryScreen';
 import { leaveScreen } from '../ui/leaveScreen';
+import { OnPaper } from '../ui/look';
 import { usePhoneSpeech } from '../ui/usePhoneSpeech';
 import { PRACTICE_PATH } from '../ui/tabPaths';
 
@@ -19,7 +20,7 @@ export default function JournalEntryRoute() {
   // `decks` is missing from a server older than the deck setting.
   const deck = reader.settings?.decks?.[code] ?? null;
   return (
-    <JournalEntryScreen
+    <OnPaper><JournalEntryScreen
       api={reader.api}
       onSay={(text) => void speech.sayLine(text, LANGUAGES[code].speech, false)}
       language={code}
@@ -32,6 +33,6 @@ export default function JournalEntryRoute() {
           <Stack.Toolbar.Button accessibilityLabel="Close" onPress={() => leaveScreen(router, PRACTICE_PATH)}>Close</Stack.Toolbar.Button>
         </Stack.Toolbar>
       )}
-    />
+    /></OnPaper>
   );
 }

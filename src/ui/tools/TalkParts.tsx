@@ -1,6 +1,6 @@
 import { useAudioPlayer } from 'expo-audio';
 import React, { useEffect } from 'react';
-import { View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import Reanimated, { Easing, useAnimatedProps, useAnimatedStyle, useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated';
 import Svg, { Circle } from 'react-native-svg';
 import { dayLabel, TALK_DAYS, TALK_SECONDS, type TalkCompared, type TalkNow } from '../../reader/talk';
@@ -8,11 +8,21 @@ import { talkSound } from '../../reader/talkStorage';
 import { Button, Card, Help, Meter, Text } from '../kit';
 import { startIdleSession } from '../listeningAudio';
 import { useReduceMotion } from '../motion';
-import { radius, space, type, useTheme } from '../theme';
+import { CardSurface } from '../SwipeCard';
+import { radius, readable, space, type, useTheme } from '../theme';
 import { useOutputWake } from '../useOutputWake';
 import { useSoundingButton, useTrackedPlayer } from '../useSoundingButton';
 import { WorkingMark } from '../WorkingMark';
 import { WAVE_BARS } from './useTalkMic';
+
+/** The card a talk is on, before, during and after it: its words scroll on it, in the middle while they fit. */
+export function TalkCard({ children }: { children: React.ReactNode }) {
+  return (
+    <CardSurface>
+      <ScrollView contentContainerStyle={{ ...readable, flexGrow: 1, justifyContent: 'center', padding: space.xl, gap: space.xl }}>{children}</ScrollView>
+    </CardSurface>
+  );
+}
 
 /** Which day it is over the topic, with the days as a bar in three parts. */
 export function TalkTop({ now }: { now: TalkNow }) {

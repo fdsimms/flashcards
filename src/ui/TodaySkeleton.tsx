@@ -5,7 +5,7 @@ import { CardPile } from './CardPile';
 import { Pulse, SkeletonBar } from './Skeleton';
 import { MIN_TAP, radius, space } from './theme';
 import { TodayColumns } from './TodayColumns';
-import { SHEET_PAD, TodaySheet } from './TodaySheet';
+import { SHEET_PAD, TableSheet } from './TableSheet';
 
 /**
  * What Today shows while its pieces are still arriving (`ready` false): the pile of cards and the sheet as
@@ -38,7 +38,7 @@ export function TodaySkeleton() {
           </>
         )}
         sheet={(
-          <TodaySheet>
+          <TableSheet>
             <View style={{ paddingHorizontal: SHEET_PAD }}>
               <Pulse>
                 <SkeletonBar width={110} height={20} />
@@ -51,7 +51,7 @@ export function TodaySkeleton() {
                 ))}
               </Pulse>
             </View>
-          </TodaySheet>
+          </TableSheet>
         )}
       />
     </ScrollView>

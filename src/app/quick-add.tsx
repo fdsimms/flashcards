@@ -7,6 +7,7 @@ import { useApp } from '../ui/AppContext';
 import { Loading, Screen } from '../ui/kit';
 import { deckForShare, shareSource, sharedWords } from '../core/shareInbox';
 import { leaveScreen } from '../ui/leaveScreen';
+import { OnPaper } from '../ui/look';
 import { shareInbox } from '../ui/shareInbox';
 import { QuickAdd, type QuickAddDeck } from '../ui/QuickAdd';
 import { lastQuickAddDeck } from '../ui/lastDeck';
@@ -20,6 +21,10 @@ import { useQuickAddNotes } from '../ui/useQuickAddNotes';
  * Claude to fill in; every other deck saves each word and its meaning as a note.
  */
 export default function QuickAddRoute() {
+  return <OnPaper><QuickAddSheet /></OnPaper>;
+}
+
+function QuickAddSheet() {
   const router = useRouter();
   const { deck: asked, shared: sharedId, words } = useLocalSearchParams<{ deck?: string; shared?: string; words?: string }>();
   // Words shared from another app, opened here by useShareInbox: kept until they're added or cancelled.

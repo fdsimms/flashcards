@@ -14,7 +14,7 @@ import { Button, EmptyState, ErrorNote, Help, Icon, Loading, Tappable, Text, Tex
 import type { SFSymbol } from 'expo-symbols';
 import type { CardMotion } from '../SwipeCard';
 import { WritingFirstTry, WritingResult } from '../reader/ReadWritingResult';
-import { hairline, MIN_TAP, radius, smooth, space, type, useTheme } from '../theme';
+import { hairline, MIN_TAP, radius, smooth, space, type, usePaper } from '../theme';
 import { TypedDiff } from '../TypedDiff';
 import { ListeningNote, SpeakButton } from '../SpeakButton';
 import { useSpokenAnswer } from '../useSpokenAnswer';
@@ -22,7 +22,7 @@ import { TapSentence } from '../TapSentence';
 import { useGlossAhead } from '../useSentenceGloss';
 import type { ToolScreenProps } from './index';
 import { NeedsReadAndListen } from './NeedsReadAndListen';
-import { MarkButtons, PracticeCard, useSwipeSetting } from './PracticeCard';
+import { FootButton, MarkButtons, PracticeCard, useSwipeSetting } from './PracticeCard';
 import { RoundProgress } from '../RoundProgress';
 import { RoundScore } from '../RoundScore';
 import { ToolScreen, useAnswer, useToolLanguage } from './ToolScreen';
@@ -66,7 +66,7 @@ function emptyNote(wait: SentenceWait | null, name: string, waiting: boolean): {
  * here; nothing grades a card, and a word waiting for its review is never asked.
  */
 export function SentencesTool({ tool, repo, readerApi, params }: ToolScreenProps) {
-  const c = useTheme();
+  const c = usePaper();
   const dark = useColorScheme() === 'dark';
   const [language, setLanguage] = useToolLanguage(tool, params.language);
   const answer = useAnswer(repo, language);
@@ -193,13 +193,14 @@ export function SentencesTool({ tool, repo, readerApi, params }: ToolScreenProps
         swipe={false}
         motion={motion}
         onMark={() => {}}
+        waiting={0}
+        progress={<RoundProgress results={Array.from({ length: total }, (_, i) => round.first[i])} total={total} />}
         front={(
           <View style={{ gap: space.l, width: '100%' }}>
             <RoundScore right={score.right} asked={score.asked} what="right the first time" />
-            <RoundProgress results={Array.from({ length: total }, (_, i) => round.first[i])} total={total} />
             {missed.length ? (
               <View style={{ gap: space.s, borderTopWidth: hairline, borderTopColor: c.border, paddingTop: space.m }}>
-                <Text style={{ ...type.overline, color: c.textSecondary }}>To go over</Text>
+                <Text accessibilityRole="header" style={{ ...type.sheetTitle, color: c.text }}>To go over</Text>
                 {missed.map((m) => (
                   <Tappable key={m.sentence} onPress={() => { haptic.tap(); answer.speak({ text: m.sentence }); }} accessibilityRole="button" accessibilityLabel={`Play ${m.sentence}`} scaleTo={0.99} style={{ flexDirection: 'row', alignItems: 'center', gap: space.m, paddingVertical: space.xs }}>
                     <View style={{ flex: 1, gap: space.xs }}>
@@ -218,19 +219,16 @@ export function SentencesTool({ tool, repo, readerApi, params }: ToolScreenProps
     ) : (
       <View style={{ padding: space.l, gap: space.m }}>
         {stillWriting && retries.current < WRITING_RETRIES ? <Loading /> : null}
-                <EmptyState {...emptyNote(loaded.wait, name, stillWriting && retries.current < WRITING_RETRIES)} />
+        <EmptyState {...emptyNote(loaded.wait, name, stillWriting && retries.current < WRITING_RETRIES)} />
       </View>
     );
-    footer = <Button label="More sentences" onPress={() => void load()} />;
+    footer = <FootButton label="More sentences" onPress={() => void load()} />;
   } else {
     const parts = splitAtMeaning(prompt.english, prompt.meaning);
     // Asked before showing, and the first check found mistakes: its hints, for another try.
     const firstTry = asked && !shown && !!check && asksAnotherTry(check, tries);
     const front = (
       <View style={{ gap: space.l, width: '100%', alignItems: 'center' }}>
-        <View style={{ width: '100%' }}>
-          <RoundProgress results={Array.from({ length: total }, (_, i) => round.first[i])} total={total} at={roundLine(round)} />
-        </View>
         <View style={{ gap: space.s, alignItems: 'center' }}>
           <Text style={{ ...type.overline, color: c.textSecondary }}>{`Say it in ${name}`}</Text>
           <Text selectable style={{ ...type.cardBack, color: c.text, textAlign: 'center' }}>
@@ -314,6 +312,8 @@ export function SentencesTool({ tool, repo, readerApi, params }: ToolScreenProps
         swipe={swipe}
         motion={motion}
         onMark={markAndMove}
+        waiting={round.queue.length - round.at - 1}
+        progress={<RoundProgress results={Array.from({ length: total }, (_, i) => round.first[i])} total={total} at={roundLine(round)} />}
         onPlay={shown ? () => answer.speak({ text: prompt.sentence }) : undefined}
         speech={LANGUAGES[language].speech}
         front={front}
@@ -322,18 +322,18 @@ export function SentencesTool({ tool, repo, readerApi, params }: ToolScreenProps
     );
     footer = shown ? <MarkButtons onMark={markAndMove} /> : firstTry ? (
       <View style={{ flexDirection: 'row', gap: space.s }}>
-        <Button variant="secondary" label="Show the sentence" style={{ flex: 1 }} onPress={reveal} />
-        <Button label="Try again" style={{ flex: 1 }} onPress={() => { asking.current++; setCheck(null); }} />
+        <FootButton variant="secondary" label="Show the sentence" style={{ flex: 1 }} onPress={reveal} />
+        <FootButton label="Try again" style={{ flex: 1 }} onPress={() => { asking.current++; setCheck(null); }} />
       </View>
     ) : asked ? (
       <View style={{ flexDirection: 'row', gap: space.s }}>
-        <Button variant="secondary" label="Show the sentence" style={{ flex: 1 }} onPress={reveal} />
-        <Button label={tries ? 'Check again' : 'Check with Claude'} busy={checking} busyLabel="Checking your sentence" disabled={!typed.trim()} style={{ flex: 1 }} onPress={() => void checkMine()} />
+        <FootButton variant="secondary" label="Show the sentence" style={{ flex: 1 }} onPress={reveal} />
+        <FootButton label={tries ? 'Check again' : 'Check with Claude'} busy={checking} busyLabel="Checking your sentence" disabled={!typed.trim()} style={{ flex: 1 }} onPress={() => void checkMine()} />
       </View>
     ) : (
       <View style={{ flexDirection: 'row', gap: space.s }}>
-        <Button variant="secondary" label="Skip" style={{ flex: 1 }} onPress={() => { asking.current++; setRound(skipLine); }} />
-        <Button label="Show" style={{ flex: 1 }} onPress={show} />
+        <FootButton variant="secondary" label="Skip" style={{ flex: 1 }} onPress={() => { asking.current++; setRound(skipLine); }} />
+        <FootButton label="Show" style={{ flex: 1 }} onPress={show} />
       </View>
     );
   }

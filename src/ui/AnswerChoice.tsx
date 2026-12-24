@@ -3,7 +3,7 @@ import { View, type StyleProp, type TextStyle, type ViewStyle } from 'react-nati
 import Reanimated, { Easing, useAnimatedStyle, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
 import { answerLook, Icon, Tappable, Text, type AnswerState } from './kit';
 import { useReduceMotion } from './motion';
-import { space, type, useTheme } from './theme';
+import { buttonShape, LookContext, space, type, useLook, useTheme, type Look } from './theme';
 
 /**
  * Where one choice stands once the question has (or hasn't) been answered: the right one is
@@ -15,6 +15,9 @@ export function answerStateOf(answered: boolean, right: boolean, picked: boolean
   if (right) return 'right';
   return picked ? 'wrong' : 'other';
 }
+
+/** Between two choices, down or across: wider on the table, where the upper one's thick bottom edge takes some of it. */
+export const useChoiceGap = () => (useLook() === 'table' ? space.m : space.s);
 
 /** How much a right pick grows before settling back. */
 const POP = 1.04;
@@ -29,14 +32,17 @@ const SHAKE_MS = 64;
  * and the mark at its end); `grid` is a tile for one word each (at least 64 high, the label
  * centered, larger), laid out by the caller.
  *
- * Its box is `answerLook`'s. Once answered, the right choice turns green with a check, a wrong
- * pick red with an x, and the rest dim. The pick itself moves: a right one grows a little and
- * settles, a wrong one shakes, and with Reduce Motion only the colors change. The haptic is the
- * caller's (`haptic.right` / `haptic.wrong`), since a typed answer gives the same one.
+ * Its box is `answerLook`'s, or on the table a card of its own, thick like the buttons under it. Once
+ * answered, the right choice turns green with a check, a wrong pick red with an x, and the rest dim. The
+ * pick itself moves: a right one grows a little and settles, a wrong one shakes, and with Reduce Motion
+ * only the colors change. The haptic is the caller's (`haptic.right` / `haptic.wrong`), since a typed
+ * answer gives the same one.
  *
  * `label` is drawn in the layout's type; `children` replaces it for a choice that is more than one
  * line (a word over its romanization) or not text at all (a tone's contour). `lead` sits before
- * it (a colored dot) and `trail` after the mark (a play button).
+ * it (a colored dot) and `trail` after the mark (a play button). On the table a marked choice is a solid
+ * green or red with everything on it in white, so what's in it takes its colors from its own `useTheme`
+ * (`ChoiceLine` for a line of text), never from the screen's.
  */
 export function AnswerChoice({ state, onPress, layout = 'row', label, labelStyle, lang, accessibilityLabel, lead, children, trail, style }: {
   state: AnswerState;
@@ -57,6 +63,8 @@ export function AnswerChoice({ state, onPress, layout = 'row', label, labelStyle
   style?: StyleProp<ViewStyle>;
 }) {
   const c = useTheme();
+  const look = useLook();
+  const onTable = look === 'table';
   const reduce = useReduceMotion();
   const grid = layout === 'grid';
   // A narrow tile whose face isn't a label (a tone's contour over its name): its content stacks and
@@ -85,24 +93,13 @@ export function AnswerChoice({ state, onPress, layout = 'row', label, labelStyle
   }, [state, reduce]); // eslint-disable-line react-hooks/exhaustive-deps
   const moving = useAnimatedStyle(() => ({ transform: [{ translateX: shift.value }, { scale: scale.value }] }));
 
-  const markSize = tile ? 14 : grid ? 20 : 22;
-  const icon = state === 'right'
-    ? <Icon name="checkmark.circle.fill" size={markSize} color={c.countDue} />
-    : state === 'wrong'
-      ? <Icon name="xmark.circle.fill" size={markSize} color={c.danger} />
-      : null;
-  const mark = icon && tile ? <View style={{ position: 'absolute', top: space.xs, right: space.xs }}>{icon}</View> : icon;
   const said = accessibilityLabel ?? label ?? '';
-  const text = label !== undefined
-    ? (
-      <Text
-        accessibilityLanguage={lang}
-        style={{ ...(grid ? { ...type.title, fontWeight: '600' } : type.headline), ...labelStyle, color: c.text, textAlign: grid ? 'center' : 'left', flexShrink: 1 }}
-      >
-        {label}
-      </Text>
-    )
-    : null;
+  const box = !onTable ? answerLook(c, state)
+    : state === 'right' ? { ...buttonShape(c, c.cards?.goodEdge), backgroundColor: c.good }
+      : state === 'wrong' ? { ...buttonShape(c, c.cards?.againEdge), backgroundColor: c.again }
+        : { ...buttonShape(c, c.cards?.edge), backgroundColor: c.surface };
+  // What's in it is on paper until it's marked. One provider whatever the state, so marking a choice doesn't mount its contents again.
+  const inside: Look = !onTable ? look : state === 'right' || state === 'wrong' ? 'marked' : 'paper';
   return (
     <Reanimated.View style={[style, moving]}>
       <Tappable
@@ -118,14 +115,45 @@ export function AnswerChoice({ state, onPress, layout = 'row', label, labelStyle
           justifyContent: grid ? 'center' : 'flex-start',
           minHeight: grid ? 64 : 56,
           paddingHorizontal: tile ? space.xs : grid ? space.s : space.l, paddingVertical: grid ? space.m : space.s,
-          ...answerLook(c, state),
+          ...box,
         }}
       >
-        {lead}
-        {grid ? <>{text}{children}</> : <View style={{ flex: 1 }}>{text}{children}</View>}
-        {mark}
-        {trail}
+        <LookContext.Provider value={inside}>
+          {lead}
+          {grid ? <><Label grid lang={lang} style={labelStyle}>{label}</Label>{children}</> : <View style={{ flex: 1 }}><Label lang={lang} style={labelStyle}>{label}</Label>{children}</View>}
+          <Mark state={state} grid={grid} tile={tile} />
+          {trail}
+        </LookContext.Provider>
       </Tappable>
     </Reanimated.View>
   );
+}
+
+/** The choice's label, in its layout's type. */
+function Label({ grid = false, lang, style, children }: { grid?: boolean; lang?: string; style?: TextStyle; children?: string }) {
+  const c = useTheme();
+  if (children === undefined) return null;
+  return (
+    <Text accessibilityLanguage={lang} style={{ ...(grid ? { ...type.title, fontWeight: '600' } : type.headline), ...style, color: c.text, textAlign: grid ? 'center' : 'left', flexShrink: 1 }}>
+      {children}
+    </Text>
+  );
+}
+
+/** The check or the x on a marked choice. On the solid green and red it's a bare white mark, since a filled circle there is a white disc. */
+function Mark({ state, grid, tile }: { state: AnswerState; grid: boolean; tile: boolean }) {
+  const c = useTheme();
+  const solid = useLook() === 'marked';
+  if (state !== 'right' && state !== 'wrong') return null;
+  const size = tile ? 14 : grid ? 20 : 22;
+  const icon = solid
+    ? <Icon name={state === 'right' ? 'checkmark' : 'xmark'} size={size - 3} color={c.text} weight="bold" />
+    : <Icon name={state === 'right' ? 'checkmark.circle.fill' : 'xmark.circle.fill'} size={size} color={state === 'right' ? c.countDue : c.danger} />;
+  return tile ? <View style={{ position: 'absolute', top: space.xs, right: space.xs }}>{icon}</View> : icon;
+}
+
+/** A line under a choice's label, or a tile's name: a romanization, a meaning, a hint. `strong` for the one that matters once it's marked. */
+export function ChoiceLine({ lang, strong = false, style, children, ...rest }: Omit<React.ComponentProps<typeof Text>, 'style'> & { lang?: string; strong?: boolean; style?: TextStyle }) {
+  const c = useTheme();
+  return <Text {...rest} accessibilityLanguage={lang} style={{ ...type.footnote, ...style, color: strong ? c.text : c.textSecondary }}>{children}</Text>;
 }

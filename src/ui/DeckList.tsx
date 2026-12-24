@@ -6,12 +6,15 @@ import { Pressable, ScrollView, View } from 'react-native';
 import { siblingStep, type DeckMove } from '../core/deckOrder';
 import { isInDeck, shownDeckRows, type DeckRow } from '../core/deckTree';
 import { splitMaintained } from '../core/maintaining';
+import { CardStack } from './CardPile';
 import { useDeckDrag } from './DeckDrag';
 import { haptic } from './haptics';
 import { HoldStrip } from './HoldUndo';
 import { undoMenu } from './UndoMenu';
 import type { UndoState } from './useUndo';
-import { Button, EmptyState, Group, Help, Icon, Loading, Screen, Section, SectionTitle, Tappable, Text } from './kit';
+import { headerDone } from './headerDone';
+import { Button, Help, Icon, Loading, Screen, SectionTitle, Tappable, Text } from './kit';
+import { OnPaper } from './look';
 import { useMaintainedDecks } from './maintainingPref';
 import { useNextEasyText } from './useMaintainedText';
 import { Reveal } from './motion';
@@ -20,6 +23,7 @@ import { useStableCallback } from './useStableCallback';
 import { DeckPanel } from './DeckPanel';
 import { SIDE_PANEL_WIDTH, twoColumnsFit } from '../core/wide';
 import { usePullToSearch } from './spotlight/usePullToSearch';
+import { SheetBody, SheetCards, TableSheet } from './TableSheet';
 import { SyncingPill, useSyncTap, type SyncProp } from './syncTap';
 import { radius, smooth, space, type, useTheme, readable } from './theme';
 import { DeckChip, DeckRowLink, DeckRowView } from './DeckRowView';
@@ -30,7 +34,7 @@ export type ShownRow = DeckRow & { hasSubdecks: boolean; collapsed: boolean };
 /** What a deck's long-press menu offers besides studying it. */
 export type DeckAction = 'overview' | 'quick' | 'note' | 'rename' | 'options' | 'export' | 'counts' | 'suspend' | 'unsuspend' | 'delete' | 'rebuild' | 'empty';
 
-/** Rows grouped under their top-level deck, so each family of decks sits in one card. */
+/** Rows grouped under their top-level deck, so each family of decks settles in together. */
 export function groupByTopLevel(rows: ShownRow[]): ShownRow[][] {
   const groups: ShownRow[][] = [];
   for (const r of rows) {
@@ -65,15 +69,25 @@ export function WarningBanner({ title, detail, action, hint, onPress }: { title:
   );
 }
 
-/** With no decks at all: make one (NewDeck.tsx), or bring in an Anki collection. */
+/** With no decks at all: make one (NewDeck.tsx), or bring in an Anki collection. A card on the table, on Decks and Today. */
 export function NoDecksCard({ onImport }: { onImport: () => void }) {
+  return <CardStack><NoDecks onImport={onImport} /></CardStack>;
+}
+
+function NoDecks({ onImport }: { onImport: () => void }) {
+  const c = useTheme();
   const router = useRouter();
   return (
-    <EmptyState icon="rectangle.stack" title="No decks yet" body="Make a deck for what you're learning and add words to it, or bring in your Anki collection.">
-      <Button label="Make a deck" onPress={() => router.push('/deck-new')} />
-      <Button variant="secondary" label="Bring in from Anki" onPress={onImport} />
-      <Help>Anki users: sync with your own Anki server, or choose a collection exported from AnkiMobile.</Help>
-    </EmptyState>
+    <View style={{ gap: space.xl, paddingTop: space.xs }}>
+      <View style={{ gap: space.s }}>
+        <Text accessibilityRole="header" style={{ ...type.heroLong, color: c.text }}>No decks yet</Text>
+        <Text style={{ ...type.body, color: c.textSecondary }}>Make a deck for what you're learning and add words to it, or bring in your Anki collection.</Text>
+      </View>
+      <View style={{ gap: space.l }}>
+        <Button label="Make a deck" onPress={() => router.push('/deck-new')} />
+        <Button variant="secondary" label="Bring in from Anki" onPress={onImport} />
+      </View>
+    </View>
   );
 }
 
@@ -178,6 +192,7 @@ export function DeckList(props: {
     inbox: waiting,
     openInbox: () => router.push('/inbox'),
     canEdit: shown.length > 0,
+    done: headerDone(c),
     doneEditing: () => { haptic.tap(); setEditing(false); },
     startEditing: () => { setOpenDeck(null); setEditing(true); },
     onQuickAdd: props.onQuickAdd, onBrowse: props.onBrowse, onSettings: props.onSettings, onNewDeck: props.onNewDeck,
@@ -187,7 +202,7 @@ export function DeckList(props: {
       {/* Undo (useUndo.ts) only while there's something to take back or do again. */}
       {p.undo ? undoMenu(p.undo) : null}
       {p.editing ? (
-        <Stack.Toolbar.Button accessibilityLabel="Done editing decks" onPress={p.doneEditing}>Done</Stack.Toolbar.Button>
+        <Stack.Toolbar.Button {...p.done} accessibilityLabel="Done editing decks" onPress={p.doneEditing}>Done</Stack.Toolbar.Button>
       ) : null}
       {/* Needs a look (Inbox.tsx), only while something is waiting. */}
       {!p.editing && p.inbox > 0 ? (
@@ -226,6 +241,7 @@ export function DeckList(props: {
       onStep={step}
     />
   );
+  const lines = { sync: props.sync, onSync: syncTap.tap, ankiUnsent: props.ankiUnsent, onImport: props.onImport, backup };
   return (
     <Screen
       title="Decks"
@@ -242,74 +258,82 @@ export function DeckList(props: {
         refreshControl={pullToSearch}
       >
         {/* Everything in one view, which a drag measures the rows against and draws its card in. */}
-        <View {...drag.contentProps} style={{ paddingHorizontal: space.l, paddingBottom: space.xl, gap: space.m }}>
-          {/* What's for today (the day's count, extras, what needs doing) is on Today; this is every deck. */}
-          {props.loadProblem ? (
-            <WarningBanner title="Couldn't load your decks" detail={props.loadProblem.text} action="Tap to try again" hint="Loads the decks again" onPress={props.loadProblem.onRetry} />
-          ) : null}
-          {props.extra?.node}
-          {apart && groups.length ? <SectionTitle>Learning</SectionTitle> : null}
-          {shown.length === 0 ? (props.loaded === false ? <Loading /> : (
-            <NoDecksCard onImport={props.onImport} />
-          )) : (
-            groups.map((g, gi) => (
-              // Each family of decks settles in a beat after the one above, the first time the list shows.
-              <Reveal key={g[0].deck} delay={settleDelay(gi)}>
-              <Group>
-                {g.map((row, i) => (
-                  // Measured by a drag, and dimmed while it, or a deck it's inside, is being dragged.
-                  <View key={row.deck} ref={drag.rowRef(row.deck)} collapsable={false} style={{ opacity: drag.dragging !== null && isInDeck(row.deck, drag.dragging) ? 0.35 : 1 }}>
-                    {editing ? (
-                      <DeckRowView
-                        row={row}
-                        first={i === 0}
-                        toggleSlot={!!props.onToggleCollapsed}
-                        editing
-                        onDelete={() => props.onDeckAction(row.deck, 'delete')}
-                        onHandle={(e) => drag.begin(row.deck, e)}
-                        onStep={(by) => step(row.deck, by)}
-                      />
-                    ) : (
-                    link(row, i === 0)
-                    )}
-                  </View>
-                ))}
-              </Group>
-              </Reveal>
-            ))
+        <View {...drag.contentProps}>
+          {shown.length ? null : (
+            <Reveal style={{ padding: space.l }}>{props.loaded === false ? <Loading /> : <NoDecksCard onImport={props.onImport} />}</Reveal>
           )}
-          {apart ? (
-            <Section title="Maintaining" footer={<Help>{`No new cards in these.${nextEasyText ? ` ${nextEasyText}` : ''}`}</Help>}>
-              <Group>{split.maintaining.map((row, i) => <View key={row.deck}>{link(row, i === 0, true)}</View>)}</Group>
-            </Section>
-          ) : null}
-          {props.sync ? (
-            // Today warns when a sync didn't finish; here the line says why, in the warning color.
-            // The line already counts the answers not synced yet (syncLine).
-            <Pressable onPress={syncTap.tap} accessibilityRole="button" accessibilityHint="Syncs now"
-              // A line of footnote text is about 18pt tall; the slop makes it a full tap target without moving the list.
-              hitSlop={{ top: space.l, bottom: space.l }}
-              style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}>
-              <Text style={{ ...type.footnote, color: props.sync.failed ? c.warning : c.textSecondary, textAlign: 'center' }}>
-                {props.sync.status}
-              </Text>
-            </Pressable>
-          ) : props.ankiUnsent ? (
-            <Pressable onPress={props.onImport} accessibilityRole="button" hitSlop={{ top: space.l, bottom: space.l }} style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}>
-              <Text style={{ ...type.footnote, color: c.textSecondary, textAlign: 'center' }}>
-                {props.ankiUnsent} {props.ankiUnsent === 1 ? "answer isn't" : "answers aren't"} in Anki yet. Tap to send.
-              </Text>
-            </Pressable>
-          ) : null}
-          {backup ? (
-            <Text style={{ ...type.footnote, color: backup.overdue ? c.warning : c.textSecondary, textAlign: 'center' }}>{backup.text}</Text>
-          ) : null}
+          {shown.length || props.extra || props.loadProblem ? (
+            <TableSheet>
+              {/* What's for today (the day's count, extras, what needs doing) is on Today; this is every deck. */}
+              {props.loadProblem ? (
+                <SheetCards>
+                  <WarningBanner title="Couldn't load your decks" detail={props.loadProblem.text} action="Tap to try again" hint="Loads the decks again" onPress={props.loadProblem.onRetry} />
+                </SheetCards>
+              ) : null}
+              <View>
+                {props.extra?.node}
+                {apart && groups.length ? <View style={{ paddingTop: props.extra ? space.l : 0 }}><SheetBody><SectionTitle>Learning</SectionTitle></SheetBody></View> : null}
+                {groups.map((g, gi) => (
+                  // Each family of decks settles in a beat after the one above, the first time the list shows.
+                  <Reveal key={g[0].deck} delay={settleDelay(gi)}>
+                    {g.map((row, i) => {
+                      const first = i === 0 && gi === 0 && (apart || !props.extra);
+                      return (
+                        // Measured by a drag, and dimmed while it, or a deck it's inside, is being dragged.
+                        <View key={row.deck} ref={drag.rowRef(row.deck)} collapsable={false} style={{ opacity: drag.dragging !== null && isInDeck(row.deck, drag.dragging) ? 0.35 : 1 }}>
+                          {editing ? (
+                            <DeckRowView row={row} first={first} edit={{ onDelete: () => props.onDeckAction(row.deck, 'delete'), onHandle: (e) => drag.begin(row.deck, e), onStep: (by) => step(row.deck, by) }} />
+                          ) : link(row, first)}
+                        </View>
+                      );
+                    })}
+                  </Reveal>
+                ))}
+              </View>
+              {apart ? (
+                <View>
+                  <SheetBody><SectionTitle>Maintaining</SectionTitle></SheetBody>
+                  {split.maintaining.map((row, i) => <View key={row.deck}>{link(row, i === 0, true)}</View>)}
+                  <SheetBody><Help>{`No new cards in these.${nextEasyText ? ` ${nextEasyText}` : ''}`}</Help></SheetBody>
+                </View>
+              ) : null}
+              <DeckListLines {...lines} />
+            </TableSheet>
+          ) : <DeckListLines {...lines} />}
           {drag.overlay}
         </View>
       </ScrollView>
-      {wide ? <DeckPanel row={pickedRow} onOptions={props.onOptions} /> : null}
+      {wide ? <OnPaper><DeckPanel row={pickedRow} onOptions={props.onOptions} /></OnPaper> : null}
       {syncTap.shown ? <SyncingPill top={header.top} /> : null}
       </View>
     </Screen>
+  );
+}
+
+/** The small lines under the decks: when it last synced, or answers Anki doesn't have yet and the last backup. */
+function DeckListLines({ sync, onSync, ankiUnsent, onImport, backup }: { sync?: SyncProp; onSync: () => void; ankiUnsent?: number; onImport: () => void; backup?: BackupStatus }) {
+  const c = useTheme();
+  if (!sync && !ankiUnsent && !backup) return null;
+  const line = { ...type.footnote, color: c.textSecondary, textAlign: 'center' } as const;
+  return (
+    <View style={{ paddingHorizontal: space.l, gap: space.m }}>
+      {sync ? (
+        // Today warns when a sync didn't finish; here the line says why, in the warning color.
+        // The line already counts the answers not synced yet (syncLine).
+        <Pressable onPress={onSync} accessibilityRole="button" accessibilityHint="Syncs now"
+          // A line of footnote text is about 18pt tall; the slop makes it a full tap target without moving the list.
+          hitSlop={{ top: space.l, bottom: space.l }}
+          style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}>
+          <Text style={{ ...line, color: sync.failed ? c.warning : c.textSecondary }}>{sync.status}</Text>
+        </Pressable>
+      ) : ankiUnsent ? (
+        <Pressable onPress={onImport} accessibilityRole="button" hitSlop={{ top: space.l, bottom: space.l }} style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}>
+          <Text style={line}>
+            {ankiUnsent} {ankiUnsent === 1 ? "answer isn't" : "answers aren't"} in Anki yet. Tap to send.
+          </Text>
+        </Pressable>
+      ) : null}
+      {backup ? <Text style={{ ...line, color: backup.overdue ? c.warning : c.textSecondary }}>{backup.text}</Text> : null}
+    </View>
   );
 }

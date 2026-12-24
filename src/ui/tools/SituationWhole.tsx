@@ -5,8 +5,9 @@ import type { Chat } from '../../reader/situations';
 import { Text, TextButton } from '../kit';
 import { PlayDot } from '../PlayCircle';
 import { TapSentence } from '../TapSentence';
-import { radius, smooth, space, type, useTheme } from '../theme';
+import { space, type, useTheme } from '../theme';
 import { useSoundingButton } from '../useSoundingButton';
+import { myBubble, theirBubble } from './bubble';
 import { SaidLine, SituationLineResult, type LineLook } from './SituationLineResult';
 
 /**
@@ -33,7 +34,7 @@ export function SituationWhole({ chat, feedback, onPlay, onTryAgain, ...line }: 
         if (l.speaker === 'them') return <TheirSaid key={i} index={i} turn={l.turn} name={name} waits={waits} onPlay={() => onPlay(l.turn)} {...line} />;
         const result = judged.get(i);
         return (
-          <View key={i} style={{ alignSelf: 'flex-end', width: '88%', backgroundColor: c.accentFill, borderRadius: radius.l, borderBottomRightRadius: radius.s / 2, ...smooth, padding: space.m, gap: space.xs }}>
+          <View key={i} style={{ ...myBubble(c), width: '88%' }}>
             {result ? <SituationLineResult line={result} own={l.text} retry={chat.retry} {...line} /> : <SaidLine index={i} text={l.text} {...line} />}
             <TextButton label="Try again from here" disabled={waits} onPress={() => onTryAgain(i)} style={{ alignSelf: 'flex-start' }} />
           </View>
@@ -48,7 +49,7 @@ function TheirSaid({ index, turn, name, waits, language, look, lang, onPlay }: P
   const { playing, tap } = useSoundingButton();
   const [english, setEnglish] = useState(false);
   return (
-    <View style={{ alignSelf: 'flex-start', width: '88%', backgroundColor: c.bg, borderRadius: radius.l, borderBottomLeftRadius: radius.s / 2, ...smooth, padding: space.m, gap: space.xs }}>
+    <View style={{ ...theirBubble(c), width: '88%' }}>
       <Text style={{ ...type.headline, color: c.onSpeakerB }}>{name}</Text>
       <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space.s }}>
         <View style={{ flex: 1 }}>

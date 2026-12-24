@@ -8,7 +8,7 @@ import { acceptedForms, dateOptions, quizCalendarStart, sameDate, usualSpelling,
 import type { Phrase } from '../../tools/phrase';
 import { haptic } from '../haptics';
 import { MarkCorrect } from '../MarkCorrect';
-import { AnswerChoice, answerStateOf } from '../AnswerChoice';
+import { AnswerChoice, answerStateOf, ChoiceLine, useChoiceGap } from '../AnswerChoice';
 import { Field, Text } from '../kit';
 import { space, type, useTheme } from '../theme';
 import { CalendarMonth, dateLabel, dateWords } from './CalendarMonth';
@@ -252,11 +252,11 @@ export function TypeBack({ quiz, saying, rule, onPlay }: { quiz: DateQuiz; sayin
 
 /** Pick the phrase: the right one among phrases for nearby dates, in the footer. The right one is marked once answered. */
 export function PickChoices({ quiz }: { quiz: DateQuiz }) {
-  const c = useTheme();
+  const gap = useChoiceGap();
   const answered = quiz.picked !== null;
   const speech = LANGUAGES[quiz.language].speech;
   return (
-    <View style={{ gap: space.s }}>
+    <View style={{ gap }}>
       {quiz.options.map((o, i) => (
         <AnswerChoice
           key={o.phrase.text}
@@ -265,7 +265,7 @@ export function PickChoices({ quiz }: { quiz: DateQuiz }) {
           label={o.phrase.text}
           lang={speech}
         >
-          {answered && o.phrase.roman ? <RomanOnly><Text accessibilityLanguage={romanLanguage(o.phrase.roman, speech)} style={{ ...type.footnote, color: c.textSecondary }}>{o.phrase.roman}</Text></RomanOnly> : null}
+          {answered && o.phrase.roman ? <RomanOnly><ChoiceLine lang={romanLanguage(o.phrase.roman, speech)}>{o.phrase.roman}</ChoiceLine></RomanOnly> : null}
         </AnswerChoice>
       ))}
     </View>

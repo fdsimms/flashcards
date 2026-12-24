@@ -6,7 +6,7 @@ import { RollingNumber, useReduceMotion } from './motion';
 import { radius, space, type, useTheme } from './theme';
 import { DUE_COLUMN } from './DeckCardRow';
 import { DISCLOSURE } from './deckLayout';
-import { SHEET_PAD } from './TodaySheet';
+import { SHEET_PAD } from './TableSheet';
 import type { StudiedToday } from './useTodaySummary';
 
 /**

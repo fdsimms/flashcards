@@ -16,6 +16,7 @@ import { splitFailure } from '../core/failure';
 import { inputShowsThai, showsThai, sizedForNestedThai, thaiInputRoomOver, thaiRoomOver } from '../core/script';
 import { haptic } from './haptics';
 import { showsHomeButton } from './homeButton';
+import { useHeaderTitles } from './stackOptions';
 import { useHeaderInset } from './useHeaderInset';
 import { useKeyboardLanguage } from './useKeyboardLanguage';
 import { useMissingKeyboard } from './useMissingKeyboard';
@@ -24,7 +25,7 @@ import { makingSpoken, type StageStep } from '../reader/making';
 import { MakingProgress } from './MakingProgress';
 import { WorkingMark } from './WorkingMark';
 import { Hoverable, HoverPressable } from './hover';
-import { buttonShape, footerGap, hairline, lift, MIN_TAP, radius, smooth, space, type, useTheme, type Colors } from './theme';
+import { buttonShape, footerGap, hairline, lift, MIN_TAP, radius, smooth, space, type, useLook, useTheme, type Colors } from './theme';
 
 /**
  * The shared pieces every screen is built from, so a header, a button or a card looks the same
@@ -324,6 +325,7 @@ export function Screen(props: {
   const titleTappable = watchTitle && cutTitle === props.title;
   useEffect(() => { if (!titleTappable) setTitleOpen(false); }, [titleTappable]);
   const openTitle = useCallback(() => setTitleOpen(true), []);
+  const titles = useHeaderTitles(c);
   const options = useMemo(
     () => ({
       title: props.title ?? '',
@@ -334,10 +336,10 @@ export function Screen(props: {
       headerLargeTitleEnabled: largeTitle,
       gestureEnabled: !props.lockGesture,
       headerShown: !props.hideHeader,
-      // On the card table the header's buttons and the space behind the content are the table's, not the navigator's own.
-      ...(c.cards ? { headerTintColor: c.text, contentStyle: { backgroundColor: c.bg } } : {}),
+      // On the card table, or all paper, the header's title and buttons and the space behind the content take those colors, not the navigator's own.
+      ...(c.cards ? { headerTintColor: c.text, ...titles, contentStyle: { backgroundColor: c.bg } } : {}),
     }),
-    [props.title, props.leadingTitle, titleTappable, openTitle, largeTitle, props.lockGesture, props.hideHeader, c],
+    [props.title, props.leadingTitle, titleTappable, openTitle, largeTitle, props.lockGesture, props.hideHeader, c, titles],
   );
   const leading = useMemo(() => (props.leadingTitle && props.title ? (
     <Stack.Toolbar placement="left">
@@ -395,24 +397,44 @@ function withRightButton(toolbar: React.ReactNode, button: React.ReactElement): 
   return placed ? out : <>{out}<Stack.Toolbar placement="right">{button}</Stack.Toolbar></>;
 }
 
+/** A row's own padding at each side. On paper a `Group` is wider than what's around it by this much, so its rows' text lines up with that. */
+const ROW_SIDE = space.l;
+
 /**
  * A grouped block of rows, the way iOS Settings groups them: one rounded surface with the rows
  * inside it, divided by hairlines. Rows (`NavRow`, `CheckRow`) draw their own divider; pass
- * `first` on the first.
+ * `first` on the first. On paper (`OnPaper`) there is no box: the rows lie on the paper itself, in line
+ * with the words around them.
  */
 export function Group({ children, style, accessibilityRole }: { children: React.ReactNode; style?: StyleProp<ViewStyle>; accessibilityRole?: 'radiogroup' | 'list' }) {
   const c = useTheme();
+  const onPaper = useLook() === 'paper';
   return (
-    <View accessibilityRole={accessibilityRole} style={[{ backgroundColor: c.surface, borderColor: c.border, borderWidth: hairline, borderRadius: radius.l, overflow: 'hidden', ...smooth }, style]}>
+    <View
+      accessibilityRole={accessibilityRole}
+      style={[
+        onPaper
+          ? { marginHorizontal: -ROW_SIDE, borderRadius: radius.m, overflow: 'hidden', ...smooth }
+          : { backgroundColor: c.surface, borderColor: c.border, borderWidth: hairline, borderRadius: radius.l, overflow: 'hidden', ...smooth },
+        style,
+      ]}
+    >
       {children}
     </View>
   );
 }
 
-/** The hairline between two rows in a `Group`, starting `inset` in from the left like iOS's. */
-export function Divider({ inset }: { inset: number }) {
+/** Words between groups of rows (a caption, a `Help` line), lined up with the rows' text. */
+export function InLine({ children }: { children: React.ReactNode }) {
+  const onPaper = useLook() === 'paper';
+  return <View style={{ paddingHorizontal: onPaper ? 0 : ROW_SIDE, gap: space.s }}>{children}</View>;
+}
+
+/** The hairline between two rows in a `Group`, starting `inset` in from the left like iOS's. On paper, where no box ends it, it stops with the rows' text; `end` says where instead. */
+export function Divider({ inset, end }: { inset: number; end?: number }) {
   const c = useTheme();
-  return <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: inset, right: 0, height: hairline, backgroundColor: c.border }} />;
+  const onPaper = useLook() === 'paper';
+  return <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: inset, right: end ?? (onPaper ? ROW_SIDE : 0), height: hairline, backgroundColor: c.border }} />;
 }
 
 /**
@@ -587,7 +609,7 @@ export function SwitchRow({ label, hint, value, onValueChange, first, style }: {
         <Text style={{ ...type.body, color: c.text }}>{label}</Text>
         {hint ? <Text style={{ ...type.footnote, color: c.textSecondary }}>{hint}</Text> : null}
       </View>
-      <Switch value={value} onValueChange={(on) => { haptic.select(); onValueChange(on); }} trackColor={{ true: c.accent, false: c.controlEdge }} ios_backgroundColor={c.controlEdge} />
+      <Switch value={value} onValueChange={(on) => { haptic.select(); onValueChange(on); }} trackColor={{ true: c.cards ? c.good : c.accent, false: c.controlEdge }} ios_backgroundColor={c.controlEdge} />
     </View>
   );
 }
@@ -612,6 +634,7 @@ export function SwipeToReveal({ open, onOpenChange, action, onFullSwipe, width =
   children: React.ReactNode;
 }) {
   const c = useTheme();
+  const onPaper = useLook() === 'paper';
   const x = useSharedValue(0);
   const rowWidth = useSharedValue(0);
   const full = useSharedValue(!!onFullSwipe);
@@ -677,7 +700,7 @@ export function SwipeToReveal({ open, onOpenChange, action, onFullSwipe, width =
         {action}
       </Reanimated.View>
       <GestureDetector gesture={pan}>
-        <Reanimated.View style={[{ backgroundColor: c.surface }, rowStyle]}>
+        <Reanimated.View style={[{ backgroundColor: onPaper ? c.bg : c.surface }, rowStyle]}>
           {children}
         </Reanimated.View>
       </GestureDetector>
@@ -781,11 +804,12 @@ export function Button(props: {
   style?: StyleProp<ViewStyle>;
 }) {
   const c = useTheme();
+  const onPaper = useLook() === 'paper';
   const variant = props.variant ?? 'primary';
   const small = props.size === 'small';
   const labelType = small ? { ...type.subhead, fontWeight: '600' as const } : type.headline;
   const off = props.disabled || props.busy;
-  const fg = variant === 'primary' ? c.onButton : variant === 'destructive' ? c.danger : variant === 'tinted' ? c.accentInk : c.text;
+  const fg = variant === 'primary' ? c.onButton : variant === 'destructive' ? c.danger : variant === 'tinted' && !onPaper ? c.accentInk : c.text;
   return (
     <Tappable
       onPress={() => { haptic.tap(); props.onPress(); }}
@@ -798,11 +822,12 @@ export function Button(props: {
       restOpacity={off ? 0.45 : 1}
       style={[
         {
-          minHeight: small ? MIN_TAP : 52, ...buttonShape(c, variant === 'primary' ? c.cards?.buttonEdge : undefined), paddingHorizontal: small ? space.m : space.l, paddingVertical: small ? space.s : space.m,
+          minHeight: small ? MIN_TAP : 52, ...buttonShape(c, variant === 'primary' && !small ? c.cards?.buttonEdge : undefined), ...(small ? { borderRadius: radius.m + 2 } : null), paddingHorizontal: small ? space.m : space.l, paddingVertical: small ? space.s : space.m,
           alignItems: 'center', justifyContent: 'center',
-          backgroundColor: variant === 'primary' ? c.button : variant === 'tinted' ? c.accentFill : c.fill,
+          backgroundColor: variant === 'primary' ? c.button : variant === 'tinted' && !onPaper ? c.accentFill : c.fill,
           // The fill alone is 1.1:1 on the screen in light mode, so the button needs an edge to read as one. Inside the box: the size is the same.
-          ...(variant === 'primary' || variant === 'tinted' ? null : { borderWidth: 1, borderColor: c.controlEdge }),
+          // On paper it is a flat cream fill, as every quieter control there is.
+          ...(variant === 'primary' || variant === 'tinted' || onPaper ? null : { borderWidth: 1, borderColor: c.controlEdge }),
         },
         props.style,
       ]}
@@ -826,8 +851,8 @@ export function Button(props: {
 }
 
 /**
- * The small button ("Show English", "Open note", "More ideas"): gold words on a faint gold pill, for
- * an action beside content, where a `Button` would be too heavy. Never words alone, which don't read
+ * The small button ("Show English", "Open note", "More ideas"): gold words on a faint gold pill (ink on
+ * cream on paper), for an action beside content, where a `Button` would be too heavy. Never words alone, which don't read
  * as something to press. 44 tall, with an optional symbol before the words and a chevron after them
  * for something that opens and closes. `busyLabel` replaces the words, beside the turning mark, while
  * a request runs. `destructive` is for what takes something away: red on a faint red.
@@ -851,8 +876,9 @@ export function TextButton({ label, onPress, icon, chevron, destructive, disable
   style?: StyleProp<ViewStyle>;
 }) {
   const c = useTheme();
+  const onPaper = useLook() === 'paper';
   const off = disabled || busy;
-  const fg = destructive ? c.danger : c.accentInk;
+  const fg = destructive ? c.danger : onPaper ? c.text : c.accentInk;
   return (
     <Tappable
       onPress={() => { haptic.tap(); onPress(); }}
@@ -864,7 +890,7 @@ export function TextButton({ label, onPress, icon, chevron, destructive, disable
       scaleTo={0.97}
       style={[{ minHeight: MIN_TAP, flexDirection: 'row', alignItems: 'center' }, style]}
     >
-      <View style={{ minHeight: small ? MIN_TAP - space.s : MIN_TAP, flexShrink: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.xs, paddingHorizontal: space.l, paddingVertical: space.s, borderRadius: radius.pill, backgroundColor: destructive ? c.dangerFill : c.accentFill }}>
+      <View style={{ minHeight: small ? MIN_TAP - space.s : MIN_TAP, flexShrink: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.xs, paddingHorizontal: space.l, paddingVertical: space.s, borderRadius: radius.pill, backgroundColor: destructive ? c.dangerFill : onPaper ? c.fill : c.accentFill }}>
         {busy && busyLabel ? (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s }}>
             <WorkingMark />
@@ -998,6 +1024,7 @@ export function CheckboxRow({ label, detail, checked, onPress, first, big, color
   accessibilityLabel?: string;
 }) {
   const c = useTheme();
+  const onPaper = useLook() === 'paper';
   return (
     <HoverPressable
       onPress={onPress}
@@ -1007,7 +1034,7 @@ export function CheckboxRow({ label, detail, checked, onPress, first, big, color
       accessibilityLabel={accessibilityLabel ?? (detail ? `${label}, ${detail}` : label)}
       style={({ pressed }) => ({
         minHeight: MIN_TAP + (big ? space.l : space.m), flexDirection: 'row', alignItems: 'center', gap: space.m,
-        paddingVertical: big ? space.m : space.s + 2, paddingHorizontal: space.l, backgroundColor: pressed ? c.fill : c.surface,
+        paddingVertical: big ? space.m : space.s + 2, paddingHorizontal: space.l, backgroundColor: pressed ? c.fill : onPaper ? c.bg : c.surface,
       })}
     >
       {first ? null : <Divider inset={space.l} />}
@@ -1057,10 +1084,11 @@ export function Card({ children, style }: { children: React.ReactNode; style?: S
 
 function Overline({ children, paddingTop }: { children: React.ReactNode; paddingTop?: number }) {
   const c = useTheme();
+  if (useLook() === 'paper') return <Text accessibilityRole="header" style={{ ...type.sheetTitle, color: c.text, paddingTop }}>{children}</Text>;
   return <Text accessibilityRole="header" style={{ ...type.overline, color: c.textSecondary, paddingHorizontal: space.l, paddingTop }}>{children}</Text>;
 }
 
-/** A small all-caps label over a group of rows, for a page whose children are all spaced the same (see `Section`). */
+/** A small all-caps label over a group of rows (on paper, a bold heading), for a page whose children are all spaced the same (see `Section`). */
 export function SectionTitle({ children }: { children: React.ReactNode }) {
   return <Overline paddingTop={space.s}>{children}</Overline>;
 }
@@ -1079,7 +1107,7 @@ export function Section({ title, footer, children }: { title?: string; /** The `
     <View style={{ gap: space.s }}>
       {title ? <Overline>{title}</Overline> : null}
       {children}
-      {footer ? <View style={{ paddingHorizontal: space.l, gap: space.s }}>{footer}</View> : null}
+      {footer ? <InLine>{footer}</InLine> : null}
     </View>
   );
 }
@@ -1110,33 +1138,54 @@ export function MessageList({ lines }: { lines: string[] }) {
  * the field opens on that language's keyboard when the person has it, and a Thai one has Thai's room
  * from the start (kit's `TextInput`).
  * `code` sets it in the system's monospaced face, for a card template or styling.
+ * On paper the box is a lighter one with an edge. `open` leaves the box out there, for a form that is all fields
+ * (the note editor): the label sits over what's typed, with a line above each, and it colors while it's typed in.
  */
-export function Field({ label, error, ref, onFocus, onBlur, keyboardLanguage, code, compact, tone, locked, ...input }: TextInputProps & { label: string; error?: boolean; keyboardLanguage?: string; code?: boolean; /** Fills the box once its answer is checked: right, only an accent off, or wrong. */ tone?: 'good' | 'near' | 'bad'; /** An answer already checked: typing is ignored and the caret hidden, but the box stays editable, since iOS drops the keyboard when one stops being. */ locked?: boolean; /** Draws no label line (VoiceOver still reads it), for a field whose placeholder says the same, where height is short. */ compact?: boolean; ref?: React.Ref<TextInputInstance> }) {
+export function Field({ label, error, ref, onFocus, onBlur, keyboardLanguage, code, compact, tone, locked, open, trailing, ...input }: TextInputProps & { label: string; error?: boolean; keyboardLanguage?: string; code?: boolean; /** Fills the box once its answer is checked: right, only an accent off, or wrong. */ tone?: 'good' | 'near' | 'bad'; /** An answer already checked: typing is ignored and the caret hidden, but the box stays editable, since iOS drops the keyboard when one stops being. */ locked?: boolean; /** Draws no label line (VoiceOver still reads it), for a field whose placeholder says the same, where height is short. */ compact?: boolean; /** No box around it on paper. */ open?: boolean; /** A round button in the box, at its right (the microphone). */ trailing?: React.ReactNode; ref?: React.Ref<TextInputInstance> }) {
   const c = useTheme();
+  const onPaper = useLook() === 'paper';
   const noKeyboard = useMissingKeyboard(keyboardLanguage);
   const dark = useColorScheme() === 'dark';
   const [focused, setFocused] = React.useState(false);
+  const row = onPaper && !!open;
+  const labelColor = row && error ? c.danger : row && focused ? c.accentInk : c.textSecondary;
+  const box: TextStyle = row
+    ? { paddingHorizontal: 0, paddingTop: 0, paddingBottom: space.s, minHeight: MIN_TAP - space.m }
+    : {
+      backgroundColor: tone ? { good: c.good, near: c.hard, bad: c.again }[tone] : onPaper ? c.surface : c.fill, ...smooth,
+      borderColor: error ? c.danger : focused && !tone ? c.accent : onPaper && !tone ? c.controlEdge : 'transparent', borderWidth: 1.5, borderRadius: radius.m,
+      paddingHorizontal: space.m, paddingVertical: space.s, minHeight: trailing ? MIN_TAP + space.s : MIN_TAP,
+      ...(trailing ? { paddingRight: MIN_TAP + space.s + space.xs } : null),
+    };
+  const typed = (
+    <TextInput
+      ref={ref}
+      accessibilityLabel={label}
+      placeholderTextColor={c.textTertiary}
+      selectionColor={c.accent}
+      keyboardAppearance={dark ? 'dark' : 'light'}
+      // With no box, what's typed is shorter than a finger: a tap on its label counts too.
+      hitSlop={row ? { top: space.xl } : undefined}
+      {...input}
+      {...(locked ? { onChangeText: undefined, onChange: undefined, caretHidden: true } : null)}
+      keyboardLanguage={keyboardLanguage}
+      onFocus={(e) => { setFocused(true); onFocus?.(e); }}
+      onBlur={(e) => { setFocused(false); onBlur?.(e); }}
+      style={{
+        ...type.body, color: tone === 'near' ? c.onHard : tone ? c.onRating : c.text, ...box,
+        ...(code ? { fontFamily: 'Menlo', fontSize: type.callout.fontSize } : null),
+      }}
+    />
+  );
   return (
-    <View style={{ gap: space.xs }}>
-      {compact ? null : <Text style={{ ...type.subhead, color: c.textSecondary }}>{label}</Text>}
-      <TextInput
-        ref={ref}
-        accessibilityLabel={label}
-        placeholderTextColor={c.textTertiary}
-        selectionColor={c.accent}
-        keyboardAppearance={dark ? 'dark' : 'light'}
-        {...input}
-        {...(locked ? { onChangeText: undefined, onChange: undefined, caretHidden: true } : null)}
-        keyboardLanguage={keyboardLanguage}
-        onFocus={(e) => { setFocused(true); onFocus?.(e); }}
-        onBlur={(e) => { setFocused(false); onBlur?.(e); }}
-        style={{
-          ...type.body, color: tone === 'near' ? c.onHard : tone ? c.onRating : c.text, backgroundColor: tone ? { good: c.good, near: c.hard, bad: c.again }[tone] : c.fill, ...smooth,
-          borderColor: error ? c.danger : focused && !tone ? c.accent : 'transparent', borderWidth: 1.5, borderRadius: radius.m,
-          paddingHorizontal: space.m, paddingVertical: space.s, minHeight: MIN_TAP,
-          ...(code ? { fontFamily: 'Menlo', fontSize: type.callout.fontSize } : null),
-        }}
-      />
+    <View style={{ gap: row ? 0 : space.xs, paddingTop: row ? space.s : 0 }}>
+      {row ? <Divider inset={0} end={0} /> : null}
+      {compact ? null : <Text style={{ ...(onPaper ? { ...type.footnote, fontWeight: '600' as const } : type.subhead), color: labelColor }}>{label}</Text>}
+      {/* Always in this view, so a button that turns up later doesn't draw the field anew and drop its keyboard. */}
+      <View>
+        {typed}
+        {trailing ? <View pointerEvents="box-none" style={{ position: 'absolute', top: 0, bottom: 0, right: space.xs, justifyContent: 'center' }}>{trailing}</View> : null}
+      </View>
       {noKeyboard ? <Text style={{ ...type.footnote, color: c.textSecondary }}>{noKeyboard}</Text> : null}
     </View>
   );
@@ -1145,18 +1194,21 @@ export function Field({ label, error, ref, onFocus, onBlur, keyboardLanguage, co
 /**
  * A choice among many (every deck, every note type): one row showing the choice, which opens a
  * list of the options. A name with `::` in it is a subdeck, shown by its last part, indented. Use
- * `Chip`s only for a handful of choices.
+ * `Chip`s only for a handful of choices. On paper it is a row like a setting's, the label at its left;
+ * `first` leaves out the line above it there.
  */
-export function Select({ label, options, value, onChange }: { label: string; options: string[]; value: string; onChange: (v: string) => void }) {
+export function Select({ label, options, value, onChange, first }: { label: string; options: string[]; value: string; onChange: (v: string) => void; first?: boolean }) {
   const c = useTheme();
+  const onPaper = useLook() === 'paper';
   const [open, setOpen] = React.useState(false);
   const toggle = (next: boolean) => {
     LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
     setOpen(next);
   };
   return (
-    <View style={{ gap: space.xs }}>
-      <Text style={{ ...type.subhead, color: c.textSecondary }}>{label}</Text>
+    <View style={{ gap: onPaper ? 0 : space.xs }}>
+      {onPaper && !first ? <Divider inset={0} end={0} /> : null}
+      {onPaper ? null : <Text style={{ ...type.subhead, color: c.textSecondary }}>{label}</Text>}
       <Hoverable effect="highlight">
       <Pressable
         onPress={() => { haptic.select(); toggle(!open); }}
@@ -1164,16 +1216,17 @@ export function Select({ label, options, value, onChange }: { label: string; opt
         accessibilityLabel={`${label}: ${value || 'none'}`}
         accessibilityState={{ expanded: open }}
         style={({ pressed }) => ({
-          flexDirection: 'row', alignItems: 'center', gap: space.s, minHeight: MIN_TAP, paddingHorizontal: space.m, paddingVertical: space.s,
-          backgroundColor: c.fill, borderRadius: radius.m, ...smooth, opacity: pressed ? 0.7 : 1,
+          flexDirection: 'row', alignItems: 'center', gap: onPaper ? space.m : space.s, paddingVertical: space.s, ...smooth, borderRadius: radius.m, opacity: pressed ? 0.7 : 1,
+          ...(onPaper ? { minHeight: MIN_TAP + space.xs } : { minHeight: MIN_TAP, paddingHorizontal: space.m, backgroundColor: c.fill }),
         })}
       >
-        <Text style={{ ...type.body, color: c.text, flex: 1 }}>{value || 'Choose'}</Text>
-        <Icon name="chevron.up.chevron.down" size={14} color={c.textSecondary} weight="semibold" />
+        {onPaper ? <Text style={{ ...type.body, color: c.text }}>{label}</Text> : null}
+        <Text style={{ ...type.body, color: onPaper ? c.textSecondary : c.text, flex: 1, textAlign: onPaper ? 'right' : undefined }}>{value || 'Choose'}</Text>
+        <Icon name={onPaper ? 'chevron.down' : 'chevron.up.chevron.down'} size={14} color={c.textSecondary} weight="semibold" />
       </Pressable>
       </Hoverable>
       {open ? (
-        <View style={{ backgroundColor: c.fill, borderRadius: radius.m, ...smooth, overflow: 'hidden' }}>
+        <View style={{ backgroundColor: c.fill, borderRadius: radius.m, ...smooth, overflow: 'hidden', marginBottom: onPaper ? space.s : 0 }}>
           {options.map((o, i) => {
             const parts = o.split('::');
             const selected = o === value;
@@ -1189,7 +1242,7 @@ export function Select({ label, options, value, onChange }: { label: string; opt
                   paddingLeft: space.m + (parts.length - 1) * space.l, paddingRight: space.m, backgroundColor: pressed ? c.border : 'transparent',
                 })}
               >
-                {i === 0 ? null : <Divider inset={space.m} />}
+                {i === 0 ? null : <Divider inset={space.m} end={0} />}
                 <Text style={{ ...type.body, color: selected ? c.accent : c.text, flex: 1, fontWeight: selected ? '600' : undefined }}>{parts[parts.length - 1]}</Text>
                 {selected ? <Icon name="checkmark" size={16} color={c.accent} weight="semibold" /> : null}
               </Pressable>
@@ -1202,7 +1255,7 @@ export function Select({ label, options, value, onChange }: { label: string; opt
   );
 }
 
-/** A choice among a few (a deck, a note type): pill-shaped, filled when chosen. */
+/** A choice among a few (a deck, a note type): pill-shaped, filled when chosen. On the card table one that isn't chosen is a shade of the gold, with no edge. */
 export function Chip({ label, icon, selected = false, tight, onPress, disabled, accessibilityLabel, accessibilityLanguage, accessibilityState }: {
   label: string;
   /** An SF Symbol before the label. */
@@ -1219,6 +1272,10 @@ export function Chip({ label, icon, selected = false, tight, onPress, disabled, 
   accessibilityState?: AccessibilityState;
 }) {
   const c = useTheme();
+  const look = useLook();
+  const on = look === 'plain' ? c.accent : c.button;
+  const onInk = look === 'plain' ? c.onAccent : c.onButton;
+  const edge = { plain: c.controlEdge, table: 'transparent', paper: c.raisedEdge, marked: c.border }[look];
   return (
     <Tappable
       onPress={() => { haptic.select(); onPress(); }}
@@ -1231,11 +1288,11 @@ export function Chip({ label, icon, selected = false, tight, onPress, disabled, 
       hitSlop={{ top: 4, bottom: 4 }}
       style={{
         minHeight: 36, justifyContent: 'center', flexDirection: icon ? 'row' : undefined, alignItems: icon ? 'center' : undefined, gap: icon ? space.xs : undefined, paddingHorizontal: tight ? space.s + 2 : space.m + 2, paddingVertical: space.xs, borderRadius: radius.pill,
-        backgroundColor: selected ? c.accent : c.surface, borderWidth: 1, borderColor: selected ? c.accent : c.controlEdge,
+        backgroundColor: selected ? on : look === 'table' ? c.fill : c.surface, borderWidth: 1, borderColor: selected ? on : edge,
       }}
     >
-      {icon ? <Icon name={icon} size={13} color={selected ? c.onAccent : c.text} weight="semibold" /> : null}
-      <Text accessibilityLanguage={accessibilityLanguage} style={{ ...type.subhead, color: selected ? c.onAccent : c.text, fontWeight: selected ? '600' : '400' }}>{label}</Text>
+      {icon ? <Icon name={icon} size={13} color={selected ? onInk : c.text} weight="semibold" /> : null}
+      <Text accessibilityLanguage={accessibilityLanguage} style={{ ...type.subhead, color: selected ? onInk : c.text, fontWeight: selected || look !== 'plain' ? '600' : '400' }}>{label}</Text>
     </Tappable>
   );
 }

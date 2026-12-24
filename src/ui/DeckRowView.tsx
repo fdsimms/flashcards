@@ -1,82 +1,49 @@
 import { Link } from 'expo-router';
 import React, { useEffect, useMemo, useRef } from 'react';
-import { Animated, Easing, LayoutAnimation, Pressable, View, type GestureResponderEvent } from 'react-native';
+import { Animated, Easing, LayoutAnimation, View } from 'react-native';
 import { leadingEmoji } from '../core/deckBadge';
 import { sameShownRow } from '../core/deckTree';
 import { tapGuard } from '../core/tapGuard';
-import { DeckCardRow } from './DeckCardRow';
-import { useDeckTint } from './useDeckTint';
-import { BADGE, badgeSize, DISCLOSURE, guideX, ROW_PAD, rowIndent } from './deckLayout';
+import { DeckCardRow, DeckPile, type DeckRowEdit } from './DeckCardRow';
+import { DISCLOSURE } from './deckLayout';
 import { haptic } from './haptics';
 import { Icon, SwipeAction, SwipeToReveal, Tappable, Text } from './kit';
-import { RollingNumber, useReduceMotion } from './motion';
-import { hairline, MIN_TAP, radius, smooth, space, type, useTheme } from './theme';
-import { HoverPressable } from './hover';
+import { useReduceMotion } from './motion';
+import { radius, space, type, useTheme } from './theme';
+import type { HoverPressable } from './hover';
 import type { DeckAction, ShownRow } from './DeckList';
 import { markDeckTap } from './useAnswerTiming';
 
 /** The round button that shows or hides subdecks: its chevron turns a quarter when they're hidden. */
-function Disclosure({ open, fill, color }: { open: boolean; fill: string; color: string }) {
+function Disclosure({ open }: { open: boolean }) {
+  const c = useTheme();
   const reduce = useReduceMotion();
   const turn = useRef(new Animated.Value(open ? 1 : 0)).current;
   useEffect(() => {
     Animated.timing(turn, { toValue: open ? 1 : 0, duration: reduce ? 0 : 180, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
   }, [open, reduce]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
-    <View style={{ width: DISCLOSURE, height: DISCLOSURE, borderRadius: radius.pill, backgroundColor: fill, alignItems: 'center', justifyContent: 'center' }}>
+    <View style={{ width: DISCLOSURE, height: DISCLOSURE, borderRadius: radius.pill, backgroundColor: c.fill, alignItems: 'center', justifyContent: 'center' }}>
       <Animated.View style={{ transform: [{ rotate: turn.interpolate({ inputRange: [0, 1], outputRange: ['-90deg', '0deg'] }) }] }}>
-        <Icon name="chevron.down" size={12} color={color} weight="semibold" />
+        <Icon name="chevron.down" size={12} color={c.textSecondary} weight="semibold" />
       </Animated.View>
     </View>
   );
 }
-
-/**
- * A count over its label, in a fixed-width column so a deck's numbers line up with the next deck's.
- * A count with something in it sits on a pill of its own color; it ticks to a new value when the
- * deck list is recounted (back from studying, after a sync).
- */
-function Stat({ value, label, color, fill }: { value: number; label: string; color: string; fill: string }) {
-  const c = useTheme();
-  return (
-    <View style={{ minWidth: 44, alignItems: 'center', gap: space.xs }}>
-      <View style={{ minWidth: 40, alignItems: 'center', borderRadius: radius.pill, ...smooth, paddingHorizontal: space.s, paddingVertical: space.xs, backgroundColor: value ? fill : 'transparent' }}>
-        <RollingNumber value={value} style={{ ...type.headline, color: value ? color : c.textDim, fontVariant: ['tabular-nums'] }} />
-      </View>
-      <Text style={{ ...type.caption, color: c.textSecondary }}>{label}</Text>
-    </View>
-  );
-}
-
-/** The emoji a deck's name starts with, on a soft tile in the deck's own tint (`deckTint`). */
-function DeckBadge({ deck, emoji, size = BADGE }: { deck: string; emoji: string; size?: number }) {
-  const tintOf = useDeckTint();
-  const small = size < BADGE;
-  return (
-    <View style={{ width: size, height: size, borderRadius: small ? radius.s : radius.m, ...smooth, backgroundColor: tintOf(deck), alignItems: 'center', justifyContent: 'center' }}>
-      {/* Not scaled with the text size: it's the deck's mark, and a fixed tile has to hold it. */}
-      <Text allowFontScaling={false} style={{ fontSize: small ? 15 : 20 }}>{emoji}</Text>
-    </View>
-  );
-}
-/** The red minus dot on a deck row while editing; its tap target is MIN_TAP around it. */
-const DELETE_DOT = 22;
-/** How far Edit mode's delete button pushes the rest of a row over, its gap included. */
-const DELETE_LEAD = MIN_TAP - (MIN_TAP - DELETE_DOT) / 2 + space.s;
 
 /** A deck as the small pill that follows the finger while it's dragged (DeckDrag.tsx): its mark and its name. */
 export function DeckChip({ row }: { row: ShownRow }) {
   const c = useTheme();
   const badge = leadingEmoji(row.name);
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s, paddingLeft: space.s, paddingRight: space.l }}>
-      {badge.emoji ? <DeckBadge deck={row.deck} emoji={badge.emoji} /> : <View style={{ width: space.s }} />}
+    <View style={{ flexDirection: 'row', alignItems: 'center', paddingLeft: space.m, paddingRight: space.l }}>
+      <DeckPile emoji={badge.emoji} name={badge.rest} waiting={0} small />
       <Text numberOfLines={1} style={{ ...type.callout, fontWeight: '600', color: c.text, flexShrink: 1 }}>{badge.rest}</Text>
     </View>
   );
 }
 
-export function DeckRowView({ row, first, picked = false, dueOnly = false, toggleSlot = false, detail, menuHint, below, belowLabel, editing = false, onOpen, onPress, onMenu, onToggle, onDelete, onHandle, onStep }: {
+export function DeckRowView({ row, first, picked = false, dueOnly = false, toggleSlot = false, detail, menuHint, below, belowLabel, edit, onOpen, onPress, onMenu, onToggle, onStep }: {
   row: ShownRow;
   first: boolean;
   /** The deck showing beside the list on a wide screen (DeckPanel.tsx): its row is tinted. */
@@ -85,7 +52,7 @@ export function DeckRowView({ row, first, picked = false, dueOnly = false, toggl
   dueOnly?: boolean;
   /** Room at the right edge for the show/hide button, so every row's counts line up whether or not it has subdecks. */
   toggleSlot?: boolean;
-  /** The line under the name in place of the card count (WaniKani's level), and its color. */
+  /** The line under the name (WaniKani's level), and its color. */
   detail?: { text: string; warning?: boolean };
   /** What a long press offers, for VoiceOver, when `onMenu` is given. */
   menuHint?: string;
@@ -93,44 +60,28 @@ export function DeckRowView({ row, first, picked = false, dueOnly = false, toggl
   below?: React.ReactNode;
   belowLabel?: string;
   /** Edit mode: a delete button before the name and a handle to drag the deck by, in place of the counts and the menu. */
-  editing?: boolean;
+  edit?: DeckRowEdit;
   onOpen?: () => void;
   /** The press a `Link` hands its trigger (the row is that trigger's element), used in place of `onOpen`. */
   onPress?: () => void;
   /** A long press, for a row that isn't a `Link` (WaniKani's): a `DeckRowLink` has iOS's own menu instead. */
   onMenu?: () => void;
   onToggle?: () => void;
-  /** Edit mode's delete button. */
-  onDelete?: () => void;
-  /** Touching the handle in Edit mode picks the deck up to drag it (DeckDrag.tsx). */
-  onHandle?: (e: GestureResponderEvent) => void;
   /** Move up or down among its siblings: VoiceOver's way to do what dragging does. */
   onStep?: (by: -1 | 1) => void;
 }) {
-  const c = useTheme();
   const atCap = row.gate && row.gate.inProgress >= row.gate.cap;
-  // A top-level deck that has subdecks is tinted, as a header for the rows under it; the pressed
-  // state and the show/hide button take the other color, so they show.
-  const tinted = row.depth === 0 && row.hasSubdecks;
-  const base = tinted ? c.fill : c.surface;
-  const onWell = tinted ? c.surface : c.fill;
-  const indent = rowIndent(row.depth);
-  // The one line under the name that only words can say (WaniKani's level); a deck's card counts by
-  // state are on Deck counts, in its long-press menu.
-  const line = detail?.text;
-  const badge = leadingEmoji(row.name);
   // The line stays short; at the cap it turns warning-colored, and VoiceOver also hears that new cards wait.
   const gateLine = row.gate ? `${row.gate.inProgress} of ${row.gate.cap} in progress` : null;
-  // What the row does and says, however it's drawn.
   const press: Omit<React.ComponentProps<typeof HoverPressable>, 'style' | 'children'> = {
-    onPress: editing ? undefined : (onPress ?? onOpen),
-    onLongPress: editing || !onMenu ? undefined : () => { haptic.tap(); onMenu(); },
-    accessibilityHint: editing ? undefined : menuHint,
-    disabled: editing,
-    accessibilityRole: editing ? undefined : 'button',
-    accessible: !editing,
+    onPress: edit ? undefined : (onPress ?? onOpen),
+    onLongPress: edit || !onMenu ? undefined : () => { haptic.tap(); onMenu(); },
+    accessibilityHint: edit ? undefined : menuHint,
+    disabled: !!edit,
+    accessibilityRole: edit ? undefined : 'button',
+    accessible: !edit,
     // The label replaces the text inside, so it says the lines under the name too.
-    accessibilityLabel: [`${row.name}: ${row.due} due${dueOnly ? '' : `, ${row.fresh} new`}`, line, belowLabel, gateLine && atCap ? `${gateLine}, new cards wait` : gateLine].filter(Boolean).join('. '),
+    accessibilityLabel: [`${row.name}: ${row.due} due${dueOnly ? '' : `, ${row.fresh} new`}`, detail?.text, belowLabel, gateLine && atCap ? `${gateLine}, new cards wait` : gateLine].filter(Boolean).join('. '),
     accessibilityActions: onStep ? [{ name: 'moveUp', label: 'Move up' }, { name: 'moveDown', label: 'Move down' }] : undefined,
     onAccessibilityAction: (e) => onStep?.(e.nativeEvent.actionName === 'moveUp' ? -1 : 1),
   };
@@ -146,76 +97,24 @@ export function DeckRowView({ row, first, picked = false, dueOnly = false, toggl
           scaleTo={0.9}
           dimTo={0.6}
         >
-          <Disclosure open={!row.collapsed} fill={c.cards ? c.fill : onWell} color={c.textSecondary} />
+          <Disclosure open={!row.collapsed} />
         </Tappable>
       ) : null}
     </View>
   ) : null;
-  // On Today's sheet a deck is a pile of cards. Its rows aren't edited there.
-  if (c.cards) {
-    return (
-      <DeckCardRow row={row} first={first} dueOnly={dueOnly} line={detail} gateLine={gateLine ? { text: gateLine, warning: atCap } : undefined} below={below} disclosure={disclosure} press={press} />
-    );
-  }
   return (
-    <HoverPressable
-      {...press}
-      style={({ pressed }) => ({
-        flexDirection: 'row', alignItems: 'center', gap: space.s,
-        minHeight: MIN_TAP + space.xl, paddingVertical: space.m, paddingRight: space.xs, paddingLeft: ROW_PAD + indent,
-        backgroundColor: pressed ? onWell : picked ? c.accentFill : base,
-      })}
-    >
-      {first ? null : <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: space.l + indent, right: 0, height: hairline, backgroundColor: c.border }} />}
-      {/* A line down from each parent's mark that this deck is indented under. */}
-      {Array.from({ length: Math.max(0, row.depth - 1) }, (_, i) => (
-        <View key={i} pointerEvents="none" style={{ position: 'absolute', top: 0, bottom: 0, left: guideX(i + 1) - 1 + (editing ? DELETE_LEAD : 0), width: 2, backgroundColor: c.border }} />
-      ))}
-      {editing ? (
-        <Tappable
-          onPress={() => { haptic.tap(); onDelete?.(); }}
-          accessibilityRole="button"
-          accessibilityLabel={`Delete "${row.name}"`}
-          scaleTo={0.85}
-          // A full tap target around the 22pt dot: the negative margins keep the row's height and the
-          // dot's place, and the target's right half pushes the name over rather than lying on it.
-          style={{ width: MIN_TAP, height: MIN_TAP, marginVertical: -(MIN_TAP - DELETE_DOT) / 2, marginLeft: -(MIN_TAP - DELETE_DOT) / 2, alignItems: 'center', justifyContent: 'center' }}
-        >
-          <View style={{ width: DELETE_DOT, height: DELETE_DOT, borderRadius: radius.pill, backgroundColor: c.danger, alignItems: 'center', justifyContent: 'center' }}>
-            <Icon name="minus" size={12} color={c.onRating} weight="bold" />
-          </View>
-        </Tappable>
-      ) : null}
-      {badge.emoji ? <DeckBadge deck={row.deck} emoji={badge.emoji} size={badgeSize(row.depth)} /> : null}
-      <View style={{ flex: 1, gap: space.xs }}>
-        <Text numberOfLines={2} style={{ ...(row.depth < 2 ? type.headline : type.callout), color: c.text }}>{badge.rest}</Text>
-        {line ? <Text style={{ ...type.footnote, color: detail?.warning ? c.warning : c.textSecondary }}>{line}</Text> : null}
-        {below}
-        {gateLine ? (
-          // Under the cap, new cards come in; at it, they wait until cards are a week out (the color says so).
-          <Text style={{ ...type.footnote, color: atCap ? c.warning : c.textSecondary }}>{gateLine}</Text>
-        ) : null}
-      </View>
-      {editing ? (
-        // Touching the handle picks the deck up at once; the list's own scrolling gives way to the drag.
-        <Pressable
-          onPressIn={onHandle}
-          accessibilityRole="adjustable"
-          accessibilityLabel={`Move "${row.name}"`}
-          accessibilityHint="Swipe up or down to move it among its siblings"
-          accessibilityActions={onStep ? [{ name: 'increment', label: 'Move down' }, { name: 'decrement', label: 'Move up' }] : undefined}
-          onAccessibilityAction={(e) => onStep?.(e.nativeEvent.actionName === 'decrement' ? -1 : 1)}
-          hitSlop={space.s}
-          style={{ width: MIN_TAP, height: MIN_TAP, alignItems: 'center', justifyContent: 'center' }}
-        >
-          <Icon name="line.3.horizontal" size={18} color={c.textTertiary} weight="semibold" />
-        </Pressable>
-      ) : (<>
-      <Stat value={row.due} label="due" color={c.countDue} fill={c.goodFill} />
-      {dueOnly ? null : <Stat value={row.fresh} label="new" color={c.countNew} fill={c.countNewFill} />}
-      {disclosure}
-      </>)}
-    </HoverPressable>
+    <DeckCardRow
+      row={row}
+      first={first}
+      picked={picked}
+      dueOnly={dueOnly}
+      line={detail}
+      gateLine={gateLine ? { text: gateLine, warning: atCap } : undefined}
+      below={below}
+      disclosure={disclosure}
+      edit={edit}
+      press={press}
+    />
   );
 }
 

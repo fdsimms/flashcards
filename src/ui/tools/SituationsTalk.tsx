@@ -18,8 +18,8 @@ import { speedFor } from '../../reader/prefs';
 import { loadParticle } from '../speakerPref';
 import { prefs } from '../../reader/storage';
 import { haptic } from '../haptics';
-import { Button, ErrorNote, Help, Icon, Screen, Tappable, Text, TextInput } from '../kit';
-import { hairline, MIN_TAP, radius, smooth, space, type, useTheme } from '../theme';
+import { ErrorNote, Help, Icon, Screen, Tappable, Text, TextInput } from '../kit';
+import { hairline, MIN_TAP, radius, smooth, space, type, usePaper, useTheme } from '../theme';
 import { useTrackedPlayer } from '../useSoundingButton';
 import { startIdleSession } from '../listeningAudio';
 import { useOutputWake } from '../useOutputWake';
@@ -36,8 +36,10 @@ import { useSpokenAnswer } from '../useSpokenAnswer';
 import { useWordInDeck } from '../useWordInDeck';
 import { HowEarlierWent } from './SituationEarlier';
 import { mistakesFound } from '../mistakesFound';
-import { CardSurface } from '../SwipeCard';
+import { PaperPage } from '../PaperPage';
 import { MissingKeyboardNote } from '../useMissingKeyboard';
+import { FootButton } from './PracticeCard';
+import { SquareButton } from './SquareButton';
 import { HandsFreeBar } from './HandsFreeBar';
 import { useHandsFree } from './useHandsFree';
 import { useSituationTakes } from './useSituationTakes';
@@ -72,6 +74,7 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
   onDone: () => void;
 }) {
   const c = useTheme();
+  const paper = usePaper();
   const dark = useColorScheme() === 'dark';
   const info = LANGUAGES[chat.language];
   const { textSize } = prefs();
@@ -428,13 +431,13 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
         lockGesture
         footer={(
           <View style={{ flexDirection: 'row', gap: space.s }}>
-            <Button variant="secondary" label={chat.friend ? 'Talk again' : 'Play it again'} style={{ flex: 1 }} onPress={onAgain} />
-            <Button label="Done" style={{ flex: 1 }} onPress={onDone} />
+            <FootButton variant="secondary" label={chat.friend ? 'Talk again' : 'Play it again'} style={{ flex: 1 }} onPress={onAgain} />
+            <FootButton label="Done" style={{ flex: 1 }} onPress={onDone} />
           </View>
         )}
       >
         <View ref={header.ref} onLayout={header.onLayout} style={{ flex: 1, ...header.hold, paddingTop: header.top }}>
-          <CardSurface>
+          <PaperPage>
             <SituationAsk api={api} chat={chat} feedback={feedback}>
               {(dragging) => (
                 <ScrollView scrollEnabled={!dragging} contentContainerStyle={{ padding: space.xl, gap: space.m }}>
@@ -458,7 +461,7 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
                 </ScrollView>
               )}
             </SituationAsk>
-          </CardSurface>
+          </PaperPage>
         </View>
       </Screen>
     );
@@ -475,26 +478,19 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
           </Stack.Toolbar>
         )}
         footer={chat.done ? (
-          <Button label="See how you did" busy={waiting} onPress={() => void finish()} />
+          <FootButton label="See how you did" busy={waiting} onPress={() => void finish()} />
         ) : (
-          <View style={{ gap: space.xs }}>
+          <View style={{ gap: space.s }}>
             {handsFree ? (
               <HandsFreeBar run={hands} name={name} lang={info.speech} look={look} typing={typingBox} opening={opening} status={retrying && !finishing ? TRYING_AGAIN : waiting && !chat.lines.length ? "The microphone turns on when it's your turn." : undefined} idle={finishing} />
             ) : holding ? (
               <>
                 {draft ? <Text accessibilityLanguage={info.speech} style={{ ...type.body, color: c.text }}>{draft}</Text> : null}
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.m }}>
                   <View style={{ flex: 1 }}>
                     <HoldToTalk spoken={spoken} disabled={waiting || !canSend(chat, 'x')} onRelease={() => { sendWhenHeard.current = true; }} />
                   </View>
-                  <Tappable
-                    onPress={() => { haptic.select(); setTypingMode(true); }}
-                    accessibilityRole="button"
-                    accessibilityLabel="Type instead"
-                    style={{ width: 52, height: 52, borderRadius: radius.pill, backgroundColor: c.fill, alignItems: 'center', justifyContent: 'center' }}
-                  >
-                    <Icon name="keyboard" size={18} color={c.text} />
-                  </Tappable>
+                  <SquareButton icon="keyboard" label="Type instead" onPress={() => { haptic.select(); setTypingMode(true); }} />
                 </View>
                 <ListeningNote spoken={spoken} language={info.name} />
                 <Text style={{ ...type.caption, color: c.textSecondary }}>Hold to talk, let go to send. To write a word in [brackets], type instead.</Text>
@@ -504,16 +500,16 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
         )}
       >
         <View ref={header.ref} onLayout={header.onLayout} style={{ flex: 1, ...header.hold, paddingTop: header.top }}>
-          <CardSurface>
+          <PaperPage>
             <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: space.l, gap: space.m }} {...scrollProps}
               onLayout={(e) => { sizes.current.view = e.nativeEvent.layout.height; land(); }}
               onContentSizeChange={(_w, h) => { sizes.current.content = h; land(); }}
             >
-              <Text selectable style={{ ...type.headline, color: c.text, textAlign: 'center' }}>{titleOf(chat)}</Text>
+              <Text selectable style={{ ...type.sheetTitle, color: paper.text, textAlign: 'center' }}>{titleOf(chat)}</Text>
               {chat.roles && !chat.friend ? (
-                <Text style={{ ...type.footnote, color: c.textSecondary, textAlign: 'center' }}>{`You're ${chat.roles.you}. ${name} is ${chat.roles.them}.`}</Text>
+                <Text style={{ ...type.footnote, color: paper.textSecondary, textAlign: 'center' }}>{`You're ${chat.roles.you}. ${name} is ${chat.roles.them}.`}</Text>
               ) : null}
-              {chat.again ? <Text style={{ ...type.footnote, color: c.textSecondary, textAlign: 'center' }}>One thing is different this time.</Text> : null}
+              {chat.again ? <Text style={{ ...type.footnote, color: paper.textSecondary, textAlign: 'center' }}>One thing is different this time.</Text> : null}
               {opening && !waiting ? <SituationOpening chat={chat} onHaveThemStart={haveThemStart} /> : null}
               {chat.lines.map((l, i) => (
                 <Fragment key={i}>
@@ -539,7 +535,7 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
               {problem ? <ErrorNote centered={!chat.lines.length} message={problem.message} onRetry={problem.retry} /> : null}
               {chat.lines.length >= 30 && !chat.done ? <Help>This conversation is getting long. Finish when you're ready to see how it went.</Help> : null}
             </ScrollView>
-          </CardSurface>
+          </PaperPage>
         </View>
       </Screen>
     </View>

@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Modal, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { repositionProblem } from '../core/browseActions';
-import { Button, Group, Help, SheetHeader, SwitchRow, Text } from './kit';
+import { Button, Group, Help, InLine, SheetHeader, SwitchRow, Text } from './kit';
 import { NumberRow } from './SettingRows';
 import { space, type, useTheme } from './theme';
 
@@ -52,7 +52,7 @@ export function RepositionSheet({ position, visible = true, onDismiss, onMove, o
           />
           <SwitchRow label="Move the cards after it along" value={shift} onValueChange={setShift} />
         </Group>
-        {position !== undefined ? <View style={{ paddingHorizontal: space.l }}><Help>{`Now at position ${position}.`}</Help></View> : null}
+        {position !== undefined ? <InLine><Help>{`Now at position ${position}.`}</Help></InLine> : null}
         <Button label="Reposition" onPress={move} />
       </ScrollView>
     </Modal>

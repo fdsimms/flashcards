@@ -1,7 +1,7 @@
 import { View } from 'react-native';
 import { cardStateOf, FLAG_NAMES, type CardState } from '../core/cardState';
 import { formattedRuns } from '../core/formatting';
-import { Button, Card, Text } from './kit';
+import { SectionTitle, Text, TextButton } from './kit';
 import { space, type, useTheme } from './theme';
 
 export type CardRow = import('../core/types').Card;
@@ -19,21 +19,21 @@ export function CardStates({ cards, nameOf, dayStartsAtHour, flagLabels, onChang
   const marked = cards.map((card) => ({ card, s: cardStateOf(card, now, dayStartsAtHour) })).filter(({ s }) => s.suspended || s.buried || s.flag);
   if (!marked.length) return null;
   return (
-    <Card>
-      <Text style={{ ...type.headline, color: c.text }}>Cards</Text>
+    <View style={{ gap: space.m }}>
+      <SectionTitle>Cards</SectionTitle>
       {marked.map(({ card, s }) => (
         <View key={card.id} style={{ gap: space.s }}>
           <Text style={{ ...type.body, color: c.text }}>
             {nameOf(card.kind)}: {[s.suspended && 'suspended', s.buried && 'buried until tomorrow', s.flag && `flagged ${flagLabels?.[String(s.flag)] ?? FLAG_NAMES[s.flag].toLowerCase()}`].filter(Boolean).join(', ')}
           </Text>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
-            {s.suspended ? <Button label="Unsuspend" variant="secondary" onPress={() => onChange(card, (x) => ({ ...x, suspended: false }))} /> : null}
-            {s.buried ? <Button label="Unbury" variant="secondary" onPress={() => onChange(card, (x) => ({ ...x, buried: false }))} /> : null}
-            {s.flag ? <Button label="Remove flag" variant="secondary" onPress={() => onChange(card, (x) => ({ ...x, flag: 0 }))} /> : null}
+            {s.suspended ? <TextButton label="Unsuspend" onPress={() => onChange(card, (x) => ({ ...x, suspended: false }))} /> : null}
+            {s.buried ? <TextButton label="Unbury" onPress={() => onChange(card, (x) => ({ ...x, buried: false }))} /> : null}
+            {s.flag ? <TextButton label="Remove flag" onPress={() => onChange(card, (x) => ({ ...x, flag: 0 }))} /> : null}
           </View>
         </View>
       ))}
-    </Card>
+    </View>
   );
 }
 

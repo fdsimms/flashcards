@@ -11,7 +11,7 @@ import { NUMBER_SAYERS } from '../../tools/tools';
 import { haptic } from '../haptics';
 import { Field, Text } from '../kit';
 import type { CardMotion } from '../SwipeCard';
-import { space, type, useTheme } from '../theme';
+import { space, type, usePaper } from '../theme';
 import type { ToolScreenProps } from './index';
 import { useListenCheck, useSpeakEach } from './Listen';
 import { ListenBack, ListenFooter, ListenPrompt, PracticeCard, SayFooter, useSwipeSetting } from './PracticeCard';
@@ -42,7 +42,7 @@ const KIND_LABEL: Record<NumberKind, string> = { number: 'Number', phone: 'Phone
  * later (useRetries).
  */
 export function NumbersTool({ tool, repo, params }: ToolScreenProps) {
-  const c = useTheme();
+  const c = usePaper();
   const [language, setLanguage] = useToolLanguage(tool, params.language);
   const answer = useAnswer(repo, language);
   const marks = useMarks(tool.id, language);
@@ -117,7 +117,7 @@ export function NumbersTool({ tool, repo, params }: ToolScreenProps) {
   const showAnswer = () => answer.show(saying?.everyday);
 
   const front = listening ? (
-    <ListenPrompt label={`Play the ${kindName} again`} hint={`Listen, then type the ${kindName} you heard.`} onPlay={() => saying && answer.speak(saying.everyday)}>
+    <ListenPrompt answered={!!listen.verdict} label={`Play the ${kindName} again`} hint={`Listen, then type the ${kindName} you heard.`} onPlay={() => saying && answer.speak(saying.everyday)}>
       <DigitsField question={key} label={`The ${kindName} you heard`} typed={typedText} onType={(text) => setTyped({ key, text })} onSubmit={check} checked={listen.verdict} />
       {listen.verdict ? null : <Text style={{ ...type.footnote, color: c.textSecondary, paddingHorizontal: space.xs }}>Spaces and dashes don't matter.</Text>}
     </ListenPrompt>
