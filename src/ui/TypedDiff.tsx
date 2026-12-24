@@ -31,10 +31,26 @@ export function Parts({ parts, style, typed, lang }: { parts: DiffPart[]; style:
   );
 }
 
+/** How a comparison's words are drawn: Thai at its large size, a word (`title`) larger than a sentence. */
+export function useComparisonStyle(comparison: TypedComparison, size: 'title' | 'body', lang?: string): TextStyle {
+  const font = useFont();
+  const whole = comparison.typed.map((p) => p.text).join('') + comparison.expected.map((p) => p.text).join('');
+  return {
+    ...(hasThai(whole) ? thaiTextStyle('large') : size === 'title' ? { ...type.title, fontWeight: '400', lineHeight: 30 } : { ...type.reading }),
+    ...japaneseFont(whole, lang, font),
+  };
+}
+
+/** The line on how close it was ("1 letter off."), green when the word was right. */
+export function ComparisonLine({ comparison }: { comparison: TypedComparison }) {
+  const c = useTheme();
+  return <Text style={{ ...type.footnote, color: comparison.exact || comparison.sameWords ? c.goodInk : c.textSecondary }}>{comparisonLine(comparison)}</Text>;
+}
+
 /**
  * What was typed against what was expected (`compareTyped`), with a line on how close it was.
- * `showExpected` adds the expected text with what was missed picked out; Review leaves it off when
- * the card itself already shows the word.
+ * `showExpected` adds the expected text with what was missed picked out; it's left off where the
+ * screen already shows it. On a card's answer it's `AnswerCheck` instead, in a box under the word.
  */
 export function TypedDiff({ comparison, showExpected, size = 'title', lang, expectedLabel = 'Expected', typedLabel = 'Yours', showLine = true, tap, expectedAction }: {
   comparison: TypedComparison;
@@ -58,12 +74,7 @@ export function TypedDiff({ comparison, showExpected, size = 'title', lang, expe
   expectedAction?: React.ReactNode;
 }) {
   const c = useTheme();
-  const font = useFont();
-  const whole = comparison.typed.map((p) => p.text).join('') + comparison.expected.map((p) => p.text).join('');
-  const base: TextStyle = {
-    ...(hasThai(whole) ? thaiTextStyle('large') : size === 'title' ? { ...type.title, fontWeight: '400', lineHeight: 30 } : { ...type.reading }),
-    ...japaneseFont(whole, lang, font),
-  };
+  const base = useComparisonStyle(comparison, size, lang);
   const label = { ...type.overline, color: c.textSecondary };
   const at = (correction: boolean): SaidAt | undefined => (tap?.said === undefined ? undefined : { index: tap.said, correction });
   const plain = <Parts parts={comparison.expected} typed={false} lang={lang} style={{ ...base, color: c.text, fontWeight: '600' }} />;
@@ -99,7 +110,7 @@ export function TypedDiff({ comparison, showExpected, size = 'title', lang, expe
           ) : expected}
         </Reveal>
       ) : null}
-      {showLine ? <Reveal rise={0} delay={400}><Text style={{ ...type.footnote, color: comparison.exact || comparison.sameWords ? c.goodInk : c.textSecondary }}>{comparisonLine(comparison)}</Text></Reveal> : null}
+      {showLine ? <Reveal rise={0} delay={400}><ComparisonLine comparison={comparison} /></Reveal> : null}
     </View>
   );
 }

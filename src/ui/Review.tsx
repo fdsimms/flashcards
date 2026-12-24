@@ -71,6 +71,11 @@ import { CardWebView } from './CardWebView';
 import { FaceWarmup } from './FaceWarmup';
 import { warmupText } from '../core/faceWarmup';
 import { Side, useCardEdge } from './CardSide';
+import { CardBack } from './CardBack';
+import { AnswerCheck } from './AnswerCheck';
+import { AskedAgain } from './AskedAgain';
+import { JumpPills, useCardJump } from './useCardJump';
+import { askedLine, cardParts } from '../core/cardParts';
 import { CardStateChips } from './CardStateChips';
 import { cueLanguageFor } from '../core/languageCue';
 import { LanguageCue } from './LanguageCue';
@@ -153,8 +158,6 @@ import { answerKeyboard } from '../core/keyboardLanguage';
 import { stripExpected } from '../core/typeAnswer';
 import { useSpokenAnswer } from './useSpokenAnswer';
 import { languageName } from '../core/voices';
-import { TypedDiff } from './TypedDiff';
-import { MarkCorrect } from './MarkCorrect';
 import { SessionMissList, useSessionMisses, type PracticeRequest } from './SessionMisses';
 import { useNewWordsStep } from './useNewWords';
 import { reviewMenu } from './ReviewMenu';
@@ -162,7 +165,6 @@ import { useMiniCram } from './useMiniCram';
 import { NextSteps, type NextStep } from './ReviewNextSteps';
 import { asksOwnHook, nounAnswerOf, producedRight, spokenMiss, typedMiss, typeItAnswer, typeItAnswers } from '../core/activeRecall';
 import { checkNounTyped, nounRating, typedWordOf } from '../core/nounAnswer';
-import { NounParts } from './NounParts';
 import { compareTyped, compareTypedAnswer } from '../core/typedCompare';
 import { cardWordRuns } from '../core/furigana';
 import { useFurigana } from './useFurigana';
@@ -717,6 +719,7 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
   const cardScroll = useKeyboardScroll();
   // Clear of the language pill at the card's top edge.
   const answerScroll = useAnswerScroll(cardScroll.scrollProps.ref, showing, revealed, space.xxl + space.xl);
+  const cardJump = useCardJump(`${showing}:${revealed}`, cardScroll, answerScroll);
   // The own-hook box on the back is a Mnemonic box too, so it takes the same layout (`typingInCard` below).
   const [hookFocused, setHookFocused] = useState(false);
   const typedShown = revealed ? typed : '';
@@ -754,6 +757,8 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
   const pageFontOf = (id: AppFont) => ({ id, base: isBundled(id) ? cardFontsBase() : downloadedFontsBase() });
   // The Text menu's font rows, for the card's language. A deck with fonts of its own keeps them, so the menu has none for its cards.
   const [textSize, chooseTextSize] = useTextSize();
+  // The card's font and text size, around whatever of the card is drawn natively.
+  const fontScope = { font: cardFont, english: cardEnglish, scale: textScale(textSize) };
   const cardText = useTextFont(note ? speechLangFor(note) : undefined);
   const deckOwnsFont = !!note && !!current && deckCardFonts(cardHomeDeck(current, note.deck), deckSettings).length > 0;
   /**
@@ -814,6 +819,9 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
     const back = withToneMark(withToneChip(withAccentOnReading(withReadingLine(drawn.back.blocks, readingLineFor(current!, note!), lineWord(note!)), kana, accents), toneChip(tones)), entry, toneMark(tones));
     return { ...drawn, front: { ...drawn.front, blocks: withToneMark(drawn.front.blocks, entry, toneMark(tones)) }, back: { ...drawn.back, blocks: back } };
   }, [current, note, page, wanted, heard, readingLineFor, accentDictionary, norwegianTones]);
+  // The answer in parts (the word, Notes, Examples...), and the small question a card that asks for the word leaves above it.
+  const backParts = useMemo(() => (rendered && note ? cardParts(rendered.back.blocks, isOmnilanguage(note)) : []), [rendered, note]);
+  const asked = useMemo(() => (revealed && rendered && note && current ? askedLine(note, current.kind, rendered.front) : undefined), [revealed, rendered, note, current]);
   // A numbered Meaning's senses, tapped as missed on the answer and reminded about next time (src/core/senseMarks.ts).
   const senseMarks = useSenseMarks(showing, rendered, current ? misses.log.get(current.id) : undefined, current ? answeredSince(misses.times.get(current.id), sessionStart.current) : false);
   // The card's word with its reading over its kanji once the answer shows (Settings, Furigana), whichever side it's on.
@@ -1779,15 +1787,22 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
   // The word typed right (a noun's article and extras too), or heard right: Good is outlined.
   const typedRight = revealed && typing && !!typeItWord && producedRight(compareTypedAnswer(typeItAnswers(note, current), typedWord, rendered?.speechLang))
     && (!nounCheck || nounRating(nounCheck) === undefined);
-  // Under the answer: what was typed against the word, the offer to show the card sooner, and the hook.
+  // Right under the word: what was typed or said against it.
+  const check = revealed ? (
+    <AnswerCheck
+      comparison={typing && typeItWord ? compareTypedAnswer(typeItAnswers(note, current), typedWord, rendered?.speechLang) : undefined}
+      spoken={spokenIn}
+      lang={rendered?.speechLang}
+      mark={typedMissed ? { marked: markedRight, onMark: setMarkedRight } : undefined}
+      note={spokenAnswerNote(rendered?.speechLang)}
+      slow={slow && slowRule && slowMs !== undefined ? slowAnswerLine(slowRule, slowMs) : undefined}
+      partner={typing && typeItWord ? <AspectPartnerTyped note={note} card={current} answers={typeItAnswers(note, current)} typed={typedWord} /> : null}
+      parts={nounCheck?.parts}
+    />
+  ) : null;
+  // At the end of the answer: the offer to show the card sooner, the words it's mixed up with, and the hook.
   const extras = revealed ? (
     <>
-      {slow && slowRule && slowMs !== undefined ? <Text style={{ ...type.footnote, color: c.textSecondary, textAlign: 'center' }}>{slowAnswerLine(slowRule, slowMs)}</Text> : null}
-      {typing && typeItWord ? <TypedDiff comparison={compareTypedAnswer(typeItAnswers(note, current), typedWord, rendered?.speechLang)} showExpected={false} lang={rendered?.speechLang} typedLabel={spokenIn ? 'You said' : 'Yours'} /> : null}
-      {typing && typeItWord ? <AspectPartnerTyped note={note} card={current} answers={typeItAnswers(note, current)} typed={typedWord} /> : null}
-      {typedMissed ? <MarkCorrect marked={markedRight} onMark={setMarkedRight} /> : null}
-      {nounCheck ? <NounParts parts={nounCheck.parts} lang={rendered?.speechLang} /> : null}
-      {typing && typeItWord && spokenIn ? <Text style={{ ...type.footnote, color: c.textSecondary }}>{spokenAnswerNote(rendered?.speechLang)}</Text> : null}
       <AnswerExtras
         word={headword(note)}
         offer={forms.offerView(goodFrom)}
@@ -2232,7 +2247,7 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
           {reviewMenu(p.menu)}
         </Stack.Toolbar>
       ))}
-      footer={<ReviewFooter compact={typingUp} twoRows={asks} kind={drill ? 'drill' : page?.typeAnswer || typeItWord ? 'type' : 'plain'}>{askingFirst && (spoken.listening || spoken.problem) ? <AskLine spoken={spoken} language={spokenLanguage} /> : !typingUp && (lineLast || lastAnswer.notice || canFlipBack) ? <LastAnswerLine last={lineLast} notice={lastAnswer.notice} onUndo={undoLine} onChange={changeLine} onFlipBack={canFlipBack ? flipBack : undefined} /> : null}{footer}</ReviewFooter>}
+      footer={<ReviewFooter compact={typingUp} twoRows={asks || (!drill && backParts.length > 1)} kind={drill ? 'drill' : page?.typeAnswer || typeItWord ? 'type' : 'plain'}>{revealed && rendered && !drill && !board.on && !fieldEdit.editing && !hookFocused ? <JumpPills key={showing} jump={cardJump.jump} parts={backParts} onGo={cardJump.go} /> : null}{askingFirst && (spoken.listening || spoken.problem) ? <AskLine spoken={spoken} language={spokenLanguage} /> : !typingUp && (lineLast || lastAnswer.notice || canFlipBack) ? <LastAnswerLine last={lineLast} notice={lastAnswer.notice} onUndo={undoLine} onChange={changeLine} onFlipBack={canFlipBack ? flipBack : undefined} /> : null}{footer}</ReviewFooter>}
       floating={volumeWarning !== null ? <VolumeStrip volume={volumeWarning} onQuiet={chooseQuiet} onClose={() => setVolumeClosed(true)} /> : holdOffer.offer ? <HoldStrip offer={holdOffer.offer} onUndo={undoAction} /> : quietStrip.offer ? <HoldStrip offer={quietStrip.offer} onUndo={turnQuietOff} /> : contrast.offer ? <HoldStrip offer={contrast.offer} onUndo={contrast.undo} /> : stopSuggestion.offer ? <SkillStopStrip offer={stopSuggestion.offer} onStop={() => void stopSuggestion.stop()} onDismiss={stopSuggestion.dismiss} /> : null}
     >
       {autoAdvance.on ? <AutoAdvanceChip secsLeft={autoAdvance.secsLeft} reminder={autoAdvance.reminder} onStop={autoAdvance.stop} /> : null}
@@ -2246,11 +2261,11 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
       ) : null}
       {timing.line && !typingUp ? <Text style={{ ...type.caption, color: c.textSecondary, textAlign: 'center', marginHorizontal: space.l, marginTop: space.s }}>{timing.line}</Text> : null}
       {drill && skill.question && skill.lesson ? (
-        <CardFontScope font={cardFont} english={cardEnglish} scale={textScale(textSize)}><SkillLessonPage romanShown={showHints} skill={skill} say={drillSound.say} onAsk={askClaude} /></CardFontScope>
+        <CardFontScope {...fontScope}><SkillLessonPage romanShown={showHints} skill={skill} say={drillSound.say} onAsk={askClaude} /></CardFontScope>
       ) : null}
       {drill && (skill.allDone || (skill.question && !skill.lesson)) ? (
         <SwipeCard waiting={cardsUnder} enabled={swipeOn && revealed && !board.on && swipeShown.length > 0} language={cardLanguage} cardKey={`${current.id}:${turn}`} shown={swipeShown} words={swipeWords} motion={cardMotion} onRate={onSwipe}>
-          <CardFontScope font={cardFont} english={cardEnglish} scale={textScale(textSize)}><SkillDrillCard skill={skill} revealed={revealed} say={drillSound.say} autoSay={drillSound.autoSay} prepare={preparePhrase} romanShown={showHints} /></CardFontScope>
+          <CardFontScope {...fontScope}><SkillDrillCard skill={skill} revealed={revealed} say={drillSound.say} autoSay={drillSound.autoSay} prepare={preparePhrase} romanShown={showHints} /></CardFontScope>
           {boardLayer}
         </SwipeCard>
       ) : null}
@@ -2282,7 +2297,7 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
         </SwipeCard>
       ) : null}
       {page && extras && !drill ? (
-        <ScrollView style={{ flexGrow: 0, maxHeight: '45%' }} contentContainerStyle={{ paddingHorizontal: space.l, paddingVertical: space.s }}>{extras}</ScrollView>
+        <ScrollView style={{ flexGrow: 0, maxHeight: '45%' }} contentContainerStyle={{ paddingHorizontal: space.l, paddingVertical: space.s, gap: space.s }}>{check}{extras}</ScrollView>
       ) : null}
       {page || drill ? null : rendered ? (
         <View style={{ flex: 1 }}>
@@ -2291,12 +2306,12 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
         <SwipeCard waiting={cardsUnder} edge={cardEdge} enabled={swipeOn && revealed && !fieldEdit.editing && !board.on && swipeShown.length > 0} language={cardLanguage} cardKey={`${current.id}:${turn}`} shown={swipeShown} words={swipeWords} motion={cardMotion} onRate={onSwipe}>
           {/* Tapping the card does what its third is set to (showing the answer, by default). Not an accessibility element itself: the card's text stays readable, and Show answer is the control VoiceOver uses. */}
           <Pressable ref={cardBox} accessible={false} disabled={revealed && answerTapsOff} onLayout={measureCard} onPress={(e) => tapAt(cardFrame.current.width ? (e.nativeEvent.pageX - cardFrame.current.x) / cardFrame.current.width : 0.5)} style={{ flex: 1 }}>
-          <ScrollView {...cardScroll.scrollProps} {...answerScroll.scrollProps} scrollIndicatorInsets={playButtonScrollInsets(!!playbackFor(rendered, revealed) && !quiet.active)} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: space.xl, paddingTop: space.xxl + space.xl, paddingBottom: (playbackFor(rendered, revealed) && !quiet.active ? PLAY_BUTTON_CLEARANCE : space.xl) + (fieldEdit.editing || hookFocused ? cardScroll.bottomPadding : 0), gap: space.xl, flexGrow: 1, justifyContent: 'center', width: '100%', maxWidth: READABLE_WIDTH, alignSelf: 'center' }}>
+          <ScrollView {...cardJump.scrollProps} scrollIndicatorInsets={playButtonScrollInsets(!!playbackFor(rendered, revealed) && !quiet.active)} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: space.xl, paddingTop: asked && !cardLanguage ? space.xl : space.xxl + space.xl, paddingBottom: (playbackFor(rendered, revealed) && !quiet.active ? PLAY_BUTTON_CLEARANCE : space.xl) + (fieldEdit.editing || hookFocused ? cardScroll.bottomPadding : 0), gap: asked ? space.s : space.xl, flexGrow: 1, justifyContent: 'center', width: '100%', maxWidth: READABLE_WIDTH, alignSelf: 'center' }}>
             {/* Keyed to the showing, so each card, and a card shown again, fades in rather than swapping. Quickly: until it's in, the next card reads as slow to arrive. */}
             <Reveal key={showing} rise={6} duration={140} style={{ gap: space.l }}>
               <CardStateChips chip={stateChip(current, { learn: cardParams?.learnSteps ?? DEFAULT_LEARN_STEPS, relearn: cardParams?.relearnSteps ?? DEFAULT_RELEARN_STEPS })} leech={liveLeech} mnemonic={!revealed && hasMnemonic(note)} />
-              <CardFontScope font={cardFont} english={cardEnglish} scale={textScale(textSize)}><Side key={current.id} side={rendered.front} which="front" revealed={revealed} genderCue={genderCueOn} showHints={showHints || revealed} thaiSize={thaiSize} speechLang={speechLang} speakSentence={speechLang && !isSilentLanguage(speechLang) && !quiet.active ? speakSentence : undefined} {...(revealed ? { furigana, wordRuns } : {})} /></CardFontScope>
-              <LanguageCue kind={current.kind} speechLang={note ? cueLanguageFor(note, speechLang) : speechLang} />
+              <CardFontScope {...fontScope}>{asked ? <AskedAgain asked={asked} /> : <Side key={current.id} side={rendered.front} which="front" revealed={revealed} genderCue={genderCueOn} showHints={showHints || revealed} thaiSize={thaiSize} speechLang={speechLang} speakSentence={speechLang && !isSilentLanguage(speechLang) && !quiet.active ? speakSentence : undefined} {...(revealed ? { furigana, wordRuns } : {})} />}</CardFontScope>
+              {asked ? null : <LanguageCue kind={current.kind} speechLang={note ? cueLanguageFor(note, speechLang) : speechLang} />}
               {/* Record yourself's mic is in the footer; once a take is made or being made, its capsule takes a row here. */}
               {reminder ? <MissReminder text={reminder} /> : null}
               {senseCountOn && !revealed && (readingCountLabel(senseMarks.readingCount) || (!senseMarks.reminder && senseCountLabel(senseMarks.count))) ? (
@@ -2317,9 +2332,9 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
             </Reveal>
             {revealed ? (
               <Reveal rise={14} style={{ gap: space.xl }}>
-                {/* Not `border`: the card takes a tint while it's swiped, and `border` is too close to a dark tinted card to show. */}
-                <View {...answerScroll.mark} style={{ height: hairline, backgroundColor: c.textTertiary, opacity: 0.6 }} />
-                <CardFontScope font={cardFont} english={cardEnglish} scale={textScale(textSize)}><Side key={current.id} side={rendered.back} which="back" showHints={showHints} openWordReading={answerReadingOn} thaiSize={thaiSize} speechLang={speechLang} gloss={note ? glossFor(current, note) : null} speakSentence={speechLang && !isSilentLanguage(speechLang) && !quiet.active ? speakSentence : undefined} furigana={furigana} wordRuns={wordRuns} onEditField={note ? (field, text) => fieldEdit.save(note.id, field, text) : undefined} onEditing={fieldEdit.setEditing} contrast={contrast.actions} senseMarking={senseMarks.marking} /></CardFontScope>
+                {/* Not `border`: the card takes a tint while it's swiped, and `border` is too close to a dark tinted card to show. The small question (AskedAgain) needs no line under it. */}
+                <View {...answerScroll.mark} style={asked ? { marginBottom: -space.xl } : { height: hairline, backgroundColor: c.textTertiary, opacity: 0.6 }} />
+                <CardBack key={current.id} parts={backParts} check={check} jump={cardJump.jump} scope={fontScope} showHints={showHints} openWordReading={answerReadingOn} thaiSize={thaiSize} speechLang={speechLang} gloss={note ? glossFor(current, note) : null} speakSentence={speechLang && !isSilentLanguage(speechLang) && !quiet.active ? speakSentence : undefined} furigana={furigana} wordRuns={wordRuns} onEditField={note ? (field, text) => fieldEdit.save(note.id, field, text) : undefined} onEditing={fieldEdit.setEditing} contrast={contrast.actions} senseMarking={senseMarks.marking} />
                 {extras}
                 {typing ? null : <AspectQuestion check={aspectCheck} revealed={revealed} inline />}
               </Reveal>
