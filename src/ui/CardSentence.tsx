@@ -7,6 +7,7 @@ import { classSpansBetween, type ClassSpan } from '../core/thaiClass';
 import { CLASS_COLORS } from '../tools/thai/letters';
 import { dotOffsets, sentencePieces, UNDERLINE_DOT, UNDERLINE_SPACE, wordBreaks } from '../reader/cardGlosses';
 import type { Word } from '../reader/api';
+import { cutStressed } from '../tools/russian/stress';
 import { spokenLanguage } from '../reader/languages';
 import { saidAs } from '../reader/wordAudio';
 import { GlossPopover, type Tapped } from './reader/GlossPopover';
@@ -44,7 +45,7 @@ type Laid = { y?: number; width?: number };
  * the line between them, so the sentence shows where it splits. The card's own word keeps its
  * highlight. Tapping a word only shows it: nothing is graded or written (reader/cardGlosses.ts).
  */
-export function CardSentence({ gloss, segments, style, furigana, center, classes, newWords, markStyle, select }: {
+export function CardSentence({ gloss, segments, style, furigana, center, classes, newWords, markStyle, shown, select }: {
   gloss: SentenceGloss; segments?: Segment[]; style: TextStyle;
   /** Centered, for a headword's parts (it is set in the middle of the card, as the word is). */
   center?: boolean;
@@ -56,6 +57,8 @@ export function CardSentence({ gloss, segments, style, furigana, center, classes
   newWords?: string[];
   /** How the highlighted word is drawn, in place of a card's gold highlight. */
   markStyle?: TextStyle;
+  /** The sentence as it's drawn, where that isn't how it's said and looked up: Russian with its stress marked. */
+  shown?: string;
   select?: SentenceSelect;
 }) {
   const c = useTheme();
@@ -65,6 +68,10 @@ export function CardSentence({ gloss, segments, style, furigana, center, classes
   // Where each part starts in the whole text, to cut the headword's class colors at the same places.
   let offset = 0;
   const partStarts = pieces.map((p) => p.parts.map((part) => { const at = offset; offset += part.text.length; return at; }));
+  const partTexts = pieces.flatMap((p) => p.parts.map((part) => part.text));
+  const drawn = shown ? cutStressed(shown, partTexts) : partTexts;
+  let drawnParts = 0;
+  const partsBefore = pieces.map((p) => { const at = drawnParts; drawnParts += p.parts.length; return at; });
   // Each word's place once laid out: a tick is left out at the end of a line, and the dots need its width.
   // The y is the word's unit (it plus its trailing punctuation) and the width is the word's own.
   const [laid, setLaid] = useState<Laid[]>([]);
@@ -153,10 +160,10 @@ export function CardSentence({ gloss, segments, style, furigana, center, classes
                 return (
                   <Text style={style}>
                     {piece.parts.map((p, k) => (p.marked
-                      ? <Text key={k} style={marked}>{p.text}</Text>
+                      ? <Text key={k} style={marked}>{drawn[partsBefore[i] + k]}</Text>
                       : classes
                         ? <React.Fragment key={k}>{classSpansBetween(classes, partStarts[i][k], partStarts[i][k] + p.text.length).map((s, n) => (s.cls ? <Text key={n} style={{ color: CLASS_COLORS[s.cls] }}>{s.text}</Text> : s.text))}</React.Fragment>
-                        : p.text))}
+                        : drawn[partsBefore[i] + k]))}
                   </Text>
                 );
               })()}

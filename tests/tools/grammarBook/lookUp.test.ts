@@ -4,6 +4,7 @@ import { countedNouns } from '../../../src/tools/grammarBook/counted';
 import { grammarBook } from '../../../src/tools/grammarBook/book';
 import { bookWords } from '../../../src/tools/grammarBook/yourWords';
 import { omniNote } from '../../support/fixtures';
+import { RU_NOTES } from './ruWords';
 import { NOTES } from './words';
 
 const words = bookWords(NOTES, new Set(['okno', 'mama']), 'pl');
@@ -86,6 +87,33 @@ it('finds nothing for a word it doesn\'t know, or nothing typed', () => {
 
 it('answers every example it suggests', () => {
   for (const typed of grammarBook('pl')!.lookUp.examples) expect(foundNothing(look(typed)), typed).toBe(false);
+});
+
+describe('in Russian', () => {
+  const russian = bookWords(RU_NOTES, new Set(), 'ru');
+  const find = (typed: string) => lookUp('ru', russian, [], typed);
+
+  it('a form typed with е is the one with ё too, and says so', () => {
+    const { words: [spring], yo } = find('весны');
+    expect(spring.readings.map((r) => [r.name, r.dotted])).toEqual([['Nominative plural', 'вёсны'], ['Genitive singular', undefined], ['Accusative plural', 'вёсны']]);
+    expect(yo).toBe('Most Russian texts leave the dots off ё, so **весны** can also be **вёсны**.');
+    expect(find('ребенок').yo).toBe('Most Russian texts leave the dots off ё, so this is **ребёнок**.');
+  });
+  it('a form typed with ё is only that one', () => {
+    expect(find('вёсны').words[0].readings.map((r) => r.name)).toEqual(['Nominative plural', 'Accusative plural']);
+    expect([find('вёсны').yo, find('друзей').yo]).toEqual([undefined, undefined]);
+  });
+  it('is found with the stress mark a copied word brings', () => {
+    expect(find('весна́').words[0].word.word).toBe('весна');
+    expect(find('ме́жду').governors.map((g) => g.case)).toEqual(['instrumental']);
+  });
+  it('says each case it can be, with its page', () => {
+    expect(find('друзей').words[0].readings.map((r) => [r.name, r.page])).toEqual([['Genitive plural', 'ru.genitive'], ['Accusative plural', 'ru.accusative']]);
+    expect(find('новых').words[0].readings.map((r) => r.name)).toEqual(['Genitive plural', 'Accusative plural, for people or animals', 'Prepositional plural']);
+  });
+  it('answers every example it suggests', () => {
+    for (const typed of grammarBook('ru')!.lookUp.examples) expect(foundNothing(find(typed)), typed).toBe(false);
+  });
 });
 
 describe('in Thai', () => {

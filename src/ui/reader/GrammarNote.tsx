@@ -2,6 +2,7 @@ import React from 'react';
 import { View } from 'react-native';
 import { exampleParts, type GrammarPointInfo } from '../../core/grammar';
 import type { Language } from '../../reader/api';
+import { shownStress } from '../../tools/russian/stress';
 import { Text } from '../kit';
 import { PlayPill } from '../PlayButton';
 import { radius, smooth, space, type, useTheme } from '../theme';
@@ -15,7 +16,7 @@ export function GrammarNote({ point, onPlay }: { point: GrammarPointInfo; onPlay
       {exampleParts(point).map((part) => (
         <View key={part.text} style={{ flexDirection: 'row', alignItems: 'center', gap: space.m, backgroundColor: c.fill, borderRadius: radius.l, ...smooth, padding: space.l }}>
           <View style={{ flex: 1, gap: 2 }}>
-            <Text selectable style={{ ...type.deckName, color: c.text }}>{part.text}</Text>
+            <Text selectable style={{ ...type.deckName, color: c.text }}>{point.written ? part.text : shownStress(point.language, part.text, point.id)}</Text>
             {part.english ? <Text selectable style={{ ...type.subhead, color: c.textSecondary }}>{part.english}</Text> : null}
           </View>
           {part.playable ? <PlayPill raised label="Play the example" onPlay={() => onPlay(part.text, point.language)} /> : null}

@@ -17,6 +17,11 @@ describe('the bundled fonts', () => {
       expect(cardFonts, `${name} is in src/media/cardFonts.ts`).toContain(`'${name}': require('../../assets/fonts/${name}')`);
     }
   });
+  it('puts no font in the app that nothing draws', () => {
+    // Prompt's Medium is Read & Listen's emphasis (src/reader/fonts.ts).
+    const drawn = [...files, 'Prompt_500Medium.ttf'];
+    expect([...appJson.matchAll(/assets\/fonts\/([^"]+\.ttf)/g)].map((m) => m[1]).filter((name) => !drawn.includes(name))).toEqual([]);
+  });
   it('does not bundle a font that is downloaded', () => {
     for (const o of APP_FONT_OPTIONS.filter((x) => x.download)) {
       for (const name of fontFileNames(o.id)) {

@@ -107,6 +107,109 @@ const ELSEWHERE: Readonly<Record<string, readonly Compared[]>> = {
     { point: 'ru.genitive', line: 'The genitive plural after five and up too. After two, three and four it is the genitive singular.' },
     { point: 'th.classifiers', line: 'The number comes after the noun, with its classifier.' },
   ],
+  'ru.accusative': [
+    { point: 'pl.accusative', line: "The same job, and where you're going after na." },
+    { point: 'de.accusative', line: 'Only the words for masculine nouns change: der becomes den.' },
+    { point: 'el.accusative', line: 'The same job, and after almost every preposition.' },
+  ],
+  'ru.genitive': [
+    { point: 'pl.genitive', line: 'The same jobs, and after any verb with nie.' },
+    { point: 'de.genitive', line: 'Mostly for whose something is.' },
+    { point: 'el.genitive', line: 'For whose something is, and who something is given to.' },
+  ],
+  'ru.there_isnt': [
+    { point: 'pl.negation', line: 'Nie ma takes the genitive too, and so does any other verb with nie.' },
+    { point: 'th.negation', line: 'ไม่มี, and nothing else changes.' },
+  ],
+  'ru.prepositional': [{ point: 'pl.locative', line: 'The same case under another name, and it only comes after a preposition there too.' }],
+  'ru.instrumental': [{ point: 'pl.instrumental', line: 'The same jobs, and after "am" and "is" too.' }],
+  'ru.dative': [
+    { point: 'pl.dative', line: 'The same jobs.' },
+    { point: 'de.dative', line: 'The same job, and after mit, von, zu, bei and aus.' },
+    { point: 'el.genitive', line: 'The genitive says who something is given to.' },
+  ],
+  'ru.possessive': [
+    { point: 'pl.possessive', line: 'Changes with the thing there too.' },
+    { point: 'th.possessive', line: 'ของ and the person, after the thing.' },
+  ],
+  'ru.demonstratives': [{ point: 'th.this_that', line: 'After the noun and its classifier, and it never changes.' }],
+  'ru.comparative': [
+    { point: 'pl.comparative', line: 'An ending there too, with niż or od for "than".' },
+    { point: 'th.comparison', line: 'กว่า after the word, which never changes.' },
+  ],
+  'ru.superlative': [
+    { point: 'pl.superlative', line: 'Naj- at the front of the word says it.' },
+    { point: 'th.superlative', line: 'ที่สุด after the word, which never changes.' },
+  ],
+  'ru.formal': [
+    { point: 'pl.formal', line: 'Pan or pani, with the verb as for "he" or "she".' },
+    { point: 'th.particles', line: 'A word at the end says it: ครับ from a man, ค่ะ from a woman.' },
+    { point: 'ja.masu', line: "The verb's ending says it." },
+  ],
+  'ru.past': [
+    { point: 'pl.past', line: 'Changes for he, she and they too, and for I and you.' },
+    { point: 'es.preterite', line: "One of two pasts: this one for what's finished, the imperfect for what was going on." },
+    { point: 'fr.passe_compose', line: 'Made with avoir or être. The imperfect is for what was going on.' },
+    { point: 'de.perfect', line: 'The everyday past, made with haben or sein.' },
+    { point: 'el.past', line: "One of two pasts: this one for what's finished, the imperfect for what was going on." },
+    { point: 'nb.past', line: 'One form for everyone.' },
+    { point: 'ja.past', line: 'One form for everyone.' },
+  ],
+  'ru.future': [
+    { point: 'pl.future', line: 'Made the same way: będę and the infinitive.' },
+    { point: 'de.future', line: 'werden and the infinitive, which goes last.' },
+    { point: 'th.future', line: 'จะ before the verb, which never changes.' },
+  ],
+  'ru.imperfective': [
+    { point: 'pl.imperfective', line: 'The same pairs of verbs, used the same way.' },
+    { point: 'es.imperfect', line: 'In the past, the imperfect does this job.' },
+    { point: 'fr.imperfect', line: 'In the past, the imperfect does this job.' },
+    { point: 'el.imperfect', line: 'In the past, the imperfect does this job.' },
+  ],
+  'ru.perfective': [
+    { point: 'pl.perfective', line: 'The same pairs of verbs, used the same way.' },
+    { point: 'es.preterite', line: 'In the past, the preterite does this job.' },
+    { point: 'fr.passe_compose', line: 'In the past, the passé composé does this job.' },
+    { point: 'el.past', line: 'In the past, the simple past does this job.' },
+  ],
+  'ru.imperative': [
+    { point: 'pl.imperative', line: 'Which verb of the pair you use matters there too.' },
+    { point: 'ja.te_kudasai', line: 'A polite request, made from the て form.' },
+  ],
+  'ru.conditional': [
+    { point: 'pl.conditional', line: 'by changes with who: byłbym, byłbyś.' },
+    { point: 'es.conditional', line: 'An ending on the verb, with no other word.' },
+    { point: 'fr.conditional', line: 'An ending on the verb, with no other word.' },
+    { point: 'de.subjunctive', line: 'würde and the infinitive, for most verbs.' },
+  ],
+  'ru.book.question-words': [{ point: 'th.question_words', line: 'The question word stays where the answer would go.' }],
+  'ru.that': [
+    { point: 'pl.that', line: 'Że, in the same place, with a comma before it too.' },
+    { point: 'de.subordinate', line: 'The verb goes last after dass.' },
+    { point: 'th.think_that', line: 'ว่า, in the same place as in English.' },
+  ],
+  'ru.because': [
+    { point: 'pl.because', line: 'Bo or ponieważ, in the same place.' },
+    { point: 'de.subordinate', line: 'The verb goes last after weil.' },
+    { point: 'th.because', line: 'เพราะ, in the same place as in English.' },
+  ],
+  'ru.if': [
+    { point: 'pl.if', line: "Jeśli, or gdyby for what isn't so." },
+    { point: 'th.if', line: 'ถ้า, in the same place as in English.' },
+    { point: 'ja.conditional', line: 'An ending on the verb says it.' },
+  ],
+  'ru.purpose': [
+    { point: 'pl.purpose', line: 'Żeby does the same job.' },
+    { point: 'el.na', line: 'να does this job, and several others.' },
+  ],
+  'ru.relative': [
+    { point: 'pl.relative', line: 'Który changes with the noun the same way.' },
+    { point: 'th.relative', line: 'ที่ for all of them, and it never changes.' },
+  ],
+  'ru.numbers': [
+    { point: 'pl.numbers', line: 'The genitive plural after five and up too. After two, three and four it is the nominative plural.' },
+    { point: 'th.classifiers', line: 'The number comes after the noun, with its classifier.' },
+  ],
   'th.classifiers': [
     // The catalog has no point about Japanese counters; Counting things has them (japanese/counting.ts).
     { language: 'ja', name: 'Counters', example: 'コーヒー二杯', english: 'two coffees', line: 'The same idea: a counting word goes with the number, chosen by the kind of thing.' },

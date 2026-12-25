@@ -11,6 +11,7 @@ import { contrastWords } from '../../tools/grammarBook/contrastPage';
 import { elsewhere } from '../../tools/grammarBook/elsewhere';
 import { unitLine } from '../../tools/grammarBook/whereYouAre';
 import { verbTables } from '../../tools/grammarBook/yourWords';
+import { shownStress } from '../../tools/russian/stress';
 import { ConjugationTable } from '../ConjugationTable';
 import { CorrectionLines } from '../CorrectionLines';
 import { Group, Section, Text, TextButton } from '../kit';
@@ -49,8 +50,8 @@ export function ContrastWords({ language, set, onPlay }: { language: Language; s
     <>
       {contrastWords(set, speaker ?? null).map(({ word, sentences }) => (
         <View key={word.word} style={{ gap: space.s }}>
-          <Text accessibilityRole="header" accessibilityLanguage={LANGUAGES[language].speech} style={{ ...type.title, color: c.accentInk }}>{word.word}</Text>
-          <Text style={{ ...type.body, color: c.text }}>{word.rule}</Text>
+          <Text accessibilityRole="header" accessibilityLanguage={LANGUAGES[language].speech} style={{ ...type.title, color: c.accentInk }}>{shownStress(language, word.word)}</Text>
+          <Text style={{ ...type.body, color: c.text }}>{shownStress(language, word.rule)}</Text>
           <Group>
             {sentences.map((s, i) => (
               <BookRow key={s.filled} first={i === 0} right={<PlayPill label={`Play "${s.filled}"`} onPlay={() => onPlay(s.filled, language)} />}>
@@ -92,9 +93,9 @@ export function OtherLanguages({ page, languages, readerOn }: { page: string; la
           return (
             <BookRow key={point ?? r.name} first={i === 0} accessibilityLabel={[`${name}: ${r.name}`, r.example, r.english, r.line].filter(Boolean).join('. ')} onPress={point && pageOpens(point, readerOn) ? () => router.push(pageRoute(point)) : undefined}>
               <Text style={{ ...type.subhead, color: c.textSecondary }}>{name}</Text>
-              <Text accessibilityLanguage={LANGUAGES[r.language].speech} style={{ ...type.deckName, color: c.text }}>{r.example}</Text>
+              <Text accessibilityLanguage={LANGUAGES[r.language].speech} style={{ ...type.deckName, color: c.text }}>{shownStress(r.language, r.example)}</Text>
               {r.english ? <Text style={{ ...type.subhead, color: c.textSecondary }}>{r.english}</Text> : null}
-              <Text style={{ ...type.subhead, color: c.text }}>{r.line}</Text>
+              <Text style={{ ...type.subhead, color: c.text }}>{shownStress(r.language, r.line)}</Text>
             </BookRow>
           );
         })}

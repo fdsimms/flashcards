@@ -2,11 +2,12 @@ import { deckNameLanguage } from '../../core/cards';
 import { grammarPoint, grammarPointsFor, type GrammarPointInfo } from '../../core/grammar';
 import type { Language } from '../../reader/api';
 import { POLISH_BOOK } from './polish';
+import { RUSSIAN_BOOK } from './russian';
 import { THAI_BOOK } from './thai';
 import type { CaseGuide, GrammarBook, OwnPage } from './types';
 
 /** The languages with a grammar book. The others keep the Grammar tool's list of points. */
-export const GRAMMAR_BOOKS: Partial<Record<Language, GrammarBook>> = { pl: POLISH_BOOK, th: THAI_BOOK };
+export const GRAMMAR_BOOKS: Partial<Record<Language, GrammarBook>> = { pl: POLISH_BOOK, ru: RUSSIAN_BOOK, th: THAI_BOOK };
 
 export const grammarBook = (language: Language): GrammarBook | undefined => GRAMMAR_BOOKS[language];
 

@@ -5,6 +5,7 @@ import type { Language, Word } from '../../reader/api';
 import { LANGUAGES } from '../../reader/languages';
 import { grammarBook } from '../../tools/grammarBook/book';
 import { whyForm } from '../../tools/grammarBook/why';
+import { shownStress } from '../../tools/russian/stress';
 import { Group, Section, Text } from '../kit';
 import { radius, smooth, space, type, useTheme } from '../theme';
 import { MarkedText, PageRow } from './BookRow';
@@ -32,7 +33,7 @@ export function WhyThisForm({ language, word, sentence }: { language: Language; 
           {why.uses?.map((u) => (
             <View key={u.what}>
               <Text style={{ ...type.body, color: c.text }}>{u.what}</Text>
-              <Text accessibilityLanguage={LANGUAGES[language].speech} style={{ ...type.body, color: c.accentInk }}>{u.text}</Text>
+              <Text accessibilityLanguage={LANGUAGES[language].speech} style={{ ...type.body, color: c.accentInk }}>{shownStress(language, u.text)}</Text>
             </View>
           ))}
         </>

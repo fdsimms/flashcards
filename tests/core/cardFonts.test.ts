@@ -2,12 +2,12 @@ import { describe, expect, it } from 'vitest';
 import { cardFontCss, pageFonts } from '../../src/core/cardFonts';
 import { cardDocument } from '../../src/core/template';
 
-const BASE = 'file:///docs/card-fonts-1/';
+const BASE = 'file:///docs/card-fonts-2/';
 
 describe('cardFontCss', () => {
   it('declares each weight and sets the card body in it, with the system font as the fallback', () => {
     const css = cardFontCss({ id: 'nunito', base: BASE });
-    expect(css).toContain('font-weight: 400; src: url("file:///docs/card-fonts-1/Nunito_400Regular.ttf")');
+    expect(css).toContain('font-weight: 400; src: url("file:///docs/card-fonts-2/Nunito_400Regular.ttf")');
     expect(css).toContain('Nunito_600SemiBold.ttf');
     expect(css).toContain('Nunito_700Bold.ttf');
     expect(css).toContain('body.card { font-family: "Franki Nunito", -apple-system');

@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { POLISH_BOOK } from '../../../src/tools/grammarBook/polish';
 import { ADJECTIVE_HEAD, adjectiveTable, bookWords, casePool, caseTable, endingOf, endingRows, verbTables } from '../../../src/tools/grammarBook/yourWords';
+import { RUSSIAN_BOOK } from '../../../src/tools/grammarBook/russian';
+import { DRUG, KOLTSO, NOCH, NOVYJ, RU_NOTES, STOL, VESNA, VREMYA } from './ruWords';
 import { BUTY, CHLEB, CORKA, DUZY, KOBIETA, MAMA, NOC, NOTES, OKNO, PIES, pl, POMAGAC } from './words';
 
 const ids = (...notes: { id: string }[]) => new Set(notes.map((n) => n.id));
@@ -87,5 +89,21 @@ describe('verbTables', () => {
     expect(verbTables([OKNO], new Set(), 'pl', 'present')).toBeUndefined();
     expect(verbTables([POMAGAC], new Set(), 'ru', 'present')).toBeUndefined();
     expect(verbTables([POMAGAC], new Set(), 'pl', 'genitive')).toBeUndefined();
+  });
+});
+
+describe('in Russian', () => {
+  const russian = bookWords(RU_NOTES, ids(VREMYA, NOCH, VESNA, KOLTSO, DRUG, STOL), 'ru');
+  it('reads each word with its stress, where the note has it', () => {
+    expect(russian.map((w) => [w.word, w.kind, w.stressed]).slice(0, 3)).toEqual([['весна', 'noun', 'весна́'], ['кольцо', 'noun', 'кольцо́'], ['друг', 'noun', undefined]]);
+    expect(russian.find((w) => w.word === 'новый')?.kind).toBe('adjective');
+  });
+  it('shows one of each kind of noun first', () => {
+    const { rows } = endingRows(russian, 'genitive', 'singular');
+    expect(rows.map((r) => [r.stressed ?? r.word, r.stem, r.ending])).toEqual([['весна́', 'весн', 'ы'], ['друг', 'друг', 'а'], ['стол', 'стол', 'а'], ['кольцо́', 'кольц', 'а']]);
+  });
+  it('puts a noun in the prepositional, and an adjective in every case', () => {
+    expect(caseTable(russian.find((w) => w.word === 'ночь')!, RUSSIAN_BOOK.cases, 'singular').at(-1)).toMatchObject({ guide: { case: 'prepositional' }, stem: 'ноч', ending: 'и' });
+    expect(adjectiveTable(bookWords([NOVYJ], new Set(), 'ru')[0], RUSSIAN_BOOK.cases)?.map((r) => r.case)).toEqual(RUSSIAN_BOOK.cases.map((c) => c.case));
   });
 });

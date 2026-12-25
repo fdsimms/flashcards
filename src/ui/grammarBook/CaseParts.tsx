@@ -7,6 +7,7 @@ import { CASE_LANGUAGES, caseName, governorId, type GovernedCase } from '../../t
 import { pageRoute } from '../../tools/grammarBook/book';
 import type { CaseGuide, CaseName } from '../../tools/grammarBook/types';
 import { ADJECTIVE_HEAD, adjectiveTable, casePool, caseTable, ENDING_ROWS, endingRows, type BookWord, type Count } from '../../tools/grammarBook/yourWords';
+import { shownStress } from '../../tools/russian/stress';
 import { ExplanationTable } from '../ExplanationTable';
 import { Chip, Group, Help, InLine, Section, Segments, Text, TextButton } from '../kit';
 import { PlayPill } from '../PlayButton';
@@ -56,7 +57,7 @@ export function Endings({ language, guide, plural, words, loaded }: { language: 
           {rows.map((r, i) => (
             <View key={r.noteId} accessible style={{ flexDirection: 'row', alignItems: 'center', gap: space.m, paddingVertical: space.m, paddingHorizontal: space.m, backgroundColor: i % 2 ? undefined : c.fill }}>
               <View style={{ flex: 1 }}>
-                <Text accessibilityLanguage={LANGUAGES[language].speech} style={{ ...type.body, color: c.text }}>{r.word}</Text>
+                <Text accessibilityLanguage={LANGUAGES[language].speech} style={{ ...type.body, color: c.text }}>{r.stressed ?? r.word}</Text>
                 <Text style={{ ...type.footnote, color: c.textSecondary }}>{r.meaning}</Text>
               </View>
               <Form language={language} stem={r.stem} ending={r.ending} style={{ flex: 1 }} />
@@ -84,7 +85,7 @@ export function Governors({ language, of, title, onPlay }: { language: Language;
       </View>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.m, backgroundColor: c.fill, borderRadius: radius.l, ...smooth, padding: space.l }}>
         <View style={{ flex: 1, gap: space.xs }}>
-          <Text style={{ ...type.subhead, color: c.textSecondary }}>{`${shown.word}: ${shown.meaning}`}</Text>
+          <Text style={{ ...type.subhead, color: c.textSecondary }}>{`${shownStress(language, shown.word)}: ${shown.meaning}`}</Text>
           {/* Keyed on the word: a sentence keeps its popup and its words' meanings, which belong to the one before. */}
           <BookSentence key={governorId(shown)} language={language} marked={shown.example.text} english={shown.example.translation} />
         </View>

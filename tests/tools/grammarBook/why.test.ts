@@ -63,5 +63,5 @@ it('links the plain form to every case', () => {
 });
 
 it('has nothing to say in a language with no book', () => {
-  expect(whyForm('ru', { form: { id: 'genitive', helper: 'без' }, word: 'молока', sentence: ['без', ' ', 'молока'], at: 2 })).toBeUndefined();
+  expect(whyForm('de', { form: { id: 'dative', helper: 'mit' }, word: 'Kindern', sentence: ['mit', ' ', 'Kindern'], at: 2 })).toBeUndefined();
 });

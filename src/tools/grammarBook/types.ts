@@ -9,7 +9,7 @@ import type { ToolId } from '../tools';
  */
 
 /** A case as the Forms field's groups name it ("genitive · singular"). */
-export type CaseName = 'nominative' | 'genitive' | 'dative' | 'accusative' | 'instrumental' | 'locative' | 'vocative';
+export type CaseName = 'nominative' | 'genitive' | 'dative' | 'accusative' | 'instrumental' | 'locative' | 'prepositional' | 'vocative';
 
 /** One thing a small word does, told by where it sits: แล้ว after a verb, or between two actions. */
 export interface WordUse {
@@ -76,8 +76,10 @@ export interface OwnPage {
   explanation: string;
   /** Pages worth comparing it with, by id. */
   related?: readonly string[];
-  /** What it shows from the deck or the tools besides its text: every case of one of the learner's nouns, an adjective of theirs in each case, the words that take a case, or ได้ before and after their verbs. */
-  shows?: 'cases' | 'adjectives' | 'governors' | 'dai';
+  /** What it shows from the deck or the tools besides its text: every case of one of the learner's nouns, an adjective of theirs in each case, the words that take a case, ได้ before and after their verbs, both verbs of their aspect pairs, Russian's verbs for going, or words told apart by their stress. */
+  shows?: 'cases' | 'adjectives' | 'governors' | 'dai' | 'pairs' | 'going' | 'stress';
+  /** The rest of its text, under what it shows, in the same markup. */
+  more?: string;
   /** The Which word fits set it teaches (src/tools/contrasts.ts): the page is its words' rules and a few of its sentences. */
   contrast?: string;
   /** The Practice tool that asks what it teaches, and its button. The Grammar tool's drills come from Read & Listen's server, so a button for it shows only while that's on. */

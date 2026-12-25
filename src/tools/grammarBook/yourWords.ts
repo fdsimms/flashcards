@@ -19,6 +19,8 @@ export interface BookWord {
   noteId: string;
   word: string;
   meaning: string;
+  /** The word with its stress mark, from its Stress field (Russian): shown in place of `word`, and never looked up or compared. */
+  stressed?: string;
   kind: 'noun' | 'adjective' | 'verb';
   /** Being studied, or only in the deck. */
   studied: boolean;
@@ -27,7 +29,7 @@ export interface BookWord {
 }
 
 const plain = (html: string | undefined) => htmlToText(html ?? '').replace(/\s+/g, ' ').trim();
-const CASES: ReadonlySet<string> = new Set<CaseName>(['nominative', 'genitive', 'dative', 'accusative', 'instrumental', 'locative', 'vocative']);
+const CASES: ReadonlySet<string> = new Set<CaseName>(['nominative', 'genitive', 'dative', 'accusative', 'instrumental', 'locative', 'prepositional', 'vocative']);
 
 /** A language's words with forms listed, the ones being studied first, then in the deck's order. */
 export function bookWords(notes: Iterable<Note>, studied: ReadonlySet<string>, language: Language): BookWord[] {
@@ -40,7 +42,8 @@ export function bookWords(notes: Iterable<Note>, studied: ReadonlySet<string>, l
     const keys = [...forms.keys()];
     const declined = keys.some((k) => CASES.has(k.split(' · ')[0]));
     const kind = !declined ? 'verb' : keys.some((k) => / · (singular|plural)$/.test(k)) && !keys.some((k) => / · (masculine|feminine|neuter)/.test(k)) ? 'noun' : 'adjective';
-    out.push({ noteId: note.id, word, meaning: plain(note.fields.Meaning), kind, studied: studied.has(note.id), forms });
+    const stressed = plain(note.fields.Stress);
+    out.push({ noteId: note.id, word, meaning: plain(note.fields.Meaning), ...(stressed ? { stressed } : {}), kind, studied: studied.has(note.id), forms });
   }
   return [...out.filter((w) => w.studied), ...out.filter((w) => !w.studied)];
 }
@@ -53,19 +56,19 @@ export function endingOf(word: string, form: string): { stem: string; ending: st
   return word.startsWith(form) ? { stem: form, ending: '' } : { stem: lead + stem, ending };
 }
 
-export interface EndingRow { noteId: string; word: string; meaning: string; stem: string; ending: string; /** Every accepted form, the shown one first. */ answers: readonly string[] }
+export interface EndingRow { noteId: string; word: string; /** The word with its stress mark, where its note has one. */ stressed?: string; meaning: string; stem: string; ending: string; /** Every accepted form, the shown one first. */ answers: readonly string[] }
 
 /** How many words a table of one case shows. */
 export const ENDING_ROWS = 4;
 
 /** What a noun's endings go by, near enough to show one of each: the end of the word, and whether it's a person or an animal (its accusative is its genitive). */
 function patternOf(w: BookWord): 'a' | 'person' | 'thing' | 'neuter' | 'other' {
-  if (/a$/i.test(w.word)) return 'a';
-  if (/(o|e|ę|um)$/i.test(w.word)) return w.forms.has('nominative · singular') ? 'neuter' : 'other';
+  if (/[aая]$/i.test(w.word) && !/мя$/i.test(w.word)) return 'a';
+  if (/(o|e|ę|um|[оеё]|мя)$/i.test(w.word)) return w.forms.has('nominative · singular') ? 'neuter' : 'other';
   const [acc, gen] = [w.forms.get('accusative · singular')?.[0], w.forms.get('genitive · singular')?.[0]];
   if (!acc || !gen) return 'other';
-  // A feminine noun ending in a consonant (noc, nocy) has an instrumental in -ą.
-  if (w.forms.get('instrumental · singular')?.[0]?.endsWith('ą')) return 'other';
+  // A feminine noun ending in a consonant (noc, nocy; ночь, ночи) has an instrumental in -ą, or -ью in Russian.
+  if (/(ą|ью)$/.test(w.forms.get('instrumental · singular')?.[0] ?? '')) return 'other';
   return acc === gen ? 'person' : 'thing';
 }
 const PATTERNS = ['a', 'person', 'thing', 'neuter', 'other'] as const;
@@ -90,7 +93,7 @@ export function endingRows(words: readonly BookWord[], name: CaseName, count: Co
   return {
     rows: picked.map((w) => {
       const answers = w.forms.get(key)!;
-      return { noteId: w.noteId, word: w.word, meaning: w.meaning, ...endingOf(w.word, answers[0]), answers };
+      return { noteId: w.noteId, word: w.word, ...(w.stressed ? { stressed: w.stressed } : {}), meaning: w.meaning, ...endingOf(w.word, answers[0]), answers };
     }),
     more: turns > 1,
   };

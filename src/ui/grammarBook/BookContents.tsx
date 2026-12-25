@@ -6,6 +6,7 @@ import type { Language } from '../../reader/api';
 import { LANGUAGES } from '../../reader/languages';
 import { bookChapters, bookPage, grammarBook, pageRoute, type BookChapter } from '../../tools/grammarBook/book';
 import { PLACE_LINES, whereYouAre } from '../../tools/grammarBook/whereYouAre';
+import { shownStress } from '../../tools/russian/stress';
 import { grammarTag } from '../grammarTag';
 import { haptic } from '../haptics';
 import { HoverPressable } from '../hover';
@@ -165,7 +166,7 @@ function Goals({ language }: { language: Language }) {
               return (
                 <BookRow key={row.goal} first={i === 0} accessibilityLabel={[row.goal, row.example, row.english, name].filter(Boolean).join('. ')} onPress={() => router.push(pageRoute(row.page))}>
                   <Text style={{ ...type.body, fontWeight: '600', color: c.text }}>{row.goal}</Text>
-                  <Text accessibilityLanguage={LANGUAGES[language].speech} style={{ ...type.body, color: c.accentInk }}>{row.example}</Text>
+                  <Text accessibilityLanguage={LANGUAGES[language].speech} style={{ ...type.body, color: c.accentInk }}>{shownStress(language, row.example)}</Text>
                   {row.english ? <Text style={{ ...type.subhead, color: c.text }}>{row.english}</Text> : null}
                   <Text style={{ ...type.subhead, color: c.textSecondary }}>{name}</Text>
                 </BookRow>
