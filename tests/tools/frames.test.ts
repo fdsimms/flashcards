@@ -635,7 +635,14 @@ describe('a verb that takes an object', () => {
 describe('introducing yourself', () => {
   const place = (text: string, genitive: string, meaning: string, noun: 'name' | 'count' = 'name'): FrameFiller => ({ id: text, text, meaning, categories: ['place'], noun, forms: { 'genitive · singular': { text: genitive } } });
   const PLACES = [place('Polska', 'Polski', 'Poland'), place('Szwecja', 'Szwecji', 'Sweden'), place('bank', 'banku', 'bank', 'count')];
-  const view = (language: 'pl' | 'th', frame: string, filler: FrameFiller) => frameView(language, { frame, filler })!;
+  const view = (language: 'pl' | 'th' | 'ru', frame: string, filler: FrameFiller) => frameView(language, { frame, filler })!;
+
+  it('says a job with "a" or "an", from words of the pattern\'s own', () => {
+    const jobs = fillersFor([], frameSaying('ru', 'work-as')!);
+    expect(jobs.slice(0, 3).map((job) => [view('ru', 'work-as', job).english, view('ru', 'work-as', job).text])).toEqual([
+      ['I work as a doctor.', 'Я работаю врачом'], ['I work as a teacher.', 'Я работаю учителем'], ['I work as an engineer.', 'Я работаю инженером'],
+    ]);
+  });
 
   it('says a name with names of its own, whatever the deck has', () => {
     const names = fillersFor(PLACES, frameSaying('pl', 'my-name-is')!);

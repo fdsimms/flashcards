@@ -96,7 +96,7 @@ export const RUSSIAN_FRAMES: Readonly<Record<string, FramePattern>> = {
   'interested-in': { ...ru('Я интересуюсь _'), form: 'instrumental · singular', point: 'ru.instrumental' },
   'work-as': {
     ...ru('Я работаю _'), point: 'ru.instrumental',
-    names: [{ ...ru('врачом'), english: 'a doctor' }, { ...ru('учителем'), english: 'a teacher' }, { ...ru('инженером'), english: 'an engineer' }, { ...ru('программистом'), english: 'a programmer' }, { ...ru('официантом'), english: 'a waiter' }],
+    names: [['врачом', 'doctor'], ['учителем', 'teacher'], ['инженером', 'engineer'], ['программистом', 'programmer'], ['официантом', 'waiter']].map(([text, english]) => ({ ...ru(text), english, noun: 'count' as const })),
   },
   'need-to': { ...ru('Мне надо _'), lesson: '**Мне надо** is "I need to" or "I have to", and the next verb stays in its infinitive: **Мне надо работать**.\n\nWho has to is in the dative: **тебе надо**, **ему надо**, **нам надо**.', withObject: ru('Мне надо это _') },
   'work-at': { ...ru('Я работаю в _'), lesson: 'Where you work takes **в** and the prepositional: **Я работаю в школе** (**школа** becomes **школе**).\n\nSome places take **на**: **на заводе**, **на почте**, **на рынке**.', form: 'prepositional · singular', skip: PLACE_IN_U },
@@ -163,7 +163,7 @@ export const RUSSIAN_FRAMES: Readonly<Record<string, FramePattern>> = {
   // Said of yourself, so it takes the speaker's gender: хотел or хотела (Speaking about yourself).
   'id-like-to': { ...ru('Я бы хотел _'), point: 'ru.conditional', speakers: { masculine: ru('Я бы хотел _'), feminine: ru('Я бы хотела _') } },
   'if-time': { ...ru('Если у тебя есть время, мы можем _'), point: 'ru.if', withObject: ru('Если у тебя есть время, мы можем это _') },
-  'so-i-can': { ...ru('Я коплю деньги, чтобы _'), point: 'ru.purpose', withObject: ru('Я коплю деньги, чтобы это _'), skip: ['идти', 'ходить', 'выходить'] },
+  'so-i-can': { ...ru('Я коплю деньги, чтобы _'), point: 'ru.purpose', withObject: ru('Я коплю деньги, чтобы это _'), skip: ['идти', 'ходить', 'выходить', 'покупать'] },
   'planning': { ...ru('Я собираюсь _'), lesson: 'After **собираюсь**, the next verb stays in its infinitive (**Я собираюсь переехать**).\n\n**Собираться** changes with who is speaking: **ты собираешься**, **он собирается**.', withObject: ru('Я собираюсь это _') },
   'wish-you': { ...ru('Желаю тебе _'), lesson: '**Желать** takes the genitive for what you wish, and the dative for who you wish it to: **Желаю тебе счастья** (**счастье** becomes **счастья**).\n\nTo several people, or politely, say **желаю вам**.', form: 'genitive · singular' },
   // Asking for one thing once, which is the perfective.

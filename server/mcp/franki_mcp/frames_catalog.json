@@ -3012,7 +3012,7 @@
   {
    "id": "work-as",
    "theme": "grammar",
-   "english": "I work as {}.",
+   "english": "I work as a {}.",
    "slot": [
     "person"
    ],
@@ -6242,27 +6242,32 @@
      {
       "text": "врачом",
       "roman": "vrachom",
-      "english": "a doctor"
+      "english": "doctor",
+      "noun": "count"
      },
      {
       "text": "учителем",
       "roman": "uchitelem",
-      "english": "a teacher"
+      "english": "teacher",
+      "noun": "count"
      },
      {
       "text": "инженером",
       "roman": "inzhenerom",
-      "english": "an engineer"
+      "english": "engineer",
+      "noun": "count"
      },
      {
       "text": "программистом",
       "roman": "programmistom",
-      "english": "a programmer"
+      "english": "programmer",
+      "noun": "count"
      },
      {
       "text": "официантом",
       "roman": "ofitsiantom",
-      "english": "a waiter"
+      "english": "waiter",
+      "noun": "count"
      }
     ]
    },
@@ -6904,7 +6909,8 @@
     "skip": [
      "идти",
      "ходить",
-     "выходить"
+     "выходить",
+     "покупать"
     ]
    },
    "planning": {
