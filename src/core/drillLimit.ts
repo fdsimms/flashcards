@@ -1,7 +1,7 @@
-import { inheritedSetting } from './deckTree';
+import { deckLineage, inheritedSetting, newLimitOf } from './deckTree';
 import { isBuried, studiable } from './queue';
 import { isDrillNote, isSkillsDeck, SKILLS_SUBDECK } from './skillTag';
-import type { Card, DeckSettings, Note } from './types';
+import type { Card, DeckParams, DeckSettings, Note } from './types';
 
 /**
  * How many drill cards (`isDrillNote`) can start in a day: a drill asks for several answers said aloud and takes several
@@ -11,6 +11,18 @@ import type { Card, DeckSettings, Note } from './types';
  * and a daily goal agree.
  */
 export const DEFAULT_DRILLS_PER_DAY = 1;
+/**
+ * And in a deck studied seriously (`BIG_DECK`): at one a day a course's grammar fell behind its words, and at two a simulated
+ * learner of Polish said 39% of new sentences by day 60 instead of 28%, for about a minute more a day (`npm run sim`, three
+ * seeds, 25 December 2026; four a day did no better than two). A small goal keeps to one, where a second drill is most of its day.
+ */
+export const BIG_DECK_DRILLS_PER_DAY = 2;
+/**
+ * What makes a deck a big one: its daily goal in minutes, or in cards (that many minutes of reviews at `DEFAULT_REVIEW_SECONDS`),
+ * or with no goal its daily new card limit (Start from zero's is this). A goal's own new cards aren't asked: they're worked out
+ * from the month the drills are part of, and change from day to day.
+ */
+export const BIG_DECK = { minutes: 20, cards: 150, newPerDay: 15 } as const;
 
 /** The deck a drill's daily limit is kept on: the one its Skills subdeck is in, or its own deck outside one. */
 export const drillDeck = (deck: string): string => (isSkillsDeck(deck) ? deck.slice(0, -(SKILLS_SUBDECK.length + 2)) : deck);
@@ -23,9 +35,24 @@ export interface DrillRules {
   rank: (note: Note) => number;
 }
 
-/** A deck's limit, from its own Deck options or the deck above's. */
-export const drillsPerDay = (deck: string, all: Map<string, DeckSettings>): number =>
-  inheritedSetting(deck, all, 'drillsPerDay') ?? DEFAULT_DRILLS_PER_DAY;
+/** The minutes a day a deck in the time budget can expect: its weight's share of the total it was last tuned for. */
+function budgetMinutes(own: DeckSettings, all: Map<string, DeckSettings>): number {
+  let weights = 0;
+  for (const s of all.values()) weights += s.budgetWeight ?? 0;
+  return own.goalTuned?.budget && weights ? (own.goalTuned.goal * own.budgetWeight!) / weights : 0;
+}
+
+/** Whether a deck is studied enough a day for `BIG_DECK_DRILLS_PER_DAY`: by the goal nearest on the way up, else its own new card limit. */
+function isBigDeck(deck: string, all: Map<string, DeckSettings>, params: Map<string, DeckParams>): boolean {
+  const goal = deckLineage(deck).reverse().map((d) => all.get(d)).find((s) => s?.budgetWeight || s?.dailyGoal);
+  if (goal?.budgetWeight) return budgetMinutes(goal, all) >= BIG_DECK.minutes;
+  if (goal?.dailyGoal) return goal.dailyGoal >= (goal.goalUnit === 'minutes' ? BIG_DECK.minutes : BIG_DECK.cards);
+  return newLimitOf(deck, params, all.get(deck)) >= BIG_DECK.newPerDay;
+}
+
+/** A deck's limit: its own Deck options' or the deck above's, else by how much is studied in it a day. */
+export const drillsPerDay = (deck: string, all: Map<string, DeckSettings>, params: Map<string, DeckParams>): number =>
+  inheritedSetting(deck, all, 'drillsPerDay') ?? (isBigDeck(deck, all, params) ? BIG_DECK_DRILLS_PER_DAY : DEFAULT_DRILLS_PER_DAY);
 
 /** Whether a deck has drill cards in its Skills subdeck, so its limit has something to do. */
 export const hasDrills = (deck: string, notes: readonly Note[]): boolean =>

@@ -511,7 +511,7 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
       return cd && studiable([cd]).length && !isBuried(cd, now, H) && !held.has(cd.id) && (cd.sched.state === 0 || (cd.sched.state === 2 && isDue(cd, now, H))) ? cd : undefined;
     };
     const queue = keepSessionOrder(prev?.key === key ? prev.queue : undefined, treeQueue(deck, queueInput({
-      notes: notes.values(), cards, params: allParams, studied, startedToday: introduced, gateFor: (d) => deckSettings.get(d)?.gateCap, ownLimitsFor: (d) => deckSettings.get(d), drills: drillRules(deckSettings), collection, now, held, vacation, maintained, boostFor: boostFor({ notes: notes.values(), settings: deckSettings, now, slotWords: slotWordsWanted(notes.values(), cards), courseWords: courseWordsIn(notes.values(), cards) }), cramNew: cramNewCards({ crams, notes: notes.values(), cards, introducedToday: introduced, now, dayStartsAtHour: H }), batchBySubdeck: inheritedSetting(deck, deckSettings, 'batchBySubdeck'),
+      notes: notes.values(), cards, params: allParams, studied, startedToday: introduced, gateFor: (d) => deckSettings.get(d)?.gateCap, ownLimitsFor: (d) => deckSettings.get(d), drills: drillRules(deckSettings, allParams), collection, now, held, vacation, maintained, boostFor: boostFor({ notes: notes.values(), settings: deckSettings, now, slotWords: slotWordsWanted(notes.values(), cards), courseWords: courseWordsIn(notes.values(), cards) }), cramNew: cramNewCards({ crams, notes: notes.values(), cards, introducedToday: introduced, now, dayStartsAtHour: H }), batchBySubdeck: inheritedSetting(deck, deckSettings, 'batchBySubdeck'),
     })), stillQueued);
     const byDeck = groupByDeck(cards, deckOf);
     built.current = {
@@ -669,7 +669,7 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
   // So does one with nothing left to ask today: it goes straight to its rating buttons.
   useEffect(() => { if ((skill.allDone || (skill.single && skill.shown)) && !revealed) revealSkill.current(); }, [skill.allDone, skill.single, skill.shown, revealed]);
   // What releasing wrote, taken into the open session: a step set aside leaves it, and a drill card brought into the week can come up.
-  useSkillRelease(repo, cards, notes, deckSettings, H, useCallback((saved: Card[], savedNotes: Note[]) => {
+  useSkillRelease(repo, cards, notes, deckSettings, allParams, H, useCallback((saved: Card[], savedNotes: Note[]) => {
     if (savedNotes.length) setNotes((prev) => { const next = new Map(prev); for (const n of savedNotes) next.set(n.id, n); return next; });
     const byId = new Map(saved.map((cd) => [cd.id, cd]));
     setCards((prev) => prev && prev.map((cd) => byId.get(cd.id) ?? cd));

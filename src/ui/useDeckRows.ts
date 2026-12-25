@@ -76,7 +76,7 @@ export function useDeckRows(repo: AppRepo | null, collapse: CollapsedDecks, load
     const startedToday = introducedTodayCards({ cards, reviews, revlog, now, dayStartsAtHour: collection.dayStartsAtHour });
     // A running cram's new words are counted as the review screen offers them (`cramNewCards`).
     const cramNew = cramNewCards({ crams: await loadCrams(repo), notes, cards, introducedToday: startedToday, now, dayStartsAtHour: collection.dayStartsAtHour });
-    const rows = deckRows(queueInput({ notes, cards, params: allParams, studied, startedToday, cramNew, gateFor: (d) => settings.get(d)?.gateCap, ownLimitsFor: (d) => settings.get(d), drills: drillRules(settings), collection, now, held, vacation, maintained, boostFor: boostFor({ notes, settings, now, slotWords: slotWordsWanted(notes, cards), courseWords: courseWordsIn(notes, cards) }) }), listedDecks(ankiDecks, settings), (d) => settings.get(d)?.position);
+    const rows = deckRows(queueInput({ notes, cards, params: allParams, studied, startedToday, cramNew, gateFor: (d) => settings.get(d)?.gateCap, ownLimitsFor: (d) => settings.get(d), drills: drillRules(settings, allParams), collection, now, held, vacation, maintained, boostFor: boostFor({ notes, settings, now, slotWords: slotWordsWanted(notes, cards), courseWords: courseWordsIn(notes, cards) }) }), listedDecks(ankiDecks, settings), (d) => settings.get(d)?.position);
     lastRead.current = { notes, cards };
     setDecks(rows);
     snapshot.save(rows, now, collection.dayStartsAtHour);

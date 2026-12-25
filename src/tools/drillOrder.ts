@@ -1,5 +1,5 @@
 import { drillsPerDay, type DrillRules } from '../core/drillLimit';
-import type { DeckSettings, Note } from '../core/types';
+import type { DeckParams, DeckSettings, Note } from '../core/types';
 import type { Language } from '../reader/api';
 import { correctedPoints } from './correctedPoints';
 import { COURSES, courseFramePosition, coursePosition, courseUnitOf } from './courses';
@@ -66,4 +66,4 @@ export function noteRank(note: Pick<Note, 'tags'>): number {
 }
 
 /** What the queue is told about new drill cards: how many each deck starts a day, and which ones first. */
-export const drillRules = (settings: Map<string, DeckSettings>): DrillRules => ({ perDay: (deck) => drillsPerDay(deck, settings), rank: noteRank });
+export const drillRules = (settings: Map<string, DeckSettings>, params: Map<string, DeckParams>): DrillRules => ({ perDay: (deck) => drillsPerDay(deck, settings, params), rank: noteRank });

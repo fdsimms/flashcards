@@ -276,7 +276,7 @@ export function DeckOptions({ repo, deck, page, onPage, onCustomStudy, onSkillCa
             {onNativeRecordings && nativeApplies ? <NavRow label="Native recordings" onPress={onNativeRecordings} /> : null}
           </Group>
         )}
-        {!filtered && hasDrills(deck, allNotes) ? <DeckDrillLimit deck={deck} all={withThis} onChange={onChange} maintaining={maintaining} /> : null}
+        {!filtered && hasDrills(deck, allNotes) ? <DeckDrillLimit deck={deck} all={withThis} params={params} onChange={onChange} maintaining={maintaining} /> : null}
         <DeckStudyingRows deck={deck} all={withThis} onChange={onChange} onPage={onPage} />
         <DeckWordRows deck={deck} formsApply={formsApply} compoundsApply={compoundsApply} waitApplies={waitApplies} sentencesApply={listeningApplies && !!reader.api} aspectApplies={aspectApplies} all={withThis} onChange={onChange} onPage={onPage} />
         {filtered ? null : <DeckRecordings repo={repo} deck={deck} recorder={recorder} />}
