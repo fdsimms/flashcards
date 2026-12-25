@@ -1,5 +1,5 @@
 import { grammarPointForForms } from '../../core/grammar';
-import { unaccented } from '../../core/letters';
+import { foldYo, unaccented } from '../../core/letters';
 import { searchPlace, searchQuery, searchRank } from '../../core/searchRank';
 import type { Language } from '../../reader/api';
 import { CASE_LANGUAGES, type Governor } from '../cases';
@@ -25,6 +25,8 @@ export interface Reading {
   use?: string;
   after?: string;
   page?: string;
+  /** The form with its ё, where it was typed with е (вёсны, for "весны"). */
+  dotted?: string;
 }
 
 export interface LookUp {
@@ -32,6 +34,8 @@ export interface LookUp {
   governors: Governor[];
   /** The words of the deck it's a form of, each with what it can be there. */
   words: { word: BookWord; readings: Reading[] }[];
+  /** A line about ё, where what was typed with е is a form that has one, as most Russian texts print it. Marked up as an explanation is. */
+  yo?: string;
   /** An ending's readings, the commonest first, each with a few of the words it's on. */
   endings: { reading: Reading; samples: string[]; count: number }[];
   /** The small word it is, with everything that word does. */
@@ -61,6 +65,7 @@ const capital = (s: string) => s.charAt(0).toLocaleUpperCase() + s.slice(1);
 const ADJECTIVE_LABELS: Readonly<Record<string, string>> = {
   'masculine animate': 'masculine, for a person or an animal',
   'virile plural': 'plural, for a group with a man in it',
+  'plural animate': 'plural, for people or animals',
 };
 const OWN_NEUTER: ReadonlySet<string> = new Set(['nominative', 'accusative']);
 
@@ -75,10 +80,14 @@ export function readingOf(language: Language, key: string): Reading {
   return { key, name, ...(guide ? { use: guide.use } : {}), ...(guide?.after ? { after: guide.after } : {}), ...(page ? { page } : {}) };
 }
 
-const fold = (s: string) => s.toLocaleLowerCase().normalize('NFC').replace(/\s+/g, ' ').trim();
+/** As compared: without the stress mark the book draws over a Russian vowel, which a copied word brings along. */
+const fold = (s: string) => s.toLocaleLowerCase().normalize('NFC').replace(/\u0301/g, '').replace(/\s+/g, ' ').trim();
+
+/** Whether a form is spelled this way. A ё may be typed as the е most texts print, so "весны" is вёсны too, but "вёсны" is never весны. */
+const spelled = (answer: string, form: string): boolean => { const a = fold(answer); return a === form || foldYo(a) === form; };
 
 /** The keys of a word's forms that are `form`, exactly. */
-const keysOf = (w: BookWord, form: string): string[] => [...w.forms].flatMap(([key, answers]) => (answers.some((a) => fold(a) === form) ? [key] : []));
+const keysOf = (w: BookWord, form: string): string[] => [...w.forms].flatMap(([key, answers]) => (answers.some((a) => spelled(a, form)) ? [key] : []));
 
 /** The words with a form spelled this way; with its accents aside ("corek" for córek) where none is spelled exactly so. */
 function formsNamed(words: readonly BookWord[], form: string): { word: BookWord; keys: string[] }[] {
@@ -135,6 +144,12 @@ export function pagesNamed(language: Language, typed: string): BookPage[] {
   return ranked.sort((a, b) => a.rank - b.rank).slice(0, MAX_PAGES).map((r) => r.page);
 }
 
+function yoLine(typed: string, readings: readonly Reading[]): Pick<LookUp, 'yo'> {
+  const dotted = readings.find((r) => r.dotted)?.dotted;
+  if (!dotted) return {};
+  return { yo: `Most Russian texts leave the dots off ё, so ${readings.every((r) => r.dotted) ? `this is **${dotted}**` : `**${typed}** can also be **${dotted}**`}.` };
+}
+
 /**
  * What the book and the learner's words say about what was typed: `words` are the ones with forms (`bookWords`), `counted`
  * the ones with a classifier (`countedNouns`). Everything empty for nothing typed.
@@ -148,17 +163,23 @@ export function lookUp(language: Language, words: readonly BookWord[], counted: 
   const small = smallWord(language, q);
   const ways = grammarBook(language)?.ways?.find((w) => w.says.includes(q));
   const classifier = classifierNamed(counted, q);
+  const readings = found.map(({ word, keys }) => keys.map((key): Reading => {
+    const answers = (word.forms.get(key) ?? []).map(fold);
+    const dotted = answers.includes(q) ? undefined : answers.find((a) => foldYo(a) === q);
+    return { ...readingOf(language, key), ...(dotted ? { dotted } : {}) };
+  }));
   return {
     ...(small ? { small } : {}),
     ...(ways ? { ways } : {}),
     ...(classifier ? { classifier } : {}),
+    ...yoLine(q, readings.flat()),
     nouns: countedNamed(counted, typed).slice(0, MAX_WORDS),
     governors: governorsNamed(language, q, found.filter((w) => w.word.kind === 'verb').map((w) => w.word.word)),
     words: found
+      .map(({ word }, i) => ({ word, readings: readings[i] }))
       // The word itself first (typed as the dictionary has it), then ones being studied.
-      .sort((a, b) => Number(fold(b.word.word) === q) - Number(fold(a.word.word) === q) || Number(b.word.studied) - Number(a.word.studied))
-      .slice(0, MAX_WORDS)
-      .map(({ word, keys }) => ({ word, readings: keys.map((k) => readingOf(language, k)) })),
+      .sort((a, b) => Number(spelled(b.word.word, q)) - Number(spelled(a.word.word, q)) || Number(b.word.studied) - Number(a.word.studied))
+      .slice(0, MAX_WORDS),
     endings: [],
     pages: pagesNamed(language, typed),
   };

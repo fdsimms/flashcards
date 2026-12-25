@@ -593,7 +593,7 @@ function GrammarLesson({ skill, say, onAsk }: { skill: SkillDrillState; say: (te
       {point ? (
         <>
           <SectionTitle>About it</SectionTitle>
-          <GrammarExplanation language={drill.language} explanation={point.explanation} glossing={glossing} />
+          <GrammarExplanation language={drill.language} explanation={point.explanation} page={point.written ? undefined : point.id} glossing={glossing} />
         </>
       ) : null}
       <TableSection skill={skill} />

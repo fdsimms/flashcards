@@ -103,6 +103,6 @@ describe('grammarBookItems', () => {
   it('has each row once, and nothing for a language with no book', () => {
     expect(new Set(found.map((i) => i.id)).size).toBe(found.length);
     expect(found.length).toBeGreaterThan(50);
-    expect(grammarBookItems('ru')).toEqual([]);
+    expect(grammarBookItems('de')).toEqual([]);
   });
 });

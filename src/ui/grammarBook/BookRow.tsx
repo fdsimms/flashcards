@@ -5,6 +5,7 @@ import { explanationParagraphs } from '../../core/grammar';
 import type { Language } from '../../reader/api';
 import { LANGUAGES } from '../../reader/languages';
 import { pageRoute } from '../../tools/grammarBook/book';
+import { shownStress } from '../../tools/russian/stress';
 import { HoverPressable } from '../hover';
 import { Divider, Icon, NavRow, Text } from '../kit';
 import { MIN_TAP, space, type, useTheme } from '../theme';
@@ -53,12 +54,12 @@ export function Form({ language, stem, ending, style }: { language: Language; st
   );
 }
 
-/** Text marked up as an explanation is, its `**words**` in gold. */
+/** Text of the grammar book's own, marked up as an explanation is: its `**words**` in gold, and in Russian their stress marked. */
 export function MarkedText({ text, language, style }: { text: string; language: Language; style?: StyleProp<TextStyle> }) {
   const c = useTheme();
   return (
     <>
-      {explanationParagraphs(text).map((runs, i) => (
+      {explanationParagraphs(shownStress(language, text)).map((runs, i) => (
         <Text key={i} selectable style={[{ ...type.body, color: c.text }, style]}>
           {runs.map((run, j) => (run.language ? <Text key={j} accessibilityLanguage={LANGUAGES[language].speech} style={{ color: c.accentInk, fontWeight: '600' }}>{run.text}</Text> : run.text))}
         </Text>

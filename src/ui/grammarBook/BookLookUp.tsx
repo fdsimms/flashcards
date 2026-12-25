@@ -6,13 +6,14 @@ import { LANGUAGES } from '../../reader/languages';
 import { caseName, governorId } from '../../tools/cases';
 import { grammarBook, pageRoute } from '../../tools/grammarBook/book';
 import { foundNothing, lookUp, type Reading } from '../../tools/grammarBook/lookUp';
+import { shownStress } from '../../tools/russian/stress';
 import { Chip, EmptyState, Field, Group, Help, PageTitle, Screen, Section, SECTION_GAP, Text } from '../kit';
 import { PlayPill } from '../PlayButton';
 import { SheetScroll } from '../SheetScroll';
-import { space, type, useTheme } from '../theme';
+import { radius, smooth, space, type, useTheme } from '../theme';
 import { useGrammarGlossing } from '../useGrammarGlossing';
 import { useKeyboardScroll } from '../useKeyboardScroll';
-import { BookRow, PageRow } from './BookRow';
+import { BookRow, MarkedText, PageRow } from './BookRow';
 import { BookSentence } from './BookSentence';
 import { ClassifierLookedUp, CountedWith } from './ClassifierParts';
 import { SmallWordUses, WaysToSay } from './SmallWordParts';
@@ -92,7 +93,7 @@ function Found({ language, typed, learner }: { language: Language; typed: string
           <Group>
             <BookRow first right={<PlayPill label={`Play "${g.example.text}"`} onPlay={() => onPlayWord(g.example.text, language)} />}>
               <Text style={{ ...type.body, fontWeight: '600', color: c.text }}>{caseName(g.case)}</Text>
-              <Text style={{ ...type.subhead, color: c.textSecondary }}>{`${g.word}: ${g.meaning}`}</Text>
+              <Text style={{ ...type.subhead, color: c.textSecondary }}>{`${shownStress(language, g.word)}: ${g.meaning}`}</Text>
               <BookSentence language={language} marked={g.example.text} english={g.example.translation} />
             </BookRow>
             <CasePage language={language} of={g.case} />
@@ -101,10 +102,15 @@ function Found({ language, typed, learner }: { language: Language; typed: string
       ))}
       {found.words.map(({ word, readings }) => (
         <Section key={word.noteId} title="It can be">
-          <Help>{word.meaning ? `From ${word.word}, ${word.meaning}` : `From ${word.word}`}</Help>
-          <Readings readings={readings} />
+          <Help>{word.meaning ? `From ${word.stressed ?? word.word}, ${word.meaning}` : `From ${word.stressed ?? word.word}`}</Help>
+          <Readings readings={readings} language={language} />
         </Section>
       ))}
+      {found.yo ? (
+        <View style={{ backgroundColor: c.fill, borderRadius: radius.l, ...smooth, padding: space.l }}>
+          <MarkedText language={language} text={found.yo} style={type.callout} />
+        </View>
+      ) : null}
       {found.endings.length ? (
         <Section title="On your words it is">
           <Readings readings={found.endings.map((e) => e.reading)} samples={found.endings.map((e) => e.samples)} language={language} />
@@ -119,20 +125,20 @@ function Found({ language, typed, learner }: { language: Language; typed: string
   );
 }
 
-/** What a form or an ending can be, each opening its page. `samples` are a few of the learner's words with the ending. */
-function Readings({ readings, samples, language }: { readings: readonly Reading[]; samples?: readonly (readonly string[])[]; language?: Language }) {
+/** What a form or an ending can be, each opening its page. `samples` are a few of the learner's words with the ending; a form typed without its ё is shown with it. */
+function Readings({ readings, samples, language }: { readings: readonly Reading[]; samples?: readonly (readonly string[])[]; language: Language }) {
   const c = useTheme();
   const router = useRouter();
   return (
     <Group>
       {readings.map((r, i) => {
-        const words = samples?.[i]?.join(', ');
+        const words = samples?.[i]?.join(', ') ?? r.dotted;
         return (
           <BookRow key={r.key} first={i === 0} accessibilityLabel={[r.name, r.use, r.after, words].filter(Boolean).join('. ')} onPress={r.page ? () => router.push(pageRoute(r.page!)) : undefined}>
             <Text style={{ ...type.body, fontWeight: '600', color: c.text }}>{r.name}</Text>
             {r.use ? <Text style={{ ...type.subhead, color: c.textSecondary }}>{r.use}</Text> : null}
             {r.after ? <Text style={{ ...type.subhead, color: c.textSecondary }}>{r.after}</Text> : null}
-            {words ? <Text accessibilityLanguage={language ? LANGUAGES[language].speech : undefined} style={{ ...type.body, color: c.accentInk }}>{words}</Text> : null}
+            {words ? <Text accessibilityLanguage={LANGUAGES[language].speech} style={{ ...type.body, color: c.accentInk }}>{words}</Text> : null}
           </BookRow>
         );
       })}

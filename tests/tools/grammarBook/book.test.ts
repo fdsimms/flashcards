@@ -55,7 +55,7 @@ describe.each(books)('the %s grammar book', (language, book) => {
 
   it('is written as the catalog is: words marked and closed, no em dashes, tables of one width', () => {
     const texts = [
-      ...book.pages.flatMap((p) => [p.name, p.note, p.explanation]), ...book.chapters.map((c) => c.name),
+      ...book.pages.flatMap((p) => [p.name, p.note, p.explanation, p.more ?? '']), ...book.chapters.map((c) => c.name),
       ...book.goals.flatMap((g) => [g.name, ...g.rows.flatMap((r) => [r.goal, r.example, r.english ?? ''])]),
       ...book.cases.flatMap((c) => [c.use, c.after ?? '', c.one, c.many, ...(c.uses ?? []).flatMap((u) => [u.what, u.text, u.english])]),
       ...Object.values(book.lookUp).flat(), ...(book.smallWords ?? []).flatMap((w) => [w.means, ...w.uses.flatMap((u) => [u.where, u.means, u.text, u.english])]),
@@ -67,7 +67,7 @@ describe.each(books)('the %s grammar book', (language, book) => {
     }
     for (const p of book.pages) {
       expect(p.note, p.id).not.toMatch(/[:.]$/);
-      for (const b of explanationBlocks(p.explanation)) {
+      for (const b of [p.explanation, p.more ?? ''].flatMap(explanationBlocks)) {
         if (b.kind === 'table') for (const row of b.table.rows) expect(row.length, `${p.id}: ${row.map((r) => r.map((x) => x.text).join('')).join(' | ')}`).toBe(b.table.head.length);
       }
     }
@@ -109,11 +109,30 @@ describe('the Polish book', () => {
     expect(['Polski', '👅 Languages::💈 Polski::Odmiana', 'Languages', 'Ελληνικά', 'Trivia'].map(deckBook)).toEqual(['pl', 'pl', undefined, undefined, undefined]);
   });
   it('opens with Read & Listen off, which another language\'s point does not', () => {
-    expect([pageOpens('pl.genitive', false), pageOpens('pl.book.gender', false), pageOpens('ru.genitive', false), pageOpens('ru.genitive', true)]).toEqual([true, true, false, true]);
+    expect([pageOpens('pl.genitive', false), pageOpens('pl.book.gender', false), pageOpens('de.cases', false), pageOpens('de.cases', true)]).toEqual([true, true, false, true]);
   });
   it('has no page for a language with no book', () => {
-    expect(bookPage('ru.genitive')).toBeUndefined();
-    expect(bookChapters('ru')).toEqual([]);
+    expect(bookPage('de.cases')).toBeUndefined();
+    expect(bookChapters('de')).toEqual([]);
+  });
+});
+
+describe('the Russian book', () => {
+  it('is eleven chapters and fifty-five pages', () => {
+    expect(bookChapters('ru').map((ch) => [ch.name, ch.pages.length])).toEqual([
+      ['Letters and sounds', 3], ['Nouns', 2], ['Cases', 8], ['Describing things', 6], ['Pronouns', 3], ['Verbs', 10], ['Going places', 3], ['Sentences without "I"', 4], ['Building a sentence', 9], ['Numbers and time', 3], ['Easily mixed up', 4],
+    ]);
+    expect(bookPages('ru')).toHaveLength(55);
+  });
+  it('gives every example of the goals in English, which its letters don\'t give away', () => {
+    for (const g of GRAMMAR_BOOKS.ru!.goals) for (const r of g.rows) expect(r.english, r.goal).toBeTruthy();
+  });
+  it('knows which case a page is about', () => {
+    expect(caseOfPage('ru.prepositional')).toMatchObject({ guide: { case: 'prepositional' }, plural: false });
+    expect(caseOfPage('ru.plural')).toMatchObject({ guide: { case: 'nominative' }, plural: true });
+  });
+  it('is the book of a Russian deck', () => {
+    expect(deckBook('👅 Languages::🪆 Русский')).toBe('ru');
   });
 });
 

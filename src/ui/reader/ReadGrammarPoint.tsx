@@ -154,7 +154,7 @@ export function ReadGrammarPoint({ api, learner, glossing, practice: phone, id, 
   const uses = ofCase && !ofCase.plural && ofCase.guide.uses?.length ? ofCase.guide : undefined;
   // The classifier page is the learner's own nouns, once they're read; without any it's the point's text.
   const classifiers = learner && id === CLASSIFIER_PAGE ? (learner.loaded ? (learner.counted.length ? 'theirs' : undefined) : 'loading') : undefined;
-  const explanation = <GrammarExplanation language={point.language} explanation={point.explanation} glossing={api ? { api, ...glossing } : undefined} />;
+  const explanation = <GrammarExplanation language={point.language} explanation={point.explanation} page={point.written ? undefined : id} glossing={api ? { api, ...glossing } : undefined} />;
   const status = error ? <ErrorNote message={error} onRetry={load} /> : api && !page ? <MakingCard title="Loading the page" detail={learner ? 'Getting lines from your texts' : 'Getting the explanation and examples'} /> : null;
   const kinds = practiceKinds(point);
   const forms = kinds.includes('forms') && practiceDeck ? () => onPracticeForms(practiceDeck, point.forms) : undefined;

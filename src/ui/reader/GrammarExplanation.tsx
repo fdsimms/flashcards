@@ -7,6 +7,7 @@ import type { Api, Language, Word } from '../../reader/api';
 import type { Pronunciation } from '../../reader/mining';
 import { saidAs } from '../../reader/wordAudio';
 import { explanationGlosses, explanationRequest } from '../../reader/grammarGlosses';
+import { cutStressed, shownStress, unstressed } from '../../tools/russian/stress';
 import { haptic } from '../haptics';
 import { GlossPopover, type Tapped } from './GlossPopover';
 import { type, useTheme } from '../theme';
@@ -27,15 +28,17 @@ export type ExplanationGlossing = {
  * highlighted word can be tapped for the reader's popover (meaning, play, pronunciation, Add to
  * deck), once the server has split and glossed the phrases; until then, and when it can't, they're
  * only highlighted. Tapping only shows a word: nothing is graded or written (reader/grammarGlosses.ts).
+ * `page` is the grammar book's page it's the text of: Russian there is shown with its stress marked, from a list of
+ * words checked for the book's own text, so a text Claude wrote is given no page.
  */
-export function GrammarExplanation({ language, explanation, glossing }: { language: Language; explanation: string; /** Absent while Read & Listen is off: the words are then only highlighted. */ glossing?: ExplanationGlossing }) {
+export function GrammarExplanation({ language, explanation, page, glossing }: { language: Language; explanation: string; page?: string; /** Absent while Read & Listen is off: the words are then only highlighted. */ glossing?: ExplanationGlossing }) {
   const c = useTheme();
   const thaiSize = useThaiTextSize();
   const api = glossing?.api;
   const [glosses, setGlosses] = useState<Map<string, Word[]>>(new Map());
   const [tapped, setTapped] = useState<Tapped | null>(null);
-  const blocks = useMemo(() => explanationBlocks(explanation), [explanation]);
-  const paragraphs = useMemo(() => explanationParagraphs(explanation), [explanation]);
+  const blocks = useMemo(() => explanationBlocks(page ? shownStress(language, explanation, page) : explanation), [language, explanation, page]);
+  const paragraphs = useMemo(() => explanationParagraphs(unstressed(explanation)), [explanation]);
   const request = useMemo(() => explanationRequest(language, paragraphs), [language, paragraphs]);
 
   useEffect(() => {
@@ -56,17 +59,18 @@ export function GrammarExplanation({ language, explanation, glossing }: { langua
         <Text key={i} selectable style={{ ...type.body, color: c.text, lineHeight: thaiLineHeight(block.runs.map((run) => run.text).join(''), thaiSize, 24) }}>
           {block.runs.map((run, j) => {
             if (!run.language) return <React.Fragment key={j}>{thaiSized(run.text, thaiSize)}</React.Fragment>;
-            const words = glosses.get(run.text);
+            const words = glosses.get(unstressed(run.text));
+            const drawn = words && cutStressed(run.text, words.map((w) => w.text));
             return (
               <Text key={j} accessibilityLanguage={LANGUAGES[language].speech} style={{ fontWeight: '600', color: c.accent }}>
-                {words ? words.map((w, k) => (w.status === null ? <React.Fragment key={k}>{thaiSized(w.text, thaiSize)}</React.Fragment> : (
+                {words && drawn ? words.map((w, k) => (w.status === null ? <React.Fragment key={k}>{thaiSized(drawn[k], thaiSize)}</React.Fragment> : (
                   <Text
                     key={k}
                     accessibilityRole="button"
                     accessibilityHint="Shows what this word means"
                     onPress={(e) => { haptic.tap(); setTapped({ word: w, x: e.nativeEvent.pageX, y: e.nativeEvent.pageY }); }}
                   >
-                    {thaiSized(w.text, thaiSize)}
+                    {thaiSized(drawn[k], thaiSize)}
                   </Text>
                 ))) : thaiSized(run.text, thaiSize)}
               </Text>

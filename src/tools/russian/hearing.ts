@@ -27,6 +27,8 @@ export const RUSSIAN_HEARING: HearingLanguage = {
     { sound: 'ы-и', words: [{ word: 'мыл', roman: 'myl', meaning: 'washed' }, { word: 'мил', roman: 'mil', meaning: 'sweet, dear' }] },
     { sound: 'ы-и', words: [{ word: 'быть', roman: 'byt’', meaning: 'to be' }, { word: 'бить', roman: 'bit’', meaning: 'to beat' }] },
     { sound: 'stress', words: [{ word: 'за́мок', say: 'замок', ipa: 'ˈzamək', roman: 'zámok', meaning: 'castle' }, { word: 'замо́к', say: 'замок', ipa: 'zɐˈmok', roman: 'zamók', meaning: 'lock' }] },
+    { sound: 'stress', words: [{ word: 'до́ма', say: 'дома', ipa: 'ˈdomə', roman: 'dóma', meaning: 'at home' }, { word: 'дома́', say: 'дома', ipa: 'dɐˈma', roman: 'domá', meaning: 'houses' }] },
+    { sound: 'stress', words: [{ word: 'доро́га', say: 'дорога', ipa: 'dɐˈroɡə', roman: 'doróga', meaning: 'road' }, { word: 'дорога́', say: 'дорога', ipa: 'dərɐˈɡa', roman: 'dorogá', meaning: 'expensive' }] },
     { sound: 'stress', words: [{ word: 'му́ка', say: 'мука', ipa: 'ˈmukə', roman: 'múka', meaning: 'torment' }, { word: 'мука́', say: 'мука', ipa: 'mʊˈka', roman: 'muká', meaning: 'flour' }] },
     { sound: 'stress', words: [{ word: 'пла́чу', say: 'плачу', ipa: 'ˈplatɕʊ', roman: 'pláchu', meaning: 'I cry' }, { word: 'плачу́', say: 'плачу', ipa: 'plɐˈtɕu', roman: 'plachú', meaning: 'I pay' }] },
     { sound: 'stress', words: [{ word: 'о́рган', say: 'орган', ipa: 'ˈorɡən', roman: 'órgan', meaning: 'organ (of the body)' }, { word: 'орга́н', say: 'орган', ipa: 'ɐrˈɡan', roman: 'orgán', meaning: 'organ (the instrument)' }] },

@@ -111,7 +111,7 @@ export function ReadGrammarLesson({ api, id, glossing, onSay, onPractice }: {
         {point.written ? <WrittenByClaude /> : null}
 
         <Section title="About it">
-          <GrammarExplanation language={point.language} explanation={point.explanation} glossing={{ api, ...glossing }} />
+          <GrammarExplanation language={point.language} explanation={point.explanation} page={point.written ? undefined : id} glossing={{ api, ...glossing }} />
         </Section>
 
         <Section title="Examples">

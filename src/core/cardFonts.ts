@@ -4,7 +4,7 @@ import { LATIN_RANGE, NOT_LATIN_RANGE } from './englishRuns';
 import { FONT_WEIGHTS, fontFileName, fontOption, type AppFont } from './fonts';
 
 /** Where the font files go in the documents folder, which card pages can read. Bump it to replace the files. */
-export const CARD_FONTS_DIR = 'card-fonts-1';
+export const CARD_FONTS_DIR = 'card-fonts-2';
 
 const MARKER = /\/\*card-font:(\w+)\*\//g;
 

@@ -213,12 +213,12 @@ more points (это with no "is", у меня есть, идти and ехать,
 
 ## The grammar book
 
-Since 24 December 2026 a language can have a grammar book to browse (`src/tools/grammarBook/`; Polish, then Thai, each chosen
-from a mock): the same points and lessons, put in chapters (`polish.ts`, `thai.ts`) and by what you want to say (`goals`), with pages of the
+Since 24 December 2026 a language can have a grammar book to browse (`src/tools/grammarBook/`; Polish, Thai, then Russian, each
+chosen from a mock): the same points and lessons, put in chapters (`polish.ts`, `thai.ts`, `russian.ts`) and by what you want to say (`goals`), with pages of the
 book's own where the catalog has none. It takes the place of the list in Practice, Grammar (`BookContents.tsx`), and opens
 from a language deck's overview, the pull-down search and a word's form. A language with no book keeps the list.
 
-- **A page is a point, or one of the book's own** (`OwnPage`, id `<language>.book.<name>`, `polishPages.ts`, `thaiPages.ts`). A point needs a
+- **A page is a point, or one of the book's own** (`OwnPage`, id `<language>.book.<name>`, `polishPages.ts`, `thaiPages.ts`, `russianPages.ts`). A point needs a
   finder on the server that spots it in a sentence, which gender, word order or a page about two words mixed up can't have,
   so those are pages and not points: nothing drills them or has a card for them, though a page can name a Practice tool that
   does (`practice`). A page about two words takes them from its Which word fits set (`contrast`, `contrastPage.ts`).
@@ -245,10 +245,21 @@ from a language deck's overview, the pull-down search and a word's form. A langu
 - **Why this form?** (`why.ts`), on a tapped word's form, names what in its sentence asks for the form: a preposition or verb
   from Which case (`cases.ts`), a negative, a number. It says so only where that's sure, and otherwise gives the form's uses. It
   doesn't ask Claude.
+- **Russian shows its stress on every line of the book and of its lessons** (the owner's choice, 25 December 2026: always, with no
+  button for it). It's put on as a line is drawn (`shownStress`, `src/tools/russian/stress.ts`), from a list of the book's own
+  words checked against Wiktionary (`stressWords.ts`), so the catalog, the speech, a word's look-up and Ask Claude keep the
+  plain spelling. A spelling with two stresses (моря, дома) goes by its page or the words beside it. A new Russian line
+  fails `tests/tools/russian/stress.test.ts` until its words are in the list. What isn't marked: a point Claude wrote, whose
+  words aren't in it, and the forms in tables on the learner's words, since the Forms field has none (the word itself has,
+  from its Stress field).
+- **Russian's own parts**: both verbs of a pair in each time, on the learner's pairs (`verbPairs.ts`, by AspectPartner), a grid
+  of the four verbs for going with their prefixes (`going.ts`, held to the catalog's tables), and words told apart by their
+  stress alone (`stressPairs.ts`), which only Read & Listen's voices can say. Look up takes a form typed with е for the ё
+  it stands for, and says so.
 - **Where you are is read, never kept** (`whereYouAre.ts`): the unit and its card from the language's course, the last line
   corrected on a point from the corrections already on the phone, and the same idea in the learner's other languages
   (`elsewhere.ts`). Reading a page changes nothing.
-- **The pages were written by Claude**: Polish's forms were checked against Wiktionary, Thai's letters, tones, numbers, times and
+- **The pages were written by Claude**: Polish's and Russian's forms were checked against Wiktionary, Thai's letters, tones, numbers, times and
   dates against the app's own tools (`thaiPages.test.ts`), and the explanations are for the owner to read. A new book is a `GrammarBook` in `book.ts`'s `GRAMMAR_BOOKS`, and nothing on a screen names Polish.
 
 ## The plan
