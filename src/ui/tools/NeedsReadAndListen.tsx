@@ -8,8 +8,8 @@ import { Button, EmptyState } from '../kit';
 export function NeedsReadAndListen({ name, body }: { name: string; body: string }) {
   const router = useRouter();
   return (
-    <EmptyState icon="headphones" title={`${name} uses Read & Listen`} body={body}>
-      <Button label="Turn on Read & Listen" onPress={() => router.push('/read-settings')} />
+    <EmptyState icon="headphones" title={`${name} uses your server`} body={body}>
+      <Button label="Turn on your server" onPress={() => router.push('/read-settings')} />
     </EmptyState>
   );
 }

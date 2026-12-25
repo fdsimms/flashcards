@@ -3,6 +3,7 @@ import { Alert } from 'react-native';
 import { NATIVE_OFF, NATIVE_OFF_BY_DEFAULT, nativeWanted, type NativeRecordingsConfig } from '../anki/nativeRecordings';
 import { failureText } from '../core/failure';
 import { canKeepNative } from '../core/nativeRecording';
+import { USES_SERVER } from '../core/serverCopy';
 import type { DeckLanguage } from '../core/voices';
 import type { AnkiLink } from '../db/ankiLink';
 import type { Repo } from '../db/repo';
@@ -48,9 +49,9 @@ export function NativeRecordingsSetting({ repo, languages }: { repo: NativeRepo;
       footer={(
         <>
           <Help>
-            {"A word's Audio becomes a native speaker's recording from Wikimedia Commons where there is one. Read & Listen's server looks each word up, and each recording's credit goes in the note's AudioCredit field."}
+            {"A word's Audio becomes a native speaker's recording from Wikimedia Commons where there is one. Your server looks each word up, and each recording's credit goes in the note's AudioCredit field."}
           </Help>
-          {!reader.api ? <Help>Uses Read & Listen. Turn it on in Settings, Read & Listen.</Help> : null}
+          {!reader.api ? <Help>{USES_SERVER}</Help> : null}
           {hasField === false ? (
             <Help>{"Your Omnilanguage note type has no AudioCredit field yet, so native recordings can't be saved. Ask Claude to add the field with the MCP's add_field, after syncing every device."}</Help>
           ) : null}

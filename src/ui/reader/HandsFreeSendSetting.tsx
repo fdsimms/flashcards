@@ -6,7 +6,7 @@ import { SettingAnchor } from '../settingFocus';
 
 const label = (after: SendAfter) => (after === 'tap' ? 'Only when I tap Send' : `After ${after} seconds of quiet`);
 
-/** Settings, Read & Listen, Reading and listening: when a hands-free line in Situations is sent (src/reader/turnTaking.ts). */
+/** Settings, Reading and listening, Texts, videos and podcasts: when a hands-free line in Situations is sent (src/reader/turnTaking.ts). */
 export function HandsFreeSendSetting() {
   const [after, setAfter] = useState(prefs().handsFreeSend);
   return (

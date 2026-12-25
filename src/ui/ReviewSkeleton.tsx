@@ -1,7 +1,7 @@
 import React from 'react';
 import { View } from 'react-native';
 import { Loading, Screen } from './kit';
-import { ReviewFooter, FOOTER_BUTTON_HEIGHT } from './ReviewFooter';
+import { ReviewFooter, FOOTER_BUTTON_HEIGHT, REVIEW_FOOTER_STYLE } from './ReviewFooter';
 import { Pulse, SkeletonBar } from './Skeleton';
 import { CardSurface } from './SwipeCard';
 import { radius, space } from './theme';
@@ -16,6 +16,7 @@ export function ReviewSkeleton({ title, error, onRetry }: { title: string; error
     <Screen
       title={title}
       largeTitle={false}
+      footerStyle={REVIEW_FOOTER_STYLE}
       footer={<ReviewFooter><Pulse><SkeletonBar width="100%" height={FOOTER_BUTTON_HEIGHT} radiusSize={radius.l + 2} /></Pulse></ReviewFooter>}
     >
       {/* The counts' row, then the card with its word in the middle. */}

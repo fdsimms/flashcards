@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { failureText } from '../../core/failure';
+import { serverOutdated } from '../../core/serverCopy';
 import { azureVoiceName } from '../../core/voices';
 import type { Api, Language, Settings, Speakers } from '../../reader/api';
 import { LANGUAGES } from '../../reader/languages';
@@ -49,7 +50,7 @@ export function ReadVoices({ api, language, voices, onSettings, onPick, onCast }
       <SheetScroll gap={SECTION_GAP}>
         {error ? <ErrorNote message={error} onRetry={() => setAttempt((n) => n + 1)} /> : null}
         {!known && voices === undefined && !error ? <Loading /> : null}
-        {outdated ? <ErrorNote message="Your Read & Listen server hasn't been updated for this yet. It updates itself within about 15 minutes of a new version, so try again then." /> : null}
+        {outdated ? <ErrorNote message={serverOutdated('try again then')} /> : null}
         {known ? (
           <Section
             footer={(

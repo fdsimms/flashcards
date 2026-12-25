@@ -8,6 +8,7 @@ import { isOmnilanguage } from '../core/cards';
 import { failureText } from '../core/failure';
 import { holdRecording, isOffline } from '../core/held';
 import { isStandIn, needsRecording, recordingKey, recordingRequest, recordingVoice, withStandInVoices } from '../core/recording';
+import { SERVER_SETTING } from '../core/serverCopy';
 import type { Note } from '../core/types';
 import { azureVoiceName, languageName, type VoiceSettings } from '../core/voices';
 import type { AnkiLink } from '../db/ankiLink';
@@ -86,7 +87,7 @@ export function RecordAudio({ recorder, note, settings, onRecorded }: {
   if (!isOmnilanguage(note) || !needsRecording(note)) return null;
   const key = recordingKey(note)!;
   const lang = languageName(key);
-  if (!recorder) return <Help>{`To record this note's audio with an Azure voice, turn on Read & Listen (Settings, Read & Listen).`}</Help>;
+  if (!recorder) return <Help>{`To record this note's audio with an Azure voice, turn on your server (${SERVER_SETTING}).`}</Help>;
   const voice = recordingVoice(note, settings);
   if (!voice) return <Help>{isStandIn(key) ? `${lang} has no voice for recordings yet. Claude can set one with Franki's MCP.` : `To record this note's audio, choose a ${lang} voice for recordings in Settings, Voices.`}</Help>;
 

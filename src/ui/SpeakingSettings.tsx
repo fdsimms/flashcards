@@ -87,7 +87,7 @@ export function SpeakingSettings({ repo, setting }: {
         <SettingAnchor id="norwegianTones">
         <Section
           title="Norwegian tones"
-          footer={<Help>{`Shows a Norwegian word's East Norwegian tone on a card's back, on a word you tap in Read & Listen, and in the word tone check. Works offline. ${NORWEGIAN_TONES_CREDIT}`}</Help>}
+          footer={<Help>{`Shows a Norwegian word's East Norwegian tone on a card's back, on a word you tap in a text, and in the word tone check. Works offline. ${NORWEGIAN_TONES_CREDIT}`}</Help>}
         >
           <Group>
             <ValueRow first label="Tone dictionary">

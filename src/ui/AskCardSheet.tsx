@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { claudeChatLink, GRAMMAR_QUESTIONS, noteDraft, SUGGESTED_QUESTIONS, withNoteRequest, withQuestion, withWordRequest, wordDraft, type AskTurn, type CardForClaude } from '../core/askCard';
 import { failureText } from '../core/failure';
 import type { FixProposal } from '../core/fixCard';
+import { TURN_ON_SERVER } from '../core/serverCopy';
 import { haptic } from './haptics';
 import { Button, Chip, ErrorNote, Field, SheetHeader, Text, TextButton } from './kit';
 import { radius, space, type, useTheme, smooth } from './theme';
@@ -226,7 +227,7 @@ export function AskCardSheet({ card, ask, savedTurns, onTurns, visible = true, o
               ? card.grammar
                 ? 'Claude sees this lesson and its examples, and what you ask here. Nothing is sent until you send a question.'
                 : 'Claude sees this card and its note, and what you ask here. Nothing is sent until you send a question.'
-              : "Asking here uses Read & Listen. Turn it on in Settings, Read & Listen. You can still ask in the Claude app."}
+              : `Asking here uses your server. ${TURN_ON_SERVER} You can still ask in the Claude app.`}
           </Text>
         </SheetHeader>
         {turns.map((t, i) => (
@@ -315,7 +316,7 @@ export function AskCardSheet({ card, ask, savedTurns, onTurns, visible = true, o
         ) : null}
         <TextButton icon="arrow.up.forward.app" label="Open in the Claude app instead" accessibilityLabel="Open this card in the Claude app" onPress={openInClaude} style={{ alignSelf: 'flex-start' }} />
         <Text style={{ ...type.footnote, color: c.textSecondary }}>
-          Opens a new chat with this card and your question filled in, in the Claude app or on claude.ai. It uses your Claude plan, not Read & Listen's Claude key.
+          Opens a new chat with this card and your question filled in, in the Claude app or on claude.ai. It uses your Claude plan, not your server's Claude key.
         </Text>
       </ScrollView>
     </Modal>

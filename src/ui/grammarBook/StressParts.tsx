@@ -31,7 +31,7 @@ export function StressPairs({ language, api }: { language: Language; api: Api | 
     return () => { live = false; };
   }, [wanted, ready]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
-    <Section title="Spelled the same, stressed differently" footer={failed ? <Help>Couldn't play these words. They need their recordings, and Read & Listen couldn't be reached. Try again when you're online.</Help> : undefined}>
+    <Section title="Spelled the same, stressed differently" footer={failed ? <Help>Couldn't play these words. They need their recordings, and your server couldn't be reached. Try again when you're online.</Help> : undefined}>
       <Group>
         {STRESS_PAIRS.map((pair, i) => (
           <BookRow key={pair[0].say} first={i === 0} right={api ? <PlayPill label={`Play ${pair[0].word} and ${pair[1].word}`} onPlay={() => setWanted((w) => ({ pair, turn: w ? w.turn + 1 : 0 }))} /> : null}>

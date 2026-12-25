@@ -8,6 +8,7 @@ import { loadShows } from '../../reader/podcastStorage';
 import { prefs } from '../../reader/storage';
 import type { SharedItem } from '../../core/shareInbox';
 import { failureText } from '../../core/failure';
+import { LISTENING_PAGE, LISTENING_SETTING } from '../../core/serverCopy';
 import { Button, ErrorNote, Field, Group, Help, NavRow, Screen, Select, Text } from '../kit';
 import { readable, space, type, useTheme } from '../theme';
 import { useKeyboardScroll } from '../useKeyboardScroll';
@@ -21,7 +22,7 @@ import { useFollowedShows } from './useFollowedShows';
  * opens its page (`ShowPage`, the `show` route), where its episodes play and are read along with.
  * Followed shows are listed with a count of the new episodes with a transcript since each was last
  * opened; shows used before that aren't followed are kept on the phone (the last few). Off until
- * Settings, Reading and listening, Podcasts turns it on. `toolbar` is the sheet's Cancel.
+ * Settings, Reading and listening, Texts, videos and podcasts, Podcasts turns it on. `toolbar` is the sheet's Cancel.
  */
 export function ReadPodcast({ api, language: readerLanguage, shared, toolbar, onDone }: { api: Api; language: GlossLanguage; shared?: SharedItem; toolbar: React.ReactNode; onDone: () => void }) {
   const [language, setLanguage] = useState<GlossLanguage>(readerLanguage);
@@ -76,8 +77,8 @@ export function ReadPodcast({ api, language: readerLanguage, shared, toolbar, on
     return (
       <Screen title="A podcast" largeTitle={false} toolbar={toolbar}>
         <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingTop: space.m, gap: space.m }}>
-          <Help>Listening to podcasts with their transcripts is off. Turn it on in Settings, Reading and listening, Podcasts. Your server then asks Apple's podcast directory and a show's feed when you look for an episode.</Help>
-          <Button label="Open Reading and listening" variant="secondary" onPress={() => router.push('/read-listening')} />
+          <Help>{`Listening to podcasts with their transcripts is off. Turn it on in ${LISTENING_SETTING}. Your server then asks Apple's podcast directory and a show's feed when you look for an episode.`}</Help>
+          <Button label={`Open ${LISTENING_PAGE}`} variant="secondary" onPress={() => router.push('/read-listening')} />
         </ScrollView>
       </Screen>
     );

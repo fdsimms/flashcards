@@ -2,6 +2,7 @@ import { sha1Hex } from '../anki/sha1';
 import type { QueueEntry } from '../reader/api';
 import type { WaniKaniApi } from './api';
 import { audioFileName, audioFor, givenFields, productionNeeded, queuedMeaning, sensesAsked, type Senses } from './production';
+import { TURN_ON_SERVER } from '../core/serverCopy';
 
 /**
  * The hand-off at Guru (production.ts): each word that reached Guru read from WaniKani, its recording
@@ -41,7 +42,7 @@ export interface ProductionResult {
   refused?: string;
 }
 
-export const NEEDS_READER = "Read & Listen fills in their notes, and it's off. Turn it on in Settings, Read & Listen. Until then, these words stay in your WaniKani reviews.";
+export const NEEDS_READER = `Your server fills in their notes, and it's off. ${TURN_ON_SERVER} Until then, these words stay in your WaniKani reviews.`;
 
 export async function makeProductionNotes(
   deps: ProductionDeps,

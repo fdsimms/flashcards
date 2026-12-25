@@ -11,6 +11,7 @@ import { playlistIdOf } from '../../reader/youtubePlaylist';
 import { channelLinkOf, newVideosLabel, resolveChannel } from '../../reader/youtubeChannel';
 import { followKey, followKindLabel } from '../../reader/videoFollows';
 import { failureText, Refusal } from '../../core/failure';
+import { LISTENING_PAGE, LISTENING_SETTING } from '../../core/serverCopy';
 import { shareSource, type SharedItem } from '../../core/shareInbox';
 import { haptic } from '../haptics';
 import { Button, Card, ErrorNote, Field, Group, Help, Meter, NavRow, Screen, Select, Text } from '../kit';
@@ -29,7 +30,7 @@ import { useFollowedVideos } from './useFollowedVideos';
  * A playlist's or a channel's link opens its page (the `playlist` and `channel` routes, VideoPages.tsx),
  * where its videos play as a playlist and either can be followed; the ones followed are listed here too.
  * This sheet closes first, since a screen pushed from a sheet isn't reliably shown over the one beneath.
- * Off until Settings, Reading and listening, Videos turns it on, since the phone then asks YouTube.
+ * Off until Settings, Reading and listening, Texts, videos and podcasts, Videos turns it on, since the phone then asks YouTube.
  * `toolbar` is the sheet's Cancel.
  */
 export function ReadVideo({ api, language: readerLanguage, shared, toolbar, onDone }: { api: Api; language: GlossLanguage; shared?: SharedItem; toolbar: React.ReactNode; onDone: () => void }) {
@@ -115,8 +116,8 @@ export function ReadVideo({ api, language: readerLanguage, shared, toolbar, onDo
     return (
       <Screen title="A video" largeTitle={false} toolbar={toolbar}>
         <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingTop: space.m, gap: space.m }}>
-          <Help>Watching videos with their subtitles is off. Turn it on in Settings, Reading and listening, Videos. Your iPhone then asks YouTube for a video's subtitles when you add one, and sends them to your server.</Help>
-          <Button label="Open Reading and listening" variant="secondary" onPress={() => router.push('/read-listening')} />
+          <Help>{`Watching videos with their subtitles is off. Turn it on in ${LISTENING_SETTING}. Your iPhone then asks YouTube for a video's subtitles when you add one, and sends them to your server.`}</Help>
+          <Button label={`Open ${LISTENING_PAGE}`} variant="secondary" onPress={() => router.push('/read-listening')} />
         </ScrollView>
       </Screen>
     );

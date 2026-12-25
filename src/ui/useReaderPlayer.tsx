@@ -255,7 +255,7 @@ function useReaderPlayer(): ReaderPlayerHost {
     player.current!.replace(audio.source);
     player.current!.setPlaybackRate(audio.stretch, 'high');
     player.current!.play();
-    player.current!.setActiveForLockScreen(true, { title: handoff.title, artist: 'Franki', albumTitle: 'Read & Listen' });
+    player.current!.setActiveForLockScreen(true, { title: handoff.title, artist: 'Franki', albumTitle: 'Texts' });
     setTrackCommands(true);
     show(true);
     setListeningDetail(lineDetail(linePosition(c.handoff)));

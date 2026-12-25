@@ -100,7 +100,7 @@ def router(ctx: AppContext) -> APIRouter:
             )
         except lesson_words.LessonWordsFailed as e:
             ctx.keep_failed_cost("cram_words", body.language, e.usage)
-            # Not 502, which the app reads as Caddy's "Read & Listen isn't running".
+            # Not 502, which the app reads as Caddy's "Reading and listening isn't running".
             raise HTTPException(503, str(e)) from e
         store.save_call_cost(
             engine.conn, "cram_words", body.language, engine.clock(), used.cost_usd()
@@ -156,7 +156,7 @@ def router(ctx: AppContext) -> APIRouter:
             )
         except lesson_words.LessonWordsFailed as e:
             ctx.keep_failed_cost("cram_phrases", body.language, e.usage)
-            # Not 502, which the app reads as Caddy's "Read & Listen isn't running".
+            # Not 502, which the app reads as Caddy's "Reading and listening isn't running".
             raise HTTPException(503, str(e)) from e
         store.save_call_cost(
             engine.conn, "cram_phrases", body.language, engine.clock(), used.cost_usd()

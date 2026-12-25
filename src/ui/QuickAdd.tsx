@@ -347,7 +347,7 @@ function stateLine(word: QuickWord, state: WordState, filled: boolean, language:
     case 'inDeck': return `Already in ${deckShortName(existing?.deck ?? '')}.`;
     case 'spell': return `In Latin letters. Claude finds how it's spelled in ${language ?? "the deck's language"}.`;
     case 'needsMeaning': return 'Needs a meaning.';
-    case 'needsScript': return `Type it in ${language ? `${language} letters` : 'its own script'}, or turn on Read & Listen to have Claude spell it.`;
+    case 'needsScript': return `Type it in ${language ? `${language} letters` : 'its own script'}, or turn on your server in Settings to have Claude spell it.`;
     case 'add': return filled ? (word.meaning ? `${word.meaning} (your meaning)` : 'Claude writes the meaning') : word.meaning;
   }
 }
@@ -398,7 +398,7 @@ function ListNotes({ words, states, repeated, language, inDeck }: {
   const lines = [
     ...there.map((e) => `${e} is already in ${deckShortName(inDeck(e) ?? '')}, so it won't be added.`),
     ...(meaningless.length ? [`${meaningless.join(', ')} ${meaningless.length === 1 ? 'needs a meaning' : 'need meanings'}. Add one after a dash, e.g. ${meaningless[0]} - meaning.`] : []),
-    ...(latin.length ? [`${latin.join(', ')} ${latin.length === 1 ? 'is' : 'are'} in Latin letters, so ${latin.length === 1 ? "it isn't" : "they aren't"} added. Type ${latin.length === 1 ? 'it' : 'them'} in ${language ? `${language} letters` : "the deck's own script"}, or turn on Read & Listen to have Claude spell ${latin.length === 1 ? 'it' : 'them'}.`] : []),
+    ...(latin.length ? [`${latin.join(', ')} ${latin.length === 1 ? 'is' : 'are'} in Latin letters, so ${latin.length === 1 ? "it isn't" : "they aren't"} added. Type ${latin.length === 1 ? 'it' : 'them'} in ${language ? `${language} letters` : "the deck's own script"}, or turn on your server in Settings to have Claude spell ${latin.length === 1 ? 'it' : 'them'}.`] : []),
     ...(repeated ? [`${repeated === 1 ? '1 repeated line was' : `${repeated} repeated lines were`} left out.`] : []),
   ];
   return (

@@ -170,7 +170,7 @@ import { cardWordRuns } from '../core/furigana';
 import { useFurigana } from './useFurigana';
 import { Button, Icon, Loading, Screen, Text, TextInput } from './kit';
 import { Pop, Reveal } from './motion';
-import { LastAnswerLine, buttonHaptic, useLastAnswer, type LastAnswer } from './ChangeRating';
+import { FlipBackButton, LastAnswerLine, buttonHaptic, useLastAnswer, type LastAnswer } from './ChangeRating';
 import { HoldStrip, useHoldOffer } from './HoldUndo';
 import type { RecordedChange } from '../anki/changeUndo';
 import { MissMnemonicCover, useMissMnemonic } from './MissMnemonic';
@@ -188,7 +188,7 @@ import { useDeckTint } from './useDeckTint';
 import type { CardLanguage } from './LanguagePill';
 import { CardSurface, SwipeCard, type CardMotion } from './SwipeCard';
 import { ReviewSkeleton } from './ReviewSkeleton';
-import { ReviewFooter, FOOTER_BUTTON_HEIGHT } from './ReviewFooter';
+import { ReviewFooter, FOOTER_BUTTON_HEIGHT, REVIEW_FOOTER_STYLE } from './ReviewFooter';
 import { afterPaint, painted } from './afterPaint';
 import { useAnswerTiming } from './useAnswerTiming';
 import { MissingKeyboardNote } from './useMissingKeyboard';
@@ -1907,7 +1907,7 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
         />
       ) : null}
       {page?.typeAnswer || (typing && typeItWord) ? <MissingKeyboardNote speechTag={typedTag} /> : null}
-      {typeItWord && !askingFirst ? <ListeningNote spoken={spoken} language={spokenLanguage} /> : null}
+      {typeItWord && typing ? <ListeningNote spoken={spoken} language={spokenLanguage} /> : null}
       {askingFirst ? (
         <AskButtons
           spoken={spoken}
@@ -2247,7 +2247,23 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
           {reviewMenu(p.menu)}
         </Stack.Toolbar>
       ))}
-      footer={<ReviewFooter compact={typingUp} twoRows={asks || (!drill && backParts.length > 1)} kind={drill ? 'drill' : page?.typeAnswer || typeItWord ? 'type' : 'plain'}>{revealed && rendered && !drill && !board.on && !fieldEdit.editing && !hookFocused ? <JumpPills key={showing} jump={cardJump.jump} parts={backParts} onGo={cardJump.go} /> : null}{askingFirst && (spoken.listening || spoken.problem) ? <AskLine spoken={spoken} language={spokenLanguage} /> : !typingUp && (lineLast || lastAnswer.notice || canFlipBack) ? <LastAnswerLine last={lineLast} notice={lastAnswer.notice} onUndo={undoLine} onChange={changeLine} onFlipBack={canFlipBack ? flipBack : undefined} /> : null}{footer}</ReviewFooter>}
+      footerStyle={REVIEW_FOOTER_STYLE}
+      footer={(
+        <ReviewFooter compact={typingUp} passing={!revealed && (typing || !!spoken.problem)} kind={drill ? 'drill' : page?.typeAnswer ? 'type' : 'plain'}>
+          <JumpPills
+            on={revealed && !!rendered && !drill && !board.on && !fieldEdit.editing && !hookFocused}
+            card={showing}
+            jump={cardJump.jump}
+            parts={backParts}
+            onGo={cardJump.go}
+            end={<FlipBackButton onPress={flipBack} />}
+          >
+            {typeItWord && !revealed && !typing && (spoken.listening || spoken.problem) ? <AskLine spoken={spoken} language={spokenLanguage} />
+              : !typingUp && (lineLast || lastAnswer.notice || canFlipBack) ? <LastAnswerLine last={lineLast} notice={lastAnswer.notice} onUndo={undoLine} onChange={changeLine} onFlipBack={canFlipBack ? flipBack : undefined} /> : null}
+          </JumpPills>
+          {footer}
+        </ReviewFooter>
+      )}
       floating={volumeWarning !== null ? <VolumeStrip volume={volumeWarning} onQuiet={chooseQuiet} onClose={() => setVolumeClosed(true)} /> : holdOffer.offer ? <HoldStrip offer={holdOffer.offer} onUndo={undoAction} /> : quietStrip.offer ? <HoldStrip offer={quietStrip.offer} onUndo={turnQuietOff} /> : contrast.offer ? <HoldStrip offer={contrast.offer} onUndo={contrast.undo} /> : stopSuggestion.offer ? <SkillStopStrip offer={stopSuggestion.offer} onStop={() => void stopSuggestion.stop()} onDismiss={stopSuggestion.dismiss} /> : null}
     >
       {autoAdvance.on ? <AutoAdvanceChip secsLeft={autoAdvance.secsLeft} reminder={autoAdvance.reminder} onStop={autoAdvance.stop} /> : null}

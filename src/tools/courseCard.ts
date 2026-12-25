@@ -1,4 +1,5 @@
 import { grammarPoint } from '../core/grammar';
+import { USES_SERVER } from '../core/serverCopy';
 import type { AudioLesson } from '../reader/api';
 import type { Language } from '../reader/api';
 import { unitMet, type CourseCardState, type CourseProgress, type CourseUnit, type UnitProgress } from './courses';
@@ -112,7 +113,7 @@ export function lessonPhrases(u: UnitProgress): { text: string; english: string 
 export function lessonRow(u: UnitProgress, lessons: readonly AudioLesson[] | null | undefined, asking = false): CourseRow {
   const row = { id: 'lesson', kind: 'lesson' as const, title: 'Audio lesson', missing: false, locked: false };
   if (!unitMet(u) && !(lessons && unitLesson(u, lessons)?.state === 'ready')) return { ...row, locked: true, detail: UNIT_LOCKED, done: false, fill: 'empty' };
-  if (lessons === null) return { ...row, detail: 'Uses Read & Listen. Turn it on in Settings, Read & Listen.', done: false, fill: 'empty' as const };
+  if (lessons === null) return { ...row, detail: USES_SERVER, done: false, fill: 'empty' as const };
   const lesson = lessons && unitLesson(u, lessons);
   if (asking || lesson?.state === 'making') return { ...row, detail: 'Making your lesson. This can take a few minutes.', done: false, fill: 'empty', busy: true };
   if (!lesson) return { ...row, detail: lessons ? "Tap to make a lesson from this unit's words" : 'Looking for it', done: false, fill: 'empty' };
