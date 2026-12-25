@@ -93,7 +93,9 @@ export function chooseMode(prefs: VacationPrefs, mode: VacationMode, today: stri
     return { ...prefs, mode: 'off', ...(ended ? { until: today } : {}) };
   }
   if (activeMode(prefs, today) !== 'off') return { ...prefs, mode };
-  return { ...prefs, mode, from: today, ...endFor(prefs.length, today) };
+  // The last vacation's end goes: with no end date chosen, it would end this one before it starts.
+  const { until: _dropped, ...rest } = prefs;
+  return { ...rest, mode, from: today, ...endFor(prefs.length, today) };
 }
 
 /** The setting after choosing a length: the end date moves to that many days from today. */

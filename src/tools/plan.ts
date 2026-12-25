@@ -168,10 +168,16 @@ export interface PlanState {
 
 export const EMPTY_PLAN_STATE: PlanState = { days: {}, done: {} };
 
-/** The language to plan in: the chosen one when it has a deck, else the one with the most due, then new. */
-export function pickLanguage(prefs: PlanPrefs, languages: readonly { language: Language; due: number; fresh: number }[]): Language | null {
+/**
+ * The language to plan in: the chosen one when it has a deck, else the one with the most due, then new.
+ * `planned` is the language of the plan already made today, which stays the day's: answering its cards
+ * would otherwise leave another language with more due, and start the plan again in that one.
+ */
+export function pickLanguage(prefs: PlanPrefs, languages: readonly { language: Language; due: number; fresh: number }[], planned: Language | null): Language | null {
   if (!languages.length) return null;
-  if (prefs.language !== 'auto' && languages.some((l) => l.language === prefs.language)) return prefs.language;
+  const learning = (l: Language) => languages.some((x) => x.language === l);
+  if (prefs.language !== 'auto' && learning(prefs.language)) return prefs.language;
+  if (planned && learning(planned)) return planned;
   const order = (l: Language) => LANGUAGE_ORDER.indexOf(l);
   return [...languages].sort((a, b) => b.due - a.due || b.fresh - a.fresh || order(a.language) - order(b.language))[0].language;
 }

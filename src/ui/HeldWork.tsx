@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef } from 'react';
 import { Alert } from 'react-native';
 import { recordNote } from '../anki/recordService';
 import { failureText } from '../core/failure';
-import { afterSend, sendHeld } from '../core/held';
+import { afterSend, canStillSend, sendHeld } from '../core/held';
 import { afterWordsSent, type HeldWords } from '../reader/heldNotes';
 import { useApp } from './AppContext';
 import { connection, useBackOnline } from './connection';
@@ -50,9 +50,10 @@ export function HeldWork() {
         const result = await sendHeld(actions, (a: HeldReaderAction) => (
           a.kind === 'reading' ? server.logReading(a.textId, a.log) : a.kind === 'listen' ? server.logListen(a.textId, a.seconds, a.key)
             : a.kind === 'choice' ? server.chooseNext(a.textId, a.choice) : a.kind === 'lessonHeard' ? server.lessonHeard(a.lessonId) : a.kind === 'speaking' ? server.logSpeaking(a.log) : a.kind === 'heard' ? server.logHeard(a.log) : server.updateSettings({ language: a.language }).then(() => undefined)
-        ));
+        ), canStillSend);
         // One the server refuses has nothing left to do: the text was deleted (404), or its episode
-        // was read before the choice arrived (409). Held while this ran are kept as they are.
+        // was read before the choice arrived (409). One it couldn't take now (it was restarting, or
+        // wants its passphrase) waits with the rest. Held while this ran are kept as they are.
         await heldReader.update((list) => afterSend(list, actions, result.left));
       }
 

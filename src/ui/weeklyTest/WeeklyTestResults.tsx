@@ -5,7 +5,7 @@ import { cardHomeDeck } from '../../core/deckTree';
 import { retrievability } from '../../core/order';
 import { paramsForDeck } from '../../core/scheduler';
 import type { Card, Note } from '../../core/types';
-import { focusDrill, shiftWeek, studyWeekStart, weekKey } from '../../core/week';
+import { activeFocus, focusDrill, shiftWeek, studyWeekStart, weekKey } from '../../core/week';
 import type { Language } from '../../reader/api';
 import { KIND_NAMES, focusOffer, pointCard, topicsByMissed, weekLabel, type TestKind, type TestResult } from '../../tools/weeklyTest';
 import { useApp } from '../AppContext';
@@ -54,9 +54,10 @@ export function WeeklyTestResults({ title, result, previous, practice, language,
   const hour = reader.dayStartsAtHour;
   const topics = topicsByMissed(result);
   const focus = focusOffer(result);
-  const nextWeek = weekKey(shiftWeek(studyWeekStart(new Date(), hour), 1, hour));
+  const thisWeek = studyWeekStart(new Date(), hour);
+  const nextWeek = weekKey(shiftWeek(thisWeek, 1, hour));
   const weekState = useWeekState();
-  const focusSet = !!focus && weekState?.focuses[language]?.key === focus.key && weekState.focuses[language]?.week === nextWeek;
+  const focusSet = !!focus && !!weekState && activeFocus(weekState.focuses, language, nextWeek)?.key === focus.key;
 
   // What the missed point's card expects: its chance of being remembered now.
   const pointId = focus?.key.slice('grammar:'.length);
@@ -138,7 +139,7 @@ export function WeeklyTestResults({ title, result, previous, practice, language,
               <Text style={{ ...type.body, color: c.text }}>{focus.label}</Text>
               {focusSet
                 ? <Text style={{ ...type.subhead, color: c.textSecondary }}>Set as next week's focus</Text>
-                : <Button size="small" variant="secondary" label="Make it next week's focus" onPress={() => void saveWeekFocus(repo, language, { key: focus.key, label: focus.label, week: nextWeek })} />}
+                : <Button size="small" variant="secondary" label="Make it next week's focus" onPress={() => void saveWeekFocus(repo, language, { key: focus.key, label: focus.label, week: nextWeek }, weekKey(thisWeek))} />}
             </View>
           </Section>
         ) : null}

@@ -21,13 +21,16 @@ export interface LessonLoop {
  * host, so it holds while the lesson moves between its screen and the tab bar's mini-player, and
  * set from either one. Held by lesson id: a lesson's
  * screen opened while another lesson carries on in the mini-player doesn't change that one's.
+ * `sleeps`: whether the sleep timer stops it at the end this time instead.
  */
-export function useLessonLoop(player: AudioPlayer, waits: LessonWaits): LessonLoop {
+export function useLessonLoop(player: AudioPlayer, waits: LessonWaits, sleeps: () => boolean): LessonLoop {
   const [looping, setLooping] = useState<number | null>(null);
   const loopingRef = useRef<number | null>(null);
   const watched = useRef<AudioLesson | null>(null);
   const waitsRef = useRef(waits);
   waitsRef.current = waits;
+  const sleepsRef = useRef(sleeps);
+  sleepsRef.current = sleeps;
 
   const set = useCallback((id: number | null) => {
     loopingRef.current = id;
@@ -42,7 +45,7 @@ export function useLessonLoop(player: AudioPlayer, waits: LessonWaits): LessonLo
   useEffect(() => {
     const sub = player.addListener('playbackStatusUpdate', (status) => {
       const lesson = watched.current;
-      if (status.didJustFinish && lesson && loopingRef.current === lesson.id) startOver();
+      if (status.didJustFinish && lesson && loopingRef.current === lesson.id && !sleepsRef.current()) startOver();
     });
     return () => sub.remove();
   }, [player, startOver]);

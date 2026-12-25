@@ -29,7 +29,7 @@ from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import ToolAnnotations
 
-from franki_mcp.collection import CollectionManager
+from franki_mcp.collection import CollectionManager, study_day_start
 from franki_mcp.pronunciation import NOTE_TYPE, code_of
 from franki_mcp.reader import ReaderClient
 
@@ -50,6 +50,26 @@ def week_start(today_start: datetime, weeks_back: int) -> datetime:
     """The start of the study week `weeks_back` before the one `today_start` (a study day's start, local) is in."""
     monday = today_start - timedelta(days=today_start.weekday())
     return monday - timedelta(days=WEEK_DAYS * weeks_back)
+
+
+def _choices(kept: dict[str, Any] | None) -> list[dict[str, Any]]:
+    """What's kept for a language: the focus itself, and one chosen for a later week (`next`)."""
+    if not isinstance(kept, dict):
+        return []
+    both = [{k: v for k, v in kept.items() if k != "next"}, kept.get("next")]
+    return [f for f in both if isinstance(f, dict) and isinstance(f.get("week"), str)]
+
+
+def active_focus(kept: dict[str, Any] | None, week: str) -> dict[str, Any] | None:
+    """A language's focus for the week starting `week`, if one was chosen for it."""
+    return next((f for f in _choices(kept) if f["week"] == week), None)
+
+
+def with_focus(kept: dict[str, Any] | None, chosen: dict[str, Any] | None, this_week: str) -> dict[str, Any] | None:
+    """What's kept after this week's focus is set, or cleared with None: one the weekly test chose for a later
+    week stays waiting, as the app keeps it (`withFocus` in src/core/week.ts)."""
+    ahead = next((f for f in _choices(kept) if f["week"] > this_week), None)
+    return {**chosen, "next": ahead} if chosen and ahead else chosen or ahead
 
 
 def week_range(start: datetime) -> str:
@@ -180,8 +200,8 @@ def register(server: MCPServer, cm: CollectionManager, client: ReaderClient) -> 
             raise ToolError("weeks_back must be between 1 (the week just finished) and 52.")
 
         def run(col: Collection) -> dict[str, Any]:
-            rollover = int(col.get_config("rollover", 4) or 4)
-            today = datetime.fromtimestamp(col.sched.day_cutoff - 86400)
+            rollover = int(col.get_config("rollover", 4))
+            today = study_day_start(col)
             start = week_start(today, weeks_back)
             this_week = week_start(today, 0)
             languages = _language_cards(col)
@@ -225,7 +245,7 @@ def register(server: MCPServer, cm: CollectionManager, client: ReaderClient) -> 
                 "card_minutes": round(cards["takenMs"] / 60000),
                 "missed_most": themes[:8],
                 "focus_options": [{"key": t["key"], "label": t["label"]} for t in themes if t["key"] in focusable][:5],
-                "focus": kept if kept and kept.get("week") == this_week else None,
+                "focus": active_focus(kept, this_week),
             }
             if summary:
                 entry["reading_minutes"] = round(summary["reading_seconds"] / 60)
@@ -270,15 +290,13 @@ def register(server: MCPServer, cm: CollectionManager, client: ReaderClient) -> 
             if chosen is None:
                 names = ", ".join(f"{o['key']} ({o['label']})" for o in options) or "none: nothing missed last week has a drill"
                 raise ToolError(f"{key} isn't one of this language's focus options. The options are {names}.")
-            this_week = review["week"]["this_week"]
 
         def save(col: Collection) -> dict[str, Any]:
+            this_week = week_start(study_day_start(col), 0).strftime("%Y-%m-%d")
+            focus = {"key": key, "label": chosen["label"], "week": this_week} if key is not None else None
             focuses = dict(col.get_config(WEEK_FOCUS_KEY, {}) or {})
-            if key is None:
-                focuses.pop(language, None)
-            else:
-                focuses[language] = {"key": key, "label": chosen["label"], "week": this_week}
-            col.set_config(WEEK_FOCUS_KEY, focuses)
-            return {"focus": focuses.get(language)}
+            kept = with_focus(focuses.pop(language, None), focus, this_week)
+            col.set_config(WEEK_FOCUS_KEY, {**focuses, language: kept} if kept else focuses)
+            return {"focus": focus}
 
         return await cm.write(save)

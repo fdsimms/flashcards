@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Answer } from '../../src/core/stats';
-import { activeFocus, cardWeek, focusDrill, formsMisses, keptShare, serverMisses, missThemes, parseWeekFocus, shiftWeek, sourcesText, studyWeekStart, weekKey, weekLanguages, weekRange } from '../../src/core/week';
+import { activeFocus, cardWeek, focusDrill, formsMisses, keptShare, serverMisses, missThemes, parseWeekFocus, shiftWeek, sourcesText, studyWeekStart, weekKey, weekLanguages, weekRange, withFocus } from '../../src/core/week';
 
 const H = 4;
 const MONDAY = new Date(2026, 10, 23, 4);
@@ -142,6 +142,25 @@ describe('the focus', () => {
     expect(focusDrill('journal:word_order', 'pl', 'Polski')).toBeNull();
     expect(focusDrill('grammar:no.such', 'pl', 'Polski')).toBeNull();
     expect(focusDrill('grammar:es.preterite', 'es', 'Español')?.params.id ?? focusDrill('grammar:es.preterite', 'es', 'Español')?.pathname).toBeTruthy();
+  });
+
+  it("keeps this week's focus beside one chosen for a later week", () => {
+    const now = { key: 'tone', label: 'Tones', week: '2026-11-30' };
+    const later = { key: 'endings', label: 'Endings', week: '2026-12-07' };
+    // The weekly test's results choose next week's while this week's is still in use.
+    const both = withFocus(now, later, '2026-11-30');
+    expect(both).toEqual({ ...now, next: later });
+    expect(parseWeekFocus(JSON.stringify({ pl: both }))).toEqual({ pl: both });
+    expect(activeFocus({ pl: both! }, 'pl', '2026-11-30')).toEqual(now);
+    expect(activeFocus({ pl: both! }, 'pl', '2026-12-07')).toEqual(later);
+    // Choosing or clearing this week's leaves the later one waiting.
+    const other = { key: 'aspect', label: 'Aspect', week: '2026-11-30' };
+    expect(withFocus(both!, other, '2026-11-30')).toEqual({ ...other, next: later });
+    expect(withFocus(both!, null, '2026-11-30')).toEqual(later);
+    // Once that week comes, last week's is dropped with the next change, and clearing leaves nothing.
+    expect(withFocus(both!, null, '2026-12-07')).toBeNull();
+    expect(withFocus(undefined, later, '2026-11-30')).toEqual(later);
+    expect(withFocus(now, null, '2026-11-30')).toBeNull();
   });
 
   it('is kept by language, and lapses when its week ends', () => {

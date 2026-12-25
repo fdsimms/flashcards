@@ -95,7 +95,8 @@ and never the server's files, so searches, note adds, scheduling and sync behave
   A group added to a language's table reaches the verbs already filled (`lacks_groups`: the field must still hold most of its table), added after their lines and never in place of one.
   Adjectives are filled too, for the app's adjective drills (`adjective_tables`; Polish, Russian, Greek and Norwegian): Polish,
   Russian and Greek from kaikki.org's Wiktionary data first, since UniMorph lacks common adjectives and has wrong forms
-  (`kaikki_adjective_forms`, comparatives left out), Japanese い and な adjectives by Read & Listen's conjugator (`adjective_lines`).
+  (`kaikki_adjective_forms`, comparatives left out; a word kaikki.org can't be reached for is left empty for the next fill,
+  since a filled field is never read again, `waits_for_kaikki`), Japanese い and な adjectives by Read & Listen's conjugator (`adjective_lines`).
   Norwegian nouns get their definite and plural lines (`NORWEGIAN_NOUNS`), which the meaning card asks.
   `suggest_frames` also reads the latest crams' jotted words and lesson notes in the language (`lesson_finds`, `from_lessons`), since
   a pattern met in a lesson is the one the learner wants; like the rest of it, it only proposes.
@@ -109,7 +110,8 @@ and never the server's files, so searches, note adds, scheduling and sync behave
 - **The weekly review comes from the app's own rules too** (`week.py`): how a miss is named and which can
   be a focus are read from `week_catalog.json` (`src/core/weekCatalog.ts`, `npm run catalog:week`), and the
   cards' count is held to the app's by `tests/fixtures/week-vectors.json`, which both test suites run. The
-  focus is a config value shared with the app (`frankiWeekFocus`, `src/anki/weekFocus.ts`).
+  focus is a config value shared with the app (`frankiWeekFocus`, `src/anki/weekFocus.ts`): this week's, and in `next`
+  one the weekly test chose for a later week, which setting or clearing this week's leaves alone (`withFocus`, `with_focus`).
 - **A new Omnilanguage note is recorded when `add_notes` adds it**, as the app records one saved on the
   phone, with the Azure voice saved for its language (`frankiAudioVoices`, a collection config value from
   a language code to `{voice, rate}`). The app writes a language's entry when its Azure voice is chosen

@@ -27,19 +27,31 @@ export function parseRecordings(raw: unknown): HeldRecording[] {
 export const isOffline = (e: unknown): boolean => e instanceof OfflineError || (e instanceof Error && (e as { status?: unknown }).status === 0);
 
 /**
- * Sends each item in order. The first one lost to the connection stops it, and it and the rest
- * are left to try again; one the server refuses is set aside with its reason, and the rest go on.
+ * Whether what failed can still be sent later: the connection was lost, the server is restarting or
+ * broken, there was too much at once, or its passphrase has to be entered again. Anything else is the
+ * server's answer about the item itself (the text was deleted), which won't change.
+ */
+export function canStillSend(e: unknown): boolean {
+  const status = e instanceof Error ? (e as { status?: unknown }).status : undefined;
+  return isOffline(e) || (typeof status === 'number' && (status >= 500 || status === 401 || status === 429));
+}
+
+/**
+ * Sends each item in order. The first one that `waits` stops it, and it and the rest are left to try
+ * again; one the server refuses is set aside with its reason, and the rest go on. By default only one
+ * lost to the connection waits; a list whose refusals aren't shown to anyone passes `canStillSend`.
  */
 export async function sendHeld<T>(
   items: readonly T[],
   send: (item: T) => Promise<void>,
+  waits: (e: unknown) => boolean = isOffline,
 ): Promise<{ left: T[]; refused: { item: T; error: unknown }[] }> {
   const refused: { item: T; error: unknown }[] = [];
   for (const [i, item] of items.entries()) {
     try {
       await send(item);
     } catch (e) {
-      if (isOffline(e)) return { left: items.slice(i), refused };
+      if (waits(e)) return { left: items.slice(i), refused };
       refused.push({ item, error: e });
     }
   }

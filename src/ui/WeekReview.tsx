@@ -135,7 +135,7 @@ export function WeekReview({ repo, api, decks }: {
   const choices = latest && language ? themes.filter((t) => focusDrill(t.key, language, deck)).slice(0, 3) : [];
   const choose = (key: string | null, label: string) => {
     if (!language) return;
-    void saveWeekFocus(repo, language, key ? { key, label, week: thisWeek } : null);
+    void saveWeekFocus(repo, language, key ? { key, label, week: thisWeek } : null, thisWeek);
   };
 
   const times = week ? [
