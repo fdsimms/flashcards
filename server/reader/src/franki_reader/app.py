@@ -959,7 +959,7 @@ def production_app() -> FastAPI:
             settings.speech_endpoint,
             user_agent="franki-reader",
             voice_help=(
-                "Check the voice names chosen in Read & Listen's settings in the app (Thai's"
+                "Check the voice names chosen in the app's Language settings (Thai's"
                 " defaults are AZURE_VOICE_MALE and AZURE_VOICE_FEMALE in server/.env)."
             ),
         )

@@ -4,6 +4,7 @@ import { Alert } from 'react-native';
 import { showActionSheet } from '../actionSheet';
 import { cramLanguageOf, withoutTalk, type Cram, type CramTalk as Talk } from '../../core/cram';
 import { failureText } from '../../core/failure';
+import { USES_SERVER } from '../../core/serverCopy';
 import type { Api } from '../../reader/api';
 import type { AppRepo } from '../AppContext';
 import { haptic } from '../haptics';
@@ -89,7 +90,7 @@ export function CramTalks({ repo, api, id }: { repo: AppRepo; api: Api | null; i
               first
               icon={{ name: 'sparkles' }}
               label={talks.length ? 'Talk about something else' : 'Say what you want to talk about'}
-              detail={!api ? 'Uses Read & Listen. Turn it on in Settings, Read & Listen.' : !language ? "Choose the cram's language first (Edit)." : 'Say it in English, and Claude writes what you would say from your words.'}
+              detail={!api ? USES_SERVER : !language ? "Choose the cram's language first (Edit)." : 'Say it in English, and Claude writes what you would say from your words.'}
               disabled={!api || !language}
               onPress={() => { haptic.tap(); router.push({ pathname: '/cram-say', params: { id: cram.id } }); }}
             />

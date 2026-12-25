@@ -66,7 +66,7 @@ Settings, Decks and cards, **Collection upkeep** has the rest of Anki's Tools me
 
 **Note types** (Settings, Decks and cards) lists the collection's note types. Open one to edit each card type's front and back template and the styling; Franki checks them as Anki does (a field the note type doesn't have, a front that shows no field) and says what to change. A change reaches Anki at the next sync, without replacing either collection. A change that would give notes a card they don't have yet is refused, since Anki would add those cards and Franki can't yet: make it in Anki.
 
-**From another app:** select text in Safari, Notes, a subtitle app or anywhere else, tap **Share**, then **Franki**, and choose **Read it in Read & Listen**, **Add as words**, or for a few words **Look it up**. Sharing a Safari page with nothing selected hands over the page's article. Franki opens to Your own text or Quick add with it filled in the next time you open it (a share more than an hour old waits on Today instead), and nothing is added until you add it there.
+**From another app:** select text in Safari, Notes, a subtitle app or anywhere else, tap **Share**, then **Franki**, and choose **Read it**, **Add as words**, or for a few words **Look it up**. Sharing a Safari page with nothing selected hands over the page's article. Franki opens to Your own text or Quick add with it filled in the next time you open it (a share more than an hour old waits on Today instead), and nothing is added until you add it there.
 
 **Native recordings:** in Settings, Voices, turn on Native recordings and a word's audio becomes a native speaker's recording from Wikimedia Commons (Lingua Libre, then Wiktionary) wherever one exists, with Azure's voice where none does. Each recording's credit goes in the note's AudioCredit field, which the Omnilanguage note type needs first (ask Claude to add it with the MCP's add_field, after syncing every device). New words get one as they're added; Deck options, Native recordings does a deck's existing words, and the note editor has Another speaker and Use Azure voice.
 
@@ -138,7 +138,7 @@ Short dialogues and stories in Thai or Spanish, written from the words in your d
 
 **Practice what you just studied:** when you finish a Thai or Spanish deck, **Read a text with these words** writes a text with the words you just reviewed and opens it. **Add words to your deck:** words you mark as unknown while reading are listed under **Marked words**, where **Add to deck** opens a new note with the word and its meaning filled in. Nothing is added until you save it, and at most 10 a day, so your reviews stay manageable. Which deck each language's words come from is a setting on the Read & Listen screen.
 
-The texts are written by Read & Listen's server, which runs beside your Anki sync server (`server/README.md`, Read & Listen) and uses Claude and Azure's voices. Once it's running, turn it on in **Settings**, **Read & Listen**, with its passphrase; the deck list then shows a Read & Listen row. Sync has to be set up first, since the server is at the same address.
+The texts are written by Read & Listen's server, which runs beside your Anki sync server (`server/README.md`, Read & Listen) and uses Claude and Azure's voices. Once it's running, turn it on in **Settings**, **Reading and listening**, **Server**, with its passphrase; the **Read** and **Listen** tabs then appear. Sync has to be set up first, since the server is at the same address.
 
 ## WaniKani
 

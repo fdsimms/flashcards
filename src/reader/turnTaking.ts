@@ -5,7 +5,7 @@
 // someone thinking out loud finished. Pure, so it's tested with made-up microphones.
 import { onlyHesitation } from './hesitation';
 
-/** How many seconds of quiet send the line (Settings, Read & Listen, Situations). 'tap': only Send does. */
+/** How many seconds of quiet send the line (Settings, Reading and listening, Situations). 'tap': only Send does. */
 export type SendAfter = 3 | 5 | 8 | 'tap';
 export const SEND_AFTER: readonly SendAfter[] = [3, 5, 8, 'tap'];
 

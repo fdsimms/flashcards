@@ -5,6 +5,7 @@ import { ScrollView, View } from 'react-native';
 import type { Api, Language } from '../reader/api';
 import { LANGUAGES, flaggedName } from '../reader/languages';
 import { needsSound } from '../core/quietMode';
+import { USES_SERVER } from '../core/serverCopy';
 import { grammarBook } from '../tools/grammarBook/book';
 import { TOOLS, TOOL_LANGUAGES, listLanguage, type ToolInfo } from '../tools/tools';
 import { useQuiet } from './quietPrefs';
@@ -75,7 +76,7 @@ export function Practice({ onOpen, onCram, onSettings, readerApi, studied }: {
                 icon={TOOL_SCREENS[tool.id].icon}
                 color={TOOL_SCREENS[tool.id].color}
                 title={tool.title}
-                detail={quiet.active && needsSound(tool.id) ? 'Needs sound. Off while Quiet mode is on.' : !off ? tool.summary : !readerApi ? 'Uses Read & Listen. Turn it on in Settings, Read & Listen.' : problem === 'offline' ? "Available when you're back online." : 'Available when your server answers.'}
+                detail={quiet.active && needsSound(tool.id) ? 'Needs sound. Off while Quiet mode is on.' : !off ? tool.summary : !readerApi ? USES_SERVER : problem === 'offline' ? "Available when you're back online." : 'Available when your server answers.'}
                 disabled={off}
                 onPress={() => onOpen(tool)}
               />

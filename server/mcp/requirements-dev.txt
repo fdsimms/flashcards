@@ -1,3 +1,5 @@
 # The tests' own packages, installed after requirements.txt (which is hashed, so it's installed on its
 # own: pip -r requirements.txt, then this, then the speech package with --no-deps).
 pytest==9.2.0
+# Runs the suite in a worker per core (`-n auto`), in CI too: most of a test is its own Anki server at work.
+pytest-xdist==3.9.0

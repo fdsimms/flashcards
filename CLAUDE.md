@@ -29,12 +29,12 @@ npm test             # vitest, the whole suite in about 3 seconds
 npx vitest run tests/core/queue.test.ts   # one file
 npm run test:tz      # the suite in UTC+14, UTC-11 and Newfoundland (DST)
 npm run verify       # the whole verification loop, below
-cd server/reader && uv run ruff check . ../speech && uv run ruff format --check . ../speech && uv run mypy && uv run mypy ../speech && uv run pytest -q && uv run pytest -q ../speech/tests
+cd server/reader && uv run ruff check . ../speech && uv run ruff format --check . ../speech && uv run mypy && uv run mypy ../speech && uv run pytest -q -n auto && uv run pytest -q ../speech/tests
                      # Read & Listen's server and the shared Azure client: their loop, after any change under server/reader or server/speech
 ```
 
-**The verification loop is `npm run verify`** (`tsc --noEmit`, the suite in your zone and again in
-UTC+14 as CI runs it, then `git status --short`). Run it, not a subset, before committing, a
+**The verification loop is `npm run verify`** (`tsc --noEmit` and the suite in your zone and in
+UTC+14 as CI runs it, at once, then `git status --short`). Run it, not a subset, before committing, a
 one-line or copy-only change included: if you didn't run it, the PR isn't ready to open. Read the closing `git status`: an uncommitted file looks
 exactly like a passing run. All of it is green on `main`; if anything is red, it's you. That holds
 even when it's red before you've touched anything: fix a small, obvious break in the same PR and
@@ -97,7 +97,7 @@ line in a PR or a chat. Create it in the owner's Inbox with the `dundundun` MCP'
 to run, why, and what it waits for (the merge, the deploy). Say in the PR you made it; without the MCP, ask
 the owner.
 
-**Batch pushes.** Each push reruns CI, and Actions minutes are a fixed allowance. When several
+**Batch pushes.** Each push starts CI over. When several
 review comments or failures land together, fix them all locally, run the loop, and push once. Push
 and wait only when the next fix depends on seeing this one's CI result.
 
@@ -273,7 +273,7 @@ back off the screen. Anything that reads or undoes what an answer wrote awaits
 voices, chosen per language in Settings, Voices) and storage is local SQLite. The network calls are
 sync with the user's own Anki sync server (`src/anki/sync/`), off until they sign in, and Read &
 Listen, which talks to its server beside the sync server and is off until its passphrase is entered
-(Settings, Read & Listen). **Answer by speaking** (Settings, Speaking; `src/core/speaking.ts`, `useSpokenAnswer`) is off
+(Settings, Reading and listening). **Answer by speaking** (Settings, Speaking; `src/core/speaking.ts`, `useSpokenAnswer`) is off
 until turned on: iOS's recognizer runs with on-device required, which iOS keeps on the phone where
 it can for a language and otherwise sends to Apple. The app asks iOS which, per language
 (`modules/speech-on-device`): Settings, Speaking says so, and a language heard only by Apple has no

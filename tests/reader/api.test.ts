@@ -144,7 +144,7 @@ test('the server is under /reader beside the sync server', () => {
 
 test("says so when the reader isn't running on the server", async () => {
   const { impl } = fakeFetch(new Response('', { status: 502 }));
-  await expect(createApi('https://anki.example.com/reader', 'p', impl).shelf()).rejects.toThrow("Read & Listen isn't running on your sync server");
+  await expect(createApi('https://anki.example.com/reader', 'p', impl).shelf()).rejects.toThrow("Reading and listening isn't running on your sync server");
 });
 
 test('asks for a text practicing chosen words, and sends no body without them', async () => {

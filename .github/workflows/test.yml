@@ -110,7 +110,8 @@ jobs:
           pip install -r server/mcp/requirements-dev.txt
           pip install --no-deps ./server/speech
       - if: github.event_name != 'pull_request' || steps.paths.outputs.mcp == 'true'
-        run: python -m pytest -q
+        # A worker per core: one after another the tests took about four minutes.
+        run: python -m pytest -q -n auto
         working-directory: server/mcp
         env:
           TZ: Pacific/Kiritimati
@@ -148,7 +149,8 @@ jobs:
       - if: github.event_name != 'pull_request' || steps.paths.outputs.reader == 'true'
         run: uv run ruff check . ../speech && uv run ruff format --check . ../speech && uv run mypy && uv run mypy ../speech
       - if: github.event_name != 'pull_request' || steps.paths.outputs.reader == 'true'
-        run: uv run pytest -q && uv run pytest -q ../speech/tests
+        # A worker per core: one after another the reader's tests took over four minutes.
+        run: uv run pytest -q -n auto && uv run pytest -q ../speech/tests
         env:
           TZ: Pacific/Kiritimati
 

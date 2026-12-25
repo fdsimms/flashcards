@@ -54,7 +54,7 @@ describe("Today's course card", () => {
   it("follows the unit's audio lesson from asking for it to played through", () => {
     const hello = { ...p.units[0], started: all, points: [], frames: [] };
     const lesson = (over: Partial<AudioLesson>) => ({ id: 1, scene: hello.unit.scene, state: 'ready', ...over }) as AudioLesson;
-    expect(lessonRow(hello, null)).toMatchObject({ detail: 'Uses Read & Listen. Turn it on in Settings, Read & Listen.', done: false });
+    expect(lessonRow(hello, null)).toMatchObject({ detail: 'Uses your server. Turn it on in Settings, Reading and listening, Server.', done: false });
     expect(lessonRow(hello, undefined).detail).toBe('Looking for it');
     expect(lessonRow(hello, [lesson({ scene: 'Somewhere else' })]).detail).toBe("Tap to make a lesson from this unit's words");
     expect(lessonRow(hello, [lesson({ state: 'making' })]).detail).toBe('Making your lesson. This can take a few minutes.');

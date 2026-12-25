@@ -10,6 +10,7 @@ import {
 import { failureText } from '../core/failure';
 import { WARN_ABOVE_CHOICES } from '../core/volumeWarning';
 import { RECORDING_RATE } from '../core/recording';
+import { TURN_ON_SERVER } from '../core/serverCopy';
 import type { AnkiLink } from '../db/ankiLink';
 import type { Repo } from '../db/repo';
 import type { Api } from '../reader/api';
@@ -127,7 +128,7 @@ export function Voices({ repo, setting, onLanguage }: {
         <SettingFocus value={focus.found}>
         <SettingAnchor id="muteInSilentMode">
         <Section
-          footer={<Help>Cards and play buttons follow the Silent Mode switch. Read & Listen still plays.</Help>}
+          footer={<Help>Cards and play buttons follow the Silent Mode switch. Texts, lessons, videos and podcasts still play.</Help>}
         >
           <Group>
             <SwitchRow first label="Mute in Silent Mode" value={sound.muteInSilentMode} onValueChange={(on) => saveSoundPrefs({ muteInSilentMode: on })} />
@@ -221,7 +222,7 @@ export function VoiceLanguage({ repo, api, languageKey }: { repo: VoicesRepo; ap
       <SheetScroll gap={SECTION_GAP} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
         <Section title="Recordings">
           {!api ? (
-            <Help>Recording cards with Azure voices uses Read & Listen. Turn it on in Settings, Read & Listen.</Help>
+            <Help>{`Recording cards with Azure voices uses your server. ${TURN_ON_SERVER}`}</Help>
           ) : azure.error ? (
             <ErrorNote message={azure.error} onRetry={azure.retry} />
           ) : !azure.voices ? (
