@@ -11,8 +11,9 @@ import { answerStateOf } from './AnswerChoice';
 import { useApp } from './AppContext';
 import { haptic } from './haptics';
 import { Text, TextButton } from './kit';
+import { MissedRow } from './DrillScore';
 import type { SkillDrillState } from './SkillDrill';
-import { radius, smooth, space, type, useTheme } from './theme';
+import { space, type, useTheme } from './theme';
 import { ListenFor, NOT_PLAYED, voiceLine, WordChoice } from './tools/HearingParts';
 import { FootButton, ListenPrompt, PickFooter } from './tools/PracticeCard';
 import { PlayButton, Status, ToolLanguage } from './tools/ToolScreen';
@@ -173,13 +174,13 @@ export function MissedSounds({ skill, hearing }: { skill: SkillDrillState; heari
         const word = found.words[found.target];
         const instead = picked === undefined || picked === found.target ? undefined : found.words[picked];
         return (
-          <View key={i} style={{ alignSelf: 'stretch', flexDirection: 'row', alignItems: 'center', gap: space.m, backgroundColor: c.dangerFill, borderRadius: radius.m, ...smooth, paddingHorizontal: space.m, paddingVertical: space.s }}>
-            <View style={{ flex: 1, gap: 2 }}>
-              <Text selectable accessibilityLanguage={speech} style={{ ...type.body, fontWeight: '700', color: c.text }}>{word.word}</Text>
-              {instead ? <Text selectable style={{ ...type.footnote, color: c.textSecondary }}>{`You picked ${instead.word}`}</Text> : picked === -1 ? <Text style={{ ...type.footnote, color: c.textSecondary }}>You didn't know</Text> : null}
-            </View>
-            <PlayButton label={`Play ${word.word}`} onPress={() => hearing.compare(word)} />
-          </View>
+          <MissedRow
+            key={i}
+            answer={word.word}
+            speech={speech}
+            under={instead ? `You picked ${instead.word}` : picked === -1 ? "You didn't know" : undefined}
+            play={<PlayButton label={`Play ${word.word}`} onPress={() => hearing.compare(word)} />}
+          />
         );
       })}
       {hearing.unplayed ? <Text style={{ ...type.subhead, color: c.textSecondary, textAlign: 'center' }}>{NOT_PLAYED}</Text> : null}
