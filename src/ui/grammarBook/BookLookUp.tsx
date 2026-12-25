@@ -7,7 +7,8 @@ import { caseName, governorId } from '../../tools/cases';
 import { grammarBook, pageRoute } from '../../tools/grammarBook/book';
 import { foundNothing, lookUp, type Reading } from '../../tools/grammarBook/lookUp';
 import { shownStress } from '../../tools/russian/stress';
-import { Chip, EmptyState, Field, Group, Help, PageTitle, Screen, Section, SECTION_GAP, Text } from '../kit';
+import { Chip, EmptyState, Field, Group, Help, Screen, Section, SECTION_GAP, Text } from '../kit';
+import { LanguageTitle } from '../LanguageLine';
 import { PlayPill } from '../PlayButton';
 import { SheetScroll } from '../SheetScroll';
 import { radius, smooth, space, type, useTheme } from '../theme';
@@ -40,7 +41,7 @@ export function BookLookUp({ language, initial = '' }: { language: Language; ini
         {...scrollProps}
         top={(
           <View style={{ gap: space.m }}>
-            <PageTitle>Look it up</PageTitle>
+            <LanguageTitle language={language}>Look it up</LanguageTitle>
             <Field
               label={says?.field ?? 'A word'}
               compact

@@ -4,7 +4,8 @@ import { ScrollView, View } from 'react-native';
 import type { Api } from '../../reader/api';
 import { bookPage, grammarBook, relatedPages, type BookPage } from '../../tools/grammarBook/book';
 import { pageText } from '../../tools/grammarBook/pageText';
-import { Button, Help, PageTitle, Screen, SECTION_GAP, Text } from '../kit';
+import { Button, Help, Screen, SECTION_GAP, Text } from '../kit';
+import { LanguageTitle } from '../LanguageLine';
 import { GrammarExplanation } from '../reader/GrammarExplanation';
 import { SheetScroll } from '../SheetScroll';
 import { readable, space, type, usePaper } from '../theme';
@@ -47,7 +48,7 @@ function OwnPageScreen({ page, own, api }: { page: BookPage; own: NonNullable<Bo
   const text = (words: string) => <GrammarExplanation language={language} explanation={words} page={page.id} glossing={api ? { api, ...glossing } : undefined} />;
   return (
     <Screen>
-      <SheetScroll gap={SECTION_GAP} top={<PageTitle>{page.name}</PageTitle>}>
+      <SheetScroll gap={SECTION_GAP} top={<LanguageTitle language={language}>{page.name}</LanguageTitle>}>
         <View style={{ gap: space.l }}>
           <Text accessibilityRole="header" style={{ ...type.sheetTitle, color: c.text }}>{page.note}</Text>
           {own.explanation ? text(own.explanation) : null}
