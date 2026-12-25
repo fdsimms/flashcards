@@ -238,17 +238,24 @@ export function courseWordsWanted(progress: CourseProgress | undefined): Set<str
   return new Set(unit ? unit.words.filter((w) => w.waiting).flatMap((w) => w.noteIds) : []);
 }
 
+/** A unit's name in full: "Unit 3: At a café". */
+export const unitTitle = (p: CourseProgress, i: number): string => `Unit ${i + 1}: ${p.units[i].unit.title}`;
+
+/** A word of the course the deck doesn't have, with the unit that teaches it: its id, and its name in full as Suggested words' heading over it. */
+export interface CourseSuggestion { word: string; meaning: string; unit: string; unitTitle: string }
+
 /**
  * The course's words the deck doesn't have, for the top of Suggested words, in course order from the first unit not done.
  * A unit the course has moved on from can still lack a word or two, so this doesn't start at the unit under way; words of
- * a unit already done aren't offered.
+ * a unit already done aren't offered. `opened` is the unit whose page Suggested words was opened from: its words come
+ * before the rest, so they are on screen and never past `limit`, however many an earlier unit still lacks.
  */
-export function courseSuggestions(progress: CourseProgress | undefined, limit = 60): { word: string; meaning: string; unit: string }[] {
+export function courseSuggestions(progress: CourseProgress | undefined, { opened, limit = 60 }: { opened?: string; limit?: number } = {}): CourseSuggestion[] {
   if (!progress) return [];
   const from = progress.units.findIndex((u) => !u.done);
-  return (from < 0 ? [] : progress.units.slice(from))
-    .flatMap((u) => u.words.filter((w) => !w.noteIds.length).map((w) => ({ word: w.word, meaning: w.meaning, unit: u.unit.title })))
-    .slice(0, limit);
+  const words = progress.units.flatMap((u, i) => (from < 0 || i < from ? [] : u.words.filter((w) => !w.noteIds.length)
+    .map((w): CourseSuggestion => ({ word: w.word, meaning: w.meaning, unit: u.unit.id, unitTitle: unitTitle(progress, i) }))));
+  return [...words.filter((w) => w.unit === opened), ...words.filter((w) => w.unit !== opened)].slice(0, limit);
 }
 
 /**

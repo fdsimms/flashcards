@@ -5,6 +5,7 @@
 // then saved, or not, in the note editor. Nothing here adds a note or touches a card. Pure, so it's tested.
 import { isInDeck } from '../core/deckTree';
 import type { Card, Note } from '../core/types';
+import type { CourseSuggestion } from '../tools/courses';
 import type { Language, WordSuggestion, WordSuggestions } from './api';
 import { MAX_QUEUED } from '../core/quickAdd';
 
@@ -111,23 +112,28 @@ export function entryKeys(headwords: Iterable<string>): Set<string> {
 /** A suggested word as a row shows it. `rank` is absent when nothing says how common the word is (a course word the server couldn't rank), which is not the same as null, past the list's end. */
 export type SuggestedWord = Omit<WordSuggestion, 'rank'> & { rank?: number | null };
 
-export type SuggestionSection = { key: 'course' | 'texts' | 'common' | 'written'; title: string; words: SuggestedWord[] };
+/** One group of words under a heading. The course's have one per unit (`unit`, its id), so a later unit's words are never read as this one's. */
+export type SuggestionSection = { key: 'course' | 'texts' | 'common' | 'written'; unit?: string; title: string; words: SuggestedWord[] };
 
 /**
  * The screen's sections, in order, without the words the deck has (`entries`) or that are held for
  * Claude (`held`), and without any dismissed here since the list was read (`dismissed`). A section with
- * none left isn't shown. The course's words come first (`course`, src/tools/courses.ts `courseSuggestions`),
- * and a word there isn't listed again further down. They aren't checked against `entries`: the course already read the
+ * none left isn't shown. The course's words come first (`course`, src/tools/courses.ts `courseSuggestions`), under
+ * a heading for each unit, and a word there isn't listed again further down. They aren't checked against `entries`: the course already read the
  * deck for each by its whole entry, and `inDeck`'s first word left off would take "polski" for the "z Polski" the deck has.
  * The course carries no rank of its own, so `courseRanks` holds what the server said for each (a word it left out gets
  * none, and the row shows no meter).
  */
-export function suggestionSections(s: WordSuggestions, entries: ReadonlySet<string>, held: ReadonlySet<string>, dismissed: ReadonlySet<string>, course: readonly { word: string; meaning: string }[], courseRanks: ReadonlyMap<string, number | null>): SuggestionSection[] {
+export function suggestionSections(s: WordSuggestions, entries: ReadonlySet<string>, held: ReadonlySet<string>, dismissed: ReadonlySet<string>, course: readonly CourseSuggestion[], courseRanks: ReadonlyMap<string, number | null>): SuggestionSection[] {
   const inCourse = new Set(course.map((w) => fold(w.word)));
   const open = (w: SuggestedWord) => !held.has(fold(w.word)) && !dismissed.has(w.word);
   const keep = (w: SuggestedWord) => !inDeck(w.word, entries) && open(w);
+  const units = new Map(course.map((w) => [w.unit, w.unitTitle]));
   return ([
-    { key: 'course', title: 'Next in your course', words: course.map((w): SuggestedWord => ({ word: w.word, meaning: w.meaning, rank: courseRanks.get(w.word), texts: 0 })).filter(open) },
+    ...[...units].map(([unit, title]) => ({
+      key: 'course', unit, title,
+      words: course.filter((w) => w.unit === unit).map((w): SuggestedWord => ({ word: w.word, meaning: w.meaning, rank: courseRanks.get(w.word), texts: 0 })).filter(open),
+    })),
     { key: 'texts', title: 'From texts you read', words: s.texts.filter((w) => keep(w) && !inCourse.has(fold(w.word))) },
     { key: 'common', title: 'Common words not in the deck', words: s.common.filter((w) => keep(w) && !inCourse.has(fold(w.word))) },
     { key: 'written', title: 'Rare words from Claude', words: s.written.filter((w) => keep(w) && !inCourse.has(fold(w.word))) },
@@ -139,9 +145,13 @@ export function heldKeys(held: readonly { deck: string; entries: readonly { entr
   return new Set(held.filter((g) => g.deck === deck).flatMap((g) => g.entries.map((e) => fold(e.entry))));
 }
 
-/** The first `count` words, in the order shown (the course's, then from texts): the ones that start ticked. */
-export function firstTicked(sections: readonly SuggestionSection[], count: number): Set<string> {
-  return new Set(sections.flatMap((s) => s.words.map((w) => w.word)).slice(0, count));
+/**
+ * The first `count` words, in the order shown (the course's, then from texts): the ones that start ticked. With `unit`
+ * (the screen was opened from that unit's page) only its own words are, however few: the count on its page can include
+ * one held for Claude, and the ticks ran on into the next unit.
+ */
+export function firstTicked(sections: readonly SuggestionSection[], count: number, unit?: string): Set<string> {
+  return new Set(sections.filter((s) => !unit || s.unit === unit).flatMap((s) => s.words.map((w) => w.word)).slice(0, count));
 }
 
 /** What a row says under the word: its meaning when known, then where it came from. */
