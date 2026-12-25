@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { stepsOf, type EarMode } from '../../../src/tools/earTraining/questions';
-import { isFlat, numberOf, stairAt, stairName, stairsFor, type Stair, type Stairs } from '../../../src/tools/earTraining/stairs';
+import { bassOf, isFlat, numberOf, stairAt, stairName, stairsFor, tileLines, type Stair, type Stairs } from '../../../src/tools/earTraining/stairs';
 
 const WIDTH = 308;
 /** What the review card leaves on the narrowest phone. */
@@ -35,7 +35,7 @@ describe('stairsFor', () => {
   });
 
   it('floats a flat between its neighbors and a second chord over its own number', () => {
-    const s = stairsFor('chords', stepsOf('chords')[4], WIDTH);
+    const s = stairsFor('chords', stepsOf('chords').find((x) => x.id === 'outside')!, WIDTH);
     const middle = (label: string) => step(s, label).x + step(s, label).width / 2;
     expect(s.steps.filter((x) => x.floating).map((x) => x.label)).toEqual(['b3', '4m', 'b6', 'b7']);
     expect(middle('4m')).toBeCloseTo(middle('4'));
@@ -49,7 +49,7 @@ describe('stairAt', () => {
 
   it('gives the step under the finger, the nearer one in a gap, and one just under it', () => {
     expect(stairAt(s, three.x + 5, s.height - 20)?.label).toBe('3');
-    expect(stairAt(stairsFor('notes', stepsOf('notes')[2], WIDTH), three.x - 2, s.height - 20)?.label).toBe('3');
+    expect(stairAt(stairsFor('notes', stepsOf('notes').find((x) => x.id === 'scale')!, WIDTH), three.x - 2, s.height - 20)?.label).toBe('3');
     expect(stairAt(s, three.x + 10, three.y - 15)?.label).toBe('3');
     expect(stairAt(s, WIDTH - 4, s.height - 100)).toMatchObject({ label: '1', semitones: 12 });
   });
@@ -61,6 +61,12 @@ describe('stairAt', () => {
 });
 
 describe('numbers', () => {
+  it("are written with a 7th's or a sus chord's kind under them, and know an inversion's bass", () => {
+    expect(['5⁷', '4maj7', '2m7', '1sus4'].map(tileLines)).toEqual([{ number: '5', kind: '7' }, { number: '4', kind: 'maj7' }, { number: '2m', kind: '7' }, { number: '1', kind: 'sus4' }]);
+    expect(['6m', 'b7', '1/3', '7dim'].map(tileLines)).toEqual([{ number: '6m' }, { number: 'b7' }, { number: '1/3' }, { number: '7dim' }]);
+    expect(['1/3', '5/7', '6m'].map(bassOf)).toEqual(['3', '7', undefined]);
+  });
+
   it("are a chord's root's, flat or not", () => {
     expect(['1', 'b3', '6m', '2dim', 'b7'].map(numberOf)).toEqual([1, 3, 6, 2, 7]);
     expect(['1', 'b3', '6m'].map(isFlat)).toEqual([false, true, false]);
@@ -68,6 +74,7 @@ describe('numbers', () => {
 
   it('are read out in words, the top 1 apart from the lower one', () => {
     expect(['1', 'b3', '6m', '7dim'].map((label) => stairName({ label, semitones: 0 }))).toEqual(['1', 'flat 3', '6 minor', '7 diminished']);
+    expect(['1/3', '5⁷', '4maj7', '2m7', '1sus4'].map((label) => stairName({ label, semitones: 0 }))).toEqual(['1 over 3', '5 seven', '4 major seven', '2 minor seven', '1 sus 4']);
     expect(stairName({ label: '1', semitones: 12 })).toBe('high 1');
   });
 });
