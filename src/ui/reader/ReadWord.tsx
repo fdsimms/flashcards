@@ -79,7 +79,7 @@ export function WordView({ word, besideNumber = false, grammar, textStyle, flagg
     // border), not given a computed height: the font can measure a word's Text a little taller than
     // its lineHeight, and a gap at lineHeight + 4.5 then sat about a point shorter, so the phrase's
     // bar stepped up at every space.
-    const gap = spaceWidth(textStyle.font, textStyle.fontSize, besideNumber);
+    const gap = spaceWidth(textStyle.font, textStyle.fontSize, besideNumber, word.text);
     const textBox = { fontSize: wordFontSize(textStyle.font, textStyle.fontSize, word.text), lineHeight: textStyle.lineHeight, fontFamily: textStyle.font.fontFamily };
     const piece = word.text.trim()
       ? <Text style={{ ...textBox, color: c.text }}>{word.text}</Text>

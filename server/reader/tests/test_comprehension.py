@@ -66,7 +66,7 @@ def raw(**changes: Any) -> dict[str, Any]:
 
 
 def test_a_question_the_code_agrees_with_is_kept_with_its_line_counted_from_0() -> None:
-    q = check(raw(), LINES, LEXICON)
+    q = check(raw(), LINES, LEXICON, "nb")
     assert q == Question(
         1,
         "Hva vil Kari ha?",
@@ -107,7 +107,7 @@ def test_a_question_the_code_agrees_with_is_kept_with_its_line_counted_from_0() 
     ],
 )
 def test_a_question_the_code_disagrees_with_is_dropped(changes: dict[str, Any]) -> None:
-    assert check(raw(**changes), LINES, LEXICON) is None
+    assert check(raw(**changes), LINES, LEXICON, "nb") is None
 
 
 def test_a_name_and_a_word_from_the_text_count_as_known() -> None:
@@ -115,10 +115,15 @@ def test_a_name_and_a_word_from_the_text_count_as_known() -> None:
     lexicon = lexicon_from(DECK, "nb", 0)
     lines = (Line("A", "~Kari~|har|mat|og|vann.", "Kari has food and water."),)
     choices = [{"text": w, "english": w} for w in ("Mat", "Vann", "Mat og vann", "Kari har vann")]
-    assert check(raw(line=1, question="Kari har?", choices=choices), lines, lexicon) is not None
+    assert (
+        check(raw(line=1, question="Kari har?", choices=choices), lines, lexicon, "nb") is not None
+    )
     # One word from outside is allowed, two aren't.
-    assert check(raw(line=1, question="Kari har nå?", choices=choices), lines, lexicon)
-    assert check(raw(line=1, question="Kari har nå her?", choices=choices), lines, lexicon) is None
+    assert check(raw(line=1, question="Kari har nå?", choices=choices), lines, lexicon, "nb")
+    assert (
+        check(raw(line=1, question="Kari har nå her?", choices=choices), lines, lexicon, "nb")
+        is None
+    )
 
 
 def about(line: int) -> dict[str, Any]:
@@ -131,7 +136,9 @@ def about(line: int) -> dict[str, Any]:
 
 def test_at_most_three_are_kept_each_on_its_own_line() -> None:
     about_line_1 = about(1)
-    kept = keep([raw(), raw(), {"junk": 1}, about_line_1, about(3), raw(line=2)], LINES, LEXICON)
+    kept = keep(
+        [raw(), raw(), {"junk": 1}, about_line_1, about(3), raw(line=2)], LINES, LEXICON, "nb"
+    )
     assert [q.line for q in kept] == [1, 0, 2]
     assert len(kept) == QUESTIONS
 
@@ -273,7 +280,9 @@ def test_a_failed_check_keeps_the_questions_the_code_passed_and_its_cost() -> No
 
 
 def test_confirmed_keeps_at_most_three() -> None:
-    qs = tuple(q for q in (check(x, LINES, LEXICON) for x in [raw(), about(1), about(3)]) if q)
+    qs = tuple(
+        q for q in (check(x, LINES, LEXICON, "nb") for x in [raw(), about(1), about(3)]) if q
+    )
     four = (*qs, qs[0])
     assert len(confirmed(four, [Checked(q.answer, None) for q in four])) == QUESTIONS
     # An answer missing from the check's reply drops its question.
@@ -281,7 +290,7 @@ def test_confirmed_keeps_at_most_three() -> None:
 
 
 def test_the_check_sees_the_choices_shuffled_and_its_answers_are_read_back() -> None:
-    q = check(raw(), LINES, LEXICON)
+    q = check(raw(), LINES, LEXICON, "nb")
     assert q is not None
     order = shuffled(q)
     assert sorted(order) == [0, 1, 2, 3] and order == shuffled(q)
@@ -310,7 +319,7 @@ class TwoAnswers:
 
 
 def test_haiku_answers_once_with_the_text_and_once_without() -> None:
-    q = check(raw(), LINES, LEXICON)
+    q = check(raw(), LINES, LEXICON, "nb")
     assert q is not None
     right = shuffled(q).index(q.answer) + 1
     client = TwoAnswers(
@@ -329,7 +338,7 @@ def test_haiku_answers_once_with_the_text_and_once_without() -> None:
 
 
 def test_a_check_haiku_cant_answer_fails() -> None:
-    q = check(raw(), LINES, LEXICON)
+    q = check(raw(), LINES, LEXICON, "nb")
     assert q is not None
     with pytest.raises(QuestionsFailed):
         finish(claude_check(TwoAnswers("not json", "{}"))("nb", LINES, (q,)))  # type: ignore[arg-type]

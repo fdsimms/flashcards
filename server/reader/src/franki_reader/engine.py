@@ -46,6 +46,7 @@ from franki_reader import (
     own_text,
     podcast,
     podcast_store,
+    question_editor,
     rotation,
     season_plan,
     store,
@@ -220,6 +221,7 @@ class Engine:
         read_wanikani: ReadWaniKani | None = None,
         write_questions: comprehension.WriteQuestions | None = None,
         check_questions: comprehension.CheckQuestions | None = None,
+        edit_questions: question_editor.EditQuestions | None = None,
         write_plan: season_plan.WritePlan | None = None,
         edit_text: editor.EditText | None = None,
         write_forms: forms.WriteForms | None = None,
@@ -258,6 +260,7 @@ class Engine:
         self._meanings_lock = asyncio.Lock()
         self.write_questions = write_questions
         self.check_questions = check_questions
+        self.edit_questions = edit_questions  # question_editor.py
         # Plans a story's season before its first episode (season_plan.py); without it the episode
         # plans the season itself. A plan made for an episode that was then dropped is kept here by
         # (story, episode), so writing it again doesn't pay for another.
@@ -978,10 +981,11 @@ class Engine:
             return "ok"
 
     async def fill_questions(self, text: StoredText) -> None:
-        """Writes the questions for the check after reading (comprehension.py), has the cheaper
-        model answer them to keep only those it confirms, and keeps them on the text, with what
-        both cost. A failed writing is logged and leaves the text without them, a failed check keeps
-        the questions the code passed; neither keeps a text from being served."""
+        """Writes the questions for the check after reading (comprehension.py), has the editor
+        correct them (question_editor.py) and the cheaper model answer them to keep only those it
+        confirms, and keeps them on the text, with what it all cost. A failed writing is logged and
+        leaves the text without them, a failed edit or check keeps the questions as they were; none
+        of them keeps a text from being served."""
         if self.write_questions is None or text.questions:
             return
         _, lexicon = self.snapshot(text.language)
@@ -994,7 +998,22 @@ class Engine:
                     self.conn, "questions", text.language, self.clock(), e.usage.cost_usd()
                 )
             return
-        kept = comprehension.passed(raw, text.lines, lexicon)
+        kept = comprehension.passed(raw, text.lines, lexicon, text.language)
+        if self.edit_questions is not None and kept:
+            try:
+                edits, editing = await self.edit_questions(text.language, text.lines, kept)
+                used += editing
+                log.info(
+                    "Edited %s text %d's questions ($%.4f)%s",
+                    text.language,
+                    text.id,
+                    editing.cost_usd(),
+                    "".join(f"; {'dropped ' if e.drop else ''}{e.n}: {e.problem}" for e in edits),
+                )
+                kept = question_editor.apply(kept, edits, text.lines, lexicon, text.language)
+            except editor.EditFailed as e:
+                log.warning("Couldn't edit %s text %d's questions: %s", text.language, text.id, e)
+                used += e.usage
         if self.check_questions is not None and kept:
             try:
                 answers, checking = await self.check_questions(text.language, text.lines, kept)

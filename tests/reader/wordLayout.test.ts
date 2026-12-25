@@ -31,6 +31,11 @@ describe('wrapGroups', () => {
     expect(texts(wrapGroups(tokens('dijo', ' ', '"', 'hola', '"', '.')))).toEqual(['dijo', ' ', '"hola".']);
   });
 
+  it('never breaks a line at the non-breaking spaces beside French marks', () => {
+    const line = tokens('«', '\u00a0', 'Où', ' ', 'est', ' ', 'Hugo', '\u202f', '?', '\u00a0', '»', ' ', 'dit', '\u00a0', ':');
+    expect(texts(wrapGroups(line))).toEqual(['«\u00a0Où', ' ', 'est', ' ', 'Hugo\u202f?\u00a0»', ' ', 'dit\u00a0:']);
+  });
+
   it('handles stacked and stray punctuation', () => {
     expect(texts(wrapGroups(tokens('¿', '¿', 'qué', '?', '!')))).toEqual(['¿¿qué?!']);
     expect(texts(wrapGroups(tokens('?')))).toEqual(['?']);

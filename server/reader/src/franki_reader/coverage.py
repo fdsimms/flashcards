@@ -56,8 +56,10 @@ _BESIDE_BAR = re.compile(r"\s*\|\s*")
 # there. One ending a clause (ไปแล้ว ผม...) has no space before it and is left alone.
 _CONNECTIVE_GAP = re.compile(r"(?:(?<=\s)|^)(แล้ว|และ|แต่|หรือ|เพราะ|ถ้า|ก็|จึง)\s+(?=\S)")
 # In a spaced language, the space a `|` became before closing punctuation or after opening.
-_SPACE_BEFORE_CLOSING = re.compile(r"\s+(?=[.,;:!?)\]»…])")
-_SPACE_AFTER_OPENING = re.compile(r"(?<=[¿¡(\[«])\s+")
+_SPACE_BEFORE_CLOSING = re.compile(r" +(?=[.,;:!?)\]»…])")
+_SPACE_AFTER_OPENING = re.compile(r"(?<=[¿¡(\[«]) +")
+# Any run of whitespace but the non-breaking spaces French writes beside its marks (typography.py).
+_SPACES = re.compile(r"(?:(?<!«)[\u00a0\u202f](?![!?;:»])|[^\S\u00a0\u202f])+")
 
 
 @dataclass(frozen=True)
@@ -283,7 +285,7 @@ def _join(text: str, spaced: bool) -> str:
     text = text.replace("*", "").replace("~", "")
     if not spaced:
         return _CONNECTIVE_GAP.sub(r"\1", " ".join(_BESIDE_BAR.sub("", text).split()))
-    text = " ".join(text.replace("|", " ").split())
+    text = _SPACES.sub(" ", text.replace("|", " ")).strip()
     return _SPACE_AFTER_OPENING.sub("", _SPACE_BEFORE_CLOSING.sub("", text))
 
 

@@ -1439,6 +1439,11 @@ def _plain(text: object, lexicon: Checker) -> str:
     return parse_line(str(text), lexicon.spaced)[0].strip()
 
 
+def _title(text: object, lexicon: Checker, language: Code) -> str:
+    plain = written(_plain(text, lexicon), language)
+    return close_up_title(plain, language, lexicon.segment)
+
+
 def assess(
     draft: dict[str, Any], lexicon: Checker, request: TextRequest, attempt: int
 ) -> tuple[Generated, list[str]]:
@@ -1468,7 +1473,7 @@ def assess(
             if isinstance(g.get("translit"), str) and g["translit"].strip()
         }
         # The model sometimes writes the title like a line (ทาง|ป่า), and the shelf showed the bars.
-        title = close_up_title(_plain(draft["title"], lexicon), request.language, lexicon.segment)
+        title = _title(draft["title"], lexicon, request.language)
         title_english = str(draft.get("title_english") or "").strip()
         roles = {k: str(v).strip() for k, v in draft.get("roles", {}).items() if str(v).strip()}
         genders = {
@@ -1484,7 +1489,7 @@ def assess(
         recap, series, cast_, plan = (
             str(draft.get(k) or "").strip() for k in ("recap", "series", "cast", "plan")
         )
-        series = close_up_title(_plain(series, lexicon), request.language, lexicon.segment)
+        series = _title(series, lexicon, request.language)
         choices = _choices(draft, request)
         recap_line, recap_english = _recap_line(draft, request)
         speakers = parse_speakers(draft.get("speakers")) if request.story is not None else ()

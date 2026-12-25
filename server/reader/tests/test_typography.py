@@ -3,7 +3,7 @@
 import pytest
 
 from franki_reader.cast import quote_spans
-from franki_reader.coverage import Lexicon
+from franki_reader.coverage import Lexicon, parse_line
 from franki_reader.languages import LANGUAGES
 from franki_reader.typography import (
     QUOTATION_MARKS,
@@ -111,6 +111,35 @@ def test_japanese_exclamation_and_question_marks_are_written_full_width() -> Non
     # Other languages keep their own marks.
     assert full_width_marks("Wer|bist|du?", "de") == "Wer|bist|du?"
     assert full_width_marks("Иди!", "ru") == "Иди!"
+
+
+@pytest.mark.parametrize(
+    ("line", "right"),
+    [
+        ("«Il|répond|à|~Mia~!»|dit|~Hugo~.", "«§Il|répond|à|~Mia~_!§»|dit|~Hugo~."),
+        ("«Je|pars,»|dit|~Mia~.", "«§Je|pars§»,|dit|~Mia~."),
+        ("Elle|dit:|«|Où|est|*le|chat*|?|»", "Elle|dit§:|«§Où|est|*le|chat*_?§»"),
+        ("Quoi ?!|Il|dort ;|il|est|10:30.", "Quoi_?!|Il|dort_;|il|est|10:30."),
+        ("Qui?|Moi…", "Qui_?|Moi…"),
+    ],
+)
+def test_french_has_a_non_breaking_space_inside_its_quotation_marks_and_before_high_marks(
+    line: str, right: str
+) -> None:
+    # § is a non-breaking space and _ a narrow one.
+    right = right.replace("§", "\u00a0").replace("_", "\u202f")
+    assert written(line, "fr") == right
+    assert written(right, "fr") == right
+    # They stay in the line as it's read, and a word is found the same beside them.
+    plain, _ = parse_line(right, spaced=True)
+    assert plain == right.replace("|", " ").replace("*", "").replace("~", "")
+    assert len(quote_spans(plain)) == right.count("«")
+
+
+def test_other_languages_have_no_space_before_a_mark() -> None:
+    assert written("«Jeg|er|her!»|sier|hun.", "nb") == "«Jeg|er|her!»|sier|hun."
+    # One pasted between two words, or before a comma, is an ordinary space.
+    assert parse_line("Ich\u00a0bin|hier\u00a0, ja", spaced=True)[0] == "Ich bin hier, ja"
 
 
 def test_a_thai_title_has_no_space_between_its_words() -> None:

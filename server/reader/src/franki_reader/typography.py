@@ -60,6 +60,13 @@ _DASH_AFTER_QUOTE: dict[str, tuple[str, str, str, str]] = {
 # showed as a narrow mark pressed against the next word (もう何もするな!大きい音が出るよ).
 _FULL_WIDTH = str.maketrans({"!": "！", "?": "？"})
 
+# French puts a space inside « » and before ! ? ; and :, one a line never breaks at, so a mark isn't left
+# to start the next line: a narrow one before ! ? and ;, a full one inside « » and before a colon.
+_NARROW, _FULL = "\u202f", "\u00a0"
+_GAP = rf"[ |{_FULL}{_NARROW}]*"
+_FRENCH_BEFORE = re.compile(rf"(?<=[^\s|«!?]){_GAP}([!?;:]+)(?!\d)")
+_FRENCH_INSIDE = re.compile(rf"(«){_GAP}|{_GAP}(»)")
+
 # The Thai verbs that report speech, and so take ว่า before the quotation: พูดว่า “...”. Not เรียก,
 # whose เรียกว่า means "is called".
 _THAI_SAYING = frozenset({"พูด", "ถาม", "ตอบ", "บอก", "ตะโกน", "กระซิบ"})
@@ -69,12 +76,14 @@ _THAI = re.compile(r"[ก-๛]")
 
 def written(text: str, language: Code) -> str:
     """A line as the model wrote it, with its punctuation the way `language` writes it."""
+    if language == "fr":
+        text = _FRENCH_INSIDE.sub(r"\1\2", text)  # so a comma left inside is found beside its mark
     text = period_after_quote(text, language)
     text = comma_after_quote(text, language)
     text = dash_after_quote(text, language)
     if language == "th":
         text = with_that(text.replace("«", "“").replace("»", "”"))
-    return full_width_marks(text, language)
+    return french_spaces(full_width_marks(text, language), language)
 
 
 def period_after_quote(text: str, language: Code) -> str:
@@ -118,6 +127,16 @@ def _tag_comma(quote: str, comma: str) -> str:
 def full_width_marks(text: str, language: Code) -> str:
     """`text` with `!` and `?` written full-width, in Japanese. Other languages are left as written."""
     return text.translate(_FULL_WIDTH) if language == "ja" else text
+
+
+def french_spaces(text: str, language: Code) -> str:
+    """French `text` with its spaces inside « » and before ! ? ; and : («Où est-il?» is « Où est-il ? »),
+    whether the model wrote none, plain ones or a `|`. A colon in a time (10:30) has none, and marks
+    side by side (?!) take one between them. Other languages are left as written."""
+    if language != "fr":
+        return text
+    text = _FRENCH_BEFORE.sub(lambda m: (_FULL if m[1][0] == ":" else _NARROW) + m[1], text)
+    return _FRENCH_INSIDE.sub(lambda m: f"«{_FULL}" if m[1] else f"{_FULL}»", text)
 
 
 def with_that(text: str) -> str:

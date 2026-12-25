@@ -66,9 +66,10 @@ const THAI_SYSTEM_LATIN_SCALE = 0.9;
  */
 const SYSTEM_BASELINE_PER_POINT = (0.952 - 0.238) / 2;
 
-/** A space is this share of the font size wide, and this share beside a number in Thai. */
+/** A space is this share of the font size wide, and a narrow one this share: beside a number in Thai, and before ! ? and ; in French. */
 const SPACE_WIDTH = 0.3;
-const NUMBER_SPACE_WIDTH = 0.15;
+const NARROW_SPACE_WIDTH = 0.15;
+const NARROW_SPACE = '\u202f';
 
 const THAI_CHARACTER = /[\u0E00-\u0E7F]/;
 const LATIN_OR_DIGIT = /[A-Za-z0-9]/;
@@ -84,9 +85,9 @@ export function wordBaselineShift(font: ReadFont, fontSize: number, text: string
   return Math.round((fontSize - wordFontSize(font, fontSize, text)) * SYSTEM_BASELINE_PER_POINT * 4) / 4;
 }
 
-/** The width of a space in a line at `fontSize`; narrower beside a number in Thai (`besideNumber`, wordLayout.ts). */
-export function spaceWidth(font: ReadFont, fontSize: number, besideNumber: boolean): number {
-  return fontSize * (font.tightNumbers && besideNumber ? NUMBER_SPACE_WIDTH : SPACE_WIDTH);
+/** The width of `space` in a line at `fontSize`; narrower for a narrow one, and beside a number in Thai (`besideNumber`, wordLayout.ts). */
+export function spaceWidth(font: ReadFont, fontSize: number, besideNumber: boolean, space: string): number {
+  return fontSize * ((font.tightNumbers && besideNumber) || space === NARROW_SPACE ? NARROW_SPACE_WIDTH : SPACE_WIDTH);
 }
 
 // A bundled family is registered by its PostScript names, so iOS finds a weight by name: asking a custom

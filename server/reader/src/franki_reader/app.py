@@ -136,6 +136,7 @@ marked words, ideas) is in the current language, the `language` setting.
                                       `drills`, `meanings` (glossing common words), `vocab_checks`
                                       and `note_queue`; `mnemonics`, memory hints; `questions`,
                                       the check after reading's questions (comprehension.py),
+                                      editing (question_editor.py) and
                                       checking them included;
                                       `forms`, the grammatical form picked for a text's inflected
                                       words (forms.py); and
@@ -541,6 +542,7 @@ from franki_reader import (
     photo_text,
     podcast,
     production,
+    question_editor,
     rare_words,
     season_plan,
     sentences,
@@ -868,6 +870,7 @@ def production_app() -> FastAPI:
     write_meanings: meanings.WriteMeanings | None = None
     write_questions: comprehension.WriteQuestions | None = None
     check_questions: comprehension.CheckQuestions | None = None
+    edit_questions: question_editor.EditQuestions | None = None
     write_plan: season_plan.WritePlan | None = None
     edit_text: editor.EditText | None = None
     write_forms: forms.WriteForms | None = None
@@ -916,6 +919,7 @@ def production_app() -> FastAPI:
         write_meanings = meanings.claude_meanings(client)
         write_questions = comprehension.claude_questions(client)
         check_questions = comprehension.claude_check(client)
+        edit_questions = question_editor.claude_edit_questions(client)
         write_plan = season_plan.claude_plan(client)
         edit_text = editor.claude_edit(client)
         write_forms = forms.claude_forms(client)
@@ -990,6 +994,7 @@ def production_app() -> FastAPI:
         write_meanings=write_meanings,
         write_questions=write_questions,
         check_questions=check_questions,
+        edit_questions=edit_questions,
         write_plan=write_plan,
         edit_text=edit_text,
         write_forms=write_forms,

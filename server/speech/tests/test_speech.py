@@ -105,6 +105,11 @@ def test_ssml_sets_the_speed() -> None:
 def test_ssml_leaves_quotation_marks_out_of_what_is_spoken() -> None:
     # Azure voiced the closing mark as a stray sound at the end of a quote, drawn out when slow.
     th = ssml_parts([Part("«คุณเป็นใครคะ»", "th-TH-PremwadeeNeural")], 0.65)
+    # Nor are the spaces French has beside its marks.
+    fr = "«\u00a0Où est-il\u202f?\u00a0» dit Mia\u00a0: non\u202f!"
+    assert ssml(fr, "fr-FR-DeniseNeural") == ssml(
+        "«Où est-il?» dit Mia: non!", "fr-FR-DeniseNeural"
+    )
     assert "«" not in th and "»" not in th and "คุณเป็นใครคะ</prosody>" in th
     assert ssml('He said "no" and “yes”', VOICE) == ssml("He said no and yes", VOICE)
     assert ssml("„Daj mi ją”.", VOICE) == ssml("Daj mi ją.", VOICE)

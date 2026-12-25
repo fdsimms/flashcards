@@ -78,8 +78,11 @@ test('a number drawn smaller than the Thai is moved down to share its baseline, 
 });
 
 test('a space beside a number is narrower in Thai only', () => {
-  expect(spaceWidth(readFont('th'), 20, false)).toBe(6);
-  expect(spaceWidth(readFont('th'), 20, true)).toBe(3);
-  expect(spaceWidth(readFont('th', 'prompt'), 20, true)).toBe(3);
-  expect(spaceWidth(readFont('es'), 20, true)).toBe(6);
+  expect(spaceWidth(readFont('th'), 20, false, ' ')).toBe(6);
+  expect(spaceWidth(readFont('th'), 20, true, ' ')).toBe(3);
+  expect(spaceWidth(readFont('th', 'prompt'), 20, true, ' ')).toBe(3);
+  expect(spaceWidth(readFont('es'), 20, true, ' ')).toBe(6);
+  // French: narrow before ! ? and ;, full inside « » and before a colon.
+  expect(spaceWidth(readFont('fr'), 20, false, '\u202f')).toBe(3);
+  expect(spaceWidth(readFont('fr'), 20, false, '\u00a0')).toBe(6);
 });
