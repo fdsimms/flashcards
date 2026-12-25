@@ -5,7 +5,8 @@ import { glossInfo } from '../../reader/languages';
 import { Icon } from '../kit';
 import { OnPaper } from '../look';
 import { useTiltedCards } from '../tiltedCards';
-import { hairline, pileEdges, radius, smooth, useTheme } from '../theme';
+import { backed, Backing, pileEdges } from '../shapes';
+import { hairline, radius, smooth, useTheme } from '../theme';
 import { BookShape, CoverFace, useCoverColor } from './Cover';
 import { coverKeyOf } from './QueueCover';
 
@@ -42,7 +43,8 @@ export function NowPlayingCover({ item }: { item: QueueItem }) {
     );
   }
   return (
-    <View style={{ ...box, backgroundColor: c.cards?.face, borderWidth: 1, borderColor: c.cards?.edge, ...(c.cards ? pileEdges(c.cards, 2, 0, PILE_STEP) : null), marginBottom: 2 * PILE_STEP }}>
+    <View style={{ ...box, ...backed(radius.xl, 1), marginBottom: 2 * PILE_STEP }}>
+      <Backing round={radius.xl} color={c.cards?.face} border={1} borderColor={c.cards?.edge} edges={pileEdges(c.cards, 2, 0, PILE_STEP)} />
       <OnPaper><LessonMark size={Math.round(width / 3)} /></OnPaper>
     </View>
   );

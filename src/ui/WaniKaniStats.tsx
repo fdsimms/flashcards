@@ -4,6 +4,7 @@ import { problemText } from '../wanikani/api';
 import { answerSummary, comingUp, STAGE_GROUPS, startedTotal, type LevelProgress } from '../wanikani/stats';
 import { CardStack } from './CardPile';
 import { Divider, Group, Help, Loading, Meter, NavRow, Screen, SECTION_GAP, Text } from './kit';
+import { HalfRound } from './shapes';
 import { SheetScroll } from './SheetScroll';
 import { StatFigures, StatSection } from './StatsPieces';
 import type { WaniKaniState } from './useWaniKani';
@@ -77,7 +78,7 @@ export function WaniKaniStats({ wanikani, onStats }: { wanikani: WaniKaniState; 
           <View style={{ gap: space.xs }}>
             <View accessible accessibilityLabel={`Reviews per hour over the next day: ${stats.forecast.join(', ')}`} style={{ flexDirection: 'row', alignItems: 'flex-end', height: CHART_HEIGHT, gap: 2, borderBottomWidth: hairline, borderColor: c.border }}>
               {stats.forecast.map((n, i) => (
-                <View key={i} style={{ flex: 1, height: n ? Math.max(2, (n / peak) * CHART_HEIGHT) : 0, backgroundColor: c.chart, borderTopLeftRadius: 3, borderTopRightRadius: 3 }} />
+                <HalfRound key={i} side="top" round={3} color={c.chart} style={{ flex: 1, height: n ? Math.max(2, (n / peak) * CHART_HEIGHT) : 0 }} />
               ))}
             </View>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>

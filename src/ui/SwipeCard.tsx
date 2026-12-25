@@ -10,7 +10,8 @@ import { haptic } from './haptics';
 import { useReduceMotion } from './motion';
 import { LanguagePill, type CardLanguage } from './LanguagePill';
 import { OnPaper } from './look';
-import { hairline, lift, pileEdges, radius, smooth, space, type, useTheme, type Colors } from './theme';
+import { backed, Backing, pileEdges } from './shapes';
+import { hairline, lift, radius, smooth, space, type, useTheme, type Colors } from './theme';
 
 /** The width of a card's colored edge (`CardSurface`'s `edge`). */
 const EDGE = 4;
@@ -64,13 +65,9 @@ export function CardsUnder({ waiting, top }: { waiting: number; /** `CardSurface
   if (!c.cards || !layers) return null;
   const at = cardMargins(c, top);
   return (
-    <View
-      pointerEvents="none"
-      style={{
-        position: 'absolute', top: at.top, left: at.side, right: at.side, bottom: at.bottom, borderRadius: radius.card, ...smooth,
-        backgroundColor: c.cards.face, borderWidth: hairline, borderColor: c.cards.edge, ...pileEdges(c.cards, layers, 0, PILE_STEP),
-      }}
-    />
+    <View pointerEvents="none" style={{ position: 'absolute', top: at.top, left: at.side, right: at.side, bottom: at.bottom, ...backed(radius.card, hairline) }}>
+      <Backing round={radius.card} color={c.cards.face} border={hairline} borderColor={c.cards.edge} edges={pileEdges(c.cards, layers, 0, PILE_STEP)} />
+    </View>
   );
 }
 

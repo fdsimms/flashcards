@@ -612,13 +612,8 @@ export function lift(c: Colors, depth: 'low' | 'high' = 'low') {
 /** How thick a button's bottom edge is on the table. It's drawn outside the button's box, so leave it room underneath. */
 export const LEDGE = 5;
 
-/** A large button's corners, and on the table a thick bottom edge in `edge` (one of `CardColors`' button edges), so it looks like something to press. */
-export function buttonShape(c: Colors, edge?: string) {
-  return {
-    borderRadius: c.cards ? radius.l + 2 : radius.m + 2, ...smooth,
-    ...(c.cards && edge ? { boxShadow: [{ offsetX: 0, offsetY: LEDGE, blurRadius: 0, color: edge }] } : null),
-  };
-}
+/** A large button's corners. On the table it's drawn on a `Backing` (shapes.tsx) with a thick bottom edge (`ledge`), so it looks like something to press. */
+export const buttonShape = (c: Colors) => ({ borderRadius: c.cards ? radius.l + 2 : radius.m + 2, ...smooth });
 
 /** A popup's box over the text it's about (a word's meaning, a phrase's explanation). Its shadow is `lift`'s. */
 export const popupBox = (c: Colors) => ({
@@ -627,19 +622,6 @@ export const popupBox = (c: Colors) => ({
 
 /** Between two rows of buttons at a screen's foot: wider on the table, where the upper one's thick edge takes some of it. */
 export const footerGap = (c: Colors) => (c.cards ? space.m : space.s);
-
-/**
- * The edges of `layers` cards lying under a card, each `dx` to the right of and `dy` below the one on top
- * of it. They're drawn outside the card's box, so leave them room.
- */
-export function pileEdges(cards: CardColors, layers: number, dx: number, dy: number) {
-  return {
-    boxShadow: Array.from({ length: layers }, (_, i) => i + 1).flatMap((n) => [
-      { offsetX: dx * n, offsetY: dy * n - 1, blurRadius: 0, color: n % 2 ? cards.under : cards.face },
-      { offsetX: dx * n, offsetY: dy * n, blurRadius: 0, color: cards.edge },
-    ]),
-  };
-}
 
 /**
  * Text sizes, after iOS's own text styles. Text still grows with the system text size, so a
