@@ -940,6 +940,13 @@ describe('Sentence frames skill cards', () => {
     expect(fillersIn(notes as never, cardsOf as never)('Thai').length).toBe(4);
   });
 
+  it("gives a Spanish noun its plural: its Plural field's, or the rule's", () => {
+    const noun = (id: string, fields: Record<string, string>) => ({ id, deck: 'Spanish', model: 'Omnilanguage', fields: { Meaning: 'thing', Language: 'Spanish', Gender: 'm', ...fields }, tags: ['cat::thing', 'en::count'] });
+    const notes = [noun('1', { Entry: 'el limón' }), noun('2', { Entry: 'pez', Plural: 'los peces' }), noun('3', { Entry: 'sol', Plural: '-' })];
+    const found = frameFillers(notes as never, ['1', '2', '3'].map(settled) as never, 'Spanish');
+    expect(found.map((f) => f.forms?.plural?.text)).toEqual(['limones', 'peces', undefined]);
+  });
+
   it('reads a Japanese word\'s reading in kana from KanaReading, and a Thai word\'s from Transliteration', () => {
     const jp = { id: 'j', deck: '日本語', model: 'Omnilanguage', fields: { Entry: '銀行', Meaning: 'bank', KanaReading: 'ぎんこう', Transliteration: 'x' }, tags: ['cat::place'] };
     const th = { id: 't', deck: 'Thai', model: 'Omnilanguage', fields: { Entry: 'ธนาคาร', Meaning: 'bank', KanaReading: 'x', Transliteration: 'thá-naa-khaan' }, tags: ['cat::place'] };

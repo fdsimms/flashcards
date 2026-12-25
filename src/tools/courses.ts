@@ -7,6 +7,7 @@ import { SKILL_WORDS_TAG } from '../core/priority';
 import { GRAMMAR_STEP_PREFIX, setAsideOf, SKILL_DRILL_TAG, SKILL_TAG } from '../core/skillTag';
 import { POLISH_COURSE } from './courses/polish';
 import { RUSSIAN_COURSE } from './courses/russian';
+import { SPANISH_COURSE } from './courses/spanish';
 import { THAI_COURSE } from './courses/thai';
 import type { ScriptMode } from './script';
 import type { ToolId } from './tools';
@@ -59,7 +60,7 @@ export interface CourseTool {
   group?: string;
 }
 
-export const COURSES: Readonly<Partial<Record<Language, readonly CourseUnit[]>>> = { pl: POLISH_COURSE, ru: RUSSIAN_COURSE, th: THAI_COURSE };
+export const COURSES: Readonly<Partial<Record<Language, readonly CourseUnit[]>>> = { es: SPANISH_COURSE, pl: POLISH_COURSE, ru: RUSSIAN_COURSE, th: THAI_COURSE };
 
 /** Share of a unit's words that must be answered before the course moves on (`unitMet`), and settled before it is done (WaniKani's rule for a level). */
 export const COURSE_DONE_SHARE = 0.9;
@@ -67,8 +68,11 @@ export const COURSE_DONE_SHARE = 0.9;
 /** Share of a unit's words that keeps it behind a learner who has met a later one (`behind`): under `COURSE_DONE_SHARE`, for the words a unit gains later. */
 const BEHIND_SHARE = 0.75;
 
-/** How a word is compared with a note's headword: lowercased, spaces made one, a trailing "?" or "!" left off. */
-export const courseKey = (word: string): string => word.toLocaleLowerCase().replace(/\s+/g, ' ').replace(/[?!.]+$/, '').trim();
+/** An article an Entry can keep (Spanish el agua, French l'eau), which the course's word is written without. Not Norwegian's en, which starts phrases (en gang). */
+const ENTRY_ARTICLE = /^(?:(?:el|la|los|las|le|les|der|die|das|ο|η|το|οι|τα) |l['’])(?=\S)/;
+
+/** How a word is compared with a note's headword: lowercased, spaces made one, an article before it and a trailing "?" or "!" left off. */
+export const courseKey = (word: string): string => word.toLocaleLowerCase().replace(/\s+/g, ' ').replace(/^[¿¡]+/, '').replace(/[?!.]+$/, '').trim().replace(ENTRY_ARTICLE, '');
 
 /** The points of a language's course in the order its units teach them, each once. */
 export function coursePointOrder(language: Language): string[] {

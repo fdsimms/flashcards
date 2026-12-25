@@ -99,6 +99,23 @@ describe('calling someone', () => {
   });
 });
 
+describe('where someone is from', () => {
+  const said = (template: string, noun: string, kind: EnglishNoun) => nounPhrase(template, noun, kind, true, 'one');
+
+  it('is a country or a city, asked or said, never a place in town', () => {
+    for (const template of ["I'm from {}.", 'Are you from {}?']) {
+      expect(said(template, 'Mexico', 'name')).toBe('Mexico');
+      expect(said(template, 'bank', 'count')).toBeUndefined();
+    }
+  });
+
+  it('gives a country the "the" its name has', () => {
+    expect(said("I'm from {}.", 'United States', 'name')).toBe('the United States');
+    expect(said('Have you ever been to {}?', 'Netherlands', 'name')).toBe('the Netherlands');
+    expect(said('Have you ever been to {}?', 'Poland', 'name')).toBe('Poland');
+  });
+});
+
 describe('how many the answer says', () => {
   const said = (template: string, number: NounNumber, noun = 'phone', kind: EnglishNoun = 'count') => nounPhrase(template, noun, kind, false, number);
 
@@ -110,6 +127,9 @@ describe('how many the answer says', () => {
     expect(said('Do you have any {}?', 'either')).toBe('any phones');
     expect(said("I'd like {} too.", 'one')).toBe('a phone');
     expect(said('No {}, please.', 'one')).toBe('phone');
+    // The article is the sentence's own.
+    expect(said('I have a new {}.', 'one')).toBe('phone');
+    expect(said('I have a new {}.', 'one', 'water', 'mass')).toBeUndefined();
   });
 
   it("leaves a noun that isn't counted alone", () => {

@@ -636,7 +636,7 @@ describe('grammar points in forms practice (docs/grammar.md)', () => {
 
   it("knows a form's grammar point from its group in the note's language", () => {
     expect(formGrammar(esperar(), forms[4])?.id).toBe('es.preterite');
-    expect(formGrammar(esperar(), forms[0])).toBeUndefined(); // the present has no point
+    expect(formGrammar(esperar(), forms[0])?.id).toBe('es.present');
     const tisch = omniNote({ Entry: 'der Tisch', Language: 'german', Plural: 'die Tische' });
     expect(formGrammar(tisch, formsOf(tisch).forms[0])).toBeUndefined(); // a field, not a group
   });
@@ -644,7 +644,8 @@ describe('grammar points in forms practice (docs/grammar.md)', () => {
   it('names the grammar point on the prompt, for after the answer', () => {
     const p = promptFor(esperar(), forms[4], [], seeded());
     expect(p.grammar).toEqual({ id: 'es.preterite', name: 'Preterite', note: 'Finished past events', example: 'hablé, comió, fueron' });
-    expect(promptFor(esperar(), forms[0], [], seeded()).grammar).toBeUndefined();
+    const tisch = omniNote({ Entry: 'der Tisch', Language: 'german', Plural: 'die Tische' });
+    expect(promptFor(tisch, formsOf(tisch).forms[0], [], seeded()).grammar).toBeUndefined();
   });
 
   it("asks a practiced point's forms after the ones still owed, before the rest", () => {

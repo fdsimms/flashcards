@@ -33,6 +33,10 @@ const FOR_CALLING = /^(?:sir|madam|ma'am|miss|mister|mr|mrs|ms|you)\.?$/i;
 /** The article before the slot that a noun's own words replace. */
 const DETERMINER = /(\b(?:a|the|any) )?\{\}/i;
 
+/** Countries whose names take "the": "I'm from the United States." */
+const WITH_THE = /^(?:United (?:States|Kingdom|Arab Emirates)|Netherlands|Philippines|Czech Republic|U\.?S\.?A?\.?|U\.?K\.?)$/i;
+const named = (noun: string): string => (WITH_THE.test(noun) ? `the ${noun}` : noun);
+
 const article = (phrase: string): string => (/^(?:hour|honest|honou?r)|^(?!uni|use|usu|eu|one\b)[aeiou]/i.test(phrase) ? `an ${phrase}` : `a ${phrase}`);
 
 /** A verb that says something about the slot in the singular ("Where is the {}?", "{} makes me happy"), which a plural can't follow. */
@@ -74,11 +78,13 @@ export function nounPhrase(template: string, noun: string, kind: EnglishNoun, pe
   }
   const counted = kind === 'count' || kind === 'group';
   if (determiner === 'any') return kind === 'name' ? undefined : number === 'one' && counted ? article(noun) : `any ${several()}`;
-  if (determiner === 'the') return kind === 'name' ? noun : `the ${noun}`;
+  if (determiner === 'the') return kind === 'name' ? named(noun) : `the ${noun}`;
+  // "I have a new phone."
+  if (/\ba new $/.test(before)) return counted ? noun : undefined;
   // "Is this a mango?", "This is not a mango." Before the next line, which leaves the article off ("Whose mango is it?", "I'll take this mango").
   if (/\b(?:Is this|This is(?: not)?) $/.test(before) && counted) return article(noun);
-  // Nor does "my": "This is my sister."
-  if (/\b(?:this|that|whose|(?:my|your|our)(?: favorite)?) $/i.test(before)) return kind === 'name' || kind === 'plural' ? undefined : noun;
+  // Nor does "my": "This is my sister.", "I'm calling my brother."
+  if (/\b(?:this|that|whose|(?:my|your|our|his)(?: favorite)?) $/i.test(before)) return kind === 'name' || kind === 'plural' ? undefined : noun;
   if (/\bkinds of $/i.test(before)) return kind === 'name' ? undefined : several();
   if (/\bkind of $/i.test(before)) return kind === 'name' ? undefined : noun;
   // A time: "Last week.", "Since last week.", "Since Monday."
@@ -87,10 +93,11 @@ export function nounPhrase(template: string, noun: string, kind: EnglishNoun, pe
   // "See you Monday.", never "See you week."
   if (/^See you $/.test(before)) return kind === 'name' ? noun : undefined;
   // Where someone is from: a country or a city, never "I'm from the bank."
-  if (/\bI'm from $/.test(before)) return kind === 'name' ? noun : undefined;
+  if (/\b(?:I'm|Are you) from $/.test(before)) return kind === 'name' ? named(noun) : undefined;
   // Calling someone: "Thank you, doctor!"
   if (/, $/.test(before)) return noun;
-  if (kind === 'name' || kind === 'mass') return noun;
+  if (kind === 'name') return named(noun);
+  if (kind === 'mass') return noun;
   // "There's no phone.": "is" takes one of them, whatever the language says.
   if (/\bThere's no $/i.test(before)) return noun;
   // "I miss my mother", not "the mother", and "He's proud of his wife".
