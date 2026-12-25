@@ -110,6 +110,9 @@ export type Word = {
 // allowed at most twice in a text, and marked in the reader. Only the server reports unset.
 export type GrammarState = 'practice' | 'avoid' | 'normal' | 'unset';
 export type GrammarChoice = Exclude<GrammarState, 'unset'>;
+// How far a point's grammar card has come (server collection.py, read_grammar_cards). A point with a card isn't the
+// owner's to set: once it's started, only the card decides. Null with no card, absent from a server older than it.
+export type GrammarCardStage = 'new' | 'learning' | 'settled';
 // What `setGrammar` takes: a choice, or 'unset' to take it back so a point with a grammar card follows the card again.
 export type GrammarSetting = GrammarState;
 
@@ -161,7 +164,7 @@ export type GrammarTopicRow = { id: number; title: string; status: TopicStatus; 
 
 // `jlpt`: the JLPT level a Japanese point is taught at, 5 for N5 (the easiest) up to 1 for N1; other languages have none.
 // `has_card`: the point has a grammar card, which sets Practice and Know it; missing from a server older than it.
-export type GrammarPoint = { id: string; name: string; note: string; example: string; state: GrammarState; seen?: GrammarSeen; jlpt?: number; has_card?: boolean };
+export type GrammarPoint = { id: string; name: string; note: string; example: string; state: GrammarState; seen?: GrammarSeen; jlpt?: number; has_card?: boolean; card?: GrammarCardStage | null };
 
 // `least`: the known points the next texts are asked to work in, least seen first.
 // `stretch`: how many times a text may use grammar not set (1 to 4), and the easiest point not yet
@@ -198,7 +201,7 @@ export type GrammarRotation = {
 // A grammar point a text marks: written to practice or avoid, a known one worked in for review,
 // or one never marked that turned up.
 export type TextGrammarRole = 'practice' | 'avoid' | 'review' | 'unset';
-export type TextGrammar = { id: string; name: string; note: string; example: string; role: TextGrammarRole };
+export type TextGrammar = { id: string; name: string; note: string; example: string; role: TextGrammarRole; card?: GrammarCardStage | null };
 
 // What a form chip's sheet shows (server/reader/.../data/forms/<language>.json): what the form means, a
 // table of endings or patterns (`rows` have a cell for each of `head`), and examples. `*asterisks*`
@@ -363,7 +366,7 @@ export type PhraseExplanation = {
 };
 
 // A grammar point found in an explained line, with the owner's choice as it stands (docs/grammar.md, step 3).
-export type LineGrammar = { id: string; name: string; note: string; example: string; state: GrammarState };
+export type LineGrammar = { id: string; name: string; note: string; example: string; state: GrammarState; card?: GrammarCardStage | null };
 
 // One thing the reader can pick to happen in a story's next episode: written like a line (its
 // words come segmented), with its English beside it.

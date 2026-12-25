@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
-import type { GrammarPoint } from '../../src/reader/api';
-import { canShuffleExamples, exampleSource, GRAMMAR_CHOICES, grammarChoiceOptions, grammarStateWord, grammarSummary, jlptLevels, jlptName, knownThroughLevel, markedParts, practicingPoints, seenLine } from '../../src/reader/grammar';
+import type { GrammarPoint, TextGrammar } from '../../src/reader/api';
+import { canShuffleExamples, exampleSource, GRAMMAR_CHOICES, grammarChoiceOptions, grammarNoteLine, grammarStateWord, grammarSummary, grammarTagWord, jlptLevels, jlptName, knownThroughLevel, markedParts, practicingPoints, seenLine, setByCard } from '../../src/reader/grammar';
 
 const point = (id: string, state: GrammarPoint['state']): GrammarPoint => ({ id, name: id, note: '', example: '', state });
 
@@ -30,9 +30,9 @@ test("a point's line says how often it came up and when, by study day", () => {
   expect(seenLine(seen(0, 0, null), 'normal', NOW, 4)).toBe("Not in any text you've read yet");
 });
 
-test('a point not set says so first, and one not known says it is kept out', () => {
-  expect(seenLine(seen(0, 0, null), 'unset', NOW, 4)).toBe("Not set. Not in any text you've read yet");
-  expect(seenLine(seen(1, 1, '2026-11-07T12:00'), 'unset', NOW, 4)).toBe('Not set. In 1 text you read (1 time), last 5 days ago');
+test('a point not set reads like any other, and one not known says it is kept out', () => {
+  expect(seenLine(seen(0, 0, null), 'unset', NOW, 4)).toBe("Not in any text you've read yet");
+  expect(seenLine(seen(1, 1, '2026-11-07T12:00'), 'unset', NOW, 4)).toBe('In 1 text you read (1 time), last 5 days ago');
   expect(seenLine(seen(0, 0, null), 'avoid', NOW, 4)).toBe('Kept out of texts');
   expect(seenLine(seen(1, 1, '2026-11-10T12:00'), 'avoid', NOW, 4)).toBe('Kept out of texts. Slipped into 1 text you read, last 2 days ago');
 });
@@ -66,6 +66,35 @@ test("a point's choice reads in a word or two beside its name, as Explain's chip
   expect(grammarStateWord('avoid')).toBe("Don't know it");
   expect(grammarStateWord('unset')).toBe('Not set');
   expect(GRAMMAR_CHOICES.map((c) => c.label)).toEqual(['Practice', 'Know it', "Don't know it"]);
+});
+
+test("a point's tag says Learning while its card is being learned, however texts use it", () => {
+  expect((['practice', 'normal', 'avoid', 'unset'] as const).map((s) => grammarTagWord(s, 'learning'))).toEqual(Array(4).fill('Learning'));
+  expect(grammarTagWord('normal', 'settled')).toBe('Know it');
+  // A card not started says nothing. A point with no card, or from an older server, reads as the choice.
+  expect(grammarTagWord('unset', 'new')).toBeNull();
+  expect(grammarTagWord('normal', 'new')).toBe('Know it');
+  expect(grammarTagWord('unset', null)).toBe('Not set');
+  expect(grammarTagWord('unset', undefined)).toBe('Not set');
+});
+
+test('a card is credited only with what it did', () => {
+  expect(setByCard('normal', 'settled')).toBe(true);
+  expect(setByCard('practice', 'learning')).toBe(true);
+  // Known from the start in the catalog, or set by hand before its card was started.
+  expect(setByCard('normal', 'learning')).toBe(false);
+  expect(setByCard('avoid', 'new')).toBe(false);
+  expect(setByCard('normal', undefined)).toBe(false);
+});
+
+test("a marked word's popup says why, and asks nothing about a point with a card", () => {
+  const g = (role: TextGrammar['role'], card?: TextGrammar['card']): TextGrammar => ({ id: 'x', name: 'จะ (will)', note: 'Future or intention', example: 'จะไป', role, card });
+  expect(grammarNoteLine(g('unset', 'learning'))).toBe("Grammar you're learning: จะ (will). Future or intention. Example: จะไป.");
+  expect(grammarNoteLine(g('unset', 'new'))).toBe("Grammar you haven't learned yet: จะ (will). Future or intention. Example: จะไป.");
+  expect(grammarNoteLine(g('unset', null))).toBe("Grammar you haven't marked yet: จะ (will). Future or intention. Example: จะไป.");
+  expect(grammarNoteLine(g('practice', 'learning'))).toBe("Grammar you're practicing: จะ (will). Future or intention. Example: จะไป.");
+  expect(grammarNoteLine(g('avoid'))).toBe("จะ (will), which you don't know yet, slipped in here. Future or intention. Example: จะไป.");
+  expect(grammarNoteLine(g('review', 'settled'))).toBeNull();
 });
 
 test("an example line underlines the finder's words in turn, whatever their case", () => {

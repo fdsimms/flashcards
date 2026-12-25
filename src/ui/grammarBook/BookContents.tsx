@@ -5,9 +5,9 @@ import type { DrillState } from '../../core/grammarDrills';
 import type { Language } from '../../reader/api';
 import { LANGUAGES } from '../../reader/languages';
 import { bookChapters, bookPage, grammarBook, pageRoute, type BookChapter } from '../../tools/grammarBook/book';
-import { PLACE_LINES, whereYouAre } from '../../tools/grammarBook/whereYouAre';
+import { learningPoints, PLACE_LINES, whereYouAre } from '../../tools/grammarBook/whereYouAre';
 import { shownStress } from '../../tools/russian/stress';
-import { grammarTag } from '../grammarTag';
+import { pointTag } from '../grammarTag';
 import { haptic } from '../haptics';
 import { HoverPressable } from '../hover';
 import { Divider, Group, Icon, NavRow, PageTitle, Section, SECTION_GAP, Segments, Tag, Text } from '../kit';
@@ -24,7 +24,7 @@ type View_ = (typeof VIEWS)[number]['value'];
 /**
  * A language's grammar book (docs/grammar.md, "The grammar book"): its pages in chapters, or by what you want to say,
  * with where the learner is first. All of it is in the app. `choices` are the ones made for its points in Read & Listen,
- * shown on their rows while they're known; `children` goes under the last chapter (Your topics).
+ * shown on their rows while they're known, except on a point whose card is being learned, which says so; `children` goes under the last chapter (Your topics).
  */
 export function BookContents({ language, choices, children }: { language: Language; choices?: Readonly<Record<string, DrillState>>; children?: React.ReactNode }) {
   const [view, setView] = useState<View_>('topics');
@@ -35,7 +35,7 @@ export function BookContents({ language, choices, children }: { language: Langua
       {view === 'topics' ? (
         <>
           <WhereYouAre places={whereYouAre(course)} />
-          <Chapters chapters={bookChapters(language)} firstOpen={grammarBook(language)?.firstOpen} choices={choices} />
+          <Chapters chapters={bookChapters(language)} firstOpen={grammarBook(language)?.firstOpen} choices={choices} learning={learningPoints(course)} />
           {children}
         </>
       ) : <Goals language={language} />}
@@ -90,7 +90,7 @@ function WhereYouAre({ places }: { places: ReturnType<typeof whereYouAre> }) {
     <Section title="Where you are">
       <Group>
         {rows.map(({ page, state }, i) => (
-          <NavRow key={page.id} first={i === 0} label={page.name} detail={PLACE_LINES[state]} badge={state === 'learning' ? { text: 'Learning', color: c.violetInk, fill: c.violetFill } : undefined} onPress={() => router.push(pageRoute(page.id))} />
+          <NavRow key={page.id} first={i === 0} label={page.name} detail={PLACE_LINES[state]} badge={state === 'learning' ? pointTag(c, 'unset', 'learning') : undefined} onPress={() => router.push(pageRoute(page.id))} />
         ))}
       </Group>
     </Section>
@@ -98,7 +98,7 @@ function WhereYouAre({ places }: { places: ReturnType<typeof whereYouAre> }) {
 }
 
 /** The chapters, one open at a time: first the one the book says is looked up most. */
-function Chapters({ chapters, firstOpen, choices }: { chapters: readonly BookChapter[]; firstOpen?: string; choices?: Readonly<Record<string, DrillState>> }) {
+function Chapters({ chapters, firstOpen, choices, learning }: { chapters: readonly BookChapter[]; firstOpen?: string; choices?: Readonly<Record<string, DrillState>>; learning: ReadonlySet<string> }) {
   const c = useTheme();
   const router = useRouter();
   const reduce = useReduceMotion();
@@ -133,8 +133,8 @@ function Chapters({ chapters, firstOpen, choices }: { chapters: readonly BookCha
               {isOpen ? (
                 <View style={{ backgroundColor: c.fill, borderRadius: radius.m, ...smooth, overflow: 'hidden', marginBottom: space.s }}>
                   {chapter.pages.map((page, j) => {
-                    const state = choices?.[page.id];
-                    const tag = state && state !== 'unset' ? grammarTag(c, state) : undefined;
+                    const state = choices?.[page.id] ?? 'unset';
+                    const tag = learning.has(page.id) ? pointTag(c, state, 'learning') : state === 'unset' ? undefined : pointTag(c, state, null);
                     return (
                       <BookRow key={page.id} first={j === 0} inset={space.l} accessibilityLabel={[page.name, page.note, tag?.text].filter(Boolean).join('. ')} onPress={() => router.push(pageRoute(page.id))} right={tag ? <Tag {...tag} /> : null}>
                         <Text style={{ ...type.body, color: c.text }}>{page.name}</Text>

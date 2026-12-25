@@ -122,11 +122,12 @@ def router(ctx: AppContext) -> APIRouter:
     # rather than paying Claude for another.
     explaining: Once[dict[str, Any]] = Once()
 
-    def line_grammar(text: StoredText, line: int) -> list[dict[str, str]]:
+    def line_grammar(text: StoredText, line: int) -> list[dict[str, str | None]]:
         # Found by the finders, not asked of Claude, and read with the choices as they stand now,
         # so every explanation, kept or new, shows them (docs/grammar.md, step 3).
         _, lexicon = engine.snapshot(text.language)
         choices = store.load_grammar(engine.conn)
+        cards = store.card_grammar(engine.conn)
         return [
             {
                 "id": p.id,
@@ -134,6 +135,8 @@ def router(ctx: AppContext) -> APIRouter:
                 "note": p.note,
                 "example": p.example,
                 "state": choices.get(p.id, "unset"),
+                # How far its grammar card has come: a point with one isn't the reader's to set.
+                "card": cards.get(p.id),
             }
             for p in grammar.points_in(text.lines[line].text, lexicon, text.language)
         ]

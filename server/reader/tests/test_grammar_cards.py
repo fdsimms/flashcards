@@ -1,5 +1,5 @@
 """A course language's grammar follows its grammar cards (store.from_cards): the owner never has to
-set a point, and a choice they do make holds until the point's card moves on."""
+set a point, and a choice they did make holds only until the point's card is started."""
 
 import asyncio
 import random
@@ -8,10 +8,13 @@ from typing import Any
 
 from fastapi.testclient import TestClient
 from scripted import ENTRIES
+from test_generator import MANGO, ScriptedModel, draft, run
 
 from franki_reader import grammar, store
 from franki_reader.app import create_app
 from franki_reader.engine import Engine
+from franki_reader.explain import ExplainRequest
+from franki_reader.generator import TextRequest, Usage
 from franki_reader.lexicon import Entry, GrammarCardStage
 
 NOW = datetime(2026, 12, 5, 9, 0)
@@ -54,7 +57,7 @@ def test_cards_being_learned_are_practiced_earliest_in_the_course_first_up_to_th
     assert sorted(p for p, s in choices.items() if s == "practice") == ["th.if", "th.yes_no"]
 
 
-def test_a_choice_holds_until_the_points_card_moves_on() -> None:
+def test_a_choice_holds_only_until_the_points_card_is_started() -> None:
     c = conn()
     store.save_card_grammar(c, "th", {"th.ever": "new"})
     store.set_grammar_many(c, {"th.ever": "normal", "th.if": "avoid"}, NOW)
@@ -63,9 +66,10 @@ def test_a_choice_holds_until_the_points_card_moves_on() -> None:
 
     store.save_card_grammar(c, "th", {"th.ever": "learning"})  # started: the card decides again
     assert store.load_grammar(c)["th.ever"] == "practice"
-    store.set_grammar_many(c, {"th.ever": "avoid"}, NOW)
+    # From then on only the card decides, though it hasn't moved since the choice was made.
+    store.set_grammar_many(c, {"th.ever": "normal"}, NOW)
     store.save_card_grammar(c, "th", {"th.ever": "learning"})
-    assert store.load_grammar(c)["th.ever"] == "avoid"
+    assert store.load_grammar(c)["th.ever"] == "practice"
     store.save_card_grammar(c, "th", {"th.ever": "settled"})
     assert store.load_grammar(c)["th.ever"] == "normal"
     # A point with no card keeps the owner's choice.
@@ -75,7 +79,6 @@ def test_a_choice_holds_until_the_points_card_moves_on() -> None:
 def test_a_choice_made_before_the_cards_were_read_gives_way_once_its_card_is_started() -> None:
     c = conn()
     store.set_grammar_many(c, {"th.ever": "avoid", "th.if": "normal"}, NOW)
-    c.execute("DELETE FROM meta WHERE key = 'grammar_card_at_choice'")  # as before this existed
     store.save_card_grammar(c, "th", {"th.ever": "settled", "th.if": "new"})
     choices = store.load_grammar(c)
     assert choices["th.ever"] == "normal"
@@ -127,16 +130,52 @@ def test_a_deck_read_saves_its_grammar_cards() -> None:
     assert asked == ["th"]
 
 
-def test_the_list_says_which_points_have_a_card_and_a_choice_can_be_taken_back() -> None:
+def test_a_point_with_a_card_says_so_and_cant_be_set() -> None:
     c = conn()
     store.save_settings(c, store.Settings(language="th"))
     store.save_card_grammar(c, "th", {"th.yes_no": "settled"})
     with TestClient(create_app(engine(c), "p")) as client:
         points = {p["id"]: p for p in client.get("/api/grammar", headers=AUTH).json()["points"]}
         assert points["th.yes_no"]["has_card"] and not points["th.ever"]["has_card"]
+        assert points["th.yes_no"]["card"] == "settled" and points["th.ever"]["card"] is None
         assert client.get("/api/grammar/th.yes_no", headers=AUTH).json()["has_card"] is True
 
-        client.put("/api/grammar/th.yes_no", json={"state": "avoid"}, headers=AUTH)
-        assert store.load_grammar(c)["th.yes_no"] == "avoid"
+        for state in ("practice", "normal", "avoid"):  # as an app from before this offers
+            answer = client.put("/api/grammar/th.yes_no", json={"state": state}, headers=AUTH)
+            assert answer.status_code == 409
+            assert "follows its grammar card" in answer.json()["detail"]
+        assert client.put("/api/grammar/th.ever", json={"state": "avoid"}, headers=AUTH).is_success
+        assert store.load_grammar(c)["th.ever"] == "avoid"
+
+        store.set_grammar_many(c, {"th.yes_no": "avoid"}, NOW)  # one made before its card was read
         client.put("/api/grammar/th.yes_no", json={"state": "unset"}, headers=AUTH)
         assert store.load_grammar(c)["th.yes_no"] == "normal"  # the card speaks again
+
+
+def test_the_reader_is_told_how_far_each_points_card_has_come() -> None:
+    async def explain(request: ExplainRequest) -> tuple[list[dict[str, str]], Usage]:
+        return [{"phrase": "ฉัน", "note": "I."}], Usage(0, 0, 0, 0, "claude-sonnet-5-5")
+
+    c = conn()
+    store.save_snapshot(c, ENTRIES, NOW)
+    asks = draft(
+        "ฉัน|อยาก|กิน|*ข้าวเหนียวมะม่วง*|ไหม",
+        *["ฉัน|อยาก|กิน|*ข้าวเหนียวมะม่วง*|ครับ"] * 5,
+        glosses={"ไหม": "yes or no question"},
+    )
+    generated = run(ScriptedModel(asks, asks, asks), TextRequest("food", (MANGO,)))
+    topic = store.add_topic(c, "food", NOW)
+    text_id = store.save_text(c, topic.id, generated, [], 0.95, NOW)
+    # Three being learned: the last in the course is past the two practiced at once, so not set.
+    learning: dict[str, GrammarCardStage] = {
+        pid: "learning" for pid in ("th.yes_no", "th.negation", "th.want")
+    }
+    store.save_card_grammar(c, "th", learning)
+    with TestClient(create_app(engine(c), "p", explain=explain)) as client:
+        text = client.get(f"/api/texts/{text_id}", headers=AUTH).json()
+        line = client.post(f"/api/texts/{text_id}/lines/0/explain", json={}, headers=AUTH).json()
+    assert {g["id"]: g["card"] for g in line["grammar"]} == {
+        "th.yes_no": "learning",
+        "th.want": "learning",
+    }
+    assert all(g["card"] == learning.get(g["id"]) for g in text["grammar"])

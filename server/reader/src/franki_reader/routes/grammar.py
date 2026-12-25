@@ -122,6 +122,8 @@ def router(ctx: AppContext) -> APIRouter:
                     "state": choices.get(p.id, "unset"),
                     # It has a grammar card, which sets Practice and Know it (store.from_cards).
                     "has_card": p.id in cards,
+                    # How far that card has come, so the screen credits it only with what it set.
+                    "card": cards.get(p.id),
                     "seen": seen_json(seen[p.id]),
                     # The JLPT level, 5 for N5 up to 1 for N1; left out for a language with none.
                     **({"jlpt": p.jlpt} if p.jlpt else {}),
@@ -366,6 +368,11 @@ def router(ctx: AppContext) -> APIRouter:
         point = grammar.POINTS.get(point_id)
         if point is None:
             raise HTTPException(404, "No such grammar point.")
+        if body.state != "unset" and point_id in store.card_grammar(engine.conn):
+            # The app doesn't offer it; an older one still does.
+            raise HTTPException(
+                409, "This grammar point follows its grammar card, so it can't be set here."
+            )
         choices = store.load_grammar(engine.conn)
         practiced = [
             pid

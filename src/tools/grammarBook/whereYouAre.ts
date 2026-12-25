@@ -36,6 +36,9 @@ export const PLACE_LINES: Readonly<Record<PointPlace['state'], string>> = {
   next: 'Your next grammar lesson',
 };
 
+/** Every point whose card is being learned: its row in the contents says Learning, whatever Read & Listen's texts do with it. */
+export const learningPoints = (course: CourseProgress | undefined): ReadonlySet<string> => new Set(course ? pointStates(course).filter((p) => p.state === 'learning').map((p) => p.point) : []);
+
 const pointState = (course: CourseProgress | undefined, point: string): CourseCardState | undefined => (course ? pointStates(course).find((p) => p.point === point)?.state : undefined);
 
 /** Where a point is in the course and what its card is doing, as a line under a page's name. Undefined for one the course doesn't teach. */
