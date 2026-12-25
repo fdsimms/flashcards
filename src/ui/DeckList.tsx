@@ -8,12 +8,13 @@ import { isInDeck, shownDeckRows, type DeckRow } from '../core/deckTree';
 import { splitMaintained } from '../core/maintaining';
 import { CardStack } from './CardPile';
 import { useDeckDrag } from './DeckDrag';
+import { DeckListSkeleton } from './DeckListSkeleton';
 import { haptic } from './haptics';
 import { HoldStrip } from './HoldUndo';
 import { undoMenu } from './UndoMenu';
 import type { UndoState } from './useUndo';
 import { headerDone } from './headerDone';
-import { Button, Help, Icon, Loading, Screen, SectionTitle, Tappable, Text } from './kit';
+import { Button, Help, Icon, Screen, SectionTitle, Tappable, Text } from './kit';
 import { OnPaper } from './look';
 import { useMaintainedDecks } from './maintainingPref';
 import { useNextEasyText } from './useMaintainedText';
@@ -259,10 +260,10 @@ export function DeckList(props: {
       >
         {/* Everything in one view, which a drag measures the rows against and draws its card in. */}
         <View {...drag.contentProps}>
-          {shown.length ? null : (
-            <Reveal style={{ padding: space.l }}>{props.loaded === false ? <Loading /> : <NoDecksCard onImport={props.onImport} />}</Reveal>
+          {shown.length || props.loaded === false ? null : (
+            <Reveal style={{ padding: space.l }}><NoDecksCard onImport={props.onImport} /></Reveal>
           )}
-          {shown.length || props.extra || props.loadProblem ? (
+          {shown.length || props.extra || props.loadProblem || props.loaded === false ? (
             <TableSheet>
               {/* What's for today (the day's count, extras, what needs doing) is on Today; this is every deck. */}
               {props.loadProblem ? (
@@ -272,6 +273,7 @@ export function DeckList(props: {
               ) : null}
               <View>
                 {props.extra?.node}
+                {!shown.length && props.loaded === false && !props.loadProblem ? <DeckListSkeleton first={!props.extra} /> : null}
                 {apart && groups.length ? <View style={{ paddingTop: props.extra ? space.l : 0 }}><SheetBody><SectionTitle>Learning</SectionTitle></SheetBody></View> : null}
                 {groups.map((g, gi) => (
                   // Each family of decks settles in a beat after the one above, the first time the list shows.

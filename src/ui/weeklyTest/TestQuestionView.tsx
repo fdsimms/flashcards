@@ -6,6 +6,8 @@ import { LANGUAGES } from '../../reader/languages';
 import { answeredRight, type TestQuestion } from '../../tools/weeklyTest';
 import { AnswerChoice, answerStateOf } from '../AnswerChoice';
 import { AspectChip } from '../AspectChip';
+import { ghostWords, nothing } from '../../core/ghost';
+import { Ghost, Real } from '../Ghost';
 import { haptic } from '../haptics';
 import { Button, Field, Icon, Meter, Screen, Text, TextButton } from '../kit';
 import { FOOTER_BUTTON_HEIGHT } from '../ReviewFooter';
@@ -94,6 +96,48 @@ export function TestQuestionScreen({ title, q, questionKey, at, total, language,
             />
           </ScrollView>
         </SwipeCard>
+      </View>
+    </Screen>
+    </View>
+  );
+}
+
+/**
+ * A weekly test's screen until its first question is drawn. `total` is how many it asks, once that's known, and `waiting`
+ * says what it's doing, in the room Next takes later.
+ */
+export function TestQuestionSkeleton({ title, language, total, waiting }: { title: string; language: Language; total?: number; waiting?: string }) {
+  const c = useTheme();
+  const header = useHeaderInset();
+  const motion = useRef<CardMotion | null>(null);
+  const sample: TestQuestion = {
+    key: 'loading', kind: 'fits', topic: { key: 'loading', label: '' }, ask: ghostWords(16), before: ghostWords(14), after: ` ${ghostWords(16)}`,
+    english: ghostWords(38), choices: [7, 9, 6].map((n) => ghostWords(n)), answer: '',
+  };
+  return (
+    <View style={{ flex: 1 }}>
+    <Screen
+      title={title}
+      largeTitle={false}
+      footer={(
+        <View style={{ minHeight: FOOTER_BUTTON_HEIGHT, justifyContent: 'center' }}>
+          {waiting ? <Text style={{ ...type.subhead, color: c.textSecondary, textAlign: 'center' }}>{waiting}</Text> : null}
+        </View>
+      )}
+    >
+      <View ref={header.ref} onLayout={header.onLayout} style={{ flex: 1, ...header.hold, paddingTop: header.top }}>
+        <Ghost style={{ flex: 1 }}>
+          <View style={{ ...readable, paddingHorizontal: space.xl, paddingTop: space.s, flexDirection: 'row', alignItems: 'center', gap: space.m }}>
+            {total ? <Real><Text style={{ ...type.subhead, fontWeight: '600', color: c.text, fontVariant: ['tabular-nums'] }}>{`1 of ${total}`}</Text></Real>
+              : <Text style={{ ...type.subhead, fontWeight: '600', fontVariant: ['tabular-nums'] }}>1 of 10</Text>}
+            <Meter value={0} color={c.accent} track={c.cards?.back} style={{ flex: 1 }} />
+          </View>
+          <SwipeCard enabled={false} waiting={(total ?? 10) - 1} top={space.m} cardKey="loading" shown={[]} motion={motion} onRate={async () => {}}>
+            <ScrollView contentContainerStyle={{ ...readable, flexGrow: 1, padding: space.xl, gap: space.l }}>
+              <Question q={sample} language={language} typed="" given={undefined} onType={nothing} onAnswer={nothing} />
+            </ScrollView>
+          </SwipeCard>
+        </Ghost>
       </View>
     </Screen>
     </View>

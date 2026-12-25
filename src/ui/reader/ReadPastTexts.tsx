@@ -1,11 +1,14 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { RefreshControl } from 'react-native';
+import { ghostWords, nothing } from '../../core/ghost';
 import { ApiError, type Api, type PastText, type Rating } from '../../reader/api';
 import { shortDate } from '../../reader/lessons';
 import { pastItem } from '../../reader/audioQueue';
 import { isGlossOnly } from '../../reader/languages';
 import { useApp } from '../AppContext';
-import { EmptyState, ErrorNote, Group, Help, Loading, NavRow, Screen, SwipeAction, SwipeToReveal } from '../kit';
+import { Ghost } from '../Ghost';
+import { GhostRows } from '../Skeleton';
+import { EmptyState, ErrorNote, Group, Help, NavRow, Screen, SwipeAction, SwipeToReveal } from '../kit';
 import { useAudioQueue } from '../useAudioQueue';
 import { useQueueMenu } from '../useQueueMenu';
 import { SheetScroll } from '../SheetScroll';
@@ -48,7 +51,11 @@ export function ReadPastTexts({ api, onOpen, onListen }: { api: Api; onOpen: (te
     <Screen title="Reread">
       <SheetScroll refreshControl={<RefreshControl refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }} />}>
         {error ? <ErrorNote message={error} onRetry={load} /> : null}
-        {texts === null && !error ? <Loading /> : null}
+        {texts === null && !error ? (
+          <Ghost>
+            <GhostRows language={language} names={[12, 9, 16, 11, 14, 8]} row={(i) => ({ leading: <BookThumb of={i} />, detail: `${ghostWords(16)}\nRead Jan 10`, badge: { text: RATING_TEXT.about_right, color: c.textSecondary, fill: c.fill }, action: heard ? { icon: 'headphones', label: '', onPress: nothing } : undefined })} />
+          </Ghost>
+        ) : null}
         {texts !== null && texts.length === 0 ? (
           <EmptyState icon="clock.arrow.circlepath" title="No past texts yet" body="Texts you finish show up here, to read or listen to again." />
         ) : null}

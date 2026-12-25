@@ -24,6 +24,7 @@ import { localAudioUri } from '../wanikani/storage';
 import { madeOf, SUBJECT_TYPE_NAMES, withComponents, type Assignment, type Subject } from '../wanikani/subjects';
 import { keyboardPadding } from './useKeyboardInset';
 import { useReservedKeyboard } from './useReservedKeyboard';
+import { WaniKaniFooterSkeleton, WaniKaniSkeleton } from './WaniKaniSkeleton';
 import { haptic } from './haptics';
 import { AnswerButton } from './AnswerButton';
 import { Button, Loading, Screen, Text, TextInput } from './kit';
@@ -665,11 +666,20 @@ export function WaniKaniReview({ wanikani, onDone, onOptions }: { wanikani: Wani
     );
   }
 
-  if (!study || error) {
+  if (error) {
     return (
-      <Screen title={title} largeTitle={false} footer={error ? <Button label="Done" variant="secondary" onPress={onDone} /> : undefined}>
+      <Screen title={title} largeTitle={false} footer={<Button label="Done" variant="secondary" onPress={onDone} />}>
         <Loading error={error} onRetry={() => setLoads((n) => n + 1)} />
       </Screen>
+    );
+  }
+  if (!study) {
+    return (
+      <View ref={header.ref} onLayout={header.onLayout} style={{ flex: 1, ...header.hold, paddingTop: header.top }}>
+        <Screen title={title} largeTitle={false} footer={<WaniKaniFooterSkeleton typed={prefs.typeMeaning} />}>
+          <WaniKaniSkeleton />
+        </Screen>
+      </View>
     );
   }
 

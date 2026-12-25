@@ -25,6 +25,8 @@ import { tapMode } from '../../reader/guess';
 import { allHeard, listensFirst, listensNeeded } from '../../reader/listenFirst';
 import { prefs, savePrefs } from '../../reader/storage';
 import { besideNumber, wrapGroups } from '../../reader/wordLayout';
+import { useHeaderInset } from '../useHeaderInset';
+import { hasSlow } from '../../reader/prefs';
 import { haptic } from '../haptics';
 import { ReadRecap } from './ReadRecap';
 import { LineExplanation } from './ReaderExplain';
@@ -37,6 +39,7 @@ import { ReadChoices } from './ReadChoices';
 import { ReaderCheck } from './ReaderCheck';
 import { endHasSheet, ReaderEnd, type EndSteer } from './ReaderEnd';
 import { ReaderOpening, ReaderPage } from './ReaderPage';
+import { PlayerBarSkeleton, ReaderSkeleton } from './ReaderSkeleton';
 import { usePhraseDrag } from './usePhraseDrag';
 import type { NewWordsStep } from '../../reader/difficulty';
 import { createSteer } from '../../reader/steer';
@@ -173,6 +176,7 @@ export function Reader({ api, playerHost, source, settings, onSettings, onPlayWo
   // What this draws itself lies on the page; the player and the end view take the table's own colors.
   const c = usePaper();
   const table = useTheme();
+  const header = useHeaderInset();
   const [text, setText] = useState<ReaderText | null>(null);
   // Add to deck goes into the deck of the text on screen's language, whatever the reader's own setting says.
   const mining = miningFor?.(text?.language);
@@ -713,6 +717,11 @@ export function Reader({ api, playerHost, source, settings, onSettings, onPlayWo
     </Stack.Toolbar>
   ) : undefined));
 
+  // Before its answer: the page it will be on. A text being written has a card for how far it is instead (ReaderOpening).
+  const opening = !text && !error && !writing;
+  const past = source.kind === 'past' ? source.text : undefined;
+  const openingForm = past?.form ?? settings?.form ?? 'dialogue';
+
   // The end view: what it steers, and the buttons that leave it, on its sheet when there is one.
   const steer: EndSteer | null = source.kind === 'shelf' && !earText && (!problem || steered)
     ? { api, length: lengthRow, onLength: chooseLength, newWords: newWordsMemory, grammar: grammarMemory } : null;
@@ -729,8 +738,10 @@ export function Reader({ api, playerHost, source, settings, onSettings, onPlayWo
       rec={current !== null ? self : null}
       pitch={<LinePitchLine api={api} rec={current !== null ? self : null} textId={text.id} line={current} speechLang={glossInfo(text.language).speech} hasAudio={current !== null && !!text.lines[current]?.audio} realSpeaker={!!text.podcast} />} />
   ) : <Help>No audio for this text.</Help>;
-  const footer = !text || (ended && checking) ? {}
-    : !ended ? { footer: controls, footerStyle: { paddingHorizontal: SHEET_PAD, paddingTop: space.l } }
+  const underPage = { paddingHorizontal: SHEET_PAD, paddingTop: space.l };
+  const footer = opening ? { footer: <PlayerBarSkeleton slowOffered={hasSlow(prefs(), settings?.language ?? 'th')} skippable={openingForm === 'story' && paragraphMode} />, footerStyle: underPage }
+    : !text || (ended && checking) ? {}
+    : !ended ? { footer: controls, footerStyle: underPage }
       : session && endHasSheet(session, unsent, steer) ? sheetFooter(c, leave) : { footer: leave };
 
   return (
@@ -744,7 +755,11 @@ export function Reader({ api, playerHost, source, settings, onSettings, onPlayWo
       lockGesture={!!text && !!session && !ended && !listenOnly}
       toolbar={toolbar}
     >
-      {!text ? <ReaderOpening error={error} onRetry={load} writing={writing} title={source.kind === 'topic' ? source.topic.name : 'A new text'} stage={writeStage} /> : null}
+      {opening ? (
+        <ReaderPage header={header}>
+          <ReaderSkeleton language={settings?.language ?? 'th'} form={openingForm} title={past?.title} topic={past && past.topic !== past.title ? [past.topic, past.episode ? `Episode ${past.episode}` : ''].filter(Boolean).join('\n') : undefined} />
+        </ReaderPage>
+      ) : !text ? <ReaderOpening error={error} onRetry={load} title={source.kind === 'topic' ? source.topic.name : 'A new text'} stage={writeStage} /> : null}
 
       <OnPaper>
       {welcomeOpen && text?.so_far && text.episode ? (
@@ -763,7 +778,7 @@ export function Reader({ api, playerHost, source, settings, onSettings, onPlayWo
       </OnPaper>
 
       {text && session && !ended && earText && listenGate ? (
-        <ReaderPage>
+        <ReaderPage header={header}>
         <ReaderByEar
           text={text}
           questions={byEar.questions}
@@ -779,7 +794,7 @@ export function Reader({ api, playerHost, source, settings, onSettings, onPlayWo
       ) : null}
 
       {text && session && !ended && !(earText && listenGate) ? (
-        <ReaderPage dock={wordPanel ? SIDE_PANEL_WIDTH : 0}>
+        <ReaderPage header={header} dock={wordPanel ? SIDE_PANEL_WIDTH : 0}>
         <ScrollView
           ref={scroller}
           // Room under the last control for the jump-to-line pill (ReaderJumpToLine), which floats over the bottom edge.

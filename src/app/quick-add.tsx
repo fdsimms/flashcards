@@ -1,5 +1,6 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useMemo } from 'react';
+import { ghostWords, nothing } from '../core/ghost';
 import { languageKey, languageName } from '../core/voices';
 import { LANGUAGES } from '../reader/languages';
 import { quickAddDecks } from '../reader/noteQueue';
@@ -13,7 +14,10 @@ import { QuickAdd, type QuickAddDeck } from '../ui/QuickAdd';
 import { lastQuickAddDeck } from '../ui/lastDeck';
 import { DECKS_PATH } from '../ui/tabPaths';
 import { useNoteQueue } from '../ui/useNoteQueue';
-import { useQuickAddNotes } from '../ui/useQuickAddNotes';
+import { useQuickAddNotes, type QuickCollection } from '../ui/useQuickAddNotes';
+
+/** What Quick add is drawn with until the decks are read. */
+const NO_NOTES: QuickCollection = { decks: [], plainType: () => ({ model: '', word: ghostWords(8), meaning: ghostWords(8), start: {} }), speechTagOf: () => undefined, inDeck: () => undefined };
 
 /**
  * Quick add, as a sheet from the Decks header's +, a deck's long-press menu (`deck`) or the Home Screen
@@ -50,11 +54,33 @@ function QuickAddSheet() {
 
   // Read & Listen's settings say which decks Claude fills in, so wait for them while it's on.
   const loading = !collection || last === undefined || (reader.api && !reader.settings);
-  if (notes.problem || loading || !decks.length) {
+  if (notes.problem || (!loading && !decks.length)) {
     return (
       <Screen title="Quick add" largeTitle={false}>
-        <Loading error={notes.problem ?? (!loading && !decks.length ? 'There are no decks to add to yet. Make one on the deck list first.' : null)} onRetry={notes.problem ? notes.retry : undefined} />
+        <Loading error={notes.problem ?? 'There are no decks to add to yet. Make one on the deck list first.'} onRetry={notes.problem ? notes.retry : undefined} />
       </Screen>
+    );
+  }
+  const done = () => {
+    if (shared) shareInbox.remove(shared.id);
+    leaveScreen(router, DECKS_PATH);
+  };
+  if (loading) {
+    return (
+      <QuickAdd
+        key="loading"
+        loading
+        decks={[{ deck: ghostWords(12), filled: !!reader.api }]}
+        initial={ghostWords(12)}
+        initialWords={given ? sharedWords(given) : undefined}
+        note={shared ? `${shareSource(shared)}.` : undefined}
+        collection={NO_NOTES}
+        onQueue={async () => undefined}
+        onSave={async () => ({ saved: 0, refused: [] })}
+        onLookUp={reader.api ? async () => [] : undefined}
+        onOpenNote={nothing}
+        onDone={done}
+      />
     );
   }
   const has = (d: string | null | undefined) => (d && decks.some((x) => x.deck === d) ? d : undefined);
@@ -80,10 +106,7 @@ function QuickAddSheet() {
       } : undefined}
       onOpenNote={(noteId) => openNoteEditor({ noteId }, (result) => { if (result && !('cardsChanged' in result)) notes.retry(); })}
       onDeckChosen={lastQuickAddDeck.save}
-      onDone={() => {
-        if (shared) shareInbox.remove(shared.id);
-        leaveScreen(router, DECKS_PATH);
-      }}
+      onDone={done}
     />
   );
 }

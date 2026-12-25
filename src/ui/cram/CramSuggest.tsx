@@ -5,19 +5,21 @@ import { cramLanguageOf, cramNotes, lessonPhrases, practiceOrder, withRequest, t
 import { addPhrases, phraseKey, phrasesNotAddedText } from '../../core/cramPhrases';
 import { addSummary, cramPhrasesRequest, cramWordsRequest, SUGGEST_FOCUS_CHARS, suggestedWords, wordsToLeaveOut } from '../../core/cramWords';
 import { failureText } from '../../core/failure';
+import { ghostWords } from '../../core/ghost';
 import type { LessonWordCandidate } from '../../core/lessonWords';
 import { LANGUAGE_SETTING } from '../../core/serverCopy';
 import type { Api, Language } from '../../reader/api';
 import { LANGUAGES } from '../../reader/languages';
 import { loadParticle } from '../speakerPref';
+import { Form, Real } from '../Ghost';
 import { haptic } from '../haptics';
 import { Button, CheckboxRow, ErrorNote, Field, Group, Help, Screen, SectionTitle, Segments, Text, TextButton } from '../kit';
-import { SkeletonList } from '../Skeleton';
 import { SheetScroll, sheetFooter } from '../SheetScroll';
 import { space, type, usePaper } from '../theme';
 import { capCramCards, cramsNow, saveCram, setCramTag, useCollection, useCramClock, useCrams } from '../useCrams';
 import { WorkingLine } from '../WorkingMark';
 import { useKeyboardScroll } from '../useKeyboardScroll';
+import { CramSaid } from './CramBits';
 
 export type SuggestMode = 'words' | 'phrases';
 
@@ -50,7 +52,10 @@ export function CramSuggest({ repo, api, cramId, initialMode, queue, onDone }: {
   const clock = useCramClock(repo);
   const cram = crams.find((x) => x.id === cramId);
   const language = cram && collection.loaded ? cramLanguageOf(cram, collection.notes) : undefined;
-  const name = language ? LANGUAGES[language].name : undefined;
+  // Its own language is known before its words are read, which `language` waits for so it asks with them.
+  const loading = !cram || !collection.loaded;
+  const speaks = language ?? cram?.language;
+  const name = speaks ? LANGUAGES[speaks].name : undefined;
   const [mode, setMode] = useState<SuggestMode>(initialMode ?? 'words');
   const [shown, setShown] = useState<LessonWordCandidate[]>([]);
   const [checked, setChecked] = useState<ReadonlySet<string>>(new Set());
@@ -213,16 +218,19 @@ export function CramSuggest({ repo, api, cramId, initialMode, queue, onDone }: {
       ) : null)}
     >
       <SheetScroll keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" keyboard={bottomPadding} {...scrollProps}>
-        {!cram || !collection.loaded ? <SkeletonList /> : null}
         {cram && collection.loaded && !language ? <Help>Choose the cram's language first (Edit, on its page).</Help> : null}
-        {cram && language ? (
-          <>
-            <Segments<SuggestMode>
-              options={[{ value: 'words', label: 'Words' }, { value: 'phrases', label: 'Phrases' }]}
-              value={mode}
-              onChange={(next) => { setProblem(undefined); setMode(next); }}
-            />
-            <Help>{cram.untitled ? `${name} ${phraseMode ? 'phrases' : 'words'} to talk about. What you pick is added to the cram.` : `For "${cram.name}"`}</Help>
+        {loading || language ? (
+          <Form loading={loading} gap={space.l}>
+            <Real>
+              <Segments<SuggestMode>
+                options={[{ value: 'words', label: 'Words' }, { value: 'phrases', label: 'Phrases' }]}
+                value={mode}
+                onChange={(next) => { setProblem(undefined); setMode(next); }}
+              />
+            </Real>
+            <CramSaid known={!!cram && (!cram.untitled || !!name)}>
+              <Help>{cram?.untitled ? `${name} ${phraseMode ? 'phrases' : 'words'} to talk about. What you pick is added to the cram.` : `For "${cram?.name ?? ghostWords(18)}"`}</Help>
+            </CramSaid>
             <Field
               label="Focus (optional)"
               value={focus}
@@ -233,10 +241,10 @@ export function CramSuggest({ repo, api, cramId, initialMode, queue, onDone }: {
               autoCapitalize="none"
               clearButtonMode="while-editing"
             />
-          </>
+          </Form>
         ) : null}
         {problem ? <ErrorNote message={problem} onRetry={asked.has(mode) && !adding ? () => ask(mode, false) : undefined} /> : null}
-        {busy && empty ? (
+        {(busy || loading) && empty ? (
           <WorkingLine text={thinking} />
         ) : null}
         {asked.has(mode) && !busy && empty && !problem ? <Help>{phraseMode ? 'No new phrases this time. Try a different focus.' : 'No new words this time. Try a different focus.'}</Help> : null}

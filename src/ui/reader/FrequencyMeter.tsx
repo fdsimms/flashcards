@@ -1,5 +1,6 @@
 import React from 'react';
 import { View } from 'react-native';
+import { useUnread } from '../Ghost';
 import { Text } from '../kit';
 import { BAR_COUNT, type WordFrequency } from '../../reader/frequency';
 import { type, useTheme } from '../theme';
@@ -10,6 +11,7 @@ import { type, useTheme } from '../theme';
  */
 export function FrequencyMeter({ frequency }: { frequency: WordFrequency }) {
   const c = useTheme();
+  const unread = useUnread();
   return (
     <View
       accessibilityElementsHidden
@@ -20,7 +22,7 @@ export function FrequencyMeter({ frequency }: { frequency: WordFrequency }) {
         {Array.from({ length: BAR_COUNT }, (_, i) => (
           <View
             key={i}
-            style={{ width: 5, height: 5 + i * 3, borderRadius: 1.5, backgroundColor: i < frequency.bars ? c.accent : c.border }}
+            style={{ width: 5, height: 5 + i * 3, borderRadius: 1.5, backgroundColor: i < frequency.bars && !unread ? c.accent : c.border }}
           />
         ))}
       </View>

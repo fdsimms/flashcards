@@ -1,13 +1,15 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
-import { goalTarget, type GoalFit, type GoalResult, limitHold, type LimitHold, meanLoad } from '../core/dailyGoal';
+import { GOAL_DAYS, goalTarget, type GoalFit, type GoalResult, limitHold, type LimitHold, meanLoad } from '../core/dailyGoal';
 import type { DeckRow } from '../core/deckTree';
 import { failureText } from '../core/failure';
+import { ghostWords } from '../core/ghost';
 import { BUDGET_LEVELS, BUDGET_WEIGHTS, budgetCandidates, budgetCardLoads, budgetKey, budgetLoads, DEFAULT_BUDGET_LEVEL, DEFAULT_BUDGET_MINUTES, levelOf, parseBudgetMinutes, type BudgetLevel, type TimeBudget as Budget } from '../core/timeBudget';
 import type { DeckParams, DeckSettings } from '../core/types';
 import type { AnkiLink } from '../db/ankiLink';
 import type { Repo } from '../db/repo';
 import { Outcome } from './DeckDailyGoal';
+import { Form, Unread } from './Ghost';
 import { ErrorNote, Group, Help, Loading, NavRow, Screen, Section, SECTION_GAP, Segments, SwitchRow, Text, TextButton } from './kit';
 import { SheetScroll } from './SheetScroll';
 import { HoldStrip } from './HoldUndo';
@@ -26,6 +28,10 @@ const LEVEL_LABEL: Record<BudgetLevel, string> = { less: 'Less', normal: 'Normal
 const plural = (n: number, one: string, many: string) => `${n.toLocaleString()} ${n === 1 ? one : many}`;
 const deckName = (deck: string) => deck.split('::').pop() ?? deck;
 
+/** What the page is drawn from while the budget is read, its values and its decks gray (`Form`). */
+const SAMPLE_BUDGET: Budget = { minutes: DEFAULT_BUDGET_MINUTES, decks: new Map([12, 7, 9].map((n) => [ghostWords(n), BUDGET_WEIGHTS[DEFAULT_BUDGET_LEVEL]])) };
+const SAMPLE_TUNING: GoalResult = { unit: 'minutes', day: '', goal: DEFAULT_BUDGET_MINUTES, value: 0, over: false, newToday: 20, loads: Array.from({ length: GOAL_DAYS }, (_, i) => DEFAULT_BUDGET_MINUTES * (0.6 + 0.3 * Math.sin(i * 1.3) ** 2)), cardLoads: [120] };
+
 /**
  * Settings, Decks and cards, Daily time budget (src/core/timeBudget.ts): one total of minutes a day across the
  * decks in it. Reviews come first; what is left goes to new cards, shared by each deck's weight. Every change
@@ -36,7 +42,9 @@ const deckName = (deck: string) => deck.split('::').pop() ?? deck;
 export function TimeBudget({ repo, undo, decks, onChanged }: { repo: Repo & AnkiLink; undo: UndoState; decks: DeckRow[]; onChanged: () => void }) {
   const c = usePaper();
   const { scrollProps, bottomPadding } = useKeyboardScroll();
-  const [budget, setBudget] = useState<Budget | undefined | null>(null);
+  const [read, setBudget] = useState<Budget | undefined | null>(null);
+  const loading = read === null;
+  const budget = loading ? SAMPLE_BUDGET : read;
   const [settings, setSettings] = useState<Map<string, DeckSettings>>(new Map());
   const [params, setParams] = useState<Map<string, DeckParams>>(new Map());
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -84,7 +92,7 @@ export function TimeBudget({ repo, undo, decks, onChanged }: { repo: Repo & Anki
   const tunings = budget ? [...budget.decks.keys()].map((d) => settings.get(d)?.goalTuned).filter((t): t is GoalResult => !!t && t.budget === budgetKey(budget, maintained)) : [];
   const tunedAll = !!budget && budget.decks.size > 0 && tunings.length === budget.decks.size;
   // The decks together as one tuning, for the same chart a deck's own goal shows.
-  const together: GoalResult | undefined = tunedAll && budget ? {
+  const together: GoalResult | undefined = loading ? SAMPLE_TUNING : tunedAll && budget ? {
     unit: 'minutes', ...(budget.fit === 'average' ? { fit: 'average' as const } : {}), day: tunings[0].day, goal: budget.minutes, value: 0, over: tunings.some((t) => t.over),
     newToday: tunings.reduce((n, t) => n + t.newToday, 0), averagedDays: tunings[0].averagedDays, loads: budgetLoads(tunings), cardLoads: budgetCardLoads(tunings),
   } : undefined;
@@ -93,8 +101,9 @@ export function TimeBudget({ repo, undo, decks, onChanged }: { repo: Repo & Anki
 
   return (
     <Screen title="Daily time budget" floating={undo.offer ? <HoldStrip offer={undo.offer} onUndo={undo.onOffer} /> : undefined}>
-      {budget === null ? <Loading error={loadError} onRetry={() => setAttempt((n) => n + 1)} /> : (
+      {loading && loadError ? <Loading error={loadError} onRetry={() => setAttempt((n) => n + 1)} /> : (
         <SheetScroll gap={SECTION_GAP} keyboard={bottomPadding} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive" {...scrollProps}>
+        <Form loading={loading} gap={SECTION_GAP}>
           <Section>
             <Group>
               <SwitchRow
@@ -145,6 +154,7 @@ export function TimeBudget({ repo, undo, decks, onChanged }: { repo: Repo & Anki
           {budget && budget.decks.size > 0 ? (
             <Section title="Decks in the budget" footer={<Help>A deck whose cards take longer gets fewer of them at the same weight.</Help>}>
               <Group>
+                <Unread>
                 {[...budget.decks].map(([deck, weight], i) => {
                   const t = settings.get(deck)?.goalTuned;
                   const mine = t && t.budget === budgetKey(budget, maintained) ? t : undefined;
@@ -156,7 +166,7 @@ export function TimeBudget({ repo, undo, decks, onChanged }: { repo: Repo & Anki
                       <PickerRow
                         first={i === 0}
                         label={deckName(deck)}
-                        hint={mine ? `${plural(mine.newToday, 'new card', 'new cards')} today, about ${plural(average ?? 0, 'minute', 'minutes')}${cardsAverage !== undefined ? ` (${plural(cardsAverage, 'card', 'cards')})` : ''} a day` : undefined}
+                        hint={loading ? ghostWords(44) : mine ? `${plural(mine.newToday, 'new card', 'new cards')} today, about ${plural(average ?? 0, 'minute', 'minutes')}${cardsAverage !== undefined ? ` (${plural(cardsAverage, 'card', 'cards')})` : ''} a day` : undefined}
                         options={BUDGET_LEVELS.map((value) => ({ value, label: LEVEL_LABEL[value] }))}
                         value={levelOf(weight)}
                         onChange={(level) => { if (BUDGET_WEIGHTS[level] !== weight) run(() => setBudgetLevel(repo, deck, level)); }}
@@ -168,6 +178,7 @@ export function TimeBudget({ repo, undo, decks, onChanged }: { repo: Repo & Anki
                     </View>
                   );
                 })}
+                </Unread>
               </Group>
             </Section>
           ) : null}
@@ -181,6 +192,7 @@ export function TimeBudget({ repo, undo, decks, onChanged }: { repo: Repo & Anki
               </Group>
             </Section>
           ) : null}
+        </Form>
         </SheetScroll>
       )}
     </Screen>

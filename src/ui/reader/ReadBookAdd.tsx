@@ -3,11 +3,13 @@ import { File } from 'expo-file-system';
 import React, { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { failureText } from '../../core/failure';
+import { nothing } from '../../core/ghost';
 import type { SharedItem } from '../../core/shareInbox';
 import type { Api, GlossLanguage } from '../../reader/api';
 import { bookLanguage, fitChapters } from '../../reader/books';
 import { readEpub, type EpubBook } from '../../reader/epub';
 import { flaggedName, TEXT_LANGUAGE_ORDER } from '../../reader/languages';
+import { Form } from '../Ghost';
 import { Button, Card, ErrorNote, Help, Loading, Screen, Select, Text } from '../kit';
 import { SheetScroll, sheetFooter } from '../SheetScroll';
 import { space, type, usePaper } from '../theme';
@@ -76,10 +78,7 @@ export function ReadBookAdd({ api, language: readerLanguage, shared, onAdded, to
       {...sheetFooter(c, book ? <Button label="Add book" onPress={() => void add()} busy={busy === 'adding'} /> : null)}
     >
       <SheetScroll>
-        <Help>
-          Choose an EPUB without DRM, e.g. from Wolne Lektury, Project Gutenberg, Aozora Bunko or Standard Ebooks. Franki reads its chapters on your
-          phone and keeps the book on your server. Nothing is translated or recorded until you open a chapter, and each one asks first with its price.
-        </Help>
+        <About />
         {busy === 'reading' ? <Loading /> : null}
         {!book && busy !== 'reading' ? <Button label="Choose an EPUB" variant="secondary" onPress={() => void choose()} /> : null}
         {error ? <ErrorNote message={error} /> : null}
@@ -106,6 +105,27 @@ export function ReadBookAdd({ api, language: readerLanguage, shared, onAdded, to
             </View>
           </>
         ) : null}
+      </SheetScroll>
+    </Screen>
+  );
+}
+
+const About = () => (
+  <Help>
+    Choose an EPUB without DRM, e.g. from Wolne Lektury, Project Gutenberg, Aozora Bunko or Standard Ebooks. Franki reads its chapters on your
+    phone and keeps the book on your server. Nothing is translated or recorded until you open a chapter, and each one asks first with its price.
+  </Help>
+);
+
+/** The page until the reader's language is known, which a book that doesn't say its own starts in. */
+export function ReadBookAddSkeleton({ toolbar }: { toolbar: React.ReactNode }) {
+  return (
+    <Screen title="A book" largeTitle={false} toolbar={toolbar}>
+      <SheetScroll>
+        <Form loading gap={space.l}>
+          <About />
+          <Button label="Choose an EPUB" variant="secondary" onPress={nothing} />
+        </Form>
       </SheetScroll>
     </Screen>
   );

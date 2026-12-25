@@ -3,6 +3,7 @@ import { View } from 'react-native';
 import { compareTyped } from '../../core/typedCompare';
 import type { JournalCheck, JournalSentence, Language } from '../../reader/api';
 import { firstTry, journalHeadline } from '../../reader/journal';
+import { useUnread } from '../Ghost';
 import { haptic } from '../haptics';
 import { Icon, Tappable, Text } from '../kit';
 import { hairline, radius, smooth, space, type, useTheme } from '../theme';
@@ -18,8 +19,9 @@ import { PlayCircle } from '../PlayCircle';
 
 function Headline({ check, corrections }: { check: JournalCheck; corrections: boolean }) {
   const c = useTheme();
+  const unread = useUnread();
   const fix = check.sentences.some((s) => s.verdict !== 'right');
-  const tone = !fix ? c.goodInk : check.verdict === 'wrong' ? c.danger : c.warningInk;
+  const tone = unread ? c.textTertiary : !fix ? c.goodInk : check.verdict === 'wrong' ? c.danger : c.warningInk;
   const icon = !fix ? 'checkmark.circle.fill' : check.verdict === 'wrong' ? 'xmark.circle.fill' : 'exclamationmark.circle.fill';
   return (
     <View accessible accessibilityRole="text" style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space.s }}>

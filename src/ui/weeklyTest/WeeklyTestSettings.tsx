@@ -3,9 +3,10 @@ import { Alert, View } from 'react-native';
 import { failureText } from '../../core/failure';
 import { LANGUAGE_SETTING } from '../../core/serverCopy';
 import { LANGUAGES } from '../../reader/languages';
-import { TEST_MINUTES, TEST_QUESTIONS, questionsFor, type TestCadence, type TestLength, type TestPrefs, type TestQuestions } from '../../tools/weeklyTest';
+import { DEFAULT_TEST_PREFS, questionsFor, TEST_MINUTES, TEST_QUESTIONS, type TestCadence, type TestLength, type TestPrefs, type TestQuestions } from '../../tools/weeklyTest';
 import { saveTestPrefs, useWeeklyTests } from '../../tools/weeklyTestStorage';
-import { Help, Loading, Screen, Section, SECTION_GAP, Segments, Text } from '../kit';
+import { Form, Unread } from '../Ghost';
+import { Help, Screen, Section, SECTION_GAP, Segments, Text } from '../kit';
 import { SheetScroll } from '../SheetScroll';
 import { space, type, usePaper } from '../theme';
 import { useLanguageDecks } from '../useWeeklyTestsDue';
@@ -23,8 +24,7 @@ export function WeeklyTestSettings() {
   const c = usePaper();
   const tests = useWeeklyTests();
   const languages = useLanguageDecks();
-  if (!tests) return <Screen title="Weekly test"><Loading /></Screen>;
-  const prefs = tests.prefs;
+  const prefs = tests?.prefs ?? DEFAULT_TEST_PREFS;
   const save = async (next: TestPrefs) => {
     try {
       await saveTestPrefs(next);
@@ -40,6 +40,7 @@ export function WeeklyTestSettings() {
   return (
     <Screen title="Weekly test">
       <SheetScroll gap={SECTION_GAP}>
+      <Form loading={!tests} gap={SECTION_GAP}>
         <Section
           title="Languages"
           footer={(
@@ -90,8 +91,9 @@ export function WeeklyTestSettings() {
             value={prefs.length}
             onChange={(length) => void save({ ...prefs, length })}
           />
-          <Help>{`${TEST_QUESTIONS[prefs.length]} questions, about ${TEST_MINUTES[prefs.length]} minutes.`}</Help>
+          <Unread><Help>{`${TEST_QUESTIONS[prefs.length]} questions, about ${TEST_MINUTES[prefs.length]} minutes.`}</Help></Unread>
         </Section>
+      </Form>
       </SheetScroll>
     </Screen>
   );

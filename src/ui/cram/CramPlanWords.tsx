@@ -8,12 +8,14 @@ import { addPhrases, phrasesNotAddedText } from '../../core/cramPhrases';
 import { planFinishLabel, planOffer, type NewWord } from '../../core/cramPlan';
 import { cramWordsRequest, suggestedWords, wordsToLeaveOut, type SuggestedWord } from '../../core/cramWords';
 import { failureText, Refusal } from '../../core/failure';
+import { ghostWords } from '../../core/ghost';
 import type { LessonWordCandidate } from '../../core/lessonWords';
 import { LANGUAGE_SETTING } from '../../core/serverCopy';
 import type { Api, Language } from '../../reader/api';
 import { LANGUAGES } from '../../reader/languages';
 import { loadParticle } from '../speakerPref';
 import type { Particle } from '../../reader/lessons';
+import { Ghost } from '../Ghost';
 import { haptic } from '../haptics';
 import { Button, CheckboxRow, ErrorNote, Group, Help, PageTitle, Screen, SectionTitle, Tag, TextButton } from '../kit';
 import { SheetScroll, sheetFooter } from '../SheetScroll';
@@ -25,6 +27,8 @@ import { setThemeState, useThemeState } from './themeStore';
 
 /** Fewer words than this from the talking points, and Claude is asked for more as the step opens. */
 const ASK_BELOW = 4;
+/** How long the words are, about, that are drawn while the notes are read. */
+const SAMPLE_LENGTHS = [8, 12, 6, 14, 9, 7];
 
 type Queue = (language: Language, entries: { entry: string; meaning: string }[]) => Promise<'queued' | 'held' | undefined>;
 
@@ -202,6 +206,14 @@ export function CramPlanWords({ repo, api, cramId, queue, onDone, onMore, frames
         )}
       >
         {cram && collection.loaded && !language ? <Help>Choose the cram's language first (Edit, on its page).</Help> : null}
+        {!loaded || !collection.loaded ? (
+          <Ghost style={{ gap: space.l }}>
+            <SectionTitle unread>{fromTitle}</SectionTitle>
+            <Group>
+              {SAMPLE_LENGTHS.map((length, i) => <CheckboxRow key={i} first={i === 0} label={ghostWords(length, cram?.language)} detail={ghostWords(length + 8)} checked={false} onPress={() => undefined} />)}
+            </Group>
+          </Ghost>
+        ) : null}
         {fromCount ? (
           <>
             <SectionTitle>{byLine ? `New words in your lines (${fromCount})` : `${fromTitle} (${fromCount})`}</SectionTitle>

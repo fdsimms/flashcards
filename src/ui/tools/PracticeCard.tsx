@@ -5,6 +5,7 @@ import type { Repo } from '../../db/repo';
 import type { Phrase } from '../../tools/phrase';
 import { AnswerButton } from '../AnswerButton';
 import { useChoiceGap } from '../AnswerChoice';
+import { Ghost, Real, useGhost, WAITING } from '../Ghost';
 import { haptic } from '../haptics';
 import { Button, Text, TextButton } from '../kit';
 import { Reveal } from '../motion';
@@ -158,11 +159,13 @@ export function SayFooter({ shown, missed, onShow, onNext, onMark }: { shown: bo
  * field under them. Once it's `answered` the button is a small one beside the wave, to leave the card's room to
  * what was right.
  */
-export function ListenPrompt({ label, question, hint, onPlay, loading, wave, answered, children }: {
+export function ListenPrompt({ label, question, hint, awaiting, onPlay, loading, wave, answered, children }: {
   /** What the button plays, for VoiceOver ("Play the word again"). */
   label: string;
   question?: string;
   hint?: string;
+  /** A hint of about this length is still to come: its room is kept, so the question doesn't move up when it arrives. */
+  awaiting?: string;
   onPlay: PlaySound;
   /** The question's sound, which plays by itself, hasn't arrived (`useSoundWait`). A tap's wait shows without this. */
   loading?: boolean;
@@ -179,10 +182,10 @@ export function ListenPrompt({ label, question, hint, onPlay, loading, wave, ans
         {wave ? <SoundWave /> : null}
         <PlayCircle size={answered ? 'bar' : 'large'} playing={button.playing} loading={loading || button.loading} onPress={() => button.tap(onPlay)} accessibilityLabel={button.playing ? 'Pause' : label} />
       </View>
-      {answered || !(question || hint) ? null : (
+      {answered || !(question || hint || awaiting) ? null : (
         <View style={{ alignItems: 'center', gap: space.xs }}>
-          {question ? <Text style={{ ...type.heroLong, color: c.text, textAlign: 'center' }}>{question}</Text> : null}
-          {hint ? <Text style={{ ...type.subhead, color: c.textSecondary, textAlign: 'center' }}>{hint}</Text> : null}
+          {question ? <Real><Text style={{ ...type.heroLong, color: c.text, textAlign: 'center' }}>{question}</Text></Real> : null}
+          {hint ? <Text style={{ ...type.subhead, color: c.textSecondary, textAlign: 'center' }}>{hint}</Text> : awaiting ? <Ghost quiet><Text style={{ ...type.subhead, textAlign: 'center' }}>{awaiting}</Text></Ghost> : null}
         </View>
       )}
       {children}
@@ -218,8 +221,9 @@ export function ListenFooter({ verdict, canCheck, onCheck, onRetry, onNext }: { 
 const WAVE = [14, 26, 40, 30, 46, 22, 34, 50, 28, 38, 18, 30, 12];
 function SoundWave() {
   const c = useTheme();
+  const waiting = !!useGhost();
   return (
-    <View accessible={false} importantForAccessibility="no-hide-descendants" style={{ flexDirection: 'row', alignItems: 'center', gap: 4, height: 54 }}>
+    <View accessible={false} importantForAccessibility="no-hide-descendants" style={{ flexDirection: 'row', alignItems: 'center', gap: 4, height: 54, opacity: waiting ? WAITING : 1 }}>
       {WAVE.map((h, i) => <View key={i} style={{ width: 5, height: h, borderRadius: 3, backgroundColor: c.chart }} />)}
     </View>
   );

@@ -5,6 +5,7 @@ import Reanimated, { Easing, useAnimatedProps, useAnimatedStyle, useSharedValue,
 import Svg, { Circle } from 'react-native-svg';
 import { dayLabel, TALK_DAYS, TALK_SECONDS, type TalkCompared, type TalkNow } from '../../reader/talk';
 import { talkSound } from '../../reader/talkStorage';
+import { useUnread } from '../Ghost';
 import { Button, Card, Help, Meter, Text } from '../kit';
 import { startIdleSession } from '../listeningAudio';
 import { useReduceMotion } from '../motion';
@@ -28,6 +29,7 @@ export function TalkCard({ children }: { children: React.ReactNode }) {
 export function TalkTop({ now }: { now: TalkNow }) {
   const c = useTheme();
   const { day } = now;
+  const unread = useUnread();
   return (
     <View style={{ gap: space.m }}>
       <View style={{ alignItems: 'center', gap: space.xs }}>
@@ -36,7 +38,7 @@ export function TalkTop({ now }: { now: TalkNow }) {
       </View>
       {day === 'again' ? null : (
         <View accessibilityElementsHidden style={{ flexDirection: 'row', gap: space.xs, alignSelf: 'center', width: 132 }}>
-          {Array.from({ length: TALK_DAYS }, (_, i) => <View key={i} style={{ flex: 1, height: 6, borderRadius: radius.pill, backgroundColor: i < day ? c.accent : c.fill }} />)}
+          {Array.from({ length: TALK_DAYS }, (_, i) => <View key={i} style={{ flex: 1, height: 6, borderRadius: radius.pill, backgroundColor: i < day && !unread ? c.accent : c.fill }} />)}
         </View>
       )}
     </View>

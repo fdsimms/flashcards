@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { Stack } from 'expo-router';
 import { failureText } from '../core/failure';
+import { ghostWords, nothing } from '../core/ghost';
 import { readerLanguageOf } from '../core/leechHint';
 import { paramsForDeck } from '../core/scheduler';
 import { SERVER_SETTING } from '../core/serverCopy';
@@ -9,7 +10,7 @@ import { isSkillNote } from '../core/skillTag';
 import { answersFrom, type Answer } from '../core/stats';
 import type { Card as CardRow, DeckParams, Note } from '../core/types';
 import {
-  activeFocus, cardWeek, focusDrill, formsMisses, serverMisses, missThemes, shiftWeek, studyWeekStart, weekKey, weekLanguages,
+  activeFocus, cardWeek, focusDrill, formsMisses, serverMisses, missThemes, shiftWeek, studyWeekStart, WEEK_DAYS, weekKey, weekLanguages, type CardWeek, type MissTheme,
 } from '../core/week';
 import { reviewWrites } from '../core/writeQueue';
 import type { AnkiLink } from '../db/ankiLink';
@@ -17,13 +18,21 @@ import type { Repo } from '../db/repo';
 import type { Api, Language, WeekSummary } from '../reader/api';
 import { flaggedName, LANGUAGES } from '../reader/languages';
 import { FLAG_IMAGES } from './flagImages';
-import { ErrorNote, Help, Loading, Screen, SECTION_GAP } from './kit';
+import { Form } from './Ghost';
+import { ErrorNote, Help, Screen, SECTION_GAP } from './kit';
 import { space } from './theme';
 import { sendMisses } from './missSync';
 import { SheetScroll } from './SheetScroll';
-import { WeekAnswers, WeekFocus, WeekMisses, WeekTime } from './WeekSections';
+import { SAMPLE_MS, WeekAnswers, WeekFocus, WeekMisses, WeekTime } from './WeekSections';
 import { WeekCardStack, WeekSwitch } from './WeekTop';
 import { markWeekSeen, saveWeekFocus, useWeekState } from './weekStorage';
+
+/** What the server times. */
+const SERVER_TIMES = ['Reading', 'Listening', 'Speaking'];
+
+/** A week's shape, drawn while the learner's own is read. */
+const SAMPLE_WEEK: CardWeek = { learned: 12, started: 20, reviews: 420, passed: 380, answers: 440, days: Array.from({ length: WEEK_DAYS }, () => 0), takenMs: SAMPLE_MS, misses: new Map() };
+const SAMPLE_THEMES: MissTheme[] = [10, 7, 14, 9, 12].map((n) => ({ key: String(n), label: ghostWords(n), count: 5, sources: ['cards'] }));
 
 type Loaded = { start: Date; current: Date; dayStartsAtHour: number; notes: Map<string, Note>; cards: CardRow[]; answers: Answer[]; practice: Awaited<ReturnType<Repo['listPractice']>>; params: Map<string, DeckParams> };
 
@@ -47,6 +56,7 @@ export function WeekReview({ repo, api, decks }: {
   const [picked, setPicked] = useState<Language | null>(null);
   const [server, setServer] = useState<{ key: string; summary: WeekSummary | null; problem: string | null } | null>(null);
   const weekState = useWeekState();
+  const loading = !data && !error;
 
   useEffect(() => {
     let live = true;
@@ -144,9 +154,9 @@ export function WeekReview({ repo, api, decks }: {
   const times = week ? [
     { label: 'Cards', ms: week.takenMs },
     ...(summary ? [
-      { label: 'Reading', ms: summary.reading_seconds * 1000 },
-      { label: 'Listening', ms: summary.listening_seconds * 1000 },
-      { label: 'Speaking', ms: summary.speaking_seconds * 1000 },
+      { label: SERVER_TIMES[0], ms: summary.reading_seconds * 1000 },
+      { label: SERVER_TIMES[1], ms: summary.listening_seconds * 1000 },
+      { label: SERVER_TIMES[2], ms: summary.speaking_seconds * 1000 },
     ] : []),
   ] : [];
   const timesNote = api ? answer?.problem ?? null : `Reading, listening and speaking time show once your server is on (${SERVER_SETTING}).`;
@@ -177,16 +187,23 @@ export function WeekReview({ repo, api, decks }: {
               onAfter={() => setWeeksBack((n) => Math.max(1, n - 1))}
             />
             {error ? <ErrorNote message={error} onRetry={() => setAttempt((n) => n + 1)} /> : null}
-            {week ? <WeekCardStack week={week} target={target} /> : null}
+            {week || loading ? <Form loading={loading} gap={0}><WeekCardStack week={week ?? SAMPLE_WEEK} target={target} /></Form> : null}
           </View>
         )}
       >
-        {!data ? (error ? null : <Loading />) : !language || !week ? (
+        {loading ? (
+          <Form loading gap={SECTION_GAP}>
+            <WeekAnswers week={SAMPLE_WEEK} />
+            <WeekTime times={['Cards', ...(api ? SERVER_TIMES : [])].map((label) => ({ label, ms: SAMPLE_MS }))} note={timesNote} waiting={[]} />
+            <WeekMisses themes={SAMPLE_THEMES} server={!!api} />
+            {latest ? <WeekFocus choices={SAMPLE_THEMES.slice(0, 3)} chosen={null} onChoose={nothing} /> : null}
+          </Form>
+        ) : !data ? null : !language || !week ? (
           <Help>No cards were studied this week.</Help>
         ) : (
           <>
             <WeekAnswers week={week} />
-            <WeekTime times={times} note={timesNote} waiting={!!api && !answer} />
+            <WeekTime times={times} note={timesNote} waiting={api && !answer ? SERVER_TIMES : []} />
             <WeekMisses themes={themes} server={!!api} />
             {latest ? <WeekFocus choices={choices} chosen={focus?.key ?? null} onChoose={choose} /> : null}
           </>

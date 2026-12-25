@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, Easing, LayoutAnimation, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
+import { useGhost, useStill } from './Ghost';
 import { Text } from './kit';
 import Reanimated, { Easing as ReEasing, LayoutAnimationConfig, LinearTransition, withTiming, type EntryAnimationsValues, type ExitAnimationsValues, type LayoutAnimation as LayoutAnimationSpec } from 'react-native-reanimated';
 
@@ -55,6 +56,9 @@ export function RollingNumber({ value, style }: { value: number; style?: StylePr
   useEffect(() => {
     if (target !== shown.n) setShown({ n: target, down: target < shown.n });
   }, [target, shown.n]);
+  // In a skeleton it's one gray bar, not one a digit.
+  const ghost = useGhost();
+  if (ghost) return <Text style={style}>{shown.n.toLocaleString()}</Text>;
   const chars = [...shown.n.toLocaleString()];
   return (
     <View accessible accessibilityRole="text" accessibilityLabel={target.toLocaleString()} style={{ flexDirection: 'row', overflow: 'hidden' }}>
@@ -127,8 +131,9 @@ export function Reveal({ children, style, rise = 8, delay = 0, duration = 240 }:
   duration?: number;
 }) {
   const reduce = useReduceMotion();
-  const v = useRef(new Animated.Value(0)).current;
-  useEffect(() => fadeInTo(v, { duration: reduce ? 0 : duration, delay: reduce ? 0 : delay, easing: Easing.out(Easing.cubic) }), [reduce]); // eslint-disable-line react-hooks/exhaustive-deps
+  const still = useStill();
+  const v = useRef(new Animated.Value(still ? 1 : 0)).current;
+  useEffect(() => (still ? undefined : fadeInTo(v, { duration: reduce ? 0 : duration, delay: reduce ? 0 : delay, easing: Easing.out(Easing.cubic) })), [reduce]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <Animated.View style={[style, { opacity: v, transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [rise, 0] }) }] }]}>
       {children}
@@ -195,9 +200,10 @@ export function Collapse({ children, delay = 0, duration = 220 }: { children: Re
 /** A bar or block that grows from its baseline (scaleY) when it first appears; `delay` staggers a row of them. */
 export function Grow({ children, style, delay = 0 }: { children?: React.ReactNode; style?: StyleProp<ViewStyle>; delay?: number }) {
   const reduce = useReduceMotion();
-  const v = useRef(new Animated.Value(reduce ? 1 : 0)).current;
+  const still = useStill();
+  const v = useRef(new Animated.Value(reduce || still ? 1 : 0)).current;
   useEffect(() => {
-    if (reduce) return;
+    if (reduce || still) return;
     Animated.timing(v, { toValue: 1, duration: 380, delay, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
   }, [reduce]); // eslint-disable-line react-hooks/exhaustive-deps
   // Anchored at the bottom with transformOrigin, not a translateY worked out from a measured height:

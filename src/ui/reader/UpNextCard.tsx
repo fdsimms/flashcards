@@ -2,6 +2,7 @@ import React from 'react';
 import { Image, View } from 'react-native';
 import { progressLine } from '../../reader/episodeView';
 import { CardStack } from '../CardPile';
+import { Block, Real, useGhost } from '../Ghost';
 import { haptic } from '../haptics';
 import { Button, Meter, Text } from '../kit';
 import { PlayCircle } from '../PlayCircle';
@@ -47,13 +48,14 @@ export function UpNextCard({ next, progress }: { next?: Next; progress: { done: 
 
 function NextUp({ next }: { next: Next }) {
   const c = usePaper();
+  const loading = useGhost();
   return (
     <>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.m }}>
         <View accessible style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.m }}>
-          {next.thumbnail ? <Image source={{ uri: next.thumbnail }} accessibilityIgnoresInvertColors style={{ ...THUMB, borderRadius: radius.m, ...smooth, backgroundColor: c.fill }} /> : null}
+          {next.thumbnail ? <Block style={{ ...THUMB, borderRadius: radius.m, ...smooth, overflow: 'hidden', backgroundColor: c.fill }}>{loading ? null : <Image source={{ uri: next.thumbnail }} accessibilityIgnoresInvertColors style={THUMB} />}</Block> : null}
           <View style={{ flex: 1, gap: 2 }}>
-            <Text style={{ ...type.footnote, fontWeight: '600', color: c.textSecondary }}>Up next</Text>
+            <Real><Text style={{ ...type.footnote, fontWeight: '600', color: c.textSecondary }}>Up next</Text></Real>
             <Text numberOfLines={2} style={{ ...type.headline, color: c.text }}>{next.title}</Text>
             {next.left ? <Text style={{ ...type.footnote, color: c.textSecondary }}>{next.left}</Text> : null}
           </View>

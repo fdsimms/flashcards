@@ -10,6 +10,8 @@ import { LANGUAGES } from '../../reader/languages';
 import { markLine, roundLine, roundScore, skipLine, startRound, type LineRound } from '../../reader/lineDrill';
 import { splitAtMeaning } from '../../tools/sentenceWord';
 import { mistakesFound } from '../mistakesFound';
+import { ghostWords } from '../../core/ghost';
+import { Ghost, Real, Waiting } from '../Ghost';
 import { haptic } from '../haptics';
 import { Button, EmptyState, ErrorNote, Help, Icon, Loading, Tappable, Text, TextInput } from '../kit';
 import type { SFSymbol } from 'expo-symbols';
@@ -23,6 +25,7 @@ import { TapSentence } from '../TapSentence';
 import { useGlossAhead } from '../useSentenceGloss';
 import type { ToolScreenProps } from './index';
 import { NeedsReadAndListen } from './NeedsReadAndListen';
+import { CardSkeleton } from './CardSkeleton';
 import { FootButton, MarkButtons, PracticeCard, useSwipeSetting } from './PracticeCard';
 import { RoundProgress } from '../RoundProgress';
 import { RoundScore } from '../RoundScore';
@@ -178,6 +181,37 @@ export function SentencesTool({ tool, repo, readerApi, params }: ToolScreenProps
   const swipe = swipeOn && shown && !!prompt;
   const loading = !!readerApi && !error && (!loaded || loaded.language !== language);
 
+  const box = (
+    <TextInput
+      keyboardLanguage={LANGUAGES[language].speech}
+      value={typed}
+      onChangeText={setTyped}
+      multiline
+      autoCorrect={false}
+      spellCheck={false}
+      placeholder="Type it"
+      accessibilityLabel={`Your sentence, in ${name}`}
+      placeholderTextColor={c.textTertiary}
+      selectionColor={c.accent}
+      keyboardAppearance={dark ? 'dark' : 'light'}
+      style={{
+        ...type.reading, color: c.text, backgroundColor: c.surface, ...smooth, borderRadius: radius.m, alignSelf: 'stretch',
+        borderWidth: hairline, borderColor: c.border, paddingHorizontal: space.m, paddingVertical: space.s, minHeight: MIN_TAP,
+      }}
+    />
+  );
+  const hintButton = (
+    <Tappable inGhost="waits" onPress={() => { haptic.tap(); setHint(true); }} accessibilityRole="button" accessibilityLabel="Hint: the word in the sentence" hitSlop={{ top: 5, bottom: 5 }} scaleTo={0.96} style={{ minHeight: 34, justifyContent: 'center', paddingHorizontal: space.m, borderRadius: radius.pill, borderWidth: 1, borderColor: c.accent }}>
+      <Text style={{ ...type.subhead, fontWeight: '600', color: c.accent }}>Hint</Text>
+    </Tappable>
+  );
+  const skipOrShow = (
+    <View style={{ flexDirection: 'row', gap: space.s }}>
+      <FootButton variant="secondary" label="Skip" style={{ flex: 1 }} onPress={() => { asking.current++; setRound(skipLine); }} />
+      <FootButton label="Show" style={{ flex: 1 }} onPress={show} />
+    </View>
+  );
+
   let content: React.ReactNode;
   let footer: React.ReactNode = <View />;
   if (!readerApi) {
@@ -185,7 +219,22 @@ export function SentencesTool({ tool, repo, readerApi, params }: ToolScreenProps
   } else if (error) {
     content = <View style={{ padding: space.l }}><ErrorNote message={error} onRetry={() => load()} /></View>;
   } else if (loading || !loaded) {
-    content = <View style={{ flex: 1, padding: space.l }}><Loading /></View>;
+    content = (
+      <CardSkeleton total={ROUND}>
+        <View style={{ gap: space.l, width: '100%', alignItems: 'center' }}>
+          <View style={{ gap: space.s, alignItems: 'center' }}>
+            <Real><Text style={{ ...type.overline, color: c.textSecondary }}>{`Say it in ${name}`}</Text></Real>
+            <Text style={{ ...type.cardBack, textAlign: 'center' }}>{ghostWords(44)}</Text>
+            {hintButton}
+          </View>
+          <View style={{ gap: space.xl, alignItems: 'center', width: '100%', marginTop: space.m }}>
+            <Waiting><SpeakButton spoken={spoken} size="hero" /></Waiting>
+            <Real>{box}</Real>
+          </View>
+        </View>
+      </CardSkeleton>
+    );
+    footer = <Ghost quiet>{skipOrShow}</Ghost>;
   } else if (!prompt) {
     const missed = loaded.sentences.flatMap((sentence, i) => (round.first[i] === false ? [sentence] : []));
     content = loaded.sentences.length ? (
@@ -242,9 +291,7 @@ export function SentencesTool({ tool, repo, readerApi, params }: ToolScreenProps
                 <Text accessibilityLanguage={LANGUAGES[language].speech} style={{ ...type.subhead, fontWeight: '600', color: c.accentInk }}>{parts ? prompt.word : `${prompt.word} (${prompt.meaning})`}</Text>
               </View>
             ) : (
-              <Tappable onPress={() => { haptic.tap(); setHint(true); }} accessibilityRole="button" accessibilityLabel="Hint: the word in the sentence" hitSlop={{ top: 5, bottom: 5 }} scaleTo={0.96} style={{ minHeight: 34, justifyContent: 'center', paddingHorizontal: space.m, borderRadius: radius.pill, borderWidth: 1, borderColor: c.accent }}>
-                <Text style={{ ...type.subhead, fontWeight: '600', color: c.accent }}>Hint</Text>
-              </Tappable>
+              hintButton
             )}
           </View>
         </View>
@@ -256,23 +303,7 @@ export function SentencesTool({ tool, repo, readerApi, params }: ToolScreenProps
           <View style={{ gap: space.xl, alignItems: 'center', width: '100%', marginTop: space.m }}>
             <SpeakButton spoken={spoken} size="hero" />
             <ListeningNote spoken={spoken} language={name} />
-            <TextInput
-              keyboardLanguage={LANGUAGES[language].speech}
-              value={typed}
-              onChangeText={setTyped}
-              multiline
-              autoCorrect={false}
-              spellCheck={false}
-              placeholder="Type it"
-              accessibilityLabel={`Your sentence, in ${name}`}
-              placeholderTextColor={c.textTertiary}
-              selectionColor={c.accent}
-              keyboardAppearance={dark ? 'dark' : 'light'}
-              style={{
-                ...type.reading, color: c.text, backgroundColor: c.surface, ...smooth, borderRadius: radius.m, alignSelf: 'stretch',
-                borderWidth: hairline, borderColor: c.border, paddingHorizontal: space.m, paddingVertical: space.s, minHeight: MIN_TAP,
-              }}
-            />
+            {box}
             <MissingKeyboardNote speechTag={LANGUAGES[language].speech} />
             {asked && !check ? (
               <View style={{ alignSelf: 'stretch', backgroundColor: c.warningFill, borderRadius: radius.m, ...smooth, padding: space.m, gap: space.xs }}>
@@ -332,12 +363,7 @@ export function SentencesTool({ tool, repo, readerApi, params }: ToolScreenProps
         <FootButton variant="secondary" label="Show the sentence" style={{ flex: 1 }} onPress={reveal} />
         <FootButton label={tries ? 'Check again' : 'Check with Claude'} busy={checking} busyLabel="Checking your sentence" disabled={!typed.trim()} style={{ flex: 1 }} onPress={() => void checkMine()} />
       </View>
-    ) : (
-      <View style={{ flexDirection: 'row', gap: space.s }}>
-        <FootButton variant="secondary" label="Skip" style={{ flex: 1 }} onPress={() => { asking.current++; setRound(skipLine); }} />
-        <FootButton label="Show" style={{ flex: 1 }} onPress={show} />
-      </View>
-    );
+    ) : skipOrShow;
   }
 
   return (

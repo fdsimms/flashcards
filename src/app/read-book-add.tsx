@@ -1,9 +1,8 @@
 import { Redirect, Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useEffect } from 'react';
 import { useApp } from '../ui/AppContext';
-import { Loading, Screen } from '../ui/kit';
 import { OnTable } from '../ui/look';
-import { ReadBookAdd } from '../ui/reader/ReadBookAdd';
+import { ReadBookAdd, ReadBookAddSkeleton } from '../ui/reader/ReadBookAdd';
 import { shareInbox } from '../ui/shareInbox';
 
 /**
@@ -18,18 +17,19 @@ export default function ReadBookAddRoute() {
   useEffect(() => () => { if (sharedId) shareInbox.remove(sharedId); }, [sharedId]);
   if (!reader.api) return <Redirect href="/read-settings" />;
   const language = reader.settings?.language;
-  if (!language) return <OnTable><Screen title="A book" largeTitle={false}><Loading /></Screen></OnTable>;
+  const cancel = (
+    <Stack.Toolbar placement="left">
+      <Stack.Toolbar.Button accessibilityLabel="Cancel" onPress={() => router.back()}>Cancel</Stack.Toolbar.Button>
+    </Stack.Toolbar>
+  );
+  if (!language) return <OnTable><ReadBookAddSkeleton toolbar={cancel} /></OnTable>;
   return (
     <OnTable><ReadBookAdd
       api={reader.api}
       language={language}
       shared={shared?.kind === 'book' ? shared : undefined}
       onAdded={(id) => router.replace({ pathname: '/read-book', params: { id: String(id) } })}
-      toolbar={(
-        <Stack.Toolbar placement="left">
-          <Stack.Toolbar.Button accessibilityLabel="Cancel" onPress={() => router.back()}>Cancel</Stack.Toolbar.Button>
-        </Stack.Toolbar>
-      )}
+      toolbar={cancel}
     /></OnTable>
   );
 }

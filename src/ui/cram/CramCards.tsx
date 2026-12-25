@@ -4,6 +4,7 @@ import { View } from 'react-native';
 import { studyDayKey } from '../../core/day';
 import type { NoteStore } from '../../anki/noteService';
 import { dayName, daysUntil, isAskingHowItWent, isDismissedToday, isRunning, type Cram } from '../../core/cram';
+import { Ghost } from '../Ghost';
 import { haptic } from '../haptics';
 import { HoverPressable } from '../hover';
 import { useApp } from '../AppContext';
@@ -11,7 +12,7 @@ import { Card, CloseButton, Icon, Text } from '../kit';
 import { space, type, useTheme } from '../theme';
 import { saveCram, useCollection, useCramClock, useCrams } from '../useCrams';
 import { cramStepNow } from './cramStepNow';
-import { CramNext } from './CramNext';
+import { CramNext, CramNextSkeleton } from './CramNext';
 import { useCramIntroduced } from './useCramIntroduced';
 
 /**
@@ -57,7 +58,7 @@ function CramCard({ repo, cram, now, dayStartsAtHour: H }: { repo: NoteStore; cr
         </HoverPressable>
         <CloseButton label={`Dismiss "${cram.name}" until tomorrow`} onPress={dismiss} style={{ marginTop: -space.s, marginRight: -space.s }} />
       </View>
-      {collection.loaded ? <CramNext repo={repo} api={reader.api} cram={cram} notes={notes} language={language} step={step} dayStartsAtHour={H} startDeck={starting.deck} onPage={false} /> : null}
+      {collection.loaded ? <CramNext repo={repo} api={reader.api} cram={cram} notes={notes} language={language} step={step} dayStartsAtHour={H} startDeck={starting.deck} onPage={false} /> : <Ghost style={{ gap: space.m }}><CramNextSkeleton onPage={false} /></Ghost>}
     </Card>
   );
 }

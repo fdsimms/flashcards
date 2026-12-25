@@ -47,7 +47,7 @@ export function CramQuestions({ repo, cram, language, size }: { repo: NoteStore;
   };
   return (
     <View style={{ gap: space.s }}>
-      <SectionTitle>{`Questions about ${language ? LANGUAGES[language].name : 'the language'}`}</SectionTitle>
+      <SectionTitle unread={!language}>{`Questions about ${language ? LANGUAGES[language].name : 'the language'}`}</SectionTitle>
       {questions.length ? (
         <Group>
           {questions.map((q, i) => (

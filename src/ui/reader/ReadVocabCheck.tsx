@@ -10,7 +10,7 @@ import { vocabWatch } from '../../reader/vocabWatch';
 import { haptic } from '../haptics';
 import { AnswerChoice, answerStateOf } from '../AnswerChoice';
 import { CardStack } from '../CardPile';
-import { Button, Divider, ErrorNote, Group, Help, Loading, ProgressBar, Screen, Section, SECTION_GAP, Text, TextButton } from '../kit';
+import { Button, Divider, ErrorNote, Group, Help, ProgressBar, Screen, Section, SECTION_GAP, Text, TextButton } from '../kit';
 import { sheetFooter, SheetScroll } from '../SheetScroll';
 import type { CardMotion } from '../SwipeCard';
 import { PickFooter, PracticeCard } from '../tools/PracticeCard';
@@ -155,8 +155,7 @@ export function ReadVocabCheck({ api, language, current, onSettings, onPlayWord,
   if (error && !result) {
     return <Screen title="Vocabulary check">{scroll(<ErrorNote message={error} onRetry={() => setAttempt((n) => n + 1)} />)}</Screen>;
   }
-  if (!bank) return <Screen title="Vocabulary check"><Loading /></Screen>;
-  if (bank.state === 'preparing') {
+  if (bank?.state === 'preparing') {
     return (
       <Screen title="Vocabulary check">
         {scroll(
@@ -168,7 +167,7 @@ export function ReadVocabCheck({ api, language, current, onSettings, onPlayWord,
       </Screen>
     );
   }
-  if (bank.state !== 'ready') {
+  if (bank && bank.state !== 'ready') {
     return (
       <Screen title="Vocabulary check">
         {scroll(
@@ -180,6 +179,7 @@ export function ReadVocabCheck({ api, language, current, onSettings, onPlayWord,
     );
   }
 
+  // Shown while the questions are still being asked for too: only Start waits for them.
   if (!started) {
     return (
       <Screen title="Vocabulary check">

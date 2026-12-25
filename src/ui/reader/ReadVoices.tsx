@@ -1,11 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import { failureText } from '../../core/failure';
+import { ghostWords } from '../../core/ghost';
 import { serverOutdated } from '../../core/serverCopy';
 import { azureVoiceName } from '../../core/voices';
 import type { Api, Language, Settings, Speakers } from '../../reader/api';
 import { LANGUAGES } from '../../reader/languages';
 import { hasVoiceSlots, sharesVoice, VOICE_SLOTS } from '../../reader/voiceSlots';
-import { ErrorNote, Group, Help, Loading, NavRow, Screen, Section, SECTION_GAP } from '../kit';
+import { Form } from '../Ghost';
+import { ErrorNote, Group, Help, NavRow, Screen, Section, SECTION_GAP } from '../kit';
 import { SheetScroll } from '../SheetScroll';
 
 /**
@@ -44,21 +46,22 @@ export function ReadVoices({ api, language, voices, onSettings, onPick, onCast }
 
   // The settings loaded, but the server sends voices by speaker: it hasn't been updated yet.
   const outdated = !known && voices !== undefined;
+  const loading = voices === undefined && !error;
 
   return (
     <Screen title={`${name} voices`}>
       <SheetScroll gap={SECTION_GAP}>
         {error ? <ErrorNote message={error} onRetry={() => setAttempt((n) => n + 1)} /> : null}
-        {!known && voices === undefined && !error ? <Loading /> : null}
         {outdated ? <ErrorNote message={serverOutdated('try again then')} /> : null}
-        {known ? (
+        {known || loading ? (
+          <Form loading={loading} gap={SECTION_GAP}>
           <Section
             footer={(
               <>
                 <Help>
                   {`Texts use these voices for their speakers, with the second voice when both speakers are men or both are women. A story's narrator uses the man's voice.`}
                 </Help>
-                {sharesVoice(voices) ? (
+                {known && sharesVoice(voices) ? (
                   <Help>{`A second voice that's the same as the first reads two men, or two women, in the same voice. Choose a different one to tell them apart.`}</Help>
                 ) : null}
                 <Help>
@@ -69,7 +72,7 @@ export function ReadVoices({ api, language, voices, onSettings, onPick, onCast }
           >
             <Group>
               {VOICE_SLOTS.map((s, i) => (
-                <NavRow key={s.slot} first={i === 0} label={s.label} detail={azureVoiceName(voices[s.slot])} onPress={() => onPick(s.slot)} />
+                <NavRow key={s.slot} first={i === 0} label={s.label} detail={known ? azureVoiceName(voices[s.slot]) : ghostWords(10)} onPress={() => onPick(s.slot)} />
               ))}
             </Group>
             {onCast ? (
@@ -78,6 +81,7 @@ export function ReadVoices({ api, language, voices, onSettings, onPick, onCast }
               </Group>
             ) : null}
           </Section>
+          </Form>
         ) : null}
       </SheetScroll>
     </Screen>

@@ -42,6 +42,8 @@ const light = {
   surface: '#ffffff',
   /** A quieter fill inside a surface: chips and inputs. */
   fill: '#efebe2',
+  /** What stands in for words and pictures while they load (`Ghost`): a shade past `fill`, since it goes faint as it pulses. */
+  ghost: '#e6e1d4',
   /** Something floating over a surface (the hold strip over the review card): set apart from it by its fill and edge, not only its shadow. */
   raised: '#f1ede4',
   raisedEdge: '#d6d0c2',
@@ -233,6 +235,7 @@ const dark: typeof light = {
   bg: '#0f1115',
   surface: '#1a1d24',
   fill: '#242833',
+  ghost: '#2d323f',
   raised: '#272b36',
   raisedEdge: '#3a3f4c',
   text: '#f1f1f1',
@@ -368,6 +371,7 @@ const tableLight: Colors = {
   bg: '#eeb83e',
   surface: '#fff9ea',
   fill: 'rgba(27, 20, 7, 0.13)',
+  ghost: 'rgba(27, 20, 7, 0.16)',
   raised: '#fdf0cf',
   raisedEdge: '#d9bf7c',
   text: '#1b1407',
@@ -409,6 +413,7 @@ const tableDark: Colors = {
   bg: '#17120a',
   surface: '#2c2416',
   fill: '#3a2f1c',
+  ghost: '#3a2f1c',
   raised: '#3a2f1c',
   raisedEdge: '#5b4924',
   text: '#fbf1d9',
@@ -441,6 +446,7 @@ const paperLight: Colors = {
   bg: '#fff9ea',
   surface: '#fffdf7',
   fill: '#f6e8c2',
+  ghost: '#efdfb4',
   raised: '#fdf0cf',
   raisedEdge: '#d9bf7c',
   text: '#1b1407',
@@ -480,6 +486,7 @@ const paperDark: Colors = {
   bg: '#2c2416',
   surface: '#3a2f1c',
   fill: '#43371f',
+  ghost: '#4a3d23',
   raised: '#43371f',
   raisedEdge: '#5b4924',
   text: '#fbf1d9',

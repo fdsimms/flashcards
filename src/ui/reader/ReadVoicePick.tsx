@@ -4,8 +4,8 @@ import { failureText } from '../../core/failure';
 import type { Api, Language, Settings, VoiceSlot } from '../../reader/api';
 import { LANGUAGES } from '../../reader/languages';
 import { sampleLine, searchVoices, slotInfo, voicesForSlot } from '../../reader/voiceSlots';
-import { AzureVoiceRows, AzureVoiceTerms, useAzureSample, useAzureVoices } from '../AzureVoices';
-import { ErrorNote, Group, Help, Loading, Screen, Section } from '../kit';
+import { AzureVoiceRows, AzureVoicesSkeleton, AzureVoiceTerms, useAzureSample, useAzureVoices } from '../AzureVoices';
+import { ErrorNote, Group, Help, Screen, Section } from '../kit';
 import { SheetScroll } from '../SheetScroll';
 import { space } from '../theme';
 
@@ -53,7 +53,7 @@ export function ReadVoicePick({ api, language, slot, selected, onSettings }: {
         {azure.error ? <ErrorNote message={azure.error} onRetry={azure.retry} /> : null}
         {sample.error ? <ErrorNote message={sample.error} /> : null}
         <Section footer={<Help>{`Choosing a voice plays a line in it. Only ${gender === 'male' ? "men's" : "women's"} voices are listed here.`}</Help>}>
-          {!options && !azure.error ? <Loading /> : null}
+          {!options && !azure.error ? <AzureVoicesSkeleton /> : null}
           {options ? (
             <Group accessibilityRole="radiogroup">
               <AzureVoiceRows voices={options} selected={chosen ?? selected} busy={sample.busy} onChoose={(v) => { if (v) choose(v.voice); }} />

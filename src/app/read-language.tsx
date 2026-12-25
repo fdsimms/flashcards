@@ -15,6 +15,7 @@ export default function ReadLanguageRoute() {
     <OnTable>
       <ReadLanguage
         api={reader.api}
+        known={reader.settings}
         deckNames={decks.map((d) => d.deck)}
         setting={setting}
         onSettings={reader.setSettings}

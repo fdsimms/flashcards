@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { View, useColorScheme } from 'react-native';
 import { DAY_STARTS_AT_HOUR } from '../../core/config';
 import { failureText } from '../../core/failure';
+import { ghostWords } from '../../core/ghost';
 import type { Correction, Language, SituationFocus } from '../../reader/api';
 import type { Memory } from '../../reader/justTalk';
 import { loadMemory } from '../../reader/justTalkStorage';
@@ -12,7 +13,8 @@ import { loadPastConversations } from '../../reader/pastConversationsStorage';
 import { pastScene, sceneSections, type PastScene, type SceneChoice } from '../../reader/sceneHistory';
 import { loadSceneHistory } from '../../reader/sceneHistoryStorage';
 import type { Starter } from '../../reader/situations';
-import { ErrorNote, Group, Loading, NavRow, Text, TextInput } from '../kit';
+import { Form } from '../Ghost';
+import { ErrorNote, Group, NavRow, Text, TextInput } from '../kit';
 import type { CardMotion } from '../SwipeCard';
 import { footerGap, hairline, MIN_TAP, radius, smooth, space, type, usePaper, useTheme } from '../theme';
 import type { ToolScreenProps } from './index';
@@ -25,6 +27,9 @@ import { SituationScenes } from './SituationScenes';
 import { SituationStart } from './SituationStart';
 import type { Api } from './SituationsTalk';
 import { ToolScreen } from './ToolScreen';
+
+/** As many of each kind as a language's list usually has. */
+const SAMPLE_SCENES: SceneChoice[] = [22, 16, 27, 19, 24, 14, 20].flatMap((n, i) => [{ name: ghostWords(n), trip: true }, { name: ghostWords(n + 8 + i), trip: false }]);
 
 /** What's open over the list: a scene's start screen (`fresh`: with someone new, though it's been done), or the field for one of your own. */
 type Open = { scene: string; fresh?: boolean } | 'own' | null;
@@ -156,9 +161,9 @@ export function PickScene({ tool, repo, api, language, onLanguage, heardOnly, on
             <Group><NavRow first label="Past conversations" onPress={() => router.push({ pathname: '/past-conversations', params: { language } })} /></Group>
           ) : null}
           {error ? <ErrorNote message={error} onRetry={() => setLoads((n) => n + 1)} /> : null}
-          {history && (list || error)
-            ? <SituationScenes sections={sceneSections(list ?? [], history, language)} focus={focus} now={now} dayStartsAtHour={dayStartsAtHour} onPick={(scene) => setOpen({ scene })} onOwn={() => setOpen('own')} />
-            : <Loading />}
+          <Form loading={!history || !(list || error)} gap={space.l}>
+            <SituationScenes sections={sceneSections(list ?? (error ? [] : SAMPLE_SCENES), history ?? [], language)} focus={focus} now={now} dayStartsAtHour={dayStartsAtHour} onPick={(scene) => setOpen({ scene })} onOwn={() => setOpen('own')} />
+          </Form>
         </>
       )}
     </ToolScreen>

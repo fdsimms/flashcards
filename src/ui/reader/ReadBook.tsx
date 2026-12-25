@@ -5,6 +5,8 @@ import { failureText } from '../../core/failure';
 import type { Api, BookDetail, ChapterPreview } from '../../reader/api';
 import { chapterDetail, nextChapter } from '../../reader/books';
 import { costText } from '../../reader/ownText';
+import { ghostWords, nothing } from '../../core/ghost';
+import { Ghost } from '../Ghost';
 import { haptic } from '../haptics';
 import { Button, Card, Divider, ErrorNote, Group, Help, Icon, Loading, Meter, Screen, Tappable, Text } from '../kit';
 import { SheetScroll } from '../SheetScroll';
@@ -114,9 +116,14 @@ export function ReadBook({ api, bookId, onOpenText, onRemoved }: {
         </Stack.Toolbar>
       )}
     >
-      <SheetScroll top={book ? <BookShape color={color} size="large"><BookFace book={book} /></BookShape> : undefined}>
+      <SheetScroll top={book ? <BookShape color={color} size="large"><BookFace title={book.title} author={book.author} chapters={book.chapters.length} /></BookShape>
+        : error ? undefined : <Ghost><BookShape color={color} size="large"><BookFace title={ghostWords(24)} author={ghostWords(14)} chapters={12} /></BookShape></Ghost>}>
         {error ? <ErrorNote message={error} onRetry={book ? undefined : () => load()} /> : null}
-        {!book ? (error ? null : <Loading />) : (
+        {!book ? (error ? null : (
+          <Ghost quiet>
+            <Group>{[16, 22, 14, 26, 18, 12, 20, 24, 15].map((n, i) => <ChapterRow key={i} title={ghostWords(n)} detail={`82% known\n6 min`} first={i === 0} onPress={nothing} />)}</Group>
+          </Ghost>
+        )) : (
           <>
             {asking && chapter ? (
               <Card style={{ gap: space.s }}>
@@ -139,23 +146,7 @@ export function ReadBook({ api, bookId, onOpenText, onRemoved }: {
             ) : null}
             <Group>
               {book.chapters.map((ch, i) => (
-                <Tappable
-                  key={ch.index}
-                  onPress={() => void tap(ch.index)}
-                  accessibilityRole="button"
-                  accessibilityLabel={`${ch.title}. ${chapterDetail(ch)}${ch.index === following ? '. Next' : ''}`}
-                  style={{ flexDirection: 'row', alignItems: 'center', gap: space.m, paddingVertical: space.m, paddingHorizontal: space.l }}
-                >
-                  {i === 0 ? null : <Divider inset={space.l + 22 + space.m} />}
-                  <View style={{ width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: ch.state === 'read' ? c.good : 'transparent', borderWidth: 2, borderColor: ch.state === 'read' ? c.good : c.border }}>
-                    {ch.state === 'read' ? <Icon name="checkmark" size={11} color={c.onRating} weight="bold" /> : null}
-                  </View>
-                  <View style={{ flex: 1, gap: 2 }}>
-                    <Text numberOfLines={2} style={{ ...type.subhead, fontWeight: '500', color: c.text }}>{ch.title}</Text>
-                    <Text style={{ ...type.footnote, color: c.textSecondary }}>{chapterDetail(ch)}</Text>
-                  </View>
-                  {ch.index === following ? <Text style={{ ...type.caption, fontWeight: '700', color: c.accentInk }}>Next</Text> : <Icon name="chevron.right" size={13} color={c.textTertiary} />}
-                </Tappable>
+                <ChapterRow key={ch.index} title={ch.title} detail={chapterDetail(ch)} read={ch.state === 'read'} next={ch.index === following} first={i === 0} onPress={() => void tap(ch.index)} />
               ))}
             </Group>
             <Help>This is based on your deck today, so it goes up as you learn more words.</Help>
@@ -166,13 +157,35 @@ export function ReadBook({ api, bookId, onOpenText, onRemoved }: {
   );
 }
 
-function BookFace({ book }: { book: BookDetail }) {
+function ChapterRow({ title, detail, read, next, first, onPress }: { title: string; detail: string; read?: boolean; next?: boolean; first: boolean; onPress: () => void }) {
+  const c = useTheme();
+  return (
+    <Tappable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={`${title}. ${detail}${next ? '. Next' : ''}`}
+      style={{ flexDirection: 'row', alignItems: 'center', gap: space.m, paddingVertical: space.m, paddingHorizontal: space.l }}
+    >
+      {first ? null : <Divider inset={space.l + 22 + space.m} />}
+      <View style={{ width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: read ? c.good : 'transparent', borderWidth: 2, borderColor: read ? c.good : c.border }}>
+        {read ? <Icon name="checkmark" size={11} color={c.onRating} weight="bold" /> : null}
+      </View>
+      <View style={{ flex: 1, gap: 2 }}>
+        <Text numberOfLines={2} style={{ ...type.subhead, fontWeight: '500', color: c.text }}>{title}</Text>
+        <Text style={{ ...type.footnote, color: c.textSecondary }}>{detail}</Text>
+      </View>
+      {next ? <Text style={{ ...type.caption, fontWeight: '700', color: c.accentInk }}>Next</Text> : <Icon name="chevron.right" size={13} color={c.textTertiary} />}
+    </Tappable>
+  );
+}
+
+function BookFace({ title, author, chapters }: { title: string; author: string; chapters: number }) {
   const c = useTheme();
   return (
     <View style={{ paddingVertical: space.xl, paddingHorizontal: space.l, gap: space.s }}>
-      <Text accessibilityRole="header" style={{ ...type.heroLong, color: c.text }}>{book.title}</Text>
-      {book.author ? <Text style={{ ...type.subhead, color: c.textSecondary }}>{book.author}</Text> : null}
-      <Text style={{ ...type.subhead, fontWeight: '600', color: c.text }}>{`${book.chapters.length} ${book.chapters.length === 1 ? 'chapter' : 'chapters'}`}</Text>
+      <Text accessibilityRole="header" style={{ ...type.heroLong, color: c.text }}>{title}</Text>
+      {author ? <Text style={{ ...type.subhead, color: c.textSecondary }}>{author}</Text> : null}
+      <Text style={{ ...type.subhead, fontWeight: '600', color: c.text }}>{`${chapters} ${chapters === 1 ? 'chapter' : 'chapters'}`}</Text>
     </View>
   );
 }

@@ -1,9 +1,8 @@
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useEffect } from 'react';
 import { useApp } from '../ui/AppContext';
-import { Loading, Screen } from '../ui/kit';
 import { OnTable } from '../ui/look';
-import { ReadPhoto } from '../ui/reader/ReadPhoto';
+import { ReadPhoto, ReadPhotoSkeleton } from '../ui/reader/ReadPhoto';
 import { shareInbox } from '../ui/shareInbox';
 import { useMiningFor } from '../ui/useMiningFor';
 import { useWordAudio } from '../ui/useWordAudio';
@@ -22,7 +21,7 @@ export default function ReadPhotoRoute() {
   useEffect(() => () => { if (sharedId) shareInbox.remove(sharedId); }, [sharedId]);
   if (!reader.api) return <Redirect href="/read-settings" />;
   const language = reader.settings?.language;
-  if (!language) return <OnTable><Screen title="A photo" largeTitle={false}><Loading /></Screen></OnTable>;
+  if (!language) return <OnTable><ReadPhotoSkeleton shared={shared?.kind === 'photo'} /></OnTable>;
   return (
     <OnTable><ReadPhoto
       api={reader.api}

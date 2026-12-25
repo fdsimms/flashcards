@@ -8,6 +8,7 @@ import { hasGoal, inBudget, type TimeBudget } from '../core/timeBudget';
 import type { DeckSettings } from '../core/types';
 import { Bars } from './StatsBars';
 import { DeckBudgetShare, type BudgetShare } from './DeckBudgetShare';
+import { Unread } from './Ghost';
 import { Card, ErrorNote, Group, Help, InLine, Section, Segments, SwitchRow, Text } from './kit';
 import { LimitNotice } from './LimitNotice';
 import { NumberRow } from './SettingRows';
@@ -249,7 +250,7 @@ function Figure({ value, label, color, approximate }: { value: number; label: st
   const c = useTheme();
   return (
     <View>
-      <Text style={{ ...type.title, color, fontVariant: ['tabular-nums'] }}>{approximate ? `about ${value.toLocaleString()}` : value.toLocaleString()}</Text>
+      <Unread><Text style={{ ...type.title, color, fontVariant: ['tabular-nums'] }}>{approximate ? `about ${value.toLocaleString()}` : value.toLocaleString()}</Text></Unread>
       <Text style={{ ...type.footnote, color: c.textSecondary }}>{label}</Text>
     </View>
   );

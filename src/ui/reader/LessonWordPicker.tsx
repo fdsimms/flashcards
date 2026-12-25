@@ -4,11 +4,13 @@ import { FlatList, View } from 'react-native';
 import type { NoteStore } from '../../anki/noteService';
 import { LESSON_MAX_WORDS } from '../../core/cram';
 import { failureText } from '../../core/failure';
+import { ghostWords, nothing } from '../../core/ghost';
 import { hasLessonWord, pickerWords, PICKER_ROWS, WORD_FILTERS, type WordFilter } from '../../core/lessonWords';
 import type { Language } from '../../reader/api';
 import { LANGUAGES } from '../../reader/languages';
+import { Ghost } from '../Ghost';
 import { haptic } from '../haptics';
-import { CheckboxRow, ErrorNote, Field, Group, Loading, Screen, Segments, Text } from '../kit';
+import { CheckboxRow, ErrorNote, Field, Group, Screen, Segments, Text } from '../kit';
 import { SHEET_PAD } from '../TableSheet';
 import { readable, space, type, useTheme } from '../theme';
 import { useCollection, useCramClock } from '../useCrams';
@@ -36,7 +38,6 @@ export function LessonWordPicker({ repo, language }: { repo: NoteStore; language
     [collection.notes, collection.cards, language, filter, query, now, dayStartsAtHour],
   );
 
-  if (!collection.loaded) return <Screen title="Choose words" largeTitle={false}><Loading /></Screen>;
   const toggle = (word: (typeof rows)[number]) => {
     haptic.select();
     setProblem(undefined);
@@ -76,7 +77,13 @@ export function LessonWordPicker({ repo, language }: { repo: NoteStore; language
             </Group>
           );
         }}
-        ListEmptyComponent={<Text style={{ ...type.footnote, color: c.textSecondary }}>{empty}</Text>}
+        ListEmptyComponent={collection.loaded ? <Text style={{ ...type.footnote, color: c.textSecondary }}>{empty}</Text> : (
+          <Ghost>
+            <Group>
+              {[6, 9, 5, 8, 11, 7, 6, 10, 8, 5].map((n, i) => <CheckboxRow key={i} first={i === 0} checked={false} onPress={nothing} label={ghostWords(n, language)} detail={ghostWords(n * 2)} />)}
+            </Group>
+          </Ghost>
+        )}
         ListFooterComponent={rows.length === PICKER_ROWS ? <Text style={{ ...type.footnote, color: c.textSecondary, paddingTop: space.m }}>{`Showing the first ${PICKER_ROWS}. Search to find others.`}</Text> : undefined}
       />
     </Screen>

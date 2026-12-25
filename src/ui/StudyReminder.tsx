@@ -1,8 +1,9 @@
 import React from 'react';
 import { Alert, Linking } from 'react-native';
 import { failureText } from '../core/failure';
-import type { ReminderPrefs } from '../core/reminder';
-import { Group, Help, Loading, Screen, Section, SECTION_GAP, SwitchRow } from './kit';
+import { DEFAULT_REMINDER, type ReminderPrefs } from '../core/reminder';
+import { Form } from './Ghost';
+import { Group, Help, Screen, Section, SECTION_GAP, SwitchRow } from './kit';
 import { SheetScroll } from './SheetScroll';
 import { TimeRow } from './SettingRows';
 import { badgeAllowed, notificationsAllowed, saveReminder, useReminderPrefs } from './studyReminder';
@@ -49,11 +50,11 @@ export function StudyReminder() {
     await save({ ...prefs, badge: on });
   };
 
+  const shown = prefs ?? DEFAULT_REMINDER;
   return (
     <Screen title="Study reminder" largeTitle={false}>
       <SheetScroll gap={SECTION_GAP}>
-        {!prefs ? <Loading /> : (
-          <>
+        <Form loading={!prefs} gap={SECTION_GAP}>
             <Section
               footer={(
                 <Help>
@@ -66,10 +67,10 @@ export function StudyReminder() {
                   first
                   label="Remind me to study"
                   hint="A notification each day with how many reviews and new cards are waiting."
-                  value={prefs.on}
+                  value={shown.on}
                   onValueChange={turn}
                 />
-                {prefs.on ? <TimeRow label="Time" hour={prefs.hour} minute={prefs.minute} onChange={(hour, minute) => save({ ...prefs, hour, minute })} /> : null}
+                {shown.on ? <TimeRow label="Time" hour={shown.hour} minute={shown.minute} onChange={(hour, minute) => save({ ...shown, hour, minute })} /> : null}
               </Group>
             </Section>
             <Group>
@@ -77,12 +78,11 @@ export function StudyReminder() {
                 first
                 label="Show reviews due on the icon"
                 hint="Shows how many reviews are due on Franki's icon."
-                value={prefs.badge}
+                value={shown.badge}
                 onValueChange={turnBadge}
               />
             </Group>
-          </>
-        )}
+        </Form>
       </SheetScroll>
     </Screen>
   );

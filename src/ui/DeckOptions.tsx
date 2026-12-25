@@ -40,11 +40,14 @@ import { DECK_OPTION_PAGES, gateValue, goalValue, type DeckOptionPage } from '..
 import { DeckPriorityOptions } from './DeckPriorityOptions';
 import { DeckRecordings } from './DeckRecordings';
 import { HoldStrip } from './HoldUndo';
+import { Form } from './Ghost';
 import { Group, Help, Loading, NavRow, Screen, Section, SwitchRow } from './kit';
 import { NumberRow } from './SettingRows';
 import { SheetBody, TableSheet } from './TableSheet';
 import { space, readable } from './theme';
 import { useKeyboardScroll } from './useKeyboardScroll';
+
+const NOTHING_SET: DeckSettings = {};
 
 /**
  * Settings made in the app for one deck: the daily goal and the progress gate, Anki options, skill cards,
@@ -53,7 +56,10 @@ import { useKeyboardScroll } from './useKeyboardScroll';
  */
 export function DeckOptions({ repo, deck, page, onPage, onCustomStudy, onSkillCards, onBrowse, onAnkiOptions, onNativeRecordings, recorder }: { repo: Repo & AnkiLink; deck: string; /** One setting's page (deckOptionPages.ts); undefined for the row page. */ page?: DeckOptionPage; onPage: (page: DeckOptionPage) => void; onCustomStudy: () => void; onSkillCards: () => void; onBrowse: () => void; onAnkiOptions: () => void; /** Native recordings for the deck's words (DeckNative.tsx). */ onNativeRecordings?: () => void; recorder: RecordDeps | null }) {
   const { scrollProps, bottomPadding } = useKeyboardScroll();
-  const [settings, setSettings] = useState<DeckSettings | null>(null);
+  const [read, setSettings] = useState<DeckSettings | null>(null);
+  // Until it's read, the page is drawn from the defaults with no values shown (`Form`).
+  const loading = !read;
+  const settings = read ?? NOTHING_SET;
   const [loadError, setLoadError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
   const [capText, setCapText] = useState('');
@@ -62,7 +68,7 @@ export function DeckOptions({ repo, deck, page, onPage, onCustomStudy, onSkillCa
   // An Anki filtered deck has no limits or cards of its own to add to, so custom study isn't offered on it.
   const [filtered, setFiltered] = useState(false);
   // Whether the deck is studied with an Anki preset, which Anki options edits.
-  const [hasPreset, setHasPreset] = useState(false);
+  const [hasPreset, setHasPreset] = useState(true);
   // Every deck's settings, for what this deck inherits from the decks above it.
   const [all, setAll] = useState<Map<string, DeckSettings>>(new Map());
   // The scripts this deck's cards are written in, for the card fonts that can draw them (`deckScripts`).
@@ -76,9 +82,9 @@ export function DeckOptions({ repo, deck, page, onPage, onCustomStudy, onSkillCa
   // Whether the deck has compound words a hold could apply to (`hasCompounds`).
   const [compoundsApply, setCompoundsApply] = useState(false);
   // Whether the deck has reverse or listening cards, which the wait settings are for.
-  const [waitApplies, setWaitApplies] = useState(false);
+  const [waitApplies, setWaitApplies] = useState(!!languageOfDeck(deck));
   // Whether the deck has listening cards, which can play a sentence once their word is known well.
-  const [listeningApplies, setListeningApplies] = useState(false);
+  const [listeningApplies, setListeningApplies] = useState(!!languageOfDeck(deck));
   // Whether any word in the deck could get a native recording (`nativeCandidates`), which Native recordings needs.
   const [nativeApplies, setNativeApplies] = useState(false);
   // Every deck's Anki settings, for what a daily goal can set here (`goalTarget`).
@@ -155,7 +161,7 @@ export function DeckOptions({ repo, deck, page, onPage, onCustomStudy, onSkillCa
 
   // The goal off, and what it replaced put back (in Anki too, for its own deck limit), behind the saves before it.
   const turnGoalOffHere = () => {
-    if (!settings) return;
+    if (loading) return;
     setSettings(goalTurnedOff(settings, goalTarget(deck, settings, params)).settings);
     saving.current = saving.current
       // A deck in the daily time budget leaves it, so the decks left are tuned again too.
@@ -165,7 +171,7 @@ export function DeckOptions({ repo, deck, page, onPage, onCustomStudy, onSkillCa
   };
 
   const toggle = (on: boolean) => {
-    if (!settings) return;
+    if (loading) return;
     if (!on) { save({ ...settings, gateCap: undefined }); setError(undefined); return; }
     const parsed = parseGateCap(capText);
     // A goal and a gate are never both on: the goal goes, and what it replaced is put back first.
@@ -177,7 +183,7 @@ export function DeckOptions({ repo, deck, page, onPage, onCustomStudy, onSkillCa
   };
 
   const commitCap = () => {
-    if (!settings || settings.gateCap === undefined) return;
+    if (settings.gateCap === undefined) return;
     const parsed = parseGateCap(capText);
     if ('error' in parsed) { setError(parsed.error); return; }
     setError(undefined);
@@ -186,17 +192,17 @@ export function DeckOptions({ repo, deck, page, onPage, onCustomStudy, onSkillCa
 
   // Leaving with a cap still being typed saves it first, once the save has landed so the deck list
   // reads it. A cap that can't be used keeps the screen open with its reason, rather than being dropped.
-  const typing = settings?.gateCap !== undefined && capText !== String(settings.gateCap);
+  const typing = settings.gateCap !== undefined && capText !== String(settings.gateCap);
   usePreventRemove(typing, ({ repeat }) => {
     const parsed = parseGateCap(capText);
     if ('error' in parsed) { setError(parsed.error); return; }
     setError(undefined);
-    if (settings) save({ ...settings, gateCap: parsed.cap });
+    save({ ...settings, gateCap: parsed.cap });
     saving.current.then(repeat);
   });
 
-  const on = settings?.gateCap !== undefined;
-  const target = settings ? goalTarget(deck, settings, params) : undefined;
+  const on = settings.gateCap !== undefined;
+  const target = goalTarget(deck, settings, params);
   const name = deck.split('::').pop();
   // The daily goal comes first, right under the title, when the deck can have one; the gate follows.
   const goalShown = !filtered && !!target;
@@ -222,7 +228,7 @@ export function DeckOptions({ repo, deck, page, onPage, onCustomStudy, onSkillCa
     }),
     open: () => router.push('/time-budget'),
   } : undefined;
-  const gateSection = !settings ? null : (
+  const gateSection = (
     <Section footer={(
       <>
         <Help>{`A card stops counting once its next review is ${GURU_INTERVAL_DAYS} days or more away, and counts again if you forget it. New cards also stay within this deck's daily new card limit. Limits set on its subdecks don't apply.`}</Help>
@@ -249,11 +255,10 @@ export function DeckOptions({ repo, deck, page, onPage, onCustomStudy, onSkillCa
       </Group>
     </Section>
   );
-  const onChange = (patch: DeckSettings) => { if (settings) save({ ...settings, ...patch }); };
-  const withThis = settings ? new Map(all).set(deck, settings) : all;
+  const onChange = (patch: DeckSettings) => { if (!loading) save({ ...settings, ...patch }); };
+  const withThis = new Map(all).set(deck, settings);
   // One setting's page, or the rows that open them.
-  const body = !settings ? null
-    : page === 'goal' ? (goalShown ? <DeckDailyGoal deck={deck} maintaining={maintaining} settings={settings} target={target} onChange={onChange} retune={retune} hold={limitHold(deck, withThis, params)} raiseLimit={raiseHere} turnOff={turnGoalOffHere} budget={budget} share={share} /> : null)
+  const body = page === 'goal' ? (goalShown ? <DeckDailyGoal deck={deck} maintaining={maintaining} settings={settings} target={target} onChange={onChange} retune={retune} hold={limitHold(deck, withThis, params)} raiseLimit={raiseHere} turnOff={turnGoalOffHere} budget={budget} share={share} /> : null)
     : page === 'gate' ? gateSection
     : page === 'tagged' ? <DeckPriorityOptions deck={deck} notes={allNotes} all={withThis} onChange={onChange} />
     : page === 'fonts' ? <DeckFontOptions deck={deck} scripts={scripts} all={withThis} onChange={onChange} />
@@ -279,14 +284,14 @@ export function DeckOptions({ repo, deck, page, onPage, onCustomStudy, onSkillCa
         {!filtered && hasDrills(deck, allNotes) ? <DeckDrillLimit deck={deck} all={withThis} params={params} onChange={onChange} maintaining={maintaining} /> : null}
         <DeckStudyingRows deck={deck} all={withThis} onChange={onChange} onPage={onPage} />
         <DeckWordRows deck={deck} formsApply={formsApply} compoundsApply={compoundsApply} waitApplies={waitApplies} sentencesApply={listeningApplies && !!reader.api} aspectApplies={aspectApplies} all={withThis} onChange={onChange} onPage={onPage} />
-        {filtered ? null : <DeckRecordings repo={repo} deck={deck} recorder={recorder} />}
+        {filtered || loading ? null : <DeckRecordings repo={repo} deck={deck} recorder={recorder} />}
       </>
     );
   return (
     <Screen title={page ? DECK_OPTION_PAGES[page] : name} floating={undo.offer ? <HoldStrip offer={undo.offer} onUndo={undo.onOffer} /> : undefined}>
-      {!settings ? <Loading error={loadError} onRetry={() => setAttempt((n) => n + 1)} /> : (
+      {loading && loadError ? <Loading error={loadError} onRetry={() => setAttempt((n) => n + 1)} /> : (
       <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, paddingTop: space.s, paddingBottom: bottomPadding }} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive" {...scrollProps}>
-        <TableSheet><SheetBody gap={space.l}>{body}</SheetBody></TableSheet>
+        <TableSheet><SheetBody gap={space.l}><Form loading={loading} gap={space.l}>{body}</Form></SheetBody></TableSheet>
       </ScrollView>
       )}
     </Screen>

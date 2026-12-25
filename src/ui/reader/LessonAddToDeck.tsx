@@ -9,6 +9,7 @@ import { LANGUAGES } from '../../reader/languages';
 import { failureText } from '../../core/failure';
 import { hasMedia, removeMedia, writeMedia } from '../../media/mediaFiles';
 import type { NoteEditorResult } from '../AppContext';
+import { Form } from '../Ghost';
 import { haptic } from '../haptics';
 import { Button, CheckboxRow, ErrorNote, Group, Help, Loading, Screen, Tag } from '../kit';
 import { SHEET_PAD } from '../TableSheet';
@@ -99,9 +100,11 @@ export function LessonAddToDeck({ api, lesson, language, deck, recorder, loadEnt
           {`Choose the phrases to study as cards in ${LANGUAGES[language].name}. Each opens in the note editor`}
           {clips ? ' with its recording from the lesson.' : ". This is an older lesson, so they come without its recording."}
         </Help>
-        {offered === null ? <Loading error={loadError} onRetry={load} /> : (
+        {offered === null && loadError ? <Loading error={loadError} onRetry={load} /> : (
+          // The phrases are the lesson's. Which are in the deck already, and so left unchosen, is still being read.
+          <Form loading={!offered} gap={space.m}>
           <Group accessibilityRole="list">
-            {offered.map((p, i) => {
+            {(offered ?? phrasesToOffer(lesson, new Set())).map((p, i) => {
               const on = chosen.has(p.index);
               return (
                 <CheckboxRow
@@ -117,6 +120,7 @@ export function LessonAddToDeck({ api, lesson, language, deck, recorder, loadEnt
               );
             })}
           </Group>
+          </Form>
         )}
         {error ? <ErrorNote message={error} /> : null}
         <Button
