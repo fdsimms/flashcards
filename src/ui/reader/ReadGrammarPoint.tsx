@@ -221,7 +221,7 @@ export function ReadGrammarPoint({ api, learner, glossing, practice: phone, id, 
         {uses ? <CaseUses language={point.language} guide={uses} onPlay={glossing.onPlayWord} /> : null}
         {learner && ofCase ? <Endings language={point.language} guide={ofCase.guide} plural={ofCase.plural} words={learner.words} loaded={learner.loaded} /> : null}
         {ofCase && !ofCase.plural ? <Governors language={point.language} of={ofCase.guide.case} title="Words it comes after" onPlay={glossing.onPlayWord} /> : null}
-        {uses ? <Section title="More about it"><View style={{ gap: space.l }}>{explanation}</View></Section> : null}
+        {uses ? <Section title="How it works"><View style={{ gap: space.l }}>{explanation}</View></Section> : null}
         {learner ? point.forms.map((tense) => <TenseOnYours key={tense} language={point.language} tense={tense} notes={learner.notes} studied={learner.studied} />) : null}
         {learner ? <WhereYouSlipped language={point.language} point={id} /> : null}
         {learner ? <OtherLanguages page={id} languages={learner.languages} readerOn={!!api} /> : null}
