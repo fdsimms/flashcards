@@ -137,6 +137,8 @@ def test_a_point_with_a_card_says_so_and_cant_be_set() -> None:
     with TestClient(create_app(engine(c), "p")) as client:
         points = {p["id"]: p for p in client.get("/api/grammar", headers=AUTH).json()["points"]}
         assert points["th.yes_no"]["has_card"] and not points["th.ever"]["has_card"]
+        choices = client.get("/api/grammar/choices", headers=AUTH).json()
+        assert choices["cards"] == {"th.yes_no": "settled"}
         assert points["th.yes_no"]["card"] == "settled" and points["th.ever"]["card"] is None
         assert client.get("/api/grammar/th.yes_no", headers=AUTH).json()["has_card"] is True
 

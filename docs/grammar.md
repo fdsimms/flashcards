@@ -258,8 +258,8 @@ from a language deck's overview, the pull-down search and a word's form. A langu
   of the four verbs for going with their prefixes (`going.ts`, held to the catalog's tables), and words told apart by their
   stress alone (`stressPairs.ts`), which only Read & Listen's voices can say. Look up takes a form typed with е for the ё
   it stands for, and says so.
-- **Where you are is read, never kept** (`whereYouAre.ts`): the unit and its card from the language's course, the last line
-  corrected on a point from the corrections already on the phone, and the same idea in the learner's other languages
+- **Where you are is read, never kept** (`whereYouAre.ts`): the unit and its card from the language's course, a line each
+  ("Unit 5: At home", "You're learning it now."; a page has no tag beside them for how texts use the point), the last line corrected on a point from the corrections already on the phone, and the same idea in the learner's other languages
   (`elsewhere.ts`). Reading a page changes nothing.
 - **The pages were written by Claude**: Polish's and Russian's forms were checked against Wiktionary, Thai's letters, tones, numbers, times and
   dates against the app's own tools (`thaiPages.test.ts`), and the explanations are for the owner to read. A new book is a `GrammarBook` in `book.ts`'s `GRAMMAR_BOOKS`, and nothing on a screen names Polish.
@@ -282,7 +282,7 @@ step is its own PR, and each that changes a screen is mocked up for the owner fi
 3. **Explain** (built 12 November 2026; the owner chose from a mock). Under a line's explanation,
    "Grammar in this line" has a chip for each point the finders find in it (`points_in`), with its
    choice ("Preterite · Practicing"). Tapping one shows the point's note and the three choices, as on
-   the Grammar screen (a point with a grammar card has no choices, and its chip says Learning while the card is being learned). The points come with each explain answer (`grammar`), found when it's asked
+   the Grammar screen (a point with a grammar card has no choices, and its chip says Practicing or Learning while the card is being learned). The points come with each explain answer (`grammar`), found when it's asked
    and read with the choices as they stand, so explanations kept from before show them too, and
    Claude is asked nothing new. Only points a finder can spot get a chip: a form shared with another
    tense (compramos) gets none. Tagging each of Claude's notes with its point, checked by the

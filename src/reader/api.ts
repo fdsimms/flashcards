@@ -966,7 +966,7 @@ export function createApi(
     deleteTopic: (id: number) => call<void>('DELETE', `/api/grammar-topics/${id}`),
     // Every language's choices by point id (a point not set isn't listed), for Forms practice. `defaults`: the
     // points that are Know it only by the catalog's default, which aren't drilled (absent from an older server).
-    grammarChoices: () => call<{ choices: Record<string, GrammarChoice>; defaults?: string[] }>('GET', '/api/grammar/choices'),
+    grammarChoices: () => call<{ choices: Record<string, GrammarChoice>; defaults?: string[]; cards?: Record<string, GrammarCardStage> }>('GET', '/api/grammar/choices'),
     // The grammar points Claude wrote, every language's, for `setWrittenPoints` (read with `parseWrittenPoints`).
     writtenPoints: () => call<{ points: unknown[] }>('GET', '/api/grammar/written'),
     // A point's lesson; asking for one that has none starts writing it. Rewrite asks for fresh examples.

@@ -144,6 +144,8 @@ def router(ctx: AppContext) -> APIRouter:
             "choices": {pid: state for pid, state in choices.items() if pid in grammar.POINTS},
             # Know it only by the catalog's default: not drilled until the owner chooses.
             "defaults": sorted(store.default_grammar(engine.conn)),
+            # How far each point's grammar card has come, for the points with one.
+            "cards": store.card_grammar(engine.conn),
         }
 
     async def top_up_drills(point_ids: tuple[str, ...]) -> None:

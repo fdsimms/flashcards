@@ -4,7 +4,7 @@ import { Alert } from 'react-native';
 import { failureText } from '../../core/failure';
 import { grammarPointsFor } from '../../core/grammar';
 import type { DrillState } from '../../core/grammarDrills';
-import { ApiError, type GrammarTopicRow, type Language } from '../../reader/api';
+import { ApiError, type GrammarCardStage, type GrammarTopicRow, type Language } from '../../reader/api';
 import { LANGUAGES, flaggedName } from '../../reader/languages';
 import { FLAG_IMAGES } from '../flagImages';
 import { topicLine } from '../../reader/topics';
@@ -32,6 +32,7 @@ export function GrammarTool({ tool, repo, readerApi, params, onClose }: ToolScre
   const router = useRouter();
   const [language, setLanguage] = useToolLanguage(tool, params.language);
   const [choices, setChoices] = useState<Record<string, DrillState> | null>(null);
+  const [cards, setCards] = useState<Record<string, GrammarCardStage>>();
   const [hour, setHour] = useState(4);
   // Your topics in the language; null until known, and after a failed request (a server older than topics has none).
   const [topics, setTopics] = useState<{ language: Language; rows: GrammarTopicRow[] } | null>(null);
@@ -50,6 +51,7 @@ export function GrammarTool({ tool, repo, readerApi, params, onClose }: ToolScre
       if (!readerApi) return;
       const got = await readerApi.grammarChoices();
       setChoices(got.choices);
+      setCards(got.cards);
       readerApi.topics(language).then((r) => setTopics({ language, rows: r.topics })).catch(() => setTopics(null));
     } catch (e) {
       setError(e instanceof ApiError ? e.message : failureText(e, { what: "Couldn't load your grammar choices.", next: 'Try again.' }));
@@ -129,7 +131,7 @@ export function GrammarTool({ tool, repo, readerApi, params, onClose }: ToolScre
         </Stack.Toolbar>
       )}
     >
-      {book ? <BookContents key={language} language={language} choices={choices ?? undefined}>{yourTopics}</BookContents> : <SheetScroll>
+      {book ? <BookContents key={language} language={language} choices={choices ?? undefined} cards={cards}>{yourTopics}</BookContents> : <SheetScroll>
         {!readerApi ? (
           <NeedsReadAndListen name={tool.title} body={tool.summary} />
         ) : error ? (

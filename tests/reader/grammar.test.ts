@@ -68,8 +68,8 @@ test("a point's choice reads in a word or two beside its name, as Explain's chip
   expect(GRAMMAR_CHOICES.map((c) => c.label)).toEqual(['Practice', 'Know it', "Don't know it"]);
 });
 
-test("a point's tag says Learning while its card is being learned, however texts use it", () => {
-  expect((['practice', 'normal', 'avoid', 'unset'] as const).map((s) => grammarTagWord(s, 'learning'))).toEqual(Array(4).fill('Learning'));
+test("a point's tag never says Know it while its card is being learned", () => {
+  expect((['practice', 'normal', 'avoid', 'unset'] as const).map((s) => grammarTagWord(s, 'learning'))).toEqual(['Practicing', 'Learning', 'Learning', 'Learning']);
   expect(grammarTagWord('normal', 'settled')).toBe('Know it');
   // A card not started says nothing. A point with no card, or from an older server, reads as the choice.
   expect(grammarTagWord('unset', 'new')).toBeNull();

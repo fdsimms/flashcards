@@ -48,13 +48,12 @@ export function grammarStateWord(state: GrammarState): string {
 }
 
 /**
- * What a point's tag says beside its name, or null for none. Its grammar card says it where there is one: a point
- * being learned is Learning however texts use it, since everyday grammar is let into them freely (the catalog's
- * `known`), which read as "Know it" on a card three reviews old. One not started says nothing unless texts treat it
- * some way.
+ * What a point's tag says beside its name, or null for none. One whose grammar card is being learned is Practicing or
+ * Learning, never Know it: everyday grammar is let into texts from the start (the catalog's `known`), which read as
+ * "Know it" on a card three reviews old. One whose card isn't started says nothing unless texts treat it some way.
  */
 export function grammarTagWord(state: GrammarState, card: GrammarCardStage | null | undefined): string | null {
-  if (card === 'learning') return 'Learning';
+  if (card === 'learning' && state !== 'practice') return 'Learning';
   return card && state === 'unset' ? null : grammarStateWord(state);
 }
 

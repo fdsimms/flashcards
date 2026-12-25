@@ -585,7 +585,10 @@ card and the grammar strip were folded into it, below. (Grammar left the plan on
 point is a card in Review now, docs/grammar.md, step 8.) **Since 23 December 2026 it is a card table** (the
 owner, from a mock with three choices): the next item lies on a pile of cards with its Start button
 (`TodayTopCard.tsx`, picked by `todayCard`, `src/tools/todayCard.ts`), and the day's items are small cards
-under it (`TodayPlanStrip.tsx`), a tap on one putting it on the pile rather than opening it.
+under it (`TodayPlanStrip.tsx`), a tap on one putting it on the pile rather than opening it, and another
+tap taking it off again. **Once the plan is finished, the pile moves on to the next deck** (25 December 2026, the owner, from
+a mock with three choices): the first on Today's list with cards waiting, with its counts and Study, and that the plan is done
+is said over its items (`planLine`). The card used to say it over the counts of every deck, which read as if they were the plan's.
 
 - **Reviews first, then a cram's step, new words, one thing to take in, and one to produce.**
   When reviews would fill the time, new words and the rest wait, but a cram's step is kept, since it's
@@ -1837,7 +1840,7 @@ Added on 26 October 2026 at the owner's request: grammar to practice or avoid, f
   `KNOWN_RETRIEVABILITY` (0.8) or more (Anki's own `prop:r`, `collection._forgotten`), so a point
   whose card has faded or gone long overdue is practiced again; a card FSRS never scored settles by
   its interval as before. `GET /api/grammar` and a point's page say `has_card`, and for such a point
-  the Grammar screen only shows what texts do with it ("Know it", with "Set by your grammar card" where
+  the Grammar screen only shows its tag ("Know it" or "Practicing", with "Set by your grammar card" where
   the card did it, `setByCard`), with nothing to pick and nothing shown for a card not started (8 December
   2026, the owner: the status "should just be inferred from the grammar point FSRS status"; the Follow my
   card / Don't know it choice was dropped; `GrammarCardState.tsx`). A "Don't know it" set before the point
@@ -1846,9 +1849,10 @@ Added on 26 October 2026 at the owner's request: grammar to practice or avoid, f
   refuses it (409 from `PUT /api/grammar/{id}`, for an app from before this), and a text's grammar, a
   line's (Explain), `GET /api/grammar` and the journal's mistakes say how far the card has come (`card`,
   or `has_card`), so the reader's note, Explain's chips and the journal leave their buttons out. A point's
-  page says only where it is in the course ("You're learning it now, in Unit 5, At home."): how texts use
-  it is the Grammar screen's to say. A tag beside a point whose card is being learned says Learning, whatever
-  texts do with it (`grammarTagWord`). A card the learner stopped (`skill::stopped`) counts as none, so
+  page says only where it is in the course ("Unit 5: At home", then "You're learning it now."): how texts use
+  it is the Grammar screen's to say. A tag beside a point whose card is being learned says Practicing or
+  Learning, never Know it (`grammarTagWord`), though everyday grammar is let into texts from the start; the
+  grammar book's contents leaves it out. A card the learner stopped (`skill::stopped`) counts as none, so
   its point can be set by hand. The Practicing card's Know it, Seen least's Practice
   and the page's "Set it to Know it?" are for points without a card only. The "I know through N_"
   level still sets points by hand.
