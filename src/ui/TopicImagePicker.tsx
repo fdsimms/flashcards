@@ -1,7 +1,7 @@
 import * as Clipboard from 'expo-clipboard';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
-import React from 'react';
+import React, { useState } from 'react';
 import { Alert } from 'react-native';
 import { showActionSheet } from './actionSheet';
 import { Refusal } from '../core/failure';
@@ -58,19 +58,25 @@ async function fromClipboard(): Promise<PickedImage | null> {
  * (screenshots are there too) or paste a copied image. It hands back the image shrunk to a JPEG and
  * nothing else; what Claude makes of it is the screen's. A refusal or failure is thrown for the screen to show.
  */
-export function TopicImagePicker({ label, onPicked, onFailed, disabled }: {
+export function TopicImagePicker({ label, onPicked, onFailed, busy }: {
   label: string;
   onPicked: (image: PickedImage) => void;
   onFailed: (e: unknown) => void;
-  disabled?: boolean;
+  /** Claude is reading the image. */
+  busy: boolean;
 }) {
+  // From the pick until the image is shrunk and handed over.
+  const [getting, setGetting] = useState(false);
   const run = async (get: () => Promise<PickedImage | null>, none?: string) => {
+    setGetting(true);
     try {
       const image = await get();
       if (image) onPicked(image);
       else if (none) Alert.alert('No image to paste', none);
     } catch (e) {
       onFailed(e);
+    } finally {
+      setGetting(false);
     }
   };
   const open = async () => {
@@ -83,5 +89,5 @@ export function TopicImagePicker({ label, onPicked, onFailed, disabled }: {
       if (options[i] === 'Paste image') run(fromClipboard, "Copy a photo or screenshot first, then paste it here.");
     });
   };
-  return <Button size="small" variant="secondary" icon="photo" label={label} disabled={disabled} onPress={open} />;
+  return <Button size="small" variant="secondary" icon="photo" label={label} busy={busy || getting} busyLabel="Reading the image" onPress={open} />;
 }

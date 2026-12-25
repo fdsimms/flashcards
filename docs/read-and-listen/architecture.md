@@ -2597,12 +2597,14 @@ the YouTube app. A YouTube video's subtitles, read under the video as it plays (
   the speed menu slows or speeds it, Hide text listens first, English shows each line's translation (off until tapped). A word's tap opens the reader's gloss popover with
   Add to deck. Finished logs it as read. A video its owner won't let play embedded says so, with Open
   in YouTube. The embed's own ads and tracking come with it, which the owner accepted in the mock.
-- **Watch's controls are one row of icon buttons** (`WatchControls`): Loop line, Shadow, the speed (`SpeedMenu`: it shows the speed
+- **Watch's controls are one row of buttons** (`WatchControls`): Loop line, Shadow, the speed (`SpeedMenu`: it shows the speed
   playing, filled when that isn't 1×, and opens iOS's menu of 0.5×, 0.75×, 1×, 1.25× and 1.5×, the owner's
   choice from a mock on 22 December 2026; a video's speed is kept, `prefs.watchRate`, an
   episode's is Up Next's `podcastRate`, and theater mode has the same button), Search,
   Hide text and English, each in the main button's color while on, and Theater first for a video. The owner chose
-  them from a mock on 5 December 2026. A video's row sits under the picture. A podcast's sits in its
+  them from a mock on 5 December 2026, and on 25 December 2026, from another, a name under each symbol
+  (Loop, Hide and the rest), which seven symbols alone didn't make clear; theater mode keeps the
+  symbols alone, since it has less room. A video's row sits under the picture. A podcast's sits in its
   player (`EpisodePane`), which is at the bottom with the lines above it, since the lines are what is
   read and the player is what the thumb reaches; it has its own play button, so the floating one is
   video only.
@@ -2880,7 +2882,9 @@ episode.
   (`heardWords`, over `lineWordIndex`). Names are skipped.
 - **In Watch** (videos and episodes alike), those words have a gold underline (`WordView`'s `heard`,
   in theater too), and a card above the lines says "5 of your new words are in this episode" with a
-  chip for each, its first time beside it; a tap plays from there (`HeardWordsCard`). A tapped one's
+  tile for each, its first time under it; a tap plays from there (`HeardWordsCard`). The tiles are one
+  row that scrolls sideways (25 December 2026, the owner choosing from a mock): wrapped, twelve of them
+  left room for one line of the text. A tapped one's
   popup adds "New in your deck. You started it 3 days ago." and the other times it comes up, each a tap
   away (`HeardWordNote`). The card is hidden with the text and while searching.
 - **After Finished**, when any came up, a sheet lists them with their pronunciation, meaning and where

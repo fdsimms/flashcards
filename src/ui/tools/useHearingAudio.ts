@@ -71,10 +71,11 @@ async function clipFor(api: Api | null, language: Language, word: HearingWord, v
  * says the word, and `HeardIn` says so, so the screen can tell the learner it's one voice only.
  *
  * `ahead: false` records a word only when it's played, for a tool that isn't Hearing sounds (the
- * script drill) and so shouldn't spend requests on Hearing's whole word list. It shares Hearing's
- * recordings: a word kept by one is played by the other.
+ * script drill) and so shouldn't spend requests on Hearing's whole word list; a list records only its
+ * words (a skill card, which asks one sound). All share Hearing's recordings: a word kept by one is
+ * played by the other. With no `language` (Review, on any other card) it asks for nothing and plays nothing.
  */
-export function useHearingAudio(repo: Repo, api: Api | null, language: Language, { ahead = true }: { ahead?: boolean } = {}) {
+export function useHearingAudio(repo: Repo, api: Api | null, language: Language | undefined, { ahead = true }: { ahead?: boolean | readonly HearingWord[] } = {}) {
   const phone = usePhoneSpeech(repo);
   const wake = useOutputWake();
   const [voices, setVoices] = useState<{ language: Language; list: string[]; unreachable: boolean } | null>(null);
@@ -83,12 +84,16 @@ export function useHearingAudio(repo: Repo, api: Api | null, language: Language,
   // Only the latest play sounds: one still recording or waiting on the headphones gives way to a newer one.
   const latest = useRef(0);
 
-  useEffect(() => () => { untrack.current?.(); untrack.current = null; player.current?.remove(); player.current = null; Speech.stop(); }, []);
+  // A word still being recorded is dropped too, or it would play over the screen after this one.
+  useEffect(() => () => { latest.current++; untrack.current?.(); untrack.current = null; player.current?.remove(); player.current = null; Speech.stop(); }, []);
 
-  // The language's voices: asked of the server and kept, or the kept list when it can't be asked.
+  // The language's voices: the kept list at once, so the first word doesn't wait on the server, then the server's when it differs.
   useEffect(() => {
+    if (!language) return;
     let live = true;
     (async () => {
+      const saved = await readSavedVoices(language);
+      if (live && saved.length) setVoices({ language, list: saved, unreachable: false });
       let list: string[] = [];
       let unreachable = false;
       if (api) {
@@ -99,23 +104,24 @@ export function useHearingAudio(repo: Repo, api: Api | null, language: Language,
           unreachable = true;
         }
       }
-      if (!list.length) list = await readSavedVoices(language);
-      if (live) setVoices({ language, list, unreachable });
+      if (live && (!saved.length || (list.length && list.join() !== saved.join()))) setVoices({ language, list, unreachable });
     })();
     return () => { live = false; };
   }, [api, language]);
-  const list = voices?.language === language ? voices.list : null;
-  const unreachable = voices?.language === language && voices.unreachable;
+  const known = voices && voices.language === language ? voices : null;
+  const list = known?.list ?? null;
+  const unreachable = !!known?.unreachable;
 
-  // Every word in every voice, recorded ahead one at a time, so a question plays at once and the
+  // Every word (or the list given) in every voice, recorded ahead one at a time, so a question plays at once and the
   // tool works offline. Stops at the first failure: the server is out of reach, and asking again
   // for each word would only fail as many times.
   useEffect(() => {
-    const def = HEARING[language];
-    if (!ahead || !api || !list?.length || !def) return;
+    const def = language && HEARING[language];
+    const words = ahead === true ? (def ? allWords(def) : []) : ahead || [];
+    if (!language || !api || !list?.length || !words.length) return;
     let live = true;
     (async () => {
-      for (const word of allWords(def)) {
+      for (const word of words) {
         for (const voice of list) {
           if (!live) return;
           try {
@@ -130,6 +136,7 @@ export function useHearingAudio(repo: Repo, api: Api | null, language: Language,
   }, [ahead, api, language, list]);
 
   const play = useCallback(async (word: HearingWord, turn: number): Promise<HeardIn> => {
+    if (!language) return { kind: 'none' };
     const mine = ++latest.current;
     await stopSpeechIfRunning();
     player.current?.pause();
@@ -150,12 +157,20 @@ export function useHearingAudio(repo: Repo, api: Api | null, language: Language,
     }
     if (word.file) return { kind: 'none' };
     if (list?.length) {
-      const index = ((turn % list.length) + list.length) % list.length;
+      let index = ((turn % list.length) + list.length) % list.length;
       let file: File | undefined;
       try {
         file = await clipFor(api, language, word, list[index]);
       } catch {
         file = undefined;
+      }
+      if (!file) {
+        // Out of reach: another voice that has already said this word, before the phone's.
+        const kept = list.findIndex((voice) => new File(folder(), clipName(word, voice)).exists);
+        if (kept >= 0) {
+          index = kept;
+          file = new File(folder(), clipName(word, list[kept]));
+        }
       }
       if (mine !== latest.current) return { kind: 'voice', index, of: list.length };
       if (file) {
@@ -194,5 +209,8 @@ export function useHearingAudio(repo: Repo, api: Api | null, language: Language,
     return heard;
   }, [play]);
 
-  return { play, playInTurn, ready: list !== null, voiceCount: list?.length ?? 0 };
+  /** Drops a word asked for that hasn't started: the screen has moved on from it. One already playing goes on. */
+  const drop = useCallback(() => { latest.current++; }, []);
+
+  return { play, playInTurn, drop, ready: list !== null, voiceCount: list?.length ?? 0 };
 }

@@ -2,13 +2,14 @@ import { useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import type { NoteStore } from '../../anki/noteService';
 import { cramLessonPhrases, LESSON_MAX_WORDS, lessonIsCurrent, talkScene, type Cram, type CramClock } from '../../core/cram';
-import { failureText } from '../../core/failure';
+import { failureText, Refusal } from '../../core/failure';
 import type { Note } from '../../core/types';
 import type { Api, AudioLesson, Language } from '../../reader/api';
 import { LANGUAGES } from '../../reader/languages';
 import { loadNarrator } from '../../reader/lessonStorage';
 import { loadParticle } from '../speakerPref';
 import { lessonDetail, lessonsOffered, POLL_MS, stageSteps } from '../../reader/lessons';
+import { connection, useBackOnline } from '../connection';
 import { haptic } from '../haptics';
 import { NavRow } from '../kit';
 import { cramsNow, saveCram, useCramClock } from '../useCrams';
@@ -28,20 +29,35 @@ export function CramListen({ repo, api, cram, notes, language, first }: { repo: 
   const router = useRouter();
   const clock = useCramClock(repo);
   const { dayStartsAtHour } = clock;
-  const [lesson, setLesson] = useState<AudioLesson | null>(null);
+  // The lesson as last read, for the id it was read for (null: the server has no lesson by that id).
+  const [read, setRead] = useState<{ id: number; lesson: AudioLesson | null } | null>(null);
+  const [unread, setUnread] = useState<string>();
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string>();
   const planned = language ? cramLessonPhrases(cram, notes, language, clock) : { phrases: [], noteIds: [], lines: [] };
   const phrases = planned.phrases;
   const current = lessonIsCurrent(cram, planned.noteIds, planned.lines);
   const lessonId = cram.lesson?.id;
+  const lesson = read && read.id === lessonId ? read.lesson : null;
+  // It has a lesson, not read yet: offering to make one would ask for (and pay for) a second.
+  const waiting = lessonId !== undefined && read?.id !== lessonId;
 
+  const wanted = useRef(lessonId);
+  wanted.current = lessonId;
   const load = useCallback(async () => {
-    if (!api || !language || lessonId === undefined) { setLesson(null); return; }
+    if (!api || !language || lessonId === undefined) return;
     const { lessons } = await api.lessons(language);
-    setLesson(lessons.find((l) => l.id === lessonId) ?? null);
+    const found = lessons.find((l) => l.id === lessonId);
+    // Out of reach, the list is the lessons on this iPhone, so one missing from it may still be on the server.
+    if (!found && connection.cantReachHome()) throw new Refusal(connection.offline() ? "You're offline. Try again once you're connected." : "Couldn't reach your server. Tap to try again.");
+    if (wanted.current === lessonId) setRead({ id: lessonId, lesson: found ?? null });
   }, [api, language, lessonId]);
-  useEffect(() => { load().catch(() => undefined); }, [load]);
+  const readLesson = useCallback(() => {
+    setUnread(undefined);
+    load().catch((e) => { if (wanted.current === lessonId) setUnread(failureText(e, { what: "Couldn't load the lesson.", next: 'Tap to try again.' })); });
+  }, [load, lessonId]);
+  useEffect(readLesson, [readLesson]);
+  useBackOnline(() => { if (waiting) readLesson(); });
   // Asked for again while it's being made, as the lessons list does.
   useEffect(() => {
     if (lesson?.state !== 'making') return undefined;
@@ -88,7 +104,8 @@ export function CramListen({ repo, api, cram, notes, language, first }: { repo: 
   if (!phrases.length) return <NavRow first={first} icon={icon} label="Listen" detail="Add words with their meanings first." disabled onPress={() => undefined} />;
   const more = planned.lines.length + notes.length > LESSON_MAX_WORDS ? ` It teaches ${planned.lines.length ? `${planned.lines.length} of your lines and ` : ''}the ${planned.noteIds.length} words you need most.` : '';
   if (problem) return <NavRow first={first} icon={icon} label="Listen" detail={problem} onPress={make} />;
-  if (busy) return <NavRow first={first} icon={icon} label="Listen" detail="Asking for the lesson." loading disabled onPress={() => undefined} />;
+  if (busy) return <NavRow first={first} icon={icon} label="Listen" detail="Asking for the lesson." working disabled onPress={() => undefined} />;
+  if (waiting) return unread ? <NavRow first={first} icon={icon} label="Listen" detail={unread} onPress={() => { haptic.tap(); readLesson(); }} /> : <NavRow first={first} icon={icon} label="Listen" loading working disabled onPress={() => undefined} />;
   if (!lesson || lesson.state === 'failed') {
     const why = lesson?.state === 'failed' ? `${lessonDetail(lesson)} Tap to try again.` : `Make an audio lesson from ${planned.lines.length ? `your ${cram.themes?.length && cram.phrases?.length ? 'talking points, phrases' : cram.phrases?.length ? 'phrases' : 'talking points'} and words` : 'these words'}: asked in English, a pause to answer, then the ${LANGUAGES[language].name}.${more}`;
     return <NavRow first={first} icon={icon} label="Listen" detail={why} onPress={make} />;

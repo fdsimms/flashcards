@@ -146,7 +146,7 @@ export function FormsDrill({ repo, readerApi, request, onDone, onOpenGrammar }: 
     }
   };
 
-  const play = (p: FormPrompt) => { if (p.say) void voice.say(p.say.text, p.say.lang, { word: true }); };
+  const play = (p: FormPrompt) => (p.say ? voice.say(p.say.text, p.say.lang, { word: true }) : undefined);
 
   /** A typed answer marked correct, or taken back: its rows turn right or wrong, so no miss is left to ask it again or show in the history. */
   const markCorrect = async (correct: boolean) => {

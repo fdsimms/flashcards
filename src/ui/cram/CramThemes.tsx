@@ -182,7 +182,7 @@ export function CramThemes({ repo, api, cramId, onOpen, onUse, onSkip }: {
         />
         {!collection.loaded || !cramsLoaded ? <SkeletonList /> : null}
         {noWords && language ? <Help>{`Needs ${LANGUAGES[language].name} words you've studied at least once.`}</Help> : null}
-        {problem ? <ErrorNote message={problem} onRetry={() => { void ask(false, stretch); }} /> : null}
+        {problem ? <ErrorNote message={problem} onRetry={() => ask(false, stretch)} /> : null}
         {asking && !shown ? (
           <WorkingLine text="Thinking of ideas" />
         ) : null}

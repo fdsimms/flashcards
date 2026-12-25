@@ -8,7 +8,7 @@ import type { Repo } from '../db/repo';
  * The cards held back, for the deck list's counts: the same `heldNow` Review applies when it builds its
  * queue (src/ui/ReviewForms.tsx), from the answers and practice that can matter: lookalikes of a word just
  * seen, reverse cards waiting for their word, compounds waiting for their parts, a series' later words,
- * and every listening card while Quiet mode is on (`quietHeldIds`).
+ * and every card that is only heard while Quiet mode is on (`quietHeldIds`).
  */
 export async function loadHeld(repo: Repo, a: {
   notes: Note[];
@@ -21,8 +21,9 @@ export async function loadHeld(repo: Repo, a: {
 }): Promise<Set<string>> {
   const since = seenSince(a.now, a.dayStartsAtHour);
   const [recent, practice] = await Promise.all([repo.listReviews(since), repo.listPractice(since)]);
+  const notes = new Map(a.notes.map((n) => [n.id, n]));
   const held = heldNow(a.cards, {
-    notes: new Map(a.notes.map((n) => [n.id, n])),
+    notes,
     deckOf: new Map(a.notes.map((n) => [n.id, n.deck])),
     index: lookalikeIndex(a.notes),
     events: seenEvents(recent, new Map(a.cards.map((c) => [c.id, c.noteId])), practice),
@@ -30,6 +31,6 @@ export async function loadHeld(repo: Repo, a: {
     now: a.now,
     dayStartsAtHour: a.dayStartsAtHour,
   });
-  for (const id of quietHeldIds(a.cards, a.quiet)) held.add(id);
+  for (const id of quietHeldIds(a.cards, notes, a.quiet)) held.add(id);
   return held;
 }

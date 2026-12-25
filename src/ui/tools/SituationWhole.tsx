@@ -6,7 +6,7 @@ import { Text, TextButton } from '../kit';
 import { PlayDot } from '../PlayCircle';
 import { TapSentence } from '../TapSentence';
 import { space, type, useTheme } from '../theme';
-import { useSoundingButton } from '../useSoundingButton';
+import { useSoundingButton, type PlaySound } from '../useSoundingButton';
 import { myBubble, theirBubble } from './bubble';
 import { SaidLine, SituationLineResult, type LineLook } from './SituationLineResult';
 
@@ -19,7 +19,7 @@ export function SituationWhole({ chat, feedback, onPlay, onTryAgain, ...line }: 
   chat: Chat;
   feedback: SituationFeedback;
   /** Plays one of their lines. */
-  onPlay: (turn: SituationTurn) => void;
+  onPlay: (turn: SituationTurn) => ReturnType<PlaySound>;
   /** Goes back to just before the owner's line at this index. */
   onTryAgain: (index: number) => void;
 }) {
@@ -44,9 +44,9 @@ export function SituationWhole({ chat, feedback, onPlay, onTryAgain, ...line }: 
   );
 }
 
-function TheirSaid({ index, turn, name, waits, language, look, lang, onPlay }: Pick<LineLook, 'language' | 'look' | 'lang'> & { index: number; turn: SituationTurn; name: string; waits: boolean; onPlay: () => void }) {
+function TheirSaid({ index, turn, name, waits, language, look, lang, onPlay }: Pick<LineLook, 'language' | 'look' | 'lang'> & { index: number; turn: SituationTurn; name: string; waits: boolean; onPlay: PlaySound }) {
   const c = useTheme();
-  const { playing, tap } = useSoundingButton();
+  const { playing, loading, tap } = useSoundingButton();
   const [english, setEnglish] = useState(false);
   return (
     <View style={{ ...theirBubble(c), width: '88%' }}>
@@ -58,7 +58,7 @@ function TheirSaid({ index, turn, name, waits, language, look, lang, onPlay }: P
           </TapSentence>
         </View>
         <View pointerEvents={waits ? 'none' : 'auto'} accessibilityElementsHidden={waits} style={{ opacity: waits ? 0.45 : 1 }}>
-          <PlayDot label={`Play ${name}'s line`} playing={playing} onPress={() => tap(onPlay)} />
+          <PlayDot label={`Play ${name}'s line`} playing={playing} loading={loading} onPress={() => tap(onPlay)} />
         </View>
       </View>
       {english ? <Text style={{ ...type.footnote, color: c.textSecondary }}>{turn.english}</Text> : (

@@ -163,7 +163,7 @@ export function NowPlaying() {
             : lesson
             ? control('gobackward.15', `Back ${SKIP_SECONDS} seconds`, () => host.skip(-1), !queue.live)
             : control('chevron.left', 'Previous line', () => host.skip(-1), !queue.live)}
-          <PlayCircle playing={queue.playing && !yourTurn} onPress={tap(queue.toggle)} accessibilityLabel={yourTurn ? 'Continue' : queue.playing ? 'Pause' : 'Play'} />
+          <PlayCircle playing={queue.playing && !yourTurn} loading={queue.loading && !yourTurn} onPress={tap(queue.toggle)} accessibilityLabel={yourTurn ? 'Continue' : queue.playing || queue.loading ? 'Pause' : 'Play'} />
           {episode
             ? control('goforward.30', `Forward ${EPISODE_FORWARD_SECONDS} seconds`, () => host.skip(1), !queue.live)
             : lesson

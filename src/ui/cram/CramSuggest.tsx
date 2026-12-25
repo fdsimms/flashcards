@@ -235,7 +235,7 @@ export function CramSuggest({ repo, api, cramId, initialMode, queue, onDone }: {
             />
           </>
         ) : null}
-        {problem ? <ErrorNote message={problem} onRetry={asked.has(mode) && !adding ? () => { void ask(mode, false); } : undefined} /> : null}
+        {problem ? <ErrorNote message={problem} onRetry={asked.has(mode) && !adding ? () => ask(mode, false) : undefined} /> : null}
         {busy && empty ? (
           <WorkingLine text={thinking} />
         ) : null}

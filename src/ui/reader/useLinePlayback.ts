@@ -15,6 +15,7 @@ import { idleMode, LISTENING_MODE } from '../listeningAudio';
 import { LOOP_BREAK_SOURCE } from '../loopBreak';
 import { useSelfRecording } from '../useSelfRecording';
 import { useOutputWake } from '../useOutputWake';
+import { useLasting } from '../useLasting';
 import type { ReaderPlayerHost } from '../useReaderPlayer';
 import { useSpokenWords } from './useSpokenWords';
 
@@ -59,6 +60,7 @@ export function useLinePlayback({ api, playerHost, text, through, queueAs, onPla
   const [awaitingSound, setAwaitingSound] = useState(false);
   // The break before a looped text starts again (loopBreak.ts) is playing, and the first line it goes on to.
   const [breakTo, setBreakTo] = useState<number | null>(null);
+  const loading = useLasting(awaitingSound && !status.playing);
   const sounding = status.playing || awaitingSound || (playingAll && status.didJustFinish);
   useEffect(() => { if (status.playing) setAwaitingSound(false); }, [status.playing]);
   // The line to shade: the one sounding now. `current` stays set after a pause or the end of a line
@@ -329,7 +331,7 @@ export function useLinePlayback({ api, playerHost, text, through, queueAs, onPla
   }, [status.error]); // eslint-disable-line react-hooks/exhaustive-deps -- reacts to a load error only
 
   return {
-    player, status, sounding, current, shaded, rate, slowOffered, repeat, played, loopText, breaking: breakTo !== null, silentLine, self, spoken,
+    player, status, sounding, loading, current, shaded, rate, slowOffered, repeat, played, loopText, breaking: breakTo !== null, silentLine, self, spoken,
     playLine, skip, pause, togglePlay, changeRate, cycleRepeat, toggleLoop, startOver, reset,
   };
 }

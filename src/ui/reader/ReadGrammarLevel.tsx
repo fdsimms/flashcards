@@ -10,21 +10,22 @@ import { ErrorNote, Help, Section, Segments } from '../kit';
  * none once a point is changed by hand. Not shown for a language without levels.
  */
 export function ReadGrammarLevel({ api, points, onList }: { api: Api; points: GrammarPoint[]; onList: (list: GrammarList) => void }) {
-  const [busy, setBusy] = useState(false);
+  // The level just picked, shown at once while the server sets it; it goes back if that fails.
+  const [picking, setPicking] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const levels = jlptLevels(points);
   if (levels.length === 0) return null;
 
   const pick = async (through: number) => {
-    if (busy) return;
-    setBusy(true);
+    if (picking !== null) return;
+    setPicking(through);
     setError(null);
     try {
       onList(await api.setGrammarLevel(through));
     } catch (e) {
       setError(e instanceof ApiError ? e.message : "Couldn't set the level. Try again.");
     } finally {
-      setBusy(false);
+      setPicking(null);
     }
   };
 
@@ -42,8 +43,8 @@ export function ReadGrammarLevel({ api, points, onList }: { api: Api; points: Gr
     >
       {/* No level selected (0) when the points' choices match none. */}
       <Segments<number>
-        options={levels.map((n) => ({ value: n, label: jlptName(n), accessibilityLabel: `I know grammar through ${jlptName(n)}`, disabled: busy }))}
-        value={knownThroughLevel(points) ?? 0}
+        options={levels.map((n) => ({ value: n, label: jlptName(n), accessibilityLabel: `I know grammar through ${jlptName(n)}`, disabled: picking !== null && picking !== n }))}
+        value={picking ?? knownThroughLevel(points) ?? 0}
         onChange={pick}
       />
     </Section>

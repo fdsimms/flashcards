@@ -10,7 +10,7 @@ import { vocabWatch } from '../../reader/vocabWatch';
 import { haptic } from '../haptics';
 import { AnswerChoice, answerStateOf } from '../AnswerChoice';
 import { CardStack } from '../CardPile';
-import { Button, Divider, ErrorNote, Group, Help, ProgressBar, Screen, Section, SECTION_GAP, Text, TextButton } from '../kit';
+import { Button, Divider, ErrorNote, Group, Help, Loading, ProgressBar, Screen, Section, SECTION_GAP, Text, TextButton } from '../kit';
 import { sheetFooter, SheetScroll } from '../SheetScroll';
 import type { CardMotion } from '../SwipeCard';
 import { PickFooter, PracticeCard } from '../tools/PracticeCard';
@@ -67,6 +67,7 @@ export function ReadVocabCheck({ api, language, current, onSettings, onPlayWord,
     vocabWatch.clear();
     let cancelled = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
+    setError(null);
     const load = async () => {
       try {
         const next = await api.vocabCheck(language);
@@ -154,7 +155,8 @@ export function ReadVocabCheck({ api, language, current, onSettings, onPlayWord,
   if (error && !result) {
     return <Screen title="Vocabulary check">{scroll(<ErrorNote message={error} onRetry={() => setAttempt((n) => n + 1)} />)}</Screen>;
   }
-  if (!bank || bank.state === 'preparing') {
+  if (!bank) return <Screen title="Vocabulary check"><Loading /></Screen>;
+  if (bank.state === 'preparing') {
     return (
       <Screen title="Vocabulary check">
         {scroll(
@@ -171,7 +173,7 @@ export function ReadVocabCheck({ api, language, current, onSettings, onPlayWord,
       <Screen title="Vocabulary check">
         {scroll(
           bank.state === 'failed'
-            ? <ErrorNote message={`Couldn't write the ${name} questions. Try again in a few minutes.`} onRetry={() => setAttempt((n) => n + 1)} />
+            ? <ErrorNote message={`Couldn't write the ${name} questions. Try again in a few minutes.`} onRetry={() => { setBank(null); setAttempt((n) => n + 1); }} />
             : <Help>{noClaudeKey('write the questions', 'open this again')}</Help>,
         )}
       </Screen>

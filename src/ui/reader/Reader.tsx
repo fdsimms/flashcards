@@ -270,7 +270,7 @@ export function Reader({ api, playerHost, source, settings, onSettings, onPlayWo
 
   const keepPlaying = useKeepPlaying();
   // The audio, line by line (useLinePlayback.ts): this screen counts what's heard and moves on.
-  const { player, sounding, current, shaded, rate, slowOffered, repeat, played, loopText, breaking, silentLine, self, spoken, playLine, skip, pause: pausePlayback, togglePlay, changeRate, cycleRepeat, toggleLoop, startOver, reset: resetPlayback } = useLinePlayback({
+  const { player, sounding, loading, current, shaded, rate, slowOffered, repeat, played, loopText, breaking, silentLine, self, spoken, playLine, skip, pause: pausePlayback, togglePlay, changeRate, cycleRepeat, toggleLoop, startOver, reset: resetPlayback } = useLinePlayback({
     api,
     playerHost,
     text,
@@ -747,7 +747,7 @@ export function Reader({ api, playerHost, source, settings, onSettings, onPlayWo
     </View>
   );
   const controls = text && hasAudio ? (
-    <PlayerBar playing={sounding} current={current} total={toHear.length} skippable={paras !== null} onSkip={skip} onSeekLine={(i) => { const to = playableNear(toHear, i); if (to !== null) playLine(to, true); }}
+    <PlayerBar playing={sounding} loading={loading} current={current} total={toHear.length} skippable={paras !== null} onSkip={skip} onSeekLine={(i) => { const to = playableNear(toHear, i); if (to !== null) playLine(to, true); }}
       rate={rate} slowOffered={slowOffered} repeat={repeat} played={played} loopText={loopText} breaking={breaking} silentLine={silentLine} onToggle={togglePlay} onRate={changeRate} onRepeat={cycleRepeat} onLoop={toggleLoop} onStartOver={startOver}
       rec={current !== null ? self : null}
       pitch={<LinePitchLine api={api} rec={current !== null ? self : null} textId={text.id} line={current} speechLang={glossInfo(text.language).speech} hasAudio={current !== null && !!text.lines[current]?.audio} realSpeaker={!!text.podcast} />} />

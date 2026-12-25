@@ -31,7 +31,7 @@ import { keyboardPadding } from '../useKeyboardInset';
 import { useKeyboardScroll } from '../useKeyboardScroll';
 import { useOutputWake } from '../useOutputWake';
 import { usePhoneSpeech } from '../usePhoneSpeech';
-import { useTrackedPlayer } from '../useSoundingButton';
+import { soundStarted, useSoundWait, useTrackedPlayer } from '../useSoundingButton';
 import { useSpokenAnswer } from '../useSpokenAnswer';
 import { ReaderPage } from './ReaderPage';
 import type { ReadTextStyle } from './ReadWord';
@@ -86,21 +86,24 @@ export function ReaderAsks({ api, text, asks, language, textStyle, onSkip, onDon
   const hush = () => { saying.current++; player.pause(); phone.stop(); };
   useEffect(() => () => { asking.current++; saying.current++; phone.stop(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // A question aloud, in the voice the character has in the text, or the phone's when it wasn't recorded.
+  // A question aloud, in the voice the character has in the text, or the phone's when it wasn't recorded. Settles once
+  // it's heard, for the play button's spinner.
   const say = async (i: number) => {
     hush();
     const mine = saying.current;
     const { line, text: words, audio } = asks.lines[i];
     const slow = isSlow(speedFor(prefs(), language));
-    if (!audio) { void phone.sayLine(words, info.speech, slow); return; }
+    if (!audio) return phone.sayLine(words, info.speech, slow);
     // Bluetooth headphones that have been quiet lose the start of the next sound (useOutputWake).
     await wake();
     if (saying.current !== mine) return;
     player.replace(api.audioSource(text.id, line, slow ? SLOW_RATE : NORMAL_RATE));
     player.play();
+    await soundStarted(player);
   };
+  const byItself = useSoundWait();
   useEffect(() => {
-    if (!answered) void say(at);
+    if (!answered) byItself.wait(say(at));
     setTimeout(() => scrollProps.ref.current?.scrollToEnd({ animated: true }), 50);
   }, [at, round]); // eslint-disable-line react-hooks/exhaustive-deps -- as each question comes up
 
@@ -234,14 +237,15 @@ export function ReaderAsks({ api, text, asks, language, textStyle, onSkip, onDon
                   lang={info.speech}
                   heardOnly={false}
                   withEnglish
-                  onPlay={() => void say(i)}
+                  loading={byItself.loading && i === at}
+                  onPlay={() => say(i)}
                   lookup={(word, english) => api.wordMeaning(language, word, english)}
                 />
                 {answers[i] === undefined ? null : <MyLine text={answers[i]} look={look} lang={info.speech} onPress={() => goBack(i)} />}
               </Reveal>
             ))}
             {checking ? <View style={{ paddingVertical: space.l }}><MakingBody title="Getting feedback" detail={retrying ? TRYING_AGAIN : 'Going through your lines and picking out what to fix.'} /></View> : null}
-            {problem ? <ErrorNote message={problem} onRetry={() => void check()} /> : null}
+            {problem ? <ErrorNote message={problem} onRetry={check} /> : null}
           </ScrollView>
         </ReaderPage>
       </Screen>

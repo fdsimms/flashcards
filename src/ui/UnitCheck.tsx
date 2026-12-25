@@ -28,7 +28,7 @@ import { UnitCheckSay, type SayMiss } from './UnitCheckSay';
 import { useCollection } from './useCrams';
 import { useCourses } from './useCourses';
 import { useOutputWake } from './useOutputWake';
-import { useTrackedPlayer } from './useSoundingButton';
+import { soundStarted, useSoundWait, useTrackedPlayer } from './useSoundingButton';
 
 /** A question missed in a part, as the results list it. */
 type Miss = { part: CheckPart; key: string } & ({ kind: 'said'; said: string; right: string; english: string } | { kind: 'picked'; asked: string; right: string });
@@ -275,15 +275,18 @@ function ListenToText({ api, text }: { api: Api; text: ReaderText }) {
   // Where Play has got to in `lines`, or null when it isn't playing.
   const [at, setAt] = useState<number | null>(null);
   const [heard, setHeard] = useState(false);
+  // A line's audio is fetched as it comes up.
+  const starting = useSoundWait();
   const playFrom = async (k: number) => {
     if (k >= lines.length) { setAt(null); setHeard(true); return; }
     setAt(k);
     if (k === 0) await wake();
     player.replace(api.audioSource(text.id, lines[k]));
     player.play();
+    await soundStarted(player);
   };
   useEffect(() => {
-    if (at !== null && status.didJustFinish) void playFrom(at + 1);
+    if (at !== null && status.didJustFinish) starting.wait(playFrom(at + 1));
   }, [status.didJustFinish]); // eslint-disable-line react-hooks/exhaustive-deps
   const playing = at !== null;
   return (
@@ -291,7 +294,8 @@ function ListenToText({ api, text }: { api: Api; text: ReaderText }) {
       <Text style={{ ...type.headline, color: c.text, textAlign: 'center' }}>Listen to the conversation</Text>
       <PlayCircle
         playing={playing}
-        onPress={() => { if (playing) { player.pause(); setAt(null); } else void playFrom(0); }}
+        loading={playing && starting.loading}
+        onPress={() => { if (playing) { player.pause(); setAt(null); } else starting.wait(playFrom(0)); }}
         accessibilityLabel={playing ? 'Stop' : heard ? 'Play it again' : 'Play the conversation'}
       />
       <Help>{playing ? `Line ${at! + 1} of ${lines.length}` : heard ? 'Play it again as often as you like, then answer the questions.' : "It isn't shown. Play it as often as you like."}</Help>

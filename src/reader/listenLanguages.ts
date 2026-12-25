@@ -30,6 +30,15 @@ export function shownChip(picked: ListenChip | null, languages: readonly GlossLa
 /** What the chip lists: everything on All, else the items in its language. */
 export const inChip = <T extends { language: string }>(list: readonly T[], chip: ListenChip): T[] => (chip === 'all' ? [...list] : list.filter((x) => x.language === chip));
 
+/**
+ * Whether anything the chip lists is still to be read, so an empty page isn't an answer yet: the
+ * follows, or one of the shelves (the flag's and `toRead`'s) that isn't in `read`. A shelf that
+ * couldn't be read counts as read, since there is nothing more to wait for.
+ */
+export function chipWaits(chip: ListenChip, flag: GlossLanguage, state: { follows: boolean; toRead: readonly GlossLanguage[]; read: ReadonlySet<GlossLanguage> }): boolean {
+  return !state.follows || [flag, ...state.toRead].some((l) => (chip === 'all' || chip === l) && !state.read.has(l));
+}
+
 /** The languages a chip covers. */
 export const chipCovers = (chip: ListenChip, languages: readonly GlossLanguage[]): GlossLanguage[] => (chip === 'all' ? [...languages] : [chip]);
 

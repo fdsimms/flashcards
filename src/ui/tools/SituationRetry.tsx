@@ -4,7 +4,7 @@ import type { Retry } from '../../reader/situations';
 import { Text, TextButton } from '../kit';
 import { PlayDot } from '../PlayCircle';
 import { radius, smooth, space, type, useTheme } from '../theme';
-import { useSoundingButton } from '../useSoundingButton';
+import { useSoundingButton, type PlaySound } from '../useSoundingButton';
 import type { TextLook } from './SituationLineResult';
 
 /**
@@ -19,11 +19,11 @@ export function SituationRetry({ retry, waiting, look, lang, onPlay }: {
   look: TextLook;
   lang: string;
   /** Says the corrected line aloud. */
-  onPlay: (text: string) => void;
+  onPlay: (text: string) => ReturnType<PlaySound>;
 }) {
   const c = useTheme();
   const [shown, setShown] = useState(false);
-  const { playing, tap } = useSoundingButton();
+  const { playing, loading, tap } = useSoundingButton();
   const { corrected } = retry;
   return (
     <View style={{ gap: space.m }}>
@@ -33,7 +33,7 @@ export function SituationRetry({ retry, waiting, look, lang, onPlay }: {
           <Text style={{ ...type.overline, color: c.textSecondary }}>{corrected ? 'Last time, corrected' : 'Last time'}</Text>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s }}>
             <Text accessibilityLanguage={lang} style={{ ...look, color: c.text, flex: 1 }}>{corrected ?? retry.said}</Text>
-            {corrected ? <PlayDot label="Play the corrected line" playing={playing} onPress={() => tap(() => onPlay(corrected))} /> : null}
+            {corrected ? <PlayDot label="Play the corrected line" playing={playing} loading={loading} onPress={() => tap(() => onPlay(corrected))} /> : null}
           </View>
           {retry.english ? <Text style={{ ...type.footnote, color: c.textSecondary }}>{`In English: “${retry.english}”`}</Text> : null}
         </View>

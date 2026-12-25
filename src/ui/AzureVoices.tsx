@@ -46,19 +46,25 @@ export function useAzureSample(api: Api | null) {
   const latest = useRef(0);
   const wake = useOutputWake();
   const [error, setError] = useState<string>();
-  useEffect(() => () => { player.current?.remove(); player.current = null; }, []);
+  // The sample asked for last is being recorded: the voice's row says so (`AzureVoiceRows`).
+  const [busy, setBusy] = useState(false);
+  // Bumping `latest` too, so a sample still being recorded when the screen goes never plays after it.
+  useEffect(() => () => { latest.current++; player.current?.remove(); player.current = null; }, []);
   const play = useCallback(async (text: string, voice: string, language?: string) => {
     if (!api) return;
     // Only the latest sample plays: one still loading or waiting on the headphones gives way to a newer one.
     const mine = ++latest.current;
     setError(undefined);
+    setBusy(false);
     player.current?.pause();
     try {
       const file = new File(Paths.cache, `sample-${recordingName(text, voice)}`);
       if (!file.exists) {
+        setBusy(true);
         const bytes = await api.speech(text, voice, 1, language);
         file.create({ overwrite: true });
         await file.write(bytes);
+        if (mine === latest.current) setBusy(false);
       }
       // Bluetooth headphones that have been quiet lose the start of the next sound (useOutputWake).
       await wake();
@@ -69,22 +75,25 @@ export function useAzureSample(api: Api | null) {
       player.current.replace({ uri: file.uri });
       player.current.play();
     } catch (e) {
+      if (mine !== latest.current) return;
+      setBusy(false);
       setError(sampleErrorText(e));
     }
   }, [api, wake]);
-  return { play, error };
+  return { play, error, busy };
 }
 
-/** One row per voice, the chosen one checked; `none` adds a first row for choosing no voice. */
-export function AzureVoiceRows({ voices, selected, onChoose, none }: {
+/** One row per voice, the chosen one checked, or with a turning mark while its sample is recorded (`busy`); `none` adds a first row for choosing no voice. */
+export function AzureVoiceRows({ voices, selected, busy = false, onChoose, none }: {
   voices: AzureVoice[];
   selected: string | undefined;
+  busy?: boolean;
   onChoose: (voice: AzureVoice | undefined) => void;
   none?: { label: string; hint: string };
 }) {
   return (
     <>
-      {none ? <CheckRow first label={none.label} hint={none.hint} selected={!selected} onPress={() => onChoose(undefined)} /> : null}
+      {none ? <CheckRow first label={none.label} hint={none.hint} selected={!selected} working={busy && !selected} onPress={() => onChoose(undefined)} /> : null}
       {voices.map((v, i) => (
         <CheckRow
           key={v.voice}
@@ -92,6 +101,7 @@ export function AzureVoiceRows({ voices, selected, onChoose, none }: {
           label={v.name}
           hint={[v.gender, v.locale, voiceTag(v.voice), isMultilingual(v.voice) ? 'any language' : ''].filter(Boolean).join(', ')}
           selected={selected === v.voice}
+          working={busy && selected === v.voice}
           onPress={() => onChoose(v)}
         />
       ))}

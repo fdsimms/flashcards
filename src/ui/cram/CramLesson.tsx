@@ -27,6 +27,7 @@ import { useCardGlossing } from '../useCardGlossing';
 import { useTalkGlosses } from './useTalkGlosses';
 import { talkSizeMenu, useTalkSize } from './talkSize';
 import { useTextFont } from '../textMenu';
+import type { PlaySound } from '../useSoundingButton';
 
 /**
  * Lesson mode, during the day itself (a lesson, a trip, a talk with a friend), on one screen: the lines got
@@ -71,7 +72,7 @@ export function CramLesson({ repo, id, onDone }: { repo: NoteStore; id: string; 
   const talks = cram.themes ?? [];
   const { missed, others: phrases } = phrasesByKind(cram);
   const opened = openTalk === undefined ? talks[0]?.title : openTalk;
-  const say = (text: string) => { if (language) void voice.say(text, LANGUAGES[language].speech); };
+  const say = (text: string) => (language ? voice.say(text, LANGUAGES[language].speech) : undefined);
   const overline = { ...type.footnote, color: c.textSecondary, fontWeight: '600' as const };
   // Each change starts from the cram as the save before it left it, so two quick taps both count.
   const keep = (change: (now: Cram) => Cram | undefined, what: string) => {
@@ -261,7 +262,7 @@ function LessonTalk({ repo, cram, talk, open, onToggle, onSaid, language, size, 
   onSaid: (line: PracticeLine, said: boolean) => void;
   language: ReturnType<typeof cramLanguageOf>;
   size: ReturnType<typeof useTalkSize>[0];
-  say: (text: string) => void;
+  say: (text: string) => ReturnType<PlaySound>;
   overline: object;
 }) {
   const c = useTheme();

@@ -91,7 +91,7 @@ export function CheckMedia({ repo, undo, sync }: { repo: Repo & AnkiLink; undo: 
 
   return (
     <Screen title="Check media" floating={undo.offer ? <HoldStrip offer={undo.offer} onUndo={undo.onOffer} /> : undefined}>
-      {!result ? <Loading error={error} onRetry={() => void check()} /> : (
+      {!result ? <Loading error={error} onRetry={() => check()} /> : (
         <SheetScroll gap={SECTION_GAP}>
           <Help>Compares the images and sounds on this iPhone with every note, as Anki's Check Media does. Franki syncs first, so files from your other devices are here.</Help>
           {!result.unused.length && !result.missing.length ? (

@@ -20,11 +20,10 @@ import { ROMANIZED, searchTranscript } from '../../reader/transcriptSearch';
 import { saidAs } from '../../reader/wordAudio';
 import { besideNumber, wrapGroups } from '../../reader/wordLayout';
 import { haptic } from '../haptics';
-import { Button, ErrorNote, Field, Help, Loading, Screen } from '../kit';
+import { Button, ErrorNote, Field, Help, Loading, Screen, Text } from '../kit';
 import { OnPaper } from '../look';
 import { sheetFooter } from '../SheetScroll';
-import { SHEET_PAD } from '../TableSheet';
-import { footerGap, LookContext, readable, space, usePaper, useTheme } from '../theme';
+import { footerGap, LookContext, readable, space, type, usePaper, useTheme } from '../theme';
 import { useConnectionProblem } from '../connection';
 import { GlossPopover, type Tapped } from './GlossPopover';
 import { TranslatingAgain } from './TranslatingAgain';
@@ -301,14 +300,18 @@ export function ReadWatch({ api, textId, at, list, autoplay = false, onSwitch, o
     }
   };
 
+  const [askingAgain, setAskingAgain] = useState(false);
   const translateAgain = async () => {
-    if (!text) return;
+    if (!text || askingAgain) return;
+    setAskingAgain(true);
     try {
       await api.translateAgain(text.id);
       // Reading it again picks up `retranslating`, which starts the progress bar and its polling.
       setText(await api.text(text.id));
     } catch (e) {
       Alert.alert("Couldn't translate again", failureText(e, { next: 'Try again.' }));
+    } finally {
+      setAskingAgain(false);
     }
   };
 
@@ -349,7 +352,7 @@ export function ReadWatch({ api, textId, at, list, autoplay = false, onSwitch, o
     return (
       <Screen title="Watch" largeTitle={false}>
         {/* Not in a ScrollView: its automatic header inset pushes the content down, so the spinner sat below the middle. */}
-        <Loading error={error} onRetry={() => void load()} />
+        <Loading error={error} onRetry={() => load()} />
       </Screen>
     );
   }
@@ -409,8 +412,10 @@ export function ReadWatch({ api, textId, at, list, autoplay = false, onSwitch, o
       <Button label="Finished" variant="secondary" onPress={() => void finish()} busy={finishing} />
     </View>
   );
+  // Its progress bar comes up as it's asked for, before the server has a line to count.
+  const again = text.retranslating ?? (askingAgain ? { done: 0, total: text.lines.length } : null);
   // What's on the page over the lines, which then start under it instead of under the page's rounded top.
-  const overLines = !!playerError || !!error || (searching && !hidden) || !!text.retranslating || (shadow.on && shadow.line >= 0);
+  const overLines = !!playerError || !!error || (searching && !hidden) || !!again || (shadow.on && shadow.line >= 0);
 
   return (
     <Screen
@@ -433,7 +438,7 @@ export function ReadWatch({ api, textId, at, list, autoplay = false, onSwitch, o
       <View ref={header.ref} onLayout={header.onLayout} style={{ flex: 1, ...header.hold, paddingTop: theater.on ? 0 : header.top }}>
       {video ? (begin.ready ? <VideoPane id={video.id} rate={rate} autoplay={autoplay} start={begin.start} fill={theater.on} bind={bind} onTime={onTime} onPlaying={setPlaying} onEnded={playlist.onEnded} onError={setPlayerError} /> : <VideoPaneBlank fill={theater.on} />) : null}
       <View style={{ flex: 1, display: theater.on ? 'none' : 'flex' }}>
-        {video ? <View style={{ ...readable, paddingHorizontal: SHEET_PAD, paddingVertical: space.m }}>{controls}</View> : null}
+        {video ? <View style={{ ...readable, padding: space.m }}>{controls}</View> : null}
         <WatchPage sheet={!!video}>
         <View style={{ ...readable, flex: 1, paddingTop: overLines ? space.l : 0 }}>
         {playerError && video ? (
@@ -449,14 +454,14 @@ export function ReadWatch({ api, textId, at, list, autoplay = false, onSwitch, o
             {matches ? <Help>{matches.length === 0 ? 'No line has that.' : matches.length === 1 ? '1 line' : `${matches.length} lines`}</Help> : null}
           </View>
         ) : null}
-        {text.retranslating ? <TranslatingAgain {...text.retranslating} /> : null}
+        {again ? <TranslatingAgain {...again} /> : null}
         <ShadowPanel shadow={shadow} count={text.lines.length} video={!!video} />
         {hidden ? (
           <WatchHidden title={text.title} episode={episode} />
         ) : (
           <ScrollView ref={scroller} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" scrollEnabled={!phraseDrag.dragging} contentContainerStyle={{ paddingHorizontal: space.m, paddingTop: overLines ? 0 : space.l, paddingBottom: space.xl + (video && !shadow.on ? WATCH_PLAY_CLEARANCE : 0), gap: space.xs }}>
-            {video?.generated ? <View style={{ paddingHorizontal: space.s }}><Help>{`These are YouTube's automatic ${info.name} subtitles, so a word may be misheard.`}</Help></View> : null}
             {matches ? null : <HeardWordsCard words={heard.words} video={!!video} times={times} onJump={jump} />}
+            {video?.generated ? <Text style={{ ...type.footnote, color: paper.textSecondary, paddingHorizontal: space.s, paddingBottom: space.xs }}>Automatic subtitles, so a word may be misheard.</Text> : null}
             {shown.map((i) => { const l = text.lines[i]; return (
               <WatchLine
                 key={i}

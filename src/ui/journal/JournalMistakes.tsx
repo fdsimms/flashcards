@@ -58,7 +58,7 @@ export function JournalMistakes({ api, language }: { api: Api; language: Languag
     <Screen title="Mistakes" largeTitle={false}>
       <SheetScroll>
         <Segments options={[{ value: 60, label: '60 days' }, { value: 0, label: 'All time' }]} value={days} onChange={setDays} />
-        {error ? <ErrorNote message={error} onRetry={() => void load()} /> : !kinds ? <Loading /> : !kinds.length ? (
+        {error ? <ErrorNote message={error} onRetry={() => load()} /> : !kinds ? <Loading /> : !kinds.length ? (
           <Help>{days ? 'No mistakes in the last 60 days. What Claude corrects in your journal, Situations, Sentences and One-minute talk shows here.' : 'No mistakes yet. What Claude corrects in your journal, Situations, Sentences and One-minute talk shows here.'}</Help>
         ) : kinds.map((k, i) => {
           const practice = kindPractice(k, CASE_LANGUAGE_LIST, language);

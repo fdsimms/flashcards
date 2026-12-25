@@ -112,6 +112,7 @@ export function ReadCastAudition({ api, language, kind, current, onSettings, onS
               <AzureVoiceRows
                 voices={options}
                 selected={voice}
+                busy={audio.busy}
                 onChoose={(v) => {
                   if (!v) return;
                   clearTimeout(timer.current);

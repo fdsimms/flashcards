@@ -3403,6 +3403,83 @@
      ]
     },
     {
+     "id": "hearing",
+     "title": "Hearing sounds",
+     "notes": [
+      {
+       "front": "<div><b>Thai · Hearing sounds: Tones</b></div><div>Have someone say one word from each pair on the back, or play them in Practice, Hearing sounds, and say which it was.</div>",
+       "back": "<div>Rising dips first, then climbs.</div><div>Low starts low and stays level or sinks a little.</div><div>Falling climbs first, then drops sharply.</div><div>Mid stays level, in the middle of your voice.</div><div>High is pitched up and lifts a little more at the end.</div><div>ขาว (white), ข่าว (news), ข้าว (rice)</div><div>มา (come), ม้า (horse), หมา (dog)</div><div>เขา (he, she), เข่า (knee), เข้า (enter)</div><div>ปา (throw), ป่า (forest), ป้า (aunt)</div><div>นา (rice field), น้า (mother's younger sibling), หนา (thick)</div><div>คาง (chin), ค้าง (stay overnight), ข้าง (side)</div><div>ไม่ (not), ใหม่ (new)</div><div>เสือ (tiger), เสื้อ (shirt)</div><div>หมอ (doctor), หม้อ (pot)</div><div>ไกล (far), ใกล้ (near)</div><div>สวย (beautiful), ซวย (unlucky)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::hearing-th-tones",
+        "skill::lang::th"
+       ],
+       "suspended": false
+      },
+      {
+       "front": "<div><b>Thai · Hearing sounds: Short or long vowel</b></div><div>Have someone say one word from each pair on the back, or play them in Practice, Hearing sounds, and say which it was.</div>",
+       "back": "<div>A long vowel is held about twice as long. The tone is the same.</div><div>เข้า (enter), ข้าว (rice)</div><div>ฝัน (dream), ฝาน (slice thinly)</div><div>ตัก (scoop), ตาก (dry in the sun)</div><div>ปัก (embroider), ปาก (mouth)</div><div>ขัด (scrub), ขาด (torn; lacking)</div><div>วัน (day), วาน (yesterday)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::hearing-th-vowel-length",
+        "skill::lang::th"
+       ],
+       "suspended": false
+      },
+      {
+       "front": "<div><b>Thai · Hearing sounds: g or kh</b></div><div>Have someone say one word from each pair on the back, or play them in Practice, Hearing sounds, and say which it was.</div>",
+       "back": "<div>kh has a puff of air after it, like the k in key. g has none, like the k in skin.</div><div>ไก่ (chicken), ไข่ (egg)</div><div>กาง (spread open), คาง (chin)</div><div>เก่า (old (of things)), เข่า (knee)</div><div>กับ (with), ขับ (drive)</div><div>กัด (bite), ขัด (scrub)</div><div>กัน (each other), คัน (itchy)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::hearing-th-g-kh",
+        "skill::lang::th"
+       ],
+       "suspended": false
+      },
+      {
+       "front": "<div><b>Thai · Hearing sounds: bp or ph</b></div><div>Have someone say one word from each pair on the back, or play them in Practice, Hearing sounds, and say which it was.</div>",
+       "back": "<div>ph has a puff of air after it, like the p in pie. bp has none, like the p in spy.</div><div>ปา (throw), พา (take along)</div><div>ป่า (forest), ผ่า (cut open)</div><div>เป็ด (duck), เผ็ด (spicy)</div><div>ป้า (aunt), ผ้า (cloth)</div><div>ปัด (brush off), ผัด (stir-fry)</div><div>ปัก (embroider), ผัก (vegetable)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::hearing-th-bp-ph",
+        "skill::lang::th"
+       ],
+       "suspended": false
+      },
+      {
+       "front": "<div><b>Thai · Hearing sounds: dt or th</b></div><div>Have someone say one word from each pair on the back, or play them in Practice, Hearing sounds, and say which it was.</div>",
+       "back": "<div>th has a puff of air after it, like the t in tie (not the th in thin). dt has none, like the t in sty.</div><div>ตา (eye), ทา (spread on)</div><div>ตาย (die), ทาย (guess)</div><div>ตำ (pound (in a mortar)), ทำ (do, make)</div><div>ตี (hit), ที (time (one of several))</div><div>ตัน (clogged), ทัน (in time)</div><div>ตัด (cut), ถัด (next)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::hearing-th-dt-th",
+        "skill::lang::th"
+       ],
+       "suspended": false
+      },
+      {
+       "front": "<div><b>Thai · Hearing sounds: b or bp</b></div><div>Have someone say one word from each pair on the back, or play them in Practice, Hearing sounds, and say which it was.</div>",
+       "back": "<div>With b the voice starts before the lips open. With bp it starts as they open.</div><div>บ้า (crazy), ป้า (aunt)</div><div>ใบ (leaf), ไป (go)</div><div>บอก (tell), ปอก (peel)</div><div>บ่า (shoulder), ป่า (forest)</div><div>บาน (in bloom), ปาน (birthmark)</div><div>บาท (baht), ปาด (wipe off)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::hearing-th-b-bp",
+        "skill::lang::th"
+       ],
+       "suspended": false
+      },
+      {
+       "front": "<div><b>Thai · Hearing sounds: d or dt</b></div><div>Have someone say one word from each pair on the back, or play them in Practice, Hearing sounds, and say which it was.</div>",
+       "back": "<div>With d the voice starts before the tongue lets go. With dt it starts as it lets go.</div><div>ดี (good), ตี (hit)</div><div>ดำ (black), ตำ (pound (in a mortar))</div><div>ดอก (flower), ตอก (hammer in)</div><div>ดัก (trap), ตัก (scoop)</div><div>ดัน (push), ตัน (clogged)</div><div>เดา (guess), เตา (stove)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::hearing-th-d-dt",
+        "skill::lang::th"
+       ],
+       "suspended": false
+      }
+     ],
+     "words": []
+    },
+    {
      "id": "consonants",
      "title": "Consonant classes",
      "notes": [
@@ -7811,6 +7888,43 @@
      ]
     },
     {
+     "id": "hearing",
+     "title": "Hearing sounds",
+     "notes": [
+      {
+       "front": "<div><b>Spanish · Hearing sounds: r or rr</b></div><div>Have someone say one word from each pair on the back, or play them in Practice, Hearing sounds, and say which it was.</div>",
+       "back": "<div>r between vowels is one quick tap of the tongue. rr is a trill of several taps.</div><div>pero (but), perro (dog)</div><div>caro (expensive), carro (car)</div><div>coro (choir), corro (I run)</div><div>para (for), parra (grapevine)</div><div>cero (zero), cerro (hill)</div><div>ahora (now), ahorra (she saves)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::hearing-es-r-rr",
+        "skill::lang::es"
+       ],
+       "suspended": false
+      },
+      {
+       "front": "<div><b>Spanish · Hearing sounds: n or ñ</b></div><div>Have someone say one word from each pair on the back, or play them in Practice, Hearing sounds, and say which it was.</div>",
+       "back": "<div>ñ adds a y sound to the n, like \"ny\" in canyon.</div><div>pena (sorrow), peña (rock)</div><div>cana (gray hair), caña (cane)</div><div>mono (monkey), moño (bun (of hair))</div><div>una (a, one), uña (fingernail)</div><div>sonar (to sound, to ring), soñar (to dream)</div><div>campana (bell), campaña (campaign)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::hearing-es-n-ny",
+        "skill::lang::es"
+       ],
+       "suspended": false
+      },
+      {
+       "front": "<div><b>Spanish · Hearing sounds: Stress</b></div><div>Have someone say one word from each pair on the back, or play them in Practice, Hearing sounds, and say which it was.</div>",
+       "back": "<div>Listen for the loudest, longest syllable. A written accent marks it where the usual rule doesn't.</div><div>término (end), termino (I finish), terminó (he finished)</div><div>público (public), publico (I publish), publicó (she published)</div><div>ánimo (spirit), animo (I cheer on), animó (he cheered on)</div><div>papa (potato), papá (dad)</div><div>hablo (I speak), habló (he spoke)</div><div>esta (this), está (is)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::hearing-es-stress",
+        "skill::lang::es"
+       ],
+       "suspended": false
+      }
+     ],
+     "words": []
+    },
+    {
      "id": "contrast",
      "title": "Which word fits",
      "notes": [
@@ -10564,6 +10678,53 @@
        ]
       }
      ]
+    },
+    {
+     "id": "hearing",
+     "title": "Hearing sounds",
+     "notes": [
+      {
+       "front": "<div><b>French · Hearing sounds: u or ou</b></div><div>Have someone say one word from each pair on the back, or play them in Practice, Hearing sounds, and say which it was.</div>",
+       "back": "<div>u is i said with rounded lips, as if to whistle. ou is further back, like \"oo\".</div><div>tu (you), tout (all)</div><div>rue (street), roue (wheel)</div><div>vu (seen), vous (you)</div><div>dessus (on top), dessous (underneath)</div><div>pur (pure), pour (for)</div><div>jus (juice), joue (cheek)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::hearing-fr-u-ou",
+        "skill::lang::fr"
+       ],
+       "suspended": false
+      },
+      {
+       "front": "<div><b>French · Hearing sounds: an or on</b></div><div>Have someone say one word from each pair on the back, or play them in Practice, Hearing sounds, and say which it was.</div>",
+       "back": "<div>an is open, the mouth wide as in \"ah\". on is rounded and closer, the lips pushed forward.</div><div>lent (slow), long (long)</div><div>sans (without), son (sound)</div><div>vent (wind), vont (they go)</div><div>blanc (white), blond (blond)</div><div>temps (time), ton (your)</div><div>banc (bench), bon (good)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::hearing-fr-an-on",
+        "skill::lang::fr"
+       ],
+       "suspended": false
+      },
+      {
+       "front": "<div><b>French · Hearing sounds: in or an</b></div><div>Have someone say one word from each pair on the back, or play them in Practice, Hearing sounds, and say which it was.</div>",
+       "back": "<div>in is spread and bright, near the vowel of \"can\". an is further back and darker.</div><div>vin (wine), vent (wind)</div><div>sain (healthy), sang (blood)</div><div>lin (linen), lent (slow)</div><div>bain (bath), banc (bench)</div><div>grain (grain), grand (big)</div><div>teint (complexion), temps (time)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::hearing-fr-in-an",
+        "skill::lang::fr"
+       ],
+       "suspended": false
+      },
+      {
+       "front": "<div><b>French · Hearing sounds: s or z</b></div><div>Have someone say one word from each pair on the back, or play them in Practice, Hearing sounds, and say which it was.</div>",
+       "back": "<div>One s between vowels is a buzzing z (poison). ss is a hissing s (poisson).</div><div>poisson (fish), poison (poison)</div><div>dessert (dessert), désert (desert)</div><div>coussin (cushion), cousin (cousin)</div><div>basse (low), base (base)</div><div>douce (soft, sweet), douze (twelve)</div><div>russe (Russian), ruse (trick)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::hearing-fr-s-z",
+        "skill::lang::fr"
+       ],
+       "suspended": false
+      }
+     ],
+     "words": []
     },
     {
      "id": "contrast",
@@ -13763,6 +13924,53 @@
        ]
       }
      ]
+    },
+    {
+     "id": "hearing",
+     "title": "Hearing sounds",
+     "notes": [
+      {
+       "front": "<div><b>German · Hearing sounds: u or ü</b></div><div>Have someone say one word from each pair on the back, or play them in Practice, Hearing sounds, and say which it was.</div>",
+       "back": "<div>ü is i said with rounded lips, as if to whistle. u is further back, like \"oo\".</div><div>Mutter (mother), Mütter (mothers)</div><div>Bruder (brother), Brüder (brothers)</div><div>fuhr (drove), für (for)</div><div>wurde (became), würde (would)</div><div>musste (had to), müsste (would have to)</div><div>spulen (to wind (thread)), spülen (to rinse)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::hearing-de-u-ue",
+        "skill::lang::de"
+       ],
+       "suspended": false
+      },
+      {
+       "front": "<div><b>German · Hearing sounds: o or ö</b></div><div>Have someone say one word from each pair on the back, or play them in Practice, Hearing sounds, and say which it was.</div>",
+       "back": "<div>ö is e said with rounded lips. o is further back, like \"oh\".</div><div>schon (already), schön (beautiful)</div><div>Ofen (oven), Öfen (ovens)</div><div>Vogel (bird), Vögel (birds)</div><div>konnte (was able to), könnte (could, might)</div><div>Boden (floor), Böden (floors)</div><div>große (big), Größe (size)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::hearing-de-o-oe",
+        "skill::lang::de"
+       ],
+       "suspended": false
+      },
+      {
+       "front": "<div><b>German · Hearing sounds: Long or short vowel</b></div><div>Have someone say one word from each pair on the back, or play them in Practice, Hearing sounds, and say which it was.</div>",
+       "back": "<div>A long vowel is held, and often closer (Miete). A short one is clipped and more open, before a double consonant (Mitte).</div><div>Staat (state), Stadt (city)</div><div>Miete (rent), Mitte (middle)</div><div>Ofen (oven), offen (open)</div><div>Höhle (cave), Hölle (hell)</div><div>bieten (to offer), bitten (to ask)</div><div>fühlen (to feel), füllen (to fill)</div><div>Beet (flower bed), Bett (bed)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::hearing-de-long-short",
+        "skill::lang::de"
+       ],
+       "suspended": false
+      },
+      {
+       "front": "<div><b>German · Hearing sounds: ch or sch</b></div><div>Have someone say one word from each pair on the back, or play them in Practice, Hearing sounds, and say which it was.</div>",
+       "back": "<div>ch after i or e is a soft hiss with the tongue high, as in ich. sch is \"sh\", with rounded lips.</div><div>Kirche (church), Kirsche (cherry)</div><div>mich (me), misch (mix!)</div><div>Löcher (holes), Löscher (extinguisher)</div><div>wich (gave way), wisch (wipe!)</div><div>Gicht (gout), Gischt (sea spray)</div><div>Fichte (spruce), fischte (fished)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::hearing-de-ch-sch",
+        "skill::lang::de"
+       ],
+       "suspended": false
+      }
+     ],
+     "words": []
     },
     {
      "id": "cases",
@@ -17231,6 +17439,33 @@
      ]
     },
     {
+     "id": "hearing",
+     "title": "Hearing sounds",
+     "notes": [
+      {
+       "front": "<div><b>Greek · Hearing sounds: Stress</b></div><div>Have someone say one word from each pair on the back, or play them in Practice, Hearing sounds, and say which it was.</div>",
+       "back": "<div>Listen for the loudest, longest syllable: the one with the accent.</div><div>πότε (when), ποτέ (never)</div><div>γέρος (old man), γερός (strong)</div><div>νόμος (law), νομός (prefecture)</div><div>θόλος (dome), θολός (blurry)</div><div>άλλα (others), αλλά (but)</div><div>πίνω (I drink), πεινώ (I'm hungry)</div><div>παίρνω (I take), περνώ (I pass)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::hearing-el-stress",
+        "skill::lang::el"
+       ],
+       "suspended": false
+      },
+      {
+       "front": "<div><b>Greek · Hearing sounds: θ or δ</b></div><div>Have someone say one word from each pair on the back, or play them in Practice, Hearing sounds, and say which it was.</div>",
+       "back": "<div>θ is \"th\" in thin, with no voice. δ is \"th\" in this, with the voice buzzing.</div><div>θέμα (topic), δέμα (parcel)</div><div>θήκη (case), δίκη (trial)</div><div>θεσμός (institution), δεσμός (bond)</div><div>θόλος (dome), δόλος (deceit)</div><div>λάθη (mistakes), λάδι (oil)</div><div>ήθη (customs, morals), ήδη (already)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::hearing-el-th-dh",
+        "skill::lang::el"
+       ],
+       "suspended": false
+      }
+     ],
+     "words": []
+    },
+    {
      "id": "cases",
      "title": "Which case",
      "notes": [
@@ -19509,6 +19744,43 @@
        ]
       }
      ]
+    },
+    {
+     "id": "hearing",
+     "title": "Hearing sounds",
+     "notes": [
+      {
+       "front": "<div><b>Japanese · Hearing sounds: Short or long vowel</b></div><div>Have someone say one word from each pair on the back, or play them in Practice, Hearing sounds, and say which it was.</div>",
+       "back": "<div>A long vowel is held for a whole extra beat.</div><div>おばさん (aunt), おばあさん (grandmother)</div><div>おじさん (uncle), おじいさん (grandfather)</div><div>ビル (building), ビール (beer)</div><div>ゆき (snow), ゆうき (courage)</div><div>とり (bird), とおり (street)</div><div>ちず (map), チーズ (cheese)</div><div>くろ (black), くろう (hardship)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::hearing-ja-long-vowel",
+        "skill::lang::ja"
+       ],
+       "suspended": false
+      },
+      {
+       "front": "<div><b>Japanese · Hearing sounds: With or without っ</b></div><div>Have someone say one word from each pair on the back, or play them in Practice, Hearing sounds, and say which it was.</div>",
+       "back": "<div>A small っ is a beat of silence before the next consonant, as if you caught your breath.</div><div>きて (come (and...)), きって (stamp)</div><div>さか (slope), さっか (author)</div><div>いた (was (there)), いった (went)</div><div>おと (sound), おっと (husband)</div><div>まち (town), マッチ (match)</div><div>じけん (incident), じっけん (experiment)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::hearing-ja-small-tsu",
+        "skill::lang::ja"
+       ],
+       "suspended": false
+      },
+      {
+       "front": "<div><b>Japanese · Hearing sounds: Small or full-size ゃ ゅ ょ</b></div><div>Have someone say one word from each pair on the back, or play them in Practice, Hearing sounds, and say which it was.</div>",
+       "back": "<div>A small ゃ, ゅ or ょ joins the sound before it into one beat (byo). A full-size one is a beat of its own (bi-yo).</div><div>びよういん (hair salon), びょういん (hospital)</div><div>じゆう (freedom), じゅう (ten)</div><div>りゆう (reason), りゅう (dragon)</div><div>きやく (terms, rules), きゃく (guest)</div><div>いしや (stonemason), いしゃ (doctor)</div><div>ひやく (leap), ひゃく (hundred)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::hearing-ja-small-ya",
+        "skill::lang::ja"
+       ],
+       "suspended": false
+      }
+     ],
+     "words": []
     },
     {
      "id": "classifiers",
@@ -22893,6 +23165,53 @@
        ]
       }
      ]
+    },
+    {
+     "id": "hearing",
+     "title": "Hearing sounds",
+     "notes": [
+      {
+       "front": "<div><b>Norwegian · Hearing sounds: y or i</b></div><div>Have someone say one word from each pair on the back, or play them in Practice, Hearing sounds, and say which it was.</div>",
+       "back": "<div>y is i said with rounded lips, as if to whistle. i keeps the lips spread.</div><div>ny (new), ni (nine)</div><div>by (town), bi (bee)</div><div>syn (sight), sin (his, her (own))</div><div>tynn (thin), tinn (tin)</div><div>lyst (desire), list (cunning)</div><div>lyn (lightning), lin (linen)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::hearing-nb-y-i",
+        "skill::lang::nb"
+       ],
+       "suspended": false
+      },
+      {
+       "front": "<div><b>Norwegian · Hearing sounds: o or u</b></div><div>Have someone say one word from each pair on the back, or play them in Practice, Hearing sounds, and say which it was.</div>",
+       "back": "<div>o in bok sounds like English \"oo\". u in buk is further forward, between \"oo\" and \"ee\", with the lips pushed out.</div><div>mor (mother), mur (wall)</div><div>bok (book), buk (belly)</div><div>hos (at the home of), hus (house)</div><div>ro (calm), ru (rough)</div><div>bo (to live), bu (shed)</div><div>ord (word), ur (clock)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::hearing-nb-o-u",
+        "skill::lang::nb"
+       ],
+       "suspended": false
+      },
+      {
+       "front": "<div><b>Norwegian · Hearing sounds: Long or short vowel</b></div><div>Have someone say one word from each pair on the back, or play them in Practice, Hearing sounds, and say which it was.</div>",
+       "back": "<div>A vowel before one consonant is long. Before a double consonant it is short, and the consonant is held.</div><div>tak (roof), takk (thanks)</div><div>hat (hate), hatt (hat)</div><div>vin (wine), vinn (win!)</div><div>pen (pretty, nice), penn (pen)</div><div>mat (food), matt (matte; faint)</div><div>ful (sly), full (full)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::hearing-nb-long-short",
+        "skill::lang::nb"
+       ],
+       "suspended": false
+      },
+      {
+       "front": "<div><b>Norwegian · Hearing sounds: kj or skj</b></div><div>Have someone say one word from each pair on the back, or play them in Practice, Hearing sounds, and say which it was.</div>",
+       "back": "<div>kj is a soft hiss with the tongue high, like German ich. skj is a darker sh.</div><div>kjære (dear), skjære (to cut)</div><div>kjøre (to drive), skjøre (fragile (plural))</div><div>kinn (cheek), skinn (leather)</div><div>kjønn (gender), skjønn (judgment)</div><div>kitt (putty), skitt (dirt)</div><div>Kjell (Kjell (a name)), skjell (shell)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::hearing-nb-kj-skj",
+        "skill::lang::nb"
+       ],
+       "suspended": false
+      }
+     ],
+     "words": []
     },
     {
      "id": "tenses",
@@ -26713,6 +27032,53 @@
        ]
       }
      ]
+    },
+    {
+     "id": "hearing",
+     "title": "Hearing sounds",
+     "notes": [
+      {
+       "front": "<div><b>Polish · Hearing sounds: sz or ś</b></div><div>Have someone say one word from each pair on the back, or play them in Practice, Hearing sounds, and say which it was.</div>",
+       "back": "<div>sz is darker, with the tongue tip raised and the lips a little rounded. ś is softer and higher, as if an i were about to follow.</div><div>proszę (please), prosię (piglet)</div><div>kasza (groats), Kasia (Kasia (a name))</div><div>wiesz (you know), wieś (village)</div><div>kosz (basket), koś (mow!)</div><div>szał (frenzy), siał (he sowed)</div><div>nosze (stretcher), nosie (nose (as in w nosie))</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::hearing-pl-sz-si",
+        "skill::lang::pl"
+       ],
+       "suspended": false
+      },
+      {
+       "front": "<div><b>Polish · Hearing sounds: cz or ć</b></div><div>Have someone say one word from each pair on the back, or play them in Practice, Hearing sounds, and say which it was.</div>",
+       "back": "<div>cz is darker, like the ch in church said with the tongue tip raised. ć is softer and higher, as if an i were about to follow.</div><div>czy (whether; (question word)), ci (to you)</div><div>bicz (whip), bić (to beat)</div><div>leczy (heals), leci (flies)</div><div>płacz (crying), płać (pay!)</div><div>lecz (but), leć (fly!)</div><div>gracz (player), grać (to play)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::hearing-pl-cz-ci",
+        "skill::lang::pl"
+       ],
+       "suspended": false
+      },
+      {
+       "front": "<div><b>Polish · Hearing sounds: s or sz</b></div><div>Have someone say one word from each pair on the back, or play them in Practice, Hearing sounds, and say which it was.</div>",
+       "back": "<div>s is a plain hiss with the tongue behind the teeth. sz is lower and darker, with the tongue tip raised.</div><div>kasa (checkout), kasza (groats)</div><div>sok (juice), szok (shock)</div><div>sum (catfish), szum (noise)</div><div>nas (us), nasz (our)</div><div>kos (blackbird), kosz (basket)</div><div>stuka (knocks), sztuka (art)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::hearing-pl-s-sz",
+        "skill::lang::pl"
+       ],
+       "suspended": false
+      },
+      {
+       "front": "<div><b>Polish · Hearing sounds: y or i</b></div><div>Have someone say one word from each pair on the back, or play them in Practice, Hearing sounds, and say which it was.</div>",
+       "back": "<div>y is said further back, between the i in bit and the u in put. i is like the ee in see.</div><div>my (we), mi (to me)</div><div>byli (they were), bili (they beat)</div><div>był (he was), bił (he beat)</div><div>być (to be), bić (to beat)</div><div>myła (she washed), miła (nice)</div><div>pysk (snout), pisk (squeal)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::hearing-pl-y-i",
+        "skill::lang::pl"
+       ],
+       "suspended": false
+      }
+     ],
+     "words": []
     },
     {
      "id": "cases",
@@ -31181,6 +31547,43 @@
        ]
       }
      ]
+    },
+    {
+     "id": "hearing",
+     "title": "Hearing sounds",
+     "notes": [
+      {
+       "front": "<div><b>Russian · Hearing sounds: Soft or hard ending</b></div><div>Have someone say one word from each pair on the back, or play them in Practice, Hearing sounds, and say which it was.</div>",
+       "back": "<div>A soft consonant ends with the middle of the tongue raised, as if a short y followed it.</div><div>брат (brother), брать (to take)</div><div>у́гол (corner), у́голь (coal)</div><div>вес (weight), весь (all, the whole)</div><div>мат (checkmate), мать (mother)</div><div>быт (daily life), быть (to be)</div><div>стал (became), сталь (steel)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::hearing-ru-soft-hard",
+        "skill::lang::ru"
+       ],
+       "suspended": false
+      },
+      {
+       "front": "<div><b>Russian · Hearing sounds: ы or и</b></div><div>Have someone say one word from each pair on the back, or play them in Practice, Hearing sounds, and say which it was.</div>",
+       "back": "<div>ы is said with the tongue pulled back, between the i in bit and the u in put. и is like the ee in see.</div><div>был (was), бил (beat)</div><div>мыл (washed), мил (sweet, dear)</div><div>быть (to be), бить (to beat)</div><div>мы́шка (little mouse), ми́шка (teddy bear)</div><div>пыл (ardor), пил (drank)</div><div>забы́ть (to forget), заби́ть (to hammer in)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::hearing-ru-y-i",
+        "skill::lang::ru"
+       ],
+       "suspended": false
+      },
+      {
+       "front": "<div><b>Russian · Hearing sounds: Which syllable is stressed</b></div><div>Have someone say one word from each pair on the back, or play them in Practice, Hearing sounds, and say which it was.</div>",
+       "back": "<div>The stressed syllable is longer and louder, and an unstressed о sounds like а: замо́к is said zamók, за́мок is said zámak.</div><div>за́мок (castle), замо́к (lock)</div><div>до́ма (at home), дома́ (houses)</div><div>доро́га (road), дорога́ (expensive)</div><div>му́ка (torment), мука́ (flour)</div><div>пла́чу (I cry), плачу́ (I pay)</div><div>о́рган (organ (of the body)), орга́н (organ (the instrument))</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::hearing-ru-stress",
+        "skill::lang::ru"
+       ],
+       "suspended": false
+      }
+     ],
+     "words": []
     },
     {
      "id": "cases",

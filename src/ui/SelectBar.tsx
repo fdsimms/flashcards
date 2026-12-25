@@ -1,11 +1,11 @@
 import type { SFSymbol } from 'expo-symbols';
 import React from 'react';
-import { View } from 'react-native';
+import { ActivityIndicator, View } from 'react-native';
 import { selectedText } from '../core/selection';
 import { Button, Icon, Tappable, Text, TextButton } from './kit';
 import { radius, smooth, space, type, useTheme } from './theme';
 
-export interface SelectAction { label: string; /** Drawn as a tile, the symbol over the label. */ icon?: SFSymbol; hint?: string; destructive?: boolean; onPress: () => void }
+export interface SelectAction { label: string; /** Drawn as a tile, the symbol over the label. */ icon?: SFSymbol; hint?: string; destructive?: boolean; /** Under way: a spinner in place of its symbol, and nothing else can be started. */ busy?: boolean; onPress: () => void }
 
 /**
  * The bar at the bottom of a list in Select mode (the screen's `footer`): how many rows are picked,
@@ -22,6 +22,7 @@ export function SelectBar({ count, total, onSelectAll, onClear, actions, status 
 }) {
   const c = useTheme();
   const all = count > 0 && count === total;
+  const working = actions.some((a) => a.busy);
   return (
     <View style={{ gap: space.m }}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -35,14 +36,15 @@ export function SelectBar({ count, total, onSelectAll, onClear, actions, status 
         </View>
       ) : null}
       <View style={{ flexDirection: 'row', gap: space.s }}>
-        {actions.map((a) => (a.icon ? <ActionTile key={a.label} action={a} icon={a.icon} disabled={count === 0} /> : (
+        {actions.map((a) => (a.icon ? <ActionTile key={a.label} action={a} icon={a.icon} disabled={count === 0 || working} /> : (
           <Button
             key={a.label}
             size="small"
             variant={a.destructive ? 'destructive' : 'secondary'}
             label={a.label}
             hint={a.hint}
-            disabled={count === 0}
+            disabled={count === 0 || working}
+            busy={a.busy}
             onPress={a.onPress}
             style={{ flex: 1 }}
           />
@@ -60,14 +62,15 @@ function ActionTile({ action, icon, disabled }: { action: SelectAction; icon: SF
     <Tappable
       onPress={action.onPress}
       disabled={disabled}
-      restOpacity={disabled ? 0.45 : 1}
+      restOpacity={disabled && !action.busy ? 0.45 : 1}
       accessibilityRole="button"
       accessibilityLabel={action.label}
       accessibilityHint={action.hint}
-      accessibilityState={{ disabled }}
+      accessibilityState={{ disabled, busy: !!action.busy }}
       style={{ flex: 1, minHeight: 58, alignItems: 'center', justifyContent: 'center', gap: space.xs, paddingVertical: space.s, paddingHorizontal: 2, borderRadius: radius.l, ...smooth, backgroundColor: action.destructive ? c.dangerFill : c.fill }}
     >
-      <Icon name={icon} size={20} color={ink} weight="semibold" />
+      {/* Both are 20 points square, so the tile keeps its size. */}
+      {action.busy ? <ActivityIndicator size="small" color={ink} /> : <Icon name={icon} size={20} color={ink} weight="semibold" />}
       <Text style={{ ...type.footnote, fontWeight: '600', color: ink, textAlign: 'center' }}>{action.label}</Text>
     </Tappable>
   );

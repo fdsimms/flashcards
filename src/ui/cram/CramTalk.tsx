@@ -55,7 +55,7 @@ export function TalkBody({ repo, talk, language, size }: { repo: Repo; talk: Tal
   const c = useTheme();
   const voice = useRecordedVoice(repo);
   const info = language ? LANGUAGES[language] : undefined;
-  const say = (text: string) => { if (info) void voice.say(text, info.speech); };
+  const say = (text: string) => (info ? voice.say(text, info.speech) : undefined);
   const unknown = talk.unknown ?? [];
   const glossFor = useTalkGlosses(useCardGlossing(repo), language, talk);
   const overline = { ...type.footnote, color: c.textSecondary, fontWeight: '600' as const };

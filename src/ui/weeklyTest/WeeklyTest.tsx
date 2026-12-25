@@ -137,7 +137,7 @@ export function WeeklyTest({ language }: { language: Language }) {
       total={questions.length}
       language={language}
       note={sitting.practice ? 'For practice. Your first try this week is the one kept.' : undefined}
-      onPlay={(text) => void voice.say(text, LANGUAGES[language].speech)}
+      onPlay={(text) => voice.say(text, LANGUAGES[language].speech)}
       onOpenPoint={reader.api || grammarBook(language) ? (id) => router.push(pageRoute(id)) : undefined}
       onAnswer={(given, right) => setAnswers((a) => [...a, { key: q.key, kind: q.kind, topic: q.topic, right, given, answer: q.answer, shown: shownText(q) }])}
       onNext={() => (at === questions.length - 1 ? finish(answers) : setAt(at + 1))}

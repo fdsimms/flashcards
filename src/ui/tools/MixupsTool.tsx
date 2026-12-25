@@ -71,6 +71,8 @@ export function MixupsTool({ tool, repo, params }: ToolScreenProps) {
   const retries = useRetries<string | undefined>();
   const asked = useRef<string[]>([]);
   const [question, setQuestion] = useState<MixupQuestion | undefined>();
+  // The language and mode asked in with nothing to ask: until then, no question only means one hasn't been drawn yet.
+  const [noneIn, setNoneIn] = useState<string | null>(null);
   const [picked, setPicked] = useState<string | null | undefined>(undefined);
   const scope = `${language}|${mode}`;
 
@@ -82,6 +84,7 @@ export function MixupsTool({ tool, repo, params }: ToolScreenProps) {
     const q = id ? mixupQuestion(s, mode, id, Math.random) : undefined;
     if (id) asked.current = [...asked.current, id];
     setQuestion(q);
+    setNoneIn(q ? null : scope);
     setPicked(undefined);
     if (q && mode === 'ear') void play(q.target.word, language);
   };
@@ -181,7 +184,7 @@ export function MixupsTool({ tool, repo, params }: ToolScreenProps) {
       footer={footer}
       menu={menu}
     >
-      {error ? <View style={{ padding: space.l }}><ErrorNote message={error} onRetry={() => setLoads((n) => n + 1)} /></View> : !set ? <View style={{ flex: 1, padding: space.l }}><Loading /></View> : !question ? (
+      {error ? <View style={{ padding: space.l }}><ErrorNote message={error} onRetry={() => setLoads((n) => n + 1)} /></View> : !set || (!question && noneIn !== scope) ? <View style={{ flex: 1, padding: space.l }}><Loading /></View> : !question ? (
         <View style={{ padding: space.l }}>
           {mode === 'ear' ? (
             <EmptyState icon="ear" title="No sound-alikes" body={`None of the ${LANGUAGES[language].name} words you're studying sound like another one in your deck.`} />

@@ -20,6 +20,8 @@ import type { DeckRow } from '../core/deckTree';
 let crams: Cram[] = [];
 let loaded: Promise<void> | undefined;
 let isLoaded = false;
+// Why the last read failed, until one works.
+let problem: unknown;
 const listeners = new Set<() => void>();
 const notify = () => { for (const l of listeners) l(); };
 // Bumped by every save and delete, so a read started before one doesn't put back what it replaced.
@@ -27,7 +29,7 @@ let changes = 0;
 
 /** Reads the crams once; later calls wait on the same read. */
 export function loadCrams(repo: NoteStore): Promise<Cram[]> {
-  loaded ??= repo.listCrams().then((c) => { crams = c; isLoaded = true; notify(); }, (e) => { loaded = undefined; throw e; });
+  loaded ??= repo.listCrams().then((c) => { crams = c; isLoaded = true; problem = undefined; notify(); }, (e) => { loaded = undefined; problem = e; notify(); throw e; });
   return loaded.then(() => crams);
 }
 
@@ -42,6 +44,7 @@ export async function reloadCrams(repo: NoteStore): Promise<Cram[]> {
   if (started !== changes) return crams;
   const wasLoaded = isLoaded;
   isLoaded = true;
+  problem = undefined;
   loaded = Promise.resolve();
   // Every recount reads them again, and nearly always finds them as they were: kept as the same array
   // and nobody told, since a new one re-renders each screen listening and re-runs what depends on it
@@ -56,10 +59,11 @@ export async function reloadCrams(repo: NoteStore): Promise<Cram[]> {
 export const cramsNow = (): Cram[] => crams;
 
 /**
- * Every cram, oldest first, kept up to date. `loaded` is false until the first read lands. Without
+ * Every cram, oldest first, kept up to date. `loaded` is false until the first read lands, and `problem`
+ * is why it failed, if it did (`loadCrams` reads again). Without
  * a repo yet (AppContext, before the collection opens) it reads nothing and waits for one.
  */
-export function useCrams(repo: NoteStore | null): { crams: Cram[]; loaded: boolean } {
+export function useCrams(repo: NoteStore | null): { crams: Cram[]; loaded: boolean; problem?: unknown } {
   const [, setTick] = useState(0);
   useEffect(() => {
     const l = () => setTick((t) => t + 1);
@@ -67,7 +71,7 @@ export function useCrams(repo: NoteStore | null): { crams: Cram[]; loaded: boole
     if (repo) loadCrams(repo).catch(() => undefined);
     return () => { listeners.delete(l); };
   }, [repo]);
-  return { crams, loaded: isLoaded };
+  return { crams, loaded: isLoaded, problem };
 }
 
 /**
