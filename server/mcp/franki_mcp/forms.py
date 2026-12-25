@@ -818,6 +818,8 @@ class UniMorph:
     fetch: Callable[[str, Path], None] = field(default=lambda url, dest: _download(url, dest))
     # Each language's analogy for its irregular forms, learned once from its file (`analogy`).
     _analogies: dict[str, Analogy] = field(default_factory=dict)
+    # The (language, word) pages kaikki.org didn't answer for the last time they were asked for.
+    _unanswered: set[tuple[str, str]] = field(default_factory=set)
 
     def path(self, code: str) -> Path:
         p = self.folder / f"{code}.tsv"
@@ -908,6 +910,8 @@ class UniMorph:
             active = kaikki_active_of(page) if not found and language.kaikki_passive else ""
             if active and language.kaikki_passive:
                 found = kaikki_verb_forms(self._kaikki_page(name, active), language.kaikki_passive)
+                if self.unanswered(name, [active]):
+                    self._unanswered.add((name, word))
             if found:
                 out[word] = found
         return out
@@ -915,6 +919,10 @@ class UniMorph:
     def kaikki_page_checked(self, language: str, word: str) -> str:
         """`kaikki_page`, raising OSError when kaikki.org couldn't be reached (its having no page is still empty)."""
         return self._kaikki_page(language, word, strict=True)
+
+    def unanswered(self, language: str, words: Iterable[str]) -> bool:
+        """Whether kaikki.org couldn't be reached for any of `words`, so its having nothing for them isn't known."""
+        return any((language, w) in self._unanswered for w in words)
 
     def _kaikki_page(self, language: str, word: str, strict: bool = False) -> str:
         """A word's kaikki.org page, from the cache while it's fresh; empty when there's none, or (unless `strict`) it couldn't be fetched."""
@@ -924,6 +932,7 @@ class UniMorph:
             return p.read_text(encoding="utf-8")
         p.parent.mkdir(parents=True, exist_ok=True)
         tmp = _part(p)
+        self._unanswered.add((language, word))  # until it answers, below
         try:
             self.fetch(KAIKKI_URL.format(language=q(language), a=q(word[:1]), ab=q(word[:2]), word=q(word)), tmp)
         except urllib.error.HTTPError as e:
@@ -940,6 +949,7 @@ class UniMorph:
             if strict:
                 raise
             return ""  # not kept: asked for again next time
+        self._unanswered.discard((language, word))
         tmp.replace(p)
         return p.read_text(encoding="utf-8")
 
@@ -1293,6 +1303,9 @@ class FillPlan:
     remaining: int
     # Why the Japanese verbs among them weren't conjugated (Read & Listen out of reach), if they weren't.
     japanese_skipped: str = ""
+    # Words kaikki.org couldn't be reached for: left empty, so the next fill asks again. Filled without it, a word
+    # would keep UniMorph's older form (duży's virile plural as duży), as a filled field is never read again.
+    unanswered: list[str] = field(default_factory=list)
 
 
 def plan(survey_: Survey, unimorph: UniMorph, limit: int | None) -> FillPlan:
@@ -1302,6 +1315,7 @@ def plan(survey_: Survey, unimorph: UniMorph, limit: int | None) -> FillPlan:
         by_lang.setdefault(c.language, []).append(c)
     filled: list[Planned] = []
     not_found: list[str] = []
+    unanswered: list[str] = []
     rare = RarePlurals(unimorph)
     for lang, cs in by_lang.items():
         if lang == JAPANESE:
@@ -1312,7 +1326,7 @@ def plan(survey_: Survey, unimorph: UniMorph, limit: int | None) -> FillPlan:
         found = unimorph.forms_of(language.code, (lemma for c in verbs for lemma in lemmas_for(language, c.word))) if verbs else {}
         plurals = unimorph.plurals_of(language.code, (w for w, plural in nouns if plural)) if any(p for _, p in nouns) else {}
         found_nouns = unimorph.forms_of(language.code, {w for w, _ in nouns} | set(plurals.values()), pos="N") if nouns else {}
-        adjectives = [re.sub(r"\s*\(.*?\)\s*$", "", c.word).strip() for c in cs if c.pos == ADJECTIVE]
+        adjectives = [bare_adjective(c.word) for c in cs if c.pos == ADJECTIVE]
         # An adjective is read from kaikki.org first where it has one: UniMorph's older copy lacks common ones (хороший,
         # μεγάλος) and has some wrong (duży's virile plural as duży). UniMorph's file is the fallback.
         found_adjectives = unimorph.kaikki_adjectives(language.kaikki, adjectives, language.kaikki_unstress) if adjectives and language.kaikki else {}
@@ -1349,12 +1363,31 @@ def plan(survey_: Survey, unimorph: UniMorph, limit: int | None) -> FillPlan:
                 if c.pos == NOUN and lines[c.note_id]:
                     lines[c.note_id], held[c.note_id] = mark_noun(language, noun_analogy, c.word, lines[c.note_id], rare)
         for c in cs:
-            if lines[c.note_id]:
+            if waits_for_kaikki(language, c, unimorph, lines[c.note_id], held.get(c.note_id, {})):
+                unanswered.append(c.word)
+            elif lines[c.note_id]:
                 filled.append(Planned(c.note_id, c.word, lines[c.note_id], added=bool(c.have), rare=held.get(c.note_id, {})))
             elif not c.have:
                 # A filled verb UniMorph has nothing more for is not "not found": it has its forms.
                 not_found.append(c.word)
-    return cut(FillPlan(filled, not_found, survey_.unsupported, 0), limit)
+    return cut(FillPlan(filled, not_found, survey_.unsupported, 0, unanswered=unanswered), limit)
+
+
+def bare_adjective(entry: str) -> str:
+    """An adjective's Entry without a note in parentheses after it: nowy (new) is nowy."""
+    return re.sub(r"\s*\(.*?\)\s*$", "", entry).strip()
+
+
+def waits_for_kaikki(language: Language, c: Candidate, unimorph: UniMorph, lines: list[str], held: dict[str, str]) -> bool:
+    """Whether a word is left for the next fill because kaikki.org couldn't be reached and has a say in its lines."""
+    if c.pos == ADJECTIVE:
+        return bool(language.kaikki) and unimorph.unanswered(language.kaikki, [bare_adjective(c.word)])
+    if c.pos == NOUN:
+        word = noun_of(language, c.word)[0]
+        if RARE_UNCHECKED.format(word=word) in held.values():
+            return True
+        return not lines and bool(language.kaikki) and unimorph.unanswered(language.kaikki, [word])
+    return not lines and not c.have and language.kaikki_verbs is not None and unimorph.unanswered(language.kaikki_verbs[0], lemmas_for(language, c.word))
 
 
 def base_lemma(language: Language, entry: str) -> str:
@@ -1723,7 +1756,8 @@ def register(server: MCPServer, cm: CollectionManager, unimorph: UniMorph, reade
         (unmark_irregular_forms) stays so. A verb filled before its
         language's table gained a tense (Spanish's participle and gerund, Greek's perfect) gets that tense's lines added
         after the ones it has (`added`), as long as the field still holds most of its table.
-        Nouns UniMorph's older copy of Wiktionary lacks are looked up on kaikki.org, and so are verbs. Words neither has come back in not_found and are left empty. Fill those only if
+        Nouns UniMorph's older copy of Wiktionary lacks are looked up on kaikki.org, and so are verbs. Words kaikki.org couldn't be reached for come back in kaikki_unreachable and are left
+        empty for the next fill, never written by hand. Words neither has come back in not_found and are left empty. Fill those only if
         the user asks: write the Forms field with update_notes in exactly the same lines (the same
         tenses and labels as the filled ones, `table` gives them), and add the tag forms-unverified."""
         if not 1 <= limit <= MAX_PER_CALL:
@@ -1744,6 +1778,7 @@ def register(server: MCPServer, cm: CollectionManager, unimorph: UniMorph, reade
             "would_fill" if dry_run else "filled": [{"note_id": x.note_id, "word": x.word, "lines": x.lines, **({"added": True} if x.added else {})} for x in p.filled],
             "written": result.written,
             "not_found": p.not_found,
+            **({"kaikki_unreachable": p.unanswered} if p.unanswered else {}),
             "other_languages": p.unsupported,
             "remaining": p.remaining,
             **({"japanese_skipped": p.japanese_skipped} if p.japanese_skipped else {}),

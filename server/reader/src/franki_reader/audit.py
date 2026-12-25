@@ -178,6 +178,8 @@ def compact(
                 "quotes": list(line.quotes),
                 "unknown": [w["text"] for w in words if w["status"] == "unknown"],
                 "partial": [w["text"] for w in words if w["status"] == "partial"],
+                # The words that mean something else here than in the rest of the text (`meanings`).
+                "meanings": text.line_meanings.get(n, {}),
             }
         )
     return {

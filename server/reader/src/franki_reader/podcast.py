@@ -22,7 +22,7 @@ import time
 from collections.abc import AsyncIterator, Awaitable, Callable, Sequence
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import UTC, datetime
 from email.utils import parsedate_to_datetime
 from typing import Any
 from urllib.parse import parse_qs, urlparse
@@ -406,10 +406,12 @@ def _seconds(raw: str) -> int | None:
 
 
 def _date(raw: str) -> datetime | None:
+    """A feed's date as naive UTC, as the store keeps times: a show in Bangkok writes its own zone."""
     try:
-        return parsedate_to_datetime(raw).replace(tzinfo=None) if raw else None
+        at = parsedate_to_datetime(raw) if raw else None
     except (TypeError, ValueError):
         return None
+    return at.astimezone(UTC).replace(tzinfo=None) if at and at.tzinfo else at
 
 
 def transcript_of(item: Any) -> Transcript | None:

@@ -123,7 +123,9 @@ describe('repo', () => {
     await repo.upsertNotesAndCards(notes, cards);
     for (const d of ['Polski', 'Polski::Odmiana', 'Polski Extra']) await repo.saveDeckSettings(d, { gateCap: d.length });
     await repo.saveDeckParams(new Map([['Polski::Odmiana', { weights: [], desiredRetention: 0.9, maxInterval: 365 }]]));
+    for (const deck of ['Polski', 'Polski::Odmiana', 'Polski Extra', undefined]) await repo.addReview({ cardId: cards[1].id, ...review(cards[1].sched, 3, NOW).log, deck });
     await repo.renameDeck('Polski', 'Język::Polski');
+    expect((await repo.listReviews(new Date(0))).map((r) => r.deck)).toEqual(['Język::Polski', 'Język::Polski::Odmiana', 'Polski Extra', undefined]);
     expect((await repo.listNotes()).map((n) => n.deck)).toEqual(['Język::Polski', 'Język::Polski::Odmiana', 'Polski Extra']);
     expect((await repo.listCards())[0]).toMatchObject({ deck: 'Język::Polski::Odmiana', filteredDeck: 'Język::Polski::Filtered' });
     expect([...(await repo.listDeckSettings()).keys()].sort()).toEqual(['Język::Polski', 'Język::Polski::Odmiana', 'Polski Extra']);

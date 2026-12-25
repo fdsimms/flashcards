@@ -14,7 +14,7 @@ from mcp import Client
 from conftest import call, call_error
 from franki_mcp.reader import ReaderClient, ReaderSettings
 from franki_mcp.server import build_server
-from franki_mcp.week import CORRECTED, WEEK_FOCUS_KEY, card_week, miss_themes, week_range, week_start
+from franki_mcp.week import CORRECTED, WEEK_FOCUS_KEY, active_focus, card_week, miss_themes, week_range, week_start, with_focus
 
 # The same vectors the app's weekVectors.test.ts runs, so the two count a week alike.
 VECTORS = json.loads((Path(__file__).parents[3] / "tests" / "fixtures" / "week-vectors.json").read_text(encoding="utf-8"))
@@ -37,6 +37,20 @@ def test_the_week_starts_at_mondays_study_day():
     assert week_start(datetime(2026, 11, 23, 4), 0) == datetime(2026, 11, 23, 4)
     assert week_range(datetime(2026, 11, 23, 4)) == "November 23 to 29"
     assert week_range(datetime(2026, 11, 30, 4)) == "November 30 to December 6"
+
+
+def test_this_weeks_focus_and_one_chosen_for_a_later_week_are_both_kept():
+    now = {"key": "tone", "label": "Tones", "week": "2026-11-30"}
+    later = {"key": "endings", "label": "Endings", "week": "2026-12-07"}
+    assert with_focus(later, now, "2026-11-30") == {**now, "next": later}
+    both = {**now, "next": later}
+    assert active_focus(both, "2026-11-30") == now
+    assert active_focus(both, "2026-12-07") == later
+    # Clearing this week's leaves the later one, and one left from an earlier week goes.
+    assert with_focus(both, None, "2026-11-30") == later
+    assert with_focus(both, None, "2026-12-07") is None
+    assert with_focus(now, None, "2026-11-30") is None
+    assert active_focus(None, "2026-11-30") is None
 
 
 pytestmark_anyio = pytest.mark.anyio

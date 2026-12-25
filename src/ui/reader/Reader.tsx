@@ -258,7 +258,7 @@ export function Reader({ api, playerHost, source, settings, onSettings, onPlayWo
 
   const keepPlaying = useKeepPlaying();
   // The audio, line by line (useLinePlayback.ts): this screen counts what's heard and moves on.
-  const { player, sounding, current, shaded, rate, slowOffered, repeat, played, loopText, breaking, silentLine, self, spoken, playLine, skip, togglePlay, changeRate, cycleRepeat, toggleLoop, startOver, reset: resetPlayback } = useLinePlayback({
+  const { player, sounding, current, shaded, rate, slowOffered, repeat, played, loopText, breaking, silentLine, self, spoken, playLine, skip, pause: pausePlayback, togglePlay, changeRate, cycleRepeat, toggleLoop, startOver, reset: resetPlayback } = useLinePlayback({
     api,
     playerHost,
     text,
@@ -533,7 +533,7 @@ export function Reader({ api, playerHost, source, settings, onSettings, onPlayWo
     // How the screen is left: the router's own continuation when the swipe or Back button asked
     // (it also turns the guard off), else turning the guard off and going back.
     const leave = leaveWith ?? (() => { stopGuarding(); onDone(); });
-    player.pause();
+    pausePlayback();
     if (leaving) {
       // Back while Next text is still logging: drop the load that would follow it.
       if (then === 'back') {
@@ -1014,7 +1014,7 @@ export function Reader({ api, playerHost, source, settings, onSettings, onPlayWo
             <View style={{ padding: space.l }}>
               {/* With the words hidden, nothing has been read, so Done waits for some audio to have played. */}
               <Button label="Done" disabled={listenOnly && session.audioSpeed === null} onPress={() => {
-                const end = () => { player.pause(); if (listenOnly) setSession((s) => (s ? listenedOnly(s) : s)); setCheck(byEar.result ? [] : buildCheck(text, session)); setEnded(true); };
+                const end = () => { pausePlayback(); if (listenOnly) setSession((s) => (s ? listenedOnly(s) : s)); setCheck(byEar.result ? [] : buildCheck(text, session)); setEnded(true); };
                 // Finishing a story's episode logs it as read, and the server then writes the next
                 // one, so a stray tap on Done is asked about first.
                 if (source.kind === 'shelf' && (text.episode ?? 0) > 0) {
@@ -1077,7 +1077,7 @@ export function Reader({ api, playerHost, source, settings, onSettings, onPlayWo
         onPlay={() => {
           if (!tapped || !text) return;
           // The word and the line would talk over each other.
-          player.pause();
+          pausePlayback();
           onPlayWord(tapped.word.text, text.language, saidAs(text.language, tapped.word.text, tapped.word.translit));
         }}
         // A word of "Last time" isn't in the text's lines, so there's no phrase to start from it.

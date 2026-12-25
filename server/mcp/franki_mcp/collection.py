@@ -19,6 +19,7 @@ import time
 from collections.abc import Callable
 from contextvars import ContextVar
 from dataclasses import dataclass
+from datetime import datetime, timedelta
 from pathlib import Path
 from typing import TypeVar
 
@@ -48,6 +49,12 @@ CHANGED_CONFIG_SQL = (
 # What the tool call now running changed without reaching the server: `write` adds why, and
 # server.py's `tell_unsynced` puts it in the call's result. None outside a tool call (the hourly jobs).
 unsynced: ContextVar[list[str] | None] = ContextVar("unsynced", default=None)
+
+
+def study_day_start(col: Collection) -> datetime:
+    """When today's study day started, local time: a calendar day before it ends, not 24 hours, since the
+    day the clocks change has 23 or 25."""
+    return datetime.fromtimestamp(col.sched.day_cutoff) - timedelta(days=1)
 
 
 class SyncProblem(ToolError):

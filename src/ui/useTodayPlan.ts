@@ -90,7 +90,8 @@ export function useTodayPlan() {
       return row && row.total > 0 ? [{ language, deck, due: row.due, fresh: row.fresh, fromCourse: row.fromCourse ?? 0 }] : [];
     });
   }, [readerDecks, decks, maintaining]);
-  const language = plan ? pickLanguage(plan.prefs, languages) : null;
+  const planned = plan?.state.saved?.day === day ? plan.state.saved.language : null;
+  const language = plan ? pickLanguage(plan.prefs, languages, planned) : null;
   const deck = languages.find((l) => l.language === language);
 
   // The week's focus in the language, chosen on the weekly review (src/core/week.ts), and the drill it opens.

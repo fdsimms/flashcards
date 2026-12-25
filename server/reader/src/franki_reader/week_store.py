@@ -120,11 +120,6 @@ def week_time(conn: sqlite3.Connection, language: Code, start: datetime, end: da
            WHERE r.logged_at >= ?2 AND r.logged_at < ?3 AND x.language = ?4""",
         (MAX_SESSION_SECONDS, *window),
     ).fetchone()
-    (lessons,) = conn.execute(
-        """SELECT COALESCE(SUM(duration_ms), 0) FROM lessons
-           WHERE heard_at IS NOT NULL AND heard_at >= ? AND heard_at < ? AND language = ?""",
-        window,
-    ).fetchone()
     (again,) = conn.execute(
         """SELECT COALESCE(SUM(MIN(l.seconds, ?)), 0) FROM listens l JOIN texts x ON x.id = l.text_id
            WHERE l.seconds IS NOT NULL AND l.listened_at >= ? AND l.listened_at < ? AND x.language = ?""",
@@ -138,7 +133,7 @@ def week_time(conn: sqlite3.Connection, language: Code, start: datetime, end: da
         "SELECT COALESCE(SUM(seconds), 0) FROM speaking WHERE at >= ? AND at < ? AND language = ?",
         window,
     ).fetchone()
-    heard = int(listening) + int(lessons) // 1000 + int(again) + int(media)
+    heard = int(listening) + int(again) + int(media)
     return WeekTime(int(total) - int(listening), heard, int(speaking))
 
 

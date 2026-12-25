@@ -33,7 +33,7 @@ from pydantic import BaseModel, Field
 from . import native as native_module
 from . import fsrs, omnilanguage
 from .articles import article_for, marker_for, with_article
-from .collection import CollectionManager
+from .collection import CollectionManager, study_day_start
 from .decks import deck_id
 from .downloads import AudioFetcher, DownloadError, linked_filename, published_credit
 from .native import CREDIT_FIELD, NativeRecorder
@@ -210,7 +210,7 @@ def _due(col: Collection, card: Card) -> str | int | None:
         days = (card.odue if card.odid else card.due) - col.sched.today
         # Anki's day numbers count study days, which roll over at its "next day starts at" hour: between
         # midnight and then it is still the day before, so date.today() would name tomorrow.
-        study_day = datetime.fromtimestamp(col.sched.day_cutoff - 86400).date()
+        study_day = study_day_start(col).date()
         return (study_day + timedelta(days=days)).isoformat()
     return None
 
@@ -1111,7 +1111,7 @@ def register(server: MCPServer, cm: CollectionManager, speech: SpeechClient | No
                     stage["mature" if ivl >= MATURE_DAYS else "young"] += 1
                 else:
                     stage["learning"] += 1
-            day_start_ms = (col.sched.day_cutoff - 86400) * 1000
+            day_start_ms = int(study_day_start(col).timestamp() * 1000)
             answered, ms = db.first(f"select count(), coalesce(sum(time), 0) from revlog where id >= ? and cid in ({ids}) and ease > 0", day_start_ms)
             today = col.sched.today
             due_week = [db.scalar(f"select count() from cards where id in ({ids}) and queue in (2, 3) and due = ?", today + d) for d in range(7)]

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { OfflineError } from '../../src/core/connection';
-import { afterSend, holdRecording, parseRecordings, sendHeld, waitingLines } from '../../src/core/held';
+import { afterSend, canStillSend, holdRecording, parseRecordings, sendHeld, waitingLines } from '../../src/core/held';
 import { ApiError } from '../../src/reader/api';
 
 describe('held recordings', () => {
@@ -57,6 +57,18 @@ describe('sendHeld', () => {
     });
     expect(sent).toEqual([2]);
     expect(result).toEqual({ left: [], refused: [{ item: 1, error: refusal }] });
+  });
+
+  it('keeps what the server could not take now, in order, when asked to', async () => {
+    for (const status of [0, 401, 429, 500, 502, 503]) {
+      const result = await sendHeld([1, 2], async () => { throw new ApiError('No.', status); }, canStillSend);
+      expect(result, String(status)).toEqual({ left: [1, 2], refused: [] });
+    }
+    for (const status of [404, 409, 422]) {
+      const result = await sendHeld([1, 2], async (n) => { if (n === 1) throw new ApiError('No.', status); }, canStillSend);
+      expect(result.left, String(status)).toEqual([]);
+      expect(result.refused.map((r) => r.item), String(status)).toEqual([1]);
+    }
   });
 });
 
