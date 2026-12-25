@@ -385,12 +385,14 @@ rhythm, we want applause."
 - part_of_speech: one of noun, verb, adjective, adverb, pronoun, preposition, conjunction, particle, \
 classifier, numeral, interjection, phrase
 - category: only for a noun, a verb or an adjective, which sentence the entry can go in, as one word: \
-"place" (somewhere to go or be from: a shop, a station, a beach, a city, a country), "thing" (an object to ask for, find or buy), \
+"place" (somewhere to go or be from: a shop, a station, a beach, a city, a country), "thing" (an object to ask for, find or buy, \
+or a part of the body), \
 "food" (food or drink), "activity" (a hobby or a way to have fun: swimming, music, a party), \
 "action" (an everyday verb, one a person can be doing or be asked to do: wait, open, read, write, \
 speak, listen, play), "person" (someone you can miss, visit or worry about: a mother, a friend, a \
 doctor), "quality" (an adjective that can describe a thing: hot, \
-expensive, red), "time" (a unit of time: a year, a week, an hour, a time as in "last time"), \
+expensive, red), "time" (a unit of time: a year, a week, an hour, a time as in "last time"; a day: Monday, \
+tomorrow, tonight; a part of the day or the year: morning, summer), \
 "task" (a verb for something you do and finish: eat, pay, order, arrive, check in), "feeling" (an \
 adjective for how a person feels: tired, happy, hungry, nervous). "none" when no \
 sentence of that kind takes it (an abstract noun, a rare verb, \

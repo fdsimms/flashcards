@@ -121,6 +121,38 @@ describe('nouns in a sentence about the body, or going somewhere every day', () 
   });
 });
 
+describe('nouns in the sentences for a trip, a shop and a day', () => {
+  const place = nounAs('place');
+  const time = nounAs('time');
+
+  it('are as far as a taxi or a bus goes, so a town by name and not a country', () => {
+    for (const s of ['Take me to the {}, please.', 'Does this bus go to the {}?']) expect(place(s, 'Bangkok', 'Thailand', 'airport', 'kitchen', 'hometown')).toEqual(['Thailand', 'kitchen', 'hometown']);
+    expect(place('Can you recommend a {}?', 'hotel', 'beach', 'airport', 'hometown')).toEqual(['airport', 'hometown']);
+  });
+
+  it('are what runs out, what is lent and what is eaten', () => {
+    expect(noun("We're out of {}.", 'paper', 'ticket', 'phone', 'table')).toEqual(['phone', 'table']);
+    expect(noun('Can I borrow the {}?', 'pen', 'umbrella', 'toothbrush', 'sun')).toEqual(['toothbrush', 'sun']);
+    expect(nounAs('food')("I can't eat {}.", 'shrimp', 'coffee', 'breakfast')).toEqual(['coffee', 'breakfast']);
+  });
+
+  it('are days to see someone on, and never one still to come or a part of the day to count from', () => {
+    expect(time('See you {}.', 'Monday', 'tomorrow', 'tonight', 'month', 'morning', 'yesterday')).toEqual(['month', 'morning', 'yesterday']);
+    expect(time('Last {}.', 'week', 'Monday', 'summer', 'morning', 'night', 'minute')).toEqual(['morning', 'night', 'minute']);
+    expect(time('Since {}.', 'Monday', 'yesterday', 'tomorrow', 'today', 'afternoon')).toEqual(['tomorrow', 'today', 'afternoon']);
+    // The learner's own Thai ตอน_.
+    expect(time('In the {}.', 'morning', 'summer', 'month', 'minute')).toEqual(['month', 'minute']);
+  });
+
+  it('are parts of the body only where the sentence is about one', () => {
+    expect(noun('This is the {}.', 'book', 'head')).toEqual(['head']);
+  });
+
+  it('are people in the learner\'s home, to live with', () => {
+    expect(nounAs('person')('I live with {}.', 'mother', 'friend', 'boss', 'waiter')).toEqual(['boss', 'waiter']);
+  });
+});
+
 describe('people in a sentence about the learner\'s life', () => {
   const person = nounAs('person');
 
@@ -137,7 +169,7 @@ describe('people in a sentence about the learner\'s life', () => {
 
 describe('what the app knows of nouns', () => {
   /** The sentences that suit any noun of their kind. A new sentence goes here, or in NOUN_RULES (oddPairs.ts) with what it needs. */
-  const ANY = ["I'm going to see {}.", "I'm going with {}.", "I'm angry at {}.", 'I trust {}.', 'I feel sorry for {}.', "I'm annoyed by {}.", "We're talking about {}.", "I'm helping {}.", 'Thank you, {}!', "I'm a {}.", "I'm from {}.", 'Last {}.', 'What do you call the {} in Thai?', 'What do you call the {} in Polish?', "I'm calling {}.", "It's {}'s book."];
+  const ANY = ["I'm going to see {}.", "I'm going with {}.", "I'm angry at {}.", 'I trust {}.', 'I feel sorry for {}.', "I'm annoyed by {}.", "We're talking about {}.", "I'm helping {}.", 'Thank you, {}!', "I'm a {}.", "I'm from {}.", "I'm waiting for {}.", 'What is {} doing?', 'What does "{}" mean?', 'What do you call the {} in Thai?', 'What do you call the {} in Polish?', "I'm calling {}.", "It's {}'s book."];
   const NOUN_SLOTS: readonly FrameCategory[] = ['thing', 'food', 'place', 'activity', 'person', 'time'];
 
   it('is asked for by every sentence with a noun in its gap, or the sentence suits any', () => {
@@ -170,6 +202,19 @@ describe('describing words that make nonsense of a sentence', () => {
   it('are ones with no more or less of them, or that need a noun after them', () => {
     expect(['cheap', 'single', 'dark blue', 'free'].filter((m) => oddQuality("It's {}.", m, true))).toEqual(['single', 'dark blue', 'free']);
     expect(['free', 'many', 'dark blue'].filter((m) => oddQuality("It's not {}.", m, false))).toEqual(['many']);
+  });
+});
+
+describe('describing words in the sentences for a shop', () => {
+  const asked = (template: string, ...meanings: string[]) => meanings.filter((m) => oddQuality(template, m, false));
+
+  it('are ones a thing for sale has more of', () => {
+    expect(['cheap', 'big', 'shy', 'late', 'red', 'wrong'].filter((m) => oddQuality("Do you have one that's {}?", m, true))).toEqual(['shy', 'late', 'red', 'wrong']);
+  });
+
+  it('are about a thing, and a color is not "at all"', () => {
+    expect(asked("It's probably {}.", 'expensive', 'red', 'shy')).toEqual(['shy']);
+    expect(asked("It's not {} at all.", 'expensive', 'red', 'wrong', 'shy')).toEqual(['red', 'wrong', 'shy']);
   });
 });
 
@@ -217,6 +262,20 @@ describe('verbs that make nonsense of a sentence', () => {
     expect(verbIt('Have you ever {}?', 'to eat', 'to open', 'to remember')).toEqual(['to remember']);
   });
 
+  it('are what people do that often, or then, in a sentence that lists them', () => {
+    expect(verb('Do you {} often?', 'to swim', 'to cook', 'to sleep', 'to graduate')).toEqual(['to sleep', 'to graduate']);
+    expect(verb('I {} every day.', 'to work', 'to exercise', 'to wake up', 'to get married')).toEqual(['to wake up', 'to get married']);
+    expect(verb('I {} before bed.', 'to read', 'to take a shower', 'to drive', 'to work')).toEqual(['to drive', 'to work']);
+    expect(verb('Could you {} again?', 'to explain', 'to wait', 'to hurry')).toEqual(['to wait', 'to hurry']);
+    expect(verb("I'm tired because I {}.", 'to work', 'to swim', 'to sit')).toEqual(['to sit']);
+  });
+
+  it('are done before leaving, by accident or on purpose, as the sentence has it', () => {
+    expect(verb("I'll {} first, then go.", 'to eat', 'to pay', 'to go home', 'to leave')).toEqual(['to go home', 'to leave']);
+    expect(verb("I didn't mean to {}.", 'to fall asleep', 'to push', 'to study', 'to die')).toEqual(['to study', 'to die']);
+    expect(verb('He refuses to {}.', 'to eat', 'to understand', 'to fall', 'to refuse')).toEqual(['to fall', 'to refuse']);
+  });
+
   it('go by the note\'s own phrase, which is what the sentence says, before its meaning', () => {
     expect(oddVerb("I'm {} right now.", 'to look for', { it: true, phrase: 'find it' })).toBe(true);
     expect(oddVerb("I'm {} right now.", 'to look for', { it: true })).toBe(false);
@@ -251,7 +310,7 @@ describe('what the app knows of verbs', () => {
     const sentences = [...LISTED_SENTENCES.values()];
     expect(sentences.flatMap((s) => s.needs.split(/[ |]/)).filter((f) => f && !facts.has(f))).toEqual([]);
     expect(KNOWN_VERBS.flatMap((v) => [...verbFacts(v)!.facts]).filter((f) => !facts.has(f))).toEqual([]);
-    expect(sentences.flatMap((s) => [s.also, s.not]).flatMap((list) => list?.split(', ') ?? []).filter((v) => !KNOWN_VERBS.includes(v))).toEqual([]);
+    expect(sentences.flatMap((s) => [s.also, s.not, s.only]).flatMap((list) => list?.split(', ') ?? []).filter((v) => !KNOWN_VERBS.includes(v))).toEqual([]);
     expect(KNOWN_VERBS).toEqual([...KNOWN_VERBS].sort());
   });
 
@@ -281,14 +340,16 @@ describe('the words a sentence is asked with', () => {
 
   it('are never none, whichever sentence is asked, with a deck of everyday words', () => {
     const everyday = [
-      ...['dog', 'cat', 'horse', 'phone', 'book', 'bag', 'key', 'ticket', 'health', 'luck', 'money', 'time', 'success', 'question', 'music'].map((m) => thing(m)),
-      ...['bread', 'milk', 'soup', 'apple', 'coffee'].map((m) => thing(m, ['food'])), ...['bank', 'school', 'park', 'office', 'pharmacy', 'house'].map((m) => thing(m, ['place'])),
-      ...['to buy', 'to travel', 'to learn', 'to go', 'to visit', 'to rest', 'to cook', 'to swim', 'to drive', 'to dance', 'to clean', 'to read', 'to write', 'to fall', 'to forget', 'to get lost', 'to cry', 'to be late'].map((m) => thing(m, ['action', 'task', 'activity'])),
-      ...['to push', 'to pull', 'to call', 'to ask', 'to check'].map((m) => ({ ...thing(m, ['action']), english: `${m.slice(3)} it` })),
-      ...['doctor', 'teacher', 'friend', 'boss', 'guest', 'mother', 'brother'].map((m) => thing(m, ['person'])), ...['busy', 'tired', 'happy', 'bad', 'good', 'big', 'cheap', 'slow', 'quiet'].map((m) => thing(m, ['quality', 'feeling'])),
-      ...['week', 'month', 'year', 'evening', 'weekend'].map((m) => thing(m, ['time'])),
+      ...['dog', 'cat', 'horse', 'phone', 'book', 'bag', 'key', 'ticket', 'health', 'luck', 'money', 'time', 'success', 'question', 'music', 'pen', 'umbrella', 'paper', 'soap', 'medicine'].map((m) => thing(m)),
+      ...['bread', 'milk', 'soup', 'apple', 'coffee', 'shrimp', 'egg'].map((m) => thing(m, ['food'])), ...['bank', 'school', 'park', 'office', 'pharmacy', 'house', 'hotel', 'beach'].map((m) => thing(m, ['place'])),
+      ...['to buy', 'to travel', 'to learn', 'to go', 'to visit', 'to rest', 'to cook', 'to swim', 'to drive', 'to dance', 'to clean', 'to read', 'to write', 'to fall', 'to forget', 'to get lost', 'to cry', 'to be late', 'to take a shower'].map((m) => thing(m, ['action', 'task', 'activity'])),
+      ...['to push', 'to pull', 'to call', 'to ask', 'to check', 'to open', 'to close', 'to use', 'to write', 'to wash'].map((m) => ({ ...thing(m, ['action']), english: `${m.slice(3)} it` })),
+      ...['doctor', 'teacher', 'friend', 'boss', 'guest', 'mother', 'brother', 'father', 'sister'].map((m) => thing(m, ['person'])), ...['busy', 'tired', 'happy', 'bad', 'good', 'big', 'cheap', 'slow', 'quiet'].map((m) => thing(m, ['quality', 'feeling'])),
+      ...['week', 'month', 'year', 'evening', 'weekend', 'summer'].map((m) => thing(m, ['time'])),
+      ...['Monday', 'Tuesday', 'Friday', 'Sunday', 'today', 'tomorrow'].map((m) => ({ ...thing(m, ['time']), noun: 'name' as const })),
     ].map((f) => ({ ...f, classifier: { text: 'อัน' } }));
-    const short = framesIn('th').filter((s) => s.frame.id !== 'im-from' && !s.form && fillersFor(everyday, s).length < 5).map((s) => `${s.english} ${fillersFor(everyday, s).length}`);
+    // "My {} hurts." takes only the Thai words it lists, which these aren't.
+    const short = framesIn('th').filter((s) => !['im-from', 'hurts'].includes(s.frame.id) && !s.form && fillersFor(everyday, s).length < 5).map((s) => `${s.english} ${fillersFor(everyday, s).length}`);
     expect(short).toEqual([]);
   });
 });

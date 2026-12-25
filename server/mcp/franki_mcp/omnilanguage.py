@@ -1088,11 +1088,12 @@ Etymology: the real origin, or a cognate or false friend in a language the learn
   that title's tag, "source::" then the title in lowercase words joined by hyphens (source::the-last-train),
   the same tag for every word from it: find_notes "tag:source::*" lists them, and check_words shows it. A noun, or a
   word like "swim" or "dance", that a Sentence frames card can put in a sentence (I want to go to the ___) gets one
-  cat:: tag: cat::place (a city or a country too), cat::thing, cat::food, cat::activity, cat::action for a verb a request can start
-  with (wait, open, check), cat::person for someone you can miss or visit (a mother, a friend, a doctor), or
+  cat:: tag: cat::place (a city or a country too), cat::thing (a part of the body too), cat::food,
+  cat::activity, cat::action for a verb a request can start with (wait, open, check), cat::person for someone you can miss or visit (a mother, a friend, a doctor), or
   cat::quality for an adjective that can describe a thing (hot, expensive, red; an adjective needs no tag
-  unless it fits), cat::time for a unit of time (year, week, hour, "time" as in last time), or cat::task for a
-  verb for something you do and finish (eat, pay, order, arrive), or cat::feeling for an adjective for how a
+  unless it fits), cat::time for a unit of time (year, week, hour, "time" as in last time), a day (Monday,
+  tomorrow, tonight) or a part of the day or the year (morning, summer), or cat::task for
+  a verb for something you do and finish (eat, pay, order, arrive), or cat::feeling for an adjective for how a
   person feels (tired, happy, hungry, nervous), which takes that tag and not cat::quality ("tag:cat::*" lists them). A noun or verb no frame takes (a month, an abstract word,
   a rare verb) gets cat::none, so lint_notes can tell it from one that was never looked at. A noun with one of those
   tags also says how its English meaning behaves, since no frame uses it without: en::count (a doctor, two mangoes),

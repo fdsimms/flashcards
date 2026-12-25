@@ -14,6 +14,6 @@ export const EVERY_FRAME_FILLERS: FrameFiller[] = [
   ...VERBS.flatMap(([meaning, transitive]) => (['perfective', 'imperfective'] as const).map((aspect) => ({ id: `${meaning} ${aspect}`, text: `${meaning.slice(3)}-${aspect}`, roman: meaning.slice(3), meaning, transitive, aspect, categories: ['action', 'task', 'activity'] as FrameCategory[], forms: forms(meaning.slice(3), meaning.slice(3)) }))),
   // The days, by name: Russian says "last" of a day of the week and nothing else (`FramePattern.only`).
   ...([['понедельник', 'Monday', 'm'], ['вторник', 'Tuesday', 'm'], ['среда', 'Wednesday', 'f'], ['воскресенье', 'Sunday', 'n']] as const).map(([text, meaning, gender]) => ({ id: text, text, roman: text, meaning, noun: 'name' as const, categories: ['time'] as FrameCategory[], gender, forms: forms(text, text) })),
-  ...['head', 'hand', 'eye', 'tooth'].map((meaning) => ({ id: meaning, text: meaning, roman: meaning, meaning, noun: 'count' as const, categories: ['thing'] as FrameCategory[], forms: forms(meaning, meaning) })),
+  ...[['หัว', 'head'], ['มือ', 'hand'], ['ตา', 'eye'], ['ฟัน', 'tooth']].map(([text, meaning]) => ({ id: meaning, text, roman: meaning, meaning, noun: 'count' as const, categories: ['thing'] as FrameCategory[], forms: forms(meaning, meaning) })),
   ...['slow', 'cheap'].map((meaning, i) => ({ id: `q${i}`, text: `q${i}`, roman: `q${i}`, meaning, categories: ['quality'] as FrameCategory[] })),
 ];
