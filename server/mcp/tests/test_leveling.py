@@ -76,4 +76,4 @@ def test_a_recording_is_named_as_the_phone_names_it():
 
 async def test_a_collection_with_no_wanikani_words_has_nothing_to_do(client, cm):
     assert await leveling.auto_level(cm, set()) == 0
-    assert "error" in (await call(client, "normalize_audio", note_ids=[1], preview=True))["results"][0]
+    assert "error" in (await call(client, "normalize_audio", note_ids=[1], dry_run=True))["results"][0]

@@ -107,39 +107,39 @@ async def test_previews_then_keeps_the_recording_with_its_credit(native_client, 
     await set_native(cm, {"on": True})
     note = await hund(native_client)
     preview = await call(native_client, "add_native_recordings", note_ids=[note["note_id"]] * 2)
-    assert preview["preview"] and preview["found"] == 1 and preview["kept"] == 0
+    assert preview["dry_run"] and preview["found"] == 1 and preview["kept"] == 0
     assert preview["results"][0]["recording"]["speaker"] == "Natschi"
     assert (await hund(native_client))["fields"]["Audio"] == "[sound:azure.mp3]"
 
-    done = await call(native_client, "add_native_recordings", note_ids=[note["note_id"]], preview=False)
+    done = await call(native_client, "add_native_recordings", note_ids=[note["note_id"]], dry_run=False)
     assert done["kept"] == 1
     fields = (await hund(native_client))["fields"]
     assert fields["Audio"].startswith("[sound:franki-native-") and "azure.mp3" not in fields["Audio"]
     assert fields["AudioCredit"].startswith("Natschi (Lingua Libre), CC BY-SA 4.0, https://creativecommons.org")
     assert fields["AudioCredit"].endswith("trimmed and loudness-evened")
     # Asked again, it's skipped: the note has its native recording.
-    again = await call(native_client, "add_native_recordings", note_ids=[note["note_id"]], preview=False)
+    again = await call(native_client, "add_native_recordings", note_ids=[note["note_id"]], dry_run=False)
     assert again["kept"] == 0 and "already" in again["results"][0]["skipped"]
 
 
 async def test_an_azure_recording_over_a_native_one_takes_its_credit_away(native_client, cm, wiki, german_deck):
     await set_native(cm, {"on": True})
     nid = (await hund(native_client))["note_id"]
-    await call(native_client, "add_native_recordings", note_ids=[nid], preview=False)
+    await call(native_client, "add_native_recordings", note_ids=[nid], dry_run=False)
     tts = {"note_ids": [nid], "source_fields": ["Entry"], "voice": "de-DE-KatjaNeural"}
     # Another field's audio, and a note passed over, leave the credit where it is.
-    await call(native_client, "add_tts_audio", target_field="Meaning", overwrite=True, **tts)
-    await call(native_client, "add_tts_audio", target_field="Audio", **tts)
+    await call(native_client, "add_tts_audio", dry_run=False, target_field="Meaning", overwrite=True, **tts)
+    await call(native_client, "add_tts_audio", dry_run=False, target_field="Audio", **tts)
     assert (await hund(native_client))["fields"]["AudioCredit"].startswith("Natschi")
-    assert (await call(native_client, "add_tts_audio", target_field="Audio", overwrite=True, **tts))["added"] == 1
+    assert (await call(native_client, "add_tts_audio", dry_run=False, target_field="Audio", overwrite=True, **tts))["added"] == 1
     fields = (await hund(native_client))["fields"]
     assert fields["Audio"].startswith("[sound:franki-tts-") and fields["AudioCredit"] == ""
-    assert (await call(native_client, "add_native_recordings", note_ids=[nid], preview=False))["kept"] == 1
+    assert (await call(native_client, "add_native_recordings", note_ids=[nid], dry_run=False))["kept"] == 1
 
 
 async def test_nothing_happens_while_the_setting_is_off(native_client, cm, wiki, german_deck):
     note = await hund(native_client)
-    out = await call(native_client, "add_native_recordings", note_ids=[note["note_id"]], preview=False)
+    out = await call(native_client, "add_native_recordings", note_ids=[note["note_id"]], dry_run=False)
     assert out["kept"] == 0 and "off" in out["results"][0]["skipped"]
     assert wiki.asked == []
 
@@ -158,7 +158,7 @@ async def test_a_note_type_without_the_credit_field_gets_none(native_client, cm,
                 json.dumps({"Entry": "Hund", "Meaning": "dog", "Language": "german"}), "+", "sync")
     await set_native(cm, {"on": True})
     note = await hund(native_client)
-    out = await call(native_client, "add_native_recordings", note_ids=[note["note_id"]], preview=False)
+    out = await call(native_client, "add_native_recordings", note_ids=[note["note_id"]], dry_run=False)
     assert "AudioCredit" in out["results"][0]["skipped"] and wiki.asked == []
 
 
@@ -223,5 +223,5 @@ async def test_a_note_deleted_while_its_recording_is_fetched_gets_the_reason(nat
         return await trim(audio)
 
     monkeypatch.setattr(native, "trim_silence", deleted_meanwhile)
-    result = await call(native_client, "add_native_recordings", note_ids=[note["note_id"]], overwrite=True, preview=False)
+    result = await call(native_client, "add_native_recordings", note_ids=[note["note_id"]], overwrite=True, dry_run=False)
     assert "deleted" in result["results"][0]["error"]

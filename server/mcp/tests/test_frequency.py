@@ -71,11 +71,11 @@ async def test_previews_then_orders_the_decks_new_cards_most_common_first(cm, de
     seen: list[httpx.Request] = []
     async with client_for(cm, seen) as c:
         preview = await call(c, "order_new_by_frequency", deck="Español", language="es")
-        assert preview["preview"] is True and preview["notes"] == 3 and preview["ranked"] == 2 and preview["unranked"] == 1
+        assert preview["dry_run"] is True and preview["notes"] == 3 and preview["ranked"] == 2 and preview["unranked"] == 1
         assert [w["word"] for w in preview["first"]] == ["la casa", "esperar", "inventadear"]
         assert positions(desktop, [esperar, inventadear, casa]) == before  # a preview writes nothing
 
-        done = await call(c, "order_new_by_frequency", deck="Español", language="es", preview=False)
+        done = await call(c, "order_new_by_frequency", deck="Español", language="es", dry_run=False)
         assert done["moved"] == 3
     after = positions(desktop, [casa, esperar, inventadear])
     assert after == sorted(after) and len(set(after)) == 3
@@ -117,7 +117,7 @@ async def test_leaves_cards_lent_to_a_filtered_deck_alone(cm, desktop):
     async with client_for(cm, []) as c:
         preview = await call(c, "order_new_by_frequency", deck="Español", language="es")
         assert preview["left_alone"]["in_filtered_decks"] == 1 and preview["notes"] == 2
-        done = await call(c, "order_new_by_frequency", deck="Español", language="es", preview=False)
+        done = await call(c, "order_new_by_frequency", deck="Español", language="es", dry_run=False)
         assert done["moved"] == 2
         assert await cm.read(lambda col: [col.get_note(n).cards()[0].due for n in (casa, inventadear)]) == sorted(
             await cm.read(lambda col: [col.get_note(n).cards()[0].due for n in (casa, inventadear)]))
@@ -133,7 +133,7 @@ async def test_leaves_cards_lent_to_a_filtered_deck_alone(cm, desktop):
             return await write(change_first, **kwargs)
 
         cm.write = write_after_lending
-        assert (await call(c, "order_new_by_frequency", deck="Español", language="es", preview=False))["moved"] == 1
+        assert (await call(c, "order_new_by_frequency", deck="Español", language="es", dry_run=False))["moved"] == 1
         del cm.write
         await cm.write(lambda col: lend(col, f"nid:{inventadear}"))
         assert "all in a filtered deck" in await call_error(c, "order_new_by_frequency", deck="Español", language="es")

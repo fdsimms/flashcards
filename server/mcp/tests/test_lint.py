@@ -148,7 +148,7 @@ async def test_cards_a_note_no_longer_makes_are_counted_then_deleted(client, des
     assert found["empty"] == before["empty"] + 2 and found["never_reviewed"] == before["never_reviewed"] + 2 and "deleted" not in found
     assert {"note_type": "Cloze", "card_type": "Cloze", "cards": found["empty"]} in found["by_kind"]
     assert len((await call(client, "get_notes", note_ids=[one]))["notes"][0]["cards"]) == 2
-    gone = await call(client, "empty_cards", apply=True)
+    gone = await call(client, "empty_cards", dry_run=False)
     assert gone["deleted"] == found["never_reviewed"]
     assert len((await call(client, "get_notes", note_ids=[one]))["notes"][0]["cards"]) == 1
     assert (await call(client, "empty_cards"))["empty"] == found["reviewed"]

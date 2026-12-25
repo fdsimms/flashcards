@@ -158,8 +158,16 @@ and never the server's files, so searches, note adds, scheduling and sync behave
 - **A routine with steps and "never" rules is a skill** (`agent_skills.py`), served as a `skill://franki/<name>/SKILL.md` resource and by `get_franki_skill`
   for a client that doesn't list resources. `tests/test_agent_skills.py` fails when a skill names a tool the server lacks. The one-line rule
   stays in `INSTRUCTIONS`; the skill holds the steps.
-- **`INSTRUCTIONS` stays short** (a client may cut long server instructions off mid-sentence, and
-  did): what applies to every tool goes there, and a tool's own rules go in its description.
+- **`INSTRUCTIONS` stays under 4,096 characters**, where Claude Code cuts a server's instructions and a
+  tool's description, with nothing on screen to say so: what applies to every tool goes there, and a tool's own
+  rules go in its description. `tests/test_strict.py` checks both.
+- **An argument a tool doesn't take is refused by name** (`strict.py`): the SDK drops one it doesn't know, so a
+  misspelled option ran as if it weren't there. An object inside an argument is a `StrictModel`, never a
+  `BaseModel`, and a tool that takes plain dictionaries checks them with `stray`.
+- **A tool that can show what it would write takes `dry_run`, on by default**, and its result says `dry_run`
+  too: one name, so nobody has to remember which tool writes unless told not to. Code that calls such a tool's
+  function itself passes `dry_run=False` (`add_notes` does, to record what it adds). `lint_notes` is the
+  exception, since its `fix` has a third choice, only reporting.
 - **Its packages are pinned with hashes**: `requirements.in` names the direct ones, and
   `requirements.txt` is made from it with `pip-compile` (its header gives the command), every package
   pinned and hashed, which the image installs with `--require-hashes`. Dependabot proposes updates. Keep

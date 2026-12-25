@@ -29,6 +29,7 @@ from mcp.server.mcpserver.exceptions import ToolError
 
 from .collection import CollectionManager
 from .speaker import speaker_note, stored_speaker
+from .strict import stray
 from .tools import READ, WRITE, _text
 
 CRAMS_KEY = "frankiCrams"  # CRAMS_KEY in src/anki/crams.ts
@@ -173,10 +174,12 @@ def find_line(lines: list[dict[str, Any]], ref: str) -> dict[str, Any] | None:
     return next((l for l in lines if text_key(l["text"]) == key), None) or next((l for l in lines if text_key(l["english"]) == key), None)
 
 
-def line_problem(raw: Any, what: str) -> tuple[dict[str, str] | None, str | None]:
-    """A line as a cram keeps it ({text, english}), or what's wrong with it."""
+def line_problem(raw: Any, what: str, takes: tuple[str, ...] = ("text", "english")) -> tuple[dict[str, str] | None, str | None]:
+    """A line as a cram keeps it ({text, english}), or what's wrong with it. `takes` is every key it may have."""
     if not isinstance(raw, dict):
         return None, f"{what} is not an object with text and english."
+    if unknown := stray(raw, takes, what):
+        return None, unknown
     text, english = _plain(raw.get("text")), _plain(raw.get("english"))
     if not text or not english:
         return None, f"{what} needs both text (in the language) and english."
@@ -203,6 +206,8 @@ def talking_point(title: str, say: list[Any], they_may_ask: list[Any], you_ask: 
     expects: list[dict[str, Any]] = []
     for i, raw in enumerate(they_may_ask):
         pair = raw if isinstance(raw, dict) else {}
+        if unknown := stray(pair, ("question", "answer"), f"they_may_ask {i + 1}"):
+            problems.append(unknown)
         q, qp = line_problem(pair.get("question"), f"they_may_ask {i + 1}'s question")
         a, ap = line_problem(pair.get("answer"), f"they_may_ask {i + 1}'s answer")
         problems.extend(p for p in (qp, ap) if p)
@@ -287,7 +292,10 @@ def register(server: MCPServer, cm: CollectionManager) -> None:
         name, day, status (upcoming, today, over: its day passed and the lesson isn't checked off, finished), language, the tag its words
         carry, how many words, its talking points' titles, how many questions to ask and phrases, how many cards are being written
         for it and when it was last practiced. Finished ones only with include_finished (the newest ten; older ones are on the phone alone).
-        get_cram has one in full."""
+        get_cram has one in full.
+        A cram's words are the notes with its tag: `cram::`, its name in lowercase words joined by hyphens, then its date
+        (`cram::thai-lesson-2026-11-20`). To add words, add its tag to their notes (update_notes add_tags, or manage_tags), only for notes in the
+        cram's language and never for skill cards (tag `skill`). find_notes "tag:cram::*" lists the words of every cram."""
         def run(col: Collection) -> dict[str, Any]:
             day = today(col)
             crams = [c for c in crams_of(_stored(col)) if include_finished or not c.get("finishedAt")]
@@ -469,7 +477,7 @@ def register(server: MCPServer, cm: CollectionManager) -> None:
         clean: list[dict[str, str]] = []
         problems: list[str] = []
         for i, raw in enumerate(phrases):
-            line, problem = line_problem(raw, f"Phrase {i + 1}")
+            line, problem = line_problem(raw, f"Phrase {i + 1}", ("text", "english", "reading"))
             if problem:
                 problems.append(problem)
             elif line:

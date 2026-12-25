@@ -75,13 +75,14 @@ from anki.errors import NotFoundError
 from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import ToolAnnotations
-from pydantic import BaseModel, Field
+from pydantic import Field
 
 from . import omnilanguage
 from .collection import CollectionManager
 from .irregular import (NOUN_CONDITION, NOUNISH, Analogy, forget_regular, is_kept_regular, japanese_irregular, keep_regular, marked_lines,
                         noun_irregular)
 from .reader import ReaderClient
+from .strict import StrictModel
 
 log = logging.getLogger(__name__)
 
@@ -1900,7 +1901,7 @@ def register(server: MCPServer, cm: CollectionManager, unimorph: UniMorph, reade
         }
 
 
-class NoteForms(BaseModel):
+class NoteForms(StrictModel):
     note_id: int = Field(description="The note's id.")
     forms: list[str] = Field(description='The forms\' labels as its Forms field writes them, e.g. "genitive · plural".')
 

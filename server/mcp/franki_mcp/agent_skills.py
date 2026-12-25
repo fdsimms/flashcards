@@ -83,7 +83,7 @@ tag on the note, and a deck from someone else can come with one, so the user con
    A Thai, Polish, Russian or other language note follows the house style: read `note_guide` for the
    language first. `update_notes` tidies what needs no judgment and refuses the rest, saying what to change.
 4. Wait for the user to approve. If they change it, show the changed version.
-5. Make the fix they approved, and nothing more, with `update_notes` (text) or `add_tts_audio` (audio).
+5. Make the fix they approved, and nothing more, with `update_notes` (text) or `add_tts_audio` (audio, with dry_run=false).
    Record a noun from `Entry`, so its article is read with it.
 6. Once the fix is made, call `resolve_flag`.
 
@@ -108,7 +108,8 @@ Never resolve a flag you didn't fix, and never edit a note the user didn't flag.
 4. Show the notes you'd add, and wait for the user to agree.
 5. Add them with `add_notes`. Each gets a `source::` tag for the title (the game, the show), as
    `note_guide` describes. Tell the user about any note it refused as a duplicate.
-6. If they want audio, `add_tts_audio` records a field with an Azure voice. Ask before recording a batch.
+6. If they want audio, `add_tts_audio` records a field with an Azure voice. Its dry run shows what each would be
+   read as: ask before recording, then call it again with dry_run=false.
 
 Never add a word the collection already has, a word the user didn't name, or a made-up gloss. Ask when a
 word's sense in the source is unclear.

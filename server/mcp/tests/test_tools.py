@@ -587,7 +587,7 @@ async def test_moving_cards_into_a_filtered_deck_says_why(client):
 async def test_text_overrides_need_note_ids(client):
     found = await call(client, "find_notes", query='"deck:🧠 Trivia" Capital')
     err = await call_error(
-        client, "add_tts_audio", note_ids=[found["notes"][0]["note_id"]], source_fields=["Front"],
+        client, "add_tts_audio", dry_run=False, note_ids=[found["notes"][0]["note_id"]], source_fields=["Front"],
         target_field="Back", voice="en-US-JennyNeural", text_overrides={"not-an-id": "x"},
     )
     assert "note ids" in err

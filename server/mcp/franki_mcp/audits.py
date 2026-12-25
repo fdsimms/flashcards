@@ -31,10 +31,11 @@ from anki.collection import Collection  # first: the anki package's modules impo
 from anki.utils import ids2str
 from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
-from pydantic import BaseModel, Field
+from pydantic import Field
 
 from .collection import CollectionManager
 from .reader import ReaderClient
+from .strict import StrictModel
 from .tools import AGENT_FLAG, FLAG_REASONS, FLAG_TAG_PREFIX, READ, WRITE, _deck_id, _deck_name, search_text
 
 DEFINITIONS = Path(__file__).parent / "audit_definitions"
@@ -323,13 +324,13 @@ def with_states(store: AuditStore, audit: Audit, items: list[dict[str, Any]]) ->
     return items
 
 
-class Finding(BaseModel):
+class Finding(StrictModel):
     check: str = Field(description="The id of the check that failed, from next_audit_batch's checks.")
     problem: str = Field(description="What's wrong, in a sentence the user will read.")
     suggestion: str | None = Field(default=None, description="The fix you'd make, e.g. the field and its new text.")
 
 
-class Checked(BaseModel):
+class Checked(StrictModel):
     item_id: str = Field(description="The item's item_id exactly as next_audit_batch gave it.")
     content_hash: str = Field(description="The item's content_hash exactly as next_audit_batch gave it.")
     findings: list[Finding] = Field(default_factory=list, description="Empty when it passed every check due on it.")
