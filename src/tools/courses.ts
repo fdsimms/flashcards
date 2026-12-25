@@ -39,7 +39,7 @@ export interface CourseUnit {
   id: string;
   /** As Today's card names it: "At a café". */
   title: string;
-  /** What the learner can do by the unit's end, starting with the verb: "Order food at a stall, say what you want". Said on the course card and checked off on Your level once the unit's check is passed. */
+  /** What the learner can do by the unit's end, starting with the verb: "Order food at a stall, say what you want". Said on the course card and checked off on Your level once the unit is done. */
   goal: string;
   /** The CEFR level the unit belongs to, for "A1 done" once every unit of it is. */
   level: 'A1' | 'A2';
@@ -149,16 +149,13 @@ export interface CourseProgress {
 
 /**
  * Whether everything in a unit has been met: nine in ten of its words answered at least once (as many as make a unit
- * done), and every grammar point and frame card it has (`counts`). Its check opens then at the latest (`checkOpen`), and the
- * course moves on to the next unit. Waiting for all of it to be learned kept Unit 1 on screen for about six weeks, while the
+ * done), and every grammar point and frame card it has (`counts`). The course moves on to the next unit
+ * then. Waiting for all of it to be learned kept Unit 1 on screen for about six weeks, while the
  * words of Units 2 to 6 were already coming (seen in `npm run sim`). A unit that is done is met, and so is one that is `behind`.
  */
 export function unitMet(u: Pick<UnitProgress, 'done' | 'words' | 'points' | 'frames' | 'started' | 'behind'>): boolean {
   return u.done || !!u.behind || (startedShare(u, COURSE_DONE_SHARE) && grammarMet(u));
 }
-
-/** Whether a unit is nearly met: most of its words answered (`BEHIND_SHARE`), and every grammar point and frame card it has. Its sentences can be asked for then. */
-export const mostlyMet = (u: Pick<UnitProgress, 'words' | 'points' | 'frames' | 'started'>): boolean => startedShare(u, BEHIND_SHARE) && grammarMet(u);
 
 const grammarMet = (u: Pick<UnitProgress, 'points' | 'frames'>): boolean =>
   [...u.points, ...u.frames].every((p) => !counts(p.state) || p.state === 'learning' || p.state === 'settled');
@@ -273,6 +270,16 @@ export function unitShare(u: UnitProgress): number {
   const words = Math.ceil(u.words.length * COURSE_DONE_SHARE);
   return (Math.min(u.started, words) + cards.filter((p) => p.state === 'learning' || p.state === 'settled').length) / (words + cards.length);
 }
+
+/** The levels every unit of which is done, in course order: "A1 done". */
+export const levelsDone = (p: CourseProgress): CourseUnit['level'][] =>
+  [...new Set(p.units.map((u) => u.unit.level))].filter((level) => p.units.every((u) => u.unit.level !== level || u.done));
+
+/** What the learner can do in the language, by its course: each unit that is done, then the unit under way. */
+export interface CanDo { unit: number; goal: string; done: boolean }
+
+export const canDo = (p: CourseProgress | undefined): CanDo[] =>
+  (p?.units ?? []).flatMap((u, unit) => (u.done || unit === p?.current ? [{ unit, goal: u.unit.goal, done: u.done }] : []));
 
 /** How many of the course's grammar points have settled in Review, of how many it teaches (Your level). */
 export function pointsSettled(progress: CourseProgress): { settled: number; of: number } {

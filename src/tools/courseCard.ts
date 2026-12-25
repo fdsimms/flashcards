@@ -5,12 +5,11 @@ import { ENGLISH_SLOT, FRAMES } from './frames';
 import { HEARING } from './hearing';
 import { SCRIPT_MODE_LABELS } from './script';
 import { toolById } from './tools';
-import { checkRecord, checkRow, checkToTake, unitPassed, type UnitCheckRecord } from './unitCheck';
 
 /** One row of a course unit's page (src/ui/CourseUnitRows.tsx), as it reads. */
 export interface CourseRow {
   id: string;
-  kind: 'words' | 'grammar' | 'point' | 'frame' | 'check';
+  kind: 'words' | 'grammar' | 'point' | 'frame';
   title: string;
   /** What's under the title, one fact a line. */
   lines: string[];
@@ -40,6 +39,8 @@ const CARD_DETAIL: Record<CourseCardState, string> = {
   settled: 'Settled',
 };
 
+const addLine = (toAdd: number) => (toAdd === 1 ? '1 word to add' : `${toAdd} words to add`);
+
 const grammarTitle = (points: boolean, frames: boolean) => (points && frames ? 'Grammar and sentences' : points ? 'Grammar' : 'Sentences');
 
 /**
@@ -48,7 +49,7 @@ const grammarTitle = (points: boolean, frames: boolean) => (points && frames ? '
  */
 export const wordsRow = (u: UnitProgress, toAdd: number): CourseRow => ({
   id: 'words', kind: 'words', title: 'Words',
-  lines: [`${u.started} of ${u.words.length} studied`, `${u.settled} of ${u.words.length} learned`, ...(toAdd ? [toAdd === 1 ? '1 word to add' : `${toAdd} words to add`] : [])],
+  lines: [`${u.started} of ${u.words.length} studied`, `${u.settled} of ${u.words.length} learned`, ...(toAdd ? [addLine(toAdd)] : [])],
   done: u.settled === u.words.length,
   fill: u.settled === u.words.length ? 'full' : u.started > 0 ? 'partial' : 'empty',
   locked: false,
@@ -86,7 +87,7 @@ export const LESSON_PHRASES = 15;
 /** The unit's audio lesson: the newest one made for its scene, if any. */
 export const unitLesson = <L extends Pick<AudioLesson, 'scene'>>(u: UnitProgress, lessons: readonly L[]): L | undefined => lessons.find((l) => l.scene === u.unit.scene);
 
-/** The unit Today's plan takes its Read from, and a story's next episode its words: the one under way. */
+/** The unit Today's plan takes its Read from: the one under way. */
 export const planUnit = (p: CourseProgress): UnitProgress | undefined => (p.current === undefined ? undefined : p.units[p.current]);
 
 /** The unit whose scene Today's plan offers to act out: the last one before the unit under way, whose words and grammar are in Review. */
@@ -109,9 +110,6 @@ export function lessonLine(u: UnitProgress, lessons: readonly AudioLesson[] | nu
   return state === 'ready' && !unitLesson(u, lessons!)?.heard ? 'Your audio lesson is ready' : undefined;
 }
 
-/** The unit check row, last on the page: `lines` from `checkLines`. */
-export const checkCourseRow = (lines: string[], done: boolean): CourseRow => ({ id: 'check', kind: 'check', title: 'Unit check', lines, done, fill: done ? 'full' : 'empty', locked: false, missing: false });
-
 /** How many of a unit's words the deck doesn't have yet, for the words row's second line. */
 export const wordsToAdd = (u: UnitProgress): number => u.words.length - u.inDeck;
 
@@ -125,31 +123,22 @@ export const courseTitle = (p: CourseProgress): string =>
 /** How many of a unit's words are studied, beside its name on Today. */
 export const wordsStudied = (u: UnitProgress): string => `${u.started} of ${u.words.length}`;
 
-/**
- * The lines under a course's compact row on Today, one fact each: how many words to add when the deck lacks some of the
- * unit under way, then the first unit with a check to take. The rest is on the course's own screen.
- */
-export function courseSummary(p: CourseProgress, records: readonly UnitCheckRecord[]): string[] {
+/** The line under a course's compact row on Today: how many words to add, when the deck lacks some of the unit under way. The rest is on the course's own screen. */
+export function courseSummary(p: CourseProgress): string | undefined {
   const toAdd = p.current === undefined ? 0 : wordsToAdd(p.units[p.current]);
-  const check = checkToTake(p, records);
-  return [
-    ...(toAdd ? [toAdd === 1 ? '1 word to add' : `${toAdd} words to add`] : []),
-    ...(check === undefined ? [] : [`Unit ${check + 1} check is ready`]),
-  ];
+  return toAdd ? addLine(toAdd) : undefined;
 }
 
-/** A unit's row in the course screen's list of every unit (CourseUnits.tsx): where it stands, one fact a line, and its circle, full once its check is passed. */
+/** A unit's row in the course screen's list of every unit (CourseUnits.tsx): where it stands, one fact a line, and its circle, full once it is done. */
 export interface UnitRow { title: string; lines: string[]; fill: RowFill }
 
-export function unitRow(p: CourseProgress, i: number, records: readonly UnitCheckRecord[]): UnitRow {
+export function unitRow(p: CourseProgress, i: number): UnitRow {
   const u = p.units[i];
   const title = unitTitle(p, i);
-  const passed = unitPassed(checkRecord(records, p.language, u.unit.id));
-  const check = checkRow(p, i, records);
-  const checked = passed ? ['Check passed'] : check.open ? [check.missed ? check.detail : 'Unit check is ready'] : [];
-  if (unitMet(u)) return { title, fill: passed ? 'full' : 'partial', lines: checked };
+  if (u.done) return { title, fill: 'full', lines: ['Done'] };
+  if (unitMet(u)) return { title, fill: 'partial', lines: [`${u.settled} of ${u.words.length} words learned`] };
   if (!u.started) return { title, fill: 'empty', lines: p.units.findIndex((x) => !unitMet(x) && !x.started) === i ? ['Next'] : [] };
-  return { title, fill: passed ? 'full' : 'partial', lines: [...(i === p.current ? ['Learning now'] : []), `${wordsStudied(u)} words studied`, ...checked] };
+  return { title, fill: 'partial', lines: [...(i === p.current ? ['Learning now'] : []), `${wordsStudied(u)} words studied`] };
 }
 
 /** A button on the course card's Practice row: a tool the unit lists, and the `/tool` route's parameters that open it. */

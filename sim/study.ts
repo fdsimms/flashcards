@@ -6,10 +6,9 @@ import { wordsUnit } from '../src/tools/courses';
 import { drillsFor } from '../src/tools/extras';
 import { frameSaying, fillersFor } from '../src/tools/frames';
 import { framesOfPoint, newLessons } from '../src/tools/grammarCards';
-import { dayNumberOf, DEFAULT_PLAN_PREFS, planDay, type PlanItem } from '../src/tools/plan';
+import { dayNumberOf, DEFAULT_PLAN_PREFS, planDay, type PlanItem, UNIT_READ_WORDS } from '../src/tools/plan';
 import { drillOfTags, drillQuestions, fillersIn, suggestedRating, type DrillStep, type FramesStep, type GrammarStep } from '../src/tools/skills';
 import { planUnit, sceneUnit } from '../src/tools/courseCard';
-import { wantsUnitText } from '../src/tools/unitStory';
 import { TEXTS_AT } from '../src/core/fromZero';
 import type { Franki } from './franki';
 import { hash, normal, type Learner, type Way } from './learner';
@@ -127,8 +126,7 @@ export class Student {
       ...(drill ? { drill: { ...drill, title: drill.tool } } : {}),
       speak: true, write: true,
       ...(u && progress ? { course: { unit: progress.units.indexOf(u) + 1, words: row.fromCourse ?? 0 } } : {}),
-      // No story here, and no unit check taken, so Read is a text on the unit's scene.
-      ...(current && progress && wantsUnitText(current, undefined, null) ? { unit: { number: progress.units.indexOf(current) + 1, id: current.unit.id, scene: current.unit.scene } } : {}),
+      ...(current && progress && current.started >= UNIT_READ_WORDS ? { unit: { number: progress.units.indexOf(current) + 1, id: current.unit.id, scene: current.unit.scene } } : {}),
       ...(scene ? { scene: { id: scene.id, scene: scene.scene } } : {}),
     }, dayNumberOf(dayKeyOf(start)));
     const wanted = items.find((i) => i.kind === 'new');

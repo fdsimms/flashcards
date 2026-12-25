@@ -53,7 +53,6 @@ from franki_reader.claude_errors import (
     didnt_answer,
     is_cut_off,
 )
-from franki_reader.course_unit import OPENING_LINES, CourseUnit
 from franki_reader.coverage import MINIMUM, Checker, Coverage, check, line_names, parse_line
 from franki_reader.crowding import crowding
 from franki_reader.difficulty import DEFAULT_FLOOR
@@ -322,8 +321,6 @@ class TextRequest:
     # Words outside the deck the learner looked up in earlier texts, to bring back where one fits
     # (met.py). Still unfamiliar words: they count against the coverage target.
     met: tuple[MetWord, ...] = ()
-    # The course unit it's written with (course_unit.py), its words only those a text may show now.
-    unit: CourseUnit | None = None
 
     def __post_init__(self) -> None:
         used = len(self.stretch) if self.choose is None else self.choose
@@ -854,8 +851,6 @@ def request_message(request: TextRequest) -> str:
         )
     if request.story is not None:
         parts.append(_story_part(request.story, request.language))
-    if request.unit is not None:
-        parts.append(_unit_part(request.unit, request.story is not None))
     if request.practice:
         parts.append(
             f"Grammar to practice: use each of these at least {grammar.PRACTICE_USES} times, "
@@ -1016,34 +1011,6 @@ def _characters_ask(story: StoryContext) -> str:
         base + " No character has been recorded yet, so list every named character in the story so "
         'far, each with "since": the episode number they first appeared in.'
     )
-
-
-def _unit_part(unit: CourseUnit, story: bool) -> str:
-    """The course unit a text is written with. Its words lead the choice of words; in a story its
-    scene is offered and never required, so a season isn't bent into a tour of units."""
-    what = "episode" if story else "text"
-    parts = [
-        f"The learner's course: this {what} is also their reading for a unit"
-        + (f' called "{unit.title}".' if unit.title else ".")
-        + (f" By the unit's end they can: {unit.goal}." if unit.goal else "")
-    ]
-    if unit.words:
-        parts.append(
-            f"The unit's words they know: {', '.join(unit.words)}. Where the {what} could use one "
-            "of these or another word from the list, use one of these, and work in as many as come up "
-            "naturally. Never list them, explain them or stop the plot for them."
-        )
-    if story and unit.scene:
-        parts.append(
-            f"The unit's scene is: {unit.scene}. Set part of the episode there only if the plot "
-            "leads there on its own, and leave it out otherwise. The story's plan comes first."
-        )
-    parts.append(
-        f"The learner hears lines 1 to {OPENING_LINES} before they see any of the text, and is "
-        "asked about them. Let those lines say plainly who is there and what happens, in short "
-        "sentences of words from the list."
-    )
-    return " ".join(parts)
 
 
 def _story_part(story: StoryContext, language: Code) -> str:

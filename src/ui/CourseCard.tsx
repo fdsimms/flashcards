@@ -3,12 +3,8 @@ import React, { useEffect, useRef } from 'react';
 import { Animated, Easing, LayoutAnimation, View } from 'react-native';
 import { LANGUAGES } from '../reader/languages';
 import { courseSummary, courseTitle, unitPlace, wordsStudied } from '../tools/courseCard';
-import { unitShare, unitTitle, type CourseProgress } from '../tools/courses';
-import { levelsPassed, type UnitCheckRecord } from '../tools/unitCheck';
-import { useUnitChecks } from '../tools/unitCheckStorage';
-import type { UnitLead } from '../tools/unitStory';
+import { levelsDone, unitShare, unitTitle, type CourseProgress } from '../tools/courses';
 import { CardStack } from './CardPile';
-import { CourseLead } from './CourseLead';
 import { Card, Icon, Meter, Tappable, Text } from './kit';
 import { hairline, space, type, useTheme } from './theme';
 import { useReduceMotion } from './motion';
@@ -16,7 +12,7 @@ import { useCoursesOpen } from './coursesOpenStorage';
 
 /**
  * Today's Courses card (src/tools/courses.ts): a header that opens and closes it, and under it a row for each language
- * course with the unit under way, how much of it has been met, and what is next in it or an earlier unit. It is a section because there is no limit
+ * course with the unit under way, how much of it has been met. It is a section because there is no limit
  * on how many courses are active. A tap on a row opens the course's own screen (CourseScreen.tsx) with the whole unit.
  * The words and grammar already come through Review in course order, so Today only says where each course stands.
  * Whether it is open is kept on the phone (coursesOpenStorage.ts) and read before Today draws. `courses` comes from
@@ -57,11 +53,11 @@ function CourseSummary({ course }: { course: CourseProgress }) {
   const router = useRouter();
   const name = LANGUAGES[course.language].name;
   const unit = course.current === undefined ? undefined : course.units[course.current];
-  const lines = courseSummary(course, useUnitChecks());
+  const toAdd = courseSummary(course);
   const title = courseTitle(course);
   const studied = unit ? wordsStudied(unit) : '';
   return (
-    <Tappable onPress={() => router.push({ pathname: '/course', params: { language: course.language } })} accessibilityRole="button" accessibilityLabel={[`${name} course`, title, ...(unit ? [`${studied} words studied`] : []), ...lines].join('. ')} scaleTo={1}>
+    <Tappable onPress={() => router.push({ pathname: '/course', params: { language: course.language } })} accessibilityRole="button" accessibilityLabel={[`${name} course`, title, ...(unit ? [`${studied} words studied`] : []), ...(toAdd ? [toAdd] : [])].join('. ')} scaleTo={1}>
       <View style={{ flexDirection: 'row', gap: space.m, alignItems: 'center', paddingHorizontal: space.l, paddingVertical: space.m, borderTopWidth: hairline, borderTopColor: c.border }}>
         <View style={{ flex: 1, gap: space.xs }}>
           <View style={{ flexDirection: 'row', gap: space.m, alignItems: 'baseline' }}>
@@ -72,7 +68,7 @@ function CourseSummary({ course }: { course: CourseProgress }) {
             {unit ? <Text style={{ ...type.footnote, color: c.textSecondary }}>{studied}</Text> : null}
           </View>
           {unit ? <Meter value={unitShare(unit)} color={c.accent} label={`${Math.round(unitShare(unit) * 100)}% of this unit started`} /> : null}
-          {lines.map((l) => <Text key={l} style={{ ...type.footnote, color: c.textSecondary }}>{l}</Text>)}
+          {toAdd ? <Text style={{ ...type.footnote, color: c.textSecondary }}>{toAdd}</Text> : null}
         </View>
         <Icon name="chevron.right" size={13} color={c.textDim} />
       </View>
@@ -81,23 +77,22 @@ function CourseSummary({ course }: { course: CourseProgress }) {
 }
 
 /**
- * The card at the top of the course's own screen (CourseScreen.tsx): the unit `index` names, what it teaches you to do, and
- * what to do next (`lead`, CourseLead.tsx), or how much of it is started when there's nothing to lead with. The levels
- * whose checks have all passed go under it. With no unit (every one is started) it says so.
+ * The card at the top of the course's own screen (CourseScreen.tsx): the unit `index` names, what it teaches you to do and
+ * how much of it is started. The levels whose units are all done go under it. With no unit (every one is started) it says so.
  */
-export function CourseCard({ course, index, lead, records }: { course: CourseProgress; index: number | undefined; lead: UnitLead | undefined; records: readonly UnitCheckRecord[] }) {
+export function CourseCard({ course, index }: { course: CourseProgress; index: number | undefined }) {
   const unit = index === undefined ? undefined : course.units[index];
-  const levels = index === course.current ? levelsPassed(course, records) : [];
-  return <CardStack><CourseCardFace course={course} index={index} unit={unit} lead={lead} levels={levels} /></CardStack>;
+  const levels = index === course.current ? levelsDone(course) : [];
+  return <CardStack><CourseCardFace course={course} index={index} unit={unit} levels={levels} /></CardStack>;
 }
 
-function CourseCardFace({ course, index, unit, lead, levels }: { course: CourseProgress; index: number | undefined; unit: CourseProgress['units'][number] | undefined; lead: UnitLead | undefined; levels: readonly string[] }) {
+function CourseCardFace({ course, index, unit, levels }: { course: CourseProgress; index: number | undefined; unit: CourseProgress['units'][number] | undefined; levels: readonly string[] }) {
   const c = useTheme();
   return (
     <View style={{ gap: space.s }}>
       <Text style={{ ...type.footnote, fontWeight: '600', color: c.textSecondary }}>{`${LANGUAGES[course.language].name} course`}</Text>
       <Text accessibilityRole="header" style={{ ...type.heroLong, color: c.text }}>{unit && index !== undefined ? unitTitle(course, index) : courseTitle(course)}</Text>
-      {!unit || index === undefined ? null : lead ? <CourseLead course={course} unit={unit} lead={lead} /> : (
+      {!unit || index === undefined ? null : (
         <>
           <View style={{ gap: 2 }}>
             <Text style={{ ...type.footnote, color: c.textSecondary }}>By the end you can</Text>
@@ -110,7 +105,7 @@ function CourseCardFace({ course, index, unit, lead, levels }: { course: CourseP
       {levels.length ? (
         <View style={{ gap: 2 }}>
           <Text style={{ ...type.subhead, fontWeight: '600', color: c.goodInk }}>{`${levels[levels.length - 1]} done`}</Text>
-          <Text style={{ ...type.footnote, color: c.textSecondary }}>{"By Franki's unit checks, not an official test"}</Text>
+          <Text style={{ ...type.footnote, color: c.textSecondary }}>By this course, not an official test</Text>
         </View>
       ) : null}
     </View>

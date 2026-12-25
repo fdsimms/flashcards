@@ -20,14 +20,12 @@ import { myBubble, theirBubble } from './bubble';
  * out and glossed on a tap, a play button, and its English behind a tap. In "Heard only", the words
  * wait behind Show the text too.
  */
-export function TheirLine({ turn, name, look, lang, heardOnly, withEnglish = false, onPlay, loading, lookup }: {
+export function TheirLine({ turn, name, look, lang, heardOnly, onPlay, loading, lookup }: {
   turn: SituationTurn;
   name: string;
   look: TextLook;
   lang: string;
   heardOnly: boolean;
-  /** Its English shows from the start. */
-  withEnglish?: boolean;
   onPlay?: PlaySound;
   /** It plays by itself and its audio hasn't arrived (`useSoundWait`). */
   loading?: boolean;
@@ -36,7 +34,7 @@ export function TheirLine({ turn, name, look, lang, heardOnly, withEnglish = fal
 }) {
   const c = useTheme();
   const button = useSoundingButton();
-  const [english, setEnglish] = useState(withEnglish);
+  const [english, setEnglish] = useState(false);
   const [shown, setShown] = useState(!heardOnly);
   const [tapped, setTapped] = useState<number | null>(null);
   // Meanings looked up by word index: null while asked for, '' when none came back.

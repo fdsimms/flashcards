@@ -34,9 +34,7 @@ from franki_reader import (
     book_store,
     by_ear,
     cast,
-    character_asks,
     comprehension,
-    course_unit,
     editor,
     exposure,
     form_primers,
@@ -91,7 +89,7 @@ from franki_reader.once import Once
 from franki_reader.reader import lemma_for
 from franki_reader.recognition import measure
 from franki_reader.store import Reading, Reason, StoredText, Story, Topic
-from franki_reader.stretch import STRETCH_CHOICES, pick_stretch, waiting
+from franki_reader.stretch import pick_stretch, waiting
 from franki_reader.study_day import DEFAULT_ROLLOVER, study_day, study_day_start
 from franki_reader.tts import (
     DEFAULT_VOICES,
@@ -104,6 +102,8 @@ from franki_reader.tts import (
 )
 from franki_reader.wanikani import ReadWaniKani, as_entries
 
+# How many reviewed or young words the model chooses its stretch words from, when it's choosing.
+STRETCH_CHOICES = 15
 FAILURE_COOLDOWN = timedelta(minutes=30)
 # How far back the text before this one can be for its check to count with this one's.
 CHECK_WINDOW = timedelta(days=7)
@@ -170,9 +170,6 @@ class Job:
     # already written for the same words is served as it is).
     about: str = ""
     genre: Genre = "any"  # the kind of text asked for (genre.py); not part of `key`
-    # The course unit a check text is for, by the app's id. A story's episode is given the unit under
-    # way when it's written (`_unit_for`).
-    unit: str = ""
     # What a timed text (reason "own") is made from, so the app shows it in the right row.
     watch: Literal["video", "podcast"] | None = None
 
@@ -225,7 +222,6 @@ class Engine:
         write_questions: comprehension.WriteQuestions | None = None,
         check_questions: comprehension.CheckQuestions | None = None,
         edit_questions: question_editor.EditQuestions | None = None,
-        write_asks: character_asks.WriteAsks | None = None,
         write_plan: season_plan.WritePlan | None = None,
         edit_text: editor.EditText | None = None,
         write_forms: forms.WriteForms | None = None,
@@ -265,9 +261,6 @@ class Engine:
         self.write_questions = write_questions
         self.check_questions = check_questions
         self.edit_questions = edit_questions  # question_editor.py
-        self.write_asks = (
-            write_asks  # what a character asks after a unit's text (character_asks.py)
-        )
         # Plans a story's season before its first episode (season_plan.py); without it the episode
         # plans the season itself. A plan made for an episode that was then dropped is kept here by
         # (story, episode), so writing it again doesn't pay for another.
@@ -545,7 +538,6 @@ class Engine:
             planning = Usage()
             if story and context:
                 context, planning = await self._plan_season(story, context, language)
-            unit = self._unit_for(job, story, topic.name, language)
             request = self._request(
                 (story.about or "an ongoing story")
                 if story
@@ -559,7 +551,6 @@ class Engine:
                 story=context,
                 about=job.about,
                 genre=story.genre if story else job.genre,
-                unit=unit,
             )
             if job.reason == "ear":
                 request = by_ear.eased(request)
@@ -571,7 +562,6 @@ class Engine:
                 "reason": job.reason,
                 "story_id": story.id if story else None,
                 "episode": context.episode if context else 0,
-                "unit": unit.id if unit else "",
             }
             try:
                 result = await generate(
@@ -691,34 +681,10 @@ class Engine:
             await self.fill_ipa([text], language)
             await self.fill_forms([text])
             await self.fill_questions(text)
-            await self.fill_asks(text, unit)
             self._stage(job, "recording")
-            await self.make_audio(store.get_text(self.conn, text_id) or text)
+            await self.make_audio(text)
             store.mark_ready(self.conn, text_id)
             return text
-
-    def _unit_for(
-        self, job: Job, story: Story | None, topic: str, language: Code
-    ) -> course_unit.CourseUnit | None:
-        """The course unit a text is written with: the one under way for an episode of the language's
-        pinned story, the one a check text was asked for, and none for any other. Its words are the
-        ones a text may show today."""
-        kept = course_unit.load(self.conn, language)
-        if story is not None:
-            pinned = store.pinned_story(self.conn, language)
-            unit = kept if pinned is not None and pinned.id == story.id else None
-        elif job.unit:
-            words = tuple(job.focus.split("\n"))
-            unit = (
-                kept
-                if kept is not None and kept.id == job.unit
-                else course_unit.CourseUnit(job.unit, "", "", topic, words)
-            )
-        else:
-            unit = None
-        if unit is None:
-            return None
-        return course_unit.usable(unit, self.entries(language), self.snapshot_days(language))
 
     async def _edited(
         self, result: Generated, lexicon: Checker, request: TextRequest, least: float
@@ -762,7 +728,6 @@ class Engine:
         story: StoryContext | None = None,
         about: str = "",
         genre: Genre = "any",
-        unit: course_unit.CourseUnit | None = None,
     ) -> TextRequest:
         language = language or self.language()
         settings = store.load_settings(self.conn)
@@ -815,7 +780,6 @@ class Engine:
                 met=met,
                 about=about,
                 genre=genre,
-                unit=unit,
             )
 
         if focus:
@@ -833,12 +797,6 @@ class Engine:
             return request(picked, min(count, len(picked)))
         days = self.snapshot_days(language)
         leeches = settings.leech_words.get(language, False)
-        if unit is not None:
-            # The model chooses even with Practice words on "any", so the plot can still hold them.
-            offered = course_unit.choices(
-                unit, entries, self.rng, practiced, days, today=today, leeches=leeches
-            )
-            return request(offered, count) if offered else request([])
         if any_words:
             # The shelf's "due" text: only words already reviewed today (stretch.py).
             picked = pick_stretch(entries, count, self.rng, practiced, days, True, today)
@@ -1031,14 +989,8 @@ class Engine:
         if self.write_questions is None or text.questions:
             return
         _, lexicon = self.snapshot(text.language)
-        # A unit's text is heard before it's read, so its first lines are asked about too.
-        opening = course_unit.OPENING_LINES if text.unit else 0
         try:
-            raw, used = await (
-                self.write_questions(text.language, text.lines, opening=opening)
-                if opening
-                else self.write_questions(text.language, text.lines)
-            )
+            raw, used = await self.write_questions(text.language, text.lines)
         except comprehension.QuestionsFailed as e:
             log.warning("Couldn't write questions for %s text %d: %s", text.language, text.id, e)
             if e.usage != Usage():
@@ -1072,50 +1024,8 @@ class Engine:
                     "Couldn't check questions for %s text %d: %s", text.language, text.id, e
                 )
                 used += e.usage
-        store.save_questions(self.conn, text.id, comprehension.most(kept, opening))
+        store.save_questions(self.conn, text.id, kept[: comprehension.QUESTIONS])
         store.save_call_cost(self.conn, "questions", text.language, self.clock(), used.cost_usd())
-
-    async def fill_asks(self, text: StoredText, unit: course_unit.CourseUnit | None) -> None:
-        """Writes what a character asks the learner after a unit's text (character_asks.py) and keeps
-        it on the text. A draft the code turns down goes back once with what was wrong. Without one
-        the text is still served, and ends as any other does."""
-        if self.write_asks is None or unit is None or text.asks is not None:
-            return
-        story = store.get_story(self.conn, text.story_id) if text.story_id else None
-        people = (
-            character_asks.story_people(text.lines, story.voices, story.speech)
-            if story
-            else character_asks.dialogue_people(text.roles, text.genders)
-        )
-        if not people:
-            return
-        _, lexicon = self.snapshot(text.language)
-        request = character_asks.AsksRequest(text.language, text.lines, people, unit)
-        used = Usage()
-        try:
-            for _ in range(2):
-                raw, cost = await self.write_asks(request)
-                used += cost
-                asks, problems = character_asks.read(raw, request, lexicon)
-                if asks is not None:
-                    store.save_asks(self.conn, text.id, asks)
-                    break
-                log.info(
-                    "Turned down %s text %d's character questions: %s",
-                    text.language,
-                    text.id,
-                    "; ".join(problems),
-                )
-                request = replace(request, problems=problems)
-        except editor.EditFailed as e:
-            log.warning(
-                "Couldn't write %s text %d's character questions: %s", text.language, text.id, e
-            )
-            used += e.usage
-        if used != Usage():
-            store.save_call_cost(
-                self.conn, "character_asks", text.language, self.clock(), used.cost_usd()
-            )
 
     async def fill_forms(self, texts: list[StoredText]) -> None:
         """Has Claude pick the grammatical form of the inflected words in `texts` that haven't been
@@ -1361,7 +1271,7 @@ class Engine:
     async def make_audio(self, text: StoredText) -> None:
         """Speaks every line that has no audio yet. A failure leaves that line silent and is
         logged; it never keeps the text from being served."""
-        for i in range(text.spoken):
+        for i in range(len(text.lines)):
             await self.line_audio(text, i)
 
     def voices_for(self, language: Code) -> dict[str, str]:
@@ -1419,7 +1329,7 @@ class Engine:
                 for text in store.ready_texts(self.conn, language):
                     if self.silent(text.id):
                         continue
-                    lines = range(text.spoken)
+                    lines = range(len(text.lines))
                     if any(
                         audio.has(text.id, i) and not audio.has_marks(text.id, i) for i in lines
                     ):
@@ -1428,10 +1338,9 @@ class Engine:
         store.mark_waiting_texts_timed(self.conn)
 
     async def line_audio(self, text: StoredText, line: int, slow: bool = False) -> Path | None:
-        """The cached MP3 for one line (or, past the last, what a character asks after them,
-        character_asks.py), made now if it's missing and text to speech is set up. The
+        """The cached MP3 for one line, made now if it's missing and text to speech is set up. The
         slow recording (`tts.SLOW_RATE`) is its own file, made the first time it's asked for."""
-        if self.audio is None or not 0 <= line < text.spoken:
+        if self.audio is None or not 0 <= line < len(text.lines):
             return None
         if not LANGUAGES[text.language].speaks or self.silent(text.id):
             return None  # a language with no voice is read, not heard
@@ -1445,14 +1354,9 @@ class Engine:
 
     async def _record_line(self, text: StoredText, line: int, slow: bool) -> Path | None:
         assert self.audio is not None and self.synthesize is not None
-        if line >= len(text.lines):
-            spoken, voice, parts = self._ask_parts(text, line - len(text.lines))
-        else:
-            spoken, _ = parse_line(text.lines[line].text, LANGUAGES[text.language].spaced)
-            voice = voice_for(
-                text.lines[line].speaker, text.genders, self.voices_for(text.language)
-            )
-            parts = self._line_parts(text, line, spoken, voice)
+        spoken, _ = parse_line(text.lines[line].text, LANGUAGES[text.language].spaced)
+        voice = voice_for(text.lines[line].speaker, text.genders, self.voices_for(text.language))
+        parts = self._line_parts(text, line, spoken, voice)
         try:
             # The text's language goes too, for a Multilingual voice, which would otherwise guess it.
             locale = LANGUAGES[text.language].locale
@@ -1491,20 +1395,6 @@ class Engine:
         store.add_audio_chars(self.conn, text.id, billed_chars(spoken))
         self.audio.write(text.id, line, recorded, slow)
         return self.audio.path(text.id, line, slow)
-
-    def _ask_parts(self, text: StoredText, index: int) -> tuple[str, str, list[Part]]:
-        """What a character asks after a unit's text: the words, the voice they have in it, and the
-        line as that voice speaks it, with the pitch their age gives them in a story."""
-        assert text.asks is not None
-        spoken = text.asks.lines[index].text
-        story = store.get_story(self.conn, text.story_id) if text.story_id else None
-        given = (
-            story.voices.get(cast.find(story.voices, text.asks.speaker) or "") if story else None
-        )
-        if given is not None:
-            return spoken, given.voice, [Part(spoken, given.voice, given.pitch)]
-        voice = voice_for(text.asks.speaker, text.genders, self.voices_for(text.language))
-        return spoken, voice, [Part(spoken, voice)]
 
     def _line_parts(self, text: StoredText, line: int, spoken: str, narrator: str) -> list[Part]:
         """A story episode's line as the voices that speak it (cast.py): the narrator's and each
@@ -1672,47 +1562,6 @@ class Engine:
             self._start(job)
         return topic
 
-    # ==== Unit checks ====
-
-    def unit_check(
-        self, language: Code, scene: str, words: Iterable[str], form: Form, unit: str = ""
-    ) -> StoredText | None:
-        """A course unit's check text (the app's src/tools/unitCheck.ts): a dialogue to listen to or
-        a story to read, on the unit's `scene` and practicing its `words`, with the questions every
-        text gets (comprehension.py). As `next_text`: a ready one, or None while it's written in
-        the background (started here), and a failed write raised once as NotAvailable. It's
-        written in `language` whichever language the reader is on, and kept off the shelf (a
-        focus text, under a hidden topic). With `unit` (the app's id for it) it's written as the unit's
-        own text, for a language with no story (course_unit.py). Raises ValueError for no scene or no
-        words."""
-        focus = focus_of(words)
-        if not focus:
-            raise ValueError("A check needs the unit's words")
-        topic_id = store.check_topic(self.conn, scene, self.clock())
-        key = (topic_id, language, focus)
-        ready = store.next_ready_text(self.conn, topic_id, language, focus)
-        if ready is None and unit:
-            ready = store.waiting_unit_text(self.conn, language, unit)
-        if ready is not None:
-            return ready
-        if key in self._writing:
-            return None
-        failure = self._failures.get(key)
-        if failure is not None and not failure.reported:
-            failure.reported = True
-            raise NotAvailable(failure.message)
-        self._check_setup(language)
-        self._failures.pop(key, None)
-        self._start(Job(topic_id, language, focus, reason="check", form=form, unit=unit))
-        return None
-
-    def check_stage(self, language: Code, scene: str, words: Iterable[str]) -> TextStage | None:
-        """Where a check text being written has got to."""
-        row = self.conn.execute(
-            "SELECT id FROM topics WHERE name = ?", (" ".join(scene.split()),)
-        ).fetchone()
-        return self._stages.get((row[0], language, focus_of(words))) if row else None
-
     # ==== The easy text to listen to ====
 
     def ear_text(self, language: Code) -> StoredText | None:
@@ -1739,7 +1588,7 @@ class Engine:
             return None
         used = by_ear.used_topics(self.conn, language)
         name = by_ear.topic_name(lexicon, used, language, self.rng) + by_ear.EAR_TOPIC
-        topic_id = store.check_topic(self.conn, name, self.clock())
+        topic_id = store.hidden_topic(self.conn, name, self.clock())
         job = Job(topic_id, language, by_ear.EAR_FOCUS, reason="ear", form="dialogue")
         if self._idle(job):
             self._start(job)

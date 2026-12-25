@@ -16,7 +16,7 @@ import { grammarPoint, grammarPointForForms } from '../core/grammar';
 import { compareTyped } from '../core/typedCompare';
 import { dayNumberOf } from './plan';
 import type { DrillQuestionIn } from '../core/grammarDrills';
-import type { CourseProgress } from './courses';
+import { levelsDone, type CourseProgress, type CourseUnit } from './courses';
 import type { Card, Note } from '../core/types';
 import type { Particle } from '../reader/lessons';
 import type { Speaker } from '../core/speaker';
@@ -25,7 +25,6 @@ import { drawFrameQuestion, frameView, type FrameFiller, type FrameQuestion } fr
 import { drawPointQuestion } from './grammarCards';
 import { drillOfTags, frameStepPoint, type ContrastStep, type DrillStep, type FramesStep, type GrammarStep, type TenseStep } from './skills';
 import { checkTense, tenseQuestions, tenseTitle, type TenseQuestion, type TenseVerb } from './tenseCards';
-import { checkRecord, levelsPassed, type UnitCheckRecord } from './unitCheck';
 
 // ==== Settings ====
 
@@ -124,15 +123,36 @@ export const isTestOpen = (t: { practice: boolean; drawn: boolean; state: TestSt
 export const lockedText = (languageName: string): string => `Opens once today's ${languageName} reviews are done`;
 
 /**
- * Whether a level of the course was finished since `since` (epoch ms, the week's start): every unit of it has passed its
- * check, and the last of its checks was taken since then. That week's test is Full length and covers the whole level.
+ * When each level of a language's course was first seen done (epoch ms), which the cards don't say: they say only that it is
+ * (`levelsDone`). 0 for one that was done the first time the course was looked at, since it could have been long before.
  */
-export function levelDoneSince(p: CourseProgress, records: readonly UnitCheckRecord[], since: number): boolean {
-  return levelsPassed(p, records).some((level) => {
-    const times = p.units.filter((u) => u.unit.level === level)
-      .flatMap((u) => Object.values(checkRecord(records, p.language, u.unit.id)?.parts ?? {}).map((r) => r?.at ?? 0));
-    return times.length > 0 && Math.max(...times) >= since;
-  });
+export type LevelDates = Partial<Record<Language, Partial<Record<CourseUnit['level'], number>>>>;
+
+/** The dates with any level newly done added, at `now`; the same object when there is none. A level keeps its first date if a unit gains a word later. */
+export function withLevels(dates: LevelDates, courses: readonly CourseProgress[], now: number): LevelDates {
+  let out = dates;
+  for (const p of courses) {
+    const had = out[p.language];
+    const fresh = levelsDone(p).filter((level) => had?.[level] === undefined);
+    if (had && !fresh.length) continue;
+    out = { ...out, [p.language]: { ...had, ...Object.fromEntries(fresh.map((level) => [level, had ? now : 0])) } };
+  }
+  return out;
+}
+
+/** Whether a level of the language's course was finished since `since` (epoch ms, the week's start). That week's test is Full length and covers the whole level. */
+export const levelDoneSince = (dates: LevelDates, language: Language, since: number): boolean =>
+  Object.values(dates[language] ?? {}).some((at) => at > 0 && at >= since);
+
+export function parseLevelDates(raw: string | null): LevelDates {
+  try {
+    const parsed: unknown = raw ? JSON.parse(raw) : {};
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
+    return Object.fromEntries(Object.entries(parsed).flatMap(([language, levels]) => (!levels || typeof levels !== 'object' ? []
+      : [[language, Object.fromEntries(Object.entries(levels).filter(([, at]) => typeof at === 'number'))]])));
+  } catch {
+    return {};
+  }
 }
 
 /** The test's length this week: Full the week a level of the language's course was finished (`levelDoneThisWeek`), else the length chosen. */
@@ -276,7 +296,7 @@ export function whichQuestion(language: Language, q: TenseQuestion, random: Rand
   };
 }
 
-/** A sentence from a frame or a grammar point, as the unit check's Say part makes them (`sayQuestions`). */
+/** A sentence from a frame or a grammar point. */
 export interface TestSentence { key: string; english: string; text: string; point?: string; label?: string; aspect?: Aspect }
 
 const sentenceTopic = (s: TestSentence): TestTopic => (s.point ? pointTopic(s.point) : { key: `frame:${s.key}`, label: s.label ?? 'Sentences' });

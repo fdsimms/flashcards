@@ -13,7 +13,7 @@ from itertools import accumulate
 from pathlib import Path
 from typing import Any, Literal
 
-from franki_reader import auto_store, character_asks, grammar, xray
+from franki_reader import auto_store, grammar, xray
 from franki_reader.cast import CastVoice, clean_presets, find
 from franki_reader.comprehension import Question, from_json
 from franki_reader.difficulty import EASIER_FLOOR, STANDARD_FLOOR, Difficulty, nearest_floor
@@ -248,17 +248,6 @@ CREATE TABLE IF NOT EXISTS vocab_items (
     wrong TEXT NOT NULL,
     batch_id INTEGER NOT NULL REFERENCES vocab_batches(id),
     PRIMARY KEY (language, lemma)
-);
--- The course unit under way in each language, as the app last said (course_unit.py): the next episode
--- of the pinned story is written with its words.
-CREATE TABLE IF NOT EXISTS course_units (
-    language TEXT PRIMARY KEY,
-    unit TEXT NOT NULL,
-    title TEXT NOT NULL,
-    goal TEXT NOT NULL,
-    scene TEXT NOT NULL,
-    words TEXT NOT NULL,
-    updated_at TEXT NOT NULL
 );
 -- Words the owner said "Not interested" to among the suggested words (word_suggestions.py), so
 -- they aren't suggested again. Per language; the word as it was suggested.
@@ -744,8 +733,8 @@ class Topic:
 # the days the shelf wrote ahead on its own, and are no longer written. "" for texts from before
 # the shelf.
 # "own": a text the learner pasted in to read (own_text.py), not one written for them.
-# "check": a course unit's check text; "ear": an easy text to listen to first (by_ear.py). Neither is on
-# the shelf.
+# "ear": an easy text to listen to first (by_ear.py). "check": from the days a course unit had a check, and
+# no longer written. Neither is on the shelf.
 Reason = Literal["liked", "due", "new", "asked", "story", "own", "check", "ear", ""]
 
 
@@ -807,15 +796,6 @@ class StoredText:
     created_at: datetime | None = None
     # The title in English, as the shelf's cover shows it; "" for a text written before it.
     title_english: str = ""
-    # The course unit it was written with (course_unit.py), by the app's id; "" for any other text.
-    unit: str = ""
-    # What a character asks the learner after it (character_asks.py); a unit's text only.
-    asks: character_asks.Asks | None = None
-
-    @property
-    def spoken(self) -> int:
-        """How many recordings it has: its lines, then the ones a character asks after them."""
-        return len(self.lines) + (len(self.asks.lines) if self.asks else 0)
 
     @property
     def own_glosses(self) -> dict[str, str]:
@@ -1146,11 +1126,6 @@ def connect(path: Path | str) -> sqlite3.Connection:
         # reason the model's answer was unusable); empty for any other text and for one dropped
         # before 28 November 2026.
         ("dropped_for", "dropped_for TEXT NOT NULL DEFAULT '[]'"),
-        # The course unit it was written with (course_unit.py), by the app's id; empty for a text
-        # that isn't a unit's, and for every text from before 25 December 2026.
-        ("unit", "unit TEXT NOT NULL DEFAULT ''"),
-        # What a character asks the learner after a unit's text (JSON, character_asks.py); NULL for none.
-        ("asks", "asks TEXT"),
     ):
         if column not in texts_columns:
             conn.execute(f"ALTER TABLE texts ADD COLUMN {sql}")
@@ -1404,13 +1379,9 @@ def add_topic(conn: sqlite3.Connection, name: str, now: datetime) -> Topic:
     return topic
 
 
-def check_topic(conn: sqlite3.Connection, scene: str, now: datetime) -> int:
-    """The topic a course unit's check texts are filed under (Engine.unit_check), named for the
-    unit's scene, which the text is written about. A new one is hidden, so it never joins the topic
-    list; a topic already there by that name is used as it is."""
-    name = " ".join(scene.split())
-    if not name:
-        raise ValueError("A check needs a scene")
+def hidden_topic(conn: sqlite3.Connection, name: str, now: datetime) -> int:
+    """The topic an easy text to listen to is filed under (Engine.ear_text). A new one is hidden, so
+    it never joins the topic list; a topic already there by that name is used as it is."""
     with conn:
         conn.execute(
             "INSERT OR IGNORE INTO topics (name, favorite, created_at, removed) VALUES (?, 0, ?, 1)",
@@ -1483,7 +1454,6 @@ def save_text(
     episode: int = 0,
     stretch_count: int | None = None,
     dropped_for: list[str] | None = None,
-    unit: str = "",
 ) -> int:
     """Stores a generated text. `status` is "pending" while its audio is made, "ready" once it can
     be served, "dropped" for a draft that was never shown (kept only for its cost, with `dropped_for`, why), "read" once
@@ -1496,9 +1466,9 @@ def save_text(
                    coverage, token_count, floor, attempts, model, input_tokens, output_tokens,
                    cache_read_tokens, cache_write_tokens, cost_usd, roles, form, language, grammar,
                    focus, translits, reason, story_id, episode, recap, genders, characters,
-                   choices, stretch_count, recap_line, recap_english, title_english, dropped_for, unit)
+                   choices, stretch_count, recap_line, recap_english, title_english, dropped_for)
                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
-                   ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                   ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
             (
                 topic_id,
                 now.isoformat(),
@@ -1535,7 +1505,6 @@ def save_text(
                 generated.recap_english,
                 generated.title_english,
                 json.dumps(dropped_for or [], ensure_ascii=False),
-                unit,
             ),
         )
     assert cur.lastrowid is not None
@@ -1578,17 +1547,6 @@ def next_ready_text(
     return _text(row) if row else None
 
 
-def waiting_unit_text(conn: sqlite3.Connection, language: Code, unit: str) -> StoredText | None:
-    """The oldest ready text of a course unit's own (course_unit.py), not a story's episode, whichever
-    of its words it was written with: more of them have been started since."""
-    row = conn.execute(
-        f"SELECT {_TEXT_COLUMNS} FROM texts WHERE status = 'ready' AND language = ? AND unit = ? "
-        "AND reason = 'check' ORDER BY id LIMIT 1",
-        (language, unit),
-    ).fetchone()
-    return _text(row) if row else None
-
-
 def ready_texts(conn: sqlite3.Connection, language: Code) -> list[StoredText]:
     """Every text written and not yet served in `language`, oldest first."""
     rows = conn.execute(
@@ -1617,7 +1575,7 @@ _TEXT_COLUMNS = (
     "id, topic_id, title, lines, glosses, stretch, coverage, roles, form, language, grammar,"
     " translits, reason, story_id, episode, recap, genders, characters, choices, chosen,"
     " questions, forms, recap_line, recap_english, meanings, line_meanings, registers, model,"
-    " created_at, title_english, unit, asks"
+    " created_at, title_english"
 )
 
 
@@ -1653,8 +1611,6 @@ def _text(row: tuple[Any, ...]) -> StoredText:
         model,
         created_at,
         title_english,
-        unit,
-        asks,
     ) = row
     return StoredText(
         id=text_id,
@@ -1689,8 +1645,6 @@ def _text(row: tuple[Any, ...]) -> StoredText:
         model=model,
         created_at=datetime.fromisoformat(created_at) if created_at else None,
         title_english=title_english,
-        unit=unit,
-        asks=character_asks.from_json(json.loads(asks)) if asks else None,
     )
 
 
@@ -1748,14 +1702,6 @@ def save_questions(conn: sqlite3.Connection, text_id: int, questions: tuple[Ques
         conn.execute(
             "UPDATE texts SET questions = ? WHERE id = ?",
             (json.dumps([q.as_json() for q in questions], ensure_ascii=False), text_id),
-        )
-
-
-def save_asks(conn: sqlite3.Connection, text_id: int, asks: character_asks.Asks) -> None:
-    with conn:
-        conn.execute(
-            "UPDATE texts SET asks = ? WHERE id = ?",
-            (json.dumps(asks.as_json(), ensure_ascii=False), text_id),
         )
 
 
@@ -2815,7 +2761,6 @@ CallFeature = Literal[
     "editing",
     "weekly_test",
     "talk",
-    "character_asks",
 ]
 
 

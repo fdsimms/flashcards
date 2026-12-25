@@ -2,11 +2,9 @@ import { useRouter } from 'expo-router';
 import React, { useState } from 'react';
 import { LayoutAnimation, View } from 'react-native';
 import { hasThai, thaiRoomOver } from '../core/script';
-import { checkCourseRow, grammarRow, grammarRows, wordsRow, wordsToAdd, type CourseRow, type RowFill } from '../tools/courseCard';
+import { grammarRow, grammarRows, wordsRow, wordsToAdd, type CourseRow, type RowFill } from '../tools/courseCard';
 import type { CourseProgress } from '../tools/courses';
 import { pageOpens, pageRoute } from '../tools/grammarBook/book';
-import { checkLines, checkRow, type UnitCheckRecord } from '../tools/unitCheck';
-import { coverOf, type StoryNow } from '../tools/unitStory';
 import { useApp } from './AppContext';
 import { CoursePractice } from './CoursePractice';
 import { Icon, Tappable, Text } from './kit';
@@ -17,16 +15,14 @@ import { useOpenOnce } from './useOpenOnce';
 import type { useUnitLessons } from './useUnitLessons';
 
 /**
- * A unit's parts, on the sheet under its card: its words, its grammar and sentence frames folded into one row, its check
- * (src/tools/unitCheck.ts), and the Practice tools that fit it (CoursePractice.tsx). The progress is read from the
+ * A unit's parts, on the sheet under its card: its words, its grammar and sentence frames folded into one row, and
+ * the Practice tools that fit it (CoursePractice.tsx). The progress is read from the
  * collection every time, never kept.
  */
-export function CourseUnitRows({ course, index, records, story, lesson }: {
+export function CourseUnitRows({ course, index, lesson }: {
   course: CourseProgress;
   /** The unit it shows; undefined once every unit is started. */
   index: number | undefined;
-  records: readonly UnitCheckRecord[];
-  story: StoryNow;
   lesson: ReturnType<typeof useUnitLessons>;
 }) {
   const c = useTheme();
@@ -40,7 +36,6 @@ export function CourseUnitRows({ course, index, records, story, lesson }: {
   // Suggested words offers the course's words from the first unit not done, so a done unit's or a later one's can't be added there.
   const ahead = course.current !== undefined && index > course.current;
   const toAdd = !unit.done && !ahead ? wordsToAdd(unit) : 0;
-  const check = checkRow(course, index, records);
   const grammar = grammarRow(unit);
   const toggle = () => { if (!reduce) LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut); setOpen(!open); };
 
@@ -52,9 +47,6 @@ export function CourseUnitRows({ course, index, records, story, lesson }: {
   const act = (row: CourseRow): RowAction => {
     if (row.locked) return { icon: 'none' };
     switch (row.kind) {
-      case 'check':
-        if (!check.open || check.done) return { icon: 'none' };
-        return { icon: 'chevron', onPress: () => router.push({ pathname: '/unit-check', params: { language: course.language, unit: unit.unit.id } }) };
       case 'words':
         if (ahead && !unit.started) return { icon: 'none' };
         if (toAdd && reader.api) return { icon: 'chevron', onPress: () => router.push({ pathname: '/read-new-words', params: { deck: course.deck, language: course.language, perDay: '1', first: String(Math.min(toAdd, 10)), unit: unit.unit.id } }) };
@@ -119,7 +111,6 @@ export function CourseUnitRows({ course, index, records, story, lesson }: {
       {view(wordsRow(unit, toAdd), true)}
       {grammar ? view(grammar) : null}
       {!grammar || open ? grammarRows(unit).map((row) => view(row, false, !!grammar)) : null}
-      {view(checkCourseRow(checkLines(course, index, records, coverOf(course, index, records, story)), check.done))}
       <CoursePractice language={course.language} unit={unit} reader={!!reader.api} lesson={lesson} />
     </View>
   );

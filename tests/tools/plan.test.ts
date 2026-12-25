@@ -1,9 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
-  DEFAULT_PLAN_PREFS, EMPTY_PLAN_STATE, FOCUS_REF, TALK_REF, checkRef, dayNumberOf, easyTextInput, easyTextItem, newWordsDone, parseCheckRef, parseUnitRef, unitRef, outcomeOf, parsePlanPrefs, parsePlanState, pickLanguage, planDay, plannedMinutes, recordDay, recordPlanDone, weekDots, withDone,
+  DEFAULT_PLAN_PREFS, EMPTY_PLAN_STATE, FOCUS_REF, TALK_REF, dayNumberOf, easyTextInput, easyTextItem, newWordsDone, parseUnitRef, unitRef, outcomeOf, parsePlanPrefs, parsePlanState, pickLanguage, planDay, plannedMinutes, recordDay, recordPlanDone, weekDots, withDone,
   type PlanOffer, type PlanPrefs,
 } from '../../src/tools/plan';
-import { CHECK_PARTS } from '../../src/tools/unitCheck';
 
 const prefs = (over: Partial<PlanPrefs> = {}): PlanPrefs => ({ ...DEFAULT_PLAN_PREFS, ...over });
 const OFFER: PlanOffer = {
@@ -69,9 +68,8 @@ describe("Today's plan", () => {
     // Its second and third day come up whatever the day's turn is, before a missed drill and the week's focus.
     const second = { talk: { ...talk, waiting: true }, drill: { ...drill, missed: true }, focus: { label: 'Endings' } };
     expect([0, 1, 2].map((day) => last(day, second)?.ref)).toEqual([TALK_REF, TALK_REF, TALK_REF]);
-    // A test this week and a missed part of a unit check still come first, and Speak turned off leaves it out.
+    // A test this week still comes first, and Speak turned off leaves it out.
     expect(last(0, { ...second, test: { questions: 10, minutes: 5 } })?.kind).toBe('test');
-    expect(last(0, { ...second, check: { unit: 1, unitId: 'pl-hello', part: CHECK_PARTS[0] } })?.kind).toBe('drill');
     expect(last(0, second, prefs({ kinds: { ...DEFAULT_PLAN_PREFS.kinds, speak: false } }))?.title).toBe('Focus: Endings');
   });
 
@@ -99,27 +97,21 @@ describe("Today's plan", () => {
     expect(kept.saved?.focus).toBe('endings');
   });
 
-  it("gives a unit check's missed part the drill's place, ahead of the week's focus", () => {
-    const missed = { ...OFFER, due: 0, fresh: 0, focus: { label: 'Endings' }, check: { unit: 3, unitId: 'pl-cafe', part: 'say' as const } };
-    expect(planDay(prefs(), missed, 1).at(-1)).toEqual({ kind: 'drill', title: 'Unit 3 check: Speaking', detail: 'The part you missed, taken again', minutes: 3, ref: 'check:pl-cafe:say' });
-    expect(planDay(prefs({ kinds: { ...DEFAULT_PLAN_PREFS.kinds, drill: false } }), missed, 1).at(-1)?.kind).toBe('write');
-    expect(parseCheckRef(checkRef('pl-cafe', 'read'))).toEqual({ unitId: 'pl-cafe', part: 'read' });
-    expect(parseCheckRef(FOCUS_REF)).toBeUndefined();
-    expect(parseCheckRef('check:pl-cafe:sing')).toBeUndefined();
+  it("leaves a unit check's part out of a plan kept from when units had checks", () => {
+    const item = (over: object) => ({ kind: 'drill', title: 'T', detail: 'D', minutes: 3, ...over });
+    const kept = parsePlanState(JSON.stringify({ saved: { day: '2026-12-25', language: 'pl', minutes: 20, items: [item({ ref: 'check:pl-cafe:say' }), item({ ref: 'cases' })] } }));
+    expect(kept.saved?.items.map((i) => i.ref)).toEqual(['cases']);
   });
 
   it("takes Read and Speak from the language's course, and nothing else", () => {
     const unit = { number: 3, id: 'pl-cafe', scene: 'Ordering coffee and cake at a café' };
     const scene = { id: 'pl-family', scene: 'Showing a friend a family photo' };
-    const episode = { id: 40, title: 'Na peronie', minutes: 6, coverage: 0.93, episode: 21, series: 'Miłość w Krakowie' };
     const course = { ...OFFER, due: 0, fresh: 0, drill: { tool: 'counting', title: 'Counting', missed: false }, unit, scene };
     const takeIn = (day: number, offer: PlanOffer = course) => planDay(prefs(), offer, day).find((i) => ['read', 'watch', 'listen'].includes(i.kind));
     expect(takeIn(0)).toEqual({ kind: 'read', title: 'Read: Ordering coffee and cake at a café', detail: "A text with Unit 3's words", minutes: 5, ref: 'unit:pl-cafe' });
     expect(takeIn(1)?.title).toBe('Listen: W kawiarni');
     // The unit's audio lesson is never the plan's: Listen is Your words, course or not.
     expect(takeIn(2)?.title).toBe('Listen: Your words');
-    // The story's next episode comes before a text on the unit's scene and the shelf's.
-    expect(takeIn(0, { ...course, episode })).toEqual({ kind: 'read', title: 'Read: Na peronie', detail: 'Episode 21 of Miłość w Krakowie', minutes: 6, ref: '40' });
     expect(takeIn(0, { ...course, unit: undefined })?.title).toBe('Read: Na targu');
     // A unit's text is on offer with nothing on the shelf.
     expect(takeIn(0, { due: 0, fresh: 0, secondsPerReview: 8, secondsPerNew: 20, unit })?.kind).toBe('read');

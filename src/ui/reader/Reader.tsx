@@ -1,7 +1,7 @@
 import { Stack, usePreventRemove } from 'expo-router';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, AppState, ScrollView, useWindowDimensions, View, type ScrollViewInstance } from 'react-native';
-import { ApiError, type Api, type GlossLanguage, type GrammarChoice, type Language, type Length, type PastText, type ReaderText, type Settings, type TextStage, type Word } from '../../reader/api';
+import { ApiError, type Api, type GlossLanguage, type GrammarChoice, type Length, type PastText, type ReaderText, type Settings, type TextStage, type Word } from '../../reader/api';
 import { heardIn } from '../../reader/heardLine';
 import { countOutsideDeck, isName, isOutsideDeck, underFloor } from '../../reader/deckWords';
 import { marksIn, withMark, type HideableMark, type Mark } from '../../reader/marks';
@@ -23,7 +23,6 @@ import { choicesView, holdsPlayAll } from '../../reader/choices';
 import { buildCheck, loggedScore, type CheckPicks, type CheckQuestion } from '../../reader/check';
 import { tapMode } from '../../reader/guess';
 import { allHeard, listensFirst, listensNeeded } from '../../reader/listenFirst';
-import { isUnitText, linesToHear, openingQuestions, readingQuestions } from '../../reader/unitText';
 import { prefs, savePrefs } from '../../reader/storage';
 import { besideNumber, wrapGroups } from '../../reader/wordLayout';
 import { haptic } from '../haptics';
@@ -35,7 +34,6 @@ import { PhraseExplanation, type PhraseAnchor, type PhraseMining } from './Reade
 import { SIDE_PANEL_WIDTH, sidePanelFits } from '../../core/wide';
 import { steadyBuild, type SteadyCache } from '../../core/steady';
 import { ReadChoices } from './ReadChoices';
-import { ReaderAsks } from './ReaderAsks';
 import { ReaderCheck } from './ReaderCheck';
 import { endHasSheet, ReaderEnd, type EndSteer } from './ReaderEnd';
 import { ReaderOpening, ReaderPage } from './ReaderPage';
@@ -70,8 +68,7 @@ import { PlayerBar } from './PlayerBar';
 import { ReaderByEar, ReaderEarResult } from './ReaderByEar';
 import { ChipRow, LineLink, LinePlay, ToggleRow } from './ReaderParts';
 import { useByEar } from './useByEar';
-import { useUnitText } from './useUnitText';
-import { earQuestions, isEarText, knownShare } from '../../reader/byEar';
+import { isEarText, knownShare } from '../../reader/byEar';
 import { recordPlanItem } from '../../tools/planStorage';
 import { grammarOf, phraseHeard, practicedGrammar } from '../../reader/textParts';
 
@@ -100,10 +97,6 @@ import { grammarOf, phraseHeard, practicedGrammar } from '../../reader/textParts
  *
  * An easy text to listen to (Today's plan, reader/byEar.ts) opens with its words hidden whatever the
  * setting, and asks its questions once every line has played, before the words show (ReaderByEar.tsx).
- *
- * A text written for a course unit (a story's episode, or one on the unit's scene: reader/unitText.ts, useUnitText.ts)
- * does that with its first lines only, then reads as any other. Done goes straight into the questions on the rest
- * (ReaderCheck), then a character asks the learner two (ReaderAsks.tsx). The first two pass the unit check's Listening and Reading.
  *
  * Listen only: the end view offers to play a finished text again with the text hidden (brief,
  * design principle 6). The lines show who's speaking instead, and Show the text
@@ -145,15 +138,13 @@ const within = <T,>(work: Promise<T>, ms: number): Promise<T> => new Promise((re
 /**
  * A text from the shelf (`order`: the shelf's texts as they were listed, for Next; `playAll`: play
  * them one after another), a new text on a topic (practicing `words` when given, the cards just
- * studied), a course unit's text, or a past text to read again.
+ * studied), or a past text to read again.
  */
 export type ReaderSource =
   // `resume`: opened from Now Playing on a text Up Next stopped partway: it plays from that line.
   | { kind: 'shelf'; textId: number; order: number[]; playAll?: boolean; resume?: number }
   // `about`: what really happened, which a text on `words` is written from (a cram's facts).
   | { kind: 'topic'; topic: { id: number; name: string }; words?: string[]; about?: string }
-  // A course unit's text on its scene, from its words being studied, in a language with no story to carry them (unitStory.ts).
-  | { kind: 'unit'; language: Language; unit: string; scene: string; words: string[] }
   // `listen`: heard through with the words hidden, starting now, and counted as a listen on the
   // server; it holds the texts to play after this one, none when this is the last.
   | { kind: 'past'; text: PastText; listen?: PastText[]; resume?: number };
@@ -260,9 +251,6 @@ export function Reader({ api, playerHost, source, settings, onSettings, onPlayWo
   // An easy text to listen to (reader/byEar.ts): once heard, its questions, before its words show.
   const byEar = useByEar();
   const earText = !!text && isEarText(text, review);
-  const unitText = useUnitText(text, review);
-  // What there is to play: the lines heard before the words show while they're hidden, then all of them.
-  const toHear = !text ? [] : listenGate ? linesToHear(text, review, prefs().listenFirst) : text.lines;
   const logged = useRef(false);
   const mounted = useRef(true);
   const loadId = useRef(0);
@@ -274,8 +262,6 @@ export function Reader({ api, playerHost, source, settings, onSettings, onPlayWo
     api,
     playerHost,
     text,
-    // A unit's text plays no further than its opening until its words show.
-    through: listenGate ? toHear.length : undefined,
     // Played to its end in Up Next after this closes: logged as listened to, unless it's logged here already or ends on a choice.
     queueAs: () => (!text || logged.current || listenLogged.current || holdsPlayAll(text, review) ? null : review ? 'past' : 'shelf'),
     onPlay: (r) => {
@@ -362,7 +348,6 @@ export function Reader({ api, playerHost, source, settings, onSettings, onPlayWo
     heardLines.current = new Map();
     setListenGate(0);
     byEar.reset();
-    unitText.stopAsking();
     baseLength.current = settings?.lines ?? 8;
     lineBoxes.current = [];
     scrollY.current = 0;
@@ -376,19 +361,17 @@ export function Reader({ api, playerHost, source, settings, onSettings, onPlayWo
         setSession(startSession(opened, Date.now()));
         return;
       }
+      const topicId = source.topic.id;
       const deadline = Date.now() + WRITE_WAIT_MS;
-      // A unit's text is a dialogue, so it's two voices to listen to, as its check's was.
-      const ask = () => (source.kind === 'unit'
-        ? api.unitCheckText(source.language, source.scene, source.words, 'dialogue', setWriteStage, source.unit)
-        : api.nextText(source.topic.id, source.words, setWriteStage, source.about));
-      let next = await ask();
+      const words = source.words;
+      let next = await api.nextText(topicId, words, setWriteStage, source.about);
       while (next === null) {
         if (!stillWanted()) return;
         setWriting(true);
         if (Date.now() > deadline) throw new ApiError('Writing this text is taking longer than usual. Try again in a minute.', 0);
         await wait(POLL_MS);
         if (!stillWanted()) return;
-        next = await ask();
+        next = await api.nextText(topicId, words, setWriteStage, source.about);
       }
       if (!stillWanted()) return;
       openText(next);
@@ -430,10 +413,9 @@ export function Reader({ api, playerHost, source, settings, onSettings, onPlayWo
   const markHeard = (line: number) => {
     if (!listenGate || !text) return;
     heardLines.current.set(line, (heardLines.current.get(line) ?? 0) + 1);
-    if (!allHeard(toHear, heardLines.current, listenGate)) return;
-    if (unitText.on && byEar.ask(() => openingQuestions(text))) return;
+    if (!allHeard(text.lines, heardLines.current, listenGate)) return;
     if (earText) {
-      if (byEar.ask(() => earQuestions(text))) return;
+      if (byEar.ask(text)) return;
       setSession((s) => (s ? listenedOnly(s) : s));
     }
     showText();
@@ -445,14 +427,11 @@ export function Reader({ api, playerHost, source, settings, onSettings, onPlayWo
     scrollY.current = 0; // the lines' scroll view is mounted fresh, at the top
   };
 
-  // A new text opens with its words hidden, with the setting on, or if it was written to be heard first, a unit's opening included.
+  // A new text opens with its words hidden, with the setting on, or if it was written to be heard first.
   // The gate is set in the same batch as the text itself: set in an effect after it, the first frame drew the whole text.
   const openText = (opened: typeof text & object) => {
     setText(opened);
-    const { listenFirst } = prefs();
-    // One resumed partway was past its opening, so that isn't heard again first.
-    const opening = isUnitText(opened, review) && !(source.kind === 'shelf' && source.resume !== undefined);
-    if (!listensFirst(listenFirst, isEarText(opened, review) || opening, source.kind, source.kind === 'shelf' && !!source.playAll, firstLine(linesToHear(opened, review, listenFirst)) !== null)) return;
+    if (!listensFirst(prefs().listenFirst, isEarText(opened, review), source.kind, source.kind === 'shelf' && !!source.playAll, firstLine(opened.lines) !== null)) return;
     setListenGate(listensNeeded(prefs().listenTwice));
     setListenOnly(true);
   };
@@ -701,8 +680,6 @@ export function Reader({ api, playerHost, source, settings, onSettings, onPlayWo
     // Only when the phrase or the drag changes: the text sits still under the popup.
   }, [phraseKey, phraseDrag.dragging]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Opens on its lines as bars, with questions before the words show (ReaderByEar).
-  const heardFirst = earText || unitText.on;
   const seconds = session ? activeSeconds(session, Date.now()) : 0;
   const hasAudio = text ? firstLine(text.lines) !== null : false;
   // A wide window (an iPad in landscape) keeps the tapped word in a panel beside the text while it's being read.
@@ -742,12 +719,12 @@ export function Reader({ api, playerHost, source, settings, onSettings, onPlayWo
   const unsent = source.kind === 'shelf' ? problem : null;
   const leave = (
     <View style={{ gap: footerGap(table) }}>
-      {source.kind !== 'shelf' && source.kind !== 'unit' ? <Button label="Next text" onPress={() => finish('next')} busy={leaving === 'next'} /> : null}
-      <Button variant="secondary" label={review ? 'Back to the list' : earText || unitText.on ? 'Done' : 'Back to Read'} onPress={() => finish('back')} busy={leaving === 'back'} />
+      {source.kind !== 'shelf' ? <Button label="Next text" onPress={() => finish('next')} busy={leaving === 'next'} /> : null}
+      <Button variant="secondary" label={review ? 'Back to the list' : earText ? 'Done' : 'Back to Read'} onPress={() => finish('back')} busy={leaving === 'back'} />
     </View>
   );
   const controls = text && hasAudio ? (
-    <PlayerBar playing={sounding} loading={loading} current={current} total={toHear.length} skippable={paras !== null} onSkip={skip} onSeekLine={(i) => { const to = playableNear(toHear, i); if (to !== null) playLine(to, true); }}
+    <PlayerBar playing={sounding} loading={loading} current={current} total={text.lines.length} skippable={paras !== null} onSkip={skip} onSeekLine={(i) => { const to = playableNear(text.lines, i); if (to !== null) playLine(to, true); }}
       rate={rate} slowOffered={slowOffered} repeat={repeat} played={played} loopText={loopText} breaking={breaking} silentLine={silentLine} onToggle={togglePlay} onRate={changeRate} onRepeat={cycleRepeat} onLoop={toggleLoop} onStartOver={startOver}
       rec={current !== null ? self : null}
       pitch={<LinePitchLine api={api} rec={current !== null ? self : null} textId={text.id} line={current} speechLang={glossInfo(text.language).speech} hasAudio={current !== null && !!text.lines[current]?.audio} realSpeaker={!!text.podcast} />} />
@@ -755,22 +732,6 @@ export function Reader({ api, playerHost, source, settings, onSettings, onPlayWo
   const footer = !text || (ended && checking) ? {}
     : !ended ? { footer: controls, footerStyle: { paddingHorizontal: SHEET_PAD, paddingTop: space.l } }
       : session && endHasSheet(session, unsent, steer) ? sheetFooter(c, leave) : { footer: leave };
-
-  // A unit's text, read and checked: its character's questions have the screen until they're answered or left.
-  if (text && ended && !checking && unitText.asks && unitText.language) {
-    return (
-      <ReaderAsks
-        api={api}
-        text={text}
-        asks={unitText.asks}
-        language={unitText.language}
-        textStyle={readStyle(text, readingFont, textSize)}
-        onSkip={unitText.stopAsking}
-        onDone={() => finish('back')}
-        leaving={leaving === 'back'}
-      />
-    );
-  }
 
   return (
     <Screen
@@ -783,7 +744,7 @@ export function Reader({ api, playerHost, source, settings, onSettings, onPlayWo
       lockGesture={!!text && !!session && !ended && !listenOnly}
       toolbar={toolbar}
     >
-      {!text ? <ReaderOpening error={error} onRetry={load} writing={writing} title={source.kind === 'topic' ? source.topic.name : source.kind === 'unit' ? source.scene : 'A new text'} stage={writeStage} /> : null}
+      {!text ? <ReaderOpening error={error} onRetry={load} writing={writing} title={source.kind === 'topic' ? source.topic.name : 'A new text'} stage={writeStage} /> : null}
 
       <OnPaper>
       {welcomeOpen && text?.so_far && text.episode ? (
@@ -801,31 +762,23 @@ export function Reader({ api, playerHost, source, settings, onSettings, onPlayWo
       ) : null}
       </OnPaper>
 
-      {text && session && !ended && heardFirst && listenGate ? (
+      {text && session && !ended && earText && listenGate ? (
         <ReaderPage>
         <ReaderByEar
           text={text}
-          lines={toHear}
-          unit={unitText.on}
-          textStyle={readStyle(text, readingFont, textSize)}
           questions={byEar.questions}
           heard={heardLines.current}
           needed={listenGate}
           playing={shaded}
           onPlayLine={(i) => (shaded === i ? togglePlay() : playLine(i, false))}
           onShow={showText}
-          onAnswered={(picks) => {
-            const result = byEar.answered(picks);
-            if (unitText.on) { if (result) unitText.heard(result); }
-            // An easy text heard and answered is listening, whatever is read of it after, and logged however the screen is left.
-            else setSession((s) => (s ? listenedOnly(s) : s));
-            showText();
-          }}
+          // Heard and answered: listening, whatever is read of it after, and logged however the screen is left.
+          onAnswered={(picks) => { byEar.answered(picks); setSession((s) => (s ? listenedOnly(s) : s)); showText(); }}
         />
         </ReaderPage>
       ) : null}
 
-      {text && session && !ended && !(heardFirst && listenGate) ? (
+      {text && session && !ended && !(earText && listenGate) ? (
         <ReaderPage dock={wordPanel ? SIDE_PANEL_WIDTH : 0}>
         <ScrollView
           ref={scroller}
@@ -845,7 +798,7 @@ export function Reader({ api, playerHost, source, settings, onSettings, onPlayWo
                   // A pasted text's topic is its own title, and its coverage is whatever it is, so it's always said.
                   ? ['Your text', listenOnly ? '' : `${Math.round(text.coverage * 100)}% words known`]
                   : [
-                    text.episode ? `${text.topic}\nEpisode ${text.episode}` : (text.topic ?? (source.kind === 'topic' ? source.topic.name : source.kind === 'unit' ? source.scene : source.kind === 'past' ? source.text.topic : '')),
+                    text.episode ? `${text.topic}\nEpisode ${text.episode}` : (text.topic ?? (source.kind === 'topic' ? source.topic.name : source.kind === 'past' ? source.text.topic : '')),
                     !listenOnly && underFloor(text) ? `${Math.round(text.coverage * 100)}% words known` : '',
                   ]).filter(Boolean).join('\n')}
               </Text>
@@ -1061,16 +1014,7 @@ export function Reader({ api, playerHost, source, settings, onSettings, onPlayWo
             <View style={{ padding: space.l }}>
               {/* With the words hidden, nothing has been read, so Done waits for some audio to have played. */}
               <Button label="Done" disabled={listenOnly && session.audioSpeed === null} onPress={() => {
-                const end = () => {
-                  pausePlayback();
-                  if (listenOnly) setSession((s) => (s ? listenedOnly(s) : s));
-                  const questions = unitText.on ? readingQuestions(text) : byEar.result ? [] : buildCheck(text, session);
-                  setCheck(questions);
-                  setEnded(true);
-                  // A unit's text goes straight on to its questions: they're the unit check's Reading.
-                  if (unitText.on && questions.length) { setCheckPicks({}); setChecking(true); }
-                  else if (unitText.willAsk(!!problem)) unitText.ask();
-                };
+                const end = () => { pausePlayback(); if (listenOnly) setSession((s) => (s ? listenedOnly(s) : s)); setCheck(byEar.result ? [] : buildCheck(text, session)); setEnded(true); };
                 // Finishing a story's episode logs it as read, and the server then writes the next
                 // one, so a stray tap on Done is asked about first.
                 if (source.kind === 'shelf' && (text.episode ?? 0) > 0) {
@@ -1096,13 +1040,7 @@ export function Reader({ api, playerHost, source, settings, onSettings, onPlayWo
           textStyle={readStyle(text, readingFont, textSize)}
           onPick={(key, pick) => setCheckPicks((prev) => ({ ...prev, [key]: pick }))}
           onPlayWord={onPlayWord}
-          doneLabel={unitText.willAsk(!!problem) ? 'Next' : undefined}
-          onDone={() => {
-            setChecking(false);
-            if (!unitText.on) return;
-            unitText.read(check, checkPicks ?? {});
-            if (unitText.willAsk(!!problem)) unitText.ask();
-          }}
+          onDone={() => setChecking(false)}
         />
       ) : null}
 

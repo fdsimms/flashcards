@@ -6,9 +6,7 @@ import { ApiError, type Api, type GlossLanguage, type Level } from '../../reader
 import { glossInfo } from '../../reader/languages';
 import { bandLabel, bandShare, CHART_DAYS, chartPoints, levelSummary, speechPercent } from '../../reader/level';
 import { courseTitle, unitPlace } from '../../tools/courseCard';
-import { pointsSettled, type CourseProgress } from '../../tools/courses';
-import { levelsPassed } from '../../tools/unitCheck';
-import { useUnitChecks } from '../../tools/unitCheckStorage';
+import { levelsDone, pointsSettled, type CourseProgress } from '../../tools/courses';
 import { Card, ErrorNote, Help, Loading, Meter, Screen, Section, SECTION_GAP, Tappable, Text } from '../kit';
 import { SheetScroll } from '../SheetScroll';
 import { useApp } from '../AppContext';
@@ -177,16 +175,15 @@ function Trend({ level }: { level: Level }) {
 
 /**
  * Where the learner is in the language's course (src/tools/courses.ts), when it has one: the unit, the grammar points
- * settled in Review, and the levels whose unit checks have all passed (src/tools/unitCheck.ts), as Franki's check.
+ * settled in Review, and the levels whose units are all done, by this course.
  */
 function CourseLevel({ course }: { course: CourseProgress | undefined }) {
   const c = useTheme();
-  const records = useUnitChecks();
   if (!course) return null;
   const points = pointsSettled(course);
-  const levels = levelsPassed(course, records);
+  const levels = levelsDone(course);
   return (
-    <Section title="Course" footer={levels.length ? <Help>{"A level is done once every unit of it has passed its unit check. It's Franki's check, not an official test."}</Help> : undefined}>
+    <Section title="Course" footer={levels.length ? <Help>{"A level is done once every unit of it is. It's this course's level, not an official test."}</Help> : undefined}>
       <View style={{ gap: space.s }}>
         <Text style={{ ...type.headline, color: c.text }}>{courseTitle(course)}</Text>
         {course.current === undefined ? null : <Text style={{ ...type.footnote, color: c.textSecondary }}>{unitPlace(course, course.current)}</Text>}

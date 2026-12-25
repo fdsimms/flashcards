@@ -33,12 +33,10 @@ const READER_AUDIO_MODE = LISTENING_MODE;
  * Kept out of Reader.tsx so the screen holds what's read and this holds what's heard; the logic of
  * which line comes next is src/reader/playback.ts.
  */
-export function useLinePlayback({ api, playerHost, text, through, queueAs, onPlay, onLineHeard, onPlayedThrough }: {
+export function useLinePlayback({ api, playerHost, text, queueAs, onPlay, onLineHeard, onPlayedThrough }: {
   api: Api;
   playerHost: ReaderPlayerHost;
   text: ReaderText | null;
-  /** How many of its first lines there are to play for now: a course unit's text is heard only that far before its words show (reader/unitText.ts). Left out, all of them. */
-  through?: number;
   /** How Up Next logs the text once played to its end, if this closes on Play all (`Handoff.from`), read as it closes. */
   queueAs: () => 'shelf' | 'past' | null;
   onPlay: (rate: number) => void;
@@ -46,7 +44,6 @@ export function useLinePlayback({ api, playerHost, text, through, queueAs, onPla
   onPlayedThrough: (looping: boolean) => void;
 }) {
   const player = playerHost.player;
-  const lines = useMemo(() => (text && through !== undefined ? text.lines.slice(0, through) : text?.lines ?? []), [text, through]);
   const queueAsRef = useRef(queueAs);
   queueAsRef.current = queueAs;
   // The reader opening takes over from a Play all that carried on after the last one closed.
@@ -128,8 +125,7 @@ export function useLinePlayback({ api, playerHost, text, through, queueAs, onPla
   const countedLoop = useRef(false);
   // What the mini-player needs to carry on, as of the latest render, for when this closes.
   const carryOn = useRef({ text: null as ReaderText | null, current: null as number | null, playingAll: false, playing: false, repeat: 1, played: 1, loop: false, rate: NORMAL_RATE, breakTo: null as number | null });
-  // Only a text playing to its end carries on: a unit's opening stops where its questions come.
-  carryOn.current = { text, current, playingAll: playingAll && lines.length === text?.lines.length, playing: status.playing || status.isBuffering || (playingAll && status.didJustFinish), repeat, played, loop: loopText, rate: playedRate.current, breakTo };
+  carryOn.current = { text, current, playingAll, playing: status.playing || status.isBuffering || (playingAll && status.didJustFinish), repeat, played, loop: loopText, rate: playedRate.current, breakTo };
   // The words being spoken in the line playing, lit as the voice reaches them (useSpokenWords.ts),
   // unless that's turned off in Read & Listen's settings. Read from prefs on each render rather than
   // kept in state, so a change made there shows here without reopening the text.
@@ -191,9 +187,9 @@ export function useLinePlayback({ api, playerHost, text, through, queueAs, onPla
   useEffect(() => {
     if (!text || current === null || !playingAll || !(status.playing || status.isBuffering)) return;
     if (!Number.isFinite(repeat)) return;
-    const next = nextLine(lines, current, true, repeat, repeat, loopText);
+    const next = nextLine(text.lines, current, true, repeat, repeat, loopText);
     if (next !== null && next !== current) playerHost.preloader.prefetch(api, text.id, next, rate, slowTimed[`${text.id}:${next}`]);
-  }, [text, lines, current, playingAll, status.playing, status.isBuffering, repeat, loopText, rate]); // eslint-disable-line react-hooks/exhaustive-deps -- `slowTimed` only saves asking for times again
+  }, [text, current, playingAll, status.playing, status.isBuffering, repeat, loopText, rate]); // eslint-disable-line react-hooks/exhaustive-deps -- `slowTimed` only saves asking for times again
 
   const playLine = (i: number, all: boolean, r = rate, continuing = false) => {
     if (!text) return;
@@ -211,7 +207,7 @@ export function useLinePlayback({ api, playerHost, text, through, queueAs, onPla
   // Previous and next line, for a story with no play button on each line. Plays on from there.
   const skip = (step: -1 | 1) => {
     if (!text) return;
-    const to = current === null ? firstLine(lines) : step < 0 ? previousLine(lines, current) : firstLine(lines, current + 1);
+    const to = current === null ? firstLine(text.lines) : step < 0 ? previousLine(text.lines, current) : firstLine(text.lines, current + 1);
     if (to !== null) playLine(to, true);
   };
 
@@ -236,7 +232,7 @@ export function useLinePlayback({ api, playerHost, text, through, queueAs, onPla
         onPlay(rate);
       } else playLine(current, playingAll);
     } else {
-      const start = firstLine(lines, current === null ? 0 : current + 1) ?? firstLine(lines);
+      const start = firstLine(text.lines, current === null ? 0 : current + 1) ?? firstLine(text.lines);
       if (start !== null) playLine(start, true);
     }
   };
@@ -261,7 +257,7 @@ export function useLinePlayback({ api, playerHost, text, through, queueAs, onPla
   // Start over: Play all from the text's first line, whatever is playing or has been played.
   const startOver = () => {
     if (!text) return;
-    const first = firstLine(lines);
+    const first = firstLine(text.lines);
     if (first !== null) playLine(first, true);
   };
 
@@ -288,8 +284,8 @@ export function useLinePlayback({ api, playerHost, text, through, queueAs, onPla
       return;
     }
     onLineHeard(current);
-    const next = nextLine(lines, current, playingAll, repeat, played, loopText);
-    const wraps = wrapsToStart(lines, current, playingAll, repeat, played, loopText);
+    const next = nextLine(text.lines, current, playingAll, repeat, played, loopText);
+    const wraps = wrapsToStart(text.lines, current, playingAll, repeat, played, loopText);
     if (wraps && !countedLoop.current) {
       countedLoop.current = true;
       onPlayedThrough(true);
@@ -325,7 +321,7 @@ export function useLinePlayback({ api, playerHost, text, through, queueAs, onPla
     if (!status.error || current === null || !text) return;
     setSilentLine(current);
     onLineHeard(current); // nothing to wait for on a line with no sound
-    const next = nextLine(lines, current, playingAll);
+    const next = nextLine(text.lines, current, playingAll);
     if (next !== null) playLine(next, true, rate, true);
     else { setPlayingAll(false); setAwaitingSound(false); }
   }, [status.error]); // eslint-disable-line react-hooks/exhaustive-deps -- reacts to a load error only

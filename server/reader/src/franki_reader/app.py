@@ -36,9 +36,6 @@ Each route's code is in routes/, one module per area; create_app builds them her
     POST  /api/ear-text               {language} the easy text waiting to be listened to, for Today's
                                       plan (by_ear.py): {text: {id, title, lines} or null}; with none
                                       waiting, one is started for next time
-    PUT   /api/course-unit            {language, unit: {id, title, goal, scene, words} or null} the
-                                      course unit the learner is on, which the pinned story's next
-                                      episode is written with (course_unit.py)
     GET   /api/settings               {stretch_words: "topic" | "any", lines: 6 | 8 | 12,
                                       form: "dialogue" | "story", language: "th" | "es" | ...,
                                       decks: {th: <deck>, es: <deck>, ...},
@@ -524,7 +521,6 @@ from franki_reader import (
     ask_card,
     ask_phrase,
     aspect,
-    character_asks,
     comprehension,
     config,
     cram_phrases,
@@ -876,7 +872,6 @@ def production_app() -> FastAPI:
     write_questions: comprehension.WriteQuestions | None = None
     check_questions: comprehension.CheckQuestions | None = None
     edit_questions: question_editor.EditQuestions | None = None
-    write_asks: character_asks.WriteAsks | None = None
     write_plan: season_plan.WritePlan | None = None
     edit_text: editor.EditText | None = None
     write_forms: forms.WriteForms | None = None
@@ -926,7 +921,6 @@ def production_app() -> FastAPI:
         write_questions = comprehension.claude_questions(client)
         check_questions = comprehension.claude_check(client)
         edit_questions = question_editor.claude_edit_questions(client)
-        write_asks = character_asks.claude_asks(client)
         write_plan = season_plan.claude_plan(client)
         edit_text = editor.claude_edit(client)
         write_forms = forms.claude_forms(client)
@@ -1002,7 +996,6 @@ def production_app() -> FastAPI:
         write_questions=write_questions,
         check_questions=check_questions,
         edit_questions=edit_questions,
-        write_asks=write_asks,
         write_plan=write_plan,
         edit_text=edit_text,
         write_forms=write_forms,

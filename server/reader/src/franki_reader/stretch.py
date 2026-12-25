@@ -27,8 +27,6 @@ from collections.abc import Collection, Mapping
 from franki_reader.lexicon import Entry
 
 RETURN_DAYS = 3
-# How many reviewed or young words the model chooses its stretch words from, when it's choosing.
-STRETCH_CHOICES = 15
 # A young word coming due within this many study days isn't a stretch word: read that close to its
 # review, the exposure would prime it (the same corruption as above, softened by the days between).
 # A word reviewed today is exempt, since its next review is a full interval away.

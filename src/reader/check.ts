@@ -63,15 +63,11 @@ export function textQuestions(text: ReaderText, random: Random, count = TEXT_QUE
   return out;
 }
 
-/** The lines, by position, whose English no other line has: one that reads like another can't be told apart from it. */
-export function distinctEnglish(lines: readonly Pick<TextLine, 'english'>[]): number[] {
+function listenQuestions(lines: TextLine[], count: number, avoid: Set<number>, random: Random): CheckQuestion[] {
+  // Every line's English, once each: a line that reads like another can't be told apart from it.
   const english = new Map<string, number>();
   lines.forEach((l, i) => { const e = fold(l.english); english.set(e, english.has(e) ? -1 : i); });
-  return [...english.values()].filter((i) => i >= 0);
-}
-
-function listenQuestions(lines: TextLine[], count: number, avoid: Set<number>, random: Random): CheckQuestion[] {
-  const distinct = distinctEnglish(lines);
+  const distinct = [...english.entries()].filter(([, i]) => i >= 0).map(([, i]) => i);
   if (distinct.length < CHOICES) return [];
   const fits = (i: number) => lines[i].audio && lines[i].words.filter(isWord).length >= LISTEN_MIN_WORDS;
   // Lines no other question is about come first, so the check covers more of the text.
@@ -126,17 +122,6 @@ export function buildCheck(text: ReaderText, session: Session, random: Random = 
   return [...about, ...listen, ...wordQuestions(text, session, random)];
 }
 
-/**
- * A course unit's check part on `text` (src/tools/unitCheck.ts): `count` questions on what happens in it, with lines
- * to recognize by ear where it has fewer, those in `avoid` last. Words looked up aren't asked about: a check is taken
- * without looking up.
- */
-export function partQuestions(text: ReaderText, count: number, random: Random = Math.random, avoid: readonly number[] = []): CheckQuestion[] {
-  const about = textQuestions(text, random, count);
-  return [...about, ...listenQuestions(text.lines, count - about.length, new Set([...avoid, ...about.map((q) => q.line)]), random)];
-}
-
-/** What was picked for each question, by key; null for "I don't know". */
 export type CheckPicks = Record<string, number | null>;
 
 export function isRight(q: CheckQuestion, picks: CheckPicks): boolean {

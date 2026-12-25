@@ -66,8 +66,7 @@ export function CoverFace({ width, sizes = COVER_TITLE_SIZES, kind, title, subti
   width: number;
   /** The title's sizes, largest first: the first that keeps its longest word whole. */
   sizes?: readonly number[];
-  /** None on a course unit's book, which has only the series' name and its episode. */
-  kind?: string;
+  kind: string;
   title: string;
   subtitle?: string;
   meta?: string;
@@ -80,7 +79,7 @@ export function CoverFace({ width, sizes = COVER_TITLE_SIZES, kind, title, subti
   return (
     <View style={{ ...FACE, flexGrow: 1, justifyContent: 'space-between', gap: space.m }}>
       <View style={{ gap: space.xs }}>
-        {kind ? <Text style={{ ...type.footnote, fontWeight: '600', color: c.textSecondary }}>{kind}</Text> : null}
+        <Text style={{ ...type.footnote, fontWeight: '600', color: c.textSecondary }}>{kind}</Text>
         <Text style={{ fontSize, lineHeight: Math.round(fontSize * 1.25), fontWeight: '700', color: c.text }}>{title}</Text>
         {subtitle ? <Text style={{ ...type.footnote, color: c.textSecondary }}>{subtitle}</Text> : null}
       </View>

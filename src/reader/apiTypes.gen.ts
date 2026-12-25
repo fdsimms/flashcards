@@ -173,26 +173,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/unit-check": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Unit Check
-         * @description The text for a part of a unit's check, or 202 while it's written (ask again).
-         */
-        post: operations["unit_check_api_unit_check_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/shelf": {
         parameters: {
             query?: never;
@@ -361,26 +341,6 @@ export interface paths {
          *     none waiting, asking starts one being written, for the next time.
          */
         post: operations["ear_text_api_ear_text_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/course-unit": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /**
-         * Set Course Unit
-         * @description Kept for the next episode of the language's pinned story. Nothing is written for it now.
-         */
-        put: operations["set_course_unit_api_course_unit_put"];
-        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -3522,32 +3482,6 @@ export interface components {
             /** Listen Usd */
             listen_usd: number;
         };
-        /**
-         * CheckIn
-         * @description A course unit's check text (src/tools/unitCheck.ts): written about `scene` to practice
-         *     `words`, a dialogue for its Listen part or a story for its Read part.
-         */
-        CheckIn: {
-            /**
-             * Language
-             * @enum {string}
-             */
-            language: "th" | "es" | "de" | "fr" | "ru" | "el" | "pl" | "nb" | "ja" | "en" | "tok";
-            /** Scene */
-            scene: string;
-            /** Words */
-            words: string[];
-            /**
-             * Form
-             * @enum {string}
-             */
-            form: "dialogue" | "story";
-            /**
-             * Unit
-             * @default
-             */
-            unit: string;
-        };
         /** ChoiceIn */
         ChoiceIn: {
             /** Choice */
@@ -3594,28 +3528,6 @@ export interface components {
         CorrectionsOut: {
             /** Corrections */
             corrections: components["schemas"]["CorrectionOut"][];
-        };
-        /** CourseUnitBody */
-        CourseUnitBody: {
-            /**
-             * Language
-             * @enum {string}
-             */
-            language: "th" | "es" | "de" | "fr" | "ru" | "el" | "pl" | "nb" | "ja" | "en" | "tok";
-            unit: components["schemas"]["CourseUnitIn"] | null;
-        };
-        /** CourseUnitIn */
-        CourseUnitIn: {
-            /** Id */
-            id: string;
-            /** Title */
-            title: string;
-            /** Goal */
-            goal: string;
-            /** Scene */
-            scene: string;
-            /** Words */
-            words: string[];
         };
         /** CueIn */
         CueIn: {
@@ -6366,41 +6278,6 @@ export interface operations {
             };
         };
     };
-    unit_check_api_unit_check_post: {
-        parameters: {
-            query?: never;
-            header?: {
-                authorization?: string | null;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CheckIn"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": unknown;
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
     shelf_api_shelf_get: {
         parameters: {
             query?: {
@@ -6725,39 +6602,6 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["EarOut"];
                 };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    set_course_unit_api_course_unit_put: {
-        parameters: {
-            query?: never;
-            header?: {
-                authorization?: string | null;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CourseUnitBody"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
             };
             /** @description Validation Error */
             422: {

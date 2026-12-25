@@ -1,10 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import type { AudioLesson } from '../../src/reader/api';
 import {
-  checkCourseRow, courseSummary, courseTitle, courseToolButtons, grammarRow, grammarRows, lessonLine, lessonPhrases, planUnit, sceneUnit, unitLesson, unitPlace, unitRow, wordsRow, wordsStudied, wordsToAdd,
+  courseSummary, courseTitle, courseToolButtons, grammarRow, grammarRows, lessonLine, lessonPhrases, planUnit, sceneUnit, unitLesson, unitPlace, unitRow, wordsRow, wordsStudied, wordsToAdd,
 } from '../../src/tools/courseCard';
 import { COURSES, courseProgress, type CourseCardState, type CourseProgress, type UnitProgress } from '../../src/tools/courses';
-import { recordPart, type UnitCheckRecord } from '../../src/tools/unitCheck';
 
 describe("Today's course card", () => {
   const p = courseProgress('pl', 'Polski', [], [], new Set())!;
@@ -84,11 +83,6 @@ describe("Today's course card", () => {
     expect(phrases[8]).toEqual({ text: 'w0', english: 'm0' });
   });
 
-  it('shows the check row as the check says it', () => {
-    expect(checkCourseRow(['About 5 minutes'], false)).toEqual({ id: 'check', kind: 'check', title: 'Unit check', lines: ['About 5 minutes'], done: false, fill: 'empty', locked: false, missing: false });
-    expect(checkCourseRow(['Passed'], true)).toMatchObject({ done: true, fill: 'full' });
-  });
-
   it("opens each of a unit's tools in the course's language, on the mode or sounds it names", () => {
     const thai = COURSES.th!;
     expect(courseToolButtons('th', thai[3], true)).toEqual([
@@ -118,8 +112,6 @@ describe('units the course has moved on from', () => {
     ...p, current: 3,
     units: p.units.map((u, i) => (i === 0 ? { ...met(u), done: true } : i < 3 ? met(u) : i === 3 ? { ...u, inDeck: u.words.length - 1, started: 5 } : u)),
   };
-  const passed = (...units: number[]): UnitCheckRecord[] =>
-    units.reduce((r, i) => (['listen', 'say', 'read'] as const).reduce((q, part) => recordPart(q, 'pl', p.units[i].unit.id, part, 3, 3, 1), r), [] as UnitCheckRecord[]);
 
   it("leave Today's plan to the unit under way, with the scene of the last one finished", () => {
     expect(planUnit(at)?.unit.id).toBe(p.units[3].unit.id);
@@ -129,31 +121,20 @@ describe('units the course has moved on from', () => {
     expect(sceneUnit({ ...at, current: undefined })?.unit.id).toBe(p.units.at(-1)!.unit.id);
   });
 
-  it('get a line on Today for the first check waiting, after the words to add', () => {
-    expect(courseSummary(p, [])).toEqual([`${p.units[0].words.length} words to add`]);
-    expect(courseSummary(at, passed(0))).toEqual(['1 word to add', 'Unit 2 check is ready']);
-    expect(courseSummary(at, passed(0, 1, 2))).toEqual(['1 word to add']);
-    expect(courseSummary({ ...at, current: undefined }, passed(0, 1))).toEqual(['Unit 3 check is ready']);
+  it('get a line on Today only for the words to add', () => {
+    expect(courseSummary(p)).toBe(`${p.units[0].words.length} words to add`);
+    expect(courseSummary(at)).toBe('1 word to add');
+    expect(courseSummary({ ...at, current: undefined })).toBeUndefined();
   });
 
   it('are listed with every other unit, saying where each stands', () => {
-    const row = (i: number, records: UnitCheckRecord[] = []) => unitRow(at, i, records);
-    expect(row(0, passed(0))).toEqual({ title: 'Unit 1: Hello', fill: 'full', lines: ['Check passed'] });
-    expect(row(1)).toEqual({ title: 'Unit 2: Family', fill: 'partial', lines: ['Unit check is ready'] });
-    expect(row(1, recordPart([], 'pl', 'pl-family', 'say', 1, 3, 5)).lines).toEqual(['Speaking to take again']);
+    const row = (i: number) => unitRow(at, i);
+    expect(row(0)).toEqual({ title: 'Unit 1: Hello', fill: 'full', lines: ['Done'] });
+    // The course has moved on, and its words aren't all learned yet.
+    expect(row(1)).toEqual({ title: 'Unit 2: Family', fill: 'partial', lines: [`0 of ${p.units[1].words.length} words learned`] });
     expect(row(3)).toMatchObject({ fill: 'partial', lines: ['Learning now', `5 of ${p.units[3].words.length} words studied`] });
     expect([row(4), row(5)].map((r) => [r.fill, r.lines])).toEqual([['empty', ['Next']], ['empty', []]]);
     // Before anything is studied, the first unit is next.
-    expect(unitRow(p, 0, []).lines).toEqual(['Next']);
-  });
-
-  it('show the check of the unit under way as soon as it can be taken', () => {
-    // Its text read, and most of its words and all its grammar in Review.
-    const words = p.units[3].words.length;
-    const near = { ...at, units: at.units.map((u, i) => (i === 3 ? { ...u, started: Math.ceil(words * 0.8), points: [], frames: [] } : u)) };
-    const read = (['listen', 'read'] as const).reduce((r, part) => recordPart(r, 'pl', p.units[3].unit.id, part, 3, 3, 1), [] as UnitCheckRecord[]);
-    expect(unitRow(near, 3, [])).toMatchObject({ lines: ['Learning now', expect.any(String)] });
-    expect(unitRow(near, 3, read)).toMatchObject({ fill: 'partial', lines: ['Learning now', expect.any(String), 'Unit check is ready'] });
-    expect(unitRow(near, 3, passed(3))).toMatchObject({ fill: 'full', lines: ['Learning now', expect.any(String), 'Check passed'] });
+    expect(unitRow(p, 0).lines).toEqual(['Next']);
   });
 });

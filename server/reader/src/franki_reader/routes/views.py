@@ -70,11 +70,6 @@ def rendered_text(text: StoredText, engine: Engine) -> dict[str, Any]:
         timing.add_times(line["words"], engine.audio.marks(text.id, i) if engine.audio else None)
     topic = store.get_topic(engine.conn, text.topic_id, text.language, include_removed=True)
     story = store.get_story(engine.conn, text.story_id) if text.story_id else None
-    # A course unit's text (course_unit.py), and what a character asks the learner after it, recorded
-    # as the lines past the text's last.
-    out["unit"] = text.unit
-    if text.asks is not None:
-        out["asks"] = asks_json(text, engine, speaks)
     # What the reader shows under the title.
     out["topic"] = (story.title or "Your story") if story else (topic.name if topic else "")
     out["reason"] = text.reason
@@ -103,38 +98,6 @@ def rendered_text(text: StoredText, engine: Engine) -> dict[str, Any]:
             out["last_time"] = {"recap": before[-1].recap, "line": recap_json(before[-1], engine)}
         out["so_far"] = story_so_far(engine, story, text.episode)
     return out
-
-
-def asks_json(text: StoredText, engine: Engine, speaks: bool) -> dict[str, Any]:
-    """What a character asks after a unit's text (character_asks.py), each line glossed as the text's
-    own are, with the number its recording is served under."""
-    assert text.asks is not None
-    entries, lexicon = engine.snapshot(text.language)
-    deck_translits = {e.text: e.translit for e in entries if e.translit}
-    first = len(text.lines)
-    return {
-        "name": text.asks.name,
-        "gender": text.asks.gender,
-        "place": text.asks.place,
-        "lines": [
-            {
-                "line": first + i,
-                "text": ln.text,
-                "english": ln.english,
-                "words": render_line(
-                    ln.text,
-                    text,
-                    lexicon,
-                    engine.meanings(text.language),
-                    deck_translits,
-                    ai_ipa=engine.ai_ipa(text.language),
-                    names=names_of(text, lexicon.spaced),
-                ),
-                "audio": speaks or engine.has_audio(text.id, first + i),
-            }
-            for i, ln in enumerate(text.asks.lines)
-        ],
-    }
 
 
 def story_so_far(engine: Engine, story: Story, before: int) -> dict[str, Any]:
@@ -225,7 +188,6 @@ def shelf_text(text: StoredText, engine: Engine, practice: bool = False) -> dict
         "reason": text.reason,
         "coverage": text.coverage,
         "episode": text.episode,
-        "unit": text.unit,
         "model": text.model,
         "created_at": instant(text.created_at) if text.created_at else None,
         **({"video": video_json(v)} if (v := video_store.of(engine.conn, text.id)) else {}),
