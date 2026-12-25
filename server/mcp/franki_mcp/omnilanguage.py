@@ -1139,7 +1139,7 @@ _PER_LANGUAGE = {
     "norwegian": "Bokmål. Gender: m, f or n. Plural: every noun's indefinite plural. A verb is entered without å: the card shows and says it.\n"
                  "KeyForms for a verb: present: tømmer, past: tømte, participle: tømt.\n"
                  + _compounds("soverom: sleep + room", "jordbær is a strawberry, not an earth berry"),
-    "russian": "Gender: m, f or n. AspectPartner: every verb's partner of the other aspect, as one word.\n"
+    "russian": "Gender: m, f or n; pl for a plural-only noun. AspectPartner: every verb's partner of the other aspect, as one word.\n"
                "KeyForms for a noun: genitive: стола, plural: столы; for a verb: I: добиваюсь, you: добиваешься (present, or the "
                "future of a perfective). No romanization.\n"
                "fill_forms writes the Forms tables.",

@@ -5,11 +5,12 @@ import { FRAME_PATTERNS } from '../src/tools/frames';
 import type { Language } from '../src/reader/api';
 import { LANGUAGES } from '../src/reader/languages';
 import { hash, seeded, type WordTraits } from './learner';
+import { RUSSIAN_WORD_FACTS } from './russianWords';
 import { THAI_WORD_FACTS } from './thaiWords';
 import { WORD_FACTS, type WordFacts } from './words';
 
 /** The languages whose course words have their facts written down: a course can only be checked (course.ts) for one of these. */
-const FACTS: Partial<Record<Language, ReadonlyMap<string, WordFacts>>> = { pl: WORD_FACTS, th: THAI_WORD_FACTS };
+const FACTS: Partial<Record<Language, ReadonlyMap<string, WordFacts>>> = { pl: WORD_FACTS, th: THAI_WORD_FACTS, ru: RUSSIAN_WORD_FACTS };
 
 /**
  * Every word the learner can add, as a note Franki would write: an Omnilanguage note with its tags and its forms filled
@@ -46,7 +47,9 @@ function word(language: Language, labels: ReturnType<typeof formLabels>, entry: 
     ...(facts.withIt ? ['eng::do_it'] : []),
     ...(facts.said ? ['eng::do_a_thing'] : []),
   ];
-  const lines = facts.kind === 'other' ? [] : labels[facts.kind];
+  // A noun with only a plural (брюки) has no gender in its note and no singular in its forms.
+  const onlyPlural = facts.kind === 'noun' && !facts.gender && language !== 'th';
+  const lines = facts.kind === 'other' ? [] : labels[facts.kind].filter((l) => !(onlyPlural && l.endsWith(' · singular')));
   // Word to meaning always; meaning to word for one the learner would say; listening for the everyday two in five (Words to add's own choice, `say` and `hear`).
   const hears = hash(`hear ${entry}`) % 5 < 2;
   return {

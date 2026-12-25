@@ -114,23 +114,23 @@ def test_a_point_is_dropped_when_it_finds_a_lookalike_too_few_examples_or_repeat
 
 def test_a_point_isnt_the_same_as_case_or_aspect_found_elsewhere_in_its_lines() -> None:
     # Every one of these lines has an accusative (книгу, газету) and a perfective verb, but on
-    # other words than чтобы, so the point is new.
+    # other words than хотя, so the point is new.
     from franki_reader.lexicon import lexicon_from
 
     lines = [
-        "Я взял книгу, чтобы прочитать её.",
-        "Он купил газету, чтобы почитать.",
-        "Мы открыли окно, чтобы проветрить комнату.",
+        "Я взял книгу, хотя прочитал её.",
+        "Он купил газету, хотя опоздал на поезд.",
+        "Мы открыли окно, хотя пошёл снег.",
     ]
-    so_that = {
+    although = {
         **THEN,
-        "name": "чтобы (so that)",
-        "note": "Saying what something is for",
-        "example": "чтобы прочитать, to read",
-        "explanation": "**Чтобы** says what something is for.",
-        "markers": ["чтобы"],
+        "name": "хотя (although)",
+        "note": "Saying something that didn't stop the rest",
+        "example": "хотя прочитал, although I read it",
+        "explanation": "**Хотя** says what might have stopped it, and didn't.",
+        "markers": ["хотя"],
         "not_before": [],
-        "examples": [{"line": line, "english": "x", "words": ["чтобы"]} for line in lines],
+        "examples": [{"line": line, "english": "x", "words": ["хотя"]} for line in lines],
         "lookalikes": [],
     }
     checker = lexicon_from(
@@ -140,7 +140,7 @@ def test_a_point_isnt_the_same_as_case_or_aspect_found_elsewhere_in_its_lines() 
         ],
         "ru",
     )
-    data, why = check_point(so_that, checker, "ru", "ru.c1", 14)
+    data, why = check_point(although, checker, "ru", "ru.c1", 14)
     assert data is not None, why
 
 

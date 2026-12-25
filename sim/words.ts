@@ -4,7 +4,7 @@
  * frame), and what makes a word easier or harder for an English speaker to learn (a cognate, a set of near twins).
  *
  * One line a word: `entry: kind category set +`
- * - kind: a noun is its gender (m, f, n) then how it counts in English (c count, u mass, p plural, g group, a name);
+ * - kind: a noun is its gender (m, f, n, or p for one that has only a plural) then how it counts in English (c count, u mass, p plural, g group, a name);
  *   a verb is v, then i or p for its aspect, then t when it takes an object; an adjective is a; anything else is x.
  * - category: the `cat::` tag a frame's slot takes, `-` for none.
  * - set: words of one kind that are easily mixed up with each other (family, colors, days), `-` for none.
@@ -627,8 +627,11 @@ function facts(line: string): [string, WordFacts] {
   if (kind === 'x') return [entry, { kind: 'other', ...rest }];
   if (kind === 'a') return [entry, { kind: 'adjective', ...rest }];
   if (kind[0] === 'v') return [entry, { kind: 'verb', aspect: kind[1] === 'p' ? 'perfective' : 'imperfective', transitive: kind[2] === 't', ...rest }];
-  return [entry, { kind: 'noun', gender: kind[0] as 'm' | 'f' | 'n', english: ENGLISH[kind[1] as keyof typeof ENGLISH], ...rest }];
+  return [entry, { kind: 'noun', ...(kind[0] === 'p' ? {} : { gender: kind[0] as 'm' | 'f' | 'n' }), english: ENGLISH[kind[1] as keyof typeof ENGLISH], ...rest }];
 }
 
+/** A table's facts, by each line's entry. Russian's (russianWords.ts) is written the same way. */
+export const wordFactsOf = (table: string): ReadonlyMap<string, WordFacts> => new Map(table.trim().split('\n').map(facts));
+
 /** Each course word's facts, by its entry. */
-export const WORD_FACTS: ReadonlyMap<string, WordFacts> = new Map(TABLE.trim().split('\n').map(facts));
+export const WORD_FACTS: ReadonlyMap<string, WordFacts> = wordFactsOf(TABLE);

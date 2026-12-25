@@ -5,6 +5,7 @@ import { fillersFor, firstSense, FRAME_PATTERNS, framesIn, frameSaying, type Fra
 import { KNOWN_NOUNS, NOUN_FACTS, nounFacts } from '../../src/tools/nounFacts';
 import { LISTED_SENTENCES, nounRule, oddNoun, oddQuality, oddVerb, waitsForWords } from '../../src/tools/oddPairs';
 import { KNOWN_VERBS, VERB_FACTS, verbFacts } from '../../src/tools/verbFacts';
+import { RUSSIAN_WORD_FACTS } from '../../sim/russianWords';
 import { THAI_WORD_FACTS } from '../../sim/thaiWords';
 import { WORD_FACTS } from '../../sim/words';
 
@@ -102,6 +103,24 @@ describe('nouns in a sentence about liking or a habit', () => {
   });
 });
 
+describe('nouns in a sentence about the body, or going somewhere every day', () => {
+  it('are parts there are two or more of, where they hurt together', () => {
+    expect(noun('My {} hurts.', 'head', 'hand', 'back', 'beard')).toEqual(['beard']);
+    expect(noun('My {} hurt.', 'head', 'hand', 'back', 'tooth', 'stomach')).toEqual(['head', 'back', 'stomach']);
+  });
+
+  it('are not rooms or a door, every day', () => {
+    const place = nounAs('place');
+    expect(place('I walk to the {} every day.', 'park', 'kitchen', 'exit', 'school')).toEqual(['kitchen', 'exit']);
+    expect(place("I'm walking to the {}.", 'park', 'kitchen')).toEqual([]);
+    expect(place("It's in the {}.", 'kitchen', 'floor')).toEqual(['floor']);
+  });
+
+  it('can be a favorite, held to that sentence and not to "This is my"', () => {
+    expect(noun('This is my favorite {}.', 'song', 'check', 'exit')).toEqual(['check', 'exit']);
+  });
+});
+
 describe('people in a sentence about the learner\'s life', () => {
   const person = nounAs('person');
 
@@ -118,7 +137,7 @@ describe('people in a sentence about the learner\'s life', () => {
 
 describe('what the app knows of nouns', () => {
   /** The sentences that suit any noun of their kind. A new sentence goes here, or in NOUN_RULES (oddPairs.ts) with what it needs. */
-  const ANY = ["I'm going to see {}.", "I'm going with {}.", "I'm angry at {}.", 'I trust {}.', 'I feel sorry for {}.', "I'm annoyed by {}.", "We're talking about {}.", "I'm helping {}.", 'Thank you, {}!', "I'm a {}.", "I'm from {}.", 'Last {}.', 'What do you call the {} in Thai?', 'What do you call the {} in Polish?'];
+  const ANY = ["I'm going to see {}.", "I'm going with {}.", "I'm angry at {}.", 'I trust {}.', 'I feel sorry for {}.', "I'm annoyed by {}.", "We're talking about {}.", "I'm helping {}.", 'Thank you, {}!', "I'm a {}.", "I'm from {}.", 'Last {}.', 'What do you call the {} in Thai?', 'What do you call the {} in Polish?', "I'm calling {}.", "It's {}'s book."];
   const NOUN_SLOTS: readonly FrameCategory[] = ['thing', 'food', 'place', 'activity', 'person', 'time'];
 
   it('is asked for by every sentence with a noun in its gap, or the sentence suits any', () => {
@@ -133,7 +152,7 @@ describe('what the app knows of nouns', () => {
 
   it('covers every thing and person of the courses', () => {
     const missing = Object.entries(COURSES).flatMap(([language, units]) => units!.flatMap((u) => u.words.flatMap(([entry, meaning]) => {
-      const known = language === 'th' ? THAI_WORD_FACTS.get(entry) : WORD_FACTS.get(entry);
+      const known = (language === 'th' ? THAI_WORD_FACTS : language === 'ru' ? RUSSIAN_WORD_FACTS : WORD_FACTS).get(entry);
       return known?.kind === 'noun' && (known.category === 'thing' || known.category === 'person') && !nounFacts(firstSense(meaning)) ? [firstSense(meaning)] : [];
     })));
     // One left out of nounFacts.ts is never asked about liking or closeness. Add its line, with no facts when none fit.
@@ -145,7 +164,7 @@ describe('describing words that make nonsense of a sentence', () => {
   it('are ones nobody asks for more of', () => {
     const asked = (template: string, ...meanings: string[]) => meanings.filter((m) => oddQuality(template, m, false));
     expect(asked('{}, please.', 'slow', 'dangerous', 'cheap', 'wrong', 'spicy')).toEqual(['dangerous', 'wrong']);
-    expect(asked("It's too {}.", 'dangerous', 'wrong', 'public')).toEqual(['wrong', 'public']);
+    expect(asked("It's too {}.", 'dangerous', 'wrong', 'public', 'older')).toEqual(['wrong', 'public', 'older']);
   });
 
   it('are ones with no more or less of them, or that need a noun after them', () => {

@@ -828,19 +828,16 @@ export function skillGroups(language: Language): SkillGroupInfo[] {
 
 /**
  * The languages whose Skill cards offer Sentence frames: every app language but English, which the frames are asked in.
- * A language the app has no patterns for (Russian, Greek) starts with none, and the learner writes their own
- * (New frame, on the Sentence frames screen), or Claude does (add_frames); their cards are added like the app's, with
+ * The app has patterns for each, and the learner writes more of their own (New frame, on the Sentence frames screen),
+ * or Claude does (add_frames); their cards are added like the app's, with
  * Add now or by the server's automatic adding. English still gets the screen where it has a frame (one added through the MCP).
  */
 export const FRAME_LANGUAGES: readonly Language[] = LANGUAGE_ORDER.filter((l) => l !== 'en');
 
-/** What the Sentence frames row says for a language with no frames yet. */
-export const FRAMES_NONE = 'None yet';
-
-/** What Skill cards' Sentence frames row says for a language ("12 frames in 3 themes", or `FRAMES_NONE`); undefined where it has no row. */
+/** What Skill cards' Sentence frames row says for a language ("12 frames in 3 themes"); undefined where it has no row. */
 export function framesRowDetail(language: Language): string | undefined {
   const themes = skillGroups(language).filter((g) => frameGroupTheme(g.id));
-  if (!themes.length) return FRAME_LANGUAGES.includes(language) ? FRAMES_NONE : undefined;
+  if (!themes.length) return undefined;
   const n = themes.reduce((sum, g) => sum + g.count, 0);
   return `${n} ${n === 1 ? 'frame' : 'frames'} in ${themes.length} ${themes.length === 1 ? 'theme' : 'themes'}`;
 }

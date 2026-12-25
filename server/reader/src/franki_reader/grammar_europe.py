@@ -606,6 +606,72 @@ def _ru_comparative(ws: list[str], i: int) -> bool:
     return w.endswith(("ее", "ей")) and lem.endswith(("ый", "ой")) and w[:-2] == lem[:-2]
 
 
+_RU_MOTION = frozenset({"идти", "ехать", "пойти", "поехать"})
+_RU_MOTION_OFTEN = frozenset({"ходить", "ездить"})
+
+
+def _ru_have(ws: list[str], i: int) -> bool:
+    """есть after у and the person who has it (У меня есть, У моего брата есть). On its own it is as
+    often "to eat" (Я хочу есть)."""
+    return ws[i] == "есть" and "у" in ws[max(0, i - 3) : i]
+
+
+# что after a verb of thinking, knowing or saying joins what is thought or said; anywhere else it
+# is as often "what" (Что это?).
+_RU_THINKING = _words(
+    "думать знать сказать говорить считать понимать понять верить видеть слышать помнить надеяться",
+    "бояться забыть решить написать ответить казаться",
+)
+
+
+def _ru_that(ws: list[str], i: int) -> bool:
+    return ws[i] == "что" and i > 0 and _lemma(ws[i - 1], "ru") in _RU_THINKING
+
+
+def _ru_because(ws: list[str]) -> list[Span]:
+    return [(i, i + 2) for i in range(len(ws) - 1) if ws[i] == "потому" and ws[i + 1] == "что"]
+
+
+_RU_KOTORY = _words(
+    "который которая которое которые которого которой которому которую которым которых которыми",
+    "котором",
+)
+
+
+def _ru_relative(ws: list[str], i: int) -> bool:
+    """который after the noun it describes: one that opens the line asks a question (Который час?)."""
+    return i > 0 and ws[i] in _RU_KOTORY
+
+
+# How it feels to someone: the person in the dative, then a word in -о (Мне холодно). There may be a
+# word between them (Мне очень холодно, Мне было скучно).
+_RU_FEELING = _words(
+    "холодно тепло жарко скучно грустно весело плохо хорошо страшно стыдно обидно больно трудно",
+    "легко интересно приятно лень жаль",
+)
+_RU_TO_SOMEONE = _words("мне тебе ему ей нам вам им")
+
+
+def _ru_feel(ws: list[str]) -> list[Span]:
+    out: list[Span] = []
+    for i, w in enumerate(ws):
+        if w not in _RU_TO_SOMEONE:
+            continue
+        j = next((j for j in range(i + 1, min(len(ws), i + 3)) if ws[j] in _RU_FEELING), None)
+        if j is not None:
+            out.append((i, j + 1))
+    return out
+
+
+# чтобы after a verb of wanting or asking says what someone wants done (хочу, чтобы ты пришёл), not
+# what something is for.
+_RU_WANTING = frozenset({"хотеть", "просить", "попросить"})
+
+
+def _ru_purpose(ws: list[str], i: int) -> bool:
+    return ws[i] in ("чтобы", "чтоб") and not (i > 0 and _lemma(ws[i - 1], "ru") in _RU_WANTING)
+
+
 _RUSSIAN: dict[str, Finder] = {
     "ru.past": _each(_ru_past),
     "ru.future": _aux_then(_RU_BUDU, _ru_infinitive, 3),
@@ -613,6 +679,35 @@ _RUSSIAN: dict[str, Finder] = {
     "ru.imperative": _each(_ru_imperative),
     "ru.gerund": _each(_ru_gerund),
     "ru.comparative": _each(_ru_comparative),
+    # Added 25 December 2026 with the Russian course; to_be, the present, the plural, numbers and
+    # these and those are in grammar_morph.py.
+    "ru.formal": _marker(_words("ты тебя тебе тобой вы вас вам вами")),
+    "ru.possessive": _marker(
+        _words(
+            "мой моя моё мое моего моей моему моим мою моих моими моём моем мои",
+            "твой твоя твоё твое твоего твоей твоему твоим твою твоих твоими твоём твоем твои",
+            "свой своя своё свое своего своей своему своим свою своих своими своём своем свои",
+            "наш наша наше нашего нашей нашему нашим нашу наших нашими нашем наши",
+            "ваш ваша ваше вашего вашей вашему вашим вашу ваших вашими вашем ваши",
+            # Чей asks whose, as the point's card does (Чья это книга?).
+            "чей чья чьё чье чьего чьей чьему чьим чью чьих чьими чьём чьем чьи",
+        )
+    ),
+    "ru.have": _each(_ru_have),
+    "ru.ne": _marker(_words("не")),
+    "ru.motion": _each(lambda ws, i: _lemma(ws[i], "ru") in _RU_MOTION),
+    "ru.motion_often": _each(lambda ws, i: _lemma(ws[i], "ru") in _RU_MOTION_OFTEN),
+    "ru.that": _each(_ru_that),
+    "ru.feel": _ru_feel,
+    "ru.impersonal": _marker(_words("надо нужно можно нельзя")),
+    "ru.superlative": _marker(
+        _words("самый самая самое самые самого самой самому самую самым самых самыми самом")
+    ),
+    "ru.hurts": _marker(_words("болит болят болел болела болело болели")),
+    "ru.relative": _each(_ru_relative),
+    "ru.because": _ru_because,
+    "ru.if": _marker(_words("если")),
+    "ru.purpose": _each(_ru_purpose),
 }
 
 

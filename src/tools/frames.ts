@@ -11,6 +11,7 @@ import { GREEK_FRAMES } from './greek/frames';
 import { pickOther } from './random';
 import type { Particle } from '../reader/lessons';
 import { JAPANESE_FRAMES } from './japanese/frames';
+import { RUSSIAN_FRAMES } from './russian/frames';
 import { THAI_ENDINGS, THAI_FRAMES } from './thai/frames';
 
 /**
@@ -264,6 +265,20 @@ const BUILTIN_FRAMES: readonly Frame[] = [
   { id: 'since-must', theme: 'grammar', english: "Since I have to {}, I'm staying home.", slot: ['action', 'task'], kind: 'statement', verb: true },
   { id: 'if-time', theme: 'grammar', english: 'If you have time, we can {}.', slot: ['action', 'task'], kind: 'statement', verb: true },
   { id: 'so-i-can', theme: 'grammar', english: "I'm saving up so I can {}.", slot: ['action', 'task'], kind: 'statement', verb: true },
+  // Written for Russian grammar points' cards (src/tools/russian/frames.ts), so no other language needs to say them.
+  { id: 'do-you-stranger', theme: 'grammar', english: 'Excuse me, do you {}?', slot: ['action', 'activity'], kind: 'question', verb: true },
+  { id: 'do-you-friend', theme: 'grammar', english: 'Hi, do you {}?', slot: ['action', 'activity'], kind: 'question', verb: true },
+  { id: 'book-of', theme: 'grammar', english: "It's {}'s book.", slot: ['person'], kind: 'statement' },
+  { id: 'five-of', theme: 'grammar', english: 'Five {}, please.', slot: ['food', 'thing'], kind: 'statement', inflect: 'plural' },
+  { id: 'these-are', theme: 'grammar', english: 'These are {}.', slot: ['thing', 'food', 'place'], kind: 'statement', inflect: 'plural' },
+  { id: 'she-has', theme: 'grammar', english: 'She has already {}.', slot: ['action', 'task'], kind: 'statement', verb: true, inflect: 'participle' },
+  { id: 'work-as', theme: 'grammar', english: 'I work as a {}.', slot: ['person'], kind: 'statement' },
+  { id: 'calling', theme: 'grammar', english: "I'm calling {}.", slot: ['person'], kind: 'statement' },
+  { id: 'cant-here', theme: 'grammar', english: "You can't {} here.", slot: ['action', 'task'], kind: 'statement', verb: true },
+  { id: 'walk-every-day', theme: 'grammar', english: 'I walk to the {} every day.', slot: ['place'], kind: 'statement' },
+  { id: 'drive-every-day', theme: 'grammar', english: 'I drive to the {} every day.', slot: ['place'], kind: 'statement' },
+  { id: 'hurts', theme: 'grammar', english: 'My {} hurts.', slot: ['thing'], kind: 'statement' },
+  { id: 'hurt-many', theme: 'grammar', english: 'My {} hurt.', slot: ['thing'], kind: 'statement', inflect: 'plural' },
   // Feelings about someone or something: the slot is who or what the feeling is about.
   { id: 'proud-of', theme: 'people', english: "I'm proud of {}.", slot: ['person'], kind: 'statement' },
   { id: 'angry-at', theme: 'people', english: "I'm angry at {}.", slot: ['person'], kind: 'statement' },
@@ -488,15 +503,18 @@ export interface FramePattern {
   /**
    * The names this pattern is said with, in place of words from the deck ("Nazywam się _"): people's names, which nobody
    * has a card for. The frame then waits for no words. `english` is the name as the English prompt spells it, where that
-   * isn't `text`. Set in the app's own patterns only.
+   * isn't `text`, and `noun` what kind of word that is, where it isn't a name ("I work as a doctor."). Set in the app's own
+   * patterns only.
    */
-  names?: readonly { text: string; roman?: string; english?: string }[];
+  names?: readonly { text: string; roman?: string; english?: string; noun?: EnglishNoun }[];
   /**
    * Only a common noun fits, not a country or a city (`en::name`), where the English takes one and this language's
    * sentence doesn't: Polish "Idę do _" is going on foot, and Spanish "El _ es mi favorito" has an article a name goes
    * without. Set in the app's own patterns only.
    */
   commonNouns?: true;
+  /** The only words this pattern takes, by the word as written, where their kind says too little: Russian's "В прошлую _" is for the days of the week, never a week or a year. Set in the app's own patterns only. */
+  only?: readonly string[];
   /** Words this pattern does not take though their kind fits (a Japanese motion verb in ている means it has arrived, not that it is under way), by the word as written. Set in the app's own patterns only. */
   skip?: readonly string[];
   /**
@@ -510,7 +528,7 @@ export interface FramePattern {
 }
 
 /** The patterns the app ships, by language and frame. */
-export const BUILTIN_PATTERNS: Readonly<Partial<Record<Language, Readonly<Record<string, FramePattern>>>>> = { th: THAI_FRAMES, ja: JAPANESE_FRAMES, es: SPANISH_FRAMES, fr: FRENCH_FRAMES, de: GERMAN_FRAMES, pl: POLISH_FRAMES, nb: NORWEGIAN_FRAMES, el: GREEK_FRAMES };
+export const BUILTIN_PATTERNS: Readonly<Partial<Record<Language, Readonly<Record<string, FramePattern>>>>> = { th: THAI_FRAMES, ja: JAPANESE_FRAMES, es: SPANISH_FRAMES, fr: FRENCH_FRAMES, de: GERMAN_FRAMES, pl: POLISH_FRAMES, nb: NORWEGIAN_FRAMES, el: GREEK_FRAMES, ru: RUSSIAN_FRAMES };
 
 type Patterns = Partial<Record<Language, Record<string, FramePattern>>>;
 
@@ -651,10 +669,10 @@ const HELPER_FORMS: readonly string[] = [PERFECT_FORM, 'progressive · gerund'];
  */
 export const reflexiveVerb = (text: string): boolean => /^(?:se |s'|sich )|^\S*[aeií]rse(?: |$)/.test(text);
 
-/** The words of `fillers` that fit a slot taking `slot`: of its kind, not one the learner said is odd there, with the form it asks for (or the classifier it counts with), not one the pattern skips, not a name where it takes none, not a reflexive verb after a helper verb, not a verb that takes an object where the pattern has no sentence for one (unless the language leaves it out, it is already in the sentence, or it is the speaker or the "what" being asked), not a time that needs "last" where the pattern can't say it, and with a gender the pattern has a sentence for when its words agree. A noun also needs its `en::` tag, to read as English there (`slotEnglish`), and to make sense there (`oddTogether`). A pattern with `names` takes those and none of `fillers`, so a caller asking which of the words given fit skips it. With `enough`, it stops once it has that many, for a caller that asks only whether there are. */
+/** The words of `fillers` that fit a slot taking `slot`: of its kind, not one the learner said is odd there, with the form it asks for (or the classifier it counts with), not one the pattern skips or leaves out of its `only`, not a name where it takes none, not a reflexive verb after a helper verb, not a verb that takes an object where the pattern has no sentence for one (unless the language leaves it out, it is already in the sentence, or it is the speaker or the "what" being asked), not a time that needs "last" where the pattern can't say it, and with a gender the pattern has a sentence for when its words agree. A noun also needs its `en::` tag, to read as English there (`slotEnglish`), and to make sense there (`oddTogether`). A pattern with `names` takes those and none of `fillers`, so a caller asking which of the words given fit skips it. With `enough`, it stops once it has that many, for a caller that asks only whether there are. */
 export function fillersFor(fillers: readonly FrameFiller[], saying: FillerSlot, enough = Infinity): FrameFiller[] {
   const { names } = saying.pattern;
-  if (names) return names.map((n): FrameFiller => ({ id: `name:${n.text}`, text: n.text, ...(n.roman ? { roman: n.roman } : {}), meaning: n.english ?? n.text, categories: ['person'], noun: 'name' }));
+  if (names) return names.map((n): FrameFiller => ({ id: `name:${n.text}`, text: n.text, ...(n.roman ? { roman: n.roman } : {}), meaning: n.english ?? n.text, categories: ['person'], noun: n.noun ?? 'name' }));
   const fit: FrameFiller[] = [];
   for (const f of fillers) {
     if (fit.length >= enough) break;
@@ -663,10 +681,10 @@ export function fillersFor(fillers: readonly FrameFiller[], saying: FillerSlot, 
   return fit;
 }
 
-type FillerSlot = Pick<FrameSaying, 'frame' | 'slot' | 'form' | 'english' | 'inflect'> & Partial<Pick<FrameSaying, 'verb' | 'dropsObject'>> & { pattern: Pick<FramePattern, 'skip' | 'genders' | 'aspect' | 'counted' | 'withObject' | 'names' | 'commonNouns' | 'last'> };
+type FillerSlot = Pick<FrameSaying, 'frame' | 'slot' | 'form' | 'english' | 'inflect'> & Partial<Pick<FrameSaying, 'verb' | 'dropsObject'>> & { pattern: Pick<FramePattern, 'only' | 'skip' | 'genders' | 'aspect' | 'counted' | 'withObject' | 'names' | 'commonNouns' | 'last'> };
 
 const fitsSlot = (f: FrameFiller, saying: FillerSlot): boolean =>
-  f.categories.some((c) => saying.slot.includes(c)) && !f.odd?.includes(saying.frame.id) && (!saying.form || !!f.forms?.[saying.form]) && !saying.pattern.skip?.includes(f.text)
+  f.categories.some((c) => saying.slot.includes(c)) && !f.odd?.includes(saying.frame.id) && (!saying.form || !!f.forms?.[saying.form]) && !saying.pattern.skip?.includes(f.text) && (saying.pattern.only?.includes(f.text) ?? true)
     && !(saying.pattern.commonNouns && f.noun === 'name')
     && !(f.transitive && saying.verb && !saying.pattern.withObject && !saying.dropsObject && !OWN_OBJECT.test(saying.english) && !objectElsewhere(saying.english))
     && (!!saying.pattern.last || !addsLast(saying.english, f.noun))
@@ -731,13 +749,14 @@ const personObject = (sense: string): boolean => NAMED_PERSON.test(sense) || PER
  * The word for "it" a `withObject` sentence has, and the one for "him" that takes its place when the object is a person,
  * in the languages where the two differ (French "le" and Spanish "lo" are both).
  */
-export const PERSON_PRONOUNS: Partial<Record<Language, { it: string; him: string }>> = { de: { it: 'es', him: 'ihn' }, pl: { it: 'to', him: 'go' }, nb: { it: 'det', him: 'ham' } };
+export const PERSON_PRONOUNS: Partial<Record<Language, { it: string; him: string }>> = { de: { it: 'es', him: 'ihn' }, pl: { it: 'to', him: 'go' }, nb: { it: 'det', him: 'ham' }, ru: { it: 'это', him: 'его' } };
 
 /** A `withObject` sentence with the pronoun for the verb's object: a person's, when its meaning says it is one. */
 function objectSentence<T extends { text: string }>(language: Language, said: T, filler: FrameFiller): T {
   const words = PERSON_PRONOUNS[language];
   if (!words || !personObject(firstSense(filler.meaning))) return said;
-  return { ...said, text: said.text.split(' ').map((w) => (w === words.it ? words.him : w)).join(' ') };
+  // By the word alone, so a comma or a ! after it stays (Russian "Не _ это!").
+  return { ...said, text: said.text.split(/([^\p{L}]+)/u).map((w) => (w === words.it ? words.him : w)).join('') };
 }
 
 /** A verb phrase with its object, "it" unless given: "pick up" is "pick it up", "delete" is "delete it". */

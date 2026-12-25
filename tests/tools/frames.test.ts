@@ -208,20 +208,26 @@ describe('English wording', () => {
     expect(english('need-to', 'to drop (hope in someone/something)')).toBe('I need to drop it (hope in someone/something).');
   });
   it("uses the language's word for a person where its word for \"it\" is for things", () => {
-    const answer = (language: 'de' | 'pl' | 'nb' | 'fr', frame: string, meaning: string) =>
+    const answer = (language: 'de' | 'pl' | 'nb' | 'fr' | 'ru', frame: string, meaning: string) =>
       frameView(language, { frame, filler: { id: 'v', text: 'x', meaning, categories: ['action' as const], transitive: true } })?.text;
     expect(answer('de', 'need-to', 'to bring (a person)')).toBe('Ich muss ihn x');
     expect(answer('pl', 'need-to', 'to bring (a person)')).toBe('Muszę go x');
     expect(answer('nb', 'need-to', 'to bring (a person)')).toBe('Jeg må x ham');
     expect(answer('fr', 'need-to', 'to bring (a person)')).toBe('Je dois le x');
+    expect(answer('ru', 'dont', 'to bring (a person)')).toBe('Не x его!');
     expect(answer('de', 'need-to', 'to bring')).toBe('Ich muss es x');
   });
   it('has a word to swap for a person in every sentence with an object', () => {
     for (const [language, { it: thing }] of Object.entries(PERSON_PRONOUNS)) {
       const sentences = Object.values(builtinFrames().patterns[language as 'de'] ?? {}).flatMap((p) => p.withObject?.text ?? []);
       expect(sentences.length).toBeGreaterThan(0);
-      for (const text of sentences) expect(text.split(' ').filter((w) => w === thing)).toHaveLength(1);
+      for (const text of sentences) expect(text.split(/[^\p{L}]+/u).filter((w) => w === thing)).toHaveLength(1);
     }
+  });
+  it('takes only the words a pattern names, where it names them', () => {
+    const time = (text: string, meaning: string, gender: 'm' | 'f'): FrameFiller => ({ id: text, text, meaning, categories: ['time'], noun: 'name', gender, forms: { 'accusative · singular': { text: text.replace(/а$/, 'у') } } });
+    const words = [time('среда', 'Wednesday', 'f'), time('вторник', 'Tuesday', 'm'), time('весна', 'spring', 'f')];
+    expect(fillersFor(words, frameSaying('ru', 'last')!).map((f) => frameView('ru', { frame: 'last', filler: f })?.text)).toEqual(['В прошлую среду', 'В прошлый вторник']);
   });
   it('gives a sentence with its own "it" only a verb that takes one', () => {
     const verb = (meaning: string, more: Partial<FrameFiller> = {}): FrameFiller => ({ id: meaning, text: 'x', meaning, categories: ['action'], ...more });
@@ -629,7 +635,14 @@ describe('a verb that takes an object', () => {
 describe('introducing yourself', () => {
   const place = (text: string, genitive: string, meaning: string, noun: 'name' | 'count' = 'name'): FrameFiller => ({ id: text, text, meaning, categories: ['place'], noun, forms: { 'genitive · singular': { text: genitive } } });
   const PLACES = [place('Polska', 'Polski', 'Poland'), place('Szwecja', 'Szwecji', 'Sweden'), place('bank', 'banku', 'bank', 'count')];
-  const view = (language: 'pl' | 'th', frame: string, filler: FrameFiller) => frameView(language, { frame, filler })!;
+  const view = (language: 'pl' | 'th' | 'ru', frame: string, filler: FrameFiller) => frameView(language, { frame, filler })!;
+
+  it('says a job with "a" or "an", from words of the pattern\'s own', () => {
+    const jobs = fillersFor([], frameSaying('ru', 'work-as')!);
+    expect(jobs.slice(0, 3).map((job) => [view('ru', 'work-as', job).english, view('ru', 'work-as', job).text])).toEqual([
+      ['I work as a doctor.', 'Я работаю врачом'], ['I work as a teacher.', 'Я работаю учителем'], ['I work as an engineer.', 'Я работаю инженером'],
+    ]);
+  });
 
   it('says a name with names of its own, whatever the deck has', () => {
     const names = fillersFor(PLACES, frameSaying('pl', 'my-name-is')!);

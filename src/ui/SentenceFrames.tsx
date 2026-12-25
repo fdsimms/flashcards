@@ -20,8 +20,8 @@ import { readable, space, useTheme } from './theme';
  * themes. Each theme is a skill group of its own (`frames-<theme>`), so it has its own switch, saved in the
  * collection with the other skill settings (src/anki/skillSettings.ts); it also shows how many of its frames are
  * added and running. A frame is added with the rest of the skill cards, from Skill cards. Words for frames
- * (FrameWords.tsx) says which words feed them. Every language deck but English reaches it (`FRAME_LANGUAGES`), so a
- * language the app has no frames for shows New frame with a line on what a frame is: that is where its first one is written.
+ * (FrameWords.tsx) says which words feed them. Every language deck but English reaches it (`FRAME_LANGUAGES`), and New
+ * frame is where the learner writes their own.
  */
 export function SentenceFrames({ deck, onWords, onNew, onEdit }: { deck: string; onWords: () => void; /** Opens the editor for a new frame of the owner's own. */ onNew: () => void; /** Opens the editor for one of the owner's frames. */ onEdit: (id: string) => void }) {
   const c = useTheme();

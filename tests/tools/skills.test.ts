@@ -7,7 +7,7 @@ import {
   retiredGroupCards, isOwnRound,
   CONTRAST_STEPS, FRAMES_STEPS, frameStepPoint, frameFillers, frameSections, frameWordCounts, frameGroupTheme, fillersIn, COUNT_STEPS, DATE_STEPS, DRILL_STEPS, drawQuestion, drawRound, DRILL_QUESTIONS, drillQuestions, MONEY_STEPS, questionText, drillAnswer, drillOfTags, drillStep, hasDrills, NUMBER_STEPS, questionKey, releasable, SKILL_TAG,
   heardRight, holdable, questionNote, cleanWeeks, coverable, coveringSteps, nextMonth, STOP_SUGGESTED_AFTER, languageOfDeck, missingByCard, skillDrafts, skillFrontKey, skillUpgrades, skillLanguageDeck, skillOffer, skillWordDrafts, stepWaits, knownHeadwords, knownIn, skillGroups, skillSections, suggestedRating, TIME_STEPS, type SkillCardInfo,
-  countAsk, formsOf, ORDER_STEPS, orderReadings, orderWords, FRAME_LANGUAGES, FRAMES_NONE, framesRowDetail, skillCardOf, type SkillGroup, orderNextLabel, orderResults } from '../../src/tools/skills';
+  countAsk, formsOf, ORDER_STEPS, orderReadings, orderWords, FRAME_LANGUAGES, framesRowDetail, skillCardOf, type SkillGroup, orderNextLabel, orderResults } from '../../src/tools/skills';
 import { applyUserFrames, type UserFrame } from '../../src/tools/userFrames';
 import { LANGUAGE_ORDER, LANGUAGES } from '../../src/reader/languages';
 import type { Language } from '../../src/reader/api';
@@ -339,7 +339,7 @@ describe('skill progress', () => {
     expect(go.rows.filter((r) => r.detail === 'Not added yet')).toHaveLength(go.rows.length - 3);
     // A theme with nothing added still lists its frames.
     expect(sections.find((s) => s.id === 'time')).toMatchObject({ added: 0, running: 0, rows: [{ detail: 'Not added yet' }] });
-    expect(frameSections('ru', [])).toEqual([]);
+    expect(frameSections('en', [])).toEqual([]);
   });
 
   it('leaves Sentence frames out of the other skills list', () => {
@@ -880,7 +880,7 @@ describe('Sentence frames skill cards', () => {
     expect(first.fields.Front).toContain('Thai · Sentence frames: I want to go to ___');
     expect(first.fields.Back).toContain('<b>อยากไป___</b> (yàak bpai ___)');
     expect(skillGroups('th').filter((g) => g.id.startsWith('frames-')).reduce((n, g) => n + g.count, 0)).toBe(cards.length);
-    expect(skillDrafts('ru', 'Russian', ['frames'])).toEqual([]);
+    expect(skillDrafts('en', 'English', ['frames'])).toEqual([]);
     expect(skillWordDrafts('th', ['frames'])).toEqual([]);
   });
 
@@ -1047,10 +1047,9 @@ describe('Sentence frames in every language', () => {
     patterns: { ru: { text: 'Я часто думаю о _', roman: 'Ya chasto dumayu o _' } },
   };
 
-  it('gives every language deck but English the Sentence frames row, with "None yet" where there are none', () => {
+  it('gives every language deck but English the Sentence frames row', () => {
     expect(FRAME_LANGUAGES).toEqual(LANGUAGE_ORDER.filter((l) => l !== 'en'));
     for (const l of FRAME_LANGUAGES) expect(framesRowDetail(l)).toBeDefined();
-    expect(framesRowDetail('ru')).toBe(FRAMES_NONE);
     // Greek's frames are a grammar point's sentences (they have the point's card), apart from "_ is my favorite".
     expect(framesRowDetail('el')).toBe('1 frame in 1 theme');
     expect(framesRowDetail('en')).toBeUndefined();
@@ -1058,14 +1057,13 @@ describe('Sentence frames in every language', () => {
     expect(framesRowDetail('pl')).toMatch(/^\d+ frames in 7 themes$/);
   });
 
-  it('turns a frame the learner writes in a language with none into its theme group and its card', () => {
+  it('adds a frame the learner writes to its theme group, with its card', () => {
+    const drafted = skillDrafts('ru', 'Russian', ['frames-people']).length;
     applyUserFrames({ frames: [MISS], patterns: {} });
-    expect(framesRowDetail('ru')).toBe('1 frame in 1 theme');
-    expect(skillGroups('ru').filter((g) => g.id.startsWith('frames-')).map((g) => g.id)).toEqual(['frames-people']);
     const drafts = skillDrafts('ru', 'Russian', ['frames-people']);
-    expect(drafts).toHaveLength(1);
-    expect(drafts[0].fields.Front).toContain('Russian · Sentence frames: I often think of ___');
-    expect(drafts[0].fields.Back).toContain('Я часто думаю о ___');
+    expect(drafts).toHaveLength(drafted + 1);
+    const own = drafts.find((d) => d.fields.Front.includes('Russian · Sentence frames: I often think of ___'))!;
+    expect(own.fields.Back).toContain('Я часто думаю о ___');
     // A word that fits its slot is found the same way as for the app's own frames: a known note tagged with its kind.
     const note = { id: '1', deck: 'Russian', model: 'Omnilanguage', fields: { Entry: 'мама', Meaning: 'mom', Transliteration: 'mama' }, tags: ['cat::person'] };
     expect(frameFillers([note] as never, [{ noteId: '1', sched: { state: 2, scheduledDays: 30 } }] as never, 'Russian')[0]).toMatchObject({ text: 'мама', roman: 'mama', categories: ['person'] });

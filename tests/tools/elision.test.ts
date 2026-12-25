@@ -19,6 +19,22 @@ describe('the words before the slot, spelled for the word after them', () => {
     for (const word of ['fabryce', 'wodzie', 'Warszawie', 'Krakowie', 'szkole']) expect(beforeWord('pl', 'Pracuję w ', word), word).toBe('Pracuję w ');
   });
 
+  it('says на for в before a Russian noun that takes it', () => {
+    for (const word of ['почту', 'вокзал', 'рынок', 'кухне', 'площади', 'заводе', 'море', 'улицу', 'концерт', 'работу']) expect(beforeWord('ru', 'Я иду в ', word), word).toBe('Я иду на ');
+    for (const word of ['школу', 'магазин', 'город', 'полку', 'горле', 'Москве', 'кафе', 'понедельник']) expect(beforeWord('ru', 'Я иду в ', word), word).toBe('Я иду в ');
+    expect(beforeWord('ru', 'В ', 'почте')).toBe('На ');
+  });
+
+  it('says во, со and об where Russian does', () => {
+    for (const word of ['вторник', 'Франции', 'дворе']) expect(beforeWord('ru', 'Это в ', word), word).toBe('Это во ');
+    for (const word of ['воде', 'фильме', 'дворце', 'среду']) expect(beforeWord('ru', 'Это в ', word), word).toBe('Это в ');
+    for (const word of ['студентом', 'вторника', 'среды', 'щенком', 'школьником']) expect(beforeWord('ru', 'Я иду с ', word), word).toBe('Я иду со ');
+    for (const word of ['сестрой', 'братом', 'женой', 'четверга', 'врачом']) expect(beforeWord('ru', 'Я иду с ', word), word).toBe('Я иду с ');
+    for (const word of ['Англии', 'официанте', 'этом', 'учителе']) expect(beforeWord('ru', 'Я думаю о ', word), word).toBe('Я думаю об ');
+    for (const word of ['ёлке', 'яблоке', 'книге', 'еде']) expect(beforeWord('ru', 'Я думаю о ', word), word).toBe('Я думаю о ');
+    expect(beforeWord('ru', 'Я скучаю по ', 'семье')).toBe('Я скучаю по ');
+  });
+
   it('changes only those words, at the end of what comes before', () => {
     expect(beforeWord('pl', 'Idę do ', 'szkoły')).toBe('Idę do ');
     expect(beforeWord('pl', 'Bez ', 'szkoły')).toBe('Bez ');

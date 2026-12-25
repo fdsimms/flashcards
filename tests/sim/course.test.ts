@@ -3,7 +3,7 @@ import { COURSES } from '../../src/tools/courses';
 import { readyBy } from '../../sim/course';
 import { wordList } from '../../sim/wordList';
 
-describe.each(['pl', 'th'] as const)('the words of the %s course', (language) => {
+describe.each(['pl', 'ru', 'th'] as const)('the words of the %s course', (language) => {
   const rows = readyBy(language, wordList(language, []));
 
   it('are enough, by its own unit, for every grammar and sentence card a unit teaches to start', () => {

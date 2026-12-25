@@ -71,10 +71,10 @@ const ENJOYED: readonly FrameCategory[] = ['food', 'activity'];
 
 const NOUN_RULES: readonly NounRule[] = [
   // Buying, ordering and asking for things.
-  { in: /^(?:What kinds of|I'll take this|Do you have any|We don't have any)/, not: [...NOT_GOODS, 'papers'], nor: words('bill, check, letter, package, parcel') },
+  { in: /^(?:What kinds of|I'll take this|Do you have any|We don't have any)/, not: [...NOT_GOODS, 'papers'], nor: words('bill, check, letter, message, package, parcel') },
   // Said to a waiter, so not of a dog, which can be asked about ("Do you have any dogs?") and bought.
-  { in: /^(?:No \{\}, please|I'd like \{\} too|Two \{\}, please)/, not: [...NOT_GOODS, 'papers', 'animal'], nor: words('bill, check, letter, package, parcel') },
-  { in: /^How much is/, not: [...NOT_GOODS, 'station', 'papers'], nor: words('letter, bill, check, package, parcel') },
+  { in: /^(?:No \{\}, please|I'd like \{\} too|(?:Two|Five) \{\}, please)/, not: [...NOT_GOODS, 'papers', 'animal'], nor: words('bill, check, letter, package, parcel') },
+  { in: /^How much is/, not: [...NOT_GOODS, 'station', 'papers'], nor: words('letter, message, bill, check, package, parcel') },
   { in: /^(?:Can I have|\{\} is fine)/, not: [...NOT_GOODS, 'station', 'animal'], nor: words('passport, id card') },
   // Handing over, carrying and putting down.
   { in: /^Could you pass me/, not: [...NOT_GOODS, 'large', 'unseen', 'animal'] },
@@ -86,7 +86,7 @@ const NOUN_RULES: readonly NounRule[] = [
   { in: /^I have a /, not: ['sky', 'weather', 'building', 'body', 'measure', 'trait'], nor: words('bridge, sign, traffic light, road, street, side street, way, train, bus, streetcar, tram, subway, taxi, plane, airplane, ship, ferry, view, statue, sentence, word, letter (of the alphabet)'), who: 'close', whoToo: words('customer, client, guest, guide, driver, doctor') },
   { in: /^There's no/, not: ['body', 'illness', 'measure', 'trait', 'building'], nor: words('weather, climate, season') },
   { in: /^Whose/, not: NOT_GOODS },
-  { in: /^This is (?:my|your|our)/, not: NOT_GOODS, nor: words('animal'), who: 'mine' },
+  { in: /^This is (?:my|your|our) \{\}/, not: NOT_GOODS, nor: words('animal'), who: 'mine' },
   { in: /^Thank you for the/, not: ['transit', 'sky', 'weather', 'building', 'body', 'illness', 'measure', 'trait', 'trouble', 'dull'] },
   // Liking and disliking.
   { in: /^I like \{\} more than coffee/, not: ['seasoning'], nor: words('coffee, potato, fruit, vegetable') },
@@ -97,7 +97,7 @@ const NOUN_RULES: readonly NounRule[] = [
   { in: /^I'm sick of/, needs: ['tiresome'], unlisted: ENJOYED },
   { in: /^I'm used to/, needs: ['usual'], waitsFor: 'words for something you get used to (weather, bed, city)' },
   // About one particular thing, so a glass can be the favorite or the one I like, which nobody says of glasses.
-  { in: /^(?:\{\} is my favorite|The \{\} I like)/, not: ['building', 'body', 'illness', 'measure', 'trait', 'trouble', 'errand', 'dull', 'station', 'papers'], nor: words('entrance, exit, pill, sentence, question, answer, word, letter (of the alphabet)') },
+  { in: /^(?:\{\} is my favorite|This is my favorite|The \{\} I like)/, not: ['building', 'body', 'illness', 'measure', 'trait', 'trouble', 'errand', 'dull', 'station', 'papers'], nor: words('entrance, exit, pill, sentence, question, answer, word, letter (of the alphabet)') },
   // The people in the learner's life.
   { in: /^(?:I miss|I'm worried about|I'm proud of|He's proud of|I'm jealous of)/, who: 'close', waitsFor: 'words for people in your life (mother, friend, teacher)' },
   // What it is and what it's called.
@@ -108,17 +108,29 @@ const NOUN_RULES: readonly NounRule[] = [
     in: /^It's in the/,
     only: words('bag, backpack, suitcase, luggage, purse, wallet, pocket, box, basket, drawer, closet, wardrobe, cupboard, cabinet, shelf, refrigerator, fridge, freezer, oven, pot, pan, bowl, cup, glass, water glass, bottle, can, jar, trash can, garbage bag, trash, garbage, envelope, package, parcel, book, notebook, newspaper, magazine, letter, message, document, menu, dictionary, computer, phone, cell phone, car, taxi, bus, train, van, boat, ship, truck, airplane, plane, tent, bed, sink, bathtub, washing machine, jacket, coat, water'),
     // Places, which aren't held to the list, that something is at or on.
-    nor: words('letter (of the alphabet), pier, side street, street, road, platform, entrance, exit, atm, workplace, beach, island, place to stay, accommodation'),
+    nor: words('letter (of the alphabet), floor, pier, side street, street, road, platform, entrance, exit, atm, workplace, beach, island, place to stay, accommodation'),
     waitsFor: 'words for something you keep things in (bag, box, drawer)',
+  },
+  // The body: "My head hurts.", never "My beard hurts." More than one of them hurts only where there is more than one: "My legs hurt."
+  {
+    in: /^My \{\} hurt\./,
+    only: words('hand, arm, leg, foot, eye, ear, tooth, lip, knee, finger, toe, shoulder, elbow, muscle, bone'),
+    waitsFor: 'words for parts of the body you have two or more of (hand, eye, tooth)',
+  },
+  {
+    in: /^My \{\} hurts\./,
+    only: words('body, head, face, eye, ear, nose, neck, throat, hand, arm, leg, foot, stomach, belly, back, tooth, tongue, lip, knee, finger, toe, shoulder, elbow, chest, muscle, bone, heart'),
+    waitsFor: 'words for parts of the body (head, tooth, stomach)',
   },
   // Places.
   { in: /^It's (?:next to|in front of|behind) the/, not: ['sky', 'land'] },
   { in: /^I work at a/, not: ['sky', 'land', 'room', 'station'], nor: words('pier') },
   { in: /^What time does the/, not: ['sky', 'land', 'room'], nor: words('atm, building, workplace, place to stay, accommodation') },
-  { in: /^(?:I want to go to|How do I get to)/, not: ['sky'] },
+  { in: /^(?:I want to go to|Shall we go to|How do I get to)/, not: ['sky'] },
+  { in: /^I walk to the \{\} every day/, not: ['sky', 'room', 'building'], nor: words('floor, street, side street, road, city, country, province, area, place') },
   { in: /^I'm walking to the/, not: ['sky'], nor: words('floor, street, side street, road, city, country, province, area, place') },
   { in: /^How long does it take/, not: ['sky', 'room', 'building'] },
-  { in: /^I'm driving to the/, not: ['sky', 'room', 'building'], nor: words('street, side street, road, sidewalk, path, bus stop, stop, platform, area, place') },
+  { in: /^I(?:'m driving| drive) to the/, not: ['sky', 'room', 'building'], nor: words('street, side street, road, sidewalk, path, bus stop, stop, platform, area, place') },
   { in: /^Have you ever been to/, not: ['sky', 'room', 'building', 'station'], nor: words('bus stop, stop, pier, side street, street, road, province') },
   { in: /^(?:Shall we go for|I'm craving)/, not: ['seasoning'] },
   // Sentences that only a few things fit.
@@ -261,6 +273,7 @@ const VERB_SENTENCES: Readonly<Record<string, VerbSentence>> = {
   "He's almost {}.": NEARLY,
   "I've already {}.": { needs: 'ends' },
   'He has already {}.': { needs: 'ends' },
+  'She has already {}.': { needs: 'ends' },
   'He finally {}.': { needs: 'ends', also: 'sleep, rest, laugh, stay' },
   'Have you {} yet?': { needs: 'ends', not: 'fall asleep, stop, park, fall, fall down, get lost, fail, trip, spill, drop, break' },
   "I haven't {} yet.": { needs: 'ends', not: 'stop, park, fall, fall down, look' },
@@ -293,8 +306,11 @@ const VERB_SENTENCES: Readonly<Record<string, VerbSentence>> = {
   // Where.
   'Where do you {}?': AT_A_PLACE,
   'You can {} here.': ALLOWED_HERE,
+  "You can't {} here.": ALLOWED_HERE,
   'Do you {}, sir?': HABITUAL,
   "Do you {}, ma'am?": HABITUAL,
+  'Excuse me, do you {}?': HABITUAL,
+  'Hi, do you {}?': HABITUAL,
 };
 
 /** A sentence that asks for more of something, and what can be asked for: "Slower, please.", never "More dangerous, please." */
@@ -302,7 +318,7 @@ const MORE_OF = /^\{\}, please/;
 const ADJUSTABLE = words('fast, quick, slow, loud, quiet, soft, gentle, light, strong, big, small, long, short, tall, high, low, wide, narrow, thick, thin, near, close, far, early, late, hot, warm, cool, cold, bright, dark, clear, clean, tidy, neat, careful, sweet, sour, salty, spicy, crispy, tender, fresh, cheap, easy, simple, pretty, good, new, tight, loose, straight');
 
 /** Describing words that can't stand alone after "is": "many people", never "It's many." */
-const NOT_ALONE = words('many, several, few, single, only, every, each, all, other, another, main, whole, own, certain, various');
+const NOT_ALONE = words('many, several, few, single, only, older, younger, every, each, all, other, another, main, whole, own, certain, various');
 
 /** A sentence that says how much of something it is, and the words that have no more or less: "It's too public." */
 const HOW_MUCH = /^(?:It's too|It's so|It's not very|It's very|It's a little)/;

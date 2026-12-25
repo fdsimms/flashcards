@@ -3328,6 +3328,754 @@
       ],
       "words": []
      }
+    ],
+    "ru": [
+     {
+      "id": "grammar",
+      "title": "Grammar",
+      "notes": [
+       {
+        "front": "<div><b>Russian · Grammar: Это (this is)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Это ___?</b> (Eto ___?)</div><div><b>Это ___</b> (Eto ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-ru.to_be",
+         "skill::lang::ru"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Russian · Grammar: Present tense</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Сейчас я ___</b> (Seychas ya ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-ru.present",
+         "skill::lang::ru"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Russian · Grammar: Ты and вы (you)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Извините, вы ___?</b> (Izvinite, vy ___?)</div><div><b>Привет, ты ___?</b> (Privet, ty ___?)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-ru.formal",
+         "skill::lang::ru"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Russian · Grammar: Мой, твой, наш (my, your, our)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Чей это ___?</b> (Chey eto ___?)</div><div><b>Это мой ___</b> (Eto moy ___)</div><div><b>Это твой ___</b> (Eto tvoy ___)</div><div><b>Это наш ___</b> (Eto nash ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-ru.possessive",
+         "skill::lang::ru"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Russian · Grammar: У меня есть (I have)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>У вас есть ___?</b> (U vas est' ___?)</div><div><b>У меня есть ___</b> (U menya est' ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-ru.have",
+         "skill::lang::ru"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Russian · Grammar: Accusative</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Можно ___, пожалуйста?</b> (Mozhno ___, pozhaluysta?)</div><div><b>Я люблю ___</b> (Ya lyublyu ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-ru.accusative",
+         "skill::lang::ru"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Russian · Grammar: Не (not)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Сейчас я не ___</b> (Seychas ya ne ___)</div><div><b>Это не ___</b> (Eto ne ___)</div><div><b>Я не люблю ___</b> (Ya ne lyublyu ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-ru.ne",
+         "skill::lang::ru"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Russian · Grammar: Genitive</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Без ___, пожалуйста</b> (Bez ___, pozhaluysta)</div><div><b>Это книга ___</b> (Eto kniga ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-ru.genitive",
+         "skill::lang::ru"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Russian · Grammar: Нет (there is no)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>У нас нет ___</b> (U nas net ___)</div><div><b>У меня нет ___</b> (U menya net ___)</div><div><b>Здесь нет ___</b> (Zdes' net ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-ru.there_isnt",
+         "skill::lang::ru"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Russian · Grammar: Numbers with nouns (два сока, пять соков)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Два ___, пожалуйста</b> (Dva ___, pozhaluysta)</div><div><b>Пять ___, пожалуйста</b> (Pyat' ___, pozhaluysta)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-ru.numbers",
+         "skill::lang::ru"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Russian · Grammar: Prepositional</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Я думаю о ___</b> (Ya dumayu o ___)</div><div><b>Мы говорим о ___</b> (My govorim o ___)</div><div><b>Это в ___</b> (Eto v ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-ru.prepositional",
+         "skill::lang::ru"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Russian · Grammar: Plural nouns (коты, книги, окна)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Это ___</b> (Eto ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-ru.plural",
+         "skill::lang::ru"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Russian · Grammar: Past tense</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Я уже ___</b> (Ya uzhe ___)</div><div><b>Он уже ___</b> (On uzhe ___)</div><div><b>Она уже ___</b> (Ona uzhe ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-ru.past",
+         "skill::lang::ru"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Russian · Grammar: Going on foot or by vehicle (идти, ехать)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Я иду в ___</b> (Ya idu v ___)</div><div><b>Я еду в ___</b> (Ya edu v ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-ru.motion",
+         "skill::lang::ru"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Russian · Grammar: Instrumental</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Я работаю ___</b> (Ya rabotayu ___)</div><div><b>Я интересуюсь ___</b> (Ya interesuyus' ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-ru.instrumental",
+         "skill::lang::ru"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Russian · Grammar: Что (that, after think, know, say)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Я думаю, что это ___</b> (Ya dumayu, chto eto ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-ru.that",
+         "skill::lang::ru"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Russian · Grammar: Dative</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Я скучаю по ___</b> (Ya skuchayu po ___)</div><div><b>Я помогаю ___</b> (Ya pomogayu ___)</div><div><b>Я звоню ___</b> (Ya zvonyu ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-ru.dative",
+         "skill::lang::ru"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Russian · Grammar: Этот, тот (this, that)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Я возьму этот ___</b> (Ya voz'mu etot ___)</div><div><b>Сколько стоит тот ___?</b> (Skol'ko stoit tot ___?)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-ru.demonstratives",
+         "skill::lang::ru"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Russian · Grammar: Future with буду</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Я буду ___ весь день</b> (Ya budu ___ ves' den')</div><div><b>Он будет ___</b> (On budet ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-ru.future",
+         "skill::lang::ru"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Russian · Grammar: Мне холодно (I'm cold)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Мне ___</b> (Mne ___)</div><div><b>Тебе ___?</b> (Tebe ___?)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-ru.feel",
+         "skill::lang::ru"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Russian · Grammar: Imperfective verbs</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Он весь день ___</b> (On ves' den' ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-ru.imperfective",
+         "skill::lang::ru"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Russian · Grammar: Imperative</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Не ___!</b> (Ne ___!)</div><div><b>___, пожалуйста</b> (___, pozhaluysta)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-ru.imperative",
+         "skill::lang::ru"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Russian · Grammar: Надо, можно, нельзя (you have to, you can, you can't)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Надо ___</b> (Nado ___)</div><div><b>Здесь можно ___</b> (Zdes' mozhno ___)</div><div><b>Здесь нельзя ___</b> (Zdes' nel'zya ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-ru.impersonal",
+         "skill::lang::ru"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Russian · Grammar: Going regularly (ходить, ездить)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Каждый день я хожу в ___</b> (Kazhdyy den' ya khozhu v ___)</div><div><b>Каждый день я езжу в ___</b> (Kazhdyy den' ya ezzhu v ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-ru.motion_often",
+         "skill::lang::ru"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Russian · Grammar: Самый (the most)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Это самый ___</b> (Eto samyy ___)</div><div><b>Больше всего я люблю ___</b> (Bol'she vsego ya lyublyu ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-ru.superlative",
+         "skill::lang::ru"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Russian · Grammar: Болит, болят (it hurts, they hurt)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>У меня болит ___</b> (U menya bolit ___)</div><div><b>У меня болят ___</b> (U menya bolyat ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-ru.hurts",
+         "skill::lang::ru"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Russian · Grammar: Который (which, who, that)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>___, который я люблю</b> (___, kotoryy ya lyublyu)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-ru.relative",
+         "skill::lang::ru"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Russian · Grammar: Потому что (because)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Я остаюсь, потому что мне надо ___</b> (Ya ostayus', potomu chto mne nado ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-ru.because",
+         "skill::lang::ru"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Russian · Grammar: Comparatives</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Я люблю ___ больше, чем кофе</b> (Ya lyublyu ___ bol'she, chem kofe)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-ru.comparative",
+         "skill::lang::ru"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Russian · Grammar: Conditional (бы)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Он бы ___</b> (On by ___)</div><div><b>Я бы хотел ___</b> (Ya by khotel ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-ru.conditional",
+         "skill::lang::ru"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Russian · Grammar: Если (if)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Если у тебя есть время, мы можем ___</b> (Esli u tebya est' vremya, my mozhem ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-ru.if",
+         "skill::lang::ru"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Russian · Grammar: Чтобы (so that, in order to)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Я коплю деньги, чтобы ___</b> (Ya koplyu den'gi, chtoby ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-ru.purpose",
+         "skill::lang::ru"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Russian · Grammar: Perfective verbs</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Он наконец ___</b> (On nakonets ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-ru.perfective",
+         "skill::lang::ru"
+        ],
+        "suspended": true
+       }
+      ],
+      "words": []
+     },
+     {
+      "id": "frames-order",
+      "title": "Sentence frames: Ordering and shopping",
+      "notes": [
+       {
+        "front": "<div><b>Russian · Sentence frames: How much is ___?</b></div><div>Say it aloud with three different thing words from your deck.</div>",
+        "back": "<div><b>Сколько стоит ___?</b> (Skol'ko stoit ___?)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-ru-how-much",
+         "skill::lang::ru"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Russian · Sentence frames: I need ___.</b></div><div>Say it aloud with three different thing words from your deck.</div>",
+        "back": "<div><b>Мне нужен ___</b> (Mne nuzhen ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-ru-need",
+         "skill::lang::ru"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Russian · Sentence frames: I'm allergic to ___.</b></div><div>Say it aloud with three different food and drink words from your deck.</div>",
+        "back": "<div><b>У меня аллергия на ___</b> (U menya allergiya na ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-ru-allergic",
+         "skill::lang::ru"
+        ],
+        "suspended": true
+       }
+      ],
+      "words": []
+     },
+     {
+      "id": "frames-go",
+      "title": "Sentence frames: Getting around",
+      "notes": [
+       {
+        "front": "<div><b>Russian · Sentence frames: Where is ___?</b></div><div>Say it aloud with three different place words from your deck.</div>",
+        "back": "<div><b>Где ___?</b> (Gde ___?)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-ru-where-is",
+         "skill::lang::ru"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Russian · Sentence frames: How do I get to ___?</b></div><div>Say it aloud with three different place words from your deck.</div>",
+        "back": "<div><b>Как дойти до ___?</b> (Kak doyti do ___?)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-ru-get-to",
+         "skill::lang::ru"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Russian · Sentence frames: How long does it take to get to ___?</b></div><div>Say it aloud with three different place words from your deck.</div>",
+        "back": "<div><b>Сколько ехать до ___?</b> (Skol'ko ekhat' do ___?)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-ru-how-long",
+         "skill::lang::ru"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Russian · Sentence frames: Have you ever been to ___?</b></div><div>Say it aloud with three different place words from your deck.</div>",
+        "back": "<div><b>Вы когда-нибудь были в ___?</b> (Vy kogda-nibud' byli v ___?)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-ru-been-to",
+         "skill::lang::ru"
+        ],
+        "suspended": true
+       }
+      ],
+      "words": []
+     },
+     {
+      "id": "frames-help",
+      "title": "Sentence frames: Asking for help",
+      "notes": [
+       {
+        "front": "<div><b>Russian · Sentence frames: Don't forget ___.</b></div><div>Say it aloud with three different thing words from your deck.</div>",
+        "back": "<div><b>Не забудь ___</b> (Ne zabud' ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-ru-dont-forget",
+         "skill::lang::ru"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Russian · Sentence frames: Could you ___?</b></div><div>Say it aloud with three different action words from your deck.</div>",
+        "back": "<div><b>Вы можете ___?</b> (Vy mozhete ___?)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-ru-could-you",
+         "skill::lang::ru"
+        ],
+        "suspended": true
+       }
+      ],
+      "words": []
+     },
+     {
+      "id": "frames-people",
+      "title": "Sentence frames: People and feelings",
+      "notes": [
+       {
+        "front": "<div><b>Russian · Sentence frames: This is my favorite ___.</b></div><div>Say it aloud with three different food and drink words from your deck.</div>",
+        "back": "<div><b>Это мой любимый ___</b> (Eto moy lyubimyy ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-ru-favorite",
+         "skill::lang::ru"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Russian · Sentence frames: I'm going to see ___.</b></div><div>Say it aloud with three different person words from your deck.</div>",
+        "back": "<div><b>Я навещу ___</b> (Ya naveshchu ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-ru-visit",
+         "skill::lang::ru"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Russian · Sentence frames: I'm worried about ___.</b></div><div>Say it aloud with three different person words from your deck.</div>",
+        "back": "<div><b>Я волнуюсь за ___</b> (Ya volnuyus' za ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-ru-worried",
+         "skill::lang::ru"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Russian · Sentence frames: I work at a ___.</b></div><div>Say it aloud with three different place words from your deck.</div>",
+        "back": "<div><b>Я работаю в ___</b> (Ya rabotayu v ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-ru-work-at",
+         "skill::lang::ru"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Russian · Sentence frames: He's proud of ___.</b></div><div>Say it aloud with three different person words from your deck.</div>",
+        "back": "<div><b>Он гордится ___</b> (On gorditsya ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-ru-proud-of",
+         "skill::lang::ru"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Russian · Sentence frames: I'm afraid of ___.</b></div><div>Say it aloud with three different thing words from your deck.</div>",
+        "back": "<div><b>Я боюсь ___</b> (Ya boyus' ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-ru-afraid-of",
+         "skill::lang::ru"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Russian · Sentence frames: I hate ___.</b></div><div>Say it aloud with three different food and drink words from your deck.</div>",
+        "back": "<div><b>Я ненавижу ___</b> (Ya nenavizhu ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-ru-hate",
+         "skill::lang::ru"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Russian · Sentence frames: I'm craving ___.</b></div><div>Say it aloud with three different food and drink words from your deck.</div>",
+        "back": "<div><b>Мне хочется ___</b> (Mne khochetsya ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-ru-craving",
+         "skill::lang::ru"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Russian · Sentence frames: My name is ___.</b></div><div>Say it aloud with your own name, then with a friend's.</div>",
+        "back": "<div><b>Меня зовут ___</b> (Menya zovut ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-ru-my-name-is",
+         "skill::lang::ru"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Russian · Sentence frames: I'm from ___.</b></div><div>Say it aloud with three different place words from your deck.</div>",
+        "back": "<div><b>Я из ___</b> (Ya iz ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-ru-im-from",
+         "skill::lang::ru"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Russian · Sentence frames: Thank you for ___.</b></div><div>Say it aloud with three different thing words from your deck.</div>",
+        "back": "<div><b>Спасибо за ___</b> (Spasibo za ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-ru-thanks-for-the",
+         "skill::lang::ru"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Russian · Sentence frames: I wish you ___.</b></div><div>Say it aloud with three different thing words from your deck.</div>",
+        "back": "<div><b>Желаю тебе ___</b> (Zhelayu tebe ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-ru-wish-you",
+         "skill::lang::ru"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Russian · Sentence frames: He's very ___.</b></div><div>Say it aloud with three different feeling words from your deck.</div>",
+        "back": "<div><b>Он очень ___</b> (On ochen' ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-ru-very",
+         "skill::lang::ru"
+        ],
+        "suspended": true
+       }
+      ],
+      "words": []
+     },
+     {
+      "id": "frames-describe",
+      "title": "Sentence frames: Describing",
+      "notes": [
+       {
+        "front": "<div><b>Russian · Sentence frames: It's not ___ anymore.</b></div><div>Say it aloud with three different quality words from your deck.</div>",
+        "back": "<div><b>Он уже не ___</b> (On uzhe ne ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-ru-not-anymore",
+         "skill::lang::ru"
+        ],
+        "suspended": true
+       }
+      ],
+      "words": []
+     },
+     {
+      "id": "frames-time",
+      "title": "Sentence frames: Time",
+      "notes": [
+       {
+        "front": "<div><b>Russian · Sentence frames: Last ___.</b></div><div>Say it aloud with three different time words from your deck.</div>",
+        "back": "<div><b>В прошлый ___</b> (V proshlyy ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-ru-last",
+         "skill::lang::ru"
+        ],
+        "suspended": true
+       }
+      ],
+      "words": []
+     },
+     {
+      "id": "frames-grammar",
+      "title": "Sentence frames: Grammar words",
+      "notes": [
+       {
+        "front": "<div><b>Russian · Sentence frames: He's just ___.</b></div><div>Say it aloud with three different action words from your deck.</div>",
+        "back": "<div><b>Он только что ___</b> (On tol'ko chto ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-ru-just",
+         "skill::lang::ru"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Russian · Sentence frames: He's almost ___.</b></div><div>Say it aloud with three different action words from your deck.</div>",
+        "back": "<div><b>Он почти ___</b> (On pochti ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-ru-almost",
+         "skill::lang::ru"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Russian · Sentence frames: I'm planning to ___.</b></div><div>Say it aloud with three different action words from your deck.</div>",
+        "back": "<div><b>Я собираюсь ___</b> (Ya sobirayus' ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-ru-planning",
+         "skill::lang::ru"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Russian · Sentence frames: I can ___.</b></div><div>Say it aloud with three different action words from your deck.</div>",
+        "back": "<div><b>Я могу ___</b> (Ya mogu ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-ru-can",
+         "skill::lang::ru"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Russian · Sentence frames: I need to ___.</b></div><div>Say it aloud with three different action words from your deck.</div>",
+        "back": "<div><b>Мне надо ___</b> (Mne nado ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-ru-need-to",
+         "skill::lang::ru"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Russian · Sentence frames: I want to ___.</b></div><div>Say it aloud with three different action words from your deck.</div>",
+        "back": "<div><b>Я хочу ___</b> (Ya khochu ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-ru-want-to",
+         "skill::lang::ru"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Russian · Sentence frames: You should ___.</b></div><div>Say it aloud with three different action words from your deck.</div>",
+        "back": "<div><b>Тебе стоит ___</b> (Tebe stoit ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-ru-should",
+         "skill::lang::ru"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Russian · Sentence frames: I'd like ___ too.</b></div><div>Say it aloud with three different thing words from your deck.</div>",
+        "back": "<div><b>И ещё ___, пожалуйста</b> (I eshchyo ___, pozhaluysta)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-ru-add-too",
+         "skill::lang::ru"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Russian · Sentence frames: Shall we go to ___?</b></div><div>Say it aloud with three different place words from your deck.</div>",
+        "back": "<div><b>Может, пойдём в ___?</b> (Mozhet, poydyom v ___?)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-ru-shall-we",
+         "skill::lang::ru"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Russian · Sentence frames: I'm going with ___.</b></div><div>Say it aloud with three different person words from your deck.</div>",
+        "back": "<div><b>Я иду с ___</b> (Ya idu s ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-ru-go-with",
+         "skill::lang::ru"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Russian · Sentence frames: Since ___.</b></div><div>Say it aloud with three different time words from your deck.</div>",
+        "back": "<div><b>С ___</b> (S ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-ru-since",
+         "skill::lang::ru"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Russian · Sentence frames: It's too ___.</b></div><div>Say it aloud with three different quality words from your deck.</div>",
+        "back": "<div><b>Он слишком ___</b> (On slishkom ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-ru-too",
+         "skill::lang::ru"
+        ],
+        "suspended": true
+       }
+      ],
+      "words": []
+     }
     ]
    }
   },
@@ -3388,64 +4136,59 @@
       }
      },
      {
-      "id": "u-he-already",
+      "id": "u-i-should",
       "theme": "grammar",
-      "english": "He has already {}.",
+      "english": "I should {}.",
       "slot": [
        "action"
       ],
       "kind": "statement",
       "verb": true,
-      "inflect": "participle",
       "patterns": {
-       "ru": {
-        "text": "Он уже _",
-        "roman": "On uzhe _",
-        "form": "past · он",
-        "point": "ru.past"
+       "pl": {
+        "text": "Powinienem _",
+        "point": "pl.modals"
        }
       }
      },
      {
-      "id": "u-she-didnt",
+      "id": "u-he-should",
       "theme": "grammar",
-      "english": "She didn't {}.",
+      "english": "He should {}.",
       "slot": [
        "action"
       ],
       "kind": "statement",
       "verb": true,
       "patterns": {
-       "ru": {
-        "text": "Она не _",
-        "roman": "Ona ne _",
-        "form": "past · она",
-        "point": "ru.past",
+       "pl": {
+        "text": "Powinien _",
+        "point": "pl.modals",
         "later": true
        }
       }
      },
      {
-      "id": "u-would-you",
+      "id": "u-wish-i-could",
       "theme": "grammar",
-      "english": "Would you {}?",
+      "english": "I wish I could {}.",
       "slot": [
        "action"
       ],
-      "kind": "question",
+      "kind": "statement",
       "verb": true,
       "patterns": {
-       "ru": {
-        "text": "Ты бы _?",
-        "roman": "Ty by _?",
-        "form": "past · он",
-        "point": "ru.conditional",
+       "es": {
+        "text": "Ojalá pudiera _",
+        "point": "es.imperfect_subjunctive",
         "later": true
        },
-       "de": {
-        "text": "Ich darf _",
-        "english": "I may {}.",
-        "point": "de.modals"
+       "ru": {
+        "text": "Он бы не _",
+        "roman": "On by ne _",
+        "english": "He wouldn't {}.",
+        "form": "past · он",
+        "point": "ru.conditional"
        }
       }
      },
@@ -5012,6 +5755,16 @@
          "skill::lang::es"
         ],
         "suspended": true
+       },
+       {
+        "front": "<div><b>Spanish · Sentence frames: I wish I could ___.</b></div><div>Say it aloud with three different action words from your deck.</div>",
+        "back": "<div><b>Ojalá pudiera ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-es-u-wish-i-could",
+         "skill::lang::es"
+        ],
+        "suspended": true
        }
       ],
       "words": []
@@ -5195,16 +5948,6 @@
       "id": "grammar",
       "title": "Grammar",
       "notes": [
-       {
-        "front": "<div><b>German · Grammar: Modal verbs</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
-        "back": "<div><b>Ich darf ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
-        "tags": [
-         "skill",
-         "skill::drill::grammar-de.modals",
-         "skill::lang::de"
-        ],
-        "suspended": true
-       },
        {
         "front": "<div><b>German · Grammar: Perfect</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
         "back": "<div><b>Ich habe ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
@@ -6476,6 +7219,16 @@
          "skill::lang::pl"
         ],
         "suspended": true
+       },
+       {
+        "front": "<div><b>Polish · Grammar: Want, must, can + infinitive</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Powinienem ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-pl.modals",
+         "skill::lang::pl"
+        ],
+        "suspended": true
        }
       ],
       "words": []
@@ -6906,11 +7659,368 @@
       "title": "Grammar",
       "notes": [
        {
+        "front": "<div><b>Russian · Grammar: Это (this is)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Это ___?</b> (Eto ___?)</div><div><b>Это ___</b> (Eto ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-ru.to_be",
+         "skill::lang::ru"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Russian · Grammar: Present tense</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Сейчас я ___</b> (Seychas ya ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-ru.present",
+         "skill::lang::ru"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Russian · Grammar: Ты and вы (you)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Извините, вы ___?</b> (Izvinite, vy ___?)</div><div><b>Привет, ты ___?</b> (Privet, ty ___?)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-ru.formal",
+         "skill::lang::ru"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Russian · Grammar: Мой, твой, наш (my, your, our)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Чей это ___?</b> (Chey eto ___?)</div><div><b>Это мой ___</b> (Eto moy ___)</div><div><b>Это твой ___</b> (Eto tvoy ___)</div><div><b>Это наш ___</b> (Eto nash ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-ru.possessive",
+         "skill::lang::ru"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Russian · Grammar: У меня есть (I have)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>У вас есть ___?</b> (U vas est' ___?)</div><div><b>У меня есть ___</b> (U menya est' ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-ru.have",
+         "skill::lang::ru"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Russian · Grammar: Accusative</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Можно ___, пожалуйста?</b> (Mozhno ___, pozhaluysta?)</div><div><b>Я люблю ___</b> (Ya lyublyu ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-ru.accusative",
+         "skill::lang::ru"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Russian · Grammar: Не (not)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Сейчас я не ___</b> (Seychas ya ne ___)</div><div><b>Это не ___</b> (Eto ne ___)</div><div><b>Я не люблю ___</b> (Ya ne lyublyu ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-ru.ne",
+         "skill::lang::ru"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Russian · Grammar: Genitive</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Без ___, пожалуйста</b> (Bez ___, pozhaluysta)</div><div><b>Это книга ___</b> (Eto kniga ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-ru.genitive",
+         "skill::lang::ru"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Russian · Grammar: Нет (there is no)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>У нас нет ___</b> (U nas net ___)</div><div><b>У меня нет ___</b> (U menya net ___)</div><div><b>Здесь нет ___</b> (Zdes' net ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-ru.there_isnt",
+         "skill::lang::ru"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Russian · Grammar: Numbers with nouns (два сока, пять соков)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Два ___, пожалуйста</b> (Dva ___, pozhaluysta)</div><div><b>Пять ___, пожалуйста</b> (Pyat' ___, pozhaluysta)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-ru.numbers",
+         "skill::lang::ru"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Russian · Grammar: Prepositional</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Я думаю о ___</b> (Ya dumayu o ___)</div><div><b>Мы говорим о ___</b> (My govorim o ___)</div><div><b>Это в ___</b> (Eto v ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-ru.prepositional",
+         "skill::lang::ru"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Russian · Grammar: Plural nouns (коты, книги, окна)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Это ___</b> (Eto ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-ru.plural",
+         "skill::lang::ru"
+        ],
+        "suspended": true
+       },
+       {
         "front": "<div><b>Russian · Grammar: Past tense</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
-        "back": "<div><b>Он уже ___</b> (On uzhe ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "back": "<div><b>Я уже ___</b> (Ya uzhe ___)</div><div><b>Он уже ___</b> (On uzhe ___)</div><div><b>Она уже ___</b> (Ona uzhe ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
         "tags": [
          "skill",
          "skill::drill::grammar-ru.past",
+         "skill::lang::ru"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Russian · Grammar: Going on foot or by vehicle (идти, ехать)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Я еду в ___</b> (Ya edu v ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-ru.motion",
+         "skill::lang::ru"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Russian · Grammar: Instrumental</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Я работаю ___</b> (Ya rabotayu ___)</div><div><b>Я интересуюсь ___</b> (Ya interesuyus' ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-ru.instrumental",
+         "skill::lang::ru"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Russian · Grammar: Что (that, after think, know, say)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Я думаю, что это ___</b> (Ya dumayu, chto eto ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-ru.that",
+         "skill::lang::ru"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Russian · Grammar: Dative</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Я скучаю по ___</b> (Ya skuchayu po ___)</div><div><b>Я помогаю ___</b> (Ya pomogayu ___)</div><div><b>Я звоню ___</b> (Ya zvonyu ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-ru.dative",
+         "skill::lang::ru"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Russian · Grammar: Этот, тот (this, that)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Я возьму этот ___</b> (Ya voz'mu etot ___)</div><div><b>Сколько стоит тот ___?</b> (Skol'ko stoit tot ___?)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-ru.demonstratives",
+         "skill::lang::ru"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Russian · Grammar: Future with буду</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Я буду ___ весь день</b> (Ya budu ___ ves' den')</div><div><b>Он будет ___</b> (On budet ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-ru.future",
+         "skill::lang::ru"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Russian · Grammar: Мне холодно (I'm cold)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Мне ___</b> (Mne ___)</div><div><b>Тебе ___?</b> (Tebe ___?)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-ru.feel",
+         "skill::lang::ru"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Russian · Grammar: Imperfective verbs</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Он весь день ___</b> (On ves' den' ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-ru.imperfective",
+         "skill::lang::ru"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Russian · Grammar: Imperative</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Не ___!</b> (Ne ___!)</div><div><b>___, пожалуйста</b> (___, pozhaluysta)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-ru.imperative",
+         "skill::lang::ru"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Russian · Grammar: Надо, можно, нельзя (you have to, you can, you can't)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Надо ___</b> (Nado ___)</div><div><b>Здесь можно ___</b> (Zdes' mozhno ___)</div><div><b>Здесь нельзя ___</b> (Zdes' nel'zya ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-ru.impersonal",
+         "skill::lang::ru"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Russian · Grammar: Going regularly (ходить, ездить)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Каждый день я хожу в ___</b> (Kazhdyy den' ya khozhu v ___)</div><div><b>Каждый день я езжу в ___</b> (Kazhdyy den' ya ezzhu v ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-ru.motion_often",
+         "skill::lang::ru"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Russian · Grammar: Самый (the most)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Это самый ___</b> (Eto samyy ___)</div><div><b>Больше всего я люблю ___</b> (Bol'she vsego ya lyublyu ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-ru.superlative",
+         "skill::lang::ru"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Russian · Grammar: Болит, болят (it hurts, they hurt)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>У меня болит ___</b> (U menya bolit ___)</div><div><b>У меня болят ___</b> (U menya bolyat ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-ru.hurts",
+         "skill::lang::ru"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Russian · Grammar: Который (which, who, that)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>___, который я люблю</b> (___, kotoryy ya lyublyu)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-ru.relative",
+         "skill::lang::ru"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Russian · Grammar: Потому что (because)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Я остаюсь, потому что мне надо ___</b> (Ya ostayus', potomu chto mne nado ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-ru.because",
+         "skill::lang::ru"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Russian · Grammar: Comparatives</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Я люблю ___ больше, чем кофе</b> (Ya lyublyu ___ bol'she, chem kofe)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-ru.comparative",
+         "skill::lang::ru"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Russian · Grammar: Conditional (бы)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Он бы ___</b> (On by ___)</div><div><b>Я бы хотел ___</b> (Ya by khotel ___)</div><div><b>Он бы не ___</b> (On by ne ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-ru.conditional",
+         "skill::lang::ru"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Russian · Grammar: Если (if)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Если у тебя есть время, мы можем ___</b> (Esli u tebya est' vremya, my mozhem ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-ru.if",
+         "skill::lang::ru"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Russian · Grammar: Чтобы (so that, in order to)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Я коплю деньги, чтобы ___</b> (Ya koplyu den'gi, chtoby ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-ru.purpose",
+         "skill::lang::ru"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Russian · Grammar: Perfective verbs</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Он наконец ___</b> (On nakonets ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-ru.perfective",
+         "skill::lang::ru"
+        ],
+        "suspended": true
+       }
+      ],
+      "words": []
+     },
+     {
+      "id": "frames-order",
+      "title": "Sentence frames: Ordering and shopping",
+      "notes": [
+       {
+        "front": "<div><b>Russian · Sentence frames: How much is ___?</b></div><div>Say it aloud with three different thing words from your deck.</div>",
+        "back": "<div><b>Сколько стоит ___?</b> (Skol'ko stoit ___?)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-ru-how-much",
+         "skill::lang::ru"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Russian · Sentence frames: I need ___.</b></div><div>Say it aloud with three different thing words from your deck.</div>",
+        "back": "<div><b>Мне нужен ___</b> (Mne nuzhen ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-ru-need",
+         "skill::lang::ru"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Russian · Sentence frames: I'm allergic to ___.</b></div><div>Say it aloud with three different food and drink words from your deck.</div>",
+        "back": "<div><b>У меня аллергия на ___</b> (U menya allergiya na ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-ru-allergic",
          "skill::lang::ru"
         ],
         "suspended": true
@@ -6931,6 +8041,73 @@
          "skill::lang::ru"
         ],
         "suspended": true
+       },
+       {
+        "front": "<div><b>Russian · Sentence frames: Where is ___?</b></div><div>Say it aloud with three different place words from your deck.</div>",
+        "back": "<div><b>Где ___?</b> (Gde ___?)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-ru-where-is",
+         "skill::lang::ru"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Russian · Sentence frames: How do I get to ___?</b></div><div>Say it aloud with three different place words from your deck.</div>",
+        "back": "<div><b>Как дойти до ___?</b> (Kak doyti do ___?)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-ru-get-to",
+         "skill::lang::ru"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Russian · Sentence frames: How long does it take to get to ___?</b></div><div>Say it aloud with three different place words from your deck.</div>",
+        "back": "<div><b>Сколько ехать до ___?</b> (Skol'ko ekhat' do ___?)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-ru-how-long",
+         "skill::lang::ru"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Russian · Sentence frames: Have you ever been to ___?</b></div><div>Say it aloud with three different place words from your deck.</div>",
+        "back": "<div><b>Вы когда-нибудь были в ___?</b> (Vy kogda-nibud' byli v ___?)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-ru-been-to",
+         "skill::lang::ru"
+        ],
+        "suspended": true
+       }
+      ],
+      "words": []
+     },
+     {
+      "id": "frames-help",
+      "title": "Sentence frames: Asking for help",
+      "notes": [
+       {
+        "front": "<div><b>Russian · Sentence frames: Don't forget ___.</b></div><div>Say it aloud with three different thing words from your deck.</div>",
+        "back": "<div><b>Не забудь ___</b> (Ne zabud' ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-ru-dont-forget",
+         "skill::lang::ru"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Russian · Sentence frames: Could you ___?</b></div><div>Say it aloud with three different action words from your deck.</div>",
+        "back": "<div><b>Вы можете ___?</b> (Vy mozhete ___?)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-ru-could-you",
+         "skill::lang::ru"
+        ],
+        "suspended": true
        }
       ],
       "words": []
@@ -6939,6 +8116,136 @@
       "id": "frames-people",
       "title": "Sentence frames: People and feelings",
       "notes": [
+       {
+        "front": "<div><b>Russian · Sentence frames: This is my favorite ___.</b></div><div>Say it aloud with three different food and drink words from your deck.</div>",
+        "back": "<div><b>Это мой любимый ___</b> (Eto moy lyubimyy ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-ru-favorite",
+         "skill::lang::ru"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Russian · Sentence frames: I'm going to see ___.</b></div><div>Say it aloud with three different person words from your deck.</div>",
+        "back": "<div><b>Я навещу ___</b> (Ya naveshchu ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-ru-visit",
+         "skill::lang::ru"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Russian · Sentence frames: I'm worried about ___.</b></div><div>Say it aloud with three different person words from your deck.</div>",
+        "back": "<div><b>Я волнуюсь за ___</b> (Ya volnuyus' za ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-ru-worried",
+         "skill::lang::ru"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Russian · Sentence frames: I work at a ___.</b></div><div>Say it aloud with three different place words from your deck.</div>",
+        "back": "<div><b>Я работаю в ___</b> (Ya rabotayu v ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-ru-work-at",
+         "skill::lang::ru"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Russian · Sentence frames: He's proud of ___.</b></div><div>Say it aloud with three different person words from your deck.</div>",
+        "back": "<div><b>Он гордится ___</b> (On gorditsya ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-ru-proud-of",
+         "skill::lang::ru"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Russian · Sentence frames: I'm afraid of ___.</b></div><div>Say it aloud with three different thing words from your deck.</div>",
+        "back": "<div><b>Я боюсь ___</b> (Ya boyus' ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-ru-afraid-of",
+         "skill::lang::ru"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Russian · Sentence frames: I hate ___.</b></div><div>Say it aloud with three different food and drink words from your deck.</div>",
+        "back": "<div><b>Я ненавижу ___</b> (Ya nenavizhu ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-ru-hate",
+         "skill::lang::ru"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Russian · Sentence frames: I'm craving ___.</b></div><div>Say it aloud with three different food and drink words from your deck.</div>",
+        "back": "<div><b>Мне хочется ___</b> (Mne khochetsya ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-ru-craving",
+         "skill::lang::ru"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Russian · Sentence frames: My name is ___.</b></div><div>Say it aloud with your own name, then with a friend's.</div>",
+        "back": "<div><b>Меня зовут ___</b> (Menya zovut ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-ru-my-name-is",
+         "skill::lang::ru"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Russian · Sentence frames: I'm from ___.</b></div><div>Say it aloud with three different place words from your deck.</div>",
+        "back": "<div><b>Я из ___</b> (Ya iz ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-ru-im-from",
+         "skill::lang::ru"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Russian · Sentence frames: Thank you for ___.</b></div><div>Say it aloud with three different thing words from your deck.</div>",
+        "back": "<div><b>Спасибо за ___</b> (Spasibo za ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-ru-thanks-for-the",
+         "skill::lang::ru"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Russian · Sentence frames: I wish you ___.</b></div><div>Say it aloud with three different thing words from your deck.</div>",
+        "back": "<div><b>Желаю тебе ___</b> (Zhelayu tebe ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-ru-wish-you",
+         "skill::lang::ru"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Russian · Sentence frames: He's very ___.</b></div><div>Say it aloud with three different feeling words from your deck.</div>",
+        "back": "<div><b>Он очень ___</b> (On ochen' ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-ru-very",
+         "skill::lang::ru"
+        ],
+        "suspended": true
+       },
        {
         "front": "<div><b>Russian · Sentence frames: I often think of ___.</b></div><div>Say it aloud with three different person words from your deck.</div>",
         "back": "<div><b>Я часто думаю о ___</b> (Ya chasto dumayu o ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
@@ -6953,15 +8260,159 @@
       "words": []
      },
      {
+      "id": "frames-describe",
+      "title": "Sentence frames: Describing",
+      "notes": [
+       {
+        "front": "<div><b>Russian · Sentence frames: It's not ___ anymore.</b></div><div>Say it aloud with three different quality words from your deck.</div>",
+        "back": "<div><b>Он уже не ___</b> (On uzhe ne ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-ru-not-anymore",
+         "skill::lang::ru"
+        ],
+        "suspended": true
+       }
+      ],
+      "words": []
+     },
+     {
+      "id": "frames-time",
+      "title": "Sentence frames: Time",
+      "notes": [
+       {
+        "front": "<div><b>Russian · Sentence frames: Last ___.</b></div><div>Say it aloud with three different time words from your deck.</div>",
+        "back": "<div><b>В прошлый ___</b> (V proshlyy ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-ru-last",
+         "skill::lang::ru"
+        ],
+        "suspended": true
+       }
+      ],
+      "words": []
+     },
+     {
       "id": "frames-grammar",
       "title": "Sentence frames: Grammar words",
       "notes": [
        {
-        "front": "<div><b>Russian · Sentence frames: Would you ___?</b></div><div>Say it aloud with three different action words from your deck.</div>",
-        "back": "<div><b>Ты бы ___?</b> (Ty by ___?)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "front": "<div><b>Russian · Sentence frames: He's just ___.</b></div><div>Say it aloud with three different action words from your deck.</div>",
+        "back": "<div><b>Он только что ___</b> (On tol'ko chto ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
         "tags": [
          "skill",
-         "skill::drill::frames-ru-u-would-you",
+         "skill::drill::frames-ru-just",
+         "skill::lang::ru"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Russian · Sentence frames: He's almost ___.</b></div><div>Say it aloud with three different action words from your deck.</div>",
+        "back": "<div><b>Он почти ___</b> (On pochti ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-ru-almost",
+         "skill::lang::ru"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Russian · Sentence frames: I'm planning to ___.</b></div><div>Say it aloud with three different action words from your deck.</div>",
+        "back": "<div><b>Я собираюсь ___</b> (Ya sobirayus' ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-ru-planning",
+         "skill::lang::ru"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Russian · Sentence frames: I can ___.</b></div><div>Say it aloud with three different action words from your deck.</div>",
+        "back": "<div><b>Я могу ___</b> (Ya mogu ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-ru-can",
+         "skill::lang::ru"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Russian · Sentence frames: I need to ___.</b></div><div>Say it aloud with three different action words from your deck.</div>",
+        "back": "<div><b>Мне надо ___</b> (Mne nado ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-ru-need-to",
+         "skill::lang::ru"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Russian · Sentence frames: I want to ___.</b></div><div>Say it aloud with three different action words from your deck.</div>",
+        "back": "<div><b>Я хочу ___</b> (Ya khochu ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-ru-want-to",
+         "skill::lang::ru"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Russian · Sentence frames: You should ___.</b></div><div>Say it aloud with three different action words from your deck.</div>",
+        "back": "<div><b>Тебе стоит ___</b> (Tebe stoit ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-ru-should",
+         "skill::lang::ru"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Russian · Sentence frames: I'd like ___ too.</b></div><div>Say it aloud with three different thing words from your deck.</div>",
+        "back": "<div><b>И ещё ___, пожалуйста</b> (I eshchyo ___, pozhaluysta)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-ru-add-too",
+         "skill::lang::ru"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Russian · Sentence frames: Shall we go to ___?</b></div><div>Say it aloud with three different place words from your deck.</div>",
+        "back": "<div><b>Может, пойдём в ___?</b> (Mozhet, poydyom v ___?)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-ru-shall-we",
+         "skill::lang::ru"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Russian · Sentence frames: I'm going with ___.</b></div><div>Say it aloud with three different person words from your deck.</div>",
+        "back": "<div><b>Я иду с ___</b> (Ya idu s ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-ru-go-with",
+         "skill::lang::ru"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Russian · Sentence frames: Since ___.</b></div><div>Say it aloud with three different time words from your deck.</div>",
+        "back": "<div><b>С ___</b> (S ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-ru-since",
+         "skill::lang::ru"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Russian · Sentence frames: It's too ___.</b></div><div>Say it aloud with three different quality words from your deck.</div>",
+        "back": "<div><b>Он слишком ___</b> (On slishkom ___)</div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-ru-too",
          "skill::lang::ru"
         ],
         "suspended": true

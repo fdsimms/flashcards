@@ -88,6 +88,7 @@ const VERBS: Readonly<Record<string, string>> = {
   'be located': 'never',
   'be lost': 'mishap',
   'be named': 'never',
+  'be proud': 'never',
   'be shocked': 'rare',
   'be sick': 'rare mishap',
   'be tired': '',
