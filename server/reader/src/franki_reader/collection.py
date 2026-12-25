@@ -52,6 +52,8 @@ REGISTER_FIELD = "Register"
 # A grammar point's card in the app's skill cards: its tag names the point (SKILL_DRILL_TAG and the
 # grammar step's id in src/tools/skills.ts), e.g. skill::drill::grammar-th.particles.
 GRAMMAR_CARD_TAG = "skill::drill::grammar-"
+# On a skill note whose card the learner stopped (the app's SKILL_STOPPED_TAG, src/core/skillTag.ts).
+STOPPED_TAG = "skill::stopped"
 # A card whose next review is this many days out or more has settled (GURU_INTERVAL_DAYS in
 # src/core/progress.ts, which the app's course progress reads).
 SETTLED_DAYS = 7
@@ -221,13 +223,15 @@ def read_grammar_cards(col: Collection, language: Code) -> dict[str, GrammarCard
     has come: settled once the card's FSRS memory holds (a stability of SETTLED_DAYS or more and a
     retrievability now of KNOWN_RETRIEVABILITY or more), learning once one has been answered (or
     has slipped under that), new before that (released or still suspended). A card FSRS never
-    scored settles by its interval instead. Reads only."""
+    scored settles by its interval instead. A card the learner stopped never comes up again, so
+    it says nothing and its point is theirs to set, as one with no card is. Reads only."""
     prefix = f"{GRAMMAR_CARD_TAG}{language}."
     points: dict[int, str] = {}
     for nid in col.find_notes(f'"tag:{prefix}*"'):
-        tag = next((t for t in col.get_note(nid).tags if t.lower().startswith(prefix)), None)
-        if tag is not None:
-            points[nid] = tag[len(GRAMMAR_CARD_TAG) :].lower()
+        tags = [t.lower() for t in col.get_note(nid).tags]
+        tag = next((t for t in tags if t.startswith(prefix)), None)
+        if tag is not None and STOPPED_TAG not in tags:
+            points[nid] = tag[len(GRAMMAR_CARD_TAG) :]
     if not points:
         return {}
     assert col.db is not None  # open: find_notes just used it
