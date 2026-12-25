@@ -139,9 +139,9 @@ describe('nouns in the sentences for a trip, a shop and a day', () => {
   it('are days to see someone on, and never one still to come or a part of the day to count from', () => {
     expect(time('See you {}.', 'Monday', 'tomorrow', 'tonight', 'month', 'morning', 'yesterday')).toEqual(['month', 'morning', 'yesterday']);
     expect(time('Last {}.', 'week', 'Monday', 'summer', 'morning', 'night', 'minute')).toEqual(['morning', 'night', 'minute']);
-    expect(time('Since {}.', 'Monday', 'yesterday', 'tomorrow', 'today', 'afternoon')).toEqual(['tomorrow', 'today', 'afternoon']);
+    expect(time('Since {}.', 'Monday', 'yesterday', 'summer', 'hot season', 'tomorrow', 'today', 'afternoon')).toEqual(['hot season', 'tomorrow', 'today', 'afternoon']);
     // The learner's own Thai ตอน_.
-    expect(time('In the {}.', 'morning', 'summer', 'month', 'minute')).toEqual(['month', 'minute']);
+    expect(time('In the {}.', 'morning', 'nighttime (not one night)', 'hot season', 'noon', 'month', 'minute')).toEqual(['noon', 'month', 'minute']);
   });
 
   it('are parts of the body only where the sentence is about one', () => {
