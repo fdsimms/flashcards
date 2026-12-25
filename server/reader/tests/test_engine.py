@@ -1083,6 +1083,46 @@ def test_input_time_totals_reading_and_listening_by_language() -> None:
     assert store.input_time(e.conn, NOW + timedelta(days=1)) == [store.InputTime("th", 0, 0, NOW)]
 
 
+def test_a_lessons_time_stays_in_the_week_it_was_heard() -> None:
+    conn = store.connect(":memory:")
+    lesson_id = store.add_lesson(conn, "th", "a café", NOW)
+    with conn:
+        conn.execute("UPDATE lessons SET duration_ms = 600000 WHERE id = ?", (lesson_id,))
+    week = timedelta(days=7)
+
+    def heard(start: datetime) -> int:
+        return week_store.week_time(conn, "th", start, start + week).listening_seconds
+
+    store.mark_lesson_heard(conn, lesson_id, NOW)
+    # The phone sending the same time through twice isn't a second one.
+    store.mark_lesson_heard(conn, lesson_id, NOW + timedelta(seconds=30))
+    assert heard(NOW) == 600
+    # Heard again a week later: that week's time, beside the first one's.
+    store.mark_lesson_heard(conn, lesson_id, NOW + week)
+    assert (heard(NOW), heard(NOW + week)) == (600, 600)
+    store.delete_lesson(conn, lesson_id)
+    assert (heard(NOW), heard(NOW + week)) == (600, 600)
+    assert store.input_time(conn, NOW) == [store.InputTime("th", 0, 1200, None)]
+    # The time shared with other apps never counted lessons.
+    assert store.reading_seconds(conn, NOW, NOW + week) == 0
+
+
+def test_a_lesson_heard_before_its_time_was_kept_counts_once(tmp_path: Path) -> None:
+    path = tmp_path / "reader.db"
+    conn = store.connect(path)
+    lesson_id = store.add_lesson(conn, "th", "a café", NOW)
+    with conn:
+        conn.execute(
+            "UPDATE lessons SET duration_ms = 600000, heard_at = ? WHERE id = ?",
+            (NOW.isoformat(), lesson_id),
+        )
+    conn.close()
+    for _ in range(2):
+        conn = store.connect(path)
+        assert store.input_time(conn, NOW) == [store.InputTime("th", 0, 600, None)]
+        conn.close()
+
+
 def test_input_time_counts_no_more_than_an_hour_for_one_reading() -> None:
     # An older app logged the whole time a text sat open, so one reading could say 9 hours.
     clock = Clock()

@@ -1,4 +1,4 @@
-import { parseWeekFocus, type WeekFocus } from '../core/week';
+import { parseWeekFocus, withFocus, type WeekFocus } from '../core/week';
 import { utf8Decode, utf8Encode } from './protobuf';
 import type { SyncDb } from './sync/collectionSync';
 import { stringifyJson } from './sync/json';
@@ -8,7 +8,7 @@ import { COL_MODIFIED_SQL } from './writeback';
  * Each language's focus for the week (src/core/week.ts), chosen on the weekly review or by the MCP's
  * `set_week_focus`, kept in the Anki collection so a sync carries it to every device and the MCP can read
  * and set it. One config value, a JSON object from a language code to its focus
- * (`{"pl": {"key": "endings", "label": "Endings", "week": "2026-11-30"}}`); the MCP reads and writes the
+ * (`{"pl": {"key": "endings", "label": "Endings", "week": "2026-11-30"}}`, with `next` for one chosen ahead); the MCP reads and writes the
  * same key (`WEEK_FOCUS_KEY` in server/mcp/franki_mcp/week.py). Anki keeps it without knowing it.
  */
 export const WEEK_FOCUS_KEY = 'frankiWeekFocus';
@@ -19,12 +19,13 @@ export function weekFocusFromConfig(val: Uint8Array | string | null | undefined)
   return parseWeekFocus(typeof val === 'string' ? val : utf8Decode(val));
 }
 
-/** Sets a language's focus in the kept collection, or with null removes it; only that language's entry changes. */
-export async function setAnkiWeekFocus(db: SyncDb, language: string, focus: WeekFocus | null, now: Date): Promise<void> {
+/** Sets a language's focus in the kept collection as `withFocus` keeps it, or with null clears this week's; only that language's entry changes. */
+export async function setAnkiWeekFocus(db: SyncDb, language: string, chosen: WeekFocus | null, thisWeek: string, now: Date): Promise<void> {
   const stored = await db.first<{ val: Uint8Array }>('SELECT val FROM config WHERE KEY = ?', WEEK_FOCUS_KEY);
   const all = weekFocusFromConfig(stored?.val);
   const before = all[language];
-  if (focus === null ? before === undefined : before?.key === focus.key && before.label === focus.label && before.week === focus.week) return;
+  const focus = withFocus(before, chosen, thisWeek);
+  if (JSON.stringify(focus) === JSON.stringify(before ?? null)) return;
   if (focus === null) delete all[language];
   else all[language] = focus;
   const sorted = Object.fromEntries(Object.entries(all).sort(([a], [b]) => a.localeCompare(b)));

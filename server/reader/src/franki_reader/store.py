@@ -123,9 +123,13 @@ CREATE TABLE IF NOT EXISTS listens (
     text_id INTEGER NOT NULL REFERENCES texts(id),
     listened_at TEXT NOT NULL
 );
+-- Words taken off the marked list, each in its language ('' is every language: a word cleared before
+-- 25 December 2026, when a clear had none).
 CREATE TABLE IF NOT EXISTS cleared_words (
-    word TEXT PRIMARY KEY,
-    cleared_at TEXT NOT NULL
+    word TEXT NOT NULL,
+    language TEXT NOT NULL DEFAULT '',
+    cleared_at TEXT NOT NULL,
+    PRIMARY KEY (word, language)
 );
 CREATE TABLE IF NOT EXISTS explanations (
     text_id INTEGER NOT NULL REFERENCES texts(id),
@@ -440,8 +444,9 @@ CREATE TABLE IF NOT EXISTS speaking (
 );
 
 -- Time a video or a podcast episode played (week_store.py), measured on the phone and sent as it
--- stops. Counted as listening, whether or not its transcript was read along with. `key` is the phone's
--- id for it, so one sent twice is kept once.
+-- stops, and the length of an audio lesson each time it's played to the end (`mark_lesson_heard`, kind
+-- `lesson`). Counted as listening, whether or not a transcript was read along with. `key` is the phone's
+-- id for it (`lesson:<id>:<time>` for a lesson), so one sent twice is kept once.
 CREATE TABLE IF NOT EXISTS heard_media (
     id INTEGER PRIMARY KEY,
     language TEXT NOT NULL,
@@ -779,6 +784,9 @@ class StoredText:
     # Meanings asked for its words that nothing else glossed, each in its line here (meanings.py), by
     # lower-case word; "" for a word Claude gave none for, so it isn't asked again.
     meanings: dict[str, str] = field(default_factory=dict)
+    # Where one of those words means something else in a later line: that line's own meaning of it, by
+    # the line's place from 0, then the lower-case word.
+    line_meanings: dict[int, dict[str, str]] = field(default_factory=dict)
     # How formal each of those words is where it's used, by lower-case word (meanings.py); a word
     # with none is left out.
     registers: dict[str, str] = field(default_factory=dict)
@@ -1020,6 +1028,19 @@ def connect(path: Path | str) -> sqlite3.Connection:
     if "published" not in video_columns:
         # The day the video was published (YYYY-MM-DD, from the phone); empty before 19 December 2026.
         conn.execute("ALTER TABLE video_texts ADD COLUMN published TEXT NOT NULL DEFAULT ''")
+    if "language" not in {r[1] for r in conn.execute("PRAGMA table_info(cleared_words)")}:
+        # The word alone was the key, so clearing one in French cleared Norwegian's of the same spelling.
+        with conn:
+            conn.execute("ALTER TABLE cleared_words RENAME TO cleared_words_before")
+            conn.execute(
+                "CREATE TABLE cleared_words (word TEXT NOT NULL, language TEXT NOT NULL DEFAULT '',"
+                " cleared_at TEXT NOT NULL, PRIMARY KEY (word, language))"
+            )
+            conn.execute(
+                "INSERT INTO cleared_words (word, cleared_at)"
+                " SELECT word, cleared_at FROM cleared_words_before"
+            )
+            conn.execute("DROP TABLE cleared_words_before")
     if "listened_seconds" not in {r[1] for r in conn.execute("PRAGMA table_info(readings)")}:
         # A text heard before it was read counted as all reading before 23 December 2026.
         conn.execute("ALTER TABLE readings ADD COLUMN listened_seconds INTEGER NOT NULL DEFAULT 0")
@@ -1088,6 +1109,9 @@ def connect(path: Path | str) -> sqlite3.Connection:
         # English of its line (meanings.py), by lower-case word; "" for one it gave none for. A
         # text's own, so a word glossed in one sense elsewhere shows the sense it has here.
         ("meanings", "meanings TEXT NOT NULL DEFAULT '{}'"),
+        # The lines where one of those words has another sense (JSON, meanings.py): by the line's
+        # place from 0, its own meaning of the word. Empty for a text asked before they were kept.
+        ("line_meanings", "line_meanings TEXT NOT NULL DEFAULT '{}'"),
         # The register Claude gave those words in their lines (meanings.py), by lower-case word, one
         # of the reader's four; a word it wasn't sure of is left out.
         ("registers", "registers TEXT NOT NULL DEFAULT '{}'"),
@@ -1135,6 +1159,13 @@ def connect(path: Path | str) -> sqlite3.Connection:
         conn.execute("UPDATE texts SET status = 'ready' WHERE status = 'pending'")
         _clean_titles(conn)
         _skip_unasked_texts(conn)
+        # A lesson heard before its time was kept in heard_media: its last time through, all that's known.
+        conn.execute(
+            "INSERT INTO heard_media (language, kind, seconds, at, key)"
+            " SELECT language, 'lesson', duration_ms / 1000, heard_at, 'lesson:' || id || ':' || heard_at"
+            " FROM lessons WHERE heard_at IS NOT NULL AND NOT EXISTS"
+            " (SELECT 1 FROM heard_media WHERE kind = 'lesson' AND key LIKE 'lesson:' || lessons.id || ':%')"
+        )
     register_written_points(conn)
     return conn
 
@@ -1159,14 +1190,15 @@ def _skip_unasked_texts(conn: sqlite3.Connection) -> None:
 
 def _clean_titles(conn: sqlite3.Connection) -> None:
     """Takes the line markup out of titles kept before the generator did (ทาง|ป่า on the shelf): a
-    `|` is a space in a spaced language and nothing in Thai or Japanese, and `*` and `~` go."""
+    `|` is a space in a spaced language and nothing in Thai or Japanese, and `*` and `~` go. The
+    learner's own texts, videos and episodes keep the title they came with, whatever is in it."""
     unspaced = tuple(code for code, info in LANGUAGES.items() if not info.spaced)
-    for table in ("texts", "stories"):
+    for table, generated in (("texts", "reason != 'own' AND "), ("stories", "")):
         conn.execute(
             f"UPDATE {table} SET title = TRIM(REPLACE(REPLACE(REPLACE(title, '|',"
             f" CASE WHEN language IN ({', '.join('?' for _ in unspaced)}) THEN '' ELSE ' ' END),"
             " '*', ''), '~', ''))"
-            " WHERE INSTR(title, '|') OR INSTR(title, '*') OR INSTR(title, '~')",
+            f" WHERE {generated}(INSTR(title, '|') OR INSTR(title, '*') OR INSTR(title, '~'))",
             unspaced,
         )
 
@@ -1546,7 +1578,7 @@ def get_text(conn: sqlite3.Connection, text_id: int) -> StoredText | None:
 _TEXT_COLUMNS = (
     "id, topic_id, title, lines, glosses, stretch, coverage, roles, form, language, grammar,"
     " translits, reason, story_id, episode, recap, genders, characters, choices, chosen,"
-    " questions, forms, recap_line, recap_english, meanings, registers, model,"
+    " questions, forms, recap_line, recap_english, meanings, line_meanings, registers, model,"
     " created_at, title_english"
 )
 
@@ -1578,6 +1610,7 @@ def _text(row: tuple[Any, ...]) -> StoredText:
         recap_line,
         recap_english,
         meanings,
+        line_meanings,
         registers,
         model,
         created_at,
@@ -1611,6 +1644,7 @@ def _text(row: tuple[Any, ...]) -> StoredText:
         recap_line=recap_line,
         recap_english=recap_english,
         meanings=json.loads(meanings),
+        line_meanings={int(n): own for n, own in json.loads(line_meanings).items()},
         registers=json.loads(registers),
         model=model,
         created_at=datetime.fromisoformat(created_at) if created_at else None,
@@ -2197,7 +2231,8 @@ def log_reading(conn: sqlite3.Connection, text_id: int, reading: Reading, now: d
 
 def reading_seconds(conn: sqlite3.Connection, start: datetime, end: datetime) -> int:
     """Seconds spent reading and listening between two times (naive UTC, the engine's clock), in
-    every language, as the app logged each session, videos and episodes played included."""
+    every language, as the app logged each session, videos and episodes played included (audio
+    lessons aren't: `input_time` counts those)."""
     return sum(reading_seconds_by_language(conn, start, end).values())
 
 
@@ -2212,7 +2247,7 @@ def reading_seconds_by_language(
             """SELECT language, SUM(seconds) FROM (
                  SELECT x.language, MIN(r.seconds, ?) AS seconds, r.logged_at AS at
                    FROM readings r JOIN texts x ON x.id = r.text_id
-                 UNION ALL SELECT language, seconds, at FROM heard_media
+                 UNION ALL SELECT language, seconds, at FROM heard_media WHERE kind != 'lesson'
                ) WHERE at >= ? AND at < ? GROUP BY language""",
             (MAX_SESSION_SECONDS, start.isoformat(), end.isoformat()),
         )
@@ -2442,9 +2477,9 @@ def input_time(conn: sqlite3.Connection, since: datetime) -> list[InputTime]:
     """Each language's time since `since`, for every language with a text ever read: reading is the
     time logged on texts read (`readings.seconds`), listening the time on texts played with their
     words hidden (all of one only listened to, `listen_only`, and `listened_seconds` of one read
-    too) plus the length of each audio lesson played to the end
-    (`lessons.heard_at`), plus each text heard again (`listens.seconds`; one sent by an app older
-    than that has none, and isn't counted) and the videos and episodes played (`heard_media`). Only reports: nothing reads it to steer a text or grade a card."""
+    too), plus each text heard again (`listens.seconds`; one sent by an app older
+    than that has none, and isn't counted) and the audio lessons, videos and episodes played
+    (`heard_media`). Only reports: nothing reads it to steer a text or grade a card."""
     times: dict[str, list[int]] = {}
     last: dict[str, datetime] = {}
     for language, seconds, listened, listen_only, logged_at, finished in conn.execute(
@@ -2460,11 +2495,6 @@ def input_time(conn: sqlite3.Connection, since: datetime) -> list[InputTime]:
             entry[1] += heard
         if finished and (language not in last or at > last[language]):
             last[language] = at
-    for language, duration_ms in conn.execute(
-        "SELECT language, duration_ms FROM lessons WHERE heard_at IS NOT NULL AND heard_at >= ?",
-        (since.isoformat(),),
-    ):
-        times.setdefault(language, [0, 0])[1] += int(duration_ms) // 1000
     for language, seconds in conn.execute(
         """SELECT x.language, l.seconds FROM listens l JOIN texts x ON x.id = l.text_id
            WHERE l.seconds IS NOT NULL AND l.listened_at >= ?""",
@@ -3080,7 +3110,10 @@ def marked_words(conn: sqlite3.Connection, language: Code = "th") -> list[Marked
     recently marked first."""
     cleared = {
         word: datetime.fromisoformat(at)
-        for word, at in conn.execute("SELECT word, cleared_at FROM cleared_words")
+        for word, at in conn.execute(
+            "SELECT word, MAX(cleared_at) FROM cleared_words WHERE language IN (?, '') GROUP BY word",
+            (language,),
+        )
     }
     rows = conn.execute(
         """SELECT r.logged_at, r.words_flagged, x.glosses, x.meanings FROM readings r
@@ -3100,12 +3133,12 @@ def marked_words(conn: sqlite3.Connection, language: Code = "th") -> list[Marked
     return sorted(found.values(), key=lambda w: w.last_marked, reverse=True)
 
 
-def clear_word(conn: sqlite3.Connection, word: str, now: datetime) -> None:
-    """Takes a word off the marked list until it's marked again."""
+def clear_word(conn: sqlite3.Connection, word: str, language: Code, now: datetime) -> None:
+    """Takes a word off a language's marked list until it's marked again."""
     with conn:
         conn.execute(
-            "INSERT OR REPLACE INTO cleared_words (word, cleared_at) VALUES (?, ?)",
-            (word, now.isoformat()),
+            "INSERT OR REPLACE INTO cleared_words (word, language, cleared_at) VALUES (?, ?, ?)",
+            (word, language, now.isoformat()),
         )
 
 
@@ -3963,6 +3996,7 @@ def save_meaning_batch(
     counts: tuple[int, int] | None = None,
     registers: dict[int, dict[str, str]] | None = None,
     sentences: dict[str, dict[str, str]] | None = None,
+    lines: dict[int, dict[int, dict[str, str]]] | None = None,
 ) -> None:
     """A batch of words Claude glossed for a language, as {lower-case word: meaning}, with its cost.
     A word it gave no usable meaning for is kept with an empty one, so it isn't asked again. The
@@ -3972,7 +4006,9 @@ def save_meaning_batch(
     added to that text's own (`StoredText.meanings`). `counts` is how many words the call asked about
     and how many it gave a meaning for, when one word was asked for in more than one text.
     `registers` is the registers Claude gave, by text id and word, added to that text's own.
-    `sentences` is the meanings each card sentence was asked for, by sentence and word."""
+    `sentences` is the meanings each card sentence was asked for, by sentence and word. `lines` is
+    the meanings a word has in one line of a text only, by text id, line and word, added to that
+    text's own (`StoredText.line_meanings`)."""
     texts = texts or {}
     registers = registers or {}
     with conn:
@@ -3983,6 +4019,19 @@ def save_meaning_batch(
             conn.execute(
                 "UPDATE texts SET meanings = ? WHERE id = ?",
                 (json.dumps({**json.loads(row[0]), **own}, ensure_ascii=False), text_id),
+            )
+        for text_id, by_line in (lines or {}).items():
+            row = conn.execute(
+                "SELECT line_meanings FROM texts WHERE id = ?", (text_id,)
+            ).fetchone()
+            if row is None:
+                continue
+            kept = json.loads(row[0])
+            for n, own in by_line.items():
+                kept[str(n)] = {**kept.get(str(n), {}), **own}
+            conn.execute(
+                "UPDATE texts SET line_meanings = ? WHERE id = ?",
+                (json.dumps(kept, ensure_ascii=False), text_id),
             )
         for text_id, own_registers in registers.items():
             row = conn.execute("SELECT registers FROM texts WHERE id = ?", (text_id,)).fetchone()
@@ -4648,12 +4697,29 @@ def lessons(conn: sqlite3.Connection, language: Code | None = None) -> list[Stor
 
 def mark_lesson_heard(conn: sqlite3.Connection, lesson_id: int, now: datetime) -> bool:
     """Notes that the lesson was played to the end; False when there's no such lesson. Heard again,
-    it takes the newer time, so it counts as the lesson heard last."""
+    it takes the newer time, so it counts as the lesson heard last. Each time through is kept in
+    `heard_media` as listening, so the week it was heard in keeps its time when the lesson is heard
+    again or deleted. One said to be heard again sooner than it could be (half its length, at double
+    speed) is the phone sending the same time twice."""
     with conn:
-        changed = conn.execute(
-            "UPDATE lessons SET heard_at = ? WHERE id = ?", (now.isoformat(), lesson_id)
-        ).rowcount
-    return changed > 0
+        found = conn.execute(
+            "SELECT language, duration_ms, heard_at FROM lessons WHERE id = ?", (lesson_id,)
+        ).fetchone()
+        if found is None:
+            return False
+        language, duration_ms, before = found
+        if before and now - datetime.fromisoformat(before) < timedelta(
+            milliseconds=duration_ms / 2
+        ):
+            return True
+        at = now.isoformat()
+        conn.execute("UPDATE lessons SET heard_at = ? WHERE id = ?", (at, lesson_id))
+        conn.execute(
+            "INSERT OR IGNORE INTO heard_media (language, kind, seconds, at, key)"
+            " VALUES (?, 'lesson', ?, ?, ?)",
+            (language, int(duration_ms) // 1000, at, f"lesson:{lesson_id}:{at}"),
+        )
+    return True
 
 
 def heard_lesson_phrases(
@@ -4770,8 +4836,12 @@ INTERRUPTED = "The server restarted while this lesson was being made. Make it ag
 
 def fail_interrupted_lessons(conn: sqlite3.Connection) -> None:
     """A lesson still "making" when the server starts was cut off by a restart, since nothing
-    resumes it."""
+    resumes it. A review's phrases are let go, to be offered again."""
     with conn:
+        conn.execute(
+            "UPDATE lesson_marks SET review_id = NULL"
+            " WHERE review_id IN (SELECT id FROM lessons WHERE state = 'making')"
+        )
         conn.execute(
             "UPDATE lessons SET state = 'failed', error = ? WHERE state = 'making'", (INTERRUPTED,)
         )

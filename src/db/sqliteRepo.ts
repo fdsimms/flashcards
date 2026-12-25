@@ -368,6 +368,8 @@ export async function openRepo(name = 'flashcards.db'): Promise<Repo & BackupSto
         await db.runAsync(`UPDATE notes SET deck = ${renamed('deck')} WHERE ${under('deck')}`, to, from, ...args);
         await db.runAsync(`UPDATE cards SET deck = ${renamed('deck')} WHERE ${under('deck')}`, to, from, ...args);
         await db.runAsync(`UPDATE cards SET filtered_deck = ${renamed('filtered_deck')} WHERE ${under('filtered_deck')}`, to, from, ...args);
+        // The answers too, or the renamed deck would offer today's limit again.
+        await db.runAsync(`UPDATE reviews SET deck = ${renamed('deck')} WHERE ${under('deck')}`, to, from, ...args);
         // Settings kept by deck: any left under the new name by a deck deleted in Anki give way.
         for (const table of ['deck_params', 'deck_settings']) {
           await db.runAsync(`UPDATE OR REPLACE ${table} SET deck = ${renamed('deck')} WHERE ${under('deck')}`, to, from, ...args);

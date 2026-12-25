@@ -453,6 +453,19 @@ class TestStore:
         kept = store.get_lesson(conn, lesson_id)
         assert kept is not None and (kept.state, kept.error) == ("failed", store.INTERRUPTED)
 
+    def test_a_review_cut_off_by_a_restart_lets_its_phrases_go(self) -> None:
+        conn = store.connect(":memory:")
+        lesson_id = store.add_lesson(conn, "fr", "one", NOW)
+        with conn:
+            conn.execute("UPDATE lessons SET state = 'ready' WHERE id = ?", (lesson_id,))
+        assert store.add_lesson_mark(conn, lesson_id, "Un café.", "A coffee.", "again", NOW)
+        review = store.add_lesson(conn, "fr", "review", NOW)
+        with conn:
+            conn.execute("UPDATE lesson_marks SET review_id = ?", (review,))
+        assert store.open_lesson_marks(conn, "fr") == []
+        store.fail_interrupted_lessons(conn)
+        assert [m.text for m in store.open_lesson_marks(conn, "fr")] == ["Un café."]
+
     def test_deleting_says_whether_there_was_one(self) -> None:
         conn = store.connect(":memory:")
         lesson_id = store.add_lesson(conn, "fr", "one", NOW)

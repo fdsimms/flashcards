@@ -284,6 +284,8 @@ export class MemoryRepo implements Repo {
     for (const [id, c] of this.cards) {
       this.cards.set(id, { ...c, deck: c.deck === undefined ? undefined : rename(c.deck), filteredDeck: c.filteredDeck === undefined ? undefined : rename(c.filteredDeck) });
     }
+    // The answers too, or the renamed deck would offer today's limit again.
+    for (const [id, r] of this.reviews) if (r.deck !== undefined) this.reviews.set(id, { ...r, deck: rename(r.deck) });
     for (const map of [this.deckParams, this.deckSettings] as Map<string, unknown>[]) {
       for (const [d, v] of [...map].filter(([d]) => isInDeck(d, from))) { map.delete(d); map.set(rename(d), v); }
     }

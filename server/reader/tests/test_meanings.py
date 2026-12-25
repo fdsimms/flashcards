@@ -94,19 +94,25 @@ def now_stored(conn: Any, text_id: int) -> store.StoredText:
     return text
 
 
+def numbers(asked: list[Wanted]) -> dict[str, int]:
+    """Each word's number in the request, where it's asked about first."""
+    return {w.word: i for i, w in enumerate(asked, 1) if w.at is None}
+
+
 def words_of(asked: list[Wanted]) -> dict[str, str]:
     return {w.word: w.english for w in asked}
 
 
-def test_a_word_with_no_gloss_is_asked_about_once_with_a_line_it_is_in() -> None:
+def test_a_word_with_no_gloss_is_asked_about_with_each_line_it_is_in() -> None:
     conn = store.connect(":memory:")
     text = stored_text(conn)
     lexicon = lexicon_from(DECK, "nb", 1000)
     asked = missing([text], lexicon, {"mat": "food"})
-    # Not mat (the deck's) or vann (the text's), and varm once even though it's in two lines and
-    # capitalized in one.
-    assert [w.word for w in asked if w.word in ("varm", "mat", "vann")] == ["varm"]
-    assert words_of(asked)["varm"] == "Hi! We have warm food and water."
+    # Not mat (the deck's) or vann (the text's), and varm for each of its lines, capitalized in one.
+    assert [(w.word, w.english, w.at) for w in asked if w.word in ("varm", "mat", "vann")] == [
+        ("varm", "Hi! We have warm food and water.", None),
+        ("varm", "Warm food!", 1),
+    ]
     assert "hei" in words_of(asked)
     assert {w.text_id for w in asked} == {text.id}
 
@@ -196,7 +202,7 @@ def test_an_answer_is_placed_by_its_number_and_must_match_its_word() -> None:
     conn = store.connect(":memory:")
     text = stored_text(conn)
     lexicon = lexicon_from(DECK, "nb", 1000)
-    n = {w.word: i for i, w in enumerate(missing([text], lexicon, {"mat": "food"}), 1)}
+    n = numbers(missing([text], lexicon, {"mat": "food"}))
 
     async def write(language: str, words: list[tuple[str, str, str]]) -> Any:
         return [
@@ -420,7 +426,7 @@ def test_the_register_claude_gives_is_kept_with_the_text_and_only_from_the_list(
     conn = store.connect(":memory:")
     text = stored_text(conn)
     lexicon = lexicon_from(DECK, "nb", 1000)
-    n = {w.word: i for i, w in enumerate(missing([text], lexicon, {"mat": "food"}), 1)}
+    n = numbers(missing([text], lexicon, {"mat": "food"}))
 
     async def write(language: str, words: list[tuple[str, str, str]]) -> Any:
         return [
@@ -492,3 +498,49 @@ def test_the_word_meaning_route_answers_503_with_no_key_and_when_claude_fails() 
     assert c.post("/api/word-meaning", json=body, headers=AUTH).json() == {
         "meaning": "meaning of suppe"
     }
+
+
+GERMAN = [Entry(1, "das Stück", "piece", "mature")]
+YOU_THEN_HER = (
+    Line("A", "Ihr|seid|ehrlich.", "You are honest."),
+    Line("B", "Hanna|gibt|ihr|ein|Stück.", "Hanna gives her a piece."),
+    Line("A", "Kommt|ihr?", "Are you coming?"),
+)
+IHR = {
+    ("ihr", "You are honest."): "you",
+    ("ihr", "Hanna gives her a piece."): "her",
+    ("ihr", "Are you coming?"): "you",
+}
+
+
+def test_a_word_with_two_senses_in_one_text_shows_each_in_its_own_line() -> None:
+    conn = store.connect(":memory:")
+    lexicon = lexicon_from(GERMAN, "de", 1000)
+    text = stored_text(conn, lines=YOU_THEN_HER, language="de", deck=GERMAN)
+    writer = Writer(senses=IHR)
+    asyncio.run(fill(conn, writer, "de", [text], lexicon, {}, lambda: NOW))
+
+    assert [english for w, english in writer.asked[0] if w == "ihr"] == [
+        ln.english for ln in YOU_THEN_HER
+    ]
+    kept = now_stored(conn, text.id)
+    assert kept.meanings["ihr"] == "you"
+    # Only the line that differs keeps its own.
+    assert kept.line_meanings == {1: {"ihr": "her"}}
+    lines = render(kept, lexicon, store.word_meanings(conn, "de"))["lines"]
+    shown = [w["gloss"] for ln in lines for w in ln["words"] if w["text"].lower() == "ihr"]
+    assert shown == ["you", "her", "you"]
+    # The text is done: a later pass asks about none of it again.
+    assert missing([kept], lexicon, {}) == []
+
+
+def test_further_lines_are_asked_after_every_words_first() -> None:
+    conn = store.connect(":memory:")
+    lexicon = lexicon_from(GERMAN, "de", 1000)
+    texts = [
+        stored_text(conn, lines=YOU_THEN_HER, language="de", deck=GERMAN),
+        stored_text(conn, lines=YOU_THEN_HER[1:], language="de", deck=GERMAN),
+    ]
+    places = [w.at is not None for w in missing(texts, lexicon, {})]
+    # So a pass cut off at MAX_WORDS can lose a second sense, never a word's only meaning.
+    assert True in places and places == sorted(places)

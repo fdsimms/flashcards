@@ -126,8 +126,12 @@ function useAudioQueueHost(): AudioQueueHost {
   // The text playing as the server gave it (for an episode's choice), and the time it has played, for the log's seconds.
   const playingText = useRef<ReaderText | null>(null);
   const began = useRef<{ key: string; watch: Stopwatch; logged: boolean } | null>(null);
-  // Counts starts: a text is fetched before it plays, and a newer start wins.
+  // Counts starts: a text is fetched before it plays, and a newer start wins. `callOff` is for what ends
+  // the wait with no start of its own (closing the player, skipping while paused, a reader opening).
   const starting = useRef(0);
+  const callOff = useCallback(() => { starting.current++; }, []);
+  // The start still waiting to sound, so skipping past it plays the next one.
+  const loading = useRef<number | null>(null);
   const keepWhilePlaying = useKeepPlaying();
   // A podcast episode's speed, the same for every episode (prefs.podcastRate).
   const [podcastRate, setPodcastRateState] = useState<MediaRate>(prefs().podcastRate);
@@ -159,9 +163,7 @@ function useAudioQueueHost(): AudioQueueHost {
     return item.kind === 'text' ? at.kind === 'text' && at.textId === item.textId : at.kind === 'lesson' && at.id === item.lesson.id;
   }, [host]);
 
-  /** Plays `item` on the player, from where it stopped or from `from` (a line or seconds). */
-  const start = useCallback(async (item: QueueItem, from?: number) => {
-    const mine = ++starting.current;
+  const load = useCallback(async (mine: number, item: QueueItem, from?: number) => {
     const server = apiRef.current;
     setProblem(null);
     if (item.kind === 'episode') {
@@ -210,6 +212,17 @@ function useAudioQueueHost(): AudioQueueHost {
       repeat: 1, played: 1, loop: false, rate: speedFor(prefs(), text.language), from: item.from,
     });
   }, [host, keepWhilePlaying]);
+
+  /** Plays `item` on the player, from where it stopped or from `from` (a line or seconds). */
+  const start = useCallback(async (item: QueueItem, from?: number) => {
+    const mine = ++starting.current;
+    loading.current = mine;
+    try {
+      await load(mine, item, from);
+    } finally {
+      if (loading.current === mine) loading.current = null;
+    }
+  }, [load]);
 
   /** Logs a text played through, once per time it's started: as read by listening, or heard again. A lesson is noted as heard. */
   const logPlayed = useCallback((item: QueueItem, what: Carried) => {
@@ -276,8 +289,16 @@ function useAudioQueueHost(): AudioQueueHost {
         logPlayed(now, what);
         // Played to its end: it starts from the beginning next time, and its show's list says Played.
         if (what.kind === 'episode') finishEpisode(what.episode, what.duration);
+        const sleeps = sleepRef.current?.kind === 'item';
+        if (sleeps) setSleepState(null);
         // Repeat one plays it again; it was logged the first time through, and isn't again.
         if (q.repeat === 'one') {
+          if (sleeps) {
+            // Stays in the mini player, to start from its beginning, as a new time through.
+            began.current = null;
+            update((x) => setResume(x, keyOf(now), null));
+            return false;
+          }
           void start(now, 0);
           return true;
         }
@@ -285,10 +306,7 @@ function useAudioQueueHost(): AudioQueueHost {
         began.current = null;
         const after = advance(q);
         update(() => after);
-        if (sleepRef.current?.kind === 'item') {
-          setSleepState(null);
-          return false;
-        }
+        if (sleeps) return false;
         if (after.now) {
           void start(after.now);
           return true;
@@ -298,6 +316,8 @@ function useAudioQueueHost(): AudioQueueHost {
         void keepPlaying(now).then((played) => { if (!played) host.stop(); });
         return true;
       },
+      sleepsAtEnd: () => sleepRef.current?.kind === 'item',
+      claimed: callOff,
       stopped: (at: Position) => {
         const q = queueRef.current;
         const now = q.now;
@@ -319,7 +339,7 @@ function useAudioQueueHost(): AudioQueueHost {
         ? "Couldn't play the episode from the show's site. Check your connection, then try again."
         : "Couldn't play the lesson. Check your connection, then try again."),
     });
-  }, [host.attachQueue, logPlayed, start, update, keepPlaying]); // eslint-disable-line react-hooks/exhaustive-deps -- host.stop is stable
+  }, [host.attachQueue, callOff, logPlayed, start, update, keepPlaying]); // eslint-disable-line react-hooks/exhaustive-deps -- host.stop is stable
 
   // Each line a text reaches is where it starts again; a lesson's place is kept every few seconds.
   const lineNow = host.mini?.kind === 'text' ? host.mini.line.n : null;
@@ -410,10 +430,11 @@ function useAudioQueueHost(): AudioQueueHost {
     unhide(item);
     const current = queueRef.current.now;
     if (current && keyOf(current) === keyOf(item)) return;
+    callOff();
     if (carryingNow(current)) host.stop();
     update((q) => queueNow(q, item));
     keep(item);
-  }, [carryingNow, host, keep, unhide, update]);
+  }, [callOff, carryingNow, host, keep, unhide, update]);
 
   const playNext = useCallback((item: QueueItem) => { unhide(item); update((q) => queueNext(q, item)); keep(item); }, [keep, unhide, update]);
   const playLater = useCallback((item: QueueItem) => { unhide(item); update((q) => queueLater(q, item)); keep(item); }, [keep, unhide, update]);
@@ -422,10 +443,11 @@ function useAudioQueueHost(): AudioQueueHost {
   const stopNow = useCallback(() => {
     const now = queueRef.current.now;
     if (!now) return;
+    callOff();
     if (carryingNow(now)) host.stop();
     update((q) => removeItem(q, keyOf(now)));
     setProblem(null);
-  }, [carryingNow, host, update]);
+  }, [callOff, carryingNow, host, update]);
 
   const remove = useCallback((key: string) => {
     const now = queueRef.current.now;
@@ -454,32 +476,35 @@ function useAudioQueueHost(): AudioQueueHost {
   const dismiss = useCallback(() => {
     const now = queueRef.current.now;
     if (!now) return;
+    callOff();
     if (carryingNow(now)) host.stop();
     setHiddenKey(keyOf(now));
-  }, [carryingNow, host]);
+  }, [callOff, carryingNow, host]);
 
   const next = useCallback(() => {
     const q = queueRef.current;
     if (!q.now) return;
     const live = carryingNow(q.now);
-    const wasPlaying = live && (host.player.playing || host.waits.held);
+    const wasPlaying = loading.current === starting.current || (live && (host.player.playing || host.waits.held));
+    callOff();
     if (live) host.stop();
     // Skipped, not finished: it's in Recently played, but not logged as listened to.
     update(advance);
     const now = queueRef.current.now;
     // Skipping while paused leaves the next one waiting, paused, as a podcast app does.
     if (now && wasPlaying) void start(now);
-  }, [carryingNow, host, start, update]);
+  }, [callOff, carryingNow, host, start, update]);
 
   const setPlayed = useCallback((played: boolean) => {
     const now = queueRef.current.now;
     if (!now || now.kind !== 'episode') return;
     if (!played) { unfinishEpisode(now); return; }
     // Stopped first: stopping keeps the place it stopped at, which the mark must come after.
+    callOff();
     if (carryingNow(now)) host.stop();
     finishEpisode(now, null);
     update((x) => setResume(x, keyOf(now), null));
-  }, [carryingNow, host, update]);
+  }, [callOff, carryingNow, host, update]);
 
   const previous = useCallback(() => {
     const q = queueRef.current;

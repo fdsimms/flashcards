@@ -867,6 +867,28 @@ def test_an_adjective_from_kaikki_reads_each_languages_table():
     assert len(lines) == 18 and "accusative · masculine plural: μεγάλους" in lines and not any("μεγαλύτερ" in x for x in lines)
 
 
+def test_a_word_kaikki_could_not_be_reached_for_waits_for_the_next_fill(tmp_path):
+    files = Files()
+    down = True
+
+    def fetch(url: str, dest: Path) -> None:
+        if down and "kaikki.org" in url:
+            raise urllib.error.URLError("down")
+        files(url, dest)
+
+    u = forms.UniMorph(tmp_path, fetch=fetch)
+    survey = forms.Survey([forms.Candidate(1, "duży", "polish", forms.ADJECTIVE), forms.Candidate(2, "manger", "french"),
+                           forms.Candidate(3, "ten czas", "polish", forms.NOUN), forms.Candidate(4, "stor", "norwegian", forms.ADJECTIVE)], {})
+    plan = forms.plan(survey, u, None)
+    # duży is in UniMorph, but with its virile plural wrong, so it isn't filled from there either.
+    assert [p.word for p in plan.filled] == ["stor"]
+    assert sorted(plan.unanswered) == ["duży", "manger", "ten czas"] and plan.not_found == []
+    down = False
+    plan = forms.plan(survey, u, None)
+    assert {p.word: p.lines for p in plan.filled}["duży"][3] == "nominative · virile plural: duzi"
+    assert plan.unanswered == []
+
+
 def test_the_plan_reads_an_adjective_from_kaikki_first_and_unimorph_after(tmp_path):
     u = forms.UniMorph(tmp_path, fetch=Files())
     survey = forms.Survey([forms.Candidate(1, "duży", "polish", forms.ADJECTIVE), forms.Candidate(2, "nowy (new)", "polish", forms.ADJECTIVE),

@@ -319,7 +319,8 @@ def router(ctx: AppContext) -> APIRouter:
 
     @routes.post("/api/words/clear", status_code=204, dependencies=authed)
     async def clear_word(body: ClearWord) -> Response:
-        store.clear_word(engine.conn, body.word, engine.clock())
+        # Off the list /api/words answers with: the language being read.
+        store.clear_word(engine.conn, body.word, engine.language(), engine.clock())
         return Response(status_code=204)
 
     return routes

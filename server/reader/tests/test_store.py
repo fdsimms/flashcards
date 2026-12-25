@@ -302,7 +302,10 @@ def test_a_word_marked_again_after_clearing_is_listed_again(conn) -> None:  # ty
         log_reading(conn, text_id, Reading(None, True, (), ("ทอน",), None, False, 10), at)
 
     reading_at(NOW)
-    clear_word(conn, "ทอน", NOW + timedelta(minutes=1))
+    # Another language's word of the same spelling is its own.
+    clear_word(conn, "ทอน", "fr", NOW + timedelta(minutes=1))
+    assert [w.word for w in marked_words(conn)] == ["ทอน"]
+    clear_word(conn, "ทอน", "th", NOW + timedelta(minutes=1))
     assert marked_words(conn) == []
 
     reading_at(NOW + timedelta(days=1))
@@ -621,3 +624,45 @@ def test_a_languages_ipa_is_asked_again_when_its_style_changes(  # type: ignore[
     save_word_ipa(conn, "es", {"carenaje": "/better/"}, NOW, 0.0)
     conn.close()
     assert word_ipa(connect(path), "es") == {"carenaje": "/better/"}
+
+
+def test_a_word_cleared_before_clears_had_a_language_stays_cleared(tmp_path: Path) -> None:
+    path = tmp_path / "reader.db"
+    conn = connect(path)
+    with conn:
+        conn.execute("DROP TABLE cleared_words")
+        conn.execute("CREATE TABLE cleared_words (word TEXT PRIMARY KEY, cleared_at TEXT NOT NULL)")
+        conn.execute("INSERT INTO cleared_words VALUES ('ทอน', ?)", (NOW.isoformat(),))
+    conn.close()
+    for _ in range(2):  # a second start changes nothing more
+        conn = connect(path)
+        assert conn.execute("SELECT word, language, cleared_at FROM cleared_words").fetchall() == [
+            ("ทอน", "", NOW.isoformat())
+        ]
+        conn.close()
+
+
+def test_a_start_cleans_written_titles_and_leaves_the_learners_own(tmp_path: Path) -> None:
+    from scripted import GOOD
+
+    from franki_reader.coverage import check
+    from franki_reader.generator import Generated, Line
+    from franki_reader.lexicon import lexicon_from
+
+    path = tmp_path / "reader.db"
+    conn = connect(path)
+    topic = add_topic(conn, "Food", NOW)
+    lines = tuple(Line(ln["speaker"], ln["text"], ln["english"]) for ln in GOOD["lines"])
+    generated = Generated(
+        "ทาง|ป่า", lines, {}, check([ln.text for ln in lines], lexicon_from(OLD)), 1, True, ()
+    )
+    written, own = (save_text(conn, topic.id, generated, [], 0.95, NOW) for _ in range(2))
+    with conn:
+        conn.execute("UPDATE texts SET title = ? WHERE id = ?", ("ทาง|ป่า", written))
+        conn.execute(
+            "UPDATE texts SET title = ?, reason = 'own' WHERE id = ?",
+            ("ตลาด|อาหาร *EP 3* 5~6", own),
+        )
+    conn.close()
+    titles = dict(connect(path).execute("SELECT id, title FROM texts"))
+    assert titles == {written: "ทางป่า", own: "ตลาด|อาหาร *EP 3* 5~6"}

@@ -81,6 +81,10 @@ export interface QueueHooks {
   carried: (what: Carried) => void;
   /** What was carried played to its end. True when Up Next plays on, so the player keeps its session for that. */
   ended: (what: Carried) => boolean;
+  /** Whether the sleep timer is set to stop at the end of what's playing, so it doesn't loop or go round again. */
+  sleepsAtEnd: () => boolean;
+  /** A screen opened that plays from here: an item still loading must not start over it. */
+  claimed: () => void;
   /** Playing stopped short of the end (a screen took the player over, Stop, a failure): where, to start again from. */
   stopped: (at: Position) => void;
   /** The lock screen's or the headphones' next or previous button, while this player has them. */
@@ -172,7 +176,7 @@ function useReaderPlayer(): ReaderPlayerHost {
   const queue = useRef<QueueHooks | null>(null);
   const waits = useLessonWaits(player.current);
   const turns = useLessonTurns(player.current, waits);
-  const lessonLoop = useLessonLoop(player.current, waits);
+  const lessonLoop = useLessonLoop(player.current, waits, () => carryingLesson.current !== null && !!queue.current?.sleepsAtEnd());
   const lessonLoopNow = useRef(lessonLoop);
   lessonLoopNow.current = lessonLoop;
   const wantsRecording = useRef(turns.wantsRecording);
@@ -291,7 +295,7 @@ function useReaderPlayer(): ReaderPlayerHost {
         return;
       }
       const step = afterLine(c.handoff);
-      if (step.kind === 'wrap') {
+      if (step.kind === 'wrap' && !queue.current?.sleepsAtEnd()) {
         // A chime and a pause before the text starts again, not straight back to the first line.
         c.breakTo = step.line;
         starting.current++;
@@ -314,8 +318,8 @@ function useReaderPlayer(): ReaderPlayerHost {
     const lesson = carryingLesson.current;
     if (!lesson) return;
     if (status.error) { end(false); queue.current?.failed('lesson'); return; }
-    // With Loop on, useLessonLoop starts it again; otherwise Up Next goes on to the next item.
-    if (status.didJustFinish && !lessonLoopNow.current.isOn(lesson.id)) { finished(); return; }
+    // With Loop on, useLessonLoop starts it again, unless the sleep timer ends here; otherwise Up Next goes on to the next item.
+    if (status.didJustFinish && (!lessonLoopNow.current.isOn(lesson.id) || queue.current?.sleepsAtEnd())) { finished(); return; }
     show(status.playing || status.isBuffering);
   }, [end, finished, show]);
 
@@ -328,6 +332,7 @@ function useReaderPlayer(): ReaderPlayerHost {
   }, [end, finished, show]);
 
   const claim = useCallback(() => {
+    queue.current?.claimed();
     if (!carrying.current && !carryingLesson.current && !carryingEpisode.current) return;
     end(true);
   }, [end]);

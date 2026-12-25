@@ -128,10 +128,18 @@ describe("Today's plan", () => {
 
   it('picks the chosen language, else the one with the most to do', () => {
     const languages = [{ language: 'th' as const, due: 10, fresh: 5 }, { language: 'pl' as const, due: 40, fresh: 0 }];
-    expect(pickLanguage(prefs(), languages)).toBe('pl');
-    expect(pickLanguage(prefs({ language: 'th' }), languages)).toBe('th');
-    expect(pickLanguage(prefs({ language: 'ja' }), languages)).toBe('pl');
-    expect(pickLanguage(prefs(), [])).toBeNull();
+    expect(pickLanguage(prefs(), languages, null)).toBe('pl');
+    expect(pickLanguage(prefs({ language: 'th' }), languages, null)).toBe('th');
+    expect(pickLanguage(prefs({ language: 'ja' }), languages, null)).toBe('pl');
+    expect(pickLanguage(prefs(), [], null)).toBeNull();
+  });
+
+  it("keeps the day's language once its plan is made, however the due counts change", () => {
+    const languages = [{ language: 'th' as const, due: 29, fresh: 0 }, { language: 'pl' as const, due: 30, fresh: 0 }];
+    expect(pickLanguage(prefs(), languages, 'th')).toBe('th');
+    // One chosen in Settings, or a language no longer being learned, still changes it.
+    expect(pickLanguage(prefs({ language: 'pl' }), languages, 'th')).toBe('pl');
+    expect(pickLanguage(prefs(), languages, 'de')).toBe('pl');
   });
 
   it('marks what is done, and the day as all or part done', () => {

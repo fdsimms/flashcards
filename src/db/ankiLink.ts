@@ -180,7 +180,7 @@ export interface AnkiLink {
   /** Each language's focus for the week (`src/anki/weekFocus.ts`), by language; null without a collection. Read without the lock. */
   ankiWeekFocuses(): Promise<Record<string, WeekFocus> | null>;
   /** Sets, or with null removes, a language's focus for the week in the collection, which a sync carries. False without a collection. Waits for the lock. */
-  setAnkiWeekFocus(language: string, focus: WeekFocus | null, now?: Date): Promise<boolean>;
+  setAnkiWeekFocus(language: string, focus: WeekFocus | null, thisWeek: string, now?: Date): Promise<boolean>;
   /** What the server's monthly FSRS check found and each preset's last change of weights (`src/anki/fsrsAuto.ts`), by preset id; empty without a collection. Read without the lock. */
   ankiFsrsAuto(): Promise<Map<number, FsrsAuto>>;
   /** Whether words get native speakers' recordings (`src/anki/nativeRecordings.ts`); off without a collection. Read without the lock. */
@@ -630,9 +630,9 @@ export function makeAnkiLink(db: SQLite.SQLiteDatabase, collectionSettings: () =
       return weekFocusFromConfig(row?.val);
     },
 
-    setAnkiWeekFocus: async (language, focus, now = new Date()) => {
+    setAnkiWeekFocus: async (language, focus, thisWeek, now = new Date()) => {
       if (!keptCollectionFile().exists) return false;
-      await lockAnki(() => link.withSyncConnection((c) => setAnkiWeekFocus(c, language, focus, now)));
+      await lockAnki(() => link.withSyncConnection((c) => setAnkiWeekFocus(c, language, focus, thisWeek, now)));
       return true;
     },
 

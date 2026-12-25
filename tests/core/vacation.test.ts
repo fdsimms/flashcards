@@ -70,6 +70,10 @@ describe('the vacation setting', () => {
     const off = chooseMode(chooseMode(DEFAULT_VACATION, 'light', '2026-11-01'), 'off', TODAY);
     expect(off).toMatchObject({ mode: 'off', from: '2026-11-01', until: TODAY });
     expect(vacationPlan(off, NOW, H)).toBeUndefined();
+    // Another with no end date after it isn't ended by the first one's.
+    const again = chooseMode({ ...off, length: 0 }, 'paused', '2026-12-20');
+    expect(again.until).toBeUndefined();
+    expect(activeMode(again, '2026-12-20')).toBe('paused');
     // Off before any vacation is just off.
     expect(chooseMode(DEFAULT_VACATION, 'off', TODAY)).toEqual(DEFAULT_VACATION);
   });

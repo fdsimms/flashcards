@@ -4,6 +4,7 @@ import asyncio
 import json
 import random
 import time
+from datetime import datetime
 from typing import Any
 
 import httpx
@@ -57,6 +58,14 @@ def item(guid: str, date: str, transcript: str = "", duration: str = "12:10") ->
 VTT_TAG = '<podcast:transcript url="https://cdn.example.com/a.vtt" type="text/vtt"/>'
 HTML_TAG = '<podcast:transcript url="https://cdn.example.com/a.html" type="text/html"/>'
 JSON_TAG = '<podcast:transcript url="https://cdn.example.com/a.json" type="application/json"/>'
+
+
+def test_a_date_is_read_in_its_own_time_zone() -> None:
+    at = podcast._date
+    assert at("Mon, 14 Dec 2026 06:00:00 +0700") == datetime(2026, 12, 13, 23)
+    assert at("Sun, 13 Dec 2026 20:00:00 -0500") == datetime(2026, 12, 14, 1)
+    assert at("Mon, 14 Dec 2026 06:00:00 GMT") == datetime(2026, 12, 14, 6)
+    assert at("someday") is None and at("") is None
 
 
 def test_a_name_encoded_twice_is_decoded() -> None:

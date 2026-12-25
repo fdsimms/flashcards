@@ -299,14 +299,17 @@ def render_line(
     deck_registers: Mapping[str, str] | None = None,
     *,
     names: frozenset[str],
+    own_meanings: Mapping[str, str] | None = None,
 ) -> list[dict[str, Any]]:
     """A model line written for `text` (one of its lines, a choice, its recap) as the reader's
     words, glossed from the text's own glosses and translits first. `marked` is the grammar point
     each word uses, by index among the line's words. `forms` is the text's picked word forms, for its
     own lines: a choice or a recap wasn't asked about, so it shows none. `names` is what
-    `names_of` gives for the text."""
+    `names_of` gives for the text. `own_meanings` is the words with another sense in this line than in
+    the rest of the text (`StoredText.line_meanings`)."""
     marked = marked or {}
     stretch = set(text.stretch)
+    glosses = {**text.own_glosses, **(own_meanings or {})}
     form_names = form_primers.names(text.language)
 
     at = 0
@@ -324,7 +327,7 @@ def render_line(
                 meanings,
                 deck_translits or {},
                 is_name=is_name,
-                glosses=text.own_glosses,
+                glosses=glosses,
                 translits=text.translits,
                 stretch=stretch,
                 point=point,
@@ -364,7 +367,9 @@ def render(
     used: set[str] = set()
     names = names_of(text, lexicon.spaced)
 
-    def render_words(source: str, marked: dict[int, str]) -> list[dict[str, Any]]:
+    def render_words(
+        source: str, marked: dict[int, str], own_meanings: Mapping[str, str] | None = None
+    ) -> list[dict[str, Any]]:
         return render_line(
             source,
             text,
@@ -376,10 +381,11 @@ def render(
             ai_ipa,
             deck_registers,
             names=names,
+            own_meanings=own_meanings,
         )
 
     lines: list[dict[str, Any]] = []
-    for line in text.lines:
+    for n, line in enumerate(text.lines):
         plain, _ = parse_line(line.text, lexicon.spaced)
         # Which words use a marked point, by index among the line's words; the first role wins.
         marked = grammar.marks(plain, lexicon, practice + avoid + review + unset)
@@ -390,7 +396,7 @@ def render(
                 "english": line.english,
                 "paragraph": line.paragraph,
                 "register": line.register,
-                "words": render_words(line.text, marked),
+                "words": render_words(line.text, marked, text.line_meanings.get(n)),
             }
         )
     # The words the app hides behind a fill-in slot (form_quiz.py), flagged `quiz` on the word itself.

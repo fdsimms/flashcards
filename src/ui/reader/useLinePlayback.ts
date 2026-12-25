@@ -209,15 +209,19 @@ export function useLinePlayback({ api, playerHost, text, queueAs, onPlay, onLine
     if (to !== null) playLine(to, true);
   };
 
+  // Pause, including in the gap between lines: a line still loading is dropped, not started.
+  const pause = () => {
+    starting.current++;
+    setAwaitingSound(false);
+    player.pause();
+  };
+
   const togglePlay = () => {
     if (!text) return;
     self.stop(false);
     self.stopTake();
     if (sounding) {
-      // Pause, including in the gap between lines: a line still loading is dropped, not started.
-      starting.current++;
-      setAwaitingSound(false);
-      player.pause();
+      pause();
     } else if (current !== null && !status.didJustFinish && status.currentTime < status.duration) {
       // A line paused partway: on at the same speed, or again from its start at a speed chosen while paused.
       if (playedRate.current === rate) {
@@ -260,9 +264,7 @@ export function useLinePlayback({ api, playerHost, text, queueAs, onPlay, onLine
   // A new text: nothing playing and no line chosen.
   const reset = () => {
     countedLoop.current = false;
-    player.pause();
-    starting.current++;
-    setAwaitingSound(false);
+    pause();
     setBreakTo(null);
     playerHost.preloader.clear();
     setCurrent(null);
@@ -324,6 +326,6 @@ export function useLinePlayback({ api, playerHost, text, queueAs, onPlay, onLine
 
   return {
     player, status, sounding, current, shaded, rate, slowOffered, repeat, played, loopText, breaking: breakTo !== null, silentLine, self, spoken,
-    playLine, skip, togglePlay, changeRate, cycleRepeat, toggleLoop, startOver, reset,
+    playLine, skip, pause, togglePlay, changeRate, cycleRepeat, toggleLoop, startOver, reset,
   };
 }

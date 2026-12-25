@@ -272,7 +272,7 @@ def register(server: MCPServer, cm: CollectionManager) -> None:
     """The cram tools: list_crams, get_cram, add_talking_point, add_cram_questions and add_cram_phrases."""
 
     def today(col: Collection) -> date:
-        return study_day(datetime.now(), int(col.get_config("rollover", 4) or 4))
+        return study_day(datetime.now(), int(col.get_config("rollover", 4)))
 
     def word_lines(col: Collection, cram: dict[str, Any]) -> list[dict[str, str]]:
         return [_note_line(col, col.get_note(nid)) for nid in col.find_notes(f'"tag:{TAG_PREFIX}{cram["id"]}"')]
