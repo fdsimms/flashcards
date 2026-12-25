@@ -33,6 +33,7 @@ import { useNoteQueue } from '../useNoteQueue';
 import { wordQueued } from '../../reader/noteQueue';
 import { lift, popupBox, space, type, useTheme } from '../theme';
 import { Icon, Tappable, Text } from '../kit';
+import { WorkingLine } from '../WorkingMark';
 
 /** A tapped word and where, with how its meaning is held back (`guess`, reader/guess.ts), none to show it at once. */
 export type Tapped = {
@@ -202,7 +203,7 @@ export function GlossPopover({ tapped, sentence, docked, characters, onXray, lan
                 <ReadGlossLine
                   word={tapped.word}
                   below={tipBelow}
-                  meaning={mode?.quiz && (revealed || answered) ? <QuizChoices choices={mode.quiz.choices} answer={mode.quiz.answer} picked={shownPick} settled={!!answered} /> : looked === null ? <Text style={{ ...type.body, color: c.textSecondary, flexShrink: 1 }}>Looking up the meaning</Text> : looked ? <Text style={{ ...type.body, color: c.text, flexShrink: 1 }}>{looked}</Text> : character ? <Text style={{ ...type.body, color: c.text, flexShrink: 1 }}>{character.description}</Text> : undefined}
+                  meaning={mode?.quiz && (revealed || answered) ? <QuizChoices choices={mode.quiz.choices} answer={mode.quiz.answer} picked={shownPick} settled={!!answered} /> : looked === null ? <WorkingLine text="Looking up the meaning" /> : looked ? <Text style={{ ...type.body, color: c.text, flexShrink: 1 }}>{looked}</Text> : character ? <Text style={{ ...type.body, color: c.text, flexShrink: 1 }}>{character.description}</Text> : undefined}
                 />
                 {(tapped.word.form && helperNote(tapped.word.form)) || tapped.word.contraction ? (
                   <Text style={{ ...type.subhead, color: c.textSecondary }}>{(tapped.word.form && helperNote(tapped.word.form)) || tapped.word.contraction}</Text>

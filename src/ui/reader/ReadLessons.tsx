@@ -40,12 +40,16 @@ export function ReadLessons({ api, language, toolbar, top, page, onOpen }: {
   onOpen: (lesson: AudioLesson) => void;
 }) {
   const c = useTheme();
-  const [lessons, setLessons] = useState<AudioLesson[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  // What was read last, and in which language: after a new flag, nothing of the old one's is listed.
+  const [read, setRead] = useState<{ language: Language; lessons: AudioLesson[]; review: LessonReview | null } | null>(null);
+  const shown = read?.language === language ? read : null;
+  const lessons = shown?.lessons ?? null;
+  // The review on offer.
+  const review = shown?.review ?? null;
+  const [failed, setFailed] = useState<{ language: Language; message: string } | null>(null);
+  const error = failed?.language === language ? failed.message : null;
   const pullToSearch = usePullToSearch();
   const router = useRouter();
-  // The review on offer.
-  const [review, setReview] = useState<LessonReview | null>(null);
   // The row slid open on its Delete action; one at a time.
   const [openLesson, setOpenLesson] = useState<number | null>(null);
   // The language's deck, which Your words picks from; missing from a server older than the deck setting.
@@ -67,12 +71,11 @@ export function ReadLessons({ api, language, toolbar, top, page, onOpen }: {
     try {
       const listed = await api.lessons(language);
       if (languageNow.current !== language) return;
-      setLessons(listed.lessons);
-      setReview(listed.review ?? null);
-      setError(null);
+      setRead({ language, lessons: listed.lessons, review: listed.review ?? null });
+      setFailed(null);
     } catch (e) {
       if (languageNow.current !== language) return;
-      setError(e instanceof ApiError ? e.message : "Couldn't load your lessons.");
+      setFailed({ language, message: e instanceof ApiError ? e.message : "Couldn't load your lessons." });
     }
   }, [api, language]);
   // Read again each time the tab comes back into view: a lesson asked for on a New lesson screen shows being made.
@@ -109,7 +112,7 @@ export function ReadLessons({ api, language, toolbar, top, page, onOpen }: {
       await api.deleteLesson(lesson.id);
       await load();
     } catch (e) {
-      setError(e instanceof ApiError ? e.message : "Couldn't delete the lesson. Try again.");
+      setFailed({ language, message: e instanceof ApiError ? e.message : "Couldn't delete the lesson. Try again." });
     }
   };
 

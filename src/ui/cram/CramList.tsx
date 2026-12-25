@@ -10,7 +10,8 @@ import { canListen } from './CramListen';
 import { Button, EmptyState, Group, NavRow, Screen, Section, SECTION_GAP, SwipeAction, SwipeToReveal } from '../kit';
 import { SheetScroll } from '../SheetScroll';
 import { readable, space } from '../theme';
-import { deleteCram, useCollection, useCramClock, useCrams } from '../useCrams';
+import { LoadingRows } from '../Skeleton';
+import { deleteCram, loadCrams, useCollection, useCramClock, useCrams } from '../useCrams';
 import { useCramIntroduced } from './useCramIntroduced';
 
 /**
@@ -20,7 +21,7 @@ import { useCramIntroduced } from './useCramIntroduced';
  */
 export function CramList({ repo }: { repo: NoteStore }) {
   const router = useRouter();
-  const { crams, loaded } = useCrams(repo);
+  const { crams, loaded, problem } = useCrams(repo);
   const { now, dayStartsAtHour: H } = useCramClock(repo);
   const collection = useCollection(repo);
   const introduced = useCramIntroduced(repo, collection.cards, now, H);
@@ -67,7 +68,9 @@ export function CramList({ repo }: { repo: NoteStore }) {
         </Stack.Toolbar>
       )}
     >
-      {loaded && !crams.length ? (
+      {!loaded ? (
+        <LoadingRows error={problem ? failureText(problem, { what: "Couldn't read your crams.", next: 'Try again.' }) : null} onRetry={() => loadCrams(repo).catch(() => undefined)} />
+      ) : !crams.length ? (
         <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, padding: space.l }}>
           <EmptyState icon="calendar" title="No crams yet" body="Get ready for a day you'll speak the language, e.g. a lesson or a trip: collect the words, questions and things to talk about, and practice them before the day. The words come up for review by then too.">
             <Button label="New cram" onPress={() => { haptic.tap(); router.push('/cram-edit'); }} />

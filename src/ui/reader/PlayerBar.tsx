@@ -17,8 +17,10 @@ import { RoundButton } from './RoundButton';
  * then Play in the middle of the four buttons for how the text is gone through. Each button's place is kept when it
  * has nothing to do, so Play stays in the middle and nothing moves once a line has played.
  */
-export function PlayerBar({ playing, current, total, skippable, onSkip, onSeekLine, rate, slowOffered, repeat, played, loopText, breaking, silentLine, onToggle, onRate, onRepeat, onLoop, onStartOver, rec, pitch }: {
+export function PlayerBar({ playing, loading, current, total, skippable, onSkip, onSeekLine, rate, slowOffered, repeat, played, loopText, breaking, silentLine, onToggle, onRate, onRepeat, onLoop, onStartOver, rec, pitch }: {
   playing: boolean;
+  /** The line asked for hasn't started: its audio is being fetched, or recorded slowly for the first time. */
+  loading: boolean;
   current: number | null;
   total: number;
   /** Previous and next line buttons, for a story with no play button on each line. */
@@ -90,7 +92,7 @@ export function PlayerBar({ playing, current, total, skippable, onSkip, onSeekLi
             </View>
           ) : null}
         </RoundButton>
-        <PlayCircle playing={playing} onPress={() => { haptic.tap(); onToggle(); }} accessibilityLabel={playing ? 'Pause' : 'Play'} />
+        <PlayCircle playing={playing} loading={loading} onPress={() => { haptic.tap(); onToggle(); }} accessibilityLabel={playing ? 'Pause' : 'Play'} />
         <RoundButton on={loopText} label="Loop text" value={{ text: loopText ? 'On' : 'Off' }} onPress={() => { haptic.select(); onLoop(); }}>
           <LoopTextIcon color={loopText ? c.onAccent : c.text} />
         </RoundButton>

@@ -7,6 +7,7 @@ import { AnswerChoice } from '../AnswerChoice';
 import { useLanguageFont } from '../AppFont';
 import { type AnswerState, Text } from '../kit';
 import { space, type, useTheme } from '../theme';
+import type { PlaySound } from '../useSoundingButton';
 import { PlayButton, ToolLanguage } from './ToolScreen';
 import type { HeardIn } from './useHearingAudio';
 
@@ -70,7 +71,7 @@ export function WordChoice({ word, beside, state, onPress, onPlay }: {
   beside?: boolean;
   state: AnswerState;
   onPress: () => void;
-  onPlay?: () => void;
+  onPlay?: PlaySound;
 }) {
   return (
     <AnswerChoice

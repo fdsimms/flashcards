@@ -233,6 +233,7 @@ export function VoiceLanguage({ repo, api, languageKey }: { repo: VoicesRepo; ap
                 <AzureVoiceRows
                   voices={searchVoices(azure.voices, query)}
                   selected={choice?.azureVoice}
+                  busy={sample.busy && !!choice?.azureVoice}
                   none={query.trim() ? undefined : { label: 'No Azure voice', hint: 'Notes aren\'t recorded. Cards without audio are read aloud with the iPhone voice below' }}
                   onChoose={(v) => {
                     if (v) sample.play(lang.sample ?? lang.name, v.voice, lang.sample ? lang.lang : undefined);

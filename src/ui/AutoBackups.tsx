@@ -41,7 +41,7 @@ export function AutoBackups({ dayStartsAtHour, onRestore, disabled }: {
           first
           label="Back up automatically"
           hint={`While Franki is open, it saves a copy to this iPhone every ${AUTO_BACKUP_MINUTES} minutes.`}
-          value={!!on}
+          value={on}
           onValueChange={turn}
         />
       </Group>

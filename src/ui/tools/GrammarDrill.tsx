@@ -154,7 +154,7 @@ export function GrammarDrill({ api, repo, points, count = DRILL_QUESTIONS, onDon
   const picking = mode === 'pick' || !prompt.typable;
 
   // The whole sentence with its answer in, so it isn't read before the question is answered.
-  const say = (p: DrillPrompt) => { void voice.say(wholeSentence(p), promptSpeech(p), { word: true }); };
+  const say = (p: DrillPrompt) => voice.say(wholeSentence(p), promptSpeech(p), { word: true });
   const answer = async (given: string, picked: boolean) => {
     if (current || busy.current || answeredIndex.current === index) return;
     busy.current = true;

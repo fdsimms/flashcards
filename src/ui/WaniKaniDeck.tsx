@@ -38,7 +38,9 @@ export function WaniKaniDeck({ wanikani, onOpen, onOptions, onStats }: { wanikan
     // Shown until the review screen has said it in full (it marks them seen there).
     : wanikani.dropped
     ? { text: droppedLine(wanikani.dropped), warning: true }
-    : { text: (wanikani.user ? `${levelLine(wanikani.user.level, wanikani.stats?.progress ?? null)}${wanikani.user.onVacation ? ', on vacation' : ''}` : 'Loading…') + unsent };
+    : { text: (wanikani.user ? `${levelLine(wanikani.user.level, wanikani.stats?.progress ?? null)}${wanikani.user.onVacation ? ', on vacation' : ''}` : 'Loading') + unsent };
+  // The first read: nothing about the account is known yet, and nothing has gone wrong.
+  const firstRead = !wanikani.user && !wanikani.offline && !wanikani.problem && !wanikani.dropped;
   const menu = () => {
     const options = ['Stats', 'Options', 'Open wanikani.com', 'Cancel'];
     showActionSheet({ title: 'WaniKani', options, cancelButtonIndex: 3 }, (i) => {
@@ -59,6 +61,7 @@ export function WaniKaniDeck({ wanikani, onOpen, onOptions, onStats }: { wanikan
         // Reserves the room the Anki rows keep for the show/hide button, so the counts line up with theirs.
         toggleSlot
         detail={detail}
+        busy={firstRead}
         menuHint="Hold for stats, options, or wanikani.com"
         below={wanikani.stats ? <StageBar stages={wanikani.stats.stages} /> : undefined}
         belowLabel={wanikani.stats ? stagesLabel(wanikani.stats.stages) : undefined}

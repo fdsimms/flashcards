@@ -53,7 +53,7 @@ export function EmptyCards({ repo, undo }: { repo: NoteStore; undo: UndoState })
 
   return (
     <Screen title="Empty cards" largeTitle={false} {...sheetFooter(c, count ? <Button label={label} variant="destructive" onPress={() => void remove()} busy={busy} /> : null)}>
-      {!found ? <Loading error={error} onRetry={() => void load()} /> : (
+      {!found ? <Loading error={error} onRetry={() => load()} /> : (
         <SheetScroll gap={SECTION_GAP}>
           {found.length
             ? <Help>Cards whose front would show nothing, e.g. a reverse card whose Back was cleared. Deleting them keeps the notes and their review history.</Help>

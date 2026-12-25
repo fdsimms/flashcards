@@ -131,7 +131,17 @@ function DeckRows({ repo, onOpen }: { repo: Repo & AnkiLink; onOpen: (route: str
     repo.thaiTextSize().then(setThaiSize).catch(() => undefined);
     repo.furiganaMode().then(setFurigana).catch(() => undefined);
   }, [repo]));
-  useEffect(() => { repo.showCardHints().then(setHints); repo.showAnswerReading().then(setAnswerReading); repo.askOwnHook().then(setHook); repo.answerFirst().then(setAnswerFirst); repo.listenByItself().then(setListenByItself); repo.showSenseCount().then(setSenseCount); repo.showGenderCue().then(setGenderCue); }, [repo]);
+  useEffect(() => {
+    // One that can't be read shows as it is before anyone changes it, so its switch still works.
+    const read = (from: Promise<boolean>, show: (on: boolean) => void, otherwise: boolean) => { from.then(show, () => show(otherwise)); };
+    read(repo.showCardHints(), setHints, false);
+    read(repo.showAnswerReading(), setAnswerReading, true);
+    read(repo.askOwnHook(), setHook, true);
+    read(repo.answerFirst(), setAnswerFirst, true);
+    read(repo.listenByItself(), setListenByItself, false);
+    read(repo.showSenseCount(), setSenseCount, true);
+    read(repo.showGenderCue(), setGenderCue, false);
+  }, [repo]);
 
   // Saved first, then shown, so the screen never shows a setting that isn't stored.
   const save = async (write: () => Promise<void>, show: () => void) => {
@@ -156,7 +166,7 @@ function DeckRows({ repo, onOpen }: { repo: Repo & AnkiLink; onOpen: (route: str
               first
               label="Answer before you see it"
               hint="On a card that shows the English, say the word or type it. Show answer still skips it."
-              value={answerFirst !== false}
+              value={answerFirst}
               onValueChange={(on) => save(() => repo.saveAnswerFirst(on), () => setAnswerFirst(on))}
             />
           </SettingAnchor>
@@ -166,7 +176,7 @@ function DeckRows({ repo, onOpen }: { repo: Repo & AnkiLink; onOpen: (route: str
               <SwitchRow
                 label="Start listening by itself"
                 hint="On those cards, when Answer by speaking is on. It stops when you pause."
-                value={!!listenByItself}
+                value={listenByItself}
                 onValueChange={(on) => save(() => repo.saveListenByItself(on), () => setListenByItself(on))}
               />
             </SettingAnchor>
@@ -175,7 +185,7 @@ function DeckRows({ repo, onOpen }: { repo: Repo & AnkiLink; onOpen: (route: str
             <SwitchRow
               label="Show romanization and translation"
               hint="On the answer, without a tap. Romanization on skill cards and Practice too."
-              value={!!hints}
+              value={hints}
               onValueChange={(on) => save(() => repo.saveShowCardHints(on), () => setHints(on))}
             />
           </SettingAnchor>
@@ -183,7 +193,7 @@ function DeckRows({ repo, onOpen }: { repo: Repo & AnkiLink; onOpen: (route: str
             <SwitchRow
               label="Show reading and pronunciation"
               hint="On the answer, without a tap. Example translations stay behind a tap."
-              value={answerReading !== false}
+              value={answerReading}
               onValueChange={(on) => save(() => repo.saveShowAnswerReading(on), () => setAnswerReading(on))}
             />
           </SettingAnchor>
@@ -191,7 +201,7 @@ function DeckRows({ repo, onOpen }: { repo: Repo & AnkiLink; onOpen: (route: str
             <SwitchRow
               label="Ask for your own mnemonic"
               hint="The first time you see a new word. It's shown on the back after that."
-              value={!!hook}
+              value={hook}
               onValueChange={(on) => save(() => repo.saveAskOwnHook(on), () => setHook(on))}
             />
           </SettingAnchor>
@@ -199,7 +209,7 @@ function DeckRows({ repo, onOpen }: { repo: Repo & AnkiLink; onOpen: (route: str
             <SwitchRow
               label="Show number of meanings and readings"
               hint="On the front, e.g. 2 meanings, or 2 readings for a Japanese word."
-              value={!!senseCount}
+              value={senseCount}
               onValueChange={(on) => save(() => repo.saveShowSenseCount(on), () => setSenseCount(on))}
             />
           </SettingAnchor>
@@ -207,7 +217,7 @@ function DeckRows({ repo, onOpen }: { repo: Repo & AnkiLink; onOpen: (route: str
             <SwitchRow
               label="Show a noun's gender on the English side"
               hint="The English is underlined in the gender's color. It gives away part of the answer."
-              value={!!genderCue}
+              value={genderCue}
               onValueChange={(on) => save(() => repo.saveShowGenderCue(on), () => setGenderCue(on))}
             />
           </SettingAnchor>

@@ -16,26 +16,45 @@ export interface Sounding {
   end(token: number): void;
   /** The button `id` was pressed. */
   press(id: unknown): void;
-  /** Stops the sound that's playing, if any. */
+  /**
+   * What the button `id` was pressed for isn't sounding yet: its audio is being fetched until `until`
+   * settles, a sound starts or another button is pressed, whichever comes first.
+   */
+  awaits(id: unknown, until: Promise<unknown>): void;
+  /** Stops the sound that's playing, if any, and a button's wait for one still being fetched. */
   stop(): void;
   /** Whether a sound is playing and `id` is the button pressed last. */
   playing(id: unknown): boolean;
+  /** Whether the audio `id` was pressed for is still being fetched, so another press waits for it. */
+  fetching(id: unknown): boolean;
+  /** `fetching`, once it has taken `FETCH_SHOWN_AFTER_MS`: the button draws a spinner. */
+  loading(id: unknown): boolean;
   /** When the last sound ended (ms since the epoch), -Infinity before any, or null while one plays. */
   quietSince(): number | null;
   subscribe(listener: () => void): () => void;
 }
+
+/** How long a sound may take to start before its button shows a spinner: one already on the phone starts sooner, and a spinner for it would only flash. */
+export const FETCH_SHOWN_AFTER_MS = 250;
 
 export function createSounding(clock: () => number = Date.now): Sounding {
   let next = 0;
   let current: { token: number; stop: () => void } | null = null;
   let quietAt = Number.NEGATIVE_INFINITY;
   let pressed: unknown = null;
+  let fetch: { shown: boolean; timer: ReturnType<typeof setTimeout> } | null = null;
   const listeners = new Set<() => void>();
   const emit = () => { for (const l of [...listeners]) l(); };
+  const fetched = () => {
+    if (!fetch) return;
+    clearTimeout(fetch.timer);
+    fetch = null;
+  };
   return {
     begin(stop) {
       const token = ++next;
       current = { token, stop };
+      fetched();
       emit();
       return token;
     },
@@ -48,17 +67,34 @@ export function createSounding(clock: () => number = Date.now): Sounding {
     press(id) {
       if (pressed === id) return;
       pressed = id;
+      fetched();
       emit();
     },
+    awaits(id, until) {
+      if (pressed !== id) return;
+      fetched();
+      const mine = { shown: false, timer: setTimeout(() => { mine.shown = true; emit(); }, FETCH_SHOWN_AFTER_MS) };
+      fetch = mine;
+      const done = () => {
+        if (fetch !== mine) return;
+        fetched();
+        emit();
+      };
+      until.then(done, done);
+    },
     stop() {
+      const waited = fetch !== null;
+      fetched();
       const c = current;
-      if (!c) return;
+      if (!c) { if (waited) emit(); return; }
       current = null;
       quietAt = clock();
       try { c.stop(); } catch { /* already gone */ }
       emit();
     },
     playing: (id) => current !== null && pressed === id,
+    fetching: (id) => fetch !== null && pressed === id,
+    loading: (id) => fetch !== null && fetch.shown && pressed === id,
     quietSince: () => (current ? null : quietAt),
     subscribe(listener) {
       listeners.add(listener);

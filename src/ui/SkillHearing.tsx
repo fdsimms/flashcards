@@ -19,6 +19,8 @@ import { PlayButton, Status, ToolLanguage } from './tools/ToolScreen';
 import { useHearingAudio, type HeardIn } from './tools/useHearingAudio';
 import type { useAnswerScroll } from './useAnswerScroll';
 import type { useDrillSound } from './useDrillSound';
+import { useLasting } from './useLasting';
+import { useSoundWait } from './useSoundingButton';
 
 /**
  * Hearing sounds as a skill card in Review (src/tools/hearingCards.ts): a word plays as the question comes up, in a
@@ -43,6 +45,9 @@ export function useSkillHearing({ skill, showing, repo, sound }: { skill: SkillD
   const key = asked && question ? `${showing} ${skill.results.length} ${skill.total} ${questionKey(question)}` : undefined;
   const keyNow = useRef(key);
   keyNow.current = key;
+  // Its recording is made the first time it's heard: the play button shows that, as it does the wait for the language's voices.
+  const { wait: shownWait, loading } = useSoundWait();
+  const voicesWait = useLasting(!!key && !ready);
   // How the latest word asked for was played: null while it's on its way.
   const [heard, setHeard] = useState<{ key: string | undefined; how: HeardIn | null } | null>(null);
   // The voice of the next word: each one moves on, across questions too, so no word is in the voice of the one before.
@@ -61,9 +66,11 @@ export function useSkillHearing({ skill, showing, repo, sound }: { skill: SkillD
     sounding.stop();
     const voice = turn.current;
     if (!compare) turn.current++;
-    const how = await playWord(word, voice);
+    const playing = playWord(word, voice);
+    if (wait) shownWait(playing);
+    const how = await playing;
     if (mine === latest.current) setHeard({ key: keyNow.current, how });
-  }, [playWord, drop]);
+  }, [playWord, drop, shownWait]);
 
   const { auto, dropHeld } = sound;
   useEffect(() => {
@@ -78,9 +85,11 @@ export function useSkillHearing({ skill, showing, repo, sound }: { skill: SkillD
     /** The question's words, the one played and what to listen for in it. */
     asked,
     /** The word again, in the next voice. */
-    again: () => { if (!target) return; dropHeld(); void start(target, {}); },
+    again: () => { if (!target || !ready) return undefined; dropHeld(); return start(target, {}); },
     /** One of the words, to compare: all in one voice, so only the sound differs. */
-    compare: (word: HearingWord) => { void start(word, { compare: true }); },
+    compare: (word: HearingWord) => start(word, { compare: true }),
+    /** The question's word is on its way. */
+    loading: loading || voicesWait,
     /** The line under the play button: the voice it was in, or that it's waiting to be played. Blank while it's on its way, so the card doesn't move when it comes. */
     line: how ? voiceLine(how) : how === undefined && !sound.playsAlone ? 'Tap the play button to hear the word.' : ' ',
     /** The word couldn't be played: it needs its recording, and there is none. */
@@ -102,7 +111,7 @@ export function SoundFace({ skill, hearing, mark }: { skill: SkillDrillState; he
   const right = skill.picked === target;
   return (
     <View style={{ alignSelf: 'stretch', gap: space.xl }}>
-      <ListenPrompt wave beside={words.length > 2} answered={skill.shown} label="Play the word again" question="Which did you hear?" hint={hearing.unplayed ? stuckLine(skill) : hearing.line} onPlay={hearing.again} />
+      <ListenPrompt wave beside={words.length > 2} answered={skill.shown} label="Play the word again" question="Which did you hear?" hint={hearing.unplayed ? stuckLine(skill) : hearing.line} loading={!skill.shown && hearing.loading} onPlay={hearing.again} />
       {skill.shown ? (
         <View style={{ gap: space.m }}>
           <View {...mark} style={{ height: 1, backgroundColor: c.textTertiary, opacity: 0.6 }} />

@@ -17,18 +17,19 @@ export function AutoPrepareLimit() {
   const c = useTheme();
   const api = useApp().reader.serverApi;
   const state = useAutoPrepare(api);
-  const [saving, setSaving] = useState(false);
+  // The limit just picked, shown at once while the server saves it; it goes back if that fails.
+  const [saving, setSaving] = useState<number | null>(null);
   if (!api || !state) return null;
 
   const choose = async (usd: number) => {
-    if (saving || usd === state.limit_usd) return;
-    setSaving(true);
+    if (saving !== null || usd === state.limit_usd) return;
+    setSaving(usd);
     try {
       await autoPrepare.setLimit(api, usd);
     } catch (e) {
       Alert.alert("Couldn't change the limit", failureText(e, { next: 'Try again.' }));
     } finally {
-      setSaving(false);
+      setSaving(null);
     }
   };
 
@@ -41,7 +42,7 @@ export function AutoPrepareLimit() {
         <Text style={{ ...type.headline, color: c.text }}>{spentLabel(state.spent_usd, new Date())}</Text>
         <Segments<number>
           options={LIMIT_CHOICES.map((value) => ({ value, label: limitLabel(value) }))}
-          value={state.limit_usd}
+          value={saving ?? state.limit_usd}
           onChange={(usd) => void choose(usd)}
         />
       </Section>

@@ -68,6 +68,7 @@ export function CramEditor({ repo, id, startIn, lines = NO_LINES, canSuggest, se
   const [toGetRight, setToGetRight] = useState(true);
   const [missed, setMissed] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   // The footer's height: the scroll content is padded by it so Delete cram can scroll clear of Save.
   const [footerHeight, setFooterHeight] = useState(0);
   const [problem, setProblem] = useState<string>();
@@ -100,7 +101,7 @@ export function CramEditor({ repo, id, startIn, lines = NO_LINES, canSuggest, se
   const startLines = editing ? NO_LINES : lines;
 
   const save = async () => {
-    if (busy) return;
+    if (busy || deleting) return;
     // No name yet, with talking points to come: a stand-in the one kept replaces (`withThemes`).
     const ideas = !editing && canSuggest && !name.trim();
     const title = ideas ? standInName(languageName) : name;
@@ -166,13 +167,14 @@ export function CramEditor({ repo, id, startIn, lines = NO_LINES, canSuggest, se
         text: 'Delete',
         style: 'destructive',
         onPress: async () => {
-          setBusy(true);
+          if (busy || deleting) return;
+          setDeleting(true);
           try {
             await deleteCram(repo, editing, cramNotes(editing, collection.notes));
             leaveScreen(router, PRACTICE_PATH);
           } catch (e) {
             setFailed(failureText(e, { what: "Couldn't delete the cram.", next: 'Try again.' }));
-            setBusy(false);
+            setDeleting(false);
           }
         },
       },
@@ -195,7 +197,7 @@ export function CramEditor({ repo, id, startIn, lines = NO_LINES, canSuggest, se
         <>
           {problem ? <Text style={{ ...type.subhead, color: c.danger }}>{problem}</Text> : null}
           {failed ? <ErrorNote message={failed} /> : null}
-          <Button label={editing ? 'Save' : 'Next'} onPress={() => void save()} busy={busy} disabled={!ready || (!editing && canSuggest && !name.trim() && !language)} />
+          <Button label={editing ? 'Save' : 'Next'} onPress={() => void save()} busy={busy} disabled={deleting || !ready || (!editing && canSuggest && !name.trim() && !language)} />
         </>
       )}
     >
@@ -291,7 +293,7 @@ export function CramEditor({ repo, id, startIn, lines = NO_LINES, canSuggest, se
         ) : null}
         <Help>These words come up for review in time for the cram's day. After that, they go back to their usual schedule.</Help>
         {editing ? <Help>{`Its words have the tag ${cramTag(editing)} in Anki, so Claude can find them too.`}</Help> : null}
-        {editing ? <Button variant="destructive" label="Delete cram" onPress={remove} disabled={busy} /> : null}
+        {editing ? <Button variant="destructive" label="Delete cram" onPress={remove} busy={deleting} disabled={busy} /> : null}
       </ScrollView>
     </Screen>
   );

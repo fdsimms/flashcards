@@ -8,9 +8,10 @@ import { TONE_NAMES, type Tone } from '../../tools/thai/script';
 import { loadNorwegianTones } from '../norwegianTonesFile';
 import { haptic } from '../haptics';
 import { AnswerChoice, ChoiceLine } from '../AnswerChoice';
-import { type AnswerState, Button, EmptyState } from '../kit';
+import { type AnswerState, Button, EmptyState, Loading } from '../kit';
 import type { CardMotion } from '../SwipeCard';
 import { footerGap, space, useTheme } from '../theme';
+import { useSoundWait } from '../useSoundingButton';
 import type { ToolScreenProps } from './index';
 import { FootButton, ListenPrompt, PickFooter, PracticeCard } from './PracticeCard';
 import { RoundResults } from './RoundResults';
@@ -68,6 +69,8 @@ export function HearingTool({ tool, repo, readerApi, params }: ToolScreenProps) 
   const scope = `${language}|${focus.kind}:${focus.kind === 'all' ? '' : focus.id}`;
 
   const audio = useHearingAudio(repo, readerApi, language);
+  // The word plays by itself as its question comes up, and is recorded first the first time it's heard.
+  const byItself = useSoundWait();
   // Only the phone's voice: a set it can't say (Russian stress) isn't asked.
   const recorded = audio.voiceCount > 0;
   const marks = useMarks(tool.id, language);
@@ -86,7 +89,7 @@ export function HearingTool({ tool, repo, readerApi, params }: ToolScreenProps) 
   const play = (word: HearingWord, next = true) => {
     const t = turn.current;
     if (next) turn.current++;
-    void audio.play(word, t).then((h) => setHeard(h));
+    return audio.play(word, t).then((h) => setHeard(h));
   };
 
   const ask = (current: HearingQuestion | undefined) => {
@@ -98,7 +101,7 @@ export function HearingTool({ tool, repo, readerApi, params }: ToolScreenProps) 
     setPicked(null);
     turn.current = Math.floor(Math.random() * 4);
     const word = q ? def.sets[q.set]?.words[q.target] : undefined;
-    if (word) play(word);
+    if (word) byItself.wait(play(word));
   };
   // A new round whenever the language or what's practiced changes, once the voices are known.
   useEffect(() => {
@@ -175,7 +178,7 @@ export function HearingTool({ tool, repo, readerApi, params }: ToolScreenProps) 
   } else if (question && set && target) {
     const isTone = question.kind === 'tone';
     const front = (
-      <ListenPrompt wave answered={answered} label="Play the word again" question={isTone ? 'Which tone did you hear?' : 'Which did you hear?'} hint={line} onPlay={() => play(target)} />
+      <ListenPrompt wave answered={answered} label="Play the word again" question={isTone ? 'Which tone did you hear?' : 'Which did you hear?'} hint={line} loading={!answered && byItself.loading} onPlay={() => play(target)} />
     );
     const back = answered ? (
       <View style={{ gap: space.m }}>
@@ -248,7 +251,7 @@ export function HearingTool({ tool, repo, readerApi, params }: ToolScreenProps) 
     );
     footer = <View />;
   } else {
-    body = <View />;
+    body = <View style={{ flex: 1, padding: space.l }}><Loading /></View>;
     footer = <View />;
   }
 

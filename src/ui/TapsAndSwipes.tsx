@@ -44,7 +44,7 @@ export function TapsAndSwipes({ repo }: { repo: Repo }) {
               first
               label="Swipe to answer"
               hint="After the answer is shown, drag the card left or right."
-              value={!!swipe}
+              value={swipe}
               onValueChange={(on) => {
                 repo.saveSwipeToRate(on).then(() => setSwipe(on), (e) => Alert.alert("Couldn't save this setting", failureText(e, { next: 'Try again.' })));
               }}

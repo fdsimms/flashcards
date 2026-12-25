@@ -1,6 +1,6 @@
 import { Stack } from 'expo-router';
-import React, { useState } from 'react';
-import { Alert, View } from 'react-native';
+import React, { useRef, useState } from 'react';
+import { ActivityIndicator, Alert, View } from 'react-native';
 import { talkOf, type ThemeWord } from '../../core/cramThemes';
 import { failureText } from '../../core/failure';
 import type { Repo } from '../../db/repo';
@@ -44,13 +44,19 @@ export function CramThemeDetail({ repo, index, decks, add, onRehearse, onUse }: 
   const words = suggested?.wordsOf[index] ?? [];
   const [size, chooseSize] = useTalkSize();
   const themeText = useTextFont(suggested?.language);
+  const using = useRef(false);
+  const [keeping, setKeeping] = useState(false);
   const toolbar = (
     <Stack.Toolbar placement="right">
       {talkSizeMenu(size, chooseSize, themeText)}
-      <Stack.Toolbar.Button accessibilityLabel="Use this talking point" disabled={!theme} onPress={() => {
-        if (!theme) return;
+      <Stack.Toolbar.Button accessibilityLabel="Use this talking point" disabled={!theme || keeping} onPress={() => {
+        if (!theme || using.current) return;
+        using.current = true;
+        setKeeping(true);
         haptic.tap();
-        onUse(theme, words).catch((e) => Alert.alert("Couldn't use the talking point", failureText(e, { next: 'Try again.' })));
+        onUse(theme, words)
+          .catch((e) => Alert.alert("Couldn't use the talking point", failureText(e, { next: 'Try again.' })))
+          .finally(() => { using.current = false; setKeeping(false); });
       }}>Use</Stack.Toolbar.Button>
     </Stack.Toolbar>
   );
@@ -133,12 +139,15 @@ function Theme({ repo, theme, language, words, size, deck, add, onRehearse, tool
                   onPress={() => { void addWord(w.word, w.english); }}
                   disabled={done || have || !deck || !!busy}
                   accessibilityRole="button"
+                  accessibilityState={{ disabled: done || have || !deck || !!busy, busy: busy === w.word }}
                   accessibilityLabel={done ? `${w.word} added` : have ? `${w.word}, already in your deck` : `Add ${w.word}`}
                   style={{ flexDirection: 'row', alignItems: 'center', gap: space.m, minHeight: 44 }}
                 >
                   <Text style={{ ...talkTextStyle(info, size, 0.75), color: c.text }}>{w.word}</Text>
                   <Text style={{ ...type.subhead, color: c.textSecondary, flex: 1 }}>{w.english}</Text>
-                  {have ? <Text style={{ ...type.footnote, color: c.textSecondary }}>In your deck</Text> : (
+                  {have ? <Text style={{ ...type.footnote, color: c.textSecondary }}>In your deck</Text> : busy === w.word ? (
+                    <View style={{ width: 24, height: 24, alignItems: 'center', justifyContent: 'center' }}><ActivityIndicator size="small" color={c.accentInk} /></View>
+                  ) : (
                     <Icon name={done ? 'checkmark.circle.fill' : 'plus.circle'} size={24} color={done ? c.goodInk : deck ? c.accentInk : c.textTertiary} />
                   )}
                 </Tappable>

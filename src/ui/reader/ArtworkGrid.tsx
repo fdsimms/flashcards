@@ -99,7 +99,7 @@ export function FindField({ label, onPress }: { label: string; onPress: () => vo
  * A show, channel or playlist followed: its picture as a square, three to a row, with a dot on its corner when it
  * has something new and its name under it.
  */
-export function ArtworkTile({ uri, icon, title, of, fresh, flag, onPress, accessibilityLabel }: {
+export function ArtworkTile({ uri, icon, title, of, fresh, flag, busy, onPress, accessibilityLabel }: {
   uri: string;
   /** Drawn while there's no picture. */
   icon: SFSymbol;
@@ -109,6 +109,8 @@ export function ArtworkTile({ uri, icon, title, of, fresh, flag, onPress, access
   fresh: boolean;
   /** The language's flag, when the page lists several languages together. */
   flag?: LanguageMark;
+  /** Something from its menu is under way: a spinner over the picture, as over a video being prepared. */
+  busy?: boolean;
   onPress: (e: GestureResponderEvent) => void;
   accessibilityLabel: string;
 }) {
@@ -121,11 +123,17 @@ export function ArtworkTile({ uri, icon, title, of, fresh, flag, onPress, access
       onPress={(e) => { haptic.tap(); onPress(e); }}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
+      accessibilityState={{ busy: !!busy }}
       style={({ pressed }) => ({ width: size, borderRadius: ROUND.tile, ...smooth, gap: space.xs + 2, opacity: pressed ? 0.75 : 1 })}
     >
       <View>
         <View style={{ width: size, height: size, borderRadius: ROUND.tile, ...smooth, overflow: 'hidden', backgroundColor: color, alignItems: 'center', justifyContent: 'center' }}>
           {uri ? <Image source={{ uri }} accessibilityIgnoresInvertColors style={{ width: size, height: size }} /> : <Icon name={icon} size={34} color={c.onRating} />}
+          {busy ? (
+            <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center', backgroundColor: c.videoScrim }}>
+              <ActivityIndicator color={c.videoInk} />
+            </View>
+          ) : null}
         </View>
         {fresh ? (
           <View style={{ position: 'absolute', top: -NEW / 3, right: -NEW / 3, width: NEW, height: NEW, borderRadius: radius.pill, backgroundColor: c.countDue, borderWidth: 2, borderColor: c.bg }} />

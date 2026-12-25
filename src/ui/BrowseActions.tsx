@@ -16,8 +16,12 @@ import { DueDateSheet } from './DueDateSheet';
 import { haptic } from './haptics';
 import { Button, Field, Group, SwitchRow, Text } from './kit';
 import type { SelectAction } from './SelectBar';
+import { useLasting } from './useLasting';
 import type { UndoState } from './useUndo';
 import { space, type, useTheme } from './theme';
+
+/** The bar's buttons that change the notes picked: Suspend (or Unsuspend), Tags and More. */
+type BarButton = 'suspend' | 'tags' | 'more';
 
 /**
  * Browse's Select mode actions (src/anki/browseActionService.ts): the bar's Suspend, Tags and More,
@@ -44,12 +48,16 @@ export function useBrowseActions({ repo, undo: appUndo, flagLabels, picked, card
   // Set due date's sheet: open, and how many times it has opened, so each opening starts empty.
   const [dating, setDating] = useState({ open: false, opened: 0 });
   const busy = useRef(false);
+  // The bar's button whose action is being written, shown on it once that takes a moment.
+  const [writing, setWriting] = useState<BarButton | null>(null);
+  const shown = useLasting(writing !== null) ? writing : null;
   // A new selection is a new subject: the last action's line and its Undo go.
   const selectionChanged = useCallback(() => { setStatus(undefined); setRepositioning(false); }, []);
 
-  const run = useCallback(async (action: BulkAction) => {
+  const run = useCallback(async (action: BulkAction, from: BarButton = 'more') => {
     if (busy.current || !picked.length) return;
     busy.current = true;
+    setWriting(from);
     try {
       // After the answers Review has shown but not yet written (src/core/writeQueue.ts).
       await reviewWrites.idle();
@@ -63,6 +71,7 @@ export function useBrowseActions({ repo, undo: appUndo, flagLabels, picked, card
     } finally {
       busy.current = false;
       await reload();
+      setWriting(null);
     }
   }, [repo, picked, dayStartsAtHour, reload, appUndo.record]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -107,7 +116,7 @@ export function useBrowseActions({ repo, undo: appUndo, flagLabels, picked, card
         text: adding ? 'Add' : 'Remove',
         onPress: (text?: string) => {
           const typed = tagsTyped(text ?? '');
-          if (typed.length) run(adding ? { kind: 'addTags', tags: typed } : { kind: 'removeTags', tags: typed });
+          if (typed.length) run(adding ? { kind: 'addTags', tags: typed } : { kind: 'removeTags', tags: typed }, 'tags');
         },
       },
     ], 'plain-text', '', 'default');
@@ -133,10 +142,10 @@ export function useBrowseActions({ repo, undo: appUndo, flagLabels, picked, card
   const suspended = picked.length > 0 && allSuspended(picked.flatMap(cardsOf));
   const barActions: SelectAction[] = [
     suspended
-      ? { label: 'Unsuspend', icon: 'play.fill', onPress: () => run({ kind: 'unsuspend' }) }
-      : { label: 'Suspend', icon: 'pause.fill', onPress: () => run({ kind: 'suspend' }) },
-    { label: 'Tags', icon: 'tag', onPress: () => { haptic.tap(); tags(); } },
-    { label: 'More', icon: 'ellipsis', onPress: more },
+      ? { label: 'Unsuspend', icon: 'play.fill', busy: shown === 'suspend', onPress: () => run({ kind: 'unsuspend' }, 'suspend') }
+      : { label: 'Suspend', icon: 'pause.fill', busy: shown === 'suspend', onPress: () => run({ kind: 'suspend' }, 'suspend') },
+    { label: 'Tags', icon: 'tag', busy: shown === 'tags', onPress: () => { haptic.tap(); tags(); } },
+    { label: 'More', icon: 'ellipsis', busy: shown === 'more', onPress: more },
   ];
 
   const repositionPanel = repositioning ? (

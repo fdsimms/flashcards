@@ -3,10 +3,9 @@ import { View } from 'react-native';
 import type { SFSymbol } from 'expo-symbols';
 import { haptic } from '../haptics';
 import { Divider, Icon, Text } from '../kit';
-import { useSoundingButton } from '../useSoundingButton';
 import { hairline, MIN_TAP, radius, smooth, space, type, useTheme } from '../theme';
 import { HoverPressable } from '../hover';
-import { PlayDot } from '../PlayCircle';
+import { SoundDot } from '../PlayButton';
 
 /**
  * The pieces of the reader's word popover that are tapped: the round play button beside the word
@@ -15,8 +14,7 @@ import { PlayDot } from '../PlayCircle';
  */
 
 export function WordPlayButton({ onPress }: { onPress: () => void }) {
-  const { playing, tap } = useSoundingButton();
-  return <PlayDot label="Play word" playing={playing} onPress={() => tap(onPress)} />;
+  return <SoundDot label="Play word" onPlay={onPress} />;
 }
 
 /** On paper the rows lie on the popup itself, each under a line, in line with the words over them; elsewhere they share a box. */

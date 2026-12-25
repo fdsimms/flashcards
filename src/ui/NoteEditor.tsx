@@ -82,6 +82,8 @@ export function NoteEditor(props: {
   // What a note being added opened with (filled in by Read & Listen or a cram), so opening it isn't a change.
   const [start, setStart] = useState<{ fields: Record<string, string>; tags: string }>();
   const [busy, setBusy] = useState(false);
+  // The note is being deleted, which Save mustn't call saving.
+  const [deleting, setDeleting] = useState(false);
   const toolbarCache = useRef<SteadyCache<React.ReactNode>>({});
   const [error, setError] = useState<string>();
   // Until the note (or, adding one, the decks and note types) is in, the form isn't shown.
@@ -300,6 +302,7 @@ export function NoteEditor(props: {
         {
           text: 'Delete', style: 'destructive', onPress: async () => {
             setBusy(true);
+            setDeleting(true);
             try {
               const { result, change } = await deleteNotesRecorded(props.repo, [original.id]);
               if (result.failed.length) throw result.error;
@@ -309,6 +312,7 @@ export function NoteEditor(props: {
             } catch (e) {
               setError(failureText(e, { what: "Couldn't delete the note.", next: 'Try again.' }));
               setBusy(false);
+              setDeleting(false);
             }
           },
         },
@@ -318,7 +322,7 @@ export function NoteEditor(props: {
 
   // Built again only when Save's state changes, not on each keystroke: a new toolbar is handed to the navigator, which
   // rebuilds the native header before the frame is drawn (src/core/steady.ts).
-  const toolbar = steadyBuild(toolbarCache.current, { saving: busy, disabled: busy || !loaded || missing, cancel, save: () => save(), done: headerDone(c) }, (p) => (
+  const toolbar = steadyBuild(toolbarCache.current, { saving: busy && !deleting, disabled: busy || !loaded || missing, cancel, save: () => save(), done: headerDone(c) }, (p) => (
     <>
       <Stack.Toolbar placement="left">
         <Stack.Toolbar.Button accessibilityLabel="Cancel" onPress={p.cancel}>Cancel</Stack.Toolbar.Button>
@@ -482,7 +486,7 @@ export function NoteEditor(props: {
               }}
             />
           ) : null}
-          {editing ? <Button label="Delete note" variant="destructive" onPress={remove} disabled={busy} /> : null}
+          {editing ? <Button label="Delete note" variant="destructive" onPress={remove} busy={deleting} disabled={busy} /> : null}
                 </ScrollView>
         {focused ? (
           <FormatBar

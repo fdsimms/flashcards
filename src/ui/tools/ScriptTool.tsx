@@ -48,7 +48,7 @@ export function ScriptTool({ tool, repo, readerApi, params }: ToolScreenProps) {
   const font = useLanguageFont(language);
   // A word is said by Azure's voice when Read & Listen is on or the word was recorded before (shared with Hearing sounds), else the phone's: iOS's Thai voice reads ข้าว as "kha rao".
   const hearing = useHearingAudio(repo, readerApi, language, { ahead: false });
-  const answer = useAnswer(repo, language, (p) => { void hearing.play({ word: p.text, roman: '', meaning: '' }, 0); });
+  const answer = useAnswer(repo, language, (p) => hearing.play({ word: p.text, roman: '', meaning: '' }, 0));
   const marks = useMarks(tool.id, language);
   const retries = useRetries<number>();
   const [savedMode, setMode] = useToolPref('scriptMode');
