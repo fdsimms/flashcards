@@ -60,6 +60,12 @@ describe('a noun in an English sentence', () => {
     expect(fillersFor([{ ...word('clothes', 'thing', 'plural'), gender: 'f' }], frameSaying('ru', 'favorite')!)).toEqual([]);
   });
 
+  it("leaves pants out of a sentence that goes on with \"that's\"", () => {
+    const fits = (w: FrameFiller) => fillersFor([{ ...w, gender: 'm' }], frameSaying('fr', 'looking-for')!).length === 1;
+    expect(fits(word('pants', 'thing', 'plural'))).toBe(false);
+    expect(fits(word('key', 'thing', 'count'))).toBe(true);
+  });
+
   it('leaves a country or a city out where only a shop, a station or a thing makes sense', () => {
     const japan = word('Japan', 'place', 'name');
     for (const frame of ['opens', 'closes', 'looking-for', 'that-i-like', 'how-long']) {

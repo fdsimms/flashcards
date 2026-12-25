@@ -128,7 +128,7 @@ export function graded(phrase: string, superlative: boolean): string {
   return gradeOf(text)[superlative ? 1 : 0];
 }
 
-const PLURAL_IRREGULAR: Readonly<Record<string, string>> = { mango: 'mangoes', tomato: 'tomatoes', potato: 'potatoes', person: 'people', child: 'children', man: 'men', woman: 'women', foot: 'feet', tooth: 'teeth', mouse: 'mice', fish: 'fish', sheep: 'sheep', rice: 'rice', water: 'water', bread: 'bread', money: 'money', goose: 'geese', ox: 'oxen', hero: 'heroes', echo: 'echoes', mosquito: 'mosquitoes', volcano: 'volcanoes', quiz: 'quizzes', deer: 'deer', species: 'species', series: 'series', aircraft: 'aircraft' };
+const PLURAL_IRREGULAR: Readonly<Record<string, string>> = { mango: 'mangoes', tomato: 'tomatoes', potato: 'potatoes', person: 'people', child: 'children', man: 'men', woman: 'women', foot: 'feet', tooth: 'teeth', mouse: 'mice', fish: 'fish', sheep: 'sheep', shrimp: 'shrimp', rice: 'rice', water: 'water', bread: 'bread', money: 'money', goose: 'geese', ox: 'oxen', hero: 'heroes', echo: 'echoes', mosquito: 'mosquitoes', volcano: 'volcanoes', quiz: 'quizzes', deer: 'deer', species: 'species', series: 'series', aircraft: 'aircraft' };
 
 /** Words that end in -man and aren't a man: "humans", "Germans". */
 const NOT_A_MAN = /^(human|superhuman|german|roman|norman|ottoman|shaman|talisman|caiman)$/;

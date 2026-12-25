@@ -689,7 +689,7 @@ export const ENDINGS: Partial<Record<Language, Record<Particle, { statement: End
 export const frameById = (id: string): Frame | undefined => FRAMES.find((f) => f.id === id);
 
 /** A language's pattern for a frame, with what it overrides worked out. */
-export interface FrameSaying { frame: Frame; pattern: FramePattern; english: string; slot: readonly FrameCategory[]; kind: SentenceKind; verb: boolean; inflect: EnglishForm | undefined; form: string | undefined; /** The sentence says there is one of its noun: a singular case, or an article or another word that agrees with one. */ singular: boolean; /** The language leaves out an object that is understood (`DROPS_OBJECT`). */ dropsObject: boolean }
+export interface FrameSaying { frame: Frame; pattern: FramePattern; english: string; slot: readonly FrameCategory[]; kind: SentenceKind; verb: boolean; inflect: EnglishForm | undefined; form: string | undefined; /** The sentence says there is one of its noun: a singular case, or an article or another word that agrees with one. */ singular: boolean; /** The language leaves out an object that is understood (`DROPS_OBJECT`). */ dropsObject: boolean; /** Verbs no sentence of the language takes (`NEVER_ALONE`). */ leftOut?: readonly string[] }
 
 export function frameSaying(language: Language, frameId: string): FrameSaying | undefined {
   const frame = frameById(frameId);
@@ -702,10 +702,16 @@ export function frameSaying(language: Language, frameId: string): FrameSaying | 
  */
 const DROPS_OBJECT: readonly Language[] = ['th', 'ja'];
 
+/**
+ * Verbs that can't be said alone where their English can, by the word as written, so no sentence takes them: French aller
+ * needs a place or y ("I want to go." is "Je veux y aller."), and penser what you think ("I have to think." is réfléchir).
+ */
+const NEVER_ALONE: Partial<Record<Language, readonly string[]>> = { fr: ['aller', 'penser'] };
+
 function sayingOf(language: Language, frame: Frame): FrameSaying | undefined {
   const pattern = FRAME_PATTERNS[language]?.[frame.id];
   if (!pattern) return undefined;
-  return { frame, pattern, english: pattern.english ?? frame.english, slot: pattern.slot ?? frame.slot, kind: pattern.kind ?? frame.kind, verb: pattern.verb ?? frame.verb ?? false, inflect: pattern.inflect ?? frame.inflect, form: pattern.form, singular: !!pattern.form?.endsWith(' · singular') || (!!pattern.genders && (pattern.inflect ?? frame.inflect) !== 'plural'), dropsObject: DROPS_OBJECT.includes(language) };
+  return { frame, pattern, english: pattern.english ?? frame.english, slot: pattern.slot ?? frame.slot, kind: pattern.kind ?? frame.kind, verb: pattern.verb ?? frame.verb ?? false, inflect: pattern.inflect ?? frame.inflect, form: pattern.form, singular: !!pattern.form?.endsWith(' · singular') || (!!pattern.genders && (pattern.inflect ?? frame.inflect) !== 'plural'), dropsObject: DROPS_OBJECT.includes(language), leftOut: NEVER_ALONE[language] };
 }
 
 /** The frames a language says, in the order of `FRAMES`. */
@@ -762,10 +768,10 @@ export function fillersFor(fillers: readonly FrameFiller[], saying: FillerSlot, 
   return fit;
 }
 
-type FillerSlot = Pick<FrameSaying, 'frame' | 'slot' | 'form' | 'english' | 'inflect'> & Partial<Pick<FrameSaying, 'verb' | 'singular' | 'dropsObject'>> & { pattern: Pick<FramePattern, 'only' | 'skip' | 'genders' | 'aspect' | 'counted' | 'withObject' | 'names' | 'commonNouns' | 'nouns' | 'last' | 'impersonal'> };
+type FillerSlot = Pick<FrameSaying, 'frame' | 'slot' | 'form' | 'english' | 'inflect'> & Partial<Pick<FrameSaying, 'verb' | 'singular' | 'dropsObject' | 'leftOut'>> & { pattern: Pick<FramePattern, 'only' | 'skip' | 'genders' | 'aspect' | 'counted' | 'withObject' | 'names' | 'commonNouns' | 'nouns' | 'last' | 'impersonal'> };
 
 const fitsSlot = (f: FrameFiller, saying: FillerSlot): boolean =>
-  f.categories.some((c) => saying.slot.includes(c)) && !f.odd?.includes(saying.frame.id) && (!saying.form || !!f.forms?.[saying.form]) && !saying.pattern.skip?.includes(f.text) && (saying.pattern.only?.includes(f.text) ?? true)
+  f.categories.some((c) => saying.slot.includes(c)) && !f.odd?.includes(saying.frame.id) && (!saying.form || !!f.forms?.[saying.form]) && !saying.pattern.skip?.includes(f.text) && !saying.leftOut?.includes(f.text) && (saying.pattern.only?.includes(f.text) ?? true)
     && !(saying.pattern.commonNouns && f.noun === 'name')
     && (!saying.pattern.nouns || (!!f.noun && saying.pattern.nouns.includes(f.noun)))
     && !(f.transitive && saying.verb && !saying.pattern.withObject && !saying.dropsObject && !OWN_OBJECT.test(saying.english) && !objectElsewhere(saying.english))
@@ -1037,8 +1043,8 @@ export function frameView(language: Language, q: FrameQuestion, particle: Partic
   const full = `${after}${ending?.text ?? ''}`;
   // A pattern that asks for a form of the word (te-form) shows that form; `fillersFor` only offers words that have it.
   const form = (saying.form && q.filler.forms?.[saying.form]) || undefined;
-  // The sentence has the article where it needs one, so an Entry written with its own ("el agua", "la casa") goes in without it.
-  const bare = (agreed || q.filler.noun) && !form ? leadingArticle(q.filler.text) : null;
+  // The sentence has the article where it needs one, so an Entry written with its own ("el agua", "la casa") goes in without it. A pattern's own word (`names`) is whole as it is: French "en Italie" starts with Norwegian's en.
+  const bare = (agreed || q.filler.noun) && !form && !saying.pattern.names ? leadingArticle(q.filler.text) : null;
   const word = form ?? (bare ? { text: bare.rest.trim(), roman: q.filler.roman?.replace(/^\S+\s+/, '') } : saying.verb && !saying.pattern.impersonal ? { ...q.filler, text: reflexiveFor(language, q.filler.text, saying.english) } : q.filler);
   const before = beforeWord(language, patternBefore, word.text);
   // A sentence that opens with the slot's word starts with a capital, where the script has them ("Comeré.", "Θα φάω."). The romanized line is how it sounds, and stays as it is.

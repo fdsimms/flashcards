@@ -18,9 +18,10 @@ from anki.collection import Collection  # first, for the anki package's own impo
 from anki.decks import DeckId
 from anki.sync_pb2 import SyncCollectionResponse
 
+from franki_reader import collection
 from franki_reader.collection import AnkiDeck, SyncSettings
 from franki_reader.gateway import AnkiUnavailable
-from franki_reader.languages import LANGUAGES
+from franki_reader.languages import COURSE_LANGUAGES, LANGUAGES
 from franki_reader.lexicon import Entry
 
 Required = SyncCollectionResponse.ChangesRequired
@@ -222,8 +223,10 @@ def test_reads_each_notes_fsrs_stability(desktop: Desktop, deck: AnkiDeck) -> No
 
 
 def test_reads_how_far_each_grammar_card_of_a_course_has_come(
-    desktop: Desktop, deck: AnkiDeck
+    desktop: Desktop, deck: AnkiDeck, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    # As if French had no course, so this holds whichever languages have one.
+    monkeypatch.setattr(collection, "COURSE_LANGUAGES", COURSE_LANGUAGES - {"fr"})
     skills = f"{THAI}::Skills"
     tag = "skill::drill::grammar-"
     desktop.add(skills, "particles", "", ivl=30, tags=("skill", f"{tag}th.particles"))
@@ -247,7 +250,7 @@ def test_reads_how_far_each_grammar_card_of_a_course_has_come(
     read(deck, "es")
     assert deck.grammar_cards["es"] == {"es.preterite": "settled"}
     read(deck, "fr")
-    assert "fr" not in deck.grammar_cards  # French has no course
+    assert "fr" not in deck.grammar_cards
 
 
 def test_grammar_cards_settle_by_fsrs_memory_when_scored(desktop: Desktop, deck: AnkiDeck) -> None:

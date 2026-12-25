@@ -134,6 +134,7 @@ const NOUNS: Readonly<Record<string, string>> = {
   'corner': '',
   'cough': 'bad',
   'country': 'usual',
+  'courage': '',
   'cousin': 'mine close',
   'cow': 'liked',
   'coworker': 'mine close',
