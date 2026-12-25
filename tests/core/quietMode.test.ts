@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { makeCards } from '../../src/core/cards';
 import { needsSound, parseQuiet, quietActive, quietEndsText, quietEnd, quietHeldIds, quietHolds, startQuiet } from '../../src/core/quietMode';
+import { DRILL_STEPS } from '../../src/tools/skills';
 import { NOW, omniNote } from '../support/fixtures';
 
 const H = 4;
@@ -35,11 +36,23 @@ describe('quietActive', () => {
 });
 
 describe('what is set aside', () => {
+  const notes = new Map([['w', { tags: [] }]]);
   it('holds only the listening cards, only while it is on', () => {
-    expect([...quietHeldIds(cards, true)]).toEqual(['w:audio']);
-    expect(quietHeldIds(cards, false).size).toBe(0);
-    expect(quietHeldIds(undefined, true).size).toBe(0);
-    expect(cards.map((c) => quietHolds(c, true))).toEqual(cards.map((c) => c.kind === 'audio'));
+    expect([...quietHeldIds(cards, notes, true)]).toEqual(['w:audio']);
+    expect(quietHeldIds(cards, notes, false).size).toBe(0);
+    expect(quietHeldIds(undefined, notes, true).size).toBe(0);
+    expect(cards.map((c) => quietHolds(c, notes.get(c.noteId), true))).toEqual(cards.map((c) => c.kind === 'audio'));
+    // A card whose note isn't loaded is judged by its kind alone.
+    expect(cards.map((c) => quietHolds(c, undefined, true))).toEqual(cards.map((c) => c.kind === 'audio'));
+  });
+  it('holds a skill card whose questions are only heard, and no other skill card', () => {
+    const note = (step: string) => ({ tags: ['skill', `skill::drill::${step}`, 'skill::lang::pl'] });
+    const heard = (step: string) => quietHolds({ kind: 'forward' }, note(step), true);
+    expect(DRILL_STEPS.filter((s) => heard(s.id)).map((s) => s.id)).toEqual(DRILL_STEPS.filter((s) => s.group === 'hearing' || 'ear' in s).map((s) => s.id));
+    expect(heard('numbers-ear')).toBe(true);
+    expect(quietHolds({ kind: 'forward' }, note('numbers-ear'), false)).toBe(false);
+    // The tag alone doesn't make a word's note a skill card.
+    expect(quietHolds({ kind: 'forward' }, { tags: ['skill::drill::numbers-ear'] }, true)).toBe(false);
   });
 });
 

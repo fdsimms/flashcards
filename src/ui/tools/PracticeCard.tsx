@@ -158,7 +158,7 @@ export function SayFooter({ shown, missed, onShow, onNext, onMark }: { shown: bo
  * field under them. Once it's `answered` the button is a small one beside the wave, to leave the card's room to
  * what was right.
  */
-export function ListenPrompt({ label, question, hint, onPlay, wave, answered, children }: {
+export function ListenPrompt({ label, question, hint, onPlay, wave, beside, answered, children }: {
   /** What the button plays, for VoiceOver ("Play the word again"). */
   label: string;
   question?: string;
@@ -166,16 +166,19 @@ export function ListenPrompt({ label, question, hint, onPlay, wave, answered, ch
   onPlay: () => void;
   /** A sound wave by the button, for a word heard rather than a time or an amount. */
   wave?: boolean;
+  /** The button beside the wave before it's answered too, where the card has little room. */
+  beside?: boolean;
   answered?: boolean;
   children?: React.ReactNode;
 }) {
   const c = useTheme();
   const button = useSoundingButton();
+  const small = answered || beside;
   return (
     <View style={{ gap: space.l }}>
-      <View style={{ alignItems: 'center', justifyContent: 'center', ...(answered ? { flexDirection: 'row', gap: space.l } : { gap: space.xl }) }}>
+      <View style={{ alignItems: 'center', justifyContent: 'center', ...(small ? { flexDirection: 'row', gap: space.l } : { gap: space.xl }) }}>
         {wave ? <SoundWave /> : null}
-        <PlayCircle size={answered ? 'bar' : 'large'} playing={button.playing} onPress={() => button.tap(onPlay)} accessibilityLabel={button.playing ? 'Pause' : label} />
+        <PlayCircle size={small ? 'bar' : 'large'} playing={button.playing} onPress={() => button.tap(onPlay)} accessibilityLabel={button.playing ? 'Pause' : label} />
       </View>
       {answered || !(question || hint) ? null : (
         <View style={{ alignItems: 'center', gap: space.xs }}>
