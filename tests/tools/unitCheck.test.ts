@@ -97,7 +97,7 @@ describe('a unit check', () => {
     r = recordPart(r, 'pl', 'pl-family', 'say', 3, 3, 30);
     expect(missedPart([empty], r)).toEqual({ language: 'pl', unit: 0, part: 'read', at: 10 });
     expect(missedPart([empty], recordPart(r, 'pl', 'pl-hello', 'read', 2, 3, 40))).toBeUndefined();
-    expect(partHelp('say', empty.units[2])).toBe('A Situations scene: Ordering coffee and cake at a café. Then this part again.');
+    expect(partHelp('say', empty.units[2])).toBe('Act out a scene in Situations: Ordering coffee and cake at a café. Then this part again.');
   });
 
   it('reads back what it saved, and nothing from a broken value', () => {
