@@ -28,6 +28,8 @@ import { CURRENCIES, randomAmount, type MoneyMax } from './money';
 import { CLASS_COLORS, CLASS_NAMES, CONSONANTS, VOWELS, vowelSteps, vowelSyllable } from './thai/letters';
 import { drawUnseen } from './drillSeen';
 import { cardSets, cardTips, drawPair, HEARING_CARDS, HEARING_QUESTIONS, hearingRound, soundKey, type SoundQuestion } from './hearingCards';
+import type { EarDrillStep } from './earTraining/cards';
+import { answerInKey, EAR_QUESTIONS, earRound, type EarTrainingQuestion } from './earTraining/questions';
 import { MONTHS as THAI_MONTHS, WEEKDAYS as THAI_WEEKDAYS } from './thai/date';
 import { WEEKDAYS as JA_WEEKDAYS } from './japanese/date';
 import { MONTH_WORDS, moreWords, stepNeeds, stillNeeded, WEEKDAY_WORDS, wordDrafts, type KnownWords, type SkillWordDraft } from './skillWords';
@@ -57,7 +59,7 @@ import { CONTRAST_SETS, CONTRAST_STEP_PREFIX, GAP_SHOWN, contrastKey, contrastOf
  * outline (src/ui/SkillDrill.tsx), and the learner's tap is what reaches FSRS.
  */
 
-export type DrillGroup = 'time' | 'numbers' | 'dates' | 'money' | 'counting' | 'contrast' | 'frames' | 'grammar' | 'tenses' | 'verbs' | 'declension' | 'nouns' | 'articles' | 'order' | 'hearing' | 'takes';
+export type DrillGroup = 'time' | 'numbers' | 'dates' | 'money' | 'counting' | 'contrast' | 'frames' | 'grammar' | 'tenses' | 'verbs' | 'declension' | 'nouns' | 'articles' | 'order' | 'hearing' | 'takes' | 'ear';
 
 export interface DrillStep {
   /** Stable across versions: it's written into the card (`SkillId`) and read back to find the drill. */
@@ -329,7 +331,7 @@ onFramesChanged(() => {
 /** Whether `step` is asked in `language`: every step is, but one of a language's own (a Which word fits set, a tense) only in its own. */
 export const stepIn = (step: DrillStep, language: Language): boolean => (step.group !== 'contrast' && step.group !== 'frames' && step.group !== 'grammar' && step.group !== 'articles' && step.group !== 'hearing' && !isFormStep(step)) || (step as ContrastStep | FramesStep | GrammarStep | TenseStep | CaseStep | ArticleStep | HearingStep).language === language;
 
-export const GROUP_TITLES: Record<DrillGroup, string> = { time: 'Telling the time', numbers: 'Numbers', dates: 'Saying dates', money: 'Counting money', counting: 'Counting things', contrast: 'Which word fits', frames: 'Sentence frames', grammar: 'Grammar', tenses: 'Tenses', verbs: 'Verbs', declension: 'Cases', nouns: 'Nouns', articles: 'Articles and adjectives', order: 'Saying in order', hearing: 'Hearing sounds', takes: 'What your words take' };
+export const GROUP_TITLES: Record<DrillGroup, string> = { time: 'Telling the time', numbers: 'Numbers', dates: 'Saying dates', money: 'Counting money', counting: 'Counting things', contrast: 'Which word fits', frames: 'Sentence frames', grammar: 'Grammar', tenses: 'Tenses', verbs: 'Verbs', declension: 'Cases', nouns: 'Nouns', articles: 'Articles and adjectives', order: 'Saying in order', hearing: 'Hearing sounds', takes: 'What your words take', ear: 'Ear training' };
 
 export const drillStep = (id: string): DrillStep | undefined => DRILL_STEPS.find((s) => s.id === id);
 
@@ -370,6 +372,7 @@ export const DRILL_QUESTIONS = 3;
 export function drillQuestions(step: DrillStep): number {
   if (step.group === 'grammar') return GRAMMAR_QUESTIONS;
   if (step.group === 'hearing') return HEARING_QUESTIONS;
+  if (step.group === 'ear') return EAR_QUESTIONS;
   // The whole list is one thing to know, so the card is answered like any flashcard.
   if (step.group === 'order' || step.group === 'takes') return 1;
   if (isFormStep(step) || step.group === 'articles') return TENSE_QUESTIONS;
@@ -393,7 +396,9 @@ export type DrillQuestion =
   | ({ kind: 'tense' } & TenseQuestion)
   /** A word played, not shown: the learner picks which of its pair it was. */
   | ({ kind: 'sound' } & SoundQuestion)
-  | ({ kind: 'takes' } & TakesQuestion);
+  | ({ kind: 'takes' } & TakesQuestion)
+  /** Ear training (src/tools/earTraining): a note or chord to name in a key, one of a round that is never drawn a question at a time. */
+  | ({ kind: 'ear' } & EarTrainingQuestion);
 
 /**
  * Whether a drill card keeps the weekly cap (`DRILL_MAX_INTERVAL_DAYS`): one that asks a few questions drawn from many,
@@ -420,6 +425,8 @@ export function questionKey(q: DrillQuestion): string {
     case 'tense': return `${q.noteId}|${q.key}`;
     case 'takes': return takesKey(q);
     case 'sound': return soundKey(q);
+    // Its place in the round: asked again after a miss it has another key, and maybe another answer.
+    case 'ear': return `ear:${q.n}`;
   }
 }
 
@@ -452,6 +459,7 @@ function drawOnce(step: DrillStep, previous: DrillQuestion | undefined, random: 
   if (isFormStep(step) || step.group === 'verbs' || step.group === 'nouns' || step.group === 'articles') throw new Error('A tense card\'s round is drawn from the learner\'s verbs by tenseQuestions, not one question at a time.');
   if (isOwnRound(step)) throw new Error('Aspect in the learner\'s own examples is drawn from their verbs by aspectRound, not one question at a time.');
   if (step.group === 'takes') throw new Error('A takes card\'s sentence is drawn from its note by takesQuestion.');
+  if (step.group === 'ear') throw new Error('An ear training card\'s questions are drawn as a round by earRound, not one at a time.');
   if (step.group === 'grammar') {
     const s = step as GrammarStep;
     const drawn = drawPointQuestion(s.language, s.point, fillers ?? [], later, previous?.kind === 'frame' ? previous : undefined, random, inRound.flatMap((q) => (q.kind === 'frame' ? [frameQuestionKey(q)] : [])));
@@ -527,6 +535,8 @@ function drawOnce(step: DrillStep, previous: DrillQuestion | undefined, random: 
  * `later` lets a grammar point's card ask its negative and past sentences too (the card has settled).
  */
 export function drawRound(step: DrillStep, random: () => number = Math.random, language?: Language, only?: DateScope, recent: readonly string[] = [], missedMonths: readonly number[] = [], fillers?: readonly FrameFiller[], later = false): DrillQuestion[] {
+  // Ear training's answers and keys are spread over the round.
+  if (step.group === 'ear') return earRound((step as EarDrillStep).mode, (step as EarDrillStep).step, random).map((q): DrillQuestion => ({ kind: 'ear', ...q }));
   // A sound's few pairs come round in turn, which is worked out for the round as a whole.
   if (step.group === 'hearing') return hearingRound((step as HearingStep).language, (step as HearingStep).sound, recent, random).map((q): DrillQuestion => ({ kind: 'sound', ...q }));
   const round: DrillQuestion[] = [];
@@ -584,6 +594,7 @@ export function questionText(q: DrillQuestion, language?: Language): string {
       return q.parts.year ? `${withDay}, ${q.date.year}` : withDay;
     }
     case 'takes': return q.english;
+    case 'ear': return answerInKey(q);
     // The word that was played: nothing shows it before the answer.
     case 'sound': return q.word;
     case 'money': return (language && MONEY_SAYERS[language]?.(q.amount).written.text) ?? String(q.amount);
@@ -637,7 +648,7 @@ export function drillAnswer(q: DrillQuestion, language: Language, particle?: Par
   }
   if (q.kind === 'tense') return { everyday: { text: q.answers[0] }, also: q.answers.slice(1).map((text) => ({ text })) };
   // Which of the pair it was is picked and marked, not said.
-  if (q.kind === 'sound') return undefined;
+  if (q.kind === 'sound' || q.kind === 'ear') return undefined;
   if (q.kind === 'takes') return { everyday: { text: takesSegments(q.html).map((s) => s.text).join('') }, also: [] };
   if (q.kind === 'order') {
     const list = orderWords(q.list, language);
@@ -677,9 +688,9 @@ export function suggestedRating(results: readonly boolean[], thinkMs: readonly n
  * time or a price is about speed as much as being right, so a right answer worked out slowly is Hard.
  * The time is from the question coming up to Show answer, or to the end of speaking it; a spoken
  * answer gets `SPOKEN_EXTRA_MS` more, since saying "twenty-three forty-five" takes time a tap doesn't
- * (the owner's choice, 28 November 2026, #684).
+ * (the owner's choice, 28 November 2026, #684). Ear training has no limit: playing the question again is part of it.
  */
-export const SLOW_MS: Record<DrillGroup, number> = { time: 6000, numbers: 5000, dates: 9000, money: 7000, counting: 6000, contrast: 12000, frames: 10000, grammar: 10000, tenses: 15000, verbs: 15000, declension: 15000, nouns: 15000, articles: 15000, order: 20000, takes: 15000, hearing: 10000 };
+export const SLOW_MS: Record<DrillGroup, number> = { time: 6000, numbers: 5000, dates: 9000, money: 7000, counting: 6000, contrast: 12000, frames: 10000, grammar: 10000, tenses: 15000, verbs: 15000, declension: 15000, nouns: 15000, articles: 15000, order: 20000, takes: 15000, hearing: 10000, ear: Infinity };
 export const SPOKEN_EXTRA_MS = 2000;
 
 /** The middle of the times taken: one long pause (a distraction) doesn't make a drill slow. */
@@ -726,6 +737,7 @@ function questionDigits(q: DrillQuestion): string[] {
     case 'tense': return [];
     case 'takes': return [];
     case 'sound': return [];
+    case 'ear': return [];
   }
 }
 
@@ -1406,7 +1418,8 @@ export interface SkillRow {
 }
 export interface SkillSection { title: string; rows: SkillRow[] }
 
-const due = (days: number) => (days <= 0 ? 'Due today' : days === 1 ? 'Due tomorrow' : `Next in ${days} days`);
+/** When a card is next due, on a Skills list. */
+export const dueText = (days: number): string => (days <= 0 ? 'Due today' : days === 1 ? 'Due tomorrow' : `Next in ${days} days`);
 
 /** What Skills shows for a deck's skill cards: each drill step in ladder order, and a set of single cards as how many have settled. */
 /** What Skills says of one drill step: its row, or undefined while its card isn't in the deck. */
@@ -1441,7 +1454,7 @@ function stepRow(step: DrillStep, cards: readonly SkillCardInfo[]): SkillRow | u
   if (card.suspended) return { title: step.title, detail: before ? `Starts once you know ${before.charAt(0).toLowerCase() + before.slice(1)} well` : 'Suspended', locked: true };
   if (!card.started) return { title: step.title, detail: 'Not started yet', locked: false };
   if ((card.weeks ?? 0) >= STOP_SUGGESTED_AFTER && card.noteId) return { title: step.title, detail: `Right ${card.weeks} weeks in a row`, locked: false, clean: true, action: { kind: 'stop', noteId: card.noteId } };
-  return { title: step.title, detail: due(card.dueInDays), meter: card.percent, locked: false };
+  return { title: step.title, detail: dueText(card.dueInDays), meter: card.percent, locked: false };
 }
 
 /** One theme of Sentence frames on its screen: every frame the language has in it, in the order of the shared list, whether or not its card is added yet. */

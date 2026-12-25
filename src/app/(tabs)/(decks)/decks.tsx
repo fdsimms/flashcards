@@ -40,6 +40,7 @@ export default function DecksRoute() {
         onLookUp={() => router.push('/look-up')}
         onOptions={(deck) => deckActions.act(deck, 'options')}
         onNewDeck={deckActions.create}
+        onEarTraining={() => router.push('/ear-training')}
         onNewFilteredDeck={() => router.push('/filtered-deck')}
         onQuickAdd={() => router.push('/quick-add')}
         onDeckAction={deckActions.act}

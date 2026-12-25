@@ -4,6 +4,7 @@ import { atOnce } from '../core/slices';
 import { drillDueTooFar, setAsideOf } from '../core/skillTag';
 import type { Card, Note } from '../core/types';
 import { correctedPlace } from './drillOrder';
+import { earCardStates, earCoverable, earReleasable } from './earTraining/cards';
 import { pointMissing } from './grammarCards';
 import { neededPoints, wordsToCome } from './lessonFirst';
 import { coverable, drillCapped, drillOfTags, fillerOf, fillersIn, headwordsToCome, languageOfDeck, skillLanguageDeck, type GrammarStep, holdable, knownIn, missingByCardSteps, pointWordsWanted, releasable, retiredGroupCards, uncoverable, verbsIn, type SkillCardState } from './skills';
@@ -91,11 +92,20 @@ export function* skillReleaseSteps(a: SkillReleaseInput): Generator<void, SkillR
   const cover = new Set(coverable(states));
   const hold = new Set(holdable(states).filter((id) => !cover.has(id)));
   for (const id of cover) release.delete(id);
+  yield;
+  // Ear training's cards have no language, so none of the above is about them: their ladder has rules of its own.
+  const ear = earCardStates(cards, notes, a.paused);
+  const earCover = new Set(earCoverable(ear));
+  const earRelease = new Set(earReleasable(ear).filter((id) => !earCover.has(id)));
+  const earIds = new Set(ear.map((s) => s.id));
+  const earCards = cards.filter((card) => earIds.has(card.id));
   // A drill card due more than a week out (scheduled before the weekly cap, or answered in Anki) is brought into the week, as Set Due Date does. A grammar point's card and a frame of one sentence have no cap (`drillCapped`).
-  const far = skill.filter((sk) => !cover.has(sk.card.id) && !hold.has(sk.card.id) && drillCapped(notes.get(sk.card.noteId)?.tags ?? []) && drillDueTooFar(sk.card, now, dayStartsAtHour)).map((sk) => sk.card);
+  const far = skill.filter((sk) => !cover.has(sk.card.id) && !hold.has(sk.card.id) && drillCapped(notes.get(sk.card.noteId)?.tags ?? []) && drillDueTooFar(sk.card, now, dayStartsAtHour)).map((sk) => sk.card)
+    .concat(earCards.filter((card) => !earCover.has(card.id) && drillDueTooFar(card, now, dayStartsAtHour)));
   // A group its language no longer offers (Thai's classifiers, which every noun's card now asks) is set aside as covered.
   const retired = retiredGroupCards(cards, notes);
-  if (!release.size && !hold.size && !cover.size && !far.length && !uncover.size && !retired.length) return undefined;
+  if (!release.size && !hold.size && !cover.size && !far.length && !uncover.size && !retired.length && !earCover.size && !earRelease.size) return undefined;
   const targets = (ids: Set<string>) => skill.filter((s) => ids.has(s.card.id)).map((s) => s.card);
-  return { release: targets(release), hold: targets(hold), cover: targets(cover), uncover: targets(uncover), far, retired };
+  const earOf = (ids: Set<string>) => earCards.filter((card) => ids.has(card.id));
+  return { release: [...targets(release), ...earOf(earRelease)], hold: targets(hold), cover: [...targets(cover), ...earOf(earCover)], uncover: targets(uncover), far, retired };
 }
