@@ -106,7 +106,7 @@ export function FindReplace({ repo, undo, noteIds, label }: { repo: NoteStore; u
           <>
             <Help>{`In ${label}.`}</Help>
             <View style={{ gap: space.m }}>
-              <Field label="Find" value={find} onChangeText={edit(setFind)} autoCapitalize="none" autoCorrect={false} error={!!problem} />
+              <Field label="Find" value={find} onChangeText={edit(setFind)} autoFocus={!find} autoCapitalize="none" autoCorrect={false} error={!!problem} />
               {problem ? <Text style={{ ...type.subhead, color: c.danger }}>{problem}</Text> : null}
               <Field label="Replace with" value={replace} onChangeText={edit(setReplace)} autoCapitalize="none" autoCorrect={false} />
             </View>
