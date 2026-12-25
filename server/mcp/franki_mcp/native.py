@@ -68,14 +68,14 @@ class NativeRecorder:
         self,
         note_ids: list[int],
         overwrite: bool = False,
-        preview: bool = False,
+        dry_run: bool = False,
         only_wanted: bool = True,
         only_silent: bool = False,
     ) -> list[dict[str, Any]]:
         """Finds and keeps a native recording for each note (at most `MAX_NOTES`): its Entry looked up
         in its Language, the first recording found put in Audio (any other text there stays) and its
         credit in AudioCredit. A note with a native recording already is skipped unless
-        `overwrite`; one with no recording found keeps its Audio. `preview` finds and says what it
+        `overwrite`; one with no recording found keeps its Audio. `dry_run` finds and says what it
         would keep, writing nothing. `only_wanted` skips a language the setting leaves off. `only_silent`
         skips a note whose Audio already holds a recording, as the Azure recording of a new note does."""
         if self.commons is None:
@@ -159,7 +159,7 @@ class NativeRecorder:
             first = found[0]
             row["recording"] = {"speaker": first.speaker, "license": first.license, "page": first.page_url,
                                 "credit": first.credit}
-            if preview:
+            if dry_run:
                 continue
             try:
                 audio = await normalize_loudness(await trim_silence(await commons.audio(first)), sample_rate=44100)
@@ -211,24 +211,24 @@ def register(server: MCPServer, cm: CollectionManager, recorder: NativeRecorder)
 
     @server.tool(annotations=WRITE)
     async def add_native_recordings(
-        note_ids: list[int], overwrite: bool = False, preview: bool = True
+        note_ids: list[int], overwrite: bool = False, dry_run: bool = True
     ) -> dict[str, Any]:
         """Puts a native speaker's recording of each Omnilanguage note's Entry in its Audio, from
         Wikimedia Commons (Lingua Libre's first, then Wiktionary's older files), trimmed and leveled,
         with its credit (speaker, license and link, the file's page, and that it was changed) in the
         note's AudioCredit field. Up to 20 notes a call (find them with find_notes).
-        - Previews by default: show the user what was found, then call again with preview=false.
+        - With dry_run (the default) nothing is written: show the user what was found, then call again with dry_run=false.
         - Any Azure recording in Audio is replaced; a note with none found keeps what it has.
         - Keeps one only for languages where Franki's Settings, Voices has native recordings on, and
           only on a note type with an AudioCredit field (add_field adds one; every device syncs first).
-          A preview looks up any language: a result with `off` is one the setting leaves off, to show
+          A dry run looks up any language: a result with `off` is one the setting leaves off, to show
           the user what turning it on would give.
         - A note with a native recording already is skipped unless `overwrite`."""
         note_ids = list(dict.fromkeys(note_ids))  # a note listed twice is one note
         if len(note_ids) > MAX_NOTES:
             raise ToolError(f"Up to {MAX_NOTES} notes a call; send the rest in another.")
-        # A preview looks up whatever the setting, so the user can see what turning it on would give.
-        results = await recorder.keep(note_ids, overwrite=overwrite, preview=preview, only_wanted=not preview)
+        # A dry run looks up whatever the setting, so the user can see what turning it on would give.
+        results = await recorder.keep(note_ids, overwrite=overwrite, dry_run=dry_run, only_wanted=not dry_run)
         kept = sum(1 for r in results if "audio" in r)
         found = sum(1 for r in results if "recording" in r)
-        return {"preview": preview, "found": found, "kept": kept, "results": results}
+        return {"dry_run": dry_run, "found": found, "kept": kept, "results": results}

@@ -27,6 +27,7 @@ from mcp.server.mcpserver.exceptions import ToolError
 
 from . import crams
 from .collection import CollectionManager
+from .strict import stray
 from .tools import READ, WRITE
 
 USER_FRAMES_KEY = "frankiFrames"  # USER_FRAMES_KEY in src/anki/userFrames.ts
@@ -71,6 +72,21 @@ Their cards come with Add now in Deck options, Skill cards, or within the hour f
 
 
 # ---- the rules (the app's userFrames.ts) ----
+
+# What add_frames takes for a frame and for a pattern. Only what an agent hands over is held to these: a saved
+# frame with a key a newer app wrote is still read.
+PATTERN_KEYS = ("text", "roman", "english", "slot", "kind", "verb", "inflect", "participle", "form", "lesson", "point", "later")
+FRAME_KEYS = ("id", "theme", "english", "slot", "kind", "verb", "inflect", "participle", "patterns")
+
+
+def stray_keys(f: Any) -> list[str]:
+    """What a frame given to add_frames has that it doesn't take."""
+    if not isinstance(f, dict):
+        return []
+    patterns = f.get("patterns")
+    found = [stray(f, FRAME_KEYS, "A frame")]
+    found += [stray(p, PATTERN_KEYS, f"{language}: a pattern") for language, p in (patterns.items() if isinstance(patterns, dict) else ())]
+    return [m for m in found if m]
 
 
 def _count(s: str, mark: str) -> int:
@@ -479,7 +495,7 @@ def register(server: MCPServer, cm: CollectionManager) -> None:
                     f["id"] = make_id(f["english"], taken)
                 fid = f.get("id") if isinstance(f, dict) else None
                 own = {x["id"] for x in data["frames"]}
-                problems = frame_problems(f, taken - ({fid} if fid in own else set()))
+                problems = stray_keys(f) + frame_problems(f, taken - ({fid} if fid in own else set()))
                 if problems:
                     errors.append(f"Frame {i + 1} ({fid or 'no id'}): {' '.join(problems)}")
                     continue
@@ -495,7 +511,8 @@ def register(server: MCPServer, cm: CollectionManager) -> None:
                 for language, p in (by_language if isinstance(by_language, dict) else {}).items():
                     code = language_code(language) or language
                     q = {k: (_norm_pattern(v) if k in ("text", "roman") else v) for k, v in p.items()} if isinstance(p, dict) else p
-                    problems = pattern_problems(code, q)
+                    unknown = stray(q, PATTERN_KEYS, "A pattern")
+                    problems = [*([unknown] if unknown else []), *pattern_problems(code, q)]
                     if problems:
                         errors.append(f"{fid} in {code}: {' '.join(problems)}")
                         continue

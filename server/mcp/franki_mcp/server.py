@@ -17,6 +17,7 @@ from .collection import CollectionManager, unsynced
 from .downloads import AudioFetcher
 from .reader import ReaderClient, ReaderSettings
 from .speech import SpeechClient
+from .strict import refuse_unknown_arguments
 
 
 async def tell_unsynced(ctx: ServerRequestContext[Any, Any], call_next: CallNext) -> HandlerResult:
@@ -48,6 +49,7 @@ def build_server(cm: CollectionManager, speech: SpeechClient | None = None, unim
     """The server with every tool. kwargs go to MCPServer (sign-in settings, for one)."""
     server = MCPServer("Franki", instructions=tools.INSTRUCTIONS, **kwargs)
     server.middleware.append(tell_unsynced)
+    server.middleware.append(refuse_unknown_arguments(server))
     # Read & Listen's server (optional): its costs, word ranks and Japanese readings.
     client = reader or ReaderClient(reader_settings)
     # add_audio_from_url's downloads: a real fetcher unless a test passes a faked one.

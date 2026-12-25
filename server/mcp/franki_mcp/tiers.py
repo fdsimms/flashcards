@@ -203,10 +203,10 @@ async def file_deck(cm: CollectionManager, client: ReaderClient, deck: str, sett
         "left_alone": left_alone,
     }
     if not apply:
-        return {"preview": True, **summary}
+        return {"dry_run": True, **summary}
     if not moves and current:
         # Nothing to move and the presets already match: no write, so no sync, on a day with nothing to do.
-        return {"preview": False, **summary, "moved": 0}
+        return {"dry_run": False, **summary, "moved": 0}
 
     def save(col: Collection) -> dict[str, Any]:
         dids = _ensure_presets(col, deck, settings)
@@ -218,7 +218,7 @@ async def file_deck(cm: CollectionManager, client: ReaderClient, deck: str, sett
                 moved += col.set_deck(free, dids[t]).count
         return {"moved": moved}
 
-    return {"preview": False, **summary, **await cm.write(save)}
+    return {"dry_run": False, **summary, **await cm.write(save)}
 
 
 def _untier(col: Collection, deck: str, apply: bool) -> dict[str, Any]:
@@ -242,7 +242,7 @@ def _untier(col: Collection, deck: str, apply: bool) -> dict[str, Any]:
         "tiers": [{"deck": n, "cards_to_move_back": len(m), "in_filtered_decks": f} for n, _, m, f in plan],
     }
     if not apply:
-        return {"preview": True, **summary}
+        return {"dry_run": True, **summary}
     presets = [c for c in col.decks.all_config() if c.get(TIER_PRESET_KEY, {}).get("deck") == did]
     for conf in presets:
         # First, so the daily pass can't file the cards again, whatever happens below.
@@ -259,7 +259,7 @@ def _untier(col: Collection, deck: str, apply: bool) -> dict[str, Any]:
         else:
             col.decks.remove([tdid])
             removed.append(name)
-    return {"preview": False, **summary, "moved": moved, "removed_decks": removed, "kept_decks": kept, "presets_left": len(presets)}
+    return {"dry_run": False, **summary, "moved": moved, "removed_decks": removed, "kept_decks": kept, "presets_left": len(presets)}
 
 
 def _tiered(col: Collection) -> dict[str, dict[str, Any]]:
@@ -301,7 +301,7 @@ def register(server: MCPServer, cm: CollectionManager, client: ReaderClient) -> 
         bands: list[int] | None = None,
         retentions: list[float] | None = None,
         daily: bool = True,
-        preview: bool = True,
+        dry_run: bool = True,
     ) -> dict[str, Any]:
         """tier_deck_by_frequency for every language Read & Listen has a deck for (its settings say
         which deck each language reads; the Omnilanguage notes' word is `field`), with the same
@@ -309,7 +309,7 @@ def register(server: MCPServer, cm: CollectionManager, client: ReaderClient) -> 
         result under `languages`; one that can't be filed (no such deck, no cards of its own, no
         place for any word, an unexpected error) is listed with the reason under `skipped` and the
         others go ahead. Each deck gets its own tier presets copied from its own preset: say which
-        decks, and apply with preview=false only once the user agrees to the preview."""
+        decks, and call again with dry_run=false only once the user agrees to the preview."""
         if bands and not retentions:
             raise ToolError(f"Pass retentions too: one value per tier ({len(bands) + 1}), most common first.")
         decks: dict[str, str] = (await client.get("/api/settings"))["decks"]
@@ -318,26 +318,26 @@ def register(server: MCPServer, cm: CollectionManager, client: ReaderClient) -> 
         for language, deck in decks.items():
             s = Settings(language, field, tuple(bands or DEFAULT_BANDS), tuple(retentions or DEFAULT_RETENTIONS), daily)
             try:
-                done.append({"language": language, **await file_deck(cm, client, deck, s, apply=not preview)})
+                done.append({"language": language, **await file_deck(cm, client, deck, s, apply=not dry_run)})
             except ToolError as e:
                 skipped.append({"language": language, "deck": deck, "reason": str(e)[:200]})
             except Exception as e:  # noqa: BLE001 - one language's failure doesn't lose the others' results
                 log.exception("tiers: %s failed", deck)
                 skipped.append({"language": language, "deck": deck, "reason": f"Unexpected error ({e.__class__.__name__}); see the MCP's log."})
-        return {"preview": preview, "languages": done, "skipped": skipped}
+        return {"dry_run": dry_run, "languages": done, "skipped": skipped}
 
     @server.tool(annotations=DESTRUCTIVE)
-    async def untier_deck(deck: str, preview: bool = True) -> dict[str, Any]:
+    async def untier_deck(deck: str, dry_run: bool = True) -> dict[str, Any]:
         """Undoes tier_deck_by_frequency for a deck: moves its cards back out of the `Tier N` subdecks into
         the deck itself, stops the daily filing, and removes the empty tier subdecks. The options presets made for
         the tiers (`<deck> · Tier N`) are left, unused: Anki makes every device do a full sync when a preset is
         deleted, so remove them with delete_presets if you want them gone; filing the deck again reuses
         them. The deck's own preset is untouched. A tier subdeck that still holds a card (one in a filtered
         deck) is kept, listed under `kept_decks`, and no card is deleted.
-        `preview` (the default) changes nothing and says how many cards would move; apply with
-        preview=false only once the user agrees. After it, cards keep their schedules: only their next
+        With dry_run (the default) nothing changes and it says how many cards would move; call again with
+        dry_run=false only once the user agrees. After it, cards keep their schedules: only their next
         interval is worked out from the deck's own retention again."""
-        if preview:
+        if dry_run:
             return await cm.read(lambda col: _untier(col, deck, apply=False))
         return await cm.write(lambda col: _untier(col, deck, apply=True))
 
@@ -349,7 +349,7 @@ def register(server: MCPServer, cm: CollectionManager, client: ReaderClient) -> 
         bands: list[int] | None = None,
         retentions: list[float] | None = None,
         daily: bool = True,
-        preview: bool = True,
+        dry_run: bool = True,
     ) -> dict[str, Any]:
         """Files a language deck's notes into tier subdecks by how common each note's word is, each
         tier on its own options preset with its own desired retention: common words are kept at a
@@ -371,11 +371,11 @@ def register(server: MCPServer, cm: CollectionManager, client: ReaderClient) -> 
         - Each call sets the tiers' retentions to `retentions`. `daily` (the default) files the deck
           again once a day so new notes get their tier; that pass leaves a retention or limit you've
           since changed in Anki alone.
-        - `preview` (the default) changes nothing and returns each tier's notes, examples and how many
-          cards would move. Show that to the user and apply with preview=false only once they agree.
+        - With dry_run (the default) nothing changes: it returns each tier's notes, examples and how many
+          cards would move. Show that to the user and call again with dry_run=false only once they agree.
         Needs Read & Listen running (it holds the word lists). Say which deck's presets this adds.
         Franki shows the tiers as the one deck; untier_deck undoes this."""
         if bands and not retentions:
             raise ToolError(f"Pass retentions too: one value per tier ({len(bands) + 1}), most common first.")
         s = Settings(language, field, tuple(bands or DEFAULT_BANDS), tuple(retentions or DEFAULT_RETENTIONS), daily)
-        return await file_deck(cm, client, deck, s, apply=not preview)
+        return await file_deck(cm, client, deck, s, apply=not dry_run)

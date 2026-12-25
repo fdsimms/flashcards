@@ -98,8 +98,8 @@ def _save(col: Collection, items: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return items
 
 
-async def level(cm: CollectionManager, note_ids: list[int], field: str | None, preview: bool) -> dict[str, Any]:
-    """`normalize_audio`'s work: each sound measured and, unless `preview`, one off the target replaced in its note."""
+async def level(cm: CollectionManager, note_ids: list[int], field: str | None, dry_run: bool) -> dict[str, Any]:
+    """`normalize_audio`'s work: each sound measured and, unless `dry_run`, one off the target replaced in its note."""
     items = await cm.read(lambda col: _gather(col, note_ids, field))
     for it in items:
         data = it.pop("data", None)
@@ -113,7 +113,7 @@ async def level(cm: CollectionManager, note_ids: list[int], field: str | None, p
             it["loudness_lufs"] = round(lufs, 1)
             if abs(lufs - TARGET_LUFS) <= TOLERANCE_LU:
                 it["status"] = AT_TARGET
-            elif preview:
+            elif dry_run:
                 it["status"] = "would be leveled"
             else:
                 rate = 24000 if it["file"].startswith("franki-tts-") else 44100
@@ -121,7 +121,7 @@ async def level(cm: CollectionManager, note_ids: list[int], field: str | None, p
                 it["new_file"] = leveled_filename(data)
         except LoudnessError as e:
             it["error"] = str(e)
-    if preview or not any("leveled" in it for it in items):
+    if dry_run or not any("leveled" in it for it in items):
         return {"changed": 0, "results": items}
     results = await cm.write(lambda col: _save(col, items), media=True)
     for it in results:
@@ -150,7 +150,7 @@ async def auto_level(cm: CollectionManager, done: set[str]) -> int:
     here, missing = await cm.read(lambda col: _waiting(col, done))
     changed = 0
     for start in range(0, len(here), MAX_NOTES_PER_CALL):
-        out = await level(cm, here[start : start + MAX_NOTES_PER_CALL], FIELD, preview=False)
+        out = await level(cm, here[start : start + MAX_NOTES_PER_CALL], FIELD, dry_run=False)
         changed += out["changed"]
         for r in out["results"]:
             if r.get("status") in (AT_TARGET, NOT_MEASURABLE):
@@ -183,7 +183,7 @@ def register(server: MCPServer, cm: CollectionManager) -> None:
     async def normalize_audio(
         note_ids: list[int],
         field: str | None = None,
-        preview: bool = False,
+        dry_run: bool = True,
     ) -> dict[str, Any]:
         """Levels the loudness of audio notes already have (up to 20 notes a call), so cards don't
         play louder or quieter than one another. Each [sound:...] file in `field` (every field when
@@ -191,9 +191,10 @@ def register(server: MCPServer, cm: CollectionManager) -> None:
         by a leveled MP3 copy, and one close enough is left alone. The old file stays in the media
         folder (other notes may use it); delete_media removes it once nothing does. The recordings
         WaniKani's words come with are leveled by the server every hour, so they need no call.
-        - `preview` measures each file and reports what would change, changing nothing.
+        - With dry_run (the default) each file is measured and nothing changes: show the user what would
+          be leveled, then call again with dry_run=false.
         """
         note_ids = list(dict.fromkeys(note_ids))  # a note listed twice is one note
         if len(note_ids) > MAX_NOTES_PER_CALL:
             raise ToolError(f"Up to {MAX_NOTES_PER_CALL} notes a call; send the rest in another.")
-        return await level(cm, note_ids, field, preview)
+        return await level(cm, note_ids, field, dry_run)

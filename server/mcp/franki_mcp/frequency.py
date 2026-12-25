@@ -67,7 +67,7 @@ def register(server: MCPServer, cm: CollectionManager, client: ReaderClient) -> 
 
     @server.tool(annotations=WRITE)
     async def order_new_by_frequency(
-        deck: str, language: str, field: str = "Entry", preview: bool = True
+        deck: str, language: str, field: str = "Entry", dry_run: bool = True
     ) -> dict[str, Any]:
         """Puts a deck's new cards (and its subdecks') in order of how common each note's word is,
         most common first, so the most useful words are introduced first. It sets Anki's new-card
@@ -79,9 +79,9 @@ def register(server: MCPServer, cm: CollectionManager, client: ReaderClient) -> 
         filtered deck, are left alone, and `left_alone` says how many of each.
         - `language` is Read & Listen's code: th, es, de, fr, ru, el, pl, nb, ja, en.
         - `field` is the note field that holds the word (Entry, for Omnilanguage).
-        - `preview` (the default) changes nothing and returns the first of the new order,
+        - With dry_run (the default) nothing changes: it returns the first of the new order,
           how many words had a place and how many didn't. Show that to the user, and call
-          again with preview=false only once they agree: the old order isn't kept.
+          again with dry_run=false only once they agree: the old order isn't kept.
         Needs Read & Listen running (it holds the lists). Run it again after adding notes to the
         deck to place the new ones."""
 
@@ -131,8 +131,8 @@ def register(server: MCPServer, cm: CollectionManager, client: ReaderClient) -> 
         }
         if not found and not phrase_notes:
             raise ToolError(f'None of "{deck}"\'s new words has a place in the {language} list, so there\'s nothing to order by. Check `language` and `field`.')
-        if preview:
-            return {"preview": True, **summary}
+        if dry_run:
+            return {"dry_run": True, **summary}
 
         def save(col: Collection) -> dict[str, Any]:
             # Anki's reposition keeps the cards it's given in their current order, so each note is
@@ -150,4 +150,4 @@ def register(server: MCPServer, cm: CollectionManager, client: ReaderClient) -> 
                 position += len(still_new)
             return {"moved": moved}
 
-        return {"preview": False, **summary, **await cm.write(save)}
+        return {"dry_run": False, **summary, **await cm.write(save)}

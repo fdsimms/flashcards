@@ -180,10 +180,10 @@ def register(server: MCPServer, cm: CollectionManager) -> None:
         return await (cm.write(run) if fix == "apply" else cm.read(run))
 
     @server.tool(annotations=DESTRUCTIVE)
-    async def empty_cards(apply: bool = False, include_reviewed: bool = False) -> dict[str, Any]:
+    async def empty_cards(dry_run: bool = True, include_reviewed: bool = False) -> dict[str, Any]:
         """Cards whose note no longer makes them (an Omnilanguage note whose GenerateReverse or
         GenerateAudioCard was cleared keeps the old card), as Anki's Empty Cards finds them: how
-        many, by note type and card type, and how many were ever reviewed. With `apply`, deletes
+        many, by note type and card type, and how many were ever reviewed. With dry_run=false, deletes
         the ones never reviewed; `include_reviewed` deletes the reviewed ones too, with their
         history. A note's last card is never deleted. Deleting can't be undone here: show the user
         the counts first."""
@@ -208,11 +208,11 @@ def register(server: MCPServer, cm: CollectionManager) -> None:
                 "by_kind": [{"note_type": nt, "card_type": ct, "cards": n} for (nt, ct), n in kinds.most_common()],
                 "left_alone": kept_last,
             }  # fmt: skip
-            if apply:
+            if not dry_run:
                 doomed = fresh + (reviewed if include_reviewed else [])
                 if doomed:
                     col.remove_cards_and_orphaned_notes(doomed)
                 out["deleted"] = len(doomed)
             return out
 
-        return await (cm.write(run) if apply else cm.read(run))
+        return await (cm.read(run) if dry_run else cm.write(run))

@@ -14,11 +14,10 @@ from anki.collection import Collection  # first: the anki package's modules impo
 from anki.consts import CARD_TYPE_REV
 from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
-from pydantic import BaseModel
-
 from . import omnilanguage
 from .collection import CollectionManager
 from .skills import CATALOG, NOTE_TYPE, SUBDECK, TAG, _esc, language_of_deck
+from .strict import StrictModel
 from .tools import READ, WRITE, _deck_id, search_text
 
 TAKES_TAG = f"{TAG}::takes::"  # TAKES_CARD_TAG in src/tools/takesCards.ts
@@ -28,12 +27,12 @@ SENTENCES = range(3, 6)
 _BOLD = re.compile(r"<b>(.*?)</b>", re.DOTALL)
 
 
-class Sentence(BaseModel):
+class Sentence(StrictModel):
     english: str
     sentence: str
 
 
-class TakesCard(BaseModel):
+class TakesCard(StrictModel):
     note_id: int
     sentences: list[Sentence]
 

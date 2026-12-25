@@ -94,7 +94,7 @@ async def test_previews_then_files_each_note_into_its_tier_and_leaves_other_subd
         assert preview["left_alone"] == {"cards": 1, "in_other_subdecks": {"Español::Odmiana": 1}, "in_filtered_decks": 0, "without_the_field": 0}
         assert decks_of(desktop, [esperar, casa]) == ["Español", "Español"]  # a preview moves nothing
 
-        done = await call(c, "tier_deck_by_frequency", deck="Español", language="es", bands=BANDS, retentions=RET, preview=False)
+        done = await call(c, "tier_deck_by_frequency", deck="Español", language="es", bands=BANDS, retentions=RET, dry_run=False)
         assert done["moved"] == 3
     assert decks_of(desktop, [casa, esperar, inventadear, hola]) == ["Español::Tier 1", "Español::Tier 2", "Español::Tier 3", "Español::Odmiana"]
     assert [retention_of(desktop, f"Español::Tier {i}") for i in (1, 2, 3)] == [(f"Español · Tier {i}", r) for i, r in zip((1, 2, 3), (0.92, 0.88, 0.80))]
@@ -103,13 +103,13 @@ async def test_previews_then_files_each_note_into_its_tier_and_leaves_other_subd
 async def test_filing_again_moves_nothing_and_leaves_a_tiers_own_limit_alone(cm, desktop):
     omni(desktop)
     async with client_for(cm) as c:
-        await call(c, "tier_deck_by_frequency", deck="Español", language="es", bands=BANDS, retentions=RET, preview=False)
-        again = await call(c, "tier_deck_by_frequency", deck="Español", language="es", bands=BANDS, retentions=RET, preview=False)
+        await call(c, "tier_deck_by_frequency", deck="Español", language="es", bands=BANDS, retentions=RET, dry_run=False)
+        again = await call(c, "tier_deck_by_frequency", deck="Español", language="es", bands=BANDS, retentions=RET, dry_run=False)
         assert again["moved"] == 0 and all(t["cards_to_move"] == 0 for t in again["tiers"])
         # A limit set on a tier in Anki is its own: the parent's changing, or another run, doesn't reset it.
         await call(c, "set_fsrs_settings", deck="Español::Tier 3", new_per_day=2)
         await call(c, "set_fsrs_settings", deck="Español", new_per_day=7)
-        await call(c, "tier_deck_by_frequency", deck="Español", language="es", bands=BANDS, retentions=RET, preview=False)
+        await call(c, "tier_deck_by_frequency", deck="Español", language="es", bands=BANDS, retentions=RET, dry_run=False)
         got = await call(c, "get_fsrs_settings", deck="Español::Tier 3")
         assert got["new_per_day"] == 2 and got["desired_retention"] == 0.8
         assert (await call(c, "get_fsrs_settings", deck="Español::Tier 2"))["new_per_day"] != 7
@@ -118,7 +118,7 @@ async def test_filing_again_moves_nothing_and_leaves_a_tiers_own_limit_alone(cm,
 async def test_a_gather_order_reaches_the_tier_presets(cm, desktop):
     omni(desktop)
     async with client_for(cm) as c:
-        await call(c, "tier_deck_by_frequency", deck="Español", language="es", bands=BANDS, retentions=RET, preview=False)
+        await call(c, "tier_deck_by_frequency", deck="Español", language="es", bands=BANDS, retentions=RET, dry_run=False)
         out = await call(c, "set_fsrs_settings", deck="Español", new_card_gather_order="Ascending position")
         assert len(out["tier_presets_changed"]) == 3
         for deck in ("Español", "Español::Tier 1", "Español::Tier 3"):
@@ -137,7 +137,7 @@ async def call_tune(cm, deck: str, retention: float) -> None:
 async def test_the_daily_pass_files_a_word_added_since(cm, desktop):
     omni(desktop)
     async with client_for(cm) as c:
-        await call(c, "tier_deck_by_frequency", deck="Español", language="es", bands=BANDS, retentions=RET, preview=False)
+        await call(c, "tier_deck_by_frequency", deck="Español", language="es", bands=BANDS, retentions=RET, dry_run=False)
     note = lambda **f: json.dumps(f)  # noqa: E731
     new = desktop.run("add-fields-note", "Omnilanguage", "Español", note(Entry="hola", Meaning="hi", Language="spanish"), "+", "sync")["notes"][0]
     assert decks_of(desktop, [new]) == ["Español"]
@@ -186,7 +186,7 @@ async def test_optimizing_a_tiered_deck_reads_its_tiers_and_hands_the_result_bac
     async with Client(server) as c:
         await call(c, "optimize_fsrs", deck=THAI)
         assert searches[-1].count("preset:") == 1
-        await call(c, "tier_deck_by_frequency", deck=THAI, language="th", field="Front", bands=[100], retentions=[0.9, 0.8], preview=False)
+        await call(c, "tier_deck_by_frequency", deck=THAI, language="th", field="Front", bands=[100], retentions=[0.9, 0.8], dry_run=False)
         # The cards now sit under the tier presets, and the optimizer still reads all of them.
         await call(c, "optimize_fsrs", deck=THAI)
         assert searches[-1].count("preset:") == 3 and "· Tier 1" in searches[-1] and "· Tier 2" in searches[-1]
@@ -220,7 +220,7 @@ async def test_tiers_follow_their_deck_to_another_preset_and_a_change_made_elsew
 
     tiers.register(server, cm, ReaderClient(SETTINGS, httpx.AsyncClient(transport=httpx.MockTransport(handler))))
     async with Client(server) as c:
-        await call(c, "tier_deck_by_frequency", deck=THAI, language="th", field="Front", bands=[100], retentions=[0.9, 0.8], preview=False)
+        await call(c, "tier_deck_by_frequency", deck=THAI, language="th", field="Front", bands=[100], retentions=[0.9, 0.8], dry_run=False)
         other = [round(0.2 + i / 10, 4) for i in range(21)]
         await call(c, "set_fsrs_settings", deck="🧠 Trivia", params=other)
         # Moving the deck takes its tiers to the new preset's weights, and keeps their own retention.
@@ -252,12 +252,12 @@ async def test_files_every_language_that_can_be_and_says_why_it_skipped_the_othe
     desktop.run("add-note", "Español", "front", "back", "+", "sync")
     async with client_for(cm) as c:
         preview = await call(c, "tier_all_languages_by_frequency", bands=BANDS, retentions=RET)
-        assert preview["preview"] is True and [x["language"] for x in preview["languages"]] == ["es"]
+        assert preview["dry_run"] is True and [x["language"] for x in preview["languages"]] == ["es"]
         assert {x["language"] for x in preview["skipped"]} == {"th", "pl"}
         assert "no deck called" in next(x["reason"] for x in preview["skipped"] if x["language"] == "pl")
         assert decks_of(desktop, [esperar]) == ["Español"]  # a preview moves nothing
 
-        done = await call(c, "tier_all_languages_by_frequency", bands=BANDS, retentions=RET, preview=False)
+        done = await call(c, "tier_all_languages_by_frequency", bands=BANDS, retentions=RET, dry_run=False)
         assert done["languages"][0]["moved"] == 3 and done["languages"][0]["left_alone"]["without_the_field"] == 1
     assert decks_of(desktop, [casa, esperar, inventadear]) == ["Español::Tier 1", "Español::Tier 2", "Español::Tier 3"]
     desktop.run("sync")
@@ -293,8 +293,8 @@ def ranking_client(cm) -> Client:
 async def test_decks_sharing_a_preset_get_tier_presets_and_filing_settings_of_their_own(cm, desktop):
     two_languages(desktop)
     async with ranking_client(cm) as c:
-        await call(c, "tier_deck_by_frequency", deck="Español", language="es", bands=BANDS, retentions=RET, preview=False)
-        await call(c, "tier_deck_by_frequency", deck="Deutsch", language="de", bands=BANDS, retentions=RET, preview=False)
+        await call(c, "tier_deck_by_frequency", deck="Español", language="es", bands=BANDS, retentions=RET, dry_run=False)
+        await call(c, "tier_deck_by_frequency", deck="Deutsch", language="de", bands=BANDS, retentions=RET, dry_run=False)
     assert retention_of(desktop, "Español::Tier 1")[0] != retention_of(desktop, "Deutsch::Tier 1")[0]
     filed = await cm.read(tiers._tiered)
     assert {d: s["language"] for d, s in filed.items()} == {"Español": "es", "Deutsch": "de"}
@@ -303,12 +303,12 @@ async def test_decks_sharing_a_preset_get_tier_presets_and_filing_settings_of_th
 async def test_the_daily_pass_follows_the_newest_bands_and_stops_when_turned_off(cm, desktop):
     omni(desktop)
     async with client_for(cm) as c:
-        await call(c, "tier_deck_by_frequency", deck="Español", language="es", bands=BANDS, retentions=RET, preview=False)
+        await call(c, "tier_deck_by_frequency", deck="Español", language="es", bands=BANDS, retentions=RET, dry_run=False)
         assert list((await cm.read(tiers._tiered)).values())[0]["bands"] == BANDS
         # Two tiers instead of three: the old Tier 3 preset is still there, but isn't what the pass reads.
-        await call(c, "tier_deck_by_frequency", deck="Español", language="es", bands=[1000], retentions=[0.9, 0.8], preview=False)
+        await call(c, "tier_deck_by_frequency", deck="Español", language="es", bands=[1000], retentions=[0.9, 0.8], dry_run=False)
         assert (await cm.read(tiers._tiered))["Español"]["bands"] == [1000]
-        await call(c, "tier_deck_by_frequency", deck="Español", language="es", bands=[1000], retentions=[0.9, 0.8], daily=False, preview=False)
+        await call(c, "tier_deck_by_frequency", deck="Español", language="es", bands=[1000], retentions=[0.9, 0.8], daily=False, dry_run=False)
         assert await cm.read(tiers._tiered) == {}
 
 
@@ -317,7 +317,7 @@ async def test_a_deck_named_in_another_case_is_filed_under_its_own_spelling(cm, 
     async with client_for(cm) as c:
         preview = await call(c, "tier_deck_by_frequency", deck="español", language="es", bands=BANDS, retentions=RET)
         assert preview["deck"] == "Español" and [t["deck"] for t in preview["tiers"]][0] == "Español::Tier 1"
-        await call(c, "tier_deck_by_frequency", deck="español", language="es", bands=BANDS, retentions=RET, preview=False)
+        await call(c, "tier_deck_by_frequency", deck="español", language="es", bands=BANDS, retentions=RET, dry_run=False)
         again = await call(c, "tier_deck_by_frequency", deck="español", language="es", bands=BANDS, retentions=RET)
         assert all(t["cards_to_move"] == 0 for t in again["tiers"])
 
@@ -341,11 +341,11 @@ async def test_an_unexpected_error_in_one_language_doesnt_lose_the_others(cm, de
 async def test_a_run_with_nothing_to_do_writes_nothing(cm, desktop, monkeypatch):
     omni(desktop)
     async with client_for(cm) as c:
-        await call(c, "tier_deck_by_frequency", deck="Español", language="es", bands=BANDS, retentions=RET, preview=False)
+        await call(c, "tier_deck_by_frequency", deck="Español", language="es", bands=BANDS, retentions=RET, dry_run=False)
         writes: list[object] = []
         real = cm.write
         monkeypatch.setattr(cm, "write", lambda *a, **k: (writes.append(a), real(*a, **k))[1])
-        again = await call(c, "tier_deck_by_frequency", deck="Español", language="es", bands=BANDS, retentions=RET, preview=False)
+        again = await call(c, "tier_deck_by_frequency", deck="Español", language="es", bands=BANDS, retentions=RET, dry_run=False)
         assert again["moved"] == 0 and writes == []
 
 
@@ -357,12 +357,12 @@ async def test_a_phrase_goes_in_the_first_tier(cm, desktop):
         preview = await call(c, "tier_deck_by_frequency", deck="Español", language="es", bands=BANDS, retentions=RET)
         assert [t["notes"] for t in preview["tiers"]] == [2, 1, 1]
         assert {"word": "mantener a raya", "rank": None, "phrase": True} in preview["tiers"][0]["examples"]
-        await call(c, "tier_deck_by_frequency", deck="Español", language="es", bands=BANDS, retentions=RET, preview=False)
+        await call(c, "tier_deck_by_frequency", deck="Español", language="es", bands=BANDS, retentions=RET, dry_run=False)
     assert decks_of(desktop, [phrase, casa, inventadear]) == ["Español::Tier 1", "Español::Tier 1", "Español::Tier 3"]
 
 
 async def tier_spanish(c) -> None:
-    await call(c, "tier_deck_by_frequency", deck="Español", language="es", bands=BANDS, retentions=RET, preview=False)
+    await call(c, "tier_deck_by_frequency", deck="Español", language="es", bands=BANDS, retentions=RET, dry_run=False)
 
 
 def preset_names(desktop) -> set[str]:
@@ -380,10 +380,10 @@ async def test_untiering_puts_the_cards_back_and_removes_the_tiers_presets_and_d
         await tier_spanish(c)
         assert await cm.read(tiers._tiered)
         preview = await call(c, "untier_deck", deck="Español")
-        assert preview["preview"] is True and [t["cards_to_move_back"] for t in preview["tiers"]] == [1, 1, 1]
+        assert preview["dry_run"] is True and [t["cards_to_move_back"] for t in preview["tiers"]] == [1, 1, 1]
         assert decks_of(desktop, [casa]) == ["Español::Tier 1"]  # a preview moves nothing
 
-        done = await call(c, "untier_deck", deck="Español", preview=False)
+        done = await call(c, "untier_deck", deck="Español", dry_run=False)
         assert done["moved"] == 3 and len(done["removed_decks"]) == 3 and done["kept_decks"] == [] and done["presets_left"] == 3
         assert "has no tier subdecks" in await call_error(c, "untier_deck", deck="Español")
     # Back in the deck, the other subdeck untouched, nothing left to file daily, and the tier presets gone.
@@ -401,7 +401,7 @@ async def test_untiering_never_deletes_a_card_that_is_in_a_filtered_deck(cm, des
         await call(c, "filtered_deck", action="create", name="Borrowed", search=f"cid:{borrowed}", limit=10)
         preview = await call(c, "untier_deck", deck="Español")
         assert preview["tiers"][0]["in_filtered_decks"] == 1
-        done = await call(c, "untier_deck", deck="Español", preview=False)
+        done = await call(c, "untier_deck", deck="Español", dry_run=False)
         assert done["moved"] == 2 and done["kept_decks"] == ["Español::Tier 1"] and len(done["removed_decks"]) == 2
         # The borrowed card is still there, in its filtered deck, and its tier deck stays for it.
         assert await cm.read(lambda col: len(col.find_cards('"deck:Borrowed"'))) == 1
