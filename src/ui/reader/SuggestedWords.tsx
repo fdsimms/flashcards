@@ -1,18 +1,20 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, View } from 'react-native';
 import { failureText } from '../../core/failure';
+import { ghostWords, nothing } from '../../core/ghost';
 import type { Api, Language, WordSuggestions } from '../../reader/api';
 import type { CourseSuggestion } from '../../tools/courses';
 import {
   firstTicked, suggestionDetail, suggestionSections, tickedEntries, wordsToTick,
 } from '../../reader/newWords';
-import { isSoundGloss, rankFrequency } from '../../reader/frequency';
+import { isSoundGloss, rankFrequency, type WordFrequency } from '../../reader/frequency';
 import { connection } from '../connection';
+import { Ghost } from '../Ghost';
 import { haptic } from '../haptics';
 import { FrequencyMeter } from './FrequencyMeter';
 import { Button, CloseButton, Divider, EmptyState, ErrorNote, Group, Help, Icon, Loading, Screen, Section, SECTION_GAP, Tappable, Text } from '../kit';
 import { sheetFooter, SheetScroll } from '../SheetScroll';
-import { space, type, usePaper } from '../theme';
+import { space, type, usePaper, useTheme } from '../theme';
 
 /**
  * Suggested words for a language deck running low on new cards (src/reader/newWords.ts, server/reader's
@@ -117,7 +119,7 @@ export function SuggestedWords({ deck, name, language, perDay, tick, unit, api, 
     }
   };
 
-  const footer = found ? (
+  const footer = found || !loadError ? (
     <Button
       label={count ? (count === 1 ? 'Add 1 word' : `Add ${count} words`) : 'Choose words to add'}
       onPress={add}
@@ -128,46 +130,65 @@ export function SuggestedWords({ deck, name, language, perDay, tick, unit, api, 
 
   return (
     <Screen title="Suggested words" {...sheetFooter(c, footer)}>
-      {!found ? <Loading error={loadError} onRetry={load} /> : (
+      {!found && loadError ? <Loading error={loadError} onRetry={load} /> : (
         <SheetScroll gap={SECTION_GAP}>
           <Help>{`Words for ${name} that aren't in the deck yet. Claude fills in each word you add, then you check it and save it, as with Quick add.`}</Help>
-          {sections.length ? sections.map((s) => (
+          {!found ? (
+            <Ghost>
+              <Section title={ghostWords(20)} unread>
+                <Group>
+                  {[6, 9, 5, 8, 11, 7, 6, 10].map((n, i) => <SuggestionRow key={i} first={i === 0} word={ghostWords(n, language)} detail={ghostWords(n * 2)} frequency={rankFrequency(1)} on={false} onToggle={nothing} onDismiss={nothing} />)}
+                </Group>
+              </Section>
+            </Ghost>
+          ) : sections.length ? sections.map((s) => (
             <Section key={s.unit ?? s.key} title={s.title}>
               <Group accessibilityRole="list">
-                {s.words.map((w, i) => {
-                  const on = picked.has(w.word);
-                  const detail = suggestionDetail(w);
-                  const frequency = w.rank === undefined || isSoundGloss(w.meaning) ? null : rankFrequency(w.rank);
-                  return (
-                    <View key={w.word} style={{ flexDirection: 'row', alignItems: 'center', minHeight: 60, paddingRight: space.xs }}>
-                      {i ? <Divider inset={space.l + 24 + space.m} /> : null}
-                      <Tappable
-                        onPress={() => toggle(w.word)}
-                        accessibilityRole="checkbox"
-                        accessibilityState={{ checked: on }}
-                        accessibilityLabel={[w.word, detail, frequency?.spoken].filter(Boolean).join(', ')}
-                        style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.m, paddingVertical: space.s, paddingLeft: space.l }}
-                      >
-                        <Icon name={on ? 'checkmark.circle.fill' : 'circle'} size={24} color={on ? c.accent : c.controlEdge} />
-                        <View style={{ flex: 1, gap: space.xs }}>
-                          <Text style={{ ...type.body, color: c.text }}>{w.word}</Text>
-                          {detail ? <Text style={{ ...type.footnote, color: c.textSecondary }}>{detail}</Text> : null}
-                        </View>
-                        {frequency ? <FrequencyMeter frequency={frequency} /> : null}
-                      </Tappable>
-                      {/* A course's word is the course's to offer: the server's list of left-out words doesn't reach it. */}
-                      {s.key === 'course' ? null : <CloseButton label={`Not interested in ${w.word}`} onPress={() => void dismiss(w.word)} />}
-                    </View>
-                  );
-                })}
+                {s.words.map((w, i) => (
+                  <SuggestionRow
+                    key={w.word}
+                    first={i === 0}
+                    word={w.word}
+                    detail={suggestionDetail(w)}
+                    frequency={w.rank === undefined || isSoundGloss(w.meaning) ? null : rankFrequency(w.rank)}
+                    on={picked.has(w.word)}
+                    onToggle={() => toggle(w.word)}
+                    // A course's word is the course's to offer: the server's list of left-out words doesn't reach it.
+                    onDismiss={s.key === 'course' ? undefined : () => void dismiss(w.word)}
+                  />
+                ))}
               </Group>
             </Section>
           )) : <EmptyState icon="sparkles" title={`No ${name} words to suggest`} body="Read a text and its new words will show here." />}
-          {found.words.written_error ? <ErrorNote message={`Couldn't get rare words from Claude. ${found.words.written_error}`} /> : null}
+          {found?.words.written_error ? <ErrorNote message={`Couldn't get rare words from Claude. ${found.words.written_error}`} /> : null}
           {error ? <ErrorNote message={error} /> : null}
           {sections.length ? <Help>The x leaves a word out of later suggestions too.</Help> : null}
         </SheetScroll>
       )}
     </Screen>
+  );
+}
+
+function SuggestionRow({ first, word, detail, frequency, on, onToggle, onDismiss }: { first: boolean; word: string; detail: string | null | undefined; frequency: WordFrequency | null; on: boolean; onToggle: () => void; onDismiss?: () => void }) {
+  const c = useTheme();
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 60, paddingRight: space.xs }}>
+      {first ? null : <Divider inset={space.l + 24 + space.m} />}
+      <Tappable
+        onPress={onToggle}
+        accessibilityRole="checkbox"
+        accessibilityState={{ checked: on }}
+        accessibilityLabel={[word, detail, frequency?.spoken].filter(Boolean).join(', ')}
+        style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.m, paddingVertical: space.s, paddingLeft: space.l }}
+      >
+        <Icon name={on ? 'checkmark.circle.fill' : 'circle'} size={24} color={on ? c.accent : c.controlEdge} />
+        <View style={{ flex: 1, gap: space.xs }}>
+          <Text style={{ ...type.body, color: c.text }}>{word}</Text>
+          {detail ? <Text style={{ ...type.footnote, color: c.textSecondary }}>{detail}</Text> : null}
+        </View>
+        {frequency ? <FrequencyMeter frequency={frequency} /> : null}
+      </Tappable>
+      {onDismiss ? <CloseButton label={`Not interested in ${word}`} onPress={onDismiss} /> : null}
+    </View>
   );
 }

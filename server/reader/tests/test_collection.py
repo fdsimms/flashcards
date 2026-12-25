@@ -221,13 +221,16 @@ def test_reads_each_notes_fsrs_stability(desktop: Desktop, deck: AnkiDeck) -> No
     assert entries["มา"].stability is None
 
 
-def test_reads_how_far_each_thai_grammar_card_has_come(desktop: Desktop, deck: AnkiDeck) -> None:
+def test_reads_how_far_each_grammar_card_of_a_course_has_come(
+    desktop: Desktop, deck: AnkiDeck
+) -> None:
     skills = f"{THAI}::Skills"
     tag = "skill::drill::grammar-"
     desktop.add(skills, "particles", "", ivl=30, tags=("skill", f"{tag}th.particles"))
     desktop.add(skills, "to be", "", ivl=3, tags=("skill", f"{tag}th.to_be"))
     desktop.add(skills, "yes or no", "", tags=("skill", f"{tag}th.yes_no"))
     desktop.add(skills, "preterite", "", ivl=30, tags=("skill", f"{tag}es.preterite"))
+    desktop.add(skills, "near future", "", ivl=30, tags=("skill", f"{tag}fr.near_future"))
     # One the learner stopped says nothing: its point is theirs to set.
     desktop.add(skills, "ever", "", ivl=3, tags=("skill", "skill::stopped", f"{tag}th.ever"))
     desktop.add(THAI, "ดี", "good", ivl=30, tags=("skill",))  # a skill card, but no point's
@@ -242,7 +245,9 @@ def test_reads_how_far_each_thai_grammar_card_has_come(desktop: Desktop, deck: A
         "th.yes_no": "new",
     }
     read(deck, "es")
-    assert "es" not in deck.grammar_cards  # Spanish has no course
+    assert deck.grammar_cards["es"] == {"es.preterite": "settled"}
+    read(deck, "fr")
+    assert "fr" not in deck.grammar_cards  # French has no course
 
 
 def test_grammar_cards_settle_by_fsrs_memory_when_scored(desktop: Desktop, deck: AnkiDeck) -> None:

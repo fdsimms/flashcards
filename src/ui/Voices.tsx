@@ -4,10 +4,11 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useOutputWake } from './useOutputWake';
 import { Alert, AppState } from 'react-native';
 import {
-  ALL_LANGUAGES, azureVoiceName, chosenRate, chosenVoice, deckLanguages, defaultRate, voiceQuality, voicesIn, VOICE_RATES,
+  ALL_LANGUAGES, azureVoiceName, chosenRate, chosenVoice, deckLanguages, defaultRate, languageName, voiceQuality, voicesIn, VOICE_RATES,
   type DeckLanguage, type PhoneVoice, type VoiceChoice, type VoiceSettings,
 } from '../core/voices';
 import { failureText } from '../core/failure';
+import { ghostWords, nothing } from '../core/ghost';
 import { WARN_ABOVE_CHOICES } from '../core/volumeWarning';
 import { RECORDING_RATE } from '../core/recording';
 import { TURN_ON_SERVER } from '../core/serverCopy';
@@ -16,8 +17,10 @@ import type { Repo } from '../db/repo';
 import type { Api } from '../reader/api';
 import { LANGUAGES } from '../reader/languages';
 import { searchVoices } from '../reader/voiceSlots';
-import { AzureVoiceRows, AzureVoiceTerms, useAzureSample, useAzureVoices } from './AzureVoices';
+import { AzureVoiceRows, AzureVoicesSkeleton, AzureVoiceTerms, useAzureSample, useAzureVoices } from './AzureVoices';
 import { SettingAnchor, SettingFocus, useSettingFocus } from './settingFocus';
+import { Form, Unread } from './Ghost';
+import { GhostRows } from './Skeleton';
 import { CheckRow, EmptyState, ErrorNote, Group, Help, Loading, NavRow, Screen, Section, SECTION_GAP, Segments, SwitchRow } from './kit';
 import { SheetScroll } from './SheetScroll';
 import { NativeRecordingsSetting } from './NativeRecordingsSetting';
@@ -30,6 +33,8 @@ const AUTO_SPEED = 0;
 const WARN_OFF = 0;
 const WARN_OPTIONS = WARN_ABOVE_CHOICES.map((c) => ({ ...c, value: c.value ?? WARN_OFF }));
 const SPEED_OPTIONS = [{ value: AUTO_SPEED, label: 'Auto', accessibilityLabel: 'Automatic speed' }, ...VOICE_RATES.map((r) => ({ value: r, label: `${r.toFixed(1)}×`, accessibilityLabel: `Speed ${r}` }))];
+
+const NO_AZURE_VOICE = { label: 'No Azure voice', hint: "Notes aren't recorded. Cards without audio are read aloud with the iPhone voice below" };
 
 const DOWNLOAD_HELP =
   'More iPhone voices: Settings, Accessibility, Spoken Content, Voices.';
@@ -122,6 +127,7 @@ export function Voices({ repo, setting, onLanguage }: {
   const { languages, voices, settings, choose, error, retry } = useVoiceChoices(repo);
   const sound = useSoundPrefs();
   const focus = useSettingFocus(setting);
+  const loading = !languages && !error;
   return (
     <Screen title="Voices">
       <SheetScroll gap={SECTION_GAP} {...focus.scrollProps}>
@@ -143,7 +149,8 @@ export function Voices({ repo, setting, onLanguage }: {
           <Segments<number> options={WARN_OPTIONS} value={sound.warnAbove ?? WARN_OFF} onChange={(v) => saveSoundPrefs({ warnAbove: v === WARN_OFF ? null : v })} />
         </Section>
         </SettingAnchor>
-        {languages?.length ? (
+        <Form loading={loading} gap={SECTION_GAP}>
+        {languages?.length || loading ? (
           <Section
             title="Speed"
             footer={<Help>For cards without a recording. A language with its own speed keeps it. Auto is 0.9× for Omnilanguage cards and 1.0× for the rest.</Help>}
@@ -172,8 +179,9 @@ export function Voices({ repo, setting, onLanguage }: {
             <EmptyState icon="speaker.wave.2" title="No decks are read aloud yet" body="A deck shows up here once its notes have a Language, or its card template reads them aloud with Anki's tts filter." />
           ) : error ? (
             <ErrorNote message={error} onRetry={retry} />
-          ) : <Loading />}
+          ) : <Unread><GhostRows count={5} names={[7, 9, 6, 8]} row={() => ({ facts: [{ label: 'Azure', value: ghostWords(8) }, { label: 'iPhone', value: 'Automatic, 0.9×' }] })} /></Unread>}
         </Section>
+        </Form>
         {languages?.length ? <NativeRecordingsSetting repo={repo} languages={languages.filter((l) => l.key in LANGUAGES)} /> : null}
         </SettingFocus>
       </SheetScroll>
@@ -188,8 +196,10 @@ export function Voices({ repo, setting, onLanguage }: {
  */
 export function VoiceLanguage({ repo, api, languageKey }: { repo: VoicesRepo; api: Api | null; languageKey: string }) {
   const { languages, voices, settings, choose, error, retry } = useVoiceChoices(repo);
-  const lang = languages?.find((l) => l.key === languageKey);
-  const azure = useAzureVoices(api, lang?.key);
+  const found = languages?.find((l) => l.key === languageKey);
+  // Until the decks are read, the language is known by name only.
+  const lang = found ?? (languages || error ? undefined : { key: languageKey, name: languageName(languageKey), lang: languageKey, omni: false });
+  const azure = useAzureVoices(api, found?.key);
   const sample = useAzureSample(api);
   // Bluetooth headphones that have been quiet lose the start of the next sound (useOutputWake).
   const wake = useOutputWake();
@@ -220,13 +230,14 @@ export function VoiceLanguage({ repo, api, languageKey }: { repo: VoicesRepo; ap
     <Screen title={lang.name}>
       {api ? <Stack.SearchBar placeholder="Search Azure voices" autoCapitalize="none" onChangeText={(e) => setQuery(e.nativeEvent.text)} /> : null}
       <SheetScroll gap={SECTION_GAP} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
+        <Form loading={!found} gap={SECTION_GAP}>
         <Section title="Recordings">
           {!api ? (
             <Help>{`Recording cards with Azure voices uses your server. ${TURN_ON_SERVER}`}</Help>
           ) : azure.error ? (
             <ErrorNote message={azure.error} onRetry={azure.retry} />
           ) : !azure.voices ? (
-            <Loading />
+            <AzureVoicesSkeleton none={query.trim() ? undefined : NO_AZURE_VOICE} />
           ) : (
             <>
               <Group accessibilityRole="radiogroup">
@@ -234,7 +245,7 @@ export function VoiceLanguage({ repo, api, languageKey }: { repo: VoicesRepo; ap
                   voices={searchVoices(azure.voices, query)}
                   selected={choice?.azureVoice}
                   busy={sample.busy && !!choice?.azureVoice}
-                  none={query.trim() ? undefined : { label: 'No Azure voice', hint: 'Notes aren\'t recorded. Cards without audio are read aloud with the iPhone voice below' }}
+                  none={query.trim() ? undefined : NO_AZURE_VOICE}
                   onChoose={(v) => {
                     if (v) sample.play(lang.sample ?? lang.name, v.voice, lang.sample ? lang.lang : undefined);
                     choose(lang.key, { azureVoice: v?.voice });
@@ -265,7 +276,7 @@ export function VoiceLanguage({ repo, api, languageKey }: { repo: VoicesRepo; ap
           title="iPhone voice"
           footer={(
             <>
-              {inLanguage.length ? null : <Help>{`This iPhone has no ${lang.name} voice yet.`}</Help>}
+              {inLanguage.length || !found ? null : <Help>{`This iPhone has no ${lang.name} voice yet.`}</Help>}
               <Help>{`Choosing a voice or speed plays a sample. ${DOWNLOAD_HELP}`}</Help>
             </>
           )}
@@ -278,10 +289,11 @@ export function VoiceLanguage({ repo, api, languageKey }: { repo: VoicesRepo; ap
               first
               label="Automatic"
               hint={`iOS picks its voice for ${lang.name}`}
-              selected={!current}
+              selected={!!found && !current}
               onPress={() => { listen(undefined, rate); choose(lang.key, { voice: undefined, voiceName: undefined }); }}
             />
-            {inLanguage.map((v) => (
+            {found ? null : <Unread>{[7, 9].map((n) => <CheckRow key={n} label={ghostWords(n)} hint={ghostWords(14)} selected={false} onPress={nothing} />)}</Unread>}
+            {(found ? inLanguage : []).map((v) => (
               <CheckRow
                 key={v.identifier}
                 label={v.name}
@@ -292,6 +304,7 @@ export function VoiceLanguage({ repo, api, languageKey }: { repo: VoicesRepo; ap
             ))}
           </Group>
         </Section>
+        </Form>
       </SheetScroll>
     </Screen>
   );

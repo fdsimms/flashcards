@@ -5,6 +5,7 @@ import type { GlossLanguage, TextStage } from '../../reader/api';
 import { READABLE_WIDTH } from '../../core/wide';
 import { currentStep, textSteps } from '../../reader/making';
 import { FLAG_IMAGES } from '../flagImages';
+import { Block, Real } from '../Ghost';
 import { haptic } from '../haptics';
 import { HoverPressable } from '../hover';
 import { Divider, Icon, Tappable, Text, TextButton } from '../kit';
@@ -38,9 +39,9 @@ export function Artwork({ uri, of, size }: { uri: string; /** What it's a pictur
   const color = useCoverColor(of);
   const c = useTheme();
   return (
-    <View style={{ width: size, height: size, borderRadius: ROUND.row, ...smooth, overflow: 'hidden', backgroundColor: color, alignItems: 'center', justifyContent: 'center' }}>
+    <Block style={{ width: size, height: size, borderRadius: ROUND.row, ...smooth, overflow: 'hidden', backgroundColor: color, alignItems: 'center', justifyContent: 'center' }}>
       {uri ? <Image source={{ uri }} accessibilityIgnoresInvertColors style={{ width: size, height: size }} /> : <Icon name="mic.fill" size={Math.round(size / 3)} color={c.onRating} />}
-    </View>
+    </Block>
   );
 }
 
@@ -49,7 +50,7 @@ export function SectionHeader({ title, action }: { title: string; action?: { lab
   const c = useTheme();
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.m, paddingHorizontal: SHEET_PAD }}>
-      <Text accessibilityRole="header" style={{ ...type.sheetTitle, color: c.text, flexShrink: 1 }}>{title}</Text>
+      <Real><Text accessibilityRole="header" style={{ ...type.sheetTitle, color: c.text, flexShrink: 1 }}>{title}</Text></Real>
       {action ? <TextButton label={action.label} accessibilityLabel={action.accessibilityLabel ?? action.label} onPress={action.onPress} /> : null}
     </View>
   );
@@ -127,14 +128,14 @@ export function ArtworkTile({ uri, icon, title, of, fresh, flag, busy, onPress, 
       style={({ pressed }) => ({ width: size, borderRadius: ROUND.tile, ...smooth, gap: space.xs + 2, opacity: pressed ? 0.75 : 1 })}
     >
       <View>
-        <View style={{ width: size, height: size, borderRadius: ROUND.tile, ...smooth, overflow: 'hidden', backgroundColor: color, alignItems: 'center', justifyContent: 'center' }}>
+        <Block style={{ width: size, height: size, borderRadius: ROUND.tile, ...smooth, overflow: 'hidden', backgroundColor: color, alignItems: 'center', justifyContent: 'center' }}>
           {uri ? <Image source={{ uri }} accessibilityIgnoresInvertColors style={{ width: size, height: size }} /> : <Icon name={icon} size={34} color={c.onRating} />}
           {busy ? (
             <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center', backgroundColor: c.videoScrim }}>
               <ActivityIndicator color={c.videoInk} />
             </View>
           ) : null}
-        </View>
+        </Block>
         {fresh ? (
           <View style={{ position: 'absolute', top: -NEW / 3, right: -NEW / 3, width: NEW, height: NEW, borderRadius: radius.pill, backgroundColor: c.countDue, borderWidth: 2, borderColor: c.bg }} />
         ) : null}
@@ -169,10 +170,10 @@ export function VideoTile({ uri, title, subtitle, of, flag, onPress }: {
       accessibilityLabel={[title, subtitle, flag?.name].filter(Boolean).join('. ')}
       style={({ pressed }) => ({ borderRadius: ROUND.thumbnail, ...smooth, width, gap: space.xs + 2, opacity: pressed ? 0.75 : 1 })}
     >
-      <View style={{ width, height: Math.round((width * 9) / 16), borderRadius: ROUND.thumbnail, ...smooth, overflow: 'hidden', backgroundColor: color }}>
+      <Block style={{ width, height: Math.round((width * 9) / 16), borderRadius: ROUND.thumbnail, ...smooth, overflow: 'hidden', backgroundColor: color }}>
         {uri ? <Image source={{ uri }} accessibilityIgnoresInvertColors style={{ width, height: Math.round((width * 9) / 16) }} /> : null}
         {flag ? <FlagBadge flag={flag} /> : null}
-      </View>
+      </Block>
       <View style={{ gap: 2 }}>
         <Text numberOfLines={2} style={{ ...type.callout, fontWeight: '600', color: c.text }}>{title}</Text>
         {subtitle ? <Text numberOfLines={1} style={{ ...type.footnote, color: c.textSecondary }}>{subtitle}</Text> : null}

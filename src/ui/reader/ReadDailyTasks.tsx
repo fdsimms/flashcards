@@ -5,7 +5,8 @@ import { NONE_MAINTAINED } from '../../core/maintaining';
 import { serverOutdated } from '../../core/serverCopy';
 import { clampRotateCount, DAILY_MODES, dailyModeOf, NO_TASKS_WHILE_MAINTAINING, noTasksIn, ROTATE_COUNT_RANGE } from '../../reader/dailyTasks';
 import { flaggedName, TEXT_LANGUAGE_ORDER } from '../../reader/languages';
-import { ErrorNote, Group, Help, Loading, Screen, Section, SECTION_GAP } from '../kit';
+import { Form } from '../Ghost';
+import { ErrorNote, Group, Help, Screen, Section, SECTION_GAP } from '../kit';
 import { SheetScroll } from '../SheetScroll';
 import { useMaintaining } from '../maintainingPref';
 import { PickerRow, StepperRow } from '../SettingRows';
@@ -27,7 +28,7 @@ export function ReadDailyTasks({ api, onSettings }: {
   onSettings: (settings: Settings) => void;
 }) {
   const maintaining = useMaintaining() ?? NONE_MAINTAINED;
-  const [settings, setSettings] = useState<Settings | null>(null);
+  const [read, setSettings] = useState<Settings | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
 
@@ -46,13 +47,13 @@ export function ReadDailyTasks({ api, onSettings }: {
   // Each change is numbered, so only the latest one's answer (or failure) is shown.
   const seq = useRef(0);
   const change = async (update: SettingsChange) => {
-    if (!settings) return;
-    const before = settings;
+    if (!read) return;
+    const before = read;
     const mine = ++seq.current;
     setSettings({
-      ...settings,
-      daily_tasks: { ...settings.daily_tasks, ...update.daily_tasks },
-      daily_rotate_count: update.daily_rotate_count ?? settings.daily_rotate_count,
+      ...read,
+      daily_tasks: { ...read.daily_tasks, ...update.daily_tasks },
+      daily_rotate_count: update.daily_rotate_count ?? read.daily_rotate_count,
     });
     setFailed(null);
     try {
@@ -68,10 +69,11 @@ export function ReadDailyTasks({ api, onSettings }: {
   };
 
   // A server from before the setting doesn't send it, and has nothing to change.
-  const supported = settings?.daily_tasks !== undefined;
-  const count = settings?.daily_rotate_count ?? 1;
+  const supported = !read || read.daily_tasks !== undefined;
+  const settings: Pick<Settings, 'daily_tasks' | 'daily_rotate_count'> = read ?? {};
+  const count = settings.daily_rotate_count ?? 1;
   // The mode every language is on, or null while they differ.
-  const modes = settings ? TEXT_LANGUAGE_ORDER.map((l) => dailyModeOf(settings, l)) : [];
+  const modes = TEXT_LANGUAGE_ORDER.map((l) => dailyModeOf(settings, l));
   const sharedMode = modes.length && modes.every((m) => m === modes[0]) ? modes[0] : null;
   const setCount = (next: number) => {
     const clamped = clampRotateCount(next);
@@ -83,13 +85,12 @@ export function ReadDailyTasks({ api, onSettings }: {
     <Screen title="Daily reading tasks">
       <SheetScroll gap={SECTION_GAP}>
         {error ? <ErrorNote message={error} onRetry={load} /> : null}
-        {!settings && !error ? <Loading /> : null}
-        {settings && !supported ? (
+        {!supported ? (
           <Help>{serverOutdated('open this again then')}</Help>
         ) : null}
 
-        {settings && supported ? (
-          <>
+        {supported && (read || !error) ? (
+          <Form loading={!read} gap={SECTION_GAP}>
             <Section
               title="Each language"
               footer={(
@@ -138,7 +139,7 @@ export function ReadDailyTasks({ api, onSettings }: {
               </Group>
             </Section>
             {failed ? <ErrorNote message={failed} /> : null}
-          </>
+          </Form>
         ) : null}
       </SheetScroll>
     </Screen>

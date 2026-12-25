@@ -6,6 +6,8 @@ import type { NoteStore } from '../anki/noteService';
 import { clearUnusedTagsRecorded, deleteTagRecorded, loadTags, renameTagRecorded } from '../anki/upkeepService';
 import { failureText } from '../core/failure';
 import { renameProblem } from '../core/tagMatcher';
+import { Ghost } from './Ghost';
+import { GhostRows } from './Skeleton';
 import { haptic } from './haptics';
 import { Group, Help, Loading, NavRow, Screen, Section, SECTION_GAP } from './kit';
 import { SheetScroll } from './SheetScroll';
@@ -83,10 +85,10 @@ export function Tags({ repo, undo }: { repo: NoteStore; undo: UndoState }) {
         </Stack.Toolbar>
       )}
     >
-      {!view ? <Loading error={error} onRetry={load} /> : (
+      {!view && error ? <Loading error={error} onRetry={load} /> : (
         <SheetScroll gap={SECTION_GAP}>
           <Section footer={<Help>Tap a tag to browse its notes, rename it or delete it. Subtags (a::b) go with their tag.</Help>}>
-            {view.counts.length ? (
+            {!view ? <Ghost><GhostRows count={12} row={() => ({ detail: '120' })} /></Ghost> : view.counts.length ? (
               <Group>
                 {view.counts.map((t, i) => <NavRow key={t.tag} first={i === 0} label={t.tag} detail={t.notes.toLocaleString('en-US')} onPress={() => open(t.tag, t.notes)} />)}
               </Group>

@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Image, useColorScheme, View } from 'react-native';
 import { recognizeText, photoLanguages } from '../../../modules/text-recognition';
 import { failureText, Refusal } from '../../core/failure';
+import { ghostWords, nothing } from '../../core/ghost';
 import { LISTENING_SETTING } from '../../core/serverCopy';
 import type { SharedItem } from '../../core/shareInbox';
 import { type Api, type GlossLanguage, MAX_OWN_TITLE_CHARS, type Word } from '../../reader/api';
@@ -12,6 +13,7 @@ import { MAX_PHOTO_CHARS, PHOTO_READ_USD, photoLines, photoWhere, readingOrder, 
 import { prefs } from '../../reader/storage';
 import { saidAs } from '../../reader/wordAudio';
 import { besideNumber, wrapGroups } from '../../reader/wordLayout';
+import { Form } from '../Ghost';
 import { Button, Card, ErrorNote, Field, Help, Loading, Screen, Select, Text, TextInput } from '../kit';
 import { OnPaper } from '../look';
 import { SheetScroll, sheetFooter } from '../SheetScroll';
@@ -186,12 +188,9 @@ export function ReadPhoto({ api, language: readerLanguage, shared, onPlayWord, m
         {photo ? (
           <Image source={{ uri: photo.uri }} resizeMode="contain" accessibilityLabel="The photo" style={{ width: '100%', height: 180, borderRadius: radius.m, backgroundColor: c.fill }} />
         ) : (
-          <Help>Take a photo of a menu, a sign or a page, or choose one. Franki reads its text on your phone, and you can tap any word for its meaning.</Help>
+          <About />
         )}
-        <View style={{ flexDirection: 'row', gap: space.s }}>
-          <View style={{ flex: 1 }}><Button label={photo ? 'Take another' : 'Take a photo'} variant="secondary" onPress={() => void pick('camera')} /></View>
-          <View style={{ flex: 1 }}><Button label={photo ? 'Choose another' : 'Choose a photo'} variant="secondary" onPress={() => void pick('library')} /></View>
-        </View>
+        <PickButtons again={!!photo} onPick={(from) => void pick(from)} />
         <Select
           label="Language"
           options={TEXT_LANGUAGE_ORDER.map(flaggedName)}
@@ -271,6 +270,33 @@ export function ReadPhoto({ api, language: readerLanguage, shared, onPlayWord, m
           onClose={() => setTapped(null)}
         />
       </OnPaper>
+    </Screen>
+  );
+}
+
+const About = () => <Help>Take a photo of a menu, a sign or a page, or choose one. Franki reads its text on your phone, and you can tap any word for its meaning.</Help>;
+
+function PickButtons({ again, onPick }: { again: boolean; onPick: (from: 'camera' | 'library') => void }) {
+  return (
+    <View style={{ flexDirection: 'row', gap: space.s }}>
+      <View style={{ flex: 1 }}><Button label={again ? 'Take another' : 'Take a photo'} variant="secondary" onPress={() => onPick('camera')} /></View>
+      <View style={{ flex: 1 }}><Button label={again ? 'Choose another' : 'Choose a photo'} variant="secondary" onPress={() => onPick('library')} /></View>
+    </View>
+  );
+}
+
+/** The page until the reader's language is known, which a photo is first read in. `shared` is a photo already chosen. */
+export function ReadPhotoSkeleton({ shared }: { shared: boolean }) {
+  const c = usePaper();
+  return (
+    <Screen title="A photo" largeTitle={false}>
+      <SheetScroll>
+        <Form loading gap={space.l}>
+          {shared ? <View style={{ height: 180, borderRadius: radius.m, backgroundColor: c.fill }} /> : <About />}
+          <PickButtons again={shared} onPick={nothing} />
+          <Select label="Language" options={[]} value={ghostWords(10)} onChange={nothing} />
+        </Form>
+      </SheetScroll>
     </Screen>
   );
 }

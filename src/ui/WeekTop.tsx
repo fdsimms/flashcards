@@ -3,6 +3,7 @@ import { View } from 'react-native';
 import { keptShare, WEEK_DAYS, weekRange, type cardWeek } from '../core/week';
 import { CardStack } from './CardPile';
 import { Figure } from './Figure';
+import { Form, Unread } from './Ghost';
 import { haptic } from './haptics';
 import { Icon, Tappable, Text } from './kit';
 import { MIN_TAP, radius, smooth, space, type, useTheme } from './theme';
@@ -25,9 +26,12 @@ export function WeekSwitch({ start, language, latest, onBefore, onAfter }: {
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s, marginHorizontal: -space.s }}>
       <Arrow icon="chevron.left" label="The week before" onPress={onBefore} />
       <View accessible style={{ flex: 1, alignItems: 'center' }}>
-        <Text style={{ ...type.sheetTitle, color: c.text, textAlign: 'center' }}>{start ? weekRange(start) : ' '}</Text>
-        {/* Held open while the week loads, so what's under it doesn't move. */}
-        {!start || language ? <Text style={{ ...type.subhead, color: c.textSecondary, textAlign: 'center' }}>{start && language ? language : ' '}</Text> : null}
+        <Form loading={!start} gap={0}>
+          <Unread>
+            <Text style={{ ...type.sheetTitle, color: c.text, textAlign: 'center' }}>{weekRange(start ?? new Date())}</Text>
+            {!start || language ? <Text style={{ ...type.subhead, color: c.textSecondary, textAlign: 'center' }}>{language ?? 'Spanish'}</Text> : null}
+          </Unread>
+        </Form>
       </View>
       <Arrow icon="chevron.right" label="The week after" disabled={latest} onPress={onAfter} />
     </View>
@@ -63,7 +67,8 @@ function WeekFigures({ week, target }: React.ComponentProps<typeof WeekCardStack
     <View style={{ gap: space.l }}>
       <View style={{ flexDirection: 'row', gap: space.l }}>
         <Figure large style={{ flex: 1 }} value={week.learned} label="learned (reached a week)" color={week.learned ? c.countDue : undefined} />
-        <Figure large style={{ flex: 1 }} value={kept === null ? '–' : `${Math.round(kept * 100)}%`} label={target ? `kept (aim ${Math.round(target * 100)}%)` : 'kept (reviews passed)'} />
+        {/* Its words say the deck's own aim, so they wait too. */}
+        <Unread><Figure large style={{ flex: 1 }} value={kept === null ? '–' : `${Math.round(kept * 100)}%`} label={target ? `kept (aim ${Math.round(target * 100)}%)` : 'kept (reviews passed)'} /></Unread>
       </View>
       <View accessible accessibilityLabel={`Studied ${week.days.filter((n) => n > 0).length} of ${WEEK_DAYS} days`} style={{ flexDirection: 'row' }}>
         {week.days.map((n, i) => <Day key={i} letter={LETTERS[i]} studied={n > 0} />)}

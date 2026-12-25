@@ -1,16 +1,17 @@
 import React, { useState } from 'react';
 import type { NoteStore } from '../../anki/noteService';
-import { cramLanguageOf, textKey } from '../../core/cram';
+import { textKey, type CramPhrase } from '../../core/cram';
 import { phraseKey, withPhraseEdited } from '../../core/cramPhrases';
 import { failureText } from '../../core/failure';
+import { ghostWords } from '../../core/ghost';
 import { ROMANIZED_LESSON_LANGUAGES } from '../../core/lessonWords';
 import { LANGUAGES } from '../../reader/languages';
+import { Form } from '../Ghost';
 import { haptic } from '../haptics';
 import { Button, ErrorNote, Field, Help, Screen, Text } from '../kit';
-import { LoadingRows } from '../Skeleton';
 import { SheetScroll, sheetFooter } from '../SheetScroll';
-import { type, usePaper } from '../theme';
-import { cramsNow, saveCram, useCollection, useCrams } from '../useCrams';
+import { space, type, usePaper } from '../theme';
+import { cramsNow, saveCram, useCramAndLanguage } from '../useCrams';
 import { useKeyboardScroll } from '../useKeyboardScroll';
 
 /**
@@ -21,11 +22,9 @@ import { useKeyboardScroll } from '../useKeyboardScroll';
 export function CramPhraseEdit({ repo, id, text, onDone }: { repo: NoteStore; id: string; text: string; onDone: () => void }) {
   const c = usePaper();
   const { scrollProps, bottomPadding } = useKeyboardScroll();
-  const { crams } = useCrams(repo);
-  const collection = useCollection(repo);
-  const cram = crams.find((x) => x.id === id);
-  const phrase = cram?.phrases?.find((p) => textKey(p.text) === textKey(text));
-  const language = cram && collection.loaded ? cramLanguageOf(cram, collection.notes) : undefined;
+  const { cram, language, waiting } = useCramAndLanguage(repo, id);
+  const loading = !cram || waiting;
+  const phrase: CramPhrase | undefined = cram?.phrases?.find((p) => textKey(p.text) === textKey(text)) ?? (loading ? { text, english: ghostWords(24) } : undefined);
   const [line, setLine] = useState<string>();
   const [reading, setReading] = useState<string>();
   const [english, setEnglish] = useState<string>();
@@ -34,7 +33,6 @@ export function CramPhraseEdit({ repo, id, text, onDone }: { repo: NoteStore; id
   /** A failure, shown as an ErrorNote; `problem` is what to fix in what was typed. */
   const [failed, setFailed] = useState<string>();
 
-  if (!cram || !collection.loaded) return <Screen title="Edit phrase" largeTitle={false}><LoadingRows /></Screen>;
   if (!phrase) {
     return <Screen title="Edit phrase" largeTitle={false}><SheetScroll><Help>This phrase isn't in the cram anymore.</Help></SheetScroll></Screen>;
   }
@@ -44,7 +42,7 @@ export function CramPhraseEdit({ repo, id, text, onDone }: { repo: NoteStore; id
   const changed = nextLine !== phrase.text || nextEnglish !== phrase.english || nextReading !== (phrase.reading ?? '');
   const valid = !!nextLine.trim() && !!nextEnglish.trim();
   const save = async () => {
-    if (saving || !valid) return;
+    if (saving || !valid || !cram) return;
     const now = cramsNow().find((x) => x.id === cram.id) ?? cram;
     const next = { text: nextLine, english: nextEnglish, reading: nextReading };
     if (phraseKey(next) !== phraseKey(phrase) && (now.phrases ?? []).some((p) => phraseKey(p) === phraseKey(next))) {
@@ -68,11 +66,13 @@ export function CramPhraseEdit({ repo, id, text, onDone }: { repo: NoteStore; id
   return (
     <Screen title="Edit phrase" largeTitle={false} {...sheetFooter(c, <Button label="Save" busy={saving} disabled={!changed || !valid} onPress={() => { void save(); }} />)}>
       <SheetScroll keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive" keyboard={bottomPadding} {...scrollProps}>
-        <Field label={language ? LANGUAGES[language].name : 'Phrase'} value={nextLine} onChangeText={setLine} autoCapitalize="none" autoCorrect={false} keyboardLanguage={speech} multiline />
-        {language && ROMANIZED_LESSON_LANGUAGES.includes(language) ? (
-          <Field label="Reading (optional)" value={nextReading} onChangeText={setReading} autoCapitalize="none" autoCorrect={false} />
-        ) : null}
-        <Field label="English" value={nextEnglish} onChangeText={setEnglish} multiline />
+        <Form loading={loading} gap={space.l}>
+          <Field label={language ? LANGUAGES[language].name : 'Phrase'} unread={!language} value={nextLine} onChangeText={setLine} autoCapitalize="none" autoCorrect={false} keyboardLanguage={speech} multiline />
+          {language && ROMANIZED_LESSON_LANGUAGES.includes(language) ? (
+            <Field label="Reading (optional)" value={nextReading} onChangeText={setReading} autoCapitalize="none" autoCorrect={false} />
+          ) : null}
+          <Field label="English" value={nextEnglish} onChangeText={setEnglish} multiline />
+        </Form>
         {problem ? <Text style={{ ...type.subhead, color: c.danger }}>{problem}</Text> : null}
         {failed ? <ErrorNote message={failed} /> : null}
       </SheetScroll>

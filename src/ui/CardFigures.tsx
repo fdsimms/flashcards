@@ -1,5 +1,6 @@
 import React from 'react';
 import { View } from 'react-native';
+import { Unread } from './Ghost';
 import { Text } from './kit';
 import { space, type, useTheme } from './theme';
 
@@ -13,7 +14,7 @@ export function CardFigures({ figures, spoken }: { figures: { value: number; lab
     <View accessible accessibilityLabel={spoken} style={{ flexDirection: 'row', gap: space.m }}>
       {figures.map((f) => (
         <View key={f.label} style={{ flex: 1, alignItems: 'center' }}>
-          <Text numberOfLines={1} adjustsFontSizeToFit style={{ ...type.figure, color: f.value ? f.color ?? c.text : c.textDim, fontVariant: ['tabular-nums'] }}>{f.value.toLocaleString()}</Text>
+          <Unread><Text numberOfLines={1} adjustsFontSizeToFit style={{ ...type.figure, color: f.value ? f.color ?? c.text : c.textDim, fontVariant: ['tabular-nums'] }}>{f.value.toLocaleString()}</Text></Unread>
           <Text style={{ ...type.subhead, color: c.textSecondary, textAlign: 'center' }}>{f.label}</Text>
         </View>
       ))}

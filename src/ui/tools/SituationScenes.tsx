@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import type { SituationFocus } from '../../reader/api';
 import { lastDoneText, rightShort, type PastScene, type sceneSections } from '../../reader/sceneHistory';
+import { Real, Unread } from '../Ghost';
 import { haptic } from '../haptics';
 import { Button, Group, Help, NavRow, Section } from '../kit';
 
@@ -21,8 +22,9 @@ export function SituationScenes({ sections, focus, now, dayStartsAtHour, onPick,
   onPick: (scene: string) => void;
   onOwn: () => void;
 }) {
-  const again = (p: PastScene, first: boolean) => <NavRow key={p.scene} first={first} label={p.scene} detail={lastDoneText(p, now, dayStartsAtHour)} value={rightShort(p)} onPress={() => onPick(p.scene)} />;
-  const scene = (name: string, first: boolean) => <NavRow key={name} first={first} label={name} onPress={() => onPick(name)} />;
+  // While the scenes are asked for (a `Form`), the ones done are here already: they're kept on the phone.
+  const again = (p: PastScene, first: boolean) => <Real key={p.scene}><NavRow first={first} label={p.scene} detail={lastDoneText(p, now, dayStartsAtHour)} value={rightShort(p)} onPress={() => onPick(p.scene)} /></Real>;
+  const scene = (name: string, first: boolean) => <Unread key={name}><NavRow first={first} label={name} onPress={() => onPick(name)} /></Unread>;
   return (
     <>
       {focus ? <Help>{`Pick a scene to practice ${focus.title} in.`}</Help> : null}
@@ -43,7 +45,7 @@ function Scenes<T>({ title, list, row }: { title: string; list: readonly T[]; ro
     <Section title={title}>
       <Group>
         {(all || !folds ? list : list.slice(0, FIRST)).map((item, i) => row(item, i === 0))}
-        {folds ? <NavRow label={all ? 'Show fewer' : `Show all ${list.length}`} onPress={() => { haptic.tap(); setAll(!all); }} /> : null}
+        {folds ? <Unread><NavRow label={all ? 'Show fewer' : `Show all ${list.length}`} onPress={() => { haptic.tap(); setAll(!all); }} /></Unread> : null}
       </Group>
     </Section>
   );

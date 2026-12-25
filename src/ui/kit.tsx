@@ -24,6 +24,7 @@ import { useReduceMotion } from './motion';
 import { makingSpoken, type StageStep } from '../reader/making';
 import { MakingProgress } from './MakingProgress';
 import { WorkingMark } from './WorkingMark';
+import { Block, GhostText, Real, Unread, useGhost, useUnread, Waiting, WAITING } from './Ghost';
 import { Hoverable, HoverPressable } from './hover';
 import { backed, Backing, ledge, pileEdges } from './shapes';
 import { buttonShape, footerGap, hairline, lift, MIN_TAP, radius, smooth, space, type, useLook, useTheme, type Colors } from './theme';
@@ -50,11 +51,13 @@ const flattenText = (style: unknown) => StyleSheet.flatten(style as StyleProp<Te
  */
 export function Text(props: React.ComponentProps<typeof RNText>) {
   const nested = useContext(InText);
+  const ghost = useGhost();
   if (nested) return <RNText {...props} />;
   const room = showsThai(props.children, opensForThai) ? thaiRoomOver(sizedForNestedThai(StyleSheet.flatten(props.style) ?? {}, props.children, opensForThai, flattenText)) : null;
+  const Words = ghost ? GhostText : RNText;
   return (
     <InText.Provider value>
-      <RNText {...props} style={room ? [props.style, room] : props.style} />
+      <Words {...props} style={room ? [props.style, room] : props.style} />
     </InText.Provider>
   );
 }
@@ -74,8 +77,10 @@ export function Text(props: React.ComponentProps<typeof RNText>) {
 export function TextInput({ ref, keyboardLanguage, onFocus, onBlur, ...props }: TextInputProps & { keyboardLanguage?: string | null; ref?: React.Ref<TextInputInstance> }) {
   const keyboard = useKeyboardLanguage(keyboardLanguage);
   const thaiSeen = useRef(false);
+  const ghost = useGhost();
   if (inputShowsThai({ language: keyboardLanguage, value: props.value, defaultValue: props.defaultValue, placeholder: props.placeholder })) thaiSeen.current = true;
   const room = thaiSeen.current ? thaiInputRoomOver(StyleSheet.flatten(props.style) ?? {}, !!props.multiline) : null;
+  if (ghost) return <GhostText style={[props.style, room, props.multiline ? null : { justifyContent: 'center' } as TextStyle]}>{props.value || props.placeholder}</GhostText>;
   return (
     <RNTextInput
       ref={ref}
@@ -96,6 +101,7 @@ TextInput.State = RNTextInput.State;
  */
 export function Icon({ name, size = 20, color, weight = 'medium', effect }: { name: SFSymbol; size?: number; color: string; weight?: 'regular' | 'medium' | 'semibold' | 'bold'; effect?: 'bounce' | 'pulse' }) {
   const reduce = useReduceMotion();
+  const ghost = useGhost();
   return (
     <SymbolView
       name={name}
@@ -104,7 +110,7 @@ export function Icon({ name, size = 20, color, weight = 'medium', effect }: { na
       weight={weight}
       resizeMode="scaleAspectFit"
       animationSpec={effect && !reduce ? { effect: { type: effect, wholeSymbol: true } } : undefined}
-      style={{ width: size, height: size }}
+      style={{ width: size, height: size, opacity: ghost ? ghost.unseen ? 0 : WAITING : undefined }}
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
     />
@@ -116,8 +122,10 @@ export function Icon({ name, size = 20, color, weight = 'medium', effect }: { na
  * on release, as a native control does. For buttons, chips and tiles. A list row highlights
  * instead (it's a plain Pressable with a pressed background).
  */
-export function Tappable({ style, scaleTo = 0.97, dimTo = 1, restOpacity = 1, onPressIn, onPressOut, ...rest }: Omit<PressableProps, 'style'> & {
+export function Tappable({ style, scaleTo = 0.97, dimTo = 1, restOpacity = 1, inGhost, onPressIn, onPressOut, ...rest }: Omit<PressableProps, 'style'> & {
   style?: StyleProp<ViewStyle>;
+  /** While the screen loads (`Ghost`): `waits` for a control that is always there, drawn faint; `block` for a gray block of its size. Left out, what's in it goes gray by itself. */
+  inGhost?: 'waits' | 'block';
   /** The scale while held. */
   scaleTo?: number;
   /** What the opacity is multiplied by while held. */
@@ -133,6 +141,11 @@ export function Tappable({ style, scaleTo = 0.97, dimTo = 1, restOpacity = 1, on
   const restValue = useRef(new Animated.Value(restOpacity)).current;
   useEffect(() => { restValue.setValue(restOpacity); }, [restValue, restOpacity]);
   const dim = down.interpolate({ inputRange: [0, 1], outputRange: [1, dimTo] });
+  const ghost = useGhost();
+  const unread = useUnread();
+  const inside = rest.children as React.ReactNode;
+  if (unread && inGhost === 'waits') return <Waiting style={style}>{inside}</Waiting>;
+  if (ghost && inGhost === 'block') return <Block style={style}>{inside}</Block>;
   return (
     <Hoverable effect={rest.disabled ? 'none' : 'lift'}>
     <AnimatedPressable
@@ -480,6 +493,7 @@ export function NavRow({ label, value, detail, badge, facts, loading, making, wo
   indent?: number;
 }) {
   const c = useTheme();
+  const ghost = useGhost();
   const tags: readonly TagProps[] = !badge ? [] : 'text' in badge ? [badge] : badge;
   const tile = artwork !== undefined ? ARTWORK_TILE : leading || (icon && !icon.color) ? SYMBOL_CARD.width : 30;
   const start = space.l + indent * space.xl;
@@ -498,7 +512,7 @@ export function NavRow({ label, value, detail, badge, facts, loading, making, wo
       })}
     >
       {first ? null : <Divider inset={start + (icon || leading || artwork !== undefined ? tile + space.m : 0)} />}
-      {artwork !== undefined ? (
+      {ghost && (artwork !== undefined || (icon?.color && !leading)) ? <Block style={{ width: tile, height: tile, borderRadius: artwork === undefined ? 7 : radius.s, ...smooth }} /> : artwork !== undefined ? (
         <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ opacity: disabled ? 0.45 : 1, width: tile, height: tile, borderRadius: radius.s, ...smooth, overflow: 'hidden', backgroundColor: c.accentFill, alignItems: 'center', justifyContent: 'center' }}>
           {artwork ? <Image source={{ uri: artwork }} accessibilityIgnoresInvertColors style={{ width: tile, height: tile }} /> : <Icon name="mic.fill" size={22} color={c.accentInk} />}
         </View>
@@ -517,16 +531,16 @@ export function NavRow({ label, value, detail, badge, facts, loading, making, wo
         {facts ? facts.map((f) => (
           <View key={f.label} style={{ flexDirection: 'row', gap: space.s }}>
             <Text style={{ ...type.footnote, color: c.textSecondary, width: 56 }}>{f.label}</Text>
-            <Text style={{ ...type.footnote, color: c.text, flex: 1 }}>{f.value}</Text>
+            <Unread><Text style={{ ...type.footnote, color: c.text, flex: 1 }}>{f.value}</Text></Unread>
           </View>
         )) : tags.length ? (
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.s, marginTop: 3 }}>
-            {tags.map((t) => <Tag key={t.text} {...t} />)}
+            {tags.map((t) => <Unread key={t.text}><Tag {...t} /></Unread>)}
             {detail ? <Text style={{ ...type.footnote, color: c.textSecondary }}>{detail}</Text> : null}
           </View>
-        ) : making ? <MakingProgress steps={making} /> : detail ? <Text style={{ ...type.footnote, color: c.textSecondary }}>{detail}</Text> : loading ? <Text style={type.footnote}>{'\u00a0'}</Text> : null}
+        ) : making ? <MakingProgress steps={making} /> : detail ? <Unread><Text style={{ ...type.footnote, color: c.textSecondary }}>{detail}</Text></Unread> : loading ? <Text style={type.footnote}>{'\u00a0'}</Text> : null}
       </View>
-      {value ? <Text numberOfLines={1} style={{ ...type.body, color: c.textSecondary, flexShrink: 1, maxWidth: '55%', textAlign: 'right' }}>{value}</Text> : null}
+      {value ? <Unread><Text numberOfLines={1} style={{ ...type.body, color: c.textSecondary, flexShrink: 1, maxWidth: '55%', textAlign: 'right' }}>{value}</Text></Unread> : null}
       {action ? (
         <Tappable
           onPress={() => { haptic.tap(); action.onPress(); }}
@@ -583,10 +597,10 @@ type TagProps = {
  */
 export function Tag({ text, color, fill, accessibilityLabel, icon, iconColor, leading }: TagProps) {
   return (
-    <View accessible={!!accessibilityLabel} accessibilityLabel={accessibilityLabel} style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs, borderRadius: radius.pill, ...smooth, backgroundColor: fill, paddingHorizontal: space.s, paddingVertical: 2 }}>
+    <Block accessible={!!accessibilityLabel} accessibilityLabel={accessibilityLabel} style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs, borderRadius: radius.pill, ...smooth, backgroundColor: fill, paddingHorizontal: space.s, paddingVertical: 2 }}>
       {leading ?? (icon ? <Icon name={icon} size={12} color={iconColor ?? color} weight="semibold" /> : null)}
       <Text style={{ ...type.footnote, fontWeight: '600', color, fontVariant: ['tabular-nums'] }}>{text}</Text>
-    </View>
+    </Block>
   );
 }
 
@@ -619,8 +633,9 @@ export function CheckRow({ label, hint, selected, onPress, first, working, numbe
 }
 
 /** A row in a `Group` with an on/off switch. The whole row is labelled for VoiceOver, which flips it. */
-export function SwitchRow({ label, hint, value, onValueChange, first, style }: { label: string; hint?: string; /** Left out while the setting is still being read: the switch's room is kept, and it shows neither on nor off. */ value: boolean | undefined; onValueChange: (on: boolean) => void; first?: boolean; /** For a switch inside a `Card` rather than a `Group`: `{ paddingVertical: 0, paddingHorizontal: 0, minHeight: 0 }` keeps the card's own padding. */ style?: StyleProp<ViewStyle> }) {
+export function SwitchRow({ label, hint, value: set, onValueChange, first, style }: { label: string; hint?: string; /** Left out while the setting is still being read: the switch's room is kept, and it shows neither on nor off. */ value: boolean | undefined; onValueChange: (on: boolean) => void; first?: boolean; /** For a switch inside a `Card` rather than a `Group`: `{ paddingVertical: 0, paddingHorizontal: 0, minHeight: 0 }` keeps the card's own padding. */ style?: StyleProp<ViewStyle> }) {
   const c = useTheme();
+  const value = useUnread() ? undefined : set;
   return (
     <View
       accessible
@@ -770,6 +785,7 @@ export function HeaderAction({ label, onPress, accessibilityLabel, busy }: { lab
       accessibilityLabel={accessibilityLabel ?? label}
       accessibilityState={{ disabled: !!busy, busy: !!busy }}
       scaleTo={0.97}
+      inGhost="waits"
       hitSlop={space.xs}
       style={{
         minHeight: MIN_TAP, justifyContent: 'center', paddingHorizontal: space.l, borderRadius: radius.pill,
@@ -831,9 +847,12 @@ export function Button(props: {
   icon?: SFSymbol;
   /** A caption under the label, saying what the button will act on ("3 notes"). */
   hint?: string;
+  /** Its label says something still loading (how many cards it adds), so a skeleton leaves the words out. */
+  unread?: boolean;
   style?: StyleProp<ViewStyle>;
 }) {
   const c = useTheme();
+  const wordless = useUnread() && props.unread;
   const onPaper = useLook() === 'paper';
   const variant = props.variant ?? 'primary';
   const small = props.size === 'small';
@@ -851,6 +870,7 @@ export function Button(props: {
       scaleTo={0.98}
       dimTo={0.85}
       restOpacity={off ? 0.45 : 1}
+      inGhost="waits"
       style={[
         {
           minHeight: small ? MIN_TAP : 52, ...buttonShape(c), ...(small ? { borderRadius: radius.m + 2 } : null), paddingHorizontal: small ? space.m : space.l, paddingVertical: small ? space.s : space.m,
@@ -873,7 +893,7 @@ export function Button(props: {
         <>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs + 2 }}>
             {props.icon ? <Icon name={props.icon} size={small ? 15 : 18} color={fg} weight="semibold" /> : null}
-            <Text style={{ ...labelType, color: fg, textAlign: 'center', flexShrink: 1 }}>{props.label}</Text>
+            <Text style={{ ...labelType, color: fg, textAlign: 'center', flexShrink: 1, opacity: wordless ? 0 : undefined }}>{props.label}</Text>
           </View>
           {props.hint ? <Text style={{ ...type.caption, color: variant === 'destructive' ? c.danger : variant === 'primary' ? c.onButton : c.textSecondary, textAlign: 'center' }}>{props.hint}</Text> : null}
         </>
@@ -891,7 +911,9 @@ export function Button(props: {
  * `style` places the tap target, which is see-through and can be wider than the pill. It sets no
  * `alignSelf`: pass one where it stands alone in a column.
  */
-export function TextButton({ label, onPress, icon, chevron, destructive, disabled, busy, busyLabel, accessibilityLabel, accessibilityState, style, small }: {
+export function TextButton({ label, onPress, icon, chevron, destructive, disabled, busy, busyLabel, accessibilityLabel, accessibilityState, style, small, unread }: {
+  /** Its label says something still loading (how long Play all takes), so a skeleton draws a gray pill. */
+  unread?: boolean;
   /** A shorter pill, where several stack under text. The tap target stays full size. */
   small?: boolean;
   label: string;
@@ -920,9 +942,10 @@ export function TextButton({ label, onPress, icon, chevron, destructive, disable
       accessibilityState={{ ...accessibilityState, disabled: !!off, busy: !!busy }}
       restOpacity={disabled && !busy ? 0.45 : 1}
       scaleTo={0.97}
+      inGhost={unread ? undefined : 'waits'}
       style={[{ minHeight: MIN_TAP, flexDirection: 'row', alignItems: 'center' }, style]}
     >
-      <View style={{ minHeight: small ? MIN_TAP - space.s : MIN_TAP, flexShrink: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.xs, paddingHorizontal: space.l, paddingVertical: space.s, borderRadius: radius.pill, backgroundColor: destructive ? c.dangerFill : onPaper ? c.fill : c.accentFill }}>
+      <Block style={{ minHeight: small ? MIN_TAP - space.s : MIN_TAP, flexShrink: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.xs, paddingHorizontal: space.l, paddingVertical: space.s, borderRadius: radius.pill, backgroundColor: destructive ? c.dangerFill : onPaper ? c.fill : c.accentFill }}>
         {busy && busyLabel ? (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s }}>
             <WorkingMark />
@@ -935,7 +958,7 @@ export function TextButton({ label, onPress, icon, chevron, destructive, disable
             {chevron ? <Icon name={chevron === 'up' ? 'chevron.up' : 'chevron.down'} size={12} color={fg} weight="semibold" /> : null}
           </>
         )}
-      </View>
+      </Block>
     </Tappable>
   );
 }
@@ -955,6 +978,7 @@ export function CloseButton({ label, onPress, disabled, busy, style }: { label: 
       accessibilityLabel={label}
       accessibilityState={{ disabled: !!(disabled || busy), busy: !!busy }}
       scaleTo={0.9}
+      inGhost="waits"
       style={[{ minWidth: MIN_TAP, minHeight: MIN_TAP, alignItems: 'center', justifyContent: 'center' }, style]}
     >
       {busy ? <ActivityIndicator size="small" color={c.textSecondary} /> : <Icon name="xmark" size={14} color={c.textTertiary} weight="semibold" />}
@@ -1094,6 +1118,7 @@ export function RemovableChip({ label, detail, onRemove, accessibilityLabel, lab
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? `Remove ${detail ? `${label}, ${detail}` : label}`}
       scaleTo={0.95}
+      inGhost="block"
       hitSlop={{ top: 4, bottom: 4 }}
       style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs + 2, minHeight: 36, paddingVertical: space.xs, paddingLeft: space.m, paddingRight: space.s, borderRadius: radius.pill, backgroundColor: c.accentFill }}
     >
@@ -1114,15 +1139,17 @@ export function Card({ children, style }: { children: React.ReactNode; style?: S
   );
 }
 
-function Overline({ children, paddingTop }: { children: React.ReactNode; paddingTop?: number }) {
+function Overline({ children, paddingTop, unread }: { children: React.ReactNode; paddingTop?: number; unread?: boolean }) {
   const c = useTheme();
-  if (useLook() === 'paper') return <Text accessibilityRole="header" style={{ ...type.sheetTitle, color: c.text, paddingTop }}>{children}</Text>;
-  return <Text accessibilityRole="header" style={{ ...type.overline, color: c.textSecondary, paddingHorizontal: space.l, paddingTop }}>{children}</Text>;
+  // A heading is always there, so a skeleton draws it for real unless what it says is still loading.
+  const Drawn = unread ? Unread : Real;
+  if (useLook() === 'paper') return <Drawn><Text accessibilityRole="header" style={{ ...type.sheetTitle, color: c.text, paddingTop }}>{children}</Text></Drawn>;
+  return <Drawn><Text accessibilityRole="header" style={{ ...type.overline, color: c.textSecondary, paddingHorizontal: space.l, paddingTop }}>{children}</Text></Drawn>;
 }
 
 /** A small all-caps label over a group of rows (on paper, a bold heading), for a page whose children are all spaced the same (see `Section`). */
-export function SectionTitle({ children }: { children: React.ReactNode }) {
-  return <Overline paddingTop={space.s}>{children}</Overline>;
+export function SectionTitle({ children, unread }: { children: React.ReactNode; /** What it says is still loading, so a skeleton draws it gray. */ unread?: boolean }) {
+  return <Overline paddingTop={space.s} unread={unread}>{children}</Overline>;
 }
 
 /** The gap between `Section`s in a page's scroll content: wider than the 8 inside one, so each reads as a unit. */
@@ -1134,10 +1161,10 @@ export const SECTION_GAP = space.xl;
  * units is wider than the space inside one. A flat column at one gap can't say which block a `Help`
  * line belongs to: it is as far from the group above as from the one below.
  */
-export function Section({ title, footer, children }: { title?: string; /** The `Help` for the rows above it, lined up with their text. */ footer?: React.ReactNode; children?: React.ReactNode }) {
+export function Section({ title, unread, footer, children }: { title?: string; /** What the title says is still loading, so a skeleton draws it gray. */ unread?: boolean; /** The `Help` for the rows above it, lined up with their text. */ footer?: React.ReactNode; children?: React.ReactNode }) {
   return (
     <View style={{ gap: space.s }}>
-      {title ? <Overline>{title}</Overline> : null}
+      {title ? <Overline unread={unread}>{title}</Overline> : null}
       {children}
       {footer ? <InLine>{footer}</InLine> : null}
     </View>
@@ -1173,7 +1200,7 @@ export function MessageList({ lines }: { lines: string[] }) {
  * On paper, and on the table over the buttons, the box is a lighter one with an edge. `open` leaves the box out there, for a form that is all fields
  * (the note editor): the label sits over what's typed, with a line above each, and it colors while it's typed in.
  */
-export function Field({ label, error, ref, onFocus, onBlur, keyboardLanguage, code, compact, tone, locked, open, trailing, ...input }: TextInputProps & { label: string; error?: boolean; keyboardLanguage?: string; code?: boolean; /** Fills the box once its answer is checked: right, only an accent off, or wrong. */ tone?: 'good' | 'near' | 'bad'; /** An answer already checked: typing is ignored and the caret hidden, but the box stays editable, since iOS drops the keyboard when one stops being. */ locked?: boolean; /** Draws no label line (VoiceOver still reads it), for a field whose placeholder says the same, where height is short. */ compact?: boolean; /** No box around it on paper. */ open?: boolean; /** A round button in the box, at its right (the microphone). */ trailing?: React.ReactNode; ref?: React.Ref<TextInputInstance> }) {
+export function Field({ label, error, ref, onFocus, onBlur, keyboardLanguage, code, compact, tone, locked, open, trailing, unread, ...input }: TextInputProps & { label: string; /** Which field it is is still loading, so a skeleton draws the label gray too. */ unread?: boolean; error?: boolean; keyboardLanguage?: string; code?: boolean; /** Fills the box once its answer is checked: right, only an accent off, or wrong. */ tone?: 'good' | 'near' | 'bad'; /** An answer already checked: typing is ignored and the caret hidden, but the box stays editable, since iOS drops the keyboard when one stops being. */ locked?: boolean; /** Draws no label line (VoiceOver still reads it), for a field whose placeholder says the same, where height is short. */ compact?: boolean; /** No box around it on paper. */ open?: boolean; /** A round button in the box, at its right (the microphone). */ trailing?: React.ReactNode; ref?: React.Ref<TextInputInstance> }) {
   const c = useTheme();
   const look = useLook();
   const onPaper = look === 'paper';
@@ -1181,6 +1208,7 @@ export function Field({ label, error, ref, onFocus, onBlur, keyboardLanguage, co
   const dark = useColorScheme() === 'dark';
   const [focused, setFocused] = React.useState(false);
   const row = onPaper && !!open;
+  const LabelIn = unread ? Unread : Real;
   // On the table it is as light as the cards there, and as tall as the microphone beside it.
   const onTable = look === 'table';
   const light = onPaper || onTable;
@@ -1216,10 +1244,10 @@ export function Field({ label, error, ref, onFocus, onBlur, keyboardLanguage, co
   return (
     <View style={{ gap: row ? 0 : space.xs, paddingTop: row ? space.s : 0 }}>
       {row ? <Divider inset={0} end={0} /> : null}
-      {compact ? null : <Text style={{ ...(onPaper ? { ...type.footnote, fontWeight: '600' as const } : type.subhead), color: labelColor }}>{label}</Text>}
+      {compact ? null : <LabelIn><Text style={{ ...(onPaper ? { ...type.footnote, fontWeight: '600' as const } : type.subhead), color: labelColor }}>{label}</Text></LabelIn>}
       {/* Always in this view, so a button that turns up later doesn't draw the field anew and drop its keyboard. */}
       <View>
-        {typed}
+        <Unread>{typed}</Unread>
         {trailing ? <View pointerEvents="box-none" style={{ position: 'absolute', top: 0, bottom: 0, right: space.xs, justifyContent: 'center' }}>{trailing}</View> : null}
       </View>
       {noKeyboard ? <Text style={{ ...type.footnote, color: c.textSecondary }}>{noKeyboard}</Text> : null}
@@ -1244,7 +1272,7 @@ export function Select({ label, options, value, onChange, first }: { label: stri
   return (
     <View style={{ gap: onPaper ? 0 : space.xs }}>
       {onPaper && !first ? <Divider inset={0} end={0} /> : null}
-      {onPaper ? null : <Text style={{ ...type.subhead, color: c.textSecondary }}>{label}</Text>}
+      {onPaper ? null : <Real><Text style={{ ...type.subhead, color: c.textSecondary }}>{label}</Text></Real>}
       <Hoverable effect="highlight">
       <Pressable
         onPress={() => { haptic.select(); toggle(!open); }}
@@ -1256,8 +1284,8 @@ export function Select({ label, options, value, onChange, first }: { label: stri
           ...(onPaper ? { minHeight: MIN_TAP + space.xs } : { minHeight: MIN_TAP, paddingHorizontal: space.m, backgroundColor: c.fill }),
         })}
       >
-        {onPaper ? <Text style={{ ...type.body, color: c.text }}>{label}</Text> : null}
-        <Text style={{ ...type.body, color: onPaper ? c.textSecondary : c.text, flex: 1, textAlign: onPaper ? 'right' : undefined }}>{value || 'Choose'}</Text>
+        {onPaper ? <Real><Text style={{ ...type.body, color: c.text }}>{label}</Text></Real> : null}
+        <Unread><Text style={{ ...type.body, color: onPaper ? c.textSecondary : c.text, flex: 1, textAlign: onPaper ? 'right' : undefined }}>{value || 'Choose'}</Text></Unread>
         <Icon name={onPaper ? 'chevron.down' : 'chevron.up.chevron.down'} size={14} color={c.textSecondary} weight="semibold" />
       </Pressable>
       </Hoverable>
@@ -1321,6 +1349,7 @@ export function Chip({ label, icon, selected = false, tight, onPress, disabled, 
       accessibilityLabel={accessibilityLabel}
       accessibilityState={{ ...accessibilityState, selected, disabled: !!disabled }}
       scaleTo={0.95}
+      inGhost="block"
       hitSlop={{ top: 4, bottom: 4 }}
       style={{
         minHeight: 36, justifyContent: 'center', flexDirection: icon ? 'row' : undefined, alignItems: icon ? 'center' : undefined, gap: icon ? space.xs : undefined, paddingHorizontal: tight ? space.s + 2 : space.m + 2, paddingVertical: space.xs, borderRadius: radius.pill,
@@ -1348,6 +1377,8 @@ export function Segments<T extends string | number>(props: {
   const c = useTheme();
   const dark = useColorScheme() === 'dark';
   const { options, value, onChange, style } = props;
+  // Nothing is chosen while the choice is being read: no segment has this value.
+  if (useUnread()) return <Real><Segments {...props} value={'' as T} /></Real>;
   if (options.some((o) => o.disabled)) return <DrawnSegments {...props} />;
   return (
     <View style={style}>
@@ -1452,7 +1483,8 @@ export function answerLook(c: Colors, state: AnswerState) {
  */
 export function Meter({ value, color, width, track, label, style }: { value: number; color: string; width?: number; track?: string; label?: string; style?: StyleProp<ViewStyle> }) {
   const c = useTheme();
-  const share = Math.max(0, Math.min(1, value));
+  // How far it is isn't known while it loads, so only the track shows.
+  const share = useUnread() ? 0 : Math.max(0, Math.min(1, value));
   return (
     <View
       accessible={label ? true : undefined}

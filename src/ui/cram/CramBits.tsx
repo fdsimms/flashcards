@@ -2,6 +2,7 @@ import React from 'react';
 import { View } from 'react-native';
 import type { CramStage } from '../../core/cram';
 import { candidateChips, type LessonWordCandidate } from '../../core/lessonWords';
+import { Real, Unread } from '../Ghost';
 import { Icon, Tappable, Text } from '../kit';
 import { MIN_TAP, radius, space, type, useTheme } from '../theme';
 
@@ -63,6 +64,11 @@ export function CandidateChips({ word }: { word: LessonWordCandidate }) {
   );
 }
 
+/** What a cram itself says, in a `Form`: drawn as it is once the cram is read, though its words may still be loading, and gray until then. */
+export function CramSaid({ known, children }: { known: boolean; children: React.ReactNode }) {
+  return known ? <Real>{children}</Real> : <Unread>{children}</Unread>;
+}
+
 /** Where a new cram's planning is: a bar for each step, the ones reached filled, and "Step 1 of 2". */
 export function PlanSteps({ step, of }: { step: number; of: number }) {
   const c = useTheme();
@@ -83,12 +89,12 @@ const STAGES: { key: CramStage; label: string }[] = [
   { key: 'wrap', label: 'Wrap up' },
 ];
 
-/** The four stages of a cram (`stageOf`): a bar for each, the ones reached filled, and the one it's in named in bold. On the table. */
-export function StageTrack({ stage }: { stage: CramStage }) {
+/** The four stages of a cram (`stageOf`): a bar for each, the ones reached filled, and the one it's in named in bold. None are without a `stage`, while it's worked out. On the table. */
+export function StageTrack({ stage }: { stage: CramStage | undefined }) {
   const c = useTheme();
   const at = STAGES.findIndex((s) => s.key === stage);
   return (
-    <View style={{ flexDirection: 'row', gap: space.s }} accessible accessibilityLabel={`Stage: ${STAGES[at].label}, ${at + 1} of ${STAGES.length}`}>
+    <View style={{ flexDirection: 'row', gap: space.s }} accessible accessibilityLabel={stage && `Stage: ${STAGES[at].label}, ${at + 1} of ${STAGES.length}`}>
       {STAGES.map((s, i) => (
         <View key={s.key} style={{ flex: 1, gap: space.xs + 2 }}>
           <View style={{ height: 6, borderRadius: radius.pill, backgroundColor: i <= at ? c.accent : c.fill }} />

@@ -17,7 +17,7 @@ import { SAID_AS } from '../support/saidAs';
 const MOST_WORDS = 3;
 
 /** Lessons whose names give an example ("Calling someone (mamo, Aniu)"), which any other word shows as well, or the ending of the word in the gap (ます). */
-const NAMED_BY_EXAMPLE: readonly string[] = ['th.classifiers', 'pl.vocative', 'ja.masu', 'ja.te_iru', 'ja.tai'];
+const NAMED_BY_EXAMPLE: readonly string[] = ['th.classifiers', 'pl.vocative', 'es.plural', 'es.reflexive', 'ja.masu', 'ja.te_iru', 'ja.tai'];
 
 /** What every Thai sentence ends with, added to each as it's asked, so no pattern has it. */
 const THAI_ENDINGS: readonly string[] = ['ครับ', 'ค่ะ'];
@@ -55,13 +55,14 @@ function namedWords(point: GrammarPointInfo): string[] {
 const explainedOnly = (point: GrammarPointInfo): string[] =>
   [...new Set([...point.explanation.matchAll(/\*\*([^*]+)\*\* \([^)]+\)/g)].map((m) => lower(m[1])))].filter((w) => !says(said(point), w, point.language));
 
-type CourseLanguage = 'pl' | 'ru' | 'th';
+type CourseLanguage = 'es' | 'pl' | 'ru' | 'th';
 
 /**
  * Small words no unit teaches: grammar, learned from the lesson that is for them. Not a place for a word with a meaning of
  * its own (in, to look for): those are taught as words, before the lesson or with it.
  */
 const SMALL_WORDS: Readonly<Record<CourseLanguage, readonly string[]>> = {
+  es: ['el', 'la', 'un', 'una', 'los', 'las', 'me', 'te', 'se', 'lo', 'al', 'del', 'aquel', 'he', 'has', 'había'],
   pl: ['czy', 'to', 'czyj', 'o', 'za', 'się', 'on', 'by', 'najbardziej'],
   ru: ['у', 'о', 'бы', 'по', 'или'],
   th: [
@@ -75,6 +76,9 @@ const FORMS: Readonly<Record<string, string>> = {
   jest: 'być', 'są': 'być', 'będzie': 'być', 'poproszę': 'proszę', 'lubię': 'lubić', mam: 'mieć', masz: 'mieć', ma: 'mieć', mamy: 'mieć', szukam: 'szukać', 'myślę': 'myśleć',
   rozmawiamy: 'rozmawiać', 'idę': 'iść', 'jadę': 'jechać', 'tęsknię': 'tęsknić', 'interesuję się': 'interesować się', pomagam: 'pomagać', ufam: 'ufać', 'wezmę': 'wziąć',
   'zostaję': 'zostawać', 'muszę': 'musieć', domu: 'dom', 'kawę': 'kawa', 'możemy': 'móc', 'oszczędzam': 'oszczędzać',
+  soy: 'ser', eres: 'ser', es: 'ser', son: 'ser', 'está': 'estar', estoy: 'estar', tengo: 'tener', tienes: 'tener', gusta: 'gustar', gustan: 'gustar', quiero: 'querer', cuesta: 'costar', voy: 'ir', creo: 'creer',
+  llamando: 'llamar', 'extraño': 'extrañar', llevo: 'llevar', esta: 'este', esa: 'ese', nuestra: 'nuestro', nueva: 'nuevo', puede: 'poder', podemos: 'poder', ahorrando: 'ahorrar', duele: 'doler', duelen: 'doler', quedo: 'quedarse', 'llamó': 'llamar',
+  espero: 'esperar', aviso: 'avisar', 'gustaría': 'gustar',
   меня: 'я', мне: 'я', тебя: 'ты', тебе: 'ты', вас: 'вы', нас: 'мы', люблю: 'любить', говорим: 'говорить', думаю: 'думать', иду: 'идти', еду: 'ехать', хожу: 'ходить', езжу: 'ездить', работаю: 'работать',
   интересуюсь: 'интересоваться', помогаю: 'помогать', звоню: 'звонить', скучаю: 'скучать', возьму: 'взять', стоит: 'стоить', буду: 'быть', будет: 'быть', болит: 'болеть', болят: 'болеть',
   остаюсь: 'оставаться', коплю: 'копить', можем: 'мочь',

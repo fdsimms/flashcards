@@ -7,6 +7,7 @@ import { ApiError, MAX_STORY_ABOUT_CHARS, MAX_TOPIC_CHARS, type Api, type GlossL
 import type { Genre } from '../../reader/genre';
 import { glossInfo } from '../../reader/languages';
 import { surprisePick } from '../../reader/shelf';
+import { ReadWriteSkeleton } from './ReadWriteSkeleton';
 import { haptic } from '../haptics';
 import { Button, ErrorNote, Field, Group, Help, Icon, Screen, Segments, Tappable, Text } from '../kit';
 import { WorkingLine } from '../WorkingMark';
@@ -34,8 +35,7 @@ export function ReadWrite({ api, language, kind: initialKind, shared, prefill, o
   const router = useRouter();
   // Leaves this sheet, then opens another screen: a double tap would leave twice, closing the screen under it too.
   const openAfterLeaving = useOpenOnce((path: '/read-photo' | '/read-book-add') => { onDone(); router.push(path); });
-  // Your own text needs the language it's in; without one (settings not loaded yet) the choice shows instead.
-  const [kind, setKind] = useState<NewKind | null>((initialKind === 'own' || initialKind === 'video' || initialKind === 'podcast') && !language ? null : initialKind ?? null);
+  const [kind, setKind] = useState<NewKind | null>(initialKind ?? null);
   const [about, setAbout] = useState('');
   const [name, setName] = useState('');
   const [genre, setGenre] = useState<Genre>('any');
@@ -115,6 +115,9 @@ export function ReadWrite({ api, language, kind: initialKind, shared, prefill, o
       </Screen>
     );
   }
+
+  // Each of these is in one language, so it waits for the reader's (a share can open one at launch).
+  if ((kind === 'podcast' || kind === 'video' || kind === 'own') && !language) return <ReadWriteSkeleton kind={kind} toolbar={cancel} />;
 
   if (kind === 'podcast' && language) {
     return <ReadPodcast api={api} language={language} shared={shared} toolbar={cancel} onDone={onDone} />;

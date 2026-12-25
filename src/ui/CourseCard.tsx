@@ -12,6 +12,7 @@ import { useUnitChecks } from '../tools/unitCheckStorage';
 import { useApp } from './AppContext';
 import { CardStack } from './CardPile';
 import { CoursePractice } from './CoursePractice';
+import { Real, Unread } from './Ghost';
 import { Card, Icon, Meter, Tappable, Text } from './kit';
 import { hairline, space, type, useTheme } from './theme';
 import { useReduceMotion } from './motion';
@@ -98,12 +99,12 @@ function CourseCardFace({ course, index, unit, levels }: { course: CourseProgres
   const c = useTheme();
   return (
     <View style={{ gap: space.s }}>
-      <Text style={{ ...type.footnote, fontWeight: '600', color: c.textSecondary }}>{`${LANGUAGES[course.language].name} course`}</Text>
+      <Real><Text style={{ ...type.footnote, fontWeight: '600', color: c.textSecondary }}>{`${LANGUAGES[course.language].name} course`}</Text></Real>
       <Text accessibilityRole="header" style={{ ...type.heroLong, color: c.text }}>{unit && index !== undefined ? unitTitle(course, index) : courseTitle(course)}</Text>
       {unit && index !== undefined ? (
         <>
           <View style={{ gap: 2 }}>
-            <Text style={{ ...type.footnote, color: c.textSecondary }}>By the end you can</Text>
+            <Real><Text style={{ ...type.footnote, color: c.textSecondary }}>By the end you can</Text></Real>
             <Text style={{ ...type.body, color: c.text }}>{unit.unit.goal}</Text>
           </View>
           <Meter value={unitShare(unit)} color={c.accent} label={`${Math.round(unitShare(unit) * 100)}% of this unit started`} style={{ marginTop: space.xs }} />
@@ -191,9 +192,9 @@ export function CourseUnitRows({ course, index, records, unitLessons: { lessons,
         </View>
         <View style={{ flex: 1, gap: 2 }}>
           <Text style={{ ...type.body, color: c.text }}>{row.title}</Text>
-          <Text style={{ ...type.footnote, color: c.textSecondary }}>{row.detail}</Text>
-          {row.note ? <Text style={{ ...type.footnote, color: c.textSecondary }}>{row.note}</Text> : null}
-          {adding ? <Text style={{ ...type.footnote, color: c.textSecondary }}>{adding === 1 ? '1 word to add' : `${adding} words to add`}</Text> : null}
+          <Unread><Text style={{ ...type.footnote, color: c.textSecondary }}>{row.detail}</Text></Unread>
+          {row.note ? <Unread><Text style={{ ...type.footnote, color: c.textSecondary }}>{row.note}</Text></Unread> : null}
+          {adding ? <Unread><Text style={{ ...type.footnote, color: c.textSecondary }}>{adding === 1 ? '1 word to add' : `${adding} words to add`}</Text></Unread> : null}
         </View>
         {row.busy ? <ActivityIndicator color={c.accent} /> : null}
         {icon === 'chevron' ? <Icon name="chevron.right" size={13} color={c.textDim} /> : null}

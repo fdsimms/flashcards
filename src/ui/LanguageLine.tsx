@@ -3,18 +3,22 @@ import { Image, View } from 'react-native';
 import type { GlossLanguage } from '../reader/api';
 import { glossInfo } from '../reader/languages';
 import { FLAG_IMAGES } from './flagImages';
+import { Block, useGhost } from './Ghost';
 import { PageTitle, Text } from './kit';
-import { space, type, useTheme } from './theme';
+import { radius, space, type, useTheme } from './theme';
 
 const FLAG_SIZE = 20;
 
 /** The language a page is about, under its title: its flag and its name. */
 export function LanguageLine({ language }: { language: GlossLanguage }) {
   const c = useTheme();
+  const ghost = useGhost();
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s }}>
       {/* The name beside it says the same to VoiceOver. */}
-      <Image source={FLAG_IMAGES[language]} accessible={false} accessibilityIgnoresInvertColors resizeMode="contain" style={{ width: FLAG_SIZE, height: FLAG_SIZE }} />
+      {ghost
+        ? <Block style={{ width: FLAG_SIZE, height: FLAG_SIZE, borderRadius: radius.pill }} />
+        : <Image source={FLAG_IMAGES[language]} accessible={false} accessibilityIgnoresInvertColors resizeMode="contain" style={{ width: FLAG_SIZE, height: FLAG_SIZE }} />}
       <Text style={{ ...type.subhead, color: c.textSecondary }}>{glossInfo(language).name}</Text>
     </View>
   );

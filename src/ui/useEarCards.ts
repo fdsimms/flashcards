@@ -3,9 +3,12 @@ import { useCallback, useEffect, useState } from 'react';
 import { skillsPausedIn } from '../anki/skillSettings';
 import { failureText } from '../core/failure';
 import type { Note } from '../core/types';
-import { earSections, earStepOf, type EarSection } from '../tools/earTraining/cards';
+import { EAR_STEPS, earDraft, earSections, earStepOf, type EarSection } from '../tools/earTraining/cards';
 import { useApp } from './AppContext';
 import { skillCardInfo } from './skillCardInfo';
+
+/** Every step on its way, for the lists while the cards are read. */
+export const SAMPLE_EAR_SECTIONS: EarSection[] = earSections(EAR_STEPS.map((s) => ({ tags: earDraft(s).tags, suspended: false, started: true, settled: false, dueInDays: 4, percent: 50 })));
 
 export interface EarCards {
   /** Ear training's notes; undefined until they've been read. */

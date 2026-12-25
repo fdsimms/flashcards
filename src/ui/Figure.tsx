@@ -1,5 +1,6 @@
 import React from 'react';
 import { View, type StyleProp, type ViewStyle } from 'react-native';
+import { Unread, useUnread } from './Ghost';
 import { Text } from './kit';
 import { RollingNumber } from './motion';
 import { type, useTheme } from './theme';
@@ -19,10 +20,11 @@ export function Figure({ value, label, color, large, centered, style }: {
   style?: StyleProp<ViewStyle>;
 }) {
   const c = useTheme();
+  const unread = useUnread();
   const look = { ...(large ? type.largeTitle : type.title), color: color ?? c.text, fontVariant: ['tabular-nums'] } as const;
   return (
     <View style={[{ gap: 2, alignItems: centered ? 'center' : 'flex-start' }, style]}>
-      {typeof value === 'number' ? <RollingNumber value={value} style={look} /> : <Text style={look}>{value}</Text>}
+      {typeof value === 'number' && !unread ? <RollingNumber value={value} style={look} /> : <Unread><Text style={look}>{value}</Text></Unread>}
       <Text style={{ ...type.subhead, color: c.textSecondary, textAlign: centered ? 'center' : 'left' }}>{label}</Text>
     </View>
   );

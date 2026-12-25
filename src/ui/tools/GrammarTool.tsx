@@ -11,7 +11,8 @@ import { topicLine } from '../../reader/topics';
 import { grammarBook } from '../../tools/grammarBook/book';
 import { BookContents } from '../grammarBook/BookContents';
 import { grammarTag } from '../grammarTag';
-import { Button, ErrorNote, Group, Help, Loading, NavRow, Screen, Section, SwipeAction, SwipeToReveal } from '../kit';
+import { Form } from '../Ghost';
+import { Button, ErrorNote, Group, Help, NavRow, Screen, Section, SwipeAction, SwipeToReveal } from '../kit';
 import { SheetScroll } from '../SheetScroll';
 import { usePaper } from '../theme';
 import { GrammarDrill } from './GrammarDrill';
@@ -89,7 +90,7 @@ export function GrammarTool({ tool, repo, readerApi, params, onClose }: ToolScre
   }
 
   const now = new Date();
-  const points = choices ? grammarPointsFor(language) : null;
+  const points = grammarPointsFor(language);
   const name = LANGUAGES[language].name;
   const open = (pointId: string) => router.push({ pathname: '/read-grammar-point', params: { id: pointId } });
   const book = grammarBook(language);
@@ -106,7 +107,7 @@ export function GrammarTool({ tool, repo, readerApi, params, onClose }: ToolScre
               action={<SwipeAction destructive icon="trash" label="Delete" accessibilityLabel={`Delete "${t.title}"`} onPress={() => { setOpenTopic(null); confirmDeleteTopic(t); }} />}
             >
               {/* Tapping a row that's slid open closes it, rather than opening the topic. */}
-              <NavRow first={i === 0} label={t.title} detail={topicLine(t, now, hour)} onPress={() => (openTopic === t.id ? setOpenTopic(null) : router.push({ pathname: '/grammar-topic', params: { id: String(t.id) } }))} />
+              <NavRow first={i === 0} label={t.title} detail={topicLine(t, now, hour)} onPress={() => (openTopic === t.id ? setOpenTopic(null) : router.push({ pathname: '/grammar-topic', params: { id: String(t.id), title: t.title, language } }))} />
             </SwipeToReveal>
           ))}
         </Group>
@@ -136,18 +137,19 @@ export function GrammarTool({ tool, repo, readerApi, params, onClose }: ToolScre
           <NeedsReadAndListen name={tool.title} body={tool.summary} />
         ) : error ? (
           <ErrorNote message={error} onRetry={load} />
-        ) : !points || !choices ? (
-          <Loading />
         ) : (
           <>
             {points.length ? (
-              <Group>
-                {points.map((p, i) => (
-                  <NavRow key={p.id} first={i === 0} label={p.name} badge={grammarTag(c, choices[p.id] ?? 'unset')} onPress={() => open(p.id)} />
-                ))}
-              </Group>
+              // The points are the app's own: only the choice made for each is still being read.
+              <Form loading={!choices} gap={0}>
+                <Group>
+                  {points.map((p, i) => (
+                    <NavRow key={p.id} first={i === 0} label={p.name} badge={grammarTag(c, choices?.[p.id] ?? 'unset')} onPress={() => open(p.id)} />
+                  ))}
+                </Group>
+              </Form>
             ) : <Help>{`No ${name} grammar points yet.`}</Help>}
-            {yourTopics}
+            {choices ? yourTopics : null}
           </>
         )}
       </SheetScroll>}

@@ -75,9 +75,9 @@ describe('every language with patterns of its own', () => {
 
   it('has its points in the order they are learned', () => {
     const points = (l: Parameters<typeof pointFrames>[0]) => pointFrames(l).map((p) => p.point);
-    // Thai, Polish and Russian have courses, so their points come in the course's order (src/tools/courses/).
+    // Thai, Spanish, Polish and Russian have courses, so their points come in the course's order (src/tools/courses/).
     expect(points('th')).toEqual(coursePointOrder('th'));
-    expect(points('es')).toEqual(['es.preterite', 'es.progressive', 'es.present_perfect', 'es.imperfect', 'es.future', 'es.conditional', 'es.present_subjunctive', 'es.pluperfect']);
+    expect(points('es')).toEqual(coursePointOrder('es'));
     expect(points('de')).toEqual(['de.perfect', 'de.past', 'de.subordinate', 'de.future', 'de.pluperfect', 'de.subjunctive']);
     expect(points('fr')).toEqual(['fr.near_future', 'fr.passe_compose', 'fr.imperfect', 'fr.future', 'fr.conditional', 'fr.subjunctive']);
     expect(points('pl')).toEqual(coursePointOrder('pl'));

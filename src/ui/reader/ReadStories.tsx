@@ -3,8 +3,9 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { RefreshControl, View } from 'react-native';
 import { ApiError, type Api, type StoryListItem } from '../../reader/api';
 import { storyName, storyNext, storyPlace, storyWriting } from '../../reader/stories';
+import { Ghost } from '../Ghost';
 import { EmptyState, ErrorNote, Group, NavRow, Screen, SectionTitle } from '../kit';
-import { SkeletonList } from '../Skeleton';
+import { GhostRows } from '../Skeleton';
 import { SheetScroll } from '../SheetScroll';
 import { space } from '../theme';
 import { BookThumb } from './Cover';
@@ -66,7 +67,16 @@ export function ReadStories({ api, onStory, onNew }: {
     >
       <SheetScroll gap={space.s} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}>
         {error ? <ErrorNote message={error} onRetry={refresh} /> : null}
-        {!stories && !error ? <SkeletonList /> : null}
+        {!stories && !error ? (
+          <Ghost style={{ gap: space.s }}>
+            <SectionTitle>Running</SectionTitle>
+            <GhostRows count={2} row={(i) => ({ leading: <BookThumb of={`story:${i}`} />, detail: 'Season 1\nEpisode 4 of 10\nEpisode 4 is ready' })} />
+            <View style={{ gap: space.s, paddingTop: space.m }}>
+              <SectionTitle>Ended</SectionTitle>
+              <GhostRows count={5} row={(i) => ({ leading: <BookThumb of={`story:${i}`} />, detail: '10 episodes read' })} />
+            </View>
+          </Ghost>
+        ) : null}
         {stories ? (
           <>
             <SectionTitle>Running</SectionTitle>

@@ -1,6 +1,7 @@
 import React from 'react';
 import { View } from 'react-native';
 import type { Word } from '../../reader/api';
+import { Block, useGhost } from '../Ghost';
 import { haptic } from '../haptics';
 import { Tappable, Text } from '../kit';
 import { radius, space, type, useTheme } from '../theme';
@@ -56,9 +57,8 @@ export function PracticeWordRow({ words, practice, tapped, onTap }: {
 
 /** The pill's shape in any pair of colors: the reader's grammar points use it in speaker B's. */
 export function TintPill({ text, bg, fg }: { text: string; bg: string; fg: string }) {
-  return (
-    <Text style={{ ...type.subhead, fontWeight: '700', color: fg, backgroundColor: bg, paddingHorizontal: 10, paddingVertical: space.xs, borderRadius: radius.pill, overflow: 'hidden' }}>
-      {text}
-    </Text>
-  );
+  const words = { ...type.subhead, fontWeight: '700', color: fg } as const;
+  const pill = { paddingHorizontal: 10, paddingVertical: space.xs, borderRadius: radius.pill };
+  if (useGhost()) return <Block style={pill}><Text style={words}>{text}</Text></Block>;
+  return <Text style={{ ...words, backgroundColor: bg, ...pill, overflow: 'hidden' }}>{text}</Text>;
 }

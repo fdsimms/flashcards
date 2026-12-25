@@ -15,6 +15,8 @@ const APP = join(ROOT, 'src', 'app');
 const BARE_TEXT = /import\s*\{[^}]*(?<![\w.]|type\s)Text(?![\w])[^}]*\}\s*from\s*'react-native'/;
 // The same for `TextInput` (`type TextInputInstance` and `type TextInputProps` aren't it).
 const BARE_INPUT = /import\s*\{[^}]*(?<![\w.]|type\s)TextInput(?![\w])[^}]*\}\s*from\s*'react-native'/;
+// kit's `Text` is what draws react-native's, and `GhostText` is what it hands its words to while a screen loads, the room for Thai already in their style.
+const DRAWS_TEXT = ['src/ui/kit.tsx', 'src/ui/Ghost.tsx'];
 // Comments may quote such an import (AppFont.tsx explains its patch with one).
 const code = (src: string) => src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
 
@@ -41,7 +43,7 @@ describe('text in screens', () => {
   });
 
   it("imports Text from kit, not react-native, so Thai isn't clipped", () => {
-    const hits = files.map(rel).filter((f) => f !== 'src/ui/kit.tsx' && BARE_TEXT.test(code(readFileSync(join(ROOT, f), 'utf8'))));
+    const hits = files.map(rel).filter((f) => !DRAWS_TEXT.includes(f) && BARE_TEXT.test(code(readFileSync(join(ROOT, f), 'utf8'))));
     expect(hits, "Import Text from src/ui/kit.tsx instead: it gives Thai the taller line a type.* style doesn't, so tone marks and lower vowels aren't clipped").toEqual([]);
   });
 

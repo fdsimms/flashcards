@@ -57,6 +57,7 @@ export function ContrastSentenceView({ shown, answered, verdict, language }: { s
         <Text selectable style={{ ...type.subhead, color: c.textSecondary, textAlign: 'center' }}>{shown.english}</Text>
       ) : (
         <Tappable
+          inGhost="waits"
           onPress={() => { haptic.select(); setPeek(true); }}
           accessibilityRole="button"
           accessibilityLabel="Show English"

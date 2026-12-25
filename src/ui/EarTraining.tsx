@@ -7,11 +7,12 @@ import { EAR_DECK, EAR_MODE_TITLES, EAR_MODES, earStarted, earStarts, earToAdd, 
 import { EAR_QUESTIONS, stepsOf, type EarGroup, type EarMode } from '../tools/earTraining/questions';
 import { useApp } from './AppContext';
 import { forgetEarChoice, setEarOn, useEarChoice } from './earChoice';
+import { Form } from './Ghost';
 import { haptic } from './haptics';
 import { Button, ErrorNote, Group, Help, Loading, NavRow, Screen, Section, SECTION_GAP, SwitchRow } from './kit';
 import { sheetFooter, SheetScroll } from './SheetScroll';
 import { usePaper } from './theme';
-import { useEarCards } from './useEarCards';
+import { SAMPLE_EAR_SECTIONS, useEarCards } from './useEarCards';
 
 /**
  * Ear training's cards (src/tools/earTraining/cards.ts): what they'd ask and where each ladder starts, to add them; then
@@ -24,7 +25,7 @@ export function EarTraining({ onStart, onGroup }: {
   onGroup: (mode: EarMode, group: EarGroup) => void;
 }) {
   const c = usePaper();
-  const { repo, refresh } = useApp();
+  const { repo, decks, refresh } = useApp();
   const choice = useEarChoice();
   const { notes, sections, error, retry, reload } = useEarCards();
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
@@ -33,12 +34,16 @@ export function EarTraining({ onStart, onGroup }: {
 
   const started = useMemo(() => earStarted(notes ?? []), [notes]);
   const starts = earStarts(choice, started);
-  const missing = notes ? earToAdd(starts, notes).length : 0;
+  // Until the cards are read, the deck list says whether there are any: their steps are drawn then, or else what there is to choose.
+  const loading = !notes;
+  const added = loading && decks.some((d) => d.deck === EAR_DECK);
+  const listed = added ? SAMPLE_EAR_SECTIONS : sections;
+  const missing = added ? 0 : earToAdd(starts, notes ?? []).length;
   // A ladder that already starts at its first step has nothing left to choose.
-  const choosable = EAR_MODES.filter((m) => started[m] !== 0);
+  const choosable = added ? [] : EAR_MODES.filter((m) => started[m] !== 0);
 
   const add = async () => {
-    if (busy.current || !missing) return;
+    if (busy.current || loading || !missing) return;
     busy.current = true;
     setProgress({ done: 0, total: missing });
     try {
@@ -61,25 +66,26 @@ export function EarTraining({ onStart, onGroup }: {
   return (
     <Screen
       title="Ear training"
-      {...sheetFooter(c, missing || progress ? (
-        <Button
+      {...sheetFooter(c, (missing && !(loading && error)) || progress ? (
+        <Form loading={loading} gap={0} quiet><Button
+          unread
           label={`Add ${missing} ${missing === 1 ? 'card' : 'cards'} now`}
           busy={!!progress}
           busyLabel={progress ? `Adding ${progress.done} of ${progress.total}` : undefined}
           onPress={() => void add()}
-        />
+        /></Form>
       ) : null)}
     >
       <SheetScroll gap={SECTION_GAP}>
-        {!notes ? <Loading error={error} onRetry={retry} /> : (
-          <>
+        {loading && error ? <Loading error={error} onRetry={retry} /> : (
+          <Form loading={loading} gap={SECTION_GAP}>
             {error ? <ErrorNote message={error} onRetry={retry} /> : null}
             <Section>
               <Help>{`Each card plays ${EAR_QUESTIONS} chords or notes in different keys and asks which one you heard. Then you rate it.`}</Help>
               <Help>{"It comes back when it's due, at least once a week. Each step starts once you know the one it builds on."}</Help>
             </Section>
-            {sections.map((sec, i) => (
-              <Section key={sec.mode} title={sec.title} footer={i === sections.length - 1 ? <Help>The number is how many of the steps you know well.</Help> : undefined}>
+            {listed.map((sec, i) => (
+              <Section key={sec.mode} title={sec.title} footer={i === listed.length - 1 ? <Help>The number is how many of the steps you know well.</Help> : undefined}>
                 <Group>
                   {sec.groups.map((g, n) => <NavRow key={g.group} first={n === 0} label={g.title} value={`${g.known} of ${g.rows.length}`} detail={g.detail} onPress={() => onGroup(sec.mode, g.group)} />)}
                 </Group>
@@ -104,7 +110,7 @@ export function EarTraining({ onStart, onGroup }: {
                 </Section>
               );
             })}
-          </>
+          </Form>
         )}
       </SheetScroll>
     </Screen>

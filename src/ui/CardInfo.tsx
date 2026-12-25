@@ -3,14 +3,17 @@ import { View } from 'react-native';
 import { cardHistory } from '../anki/cardHistory';
 import { cardInfo, type CardInfo as Info, type HistoryEntry } from '../core/cardInfo';
 import { flagName } from '../core/cardState';
+import { DAY_STARTS_AT_HOUR } from '../core/config';
 import { studyDayStart } from '../core/day';
 import { cardHomeDeck } from '../core/deckTree';
 import { failureText } from '../core/failure';
+import { ghostWords } from '../core/ghost';
 import { paramsForDeck } from '../core/scheduler';
 import { durationText } from '../core/stats';
 import { reviewWrites } from '../core/writeQueue';
 import type { AnkiLink } from '../db/ankiLink';
 import type { Repo } from '../db/repo';
+import { Form, Unread } from './Ghost';
 import { Divider, Group, Loading, Screen, SectionTitle, Text } from './kit';
 import { SheetScroll } from './SheetScroll';
 import { space, type, usePaper, useTheme } from './theme';
@@ -31,7 +34,7 @@ function InfoRow({ label, value, first }: { label: string; value: string; first?
     >
       {first ? null : <Divider inset={space.l} />}
       <Text style={{ ...type.body, color: c.textSecondary }}>{label}</Text>
-      <Text style={{ ...type.body, color: c.text, flexShrink: 1, textAlign: 'right' }}>{value}</Text>
+      <Unread><Text style={{ ...type.body, color: c.text, flexShrink: 1, textAlign: 'right' }}>{value}</Text></Unread>
     </View>
   );
 }
@@ -83,6 +86,19 @@ function HistoryRow({ entry, first }: { entry: HistoryEntry; first?: boolean }) 
   );
 }
 
+/** A card reviewed a few times, whose rows stand in for the card's while it's read. */
+function sampleCard(): { info: Info; history: HistoryEntry[]; dayStartsAtHour: number; flagLabels?: Record<string, string> } {
+  const at = new Date();
+  return {
+    info: {
+      added: at, firstAnswer: at, latestAnswer: at, due: { kind: 'review', at }, interval: 21, stability: 21, difficulty: 50, retrievability: 90, reviews: 12, lapses: 1,
+      averageMs: 8000, totalMs: 96_000, cardType: 'Forward', noteType: ghostWords(12), deck: ghostWords(16), suspended: false,
+    },
+    history: Array.from({ length: 6 }, () => ({ at, kind: 'Review', rating: 3, interval: '21d', timeMs: 8000 })),
+    dayStartsAtHour: DAY_STARTS_AT_HOUR,
+  };
+}
+
 /**
  * Anki's Card Info for one card: its schedule, its FSRS memory, and its history. The numbers come
  * from src/core/cardInfo.ts; this screen gathers and shows them.
@@ -92,6 +108,8 @@ export function CardInfo({ repo, cardId }: { repo: Repo & AnkiLink; cardId: stri
   const [data, setData] = useState<{ info: Info; history: HistoryEntry[]; dayStartsAtHour: number; flagLabels?: Record<string, string> } | null>();
   const [error, setError] = useState<string>();
   const [loads, setLoads] = useState(0);
+  const loading = data === undefined && !error;
+  const shown = loading ? sampleCard() : data;
 
   useEffect(() => {
     let live = true;
@@ -119,22 +137,24 @@ export function CardInfo({ repo, cardId }: { repo: Repo & AnkiLink; cardId: stri
   return (
     <Screen title="Card info" largeTitle={false}>
       <SheetScroll gap={space.m}>
-        {data === undefined ? <Loading error={error} onRetry={() => setLoads((n) => n + 1)} /> : null}
+        {data === undefined && error ? <Loading error={error} onRetry={() => setLoads((n) => n + 1)} /> : null}
         {data === null ? <Text style={{ ...type.body, color: c.textSecondary }}>This card isn't in Franki anymore.</Text> : null}
-        {data ? (
-          <>
+        {shown ? (
+          <Form loading={loading} gap={space.m}>
             <Group>
-              {rows(data.info, data.dayStartsAtHour, data.flagLabels).map(([label, value], i) => <InfoRow key={label} label={label} value={value} first={i === 0} />)}
+              {rows(shown.info, shown.dayStartsAtHour, shown.flagLabels).map(([label, value], i) => <InfoRow key={label} label={label} value={value} first={i === 0} />)}
             </Group>
             <SectionTitle>History</SectionTitle>
-            {data.history.length ? (
-              <Group accessibilityRole="list">
-                {data.history.map((h, i) => <HistoryRow key={`${h.at.getTime()}:${i}`} entry={h} first={i === 0} />)}
-              </Group>
+            {shown.history.length ? (
+              <Unread>
+                <Group accessibilityRole="list">
+                  {shown.history.map((h, i) => <HistoryRow key={`${h.at.getTime()}:${i}`} entry={h} first={i === 0} />)}
+                </Group>
+              </Unread>
             ) : (
               <Text style={{ ...type.body, color: c.textSecondary }}>Not studied yet.</Text>
             )}
-          </>
+          </Form>
         ) : null}
       </SheetScroll>
     </Screen>

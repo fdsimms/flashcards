@@ -5,6 +5,7 @@ import { saveNote, setCardStates, type NoteStore } from '../anki/noteService';
 import { AGENT_FLAG, flagNoteOf, flagReasonOf, withFlagReason, withoutFlag } from '../core/agentFlag';
 import { checkFix, fixRequest, withFix, type FixRequest, type FixResponse } from '../core/fixCard';
 import { cardTypeName } from '../core/cardInfo';
+import { ghostWords, nothing } from '../core/ghost';
 import { failureText, NOT_IN_ANKI, Refusal } from '../core/failure';
 import { canAddMnemonic, mnemonicQuestion, withMnemonic, type MnemonicQuestion } from '../core/leechHint';
 import { notePreview } from '../core/noteEditing';
@@ -14,12 +15,13 @@ import type { Card, Note, NoteType } from '../core/types';
 import { reviewWrites } from '../core/writeQueue';
 import type { AppRepo, NoteEditorResult, NoteEditorTarget } from './AppContext';
 import { AgentFlagSheet } from './AgentFlagSheet';
+import { Ghost, Real } from './Ghost';
 import { haptic } from './haptics';
 import { Chip, Divider, Help, Icon, Loading, Screen, SectionTitle, Segments, Text } from './kit';
 import { LeechHintSheet } from './LeechHintSheet';
 import { OnPaper } from './look';
 import { SHEET_PAD, SheetEnd, SheetTop } from './TableSheet';
-import { readable, space, type, useTheme } from './theme';
+import { readable, space, type, usePaper, useTheme } from './theme';
 import { HoverPressable } from './hover';
 
 type Data = { notes: Note[]; cards: Card[]; answers: Answer[]; noteTypes: Map<string, NoteType>; now: Date; dayStartsAtHour: number };
@@ -45,6 +47,7 @@ export function TroubleCards({ repo, agentFlags, onEditNote, onCardInfo, suggest
   /** Read & Listen's fix for a flagged card, while it's signed in. */
   fixFlaggedCard?: (request: FixRequest) => Promise<FixResponse>;
 }) {
+  const paper = usePaper();
   const [data, setData] = useState<Data>();
   const [error, setError] = useState<string>();
   const [reloads, setReloads] = useState(0);
@@ -168,8 +171,30 @@ export function TroubleCards({ repo, agentFlags, onEditNote, onCardInfo, suggest
         />
       ) : null}
       <Screen title="Trouble cards">
-        {!data ? (
+        {!data && error ? (
           <Loading error={error} onRetry={reload} />
+        ) : !data ? (
+          <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={readable}>
+            <Ghost>
+              <View style={{ gap: space.m, paddingTop: space.xs, paddingBottom: space.l }}>
+                <View style={{ flexDirection: 'row', gap: space.s, paddingHorizontal: space.l }}>
+                  <Real><Chip label="All decks" selected onPress={nothing} /></Real>
+                  {['German', 'Polish', 'Russian'].map((d) => <Chip key={d} label={d} selected={false} onPress={nothing} />)}
+                </View>
+                <Real><View style={{ paddingHorizontal: space.l }}><Segments options={MODES} value={mode} onChange={setMode} /></View></Real>
+              </View>
+              <SheetTop>
+                <View style={{ paddingHorizontal: SHEET_PAD, paddingBottom: space.s, gap: space.xs }}>
+                  <SectionTitle>Times forgotten</SectionTitle>
+                  <Help>{ghostWords(78)}</Help>
+                </View>
+              </SheetTop>
+              <OnPaper>
+                <View style={{ backgroundColor: paper.bg }}>{SAMPLE_ROWS.map((row, i) => <RowFace key={i} {...row} first={i === 0} />)}</View>
+              </OnPaper>
+              <SheetEnd />
+            </Ghost>
+          </ScrollView>
         ) : (
           <FlatList
             data={rows}
@@ -209,10 +234,13 @@ export function TroubleCards({ repo, agentFlags, onEditNote, onCardInfo, suggest
 /** Room for a count in the hundreds, at the text's normal size, so every row's words start at the same place. */
 const COUNT_WIDTH = 56;
 
+/** As long as a list's first rows are, for the skeleton: a leech or two at the top, then the rest. */
+const SAMPLE_ROWS = [[14, 38, 9, true], [11, 29, 12, true], [9, 31, 10, false], [8, 22, 8, false], [7, 26, 14, false], [7, 19, 9, false], [6, 21, 11, false], [6, 17, 8, false]]
+  .map(([misses, answers, word, leech]) => ({ misses: misses as number, answers: answers as number, front: ghostWords(word as number), back: ghostWords(10), kind: 'Thai to English', leech: leech as boolean, flagged: false }));
+
 /** One card on the sheet: how often it was missed, large, then the word and what kind of card it is. */
 function Row({ row, mode, noteType, first, onPress }: { row: TroubleRow; mode: TroubleMode; noteType: NoteType | undefined; first: boolean; onPress: () => void }) {
   const c = useTheme();
-  const { fontScale } = useWindowDimensions();
   const { front, back } = notePreview(row.note);
   const flagged = row.card.flag === AGENT_FLAG;
   const kind = cardTypeName(row.card, noteType);
@@ -225,19 +253,29 @@ function Row({ row, mode, noteType, first, onPress }: { row: TroubleRow; mode: T
       accessibilityRole="button"
       accessibilityLabel={[front || 'Empty note', back, kind, missed, row.leech ? 'Leech' : '', flagged ? 'Flagged for Claude' : ''].filter(Boolean).join(', ')}
       accessibilityHint="Shows what you can do about this card"
-      style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: space.m, paddingVertical: space.m, paddingHorizontal: SHEET_PAD, backgroundColor: pressed ? c.fill : c.bg })}
+      style={({ pressed }) => ({ backgroundColor: pressed ? c.fill : c.bg })}
     >
+      <RowFace misses={row.misses} answers={row.answers} front={front} back={back} kind={kind} leech={row.leech} flagged={flagged} first={first} />
+    </HoverPressable>
+  );
+}
+
+function RowFace({ misses, answers, front, back, kind, leech, flagged, first }: { misses: number; answers: number; front: string; back: string; kind: string; leech: boolean; flagged: boolean; first: boolean }) {
+  const c = useTheme();
+  const { fontScale } = useWindowDimensions();
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.m, paddingVertical: space.m, paddingHorizontal: SHEET_PAD }}>
       {first ? null : <Divider inset={SHEET_PAD} end={SHEET_PAD} />}
       <View style={{ minWidth: COUNT_WIDTH * fontScale, alignItems: 'center' }}>
-        <Text style={{ ...type.deckCount, fontSize: 28, lineHeight: 34, color: c.danger, fontVariant: ['tabular-nums'] }}>{row.misses.toLocaleString()}</Text>
-        <Text style={{ ...type.footnote, color: c.textSecondary, fontVariant: ['tabular-nums'] }}>{`of ${row.answers.toLocaleString()}`}</Text>
+        <Text style={{ ...type.deckCount, fontSize: 28, lineHeight: 34, color: c.danger, fontVariant: ['tabular-nums'] }}>{misses.toLocaleString()}</Text>
+        <Text style={{ ...type.footnote, color: c.textSecondary, fontVariant: ['tabular-nums'] }}>{`of ${answers.toLocaleString()}`}</Text>
       </View>
       <View style={{ flex: 1, gap: 2 }}>
         <Text numberOfLines={2} style={{ ...type.headline, color: c.text }}>
           {front || '(empty)'}{back ? <Text style={{ ...type.body, fontWeight: '400', color: c.textSecondary }}>{`  ${back}`}</Text> : null}
         </Text>
         {kind ? <Text style={{ ...type.footnote, color: c.textSecondary }}>{kind}</Text> : null}
-        {row.leech ? <Text style={{ ...type.footnote, fontWeight: '600', color: c.danger }}>Leech</Text> : null}
+        {leech ? <Text style={{ ...type.footnote, fontWeight: '600', color: c.danger }}>Leech</Text> : null}
         {flagged ? (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs }}>
             <Icon name="flag.fill" size={13} color={c.flags[AGENT_FLAG]} />
@@ -246,6 +284,6 @@ function Row({ row, mode, noteType, first, onPress }: { row: TroubleRow; mode: T
         ) : null}
       </View>
       <Icon name="chevron.right" size={14} color={c.textTertiary} weight="semibold" />
-    </HoverPressable>
+    </View>
   );
 }

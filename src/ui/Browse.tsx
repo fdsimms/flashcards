@@ -8,6 +8,7 @@ import { browseProblem, parseSearch, readsAnswers } from '../core/ankiSearch';
 import { DAY_STARTS_AT_HOUR } from '../core/config';
 import { cardHomeDeck } from '../core/deckTree';
 import { browseSearch } from '../core/filteredDeck';
+import { ghostWords, nothing } from '../core/ghost';
 import { retrievability } from '../core/order';
 import { paramsForDeck } from '../core/scheduler';
 import { answersFrom } from '../core/stats';
@@ -19,8 +20,8 @@ import { markerText, noteMarkers, type NoteMarker } from '../core/noteMarkers';
 import type { Card, Note } from '../core/types';
 import { reviewWrites } from '../core/writeQueue';
 import type { NoteEditorResult, NoteEditorTarget } from './AppContext';
+import { Ghost, Real } from './Ghost';
 import { Chip, Divider, EmptyState, ErrorNote, Icon, Loading, Screen, SwipeAction, SwipeToReveal, Text } from './kit';
-import { SkeletonList } from './Skeleton';
 import { haptic } from './haptics';
 import { headerDone } from './headerDone';
 import { OnPaper } from './look';
@@ -42,6 +43,11 @@ import { SIDE_PANEL_WIDTH, sidePanelFits } from '../core/wide';
 
 /** What the empty list says the search box takes, besides words. */
 const SYNTAX_HINT = 'Search also takes Anki\'s syntax, e.g. deck:Polski, tag:verb, note:Basic, is:new, flag:1, added:7, Front:kot*, "or", "-" for not, and parentheses.';
+
+/** Notes to stand in for the list while it's read, each in a deck of its own for the chips over it. */
+const SAMPLE_NOTES: Note[] = [[9, 14], [6, 20], [12, 9], [7, 24], [10, 16], [5, 12], [11, 18], [8, 22], [6, 10], [9, 17]].map(([word, meaning], i) => ({
+  id: String(i), deck: `${ghostWords(6 + (i % 4))}::${ghostWords(6)}`, model: '', fields: { Entry: ghostWords(word), Meaning: ghostWords(meaning) }, tags: [],
+}));
 
 /**
  * Every note, searchable and narrowed to a deck or any of its subdecks, and to a state its cards
@@ -114,7 +120,11 @@ export function Browse({ repo, undo, onEditNote, onCardInfo, initialDeck, initia
     })().catch((e) => { if (live) setError(failureText(e, { what: "Couldn't load your answers for rated:.", next: 'Try again.' })); });
     return () => { live = false; };
   }, [notes, wantsAnswers, answers, repo]);
-  const chipRows = useMemo(() => deckChipRows(notes ?? [], scope), [notes, scope]);
+  const loading = !notes && !error;
+  const chipRows = useMemo(
+    () => deckChipRows(notes ?? (loading ? [...SAMPLE_NOTES, ...(scope ? [{ ...SAMPLE_NOTES[0], deck: scope }] : [])] : []), scope),
+    [notes, loading, scope],
+  );
   // A search on answers (`rated:`) has found nothing yet while they're being read, which isn't finding nothing.
   const readingAnswers = wantsAnswers && !answers;
   const found = useMemo(() => {
@@ -250,7 +260,13 @@ export function Browse({ repo, undo, onEditNote, onCardInfo, initialDeck, initia
               <View style={{ gap: space.s, paddingTop: space.xs, paddingBottom: space.m }}>
                 {chipRows.map((row, i) => (
                   <ScrollView key={i} horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.s, paddingHorizontal: space.l }} keyboardShouldPersistTaps="handled">
-                    {row.map((chip) => <Chip key={chip.deck ?? '*'} label={chip.label} selected={chip.selected} onPress={() => setScope(chip.deck)} />)}
+                    <Chips loading={loading}>
+                      {row.map((chip) => {
+                        const pill = <Chip key={chip.deck ?? '*'} label={chip.label} selected={chip.selected} onPress={() => setScope(chip.deck)} />;
+                        // Only the deck the screen is on is known before the notes are read.
+                        return chip.deck === null || scope === chip.deck || scope?.startsWith(`${chip.deck}::`) ? <Real key={chip.deck ?? '*'}>{pill}</Real> : pill;
+                      })}
+                    </Chips>
                   </ScrollView>
                 ))}
               </View>
@@ -268,15 +284,23 @@ export function Browse({ repo, undo, onEditNote, onCardInfo, initialDeck, initia
                   <Text style={{ ...type.footnote, fontWeight: '600', color: paper.textSecondary, paddingHorizontal: SHEET_PAD }}>
                     {found.length.toLocaleString()} {found.length === 1 ? 'note' : 'notes'}
                   </Text>
+                ) : !error ? (
+                  <Ghost quiet style={{ paddingHorizontal: SHEET_PAD }}><Text style={{ ...type.footnote, fontWeight: '600' }}>1,234 notes</Text></Ghost>
                 ) : null}
               </View>
             </SheetTop>
           </>
         }
-        ListEmptyComponent={(
+        ListEmptyComponent={(!notes || readingAnswers) && !error ? (
+          <OnPaper>
+            <Ghost>
+              {SAMPLE_NOTES.map((note, i) => <NoteRow key={note.id} note={note} markers={[]} first={i === 0} scope={null} selecting={false} selected={false} shows={wide} open={false} onOpenChange={nothing} onDelete={nothing} onPress={nothing} />)}
+            </Ghost>
+          </OnPaper>
+        ) : (
           <OnPaper>
             <View style={{ backgroundColor: paper.bg, paddingHorizontal: SHEET_PAD, paddingTop: notes ? space.xl : space.m }}>
-              {!notes || readingAnswers ? (error ? <Loading error={error} onRetry={load} /> : <SkeletonList rows={5} />)
+              {!notes || readingAnswers ? <Loading error={error} onRetry={load} />
                 : searchProblem ? <ErrorNote message={`Couldn't read the search. ${searchProblem}`} />
                 : query.trim() || filter ? (
                   <Text style={{ ...type.subhead, color: paper.textSecondary, textAlign: 'center' }}>
@@ -321,6 +345,11 @@ export function Browse({ repo, undo, onEditNote, onCardInfo, initialDeck, initia
       ) : null}
     </Screen>
   );
+}
+
+/** A row of deck chips, whose names are only samples until the notes are read. */
+function Chips({ loading, children }: { loading: boolean; children: React.ReactNode }) {
+  return loading ? <Ghost quiet style={{ flexDirection: 'row', gap: space.s }}>{children}</Ghost> : <>{children}</>;
 }
 
 /** A note on the sheet, which it crosses from edge to edge: its word and meaning, and at the right its deck and the state of its cards. */

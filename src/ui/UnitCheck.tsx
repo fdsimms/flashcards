@@ -8,7 +8,7 @@ import type { Api, Language, ReaderText, TextStage } from '../reader/api';
 import { checkScore, isRight, type CheckPicks, type CheckQuestion } from '../reader/check';
 import { LANGUAGES } from '../reader/languages';
 import { prefs } from '../reader/storage';
-import type { UnitProgress } from '../tools/courses';
+import { COURSES, type UnitProgress } from '../tools/courses';
 import { fillerOf, fillersIn } from '../tools/skills';
 import {
   checkRecord, PART_NAMES, PART_QUESTIONS, PASS_AT, partHelp, partsToTake, partWords, recordPart, sayQuestions, textPartQuestions,
@@ -86,19 +86,23 @@ export function UnitCheck({ language, unitId, only }: { language: Language; unit
     setAt((n) => n + 1);
   };
 
-  const title = index >= 0 ? `Unit ${index + 1} check` : 'Unit check';
-  if (!course || !unit) {
-    return <Screen title={title}><SheetScroll>{courses ? <Help>This unit is no longer in your course.</Help> : <Loading />}</SheetScroll></Screen>;
+  // What the check is and which unit it's for is known before the deck is read: only Start waits for that.
+  const plan = COURSES[language] ?? [];
+  const planned = courses ? index : plan.findIndex((u) => u.id === unitId);
+  const about = unit?.unit ?? (courses ? undefined : plan[planned]);
+  const title = planned >= 0 ? `Unit ${planned + 1} check` : 'Unit check';
+  if (!about) {
+    return <Screen title={title}><SheetScroll><Help>This unit is no longer in your course.</Help></SheetScroll></Screen>;
   }
 
   // ==== Opening ====
-  if (!parts) {
+  if (!course || !unit || !parts) {
     const which = only ? [only] : partsToTake(record);
     const needsReader = which.some((p) => p !== 'say') && !api;
     return (
-      <Screen title={title} {...sheetFooter(c, <Button label="Start" disabled={!loaded || (needsReader && !which.includes('say'))} onPress={() => void start(which)} />)}>
+      <Screen title={title} {...sheetFooter(c, <Button label="Start" disabled={!unit || !loaded || (needsReader && !which.includes('say'))} onPress={() => void start(which)} />)}>
         <SheetScroll gap={space.m}>
-          <Text accessibilityRole="header" style={{ ...type.sheetTitle, color: c.text }}>{unit.unit.title}</Text>
+          <Text accessibilityRole="header" style={{ ...type.sheetTitle, color: c.text }}>{about.title}</Text>
           <View style={{ gap: space.m }}>
             {which.map((p) => (
               <View key={p} style={{ gap: 2 }}>

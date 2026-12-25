@@ -1,6 +1,7 @@
 import { Stack, useFocusEffect } from 'expo-router';
 import React, { useCallback, useEffect, useState } from 'react';
 import { Alert, RefreshControl, View } from 'react-native';
+import { ghostWords, nothing } from '../../core/ghost';
 import { spokenLanguage } from '../../reader/languages';
 import { ApiError, type Api, type GlossLanguage, type PastText, type StoryListItem, type Word } from '../../reader/api';
 import { seasonName } from '../../reader/browse';
@@ -10,11 +11,13 @@ import { MakingSteps } from '../MakingCard';
 import { textSteps } from '../../reader/making';
 import { episodeItem, episodeSections, orderSections, seasonOpen, seasonsFold, seasonSummary, storyAt, storyName, type EpisodeRow } from '../../reader/stories';
 import { loadSeasonChoices, prefs, savePrefs, saveSeasonChoices } from '../../reader/storage';
+import { Form, Ghost, Unread } from '../Ghost';
+import { FoldRow } from './FoldRow';
+import { sampleStory } from './sampleStory';
 import { haptic } from '../haptics';
-import { Button, Divider, ErrorNote, Group, Icon, Screen, Text } from '../kit';
+import { Button, Divider, ErrorNote, Group, Icon, NavRow, Screen, Text } from '../kit';
 import { OnPaper } from '../look';
 import { SheetScroll } from '../SheetScroll';
-import { SkeletonList } from '../Skeleton';
 import { space, type, useTheme } from '../theme';
 import { BookShape, useCoverColor } from './Cover';
 import { PracticeWordRow } from './PracticeWordPill';
@@ -152,7 +155,11 @@ export function ReadStory({ api, storyId, language, onOpen, onReadAgain, onPlayW
             )}
           </Stack.Toolbar.Menu>
         </Stack.Toolbar>
-      ) : undefined}
+      ) : error ? undefined : (
+        <Stack.Toolbar placement="right">
+          <Stack.Toolbar.Button icon="ellipsis" accessibilityLabel={`More for ${name}`} disabled onPress={nothing} />
+        </Stack.Toolbar>
+      )}
     >
       <SheetScroll
         gap={space.xl}
@@ -161,10 +168,28 @@ export function ReadStory({ api, storyId, language, onOpen, onReadAgain, onPlayW
           <BookShape color={color} size="large">
             <SeriesFace story={story} onOpen={onOpen} tapped={tapped?.word ?? null} onWord={(word, x, y) => setTapped({ word, x, y })} />
           </BookShape>
-        ) : undefined}
+        ) : error ? undefined : (
+          <Ghost><BookShape color={color} size="large"><SeriesFace story={sampleStory(language)} onOpen={nothing} tapped={null} onWord={nothing} /></BookShape></Ghost>
+        )}
       >
         {error ? <ErrorNote message={error} onRetry={refresh} /> : null}
-        {!story && !error ? <SkeletonList /> : null}
+        {!story && !error ? (
+          <Form loading gap={space.xl}>
+            <Group>
+              <FoldRow title="Last time" first open={false} onToggle={nothing}>{null}</FoldRow>
+              <FoldRow title="Story so far" open={false} onToggle={nothing}>{null}</FoldRow>
+              <NavRow label="Characters" value="4" onPress={nothing} />
+            </Group>
+            <Unread>
+            <View>
+              <ReadSeasonHeader title="Season 1" summary="3 of 10 read" open onToggle={nothing} />
+              <Group>
+                {[4, 3, 2, 1].map((n, i) => <EpisodeLine key={n} first={i === 0} row={{ kind: 'next', episode: n, title: ghostWords(12, language), textId: n, status: ghostWords(18), ready: false, stage: null }} onOpen={nothing} onReadAgain={nothing} />)}
+              </Group>
+            </View>
+            </Unread>
+          </Form>
+        ) : null}
         {story ? (
           <>
             {about.length ? <Group>{about.map((row, i) => <React.Fragment key={i}>{row(i === 0)}</React.Fragment>)}</Group> : null}
@@ -224,7 +249,7 @@ function SeriesFace({ story, onOpen, tapped, onWord }: { story: StoryListItem; o
       <Text style={{ ...type.subhead, fontWeight: '600', color: c.text }}>{storyAt(story)}</Text>
       {story.running && story.writing && !next ? <MakingSteps steps={textSteps(story.stage)} /> : null}
       {next && next.stretch.length > 0 ? <PracticeWordRow words={next.stretch} practice={next.practice} tapped={tapped} onTap={onWord} /> : null}
-      {next ? <Button label={`Play episode ${next.episode}`} onPress={() => onOpen(next.id)} style={{ marginTop: space.s }} /> : null}
+      {next ? <Button unread label={`Play episode ${next.episode}`} onPress={() => onOpen(next.id)} style={{ marginTop: space.s }} /> : null}
     </View>
   );
 }

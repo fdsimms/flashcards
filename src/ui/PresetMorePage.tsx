@@ -12,15 +12,18 @@ import {
 import type { AnkiLink } from '../db/ankiLink';
 import type { Repo } from '../db/repo';
 import { HoldStrip } from './HoldUndo';
+import { Form, Unread } from './Ghost';
 import { Button, Group, Help, Loading, Screen, Section, SECTION_GAP, SwitchRow } from './kit';
 import { NumberRow, PickerRow } from './SettingRows';
 import { sheetFooter, SheetScroll } from './SheetScroll';
 import { usePaper } from './theme';
 import { useKeyboardScroll } from './useKeyboardScroll';
-import { appliesTo, useConfirmDiscard, usePresetView } from './usePresetView';
+import { appliesTo, SAMPLE_PRESET, useConfirmDiscard, usePresetView } from './usePresetView';
 import type { UndoState } from './useUndo';
 
 export type MoreGroup = Exclude<PresetGroup, 'limits' | 'thisDeck' | 'steps' | 'scheduling'>;
+
+const SAMPLE_TEXTS = moreTexts(SAMPLE_PRESET.more);
 
 /**
  * Anki options' other preset groups (src/core/presetMore.ts): Burying, Leeches, Easy days, Audio and
@@ -67,17 +70,17 @@ export function PresetMorePage({ repo, undo, deck, group, title, named }: { repo
   };
 
   const field = (key: keyof MoreTexts, label: string, hint?: string, keyboard: 'number-pad' | 'decimal-pad' = 'number-pad', first?: boolean) => (
-    <NumberRow first={first} label={label} value={texts![key]} onChangeText={type(key)} error={errors[key]} hint={hint} keyboard={keyboard} editable={!busy} />
+    <NumberRow first={first} label={label} value={(texts ?? SAMPLE_TEXTS)[key]} onChangeText={type(key)} error={errors[key]} hint={hint} keyboard={keyboard} editable={!busy} />
   );
   const switchRow = (key: keyof PresetMore, label: string, hint: string, first?: boolean) => (
-    <SwitchRow first={first} label={label} hint={hint} value={draft![key] as boolean} onValueChange={(on) => set({ [key]: on })} />
+    <SwitchRow first={first} label={label} hint={hint} value={(draft ?? SAMPLE_PRESET.more)[key] as boolean} onValueChange={(on) => set({ [key]: on })} />
   );
   const choiceRow = (key: keyof PresetMore, label: string, choices: Choices, first?: boolean) => (
-    <PickerRow first={first} label={label} options={choices} value={draft![key] as number} disabled={busy} onChange={(v) => set({ [key]: v })} />
+    <PickerRow first={first} label={label} options={choices} value={(draft ?? SAMPLE_PRESET.more)[key] as number} disabled={busy} onChange={(v) => set({ [key]: v })} />
   );
 
   const page = () => {
-    const m = draft!;
+    const m = draft ?? SAMPLE_PRESET.more;
     switch (group) {
       case 'burying': return (
         <Section footer={<Help>A note's other cards are its siblings: a reverse card, another cloze. A buried card comes back the next day.</Help>}>
@@ -154,12 +157,16 @@ export function PresetMorePage({ repo, undo, deck, group, title, named }: { repo
     }
   };
 
+  const loading = !preset || !draft || !texts;
+  const shown = preset ?? SAMPLE_PRESET;
   return (
-    <Screen title={title} floating={undo.offer ? <HoldStrip offer={undo.offer} onUndo={undo.onOffer} /> : undefined} {...sheetFooter(paper, preset && draft && texts ? <Button label="Save" onPress={save} disabled={!changed} busy={busy} /> : null)}>
-      {!preset || !draft || !texts ? <Loading error={loadError} onRetry={retry} /> : (
+    <Screen title={title} floating={undo.offer ? <HoldStrip offer={undo.offer} onUndo={undo.onOffer} /> : undefined} {...sheetFooter(paper, loading && loadError ? null : <Button label="Save" onPress={save} disabled={!changed} busy={busy} />)}>
+      {loading && loadError ? <Loading error={loadError} onRetry={retry} /> : (
         <SheetScroll gap={SECTION_GAP} keyboard={bottomPadding} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive" {...scrollProps}>
-          <Help>{`Preset "${preset.presetName}". ${appliesTo(preset.decks)}`}</Help>
+        <Form loading={loading} gap={SECTION_GAP}>
+          <Unread><Help>{`Preset "${shown.presetName}". ${appliesTo(shown.decks)}`}</Help></Unread>
           {page()}
+        </Form>
         </SheetScroll>
       )}
     </Screen>

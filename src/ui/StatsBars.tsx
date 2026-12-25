@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Pressable, View } from 'react-native';
+import { Faded, Unread, useUnread } from './Ghost';
 import { Text } from './kit';
 import { haptic } from './haptics';
 import { Grow } from './motion';
@@ -33,6 +34,8 @@ export function Bars<T extends { value: number; expected?: number; before?: numb
   goal?: number;
 }) {
   const c = useTheme();
+  // While the numbers are still being read, a row of gray columns and gray for what they'd say.
+  const color = useUnread() ? c.ghost : c.chart;
   const [picked, setPicked] = useState<number | null>(null);
   const totalOf = (d: T) => d.value + (d.expected ?? 0);
   const max = Math.max(1, goal ?? 0, ...bars.map((d) => Math.max(totalOf(d), d.before ?? 0)));
@@ -40,8 +43,9 @@ export function Bars<T extends { value: number; expected?: number; before?: numb
   const shown = picked ?? peak;
   return (
     <View style={{ gap: space.xs }}>
-      <Text style={{ ...type.footnote, color: c.textSecondary }}>{max.toLocaleString()}</Text>
-      <View style={{ flexDirection: 'row', alignItems: 'flex-end', height: CHART_HEIGHT, gap: 2, borderBottomWidth: hairline, borderColor: c.border }}>
+      <Unread><Text style={{ ...type.footnote, color: c.textSecondary }}>{max.toLocaleString()}</Text></Unread>
+      <Unread>
+      <Faded style={{ flexDirection: 'row', alignItems: 'flex-end', height: CHART_HEIGHT, gap: 2, borderBottomWidth: hairline, borderColor: c.border }}>
         {bars.map((d, i) => (
           <Pressable
             key={i}
@@ -60,8 +64,8 @@ export function Bars<T extends { value: number; expected?: number; before?: numb
                   opacity: picked === null || picked === i ? 1 : 0.35,
                 }}
               >
-                {d.expected ? <HalfRound side="top" round={5} color={c.chart} opacity={0.4} style={{ flex: d.expected }} /> : null}
-                {d.value > 0 ? <HalfRound side="top" round={d.expected ? 0 : 5} color={c.chart} style={{ flex: d.value }} /> : null}
+                {d.expected ? <HalfRound side="top" round={5} color={color} opacity={0.4} style={{ flex: d.expected }} /> : null}
+                {d.value > 0 ? <HalfRound side="top" round={d.expected ? 0 : 5} color={color} style={{ flex: d.value }} /> : null}
               </Grow>
             ) : null}
             {d.before !== undefined && d.before > 0 ? (
@@ -74,12 +78,13 @@ export function Bars<T extends { value: number; expected?: number; before?: numb
         {goal !== undefined ? (
           <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, bottom: (goal / max) * CHART_HEIGHT - 1, borderTopWidth: 1.5, borderStyle: 'dashed', borderColor: c.danger }} />
         ) : null}
-      </View>
+      </Faded>
+      </Unread>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
         <Text style={{ ...type.caption, color: c.textSecondary }}>{first}</Text>
         <Text style={{ ...type.caption, color: c.textSecondary }}>{last}</Text>
       </View>
-      <Text style={{ ...type.subhead, color: c.text }}>{caption(picked, totalOf(bars[peak]), describe(bars[shown], shown, bars.length), peakLabel)}</Text>
+      <Unread><Text style={{ ...type.subhead, color: c.text }}>{caption(picked, totalOf(bars[peak]), describe(bars[shown], shown, bars.length), peakLabel)}</Text></Unread>
     </View>
   );
 }

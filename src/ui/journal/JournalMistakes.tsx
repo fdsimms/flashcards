@@ -7,7 +7,9 @@ import { kindDrill, kindPractice, mistakeWhere, timesText } from '../../reader/j
 import { CASE_LANGUAGES } from '../../tools/cases';
 import { useApp } from '../AppContext';
 import { CorrectionLines } from '../CorrectionLines';
-import { ErrorNote, Help, Loading, Screen, Segments, Text, TextButton } from '../kit';
+import { Ghost } from '../Ghost';
+import { sampleKinds } from './JournalSkeletons';
+import { ErrorNote, Help, Screen, Segments, Text, TextButton } from '../kit';
 import { SheetScroll } from '../SheetScroll';
 import { hairline, space, type, usePaper } from '../theme';
 import { useDayStartsAt } from '../useDayStartsAt';
@@ -54,45 +56,47 @@ export function JournalMistakes({ api, language }: { api: Api; language: Languag
     }
   };
 
+  const rows = (kinds ?? sampleKinds(language, 4)).map((k, i) => {
+    const practice = kindPractice(k, CASE_LANGUAGE_LIST, language);
+    const state = k.point ? practicing[k.point] : undefined;
+    const drill = kindDrill(k);
+    return (
+      <View key={k.group} style={{ gap: space.s, borderTopWidth: i ? hairline : 0, borderTopColor: c.border, paddingTop: i ? space.l : 0 }}>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: space.m }}>
+          <Text accessibilityRole="header" style={{ ...type.headline, color: c.text, flex: 1 }}>{k.name}</Text>
+          <Text style={{ ...type.footnote, color: c.textSecondary }}>{timesText(k.count)}</Text>
+        </View>
+        {/* An older server says neither where nor when. */}
+        {k.source ? <Text style={{ ...type.footnote, color: c.textSecondary }}>{mistakeWhere(k, hour)}</Text> : null}
+        {k.written && k.corrected !== k.written ? <CorrectionLines language={language} written={k.written} corrected={k.corrected} note={k.note} /> : null}
+        {practice === 'cases' ? (
+          <>
+            <Help>Counted as a miss in Which case, so this case comes up more there and in Today's plan.</Help>
+            <View style={{ flexDirection: 'row' }}>
+              <TextButton label="Practice in Which case" onPress={() => router.push({ pathname: '/tool', params: { id: 'cases', language } })} />
+            </View>
+          </>
+        ) : practice === 'point' && k.point ? (
+          <>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
+              {drill ? <TextButton label="Practice this in Grammar" onPress={() => router.push({ pathname: '/tool', params: { id: 'grammar', points: JSON.stringify([drill]) } })} /> : null}
+              <TextButton label="Read about it" onPress={() => router.push({ pathname: '/read-grammar-point', params: { id: k.point! } })} />
+              {k.has_card ? null : <TextButton label={state === 'done' ? 'Used in texts' : 'Use it in texts'} busy={state === 'busy'} disabled={state === 'done'} onPress={() => void useInTexts(k.point!)} />}
+            </View>
+            {state && state !== 'busy' && state !== 'done' ? <ErrorNote message={state} /> : null}
+          </>
+        ) : null}
+      </View>
+    );
+  });
+
   return (
     <Screen title="Mistakes" largeTitle={false}>
       <SheetScroll>
         <Segments options={[{ value: 60, label: '60 days' }, { value: 0, label: 'All time' }]} value={days} onChange={setDays} />
-        {error ? <ErrorNote message={error} onRetry={() => load()} /> : !kinds ? <Loading /> : !kinds.length ? (
+        {error ? <ErrorNote message={error} onRetry={() => load()} /> : !kinds ? <Ghost style={{ gap: space.l }}>{rows}</Ghost> : !kinds.length ? (
           <Help>{days ? 'No mistakes in the last 60 days. What Claude corrects in your journal, Situations, Sentences and One-minute talk shows here.' : 'No mistakes yet. What Claude corrects in your journal, Situations, Sentences and One-minute talk shows here.'}</Help>
-        ) : kinds.map((k, i) => {
-          const practice = kindPractice(k, CASE_LANGUAGE_LIST, language);
-          const state = k.point ? practicing[k.point] : undefined;
-          const drill = kindDrill(k);
-          return (
-            <View key={k.group} style={{ gap: space.s, borderTopWidth: i ? hairline : 0, borderTopColor: c.border, paddingTop: i ? space.l : 0 }}>
-              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: space.m }}>
-                <Text accessibilityRole="header" style={{ ...type.headline, color: c.text, flex: 1 }}>{k.name}</Text>
-                <Text style={{ ...type.footnote, color: c.textSecondary }}>{timesText(k.count)}</Text>
-              </View>
-              {/* An older server says neither where nor when. */}
-              {k.source ? <Text style={{ ...type.footnote, color: c.textSecondary }}>{mistakeWhere(k, hour)}</Text> : null}
-              {k.written && k.corrected !== k.written ? <CorrectionLines language={language} written={k.written} corrected={k.corrected} note={k.note} /> : null}
-              {practice === 'cases' ? (
-                <>
-                  <Help>Counted as a miss in Which case, so this case comes up more there and in Today's plan.</Help>
-                  <View style={{ flexDirection: 'row' }}>
-                    <TextButton label="Practice in Which case" onPress={() => router.push({ pathname: '/tool', params: { id: 'cases', language } })} />
-                  </View>
-                </>
-              ) : practice === 'point' && k.point ? (
-                <>
-                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
-                    {drill ? <TextButton label="Practice this in Grammar" onPress={() => router.push({ pathname: '/tool', params: { id: 'grammar', points: JSON.stringify([drill]) } })} /> : null}
-                    <TextButton label="Read about it" onPress={() => router.push({ pathname: '/read-grammar-point', params: { id: k.point! } })} />
-                    {k.has_card ? null : <TextButton label={state === 'done' ? 'Used in texts' : 'Use it in texts'} busy={state === 'busy'} disabled={state === 'done'} onPress={() => void useInTexts(k.point!)} />}
-                  </View>
-                  {state && state !== 'busy' && state !== 'done' ? <ErrorNote message={state} /> : null}
-                </>
-              ) : null}
-            </View>
-          );
-        })}
+        ) : rows}
         {kinds?.length ? <Help>{"From your journal, Situations, Sentences and One-minute talk. The one you miss most is offered as the week's focus when it has a drill."}</Help> : null}
       </SheetScroll>
     </Screen>

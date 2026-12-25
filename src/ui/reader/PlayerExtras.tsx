@@ -61,6 +61,7 @@ export function PlayerToggle({ icon, label, on, accessibilityLabel, onPress }: {
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
       scaleTo={0.94}
+      inGhost="waits"
       style={{ flex: 1, minHeight: MIN_TAP + space.m, borderRadius: radius.m, ...smooth, paddingVertical: space.s, alignItems: 'center', gap: space.xs, backgroundColor: on ? c.accentFill : 'transparent' }}
     >
       <Icon name={icon} size={20} color={on ? c.accentInk : c.text} />

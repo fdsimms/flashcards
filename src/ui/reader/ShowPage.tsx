@@ -29,6 +29,7 @@ import { showColor } from './ArtworkGrid';
 import { EpisodeActions, EpisodeTop } from './EpisodeDetail';
 import { EpisodePreview, EpisodePreviewTop } from './EpisodePreview';
 import { MediaHeader } from './MediaHeader';
+import { MediaPageSkeleton } from './MediaPageSkeleton';
 import { episodeDownloads, useEpisodeDownloads } from './episodeDownloadStore';
 import { ShowEpisodeList, shownEpisodes, type Episode } from './ShowEpisodeList';
 import { UpNextCard } from './UpNextCard';
@@ -66,6 +67,8 @@ export function ShowPage({ api, language, feed, guid, at }: { api: Api; language
   const [listed, setListed] = useState<PodcastEpisodes | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [asked, setAsked] = useState(0);
+  const places = useEpisodePlaces();
+  const listState = useEpisodeListState();
   useEffect(() => {
     if (!on || !shows.loaded) return;
     let live = true;
@@ -85,6 +88,10 @@ export function ShowPage({ api, language, feed, guid, at }: { api: Api; language
         </SheetScroll>
       </Screen>
     );
+  }
+  if (!listed && !error) {
+    const follow = shows.followed.find((f) => f.feed === feed);
+    return <MediaPageSkeleton kind="show" of={showColor(feed)} known={follow && { title: follow.title, author: follow.author, uri: follow.artwork }} view={viewOf(listState, feed)} started={places.some((p) => p.feed === feed && !p.finished)} />;
   }
   if (!listed) {
     return (

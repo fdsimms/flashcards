@@ -1,13 +1,17 @@
 import React, { useState } from 'react';
 import { Stack } from 'expo-router';
+import { nothing } from '../../core/ghost';
 import { azureVoiceName } from '../../core/voices';
 import type { Api, AzureVoice } from '../../reader/api';
 import { saveNarrator } from '../../reader/lessonStorage';
 import { narratorVoices, sampleLine, searchVoices, type Gender } from '../../reader/voiceSlots';
-import { AzureVoiceRows, AzureVoiceTerms, useAzureSample, useAzureVoices } from '../AzureVoices';
-import { ErrorNote, Group, Help, Loading, Screen, Section, Segments, Text } from '../kit';
+import { AzureVoiceRows, AzureVoicesSkeleton, AzureVoiceTerms, useAzureSample, useAzureVoices } from '../AzureVoices';
+import { Ghost } from '../Ghost';
+import { ErrorNote, Group, Help, Screen, Section, Segments, Text } from '../kit';
 import { SheetScroll } from '../SheetScroll';
 import { space, type, usePaper } from '../theme';
+
+const GENDERS: { value: Gender; label: string }[] = [{ value: 'male', label: 'Men' }, { value: 'female', label: 'Women' }];
 
 /**
  * The English voice that narrates audio lessons ("How do you say..."), from Azure's English voices.
@@ -41,6 +45,8 @@ export function ReadNarratorPick({ api, current, serverDefault }: {
       : narratorVoices(azure.voices, gender, chosen || undefined)
     : undefined;
 
+  const none = { label: 'Default', hint: serverDefault ? azureVoiceName(serverDefault) : "The server's own voice" };
+
   const choose = (picked: AzureVoice | undefined) => {
     const voice = picked?.voice ?? '';
     setChosen(voice);
@@ -54,11 +60,17 @@ export function ReadNarratorPick({ api, current, serverDefault }: {
       <SheetScroll gap={space.m} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
         {azure.error ? <ErrorNote message={azure.error} onRetry={azure.retry} /> : null}
         {sample.error ? <ErrorNote message={sample.error} /> : null}
-        {!azure.voices && !azure.error ? <Loading /> : null}
         <Section footer={<Help>The narrator speaks a lesson's English. Tap a voice to hear it. Applies to lessons you make from now on.</Help>}>
+          {!options && !azure.error ? (
+            <>
+              {/* Which is picked follows the voice chosen, once the list says whether it's a man's or a woman's. */}
+              <Ghost quiet><Segments<Gender> options={GENDERS} value="male" onChange={nothing} /></Ghost>
+              <AzureVoicesSkeleton none={none} />
+            </>
+          ) : null}
           {options && !searching ? (
             <Segments<Gender>
-              options={[{ value: 'male', label: 'Men' }, { value: 'female', label: 'Women' }]}
+              options={GENDERS}
               value={gender}
               onChange={setGender}
             />
@@ -73,7 +85,7 @@ export function ReadNarratorPick({ api, current, serverDefault }: {
                 selected={chosen || undefined}
                 busy={sample.busy}
                 onChoose={choose}
-                none={searching ? undefined : { label: 'Default', hint: serverDefault ? azureVoiceName(serverDefault) : "The server's own voice" }}
+                none={searching ? undefined : none}
               />
             </Group>
           ) : null}

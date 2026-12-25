@@ -53,6 +53,7 @@ export function MicButton({ active, onPress, label, activeLabel, hint, size = 'l
       accessibilityHint={active ? undefined : hint}
       accessibilityState={{ busy: active }}
       scaleTo={0.95}
+      inGhost="waits"
       style={{
         width: side, height: side, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center',
         backgroundColor: active ? c.dangerFill : light ? c.surface : c.fill,

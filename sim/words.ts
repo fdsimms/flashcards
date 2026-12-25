@@ -5,7 +5,7 @@
  *
  * One line a word: `entry: kind category set +`
  * - kind: a noun is its gender (m, f, n, or p for one that has only a plural) then how it counts in English (c count, u mass, p plural, g group, a name);
- *   a verb is v, then i or p for its aspect, then t when it takes an object; an adjective is a; anything else is x.
+ *   a verb is v, then i or p for its aspect (- in a language with none), then t when it takes an object; an adjective is a; anything else is x.
  * - category: the `cat::` tag a frame's slot takes, `-` for none.
  * - set: words of one kind that are easily mixed up with each other (family, colors, days), `-` for none.
  * - `+` marks a word an English speaker can guess (kawa isn't, telefon is).
@@ -626,7 +626,7 @@ function facts(line: string): [string, WordFacts] {
   const entry = line.slice(0, colon);
   if (kind === 'x') return [entry, { kind: 'other', ...rest }];
   if (kind === 'a') return [entry, { kind: 'adjective', ...rest }];
-  if (kind[0] === 'v') return [entry, { kind: 'verb', aspect: kind[1] === 'p' ? 'perfective' : 'imperfective', transitive: kind[2] === 't', ...rest }];
+  if (kind[0] === 'v') return [entry, { kind: 'verb', ...(kind[1] === '-' ? {} : { aspect: kind[1] === 'p' ? 'perfective' as const : 'imperfective' as const }), transitive: kind[2] === 't', ...rest }];
   return [entry, { kind: 'noun', ...(kind[0] === 'p' ? {} : { gender: kind[0] as 'm' | 'f' | 'n' }), english: ENGLISH[kind[1] as keyof typeof ENGLISH], ...rest }];
 }
 

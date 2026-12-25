@@ -4,6 +4,7 @@ import { WebView } from 'react-native-webview';
 import { JAPANESE_FONT } from '../core/script';
 import { chooseTier, DIVIDER_GAP, fitShape, FRONT_PAD_X, frontGap, frontSize, JA_LINE, questionImageSize, questionSize, synonymsLine, TIER_LAYOUT, WELL_PAD_X, WELL_PAD_Y, wordReadingSize, type FitTier, type TierLayout } from '../wanikani/cardFit';
 import { lowerGloss, mnemonicParts, mnemonicSections, otherMeaningsLine, primaryMeaning, READING_TYPE_NAMES, readingGroups, shownSentences, SUBJECT_TYPE_NAMES, type Part, type Subject, type SubjectType } from '../wanikani/subjects';
+import { Block, useGhost } from './Ghost';
 import { Icon, Tappable, Text, TextButton } from './kit';
 import { CardsUnder, CardSurface } from './SwipeCard';
 import { hairline, MIN_TAP, radius, smooth, space, type, useTheme, type Colors } from './theme';
@@ -76,9 +77,9 @@ export const BAND_HEIGHT = 46;
 function QuestionBand({ kind }: { kind: 'meaning' | 'reading' | 'both' }) {
   const c = useTheme();
   const half = (k: 'meaning' | 'reading') => (
-    <View key={k} style={{ flex: 1, minHeight: BAND_HEIGHT, paddingHorizontal: space.m, paddingVertical: space.s, alignItems: 'center', justifyContent: 'center', backgroundColor: k === 'meaning' ? c.wkMeaningBand : c.wkReadingBand }}>
+    <Block key={k} style={{ flex: 1, minHeight: BAND_HEIGHT, paddingHorizontal: space.m, paddingVertical: space.s, alignItems: 'center', justifyContent: 'center', backgroundColor: k === 'meaning' ? c.wkMeaningBand : c.wkReadingBand }}>
       <Text style={{ ...type.headline, fontWeight: '700', color: k === 'meaning' ? c.onWkMeaningBand : c.onWkReadingBand }}>{k === 'meaning' ? 'Meaning' : 'Reading'}</Text>
-    </View>
+    </Block>
   );
   return (
     <View style={{ flexDirection: 'row', zIndex: 1 }} accessible accessibilityLabel={kind === 'both' ? 'Meaning and reading' : kind === 'meaning' ? 'Meaning' : 'Reading'}>
@@ -410,12 +411,13 @@ export function SubjectCard({ kind, waiting, noteRoom = 0, onPlay, onMnemonics, 
   children?: React.ReactNode;
 }) {
   const c = useTheme();
+  const ghost = useGhost();
   const fill = subjectColor(c, content.subject.type);
   const tools = !content.compact && !!(onPlay || onMnemonics) ? TOOLS_ROOM : 0;
   return (
     <>
       <CardsUnder waiting={waiting} />
-      <CardSurface color={fill}>
+      <CardSurface color={ghost ? undefined : fill}>
         <View style={{ flex: 1 }}>
           <CardContent {...content} reserve={Math.max(tools, noteRoom)} />
           <CardTools onPlay={onPlay} onMnemonics={onMnemonics} wrong={wrong} compact={content.compact} fill={fill} />

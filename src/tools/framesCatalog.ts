@@ -1,7 +1,7 @@
 import { LANGUAGE_ORDER, LANGUAGES } from '../reader/languages';
 import { ENGLISH_FORMS } from './englishVerbs';
 import { GRAMMAR_POINTS } from '../core/grammar';
-import { builtinFrames, CASE_FORM_LABELS, FORM_LABELS, FRAME_CATEGORIES, FRAME_THEMES, GAP } from './frames';
+import { builtinFrames, CASE_FORM_LABELS, FORM_LABELS, FRAME_CATEGORIES, FRAME_THEMES, GAP, NOUN_FORM_LABELS } from './frames';
 import { MAX_ENGLISH, MAX_ID, MAX_LESSON, MAX_PATTERN, ROMAN_LANGUAGES, SLOT_MARK } from './userFrames';
 import { coursePosition } from './courses';
 import type { Language } from '../reader/api';
@@ -22,6 +22,8 @@ export function framesCatalog() {
     formLabels: Object.fromEntries(Object.entries(FORM_LABELS).map(([l, labels]) => [l, [...labels]])),
     /** The case forms of a noun a pattern can ask for, in each language whose noun notes have them (`form` too). */
     caseFormLabels: Object.fromEntries(Object.entries(CASE_FORM_LABELS).map(([l, labels]) => [l, [...labels]])),
+    /** The other forms of a noun (`form` too): German's and Norwegian's from the Forms field, and the plural Spanish and French make by rule. */
+    nounFormLabels: Object.fromEntries(Object.entries(NOUN_FORM_LABELS).map(([l, labels]) => [l, [...labels]])),
     /**
      * The catalog's grammar points a pattern can be practice for (`point`), each with its language, its name (its card's title),
      * its place in its language's course (`course`, src/tools/courses.ts; null when no unit teaches it) and its level: the

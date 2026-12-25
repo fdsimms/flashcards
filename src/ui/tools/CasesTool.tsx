@@ -7,12 +7,15 @@ import { studiedNoteIds } from '../../core/progress';
 import { CASE_LANGUAGES, caseName, caseNouns, casePatterns, caseRows, caseRule, checkCaseForm, drawGovernor, governorId, governorNote, inDeck, languageDeck, nounFor, type CaseNoun, type GovernedCase, type Governor } from '../../tools/cases';
 import { useApp } from '../AppContext';
 import { AnswerChoice, useChoiceGap } from '../AnswerChoice';
+import { ghostWords, nothing } from '../../core/ghost';
+import { Real, Waiting } from '../Ghost';
 import { haptic } from '../haptics';
 import { MarkCorrect } from '../MarkCorrect';
-import { ErrorNote, Field, Help, Loading, NavRow, Group, Text } from '../kit';
+import { ErrorNote, Field, Help, NavRow, Group, Text } from '../kit';
 import type { CardMotion } from '../SwipeCard';
-import { space, type, usePaper } from '../theme';
+import { space, type, usePaper, useTheme } from '../theme';
 import type { ToolScreenProps } from './index';
+import { CardSkeleton, PickSkeleton } from './CardSkeleton';
 import { FootButton, PickFooter, PracticeCard } from './PracticeCard';
 import { RuleLine, Status, ToolScreen, useAnswer, useAnswerReady, useToolLanguage } from './ToolScreen';
 import { useMarks } from './useMarks';
@@ -120,12 +123,7 @@ export function CasesTool({ tool, repo, params }: ToolScreenProps) {
   let footer: React.ReactNode = <View />;
   if (ready) {
     front = (
-      <View style={{ alignItems: 'center', gap: space.xs }}>
-        <Text style={{ ...type.overline, color: c.textSecondary }}>{g.kind === 'verb' ? 'Verb' : g.kind === 'phrase' ? 'Phrase' : 'Preposition'}</Text>
-        <Text selectable accessibilityLanguage={LANGUAGES[language].speech} maxFontSizeMultiplier={1.5} style={{ ...type.cardFront, fontSize: 44, color: c.text, textAlign: 'center' }}>{g.word}</Text>
-        <Text style={{ ...type.subhead, color: c.textSecondary, textAlign: 'center' }}>{g.sense ? `${g.meaning} (${g.sense})` : g.meaning}</Text>
-        {step === 'case' ? <Text style={{ ...type.body, color: c.text, marginTop: space.s }}>Which case does it take?</Text> : null}
-      </View>
+      <GovernorPrompt kind={g.kind === 'verb' ? 'Verb' : g.kind === 'phrase' ? 'Phrase' : 'Preposition'} word={g.word} speech={LANGUAGES[language].speech} meaning={g.sense ? `${g.meaning} (${g.sense})` : g.meaning} asking={step === 'case'} />
     );
     back = step === 'case' ? undefined : (
       <View style={{ gap: space.m }}>
@@ -203,6 +201,8 @@ export function CasesTool({ tool, repo, params }: ToolScreenProps) {
         <FootButton label="Check" style={{ flex: 1 }} onPress={check} disabled={!typed.trim()} />
       </View>
     ) : <FootButton label="Next" onPress={ask} />;
+  } else if (!error && cases) {
+    footer = <PickSkeleton giveUp="I don't know"><Waiting><CaseChoices cases={cases.cases} onChoose={nothing} /></Waiting></PickSkeleton>;
   }
 
   return (
@@ -217,7 +217,9 @@ export function CasesTool({ tool, repo, params }: ToolScreenProps) {
       fill
       footer={footer}
     >
-      {error ? <View style={{ padding: space.l }}><ErrorNote message={error} onRetry={() => setLoads((n) => n + 1)} /></View> : !ready ? <View style={{ flex: 1, padding: space.l }}><Loading /></View> : (
+      {error ? <View style={{ padding: space.l }}><ErrorNote message={error} onRetry={() => setLoads((n) => n + 1)} /></View> : !ready ? (
+        <CardSkeleton><GovernorPrompt kind="Preposition" word={ghostWords(5)} meaning={ghostWords(12)} asking /></CardSkeleton>
+      ) : (
         <PracticeCard
           questionKey={governorId(g)}
           cardKey={`${governorId(g)}|${step}`}
@@ -231,6 +233,19 @@ export function CasesTool({ tool, repo, params }: ToolScreenProps) {
         />
       )}
     </ToolScreen>
+  );
+}
+
+/** The word asked about, over its meaning and the question. */
+function GovernorPrompt({ kind, word, speech, meaning, asking }: { kind: string; word: string; speech?: string; meaning: string; asking: boolean }) {
+  const c = useTheme();
+  return (
+    <View style={{ alignItems: 'center', gap: space.xs }}>
+      <Text style={{ ...type.overline, color: c.textSecondary }}>{kind}</Text>
+      <Text selectable accessibilityLanguage={speech} maxFontSizeMultiplier={1.5} style={{ ...type.cardFront, fontSize: 44, color: c.text, textAlign: 'center' }}>{word}</Text>
+      <Text style={{ ...type.subhead, color: c.textSecondary, textAlign: 'center' }}>{meaning}</Text>
+      {asking ? <Real><Text style={{ ...type.body, color: c.text, marginTop: space.s }}>Which case does it take?</Text></Real> : null}
+    </View>
   );
 }
 

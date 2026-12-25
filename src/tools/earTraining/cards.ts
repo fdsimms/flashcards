@@ -231,8 +231,6 @@ export interface EarGroupRow {
   detail: string;
   /** Steps due a week or more out, or that nothing needs to ask any more. */
   known: number;
-  /** Every step waits for another group. */
-  locked: boolean;
   rows: SkillRow[];
 }
 
@@ -244,7 +242,7 @@ function groupRow(mode: EarMode, group: EarGroup, cards: readonly SkillCardInfo[
   const on = rows.findLast((r) => r.meter !== undefined || r.clean || r.detail === NOT_STARTED);
   const known = rows.filter((r) => r.known).length;
   const next = rows.find((r) => !r.known) ?? rows[rows.length - 1];
-  return { group, title: EAR_GROUPS[group].title, detail: on ? `${on.title}\n${on.detail}` : rows.every((r) => r.detail === STARTED_AFTER) ? 'You started after these steps' : next.detail, known, locked: !on && next.locked, rows };
+  return { group, title: EAR_GROUPS[group].title, detail: on ? `${on.title}\n${on.detail}` : rows.every((r) => r.detail === STARTED_AFTER) ? 'You started after these steps' : next.detail, known, rows };
 }
 
 /** The modes that have been added, each group of steps in order. */
