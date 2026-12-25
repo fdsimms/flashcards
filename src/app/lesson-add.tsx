@@ -28,8 +28,8 @@ export default function LessonAddRoute() {
   // Only reads: the note editor is the one place a note is saved.
   const loadEntries = useCallback(async () => {
     const notes = await repo.listNotes();
-    return entryKeys(notes.filter((n) => isInDeck(n.deck, deck ?? '')).map(headword));
-  }, [repo, deck]);
+    return lesson ? entryKeys(notes.filter((n) => isInDeck(n.deck, deck ?? '')).map(headword), lesson.language) : new Set<string>();
+  }, [repo, deck, lesson]);
   const edit = useCallback((note: MinedNote) => new Promise<NoteEditorResult | undefined>((resolve) => openNoteEditor(note, resolve)), [openNoteEditor]);
   if (!ready) return null;
   return (

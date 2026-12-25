@@ -12,11 +12,12 @@ import { Group, Help, NavRow, Screen, Section, SECTION_GAP, SwitchRow } from '..
 import { SheetScroll } from '../SheetScroll';
 import { SettingAnchor, SettingFocus, useSettingFocus } from '../settingFocus';
 import { episodeDownloadsNow } from './EpisodeAutoDownloads';
+import { LISTENING_PAGE } from '../../core/serverCopy';
 
 /**
  * Everything Read & Listen does once it's on, apart from turning it on (`ReadSettings`): each
  * language's voices, listening, slow speed, situations, topics, hearing texts again, meanings, word
- * forms, explain and Thai pronunciation. Read from Settings, Read & Listen, Reading and listening.
+ * forms, explain and Thai pronunciation. Read from Settings, Reading and listening, Texts, videos and podcasts.
  */
 export function ReadListening({ voices, setting, onVoices }: {
   /** Each language's speaker voices, once the server's settings are loaded. */
@@ -45,7 +46,7 @@ export function ReadListening({ voices, setting, onVoices }: {
   const [thaiToneMarks, setThaiToneMarks] = useState(prefs().thaiToneMarks);
 
   return (
-    <Screen title="Reading and listening">
+    <Screen title={LISTENING_PAGE}>
       <SheetScroll gap={SECTION_GAP} {...focus.scrollProps}>
         <SettingFocus value={focus.found}>
         <Section

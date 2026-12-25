@@ -1,7 +1,8 @@
 import { grammarPoint } from '../core/grammar';
+import { USES_SERVER } from '../core/serverCopy';
 import type { AudioLesson } from '../reader/api';
 import type { Language } from '../reader/api';
-import { unitMet, type CourseCardState, type CourseProgress, type CourseUnit, type UnitProgress } from './courses';
+import { unitMet, unitTitle, type CourseCardState, type CourseProgress, type CourseUnit, type UnitProgress } from './courses';
 import { ENGLISH_SLOT, FRAMES } from './frames';
 import { HEARING } from './hearing';
 import { SCRIPT_MODE_LABELS } from './script';
@@ -112,7 +113,7 @@ export function lessonPhrases(u: UnitProgress): { text: string; english: string 
 export function lessonRow(u: UnitProgress, lessons: readonly AudioLesson[] | null | undefined, asking = false): CourseRow {
   const row = { id: 'lesson', kind: 'lesson' as const, title: 'Audio lesson', missing: false, locked: false };
   if (!unitMet(u) && !(lessons && unitLesson(u, lessons)?.state === 'ready')) return { ...row, locked: true, detail: UNIT_LOCKED, done: false, fill: 'empty' };
-  if (lessons === null) return { ...row, detail: 'Uses Read & Listen. Turn it on in Settings, Read & Listen.', done: false, fill: 'empty' as const };
+  if (lessons === null) return { ...row, detail: USES_SERVER, done: false, fill: 'empty' as const };
   const lesson = lessons && unitLesson(u, lessons);
   if (asking || lesson?.state === 'making') return { ...row, detail: 'Making your lesson. This can take a few minutes.', done: false, fill: 'empty', busy: true };
   if (!lesson) return { ...row, detail: lessons ? "Tap to make a lesson from this unit's words" : 'Looking for it', done: false, fill: 'empty' };
@@ -128,9 +129,6 @@ export const wordsToAdd = (u: UnitProgress): number => u.words.length - u.inDeck
 
 /** "Unit 3 of 24", for unit `i`. */
 export const unitPlace = (p: CourseProgress, i: number): string => `Unit ${i + 1} of ${p.units.length}`;
-
-/** A unit's name in full: "Unit 3: At a café". */
-export const unitTitle = (p: CourseProgress, i: number): string => `Unit ${i + 1}: ${p.units[i].unit.title}`;
 
 /** Where a course stands, in a line: the unit under way, or that there is none left to start. */
 export const courseTitle = (p: CourseProgress): string =>

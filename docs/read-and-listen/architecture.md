@@ -37,7 +37,7 @@ Franki's (Client, below).
 - **Part of Franki** (11 November 2026, by the owner's decision; before that its own Expo app,
   chosen on 19 October 2026 over the brief's home-screen web app). The logic is in `src/reader/`
   (tested with vitest, like the rest of Franki), the screens are in `src/ui/reader/`, built from Franki's kit and theme.
-- **Off until it's turned on** in Settings, Read & Listen, with the passphrase: Franki's rule for
+- **Off until it's turned on** in Settings, Reading and listening, with the passphrase: Franki's rule for
   anything that uses the network besides sync. The server's address isn't asked for: it's the sync
   server's plus `/reader` (`readerAddress`), so Read & Listen needs sync set up first. Once on, the
   deck list shows a Read & Listen row.
@@ -62,7 +62,7 @@ Franki's (Client, below).
   apart from the texts' figures. A per-word explanation was left out for now (a free-form question
   is asked about a selected phrase, below).
   **Explain is in English** (16 November 2026: the prompts say so outright, since a Russian line got Russian notes). Settings,
-  Read & Listen, Explain in the language (off by default) asks for the notes in the language being read, in simple words, for practice;
+  Reading and listening, Explain in the language (off by default) asks for the notes in the language being read, in simple words, for practice;
   a phrase's meaning and literal stay English. The app sends `in_language`; the answer is kept under its own version
   (`simple` 1, `in_language` 2, both 3), so neither overwrites the other.
   Under the explanation, the grammar points the finders find in the line show as chips that can be
@@ -240,7 +240,7 @@ Franki's (Client, below).
   nothing is logged to `readings`, no rating, no check, no difficulty change, no coverage figures, and
   nothing grades a card (`tests/reader/noGrading.test.ts`). Not now hides the card until the shelf is
   opened again; a listen cut short isn't counted, so the text is offered again.
-- **Listen before reading** (15 November 2026, the owner's idea, a setting in Settings, Read & Listen,
+- **Listen before reading** (15 November 2026, the owner's idea, a setting in Settings, Reading and listening,
   Listening; off by default). A new text opens with its words hidden, as in Listen only, and the words
   appear once every line with audio has played to its end (`src/reader/listenFirst.ts`: the lines
   heard are tracked per text, so playing them one at a time works too, and a line with no sound isn't
@@ -262,7 +262,7 @@ Franki's (Client, below).
   the top. Show the text now still skips it. These listens are part of the first reading: they
   don't count toward the 1, 4 and 10 day Listen again schedule, which starts the day after.
 - **Guess first** (15 November 2026, the owner chose from a mock). A tap on a word shows its meaning
-  only when asked for (Settings, Read & Listen, Meanings, on by default), so the learner tries before
+  only when asked for (Settings, Reading and listening, Meanings, on by default), so the learner tries before
   being told: a word counted as known is recalled. **A word outside the deck (or only inside a longer
   phrase) shows its meaning at once** (16 November 2026): it first asked for a guess from the line,
   with a box for a typed one, and the owner found being made to guess before looking up annoying.
@@ -762,7 +762,7 @@ Practice tab's Situations tool (`src/ui/tools/SituationsTool.tsx`). How a scene 
   The phone's voice is the one chosen for the language (Settings, Voices; `lineSpeech`), so a reply
   arrives as soon as Claude has written it and costs nothing, and Slow is the chosen speed times 0.8,
   made by the voice itself. The setting is `situationsAzure` in `src/reader/prefs.ts` (Settings,
-  Read & Listen, Situations), off by default, for a language whose phone voice sounds too poor. The
+  Reading and listening, Situations), off by default, for a language whose phone voice sounds too poor. The
   app sends it as `speak` on each turn, so the server records and bills nothing while it's off. With it
   on, the line is spoken in the language's voice for their gender, as each arrives, and kept as a clip
   for two days (`ClipCache`, `GET /api/situations/audio/{key}`) so a replay costs nothing. A line with
@@ -867,8 +867,8 @@ Duolingo's video call, whose partner remembers what you tell them. A card above 
   returns up to five new ones (`clean_remember`: none already remembered, no em dash), kept as they
   arrive and shown under How it went with a way to forget each. No call of its own: it rides the
   feedback request.
-- **What they remember** (`/just-talk-memory`, also from Settings, Read & Listen, Reading and
-  listening): the switch (on by default; off sends and adds nothing), each friend's list with
+- **What they remember** (`/just-talk-memory`, also from Settings, Reading and listening, Texts,
+  videos and podcasts): the switch (on by default; off sends and adds nothing), each friend's list with
   forget, and Forget everything.
 - **Today's plan** takes turns with its Speak item between a scene, Just talk and a One-minute talk (below) each time it comes round;
   the first two open Situations, where Just talk's card is on top, and a finished call ticks it off.
@@ -1099,7 +1099,7 @@ Talking points for a lesson with a tutor (19 November 2026, the owner: from a vi
 - **The app picks the priority words, the server lists the whole deck, the code checks** (`src/core/cramThemes.ts`, `cram_themes.py`). The phone sends up to 60 words in the language, each labeled why it's on offer: the cram's own words first (`cram`, studied or not, since they're the ones being learned for the lesson), then the last finished cram's unused words, those missed in the latest cram's last round or tagged leech, those added in the last 14 days, else just studied. Picked by date alone, the 60 rarely fit the topic, so the server also lists every studied word of the language (`deck_of`, up to `MAX_DECK`, newest kept) in the first block of the system prompt, cached (`deck_block`), so asking again reads it from the cache. Claude names words from both by number (`words`, `deck_words`); the phone finds a deck word's note by its word in the language (`themeDeckWords`), and one with no note to match is left out, since it can't be tagged. New words are named by Claude for the topic (`new_words`, in the language's script, not already in the deck), preferring the common words the deck lacks (`word_suggestions.suggest`) when one fits: that list alone is general, so it rarely had the words a topic needs. Practice's live misses go as lines ("Telling the time: band:thum"), and the titles to avoid as a list. Lines are kept only when written in the language's own script (`lesson_words.is_written`). A theme with no words, no ask or fewer than two questions is dropped, not repaired.
 - **Checked against the words the learner knows** (22 November 2026, the owner's product pass; `write_themes`). Comfortable and Stretch were prompt only. Every line is now segmented against the learner's lexicon (the snapshot's known words, common words as the setting says, WaniKani's for Japanese, and the words the app sent, a cram's unstudied ones included); a theme with more unknown words than its level allows (`MAX_UNKNOWN` 2, `MAX_UNKNOWN_STRETCH` 5; its new words don't count) sends the request back once with them named, and the answer with more themes, then fewer unknown words, is kept. The unknown words left come back with each theme (`unknown`, glossed from `engine.meanings` where it can be), and the app underlines them with dots; a tap says what one means, or that it isn't in the deck yet.
 - **Spoken register, not written** (21 November 2026, the owner: a cram's Thai questions and story read as textbook Thai, with อย่างไร, และ, ฉัน and การ-). The prompt asks for the way an ordinary person talks (the spoken form of a word, the subject dropped when clear, no formal written words), not slang or close-friend casual, and keeps the language's ordinary politeness toward a tutor; the owner wants to sound like a normal person, not extra casual (`SYSTEM` in `cram_themes.py`). Only the prompt carries it; nothing in code checks register.
-- **Register is a setting with per-cram and per-scene overrides** (21 November 2026, the owner, from a mock: "an option anywhere we generate substantial amounts of text"). Three levels, Casual, Everyday and Formal (`register.py`, `registerLevel.ts`), Everyday by default. Settings, Read & Listen's language screen, holds the default (`Settings.register`); a cram (`Cram.register`, its Edit sheet) and a Situations rehearsal (its start screen, beginning at the cram's) can choose their own, and Default follows Settings. The app sends a register only when one was chosen (`registerChoice`), so the server applies Settings itself; a request that names one (`register` on `ThemesIn`, `LessonIn` and `SituationIn`) wins. It reaches the cram themes, audio lessons (a Japanese casual lesson teaches the plain form, not です/ます; a Thai lesson keeps its polite particle whatever the level), Situations (the other person's lines and the feedback's "natural" check) and the texts the shelf and topics write (from Settings only, and only when it isn't Everyday). The sentence for a level goes in the user message or an uncached prompt, never a cached system prompt (`generator.system_prompt` must stay byte-identical). Not covered: grammar drills and Sentences are written ahead into a stock, so a register would need the stock keyed by it; their prompts ask for ordinary speech. The register chip on a text's line (`register.ts`, `generator.REGISTERS`) is a different thing: it labels what was written.
+- **Register is a setting with per-cram and per-scene overrides** (21 November 2026, the owner, from a mock: "an option anywhere we generate substantial amounts of text"). Three levels, Casual, Everyday and Formal (`register.py`, `registerLevel.ts`), Everyday by default. Settings, Reading and listening's language screen, holds the default (`Settings.register`); a cram (`Cram.register`, its Edit sheet) and a Situations rehearsal (its start screen, beginning at the cram's) can choose their own, and Default follows Settings. The app sends a register only when one was chosen (`registerChoice`), so the server applies Settings itself; a request that names one (`register` on `ThemesIn`, `LessonIn` and `SituationIn`) wins. It reaches the cram themes, audio lessons (a Japanese casual lesson teaches the plain form, not です/ます; a Thai lesson keeps its polite particle whatever the level), Situations (the other person's lines and the feedback's "natural" check) and the texts the shelf and topics write (from Settings only, and only when it isn't Everyday). The sentence for a level goes in the user message or an uncached prompt, never a cached system prompt (`generator.system_prompt` must stay byte-identical). Not covered: grammar drills and Sentences are written ahead into a stock, so a register would need the stock keyed by it; their prompts ask for ordinary speech. The register chip on a text's line (`register.ts`, `generator.REGISTERS`) is a different thing: it labels what was written.
 - **Cheap model, one call per tap** (`CHEAP_MODEL`, effort low; cost kept as "cram_themes" in `call_costs`, its own block in `/api/costs`, a second ask after the word check included). It's asked when planning's first step writes a talking point, when the ideas open, on Show different ideas, and when Comfortable/Stretch changes; never in the background. The deck's block is cached, so asking again pays for it at the cache's rate.
 - **Suggest words** (22 November 2026, the owner: "a better, simpler way for Claude to straight up suggest new words for a cram", the talking points being the only way). A cram's page has Suggest words as the first row of Words (and a button while the cram has no words), and Add's empty field has a row to it, so asking for ideas isn't mixed into Add's search. The screen (`CramSuggest`) asks when it opens, on a typed focus (replaces the list) and on More words (adds, leaving out what's shown): `POST /api/cram/words` (`cram_words.py`, cheap model, one call per ask, cost kept as "cram_words") takes the cram's subject (`themeTopic`, nothing for an untitled cram), what really happened, the focus and up to 150 words to leave out, and returns about eight words in the language's script. The server knows nothing of the deck: the phone matches each word to a note in the language (`suggestedWords`, the way a theme's deck words are) and lists "In your deck" first, which Add tags into the cram, then "New cards", which go to the note queue and join the cram once approved, as Make a card does (`Cram.requested`). Nothing starts checked. A word whose note is in the cram or already being written is left out, and the server drops any word it was told to leave out that comes back anyway.
 - **Phrases** (22 November 2026, the owner: "i dont want every single thing in a cram to have to be a card"). A cram keeps phrases (`Cram.phrases`, `cramPhrases.ts`): a line in the language, its English and reading, on the cram alone, never a note, a tag or a card. They are added three ways. Typing a word or sentence in Add offers one row, "Add ...", which looks the text up as Find word does (`POST /api/lessons/words`) and keeps the picked lines (`CramAsk` with `add`); whether it becomes a card is not asked there. The Suggest screen has a Words | Phrases switch, and Phrases mode asks `POST /api/cram/phrases` (`cram_phrases.py`, cheap model, one call per ask, cost kept as "cram_phrases") with the cram's subject, what really happened, the focus, the cram's words and the phrases to leave out, the cram's register and, for Thai, the learner's polite ending. About six short lines come back, and the code keeps those written in the language's script, in the learner's gender (`gender.thai_fits`) and using at most `MAX_UNKNOWN` words the learner doesn't know (the cram's own words don't count), fewest unknown first. A phrase's menu on the cram page has Listen, Edit, Make a card and Remove: Make a card opens Add in card mode (`/cram-words?card=1`, the old Make a card flow: the note queue, then Approve), and the phrase stays. They reach Listen's audio lesson (`phraseLessonLines`, after the talking points' lines), the tutor of a rehearsal (`preparedLines`, "Phrase to practice"), lesson mode (checked off as used, `Cram.usedPhrases`) and practice rounds (`phraseRoundId` in the round's queue: English asked, the phrase said, Got it or Missed it). A phrase has no solid state, so every round goes through all of them, and the Words count and the solid-words bar stay about notes. Finishing keeps the phrases with their cram, and the ones not said are offered to the next one (`leftoverOf`). Nothing here grades or writes a card.
@@ -1112,7 +1112,7 @@ Talking points for a lesson with a tutor (19 November 2026, the owner: from a vi
 - **What it corrected aims the next theme ideas** (`themeCorrections`, `src/reader/corrections.ts`): the newest four corrections kept from Situations and Sentences ("Mistakes that come back") join what Practice has been missing, as lines like `Mistake in a conversation: said "X", corrected to "Y"` (`combineWeakSpots`: Practice's up to four first). A Keep these button used to store them on the phone, for a rehearsal only; the phone's old file is still read until its corrections are 60 days old. Nothing is added to the deck or graded.
 - **Talk it through in English** (22 November 2026, the owner: "use English to figure out what I want to say during a cram session") **became planning's first step** (29 November 2026, the owner, from the review below: talking points and Talk it through took the same input to similar ends, with nothing linking them). `CramSay.tsx` (the `cram-say` route) opens on one box, "What happened, or what you'd want to say" (with the dictation mic), and **Have Claude ask me instead**, one short English question at a time (`POST /api/cram/say/ask`, up to `SAY_QUESTIONS`, plain text, not checked beyond its length; cheap model, cost kept as "cram_say"). **Write my talking points** sends what was said as `said` to `POST /api/cram/themes`, which writes one talking point from it alone (`SAID` and `SAID_SAYS` in `cram_themes.py`; one kept, and one with nothing to say dropped), checked against the learner's lexicon and gender as ideas are. The result shows with Comfortable/Stretch and **Change what I said**; **Keep these** saves it and what was said, and hands its words and the new ones it needs to the words step (`planned`, `themeStore.ts`). With the box left blank, the button is **Get ideas**. The old `/api/cram/say/lines` (lines with their missing words, and a summary) went: what it found is now the talking point's lines and new words. The chat lives in memory only. Nothing here grades or writes.
 - **Hands-free** (28 November 2026, the owner, from a mock with each recommendation picked). Talk hands-free, beside Start on the scene screen and the rehearsal screen, turns a scene into a spoken back-and-forth: their line plays, the microphone opens by itself in the scene's language, and the owner's line is sent once they've been quiet for a while (next bullet); a tap on the line puts it in the box to fix and send by hand. Holding Say it in English listens in English and puts the word in [brackets], which the turn already handles as a typed one. The loop is `src/reader/handsFree.ts` (pure, tested) run by `useHandsFree` (`src/ui/tools/`): their line counts as over once the sound tracker (`sounding`) has gone quiet after it began, or after `SOUND_START_MS` if it never began. A microphone iOS closes by itself (after about a minute in a language Apple's servers hear) opens again with the line kept, and `MAX_FAILED` (3) that close at once in a row pause it. It needs Answer by speaking (without it the button opens Settings, Speaking), keeps the screen awake while it runs (`expo-keep-awake`), and pauses when the app goes to the background, where iOS opens no microphone. Heard only works as it does for typing. It costs what typing does: one turn a line, and Azure only when it's on for Situations.
-- **Hands-free waits while the owner thinks** (23 December 2026, the owner: it "keeps cutting me off while I'm trying to think of what to say", filler words included; from a mock). iOS ends a sentence at a gap of about a second and leaves most "um"s and "อ่า"s out of its text, so ending the turn where iOS does cut off anyone thinking, out loud or not. The microphone now stays open (`continuous`, as hold to talk's does) and `src/reader/turnTaking.ts` decides: the line goes after `handsFreeSend` seconds of quiet (3, 5, the default, or 8; or only when Send is tapped; Settings, Read & Listen), quiet meaning no new words and no sound over the room's own noise (`onLevel` in `useSpokenAnswer`, from the recognizer's `volumechange`). The last three fifths of the wait show as a bar with the microphone still on, and a sound takes it away. Sound with no new words counts for `SOUND_ONLY_MS` (8 seconds) at most, so a loud street can't hold a turn open. A line that is only thinking sounds (`hesitation.ts`) isn't sent. With nothing said it pauses after 30 seconds, and Resume after any pause goes on from what was said, and waits for more before the quiet counts. Send sends at once, and Finish counts a line still waiting out its quiet as said. The turn's and the feedback's prompts say such sounds are the owner thinking, not mistakes. The thresholds were set from made-up microphones, not a real one.
+- **Hands-free waits while the owner thinks** (23 December 2026, the owner: it "keeps cutting me off while I'm trying to think of what to say", filler words included; from a mock). iOS ends a sentence at a gap of about a second and leaves most "um"s and "อ่า"s out of its text, so ending the turn where iOS does cut off anyone thinking, out loud or not. The microphone now stays open (`continuous`, as hold to talk's does) and `src/reader/turnTaking.ts` decides: the line goes after `handsFreeSend` seconds of quiet (3, 5, the default, or 8; or only when Send is tapped; Settings, Reading and listening), quiet meaning no new words and no sound over the room's own noise (`onLevel` in `useSpokenAnswer`, from the recognizer's `volumechange`). The last three fifths of the wait show as a bar with the microphone still on, and a sound takes it away. Sound with no new words counts for `SOUND_ONLY_MS` (8 seconds) at most, so a loud street can't hold a turn open. A line that is only thinking sounds (`hesitation.ts`) isn't sent. With nothing said it pauses after 30 seconds, and Resume after any pause goes on from what was said, and waits for more before the quiet counts. Send sends at once, and Finish counts a line still waiting out its quiet as said. The turn's and the feedback's prompts say such sounds are the owner thinking, not mistakes. The thresholds were set from made-up microphones, not a real one.
 - **A correction says what it means** (23 December 2026, the owner, whose garbled word had been replaced with "I went to bed late" and nothing on screen said so). Each corrected line has its English under it (`corrected_english`), which is also the meaning a missed line takes to a cram. The prompt says the line was written out by a phone that mishears: a word that makes no sense may be one that sounds like it, a guess is called one in the note, and what can't be worked out is left out rather than filled in.
 - **The server not answering doesn't end a conversation** (23 December 2026, the owner: Finish failed while the server was restarting after a merge). A turn and the feedback are asked for again for up to a minute (`keepTrying.ts`) when nothing answers or Caddy says 502, never when the server answered with a reason, and the screen says it's trying again. Hands-free is paused from Finish on, so an error never has the microphone open under it.
 - **No personal data as a seed**: a journal or the calendar is never sent; the seeds are the deck, the rounds and Practice only.
@@ -1130,8 +1130,10 @@ for all of it: **Answer by speaking** (Settings, Speaking), off until turned on.
   talk in Situations. What's heard fills the box and is compared like typing, the recognizer's guess
   closest to the answer taken (`bestHeard`).
 - **Answer before you see it** (22 December 2026, the owner, from a mock; `src/ui/ReviewAsk.tsx`). On an Omnilanguage card
-  that shows the English, Say it is the main button with Type it beside it, and Show answer is a smaller one under
-  them: recalling a word teaches more than reading it again, and the old footer made reading it the easy choice. When
+  that shows the English, Say it is the main button, with Show answer a quieter one beside it and Type it a keyboard
+  icon: recalling a word teaches more than reading it again, and the old footer made reading it the easy choice. (Show
+  answer was under them until 25 December 2026, when the owner, from a mock, gave that row's height to the card: the
+  answer had nothing to put there.) When
   what was said is in (a pause, or Stop), the answer shows by itself with "You said" (`onSaid`, `saidText`); silence or an error leaves the
   card on its front and says why. The learner still taps the rating: Good is outlined for the word said or typed right,
   Again as before. Where nothing can be said (Quiet mode, Answer by speaking off, a language iOS can't hear) Type it is the main button. On
@@ -1318,7 +1320,7 @@ for all of it: **Answer by speaking** (Settings, Speaking), off until turned on.
   with where it's from ("IPA from Wiktionary"; 18 November 2026, it was a status line), in every language that has voices (English since 1 December 2026, issue #296). It's there by default;
   there is no setting. A token carries `ipa` and `ipa_source`, one of four:
   - **`wiktionary`**: the tables are Wiktionary's, built from kaikki.org's extracts by `scripts/build_ipa.py`
-    into `data/ipa/<code>.tsv.gz` (`ipa.py`), under CC BY-SA 4.0, which Settings, Read & Listen says.
+    into `data/ipa/<code>.tsv.gz` (`ipa.py`), under CC BY-SA 4.0, which Settings, Reading and listening says.
     **A word is looked up as written, never through its dictionary form**: a form's pronunciation isn't
     its lemma's (hablé is not hablar), and Russian stress moves between forms, so a form with no entry
     shows nothing from the table. Russian, Polish and Thai have entries for nearly every form; the
@@ -1764,7 +1766,7 @@ Added on 26 October 2026 at the owner's request: grammar to practice or avoid, f
 - **The New words dial** (owner's request, 28 November 2026: texts felt light on new content). The
   end view's "For the next ones" card has a New words row between Length and Grammar: Fewer, Same
   or More, stepped from where it was when the view opened. It moves the language's text difficulty
-  (`PUT /api/difficulty`, the same setting as Settings, Read & Listen) one level, Easier 3 new words in
+  (`PUT /api/difficulty`, the same setting as Settings, Reading and listening) one level, Easier 3 new words in
   100, Standard 5, Harder 7, held at the ends. Nothing new on the server, and a rating still moves
   nothing; the check after reading can still step the level by itself.
 - **The card says what is saved** (owner's report, 22 December 2026: it wasn't clear when or if the
@@ -2102,7 +2104,7 @@ Added on 26 October 2026 at the owner's request: grammar to practice or avoid, f
   what the text has and the form's name with the helper word (`formParts`). After a miss, **Explain why** asks Claude on the server why the line has that form (`POST /api/texts/{id}/lines/{n}/form`, `explain.py` `FORM_SYSTEM`: not paragraphs, which weren't read, but four short parts the sheet draws (`ReaderFormQuiz.tsx`, `FormWhy`): the line with the deciding word marked (`deciding`, kept only if it is in the line, `markDecider`), one `rule` sentence, up to two `changes` shown as before and after chips, and a `tip`), only on the tap and kept per word in `form_explanations` (an answer kept as paragraphs is asked again); it counts with the other explanations in `/api/costs`. **Practice only:** nothing
   grades a card, rates, schedules or is saved; the answers last as long as the text is open
   (`useFormQuiz`), and `tests/reader/noGrading.test.ts` scans the hook. It's on by default, with a switch
-  in the reading options menu (when the text has slots) and in Settings, Read & Listen, Word forms
+  in the reading options menu (when the text has slots) and in Settings, Reading and listening, Word forms
   (`formQuiz` in `prefs.ts`). Thai has no inflection, so it never has a slot. Not done: a fading tally of
   missed forms to lean later texts toward them (the Practice tools' `marks.ts` shape), multiple choice,
   and slots in a text's recap or choices.
@@ -2459,7 +2461,7 @@ shows followed were seen only inside A podcast. The tabs now split by where atte
   language, a flag on each tile on All. They list the languages something is followed in or added in (`watchedLanguages`) and show with two or more. Continue listening,
   the videos and episodes added (each language's shelf, `api.shelf(language)`) and a show's menu follow the chip, and Find and Add start in
   its language; moving one also moves its automatic preparing. Podcasts' followed shows sit under Continue listening, the
-  episodes' row then titled Episodes. Downloads is not on the page: it is in Settings, Reading and listening. Each is there only while its switch is on, with an
+  episodes' row then titled Episodes. Downloads is not on the page: it is in Settings, Reading and listening, Texts, videos and podcasts. Each is there only while its switch is on, with an
   Add, and an empty row offers the first one; offline with nothing added, the page says why.
   **Lessons** is the audio lessons (`ReadLessons`). With one page
   there is no control. The tab opens on the page picked last (`Prefs.listenPage`), except that a link
@@ -2497,7 +2499,7 @@ Decided 28 November 2026, the owner choosing from a mock, with the embedded play
 the YouTube app. A YouTube video's subtitles, read under the video as it plays (Watch,
 `ReadWatch.tsx`, the `watch` route).
 
-- **Off until turned on** (Settings, Reading and listening, Videos; `prefs.videos`), since the phone
+- **Off until turned on** (Settings, Reading and listening, Texts, videos and podcasts, Videos; `prefs.videos`), since the phone
   then asks YouTube for subtitles and loads YouTube's player. With it on, Listen has a Videos
   row whose Add opens A video (`ReadVideo.tsx`), and a YouTube link shared to Franki skips the share card's choices and
   opens it (`kind: 'video'`, `ShareViewController.isVideo`).
@@ -2595,7 +2597,7 @@ Decided 28 November 2026, the owner choosing from a mock with each recommendatio
 episode's published transcript, read under the episode as it plays, on the same Watch screen as a
 video (`EpisodePane.tsx` in place of `VideoPane.tsx`).
 
-- **Off until turned on** (Settings, Reading and listening, Podcasts; `prefs.podcasts`), a switch of
+- **Off until turned on** (Settings, Reading and listening, Texts, videos and podcasts, Podcasts; `prefs.podcasts`), a switch of
   its own since it reaches other places than Videos: the server asks Apple's directory and a show's
   feed, and the phone plays the episode from the show's own site. With it on, Listen has a Podcasts
   row whose Add opens A podcast (`ReadPodcast.tsx`, which finds a show; picking one opens its page, `ShowPage.tsx`), and Shows you follow, and an Apple Podcasts link shared to Franki opens it (`kind: 'podcast'`,
@@ -2868,7 +2870,7 @@ background as well as with Franki open (the owner's choice, over open-only, for 
   download that drops out of the three is deleted, unless it's started and not finished; one made by a
   tap is never deleted by a show. Unfollowing a show turns it off; turning it off keeps what's there.
   The switch is this phone's own (downloads are), never the server's.
-- **Downloads** (Listen's Podcasts page, and Settings, Reading and listening, Podcasts) shows the space
+- **Downloads** (Listen's Podcasts page, and Settings, Reading and listening, Texts, videos and podcasts, Podcasts) shows the space
   used of Most space to use (500 MB to 5 GB, 1 GB at first), Only on Wi-Fi (on at first; for the
   automatic ones), Remove after playing (on at first: a day after an episode is finished), and the
   episodes kept. Once full, new episodes wait; a tap still downloads one.
@@ -3091,7 +3093,7 @@ every word tappable (`ReadPhoto.tsx`, the `read-photo` route, `src/reader/photoT
   (`readingOrder`). Apple publishes no list of what it reads, so the app asks the phone
   (`photoLanguages`) and matches the language to it (`visionLanguage`). On iOS 18 it reads Thai,
   Japanese, Russian and the big Western European languages, but not Polish, Greek or Norwegian.
-- **Claude for the rest**, off until Settings, Reading and listening, Photos turns it on, and asked
+- **Claude for the rest**, off until Settings, Reading and listening, Texts, videos and podcasts, Photos turns it on, and asked
   each time with the price (`PHOTO_READ_USD`, about a cent): the photo, shrunk as a topic image is,
   goes to the server (`/api/photos/read`, `photo_text.py`) and on to Anthropic, isn't kept, and is
   capped at 30 a study day. The cost is recorded as "photo".
@@ -3468,7 +3470,7 @@ in the current language, with when one was last read to the end. What's been add
   when it's being learned again: Today's plan brings it an easy text every two weeks instead. The server
   reads that from the collection (`status.maintained_languages`), and each language's entry says it in
   `maintaining`. dundundun shows one task for
-  each entry and chooses nothing. The choices are in Settings, Read & Listen, Daily reading tasks
+  each entry and chooses nothing. The choices are in Settings, Reading and listening, Daily reading tasks
   (`ReadDailyTasks`, `src/reader/dailyTasks.ts`): a menu per language and a stepper for the count.
 - **Its own key.** It opens with the passphrase or with `STATUS_TOKEN` (`READER_STATUS_TOKEN` in
   `server/.env`), a key that opens this route and nothing else, so the other app never holds the
@@ -3688,8 +3690,8 @@ in the current language, with when one was last read to the end. What's been add
   `GET .../lines/{n}/slow` records it and returns its word times, which the reader fetches before
   a slow line plays so the words light up in time (`Reader.startLine`; the text's own words keep the
   normal recording's times). If recording it fails, the reader plays the normal recording stretched
-  to 0.65 as before. Slow is offered per language (`slowLanguages` in `src/reader/prefs.ts`, Settings, Read &
-  Listen, Slow speed; every language but Spanish and French to begin with): a language without it
+  to 0.65 as before. Slow is offered per language (`slowLanguages` in `src/reader/prefs.ts`, Settings, Reading and
+  listening, Slow speed; every language but Spanish and French to begin with): a language without it
   plays at normal speed everywhere and the player shows no speed control (`speedFor`, `hasSlow`).
   Choosing the other speed while a line plays starts the line again. A speed saved
   below 1 is Slow (`toRate`). Re-recording a text for new voices drops its slow lines too. Situations'
@@ -3737,7 +3739,7 @@ music app"), from a mock: one queue of texts and audio lessons, played through o
   line or 15 seconds, Normal or Slow for a text, a sleep timer of 15 to 60 minutes or the end of the
   item (which stops it there with Repeat one or Loop on too), Repeat off, all or one, and Up Next, where rows are dragged, swiped away or cleared with
   Undo). Previous past a lesson's first 3 seconds or a text's first line starts it again. Keep playing
-  the shelf (off by default; Up Next and Settings, Read & Listen) goes on with the shelf's next
+  the shelf (off by default; Up Next and Settings, Reading and listening) goes on with the shelf's next
   unread text in that language once the queue runs out after a shelf text; never the story's
   episode, which can end on a choice. Recently played keeps the last 20.
 - **The lock screen's and headphones' next and previous** go to the next or previous item while the
@@ -3968,7 +3970,9 @@ suggest words to add, so the deck keeps going without the owner having to think 
   cute ones from "beautiful words" lists (widdershins, sesquipedalian), words more mentioned than used
   (21 November 2026, the owner). This is only the prompt: words already kept stay until shown or dismissed.
   The server's snapshot of the deck can be a day old, so the phone also leaves out what its own copy
-  of the deck has (`entryKeys`, an entry with or without its article) and words held for Claude.
+  of the deck has (`entryKeys`, an entry with or without its article) and words held for Claude. Only an article
+  or a marker ("å", "sich") is taken off, never any first word: "z Polski" in the deck hid "polski", and a course's words
+  are matched by the whole entry alone (`courseProgress`).
 - **The screen** groups the words by source, each with its meaning when one is known (a text's gloss,
   the vocabulary check's, or the deck's) and its count of texts or its rank. About three days of new
   cards' worth start ticked (`wordsToTick`: three days at the daily limit over the deck's cards per
@@ -4064,7 +4068,7 @@ in seconds when nothing answers, while a slow answer (a Claude explanation) is l
 - **A new note's recording** is held the same way and made when the server answers.
 - **The shelf's texts are kept on the phone with their line audio** (`src/reader/downloads.ts`,
   `src/ui/reader/readerDownloads.ts`, under the documents folder), downloaded by `ShelfDownloads` as
-  Settings, Read & Listen, Download for offline says: Wi-Fi only by default, any connection, or
+  Settings, Reading and listening, Download for offline says: Wi-Fi only by default, any connection, or
   off. It reads the shelves at launch, on coming back to the app and when the connection returns,
   and plans again whenever a screen reads one: the reader's own language (reading it is what opening
   the shelf does, so nothing is written that wasn't asked for), then every other language with

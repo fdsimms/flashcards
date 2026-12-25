@@ -807,12 +807,12 @@ export function practicedGroups(words: PracticeWord[], practicing: Set<string>):
   return { groups, points };
 }
 
-/** "Chosen because you're practicing the preterite and the present subjunctive in Read & Listen." */
+/** "Chosen because you're practicing the preterite and the present subjunctive in your texts." */
 export function practicedGroupsLine(points: GrammarPointInfo[]): string | undefined {
   const names = points.map((p) => `the ${p.name.toLocaleLowerCase()}`);
   if (!names.length) return undefined;
   const list = names.length === 1 ? names[0] : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
-  return `Chosen because you're practicing ${list} in Read & Listen.`;
+  return `Chosen because you're practicing ${list} in your texts.`;
 }
 
 /**

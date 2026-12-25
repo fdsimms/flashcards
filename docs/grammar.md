@@ -133,7 +133,9 @@ never made up on the fly, and it decides only what comes next:
   could use come with them (`slotWordsWanted`). A word that can't come up (`CourseWord.waiting`) holds
   nothing back, and the next unit's start once every word of this one is
   started, not settled, so words keep coming while the grammar catches up (soft gating).
-- **A unit's words the deck lacks are offered first in Suggested words**, under "Next in your course".
+- **A unit's words the deck lacks are offered first in Suggested words**, under a heading for each unit ("Unit 2:
+  Family"): one heading over them all made a later unit's words look like the one under way's (25 December 2026). Opened from a
+  unit's page, that unit comes first and only its words start ticked.
 - **Grammar cards are released in course order** (`pointFrames` sorts by `coursePosition`, then the
   catalog's level; the MCP writes their notes in that order from `frames_catalog.json`'s `course`), **and so are
   sentence frames** (`releasable`, by `courseFramePosition`), two unstarted at a time, so a later unit's don't take the
@@ -357,7 +359,7 @@ step is its own PR, and each that changes a screen is mocked up for the owner fi
      keeps the old page and shows the reason. Caps (`topics.py`) stop a runaway cost: topics per
      language, and Claude writes per study day.
    - **A topic can start from an image** (a photo of a grammar book's page, or a screenshot; off until
-     Settings, Read & Listen, "Start a topic from an image" is on). New topic's "From an image" takes a
+     Settings, Reading and listening, "Start a topic from an image" is on). New topic's "From an image" takes a
      photo, a library picture or a pasted image, shrinks it on the phone (`src/reader/topicImage.ts`) and
      sends it to `POST /api/grammar-topics/read-image` (`topic_image.py`), where Claude names the one grammar
      point on it. That only fills the title, which the owner can edit; the page is then written and checked

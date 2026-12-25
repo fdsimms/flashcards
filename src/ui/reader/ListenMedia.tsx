@@ -131,7 +131,7 @@ export type ListenMediaState = ReturnType<typeof useListenMedia>;
  * The Videos page (a search field, the channels and playlists followed as a grid of their pictures, then
  * the videos added) or the Podcasts page (a search field, the episode to continue on a card, the others started,
  * the shows followed as a grid of artwork, then the episodes added as rows). What finds more and what to continue
- * lie on the table, and the rest on the sheet. Downloads isn't here: it is in Settings, Reading and listening.
+ * lie on the table, and the rest on the sheet. Downloads isn't here: it is in Settings, Reading and listening, Texts, videos and podcasts.
  */
 export function ListenWatch({ media, only, note }: { media: ListenMediaState; only: 'videos' | 'podcasts'; /** A line at the end of the sheet. */ note?: React.ReactNode }) {
   const router = useRouter();

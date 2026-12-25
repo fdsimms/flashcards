@@ -17,8 +17,8 @@ import { buttonShape, hairline, MIN_TAP, radius, smooth, space, type, useTheme }
  * word's first answer side. In a file of their own so Review only places them.
  */
 
-/** Beside Show answer: opens a box to type the word before the answer is shown. */
-export function TypeItButton({ onPress }: { onPress: () => void }) {
+/** Beside Show answer: opens a box to type the word before the answer is shown. `small` is the keyboard alone, where Say it is beside them too. */
+export function TypeItButton({ onPress, small = false }: { onPress: () => void; small?: boolean }) {
   const c = useTheme();
   return (
     <Tappable
@@ -29,13 +29,13 @@ export function TypeItButton({ onPress }: { onPress: () => void }) {
       scaleTo={0.98}
       dimTo={0.85}
       style={{
-        minHeight: FOOTER_BUTTON_HEIGHT, ...buttonShape(c), paddingHorizontal: space.l,
+        minHeight: FOOTER_BUTTON_HEIGHT, ...buttonShape(c), ...(small ? { width: FOOTER_BUTTON_HEIGHT, justifyContent: 'center' } : { paddingHorizontal: space.l }),
         flexDirection: 'row', alignItems: 'center', gap: space.s,
       }}
     >
       <Backing round={buttonShape(c).borderRadius} color={c.surface} edges={ledge(c.cards?.edge)} />
-      <Icon name="keyboard" size={18} color={c.text} />
-      <Text style={{ ...type.headline, fontWeight: '400', color: c.text }}>Type it</Text>
+      <Icon name="keyboard" size={small ? 22 : 18} color={c.text} />
+      {small ? null : <Text style={{ ...type.headline, fontWeight: '400', color: c.text }}>Type it</Text>}
     </Tappable>
   );
 }

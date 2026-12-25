@@ -9,7 +9,9 @@ import { planFinishLabel, planOffer, type NewWord } from '../../core/cramPlan';
 import { cramWordsRequest, suggestedWords, wordsToLeaveOut, type SuggestedWord } from '../../core/cramWords';
 import { failureText, Refusal } from '../../core/failure';
 import type { LessonWordCandidate } from '../../core/lessonWords';
+import { LANGUAGE_SETTING } from '../../core/serverCopy';
 import type { Api, Language } from '../../reader/api';
+import { LANGUAGES } from '../../reader/languages';
 import { loadParticle } from '../speakerPref';
 import type { Particle } from '../../reader/lessons';
 import { haptic } from '../haptics';
@@ -141,7 +143,7 @@ export function CramPlanWords({ repo, api, cramId, queue, onDone, onMore, frames
       if (ids.length) await setCramTag(repo, cram, ids, true);
       if (pickedNew.length) {
         const sent = await queue(language, pickedNew.map((w) => ({ entry: w.word, meaning: w.english })));
-        if (!sent) throw new Refusal("Read & Listen has no deck to write the new cards into. Check Settings, Read & Listen.");
+        if (!sent) throw new Refusal(`No ${LANGUAGES[language].name} deck is chosen for new cards. Choose one in ${LANGUAGE_SETTING}.`);
         const now = cramsNow().find((x) => x.id === cramId);
         if (now) await saveCram(repo, pickedNew.reduce((next, w) => withRequest(next, { text: w.word, english: w.english }), now));
       }

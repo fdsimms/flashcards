@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Keyboard, ScrollView, View } from 'react-native';
+import { TURN_ON_SERVER } from '../core/serverCopy';
 import { scriptLanguage } from '../core/shareInbox';
 import { ApiError, type GlossLanguage, type ReadingLine, type Word } from '../reader/api';
 import { glossInfo, isGlossOnly } from '../reader/languages';
@@ -73,7 +74,7 @@ export function LookUp({ glossing, initial, toolbar, readerLanguage }: {
       const words = glossed ? lookedUpWords(glossed) : [wordIn([], asked)];
       setFound({ text: asked, language: lang, words });
     } catch (e) {
-      if (mine === seq.current) setError(e instanceof ApiError ? e.message : "Couldn't look that up. Read & Listen couldn't be reached, and it wasn't looked up before.");
+      if (mine === seq.current) setError(e instanceof ApiError ? e.message : "Couldn't look that up. Your server couldn't be reached, and this wasn't looked up before.");
     } finally {
       if (mine === seq.current) setBusy(false);
     }
@@ -90,7 +91,7 @@ export function LookUp({ glossing, initial, toolbar, readerLanguage }: {
         {...scrollProps}
       >
         {!glossing || !language ? (
-          <Help>Look up uses Read & Listen to find a word's meaning. Turn it on in Settings, Read & Listen.</Help>
+          <Help>{`Look up uses your server to find a word's meaning. ${TURN_ON_SERVER}`}</Help>
         ) : (
           <>
             <Field
