@@ -1,7 +1,8 @@
 /**
  * Ear training: hearing which step of the key a note is, and which chord, after something sets the key (a
  * short chord pattern, or chords like a song's). Ported from Tinpan, the owner's songwriting app
- * (fdsimms/songbook, src/core/ear.ts), so the steps, the chords and how they're voiced are the same in both.
+ * (fdsimms/songbook, src/core/ear.ts): the chords and how they're voiced are the same in both. The steps are the ones Tinpan had
+ * when they were ported; it has since split them up and added inversions, 7ths and sus chords.
  * Everything that sounds is decided here as tones (`Sound`) and made into samples by synth.ts.
  *
  * Steps are written as numbers: "1" to "7", with "b" for a flat step, and a chord as its root's step with "m"
@@ -118,8 +119,8 @@ export const EAR_QUESTIONS = 8;
 
 /**
  * The answers of a round, question by question. Each choice comes up as often as the others (one more or less when
- * they don't divide evenly), in an order that is only chance: Tinpan's own rule, never what the last few were, goes round
- * the choices in one fixed order, so the next answer could be worked out without listening. No note or chord follows
+ * they don't divide evenly), in an order that is only chance: never asking what the last few were would go round the
+ * choices in one fixed order, so the next answer could be worked out without listening. No note or chord follows
  * itself inside a question, where the two would sound like one, and no answer comes three times running.
  */
 export function roundAnswers(step: EarStep, count: number, rand: Random): string[][] {
