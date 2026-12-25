@@ -29,6 +29,13 @@ const toolInksDark: typeof toolInksLight = {
 };
 
 /**
+ * Ear training's colors, one for each number of the key from 1 to 7, the same as Tinpan's, where they were learned: a
+ * step's fill, light enough in both modes for `onNumber` on it, and the outline of a flat one.
+ */
+const numberBlock = { 1: '#ffa647', 2: '#ee8bff', 3: '#6aa0ff', 4: '#ffa3c4', 5: '#a285ff', 6: '#ff7059', 7: '#afb9cb' };
+const numberLineLight = { 1: '#b05c00', 2: '#a630c0', 3: '#2465d6', 4: '#c93a73', 5: '#6a45e0', 6: '#cf3a22', 7: '#4a5568' };
+
+/**
  * The design tokens. Screens take every color, gap, corner and text size from here, never a
  * literal: a hard-coded '#fff' is the one that stays white on a dark background.
  *
@@ -100,6 +107,9 @@ const light = {
   rose: '#b23a6a',
   indigo: '#4a55b0',
   toolInks: toolInksLight,
+  numberBlock,
+  numberLine: numberLineLight,
+  onNumber: '#16130f',
   /** A grammar point being practiced: its chip's text and fill, in the Grammar tool's violet. */
   violetInk: '#6b43a3',
   violetFill: 'rgba(122, 79, 181, 0.12)',
@@ -278,6 +288,9 @@ const dark: typeof light = {
   rose: '#9c3560',
   indigo: '#434c9c',
   toolInks: toolInksDark,
+  numberBlock,
+  numberLine: numberBlock,
+  onNumber: '#16130f',
   violetInk: '#c4a6f0',
   violetFill: 'rgba(150, 110, 210, 0.24)',
   goodInk: '#6cc08a',

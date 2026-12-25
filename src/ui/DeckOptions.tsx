@@ -20,6 +20,7 @@ import type { AnkiLink } from '../db/ankiLink';
 import type { Repo } from '../db/repo';
 import type { RecordDeps } from '../anki/recordService';
 import { deckScripts } from '../core/fontScripts';
+import { hasEarCards } from '../tools/earTraining/cards';
 import { languageOfDeck } from '../tools/skills';
 import type { Script } from '../core/fonts';
 import { useApp } from './AppContext';
@@ -54,7 +55,7 @@ const NOTHING_SET: DeckSettings = {};
  * how the deck is studied, its words' settings and recordings. One page of rows that show their values;
  * a setting with more to it opens a page of its own, this screen again with `page` set (`onPage`).
  */
-export function DeckOptions({ repo, deck, page, onPage, onCustomStudy, onSkillCards, onBrowse, onAnkiOptions, onNativeRecordings, recorder }: { repo: Repo & AnkiLink; deck: string; /** One setting's page (deckOptionPages.ts); undefined for the row page. */ page?: DeckOptionPage; onPage: (page: DeckOptionPage) => void; onCustomStudy: () => void; onSkillCards: () => void; onBrowse: () => void; onAnkiOptions: () => void; /** Native recordings for the deck's words (DeckNative.tsx). */ onNativeRecordings?: () => void; recorder: RecordDeps | null }) {
+export function DeckOptions({ repo, deck, page, onPage, onCustomStudy, onSkillCards, onEarTraining, onBrowse, onAnkiOptions, onNativeRecordings, recorder }: { repo: Repo & AnkiLink; deck: string; /** One setting's page (deckOptionPages.ts); undefined for the row page. */ page?: DeckOptionPage; onPage: (page: DeckOptionPage) => void; onCustomStudy: () => void; onSkillCards: () => void; onEarTraining: () => void; onBrowse: () => void; onAnkiOptions: () => void; /** Native recordings for the deck's words (DeckNative.tsx). */ onNativeRecordings?: () => void; recorder: RecordDeps | null }) {
   const { scrollProps, bottomPadding } = useKeyboardScroll();
   const [read, setSettings] = useState<DeckSettings | null>(null);
   // Until it's read, the page is drawn from the defaults with no values shown (`Form`).
@@ -277,6 +278,7 @@ export function DeckOptions({ repo, deck, page, onPage, onCustomStudy, onSkillCa
             <NavRow first label="Custom study" onPress={onCustomStudy} />
             {/* Only a deck named after a language with skill cards (not Toki Pona's, which has no voices, or a trivia deck): the screen has nothing to offer the others. */}
             {languageOfDeck(deck) ? <NavRow label="Skill cards" onPress={onSkillCards} /> : null}
+            {hasEarCards(deck, allNotes) ? <NavRow label="Ear training" onPress={onEarTraining} /> : null}
             <NavRow label="Browse cards" onPress={onBrowse} />
             {onNativeRecordings && nativeApplies ? <NavRow label="Native recordings" onPress={onNativeRecordings} /> : null}
           </Group>

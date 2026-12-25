@@ -32,12 +32,13 @@ const EXEMPT: Record<string, string[]> = {
   // Practice's screens and the voice settings, which use Read & Listen's server (the grammar
   // catalog, recordings, voices) and import only the Repo type, for the repo they're handed
   // (useHearingAudio: the phone's voice settings, when a word has no recording; drillClips: the
-  // Azure voice chosen for a skill drill's language).
+  // Azure voice chosen for a skill drill's language; SkillHearing: a Hearing sounds card's words in Review,
+  // where a pick is only marked in the drill and the rating is the learner's tap).
   // The tools' own logic is held to the rule by tests/tools/noGrading.test.ts.
   'Practice, voices and speaking, which import only the Repo type': [
     'src/ui/FormsDrill.tsx', 'src/ui/FormsPractice.tsx', 'src/ui/SpeakingSettings.tsx',
     'src/ui/Voices.tsx', 'src/ui/tools/GrammarDrill.tsx', 'src/ui/tools/ToolScreen.tsx', 'src/ui/tools/index.tsx',
-    'src/ui/usePhoneSpeech.ts', 'src/ui/useWordAudio.ts', 'src/ui/tools/useHearingAudio.ts', 'src/ui/drillClips.ts',
+    'src/ui/usePhoneSpeech.ts', 'src/ui/useWordAudio.ts', 'src/ui/tools/useHearingAudio.ts', 'src/ui/drillClips.ts', 'src/ui/SkillHearing.tsx',
   ],
   // A cram's Listen row and its Add (src/core/cram.ts) use Read & Listen for an audio lesson from the
   // cram's words and to find a word to make a card for (CramMakeCards for every word jotted down in

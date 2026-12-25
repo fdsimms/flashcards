@@ -223,17 +223,17 @@ ones.
 
 ## Rules that load by path
 
-Most of the architecture rules live in `.claude/rules/`, one file per area. Each loads only when a
-file its `paths:` frontmatter matches is read or edited. A comment or doc that
-cites "CLAUDE.md" for one of these sections means the file named here.
+Architecture rules live in `.claude/rules/`, one file per area. Each loads when a file its `paths:`
+match is read or edited. A comment citing "CLAUDE.md" for one of these sections means the file named here.
 
 | Rules file | Loads with | Holds |
 |---|---|---|
-| `scheduling.md` | `src/core`, `src/db`, `src/wanikani`, Review and the deck screens | Scheduling: FSRS, the queue, limits, burying, the progress gate, vacation, undo, misses |
+| `scheduling.md` | `src/core`, `src/db`, `src/wanikani`, Review and the deck screens | FSRS, the queue, limits, burying, the progress gate, vacation, undo, misses |
 | `import-and-cards.md` | `src/import`, templates and card rendering, `src/db` | Import, Card rendering |
-| `screens.md` | `src/ui`, `src/app` | Screens and styling, mocking a UI change |
+| `screens.md` | `src/ui`, `src/app` | Styling, mocking a UI change |
 | `anki-collection.md` | `src/anki`, `src/db/anki*`, `modules/anki-unicase`, `tests/anki` | The Anki collection, Sync |
 | `grammar-lessons.md` | the grammar catalog, frames, courses | Writing a lesson |
+| `ear-training.md` | `src/tools/earTraining`, its screens | Ear training |
 | `mcp.md` | `server/mcp`, `server/speech` | The MCP |
 | `read-and-listen.md` | `server/reader`, `src/reader`, `src/ui/reader`, its routes | Read & Listen |
 | `database.md` | `src/db`, the Backup screen | Backup, Database |
@@ -243,7 +243,7 @@ a rules file passes 38,000 (past about 40,000 a session sees only the start of o
 rules file's `paths:` glob matches nothing. A new rule about one area goes in its rules file, or a
 new one with its own `paths:`; this file is for rules that cut across the app.
 
-A few of those rules apply far from their own folder, so they're repeated here:
+A few apply far from their own folder, so they're repeated here:
 
 - **Nothing feeds FSRS but a rating the learner chose.** Practice, typed or spoken answers, miss
   reasons, and everything Read & Listen and the tools do are never ratings

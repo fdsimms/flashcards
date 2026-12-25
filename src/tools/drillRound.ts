@@ -1,6 +1,8 @@
 import { questionKey, type DrillQuestion } from './skills';
 import { contrastSet } from './contrasts';
 import { frameById } from './frames';
+import { askEarAgain, isEarTrainingQuestion } from './earTraining/questions';
+import { askPairAgain, heardOf, type SoundQuestion } from './hearingCards';
 
 /**
  * A skill card's questions for one study day, kept so they don't change under the learner: the same
@@ -28,8 +30,11 @@ export function roundOf(rounds: CardRounds, cardId: string, day: string, stepId:
   return found && found.day === day && found.stepId === stepId ? found : undefined;
 }
 
+/** A question asked again after it was missed: one that is only heard is drawn afresh in its place, or the answer given earlier would be remembered, not heard. */
+const askedAgain = (q: DrillQuestion): DrillQuestion => (q.kind === 'sound' ? { kind: 'sound', ...askPairAgain(q) } : q.kind === 'ear' ? { kind: 'ear', ...askEarAgain(q) } : q);
+
 /** What the card still asks: the day's round without what was had right. */
-export const questionsToAsk = (record: CardRound): DrillQuestion[] => record.round.filter((q) => !record.right.includes(questionKey(q)));
+export const questionsToAsk = (record: CardRound): DrillQuestion[] => record.round.filter((q) => !record.right.includes(questionKey(q))).map(askedAgain);
 
 /** `rounds` with a new round for the card (nothing of it right yet), and every record from an earlier day dropped. */
 export function withRound(rounds: CardRounds, cardId: string, day: string, stepId: string, round: DrillQuestion[]): CardRounds {
@@ -91,6 +96,10 @@ export function isDrillQuestion(v: unknown): v is DrillQuestion {
       && (v.prompt === undefined || typeof v.prompt === 'string') && (v.takes === undefined || typeof v.takes === 'string');
     // A sentence of a takes card, kept whole in the round.
     case 'takes': return ['entry', 'takes', 'english', 'html'].every((k) => typeof v[k] === 'string');
+    // A pair this version still has, with the word that was played.
+    case 'sound': return ['language', 'sound', 'pair', 'word'].every((k) => typeof v[k] === 'string') && (v.nth === undefined || isNumber(v.nth)) && !!heardOf(v as unknown as SoundQuestion);
+    // A question of a step this version still has.
+    case 'ear': return isEarTrainingQuestion(v);
     default: return false;
   }
 }

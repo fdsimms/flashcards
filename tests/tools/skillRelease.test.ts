@@ -112,4 +112,17 @@ describe('planSkillRelease', () => {
     const frame = drill('f', 'frames-pl-how-much');
     expect(plan([frame, ...FOODS], [card('f', { suspended: false, ...reviewed(30, 20) }), ...FOODS.map((n) => card(n.id, reviewed(8)))])).toBeUndefined();
   });
+
+  it('runs Ear training\'s ladder beside the languages\', whatever deck its cards are in', () => {
+    const ear = (id: string, tags: string[] = []): Note => ({ id, deck: 'Ear training', model: 'Basic', fields: { Front: id, Back: '' }, tags: ['skill', `skill::drill::ear-chords-${id}`, ...tags] });
+    const notes = [ear('main'), ear('six-minor'), ear('key')];
+    const cards = (second: Partial<Card>, first: Partial<Card> = reviewed(7)) => [card('main', first), card('six-minor', second), card('key', { suspended: true })];
+    const got = (p: ReturnType<typeof plan>) => p && { release: ids(p.release), cover: ids(p.cover), far: ids(p.far) };
+    expect(got(plan(notes, cards(reviewed(4), reviewed(4))))).toBeUndefined();
+    expect(got(plan(notes, cards({ suspended: true })))).toEqual({ release: ['c-six-minor'], cover: [], far: [] });
+    expect(got(plan(notes, cards({ suspended: true }), true))).toBeUndefined();
+    expect(got(plan(notes, cards(reviewed(7))))).toEqual({ release: ['c-key'], cover: ['c-main'], far: [] });
+    // Answered in Anki, which doesn't know the weekly cap.
+    expect(got(plan(notes, cards(reviewed(4), reviewed(30, 20))))).toEqual({ release: [], cover: [], far: ['c-main'] });
+  });
 });

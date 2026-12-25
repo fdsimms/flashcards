@@ -66,6 +66,14 @@ describe.each(['light', 'dark'] as const)('theme contrast, %s', (mode) => {
     for (const fill of [...notes, t.cashCoin]) expect(contrast(t.onCash, fill), `onCash on ${fill}`).toBeGreaterThanOrEqual(4.5);
   });
 
+  it("reads ear training's numbers on their colors, and sees a flat one's outline", () => {
+    const shades = (name: string) => [...(new RegExp(`const ${name} = \\{([^}]*)\\}`).exec(source)?.[1] ?? '').matchAll(/#[0-9a-f]{6}/gi)].map((m) => m[0]);
+    const [fills, lines] = [shades('numberBlock'), shades(mode === 'light' ? 'numberLineLight' : 'numberBlock')];
+    expect([fills.length, lines.length]).toEqual([7, 7]);
+    for (const fill of fills) expect(contrast(t.onNumber, fill), `onNumber on ${fill}`).toBeGreaterThanOrEqual(4.5);
+    for (const line of lines) expect(contrast(line, t.surface), `${line} on surface`).toBeGreaterThanOrEqual(3);
+  });
+
   it("reads text on WaniKani's subject colors, on the wells drawn on them, and on the band at a card's foot", () => {
     for (const fill of ['wkRadical', 'wkKanji', 'wkVocab']) {
       for (const ink of ['onWk', 'onWkSoft']) {

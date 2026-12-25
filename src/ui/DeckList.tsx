@@ -117,6 +117,7 @@ export function DeckList(props: {
   onOptions: (deck: string) => void;
   /** Makes a deck (DeckActions.tsx). */
   onNewDeck: () => void;
+  onEarTraining: () => void;
   /** Opens the New filtered deck screen. */
   onNewFilteredDeck: () => void;
   /** Quick add (QuickAdd.tsx), from the header's + button. */
@@ -196,7 +197,7 @@ export function DeckList(props: {
     done: headerDone(c),
     doneEditing: () => { haptic.tap(); setEditing(false); },
     startEditing: () => { setOpenDeck(null); setEditing(true); },
-    onQuickAdd: props.onQuickAdd, onBrowse: props.onBrowse, onSettings: props.onSettings, onNewDeck: props.onNewDeck,
+    onQuickAdd: props.onQuickAdd, onBrowse: props.onBrowse, onSettings: props.onSettings, onNewDeck: props.onNewDeck, onEarTraining: props.onEarTraining,
     onNewFilteredDeck: props.onNewFilteredDeck, onStats: props.onStats, onLookUp: props.onLookUp,
   }, (p) => (
     <Stack.Toolbar placement="right">
@@ -215,9 +216,10 @@ export function DeckList(props: {
       {!p.editing ? <Stack.Toolbar.Button icon="magnifyingglass" accessibilityLabel="Browse and search notes" onPress={p.onBrowse} /> : null}
       {/* What's used less often than adding to or opening a deck, so the bar keeps three buttons.
           Tapping the sync line under the list syncs too. */}
-      {!p.editing ? <Stack.Toolbar.Menu icon="ellipsis.circle" accessibilityLabel="More: new deck, edit decks, stats, look up a word, sync or settings">
+      {!p.editing ? <Stack.Toolbar.Menu icon="ellipsis.circle" accessibilityLabel="More: new deck, ear training, edit decks, stats, look up a word, sync or settings">
         <Stack.Toolbar.MenuAction icon="rectangle.stack.badge.plus" onPress={p.onNewDeck}>New deck</Stack.Toolbar.MenuAction>
         <Stack.Toolbar.MenuAction icon="line.3.horizontal.decrease.circle" onPress={p.onNewFilteredDeck}>New filtered deck</Stack.Toolbar.MenuAction>
+        <Stack.Toolbar.MenuAction icon="music.note" onPress={p.onEarTraining}>Ear training</Stack.Toolbar.MenuAction>
         {p.canEdit ? <Stack.Toolbar.MenuAction icon="arrow.up.arrow.down" onPress={p.startEditing}>Edit decks</Stack.Toolbar.MenuAction> : null}
         <Stack.Toolbar.MenuAction icon="chart.bar" onPress={p.onStats}>Stats</Stack.Toolbar.MenuAction>
         <Stack.Toolbar.MenuAction icon="text.magnifyingglass" onPress={p.onLookUp}>Look up a word</Stack.Toolbar.MenuAction>

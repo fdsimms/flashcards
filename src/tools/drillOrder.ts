@@ -3,8 +3,9 @@ import type { DeckParams, DeckSettings, Note } from '../core/types';
 import type { Language } from '../reader/api';
 import { correctedPoints } from './correctedPoints';
 import { COURSES, courseFramePosition, coursePosition, courseUnitOf } from './courses';
+import { cardGroup } from './hearingCards';
 import { lessonStepId } from './lessonFirst';
-import { drillOfTags, drillStep, GRAMMAR_STEPS, isFormStep, lessonBefore, type DrillGroup, type DrillStep, type FramesStep, type GrammarStep } from './skills';
+import { drillOfTags, drillStep, GRAMMAR_STEPS, isFormStep, lessonBefore, type DrillGroup, type DrillStep, type FramesStep, type GrammarStep, type HearingStep } from './skills';
 import type { ToolId } from './tools';
 
 /**
@@ -17,7 +18,7 @@ import type { ToolId } from './tools';
 
 /** The Practice tool whose unit says when a group's drills come. A group not here is placed by its lesson, or comes last. */
 const TOOL_OF_GROUP: Partial<Record<DrillGroup, ToolId>> = {
-  time: 'time', numbers: 'numbers', dates: 'dates', order: 'dates', money: 'money', counting: 'counting', contrast: 'mixups',
+  time: 'time', numbers: 'numbers', dates: 'dates', order: 'dates', money: 'money', counting: 'counting', contrast: 'mixups', hearing: 'hearing',
 };
 
 /** After everything a course teaches: a card no unit has a place for. Those keep the order they were added in. */
@@ -47,7 +48,10 @@ export function drillRank(language: Language, step: DrillStep): number {
   // A typed drill comes with the unit whose lesson explains its form.
   const lesson = isFormStep(step) ? lessonStepId(step.language, step.tense) : undefined;
   const tool = TOOL_OF_GROUP[step.group];
-  const unit = lesson ? courseUnitOf(language, lesson) : tool ? course?.findIndex((u) => u.tools.some((t) => t.tool === tool)) : undefined;
+  // A sound comes with the unit that names its kind of sound (Thai's tones, then its vowels), else with the first that lists Hearing sounds.
+  const kind = step.group === 'hearing' ? cardGroup(language, (step as HearingStep).sound) : undefined;
+  const named = kind ? course?.findIndex((u) => u.tools.some((t) => t.tool === tool && t.group === kind)) ?? -1 : -1;
+  const unit = lesson ? courseUnitOf(language, lesson) : named >= 0 ? named : tool ? course?.findIndex((u) => u.tools.some((t) => t.tool === tool)) : undefined;
   return unit === undefined || unit < 0 ? LAST : unit * UNIT + 2 * PART;
 }
 

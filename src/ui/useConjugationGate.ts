@@ -5,7 +5,7 @@ import type { Note } from '../core/types';
 import type { Language } from '../reader/api';
 import { conjugationTable, tableKey, tableTense } from '../tools/conjugationTables';
 import { skillLanguageDeck } from '../tools/skills';
-import type { Drill } from './SkillDrill';
+import type { Drill, EarDrill } from './SkillDrill';
 
 /**
  * The card's drill with its tense's conjugation table, when it asks a tense that has one (conjugationTables.ts): the card
@@ -13,12 +13,12 @@ import type { Drill } from './SkillDrill';
  */
 export function useConjugationGate(
   repo: Repo,
-  drill: Drill | undefined,
+  drill: Drill | EarDrill | undefined,
   deck: string | undefined,
   notes: Map<string, Note>,
   cards: Parameters<typeof conjugationTable>[1] | null | undefined,
   onPractice: ((language: Language, tense: string, deck: string) => void) | undefined,
-): Drill | undefined {
+): Drill | EarDrill | undefined {
   const [done, setDone] = useState<string[]>();
   // Kept in a ref: the route passes a new function each render, which mustn't rebuild the table each time.
   const openRef = useRef(onPractice);
@@ -31,7 +31,7 @@ export function useConjugationGate(
     return () => { live = false; };
   }, [repo]));
   return useMemo(() => {
-    if (!drill || !done || !deck || !cards || !canPractice) return drill;
+    if (!drill?.language || !done || !deck || !cards || !canPractice) return drill;
     const tense = tableTense(drill.step, drill.language);
     if (!tense) return drill;
     const from = skillLanguageDeck(deck);

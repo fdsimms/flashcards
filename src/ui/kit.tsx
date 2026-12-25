@@ -605,7 +605,7 @@ export function Tag({ text, color, fill, accessibilityLabel, icon, iconColor, le
 }
 
 /** A row in a `Group` choosing one of several: a checkmark on the chosen one, as in an iOS picker. */
-export function CheckRow({ label, hint, selected, onPress, first, working }: { label: string; hint?: string; selected: boolean; onPress: () => void; first?: boolean; /** What choosing it started is under way (a voice's sample being recorded): a turning mark for the checkmark. */ working?: boolean }) {
+export function CheckRow({ label, hint, selected, onPress, first, working, number }: { label: string; hint?: string; selected: boolean; onPress: () => void; first?: boolean; /** Its place in a list whose order matters, at the left. */ number?: number; /** What choosing it started is under way (a voice's sample being recorded): a turning mark for the checkmark. */ working?: boolean }) {
   const c = useTheme();
   return (
     <Hoverable effect="highlight">
@@ -613,13 +613,14 @@ export function CheckRow({ label, hint, selected, onPress, first, working }: { l
       onPress={() => { if (!selected) haptic.select(); onPress(); }}
       accessibilityRole="radio"
       accessibilityState={{ selected, busy: !!working }}
-      accessibilityLabel={hint ? `${label}. ${hint}` : label}
+      accessibilityLabel={`${number === undefined ? '' : `${number}: `}${label}${hint ? `. ${hint}` : ''}`}
       style={({ pressed }) => ({
         minHeight: MIN_TAP + space.m, flexDirection: 'row', alignItems: 'center', gap: space.m,
         paddingVertical: space.m, paddingHorizontal: space.l, backgroundColor: pressed ? c.fill : 'transparent',
       })}
     >
       {first ? null : <Divider inset={space.l} />}
+      {number === undefined ? null : <Text style={{ ...type.body, minWidth: space.xl, color: c.textSecondary, fontVariant: ['tabular-nums'] }}>{number}</Text>}
       <View style={{ flex: 1, gap: space.xs }}>
         <Text style={{ ...type.body, color: c.text }}>{label}</Text>
         {hint ? <Text style={{ ...type.footnote, color: c.textSecondary }}>{hint}</Text> : null}
