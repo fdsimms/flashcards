@@ -135,22 +135,35 @@ def practice_words(text: StoredText, engine: Engine) -> list[dict[str, Any]]:
     return [first[w] for w in text.stretch if w in first]
 
 
+def length_seconds(times: tuple[tuple[int, int], ...]) -> int:
+    """How long a video or an episode is, in seconds: when its last line ends, as `Captions.seconds`
+    has it before it's added. How many lines it has can't say: a subtitle is on for a few seconds,
+    where the app counts about 20 for a line written to be read."""
+    return round(times[-1][1] / 1000) if times else 0
+
+
 def video_json(video: video_store.VideoText) -> dict[str, Any]:
-    """The video a text plays with (video.py): its YouTube id, channel, and whether its subtitles
-    were YouTube's automatic ones. The reader's copy also has each line's times."""
-    return {"id": video.video_id, "channel": video.channel, "generated": video.generated}
+    """The video a text plays with (video.py): its YouTube id, channel, whether its subtitles
+    were YouTube's automatic ones, and its length. The reader's copy also has each line's times."""
+    return {
+        "id": video.video_id,
+        "channel": video.channel,
+        "generated": video.generated,
+        "seconds": length_seconds(video.times),
+    }
 
 
 def podcast_json(episode: podcast_store.PodcastText) -> dict[str, Any]:
-    """The podcast episode a text plays with (podcast.py): its show and artwork, its audio, and which
-    episode it is (feed and guid), so the phone's Up Next can play it and keep its place as the show's
-    list does. The reader's copy also has each line's times."""
+    """The podcast episode a text plays with (podcast.py): its show and artwork, its audio, its length,
+    and which episode it is (feed and guid), so the phone's Up Next can play it and keep its place as
+    the show's list does. The reader's copy also has each line's times."""
     return {
         "show": episode.show,
         "artwork": episode.artwork,
         "audio": episode.audio,
         "feed": episode.feed,
         "guid": episode.guid,
+        "seconds": length_seconds(episode.times),
     }
 
 

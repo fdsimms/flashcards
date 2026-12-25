@@ -200,7 +200,13 @@ def test_the_routes_preview_add_and_send_the_video_with_the_text() -> None:
     asyncio.run(settle(e))
     with TestClient(create_app(e, "open sesame", None)) as c:
         shelf = c.get("/api/shelf?language=th", headers=AUTH).json()
-        assert shelf["own"][0]["video"] == {"id": ID, "channel": "Thai Street", "generated": True}
+        # Its length is when its last subtitle ends.
+        assert shelf["own"][0]["video"] == {
+            "id": ID,
+            "channel": "Thai Street",
+            "generated": True,
+            "seconds": p["seconds"],
+        }
         text = c.get(f"/api/texts/{shelf['own'][0]['id']}", headers=AUTH).json()
         assert text["video"]["id"] == ID and len(text["video"]["times"]) == len(text["lines"])
         assert not any(line["audio"] for line in text["lines"])

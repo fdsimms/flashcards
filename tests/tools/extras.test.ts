@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { drillFor, EMPTY_EXTRA_STATE, EXTRA_ANSWERS, isDone, parseExtraState, recordAnswer, recordRead, type DrillInput } from '../../src/tools/extras';
+import { drillsFor, EMPTY_EXTRA_STATE, EXTRA_ANSWERS, isDone, parseExtraState, recordAnswer, recordRead, type DrillInput } from '../../src/tools/extras';
 import { recordMark } from '../../src/tools/marks';
 
 // A Saturday at noon, local time, with the study day starting at 4 AM.
@@ -13,42 +13,50 @@ describe("Today's plan's drill", () => {
     let marks = recordMark({}, 'script:th', ['ก'], false, NOW.getTime());
     marks = recordMark(marks, 'script:th', ['ก'], false, NOW.getTime());
     marks = recordMark(marks, 'counting:th', ['คน'], false, NOW.getTime());
-    expect(drillFor(input({ marks }))).toEqual({ tool: 'script', missed: true });
+    expect(drillsFor(input({ marks }))[0]).toEqual({ tool: 'script', missed: true });
+  });
+
+  it('ranks the rest after it, for swapping it', () => {
+    const marks = recordMark({}, 'script:th', ['ก'], false, NOW.getTime());
+    const drills = drillsFor(input({ marks }));
+    expect(drills.length).toBeGreaterThan(2);
+    expect(drills.map((d) => d.missed)).toEqual([true, ...drills.slice(1).map(() => false)]);
+    expect(new Set(drills.map((d) => d.tool)).size).toBe(drills.length);
   });
 
   it('offers Writing by hand once it is the drill missed most', () => {
     const marks = recordMark({}, 'writing:th', ['letter:ข'], false, NOW.getTime());
-    expect(drillFor(input({ marks }))?.tool).toBe('writing');
+    expect(drillsFor(input({ marks }))[0]?.tool).toBe('writing');
   });
 
   it('keeps the same drill all study day when nothing was missed, and may change the next', () => {
-    const morning = drillFor(input({ now: new Date(2026, 10, 14, 5) }));
-    expect(drillFor(input({ now: new Date(2026, 10, 15, 2) }))).toEqual(morning);
+    const morning = drillsFor(input({ now: new Date(2026, 10, 14, 5) }))[0];
+    expect(drillsFor(input({ now: new Date(2026, 10, 15, 2) }))[0]).toEqual(morning);
     expect(morning?.missed).toBe(false);
   });
 
   it('never offers a drill the language has no version of', () => {
     // Counting things has no Spanish version; Reading the script and Writing by hand have none either.
     for (let day = 0; day < 20; day++) {
-      const drill = drillFor(input({ language: 'es', now: new Date(2026, 10, 1 + day, 12) }));
+      const drill = drillsFor(input({ language: 'es', now: new Date(2026, 10, 1 + day, 12) }))[0];
       expect(['counting', 'script', 'writing']).not.toContain(drill?.tool);
     }
   });
 
   it("doesn't offer Counting things while the deck knows no counter", () => {
     const marks = recordMark({}, 'counting:th', ['คน'], false, NOW.getTime());
-    expect(drillFor(input({ marks, noCounters: true }))?.tool).not.toBe('counting');
+    expect(drillsFor(input({ marks, noCounters: true }))[0]?.tool).not.toBe('counting');
   });
 
   it('offers nothing that needs sound in Quiet mode', () => {
     const marks = recordMark({}, 'hearing:th', ['x'], false, NOW.getTime());
-    expect(drillFor(input({ marks }))?.tool).toBe('hearing');
-    expect(drillFor(input({ marks, quiet: true }))?.tool).not.toBe('hearing');
+    expect(drillsFor(input({ marks }))[0]?.tool).toBe('hearing');
+    expect(drillsFor(input({ marks, quiet: true }))[0]?.tool).not.toBe('hearing');
   });
 
   it('never offers a drill that a deck has as skill cards', () => {
     for (let day = 0; day < 20; day++) {
-      expect(['time', 'dates', 'money', 'numbers']).not.toContain(drillFor(input({ now: new Date(2026, 10, 1 + day, 12) }))?.tool);
+      expect(['time', 'dates', 'money', 'numbers']).not.toContain(drillsFor(input({ now: new Date(2026, 10, 1 + day, 12) }))[0]?.tool);
     }
   });
 });

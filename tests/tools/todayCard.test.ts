@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { PlanItem } from '../../src/tools/plan';
-import { itemKey, itemName, itemRows, nextToDo, todayCard } from '../../src/tools/todayCard';
+import { itemKey, itemName, itemRows, nextToDo, pickOf, todayCard } from '../../src/tools/todayCard';
 
 const item = (kind: PlanItem['kind'], over: Partial<PlanItem> = {}): PlanItem => ({ kind, title: kind, detail: '', minutes: 5, ...over });
 const plan = (items: PlanItem[], over: Partial<{ on: boolean; testLocked: boolean }> = {}) => ({ on: true, testLocked: false, items, ...over });
@@ -22,14 +22,38 @@ describe('the card on top on Today', () => {
 
   it('is an item picked from the row, done or not', () => {
     const items = [item('reviews', { done: true }), item('new'), item('read')];
-    expect(todayCard(plan(items), { key: itemKey(items[2]), done: false })).toEqual({ kind: 'item', item: items[2] });
-    expect(todayCard(plan(items), { key: itemKey(items[0]), done: true })).toEqual({ kind: 'item', item: items[0] });
+    expect(todayCard(plan(items), pickOf(items[2]))).toEqual({ kind: 'item', item: items[2] });
+    expect(todayCard(plan(items), pickOf(items[0]))).toEqual({ kind: 'item', item: items[0] });
   });
 
   it('moves on once the picked item has been done, or has left the plan', () => {
     const items = [item('reviews'), item('new'), item('read', { done: true })];
-    expect(todayCard(plan(items), { key: itemKey(items[2]), done: false })).toEqual({ kind: 'item', item: items[0] });
-    expect(todayCard(plan(items), { key: 'write|', done: false })).toEqual({ kind: 'item', item: items[0] });
+    expect(todayCard(plan(items), { ...pickOf(items[2]), done: false })).toEqual({ kind: 'item', item: items[0] });
+    expect(todayCard(plan(items), pickOf(item('write')))).toEqual({ kind: 'item', item: items[0] });
+  });
+
+  it('stays on what a picked item was swapped for', () => {
+    const picked = pickOf(item('watch'));
+    const items = [item('reviews'), item('read', { chosen: 5 })];
+    expect(todayCard(plan(items), picked)).toEqual({ kind: 'item', item: items[1] });
+  });
+
+  it('passes over what was skipped, unless it is picked to put it back', () => {
+    const read = item('read');
+    const skipped = item('read', { skipped: true });
+    const items = [item('reviews', { done: true }), skipped, item('drill')];
+    expect(todayCard(plan(items))).toEqual({ kind: 'item', item: items[2] });
+    // Skipped while it was the one picked: the next one comes up.
+    expect(todayCard(plan(items), pickOf(read))).toEqual({ kind: 'item', item: items[2] });
+    expect(todayCard(plan(items), pickOf(skipped))).toEqual({ kind: 'item', item: skipped });
+    // Put back, it's still the one on the card.
+    expect(todayCard(plan([items[0], read, items[2]]), pickOf(skipped))).toEqual({ kind: 'item', item: read });
+  });
+
+  it('is done once everything not skipped is, but not with all of it skipped', () => {
+    const skipped = item('read', { skipped: true });
+    expect(todayCard(plan([item('reviews', { done: true }), skipped]))).toEqual({ kind: 'counts', plan: 'done' });
+    expect(todayCard(plan([skipped]))).toEqual({ kind: 'counts' });
   });
 
   it('passes over a weekly test that is still locked, without calling the plan done', () => {

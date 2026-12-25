@@ -6,7 +6,7 @@ import type { Api, GlossLanguage, PodcastEpisode, PodcastFollow, ShelfText, Vide
 import { watchedEpisode } from '../../reader/episodePlaces';
 import { flaggedName, TEXT_LANGUAGE_ORDER } from '../../reader/languages';
 import { newEpisodesLabel } from '../../reader/podcasts';
-import { minutesFor } from '../../reader/shelf';
+import { textMinutes } from '../../reader/shelf';
 import { videoThumbnailUrl, youtubeLink } from '../../reader/video';
 import { followKey, followKindLabel } from '../../reader/videoFollows';
 import { watchTarget } from '../../reader/watchPlaylist';
@@ -50,7 +50,7 @@ export function AddedEpisode({ text, first, language, flag, onRemove }: { text: 
       href={{ pathname: '/watch', params: { text: String(text.id) } }}
       actions={[...(item ? queueActions(item, downloadActions.extras(item)) : []), ...removeAction(onRemove)]}
     >
-      {(open) => <EpisodeRow first={first} flag={flag} of={text.podcast?.feed ? showColor(text.podcast.feed) : text.id} uri={text.podcast?.artwork ?? ''} title={text.title} show={text.podcast?.show ?? ''} length={`${minutesFor(text.lines)} min`} onPress={open} />}
+      {(open) => <EpisodeRow first={first} flag={flag} of={text.podcast?.feed ? showColor(text.podcast.feed) : text.id} uri={text.podcast?.artwork ?? ''} title={text.title} show={text.podcast?.show ?? ''} length={`${textMinutes(text)} min`} onPress={open} />}
     </HoldMenu>
   );
 }

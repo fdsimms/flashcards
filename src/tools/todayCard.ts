@@ -1,4 +1,5 @@
-import type { PlanItem } from './plan';
+import { outcomeOf, type PlanItem } from './plan';
+import { slotOf } from './planSwap';
 
 /**
  * The card on top of the pile on Today (src/ui/TodayTopCard.tsx): the plan's next item, or one picked from
@@ -9,23 +10,26 @@ export type TodayCard =
   /** `plan` says why there's no item: everything in the plan is done, or it has nothing in it today. */
   | { kind: 'counts'; plan?: 'done' | 'empty' };
 
-/** An item picked from the row, and whether it was done then: once that changes, the pick has been acted on and the next item comes up. */
-export interface PickedItem { key: string; done: boolean }
+/** An item picked from the row, and whether it was done or skipped then: once it's newly either, the pick has been acted on and the next item comes up. */
+export interface PickedItem { key: string; done: boolean; skipped: boolean }
 
-/** One plan never has two items of a kind in a language. */
-export const itemKey = (item: PlanItem): string => `${item.kind}|${item.language ?? ''}`;
+/** One plan never has two items of a kind in a language, nor two in a slot (planSwap.ts): by the slot, one swapped for another keeps its place on the card and in the row. */
+export const itemKey = (item: PlanItem): string => `${slotOf(item.kind) ?? item.kind}|${item.language ?? ''}`;
 
-/** The first item left to do. A weekly test still waiting for the day's reviews can't be started, so it's passed over. */
+export const pickOf = (item: PlanItem): PickedItem => ({ key: itemKey(item), done: !!item.done, skipped: !!item.skipped });
+
+/** The first item left to do, past any skipped. A weekly test still waiting for the day's reviews can't be started, so it's passed over. */
 export const nextToDo = (items: readonly PlanItem[], testLocked: boolean): PlanItem | undefined =>
-  items.find((i) => !i.done && !(i.kind === 'test' && testLocked));
+  items.find((i) => !i.done && !i.skipped && !(i.kind === 'test' && testLocked));
 
 export function todayCard(plan: { on: boolean; items: readonly PlanItem[]; testLocked: boolean }, picked?: PickedItem): TodayCard {
   if (!plan.on) return { kind: 'counts' };
-  const chosen = picked && plan.items.find((i) => itemKey(i) === picked.key && !!i.done === picked.done);
+  const chosen = picked && plan.items.find((i) => itemKey(i) === picked.key && !!i.done === picked.done && (!i.skipped || picked.skipped));
   const item = chosen ?? nextToDo(plan.items, plan.testLocked);
   if (item) return { kind: 'item', item };
   if (!plan.items.length) return { kind: 'counts', plan: 'empty' };
-  return plan.items.every((i) => i.done) ? { kind: 'counts', plan: 'done' } : { kind: 'counts' };
+  // With some of it skipped, doing the rest is doing the plan; skipping all of it isn't.
+  return outcomeOf(plan.items) === 'all' ? { kind: 'counts', plan: 'done' } : { kind: 'counts' };
 }
 
 const NAMES: Record<PlanItem['kind'], string> = {

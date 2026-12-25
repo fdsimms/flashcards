@@ -3,14 +3,14 @@ import type { Api, GlossLanguage, VideoFollow, VideoFollowKind } from '../../rea
 import { followKey } from '../../reader/videoFollows';
 import { loadVideoFollowsCopy, saveVideoFollowsCopy } from '../../reader/videoFollowStorage';
 import { listedVideos, newestListed, newVideoIds, seenOf, type ListedVideo } from '../../reader/youtubeChannel';
+import { LISTED_FOR_MS, listedPlaylist } from './followedPlaylists';
 import { youtubeFetch } from './youtubeFetch';
 
-/** How long what YouTube listed for a follow is used before it's asked again: Listen comes into view often. */
-const LISTED_FOR_MS = 30 * 60 * 1000;
 const listed = new Map<string, { at: number; videos: Promise<ListedVideo[]> }>();
 
 /** What YouTube lists now for a followed channel (its feed) or playlist, asked at most every half hour. */
 function videosFor(kind: VideoFollowKind, source: string): Promise<ListedVideo[]> {
+  if (kind === 'playlist') return listedPlaylist(source).then((p) => p.videos.map(({ id, title }) => ({ id, title })));
   const key = followKey(kind, source);
   const have = listed.get(key);
   if (have && Date.now() - have.at < LISTED_FOR_MS) return have.videos;
