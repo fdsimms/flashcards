@@ -10,21 +10,23 @@ import { Group, Help, NavRow, Screen, Text } from './kit';
 import { sheetClose } from './sheetClose';
 import { SHEET_PAD } from './TableSheet';
 import { readable, space, type, useTheme } from './theme';
+import { useGuideVoice } from './useGuideVoice';
 
 /**
  * A word's IPA explained (the `ipa` sheet, opened from IpaPill.tsx on a card or in Look up, and a word popup's How it's said): each of its sounds once, in order,
  * with a word to hear (ipaGuide.ts's `ipaBreakdown`), then what its marks mean (stress, length, tone),
  * and the language's whole table on How it sounds' IPA tab.
  */
-export function IpaSheet({ ipa, language, allSounds, onSay }: {
+export function IpaSheet({ ipa, language, allSounds }: {
   ipa: string;
   language: Language;
   /** Offers the language's whole table (How it sounds' IPA tab), left out over another sheet (the `ipa` route). */
   allSounds: boolean;
-  onSay: (word: string) => void;
 }) {
   const c = useTheme();
   const router = useRouter();
+  // Only the sounds tapped are recorded: the guide itself records the rest, when it's opened.
+  const onSay = useGuideVoice(language, { ahead: false });
   // The sheet closes, then the guide opens: a double tap would close twice, taking the card under it too.
   const openSounds = useOpenOnce(() => { router.back(); router.push({ pathname: '/sounds', params: { language, tab: 'ipa' } }); });
   const { parts, marks } = ipaBreakdown(ipa, language);

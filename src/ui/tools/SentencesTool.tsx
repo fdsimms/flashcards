@@ -25,7 +25,7 @@ import { NeedsReadAndListen } from './NeedsReadAndListen';
 import { FootButton, MarkButtons, PracticeCard, useSwipeSetting } from './PracticeCard';
 import { RoundProgress } from '../RoundProgress';
 import { RoundScore } from '../RoundScore';
-import { ToolScreen, useAnswer, useToolLanguage } from './ToolScreen';
+import { ToolScreen, useAnswer, useAnswerReady, useToolLanguage } from './ToolScreen';
 import { MissingKeyboardNote } from '../useMissingKeyboard';
 
 /** Sentences asked for at once. */
@@ -119,6 +119,7 @@ export function SentencesTool({ tool, repo, readerApi, params }: ToolScreenProps
   const at = roundLine(round);
   const prompt = loaded && at !== undefined ? loaded.sentences[at] : undefined;
   useGlossAhead(language, prompt?.sentence ?? '', prompt?.english ?? '');
+  useAnswerReady(answer, prompt && { text: prompt.sentence });
   // Each sentence starts with an empty box.
   // The sentence can be spoken (Answer by speaking): what's heard fills the box.
   const spoken = useSpokenAnswer(LANGUAGES[language].speech, {

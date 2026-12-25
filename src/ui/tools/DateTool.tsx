@@ -15,7 +15,7 @@ import { CalendarMonth, dateLabel } from './CalendarMonth';
 import { DateFront, PickBack, PickChoices, TapBack, TapFront, today, TypeBack, TypeField, useDateQuiz } from './DateQuiz';
 import type { ToolScreenProps } from './index';
 import { FootButton, ListenFooter, PickFooter, PracticeCard, SayFooter, useSwipeSetting } from './PracticeCard';
-import { AnswerContent, ToolScreen, useAnswer, useToolLanguage, useToolPref } from './ToolScreen';
+import { AnswerContent, ToolScreen, useAnswer, useAnswerReady, useToolLanguage, useToolPref } from './ToolScreen';
 import { drawFromBag } from '../../tools/drillSeenStorage';
 import { useMarks } from './useMarks';
 import { useRetries } from './useRetries';
@@ -49,6 +49,7 @@ export function DateTool({ tool, repo, params }: ToolScreenProps) {
 
   const saying = useMemo(() => DATE_SAYERS[language]?.(date, { weekday, year }), [language, date, weekday, year]);
   const rule = useMemo(() => dateRule(language, date, { weekday, year }), [language, date, weekday, year]);
+  useAnswerReady(answer, mode === 'explore' ? undefined : saying?.everyday);
   const parts = { weekday, year };
   const change = (next: CalendarDate) => { answer.hide(); setDrawn(next); };
   // A missed date comes back only asked the same way; it's the same question when it asks the same date.

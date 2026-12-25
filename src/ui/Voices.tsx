@@ -155,7 +155,7 @@ export function Voices({ repo, setting, onLanguage }: {
           footer={(
             <>
               <Help>
-                A card plays its recording, or the iPhone voice reads it. New notes are recorded with the Azure voice.
+                A card plays its recording, or the iPhone voice reads it. The Azure voice records new notes, and reads example sentences and Practice aloud.
               </Help>
               <Help>{DOWNLOAD_HELP}</Help>
             </>
@@ -243,7 +243,7 @@ export function VoiceLanguage({ repo, api, languageKey }: { repo: VoicesRepo; ap
               {sample.error ? <ErrorNote message={sample.error} /> : null}
               <AzureVoiceTerms voices={azure.voices} />
               <Help>
-                {`New Omnilanguage notes in ${lang.name} are recorded in this voice. Record audio, in the note editor or Deck options, records ones you already have.`}
+                {`New Omnilanguage notes in ${lang.name} are recorded in this voice, and it reads example sentences and Practice aloud. Record audio, in the note editor or Deck options, records ones you already have.`}
               </Help>
             </>
           )}

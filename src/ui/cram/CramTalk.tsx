@@ -8,7 +8,7 @@ import { LANGUAGES } from '../../reader/languages';
 import { haptic } from '../haptics';
 import { Card, Icon, Tappable, Text } from '../kit';
 import { MIN_TAP, space, type, useTheme } from '../theme';
-import { usePhoneSpeech } from '../usePhoneSpeech';
+import { useRecordedVoice } from '../useRecordedVoice';
 import { TalkLine } from './TalkLine';
 import { useCardGlossing } from '../useCardGlossing';
 import { useTalkGlosses } from './useTalkGlosses';
@@ -53,9 +53,9 @@ export function CramTalk({ repo, talk, language, size, open, onToggle, onMenu }:
  */
 export function TalkBody({ repo, talk, language, size }: { repo: Repo; talk: Talk; language: Language | undefined; size: TextSize }) {
   const c = useTheme();
-  const phone = usePhoneSpeech(repo);
+  const voice = useRecordedVoice(repo);
   const info = language ? LANGUAGES[language] : undefined;
-  const say = (text: string) => { if (info) phone.sayLine(text, info.speech, false); };
+  const say = (text: string) => { if (info) void voice.say(text, info.speech); };
   const unknown = talk.unknown ?? [];
   const glossFor = useTalkGlosses(useCardGlossing(repo), language, talk);
   const overline = { ...type.footnote, color: c.textSecondary, fontWeight: '600' as const };

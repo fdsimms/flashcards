@@ -18,7 +18,7 @@ import { useWritingKanji } from '../useWritingKanji';
 import type { ToolScreenProps } from './index';
 import { Glyph, InkCopy, InkPad } from './InkPad';
 import { FootButton, MarkButtons, PracticeCard, useSwipeSetting } from './PracticeCard';
-import { PlayButton, ToolScreen, useAnswer, useToolLanguage, useToolPref } from './ToolScreen';
+import { PlayButton, ToolScreen, useAnswer, useAnswerReady, useToolLanguage, useToolPref } from './ToolScreen';
 import { StrokeGlyph } from './StrokeGlyph';
 import { useMarks } from './useMarks';
 import { useStrokeOrder } from './useStrokeOrder';
@@ -76,6 +76,7 @@ export function WritingTool({ tool, repo, params }: ToolScreenProps) {
   const index = held?.scope === scope ? held.index : undefined;
   const item = index !== undefined ? items[index] : undefined;
   const key = `${scope}|${index}|${held?.asked}`;
+  useAnswerReady(answer, item && { text: item.say });
   // Only Japanese has stroke data, and only for one character (not a word).
   const order = useStrokeOrder(language === 'ja' && kind !== 'words' ? item?.text : undefined, strokesOn);
   useEffect(() => {

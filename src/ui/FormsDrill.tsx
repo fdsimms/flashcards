@@ -1,4 +1,3 @@
-import * as Speech from 'expo-speech';
 import React, { useEffect, useRef, useState } from 'react';
 import { Alert, ScrollView, View, type TextInputInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -21,7 +20,7 @@ import { TapSentence } from './TapSentence';
 import { useGlossAhead } from './useSentenceGloss';
 import { LANGUAGES } from '../reader/languages';
 import type { Language } from '../reader/api';
-import { stopSpeechIfRunning, usePhoneSpeech } from './usePhoneSpeech';
+import { useRecordedVoice } from './useRecordedVoice';
 import { AnswerChoice, useChoiceGap } from './AnswerChoice';
 import { useAnswerModeToolbar, type AnswerMode } from './AnswerModeMenu';
 import type { CardMotion } from './SwipeCard';
@@ -81,8 +80,8 @@ export function FormsDrill({ repo, readerApi, request, onDone, onOpenGrammar }: 
   const written = useRef<{ prompt?: FormPrompt; rows: Map<string, PracticeRecord> }>({ rows: new Map() });
   const [loadError, setLoadError] = useState<string | null>(null);
   const [loads, setLoads] = useState(0);
-  const speech = usePhoneSpeech(repo);
-  useEffect(() => () => { Speech.stop(); }, []);
+  const voice = useRecordedVoice(repo);
+  useEffect(() => () => { voice.stop(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     setLoadError(null);
@@ -99,6 +98,8 @@ export function FormsDrill({ repo, readerApi, request, onDone, onOpenGrammar }: 
 
   const done = !!prompts && index >= prompts.length;
   const prompt = prompts?.[index];
+  // The form is heard after every answer, so it's recorded while it's asked.
+  useEffect(() => { if (prompt?.say) voice.prepare(prompt.say.text, prompt.say.lang); }, [prompt]); // eslint-disable-line react-hooks/exhaustive-deps
   const current = answered.length > index ? answered[index] : undefined;
   const picking = (mode === 'pick' || !!prompt?.pickOnly) && !!prompt?.choices;
   const switchMode = (m: AnswerMode) => { setMode(m); repo.saveFormsAnswerMode(m); };
@@ -145,7 +146,7 @@ export function FormsDrill({ repo, readerApi, request, onDone, onOpenGrammar }: 
     }
   };
 
-  const play = (p: FormPrompt) => { if (p.say) { void stopSpeechIfRunning().then(() => speech.sayWord(p.say!.text, p.say!.lang)); } };
+  const play = (p: FormPrompt) => { if (p.say) void voice.say(p.say.text, p.say.lang, { word: true }); };
 
   /** A typed answer marked correct, or taken back: its rows turn right or wrong, so no miss is left to ask it again or show in the history. */
   const markCorrect = async (correct: boolean) => {

@@ -25,7 +25,7 @@ import { SheetScroll, sheetFooter } from '../SheetScroll';
 import { type Colors, space, usePaper } from '../theme';
 import { capCramCards, deleteCramWords, saveCram, setCramTag, useCollection, useCrams } from '../useCrams';
 import type { UndoState } from '../useUndo';
-import { usePhoneSpeech } from '../usePhoneSpeech';
+import { useRecordedVoice } from '../useRecordedVoice';
 import { useSelection } from '../useSelection';
 import { Pill } from './CramBits';
 import { LineWordsSection } from './LineWords';
@@ -75,7 +75,7 @@ export function CramWordList(props: {
   const language = cram && collection.loaded ? cramLanguageOf(cram, collection.notes) : undefined;
   const inCram = useMemo(() => new Set(notes.map((n) => n.id)), [notes]);
   const missed = useMissedLately(repo, cram && !cram.finishedAt ? language : undefined).filter((nid) => !inCram.has(nid)).slice(0, MISSED_MAX);
-  const phone = usePhoneSpeech(repo);
+  const voice = useRecordedVoice(repo);
   const [showAll, setShowAll] = useState(false);
   const [openWord, setOpenWord] = useState<string | null>(null);
   const [problem, setProblem] = useState<string>();
@@ -211,7 +211,7 @@ export function CramWordList(props: {
     showActionSheet(
       { title: phrase.text, message: phrase.english, options: ['Listen', 'Edit', ...(card ? ['Make a card'] : []), 'Remove', 'Cancel'], destructiveButtonIndex: card ? 3 : 2, cancelButtonIndex: card ? 4 : 3 },
       (i) => {
-        if (i === 0 && language) phone.sayLine(phrase.text, LANGUAGES[language].speech, false);
+        if (i === 0 && language) void voice.say(phrase.text, LANGUAGES[language].speech);
         if (i === 1) go('/cram-phrase', { text: phrase.text });
         if (card && i === 2) go('/cram-words', { q: phrase.text, card: '1' });
         if (i === (card ? 3 : 2)) void keep(withoutPhrase(cram, phrase.text), "Couldn't remove the phrase.");

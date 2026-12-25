@@ -482,7 +482,7 @@ No server change: it connects what was there.
   first instead, ahead of the frequency list, and the path's lessons take its units' scenes.
 - **How it sounds** is hand-written per language (`src/tools/soundGuides.ts`, checked by
   `tests/tools/soundGuides.test.ts`): the letters and sounds that aren't read the way English reads
-  them, each with a word the phone's voice reads. A language with Reading the script, Hearing sounds or
+  them, each with a word said in the language's Azure voice (Audio, "What a screen says aloud"). A language with Reading the script, Hearing sounds or
   Writing by hand links to them. Written once rather than asked of Claude, so it's the same each time
   and costs nothing. It's also the Practice tab's How it sounds, for any language with a guide (the
   owner's choice, 27 November 2026).
@@ -3508,6 +3508,21 @@ in the current language, with when one was last read to the end. What's been add
 
 ## Audio
 
+- **What a screen says aloud** (25 December 2026, the owner, from How it sounds: "Should we just use azure
+  recordings in more places, like here?"). A word or line no card has a recording of is said in the Azure voice
+  chosen for its language in Settings, Voices, recorded the first time and kept on the phone
+  (`useRecordedVoice`, over `drillClips.ts`): Practice's answers, the grammar and forms drills, crams, the weekly
+  test, a journal entry's corrections and a card's example sentence. The phone's voice says it instead where the
+  language has no Azure voice, Read & Listen is off, or the recording takes over 2.5 seconds, so a play button always plays.
+  - **How it sounds' words are recorded when the guide opens**, all of the language's (`guideWords`, about 40), and
+    kept where iOS doesn't clear them, so the guide works offline. The IPA sheet records only the sounds tapped.
+  - **An answer is recorded while its question shows** (`useAnswerReady`, after half a second), so Show answer
+    doesn't wait. A clock or calendar being explored isn't.
+  - **A journal entry is said a sentence at a time**: the server takes 500 characters a recording, an entry has up to 2,000.
+  - **The latest sound asked for is the one that plays** (`soundTurn.ts`): a line waiting for its recording gives way
+    to a word tapped meanwhile.
+  - **Left on the phone's voice:** a word tapped in a text with no recording (most are tapped once, and waiting would
+    hold up reading), and Situations' live replies, which have their own switch.
 - **Speakers are read in a voice of their gender.** The model says in `genders` whether A and B are
   a man or a woman (`male` or `female`; `none` in a story), and varies it from text to text: a man
   and a woman, two men or two women. The text is stored with it (`texts.genders`), and

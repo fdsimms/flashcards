@@ -9,7 +9,7 @@ import { useSoundingButton } from './useSoundingButton';
 import { useVoiceLink } from './useVoiceLink';
 
 /**
- * A play button for text read in the phone's voice: a play icon, and beside it, when the language
+ * A play button for text read aloud (useRecordedVoice, or the phone's voice): a play icon, and beside it, when the language
  * is known, a gear icon that opens that language's voice and speed (Settings, Voices), so a
  * voice that sounds wrong can be changed from the screen that played it. While its sound plays the
  * play icon is a pause icon, and tapping it stops the sound. `speech` is the language

@@ -16,7 +16,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useKeyboardScroll } from '../useKeyboardScroll';
 import { keyboardPadding } from '../useKeyboardInset';
 import { cramsNow, finishCram, saveCram, useCollection, useCrams } from '../useCrams';
-import { usePhoneSpeech } from '../usePhoneSpeech';
+import { useRecordedVoice } from '../useRecordedVoice';
 import { useWordAudio } from '../useWordAudio';
 import { phraseIsUsed, withPhraseUsed } from '../../core/cramPhrases';
 import { phrasesByKind } from '../../core/cramMissed';
@@ -44,7 +44,7 @@ export function CramLesson({ repo, id, onDone }: { repo: NoteStore; id: string; 
   const { crams } = useCrams(repo);
   const collection = useCollection(repo);
   const playWord = useWordAudio(repo);
-  const phone = usePhoneSpeech(repo);
+  const voice = useRecordedVoice(repo);
   // The jot field is in the footer, which the screen doesn't lift over the keyboard: it's raised by the
   // keyboard's height here (less the home indicator's inset, which the footer already pads by).
   const { bottomPadding: keyboard } = useKeyboardScroll();
@@ -71,7 +71,7 @@ export function CramLesson({ repo, id, onDone }: { repo: NoteStore; id: string; 
   const talks = cram.themes ?? [];
   const { missed, others: phrases } = phrasesByKind(cram);
   const opened = openTalk === undefined ? talks[0]?.title : openTalk;
-  const say = (text: string) => { if (language) phone.sayLine(text, LANGUAGES[language].speech, false); };
+  const say = (text: string) => { if (language) void voice.say(text, LANGUAGES[language].speech); };
   const overline = { ...type.footnote, color: c.textSecondary, fontWeight: '600' as const };
   // Each change starts from the cram as the save before it left it, so two quick taps both count.
   const keep = (change: (now: Cram) => Cram | undefined, what: string) => {
