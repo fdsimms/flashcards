@@ -162,7 +162,7 @@ export function JournalEntryScreen({ api, onSay, language, entryId, prompt: give
   } else if (stage.kind === 'held') {
     body = (
       <View style={{ gap: space.m }}>
-        <Help>Can't reach Read & Listen right now. Your entry is saved on this phone, and it gets checked and shows in your journal once it's back.</Help>
+        <Help>Can't reach your server right now. Your entry is saved on this phone, and it gets checked and shows in your journal once it's back.</Help>
         <Button label="Done" onPress={() => router.back()} />
       </View>
     );

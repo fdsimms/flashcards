@@ -272,7 +272,7 @@ back off the screen. Anything that reads or undoes what an answer wrote awaits
 voices, chosen per language in Settings, Voices) and storage is local SQLite. The network calls are
 sync with the user's own Anki sync server (`src/anki/sync/`), off until they sign in, and Read &
 Listen, which talks to its server beside the sync server and is off until its passphrase is entered
-(Settings, Read & Listen). **Answer by speaking** (Settings, Speaking; `src/core/speaking.ts`, `useSpokenAnswer`) is off
+(Settings, Reading and listening). **Answer by speaking** (Settings, Speaking; `src/core/speaking.ts`, `useSpokenAnswer`) is off
 until turned on: iOS's recognizer runs with on-device required, which iOS keeps on the phone where
 it can for a language and otherwise sends to Apple. The app asks iOS which, per language
 (`modules/speech-on-device`): Settings, Speaking says so, and a language heard only by Apple has no

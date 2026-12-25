@@ -3,6 +3,7 @@ import { View } from 'react-native';
 import { meaningOf } from '../../core/cram';
 import type { LineWord, LineWordsReport } from '../../core/cramLines';
 import { headword } from '../../core/forms';
+import { TURN_ON_SERVER } from '../../core/serverCopy';
 import { Button, Group, Help, NavRow, Tag, Text } from '../kit';
 import { space, type, useTheme, type Colors } from '../theme';
 
@@ -82,7 +83,7 @@ export function LineWordsSection(props: {
               />
             ))}
           </Group>
-          <Help>{props.onMakeCard ? 'Tap one to make a card for it.' : 'Making a card uses Read & Listen. Turn it on in Settings, Read & Listen.'}</Help>
+          <Help>{props.onMakeCard ? 'Tap one to make a card for it.' : `Making a card uses your server. ${TURN_ON_SERVER}`}</Help>
         </View>
       ) : null}
       {known.length ? (

@@ -5,6 +5,7 @@ import { ANSWER_BUTTON_CHOICES, type AnswerButtons } from '../core/answerButtons
 import { failureText } from '../core/failure';
 import { THAI_TEXT_CHOICES, type ThaiTextSize } from '../core/script';
 import type { FuriganaMode } from '../core/furigana';
+import { LISTENING_PAGE } from '../core/serverCopy';
 import { DECK_OPTIONS_LIST, settingsPage, type SettingsPageId } from '../core/settingsPages';
 import type { AnkiLink } from '../db/ankiLink';
 import type { Repo } from '../db/repo';
@@ -249,7 +250,7 @@ function ReadRows({ readerOn, dailySummary, onOpen }: { readerOn: boolean; daily
       <NavRow first label="Server" value={readerOn ? 'On' : 'Off'} onPress={() => onOpen('/read-settings')} />
       {readerOn ? (
         <>
-          <NavRow label="Reading and listening" onPress={() => onOpen('/read-listening')} />
+          <NavRow label={LISTENING_PAGE} onPress={() => onOpen('/read-listening')} />
           <NavRow label="Daily reading tasks" detail={dailySummary ?? undefined} onPress={() => onOpen('/read-daily-tasks')} />
           <NavRow label="Language settings" onPress={() => onOpen('/read-language')} />
         </>

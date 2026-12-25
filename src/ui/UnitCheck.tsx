@@ -3,6 +3,7 @@ import { useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { failureText } from '../core/failure';
+import { SERVER_SETTING } from '../core/serverCopy';
 import type { Api, Language, ReaderText, TextStage } from '../reader/api';
 import { checkScore, isRight, type CheckPicks, type CheckQuestion } from '../reader/check';
 import { LANGUAGES } from '../reader/languages';
@@ -108,7 +109,7 @@ export function UnitCheck({ language, unitId, only }: { language: Language; unit
           </View>
           <Help>{`Each part is ${PART_QUESTIONS} questions, and ${PASS_AT} right passes it.`}</Help>
           {which.length > 1 ? <Help>About 5 minutes.</Help> : null}
-          {needsReader ? <Help>Listening and Reading use Read & Listen. Turn it on in Settings, Read & Listen, to take them.</Help> : null}
+          {needsReader ? <Help>{`Listening and Reading use your server. To take them, turn it on in ${SERVER_SETTING}.`}</Help> : null}
         </SheetScroll>
       </Screen>
     );

@@ -79,7 +79,7 @@ def router(ctx: AppContext) -> APIRouter:
         if speech is None:
             raise HTTPException(
                 503,
-                "Read & Listen's server has no Azure key. Set AZURE_SPEECH_KEY and"
+                "Your server has no Azure key. Set AZURE_SPEECH_KEY and"
                 " AZURE_SPEECH_REGION in server/.env.",
             )
         return speech
@@ -129,7 +129,7 @@ def router(ctx: AppContext) -> APIRouter:
                 spoken, body.voice, body.rate, language, said, ipa=body.ipa
             )
         except SpeechError as e:
-            # Not 502, which the app reads as Caddy's "Read & Listen isn't running".
+            # Not 502, which the app reads as Caddy's "Reading and listening isn't running".
             raise HTTPException(503, str(e)) from e
         # Counted as a text's lines are (Engine.line_audio): only a recording Azure made, which is
         # what it bills.
@@ -150,7 +150,7 @@ def router(ctx: AppContext) -> APIRouter:
         as one recording, counted as a card's recording is."""
         if engine.synthesize_parts is None:
             need_speech()  # says there's no Azure key
-            raise HTTPException(503, "Read & Listen's server can't record several voices here.")
+            raise HTTPException(503, "Your server can't record several voices here.")
         try:
             spoken = await engine.synthesize_parts(parts, LANGUAGES[language].locale)
         except TtsFailed as e:

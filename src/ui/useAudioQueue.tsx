@@ -17,6 +17,7 @@ import type { MediaRate } from '../reader/playbackRate';
 import { placeOf, startAt } from '../reader/episodePlaces';
 import { prefs, savePrefs } from '../reader/storage';
 import { failureText } from '../core/failure';
+import { SERVER_SETTING } from '../core/serverCopy';
 import { useApp } from './AppContext';
 import { connection } from './connection';
 import { downloads } from './reader/readerDownloads';
@@ -179,7 +180,7 @@ function useAudioQueueHost(): AudioQueueHost {
       return;
     }
     if (!server) {
-      setProblem("Up Next plays Read & Listen's texts and lessons, which needs its passphrase. Enter it in Settings, Read & Listen.");
+      setProblem(`Up Next plays texts and lessons from your server, which needs its passphrase. Enter it in ${SERVER_SETTING}.`);
       return;
     }
     const key = keyOf(item);

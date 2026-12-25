@@ -16,7 +16,7 @@ import { useKeyboardScroll } from './useKeyboardScroll';
  * language chosen on the Grammar screen. The server writes the page in the background, so this only starts it
  * and opens its page, which waits for it. Nothing here grades or schedules anything.
  *
- * With Settings, Read & Listen, "Start a topic from an image" on, "From an image" also fills the title from a photo
+ * With Settings, Reading and listening, "Start a topic from an image" on, "From an image" also fills the title from a photo
  * or screenshot of a grammar book's page (the server has Claude name the grammar point). The title is the
  * only thing that comes from the image: it can be edited, and the page is written as a typed topic's is.
  */

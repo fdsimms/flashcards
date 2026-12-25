@@ -357,7 +357,7 @@ step is its own PR, and each that changes a screen is mocked up for the owner fi
      keeps the old page and shows the reason. Caps (`topics.py`) stop a runaway cost: topics per
      language, and Claude writes per study day.
    - **A topic can start from an image** (a photo of a grammar book's page, or a screenshot; off until
-     Settings, Read & Listen, "Start a topic from an image" is on). New topic's "From an image" takes a
+     Settings, Reading and listening, "Start a topic from an image" is on). New topic's "From an image" takes a
      photo, a library picture or a pasted image, shrinks it on the phone (`src/reader/topicImage.ts`) and
      sends it to `POST /api/grammar-topics/read-image` (`topic_image.py`), where Claude names the one grammar
      point on it. That only fills the title, which the owner can edit; the page is then written and checked

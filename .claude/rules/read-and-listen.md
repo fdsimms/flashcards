@@ -22,6 +22,10 @@ a gloss on every word. **`docs/read-and-listen/brief.md` is the spec, with the e
 rule; `architecture.md` beside it has every decision since.** Where they and this file disagree,
 they win and this is stale. The rules that must not break:
 
+- **"Read & Listen" is a name for the code and docs, never for the screen** (the owner, 25 December 2026: nothing in
+  the app is called that). A message says "your server", and takes the wording and the Settings path from
+  `src/core/serverCopy.ts` where it's there. `tests/noOldServerName.test.ts` fails the build on the old name.
+
 - **Never grade FSRS from exposure, and never create Anki cards or reviews without an explicit
   approval step.** The server only reads the collection (`collection.py`; `test_collection.py`
   checks a read leaves nothing to send), and the app's side imports nothing that schedules or

@@ -173,7 +173,7 @@ export function useLinePlayback({ api, playerHost, text, queueAs, onPlay, onLine
     player.setPlaybackRate(audio.stretch, 'high');
     player.play();
     // Now Playing, on the lock screen and in Control Center: the text's title, with play and pause. The progress bar there is the line's.
-    player.setActiveForLockScreen(true, { title: text.title, artist: 'Franki', albumTitle: 'Read & Listen' });
+    player.setActiveForLockScreen(true, { title: text.title, artist: 'Franki', albumTitle: 'Texts' });
     // The same on the lock screen and in the Dynamic Island, with buttons that work without opening the app.
     beginListening({ title: text.title, detail: lineDetail(linePosition({ lines: text.lines, current: i })), looping: loopNow.current }, () => buttons.current);
   };
