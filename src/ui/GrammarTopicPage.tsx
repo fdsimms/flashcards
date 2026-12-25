@@ -6,7 +6,8 @@ import { TOPIC_POLL_MS, topicWriting } from '../reader/topics';
 import { GrammarExamples } from './GrammarExamples';
 import { GrammarExplanation } from './reader/GrammarExplanation';
 import { useGrammarGlossing } from './useGrammarGlossing';
-import { Button, Card, ErrorNote, Group, Help, Loading, NavRow, PageTitle, Screen, Section, SECTION_GAP, Text } from './kit';
+import { Button, Card, ErrorNote, Group, Help, Loading, NavRow, Screen, Section, SECTION_GAP, Text } from './kit';
+import { LanguageTitle } from './LanguageLine';
 import { MakingCard } from './MakingCard';
 import { SheetScroll } from './SheetScroll';
 import { space, type, usePaper } from './theme';
@@ -90,7 +91,7 @@ export function GrammarTopicPage({ api, id, onSituations, onDeleted }: {
 
   return (
     <Screen>
-      <SheetScroll gap={SECTION_GAP} top={topic ? <PageTitle>{topic.title}</PageTitle> : undefined}>
+      <SheetScroll gap={SECTION_GAP} top={topic ? <LanguageTitle language={topic.language}>{topic.title}</LanguageTitle> : undefined}>
         {error ? <ErrorNote message={error} onRetry={load} /> : null}
         {!topic && !error ? <Loading /> : null}
 
