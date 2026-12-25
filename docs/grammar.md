@@ -133,7 +133,9 @@ never made up on the fly, and it decides only what comes next:
   could use come with them (`slotWordsWanted`). A word that can't come up (`CourseWord.waiting`) holds
   nothing back, and the next unit's start once every word of this one is
   started, not settled, so words keep coming while the grammar catches up (soft gating).
-- **A unit's words the deck lacks are offered first in Suggested words**, under "Next in your course".
+- **A unit's words the deck lacks are offered first in Suggested words**, under a heading for each unit ("Unit 2:
+  Family"): one heading over them all made a later unit's words look like the one under way's (25 December 2026). Opened from a
+  unit's page, that unit comes first and only its words start ticked.
 - **Grammar cards are released in course order** (`pointFrames` sorts by `coursePosition`, then the
   catalog's level; the MCP writes their notes in that order from `frames_catalog.json`'s `course`), **and so are
   sentence frames** (`releasable`, by `courseFramePosition`), two unstarted at a time, so a later unit's don't take the

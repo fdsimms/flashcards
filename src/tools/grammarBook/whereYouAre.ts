@@ -1,7 +1,6 @@
 import { GRAMMAR_STEP_PREFIX } from '../../core/skillTag';
-import { unitTitle } from '../courseCard';
 import type { CourseCardState, CourseProgress } from '../courses';
-import { courseUnitOf } from '../courses';
+import { courseUnitOf, unitTitle } from '../courses';
 import type { Language } from '../../reader/api';
 
 /**

@@ -2,7 +2,7 @@ import { grammarPoint } from '../core/grammar';
 import { USES_SERVER } from '../core/serverCopy';
 import type { AudioLesson } from '../reader/api';
 import type { Language } from '../reader/api';
-import { unitMet, type CourseCardState, type CourseProgress, type CourseUnit, type UnitProgress } from './courses';
+import { unitMet, unitTitle, type CourseCardState, type CourseProgress, type CourseUnit, type UnitProgress } from './courses';
 import { ENGLISH_SLOT, FRAMES } from './frames';
 import { HEARING } from './hearing';
 import { SCRIPT_MODE_LABELS } from './script';
@@ -129,9 +129,6 @@ export const wordsToAdd = (u: UnitProgress): number => u.words.length - u.inDeck
 
 /** "Unit 3 of 24", for unit `i`. */
 export const unitPlace = (p: CourseProgress, i: number): string => `Unit ${i + 1} of ${p.units.length}`;
-
-/** A unit's name in full: "Unit 3: At a café". */
-export const unitTitle = (p: CourseProgress, i: number): string => `Unit ${i + 1}: ${p.units[i].unit.title}`;
 
 /** Where a course stands, in a line: the unit under way, or that there is none left to start. */
 export const courseTitle = (p: CourseProgress): string =>
