@@ -66,6 +66,8 @@ export function nounPhrase(template: string, noun: string, kind: EnglishNoun, pe
   // "Two {}, please."
   if (number === 'many') return kind === 'count' ? pluralOf(noun) : undefined;
   if (kind === 'plural' && SINGULAR.test(template)) return undefined;
+  // A word asked about is said as it is: 'What does "mango" mean?'
+  if (/"$/.test(before)) return noun;
   if (determiner === 'a') {
     if (kind === 'group' && /\b(?:I'm|You're|You are) $/.test(before)) return undefined;
     return kind === 'count' || kind === 'group' ? article(noun) : undefined;
@@ -82,6 +84,8 @@ export function nounPhrase(template: string, noun: string, kind: EnglishNoun, pe
   // A time: "Last week.", "Since last week.", "Since Monday."
   if (/^Last $/.test(before)) return kind === 'count' || (kind === 'name' && !/^(?:yesterday|today|tomorrow|tonight|now)$/i.test(noun)) ? noun : undefined;
   if (/^Since $/.test(before)) return kind === 'name' ? noun : addsLast(template, kind) ? `last ${noun}` : undefined;
+  // "See you Monday.", never "See you week."
+  if (/^See you $/.test(before)) return kind === 'name' ? noun : undefined;
   // Where someone is from: a country or a city, never "I'm from the bank."
   if (/\bI'm from $/.test(before)) return kind === 'name' ? noun : undefined;
   // Calling someone: "Thank you, doctor!"

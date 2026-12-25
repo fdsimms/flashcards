@@ -277,7 +277,6 @@ const BUILTIN_FRAMES: readonly Frame[] = [
   { id: 'cant-here', theme: 'grammar', english: "You can't {} here.", slot: ['action', 'task'], kind: 'statement', verb: true },
   { id: 'walk-every-day', theme: 'grammar', english: 'I walk to the {} every day.', slot: ['place'], kind: 'statement' },
   { id: 'drive-every-day', theme: 'grammar', english: 'I drive to the {} every day.', slot: ['place'], kind: 'statement' },
-  { id: 'hurts', theme: 'grammar', english: 'My {} hurts.', slot: ['thing'], kind: 'statement' },
   { id: 'hurt-many', theme: 'grammar', english: 'My {} hurt.', slot: ['thing'], kind: 'statement', inflect: 'plural' },
   // Feelings about someone or something: the slot is who or what the feeling is about.
   { id: 'proud-of', theme: 'people', english: "I'm proud of {}.", slot: ['person'], kind: 'statement' },
@@ -316,6 +315,45 @@ const BUILTIN_FRAMES: readonly Frame[] = [
   { id: 'are-you', theme: 'people', english: 'Are you {}?', slot: ['feeling'], kind: 'question' },
   { id: 'still-feeling', theme: 'people', english: 'Are you still {}?', slot: ['feeling'], kind: 'question' },
   { id: 'why-are-you', theme: 'people', english: 'Why are you {}?', slot: ['feeling'], kind: 'question' },
+  // Said of a part of the body: Russian says it in a grammar point's card, Thai (ปวดหัว) as a frame of its own.
+  { id: 'hurts', theme: 'people', english: 'My {} hurts.', slot: ['thing'], kind: 'statement' },
+  // Everyday sentences written for Thai (src/tools/thai/frames.ts), in the units of its course; another language can say any of them.
+  // What the units promise: living with someone, making a plan for a day, a taxi and a bus, how often, what you can't eat, what a word means.
+  { id: 'live-with', theme: 'people', english: 'I live with {}.', slot: ['person'], kind: 'statement' },
+  { id: 'see-you', theme: 'time', english: 'See you {}.', slot: ['time'], kind: 'statement' },
+  { id: 'take-me-to', theme: 'go', english: 'Take me to the {}, please.', slot: ['place'], kind: 'statement' },
+  { id: 'bus-goes-to', theme: 'go', english: 'Does this bus go to the {}?', slot: ['place'], kind: 'question' },
+  { id: 'do-you-often', theme: 'people', english: 'Do you {} often?', slot: ['action', 'task', 'activity'], kind: 'question', verb: true },
+  { id: 'cant-eat', theme: 'order', english: "I can't eat {}.", slot: ['food'], kind: 'statement' },
+  { id: 'what-means', theme: 'help', english: 'What does "{}" mean?', slot: ['thing', 'food', 'place', 'quality'], kind: 'question' },
+  // Asking what's allowed, needed or possible, and how.
+  { id: 'can-i-here', theme: 'help', english: 'Can I {} here?', slot: ['action', 'task'], kind: 'question', verb: true },
+  { id: 'cannot', theme: 'grammar', english: "I can't {}.", slot: ['action', 'task'], kind: 'statement', verb: true },
+  { id: 'dont-have-to', theme: 'grammar', english: "You don't have to {}.", slot: ['action', 'task'], kind: 'statement', verb: true },
+  { id: 'do-i-have-to', theme: 'grammar', english: 'Do I have to {}?', slot: ['action', 'task'], kind: 'question', verb: true },
+  { id: 'how-do-i', theme: 'help', english: 'How do I {} it?', slot: ['action', 'task'], kind: 'question', verb: true },
+  { id: 'probably', theme: 'describe', english: "It's probably {}.", slot: ['quality'], kind: 'statement' },
+  { id: 'not-at-all', theme: 'describe', english: "It's not {} at all.", slot: ['quality'], kind: 'statement' },
+  // "One that's cheaper" rather than "a cheaper one", which would have to say "an easier one".
+  { id: 'one-thats', theme: 'order', english: "Do you have one that's {}?", slot: ['quality'], kind: 'question', inflect: 'comparative' },
+  { id: 'out-of', theme: 'order', english: "We're out of {}.", slot: ['food', 'thing'], kind: 'statement' },
+  { id: 'borrow', theme: 'help', english: 'Can I borrow the {}?', slot: ['thing'], kind: 'question' },
+  { id: 'recommend', theme: 'go', english: 'Can you recommend a {}?', slot: ['place'], kind: 'question' },
+  { id: 'waiting-for', theme: 'people', english: "I'm waiting for {}.", slot: ['person'], kind: 'statement' },
+  { id: 'what-doing', theme: 'people', english: 'What is {} doing?', slot: ['person'], kind: 'question' },
+  // Small words that are hard to learn alone, each in the sentence it's most often heard in.
+  { id: 'forgot-to', theme: 'grammar', english: 'I forgot to {}.', slot: ['action', 'task'], kind: 'statement', verb: true },
+  { id: 'go-ahead', theme: 'help', english: 'Go ahead and {}.', slot: ['action', 'task'], kind: 'statement', verb: true },
+  { id: 'first-then-go', theme: 'grammar', english: "I'll {} first, then go.", slot: ['action', 'task'], kind: 'statement', verb: true },
+  { id: 'again', theme: 'help', english: 'Could you {} again?', slot: ['action', 'task'], kind: 'question', verb: true },
+  { id: 'every-day', theme: 'time', english: 'I {} every day.', slot: ['action', 'task'], kind: 'statement', verb: true },
+  { id: 'before-bed', theme: 'time', english: 'I {} before bed.', slot: ['action', 'task', 'activity'], kind: 'statement', verb: true },
+  { id: 'ready-to', theme: 'help', english: 'Are you ready to {}?', slot: ['action', 'task'], kind: 'question', verb: true },
+  { id: 'refuses-to', theme: 'grammar', english: 'He refuses to {}.', slot: ['action', 'task'], kind: 'statement', verb: true },
+  { id: 'didnt-mean-to', theme: 'grammar', english: "I didn't mean to {}.", slot: ['action', 'task'], kind: 'statement', verb: true },
+  // Two clauses with one slot, as `if-tell` has: the other half is fixed.
+  { id: 'tired-because', theme: 'grammar', english: "I'm tired because I {}.", slot: ['action', 'task'], kind: 'statement', verb: true, inflect: 'past' },
+  { id: 'cant-go-because', theme: 'grammar', english: "I can't go because I have to {}.", slot: ['action', 'task'], kind: 'statement', verb: true },
 ];
 
 /**

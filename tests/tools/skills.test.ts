@@ -338,7 +338,10 @@ describe('skill progress', () => {
     expect(go.running).toBe(2);
     expect(go.rows.filter((r) => r.detail === 'Not added yet')).toHaveLength(go.rows.length - 3);
     // A theme with nothing added still lists its frames.
-    expect(sections.find((s) => s.id === 'time')).toMatchObject({ added: 0, running: 0, rows: [{ detail: 'Not added yet' }] });
+    const time = sections.find((s) => s.id === 'time')!;
+    expect(time).toMatchObject({ added: 0, running: 0 });
+    expect(time.rows.map((r) => r.detail)).toEqual(time.rows.map(() => 'Not added yet'));
+    expect(time.rows.length).toBeGreaterThan(0);
     expect(frameSections('en', [])).toEqual([]);
   });
 
