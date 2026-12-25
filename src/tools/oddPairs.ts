@@ -70,6 +70,8 @@ interface NounRule {
 /** Food and activities are things people like, nearly all of them. */
 const ENJOYED: readonly FrameCategory[] = ['food', 'activity'];
 
+/** A list with some left out. */
+const without = (list: string, out: string): string => list.split(', ').filter((v) => !words(out).has(v)).join(', ');
 /** Countries and bigger, by the names a note has for them. */
 const COUNTRY = 'thai, thailand, laos, cambodia, vietnam, myanmar, malaysia, singapore, indonesia, philippines, japan, china, taiwan, korea, south korea, india, nepal, australia, new zealand, america, usa, united states, canada, mexico, brazil, england, uk, united kingdom, britain, ireland, france, germany, italy, spain, portugal, netherlands, belgium, switzerland, austria, poland, czech republic, ukraine, russia, sweden, norway, denmark, finland, greece, turkey, israel, egypt, europe, asia, africa';
 /** Times too short to be the last one, and the parts of a day. */
@@ -164,10 +166,10 @@ const NOUN_RULES: readonly NounRule[] = [
   { in: /^I'm allergic to/, only: words(`${NOUNS.animal}, flower, grass, tree, plant, leaf, pollen, dust, medicine, antibiotic, penicillin, soap, perfume, gold, silver, wool, metal, plastic, latex, sun, smoke, cold, cigarette`), nor: words('snack, beverage, drink, soup, candy, breakfast, lunch, dinner, meal, food') },
   // Counted back from now, these are "a minute ago" and "yesterday", not "last minute" and "last day", and a part of the day has a
   // word of its own ("last night"). Nothing has gone on since a day that hasn't come.
-  { in: /^Since /, nor: words(`${SHORT_TIMES}, ${PART_OF_DAY}, today, tonight, tomorrow, now`) },
+  { in: /^Since /, nor: words(`${SHORT_TIMES}, ${PART_OF_DAY}, today, tonight, tomorrow, now, season`) },
   { in: /^Last /, nor: words(`${SHORT_TIMES}, ${PART_OF_DAY}`) },
-  // A sentence of the learner's own (Thai's ตอน_), which the app has no frame for: "In the morning.", never "In the month."
-  { in: /^In the \{\}\.$/, only: words(`${PART_OF_DAY}, summer, winter, spring, fall, autumn, season`), waitsFor: 'words for a part of the day or a season (morning, evening, summer)' },
+  // A sentence of the learner's own (Thai's ตอน_), which the app has no frame for: "In the morning.", never "In the month." or "In the noon."
+  { in: /^In the \{\}\.$/, only: words(`${without(PART_OF_DAY, 'noon, dawn')}, summer, winter, spring, fall, autumn, season`), waitsFor: 'words for a part of the day or a season (morning, evening, summer)' },
   { in: /^See you/, only: words('monday, tuesday, wednesday, thursday, friday, saturday, sunday, today, tonight, tomorrow'), waitsFor: 'words for a day (Monday, tomorrow, tonight)' },
   { in: /^I'm afraid of/, only: words(`${NOUNS.animal}, storm, thunder, lightning, wind, water, fire, the dark, dark, night, sea, height, plane, airplane, future, the future, death, disease, illness, pain, blood, mistake, problem, war, accident, exam, test, question, needle, knife, gun, elevator, ghost, love, change`), nor: words('rabbit, sheep, goat, change (money back)'), who: 'feared' },
 ];
@@ -205,8 +207,6 @@ export interface VerbSentence {
 const NO_EFFORT = 'order, book, pay, check in, choose, decide, withdraw cash, transfer money, call, chat, park, buy, sell, send, relax, rest, record, print, hurry, look, get a haircut, take a photo, change, check, get in touch';
 /** What can't be planned, put off or timed, though it is done on purpose. */
 const NOT_PLANNED = 'hurry, find, be careful, look, look at, touch, hold, catch, smile, pay attention, continue, keep, shout, scream, whisper';
-/** A list of verbs with some left out. */
-const without = (list: string, out: string): string => list.split(', ').filter((v) => !words(out).has(v)).join(', ');
 /** What someone does at a place others would ask about. */
 const AT_A_PLACE = { needs: 'chosen busy', also: 'live, stay, go, get on, get off, sit down', not: 'hurry, try, try hard, decide, choose, follow, move, help, carry, hold, correct, compare, pay attention, wear, complain, laugh, smile, whisper, look, look at, look for, search, check, explain, tell a story, think, think about, take medicine, park, stop, call, translate, shout, lift, decorate, compete, scroll on the phone, push, pull' };
 /** What was done over and over, or was so for a long time. */
