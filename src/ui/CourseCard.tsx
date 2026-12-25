@@ -93,7 +93,7 @@ function CourseCardFace({ course, index, unit, levels }: { course: CourseProgres
     <View style={{ gap: space.s }}>
       <Real><Text style={{ ...type.footnote, fontWeight: '600', color: c.textSecondary }}>{`${LANGUAGES[course.language].name} course`}</Text></Real>
       <Text accessibilityRole="header" style={{ ...type.heroLong, color: c.text }}>{unit && index !== undefined ? unitTitle(course, index) : courseTitle(course)}</Text>
-      {!unit || index === undefined ? null : (
+      {unit && index !== undefined ? (
         <>
           <View style={{ gap: 2 }}>
             <Real><Text style={{ ...type.footnote, color: c.textSecondary }}>By the end you can</Text></Real>
@@ -102,7 +102,7 @@ function CourseCardFace({ course, index, unit, levels }: { course: CourseProgres
           <Meter value={unitShare(unit)} color={c.accent} label={`${Math.round(unitShare(unit) * 100)}% of this unit started`} style={{ marginTop: space.xs }} />
           <Text style={{ ...type.footnote, color: c.textSecondary }}>{unitPlace(course, index)}</Text>
         </>
-      )}
+      ) : null}
       {levels.length ? (
         <View style={{ gap: 2 }}>
           <Text style={{ ...type.subhead, fontWeight: '600', color: c.goodInk }}>{`${levels[levels.length - 1]} done`}</Text>
