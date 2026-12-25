@@ -6,9 +6,24 @@ import type { Form, GrammarList, Length, Shelf, ShelfStory, ShelfText, Suggestio
 // About how long a line takes to read and listen to, at a learner's pace with the audio.
 const SECONDS_PER_LINE = 20;
 
-/** Roughly how many minutes a text of `lines` lines takes; at least one. */
+/** Roughly how many minutes a text of `lines` lines takes to read; at least one. A video's or an episode's is `textMinutes`. */
 export function minutesFor(lines: number): number {
   return Math.max(1, Math.round((lines * SECONDS_PER_LINE) / 60));
+}
+
+// About how long a video's or an episode's line (a subtitle) is on, for one whose length the server didn't send.
+const SECONDS_PER_SUBTITLE = 4;
+
+/** `seconds` of playing as whole minutes, at least one. */
+export const minutesOf = (seconds: number): number => Math.max(1, Math.round(seconds / 60));
+
+/**
+ * Roughly how many minutes a shelf text takes: a video or an episode as long as it plays, and any other text
+ * by its lines. A subtitle isn't a line to read: counted as one, a 20 minute video came to two hours.
+ */
+export function textMinutes(text: Pick<ShelfText, 'lines' | 'video' | 'podcast'>): number {
+  if (!isWatched(text)) return minutesFor(text.lines);
+  return minutesOf((text.video ?? text.podcast)?.seconds || text.lines * SECONDS_PER_SUBTITLE);
 }
 
 const FORM_NAME: Record<Form, string> = { dialogue: 'Dialogue', story: 'Story' };

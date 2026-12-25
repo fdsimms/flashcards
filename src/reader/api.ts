@@ -384,11 +384,12 @@ export type TextQuestion = {
 };
 
 // The YouTube video a text was made from (server/reader video.py): its id, its channel, and whether its
-// subtitles were YouTube's automatic ones. The reader's copy adds each line's start and end, in ms.
-export type VideoRef = { id: string; channel: string; generated: boolean };
-// The podcast episode a text was made from (server/reader podcast.py): its show and artwork. The reader's copy
-// adds the episode's audio and each line's start and end, in ms.
-export type PodcastRef = { show: string; artwork: string };
+// subtitles were YouTube's automatic ones. `seconds` is how long it is, missing from a server older than it.
+// The reader's copy adds each line's start and end, in ms.
+export type VideoRef = { id: string; channel: string; generated: boolean; seconds?: number };
+// The podcast episode a text was made from (server/reader podcast.py): its show and artwork, and how long it is
+// (missing from a server older than it). The reader's copy adds the episode's audio and each line's start and end, in ms.
+export type PodcastRef = { show: string; artwork: string; seconds?: number };
 
 export type ReaderText = {
   id: number;
