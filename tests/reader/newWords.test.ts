@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Card, Note } from '../../src/core/types';
-import type { WordSuggestions } from '../../src/reader/api';
+import type { Language, WordSuggestions } from '../../src/reader/api';
 import {
   cardsPerNote, decksWaiting, dismissOn, entryKeys, firstTicked, heldKeys, inDeck, lowDecks, parseDismissals,
   runwayText, suggestionDetail, suggestionSections, tickedEntries, wordsToTick,
@@ -93,11 +93,18 @@ describe('the suggested words', () => {
     written_error: '',
   };
   it('leaves out what the deck has now, by entry with or without its article, and what is held or dismissed', () => {
-    const entries = entryKeys(['la receta', 'Hablar', '']);
+    const entries = entryKeys(['la receta', 'Hablar', ''], 'es');
     expect(inDeck('Receta', entries)).toBe(true);
     expect(inDeck('hablar', entries)).toBe(true);
     const sections = suggestionSections(s, entries, heldKeys([{ deck: ES, entries: [{ entry: 'Madrugada' }] }, { deck: TH, entries: [{ entry: 'quedarse' }] }], ES), new Set(['desarrollar']), [], new Map());
     expect(sections.map((x) => [x.key, x.words.map((w) => w.word)])).toEqual([['texts', ['aprovechar']], ['common', ['quedarse']]]);
+  });
+  it("takes an article or a marker off an entry, never another first word", () => {
+    const has = (language: Language, entry: string, word: string) => inDeck(word, entryKeys([entry], language));
+    expect([has('de', 'der Tisch', 'Tisch'), has('es', 'el/la estudiante', 'estudiante'), has('fr', "l'eau", 'eau')]).toEqual([true, true, true]);
+    expect([has('en', 'to abate', 'abate'), has('nb', 'å spise', 'spise'), has('de', 'sich freuen', 'freuen'), has('fr', "s'appeler", 'appeler')]).toEqual([true, true, true, true]);
+    expect([has('pl', 'dzień dobry', 'dobry'), has('pl', 'z Polski', 'polski'), has('es', 'buenos días', 'días')]).toEqual([false, false, false]);
+    expect(has('pl', 'dzień dobry', 'Dzień dobry')).toBe(true);
   });
   it('drops a section with nothing left', () => {
     expect(suggestionSections({ ...s, texts: [] }, new Set(), new Set(), new Set(), [], new Map()).map((x) => x.title)).toEqual(['Common words not in the deck']);
@@ -135,7 +142,7 @@ describe('the suggested words', () => {
   });
   it("offers a course's word the deck has only at the end of a phrase, but not one held for Claude", () => {
     const course = [inUnit(1, 'polski', 'Polish'), inUnit(1, 'kot', 'cat'), inUnit(1, 'Polska', 'Poland')];
-    const sections = suggestionSections({ ...s, texts: [], common: [{ word: 'polski', meaning: '', rank: 52, texts: 0 }] }, entryKeys(['z Polski']), new Set(['kot']), new Set(), course, new Map());
+    const sections = suggestionSections({ ...s, texts: [], common: [{ word: 'polski', meaning: '', rank: 52, texts: 0 }] }, entryKeys(['z Polski'], 'pl'), new Set(['kot']), new Set(), course, new Map());
     expect(sections.map((x) => [x.key, x.words.map((w) => w.word)])).toEqual([['course', ['polski', 'Polska']]]);
   });
   it("gives a course's words the rank the server said, and none when it said nothing", () => {

@@ -11,7 +11,7 @@ const LESSON = {
 
 describe('phrasesToOffer', () => {
   it('marks the phrases the deck already has, and chooses the rest', () => {
-    const offered = phrasesToOffer(LESSON, entryKeys(["s'il vous plaît."]));
+    const offered = phrasesToOffer(LESSON, entryKeys(["s'il vous plaît."], 'fr'));
     expect(offered.map((p) => p.inDeck)).toEqual([false, true]);
     expect([...firstChosen(offered)]).toEqual([0]);
   });

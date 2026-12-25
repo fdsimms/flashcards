@@ -31,7 +31,7 @@ export default function ReadNewWordsRoute() {
     // The language's course, whichever of its decks this is (the Polski deck or one of its Tier subdecks). A deck
     // started from zero has no notes of the language yet, so its course is read on this deck: its first unit comes first.
     const course = coursesIn(notes, cards, once).find((p) => p.language === language) ?? (deck && language ? courseProgress(language, deck, notes, cards, once) : undefined);
-    return { entries: entryKeys(own.map(headword)), perNote: cardsPerNote(deck ?? '', notes, cards), course: courseSuggestions(course, { opened: unit }) };
+    return { entries: entryKeys(own.map(headword), language), perNote: cardsPerNote(deck ?? '', notes, cards), course: courseSuggestions(course, { opened: unit }) };
   }, [repo, deck, language, unit]);
   if (!reader.api) return <Redirect href="/read-settings" />;
   if (!deck || !language) return <Redirect href="/" />;
