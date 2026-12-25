@@ -8,8 +8,9 @@ import type { Card, RenderedCard } from '../core/types';
 import type { Repo } from '../db/repo';
 import { mediaFileUri } from '../media/mediaFiles';
 import { AUTOPLAY_WAIT_MS, pageSideSpeech, sounding, whenQuiet } from '../core/sounding';
+import { hasSoundTurn, takeSoundTurn } from '../core/soundTurn';
 import { useApp } from './AppContext';
-import { drillClip } from './drillClips';
+import { drillClip, drillClipSoon } from './drillClips';
 import { idleMode } from './listeningAudio';
 import { useSoundPrefs } from './soundPrefs';
 import { useSelfRecording } from './useSelfRecording';
@@ -19,8 +20,6 @@ import { trackPlayer } from './useSoundingButton';
 
 // How long a recording may take to report playing before Review starts it again on a fresh player.
 const RECORDING_START_WAIT_MS = 900;
-// The longest a drill's answer waits to be recorded before the phone's voice says it (the recording is still kept for next time).
-const DRILL_CLIP_WAIT_MS = 2500;
 
 /**
  * The sounds of the card Review is showing, kept beside Review rather than inside it: the note's
@@ -156,8 +155,8 @@ export function useReviewSound({ repo, rendered, current, quiet }: {
     },
     [rendered, phoneSpeech, self.stopTake, playClip, quiet.active],
   );
-  // A skill drill's spoken answer (SkillDrill.tsx): the language's Azure voice (drillClips.ts), else the phone's voice for
-  // `speech`, never over a recording. The card before may have left its clip playing on `player`, which
+  // A skill drill's spoken answer (SkillDrill.tsx) or an example sentence: the language's Azure voice (drillClips.ts),
+  // else the phone's voice for `speech`, never over a recording. The card before may have left its clip playing on `player`, which
   // `phoneSpeech.sayWord` alone doesn't touch, so the two sounded at once. `wait`: a sound nobody asked for (picking
   // an answer) lets what is playing finish first, as a card's autoplay does; a play button's tap replaces it at once.
   const sayPhrase = useCallback(async (text: string, speech: string | undefined, opts?: { wait?: boolean }) => {
@@ -171,12 +170,17 @@ export function useReviewSound({ repo, rendered, current, quiet }: {
     ownSound.current = true;
     self.stopTake();
     player.current?.pause();
+    // A word tapped in the sentence plays on a player of its own (useWordAudio): this stops it, and one tapped while
+    // this waits for its recording takes the turn, so the two never sound at once.
+    const turn = takeSoundTurn();
     await stopSpeechIfRunning();
+    if (mine !== speakSeq.current || !hasSoundTurn(turn)) return;
+    sounding.stop();
     await setAudioModeAsync(idleMode()).catch(() => undefined);
     if (mine !== speakSeq.current) return;
     phoneSpeech.cancelPending();
-    const uri = speech ? await Promise.race([drillClip(repo, api, text, speech), new Promise<undefined>((done) => setTimeout(done, DRILL_CLIP_WAIT_MS))]) : undefined;
-    if (mine !== speakSeq.current) return;
+    const uri = speech ? await drillClipSoon(repo, api, text, speech) : undefined;
+    if (mine !== speakSeq.current || !hasSoundTurn(turn)) return;
     if (uri) await playClip(uri, mine);
     else phoneSpeech.sayWord(text, speech, true);
   }, [repo, api, phoneSpeech, self.stopTake, playClip, quiet.active]);
@@ -192,9 +196,9 @@ export function useReviewSound({ repo, rendered, current, quiet }: {
     void stopSpeechIfRunning();
   }, [quiet.active]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // The Example sentence's speaker button: the phone's voice for the note's language, at the speed chosen
-  // for it (Settings, Voices). Never the note's recording, which is of the word and not the sentence. The
-  // "From" box's line plays its own clip instead, where the note keeps one (SourceAudio) and it's on the phone.
+  // The Example sentence's speaker button: the note's language in its Azure voice, recorded the first time, else the
+  // phone's (`sayPhrase`). Never the note's recording, which is of the word and not the sentence. The "From" box's line
+  // plays its own clip instead, where the note keeps one (SourceAudio) and it's on the phone.
   const speechLang = rendered?.speechLang;
   const sourceAudio = rendered?.sourceAudioFile;
   const speakSentence = useCallback((text: string, fromSource?: boolean) => {
@@ -203,11 +207,8 @@ export function useReviewSound({ repo, rendered, current, quiet }: {
       void speak({ file: sourceAudio });
       return;
     }
-    if (!speechLang) return;
-    self.stopTake();
-    player.current?.pause();
-    phoneSpeech.sayLine(text, speechLang, false);
-  }, [speechLang, sourceAudio, speak, phoneSpeech, self.stopTake, quiet.active]);
+    if (speechLang) void sayPhrase(text, speechLang);
+  }, [speechLang, sourceAudio, speak, sayPhrase, quiet.active]);
 
   // Anki's {{tts:}} tags, read with the phone's voices: on their own when a side without a
   // recording is shown and the preset autoplays (a recording plays instead, in the page), and

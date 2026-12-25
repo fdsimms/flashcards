@@ -48,6 +48,15 @@ export function trackPlayer(player: AudioPlayer): () => void {
   return () => { sub.remove(); if (token !== null) sounding.end(token); };
 }
 
+/** Resolves when what's playing reaches its end. Never when it's paused first: what was to come after it isn't wanted then. */
+export const playedThrough = (player: AudioPlayer) => new Promise<void>((resolve) => {
+  const sub = player.addListener('playbackStatusUpdate', (status) => {
+    if (!status.didJustFinish) return;
+    sub.remove();
+    resolve();
+  });
+});
+
 /** `trackPlayer` for a player from `useAudioPlayer`. */
 export function useTrackedPlayer(player: AudioPlayer) {
   useEffect(() => trackPlayer(player), [player]);

@@ -14,7 +14,7 @@ import type { CardMotion } from '../SwipeCard';
 import { space, type, usePaper } from '../theme';
 import type { ToolScreenProps } from './index';
 import { PickFooter, PracticeCard, SayFooter, useSwipeSetting } from './PracticeCard';
-import { AnswerContent, RuleLine, Status, ToolScreen, useAnswer, useToolLanguage, useToolPref } from './ToolScreen';
+import { AnswerContent, RuleLine, Status, ToolScreen, useAnswer, useAnswerReady, useToolLanguage, useToolPref } from './ToolScreen';
 import { drawFromBag } from '../../tools/drillSeenStorage';
 import { useMarks } from './useMarks';
 import { useRetries } from './useRetries';
@@ -62,6 +62,7 @@ export function CountingTool({ tool, repo, params }: ToolScreenProps) {
   }, [held, language, counting, pool, max, tool.id]);
 
   const saying = useMemo(() => (question && counting ? counting.say(question.noun, question.n) : undefined), [counting, question]);
+  useAnswerReady(answer, saying?.everyday);
   const rule = question && counting ? counting.rule(question.noun, question.n) : undefined;
   const key = question ? `${language}|${countKey(question)}` : '';
   const { choices, correct } = useMemo(

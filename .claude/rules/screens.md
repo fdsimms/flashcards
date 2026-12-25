@@ -40,6 +40,9 @@ load by path" there). A comment that cites "CLAUDE.md" for one of these sections
 - **A sheet opens from a screen, never from over something else.** iOS won't present a sheet while an RN `Modal` is up (a word popup), so close the modal first, then push (`GlossPopover`'s How it's said). A full screen pushed from inside a `formSheet` isn't reliably shown over the screen beneath it, so a sheet that leads to a screen closes itself first (`router.back()`, then `push`), and leaves that link out when it opened over another sheet, which the route tells from `SHEET_ROUTES` (the `ipa` route).
 - **A sentence in the language being learned, shown once it's answered or as an example or a correction, is drawn with `TapSentence`** (`src/ui/TapSentence.tsx`), so a word in it that isn't in the deck can be added. A sentence still asking for its answer stays plain, or its words give the answer away.
 - **A sound a screen starts waits for `useOutputWake` first** (`src/ui/useOutputWake.ts`): Bluetooth headphones that have been quiet lose the first half second of it, all of a word. A sound that follows straight on from another doesn't wait. `tests/noUnwokenPlay.test.ts` fails the build on a file that plays without it.
+- **A line a screen writes itself is said with `useRecordedVoice`** (`src/ui/useRecordedVoice.ts`): the language's Azure voice, recorded
+  the first time, or the phone's where there's none. `usePhoneSpeech` alone is for a word tapped in a text (`useWordAudio`), a card
+  with no recording and Anki's `{{tts:}}` tags.
 - **Every screen is on the card table.** Its route wraps it in `OnTable`, or in `OnPaper` when it comes up as
   a sheet (`src/ui/look.tsx`). A page that scrolls uses `SheetScroll` (`src/ui/SheetScroll.tsx`), with the one
   thing to do next on a `CardStack` as its `top`, and `sheetFooter` for its buttons; a sheet pads its content by

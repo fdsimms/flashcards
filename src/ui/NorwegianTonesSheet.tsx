@@ -1,19 +1,21 @@
 import { useRouter } from 'expo-router';
 import React from 'react';
-import { ScrollView, View } from 'react-native';
+import { ActivityIndicator, ScrollView, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { LANGUAGES } from '../reader/languages';
-import { TONE_HELP_PAIRS } from '../tools/norwegian/hearing';
-import { Card, Help, Screen, SectionTitle, Tappable, Text } from './kit';
+import { TONE_HELP_CREDITS, TONE_HELP_PAIRS } from '../tools/norwegian/hearing';
+import { Card, ErrorNote, Help, Screen, SectionTitle, Tappable, Text } from './kit';
 import { PlayDot } from './PlayCircle';
 import { sheetClose } from './sheetClose';
 import { SHEET_PAD } from './TableSheet';
-import { readable, space, type, useTheme } from './theme';
+import { MIN_TAP, readable, space, type, useTheme } from './theme';
+import { useToneClips } from './useToneClips';
 
 /**
  * What Norwegian's two word tones are (the `norwegian-tones` sheet, opened from a card's tone chip, NorwegianToneChip.tsx):
- * each tone's pitch line and an example, then pairs that differ only in tone, each word played by the phone's voice
- * (the pairs are Hearing sounds' own, src/tools/norwegian/hearing.ts, so they're already checked against the tone dictionary).
+ * each tone's pitch line and an example, then pairs that differ only in tone, each word played from a native
+ * speaker's recording (useToneClips.ts). The pairs are Hearing sounds' own (src/tools/norwegian/hearing.ts), so they're
+ * already checked against the tone dictionary.
  */
 const SHAPES = {
   1: { path: 'M4 22 C20 22 28 22 40 14 S60 4 72 4', says: 'Starts low on the stressed syllable, then rises.' },
@@ -31,9 +33,10 @@ function Shape({ tone }: { tone: 1 | 2 }) {
   );
 }
 
-export function NorwegianTonesSheet({ onSay }: { onSay: (word: string) => void }) {
+export function NorwegianTonesSheet() {
   const c = useTheme();
   const router = useRouter();
+  const { play, waiting, failed } = useToneClips();
   const first = TONE_HELP_PAIRS[0]?.words;
   const examples = { 1: first?.find((w) => w.tone === '1'), 2: first?.find((w) => w.tone === '2') };
   return (
@@ -55,12 +58,14 @@ export function NorwegianTonesSheet({ onSay }: { onSay: (word: string) => void }
           {TONE_HELP_PAIRS.flatMap((set) => set.words).map((w, i) => (
             <Tappable
               key={w.word}
-              onPress={() => onSay(w.word)}
+              onPress={() => void play(w.word)}
               accessibilityRole="button"
               accessibilityLabel={`${w.word}, ${w.meaning}, tone ${w.tone}. Play`}
               style={{ flexDirection: 'row', alignItems: 'center', gap: space.m, paddingVertical: space.m, borderTopWidth: i === 0 ? 0 : 1, borderTopColor: c.border }}
             >
-              <PlayDot />
+              {waiting === w.word
+                ? <View style={{ width: MIN_TAP, height: MIN_TAP, justifyContent: 'center' }}><ActivityIndicator color={c.accent} accessibilityLabel="Loading" /></View>
+                : <PlayDot />}
               <View style={{ flex: 1 }}>
                 <Text style={{ ...type.headline, color: c.text }} accessibilityLanguage={LANGUAGES.nb.speech}>{w.word}</Text>
                 <Text style={{ ...type.subhead, color: c.textSecondary }}>{w.meaning}</Text>
@@ -69,7 +74,9 @@ export function NorwegianTonesSheet({ onSay }: { onSay: (word: string) => void }
             </Tappable>
           ))}
         </View>
+        {failed ? <ErrorNote message={failed.message} onRetry={() => void play(failed.word)} /> : null}
         <Help>One-syllable words always use tone 1. "Tone 1 or 2" means the word can be said either way, and the meaning changes with the tone. A small ¹ or ² after a word shows which tone it uses.</Help>
+        {TONE_HELP_CREDITS.map((credit) => <Help key={credit}>{credit}</Help>)}
       </ScrollView>
     </Screen>
   );

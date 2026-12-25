@@ -16,7 +16,7 @@ import { ClockFace } from './ClockFace';
 import type { ToolScreenProps } from './index';
 import { useListenCheck, useSpeakEach } from './Listen';
 import { FootButton, ListenBack, ListenFooter, ListenPrompt, PracticeCard, SayFooter, useSwipeSetting } from './PracticeCard';
-import { AnswerContent, ToolScreen, useAnswer, useToolLanguage, useToolPref } from './ToolScreen';
+import { AnswerContent, ToolScreen, useAnswer, useAnswerReady, useToolLanguage, useToolPref } from './ToolScreen';
 import { drawFromBag } from '../../tools/drillSeenStorage';
 import { useMarks } from './useMarks';
 import { useRetries } from './useRetries';
@@ -73,6 +73,7 @@ export function TimeTool({ tool, repo, params }: ToolScreenProps) {
   };
   const chooseStep = (s: MinuteStep) => setStep(s);
 
+  useAnswerReady(answer, mode === 'explore' ? undefined : saying?.everyday);
   useSpeakEach(listening, clockText(heard), language, listening ? saying?.everyday : undefined, answer.speak);
 
   const swipeOn = useSwipeSetting(repo);

@@ -1,7 +1,7 @@
 // What the symbols in a word's IPA mean, per language: the Pronunciation field on a card, opened from the card
 // (src/ui/IpaSheet.tsx), and the whole table as How it sounds' IPA tab (SoundGuideScreen.tsx). Hand-written
-// and checked once, like soundGuides.ts, so it costs nothing to show; each sound's word is played by the
-// phone's voice. The symbols are the ones Wiktionary's IPA uses for the language (what Read & Listen fills
+// and checked once, like soundGuides.ts, so it costs nothing to show; each sound's word is recorded once
+// in the language's Azure voice (guideWords.ts). The symbols are the ones Wiktionary's IPA uses for the language (what Read & Listen fills
 // the field with, server/reader's ipa.py), and Japanese's are the ones kana_ipa.py writes.
 // tests/tools/ipaGuide.test.ts checks each example against Wiktionary's IPA for it, and that the
 // language's common words split with no symbol left unexplained. Pure data and parsing, tested.

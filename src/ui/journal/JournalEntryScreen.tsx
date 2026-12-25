@@ -33,8 +33,8 @@ const CASE_LANGUAGE_LIST = Object.keys(CASE_LANGUAGES) as Language[];
  */
 export function JournalEntryScreen({ api, onSay, language, entryId, prompt: givenPrompt, words, deck, toolbar }: {
   api: Api;
-  /** Reads text aloud in the language with the phone's voice. */
-  onSay: (text: string) => void;
+  /** Reads sentences aloud in the language, one after the other. */
+  onSay: (sentences: string[]) => void;
   language: Language;
   entryId?: number;
   /** The idea written about, from the journal's home. */
@@ -206,14 +206,13 @@ export function JournalEntryScreen({ api, onSay, language, entryId, prompt: give
     );
   } else {
     const { entry } = stage;
-    const corrected = entry.check.sentences.map((s) => s.corrected).join(' ');
     body = (
       <View style={{ gap: space.m }}>
         <JournalCorrections
           language={language}
           check={entry.check}
           lang={info.speech}
-          onPlay={() => onSay(corrected)}
+          onPlay={() => onSay(entry.check.sentences.map((s) => s.corrected))}
           onKind={onKind}
         />
         {entry.check.filled.map((f) => {

@@ -14,7 +14,7 @@ import type { CardMotion } from '../SwipeCard';
 import { space, type, usePaper } from '../theme';
 import type { ToolScreenProps } from './index';
 import { FootButton, PickFooter, PracticeCard } from './PracticeCard';
-import { RuleLine, Status, ToolScreen, useAnswer, useToolLanguage } from './ToolScreen';
+import { RuleLine, Status, ToolScreen, useAnswer, useAnswerReady, useToolLanguage } from './ToolScreen';
 import { useMarks } from './useMarks';
 
 type Step = 'case' | 'form' | 'done';
@@ -101,6 +101,8 @@ export function CasesTool({ tool, repo, params }: ToolScreenProps) {
   const g = question?.governor;
   const noun = question?.noun;
   const form = g && noun ? noun.forms[g.case]![0] : undefined;
+  // What's said once it's answered: the governor with its noun, or alone without one.
+  useAnswerReady(answer, g && { text: form ? `${g.word} ${form}` : g.word });
   const missing = g && deck && !inDeck(g, deck.notes, language);
   const target = deck ? languageDeck(deck.notes, language) : undefined;
   const addToDeck = () => {

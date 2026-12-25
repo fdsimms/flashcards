@@ -15,7 +15,7 @@ import { useQuiet } from '../quietPrefs';
 import { readable, space, type, useTheme } from '../theme';
 import { useCoursesIn } from '../useCourses';
 import { useCollection } from '../useCrams';
-import { usePhoneSpeech } from '../usePhoneSpeech';
+import { useRecordedVoice } from '../useRecordedVoice';
 import { useStudyDay } from '../useStudyDay';
 import { useLanguageDecks, useWeeklyTestsDue } from '../useWeeklyTestsDue';
 import { TestQuestionScreen } from './TestQuestionView';
@@ -44,7 +44,7 @@ export function WeeklyTest({ language }: { language: Language }) {
   const due = useWeeklyTestsDue(courses)?.tests.find((t) => t.language === language);
   const deck = useLanguageDecks().find((l) => l.language === language)?.deck;
   const quiet = useQuiet().active;
-  const speech = usePhoneSpeech(repo);
+  const voice = useRecordedVoice(repo);
 
   const [sitting, setSitting] = useState<Sitting>({ n: 1, practice: false });
   // Drawn for a sitting that's open: the week's first, once it's unlocked (`due` is taken after that), or a practice one.
@@ -68,7 +68,10 @@ export function WeeklyTest({ language }: { language: Language }) {
 
   // A sentence to hear plays as its question shows.
   useEffect(() => {
-    if (q?.speak && !result) void speech.sayLine(q.speak, LANGUAGES[language].speech, false);
+    if (q?.speak && !result) void voice.say(q.speak, LANGUAGES[language].speech);
+    // The next one is recorded during this one, so it plays as it shows.
+    const next = questions?.[at + 1]?.speak;
+    if (next && !result) voice.prepare(next, LANGUAGES[language].speech);
   }, [q?.key, result]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const start = (next: Omit<Sitting, 'n'>) => {
@@ -134,7 +137,7 @@ export function WeeklyTest({ language }: { language: Language }) {
       total={questions.length}
       language={language}
       note={sitting.practice ? 'For practice. Your first try this week is the one kept.' : undefined}
-      onPlay={(text) => void speech.sayLine(text, LANGUAGES[language].speech, false)}
+      onPlay={(text) => void voice.say(text, LANGUAGES[language].speech)}
       onOpenPoint={reader.api || grammarBook(language) ? (id) => router.push(pageRoute(id)) : undefined}
       onAnswer={(given, right) => setAnswers((a) => [...a, { key: q.key, kind: q.kind, topic: q.topic, right, given, answer: q.answer, shown: shownText(q) }])}
       onNext={() => (at === questions.length - 1 ? finish(answers) : setAt(at + 1))}

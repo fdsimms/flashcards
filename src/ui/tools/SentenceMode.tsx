@@ -17,7 +17,7 @@ import { space, type, usePaper } from '../theme';
 import type { ToolScreenProps } from './index';
 import { ContrastChoices, ContrastSentenceView, ContrastVerdict } from './ContrastParts';
 import { PickFooter, PracticeCard } from './PracticeCard';
-import { ToolScreen, useAnswer } from './ToolScreen';
+import { ToolScreen, useAnswer, useAnswerReady } from './ToolScreen';
 import { useRetries } from './useRetries';
 
 /** How many keys back a sentence isn't asked again while there are others. */
@@ -110,6 +110,7 @@ export function SentenceMode({ tool, repo, language, onLanguage, menu }: Pick<To
 
   const set = question && sets?.find((s) => s.id === question.setId);
   const shown = set && question ? showSentence(set, question.index, language) : undefined;
+  useAnswerReady(speech, shown && { text: shown.filled });
   const answer = set && question ? set.sentences[question.index].answer : 0;
 
   const pick = (i: number) => {
