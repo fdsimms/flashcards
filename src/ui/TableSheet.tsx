@@ -1,6 +1,7 @@
 import React from 'react';
 import { View } from 'react-native';
 import { OnPaper } from './look';
+import { HalfRound } from './shapes';
 import { radius, smooth, space, useTheme } from './theme';
 
 /**
@@ -11,8 +12,6 @@ export const SHEET_PAD = space.l + space.xs;
 
 /** How far the sheet's paper goes on below its content: to the bottom of an iPad held upright from a page with two lines on it, and past the end of the scroll when it's pulled up. */
 const BLEED = 1400;
-
-const corners = { borderTopLeftRadius: radius.card, borderTopRightRadius: radius.card, ...smooth } as const;
 
 /** The cream sheet under the table (Today, Decks, a deck's page), for everything that isn't the one thing to do next. */
 export function TableSheet({ children }: { children: React.ReactNode }) {
@@ -30,7 +29,12 @@ export function SheetTop({ children }: { children: React.ReactNode }) {
 
 function Top({ children }: { children: React.ReactNode }) {
   const c = useTheme();
-  return <View style={{ backgroundColor: c.bg, ...corners, paddingTop: space.l }}>{children}</View>;
+  return (
+    <View style={{ paddingTop: space.l }}>
+      <HalfRound side="top" round={radius.card} color={c.bg} />
+      {children}
+    </View>
+  );
 }
 
 export function SheetEnd() {
@@ -45,8 +49,8 @@ function End() {
 function Paper({ children }: { children: React.ReactNode }) {
   const c = useTheme();
   return (
-    // The paper is that much taller and its own space that much shorter, so the scroll still ends at the content.
-    <View style={{ backgroundColor: c.bg, ...corners, paddingTop: space.l, paddingBottom: BLEED + space.xl, marginBottom: -BLEED, gap: space.l }}>
+    // The paper is that much taller and its own space that much shorter, so the scroll still ends at the content. Its lower corners are round too, that far down (shapes.tsx says why).
+    <View style={{ backgroundColor: c.bg, borderRadius: radius.card, ...smooth, paddingTop: space.l, paddingBottom: BLEED + space.xl, marginBottom: -BLEED, gap: space.l }}>
       {children}
     </View>
   );

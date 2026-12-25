@@ -4,6 +4,7 @@ import { View } from 'react-native';
 import { clock, SKIP_SECONDS } from '../../reader/lessons';
 import { Icon, Tappable, Text } from '../kit';
 import { PlayCircle } from '../PlayCircle';
+import { Backing, ledge } from '../shapes';
 import { LEDGE, radius, space, type, useTheme } from '../theme';
 import { LessonScrubber } from './LessonScrubber';
 import { LoopTextIcon, StartOverIcon } from './PlayerIcons';
@@ -82,8 +83,9 @@ function Continue({ onPress }: { onPress: () => void }) {
       accessibilityRole="button"
       accessibilityLabel="Continue"
       accessibilityHint="Plays the answer and goes on with the lesson"
-      style={{ minHeight: ROUND + space.xl, paddingHorizontal: space.xl, borderRadius: radius.pill, backgroundColor: c.button, flexDirection: 'row', alignItems: 'center', gap: space.s, ...(c.cards ? { boxShadow: [{ offsetX: 0, offsetY: LEDGE, blurRadius: 0, color: c.cards.buttonEdge }] } : null) }}
+      style={{ minHeight: ROUND + space.xl, paddingHorizontal: space.xl, borderRadius: radius.pill, flexDirection: 'row', alignItems: 'center', gap: space.s }}
     >
+      <Backing round={radius.pill} color={c.button} edges={ledge(c.cards?.buttonEdge)} />
       <Text style={{ ...type.headline, color: c.onButton }}>Continue</Text>
       <Icon name="play.fill" size={16} color={c.onButton} />
     </Tappable>

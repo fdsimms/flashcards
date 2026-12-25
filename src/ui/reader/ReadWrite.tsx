@@ -10,7 +10,8 @@ import { surprisePick } from '../../reader/shelf';
 import { haptic } from '../haptics';
 import { Button, ErrorNote, Field, Group, Help, Icon, Screen, Segments, Tappable, Text } from '../kit';
 import { WorkingLine } from '../WorkingMark';
-import { hairline, pileEdges, radius, readable, smooth, space, type, useTheme, type ToolColor } from '../theme';
+import { backed, Backing, pileEdges } from '../shapes';
+import { hairline, radius, readable, smooth, space, type, useTheme, type ToolColor } from '../theme';
 import { GenrePick } from './GenrePick';
 import { useKeyboardScroll } from '../useKeyboardScroll';
 import { ReadOwnText, type OwnTextPrefill } from './ReadOwnText';
@@ -211,8 +212,9 @@ function KindTile({ color, icon, title, detail, onPress }: { color: ToolColor; i
       onPress={() => { haptic.tap(); onPress(); }}
       accessibilityRole="button"
       accessibilityLabel={`${title}. ${detail}`}
-      style={{ flexDirection: 'row', alignItems: 'center', gap: space.m + 2, padding: space.l, borderRadius: radius.l + 2, ...smooth, backgroundColor: c.surface, borderWidth: 1, borderColor: c.cards?.edge ?? c.border, ...(c.cards ? pileEdges(c.cards, 1, 0, 4) : null) }}
+      style={{ flexDirection: 'row', alignItems: 'center', gap: space.m + 2, padding: space.l, ...backed(radius.l + 2, 1) }}
     >
+      <Backing round={radius.l + 2} color={c.surface} border={1} borderColor={c.cards?.edge ?? c.border} edges={pileEdges(c.cards, 1, 0, 4)} />
       <Icon name={icon} size={26} color={c.toolInks[color]} />
       <View style={{ flex: 1, gap: space.xs }}>
         <Text style={{ ...type.headline, color: c.text }}>{title}</Text>
