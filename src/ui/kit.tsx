@@ -25,7 +25,8 @@ import { makingSpoken, type StageStep } from '../reader/making';
 import { MakingProgress } from './MakingProgress';
 import { WorkingMark } from './WorkingMark';
 import { Hoverable, HoverPressable } from './hover';
-import { buttonShape, footerGap, hairline, lift, MIN_TAP, pileEdges, radius, smooth, space, type, useLook, useTheme, type Colors } from './theme';
+import { backed, Backing, ledge, pileEdges } from './shapes';
+import { buttonShape, footerGap, hairline, lift, MIN_TAP, radius, smooth, space, type, useLook, useTheme, type Colors } from './theme';
 
 /**
  * The shared pieces every screen is built from, so a header, a button or a card looks the same
@@ -553,7 +554,8 @@ export function SymbolCard({ icon, color }: { icon: SFSymbol; color: string }) {
   const c = useTheme();
   return (
     <View style={{ paddingBottom: SYMBOL_CARD_STEP }}>
-      <View style={{ ...SYMBOL_CARD, borderRadius: radius.s, ...smooth, borderWidth: 1, borderColor: c.cards?.edge ?? c.border, backgroundColor: c.surface, alignItems: 'center', justifyContent: 'center', ...(c.cards ? pileEdges(c.cards, 1, 0, SYMBOL_CARD_STEP) : null) }}>
+      <View style={{ ...SYMBOL_CARD, ...backed(radius.s, 1), alignItems: 'center', justifyContent: 'center' }}>
+        <Backing round={radius.s} color={c.surface} border={1} borderColor={c.cards?.edge ?? c.border} edges={pileEdges(c.cards, 1, 0, SYMBOL_CARD_STEP)} />
         <Icon name={icon} size={20} color={color} />
       </View>
     </View>
@@ -832,6 +834,7 @@ export function Button(props: {
   const small = props.size === 'small';
   const labelType = small ? { ...type.subhead, fontWeight: '600' as const } : type.headline;
   const off = props.disabled || props.busy;
+  const edge = variant === 'primary' && !small ? c.cards?.buttonEdge : undefined;
   const fg = variant === 'primary' ? c.onButton : variant === 'destructive' ? c.danger : variant === 'tinted' && !onPaper ? c.accentInk : c.text;
   return (
     <Tappable
@@ -845,9 +848,9 @@ export function Button(props: {
       restOpacity={off ? 0.45 : 1}
       style={[
         {
-          minHeight: small ? MIN_TAP : 52, ...buttonShape(c, variant === 'primary' && !small ? c.cards?.buttonEdge : undefined), ...(small ? { borderRadius: radius.m + 2 } : null), paddingHorizontal: small ? space.m : space.l, paddingVertical: small ? space.s : space.m,
+          minHeight: small ? MIN_TAP : 52, ...buttonShape(c), ...(small ? { borderRadius: radius.m + 2 } : null), paddingHorizontal: small ? space.m : space.l, paddingVertical: small ? space.s : space.m,
           alignItems: 'center', justifyContent: 'center',
-          backgroundColor: variant === 'primary' ? c.button : variant === 'tinted' && !onPaper ? c.accentFill : c.fill,
+          backgroundColor: edge ? undefined : variant === 'primary' ? c.button : variant === 'tinted' && !onPaper ? c.accentFill : c.fill,
           // The fill alone is 1.1:1 on the screen in light mode, so the button needs an edge to read as one. Inside the box: the size is the same.
           // On paper it is a flat cream fill, as every quieter control there is.
           ...(variant === 'primary' || variant === 'tinted' || onPaper ? null : { borderWidth: 1, borderColor: c.controlEdge }),
@@ -855,6 +858,7 @@ export function Button(props: {
         props.style,
       ]}
     >
+      {edge ? <Backing round={buttonShape(c).borderRadius} color={c.button} edges={ledge(edge)} /> : null}
       {props.busy && props.busyLabel ? (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s }}>
           <WorkingMark color={fg} />

@@ -8,6 +8,7 @@ import type { Repo } from '../db/repo';
 import { haptic } from './haptics';
 import { Icon, Tappable, Text, TextInput } from './kit';
 import { FOOTER_BUTTON_HEIGHT } from './ReviewFooter';
+import { Backing, ledge } from './shapes';
 import { buttonShape, hairline, MIN_TAP, radius, smooth, space, type, useTheme } from './theme';
 
 /**
@@ -28,10 +29,11 @@ export function TypeItButton({ onPress }: { onPress: () => void }) {
       scaleTo={0.98}
       dimTo={0.85}
       style={{
-        minHeight: FOOTER_BUTTON_HEIGHT, ...buttonShape(c, c.cards?.edge), paddingHorizontal: space.l,
-        flexDirection: 'row', alignItems: 'center', gap: space.s, backgroundColor: c.surface,
+        minHeight: FOOTER_BUTTON_HEIGHT, ...buttonShape(c), paddingHorizontal: space.l,
+        flexDirection: 'row', alignItems: 'center', gap: space.s,
       }}
     >
+      <Backing round={buttonShape(c).borderRadius} color={c.surface} edges={ledge(c.cards?.edge)} />
       <Icon name="keyboard" size={18} color={c.text} />
       <Text style={{ ...type.headline, fontWeight: '400', color: c.text }}>Type it</Text>
     </Tappable>
