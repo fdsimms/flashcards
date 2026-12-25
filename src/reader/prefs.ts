@@ -11,7 +11,7 @@ import { STARTERS, type Starter } from './situations';
 import { SEND_AFTER, type SendAfter } from './turnTaking';
 import { MEDIA_RATES, type MediaRate, NORMAL_RATE, toRate } from './playbackRate';
 
-/** When the shelf's texts are downloaded by themselves (Settings, Read & Listen, Download for offline). */
+/** When the shelf's texts are downloaded by themselves (Settings, Reading and listening, Download for offline). */
 export type OfflineDownloads = 'wifi' | 'any' | 'off';
 export const OFFLINE_DOWNLOADS: readonly OfflineDownloads[] = ['wifi', 'any', 'off'];
 
@@ -76,7 +76,7 @@ export function parsePrefs(raw: string | null): Prefs {
 /** "1.25×". */
 export const rateLabel = (rate: number): string => `${rate}×`;
 
-/** Whether `language` offers the Slow speed (Settings, Read & Listen, Slow speed). */
+/** Whether `language` offers the Slow speed (Settings, Reading and listening, Slow speed). */
 export function hasSlow(p: Pick<Prefs, 'slowLanguages'>, language: GlossLanguage): boolean {
   return (p.slowLanguages as readonly GlossLanguage[]).includes(language);
 }

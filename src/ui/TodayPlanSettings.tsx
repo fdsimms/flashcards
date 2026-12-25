@@ -50,7 +50,7 @@ export function TodayPlanSettings() {
             onChange={(minutes) => void plan.savePrefs({ ...prefs, minutes })}
           />
         </Section>
-        <Section title="Language" footer={<Help>{`The plan is in one language a day, from the decks Read & Listen knows the language of.${maintaining?.size ? " Languages you're maintaining aren't picked (Settings, Languages)." : ''}`}</Help>}>
+        <Section title="Language" footer={<Help>{`Each day's plan is in one language.${maintaining?.size ? " Languages you're maintaining aren't picked (Settings, Decks and cards, Languages)." : ''}`}</Help>}>
           <View style={{ gap: space.m }}>
             <Select
               first

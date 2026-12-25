@@ -1527,7 +1527,7 @@ def test_every_time_in_a_response_goes_through_instant() -> None:
 
 
 def test_no_route_answers_502() -> None:
-    # The app reads any 502 as Caddy's (src/reader/api.ts, errorMessage): "Read & Listen isn't
+    # The app reads any 502 as Caddy's (src/reader/api.ts, errorMessage): "Reading and listening isn't
     # running", whatever the detail says. A failure of the server's own goes out as 503.
     package = Path(__file__).parent.parent / "src" / "franki_reader"
     for f in [package / "app.py", *sorted((package / "routes").glob("*.py"))]:

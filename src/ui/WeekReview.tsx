@@ -4,6 +4,7 @@ import { Stack } from 'expo-router';
 import { failureText } from '../core/failure';
 import { readerLanguageOf } from '../core/leechHint';
 import { paramsForDeck } from '../core/scheduler';
+import { SERVER_SETTING } from '../core/serverCopy';
 import { isSkillNote } from '../core/skillTag';
 import { answersFrom, type Answer } from '../core/stats';
 import type { Card as CardRow, DeckParams, Note } from '../core/types';
@@ -99,7 +100,7 @@ export function WeekReview({ repo, api, decks }: {
     // This phone's misses first, so the week has them alongside the other devices'.
     sendMisses(api, repo).then(() => api.week(language, data.start)).then(
       (summary) => { if (live) setServer({ key: serverKey, summary, problem: null }); },
-      (e: unknown) => { if (live) setServer({ key: serverKey, summary: null, problem: failureText(e, { what: "Couldn't reach Read & Listen for the week's reading, listening and speaking.", next: 'Try again later.' }) }); },
+      (e: unknown) => { if (live) setServer({ key: serverKey, summary: null, problem: failureText(e, { what: "Couldn't reach your server for the week's reading, listening and speaking.", next: 'Try again later.' }) }); },
     );
     return () => { live = false; };
   }, [api, data, language, serverKey]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -146,7 +147,7 @@ export function WeekReview({ repo, api, decks }: {
       { label: 'Speaking', ms: summary.speaking_seconds * 1000 },
     ] : []),
   ] : [];
-  const timesNote = summary ? null : api ? (server?.problem ?? 'Asking Read & Listen for the rest.') : 'Reading, listening and speaking time show with Read & Listen on.';
+  const timesNote = summary ? null : api ? (server?.problem ?? 'Getting the rest from your server.') : `Reading, listening and speaking time show once your server is on (${SERVER_SETTING}).`;
 
   return (
     <Screen

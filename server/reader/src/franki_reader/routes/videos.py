@@ -153,7 +153,7 @@ def router(ctx: AppContext) -> APIRouter:
 
     def language_of(code: Code) -> Code:
         if code not in LANGUAGES or code in HIDDEN_LANGUAGES:
-            raise HTTPException(422, "Read & Listen has no texts in that language.")
+            raise HTTPException(422, "Franki has no texts in that language.")
         return code
 
     def captions_for(body: VideoIn) -> video.Captions:

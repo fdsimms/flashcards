@@ -31,10 +31,10 @@ type Picked = { choice: number | string | null };
 function voiceLine(heard: HeardIn | null): string | undefined {
   if (!heard) return undefined;
   if (heard.kind === 'voice') return heard.of > 1 ? `Voice ${heard.index + 1} of ${heard.of}. Play it again for another voice.` : undefined;
-  if (heard.kind === 'none') return "Couldn't play this word. It needs its recording, and Read & Listen is off or couldn't be reached. Skip it to go on.";
-  if (heard.why === 'off') return "Only the phone's voice. Turn on Read & Listen to hear each word in 3 or 4 voices.";
-  if (heard.why === 'unreachable') return "Only the phone's voice: Read & Listen couldn't be reached. Words recorded before still play in their voices.";
-  return "Only the phone's voice: Read & Listen has no voices for this language.";
+  if (heard.kind === 'none') return "Couldn't play this word. It needs its recording, and your server is off or couldn't be reached. Skip it to go on.";
+  if (heard.why === 'off') return "Only the phone's voice. Turn on your server to hear each word in 3 or 4 voices.";
+  if (heard.why === 'unreachable') return "Only the phone's voice: your server couldn't be reached. Words recorded before still play in their voices.";
+  return "Only the phone's voice: your server has no voices for this language.";
 }
 
 /**
@@ -260,8 +260,8 @@ export function HearingTool({ tool, repo, readerApi, params }: ToolScreenProps) 
     // Nothing to ask: the sounds chosen are ones only Azure's recordings can say.
     body = (
       <View style={{ padding: space.l }}>
-        <EmptyState icon="waveform" title="These sounds need recordings" body={readerApi ? "The phone's voice can't say them apart. Choose other sounds in the menu." : "The phone's voice can't say them apart. Turn on Read & Listen for Azure's recordings, or choose other sounds in the menu."}>
-          {readerApi ? null : <Button label="Turn on Read & Listen" onPress={() => router.push('/read-settings')} />}
+        <EmptyState icon="waveform" title="These sounds need recordings" body={readerApi ? "The phone's voice can't say them apart. Choose other sounds in the menu." : "The phone's voice can't say them apart. Turn on your server for Azure's recordings, or choose other sounds in the menu."}>
+          {readerApi ? null : <Button label="Turn on your server" onPress={() => router.push('/read-settings')} />}
         </EmptyState>
       </View>
     );

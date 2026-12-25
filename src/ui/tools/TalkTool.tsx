@@ -102,7 +102,7 @@ export function TalkTool({ tool, repo, readerApi, params, onClose }: ToolScreenP
       fill
       footer={footer}
     >
-      {!readerApi ? <View style={{ padding: space.l }}><NeedsReadAndListen name={tool.title} body="It counts your words and picks what to fix, using Read & Listen's server. Your recordings stay on this iPhone." /></View>
+      {!readerApi ? <View style={{ padding: space.l }}><NeedsReadAndListen name={tool.title} body="It counts your words and picks what to fix, using your server. Your recordings stay on this iPhone." /></View>
         : !now ? <Loading />
           : (
             <TalkCard key={done ? 'after' : 'before'}>

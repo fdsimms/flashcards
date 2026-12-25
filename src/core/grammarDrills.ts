@@ -176,5 +176,5 @@ export function missingNote(missing: string[], writing: boolean): string | undef
   const list = names.length === 1 ? names[0] : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
   return writing
     ? `No questions for ${list} yet. They're being written now, so try again in a minute.`
-    : `No questions for ${list} yet. Read a text that uses it, or add a Claude key to Read & Listen's server to have questions written.`;
+    : `No questions for ${list} yet. Read a text that uses it, or add a Claude key to your server to have questions written.`;
 }
