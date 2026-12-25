@@ -229,6 +229,7 @@ export const SCREENS: readonly ScreenEntry[] = [
   { path: '/quick-add', title: 'Quick add', icon: 'plus', keywords: ['add words', 'new note'] },
   { path: '/look-up', title: 'Look up a word', icon: 'text.magnifyingglass', keywords: ['dictionary', 'meaning'] },
   { path: '/deck-new', title: 'New deck', icon: 'plus.rectangle.on.rectangle' },
+  { path: '/ear-training', title: 'Ear training', icon: 'music.note', keywords: ['chords', 'notes', 'music', 'intervals', 'hearing'] },
   { path: '/note-types', title: 'Note types', icon: 'square.on.square', keywords: ['templates', 'fields', 'css'] },
   { path: '/check-media', title: 'Check media', icon: 'photo.on.rectangle' },
   { path: '/check-database', title: 'Check database', icon: 'checkmark.shield' },

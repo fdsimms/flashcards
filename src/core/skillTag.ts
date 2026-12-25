@@ -44,9 +44,12 @@ export const HEARING_STEP_PREFIX = 'hearing-';
 /** The step that plays a number to be typed (src/tools/skills.ts, `NUMBER_STEPS`). */
 export const NUMBERS_EAR_STEP = 'numbers-ear';
 
+/** What an Ear training step id starts with (`ear-chords-main`, src/tools/earTraining/cards.ts). */
+export const EAR_STEP_PREFIX = 'ear-';
+
 /** A drill card whose questions are only heard: nothing on it can be answered without sound (Quiet mode). */
 export const isHeardDrill = (note: Pick<Note, 'tags'>): boolean => isSkillNote(note)
-  && note.tags.some((t) => t === `${SKILL_DRILL_TAG}${NUMBERS_EAR_STEP}` || t.startsWith(`${SKILL_DRILL_TAG}${HEARING_STEP_PREFIX}`));
+  && note.tags.some((t) => t === `${SKILL_DRILL_TAG}${NUMBERS_EAR_STEP}` || t.startsWith(`${SKILL_DRILL_TAG}${HEARING_STEP_PREFIX}`) || t.startsWith(`${SKILL_DRILL_TAG}${EAR_STEP_PREFIX}`));
 
 /** What a grammar point's step id starts with (`grammar-ja.tai`, src/tools/grammarCards.ts). */
 export const GRAMMAR_STEP_PREFIX = 'grammar-';
