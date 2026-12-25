@@ -1526,8 +1526,8 @@ export function PageTitle({ children }: { children: string }) {
 }
 
 /**
- * What a screen shows until its data is in: a spinner, or, when loading failed, why, with Try
- * again. Fills the screen and centers itself, so a screen never sits blank while it waits.
+ * Why a screen couldn't load, with Try again, or a spinner for work with no shape to draw. A screen that's reading
+ * its content shows its own rows in a `Ghost` (Ghost.tsx) instead. Fills the screen and centers itself.
  */
 export function Loading({ error, onRetry }: { error?: string | null; onRetry?: () => void | Promise<unknown> }) {
   const c = useTheme();
