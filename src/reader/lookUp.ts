@@ -32,6 +32,19 @@ export function wordIn(words: readonly Word[], tapped: string): Word {
   return shown.find(same) ?? shown.find(overlaps) ?? bareWord(tapped.trim());
 }
 
+/**
+ * Which letters of a page's text to fill for the word looked up: where `word` (the popover's, from `wordIn`) is written
+ * over the tapped one (`from` to `to`), since the server may join or split words the page didn't, else the tapped one.
+ */
+export function markSpan(text: string, from: number, to: number, word: string): { from: number; to: number } {
+  const want = word.toLocaleLowerCase();
+  // Compared a slice at a time, not on the whole text in lowercase, where a letter that grows (İ) would move every one after it.
+  for (let at = Math.max(0, from - word.length + 1); word && at < to && at + word.length <= text.length; at++) {
+    if (text.slice(at, at + word.length).toLocaleLowerCase() === want) return { from: at, to: at + word.length };
+  }
+  return { from, to };
+}
+
 /** The text around a tapped word, cut to `MAX_CONTEXT` characters around it so the server takes it. */
 export function contextAround(text: string, word: string): string {
   const flat = text.replace(/\s+/g, ' ').trim();

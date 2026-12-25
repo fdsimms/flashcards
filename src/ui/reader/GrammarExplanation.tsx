@@ -27,7 +27,7 @@ export type ExplanationGlossing = {
  * A grammar point's explanation, its paragraphs with the language's own words highlighted. Each
  * highlighted word can be tapped for the reader's popover (meaning, play, pronunciation, Add to
  * deck), once the server has split and glossed the phrases; until then, and when it can't, they're
- * only highlighted. Tapping only shows a word: nothing is graded or written (reader/grammarGlosses.ts).
+ * only highlighted. The tapped word is filled while its popover is open. Tapping only shows a word: nothing is graded or written (reader/grammarGlosses.ts).
  * `page` is the grammar book's page it's the text of: Russian there is shown with its stress marked, from a list of
  * words checked for the book's own text, so a text Claude wrote is given no page.
  */
@@ -36,7 +36,8 @@ export function GrammarExplanation({ language, explanation, page, glossing }: { 
   const thaiSize = useThaiTextSize();
   const api = glossing?.api;
   const [glosses, setGlosses] = useState<Map<string, Word[]>>(new Map());
-  const [tapped, setTapped] = useState<Tapped | null>(null);
+  // `at`: which place on the page was tapped, since a phrase written twice shares its words.
+  const [tapped, setTapped] = useState<(Tapped & { at: string }) | null>(null);
   const blocks = useMemo(() => explanationBlocks(page ? shownStress(language, explanation, page) : explanation), [language, explanation, page]);
   const paragraphs = useMemo(() => explanationParagraphs(unstressed(explanation)), [explanation]);
   const request = useMemo(() => explanationRequest(language, paragraphs), [language, paragraphs]);
@@ -63,16 +64,22 @@ export function GrammarExplanation({ language, explanation, page, glossing }: { 
             const drawn = words && cutStressed(run.text, words.map((w) => w.text));
             return (
               <Text key={j} accessibilityLanguage={LANGUAGES[language].speech} style={{ fontWeight: '600', color: c.accent }}>
-                {words && drawn ? words.map((w, k) => (w.status === null ? <React.Fragment key={k}>{thaiSized(drawn[k], thaiSize)}</React.Fragment> : (
-                  <Text
-                    key={k}
-                    accessibilityRole="button"
-                    accessibilityHint="Shows what this word means"
-                    onPress={(e) => { haptic.tap(); setTapped({ word: w, x: e.nativeEvent.pageX, y: e.nativeEvent.pageY }); }}
-                  >
-                    {thaiSized(drawn[k], thaiSize)}
-                  </Text>
-                ))) : thaiSized(run.text, thaiSize)}
+                {words && drawn ? words.map((w, k) => {
+                  if (w.status === null) return <React.Fragment key={k}>{thaiSized(drawn[k], thaiSize)}</React.Fragment>;
+                  const at = `${i}.${j}.${k}`;
+                  return (
+                    <Text
+                      key={k}
+                      accessibilityRole="button"
+                      accessibilityHint="Shows what this word means"
+                      onPress={(e) => { haptic.tap(); setTapped({ word: w, x: e.nativeEvent.pageX, y: e.nativeEvent.pageY, at }); }}
+                      // The fill a tapped word has in the reader, without its ring: iOS draws no border on words inside a paragraph.
+                      style={tapped?.at === at ? { color: c.accentInk, backgroundColor: c.accentFill } : undefined}
+                    >
+                      {thaiSized(drawn[k], thaiSize)}
+                    </Text>
+                  );
+                }) : thaiSized(run.text, thaiSize)}
               </Text>
             );
           })}

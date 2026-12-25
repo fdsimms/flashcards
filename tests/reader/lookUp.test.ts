@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Word } from '../../src/reader/api';
-import { bareWord, canAdd, contextAround, formOf, lookedUpWords, lookUpStatus, MAX_CONTEXT, wordIn } from '../../src/reader/lookUp';
+import { bareWord, canAdd, contextAround, formOf, lookedUpWords, lookUpStatus, markSpan, MAX_CONTEXT, wordIn } from '../../src/reader/lookUp';
 
 const w = (text: string, over: Partial<Word> = {}): Word => ({ ...bareWord(text), status: 'known', ...over });
 const space: Word = { ...bareWord(' '), status: null };
@@ -20,6 +20,31 @@ describe('finding the tapped word', () => {
   it('falls back to the word alone, which is asked about by itself', () => {
     expect(wordIn(words, ' biblioteca ')).toEqual(bareWord('biblioteca'));
     expect(lookedUpWords(words)).toHaveLength(4);
+  });
+});
+
+describe('which letters are filled for the word looked up', () => {
+  const marked = (text: string, tapped: string, word: string, start = text.indexOf(tapped)) => {
+    const { from, to } = markSpan(text, start, start + tapped.length, word);
+    return [text.slice(from, to), from];
+  };
+
+  it('fills the popover\'s word where the page or the server split the text differently', () => {
+    expect(marked('Nos vemos de clase', 'clase', 'de clase')).toEqual(['de clase', 10]);
+    expect(marked('กำลังกินข้าว', 'กินข้าว', 'กิน')).toEqual(['กิน', 5]);
+  });
+
+  it('fills the one that was tapped, when the word is there more than once', () => {
+    expect(marked('Tak, tak, tak', 'tak', 'Tak', 10)).toEqual(['tak', 10]);
+  });
+
+  it('fills the tapped word when the popover\'s is not written over it', () => {
+    expect(marked('de clase, la clase', 'clase', 'de clase', 13)).toEqual(['clase', 13]);
+    expect(marked('Nos vemos', 'vemos', '')).toEqual(['vemos', 4]);
+  });
+
+  it('stays on the word after a letter that grows in lowercase', () => {
+    expect(marked('İİİ kedi', 'kedi', 'Kedi')).toEqual(['kedi', 4]);
   });
 });
 
