@@ -436,7 +436,22 @@ export type ReaderText = {
   // Questions about what happens, for the check after reading. Missing from a server older than
   // them, and empty for a text written before them or whose questions couldn't be written.
   questions?: TextQuestion[];
+  /** The course unit it was written for (src/tools/courses.ts): a story's episode with the unit's words, or a text on its scene. '' for any other text; missing from a server older than it. */
+  unit?: string;
+  /** What a character asks the learner after a unit's text (reader/characterAsks.ts); missing when there's nothing to ask. */
+  asks?: CharacterAsks;
 };
+
+/** The two questions a character asks after a unit's text (server/reader character_asks.py): who, where the learner is in a line, and each question with the number its recording is served under. */
+export type CharacterAsks = {
+  name: string;
+  gender: 'male' | 'female';
+  place: string;
+  lines: { line: number; text: string; english: string; words: Word[]; audio: boolean }[];
+};
+
+/** A course unit as the server is told of it (src/tools/unitStory.ts, `unitToSend`). */
+export type CourseUnitOut = Schemas['CourseUnitIn'];
 
 // Why a text is on the shelf: a topic typed in or a surprise ('asked'), the ongoing story, or a
 // text the learner pasted in ('own', server/reader own_text.py). 'due', 'liked' and 'new' are from
@@ -461,6 +476,8 @@ export type ShelfText = {
   reason: ShelfReason;
   coverage: number;
   episode: number;
+  /** The course unit it was written for, '' for none (`ReaderText.unit`); missing from a server older than it. */
+  unit?: string;
   /** The model that wrote it; missing from a server older than the choice. */
   model?: string;
   /** When it was written, with its UTC offset; missing from a server older than the story card's date. */
@@ -1029,13 +1046,16 @@ export function createApi(
     },
     // A course unit's check text (src/tools/unitCheck.ts): a dialogue for its Listen part or a story for its Read part,
     // on the unit's scene and practicing `words`. Null while the server is still writing it (202): ask again in a few
-    // seconds. It's kept off the shelf, and the same text comes back until it's logged as read.
-    unitCheckText: async (language: Language, scene: string, words: string[], form: Form, onStage?: (stage: TextStage | undefined) => void) => {
-      const response = await send('POST', '/api/unit-check', { language, scene, words, form });
+    // seconds. It's kept off the shelf, and the same text comes back until it's logged as read. With `unit`, the unit's
+    // own text to read in the reader (reader/unitText.ts), for a language with no story.
+    unitCheckText: async (language: Language, scene: string, words: string[], form: Form, onStage?: (stage: TextStage | undefined) => void, unit?: string) => {
+      const response = await send('POST', '/api/unit-check', { language, scene, words, form, ...(unit ? { unit } : {}) });
       if (response.status !== 202) return (await response.json()) as ReaderText;
       onStage?.(((await response.json().catch(() => ({}))) as { stage?: TextStage | null }).stage ?? undefined);
       return null;
     },
+    // The course unit under way in a language, which the next episode of its pinned story is written with; null when there is none.
+    setCourseUnit: (language: Language, unit: CourseUnitOut | null) => call<void>('PUT', '/api/course-unit', { language, unit }),
     // The easy text waiting to be listened to in a language, for Today's plan (tools/plan.ts), or null. With none
     // waiting, asking has the server write one for another day.
     earText: async (language: Language) => (await call<Schemas['EarOut']>('POST', '/api/ear-text', { language })).text,

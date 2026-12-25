@@ -604,12 +604,11 @@ is said over its items (`planLine`). The card used to say it over the counts of 
   language (the first of `drillsFor`, `src/tools/extras.ts`: first when something in it was missed lately; never one
   a deck has as skill cards, Counting things only once a counter is known, nothing that needs sound in
   Quiet mode), a Situations scene, Just talk or a One-minute talk (taking turns), or a journal entry. Each takes its turn day by day (`dayNumberOf`),
-  among those on offer and turned on. **A language with a course unit under way takes them from the unit**
-  (docs/grammar.md, "A course for each language"; 5 December 2026): Read is a text on the unit's scene with
-  its words being studied, written when the item is tapped (`useReadWithWords`); Listen is the unit's audio
-  lesson, asked for when tapped and saying where it's got to, until it's been heard; a scene's turn is the
-  unit's scene. The unit is the oldest open one, not yet done, whose lesson hasn't been heard, else the one under way
-  (`planUnit`, 23 December 2026: the course moves on just as a unit's lesson opens). The day's plan keeps the unit it was made with (`unitRef`), so its items still open it
+  among those on offer and turned on. **In a language with a course, Read is the pinned story's next episode**
+  (25 December 2026, the owner; "Stories", A course unit's episode), which is written with the words of the unit under way, or with no story a
+  text on that unit's scene with its words (`wantsUnitText`), written when the item is tapped. A scene's turn is the scene of the last unit met
+  (`sceneUnit`). A unit's audio lesson is never in the plan: from 5 December it was the day's Listen until it was heard, and the plan stayed on an old unit
+  waiting for one nobody meant to play. The day's plan keeps the unit it was made with (`unitRef`), so its items still open it
   once the next unit is under way.
 - **A One-minute talk under way goes ahead of the drill and the week's focus** (`talkIsWaiting`, 23 December 2026, the owner, from a mock): its second and third
   day only help while the last one is fresh, so they don't wait for speaking's turn. The weekly test and a missed part of a unit check still come
@@ -652,7 +651,7 @@ is said over its items (`planLine`). The card used to say it over the counts of 
   the card's own kind first, and a tap puts it on the card without opening it. To take in: every video and episode on Listen
   (one stopped partway says so, with the minutes left), the next video not watched of each playlist followed (YouTube is asked,
   at most every half hour; `followedPlaylists.ts`), the pinned series' next episode, the shelf's texts and the learner's own, the easy
-  text to listen to, Your words, and the course unit's text and lesson. To produce: every drill, ranked as the plan ranks them, the week's
+  text to listen to, Your words, and the course unit's text. To produce: every drill, ranked as the plan ranks them, the week's
   focus, a missed part of a unit check, the weekly test, Situations, Just talk, a One-minute talk not yet done that day, and a journal entry. The list
   leaves out nothing for the plan's What it can pick switches, since this is the learner's own pick, except the easy text to listen to, because asking for one can
   have it written. Skip for today is under the list: the item stays among the small cards as an outline, its minutes come off the
@@ -3363,6 +3362,24 @@ next episode is the top of the shelf.
   one opens on the **Welcome back** sheet (`WelcomeBack`: the recaps, who's who, Go to episode N,
   which only closes the sheet: nothing on it starts the audio) before it plays. Play all and a resumed text skip it. English only: a recap in the
   story's language for every episode would be a Claude call each. The threshold is not a setting.
+- **A course unit's episode** (25 December 2026, the owner, from a mock with two choices of layout: "I'm never going to do this
+  audio lesson or situations"). In a month one audio lesson had been made and none heard, while the story was read nearly every day, so a unit's listening, reading and speaking
+  come with the episode, and the lesson and the scene are optional practice on the unit's page.
+  - **The app says which unit is under way** (`PUT /api/course-unit`, `course_unit.py`; `useCourseUnitReport`, sent from Today when it changes), with its goal, its scene and
+    its words being studied, once 3 are. The next episode of the pinned story is written with it and names it (`texts.unit`): its words lead the words
+    to practice, whatever Practice words says, and its scene is offered to the plot, never required. One already written isn't written again, so the unit's page says which episode comes with its words.
+    A language with no story gets a dialogue on the unit's scene, from `POST /api/unit-check` with `unit`, read the same way.
+  - **Its first 3 lines are heard before any words show** (`OPENING_LINES`, one number in `course_unit.py` and `unitText.ts`, held together by a test), whatever Listen before
+    reading says, then up to 3 questions on them are asked (`openingQuestions`), and the line that answers each shows with it. After that it reads as any episode does.
+    Only the opening, because a whole episode at the reading level is too much to hold by ear. The questions on it are written with the others, 3 more asked for; a text that kept too few
+    of them asks what was said in a line instead, which the app builds itself. Show the text now skips them.
+  - **Done goes straight to 3 questions on the rest** (`readingQuestions`). The two sets are the unit check's Listening and Reading, passed at 2 of 3 as they are
+    there and kept on the phone alone. A set of fewer than 2 can't be passed, so it's left out of the check rather than counted as missed.
+  - **Then someone from the episode asks the learner two questions about themselves** (`character_asks.py`, `ReaderAsks.tsx`), in the voice they have in it, to answer aloud, or typed where the phone
+    can't hear the language or Answer by speaking is off. There's no scene to pick and nothing to set up. Both questions are written and recorded with the episode, so the second
+    makes sense whatever the first answer was, and opening them costs nothing. The answers are checked together as a Situations conversation's lines are (`/api/situations/feedback`), with corrections kept in
+    Mistakes. A tap on an answer goes back to it, and Not now leaves nothing waiting. They aren't the unit check's Speaking, which asks for sentences with the unit's grammar.
+  - Nothing here grades a card. Each episode costs one more Claude call (`character_asks` in `/api/costs`) and two more recorded lines.
 
 ## Topics
 

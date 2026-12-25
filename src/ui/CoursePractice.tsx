@@ -2,21 +2,25 @@ import { useRouter } from 'expo-router';
 import React from 'react';
 import { View } from 'react-native';
 import type { Language } from '../reader/api';
-import { courseToolButtons } from '../tools/courseCard';
-import type { CourseUnit } from '../tools/courses';
+import { rehearsalParams } from '../reader/situations';
+import { courseToolButtons, scenePhrases } from '../tools/courseCard';
+import type { UnitProgress } from '../tools/courses';
 import { Chip, Icon, Text } from './kit';
 import { hairline, space, type, useTheme } from './theme';
 
 /**
- * A course unit's Practice row (CourseCard.tsx): the Practice tools that fit the unit, a button each, opening the
- * tool in the course's language (courseToolButtons). A tool has nothing to finish, so the row has no check circle and
- * nothing here counts toward the unit.
+ * A course unit's Practice row (CourseUnitRows.tsx): an audio lesson on its words and its scene to act out in Situations,
+ * which both need the server, then the Practice tools that fit it (courseToolButtons), a button each. None of it has to be
+ * done, so the row has no check circle and nothing here counts toward the unit. `lesson` is `useUnitLessons`.
  */
-export function CoursePractice({ language, unit, reader }: { language: Language; unit: CourseUnit; reader: boolean }) {
+export function CoursePractice({ language, unit, reader, lesson }: { language: Language; unit: UnitProgress; reader: boolean; lesson: { line: string | undefined; open: () => void } }) {
   const c = useTheme();
   const router = useRouter();
-  const buttons = courseToolButtons(language, unit, reader);
-  if (!buttons.length) return null;
+  const tools = courseToolButtons(language, unit.unit, reader);
+  if (!reader && !tools.length) return null;
+  const actOut = () => {
+    router.push({ pathname: '/tool', params: { ...rehearsalParams(language, unit.unit.scene, scenePhrases(unit)), partner: 'scene' } });
+  };
   return (
     <View style={{ gap: space.s, paddingVertical: space.s, borderTopWidth: hairline, borderTopColor: c.border }}>
       <View style={{ flexDirection: 'row', gap: space.m, alignItems: 'flex-start' }}>
@@ -27,10 +31,17 @@ export function CoursePractice({ language, unit, reader }: { language: Language;
         </View>
       </View>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s, paddingLeft: 20 + space.m }}>
-        {buttons.map((b) => (
+        {reader ? (
+          <>
+            <Chip label="Audio lesson" onPress={lesson.open} />
+            <Chip label="Situations" onPress={actOut} />
+          </>
+        ) : null}
+        {tools.map((b) => (
           <Chip key={b.label} label={b.label} onPress={() => router.push({ pathname: '/tool', params: b.params })} />
         ))}
       </View>
+      {reader && lesson.line ? <Text accessibilityLiveRegion="polite" style={{ ...type.footnote, color: c.textSecondary, paddingLeft: 20 + space.m }}>{lesson.line}</Text> : null}
     </View>
   );
 }

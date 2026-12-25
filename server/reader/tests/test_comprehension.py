@@ -28,6 +28,7 @@ from franki_reader.comprehension import (
     claude_questions,
     confirmed,
     keep,
+    most,
     read_answers,
     request_message,
     shuffled,
@@ -163,8 +164,9 @@ class Writer:
         self.fail = fail
         self.calls = 0
 
-    async def __call__(self, language: str, lines: tuple[Line, ...]) -> Any:
+    async def __call__(self, language: str, lines: tuple[Line, ...], opening: int = 0) -> Any:
         self.calls += 1
+        self.opening = opening
         if self.fail:
             raise self.fail
         return self.answer, Usage(1_000_000, 0, 0, 0)  # $2
@@ -279,12 +281,13 @@ def test_a_failed_check_keeps_the_questions_the_code_passed_and_its_cost() -> No
     assert store.question_spending(engine.conn, NOW - timedelta(days=1)) == {"nb": (1, 3.0)}
 
 
-def test_confirmed_keeps_at_most_three() -> None:
+def test_a_text_keeps_at_most_three_questions() -> None:
     qs = tuple(
         q for q in (check(x, LINES, LEXICON, "nb") for x in [raw(), about(1), about(3)]) if q
     )
     four = (*qs, qs[0])
-    assert len(confirmed(four, [Checked(q.answer, None) for q in four])) == QUESTIONS
+    assert confirmed(four, [Checked(q.answer, None) for q in four]) == four
+    assert len(most(four)) == QUESTIONS
     # An answer missing from the check's reply drops its question.
     assert confirmed(qs, [Checked(qs[0].answer, None)]) == qs[:1]
 
@@ -365,7 +368,7 @@ def test_claude_questions_keeps_the_usage_of_an_answer_it_cant_use(
 
 def test_claude_questions_returns_what_claude_wrote() -> None:
     fake = FakeClient(response("end_turn", json.dumps({"questions": [raw()]})))
-    questions, used = finish(claude_questions(fake)(language="nb", lines=LINES))  # type: ignore[arg-type,call-arg]
+    questions, used = finish(claude_questions(fake)(language="nb", lines=LINES))  # type: ignore[arg-type]
     assert questions == [raw()] and used.output_tokens == 900
 
 

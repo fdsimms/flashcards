@@ -1,6 +1,5 @@
 import { useRef, useState } from 'react';
-import type { ReaderText } from '../../reader/api';
-import { earQuestions, earResult, type EarQuestion, type EarResult } from '../../reader/byEar';
+import { earResult, type EarQuestion, type EarResult } from '../../reader/byEar';
 import type { CheckPicks } from '../../reader/check';
 
 /** The reader's by-ear step (reader/byEar.ts): the questions once the text has been heard, then how they went. */
@@ -12,17 +11,22 @@ export function useByEar() {
   return {
     questions,
     result,
-    /** Asks a text's questions; false for a text with none, whose words just show. */
-    ask: (text: ReaderText): boolean => {
+    /** Asks the questions `find` picks, once; false when there are none, and the words just show. */
+    ask: (find: () => EarQuestion[]): boolean => {
       if (!asked.current) {
-        const found = earQuestions(text);
+        const found = find();
         if (!found.length) return false;
         asked.current = found;
         setQuestions(found);
       }
       return true;
     },
-    answered: (picks: CheckPicks) => { if (asked.current) setResult(earResult(asked.current, picks)); },
+    /** How they went, which shows above the words. */
+    answered: (picks: CheckPicks): EarResult | null => {
+      const got = asked.current && earResult(asked.current, picks);
+      setResult(got);
+      return got;
+    },
     reset: () => { asked.current = null; setQuestions(null); setResult(null); },
   };
 }

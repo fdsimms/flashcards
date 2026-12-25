@@ -108,24 +108,25 @@ describe("Today's plan", () => {
     expect(parseCheckRef('check:pl-cafe:sing')).toBeUndefined();
   });
 
-  it("takes Read, Listen and Speak from the course unit under way", () => {
-    const unit = { number: 3, id: 'pl-cafe', scene: 'Ordering coffee and cake at a café', open: true, lesson: true, read: true };
-    const course = { ...OFFER, due: 0, fresh: 0, drill: { tool: 'counting', title: 'Counting', missed: false }, unit };
+  it("takes Read and Speak from the language's course, and nothing else", () => {
+    const unit = { number: 3, id: 'pl-cafe', scene: 'Ordering coffee and cake at a café' };
+    const scene = { id: 'pl-family', scene: 'Showing a friend a family photo' };
+    const episode = { id: 40, title: 'Na peronie', minutes: 6, coverage: 0.93, episode: 21, series: 'Miłość w Krakowie' };
+    const course = { ...OFFER, due: 0, fresh: 0, drill: { tool: 'counting', title: 'Counting', missed: false }, unit, scene };
     const takeIn = (day: number, offer: PlanOffer = course) => planDay(prefs(), offer, day).find((i) => ['read', 'watch', 'listen'].includes(i.kind));
     expect(takeIn(0)).toEqual({ kind: 'read', title: 'Read: Ordering coffee and cake at a café', detail: "A text with Unit 3's words", minutes: 5, ref: 'unit:pl-cafe' });
     expect(takeIn(1)?.title).toBe('Listen: W kawiarni');
-    expect(takeIn(2)).toEqual({ kind: 'listen', title: 'Listen: Unit 3 audio lesson', detail: 'Ordering coffee and cake at a café', minutes: 10, ref: 'unit:pl-cafe' });
-    // Too few of its words studied for a text, or its lesson heard: the shelf's text and Your words, as without a course.
-    expect(takeIn(0, { ...course, unit: { ...unit, read: false } })?.title).toBe('Read: Na targu');
-    expect(takeIn(2, { ...course, unit: { ...unit, lesson: false } })?.title).toBe('Listen: Your words');
-    // Until its words and grammar are in Review, its lesson and scene wait: Your words and a plain Situations scene instead.
-    expect(takeIn(2, { ...course, unit: { ...unit, open: false } })?.title).toBe('Listen: Your words');
-    expect(planDay(prefs(), { ...course, unit: { ...unit, open: false } }, 1).at(-1)).toMatchObject({ title: 'Speak: Situations' });
-    // A unit's text and lesson are on offer with nothing on the shelf.
-    expect(takeIn(1, { due: 0, fresh: 0, secondsPerReview: 8, secondsPerNew: 20, unit })?.kind).toBe('listen');
-    // Speaking: the unit's scene when a scene's turn comes, Just talk otherwise.
-    const speak = (day: number) => planDay(prefs(), course, day).at(-1);
-    expect(speak(1)).toEqual({ kind: 'speak', title: 'Speak: Situations', detail: 'Ordering coffee and cake at a café', minutes: 8, ref: 'unit:pl-cafe' });
+    // The unit's audio lesson is never the plan's: Listen is Your words, course or not.
+    expect(takeIn(2)?.title).toBe('Listen: Your words');
+    // The story's next episode comes before a text on the unit's scene and the shelf's.
+    expect(takeIn(0, { ...course, episode })).toEqual({ kind: 'read', title: 'Read: Na peronie', detail: 'Episode 21 of Miłość w Krakowie', minutes: 6, ref: '40' });
+    expect(takeIn(0, { ...course, unit: undefined })?.title).toBe('Read: Na targu');
+    // A unit's text is on offer with nothing on the shelf.
+    expect(takeIn(0, { due: 0, fresh: 0, secondsPerReview: 8, secondsPerNew: 20, unit })?.kind).toBe('read');
+    // Speaking: the course's scene when a scene's turn comes, Just talk otherwise, and a plain scene before a unit is finished.
+    const speak = (day: number, offer: PlanOffer = course) => planDay(prefs(), offer, day).at(-1);
+    expect(speak(1)).toEqual({ kind: 'speak', title: 'Speak: Situations', detail: 'Showing a friend a family photo', minutes: 8, ref: 'unit:pl-family' });
+    expect(speak(1, { ...course, scene: undefined })).toEqual({ kind: 'speak', title: 'Speak: Situations', detail: 'A short conversation, then what to fix', minutes: 8 });
     expect(speak(4)?.title).toBe('Speak: Just talk');
     expect(parseUnitRef(unitRef('pl-cafe'))).toBe('pl-cafe');
     expect(parseUnitRef('unit:')).toBeUndefined();

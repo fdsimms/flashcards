@@ -78,6 +78,8 @@ class CheckIn(BaseModel):
     scene: str = Field(min_length=1, max_length=100)
     words: list[Annotated[str, Field(max_length=200)]] = Field(min_length=1, max_length=40)
     form: Form
+    # The unit's id, for its own text rather than a check's (course_unit.py); an older app leaves it out.
+    unit: str = Field(default="", max_length=60)
 
 
 def router(ctx: AppContext) -> APIRouter:
@@ -135,7 +137,7 @@ def router(ctx: AppContext) -> APIRouter:
     async def unit_check(body: CheckIn) -> Any:
         """The text for a part of a unit's check, or 202 while it's written (ask again)."""
         try:
-            text = engine.unit_check(body.language, body.scene, body.words, body.form)
+            text = engine.unit_check(body.language, body.scene, body.words, body.form, body.unit)
         except ValueError as e:
             raise HTTPException(422, str(e)) from e
         except NotAvailable as e:

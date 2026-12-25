@@ -23,6 +23,9 @@ without it. The code can't tell a reason from two sentences side by side: "Why d
 stay?" was once marked "to pay for the ticket", the line's next sentence. A failed check keeps the
 questions the code passed, as before it.
 
+A course unit's text (course_unit.py) opens with its words hidden, so it gets as many questions about
+those first lines as well, asked before they show.
+
 Nothing here grades a card: answers stay with the reading.
 """
 
@@ -32,7 +35,7 @@ import logging
 import random
 from collections.abc import Awaitable, Callable, Iterable
 from dataclasses import dataclass
-from typing import Any, cast
+from typing import Any, Protocol, cast
 
 import anthropic
 from anthropic.types.beta import BetaMessageParam, BetaOutputConfigParam
@@ -59,6 +62,8 @@ ASKED = 5  # asked for, so one or two can fail their checks
 CHOICES = 4  # a question's choices, the right one among them
 MAX_UNKNOWN = 1  # words in a question and its choices that are neither known nor in the text
 MAX_TOKENS = 4000
+# For a text whose opening is asked about too, which is more questions.
+MAX_TOKENS_OPENING = 8000
 
 _SYSTEM = """\
 You write short reading comprehension questions in {language} for an English-speaking learner \
@@ -70,7 +75,7 @@ Here is the text, one line per row: its number, the line, and its English.
 {lines}
 
 Write {count} multiple-choice questions about what happens in it: who does something, what, \
-why, where or when. Each must be answered by one line, and must not be answerable without having \
+why, where or when.{opening} Each must be answered by one line, and must not be answerable without having \
 understood the text. When a line says why someone does something, in so many words (because, so, \
 in order to), make one of them a "why" question about it, so the check asks for more than a fact a \
 line states. Two things said side by side are not a reason and its result: "I want to stay here. I \
@@ -94,6 +99,10 @@ Never copy the shape of an English sentence ("because ..., so ...") into {langua
 answers to a "why" question are other reasons of a similar size, each a real clause. Write every \
 answer as correct, natural {language}: a name takes the endings its sentence needs, like any noun. Plain text: no `|`, no asterisks, no tildes, no em \
 dashes."""
+
+_OPENING = """ Lines 1 to {last} are played to the learner before they see any of the text. {asked} \
+of the questions are about those lines, each answered by a different one of them: something said \
+plainly there, short enough to keep in mind while listening. The other {rest} are about later lines."""
 
 SCHEMA: dict[str, Any] = {
     "type": "object",
@@ -174,18 +183,24 @@ def from_json(raw: Any) -> Question:
     )
 
 
-# Writes raw questions about a text's lines, and what that cost.
-WriteQuestions = Callable[[Code, tuple[Line, ...]], Awaitable[tuple[list[Any], Usage]]]
+class WriteQuestions(Protocol):
+    """Writes raw questions about a text's lines, and what that cost. With `opening`, that many of
+    the first lines get questions of their own (a course unit's text, course_unit.py)."""
+
+    def __call__(
+        self, language: Code, lines: tuple[Line, ...], opening: int = 0
+    ) -> Awaitable[tuple[list[Any], Usage]]: ...
 
 
-def request_message(language: Code, lines: tuple[Line, ...]) -> str:
+def request_message(language: Code, lines: tuple[Line, ...], opening: int = 0) -> str:
     spaced = LANGUAGES[language].spaced
     numbered = "\n".join(
         f"{i + 1} | {parse_line(ln.text, spaced)[0]} | {ln.english}" for i, ln in enumerate(lines)
     )
     return _REQUEST.format(
         lines=numbered,
-        count=ASKED,
+        count=ASKED + opening,
+        opening=_OPENING.format(last=opening, asked=opening, rest=ASKED) if opening else "",
         language=LANGUAGES[language].name,
         choices=CHOICES,
         spacing="" if spaced else ", with no spaces between words",
@@ -196,7 +211,7 @@ def _key(word: str, spaced: bool) -> str:
     return word.casefold() if spaced else word
 
 
-def _text_words(lines: Iterable[Line], lexicon: Checker) -> tuple[set[str], list[str]]:
+def text_words(lines: Iterable[Line], lexicon: Checker) -> tuple[set[str], list[str]]:
     """The words of a text as the checker splits them, and its names (to take out of a question
     before it's split, since a name the text marks can split into unknown pieces)."""
     lines = list(lines)
@@ -239,7 +254,7 @@ def _shares(
     return bool((_words(choice, lexicon) - asked) & words)
 
 
-def _unknown(text: str, lexicon: Checker, words: set[str], names: list[str]) -> int:
+def unknown_words(text: str, lexicon: Checker, words: set[str], names: list[str]) -> int:
     for name in names:
         text = text.replace(name, " ")
     return sum(
@@ -249,7 +264,7 @@ def _unknown(text: str, lexicon: Checker, words: set[str], names: list[str]) -> 
     )
 
 
-def _plain(value: object) -> str | None:
+def plain(value: object) -> str | None:
     if not isinstance(value, str):
         return None
     value = " ".join(value.split())
@@ -275,7 +290,7 @@ def check(
         return None
     if not isinstance(answer, int) or isinstance(answer, bool) or not 0 <= answer < CHOICES:
         return None
-    question, english = _plain(raw.get("question")), _plain(raw.get("english"))
+    question, english = plain(raw.get("question")), plain(raw.get("english"))
     choices_raw = raw.get("choices")
     if question is None or english is None or not isinstance(choices_raw, list):
         return None
@@ -285,7 +300,7 @@ def check(
     for c in choices_raw:
         if not isinstance(c, dict):
             return None
-        text, meaning = _plain(c.get("text")), _plain(c.get("english"))
+        text, meaning = plain(c.get("text")), plain(c.get("english"))
         if text is None or meaning is None:
             return None
         choices.append(Answer(written(text, language), meaning))
@@ -293,9 +308,9 @@ def check(
         if len({s.casefold() for s in side}) != CHOICES:
             return None
     question = written(question, language)
-    words, names = _text_words(lines, lexicon)
+    words, names = text_words(lines, lexicon)
     if (
-        sum(_unknown(s, lexicon, words, names) for s in [question, *(c.text for c in choices)])
+        sum(unknown_words(s, lexicon, words, names) for s in [question, *(c.text for c in choices)])
         > unknown
     ):
         return None
@@ -327,6 +342,14 @@ def keep(
     return passed(raw, lines, lexicon, language)[:QUESTIONS]
 
 
+def most(questions: tuple[Question, ...], opening: int = 0) -> tuple[Question, ...]:
+    """The questions a text keeps: at most `QUESTIONS`, and for one with an `opening`, as many about
+    its first `opening` lines and then as many about the rest."""
+    early = tuple(q for q in questions if q.line < opening)
+    later = tuple(q for q in questions if q.line >= opening)
+    return early[:QUESTIONS] + later[:QUESTIONS]
+
+
 @dataclass(frozen=True)
 class Checked:
     """What the checking model answered to a question, as an index into its choices, or None for
@@ -338,13 +361,12 @@ class Checked:
 
 def confirmed(questions: tuple[Question, ...], answers: list[Checked]) -> tuple[Question, ...]:
     """The questions the checking model answered as marked with the text and couldn't answer
-    without it, at most `QUESTIONS`. A question it gave no answers for is dropped."""
-    kept = [
+    without it. A question it gave no answers for is dropped."""
+    return tuple(
         q
         for q, a in zip(questions, answers, strict=False)
         if a.read == q.answer and a.unread != q.answer
-    ]
-    return tuple(kept[:QUESTIONS])
+    )
 
 
 # Answers questions that passed `check`, as one `Checked` a question in the same order, and what
@@ -479,12 +501,14 @@ def claude_questions(client: anthropic.AsyncAnthropic) -> WriteQuestions:
         "format": {"type": "json_schema", "schema": SCHEMA},
     }
 
-    async def write(language: Code, lines: tuple[Line, ...]) -> tuple[list[Any], Usage]:
-        messages = [{"role": "user", "content": request_message(language, lines)}]
+    async def write(
+        language: Code, lines: tuple[Line, ...], opening: int = 0
+    ) -> tuple[list[Any], Usage]:
+        messages = [{"role": "user", "content": request_message(language, lines, opening)}]
         try:
             response = await client.beta.messages.create(
                 model=MODEL,
-                max_tokens=MAX_TOKENS,
+                max_tokens=MAX_TOKENS_OPENING if opening else MAX_TOKENS,
                 system=_SYSTEM.format(language=LANGUAGES[language].name),
                 messages=cast(list[BetaMessageParam], messages),
                 output_config=output_config,

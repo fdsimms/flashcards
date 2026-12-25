@@ -13,7 +13,7 @@ export interface SwapSource {
   language: Language;
   items: readonly PlanItem[];
   /** Null until it's known. */
-  offer: (ProduceOffer & Pick<PlanOffer, 'listen'>) | null;
+  offer: (ProduceOffer & Pick<PlanOffer, 'listen' | 'unit'>) | null;
   /** Whether an easy text to listen to may be asked for: its switch is on, and it isn't Quiet mode. */
   ear: boolean;
 }

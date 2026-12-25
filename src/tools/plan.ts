@@ -8,8 +8,10 @@
 // week (weeklyTest.ts) takes that place until it's taken. A cram's step is due
 // like reviews, so the time set never leaves it out. Grammar is in the reviews: a point is a card
 // (grammarCards.ts). It took the place of Daily extras and the cram's own card on Today (30 November
-// 2026). A part of a course unit's check that was missed takes the drill's place until it's passed (unitCheck.ts), and a
-// course unit gives Read, Listen and a scene's turn of Speak their text, lesson and scene (`PlanOffer.unit`).
+// 2026). A part of a course unit's check that was missed takes the drill's place until it's passed (unitCheck.ts). In a
+// language with a course, Read is the story's next episode, written with the unit's words (`PlanOffer.episode`), or a
+// text on the unit's scene where there's no story (`PlanOffer.unit`), and a scene's turn of Speak is one from the course
+// (`PlanOffer.scene`). A unit's audio lesson is never in the plan: it's there on the unit's page for whoever wants it.
 // It is only ever in a language being learned; one being maintained (src/core/maintaining.ts) comes in as an easy text of
 // its own every two weeks (`PlanState.easy`), beside the day's plan. The thing to take in and the thing to produce can
 // each be swapped for another, or skipped for the day (planSwap.ts).
@@ -53,7 +55,7 @@ export const DEFAULT_PLAN_PREFS: PlanPrefs = {
  * A new grammar point's card opens with its lesson, then four sentences: about two minutes, not a new word's seconds.
  */
 export const SECONDS_PER_LESSON = 120;
-const MINUTES: Record<'cram' | 'drill' | 'speak' | 'write' | 'talk' | 'lesson' | 'unitRead', number> = { cram: 5, drill: 3, speak: 8, write: 8, talk: 5, lesson: 10, unitRead: 5 };
+const MINUTES: Record<'cram' | 'drill' | 'speak' | 'write' | 'talk' | 'unitRead', number> = { cram: 5, drill: 3, speak: 8, write: 8, talk: 5, unitRead: 5 };
 /** Less time left than this, and nothing more is added. Also the most that's saved for the thing to take in before new words are counted: a longer episode runs over, as it always could. */
 const ROOM_TO_TAKE_IN = 5;
 const ROOM_TO_PRODUCE = 3;
@@ -83,6 +85,8 @@ export interface PlanItem {
 
 /** A text on the shelf, and a video's or a podcast episode's there. */
 export interface ReadOffer { id: number; title: string; minutes: number; coverage: number }
+/** A series' next episode. */
+export interface EpisodeOffer extends ReadOffer { episode: number; series: string }
 export interface WatchOffer { id: number; title: string; minutes: number; what: 'video' | 'podcast' }
 
 /** What's on offer today, for the planner to pick from; a kind without one isn't available. */
@@ -96,6 +100,8 @@ export interface PlanOffer {
   secondsPerReview: number;
   secondsPerNew: number;
   read?: ReadOffer;
+  /** In a language with a course, its story's next episode, which Read is before anything else. */
+  episode?: EpisodeOffer;
   watch?: WatchOffer;
   /** The easy text waiting to be listened to (`Api.earText`): none in Quiet mode, or until one is written. */
   ear?: { id: number; title: string; minutes: number };
@@ -115,17 +121,15 @@ export interface PlanOffer {
   course?: { unit: number; words: number };
   /** A running cram in the language (or one whose day is over, until it's finished): its step is an item. */
   cram?: { id: string; name: string };
-  /**
-   * The language's course unit for the day (`planUnit`, counted from 1), when Read & Listen is on: the plan's Listen, Read and
-   * Speak come from it. `open` once its words and grammar are in Review (`unitMet`), before which its audio lesson and scene aren't offered. `lesson` when its audio lesson hasn't been heard yet; `read` when enough of its words are
-   * being studied for a text (`UNIT_READ_WORDS`).
-   */
-  unit?: { number: number; id: string; scene: string; open: boolean; lesson: boolean; read: boolean };
+  /** The course unit under way (`planUnit`, counted from 1), when there's a server to write a text on its scene and Read should be that text (`wantsUnitText`). */
+  unit?: { number: number; id: string; scene: string };
+  /** The course scene to act out when Speak is a scene (`sceneUnit`): one whose unit's words and grammar are in Review. */
+  scene?: { id: string; scene: string };
   /** The language's weekly test, when it's this week's and not taken yet (src/tools/weeklyTest.ts): it takes the day's drill, Speak or Write's place. */
   test?: { questions: number; minutes: number };
 }
 
-/** Words of a unit being studied before the plan's Read is a text with them, rather than one from the shelf. */
+/** Words of a unit being studied before a text is written with them: a story's episode, or one on the unit's scene. */
 export const UNIT_READ_WORDS = 3;
 
 /** The day's plan as kept for the study day, so the list holds still once made. */
@@ -151,7 +155,7 @@ export const TALK_REF = 'talk';
 const CHECK_REF = 'check:';
 const UNIT_REF = 'unit:';
 
-/** A Listen, Read or Speak item's `ref` when it comes from a course unit: the unit's id. */
+/** A Read or Speak item's `ref` when it comes from a course unit: the unit's id. A plan kept from before the update can have a Listen item with one. */
 export const unitRef = (unitId: string): string => `${UNIT_REF}${unitId}`;
 
 /** The unit a course item's `ref` names, or undefined for any other ref. */
@@ -204,23 +208,19 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
 
 // Each kind of item as the plan says it, one function a kind, so the choices in a swap (planSwap.ts) are said the same way.
 
-/** A text to read. `detail` in place of how much of it is known, for a series' next episode. */
+/** A text to read. `detail` in place of how much of it is known. */
 export const readItem = (read: ReadOffer, detail = `A text you'd understand ${Math.round(read.coverage * 100)}% of`): PlanItem => ({ kind: 'read', title: `Read: ${read.title}`, detail, minutes: read.minutes, ref: String(read.id) });
+export const episodeItem = (e: EpisodeOffer): PlanItem => readItem(e, `Episode ${e.episode} of ${e.series}`);
 export const watchItem = (watch: WatchOffer): PlanItem => ({ kind: 'watch', title: `${watch.what === 'podcast' ? 'Listen' : 'Watch'}: ${watch.title}`, detail: `A ${watch.what} on Listen`, minutes: watch.minutes, ref: String(watch.id) });
 export const earItem = (ear: NonNullable<PlanOffer['ear']>): PlanItem => ({ kind: 'ear', title: `Listen: ${ear.title}`, detail: 'An easy text, by ear first', minutes: ear.minutes, ref: String(ear.id) });
 export const wordsItem = (listen: NonNullable<PlanOffer['listen']>): PlanItem => ({ kind: 'listen', title: 'Listen: Your words', detail: `A lesson of ${plural(listen.words, 'word', 'words')} from your deck`, minutes: listen.minutes });
 
-type UnitOffer = NonNullable<PlanOffer['unit']>;
-/** A text on a course unit's scene with its words, once enough of them are being studied. */
-export const unitReadItem = (unit: UnitOffer): PlanItem => ({ kind: 'read', title: `Read: ${unit.scene}`, detail: `A text with Unit ${unit.number}'s words`, minutes: MINUTES.unitRead, ref: unitRef(unit.id) });
-/** A course unit's audio lesson. Its detail is the lesson's state, filled in as the plan is shown (it's made, then ready). */
-export const unitLessonItem = (unit: UnitOffer): PlanItem => ({ kind: 'listen', title: `Listen: Unit ${unit.number} audio lesson`, detail: unit.scene, minutes: MINUTES.lesson, ref: unitRef(unit.id) });
-/** Whether a unit's audio lesson is on offer: its words and grammar are in Review, and it hasn't been heard. */
-export const lessonOffered = (unit: UnitOffer | undefined): unit is UnitOffer => !!unit?.open && unit.lesson;
+/** A text on a course unit's scene with its words. */
+export const unitReadItem = (unit: NonNullable<PlanOffer['unit']>): PlanItem => ({ kind: 'read', title: `Read: ${unit.scene}`, detail: `A text with Unit ${unit.number}'s words`, minutes: MINUTES.unitRead, ref: unitRef(unit.id) });
 
-/** A Situations scene: the course unit's own, when one is under way. */
-export const sceneItem = (unit?: UnitOffer): PlanItem => (unit?.open
-  ? { kind: 'speak', title: 'Speak: Situations', detail: unit.scene, minutes: MINUTES.speak, ref: unitRef(unit.id) }
+/** A Situations scene: one from the language's course, when it has one to act out. */
+export const sceneItem = (scene?: PlanOffer['scene']): PlanItem => (scene
+  ? { kind: 'speak', title: 'Speak: Situations', detail: scene.scene, minutes: MINUTES.speak, ref: unitRef(scene.id) }
   : { kind: 'speak', title: 'Speak: Situations', detail: 'A short conversation, then what to fix', minutes: MINUTES.speak });
 export const justTalkItem = (): PlanItem => ({ kind: 'speak', title: 'Speak: Just talk', detail: 'A conversation about anything, then what to fix', minutes: MINUTES.speak });
 export const talkItem = (talk: { title: string; detail: string }): PlanItem => ({ kind: 'speak', title: `Speak: ${talk.title}`, detail: talk.detail, minutes: MINUTES.talk, ref: TALK_REF });
@@ -230,14 +230,14 @@ export const checkItem = (check: NonNullable<PlanOffer['check']>): PlanItem => (
 export const focusItem = (focus: NonNullable<PlanOffer['focus']>): PlanItem => ({ kind: 'drill', title: `Focus: ${focus.label}`, detail: "This week's focus", minutes: MINUTES.drill, ref: FOCUS_REF });
 export const testItem = (test: NonNullable<PlanOffer['test']>): PlanItem => ({ kind: 'test', title: 'Weekly test', detail: `${test.questions} questions on what you studied`, minutes: test.minutes });
 
-/** The day's thing to take in, or undefined with none on offer. The course unit gives Read and Listen their texts: one on its scene with its words, and its audio lesson. */
+/** The day's thing to take in, or undefined with none on offer. In a language with a course, Read is its story's next episode, or a text on the unit's scene. */
 function takeIn(prefs: PlanPrefs, offer: PlanOffer, dayNumber: number): PlanItem | undefined {
-  const { unit, read, watch, ear, listen } = offer;
+  const { episode, unit, read, watch, ear, listen } = offer;
   const items: Record<(typeof TAKE_IN)[number], PlanItem | undefined> = {
-    read: unit?.read ? unitReadItem(unit) : read && readItem(read),
+    read: episode ? episodeItem(episode) : unit ? unitReadItem(unit) : read && readItem(read),
     ear: ear && earItem(ear),
     watch: watch && watchItem(watch),
-    listen: lessonOffered(unit) ? unitLessonItem(unit) : listen && wordsItem(listen),
+    listen: listen && wordsItem(listen),
   };
   const pick = rotate(TAKE_IN.filter((k) => prefs.kinds[k] && items[k]), dayNumber);
   return pick && items[pick];
@@ -247,7 +247,7 @@ function takeIn(prefs: PlanPrefs, offer: PlanOffer, dayNumber: number): PlanItem
 function speakTurn(offer: PlanOffer, turn: number): PlanItem {
   const at = turn % (offer.talk ? 3 : 2);
   if (at === 2 && offer.talk) return talkItem(offer.talk);
-  return at === 1 ? justTalkItem() : sceneItem(offer.unit);
+  return at === 1 ? justTalkItem() : sceneItem(offer.scene);
 }
 
 /** The day's thing to produce, or undefined with none on offer. */

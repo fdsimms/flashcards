@@ -3,6 +3,8 @@
 // heard and not shown; Say is English sentences from its frames and points, said aloud and checked as Sentences
 // checks them; Read is a short text on the scene. `PASS_AT` right passes a part, a part missed comes back in Today's
 // plan (`missedPart`), and a level is done once every unit of it has passed (`levelsPassed`).
+// A text written for the unit (a story's episode, or one on its scene: reader/unitText.ts) covers Listen and Read as
+// it's read, which leaves Say (unitStory.ts). The parts here are for a unit no such text was read in.
 //
 // It tests the unit's own goals with what the app can already check, and that is all it does: nothing here or in its
 // screens rates, schedules or writes a card (tests/tools/noGrading.test.ts). The results are kept on the phone
@@ -12,7 +14,7 @@ import type { Language, ReaderText } from '../reader/api';
 import type { Particle } from '../reader/lessons';
 import { partQuestions, type CheckQuestion, type Random } from '../reader/check';
 import { compareTyped } from '../core/typedCompare';
-import { unitMet, type CourseProgress, type UnitProgress } from './courses';
+import { mostlyMet, unitMet, type CourseProgress, type UnitProgress } from './courses';
 import { frameQuestionKey, frameSaying, frameView, drawFrameQuestion, type FrameFiller, type FrameQuestion } from './frames';
 import { drawPointQuestion } from './grammarCards';
 
@@ -39,8 +41,9 @@ export interface UnitCheckRecord {
 export const checkRecord = (records: readonly UnitCheckRecord[], language: Language, unit: string): UnitCheckRecord | undefined =>
   records.find((r) => r.language === language && r.unit === unit);
 
-/** The records with one part's result added: `right` of `of`, at `now` (epoch ms). */
+/** The records with one part's result added: `right` of `of`, at `now` (epoch ms). A part with too few questions to pass is left as it was, since missing it wouldn't be the learner's doing. */
 export function recordPart(records: readonly UnitCheckRecord[], language: Language, unit: string, part: CheckPart, right: number, of: number, now: number): UnitCheckRecord[] {
+  if (of < PASS_AT) return [...records];
   const was = checkRecord(records, language, unit);
   const result: PartResult = { right, of, at: now, passed: (was?.parts[part]?.passed ?? false) || right >= PASS_AT };
   const next: UnitCheckRecord = { language, unit, parts: { ...was?.parts, [part]: result } };
@@ -55,15 +58,24 @@ export const unitPassed = (r: UnitCheckRecord | undefined): boolean => CHECK_PAR
 /** The parts taken and not passed yet, in the order they're taken. */
 export const missedParts = (r: UnitCheckRecord | undefined): CheckPart[] => CHECK_PARTS.filter((p) => r?.parts[p] && !r.parts[p]!.passed);
 
-/** What a unit's check, audio lesson and scene say while they wait for the unit's words and grammar. */
+/** What a unit's check says while it waits for the unit's words and grammar. */
 export const UNIT_LOCKED = "Opens once this unit's words and grammar are in Review";
 
+/** Listening and Reading have both passed, as they do when a text written for the unit is read. */
+export const readPassed = (r: UnitCheckRecord | undefined): boolean => partPassed(r, 'listen') && partPassed(r, 'read');
+
+/** Whether a unit's check can be taken: its words and grammar are in Review (`unitMet`), or a text has covered Listening and Reading and enough of the unit is there to say sentences with (`mostlyMet`). */
+export const checkOpen = (u: UnitProgress, r: UnitCheckRecord | undefined): boolean => unitMet(u) || (readPassed(r) && mostlyMet(u));
+
 /**
- * The first unit whose check is open (`unitMet`) and not passed, for Today's line about it. A deck that skipped ahead still
+ * The first unit whose check is open (`checkOpen`) and not passed, for Today's line about it. A deck that skipped ahead still
  * has its earlier checks to take. Undefined when no check is waiting.
  */
 export function checkToTake(p: CourseProgress, records: readonly UnitCheckRecord[]): number | undefined {
-  const i = p.units.findIndex((u) => unitMet(u) && !unitPassed(checkRecord(records, p.language, u.unit.id)));
+  const i = p.units.findIndex((u) => {
+    const r = checkRecord(records, p.language, u.unit.id);
+    return checkOpen(u, r) && !unitPassed(r);
+  });
   return i < 0 ? undefined : i;
 }
 
@@ -75,12 +87,30 @@ export function checkRow(p: CourseProgress, i: number, records: readonly UnitChe
   const u = p.units[i];
   const record = checkRecord(records, p.language, u.unit.id);
   if (unitPassed(record)) return { detail: 'Passed', open: true, done: true, missed: false };
-  if (!unitMet(u)) return { detail: UNIT_LOCKED, open: false, done: false, missed: false };
+  if (!checkOpen(u, record)) return { detail: UNIT_LOCKED, open: false, done: false, missed: false };
   const missed = missedParts(record);
   const detail = missed.length === 1 ? `${PART_NAMES[missed[0]]} to take again`
     : missed.length ? `${missed.length} parts to take again`
     : 'About 5 minutes';
   return { detail, open: true, done: false, missed: missed.length > 0 };
+}
+
+/**
+ * A unit's check as its own page says it, one fact a line. `cover` is the text that covers Listening and Reading as it's
+ * read ("The episode", unitStory.ts's `coverOf`), undefined with none coming.
+ */
+export function checkLines(p: CourseProgress, i: number, records: readonly UnitCheckRecord[], cover: string | undefined): string[] {
+  const u = p.units[i];
+  const record = checkRecord(records, p.language, u.unit.id);
+  if (unitPassed(record)) return ['Passed'];
+  const open = checkOpen(u, record);
+  if (!record && !cover) return [open ? 'About 5 minutes' : UNIT_LOCKED];
+  const say = `${PART_QUESTIONS} sentences to say`;
+  if (!record) return [`${cover} covers ${PART_NAMES.listen} and ${PART_NAMES.read}`, `Then ${say}`];
+  const line = (part: CheckPart): string => (partPassed(record, part) ? `${PART_NAMES[part]} passed`
+    : record.parts[part] ? `${PART_NAMES[part]} to take again`
+      : part === 'say' ? say : `${PART_NAMES[part]} still to take`);
+  return [line('listen'), line('read'), line('say'), ...(open ? [] : [UNIT_LOCKED])];
 }
 
 /** The parts the check asks this time: the ones not passed yet, or all three the first time. */
@@ -107,14 +137,16 @@ export function canDo(p: CourseProgress | undefined, records: readonly UnitCheck
 
 /**
  * The part that comes back in Today's plan: the one missed most recently in one of `courses`, with the unit it
- * belongs to. Undefined when no part is waiting to be taken again.
+ * belongs to. Undefined when no part is waiting to be taken again. Listening and Reading don't come back for
+ * `covered`, the unit an episode is waiting to be read for: that takes them again.
  */
-export function missedPart(courses: readonly CourseProgress[], records: readonly UnitCheckRecord[]): { language: Language; unit: number; part: CheckPart; at: number } | undefined {
+export function missedPart(courses: readonly CourseProgress[], records: readonly UnitCheckRecord[], covered: string | undefined): { language: Language; unit: number; part: CheckPart; at: number } | undefined {
   let found: { language: Language; unit: number; part: CheckPart; at: number } | undefined;
   for (const p of courses) {
     p.units.forEach((u, unit) => {
       const r = checkRecord(records, p.language, u.unit.id);
       for (const part of missedParts(r)) {
+        if (part !== 'say' && u.unit.id === covered) continue;
         const at = r!.parts[part]!.at;
         if (!found || at > found.at) found = { language: p.language, unit, part, at };
       }
@@ -124,10 +156,10 @@ export function missedPart(courses: readonly CourseProgress[], records: readonly
 }
 
 /** What helps before a part is taken again, as the results screen and the plan say it. */
-export function partHelp(part: CheckPart, u: UnitProgress): string {
-  if (part === 'say') return `Act out a scene in Situations: ${u.unit.scene}. Then this part again.`;
-  if (part === 'listen') return "This unit's audio lesson, then this part again.";
-  return "A text with this unit's words, then this part again.";
+export function partHelp(part: CheckPart): string {
+  if (part === 'say') return "Say this unit's sentences aloud as they come up in Review, then take this part again.";
+  if (part === 'listen') return 'Listen to a text before you read it, then take this part again.';
+  return "Read a text with this unit's words, then take this part again.";
 }
 
 // ==== Say ====

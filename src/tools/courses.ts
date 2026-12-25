@@ -149,14 +149,19 @@ export interface CourseProgress {
 
 /**
  * Whether everything in a unit has been met: nine in ten of its words answered at least once (as many as make a unit
- * done), and every grammar point and frame card it has (`counts`). Its audio lesson, scene and check open then, and the
+ * done), and every grammar point and frame card it has (`counts`). Its check opens then at the latest (`checkOpen`), and the
  * course moves on to the next unit. Waiting for all of it to be learned kept Unit 1 on screen for about six weeks, while the
  * words of Units 2 to 6 were already coming (seen in `npm run sim`). A unit that is done is met, and so is one that is `behind`.
  */
 export function unitMet(u: Pick<UnitProgress, 'done' | 'words' | 'points' | 'frames' | 'started' | 'behind'>): boolean {
-  const answered = (p: { state: CourseCardState }) => !counts(p.state) || p.state === 'learning' || p.state === 'settled';
-  return u.done || !!u.behind || (startedShare(u, COURSE_DONE_SHARE) && [...u.points, ...u.frames].every(answered));
+  return u.done || !!u.behind || (startedShare(u, COURSE_DONE_SHARE) && grammarMet(u));
 }
+
+/** Whether a unit is nearly met: most of its words answered (`BEHIND_SHARE`), and every grammar point and frame card it has. Its sentences can be asked for then. */
+export const mostlyMet = (u: Pick<UnitProgress, 'words' | 'points' | 'frames' | 'started'>): boolean => startedShare(u, BEHIND_SHARE) && grammarMet(u);
+
+const grammarMet = (u: Pick<UnitProgress, 'points' | 'frames'>): boolean =>
+  [...u.points, ...u.frames].every((p) => !counts(p.state) || p.state === 'learning' || p.state === 'settled');
 
 const startedShare = (u: Pick<UnitProgress, 'words' | 'started'>, share: number): boolean => u.started >= Math.ceil(u.words.length * share);
 

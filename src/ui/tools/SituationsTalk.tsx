@@ -1,7 +1,7 @@
 import { useAudioPlayer } from 'expo-audio';
 import { Stack } from 'expo-router';
 import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, Keyboard, ScrollView, View, useColorScheme } from 'react-native';
+import { Alert, Keyboard, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { failureText } from '../../core/failure';
 import type { SituationFeedback, SituationTurn } from '../../reader/api';
@@ -18,8 +18,8 @@ import { speedFor } from '../../reader/prefs';
 import { loadParticle } from '../speakerPref';
 import { prefs } from '../../reader/storage';
 import { haptic } from '../haptics';
-import { ErrorNote, Help, Icon, Screen, Tappable, Text, TextInput } from '../kit';
-import { hairline, MIN_TAP, radius, smooth, space, type, usePaper, useTheme } from '../theme';
+import { ErrorNote, Help, Screen, Text } from '../kit';
+import { space, type, usePaper, useTheme } from '../theme';
 import { useTrackedPlayer } from '../useSoundingButton';
 import { startIdleSession } from '../listeningAudio';
 import { useOutputWake } from '../useOutputWake';
@@ -37,10 +37,10 @@ import { useWordInDeck } from '../useWordInDeck';
 import { HowEarlierWent } from './SituationEarlier';
 import { mistakesFound } from '../mistakesFound';
 import { PaperPage } from '../PaperPage';
-import { MissingKeyboardNote } from '../useMissingKeyboard';
 import { FootButton } from './PracticeCard';
 import { SquareButton } from './SquareButton';
 import { HandsFreeBar } from './HandsFreeBar';
+import { LineBox } from './LineBox';
 import { useHandsFree } from './useHandsFree';
 import { useSituationTakes } from './useSituationTakes';
 import { useCorrectedVoice } from './useCorrectedVoice';
@@ -75,7 +75,6 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
 }) {
   const c = useTheme();
   const paper = usePaper();
-  const dark = useColorScheme() === 'dark';
   const info = LANGUAGES[chat.language];
   const { textSize } = prefs();
   const readingFont = useReadingFont(chat.language);
@@ -368,47 +367,16 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
   // The box to type a line in, with Send: the footer when not holding to talk, and hands-free's while a line is fixed.
   const typingBox = (
             <>
-            <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: space.s }}>
-              <TextInput
-                keyboardLanguage={info.speech}
-                value={draft}
-                onChangeText={setDraft}
-                multiline
-                autoCorrect={false}
-                spellCheck={false}
-                placeholder={reply}
-                accessibilityLabel={reply}
-                placeholderTextColor={c.textTertiary}
-                selectionColor={c.accent}
-                keyboardAppearance={dark ? 'dark' : 'light'}
-                autoFocus={handsFree}
-                style={{
-                  ...type.body, color: c.text, backgroundColor: c.surface, ...smooth, borderRadius: radius.xl, flex: 1,
-                  borderWidth: hairline, borderColor: c.border, paddingHorizontal: space.l, paddingVertical: space.s + 2, minHeight: MIN_TAP, maxHeight: 140,
-                }}
-              />
-              <Tappable
-                onPress={send}
-                disabled={!canSend(chat, draft) || waiting}
-                accessibilityRole="button"
-                accessibilityLabel="Send"
-                restOpacity={!canSend(chat, draft) || waiting ? 0.45 : 1}
-                style={{ width: MIN_TAP, height: MIN_TAP, borderRadius: radius.pill, backgroundColor: c.accent, alignItems: 'center', justifyContent: 'center' }}
-              >
-                <Icon name="arrow.up" size={18} color={c.onAccent} weight="bold" />
-              </Tappable>
-              {spoken.available && !handsFree ? (
-                <Tappable
-                  onPress={() => { haptic.select(); setTypingMode(false); }}
-                  accessibilityRole="button"
-                  accessibilityLabel="Speak instead"
-                  style={{ width: MIN_TAP, height: MIN_TAP, borderRadius: radius.pill, backgroundColor: c.fill, alignItems: 'center', justifyContent: 'center' }}
-                >
-                  <Icon name="mic.fill" size={17} color={c.text} />
-                </Tappable>
-              ) : null}
-            </View>
-            <MissingKeyboardNote speechTag={info.speech} />
+            <LineBox
+              value={draft}
+              onChange={setDraft}
+              canSend={canSend(chat, draft) && !waiting}
+              onSend={send}
+              placeholder={reply}
+              speech={info.speech}
+              autoFocus={handsFree}
+              onSpeak={spoken.available && !handsFree ? () => { haptic.select(); setTypingMode(false); } : undefined}
+            />
             <Text style={{ ...type.caption, color: c.textSecondary }}>{"Don't know a word? Write it in English in [brackets]. Tap a highlighted word for its meaning."}</Text>
             </>
   );

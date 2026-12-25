@@ -1,27 +1,26 @@
 import { useRouter } from 'expo-router';
 import React from 'react';
 import { View } from 'react-native';
-import type { AudioLesson } from '../reader/api';
 import { unitRow } from '../tools/courseCard';
 import type { CourseProgress } from '../tools/courses';
 import type { UnitCheckRecord } from '../tools/unitCheck';
-import { FillCircle } from './CourseCard';
+import { FillCircle } from './CourseUnitRows';
 import { Icon, Section, Tappable, Text } from './kit';
 import { hairline, space, type, useTheme } from './theme';
 
 /**
  * Every unit of a course, under the one under way on the course's screen (CourseScreen.tsx): where each stands (`unitRow`),
- * and a tap opens it. The course moves on once a unit's words and grammar are in Review, which is when its audio lesson,
- * scene and check open, so this is how an earlier unit's are reached.
+ * and a tap opens it. The course moves on once a unit's words and grammar are in Review, which can be before its check
+ * is taken, so this is how an earlier unit's is reached.
  */
-export function CourseUnits({ course, records, lessons }: { course: CourseProgress; records: readonly UnitCheckRecord[]; lessons: AudioLesson[] | null | undefined }) {
+export function CourseUnits({ course, records }: { course: CourseProgress; records: readonly UnitCheckRecord[] }) {
   const c = useTheme();
   const router = useRouter();
   return (
     <Section title="All units">
       <View>
         {course.units.map((u, i) => {
-          const row = unitRow(course, i, records, lessons);
+          const row = unitRow(course, i, records);
           return (
             <Tappable
               key={u.unit.id}

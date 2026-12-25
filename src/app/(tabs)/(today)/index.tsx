@@ -19,13 +19,14 @@ import { useTodayReady } from '../../../ui/useTodayReady';
 import { useTodaySummary } from '../../../ui/useTodaySummary';
 import { WaniKaniDeck } from '../../../ui/WaniKaniDeck';
 import { useReadWhileShown } from '../../../ui/useReadWhileShown';
+import { useCourseUnitReport } from '../../../ui/useCourseUnitReport';
 import { useTodayPlan } from '../../../ui/useTodayPlan';
 import { WeeklyTestsCard } from '../../../ui/WeeklyTestsCard';
 
 /** The Today tab: the first screen, with only what's for today. */
 export default function TodayRoute() {
   const router = useRouter();
-  const { repo, decks, backup, ankiUnsent, syncSettings, syncing, sync, refresh, loadProblem, collapse, wanikani } = useApp();
+  const { repo, decks, backup, ankiUnsent, syncSettings, syncing, sync, refresh, loadProblem, collapse, wanikani, reader } = useApp();
   const problem = useConnectionProblem();
   // Counts change while studying, so load them again each time this screen comes back into view.
   // `decks` starts empty until the first load from the database finishes, which is not the same as
@@ -52,6 +53,7 @@ export default function TodayRoute() {
   // phone. Today waits for all of them, so those cards are in the first frame instead of pushing the decks down.
   const collection = useCollection(repo);
   const courses = useCoursesIn(collection);
+  useCourseUnitReport(reader.api, courses);
   const coursesOpen = useCoursesOpen();
   const ready = useTodayReady([loaded, studiedSettled, plan.ready, crams.loaded, !!courses, coursesOpen.loaded, useFromZeroLoaded(), useUnitChecksLoaded()]);
   return (

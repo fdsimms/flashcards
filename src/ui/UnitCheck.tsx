@@ -80,7 +80,7 @@ export function UnitCheck({ language, unitId, only }: { language: Language; unit
   }, [course, unit, index, notes, cards, language, api]);
 
   const finish = (part: CheckPart, right: number, of: number, missed: Miss[]) => {
-    if (of > 0) void updateUnitChecks((r) => recordPart(r, language, unitId, part, right, of, Date.now()));
+    void updateUnitChecks((r) => recordPart(r, language, unitId, part, right, of, Date.now()));
     setOutcomes((o) => [...o, { part, right, of }]);
     setMisses((m) => [...m, ...missed]);
     setAt((n) => n + 1);
@@ -367,7 +367,7 @@ function CheckResults({ title, unit, language, outcomes, misses, onDone, onAgain
         {notYet.map((p) => (
           <View key={p} style={{ gap: space.xs }}>
             <Text style={{ ...type.subhead, color: c.text }}>{`${PART_NAMES[p]} comes back in tomorrow's plan.`}</Text>
-            <Text style={{ ...type.footnote, color: c.textSecondary }}>{partHelp(p, unit)}</Text>
+            <Text style={{ ...type.footnote, color: c.textSecondary }}>{partHelp(p)}</Text>
           </View>
         ))}
       </SheetScroll>

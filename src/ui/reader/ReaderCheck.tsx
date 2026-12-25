@@ -35,7 +35,7 @@ import { PickFooter } from '../tools/PracticeCard';
  * the line that answers it opens under them. On the card table the question is on a card; a unit's check (UnitCheck)
  * draws the same questions off it.
  */
-export function ReaderCheck({ api, text, questions, picks, textStyle, onPick, onPlayWord, onDone }: {
+export function ReaderCheck({ api, text, questions, picks, textStyle, onPick, onPlayWord, doneLabel = 'See how you did', onDone }: {
   api: Api;
   text: ReaderText;
   questions: CheckQuestion[];
@@ -44,6 +44,8 @@ export function ReaderCheck({ api, text, questions, picks, textStyle, onPick, on
   onPick: (key: string, pick: number | null) => void;
   /** Plays a word: its deck recording, else the phone's voice (useWordAudio). */
   onPlayWord: (word: string, language: GlossLanguage, say?: string) => void;
+  /** The last question's button, where something other than the score follows it. */
+  doneLabel?: string;
   onDone: () => void;
 }) {
   const c = useTheme();
@@ -98,7 +100,7 @@ export function ReaderCheck({ api, text, questions, picks, textStyle, onPick, on
         </QuestionCard>
         <PickFooter
           answered={answered}
-          next={last ? 'See how you did' : 'Next'}
+          next={last ? doneLabel : 'Next'}
           onNext={() => (last ? onDone() : setAt(at + 1))}
           giveUp={{ label: "I don't know", onPress: () => choose(null) }}
         >
@@ -227,7 +229,7 @@ function LineWords({ line, word, textStyle, centered }: { line: TextLine; word: 
 }
 
 /** The line that answers a question, shown once it's answered: its words, its English and its audio. */
-function Evidence(props: { line: TextLine; index: number; word: string | null; textStyle: ReadTextStyle; onPlay: (() => void) | null }) {
+export function Evidence(props: { line: TextLine; index: number; word: string | null; textStyle: ReadTextStyle; onPlay: (() => void) | null }) {
   return useLook() === 'table' ? <OnPaper><EvidenceBox {...props} /></OnPaper> : <EvidenceBox {...props} />;
 }
 

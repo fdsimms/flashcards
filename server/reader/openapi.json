@@ -1139,6 +1139,56 @@
         }
       }
     },
+    "/api/course-unit": {
+      "put": {
+        "summary": "Set Course Unit",
+        "description": "Kept for the next episode of the language's pinned story. Nothing is written for it now.",
+        "operationId": "set_course_unit_api_course_unit_put",
+        "parameters": [
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CourseUnitBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/own-texts/preview": {
       "post": {
         "summary": "Preview",
@@ -11503,6 +11553,12 @@
               "story"
             ],
             "title": "Form"
+          },
+          "unit": {
+            "type": "string",
+            "maxLength": 60,
+            "title": "Unit",
+            "default": ""
           }
         },
         "type": "object",
@@ -11642,6 +11698,86 @@
           "corrections"
         ],
         "title": "CorrectionsOut"
+      },
+      "CourseUnitBody": {
+        "properties": {
+          "language": {
+            "type": "string",
+            "enum": [
+              "th",
+              "es",
+              "de",
+              "fr",
+              "ru",
+              "el",
+              "pl",
+              "nb",
+              "ja",
+              "en",
+              "tok"
+            ],
+            "title": "Language"
+          },
+          "unit": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CourseUnitIn"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "language",
+          "unit"
+        ],
+        "title": "CourseUnitBody"
+      },
+      "CourseUnitIn": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 60,
+            "minLength": 1,
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 100,
+            "title": "Title"
+          },
+          "goal": {
+            "type": "string",
+            "maxLength": 300,
+            "title": "Goal"
+          },
+          "scene": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Scene"
+          },
+          "words": {
+            "items": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "type": "array",
+            "maxItems": 100,
+            "title": "Words"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "goal",
+          "scene",
+          "words"
+        ],
+        "title": "CourseUnitIn"
       },
       "CueIn": {
         "properties": {

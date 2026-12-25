@@ -152,29 +152,31 @@ never made up on the fly, and it decides only what comes next:
   whose card has settled (FSRS stability of a week or more and recall still at 80% or better) is Know
   it in texts, one being learned or faded is practiced, so the course never asks for a point to be
   set by hand and nothing offers to set a point with a card.
-- Today shows one Courses card that opens and closes (`CourseCard.tsx`'s `CourseCards`; open until closed, kept in `coursesOpenStorage.ts`), with a row per course (`CourseSummary`: the unit, its bar, words studied and what to add, then a line each for the first unit with an audio lesson to hear and the first with a check to take, `courseSummary`). A row opens the course's own screen (`CourseScreen.tsx`): the unit under way in full, then **All units** (`CourseUnits.tsx`, the owner's pick from a mock of two layouts), where each says where it stands (`unitRow`) and opens its own page, since a unit's lesson, scene and check open just as the course moves on from it. Its gear opens the options of the deck the course reads (`course.deck`), since a course has no settings of its own. Today's plan names the unit with how
+- Today shows one Courses card that opens and closes (`CourseCard.tsx`'s `CourseCards`; open until closed, kept in `coursesOpenStorage.ts`), with a row per course (`CourseSummary`: the unit, its bar, words studied and what to add, then a line for the first unit with a check to take, `courseSummary`). A row opens the course's own screen (`CourseScreen.tsx`): the unit under way in full, then **All units** (`CourseUnits.tsx`, the owner's pick from a mock of two layouts), where each says where it stands (`unitRow`) and opens its own page, since a unit's check can still be waiting once the course has moved on from it. Its gear opens the options of the deck the course reads (`course.deck`), since a course has no settings of its own. Today's plan names the unit with how
   many of the day's new cards are its words ("6 of 10 from Unit 3").
 - **Each unit lists the Practice tools that fit it** (`CourseUnit.tools`): the card's Practice row
   has a button for each, opening it in the course's language and on the script mode or the sounds it
   names (Thai's first units work through tones, consonants and vowels; the market units, numbers and
   money). A tool never touches a card, so it doesn't count toward the unit.
-- **Today's plan takes its Listen, Read and Speak from one unit** (`PlanOffer.unit`, `planUnit`): the oldest
-  that is open, not yet done and has an audio lesson to hear, else the unit under way. It gives its
-  audio lesson until heard, a text on its scene with its words being studied (once 3 are, else the
-  shelf's text), and its Situations scene when a scene's turn comes (Just talk still takes turns with it).
-  The lesson and the scene wait for the unit's check to open (below); until then the plan offers Your words
-  and a plain Situations scene.
+- **A unit leads with its episode** (25 December 2026, the owner, from a mock; `unitLead`, `CourseLead.tsx`). The next episode of the language's
+  story is written with the unit's words, and reading it is the unit's Listening and Reading (docs/read-and-listen/architecture.md, Stories, "A course unit's episode").
+  The page shows the story's book, the unit's goal and one button: Read episode N, then Say the last 3 sentences. In a language with no story
+  the unit gets a text on its own scene. With no server the page shows the unit's meter instead.
+- **Today's plan reads the same episode** (`PlanOffer.episode`, else the unit's text, `PlanOffer.unit`). When a scene's turn comes it's the scene of the last unit met (`sceneUnit`), since
+  its words are all in Review (Just talk still takes turns with it).
 - **A pattern can take one aspect only** (`FramePattern.aspect`, read from a verb note's `perfective`
   or `imperfective` tag): Polish's future (będę with an imperfective), perfective (a finished action,
   said in the past since a perfective's Forms field lists no present) and imperfective (a whole day
   of doing something) are taught that way. A verb with neither tag fits none of them.
 
-- **Each unit has an audio lesson and a check.** The lesson row asks Read & Listen for a lesson on
-  the unit's scene from its words (up to 15, the ones being studied first) and is done once it's
-  played to its end. The lesson row and the Situations row stay locked, like the check, until the unit's
-  words and grammar are in Review (`unitMet`, which is also when the course moves on); a lesson already made stays playable. The unit check (`src/tools/unitCheck.ts`, `UnitCheck.tsx`) opens once 90% of
-  the unit's words have been answered and its grammar and frame cards are in Review. It has three
-  parts of 3 questions each, and 2 right passes a part:
+- **A unit's audio lesson and scene are optional practice**, buttons in its Practice row beside the tools (`CoursePractice.tsx`): an audio lesson on
+  its scene from its words (up to 15, the ones being studied first), and Situations on the scene. Nothing waits for either, nothing is marked done, and Today never asks for
+  them. They were rows with a circle to fill until 25 December 2026, which read as a debt.
+- **Each unit has a check** (`src/tools/unitCheck.ts`, `UnitCheck.tsx`). It opens once 90% of
+  the unit's words have been answered and its grammar and frame cards are in Review, or at 75% of its words once Listening and
+  Reading have passed, since only its sentences are left (`checkOpen`). It has three
+  parts of 3 questions each, and 2 right passes a part. A text written for the unit passes Listen and Read as it's read, so
+  these texts are for a unit that had none, or for a part it missed:
   - Listen: a dialogue on the scene, heard and not shown.
   - Say: English sentences from the unit's frames and points, or the earlier units' for a unit with
     none, made with its own words where they fit and checked as Sentences checks them.

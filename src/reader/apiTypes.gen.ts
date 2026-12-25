@@ -367,6 +367,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/course-unit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set Course Unit
+         * @description Kept for the next episode of the language's pinned story. Nothing is written for it now.
+         */
+        put: operations["set_course_unit_api_course_unit_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/own-texts/preview": {
         parameters: {
             query?: never;
@@ -3522,6 +3542,11 @@ export interface components {
              * @enum {string}
              */
             form: "dialogue" | "story";
+            /**
+             * Unit
+             * @default
+             */
+            unit: string;
         };
         /** ChoiceIn */
         ChoiceIn: {
@@ -3569,6 +3594,28 @@ export interface components {
         CorrectionsOut: {
             /** Corrections */
             corrections: components["schemas"]["CorrectionOut"][];
+        };
+        /** CourseUnitBody */
+        CourseUnitBody: {
+            /**
+             * Language
+             * @enum {string}
+             */
+            language: "th" | "es" | "de" | "fr" | "ru" | "el" | "pl" | "nb" | "ja" | "en" | "tok";
+            unit: components["schemas"]["CourseUnitIn"] | null;
+        };
+        /** CourseUnitIn */
+        CourseUnitIn: {
+            /** Id */
+            id: string;
+            /** Title */
+            title: string;
+            /** Goal */
+            goal: string;
+            /** Scene */
+            scene: string;
+            /** Words */
+            words: string[];
         };
         /** CueIn */
         CueIn: {
@@ -6678,6 +6725,39 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["EarOut"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_course_unit_api_course_unit_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CourseUnitBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

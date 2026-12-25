@@ -9,8 +9,8 @@ import { isWatched, minutesOf, textMinutes } from '../reader/shelf';
 import { VIDEO_STARTED_AFTER, videoPlaceOf, videoStartAt, type VideoPlace } from '../reader/videoPlace';
 import { isReadable, type QueueItem, type WatchList } from '../reader/watchPlaylist';
 import {
-  checkItem, drillItem, focusItem, justTalkItem, lessonOffered, PRODUCE, readItem, sceneItem, TAKE_IN, talkItem, testItem, unitLessonItem, unitReadItem, watchItem, wordsItem, writeItem, earItem,
-  type PlanItem, type PlanKind, type PlanOffer, type PlanState, type PlanVideo, type ReadOffer, type SavedPlan, type WatchOffer,
+  checkItem, drillItem, episodeItem, focusItem, justTalkItem, PRODUCE, readItem, sceneItem, TAKE_IN, talkItem, testItem, unitReadItem, watchItem, wordsItem, writeItem, earItem,
+  type EpisodeOffer, type PlanItem, type PlanKind, type PlanOffer, type PlanState, type PlanVideo, type ReadOffer, type SavedPlan, type WatchOffer,
 } from './plan';
 
 /** The two parts of the plan that can be swapped: something to take in, and something to produce. */
@@ -53,7 +53,7 @@ export interface TakeInOffer {
   /** The next video of each playlist followed that has no text yet, or only the playlist's name while it's being asked for. */
   playlists: readonly (NextInPlaylist | { playlist: string })[];
   /** The pinned series' next episode. */
-  story?: ReadOffer & { episode: number; series: string };
+  story?: EpisodeOffer;
   /** The shelf's texts and the learner's own. */
   texts: readonly ReadOffer[];
   ear?: PlanOffer['ear'];
@@ -108,26 +108,25 @@ export function takeInChoices(offer: TakeInOffer, current: PlanItem | undefined)
     ...offer.watch.filter((w) => !w.video || w.video !== current?.video?.id)
       .map((w) => ({ item: watchItem(w), started: w.started })),
     ...offer.playlists.map(playlistChoice),
-    ...(unit?.read ? [{ item: unitReadItem(unit) }] : []),
-    ...(offer.story ? [{ item: readItem(offer.story, `Episode ${offer.story.episode} of ${offer.story.series}`) }] : []),
+    ...(unit ? [{ item: unitReadItem(unit) }] : []),
+    ...(offer.story ? [{ item: episodeItem(offer.story) }] : []),
     ...known.map((t) => ({ item: readItem(t) })),
     ...(offer.ear ? [{ item: earItem(offer.ear) }] : []),
-    ...(lessonOffered(unit) ? [{ item: unitLessonItem(unit) }] : []),
     ...(offer.listen ? [{ item: wordsItem(offer.listen) }] : []),
   ];
 }
 
 /** What's on offer to produce: the plan's own, with every drill rather than the one missed most, and only a One-minute talk not given yet today. */
-export type ProduceOffer = Pick<PlanOffer, 'test' | 'check' | 'focus' | 'talk' | 'speak' | 'write' | 'unit'> & { drills: NonNullable<PlanOffer['drill']>[] };
+export type ProduceOffer = Pick<PlanOffer, 'test' | 'check' | 'focus' | 'talk' | 'speak' | 'write' | 'scene'> & { drills: NonNullable<PlanOffer['drill']>[] };
 
 /** Everything there is to produce, in the order the planner puts first. */
-export function produceChoices({ test, check, focus, talk, speak, write, unit, drills }: ProduceOffer): Offered[] {
+export function produceChoices({ test, check, focus, talk, speak, write, scene, drills }: ProduceOffer): Offered[] {
   return [
     ...(test ? [testItem(test)] : []),
     ...(check ? [checkItem(check)] : []),
     ...(focus ? [focusItem(focus)] : []),
     ...drills.map(drillItem),
-    ...(speak ? [sceneItem(unit), justTalkItem()] : []),
+    ...(speak ? [sceneItem(scene), justTalkItem()] : []),
     ...(talk ? [talkItem(talk)] : []),
     ...(write ? [writeItem()] : []),
   ].map((item) => ({ item }));

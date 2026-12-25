@@ -5,7 +5,7 @@ import { courseProgress, unitMet, type CourseProgress, type UnitProgress } from 
 import { POLISH_COURSE } from '../../src/tools/courses/polish';
 import type { FrameFiller } from '../../src/tools/frames';
 import {
-  canDo, checkRow, checkToTake, levelsPassed, missedPart, missedParts, parseUnitChecks, partHelp, partsToTake, partWords,
+  canDo, CHECK_PARTS, checkLines, checkOpen, checkRow, checkToTake, levelsPassed, missedPart, missedParts, parseUnitChecks, partHelp, partsToTake, partWords,
   recordPart, saidRight, sayQuestions, textPartQuestions, unitPassed, type UnitCheckRecord,
 } from '../../src/tools/unitCheck';
 import { omniNote } from '../support/fixtures';
@@ -40,6 +40,13 @@ describe('a unit check', () => {
     expect(partsToTake(undefined)).toEqual(['listen', 'say', 'read']);
   });
 
+  it("leaves a part alone when there were too few questions to pass it", () => {
+    const before = recordPart([], 'pl', 'pl-cafe', 'say', 1, 3, 10);
+    expect(recordPart(before, 'pl', 'pl-cafe', 'listen', 1, 1, 20)).toEqual(before);
+    expect(recordPart([], 'pl', 'pl-cafe', 'read', 0, 0, 20)).toEqual([]);
+    expect(missedParts(recordPart(before, 'pl', 'pl-cafe', 'read', 2, 2, 20)[0])).toEqual(['say']);
+  });
+
   it('opens once nine in ten of the words have been answered and the grammar cards are in Review', () => {
     const hello = empty.units[0];
     const words = hello.words.length;
@@ -72,6 +79,42 @@ describe('a unit check', () => {
     expect(checkRow(p, 3, passAll([], id))).toEqual({ detail: 'Passed', open: true, done: true, missed: false });
   });
 
+  it('opens for its sentences once a text has covered the rest and most of the unit is in Review', () => {
+    const id = POLISH_COURSE[4].id;
+    const words = POLISH_COURSE[4].words.length;
+    const at = (started: number, state: 'new' | 'learning' = 'learning') => withUnits((_, i) => (i === 4 ? { started, points: [{ point: 'pl.czy', state }], frames: [] } : { done: i < 4 }), 4);
+    const read = recordPart(recordPart([], 'pl', id, 'listen', 3, 3, 1), 'pl', id, 'read', 2, 3, 1);
+    const open = (p: CourseProgress, r: UnitCheckRecord[]) => checkOpen(p.units[4], r[0]);
+    const most = Math.ceil(words * 0.8);
+    expect(open(at(most), read)).toBe(true);
+    expect(open(at(most), [])).toBe(false);
+    expect(open(at(most), recordPart([], 'pl', id, 'listen', 3, 3, 1))).toBe(false);
+    expect(open(at(Math.floor(words / 2)), read)).toBe(false);
+    expect(open(at(most, 'new'), read)).toBe(false);
+    // The rest of the units' checks are passed, so this one's sentences are what Today names.
+    const others = POLISH_COURSE.slice(0, 4).reduce((r, u) => passAll(r, u.id), read);
+    expect(checkToTake(at(most), others)).toBe(4);
+    expect(checkToTake(at(3), others)).toBeUndefined();
+    expect(partsToTake(read[0])).toEqual(['say']);
+  });
+
+  it("says on the unit's page what a text covers, then how each part stands", () => {
+    const id = POLISH_COURSE[4].id;
+    const locked = "Opens once this unit's words and grammar are in Review";
+    const p = withUnits((_, i) => ({ done: i < 4 }), 4);
+    const met = withUnits(() => ({ done: true }));
+    expect(checkLines(p, 4, [], undefined)).toEqual([locked]);
+    expect(checkLines(met, 4, [], undefined)).toEqual(['About 5 minutes']);
+    expect(checkLines(p, 4, [], 'The episode')).toEqual(['The episode covers Listening and Reading', 'Then 3 sentences to say']);
+    const heard = recordPart([], 'pl', id, 'listen', 3, 3, 1);
+    expect(checkLines(met, 4, heard, 'The episode')).toEqual(['Listening passed', 'Reading still to take', '3 sentences to say']);
+    expect(checkLines(met, 4, recordPart(heard, 'pl', id, 'read', 1, 3, 1), undefined)).toEqual(['Listening passed', 'Reading to take again', '3 sentences to say']);
+    const read = recordPart(heard, 'pl', id, 'read', 3, 3, 1);
+    expect(checkLines(p, 4, read, undefined)).toEqual(['Listening passed', 'Reading passed', '3 sentences to say', locked]);
+    expect(checkLines(met, 4, recordPart(read, 'pl', id, 'say', 1, 3, 1), undefined).at(-1)).toBe('Speaking to take again');
+    expect(checkLines(met, 4, passAll([], id), undefined)).toEqual(['Passed']);
+  });
+
   it('says a level is done once every unit of it has passed', () => {
     const a1 = POLISH_COURSE.filter((u) => u.level === 'A1').reduce((r, u) => passAll(r, u.id), [] as UnitCheckRecord[]);
     expect(levelsPassed(empty, [])).toEqual([]);
@@ -93,11 +136,14 @@ describe('a unit check', () => {
   it('brings back the part missed last', () => {
     let r = recordPart([], 'pl', 'pl-hello', 'read', 0, 3, 10);
     r = recordPart(r, 'pl', 'pl-family', 'say', 1, 3, 20);
-    expect(missedPart([empty], r)).toEqual({ language: 'pl', unit: 1, part: 'say', at: 20 });
+    expect(missedPart([empty], r, undefined)).toEqual({ language: 'pl', unit: 1, part: 'say', at: 20 });
+    // An episode waiting for a unit takes its Listening and Reading again, never its sentences.
+    expect(missedPart([empty], r, 'pl-family')).toMatchObject({ unit: 1, part: 'say' });
     r = recordPart(r, 'pl', 'pl-family', 'say', 3, 3, 30);
-    expect(missedPart([empty], r)).toEqual({ language: 'pl', unit: 0, part: 'read', at: 10 });
-    expect(missedPart([empty], recordPart(r, 'pl', 'pl-hello', 'read', 2, 3, 40))).toBeUndefined();
-    expect(partHelp('say', empty.units[2])).toBe('Act out a scene in Situations: Ordering coffee and cake at a café. Then this part again.');
+    expect(missedPart([empty], r, undefined)).toEqual({ language: 'pl', unit: 0, part: 'read', at: 10 });
+    expect(missedPart([empty], r, 'pl-hello')).toBeUndefined();
+    expect(missedPart([empty], recordPart(r, 'pl', 'pl-hello', 'read', 2, 3, 40), undefined)).toBeUndefined();
+    for (const part of CHECK_PARTS) expect(partHelp(part)).toMatch(/take this part again\.$/);
   });
 
   it('reads back what it saved, and nothing from a broken value', () => {

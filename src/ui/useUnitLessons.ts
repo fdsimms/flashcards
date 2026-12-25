@@ -1,64 +1,68 @@
-import { useFocusEffect } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert } from 'react-native';
 import { failureText } from '../core/failure';
 import type { Api, AudioLesson, Language } from '../reader/api';
 import { loadNarrator } from '../reader/lessonStorage';
 import { POLL_MS } from '../reader/lessons';
-import { lessonPhrases, unitLesson } from '../tools/courseCard';
+import { lessonLine, lessonPhrases, unitLesson } from '../tools/courseCard';
 import type { UnitProgress } from '../tools/courses';
 import { loadParticle } from './speakerPref';
 
 /**
- * Read & Listen's audio lessons in a course's language, for a unit's lesson (Today's course card and Today's plan): read
- * as the screen comes into view, and again while the unit's is being made. `make` asks for the unit's, on its scene from
- * its words. `lessons` is undefined while they're read and null without Read & Listen; `asked` is true once the first
- * read has answered or failed, so the plan doesn't wait on a server that can't be reached. `unitOf` says which unit, given
- * the lessons, since Today's plan takes the first unit whose lesson isn't heard; `unit` is the one it said.
+ * A course unit's audio lesson, for its Practice row (CoursePractice.tsx): the lessons in the course's language, read as
+ * the screen comes into view, and again while the unit's is being made. `open` plays the unit's when there is one, and
+ * otherwise asks for it, on its scene from its words. `line` says where it has got to once it's been asked for.
  */
-export function useUnitLessons(api: Api | null, language: Language | null, unitOf: (lessons: AudioLesson[] | null | undefined) => UnitProgress | undefined) {
+export function useUnitLessons(api: Api | null, language: Language, unit: UnitProgress | undefined): { line: string | undefined; open: () => void } {
+  const router = useRouter();
   // Kept with the language they're of, so a change of language doesn't show the last one's for a moment.
-  const [got, setGot] = useState<{ language: Language; lessons: AudioLesson[] | undefined }>();
+  const [got, setGot] = useState<{ language: Language; lessons: AudioLesson[] }>();
   const [making, setMaking] = useState(false);
-  const asking = useRef(false);
-  const read = useCallback(() => {
-    if (!api || !language) return;
-    api.lessons(language).then(
-      (r) => setGot({ language, lessons: r.lessons }),
-      () => setGot((was) => (was?.language === language ? was : { language, lessons: undefined })),
-    );
+  const busy = useRef(false);
+  const here = useRef(false);
+  const read = useCallback(async () => {
+    if (!api) return undefined;
+    const { lessons } = await api.lessons(language);
+    setGot({ language, lessons });
+    return lessons;
   }, [api, language]);
-  useFocusEffect(read);
-  const lessons = !api ? null : got && got.language === language ? got.lessons : undefined;
-  const unit = unitOf(lessons);
+  useFocusEffect(useCallback(() => {
+    here.current = true;
+    read().catch(() => undefined);
+    return () => { here.current = false; };
+  }, [read]));
+  const lessons = got && got.language === language ? got.lessons : undefined;
   const waiting = !!unit && !!lessons && unitLesson(unit, lessons)?.state === 'making';
   useEffect(() => {
     if (!waiting) return;
-    const t = setInterval(read, POLL_MS);
+    const t = setInterval(() => { read().catch(() => undefined); }, POLL_MS);
     return () => clearInterval(t);
   }, [waiting, read]);
-  const make = async () => {
-    if (!api || !language || !unit || asking.current) return;
-    asking.current = true;
-    setMaking(true);
+  const open = async () => {
+    if (!api || !unit || busy.current) return;
+    busy.current = true;
     try {
+      // Asked for again when the list never came, so a lesson already made isn't made twice.
+      const known = lessons ?? await read();
+      const lesson = known && unitLesson(unit, known);
+      if (!here.current || lesson?.state === 'making') return;
+      if (lesson?.state === 'ready') {
+        router.push({ pathname: '/read-lesson', params: { lesson: JSON.stringify(lesson) } });
+        return;
+      }
+      setMaking(true);
       const [narrator, particle] = await Promise.all([loadNarrator(), loadParticle()]);
       const phrases = lessonPhrases(unit);
       // With none of the unit's words in the deck yet, the lesson picks its own for the scene.
       await api.makeLesson(language, unit.unit.scene, narrator || undefined, language === 'th' ? particle : undefined, phrases.length ? phrases : undefined);
-      read();
+      await read().catch(() => undefined);
     } catch (e) {
       Alert.alert("Couldn't ask for the lesson", failureText(e, { next: 'Try again.' }));
     } finally {
-      asking.current = false;
+      busy.current = false;
       setMaking(false);
     }
   };
-  return {
-    lessons,
-    unit,
-    asked: !api || (!!got && got.language === language),
-    making,
-    make: () => void make(),
-  };
+  return { line: unit && lessonLine(unit, lessons, making), open: () => void open() };
 }
