@@ -14,8 +14,8 @@ import { canShuffleExamples, DEFAULT_MAX_PRACTICE, EXAMPLES_SHOWN, grammarChoice
 import { AskAboutPage } from '../grammarBook/AskAboutPage';
 import { CaseUses, Endings, Governors } from '../grammarBook/CaseParts';
 import { Classifiers } from '../grammarBook/ClassifierParts';
-import { CompareWith } from '../grammarBook/CompareWith';
 import { OtherLanguages, TenseOnYours, UnitLine, WhereYouSlipped } from '../grammarBook/PageParts';
+import { RelatedPages } from '../grammarBook/RelatedPages';
 import { UsesOnPage } from '../grammarBook/SmallWordParts';
 import type { LearnersBook } from '../grammarBook/useBook';
 import { GrammarExamples } from '../GrammarExamples';
@@ -24,7 +24,6 @@ import { GrammarExplanation, type ExplanationGlossing } from './GrammarExplanati
 import { Button, ErrorNote, Group, HeaderAction, Help, NavRow, Screen, Section, SECTION_GAP, Segments, Text } from '../kit';
 import { LanguageTitle } from '../LanguageLine';
 import { SheetScroll } from '../SheetScroll';
-import { GrammarCardState } from './GrammarCardState';
 import { MakingCard } from '../MakingCard';
 import { WrittenByClaude } from '../WrittenByClaude';
 import { radius, space, type, usePaper, readable, smooth } from '../theme';
@@ -40,7 +39,8 @@ import { radius, space, type, usePaper, readable, smooth } from '../theme';
  * In a language with a grammar book it is one of the book's pages (`learner`, docs/grammar.md, "The grammar book"): a
  * case with its uses and its endings on the learner's words, a tense on one of their verbs, the last line they were
  * corrected on, and how their other languages do it. All of that is in the app, so the page opens with no `api`, without
- * what the server gives: the choice, lines from texts, the lesson and the drills.
+ * what the server gives: the choice, lines from texts, the lesson and the drills. A point with a grammar card has no
+ * choice: the card decides how texts use it (server store.py, `from_cards`), so its line in the course says all there is.
  */
 export function ReadGrammarPoint({ api, learner, glossing, practice: phone, id, dayStartsAtHour, practiceDeck, onPracticeForms, onDrill, onLesson, onOpenText }: {
   /** Read & Listen's server, null while it's off: only a page of a grammar book is opened then. */
@@ -179,19 +179,15 @@ export function ReadGrammarPoint({ api, learner, glossing, practice: phone, id, 
           <View style={{ gap: space.m }}>
             <LanguageTitle language={point.language}>{point.name}</LanguageTitle>
             {learner ? <UnitLine language={point.language} point={id} course={learner.course} read={learner.courseRead} /> : null}
-            {page ? (
+            {page && !page.has_card ? (
               <View style={{ gap: space.s }}>
-                {page.has_card ? (
-                  <GrammarCardState state={page.state} />
-                ) : (
-                  /* A point not set yet has no segment selected. */
-                  <Segments<GrammarChoice | 'unset'>
-                    options={grammarChoiceOptions(point.name, page.state, practicingCount, maxPractice)}
-                    value={page.state}
-                    onChange={(state) => { if (state !== 'unset') choose(state); }}
-                  />
-                )}
-                {!page.has_card && page.state !== 'practice' && practicingCount >= maxPractice ? (
+                {/* A point not set yet has no segment selected. */}
+                <Segments<GrammarChoice | 'unset'>
+                  options={grammarChoiceOptions(point.name, page.state, practicingCount, maxPractice)}
+                  value={page.state}
+                  onChange={(state) => { if (state !== 'unset') choose(state); }}
+                />
+                {page.state !== 'practice' && practicingCount >= maxPractice ? (
                   <Help>{`You're already practicing ${maxPractice} grammar points. Set one to Know it on the Grammar screen to practice this one.`}</Help>
                 ) : changed ? (
                   <Help>Applies to texts written from now on.</Help>
@@ -230,7 +226,7 @@ export function ReadGrammarPoint({ api, learner, glossing, practice: phone, id, 
         {learner ? <WhereYouSlipped language={point.language} point={id} /> : null}
         {learner ? <OtherLanguages page={id} languages={learner.languages} readerOn={!!api} /> : null}
 
-        <CompareWith pages={related} choices={page?.choices} />
+        <RelatedPages pages={related} />
 
         {practice.length || (uses && forms) ? (
           <Section title="Practice">

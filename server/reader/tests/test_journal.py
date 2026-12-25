@@ -326,7 +326,7 @@ def test_writing_again_counts_the_first_checks_mistakes_only() -> None:
 
 def test_the_home_counts_kinds_most_first_with_the_latest_example_and_an_idea() -> None:
     clock = Clock()
-    app, _ = client(checker([]), clock)
+    app, engine = client(checker([]), clock)
     app.post("/api/journal/check", json={"language": "pl", "text": TEXT}, headers=AUTH)
     clock.now = NOW + timedelta(days=1)
     app.post("/api/journal/check", json={"language": "pl", "text": TEXT}, headers=AUTH)
@@ -341,6 +341,11 @@ def test_the_home_counts_kinds_most_first_with_the_latest_example_and_an_idea() 
     )
     genitive = next(k for k in home["kinds"] if k["group"] == "case:genitive")
     assert (genitive["name"], genitive["point"]) == ("Genitive ending", None)
+    # A point with a grammar card isn't offered for texts: the card decides how they use it.
+    assert (past["has_card"], genitive["has_card"]) == (False, False)
+    store.save_card_grammar(engine.conn, "pl", {"pl.past": "learning"})
+    kinds = app.get("/api/journal?language=pl", headers=AUTH).json()["kinds"]
+    assert [k["group"] for k in kinds if k["has_card"]] == ["pl.past"]
     assert home["idea"]["prompt"] in journal.IDEAS
     assert {w["word"] for w in home["idea"]["words"]} <= {"gotować", "siostra"}
     assert home["checks"] is True

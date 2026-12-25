@@ -51,6 +51,10 @@ def rendered_text(text: StoredText, engine: Engine) -> dict[str, Any]:
         ai_ipa=engine.ai_ipa(text.language),
         deck_registers={e.text: e.register for e in entries if e.register},
     )
+    # How far each point's grammar card has come: a point with one isn't the reader's to set.
+    cards = store.card_grammar(engine.conn)
+    for point in out["grammar"]:
+        point["card"] = cards.get(point["id"])
     video = video_store.of(engine.conn, text.id)
     episode = podcast_store.of(engine.conn, text.id)
     # A video's or an episode's lines are heard in it, so none is recorded (video.py, podcast.py),

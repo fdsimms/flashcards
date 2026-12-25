@@ -18,10 +18,12 @@ it('lists what is being learned, the latest first, then the next lesson', () => 
   expect(whereYouAre(course(Object.fromEntries(order.map((p) => [p, 'settled' as const]))))).toEqual([]);
 });
 
-it('names the unit that teaches a point, and says when its card is stopped', () => {
+it('names the unit that teaches a point, and what its card is doing on a line of its own', () => {
   const at = COURSES.pl!.findIndex((u) => u.points.includes('pl.genitive'));
   const unit = `Unit ${at + 1}: ${COURSES.pl![at].title}`;
-  for (const state of ['none', 'waiting', 'new', 'learning', 'settled'] as const) expect(unitLines('pl', 'pl.genitive', course({ 'pl.genitive': state }))).toEqual([unit]);
+  for (const state of ['none', 'waiting', 'new'] as const) expect(unitLines('pl', 'pl.genitive', course({ 'pl.genitive': state }))).toEqual([unit]);
+  expect(unitLines('pl', 'pl.genitive', course({ 'pl.genitive': 'learning' }))).toEqual([unit, "You're learning it now."]);
+  expect(unitLines('pl', 'pl.genitive', course({ 'pl.genitive': 'settled' }))).toEqual([unit, "You've learned it."]);
   expect(unitLines('pl', 'pl.genitive', course({ 'pl.genitive': 'stopped' }))).toEqual([unit, 'You stopped its card.']);
   expect(unitLines('pl', 'pl.book.gender', course({}))).toEqual([]);
   expect(unitLines('pl', 'pl.genitive', undefined)).toEqual([]);
