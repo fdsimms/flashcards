@@ -1,10 +1,13 @@
 import { useFocusEffect } from 'expo-router';
 import React, { useCallback, useState } from 'react';
 import { failureText } from '../core/failure';
+import { ghostWords } from '../core/ghost';
 import { noteTypeSummary } from '../core/noteTypeEdits';
 import type { NoteType } from '../core/types';
 import type { Repo } from '../db/repo';
-import { EmptyState, ErrorNote, Group, Help, Loading, NavRow, Screen, Section, SECTION_GAP } from './kit';
+import { Ghost } from './Ghost';
+import { GhostRows } from './Skeleton';
+import { EmptyState, ErrorNote, Group, Help, NavRow, Screen, Section, SECTION_GAP } from './kit';
 import { SheetScroll } from './SheetScroll';
 
 /** Settings, Decks and cards, Note types: the collection's note types, each opening its own screen. */
@@ -29,8 +32,8 @@ export function NoteTypes({ repo, onOpen }: { repo: Repo; onOpen: (name: string)
   return (
     <Screen title="Note types">
       <SheetScroll gap={SECTION_GAP}>
-        <Section footer={rows?.length ? <Help>Change how a note type's cards look. Changes reach Anki at the next sync. Fields and card types are added in Anki.</Help> : undefined}>
-          {error ? <ErrorNote message={error} onRetry={() => setAttempt((n) => n + 1)} /> : !rows ? <Loading /> : rows.length ? (
+        <Section footer={rows?.length || (!rows && !error) ? <Help>Change how a note type's cards look. Changes reach Anki at the next sync. Fields and card types are added in Anki.</Help> : undefined}>
+          {error ? <ErrorNote message={error} onRetry={() => setAttempt((n) => n + 1)} /> : !rows ? <Ghost><GhostRows count={5} row={() => ({ detail: ghostWords(26) })} /></Ghost> : rows.length ? (
             <Group>
               {rows.map((r, i) => <NavRow key={r.type.name} first={i === 0} label={r.type.name} detail={noteTypeSummary(r.type, r.notes)} onPress={() => onOpen(r.type.name)} />)}
             </Group>

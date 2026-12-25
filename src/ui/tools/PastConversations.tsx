@@ -1,11 +1,13 @@
 import { router, useFocusEffect } from 'expo-router';
 import React, { useCallback, useEffect, useState } from 'react';
 import { DAY_STARTS_AT_HOUR } from '../../core/config';
+import { ghostWords, nothing } from '../../core/ghost';
 import type { Language } from '../../reader/api';
 import { CONVERSATIONS_KEPT, conversationRow, conversationsIn, type PastConversation } from '../../reader/pastConversations';
 import { loadPastConversations } from '../../reader/pastConversationsStorage';
 import { useApp } from '../AppContext';
-import { Group, Help, Loading, NavRow, Screen, Section } from '../kit';
+import { Form, Unread } from '../Ghost';
+import { Group, Help, NavRow, Screen, Section } from '../kit';
 import { SheetScroll } from '../SheetScroll';
 
 /**
@@ -29,15 +31,17 @@ export function PastConversations({ language }: { language: Language }) {
   return (
     <Screen title="Past conversations" largeTitle={false}>
       <SheetScroll>
-        {all === null ? <Loading /> : !list.length ? <Help>Nothing yet. After a conversation in Situations, how it went shows here.</Help> : (
+        {all && !list.length ? <Help>Nothing yet. After a conversation in Situations, how it went shows here.</Help> : (
+          <Form loading={!all} gap={0}>
           <Section footer={<Help>{`The last ${CONVERSATIONS_KEPT} in each language stay on this iPhone only, as text, not your voice.`}</Help>}>
             <Group>
-              {list.map((p, i) => {
+              {!all ? <Unread>{[18, 26, 14, 22, 20, 24].map((n, i) => <NavRow key={i} first={i === 0} label={ghostWords(n)} detail="Yesterday" value="4 of 5 right" onPress={nothing} />)}</Unread> : list.map((p, i) => {
                 const row = conversationRow(p, now, dayStartsAtHour);
                 return <NavRow key={p.id} first={i === 0} label={row.title} detail={row.when} value={row.right} onPress={() => router.push({ pathname: '/tool', params: { id: 'situations', past: p.id } })} />;
               })}
             </Group>
           </Section>
+          </Form>
         )}
       </SheetScroll>
     </Screen>

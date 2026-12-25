@@ -31,6 +31,7 @@ export function PlayCircle({ playing, loading = false, onPress, accessibilityLab
       accessibilityLabel={accessibilityLabel}
       accessibilityState={{ busy: loading }}
       scaleTo={0.92}
+      inGhost="waits"
       style={{
         width: s.box, height: s.box, borderRadius: s.box / 2, alignItems: 'center', justifyContent: 'center',
       }}
@@ -58,7 +59,7 @@ export function PlayDot({ label, onPress, playing = false, loading = false, spea
     : <Icon name={playing ? 'pause.fill' : speaker ? 'speaker.wave.2.fill' : 'play.fill'} size={16} color={c.accent} weight="semibold" />;
   if (!onPress) return <View style={look}>{mark}</View>;
   return (
-    <Tappable onPress={onPress} accessibilityRole="button" accessibilityLabel={playing ? 'Pause' : label} accessibilityState={{ busy: loading }} scaleTo={0.92} style={look}>
+    <Tappable onPress={onPress} accessibilityRole="button" accessibilityLabel={playing ? 'Pause' : label} accessibilityState={{ busy: loading }} scaleTo={0.92} inGhost="waits" style={look}>
       {mark}
     </Tappable>
   );

@@ -1,4 +1,5 @@
-import { genderOf } from '../core/gender';
+import { genderOf, leadingArticle } from '../core/gender';
+import { regularPlural } from '../core/plural';
 import { aspectOfTags } from '../core/aspectTags';
 import type { Language } from '../reader/api';
 import type { Particle } from '../reader/lessons';
@@ -27,6 +28,8 @@ import { CURRENCIES, randomAmount, type MoneyMax } from './money';
 import { CLASS_COLORS, CLASS_NAMES, CONSONANTS, VOWELS, vowelSteps, vowelSyllable } from './thai/letters';
 import { drawUnseen } from './drillSeen';
 import { cardSets, cardTips, drawPair, HEARING_CARDS, HEARING_QUESTIONS, hearingRound, soundKey, type SoundQuestion } from './hearingCards';
+import type { EarDrillStep } from './earTraining/cards';
+import { answerInKey, EAR_QUESTIONS, earRound, type EarTrainingQuestion } from './earTraining/questions';
 import { MONTHS as THAI_MONTHS, WEEKDAYS as THAI_WEEKDAYS } from './thai/date';
 import { WEEKDAYS as JA_WEEKDAYS } from './japanese/date';
 import { MONTH_WORDS, moreWords, stepNeeds, stillNeeded, WEEKDAY_WORDS, wordDrafts, type KnownWords, type SkillWordDraft } from './skillWords';
@@ -34,7 +37,7 @@ import { waitsForWords } from './oddPairs';
 import { countEnding, knownCountNouns, nounGloss, type CountQuestion } from './counting';
 import { COUNTING, CURRENCY_OF, DATE_SAYERS, MONEY_SAYERS, NUMBER_SAYERS, TIME_SAYERS } from './tools';
 import { englishNounOf } from './englishNouns';
-import { CATEGORY_LABELS, ENGLISH_SLOT, GAP, englishOverride, isTransitive, oddFrames, lacksEnglishNoun, FRAME_CATEGORIES, FRAME_PATTERNS, FRAME_THEMES, FRAMES_STEP_PREFIX, KEEP_FILLERS, MIN_FILLERS, onFramesChanged, speakerForms, givenPattern, FRAMES, withDerivedForms, DERIVED_FORMS, categoriesOf, drawFrameQuestion, fillersFor, frameQuestionKey, frameSaying, frameView, framesIn, type FrameCategory, type FrameFiller, type FrameQuestion, type FrameThemeId } from './frames';
+import { CATEGORY_LABELS, ENGLISH_SLOT, GAP, englishOverride, isTransitive, oddFrames, lacksEnglishNoun, FRAME_CATEGORIES, FRAME_PATTERNS, FRAME_THEMES, FRAMES_STEP_PREFIX, KEEP_FILLERS, MIN_FILLERS, onFramesChanged, speakerForms, givenPattern, FRAMES, PLURAL_FORM, withDerivedForms, DERIVED_FORMS, categoriesOf, drawFrameQuestion, fillersFor, frameQuestionKey, frameSaying, frameView, framesIn, type FrameCategory, type FrameFiller, type FrameQuestion, type FrameThemeId } from './frames';
 import { SLOT_MARK } from './userFrames';
 import { isTalkStep, TALK_CARDS, talkKey, type TalkQuestion } from './unitTalk';
 import { TAKES_CARD_TAG, takesKey, takesSegments, type TakesQuestion } from './takesCards';
@@ -57,7 +60,7 @@ import { CONTRAST_SETS, CONTRAST_STEP_PREFIX, GAP_SHOWN, contrastKey, contrastOf
  * outline (src/ui/SkillDrill.tsx), and the learner's tap is what reaches FSRS.
  */
 
-export type DrillGroup = 'time' | 'numbers' | 'dates' | 'money' | 'counting' | 'contrast' | 'frames' | 'grammar' | 'tenses' | 'verbs' | 'declension' | 'nouns' | 'articles' | 'order' | 'hearing' | 'takes' | 'listening' | 'replying';
+export type DrillGroup = 'time' | 'numbers' | 'dates' | 'money' | 'counting' | 'contrast' | 'frames' | 'grammar' | 'tenses' | 'verbs' | 'declension' | 'nouns' | 'articles' | 'order' | 'hearing' | 'takes' | 'ear' | 'listening' | 'replying';
 
 export interface DrillStep {
   /** Stable across versions: it's written into the card (`SkillId`) and read back to find the drill. */
@@ -335,7 +338,7 @@ onFramesChanged(() => {
 /** Whether `step` is asked in `language`: every step is, but one of a language's own (a Which word fits set, a tense) only in its own. */
 export const stepIn = (step: DrillStep, language: Language): boolean => (step.group !== 'contrast' && step.group !== 'frames' && step.group !== 'grammar' && step.group !== 'articles' && step.group !== 'hearing' && !isTalkStep(step) && !isFormStep(step)) || (step as ContrastStep | FramesStep | GrammarStep | TenseStep | CaseStep | ArticleStep | HearingStep | TalkStep).language === language;
 
-export const GROUP_TITLES: Record<DrillGroup, string> = { time: 'Telling the time', numbers: 'Numbers', dates: 'Saying dates', money: 'Counting money', counting: 'Counting things', contrast: 'Which word fits', frames: 'Sentence frames', grammar: 'Grammar', tenses: 'Tenses', verbs: 'Verbs', declension: 'Cases', nouns: 'Nouns', articles: 'Articles and adjectives', order: 'Saying in order', hearing: 'Hearing sounds', takes: 'What your words take', listening: 'Listening', replying: 'Replying' };
+export const GROUP_TITLES: Record<DrillGroup, string> = { time: 'Telling the time', numbers: 'Numbers', dates: 'Saying dates', money: 'Counting money', counting: 'Counting things', contrast: 'Which word fits', frames: 'Sentence frames', grammar: 'Grammar', tenses: 'Tenses', verbs: 'Verbs', declension: 'Cases', nouns: 'Nouns', articles: 'Articles and adjectives', order: 'Saying in order', hearing: 'Hearing sounds', takes: 'What your words take', ear: 'Ear training', listening: 'Listening', replying: 'Replying' };
 
 export const drillStep = (id: string): DrillStep | undefined => DRILL_STEPS.find((s) => s.id === id);
 
@@ -377,6 +380,7 @@ export const DRILL_QUESTIONS = 3;
 export function drillQuestions(step: DrillStep): number {
   if (step.group === 'grammar') return GRAMMAR_QUESTIONS;
   if (step.group === 'hearing') return HEARING_QUESTIONS;
+  if (step.group === 'ear') return EAR_QUESTIONS;
   // The whole list is one thing to know, so the card is answered like any flashcard.
   if (step.group === 'order' || step.group === 'takes') return 1;
   // One conversation, or one line answered: each takes a minute, and the next showing asks another.
@@ -403,6 +407,8 @@ export type DrillQuestion =
   /** A word played, not shown: the learner picks which of its pair it was. */
   | ({ kind: 'sound' } & SoundQuestion)
   | ({ kind: 'takes' } & TakesQuestion)
+  /** Ear training (src/tools/earTraining): a note or chord to name in a key, one of a round that is never drawn a question at a time. */
+  | ({ kind: 'ear' } & EarTrainingQuestion)
   /** A conversation played with a question about it, or a line to answer. */
   | TalkQuestion;
 
@@ -434,6 +440,8 @@ export function questionKey(q: DrillQuestion): string {
     case 'sound': return soundKey(q);
     case 'listening':
     case 'replying': return talkKey(q);
+    // Its place in the round: asked again after a miss it has another key, and maybe another answer.
+    case 'ear': return `ear:${q.n}`;
   }
 }
 
@@ -467,6 +475,7 @@ function drawOnce(step: DrillStep, previous: DrillQuestion | undefined, random: 
   if (isTalkStep(step)) throw new Error('A Listening or Replying card asks one of its unit\'s questions kept on the phone (nextTalk).');
   if (isOwnRound(step)) throw new Error('Aspect in the learner\'s own examples is drawn from their verbs by aspectRound, not one question at a time.');
   if (step.group === 'takes') throw new Error('A takes card\'s sentence is drawn from its note by takesQuestion.');
+  if (step.group === 'ear') throw new Error('An ear training card\'s questions are drawn as a round by earRound, not one at a time.');
   if (step.group === 'grammar') {
     const s = step as GrammarStep;
     const drawn = drawPointQuestion(s.language, s.point, fillers ?? [], later, previous?.kind === 'frame' ? previous : undefined, random, inRound.flatMap((q) => (q.kind === 'frame' ? [frameQuestionKey(q)] : [])));
@@ -542,6 +551,8 @@ function drawOnce(step: DrillStep, previous: DrillQuestion | undefined, random: 
  * `later` lets a grammar point's card ask its negative and past sentences too (the card has settled).
  */
 export function drawRound(step: DrillStep, random: () => number = Math.random, language?: Language, only?: DateScope, recent: readonly string[] = [], missedMonths: readonly number[] = [], fillers?: readonly FrameFiller[], later = false): DrillQuestion[] {
+  // Ear training's answers and keys are spread over the round.
+  if (step.group === 'ear') return earRound((step as EarDrillStep).mode, (step as EarDrillStep).step, random).map((q): DrillQuestion => ({ kind: 'ear', ...q }));
   // A sound's few pairs come round in turn, which is worked out for the round as a whole.
   if (step.group === 'hearing') return hearingRound((step as HearingStep).language, (step as HearingStep).sound, recent, random).map((q): DrillQuestion => ({ kind: 'sound', ...q }));
   const round: DrillQuestion[] = [];
@@ -599,6 +610,7 @@ export function questionText(q: DrillQuestion, language?: Language): string {
       return q.parts.year ? `${withDay}, ${q.date.year}` : withDay;
     }
     case 'takes': return q.english;
+    case 'ear': return answerInKey(q);
     // The word that was played: nothing shows it before the answer.
     case 'sound': return q.word;
     case 'listening': return q.talk.question;
@@ -654,7 +666,7 @@ export function drillAnswer(q: DrillQuestion, language: Language, particle?: Par
   }
   if (q.kind === 'tense') return { everyday: { text: q.answers[0] }, also: q.answers.slice(1).map((text) => ({ text })) };
   // Which of the pair it was is picked and marked, not said.
-  if (q.kind === 'sound') return undefined;
+  if (q.kind === 'sound' || q.kind === 'ear') return undefined;
   // A choice is picked, and a line has no one answer.
   if (q.kind === 'listening' || q.kind === 'replying') return undefined;
   if (q.kind === 'takes') return { everyday: { text: takesSegments(q.html).map((s) => s.text).join('') }, also: [] };
@@ -696,9 +708,9 @@ export function suggestedRating(results: readonly boolean[], thinkMs: readonly n
  * time or a price is about speed as much as being right, so a right answer worked out slowly is Hard.
  * The time is from the question coming up to Show answer, or to the end of speaking it; a spoken
  * answer gets `SPOKEN_EXTRA_MS` more, since saying "twenty-three forty-five" takes time a tap doesn't
- * (the owner's choice, 28 November 2026, #684).
+ * (the owner's choice, 28 November 2026, #684). Ear training has no limit: playing the question again is part of it.
  */
-export const SLOW_MS: Record<DrillGroup, number> = { time: 6000, numbers: 5000, dates: 9000, money: 7000, counting: 6000, contrast: 12000, frames: 10000, grammar: 10000, tenses: 15000, verbs: 15000, declension: 15000, nouns: 15000, articles: 15000, order: 20000, takes: 15000, hearing: 10000, listening: Infinity, replying: Infinity };
+export const SLOW_MS: Record<DrillGroup, number> = { time: 6000, numbers: 5000, dates: 9000, money: 7000, counting: 6000, contrast: 12000, frames: 10000, grammar: 10000, tenses: 15000, verbs: 15000, declension: 15000, nouns: 15000, articles: 15000, order: 20000, takes: 15000, hearing: 10000, ear: Infinity, listening: Infinity, replying: Infinity };
 export const SPOKEN_EXTRA_MS = 2000;
 
 /** The middle of the times taken: one long pause (a distraction) doesn't make a drill slow. */
@@ -745,6 +757,7 @@ function questionDigits(q: DrillQuestion): string[] {
     case 'tense': return [];
     case 'takes': return [];
     case 'sound': return [];
+    case 'ear':
     case 'listening':
     case 'replying': return [];
   }
@@ -1453,7 +1466,8 @@ export interface SkillRow {
 }
 export interface SkillSection { title: string; rows: SkillRow[] }
 
-const due = (days: number) => (days <= 0 ? 'Due today' : days === 1 ? 'Due tomorrow' : `Next in ${days} days`);
+/** When a card is next due, on a Skills list. */
+export const dueText = (days: number): string => (days <= 0 ? 'Due today' : days === 1 ? 'Due tomorrow' : `Next in ${days} days`);
 
 /** What Skills shows for a deck's skill cards: each drill step in ladder order, and a set of single cards as how many have settled. */
 /** What Skills says of one drill step: its row, or undefined while its card isn't in the deck. */
@@ -1489,7 +1503,7 @@ function stepRow(step: DrillStep, cards: readonly SkillCardInfo[]): SkillRow | u
   if (card.suspended) return { title: step.title, detail: before ? `Starts once you know ${before.charAt(0).toLowerCase() + before.slice(1)} well` : 'Suspended', locked: true };
   if (!card.started) return { title: step.title, detail: 'Not started yet', locked: false };
   if ((card.weeks ?? 0) >= STOP_SUGGESTED_AFTER && card.noteId) return { title: step.title, detail: `Right ${card.weeks} weeks in a row`, locked: false, clean: true, action: { kind: 'stop', noteId: card.noteId } };
-  return { title: step.title, detail: due(card.dueInDays), meter: card.percent, locked: false };
+  return { title: step.title, detail: dueText(card.dueInDays), meter: card.percent, locked: false };
 }
 
 /** One theme of Sentence frames on its screen: every frame the language has in it, in the order of the shared list, whether or not its card is added yet. */
@@ -1648,6 +1662,17 @@ export function fillerOf(n: Note, language: Language | undefined): FrameFiller |
   return read.get(language);
 }
 
+/**
+ * `forms` with a Spanish or a French noun's plural, for a pattern that asks for it (`PLURAL_FORM`): the note's Plural field
+ * where it has one, else the rule (`regularPlural`). A Plural of "-" says there is none, and a plural-only noun is its own.
+ */
+function withPlural(forms: FrameFiller['forms'], n: Note, language: Language | undefined, text: string, wanted: boolean): FrameFiller['forms'] {
+  if (!wanted || !language) return forms;
+  const written = htmlToText(n.fields.Plural ?? '').trim();
+  const plural = written ? leadingArticle(written)?.rest.trim() ?? written : regularPlural(language, leadingArticle(text)?.rest.trim() ?? text);
+  return !plural || plural === '-' ? forms : { ...forms, [PLURAL_FORM]: { text: plural } };
+}
+
 function readFiller(n: Note, language: Language | undefined): FrameFiller | undefined {
   if (n.tags.includes(SKILL_TAG)) return undefined;
   const categories = categoriesOf(n.tags);
@@ -1661,7 +1686,7 @@ function readFiller(n: Note, language: Language | undefined): FrameFiller | unde
   // The forms of the word this language's patterns ask for (a Japanese verb's te-form), taken from the note's Forms field.
   // A form the field doesn't list is made from one it does (`DERIVED_FORMS`), which is then read too.
   const wanted = new Set(language ? Object.values(FRAME_PATTERNS[language] ?? {}).flatMap((p) => (p.form ? [p.form, ...(DERIVED_FORMS[p.form] ? [DERIVED_FORMS[p.form].from] : [])] : [])) : []);
-  const forms = withDerivedForms(formsOf(htmlToText(n.fields.Forms ?? ''), wanted), wanted);
+  const forms = withDerivedForms(withPlural(formsOf(htmlToText(n.fields.Forms ?? ''), wanted), n, language, text, wanted.has(PLURAL_FORM) && !!noun), wanted);
   const gender = genderOf(htmlToText(n.fields.Gender ?? ''));
   const aspect = aspectOfTags(n.tags);
   const transitive = isTransitive(n.tags);

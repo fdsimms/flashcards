@@ -5,13 +5,15 @@ import { cramLanguageOf, cramNotes, hasTalkLines, lineRoundId, lineSaid, linesSa
 import { Stack } from 'expo-router';
 import { failureText } from '../../core/failure';
 import { headword } from '../../core/forms';
+import { ghostWords } from '../../core/ghost';
 import { talkTextStyle } from '../../reader/fonts';
+import type { Language } from '../../reader/api';
 import { LANGUAGES } from '../../reader/languages';
+import { Form, Ghost, Real, Unread } from '../Ghost';
 import { haptic } from '../haptics';
 import { Button, Card, CheckboxRow, ErrorNote, Field, Group, Help, Icon, PageTitle, RemovableChip, Screen, SectionTitle, Tappable, Text } from '../kit';
-import { LoadingRows } from '../Skeleton';
 import { SheetScroll, sheetFooter } from '../SheetScroll';
-import { radius, smooth, space, type, usePaper, useTheme } from '../theme';
+import { footerGap, radius, smooth, space, type, usePaper, useTheme } from '../theme';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useKeyboardScroll } from '../useKeyboardScroll';
 import { keyboardPadding } from '../useKeyboardInset';
@@ -20,7 +22,9 @@ import { useRecordedVoice } from '../useRecordedVoice';
 import { useWordAudio } from '../useWordAudio';
 import { phraseIsUsed, withPhraseUsed } from '../../core/cramPhrases';
 import { phrasesByKind } from '../../core/cramMissed';
+import { CramSaid } from './CramBits';
 import { LessonMissed } from './LessonMissed';
+import { sampleCram } from './sampleCram';
 import type { Repo } from '../../db/repo';
 import { TalkLine } from './TalkLine';
 import { useCardGlossing } from '../useCardGlossing';
@@ -28,6 +32,11 @@ import { useTalkGlosses } from './useTalkGlosses';
 import { talkSizeMenu, useTalkSize } from './talkSize';
 import { useTextFont } from '../textMenu';
 import type { PlaySound } from '../useSoundingButton';
+
+/** What the page is drawn from until the cram is read. */
+const SAMPLE = sampleCram();
+/** A word's tile, for a cram with no talking points. */
+const TILE = { flexGrow: 1, flexBasis: '45%', minHeight: 72, gap: space.xs, padding: space.m, borderRadius: radius.m, borderWidth: 1.5 } as const;
 
 /**
  * Lesson mode, during the day itself (a lesson, a trip, a talk with a friend), on one screen: the lines got
@@ -42,6 +51,7 @@ import type { PlaySound } from '../useSoundingButton';
  */
 export function CramLesson({ repo, id, onDone }: { repo: NoteStore; id: string; onDone: () => void }) {
   const c = usePaper();
+  const table = useTheme();
   const { crams } = useCrams(repo);
   const collection = useCollection(repo);
   const playWord = useWordAudio(repo);
@@ -50,7 +60,8 @@ export function CramLesson({ repo, id, onDone }: { repo: NoteStore; id: string; 
   // keyboard's height here (less the home indicator's inset, which the footer already pads by).
   const { bottomPadding: keyboard } = useKeyboardScroll();
   const insets = useSafeAreaInsets();
-  const cram = crams.find((x) => x.id === id);
+  const found = crams.find((x) => x.id === id);
+  const cram = found ?? SAMPLE;
   const [used, setUsed] = useState<Set<string>>(new Set());
   const [draft, setDraft] = useState('');
   const [busy, setBusy] = useState(false);
@@ -59,13 +70,14 @@ export function CramLesson({ repo, id, onDone }: { repo: NoteStore; id: string; 
   const [problem, setProblem] = useState<string>();
   // The saves, one after another, each reading the cram as the last one left it.
   const saves = useRef<Promise<void>>(Promise.resolve());
-  useEffect(() => { if (cram?.used) setUsed(new Set(cram.used)); }, [cram?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (found?.used) setUsed(new Set(found.used)); }, [found?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const [size, chooseSize] = useTalkSize();
-  const lessonText = useTextFont(cram && collection.loaded ? cramLanguageOf(cram, collection.notes) : undefined);
-  if (!cram || !collection.loaded) return <Screen title="Lesson"><LoadingRows /></Screen>;
+  const language = found ? cramLanguageOf(found, collection.notes) : undefined;
+  const lessonText = useTextFont(language);
+  // What the cram itself says is there once its language is known too, which its lines are set in; the words, and Finish, wait for the notes.
+  const loading = !found || (!language && !collection.loaded);
   const notes = cramNotes(cram, collection.notes);
-  const language = cramLanguageOf(cram, collection.notes);
   const questions = cram.questions ?? [];
   const inLanguage = language ? talkTextStyle(LANGUAGES[language], size, 1) : undefined;
   const captured = cram.captured ?? [];
@@ -121,9 +133,9 @@ export function CramLesson({ repo, id, onDone }: { repo: NoteStore; id: string; 
     <Screen
       title="Lesson"
       largeTitle={false}
-      toolbar={<Stack.Toolbar placement="right">{talkSizeMenu(size, chooseSize, lessonText)}</Stack.Toolbar>}
+      toolbar={loading ? undefined : <Stack.Toolbar placement="right">{talkSizeMenu(size, chooseSize, lessonText)}</Stack.Toolbar>}
       {...sheetFooter(c, (
-        <>
+        <Form loading={!collection.loaded} gap={footerGap(table)} quiet>
           {problem ? <ErrorNote message={problem} /> : null}
           <Field
             label="Jot down a word you heard"
@@ -136,116 +148,136 @@ export function CramLesson({ repo, id, onDone }: { repo: NoteStore; id: string; 
             placeholder="Type it, or use the keyboard's microphone"
           />
           <Button label="Finish" onPress={finish} busy={busy} />
-          <Text style={{ ...type.footnote, color: c.textSecondary, textAlign: 'center' }}>
+          <CramSaid known={!loading && (byLine || collection.loaded)}><Text style={{ ...type.footnote, color: c.textSecondary, textAlign: 'center' }}>
             {`${count} of ${total} ${byLine ? 'said' : 'used'}.${rest ? ` ${rest === 1 ? '1 goes' : `${rest} go`} into your next cram.` : ''}`}
-          </Text>
-        </>
+          </Text></CramSaid>
+        </Form>
       ), keyboard ? { marginBottom: keyboardPadding(keyboard, insets.bottom) } : undefined)}
     >
-      <SheetScroll keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive" top={<PageTitle>{cram.name}</PageTitle>}>
-        {missed.length ? <LessonMissed cram={cram} lines={missed} labelSize={inLanguage} onSaid={(text, on) => { haptic.select(); keep((now) => withPhraseUsed(now, text, on), "Couldn't save that check mark."); }} /> : null}
-        {talks.map((talk) => (
-          <LessonTalk
-            key={talk.title}
-            repo={repo}
-            cram={cram}
-            talk={talk}
-            open={opened === talk.title}
-            onToggle={() => { haptic.select(); setOpenTalk(opened === talk.title ? null : talk.title); }}
-            onSaid={(line, on) => { haptic.select(); keep((now) => withLineSaid(now, line, on), "Couldn't save that check mark."); }}
-            language={language}
-            size={size}
-            say={say}
-            overline={overline}
-          />
-        ))}
-        {questions.length ? (
-          <>
-            <SectionTitle>{`Questions about ${language ? LANGUAGES[language].name : 'the language'} (${asked} of ${questions.length} asked)`}</SectionTitle>
-            <Group>
-              {questions.map((q, i) => (
-                <CheckboxRow key={q.id} first={i === 0} big color={c.countDue} label={q.text} labelSize={language ? talkTextStyle(LANGUAGES[language], size, 0.9) : undefined} checked={!!q.asked} onPress={() => { haptic.select(); keep((now) => withQuestionAsked(now, q.id, !q.asked), "Couldn't save that check mark."); }} />
-              ))}
-            </Group>
-          </>
-        ) : null}
+      <SheetScroll keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive" top={<Form loading={loading} gap={0}><CramSaid known={!!found}><PageTitle>{cram.name}</PageTitle></CramSaid></Form>}>
+        <Form loading={loading} gap={space.l} quiet><Unread>
+          {missed.length ? <LessonMissed cram={cram} lines={missed} labelSize={inLanguage} onSaid={(text, on) => { haptic.select(); keep((now) => withPhraseUsed(now, text, on), "Couldn't save that check mark."); }} /> : null}
+          {talks.map((talk) => (
+            <LessonTalk
+              key={talk.title}
+              repo={repo}
+              cram={cram}
+              talk={talk}
+              open={opened === talk.title}
+              onToggle={() => { haptic.select(); setOpenTalk(opened === talk.title ? null : talk.title); }}
+              onSaid={(line, on) => { haptic.select(); keep((now) => withLineSaid(now, line, on), "Couldn't save that check mark."); }}
+              language={language}
+              size={size}
+              say={say}
+              overline={overline}
+            />
+          ))}
+          {questions.length ? (
+            <>
+              <SectionTitle unread>{`Questions about ${language ? LANGUAGES[language].name : 'the language'} (${asked} of ${questions.length} asked)`}</SectionTitle>
+              <Group>
+                {questions.map((q, i) => (
+                  <CheckboxRow key={q.id} first={i === 0} big color={c.countDue} label={q.text} labelSize={language ? talkTextStyle(LANGUAGES[language], size, 0.9) : undefined} checked={!!q.asked} onPress={() => { haptic.select(); keep((now) => withQuestionAsked(now, q.id, !q.asked), "Couldn't save that check mark."); }} />
+                ))}
+              </Group>
+            </>
+          ) : null}
 
-        {phrases.length ? (
-          <>
-            <SectionTitle>{`Phrases (${phrases.filter((p) => phraseIsUsed(cram, p)).length} of ${phrases.length} said)`}</SectionTitle>
-            <Group>
-              {phrases.map((p, i) => (
-                <CheckboxRow
-                  key={p.text}
-                  first={i === 0}
-                  big
-                  color={c.countDue}
-                  label={p.text}
-                  detail={p.english}
-                  labelSize={inLanguage}
-                  checked={phraseIsUsed(cram, p)}
-                  onPress={() => { haptic.select(); keep((now) => withPhraseUsed(now, p.text, !phraseIsUsed(now, p)), "Couldn't save that check mark."); }}
-                />
-              ))}
-            </Group>
-          </>
-        ) : null}
+          {phrases.length ? (
+            <>
+              <SectionTitle unread>{`Phrases (${phrases.filter((p) => phraseIsUsed(cram, p)).length} of ${phrases.length} said)`}</SectionTitle>
+              <Group>
+                {phrases.map((p, i) => (
+                  <CheckboxRow
+                    key={p.text}
+                    first={i === 0}
+                    big
+                    color={c.countDue}
+                    label={p.text}
+                    detail={p.english}
+                    labelSize={inLanguage}
+                    checked={phraseIsUsed(cram, p)}
+                    onPress={() => { haptic.select(); keep((now) => withPhraseUsed(now, p.text, !phraseIsUsed(now, p)), "Couldn't save that check mark."); }}
+                  />
+                ))}
+              </Group>
+            </>
+          ) : null}
 
-        {byLine ? null : <SectionTitle>{`Words (${count} of ${notes.length} used)`}</SectionTitle>}
-        {byLine ? null : notes.length ? (
-          <>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
-              {notes.map((note) => {
-                const on = used.has(note.id);
-                const word = headword(note);
-                const meaning = meaningOf(note);
-                return (
-                  <Tappable
-                    key={note.id}
-                    onPress={() => toggleWord(note.id)}
-                    onLongPress={() => { if (language) { haptic.tap(); playWord(word, language).catch(() => undefined); } }}
-                    accessibilityRole="checkbox"
-                    accessibilityState={{ checked: on }}
-                    accessibilityLabel={`${word}, ${meaning}`}
-                    accessibilityHint={language ? 'Long press to hear it.' : undefined}
-                    scaleTo={0.96}
-                    style={{
-                      flexGrow: 1, flexBasis: '45%', minHeight: 72, gap: space.xs, padding: space.m, borderRadius: radius.m, ...smooth, borderWidth: 1.5,
-                      backgroundColor: on ? c.goodFill : c.surface, borderColor: on ? c.countDue : c.border,
-                    }}
-                  >
-                    <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space.xs }}>
-                      <Text style={{ ...type.title, ...inLanguage, color: on ? c.goodInk : c.text, flex: 1 }}>{word || 'Untitled'}</Text>
-                      {on ? <Icon name="checkmark.circle.fill" size={18} color={c.countDue} /> : null}
-                    </View>
-                    {meaning ? <Text numberOfLines={2} style={{ ...type.footnote, color: c.textSecondary }}>{meaning}</Text> : null}
-                  </Tappable>
-                );
-              })}
-            </View>
-            <Help>{language ? 'Tap a word when you use it. Long press to hear it.' : 'Tap a word when you use it.'}</Help>
-          </>
-        ) : <Help>This cram has no words yet.</Help>}
+          {byLine ? null : collection.loaded ? <SectionTitle>{`Words (${count} of ${notes.length} used)`}</SectionTitle> : <TilesSkeleton language={language} size={inLanguage} />}
+          {byLine || !collection.loaded ? null : notes.length ? (
+            <>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
+                {notes.map((note) => {
+                  const on = used.has(note.id);
+                  const word = headword(note);
+                  const meaning = meaningOf(note);
+                  return (
+                    <Tappable
+                      key={note.id}
+                      onPress={() => toggleWord(note.id)}
+                      onLongPress={() => { if (language) { haptic.tap(); playWord(word, language).catch(() => undefined); } }}
+                      accessibilityRole="checkbox"
+                      accessibilityState={{ checked: on }}
+                      accessibilityLabel={`${word}, ${meaning}`}
+                      accessibilityHint={language ? 'Long press to hear it.' : undefined}
+                      scaleTo={0.96}
+                      style={{
+                        ...TILE, ...smooth,
+                        backgroundColor: on ? c.goodFill : c.surface, borderColor: on ? c.countDue : c.border,
+                      }}
+                    >
+                      <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space.xs }}>
+                        <Text style={{ ...type.title, ...inLanguage, color: on ? c.goodInk : c.text, flex: 1 }}>{word || 'Untitled'}</Text>
+                        {on ? <Icon name="checkmark.circle.fill" size={18} color={c.countDue} /> : null}
+                      </View>
+                      {meaning ? <Text numberOfLines={2} style={{ ...type.footnote, color: c.textSecondary }}>{meaning}</Text> : null}
+                    </Tappable>
+                  );
+                })}
+              </View>
+              <Help>{language ? 'Tap a word when you use it. Long press to hear it.' : 'Tap a word when you use it.'}</Help>
+            </>
+          ) : <Help>This cram has no words yet.</Help>}
 
-        {cram.lessonNotes ? (
-          <>
-            <SectionTitle>Lesson notes</SectionTitle>
-            <Card><Text selectable style={{ ...type.body, color: c.text }}>{cram.lessonNotes}</Text></Card>
-          </>
-        ) : null}
-        {captured.length ? <SectionTitle>New from the lesson</SectionTitle> : null}
-        {captured.length ? (
-          <Card>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
-              {captured.map((text) => (
-                <RemovableChip key={text} label={text} labelStyle={language ? talkTextStyle(LANGUAGES[language], size, 0.8) : undefined} onRemove={() => keep((now) => withoutCapture(now, text), "Couldn't change the cram.")} />
-              ))}
-            </View>
-            <Help>These stay with the cram. Make cards from them on its page after the lesson.</Help>
-          </Card>
-        ) : null}
+          {cram.lessonNotes ? (
+            <>
+              <SectionTitle>Lesson notes</SectionTitle>
+              <Card><Text selectable style={{ ...type.body, color: c.text }}>{cram.lessonNotes}</Text></Card>
+            </>
+          ) : null}
+          {captured.length ? <SectionTitle>New from the lesson</SectionTitle> : null}
+          {captured.length ? (
+            <Card>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
+                {captured.map((text) => (
+                  <RemovableChip key={text} label={text} labelStyle={language ? talkTextStyle(LANGUAGES[language], size, 0.8) : undefined} onRemove={() => keep((now) => withoutCapture(now, text), "Couldn't change the cram.")} />
+                ))}
+              </View>
+              <Help>These stay with the cram. Make cards from them on its page after the lesson.</Help>
+            </Card>
+          ) : null}
+        </Unread></Form>
       </SheetScroll>
     </Screen>
+  );
+}
+
+/** The words of a cram with no talking points, while the notes are read. */
+function TilesSkeleton({ language, size }: { language: Language | undefined; size: { fontSize: number; lineHeight: number } | undefined }) {
+  const c = useTheme();
+  return (
+    <Ghost style={{ gap: space.l }}>
+      <SectionTitle unread>Words (0 of 12 used)</SectionTitle>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
+        {[7, 10, 5, 9, 12, 6, 8, 11].map((length, i) => (
+          <View key={i} style={{ ...TILE, ...smooth, backgroundColor: c.surface, borderColor: c.border }}>
+            <Text style={{ ...type.title, ...size }}>{ghostWords(length, language)}</Text>
+            <Text style={type.footnote}>{ghostWords(length + 6)}</Text>
+          </View>
+        ))}
+      </View>
+    </Ghost>
   );
 }
 
@@ -285,7 +317,7 @@ function LessonTalk({ repo, cram, talk, open, onToggle, onSaid, language, size, 
       </Tappable>
       {open ? (
         <>
-          {talk.says?.length ? <Text style={overline}>WHAT YOU'LL SAY</Text> : null}
+          {talk.says?.length ? <Real><Text style={overline}>WHAT YOU'LL SAY</Text></Real> : null}
           {talk.says?.map((l) => {
             const line = lineOf('say', l.text, l.english);
             return (
@@ -297,7 +329,7 @@ function LessonTalk({ repo, cram, talk, open, onToggle, onSaid, language, size, 
               </View>
             );
           })}
-          {talk.expects?.length ? <Text style={{ ...overline, paddingTop: space.xs }}>THEY MAY ASK YOU</Text> : null}
+          {talk.expects?.length ? <Real><Text style={{ ...overline, paddingTop: space.xs }}>THEY MAY ASK YOU</Text></Real> : null}
           {talk.expects?.map((e) => (
             <View key={e.question.text}>
               <TalkLine text={e.question.text} english={e.question.english} language={language} size={size} unknown={unknown} onSay={say} gloss={glossFor(e.question.text, e.question.english)} />
@@ -309,7 +341,7 @@ function LessonTalk({ repo, cram, talk, open, onToggle, onSaid, language, size, 
               </View>
             </View>
           ))}
-          {talk.questions.length ? <Text style={{ ...overline, paddingTop: space.xs }}>YOU COULD ASK THEM</Text> : null}
+          {talk.questions.length ? <Real><Text style={{ ...overline, paddingTop: space.xs }}>YOU COULD ASK THEM</Text></Real> : null}
           {talk.questions.map((q) => {
             const line = lineOf('ask', q.text, q.english);
             return (

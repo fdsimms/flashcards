@@ -6,6 +6,7 @@ import { cramLanguageOf, talkSummary, themeTopic } from '../../core/cram';
 import { frameLines } from '../../core/cramFrames';
 import { combineWeakSpots, themeCounts, themeDeckWords, themesRequest, themesToAvoid, themeWords, weakSpots, type ThemeKind, type ThemeWord } from '../../core/cramThemes';
 import { failureText } from '../../core/failure';
+import { ghostWords } from '../../core/ghost';
 import type { Api, CramTheme } from '../../reader/api';
 import { LANGUAGES } from '../../reader/languages';
 import { correctionLines, themeCorrections } from '../../reader/corrections';
@@ -13,9 +14,9 @@ import { loadKept } from '../../reader/correctionsStorage';
 import { loadParticle } from '../speakerPref';
 import { loadToolMarks } from '../../tools/storage';
 import { toolById } from '../../tools/tools';
+import { Ghost } from '../Ghost';
 import { haptic } from '../haptics';
 import { Button, Card, ErrorNote, Help, Icon, PageTitle, Screen, Segments, Tag, Tappable, Text, TextButton } from '../kit';
-import { SkeletonList } from '../Skeleton';
 import { SheetScroll, sheetFooter } from '../SheetScroll';
 import { type Colors, hairline, MIN_TAP, space, type, usePaper } from '../theme';
 import { useCollection, useCrams } from '../useCrams';
@@ -85,7 +86,9 @@ export function CramThemes({ repo, api, cramId, onOpen, onUse, onSkip }: {
     () => (collection.loaded && language ? themeWords({ notes: collection.notes, cards: collection.cards, language, crams, now: new Date(), cram }) : []),
     [collection.loaded, collection.notes, collection.cards, language, crams],
   );
-  const shown = suggested?.cramId === cramId && suggested.language === language ? suggested : undefined;
+  const loading = !collection.loaded || !cramsLoaded;
+  // Ideas already asked for are shown again at once; that they're in the cram's language is checked when it's known.
+  const shown = suggested?.cramId === cramId && (loading || suggested.language === language) ? suggested : undefined;
 
   const ask = useCallback(async (more: boolean, wantStretch: boolean) => {
     if (asking || !words.length || !language) return;
@@ -151,6 +154,8 @@ export function CramThemes({ repo, api, cramId, onOpen, onUse, onSkip }: {
     }
   };
 
+  // Its own language is known before its words are read.
+  const speaks = language ?? cram?.language;
   const noWords = collection.loaded && !!language && !words.length;
   return (
     <Screen
@@ -171,7 +176,7 @@ export function CramThemes({ repo, api, cramId, onOpen, onUse, onSkip }: {
             <PlanSteps step={1} of={2} />
             <PageTitle>Get ideas</PageTitle>
             {cram && collection.loaded && !language ? <Help>Choose the cram's language first (Edit, on its page).</Help> : null}
-            {cram && language ? <Help>{topic ? `Ways to talk about "${topic}", from your ${LANGUAGES[language].name} words and your recent mistakes in Practice.` : `Things to talk about, from your ${LANGUAGES[language].name} words and your recent mistakes in Practice. The cram is named after the one you pick.`}</Help> : null}
+            {speaks ? <Help>{topic ? `Ways to talk about "${topic}", from your ${LANGUAGES[speaks].name} words and your recent mistakes in Practice.` : `Things to talk about, from your ${LANGUAGES[speaks].name} words and your recent mistakes in Practice. The cram is named after the one you pick.`}</Help> : loading ? <Ghost><Help>{ghostWords(112)}</Help></Ghost> : null}
           </View>
         )}
       >
@@ -180,10 +185,9 @@ export function CramThemes({ repo, api, cramId, onOpen, onUse, onSkip }: {
           value={stretch ? 'stretch' : 'comfortable'}
           onChange={(v) => pickStretch(v === 'stretch')}
         />
-        {!collection.loaded || !cramsLoaded ? <SkeletonList /> : null}
         {noWords && language ? <Help>{`Needs ${LANGUAGES[language].name} words you've studied at least once.`}</Help> : null}
         {problem ? <ErrorNote message={problem} onRetry={() => ask(false, stretch)} /> : null}
-        {asking && !shown ? (
+        {(asking || loading) && !shown ? (
           <WorkingLine text="Thinking of ideas" />
         ) : null}
         {shown?.themes.map((theme, i) => (
@@ -213,7 +217,7 @@ export function CramThemes({ repo, api, cramId, onOpen, onUse, onSkip }: {
           </Tappable>
         ))}
         {shown ? (
-          <TextButton icon="sparkles" label="Show different ideas" busy={asking} busyLabel="Thinking of ideas" onPress={() => void ask(true, stretch)} style={{ alignSelf: 'center' }} />
+          <TextButton icon="sparkles" label="Show different ideas" busy={asking} disabled={loading} busyLabel="Thinking of ideas" onPress={() => void ask(true, stretch)} style={{ alignSelf: 'center' }} />
         ) : null}
       </SheetScroll>
     </Screen>

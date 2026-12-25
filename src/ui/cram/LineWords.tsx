@@ -3,7 +3,10 @@ import { View } from 'react-native';
 import { meaningOf } from '../../core/cram';
 import type { LineWord, LineWordsReport } from '../../core/cramLines';
 import { headword } from '../../core/forms';
+import { ghostWords } from '../../core/ghost';
 import { TURN_ON_SERVER } from '../../core/serverCopy';
+import { Real } from '../Ghost';
+import { GhostRows } from '../Skeleton';
 import { Button, Group, Help, NavRow, Tag, Text } from '../kit';
 import { space, type, useTheme, type Colors } from '../theme';
 
@@ -40,6 +43,17 @@ export function LineWordRow({ word }: { word: LineWord }) {
 function Heading({ text }: { text: string }) {
   const c = useTheme();
   return <Text style={{ ...type.subhead, color: c.textSecondary }}>{text}</Text>;
+}
+
+/** The same while the cram's words are read: some to practice. In a `Ghost`. */
+export function LineWordsSkeleton() {
+  const c = useTheme();
+  return (
+    <View style={{ gap: space.s }}>
+      <Real><Heading text="Words in your lines to practice" /></Real>
+      <GhostRows count={4} names={[9, 6, 12, 8]} row={(i) => ({ detail: ghostWords(14 + (i % 3) * 5), badge: { text: 'Still learning', color: c.textSecondary, fill: c.fill } })} />
+    </View>
+  );
 }
 
 /**

@@ -6,9 +6,9 @@ import type { Api, CastKind, CastVoice, Language, Settings } from '../../reader/
 import { LANGUAGES } from '../../reader/languages';
 import { audioKey, castInfo, clampPitch, pitchLabel, PITCH_MAX, PITCH_MIN, PITCH_STEP, voicesForKind } from '../../reader/storyCast';
 import { searchVoices } from '../../reader/voiceSlots';
-import { AzureVoiceRows, AzureVoiceTerms, useAzureVoices } from '../AzureVoices';
+import { AzureVoiceRows, AzureVoicesSkeleton, AzureVoiceTerms, useAzureVoices } from '../AzureVoices';
 import { haptic } from '../haptics';
-import { Button, ErrorNote, Group, Help, Icon, Loading, NavRow, Screen, Section, SECTION_GAP, Tappable, Text } from '../kit';
+import { Button, ErrorNote, Group, Help, Icon, NavRow, Screen, Section, SECTION_GAP, Tappable, Text } from '../kit';
 import { SheetScroll } from '../SheetScroll';
 import { hairline, MIN_TAP, radius, smooth, space, type, usePaper, useTheme } from '../theme';
 import { useCastAudio } from './useCastAudio';
@@ -107,7 +107,7 @@ export function ReadCastKind({ api, language, kind, current, onSettings, onAudit
         <Section
           title="Voice"
         >
-          {!options && !azure.error ? <Loading /> : null}
+          {!options && !azure.error ? <AzureVoicesSkeleton /> : null}
           {options ? (
             <Group accessibilityRole="radiogroup">
               <AzureVoiceRows voices={options} selected={voice} busy={audio.busy} onChoose={(v) => { if (v) choose(v.voice); }} />

@@ -1,8 +1,9 @@
 import React from 'react';
 import { View } from 'react-native';
 import { LANGUAGES } from '../reader/languages';
-import { CHOICE_KINDS, PLAN_MINUTES, type ChoiceKind, type PlanMinutes } from '../tools/plan';
-import { Group, Help, Loading, Screen, Section, SECTION_GAP, Segments, Select, SwitchRow } from './kit';
+import { CHOICE_KINDS, type ChoiceKind, DEFAULT_PLAN_PREFS, PLAN_MINUTES, type PlanMinutes } from '../tools/plan';
+import { Form } from './Ghost';
+import { Group, Help, Screen, Section, SECTION_GAP, Segments, Select, SwitchRow } from './kit';
 import { SheetScroll } from './SheetScroll';
 import { useMaintaining } from './maintainingPref';
 import { useTodayPlan } from './useTodayPlan';
@@ -30,14 +31,14 @@ const KIND_NOTES: Partial<Record<ChoiceKind, string>> = {
  */
 export function TodayPlanSettings() {
   const plan = useTodayPlan();
-  const prefs = plan.prefs;
+  const prefs = plan.prefs ?? DEFAULT_PLAN_PREFS;
   const maintaining = useMaintaining();
-  if (!prefs) return <Screen title="Today's plan"><Loading /></Screen>;
   const auto = 'The one with the most to do';
   const names = plan.languages.map((l) => LANGUAGES[l].name);
   return (
     <Screen title="Today's plan">
       <SheetScroll gap={SECTION_GAP}>
+      <Form loading={!plan.prefs} gap={SECTION_GAP}>
         <Section footer={<Help>A few things for the day at the top of Today, checked off wherever you do them. With it off, a cram you're preparing for gets its own card on Today.</Help>}>
           <Group>
             <SwitchRow first label="Show today's plan" value={prefs.on} onValueChange={(on) => void plan.savePrefs({ ...prefs, on })} />
@@ -71,6 +72,7 @@ export function TodayPlanSettings() {
             ))}
           </Group>
         </Section>
+      </Form>
       </SheetScroll>
     </Screen>
   );

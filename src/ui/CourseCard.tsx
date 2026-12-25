@@ -5,6 +5,7 @@ import { LANGUAGES } from '../reader/languages';
 import { courseSummary, courseTitle, unitPlace, wordsStudied } from '../tools/courseCard';
 import { levelsDone, unitShare, unitTitle, type CourseProgress } from '../tools/courses';
 import { CardStack } from './CardPile';
+import { Real } from './Ghost';
 import { Card, Icon, Meter, Tappable, Text } from './kit';
 import { hairline, space, type, useTheme } from './theme';
 import { useReduceMotion } from './motion';
@@ -90,12 +91,12 @@ function CourseCardFace({ course, index, unit, levels }: { course: CourseProgres
   const c = useTheme();
   return (
     <View style={{ gap: space.s }}>
-      <Text style={{ ...type.footnote, fontWeight: '600', color: c.textSecondary }}>{`${LANGUAGES[course.language].name} course`}</Text>
+      <Real><Text style={{ ...type.footnote, fontWeight: '600', color: c.textSecondary }}>{`${LANGUAGES[course.language].name} course`}</Text></Real>
       <Text accessibilityRole="header" style={{ ...type.heroLong, color: c.text }}>{unit && index !== undefined ? unitTitle(course, index) : courseTitle(course)}</Text>
       {!unit || index === undefined ? null : (
         <>
           <View style={{ gap: 2 }}>
-            <Text style={{ ...type.footnote, color: c.textSecondary }}>By the end you can</Text>
+            <Real><Text style={{ ...type.footnote, color: c.textSecondary }}>By the end you can</Text></Real>
             <Text style={{ ...type.body, color: c.text }}>{unit.unit.goal}</Text>
           </View>
           <Meter value={unitShare(unit)} color={c.accent} label={`${Math.round(unitShare(unit) * 100)}% of this unit started`} style={{ marginTop: space.xs }} />

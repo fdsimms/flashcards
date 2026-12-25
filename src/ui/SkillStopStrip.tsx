@@ -7,6 +7,7 @@ import { failureText } from '../core/failure';
 import { isDrillNote } from '../core/skillTag';
 import type { Card, Note } from '../core/types';
 import type { AnkiLink } from '../db/ankiLink';
+import { earStepOf } from '../tools/earTraining/cards';
 import { cleanWeeks, drillCapped, drillOfTags, STOP_SUGGESTED_AFTER } from '../tools/skills';
 import { haptic } from './haptics';
 import { Tappable, Text } from './kit';
@@ -16,7 +17,7 @@ import { lift, radius, smooth, space, type, useTheme } from './theme';
 /**
  * After a drill card's answer makes `STOP_SUGGESTED_AFTER` clean weeks in a row (`cleanWeeks`), a strip
  * floats over the next card offering to stop practicing that step. It stays until Stop practicing or Not
- * now is tapped, since it comes once: the next clean week makes seven, not six. Skill cards keeps the same
+ * now is tapped, since it comes once: the next clean week makes seven, not six. Skill cards (Ear training for one of its steps) keeps the same
  * offer on the step's row for as long as the run lasts, and Start again there undoes it. The answer itself
  * is Review's as usual; nothing here rates or schedules.
  */
@@ -25,6 +26,8 @@ export interface StopOffer {
   noteId: string;
   /** The step's title ("With the weekday"). */
   step: string;
+  /** The screen it can be started again on. */
+  screen: string;
 }
 
 type Store = NoteStore & Pick<AnkiLink, 'setAnkiCardStates'>;
@@ -39,13 +42,14 @@ export function useStopSuggestion(repo: Store, dayStartsAtHour: number, onStoppe
   const answered = useCallback((card: Card, note: Note, rating: number, when: Date) => {
     const mine = ++seq.current;
     // Only a review answered Good or Easy can be the sixth clean week.
-    const drill = drillOfTags(note.tags);
-    if (!drill || !isDrillNote(note) || !drillCapped(note.tags) || rating < 3 || card.sched.state !== 2) return;
+    const ear = earStepOf(note.tags);
+    const step = ear ?? drillOfTags(note.tags)?.step;
+    if (!step || !isDrillNote(note) || !drillCapped(note.tags) || rating < 3 || card.sched.state !== 2) return;
     void (async () => {
       // The answers before this one: this one's revlog row may or may not be written yet, so it's left out and added here.
       const history = (await cardHistory(repo, card).catch(() => [])).filter((h) => h.at.getTime() < when.getTime() - 60_000);
       const answer = { at: when, kind: 'Review', rating };
-      if (mine === seq.current && cleanWeeks([answer, ...history], dayStartsAtHour) === STOP_SUGGESTED_AFTER) setOffer({ noteId: note.id, step: drill.step.title });
+      if (mine === seq.current && cleanWeeks([answer, ...history], dayStartsAtHour) === STOP_SUGGESTED_AFTER) setOffer({ noteId: note.id, step: step.title, screen: ear ? 'Ear training' : 'Skill cards' });
     })();
   }, [repo, dayStartsAtHour]);
 
@@ -65,7 +69,7 @@ export function useStopSuggestion(repo: Store, dayStartsAtHour: number, onStoppe
       setOffer(null);
       onStopped(saved, cardIds);
     } catch (e) {
-      Alert.alert("Couldn't stop practicing this step", failureText(e, { next: 'Try again, or stop it from Skill cards.' }));
+      Alert.alert("Couldn't stop practicing this step", failureText(e, { next: `Try again, or stop it from ${offer.screen}.` }));
     } finally {
       busy.current = false;
     }
@@ -100,7 +104,7 @@ export function SkillStopStrip({ offer, onStop, onDismiss }: { offer: StopOffer;
         }}
       >
         <Text style={{ ...type.subhead, fontWeight: '600', color: c.text }}>{title}</Text>
-        <Text style={{ ...type.footnote, color: c.textSecondary }}>You can stop practicing it. Start it again any time in Skill cards.</Text>
+        <Text style={{ ...type.footnote, color: c.textSecondary }}>{`You can stop practicing it. Start it again any time in ${offer.screen}.`}</Text>
         <View style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: space.xs }}>
           <StripButton label="Not now" color={c.textSecondary} onPress={onDismiss} />
           <StripButton label="Stop practicing" color={c.accentInk} onPress={onStop} accessibilityLabel={`Stop practicing ${offer.step}`} />

@@ -2,11 +2,12 @@ import { useEffect, useState } from 'react';
 import { Alert, View } from 'react-native';
 import { failureText } from '../core/failure';
 import type { Language } from '../reader/api';
-import { FRIENDS, forget, forgetAll, rememberedFor, type Memory } from '../reader/justTalk';
+import { EMPTY_MEMORY, forget, forgetAll, FRIENDS, type Memory, rememberedFor } from '../reader/justTalk';
 import { loadMemory, saveMemory } from '../reader/justTalkStorage';
 import { LANGUAGE_ORDER, LANGUAGES } from '../reader/languages';
+import { Form } from './Ghost';
 import { haptic } from './haptics';
-import { Button, Divider, Group, Help, Icon, Loading, Screen, Section, SwitchRow, Tappable, Text } from './kit';
+import { Button, Divider, Group, Help, Icon, Screen, Section, SwitchRow, Tappable, Text } from './kit';
 import { SheetScroll } from './SheetScroll';
 import { MIN_TAP, space, type, usePaper } from './theme';
 
@@ -19,7 +20,8 @@ const dateOf = (at: number) => new Date(at).toLocaleDateString('en-US', { month:
  */
 export function JustTalkMemory({ language }: { language?: Language }) {
   const c = usePaper();
-  const [memory, setMemory] = useState<Memory | null>(null);
+  const [read, setMemory] = useState<Memory | null>(null);
+  const memory = read ?? EMPTY_MEMORY;
   useEffect(() => {
     let live = true;
     void loadMemory().then((m) => { if (live) setMemory(m); });
@@ -34,16 +36,15 @@ export function JustTalkMemory({ language }: { language?: Language }) {
     }
   };
   const order = language ? [language, ...LANGUAGE_ORDER.filter((l) => l !== language)] : LANGUAGE_ORDER;
-  const lists = memory ? order.map((l) => ({ language: l, notes: rememberedFor(memory, l) })).filter((x) => x.notes.length) : [];
+  const lists = order.map((l) => ({ language: l, notes: rememberedFor(memory, l) })).filter((x) => x.notes.length);
   const forgetEverything = () => Alert.alert('Forget everything?', "Your friends will forget all of it. This can't be undone.", [
     { text: 'Cancel', style: 'cancel' },
-    { text: 'Forget everything', style: 'destructive', onPress: () => { if (memory) { save(forgetAll(memory)); haptic.success(); } } },
+    { text: 'Forget everything', style: 'destructive', onPress: () => { save(forgetAll(memory)); haptic.success(); } },
   ]);
   return (
     <Screen title="What they remember">
       <SheetScroll gap={space.xl}>
-        {!memory ? <Loading /> : (
-          <>
+        <Form loading={!read} gap={space.xl}>
             <Section footer={<Help>After each Just talk call, your friend notes a few things you told them and may ask about them next time. Kept on this iPhone, and sent with each call.</Help>}>
               <Group>
                 <SwitchRow first label="Remember our talks" value={memory.on} onValueChange={(on) => save({ ...memory, on })} />
@@ -71,10 +72,9 @@ export function JustTalkMemory({ language }: { language?: Language }) {
                   ))}
                 </Group>
               </Section>
-            )) : <Help>Nothing yet. After a Just talk call, what your friend will remember shows here.</Help>}
+            )) : !read ? null : <Help>Nothing yet. After a Just talk call, what your friend will remember shows here.</Help>}
             {lists.length ? <Button variant="destructive" label="Forget everything" onPress={forgetEverything} /> : null}
-          </>
-        )}
+        </Form>
       </SheetScroll>
     </Screen>
   );

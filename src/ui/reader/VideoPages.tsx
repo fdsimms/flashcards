@@ -2,23 +2,31 @@ import { router } from 'expo-router';
 import React, { useEffect, useRef, useState } from 'react';
 import type { Api, GlossLanguage } from '../../reader/api';
 import { failureText } from '../../core/failure';
+import { ghostWords } from '../../core/ghost';
 import { LISTENING_PAGE, LISTENING_SETTING } from '../../core/serverCopy';
+import { videoViewOf } from '../../reader/episodeView';
 import { prefs } from '../../reader/storage';
 import { videoThumbnailUrl } from '../../reader/video';
+import { followKey } from '../../reader/videoFollows';
 import { fetchChannel, fetchChannelPlaylists, type Channel, type ChannelPlaylist } from '../../reader/youtubeChannel';
 import { fetchPlaylist, type Playlist } from '../../reader/youtubePlaylist';
+import { Ghost } from '../Ghost';
 import { Button, ErrorNote, Group, Help, Loading, NavRow, Screen, Segments } from '../kit';
 import { SheetScroll } from '../SheetScroll';
 import { useOpenOnce } from '../useOpenOnce';
-import { useFollowedVideos, type FollowDetails } from './useFollowedVideos';
+import { MediaPageSkeleton } from './MediaPageSkeleton';
+import { useEpisodeListState } from './useEpisodeView';
+import { useFollowedVideos, type FollowDetails, type FollowedVideos } from './useFollowedVideos';
 import { VideoList } from './VideoList';
 import { youtubeFetch } from './youtubeFetch';
 
 /** What a channel's page says about playing its videos. */
 const PLAYER_NOTE = "YouTube videos play in YouTube's player while Franki is open, so they can't be downloaded or played with the screen locked.";
 
-/** The page while it's off, or its videos are read from YouTube. */
-function Waiting({ title, error, onRetry }: { title: string; error: string | null; onRetry: () => void }) {
+/** The page while it's off, or its videos are read from YouTube. A followed one's name and picture are known already. */
+function Waiting({ kind, id, follows, error, onRetry }: { kind: 'channel' | 'playlist'; id: string; follows: FollowedVideos; error: string | null; onRetry: () => void }) {
+  const listState = useEpisodeListState();
+  const title = kind === 'channel' ? 'Channel' : 'Playlist';
   if (!prefs().videos) {
     return (
       <Screen title={title} largeTitle={false}>
@@ -29,11 +37,9 @@ function Waiting({ title, error, onRetry }: { title: string; error: string | nul
       </Screen>
     );
   }
-  return (
-    <Screen title={title} largeTitle={false}>
-      <Loading error={error} onRetry={onRetry} />
-    </Screen>
-  );
+  if (error) return <Screen title={title} largeTitle={false}><Loading error={error} onRetry={onRetry} /></Screen>;
+  const follow = follows.followOf(kind, id);
+  return <MediaPageSkeleton kind={kind} of={`follow:${followKey(kind, id)}`} known={follow && { title: follow.title, author: follow.author, uri: follow.thumbnail }} view={videoViewOf(listState, id)} />;
 }
 
 /**
@@ -66,7 +72,7 @@ function useListed<T>(api: Api, load: () => Promise<T>, ids: (got: T) => string[
 /** A YouTube playlist as a page of its own (the `playlist` route), from Listen's Following, a link or a channel. */
 export function PlaylistPage({ api, language, id }: { api: Api; language: GlossLanguage; id: string }) {
   const { got, error, follows, again } = useListed<Playlist>(api, () => fetchPlaylist(youtubeFetch(), id), (p) => p.videos.map((v) => v.id), { kind: 'playlist', source: id }, "Couldn't open the playlist.");
-  if (!got) return <Waiting title="Playlist" error={error} onRetry={again} />;
+  if (!got) return <Waiting kind="playlist" id={id} follows={follows} error={error} onRetry={again} />;
   const list = got.value;
   const cover = list.videos[0] ? videoThumbnailUrl(list.videos[0].id) : '';
   const details: FollowDetails = { kind: 'playlist', source: list.id, language, title: list.title, author: list.videos[0]?.channel ?? '', thumbnail: cover };
@@ -90,7 +96,7 @@ export function ChannelPage({ api, language, id }: { api: Api; language: GlossLa
     return () => { live = false; };
   }, [tab, playlists, id]);
   const openPlaylist = useOpenOnce((playlist: string) => router.push({ pathname: '/playlist', params: { id: playlist, language } }));
-  if (!got) return <Waiting title="Channel" error={error} onRetry={again} />;
+  if (!got) return <Waiting kind="channel" id={id} follows={follows} error={error} onRetry={again} />;
   const channel = got.value;
   const details: FollowDetails = { kind: 'channel', source: channel.id, language, title: channel.title, author: '', thumbnail: channel.thumbnail };
   const tabs = (
@@ -103,7 +109,13 @@ export function ChannelPage({ api, language, id }: { api: Api; language: GlossLa
   const instead = tab === 'playlists' ? (
     <>
       {listError ? <ErrorNote message={listError} /> : null}
-      {playlists === null ? (listError ? null : <Loading />) : playlists.length ? (
+      {playlists === null ? (listError ? null : (
+        <Ghost>
+          <Group>
+            {[22, 30, 18, 26, 34, 20].map((n, i) => <NavRow key={i} first={i === 0} label={ghostWords(n)} detail="12 videos" onPress={() => undefined} />)}
+          </Group>
+        </Ghost>
+      )) : playlists.length ? (
         <Group>
           {playlists.map((p, i) => (
             <NavRow key={p.id} first={i === 0} label={p.title} detail={follows.followOf('playlist', p.id) ? 'Following' : p.count} onPress={() => openPlaylist(p.id)} />

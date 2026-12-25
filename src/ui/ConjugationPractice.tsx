@@ -5,11 +5,13 @@ import { keyboardPadding } from './useKeyboardInset';
 import { useReservedKeyboard } from './useReservedKeyboard';
 import type { Verdict } from '../core/forms';
 import { failureText } from '../core/failure';
+import { ghostWords, nothing } from '../core/ghost';
 import type { Repo } from '../db/repo';
 import { LANGUAGES } from '../reader/languages';
 import type { Language } from '../reader/api';
-import { checkCell, conjugationTable, mixedPrompts, tableKey, type MixedPrompt, type Table, type TableVerb } from '../tools/conjugationTables';
+import { checkCell, conjugationTable, FILL_VERBS, mixedPrompts, tableKey, tableShape, type MixedPrompt, type Table, type TableVerb } from '../tools/conjugationTables';
 import { ColumnHeads, PERSON_WIDTH } from './ConjugationTable';
+import { Form, Unread } from './Ghost';
 import { haptic } from './haptics';
 import { Button, EmptyState, ErrorNote, Field, Help, Loading, PageTitle, ProgressBar, Screen, Text, TextInput } from './kit';
 import { SheetScroll, sheetFooter } from './SheetScroll';
@@ -50,6 +52,12 @@ export function ConjugationPractice({ repo, language, tense, deck, onDone }: { r
   };
 
   const title = 'Practice the forms';
+  // The tense says which people the table has rows for, so only the verb is still missing.
+  const shape = tableShape(language, tense);
+  if (table === undefined && shape && !error) {
+    const verb = { noteId: '', entry: ghostWords(7, language), meaning: ghostWords(12), cells: {} };
+    return <FillTable key="loading" loading title={title} bar={<ProgressBar value={1 / (FILL_VERBS * 3)} />} language={language} table={{ shape, example: verb, fill: [verb] }} verb={verb} last={false} onNext={nothing} />;
+  }
   if (!table) {
     return (
       <Screen title={title} largeTitle={false}>
@@ -87,7 +95,7 @@ export function ConjugationPractice({ repo, language, tense, deck, onDone }: { r
 interface Cell { text: string; verdict?: Verdict }
 
 /** One verb's table, filled in in any order. Return checks a field and goes to the next empty one. */
-function FillTable({ title, bar, language, table, verb, last, onNext }: { title: string; bar: React.ReactNode; language: Language; table: Table; verb: TableVerb; last: boolean; onNext: () => void }) {
+function FillTable({ loading = false, title, bar, language, table, verb, last, onNext }: { /** `verb` is only a sample. */ loading?: boolean; title: string; bar: React.ReactNode; language: Language; table: Table; verb: TableVerb; last: boolean; onNext: () => void }) {
   const c = usePaper();
   const labels = table.shape.rows.flatMap((r) => r.labels);
   const [cells, setCells] = useState<Record<string, Cell>>({});
@@ -117,8 +125,12 @@ function FillTable({ title, bar, language, table, verb, last, onNext }: { title:
         top={(
           <View style={{ gap: space.s }}>
             {bar}
-            <PageTitle>{verb.entry}</PageTitle>
-            {verb.meaning ? <Help>{verb.meaning}</Help> : null}
+            <Form loading={loading} gap={space.s}>
+              <Unread>
+                <PageTitle>{verb.entry}</PageTitle>
+                {verb.meaning ? <Help>{verb.meaning}</Help> : null}
+              </Unread>
+            </Form>
           </View>
         )}
       >
@@ -136,7 +148,7 @@ function FillTable({ title, bar, language, table, verb, last, onNext }: { title:
                     ref={(field) => { fields.current[label] = field; }}
                     accessibilityLabel={`${row.person}${table.shape.columns.length ? `, ${table.shape.columns[column].toLowerCase()}` : ''}`}
                     value={cell.text}
-                    editable={!cell.verdict}
+                    editable={!cell.verdict && !loading}
                     onChangeText={(text) => setCells((all) => ({ ...all, [label]: { text } }))}
                     onBlur={() => check(label)}
                     onSubmitEditing={() => {

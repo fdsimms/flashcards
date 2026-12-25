@@ -3,18 +3,27 @@ import { View } from 'react-native';
 import Svg, { Circle, Line, Path, Text as SvgText } from 'react-native-svg';
 import { failureText } from '../../core/failure';
 import { ApiError, type Api, type GlossLanguage, type Level } from '../../reader/api';
-import { glossInfo } from '../../reader/languages';
+import { glossInfo, spokenLanguage } from '../../reader/languages';
 import { bandLabel, bandShare, CHART_DAYS, chartPoints, levelSummary, speechPercent } from '../../reader/level';
 import { courseTitle, unitPlace } from '../../tools/courseCard';
 import { levelsDone, pointsSettled, type CourseProgress } from '../../tools/courses';
-import { Card, ErrorNote, Help, Loading, Meter, Screen, Section, SECTION_GAP, Tappable, Text } from '../kit';
+import { Faded, Form, Unread, useUnread } from '../Ghost';
+import { Card, ErrorNote, Help, Meter, Screen, Section, SECTION_GAP, Tappable, Text } from '../kit';
 import { SheetScroll } from '../SheetScroll';
 import { useApp } from '../AppContext';
 import { useCoursesIn } from '../useCourses';
 import { useCollection } from '../useCrams';
 import { haptic } from '../haptics';
 import { LevelAbility } from './LevelAbility';
-import { radius, space, type, usePaper, useTheme } from '../theme';
+import { radius, space, type, useTheme } from '../theme';
+
+/** What the page is drawn from while it loads: only its shape shows. */
+const SAMPLE_LEVEL: Level = {
+  top: 2000, known_top: 640, speech: 0.72, studied: 800,
+  // The server's own bands (its level.py).
+  bands: [{ start: 1, end: 500, known: 410 }, { start: 501, end: 1000, known: 180 }, { start: 1001, end: 2000, known: 50 }, { start: 2001, end: 5000, known: 60 }, { start: 5001, end: 10000, known: 20 }],
+  history: [[1, 480], [2, 540], [3, 560], [4, 640]].map(([month, known_top]) => ({ day: `2026-0${month}-01`, known_top, speech: null })),
+};
 
 const count = (n: number) => n.toLocaleString('en-US');
 
@@ -43,27 +52,31 @@ function useLevel(api: Api, language: GlossLanguage) {
  */
 export function LevelCard({ api, language, onOpen }: { api: Api; language: GlossLanguage; onOpen: () => void }) {
   const c = useTheme();
-  const { level } = useLevel(api, language);
-  if (!level || level === 'none') return null;
+  const { level: read, error } = useLevel(api, language);
+  // Toki Pona never has one, so there's no waiting for it.
+  if (read === 'none' || error || !spokenLanguage(language)) return null;
+  const level = read ?? SAMPLE_LEVEL;
   const summary = levelSummary(level);
-  return (
+  const card = (
     <Tappable onPress={() => { haptic.select(); onOpen(); }} accessibilityRole="button" accessibilityHint="Opens your level" scaleTo={0.99}>
       <Card style={{ gap: space.xs }}>
         <Text style={{ ...type.overline, color: c.textTertiary }}>Where you are</Text>
-        <Text style={{ ...type.body, color: c.text }}>
-          <Text style={{ fontWeight: '700' }}>{count(level.known_top)}</Text>
-          {` of the ${count(level.top)} most common words`}
-        </Text>
-        {summary ? <Text style={{ ...type.footnote, color: c.textSecondary }}>{summary}</Text> : null}
+        <Unread>
+          <Text style={{ ...type.body, color: c.text }}>
+            <Text style={{ fontWeight: '700' }}>{count(level.known_top)}</Text>
+            {` of the ${count(level.top)} most common words`}
+          </Text>
+          {summary ? <Text style={{ ...type.footnote, color: c.textSecondary }}>{summary}</Text> : null}
+        </Unread>
         <Text style={{ ...type.callout, fontWeight: '600', color: c.accentInk }}>See your level</Text>
       </Card>
     </Tappable>
   );
+  return read ? card : <Form loading gap={0}>{card}</Form>;
 }
 
 /** Your level, in full: what the learner can do (LevelAbility.tsx), then the course, the bands of common words, the share of everyday speech, and the trend. */
 export function ReadLevel({ api, language }: { api: Api; language: GlossLanguage }) {
-  const c = usePaper();
   const { level, error, load } = useLevel(api, language);
   const name = glossInfo(language).name;
   const { repo } = useApp();
@@ -74,31 +87,38 @@ export function ReadLevel({ api, language }: { api: Api; language: GlossLanguage
       <SheetScroll gap={SECTION_GAP}>
         <LevelAbility api={api} language={language} collection={collection} course={course} />
         {error ? <ErrorNote message={error} onRetry={() => load()} /> : null}
-        {!level && !error ? <Loading /> : null}
         {level === 'none' ? <Help>{`There's nothing to count yet. Your level shows once your ${name} deck has been read, after its next sync.`}</Help> : null}
         <CourseLevel course={course} />
-        {level && level !== 'none' ? (
-          <>
-            <Section title="Common words" footer={<Help>{language === 'ja'
-              ? "Counts the words you are studying (cards seen at least once) and the ones learned in WaniKani. Common words you've chosen to treat as known aren't included."
-              : "Counts the words you are studying (cards seen at least once). Common words you've chosen to treat as known aren't included."}</Help>}
-            >
-              <View style={{ gap: space.s }}>
-                <Text style={{ ...type.largeTitle, color: c.text, fontVariant: ['tabular-nums'] }}>{count(level.known_top)}</Text>
-                <Text style={{ ...type.subhead, color: c.textSecondary }}>{`of the ${count(level.top)} most common ${name} words are in your deck and studied`}</Text>
-                <View style={{ gap: space.s, marginTop: space.xs }}>
-                  {level.bands.map((b) => <BandRow key={b.start} band={b} />)}
-                </View>
-              </View>
-            </Section>
-            {speechPercent(level) != null ? <SpeechCard percent={speechPercent(level)!} measured={language === 'th' ? 'Based on film and TV subtitles' : 'Based on subtitles, websites and books'} /> : null}
-            <Section title={`Last ${CHART_DAYS / 7} weeks`}>
-              <View style={{ gap: space.m }}><Trend level={level} /></View>
-            </Section>
-          </>
-        ) : null}
+        {level && level !== 'none' ? <CommonWordsLevel level={level} language={language} /> : null}
+        {!level && !error ? <Form loading gap={SECTION_GAP}><CommonWordsLevel level={SAMPLE_LEVEL} language={language} /></Form> : null}
       </SheetScroll>
     </Screen>
+  );
+}
+
+/** The common words studied, the share of speech they cover, and the last weeks. */
+function CommonWordsLevel({ level, language }: { level: Level; language: GlossLanguage }) {
+  const c = useTheme();
+  const name = glossInfo(language).name;
+  return (
+    <>
+      <Section title="Common words" footer={<Help>{language === 'ja'
+        ? "Counts the words you are studying (cards seen at least once) and the ones learned in WaniKani. Common words you've chosen to treat as known aren't included."
+        : "Counts the words you are studying (cards seen at least once). Common words you've chosen to treat as known aren't included."}</Help>}
+      >
+        <View style={{ gap: space.s }}>
+          <Unread><Text style={{ ...type.largeTitle, color: c.text, fontVariant: ['tabular-nums'] }}>{count(level.known_top)}</Text></Unread>
+          <Text style={{ ...type.subhead, color: c.textSecondary }}>{`of the ${count(level.top)} most common ${name} words are in your deck and studied`}</Text>
+          <View style={{ gap: space.s, marginTop: space.xs }}>
+            {level.bands.map((b) => <BandRow key={b.start} band={b} />)}
+          </View>
+        </View>
+      </Section>
+      {speechPercent(level) != null ? <SpeechCard percent={speechPercent(level)!} measured={language === 'th' ? 'Based on film and TV subtitles' : 'Based on subtitles, websites and books'} /> : null}
+      <Section title={`Last ${CHART_DAYS / 7} weeks`}>
+        <View style={{ gap: space.m }}><Trend level={level} /></View>
+      </Section>
+    </>
   );
 }
 
@@ -109,7 +129,7 @@ function BandRow({ band }: { band: Level['bands'][number] }) {
     <View accessible accessibilityLabel={`${bandLabel(band)}: ${count(band.known)} known`} style={{ flexDirection: 'row', alignItems: 'center', gap: space.s }}>
       <Text style={{ ...type.footnote, color: c.text, width: 92 }}>{bandLabel(band)}</Text>
       <Meter value={share} color={c.accent} style={{ flex: 1 }} />
-      <Text style={{ ...type.footnote, color: c.textSecondary, width: 48, textAlign: 'right', fontVariant: ['tabular-nums'] }}>{count(band.known)}</Text>
+      <Unread><Text style={{ ...type.footnote, color: c.textSecondary, width: 48, textAlign: 'right', fontVariant: ['tabular-nums'] }}>{count(band.known)}</Text></Unread>
     </View>
   );
 }
@@ -117,17 +137,20 @@ function BandRow({ band }: { band: Level['bands'][number] }) {
 /** The share of everyday speech, on a bar marked at 90% and 98%. */
 function SpeechCard({ percent, measured }: { percent: number; /** Where the frequencies come from. */ measured: string }) {
   const c = useTheme();
+  const unread = useUnread();
   const ticks = [90, 98];
   return (
     <Section title="Everyday speech" footer={<Help>{`${measured}, word by word. At about 90%, most learners follow the gist of a conversation; at about 98%, a text reads without a dictionary.`}</Help>}>
       <View style={{ gap: space.s }}>
-        <Text style={{ ...type.body, color: c.text }}>
-          <Text style={{ fontWeight: '700' }}>{`${percent}%`}</Text>
-          {' of the words in it are ones you know'}
-        </Text>
+        <Unread>
+          <Text style={{ ...type.body, color: c.text }}>
+            <Text style={{ fontWeight: '700' }}>{`${percent}%`}</Text>
+            {' of the words in it are ones you know'}
+          </Text>
+        </Unread>
         <View accessible accessibilityLabel={`${percent} percent`}>
           <View style={{ height: 10, borderRadius: radius.pill, backgroundColor: c.fill }}>
-            <View style={{ width: `${percent}%`, height: 10, borderRadius: radius.pill, backgroundColor: c.good }} />
+            <View style={{ width: `${unread ? 0 : percent}%`, height: 10, borderRadius: radius.pill, backgroundColor: c.good }} />
             {ticks.map((t) => <View key={t} style={{ position: 'absolute', left: `${t}%`, top: -3, bottom: -3, width: 2, backgroundColor: c.textTertiary }} />)}
           </View>
           <View style={{ height: 16 }}>
@@ -146,6 +169,7 @@ const PAD = { left: 4, right: 40, top: 14, bottom: 14 };
 /** The headline figure over the last twelve weeks, one point a day the figure was kept. */
 function Trend({ level }: { level: Level }) {
   const c = useTheme();
+  const unread = useUnread();
   const points = chartPoints(level.history);
   if (points.length < 2) {
     return <Help>Not enough data for a chart yet. Check back tomorrow.</Help>;
@@ -159,6 +183,15 @@ function Trend({ level }: { level: Level }) {
   const first = points[0];
   const last = points[points.length - 1];
   const area = `${line} L${x(last.daysAgo).toFixed(1)} ${H - PAD.bottom} L${x(first.daysAgo).toFixed(1)} ${H - PAD.bottom} Z`;
+  if (unread) {
+    return (
+      <Unread>
+        <Faded>
+          <Svg width="100%" height={H} viewBox={`0 0 ${W} ${H}`}><Path d={area} fill={c.ghost} /></Svg>
+        </Faded>
+      </Unread>
+    );
+  }
   return (
     <View accessible accessibilityLabel={`From ${count(first.known)} to ${count(last.known)} of the most common words`}>
       <Svg width="100%" height={H} viewBox={`0 0 ${W} ${H}`}>

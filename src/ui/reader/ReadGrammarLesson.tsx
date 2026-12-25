@@ -4,8 +4,8 @@ import { ScrollView, View } from 'react-native';
 import { failureText } from '../../core/failure';
 import { grammarPoint } from '../../core/grammar';
 import type { Api, GrammarLesson, GrammarLessonExample, Language } from '../../reader/api';
-import { GrammarExamples } from '../GrammarExamples';
-import { Button, ErrorNote, Help, Loading, Screen, Section, SECTION_GAP } from '../kit';
+import { GrammarExamples, GrammarExamplesSkeleton } from '../GrammarExamples';
+import { Button, ErrorNote, Help, Screen, Section, SECTION_GAP } from '../kit';
 import { LanguageLine } from '../LanguageLine';
 import { SheetScroll, sheetFooter } from '../SheetScroll';
 import { MakingCard } from '../MakingCard';
@@ -104,18 +104,18 @@ export function ReadGrammarLesson({ api, id, glossing, onSay, onPractice }: {
   return (
     <Screen
       title={point.name}
-      {...sheetFooter(paper, ready ? <Button label="Practice 5 questions" onPress={() => onPractice(id)} /> : null)}
+      {...sheetFooter(paper, ready || (!lesson && !error) ? <Button label="Practice 5 questions" disabled={!ready} onPress={() => onPractice(id)} /> : null)}
     >
       <SheetScroll gap={SECTION_GAP} top={<View style={{ gap: space.s }}><LanguageLine language={point.language} /><Help>{point.note}</Help></View>}>
         {point.written ? <WrittenByClaude /> : null}
 
-        <Section title="About it">
+        <Section title="How it works">
           <GrammarExplanation language={point.language} explanation={point.explanation} page={point.written ? undefined : id} glossing={{ api, ...glossing }} />
         </Section>
 
         <Section title="Examples">
           {error ? <ErrorNote message={error} onRetry={load} /> : null}
-          {!lesson && !error ? <Loading /> : null}
+          {!lesson && !error ? <GrammarExamplesSkeleton language={point.language} playable /> : null}
           {lesson?.status === 'writing' && !lesson.examples.length ? (
             <MakingCard title="Writing examples" detail="From words you know. This takes a few seconds." />
           ) : null}

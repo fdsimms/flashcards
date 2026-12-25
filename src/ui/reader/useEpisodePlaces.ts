@@ -13,6 +13,7 @@ const FILE = 'episode-places.json';
 
 let places: EpisodePlace[] = [];
 let loading: Promise<EpisodePlace[]> | null = null;
+let read = false;
 const listeners = new Set<() => void>();
 
 function set(next: EpisodePlace[]) {
@@ -30,13 +31,14 @@ function set(next: EpisodePlace[]) {
 export function loadEpisodePlaces(): Promise<EpisodePlace[]> {
   loading ??= (async () => {
     try {
-      const read = parsePlaces(await readJsonSafely(Paths.document, FILE));
+      const kept = parsePlaces(await readJsonSafely(Paths.document, FILE));
       // A place kept before the file was read is newer than the file's.
-      places = [...places, ...read.filter((r) => !places.some((p) => p.feed === r.feed && p.guid === r.guid))];
-      for (const l of listeners) l();
+      places = [...places, ...kept.filter((r) => !places.some((p) => p.feed === r.feed && p.guid === r.guid))];
     } catch {
       // An unreadable file holds no places.
     }
+    read = true;
+    for (const l of listeners) l();
     return places;
   })();
   return loading;
@@ -68,3 +70,6 @@ export function useEpisodePlaces(): readonly EpisodePlace[] {
   useEffect(() => { void loadEpisodePlaces(); }, []);
   return useSyncExternalStore(subscribe, () => places);
 }
+
+/** Whether the places have been read from the file, so none of them means none rather than not yet. */
+export const useEpisodePlacesRead = (): boolean => useSyncExternalStore(subscribe, () => read);

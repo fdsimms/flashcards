@@ -8,8 +8,9 @@ given a line's words, it returns the spans that use the point.
 
 - Thai points are words (เคย, กำลัง, ที่สุด) or short runs of them (ก็ได้), matched on the
   checker's segmentation, in grammar_thai.py.
-- Spanish points are verb forms, found from their endings with simplemma confirming the word is
-  a form of a verb, plus lists of irregular forms. This is close but not perfect: forms shared
+- Spanish's are small words (al, este, porque) and verb forms, in grammar_spanish.py. A verb form
+  is found from its ending with simplemma confirming the word is a form of a verb, plus lists of
+  irregular forms. This is close but not perfect: forms shared
   with another tense aren't counted (hablamos is "we speak" and "we spoke", so it counts as
   neither), and a rare irregular form can be missed.
 - German, French, Russian, Greek, Polish and Norwegian are found the same way, in
@@ -22,13 +23,18 @@ given a line's words, it returns the spans that use the point.
 """
 
 import json
-import re
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Literal, cast, get_args
 
-from franki_reader import grammar_europe, grammar_japanese, grammar_morph, grammar_thai
+from franki_reader import (
+    grammar_europe,
+    grammar_japanese,
+    grammar_morph,
+    grammar_spanish,
+    grammar_thai,
+)
 from franki_reader.coverage import Checker, is_word, parse_line
 from franki_reader.languages import Code
 
@@ -123,290 +129,14 @@ def marks(plain: str, lexicon: Checker, point_ids: tuple[str, ...]) -> dict[int,
     return out
 
 
-# ==== Spanish ====
-
-
-def _lemma(word: str) -> str:
-    from franki_reader.spaced import lemma  # loads simplemma, so only when Spanish is checked
-
-    return lemma(word, "es")
-
-
-def _verb_lemma(word: str) -> str | None:
-    """The infinitive this word is a conjugated form of, or None."""
-    lem = _lemma(word)
-    return lem if lem != word and lem.endswith(("ar", "er", "ir")) else None
-
-
-def _each(test: Callable[[list[str], int], bool]) -> Finder:
-    return lambda ws: [(i, i + 1) for i in range(len(ws)) if test(ws, i)]
-
-
-_PARTICIPLE_IRREGULAR = frozenset(
-    [
-        "escrito",
-        "visto",
-        "hecho",
-        "dicho",
-        "puesto",
-        "vuelto",
-        "roto",
-        "abierto",
-        "muerto",
-        "cubierto",
-        "descubierto",
-        "devuelto",
-        "resuelto",
-        "impreso",
-        "satisfecho",
-        "deshecho",
-        "frito",
-    ]
-)
-
-
-def _participle(word: str) -> bool:
-    # A regular one is a form of a verb: ruido and pescado, nouns that end like one, aren't.
-    return word in _PARTICIPLE_IRREGULAR or (
-        word.endswith(("ado", "ido", "ído")) and _verb_lemma(word) is not None
-    )
-
-
-def _after_aux(aux: frozenset[str]) -> Finder:
-    def find(ws: list[str]) -> list[Span]:
-        return [(i, i + 2) for i in range(len(ws) - 1) if ws[i] in aux and _participle(ws[i + 1])]
-
-    return find
-
-
-_HABER_PRESENT = frozenset({"he", "has", "ha", "hemos", "habéis", "han"})
-_HABER_IMPERFECT = frozenset({"había", "habías", "habíamos", "habíais", "habían"})
-
-_GERUND = re.compile(r"(ando|iendo|yendo|ándo\w+|iéndo\w+|yéndo\w+)$")
-
-
-def _progressive(ws: list[str]) -> list[Span]:
-    return [
-        (i, i + 2)
-        for i in range(len(ws) - 1)
-        # A form of a verb: blando and cuando only end in -ando.
-        if _GERUND.search(ws[i + 1]) and _lemma(ws[i]) == "estar" and _verb_lemma(ws[i + 1])
-    ]
-
-
-# Future and conditional are built on the infinitive (hablar-é) or one of these stems.
-_IRREGULAR_STEMS = frozenset(
-    [
-        "tendr",
-        "pondr",
-        "saldr",
-        "vendr",
-        "valdr",
-        "podr",
-        "querr",
-        "sabr",
-        "cabr",
-        "habr",
-        "har",
-        "dir",
-        "ir",
-    ]
-)
-_FUTURE_ENDINGS = ("emos", "éis", "ás", "án", "é", "á")
-_CONDITIONAL_ENDINGS = ("íamos", "íais", "ías", "ían", "ía")
-
-
-def _built_on_stem(word: str, endings: tuple[str, ...]) -> bool:
-    for ending in endings:
-        if word.endswith(ending):
-            stem = word[: -len(ending)]
-            return stem in _IRREGULAR_STEMS or (len(stem) > 2 and stem == _lemma(word))
-    return False
-
-
-def _future(ws: list[str], i: int) -> bool:
-    return _built_on_stem(ws[i], _FUTURE_ENDINGS)
-
-
-def _conditional(ws: list[str], i: int) -> bool:
-    return _built_on_stem(ws[i], _CONDITIONAL_ENDINGS)
-
-
-def _in_pluperfect(ws: list[str], i: int) -> bool:
-    return ws[i] in _HABER_IMPERFECT and i + 1 < len(ws) and _participle(ws[i + 1])
-
-
-_IMPERFECT_IRREGULAR = frozenset(
-    [
-        "era",
-        "eras",
-        "éramos",
-        "erais",
-        "eran",
-        "iba",
-        "ibas",
-        "íbamos",
-        "ibais",
-        "iban",
-        "veía",
-        "veías",
-        "veíamos",
-        "veían",
-    ]
-)
-
-
-def _imperfect(ws: list[str], i: int) -> bool:
-    w = ws[i]
-    if w in _IMPERFECT_IRREGULAR:
-        return True
-    if _in_pluperfect(ws, i) or _conditional(ws, i):
-        return False
-    lem = _verb_lemma(w)
-    if lem is None:
-        return False
-    if lem.endswith("ar"):
-        return w.endswith(("ábamos", "abais", "abas", "aban", "aba"))
-    return w.endswith(_CONDITIONAL_ENDINGS)
-
-
-_PRETERITE_IRREGULAR = frozenset(
-    [
-        "fui",
-        "fuiste",
-        "fue",
-        "fuimos",
-        "fuisteis",
-        "fueron",
-        "di",
-        "diste",
-        "dio",
-        "dimos",
-        "disteis",
-        "dieron",
-        "vi",
-        "viste",
-        "vio",
-        "vimos",
-        "vieron",
-        "hubo",
-        "dijeron",
-        "trajeron",
-        "condujeron",
-        "produjeron",
-    ]
-)
-# Strong preterites: tuv-e, hic-imos, quis-ieron. Not vin-o, which is also "wine".
-_PRETERITE_STRONG = re.compile(
-    r"^(tuv|estuv|anduv|pud|pus|quis|sup|vin|hic|hiz|dij|traj|conduj|produj|hub)"
-    r"(e|o|imos|isteis|iste|ieron|eron)$"
-)
-_PRETERITE_ENDINGS = ("asteis", "aste", "aron", "isteis", "iste", "ieron", "ió", "ó", "é", "í")
-_NOT_PRETERITE = frozenset({"esté", "dé", "sé", "vino"})
-
-
-def _preterite(ws: list[str], i: int) -> bool:
-    w = ws[i]
-    if w in _NOT_PRETERITE:
-        return False
-    if w in _PRETERITE_IRREGULAR or _PRETERITE_STRONG.match(w):
-        return True
-    if _future(ws, i):
-        return False
-    return w.endswith(_PRETERITE_ENDINGS) and _verb_lemma(w) is not None
-
-
-_SUBJUNCTIVE_IRREGULAR = frozenset(
-    [
-        "sea",
-        "seas",
-        "seamos",
-        "sean",
-        "vaya",
-        "vayas",
-        "vayamos",
-        "vayan",
-        "haya",
-        "hayas",
-        "hayamos",
-        "hayan",
-        "esté",
-        "estés",
-        "estemos",
-        "estén",
-        "dé",
-        "des",
-        "demos",
-        "den",
-        "sepa",
-        "sepas",
-        "sepamos",
-        "sepan",
-        "quepa",
-        "quepas",
-        "quepan",
-    ]
-)
-# Indicative forms with subjunctive-looking endings: ir and haber.
-_NOT_SUBJUNCTIVE = frozenset({"va", "vas", "van", "vamos", "ha", "has", "han"})
-_IMPERFECT_SUBJUNCTIVE = re.compile(
-    r"(áramos|arais|aras|aran|ara|ásemos|aseis|ases|asen|ase|"
-    r"iéramos|ierais|ieras|ieran|iera|iésemos|ieseis|ieses|iesen|iese)$"
-)
-_IMPERFECT_SUBJUNCTIVE_IRREGULAR = re.compile(
-    r"^(fu|dij|traj|conduj|produj)(eras|éramos|erais|eran|era|ese|eses|ésemos|esen)$"
-)
-# "fuera" alone is usually "outside"; "para" is a preposition.
-_NOT_IMPERFECT_SUBJUNCTIVE = frozenset({"fuera", "para"})
-
-
-def _imperfect_subjunctive(ws: list[str], i: int) -> bool:
-    w = ws[i]
-    if w in _NOT_IMPERFECT_SUBJUNCTIVE:
-        return False
-    if _IMPERFECT_SUBJUNCTIVE_IRREGULAR.match(w):
-        return True
-    return bool(_IMPERFECT_SUBJUNCTIVE.search(w)) and _verb_lemma(w) is not None
-
-
-def _present_subjunctive(ws: list[str], i: int) -> bool:
-    w = ws[i]
-    if w in _SUBJUNCTIVE_IRREGULAR:
-        return True
-    if w in _NOT_SUBJUNCTIVE or w in _NOT_IMPERFECT_SUBJUNCTIVE or w in _HABER_IMPERFECT:
-        return False
-    if w.endswith(("ida", "idas", "ada", "adas") + _CONDITIONAL_ENDINGS):
-        return False
-    # hablaste is the preterite and hablaremos the future, though both end like a subjunctive.
-    if _imperfect(ws, i) or _conditional(ws, i) or _imperfect_subjunctive(ws, i):
-        return False
-    if _preterite(ws, i) or _future(ws, i):
-        return False
-    lem = _verb_lemma(w)
-    if lem is None:
-        return False
-    # The vowel swaps: -ar verbs take e (hable), -er and -ir verbs take a (coma, viva).
-    if lem.endswith("ar"):
-        return w.endswith(("emos", "éis", "es", "en", "e"))
-    return w.endswith(("amos", "áis", "as", "an", "a"))
-
-
 # ==== The points ====
 
 # Each point's finder, by id. Its name, note and the rest are in grammar_points.json.
 
-_FINDERS: dict[str, Finder] = {
-    "es.preterite": _each(_preterite),
-    "es.imperfect": _each(_imperfect),
-    "es.present_perfect": _after_aux(_HABER_PRESENT),
-    "es.pluperfect": _after_aux(_HABER_IMPERFECT),
-    "es.future": _each(_future),
-    "es.conditional": _each(_conditional),
-    "es.progressive": _progressive,
-    "es.present_subjunctive": _each(_present_subjunctive),
-    "es.imperfect_subjunctive": _each(_imperfect_subjunctive),
-}
+_FINDERS: dict[str, Finder] = {}
 
+# Spanish (grammar_spanish.py).
+_FINDERS.update(grammar_spanish.FINDERS)
 # Thai (grammar_thai.py).
 _FINDERS.update(grammar_thai.FINDERS)
 # German, French, Russian, Greek, Polish and Norwegian (grammar_europe.py).

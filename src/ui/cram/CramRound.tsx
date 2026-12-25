@@ -26,9 +26,10 @@ import { AspectChip } from '../AspectChip';
 import { Side, useCardEdge } from '../CardSide';
 import { CardBack } from '../CardBack';
 import { AnswerCheck } from '../AnswerCheck';
+import { ghostWords, nothing } from '../../core/ghost';
+import { Ghost } from '../Ghost';
 import { haptic } from '../haptics';
 import { Button, ErrorNote, Field, Help, Screen, Text } from '../kit';
-import { LoadingRows } from '../Skeleton';
 import { PlayButton } from '../tools/ToolScreen';
 import { RoundProgress } from '../RoundProgress';
 import { ListeningNote, SpeakButton } from '../SpeakButton';
@@ -41,12 +42,16 @@ import { useCardGlosses } from '../useCardGlosses';
 import { useWordAudio } from '../useWordAudio';
 import { keyboardPadding, useKeyboardInset } from '../useKeyboardInset';
 import type { CardMotion } from '../SwipeCard';
+import { CardSkeleton } from '../tools/CardSkeleton';
 import { FootButton, MarkButtons, PracticeCard, useSwipeSetting } from '../tools/PracticeCard';
 import { RoundCard, RoundSection } from '../tools/RoundResults';
 import { useHeaderInset } from '../useHeaderInset';
 import { LineWordRow } from './LineWords';
 import { useApp } from '../AppContext';
 import { RomanizationButton, RomanizationProvider, RomanOnly } from '../Romanization';
+
+/** How many a round is drawn as having until its words are read. */
+const USUAL_ROUND = 10;
 
 /** Whether a round id is a line's (a talking point's, or a phrase's), not a note's. */
 const isLineId = (id: string) => isLineRoundId(id) || isPhraseRoundId(id);
@@ -196,7 +201,31 @@ export function CramRound({ repo, id, onDone }: { repo: NoteStore; id: string; o
     setRound(answerWord(round, got));
   };
 
-  if (!cram || !round) return <Screen title="Practice" largeTitle={false}><LoadingRows /></Screen>;
+  if (!cram || !round) {
+    return (
+      <View style={{ flex: 1 }}>
+      <Screen
+        title="Practice"
+        largeTitle={false}
+        footer={(
+          <Ghost quiet style={{ gap: space.m }}>
+            <Field compact label="Type it" value="" onChangeText={nothing} />
+            <FootButton label="Show answer" onPress={reveal} />
+          </Ghost>
+        )}
+      >
+        <View ref={header.ref} onLayout={header.onLayout} style={{ flex: 1, ...header.hold, paddingTop: header.top }}>
+          <CardSkeleton total={USUAL_ROUND}>
+            <View style={{ alignItems: 'center', gap: space.m, width: '100%' }}>
+              <Text style={{ ...type.headline, textAlign: 'center' }}>{ghostWords(17)}</Text>
+              <Text style={{ ...type.heroLong, textAlign: 'center' }}>{ghostWords(34)}</Text>
+            </View>
+          </CardSkeleton>
+        </View>
+      </Screen>
+      </View>
+    );
+  }
   if (empty) {
     return (
       <Screen title="Practice" largeTitle={false} footer={<FootButton label="Done" onPress={onDone} />}>

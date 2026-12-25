@@ -1,5 +1,6 @@
 import React from 'react';
 import { ScrollView, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Ghost } from './Ghost';
 import { OnPaper } from './look';
 import { SheetBody, TableSheet } from './TableSheet';
 import { hairline, readable, space, type Colors } from './theme';
@@ -16,6 +17,11 @@ export function SheetScroll({ top, gap = space.l, keyboard = 0, children, ...scr
       <TableSheet><SheetBody gap={gap}>{children}</SheetBody></TableSheet>
     </ScrollView>
   );
+}
+
+/** A `SheetScroll` page while it loads: its rows and what's over them, given sample words, all in a `Ghost`. */
+export function SheetSkeleton({ top, gap = space.l, children }: { top?: React.ReactNode; gap?: number; children: React.ReactNode }) {
+  return <SheetScroll gap={gap} top={top ? <Ghost>{top}</Ghost> : undefined}><Ghost quiet={!!top} style={{ gap }}>{children}</Ghost></SheetScroll>;
 }
 
 /**

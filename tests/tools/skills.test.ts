@@ -161,7 +161,7 @@ describe('skill cards in the collection', () => {
     expect(skillGroups('th').map((g) => g.id)).toEqual(['time', 'numbers', 'dates', 'money', 'order', 'hearing', 'consonants', 'vowels', 'contrast', 'grammar', 'listening', 'replying', ...FRAME_THEMES.map((t) => `frames-${t.id}`)]);
     expect(skillGroups('pl').map((g) => g.id)).toEqual(['time', 'numbers', 'dates', 'money', 'counting', 'order', 'hearing', 'cases', 'contrast', 'tenses', 'declension', 'articles', 'grammar', 'listening', 'replying', ...FRAME_THEMES.map((t) => `frames-${t.id}`)]);
     // One card of each per course unit, so none in a language with no course.
-    expect(['th', 'ru', 'es'].map((l) => skillGroups(l as Language).filter((g) => g.id === 'listening' || g.id === 'replying').map((g) => g.count))).toEqual([[24, 24], [24, 24], []]);
+    expect(['th', 'ru', 'fr'].map((l) => skillGroups(l as Language).filter((g) => g.id === 'listening' || g.id === 'replying').map((g) => g.count))).toEqual([[24, 24], [24, 24], []]);
     expect(skillGroups('pl').find((g) => g.id === 'tenses')?.count).toBe(3);
     expect(skillGroups('pl').find((g) => g.id === 'declension')?.count).toBe(7);
     expect(skillGroups('de').some((g) => g.id === 'declension')).toBe(false);
@@ -940,6 +940,13 @@ describe('Sentence frames skill cards', () => {
     expect(found.map((f) => f.text)).toEqual(['ธนาคาร', 'ตลาด', 'น้ำ', 'โรงเรียน']);
     expect(found[0]).toEqual({ id: '1', text: 'ธนาคาร', meaning: 'bank; to bank', categories: ['place'], roman: 'r-1', noun: 'count' });
     expect(fillersIn(notes as never, cardsOf as never)('Thai').length).toBe(4);
+  });
+
+  it("gives a Spanish noun its plural: its Plural field's, or the rule's", () => {
+    const noun = (id: string, fields: Record<string, string>) => ({ id, deck: 'Spanish', model: 'Omnilanguage', fields: { Meaning: 'thing', Language: 'Spanish', Gender: 'm', ...fields }, tags: ['cat::thing', 'en::count'] });
+    const notes = [noun('1', { Entry: 'el limón' }), noun('2', { Entry: 'pez', Plural: 'los peces' }), noun('3', { Entry: 'sol', Plural: '-' })];
+    const found = frameFillers(notes as never, ['1', '2', '3'].map(settled) as never, 'Spanish');
+    expect(found.map((f) => f.forms?.plural?.text)).toEqual(['limones', 'peces', undefined]);
   });
 
   it('reads a Japanese word\'s reading in kana from KanaReading, and a Thai word\'s from Transliteration', () => {

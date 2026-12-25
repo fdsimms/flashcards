@@ -94,16 +94,93 @@ def test_each_spanish_point_is_found(text: str, point: str, matches: list[str]) 
     assert found(text)[point] == matches
 
 
+@pytest.mark.parametrize(
+    ("text", "point", "matches"),
+    [
+        ("Soy de México y Ana es maestra.", "es.ser", ["soy", "es"]),
+        ("Hablo español y ella vive aquí.", "es.present", ["hablo", "vive"]),
+        ("Disculpe, ¿usted habla inglés?", "es.usted", ["usted"]),
+        ("El perro y una casa.", "es.articles", ["el", "una"]),
+        ("Mi hermano vive en tu casa.", "es.possessive", ["mi", "tu"]),
+        ("Tengo mucho trabajo.", "es.tener", ["tengo"]),
+        ("Me gustan los tacos.", "es.gustar", ["me gustan"]),
+        ("No quiero pagar.", "es.no", ["no"]),
+        ("Dos tacos y las papas.", "es.plural", ["dos tacos", "las papas"]),
+        ("Aquí hay un mercado.", "es.hay", ["hay"]),
+        ("La llave está en la mesa.", "es.estar", ["está en"]),
+        ("Es una mesa nueva y grande.", "es.adjectives", ["nueva", "grande"]),
+        ("Voy al museo del centro.", "es.al_del", ["al", "del"]),
+        ("Creo que voy a nadar.", "es.creo_que", ["creo que"]),
+        ("Llamo a mi amiga.", "es.personal_a", ["llamo a"]),
+        ("Me llevo este vestido.", "es.demonstratives", ["este"]),
+        ("¿La falda? No la tengo. Quiero comprarlo.", "es.lo_la", ["la", "comprarlo"]),
+        ("Hoy hace mucho calor.", "es.hace", ["hace mucho calor"]),
+        ("Tengo mucho frío.", "es.tener_frio", ["tengo mucho frío"]),
+        ("Me quedo aquí y quiero acostarme.", "es.reflexive", ["me quedo", "acostarme"]),
+        (
+            "Espera, no fumes, llámame y cómpralo.",
+            "es.imperative",
+            ["espera", "fumes", "llámame", "cómpralo"],
+        ),
+        ("Aquí se puede comer. Hay que pagar.", "es.se_puede", ["se puede", "hay que"]),
+        ("Gracias por la ayuda. Ahorro para viajar.", "es.por_para", ["por", "para"]),
+        ("Es el más famoso.", "es.superlative", ["el más"]),
+        ("Me duele la cabeza.", "es.duele", ["duele"]),
+        ("El hombre que vive aquí.", "es.relative", ["que"]),
+        ("Está muy cansada.", "es.estar_feeling", ["está muy cansada"]),
+        ("Me quedo porque llueve.", "es.porque", ["porque"]),
+        ("Es más alto que yo.", "es.comparative", ["más", "que"]),
+        ("Si llueve, me quedo.", "es.si", ["si"]),
+    ],
+)
+def test_each_point_of_the_spanish_course_is_found(
+    text: str, point: str, matches: list[str]
+) -> None:
+    assert found(text)[point] == matches
+
+
+@pytest.mark.parametrize(
+    ("text", "point"),
+    [
+        ("Tengo que estudiar.", "es.tener"),  # have to
+        ("Tengo frío.", "es.tener"),  # I'm cold
+        ("Hay que pagar.", "es.hay"),  # you have to
+        ("La tengo aquí.", "es.articles"),  # her, not the
+        ("La casa es de Ana.", "es.lo_la"),  # the, not her
+        ("Seis y tres más.", "es.plural"),
+        ("Tengo mucho frío.", "es.adjectives"),
+        ("Empiezo a comer.", "es.personal_a"),
+        ("Hace dos años.", "es.hace"),  # two years ago
+        ("Te veo mañana.", "es.reflexive"),
+        ("Él espera el autobús.", "es.imperative"),
+        ("No comes carne.", "es.imperative"),
+        ("Quiero que no fumes.", "es.imperative"),
+        ("Disculpe, no fumes.", "es.present_subjunctive"),
+        ("Está cansado.", "es.estar"),
+        ("Quiero más café.", "es.comparative"),
+        ("Creo que es Ana.", "es.relative"),
+        ("¿Por qué estás triste?", "es.porque"),
+        ("Por favor.", "es.por_para"),
+        ("Sí, quiero.", "es.si"),
+        ("Hablamos mañana.", "es.present"),  # also "we spoke"
+    ],
+)
+def test_a_spanish_word_with_another_job_is_left_alone(text: str, point: str) -> None:
+    assert point not in found(text)
+
+
 def test_forms_shared_with_another_tense_count_as_neither() -> None:
-    # hablamos is "we speak" and "we spoke"; vamos is ir's present.
-    assert found("Hablamos mañana. Vamos a la playa.") == {}
+    # hablamos is "we speak" and "we spoke".
+    assert found("Hablamos mañana.") == {}
 
 
 def test_look_alikes_are_left_alone() -> None:
     # había alone is "there was" (imperfect), not part of a pluperfect; fuera is "outside";
     # comida is a noun; vino is "wine".
     result = found("Había una casa. Está fuera. Es la comida. Quiero vino.")
-    assert result == {"es.imperfect": ["había"]}
+    assert result["es.imperfect"] == ["había"]
+    tenses = {"es.preterite", "es.pluperfect", "es.imperfect_subjunctive"}
+    assert not tenses & result.keys()
 
 
 def test_nouns_that_end_like_a_participle_or_a_gerund_are_left_alone() -> None:
@@ -187,7 +264,7 @@ def test_thai_words_that_mean_something_else_next_to_a_marker_are_left_alone(
 
 
 def test_every_point_has_a_name_and_a_note() -> None:
-    assert len(points_for("es")) == 9 and len(points_for("th")) == 47
+    assert len(points_for("es")) == 39 and len(points_for("th")) == 47
     assert all(
         p.name and p.note and p.example and p.id.startswith(p.language + ".")
         for p in POINTS.values()
@@ -196,8 +273,13 @@ def test_every_point_has_a_name_and_a_note() -> None:
 
 def test_the_points_a_line_uses_in_catalog_order() -> None:
     line = "Ayer|fuimos|al|mercado|y|*compramos*|fruta|porque|*había*|*llovido*"
-    assert [p.id for p in points_in(line, ES, "es")] == ["es.preterite", "es.pluperfect"]
-    assert points_in("Hoy|como|fruta", ES, "es") == []
+    assert [p.id for p in points_in(line, ES, "es")] == [
+        "es.preterite",
+        "es.pluperfect",
+        "es.al_del",
+        "es.porque",
+    ]
+    assert points_in("Hoy|fruta|y|café", ES, "es") == []
 
 
 def _catalog(tmp_path: Path, *points: dict[str, Any]) -> Path:
@@ -253,13 +335,13 @@ def test_every_real_point_has_a_level_and_a_language_has_each_level_once() -> No
 
 
 def test_the_next_point_to_learn_is_the_easiest_not_practiced_or_known() -> None:
-    assert next_to_learn("es", {}).id == "es.preterite"  # type: ignore[union-attr]
+    assert next_to_learn("es", {}).id == "es.ser"  # type: ignore[union-attr]
     choices = {
-        "es.preterite": "normal",
-        "es.progressive": "practice",
-        "es.present_perfect": "avoid",
+        "es.ser": "normal",
+        "es.present": "practice",
+        "es.usted": "avoid",
     }
-    assert next_to_learn("es", choices).id == "es.present_perfect"  # type: ignore[union-attr]
+    assert next_to_learn("es", choices).id == "es.usted"  # type: ignore[union-attr]
     everything = {p.id: "normal" for p in points_for("es")}
     assert next_to_learn("es", everything) is None
 
@@ -448,9 +530,11 @@ def test_the_grammar_list_is_the_current_languages_and_starts_unset() -> None:
     body = c.get("/api/grammar", headers=AUTH).json()
     assert body["max_practice"] == 2
     assert [p["id"] for p in body["points"]][:2] == ["es.preterite", "es.imperfect"]
-    assert {p["state"] for p in body["points"]} == {"unset"}
+    known = {p.id for p in points_for("es") if p.known}
+    assert {p["state"] for p in body["points"] if p["id"] not in known} == {"unset"}
     assert body["points"][0]["seen"] == {"texts": 0, "uses": 0, "last": None}
-    assert body["least"] == []  # nothing is known yet, so nothing is worked in
+    # Only what nearly every line has is known yet, so nothing else is worked in.
+    assert set(body["least"]) <= known
     assert c.get("/api/grammar").status_code == 401
 
 
@@ -650,6 +734,32 @@ def test_a_catalog_jlpt_level_outside_one_to_five_stops_the_server(tmp_path: Pat
 
 
 WORD_NAMED = {
+    "es.ser",
+    "es.usted",
+    "es.articles",
+    "es.possessive",
+    "es.tener",
+    "es.gustar",
+    "es.no",
+    "es.hay",
+    "es.estar",
+    "es.adjectives",
+    "es.al_del",
+    "es.creo_que",
+    "es.personal_a",
+    "es.demonstratives",
+    "es.lo_la",
+    "es.hace",
+    "es.tener_frio",
+    "es.se_puede",
+    "es.por_para",
+    "es.superlative",
+    "es.duele",
+    "es.relative",
+    "es.estar_feeling",
+    "es.porque",
+    "es.comparative",
+    "es.si",
     *(p.id for p in POINTS.values() if p.id.startswith("th.")),
     "el.tha",
     "el.na",

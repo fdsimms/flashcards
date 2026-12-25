@@ -1628,6 +1628,126 @@
       "title": "Grammar",
       "notes": [
        {
+        "front": "<div><b>Spanish · Grammar: Soy, eres (I am, you are)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Soy ___</b></div><div><b>¿Eres de ___?</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-es.ser",
+         "skill::lang::es"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Spanish · Grammar: Present tense</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Yo también ___</b></div><div><b>¿___ mucho?</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-es.present",
+         "skill::lang::es"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Spanish · Grammar: Tú and usted (you)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Disculpe, ¿usted ___?</b></div><div><b>Hola, ¿tú ___?</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-es.usted",
+         "skill::lang::es"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Spanish · Grammar: El, la, un, una (the, a)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>¿Es un ___?</b></div><div><b>Un ___, por favor</b></div><div><b>Es el ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-es.articles",
+         "skill::lang::es"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Spanish · Grammar: Mi, tu, nuestro (my, your, our)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Es mi ___</b></div><div><b>¿Es tu ___?</b></div><div><b>Es nuestro ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-es.possessive",
+         "skill::lang::es"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Spanish · Grammar: Tengo, tienes (I have, you have)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>¿Tienes un ___?</b></div><div><b>Tengo un ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-es.tener",
+         "skill::lang::es"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Spanish · Grammar: Me gusta, me gustan (I like)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Me gusta el ___</b></div><div><b>Me gustan mucho los ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-es.gustar",
+         "skill::lang::es"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Spanish · Grammar: No (not)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>No quiero ___</b></div><div><b>No es el ___</b></div><div><b>No me gusta el ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-es.no",
+         "skill::lang::es"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Spanish · Grammar: Plural nouns (tacos, papas, limones)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Dos ___, por favor</b></div><div><b>Cinco ___, por favor</b></div><div><b>Son ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-es.plural",
+         "skill::lang::es"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Spanish · Grammar: Hay (there is, there are)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>No hay ___</b></div><div><b>Aquí hay un ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-es.hay",
+         "skill::lang::es"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Spanish · Grammar: Está (it is, for where something is)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Está en el ___</b></div><div><b>El ___ está en la mesa</b></div><div><b>El ___ está debajo de la mesa</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-es.estar",
+         "skill::lang::es"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Spanish · Grammar: Nuevo, nueva (describing words)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>El ___ es nuevo</b></div><div><b>Tengo un ___ nuevo</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-es.adjectives",
+         "skill::lang::es"
+        ],
+        "suspended": true
+       },
+       {
         "front": "<div><b>Spanish · Grammar: Preterite</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
         "back": "<div><b>Ya ___</b></div><div><b>Ayer no ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
         "tags": [
@@ -1638,8 +1758,18 @@
         "suspended": true
        },
        {
+        "front": "<div><b>Spanish · Grammar: Al, del (to the, of the)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Quiero ir al ___</b></div><div><b>Está al lado del ___</b></div><div><b>Voy en coche al ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-es.al_del",
+         "skill::lang::es"
+        ],
+        "suspended": true
+       },
+       {
         "front": "<div><b>Spanish · Grammar: Progressive</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
-        "back": "<div><b>Estoy ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "back": "<div><b>Todavía estoy ___</b></div><div><b>Estoy ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
         "tags": [
          "skill",
          "skill::drill::grammar-es.progressive",
@@ -1648,8 +1778,108 @@
         "suspended": true
        },
        {
+        "front": "<div><b>Spanish · Grammar: Creo que (I think that)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Creo que voy a ___</b></div><div><b>Creo que es el ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-es.creo_que",
+         "skill::lang::es"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Spanish · Grammar: A before a person (a mi amigo)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Voy a ver a mi ___</b></div><div><b>Extraño a mi ___</b></div><div><b>Estoy llamando a mi ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-es.personal_a",
+         "skill::lang::es"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Spanish · Grammar: Este, ese (this, that)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Me llevo este ___</b></div><div><b>¿Cuánto cuesta ese ___?</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-es.demonstratives",
+         "skill::lang::es"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Spanish · Grammar: Lo, la (it, him, her)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>¿El ___? Me lo llevo</b></div><div><b>¿El ___? No lo tengo</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-es.lo_la",
+         "skill::lang::es"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Spanish · Grammar: Hace (it's hot, it's windy)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Hoy hace ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-es.hace",
+         "skill::lang::es"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Spanish · Grammar: Tengo frío (I'm cold)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Tengo ___</b></div><div><b>No tengo ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-es.tener_frio",
+         "skill::lang::es"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Spanish · Grammar: Verbs with me and te (me levanto)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>___ temprano</b></div><div><b>¿___ temprano?</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-es.reflexive",
+         "skill::lang::es"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Spanish · Grammar: Commands</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>¡No ___!</b></div><div><b>___, por favor</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-es.imperative",
+         "skill::lang::es"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Spanish · Grammar: Se puede, hay que (you can, you have to)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Hay que ___</b></div><div><b>Aquí se puede ___</b></div><div><b>Aquí no se puede ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-es.se_puede",
+         "skill::lang::es"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Spanish · Grammar: Por, para (for)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Estoy ahorrando para ___</b></div><div><b>Gracias por ___</b></div><div><b>Gracias por el ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-es.por_para",
+         "skill::lang::es"
+        ],
+        "suspended": true
+       },
+       {
         "front": "<div><b>Spanish · Grammar: Present perfect</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
-        "back": "<div><b>He ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "back": "<div><b>¿Alguna vez has ___?</b></div><div><b>He ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
         "tags": [
          "skill",
          "skill::drill::grammar-es.present_perfect",
@@ -1658,11 +1888,91 @@
         "suspended": true
        },
        {
+        "front": "<div><b>Spanish · Grammar: El más (the most)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Es el más ___</b></div><div><b>Lo que más me gusta es el ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-es.superlative",
+         "skill::lang::es"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Spanish · Grammar: Me duele, me duelen (it hurts, they hurt)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Me duelen los ___</b></div><div><b>Me duele el ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-es.duele",
+         "skill::lang::es"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Spanish · Grammar: Que (that, which, who)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>El ___ que me gusta</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-es.relative",
+         "skill::lang::es"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Spanish · Grammar: Está cansado (he's tired)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Está muy ___</b></div><div><b>¿Por qué está ___?</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-es.estar_feeling",
+         "skill::lang::es"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Spanish · Grammar: Porque (because)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Me quedo porque tengo que ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-es.porque",
+         "skill::lang::es"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Spanish · Grammar: Más que, menos que (more than, less than)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Es más ___ que yo</b></div><div><b>Me gusta más el ___ que el café</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-es.comparative",
+         "skill::lang::es"
+        ],
+        "suspended": true
+       },
+       {
         "front": "<div><b>Spanish · Grammar: Imperfect</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
-        "back": "<div><b>Antes ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "back": "<div><b>Antes ___</b></div><div><b>Alguien llamó mientras ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
         "tags": [
          "skill",
          "skill::drill::grammar-es.imperfect",
+         "skill::lang::es"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Spanish · Grammar: Pluperfect</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Había ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-es.pluperfect",
+         "skill::lang::es"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Spanish · Grammar: Present subjunctive</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Quiero que ___</b></div><div><b>Espero que ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-es.present_subjunctive",
          "skill::lang::es"
         ],
         "suspended": true
@@ -1679,7 +1989,7 @@
        },
        {
         "front": "<div><b>Spanish · Grammar: Conditional</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
-        "back": "<div><b>___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "back": "<div><b>___</b></div><div><b>Me gustaría ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
         "tags": [
          "skill",
          "skill::drill::grammar-es.conditional",
@@ -1688,21 +1998,152 @@
         "suspended": true
        },
        {
-        "front": "<div><b>Spanish · Grammar: Present subjunctive</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
-        "back": "<div><b>Quiero que ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "front": "<div><b>Spanish · Grammar: Si (if)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Si ___, te aviso</b></div><div><b>Si tienes tiempo, podemos ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
         "tags": [
          "skill",
-         "skill::drill::grammar-es.present_subjunctive",
+         "skill::drill::grammar-es.si",
+         "skill::lang::es"
+        ],
+        "suspended": true
+       }
+      ],
+      "words": []
+     },
+     {
+      "id": "frames-order",
+      "title": "Sentence frames: Ordering and shopping",
+      "notes": [
+       {
+        "front": "<div><b>Spanish · Sentence frames: Can I have ___?</b></div><div>Say it aloud with three different food and drink words from your deck.</div>",
+        "back": "<div><b>¿Me da el ___, por favor?</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-es-can-i-have",
          "skill::lang::es"
         ],
         "suspended": true
        },
        {
-        "front": "<div><b>Spanish · Grammar: Pluperfect</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
-        "back": "<div><b>Había ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "front": "<div><b>Spanish · Sentence frames: How much is ___?</b></div><div>Say it aloud with three different thing words from your deck.</div>",
+        "back": "<div><b>¿Cuánto cuesta el ___?</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
         "tags": [
          "skill",
-         "skill::drill::grammar-es.pluperfect",
+         "skill::drill::frames-es-how-much",
+         "skill::lang::es"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Spanish · Sentence frames: I need ___.</b></div><div>Say it aloud with three different thing words from your deck.</div>",
+        "back": "<div><b>Necesito el ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-es-need",
+         "skill::lang::es"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Spanish · Sentence frames: I'm allergic to ___.</b></div><div>Say it aloud with three different food and drink words from your deck.</div>",
+        "back": "<div><b>Tengo alergia a los ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-es-allergic",
+         "skill::lang::es"
+        ],
+        "suspended": true
+       }
+      ],
+      "words": []
+     },
+     {
+      "id": "frames-go",
+      "title": "Sentence frames: Getting around",
+      "notes": [
+       {
+        "front": "<div><b>Spanish · Sentence frames: Where is ___?</b></div><div>Say it aloud with three different place words from your deck.</div>",
+        "back": "<div><b>¿Dónde está el ___?</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-es-where-is",
+         "skill::lang::es"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Spanish · Sentence frames: How do I get to ___?</b></div><div>Say it aloud with three different place words from your deck.</div>",
+        "back": "<div><b>¿Cómo llego al ___?</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-es-get-to",
+         "skill::lang::es"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Spanish · Sentence frames: How long does it take to get to ___?</b></div><div>Say it aloud with three different place words from your deck.</div>",
+        "back": "<div><b>¿Cuánto se tarda en llegar al ___?</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-es-how-long",
+         "skill::lang::es"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Spanish · Sentence frames: Have you ever been to ___?</b></div><div>Say it aloud with three different place words from your deck.</div>",
+        "back": "<div><b>¿Has estado en ___?</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-es-been-to",
+         "skill::lang::es"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Spanish · Sentence frames: Does this bus go to ___?</b></div><div>Say it aloud with three different place words from your deck.</div>",
+        "back": "<div><b>¿Este autobús va al ___?</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-es-bus-goes-to",
+         "skill::lang::es"
+        ],
+        "suspended": true
+       }
+      ],
+      "words": []
+     },
+     {
+      "id": "frames-help",
+      "title": "Sentence frames: Asking for help",
+      "notes": [
+       {
+        "front": "<div><b>Spanish · Sentence frames: Don't forget ___.</b></div><div>Say it aloud with three different thing words from your deck.</div>",
+        "back": "<div><b>No olvides el ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-es-dont-forget",
+         "skill::lang::es"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Spanish · Sentence frames: Could you ___?</b></div><div>Say it aloud with three different action words from your deck.</div>",
+        "back": "<div><b>¿Podrías ___?</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-es-could-you",
+         "skill::lang::es"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Spanish · Sentence frames: What does \"___\" mean?</b></div><div>Say it aloud with three different thing words from your deck.</div>",
+        "back": "<div><b>¿Qué significa «___»?</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-es-what-means",
          "skill::lang::es"
         ],
         "suspended": true
@@ -1720,6 +2161,143 @@
         "tags": [
          "skill",
          "skill::drill::frames-es-favorite",
+         "skill::lang::es"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Spanish · Sentence frames: I'm worried about my ___.</b></div><div>Say it aloud with three different person words from your deck.</div>",
+        "back": "<div><b>Me preocupo por mi ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-es-worried",
+         "skill::lang::es"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Spanish · Sentence frames: I work at a ___.</b></div><div>Say it aloud with three different place words from your deck.</div>",
+        "back": "<div><b>Trabajo en un ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-es-work-at",
+         "skill::lang::es"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Spanish · Sentence frames: He's proud of his ___.</b></div><div>Say it aloud with three different person words from your deck.</div>",
+        "back": "<div><b>Está orgulloso de su ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-es-proud-of",
+         "skill::lang::es"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Spanish · Sentence frames: I trust my ___.</b></div><div>Say it aloud with three different person words from your deck.</div>",
+        "back": "<div><b>Confío en mi ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-es-trust",
+         "skill::lang::es"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Spanish · Sentence frames: I'm afraid of ___.</b></div><div>Say it aloud with three different thing words from your deck.</div>",
+        "back": "<div><b>Me dan miedo los ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-es-afraid-of",
+         "skill::lang::es"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Spanish · Sentence frames: I hate ___.</b></div><div>Say it aloud with three different food and drink words from your deck.</div>",
+        "back": "<div><b>Odio los ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-es-hate",
+         "skill::lang::es"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Spanish · Sentence frames: I'm craving a ___.</b></div><div>Say it aloud with three different food and drink words from your deck.</div>",
+        "back": "<div><b>Se me antoja un ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-es-craving",
+         "skill::lang::es"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Spanish · Sentence frames: My name is ___.</b></div><div>Say it aloud with your own name, then with a friend's.</div>",
+        "back": "<div><b>Me llamo ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-es-my-name-is",
+         "skill::lang::es"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Spanish · Sentence frames: I'm from ___.</b></div><div>Say it aloud with three different place words from your deck.</div>",
+        "back": "<div><b>Soy de ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-es-im-from",
+         "skill::lang::es"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Spanish · Sentence frames: I wish you ___.</b></div><div>Say it aloud with three different thing words from your deck.</div>",
+        "back": "<div><b>Te deseo ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-es-wish-you",
+         "skill::lang::es"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Spanish · Sentence frames: I live with my ___.</b></div><div>Say it aloud with three different person words from your deck.</div>",
+        "back": "<div><b>Vivo con mi ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-es-live-with",
+         "skill::lang::es"
+        ],
+        "suspended": true
+       }
+      ],
+      "words": []
+     },
+     {
+      "id": "frames-time",
+      "title": "Sentence frames: Time",
+      "notes": [
+       {
+        "front": "<div><b>Spanish · Sentence frames: Last ___.</b></div><div>Say it aloud with three different time words from your deck.</div>",
+        "back": "<div><b>El ___ pasado</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-es-last",
+         "skill::lang::es"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Spanish · Sentence frames: See you ___.</b></div><div>Say it aloud with three different time words from your deck.</div>",
+        "back": "<div><b>Nos vemos el ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-es-see-you",
          "skill::lang::es"
         ],
         "suspended": true
@@ -1797,6 +2375,96 @@
         "tags": [
          "skill",
          "skill::drill::frames-es-should",
+         "skill::lang::es"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Spanish · Sentence frames: Shall we ___?</b></div><div>Say it aloud with three different action words from your deck.</div>",
+        "back": "<div><b>¿Vamos a ___?</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-es-shall-we",
+         "skill::lang::es"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Spanish · Sentence frames: I'm going with my ___.</b></div><div>Say it aloud with three different person words from your deck.</div>",
+        "back": "<div><b>Voy con mi ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-es-go-with",
+         "skill::lang::es"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Spanish · Sentence frames: Since ___.</b></div><div>Say it aloud with three different time words from your deck.</div>",
+        "back": "<div><b>Desde el ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-es-since",
+         "skill::lang::es"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Spanish · Sentence frames: It's not very ___.</b></div><div>Say it aloud with three different quality words from your deck.</div>",
+        "back": "<div><b>No es muy ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-es-not-very",
+         "skill::lang::es"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Spanish · Sentence frames: It's so ___!</b></div><div>Say it aloud with three different quality words from your deck.</div>",
+        "back": "<div><b>¡Qué ___!</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-es-so",
+         "skill::lang::es"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Spanish · Sentence frames: It's too ___.</b></div><div>Say it aloud with three different quality words from your deck.</div>",
+        "back": "<div><b>Es demasiado ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-es-too",
+         "skill::lang::es"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Spanish · Sentence frames: I know how to ___.</b></div><div>Say it aloud with three different action words from your deck.</div>",
+        "back": "<div><b>Sé ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-es-know-how",
+         "skill::lang::es"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Spanish · Sentence frames: You don't have to ___.</b></div><div>Say it aloud with three different action words from your deck.</div>",
+        "back": "<div><b>No tienes que ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-es-dont-have-to",
+         "skill::lang::es"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Spanish · Sentence frames: I forgot to ___.</b></div><div>Say it aloud with three different action words from your deck.</div>",
+        "back": "<div><b>Se me olvidó ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-es-forgot-to",
          "skill::lang::es"
         ],
         "suspended": true
@@ -6223,6 +6891,126 @@
       "title": "Grammar",
       "notes": [
        {
+        "front": "<div><b>Spanish · Grammar: Soy, eres (I am, you are)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Soy ___</b></div><div><b>¿Eres de ___?</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-es.ser",
+         "skill::lang::es"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Spanish · Grammar: Present tense</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Yo también ___</b></div><div><b>¿___ mucho?</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-es.present",
+         "skill::lang::es"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Spanish · Grammar: Tú and usted (you)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Disculpe, ¿usted ___?</b></div><div><b>Hola, ¿tú ___?</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-es.usted",
+         "skill::lang::es"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Spanish · Grammar: El, la, un, una (the, a)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>¿Es un ___?</b></div><div><b>Un ___, por favor</b></div><div><b>Es el ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-es.articles",
+         "skill::lang::es"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Spanish · Grammar: Mi, tu, nuestro (my, your, our)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Es mi ___</b></div><div><b>¿Es tu ___?</b></div><div><b>Es nuestro ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-es.possessive",
+         "skill::lang::es"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Spanish · Grammar: Tengo, tienes (I have, you have)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>¿Tienes un ___?</b></div><div><b>Tengo un ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-es.tener",
+         "skill::lang::es"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Spanish · Grammar: Me gusta, me gustan (I like)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Me gusta el ___</b></div><div><b>Me gustan mucho los ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-es.gustar",
+         "skill::lang::es"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Spanish · Grammar: No (not)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>No quiero ___</b></div><div><b>No es el ___</b></div><div><b>No me gusta el ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-es.no",
+         "skill::lang::es"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Spanish · Grammar: Plural nouns (tacos, papas, limones)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Dos ___, por favor</b></div><div><b>Cinco ___, por favor</b></div><div><b>Son ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-es.plural",
+         "skill::lang::es"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Spanish · Grammar: Hay (there is, there are)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>No hay ___</b></div><div><b>Aquí hay un ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-es.hay",
+         "skill::lang::es"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Spanish · Grammar: Está (it is, for where something is)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Está en el ___</b></div><div><b>El ___ está en la mesa</b></div><div><b>El ___ está debajo de la mesa</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-es.estar",
+         "skill::lang::es"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Spanish · Grammar: Nuevo, nueva (describing words)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>El ___ es nuevo</b></div><div><b>Tengo un ___ nuevo</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-es.adjectives",
+         "skill::lang::es"
+        ],
+        "suspended": true
+       },
+       {
         "front": "<div><b>Spanish · Grammar: Preterite</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
         "back": "<div><b>Ya ___</b></div><div><b>Ayer no ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
         "tags": [
@@ -6233,8 +7021,18 @@
         "suspended": true
        },
        {
+        "front": "<div><b>Spanish · Grammar: Al, del (to the, of the)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Quiero ir al ___</b></div><div><b>Está al lado del ___</b></div><div><b>Voy en coche al ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-es.al_del",
+         "skill::lang::es"
+        ],
+        "suspended": true
+       },
+       {
         "front": "<div><b>Spanish · Grammar: Progressive</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
-        "back": "<div><b>Estoy ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "back": "<div><b>Todavía estoy ___</b></div><div><b>Estoy ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
         "tags": [
          "skill",
          "skill::drill::grammar-es.progressive",
@@ -6243,8 +7041,108 @@
         "suspended": true
        },
        {
+        "front": "<div><b>Spanish · Grammar: Creo que (I think that)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Creo que voy a ___</b></div><div><b>Creo que es el ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-es.creo_que",
+         "skill::lang::es"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Spanish · Grammar: A before a person (a mi amigo)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Voy a ver a mi ___</b></div><div><b>Extraño a mi ___</b></div><div><b>Estoy llamando a mi ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-es.personal_a",
+         "skill::lang::es"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Spanish · Grammar: Este, ese (this, that)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Me llevo este ___</b></div><div><b>¿Cuánto cuesta ese ___?</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-es.demonstratives",
+         "skill::lang::es"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Spanish · Grammar: Lo, la (it, him, her)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>¿El ___? Me lo llevo</b></div><div><b>¿El ___? No lo tengo</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-es.lo_la",
+         "skill::lang::es"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Spanish · Grammar: Hace (it's hot, it's windy)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Hoy hace ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-es.hace",
+         "skill::lang::es"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Spanish · Grammar: Tengo frío (I'm cold)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Tengo ___</b></div><div><b>No tengo ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-es.tener_frio",
+         "skill::lang::es"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Spanish · Grammar: Verbs with me and te (me levanto)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>___ temprano</b></div><div><b>¿___ temprano?</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-es.reflexive",
+         "skill::lang::es"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Spanish · Grammar: Commands</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>¡No ___!</b></div><div><b>___, por favor</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-es.imperative",
+         "skill::lang::es"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Spanish · Grammar: Se puede, hay que (you can, you have to)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Hay que ___</b></div><div><b>Aquí se puede ___</b></div><div><b>Aquí no se puede ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-es.se_puede",
+         "skill::lang::es"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Spanish · Grammar: Por, para (for)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Estoy ahorrando para ___</b></div><div><b>Gracias por ___</b></div><div><b>Gracias por el ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-es.por_para",
+         "skill::lang::es"
+        ],
+        "suspended": true
+       },
+       {
         "front": "<div><b>Spanish · Grammar: Present perfect</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
-        "back": "<div><b>He ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "back": "<div><b>¿Alguna vez has ___?</b></div><div><b>He ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
         "tags": [
          "skill",
          "skill::drill::grammar-es.present_perfect",
@@ -6253,11 +7151,91 @@
         "suspended": true
        },
        {
+        "front": "<div><b>Spanish · Grammar: El más (the most)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Es el más ___</b></div><div><b>Lo que más me gusta es el ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-es.superlative",
+         "skill::lang::es"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Spanish · Grammar: Me duele, me duelen (it hurts, they hurt)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Me duelen los ___</b></div><div><b>Me duele el ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-es.duele",
+         "skill::lang::es"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Spanish · Grammar: Que (that, which, who)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>El ___ que me gusta</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-es.relative",
+         "skill::lang::es"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Spanish · Grammar: Está cansado (he's tired)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Está muy ___</b></div><div><b>¿Por qué está ___?</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-es.estar_feeling",
+         "skill::lang::es"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Spanish · Grammar: Porque (because)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Me quedo porque tengo que ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-es.porque",
+         "skill::lang::es"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Spanish · Grammar: Más que, menos que (more than, less than)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Es más ___ que yo</b></div><div><b>Me gusta más el ___ que el café</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-es.comparative",
+         "skill::lang::es"
+        ],
+        "suspended": true
+       },
+       {
         "front": "<div><b>Spanish · Grammar: Imperfect</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
-        "back": "<div><b>Antes ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "back": "<div><b>Antes ___</b></div><div><b>Alguien llamó mientras ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
         "tags": [
          "skill",
          "skill::drill::grammar-es.imperfect",
+         "skill::lang::es"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Spanish · Grammar: Pluperfect</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Había ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-es.pluperfect",
+         "skill::lang::es"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Spanish · Grammar: Present subjunctive</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Quiero que ___</b></div><div><b>Espero que ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-es.present_subjunctive",
          "skill::lang::es"
         ],
         "suspended": true
@@ -6274,7 +7252,7 @@
        },
        {
         "front": "<div><b>Spanish · Grammar: Conditional</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
-        "back": "<div><b>___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "back": "<div><b>___</b></div><div><b>Me gustaría ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
         "tags": [
          "skill",
          "skill::drill::grammar-es.conditional",
@@ -6283,21 +7261,152 @@
         "suspended": true
        },
        {
-        "front": "<div><b>Spanish · Grammar: Present subjunctive</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
-        "back": "<div><b>Quiero que ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "front": "<div><b>Spanish · Grammar: Si (if)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Si ___, te aviso</b></div><div><b>Si tienes tiempo, podemos ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
         "tags": [
          "skill",
-         "skill::drill::grammar-es.present_subjunctive",
+         "skill::drill::grammar-es.si",
+         "skill::lang::es"
+        ],
+        "suspended": true
+       }
+      ],
+      "words": []
+     },
+     {
+      "id": "frames-order",
+      "title": "Sentence frames: Ordering and shopping",
+      "notes": [
+       {
+        "front": "<div><b>Spanish · Sentence frames: Can I have ___?</b></div><div>Say it aloud with three different food and drink words from your deck.</div>",
+        "back": "<div><b>¿Me da el ___, por favor?</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-es-can-i-have",
          "skill::lang::es"
         ],
         "suspended": true
        },
        {
-        "front": "<div><b>Spanish · Grammar: Pluperfect</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
-        "back": "<div><b>Había ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "front": "<div><b>Spanish · Sentence frames: How much is ___?</b></div><div>Say it aloud with three different thing words from your deck.</div>",
+        "back": "<div><b>¿Cuánto cuesta el ___?</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
         "tags": [
          "skill",
-         "skill::drill::grammar-es.pluperfect",
+         "skill::drill::frames-es-how-much",
+         "skill::lang::es"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Spanish · Sentence frames: I need ___.</b></div><div>Say it aloud with three different thing words from your deck.</div>",
+        "back": "<div><b>Necesito el ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-es-need",
+         "skill::lang::es"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Spanish · Sentence frames: I'm allergic to ___.</b></div><div>Say it aloud with three different food and drink words from your deck.</div>",
+        "back": "<div><b>Tengo alergia a los ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-es-allergic",
+         "skill::lang::es"
+        ],
+        "suspended": true
+       }
+      ],
+      "words": []
+     },
+     {
+      "id": "frames-go",
+      "title": "Sentence frames: Getting around",
+      "notes": [
+       {
+        "front": "<div><b>Spanish · Sentence frames: Where is ___?</b></div><div>Say it aloud with three different place words from your deck.</div>",
+        "back": "<div><b>¿Dónde está el ___?</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-es-where-is",
+         "skill::lang::es"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Spanish · Sentence frames: How do I get to ___?</b></div><div>Say it aloud with three different place words from your deck.</div>",
+        "back": "<div><b>¿Cómo llego al ___?</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-es-get-to",
+         "skill::lang::es"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Spanish · Sentence frames: How long does it take to get to ___?</b></div><div>Say it aloud with three different place words from your deck.</div>",
+        "back": "<div><b>¿Cuánto se tarda en llegar al ___?</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-es-how-long",
+         "skill::lang::es"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Spanish · Sentence frames: Have you ever been to ___?</b></div><div>Say it aloud with three different place words from your deck.</div>",
+        "back": "<div><b>¿Has estado en ___?</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-es-been-to",
+         "skill::lang::es"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Spanish · Sentence frames: Does this bus go to ___?</b></div><div>Say it aloud with three different place words from your deck.</div>",
+        "back": "<div><b>¿Este autobús va al ___?</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-es-bus-goes-to",
+         "skill::lang::es"
+        ],
+        "suspended": true
+       }
+      ],
+      "words": []
+     },
+     {
+      "id": "frames-help",
+      "title": "Sentence frames: Asking for help",
+      "notes": [
+       {
+        "front": "<div><b>Spanish · Sentence frames: Don't forget ___.</b></div><div>Say it aloud with three different thing words from your deck.</div>",
+        "back": "<div><b>No olvides el ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-es-dont-forget",
+         "skill::lang::es"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Spanish · Sentence frames: Could you ___?</b></div><div>Say it aloud with three different action words from your deck.</div>",
+        "back": "<div><b>¿Podrías ___?</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-es-could-you",
+         "skill::lang::es"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Spanish · Sentence frames: What does \"___\" mean?</b></div><div>Say it aloud with three different thing words from your deck.</div>",
+        "back": "<div><b>¿Qué significa «___»?</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-es-what-means",
          "skill::lang::es"
         ],
         "suspended": true
@@ -6315,6 +7424,143 @@
         "tags": [
          "skill",
          "skill::drill::frames-es-favorite",
+         "skill::lang::es"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Spanish · Sentence frames: I'm worried about my ___.</b></div><div>Say it aloud with three different person words from your deck.</div>",
+        "back": "<div><b>Me preocupo por mi ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-es-worried",
+         "skill::lang::es"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Spanish · Sentence frames: I work at a ___.</b></div><div>Say it aloud with three different place words from your deck.</div>",
+        "back": "<div><b>Trabajo en un ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-es-work-at",
+         "skill::lang::es"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Spanish · Sentence frames: He's proud of his ___.</b></div><div>Say it aloud with three different person words from your deck.</div>",
+        "back": "<div><b>Está orgulloso de su ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-es-proud-of",
+         "skill::lang::es"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Spanish · Sentence frames: I trust my ___.</b></div><div>Say it aloud with three different person words from your deck.</div>",
+        "back": "<div><b>Confío en mi ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-es-trust",
+         "skill::lang::es"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Spanish · Sentence frames: I'm afraid of ___.</b></div><div>Say it aloud with three different thing words from your deck.</div>",
+        "back": "<div><b>Me dan miedo los ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-es-afraid-of",
+         "skill::lang::es"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Spanish · Sentence frames: I hate ___.</b></div><div>Say it aloud with three different food and drink words from your deck.</div>",
+        "back": "<div><b>Odio los ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-es-hate",
+         "skill::lang::es"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Spanish · Sentence frames: I'm craving a ___.</b></div><div>Say it aloud with three different food and drink words from your deck.</div>",
+        "back": "<div><b>Se me antoja un ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-es-craving",
+         "skill::lang::es"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Spanish · Sentence frames: My name is ___.</b></div><div>Say it aloud with your own name, then with a friend's.</div>",
+        "back": "<div><b>Me llamo ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-es-my-name-is",
+         "skill::lang::es"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Spanish · Sentence frames: I'm from ___.</b></div><div>Say it aloud with three different place words from your deck.</div>",
+        "back": "<div><b>Soy de ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-es-im-from",
+         "skill::lang::es"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Spanish · Sentence frames: I wish you ___.</b></div><div>Say it aloud with three different thing words from your deck.</div>",
+        "back": "<div><b>Te deseo ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-es-wish-you",
+         "skill::lang::es"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Spanish · Sentence frames: I live with my ___.</b></div><div>Say it aloud with three different person words from your deck.</div>",
+        "back": "<div><b>Vivo con mi ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-es-live-with",
+         "skill::lang::es"
+        ],
+        "suspended": true
+       }
+      ],
+      "words": []
+     },
+     {
+      "id": "frames-time",
+      "title": "Sentence frames: Time",
+      "notes": [
+       {
+        "front": "<div><b>Spanish · Sentence frames: Last ___.</b></div><div>Say it aloud with three different time words from your deck.</div>",
+        "back": "<div><b>El ___ pasado</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-es-last",
+         "skill::lang::es"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Spanish · Sentence frames: See you ___.</b></div><div>Say it aloud with three different time words from your deck.</div>",
+        "back": "<div><b>Nos vemos el ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-es-see-you",
          "skill::lang::es"
         ],
         "suspended": true
@@ -6392,6 +7638,96 @@
         "tags": [
          "skill",
          "skill::drill::frames-es-should",
+         "skill::lang::es"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Spanish · Sentence frames: Shall we ___?</b></div><div>Say it aloud with three different action words from your deck.</div>",
+        "back": "<div><b>¿Vamos a ___?</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-es-shall-we",
+         "skill::lang::es"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Spanish · Sentence frames: I'm going with my ___.</b></div><div>Say it aloud with three different person words from your deck.</div>",
+        "back": "<div><b>Voy con mi ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-es-go-with",
+         "skill::lang::es"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Spanish · Sentence frames: Since ___.</b></div><div>Say it aloud with three different time words from your deck.</div>",
+        "back": "<div><b>Desde el ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-es-since",
+         "skill::lang::es"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Spanish · Sentence frames: It's not very ___.</b></div><div>Say it aloud with three different quality words from your deck.</div>",
+        "back": "<div><b>No es muy ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-es-not-very",
+         "skill::lang::es"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Spanish · Sentence frames: It's so ___!</b></div><div>Say it aloud with three different quality words from your deck.</div>",
+        "back": "<div><b>¡Qué ___!</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-es-so",
+         "skill::lang::es"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Spanish · Sentence frames: It's too ___.</b></div><div>Say it aloud with three different quality words from your deck.</div>",
+        "back": "<div><b>Es demasiado ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-es-too",
+         "skill::lang::es"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Spanish · Sentence frames: I know how to ___.</b></div><div>Say it aloud with three different action words from your deck.</div>",
+        "back": "<div><b>Sé ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-es-know-how",
+         "skill::lang::es"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Spanish · Sentence frames: You don't have to ___.</b></div><div>Say it aloud with three different action words from your deck.</div>",
+        "back": "<div><b>No tienes que ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-es-dont-have-to",
+         "skill::lang::es"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>Spanish · Sentence frames: I forgot to ___.</b></div><div>Say it aloud with three different action words from your deck.</div>",
+        "back": "<div><b>Se me olvidó ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-es-forgot-to",
          "skill::lang::es"
         ],
         "suspended": true

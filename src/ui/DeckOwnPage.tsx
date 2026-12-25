@@ -12,13 +12,14 @@ import { rescheduleQuestion, RETENTION_MAX, RETENTION_MIN } from '../core/preset
 import type { AnkiLink } from '../db/ankiLink';
 import type { Repo } from '../db/repo';
 import { HoldStrip } from './HoldUndo';
+import { Form, Unread } from './Ghost';
 import { Button, Group, Help, Loading, Screen, Section, SECTION_GAP } from './kit';
 import { useMaintainedDecks } from './maintainingPref';
 import { NumberRow } from './SettingRows';
 import { sheetFooter, SheetScroll } from './SheetScroll';
 import { usePaper } from './theme';
 import { useKeyboardScroll } from './useKeyboardScroll';
-import { useConfirmDiscard, usePresetView } from './usePresetView';
+import { SAMPLE_PRESET, useConfirmDiscard, usePresetView } from './usePresetView';
 import type { UndoState } from './useUndo';
 
 /**
@@ -96,23 +97,26 @@ export function DeckOwnPage({ repo, undo, deck, title }: { repo: Repo & AnkiLink
   };
 
   const field = (key: keyof OwnForm, label: string, opts: { placeholder?: string; hint?: string; editable?: boolean; keyboard?: 'decimal-pad'; first?: boolean } = {}) => (
-    <NumberRow first={opts.first} label={label} value={form![key]} onChangeText={edit(key)} error={errors[key]} hint={opts.hint} placeholder={opts.placeholder} keyboard={opts.keyboard} editable={!busy && opts.editable !== false} />
+    <NumberRow first={opts.first} label={label} value={form?.[key] ?? ''} onChangeText={edit(key)} error={errors[key]} hint={opts.hint} placeholder={opts.placeholder} keyboard={opts.keyboard} editable={!busy && opts.editable !== false} />
   );
 
+  const loading = !preset || !form;
+  const shown = preset ?? SAMPLE_PRESET;
   return (
-    <Screen title={title} floating={undo.offer ? <HoldStrip offer={undo.offer} onUndo={undo.onOffer} /> : undefined} {...sheetFooter(paper, preset && form ? <Button label="Save" onPress={save} disabled={!changed} busy={busy} /> : null)}>
-      {!preset || !form ? <Loading error={loadError} onRetry={retry} /> : (
+    <Screen title={title} floating={undo.offer ? <HoldStrip offer={undo.offer} onUndo={undo.onOffer} /> : undefined} {...sheetFooter(paper, loading && loadError ? null : <Button label="Save" onPress={save} disabled={!changed} busy={busy} />)}>
+      {loading && loadError ? <Loading error={loadError} onRetry={retry} /> : (
         <SheetScroll gap={SECTION_GAP} keyboard={bottomPadding} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive" {...scrollProps}>
-          <Help>{`These are ${deck}'s own and win over the preset's. The other decks on "${preset.presetName}" keep theirs.`}</Help>
+        <Form loading={loading} gap={SECTION_GAP}>
+          <Unread><Help>{`These are ${deck}'s own and win over the preset's. The other decks on "${shown.presetName}" keep theirs.`}</Help></Unread>
           <Section title={deck} footer={<Help>Leave a field empty to use the preset's.</Help>}>
             <Group>
               {field('newLimit', 'New cards per day', newByGoal
                 ? { first: true, editable: false, hint: maintaining ? NEW_WHILE_MAINTAINING : 'Set by your daily goal. Turn the goal off in Deck options to set it yourself.' }
-                : { first: true, ...(maintaining ? { hint: NEW_WHILE_MAINTAINING } : {}), placeholder: `Preset's: ${preset.options.newPerDay}` })}
-              {field('reviewLimit', 'Maximum reviews per day', { placeholder: `Preset's: ${preset.options.reviewsPerDay}` })}
+                : { first: true, ...(maintaining ? { hint: NEW_WHILE_MAINTAINING } : {}), placeholder: `Preset's: ${shown.options.newPerDay}` })}
+              {field('reviewLimit', 'Maximum reviews per day', { placeholder: `Preset's: ${shown.options.reviewsPerDay}` })}
               {field('desiredRetention', 'Desired retention', {
                 keyboard: 'decimal-pad',
-                placeholder: `Preset's: ${preset.options.desiredRetention.toFixed(2)}`,
+                placeholder: `Preset's: ${shown.options.desiredRetention.toFixed(2)}`,
                 hint: `Between ${RETENTION_MIN.toFixed(2)} and ${RETENTION_MAX.toFixed(2)}, for this deck's cards and not its subdecks'. Changing it asks whether to move the due dates of cards already scheduled.`,
               })}
             </Group>
@@ -123,6 +127,7 @@ export function DeckOwnPage({ repo, undo, deck, title }: { repo: Repo & AnkiLink
               {field('reviewToday', 'Reviews today', { placeholder: 'None' })}
             </Group>
           </Section>
+        </Form>
         </SheetScroll>
       )}
     </Screen>

@@ -1,14 +1,19 @@
 import React from 'react';
-import { cramLanguageOf, withTalkLine, type CramLine } from '../../core/cram';
+import { withTalkLine, type CramLine } from '../../core/cram';
+import { ghostWords } from '../../core/ghost';
 import type { Api } from '../../reader/api';
 import type { AppRepo } from '../AppContext';
+import { Form } from '../Ghost';
 import { Help, Screen } from '../kit';
-import { LoadingRows } from '../Skeleton';
 import { SheetScroll } from '../SheetScroll';
-import { cramsNow, saveCram, useCollection, useCrams } from '../useCrams';
+import { space } from '../theme';
+import { cramsNow, saveCram, useCramAndLanguage } from '../useCrams';
 import { LineEditor } from './LineEditor';
 import { useTalkSize } from './talkSize';
 import { useKeyboardScroll } from '../useKeyboardScroll';
+
+/** What the form is drawn with until the cram is read. */
+const SAMPLE_LINE: CramLine = { text: ghostWords(36), english: '' };
 
 /**
  * One of a kept talking point's lines to say (by its place, `index`), edited from the cram's page (its
@@ -16,15 +21,11 @@ import { useKeyboardScroll } from '../useKeyboardScroll';
  * line on the cram (`withTalkLine`), read as the cram is when it's saved.
  */
 export function CramLineEdit({ repo, api, id, title, index, onDone }: { repo: AppRepo; api: Api; id: string; title: string; index: number; onDone: () => void }) {
-  const { crams, loaded } = useCrams(repo);
-  const collection = useCollection(repo);
   const [size] = useTalkSize();
   const { scrollProps, bottomPadding } = useKeyboardScroll();
-  const cram = crams.find((x) => x.id === id);
+  const { cram, language, waiting } = useCramAndLanguage(repo, id);
   const line = cram?.themes?.find((t) => t.title === title)?.says?.[index];
-  const language = cram && collection.loaded ? cramLanguageOf(cram, collection.notes) : undefined;
-  if (!loaded || !collection.loaded) return <Screen title={title} largeTitle={false}><LoadingRows /></Screen>;
-  if (!cram || !line || !language) {
+  if (!waiting && (!cram || !line || !language)) {
     return (
       <Screen title={title} largeTitle={false}>
         <SheetScroll><Help>{!language && line ? "Choose the cram's language first (Edit, on its page)." : 'This line is gone from the talking point.'}</Help></SheetScroll>
@@ -33,20 +34,26 @@ export function CramLineEdit({ repo, api, id, title, index, onDone }: { repo: Ap
   }
   const save = async (next: CramLine) => {
     const now = cramsNow().find((x) => x.id === id) ?? cram;
+    if (!now) return;
     await saveCram(repo, withTalkLine(now, title, index, next));
     onDone();
   };
+  // Until the cram is read, the form is drawn with a stand-in for the line.
+  const shown = line ?? SAMPLE_LINE;
+  const into = language ?? 'es';
   return (
     <Screen title={title} largeTitle={false}>
       <SheetScroll keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive" keyboard={bottomPadding} {...scrollProps}>
-        <LineEditor
-          line={line}
-          language={language}
-          size={size}
-          check={(attempt) => api.checkWriting({ kind: 'translate', language, attempt, english: line.english, reference: line.text })}
-          onSave={save}
-          onCancel={onDone}
-        />
+        <Form loading={waiting} gap={space.l}>
+          <LineEditor
+            line={shown}
+            language={into}
+            size={size}
+            check={(attempt) => api.checkWriting({ kind: 'translate', language: into, attempt, english: shown.english, reference: shown.text })}
+            onSave={save}
+            onCancel={onDone}
+          />
+        </Form>
       </SheetScroll>
     </Screen>
   );

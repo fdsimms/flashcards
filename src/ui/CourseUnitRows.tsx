@@ -7,6 +7,7 @@ import { wordsStarted, type CourseProgress } from '../tools/courses';
 import { pageOpens, pageRoute } from '../tools/grammarBook/book';
 import { useApp } from './AppContext';
 import { CoursePractice } from './CoursePractice';
+import { Unread } from './Ghost';
 import { Icon, Tappable, Text } from './kit';
 import { useReduceMotion } from './motion';
 import { hairline, space, type, useTheme } from './theme';
@@ -74,7 +75,7 @@ export function CourseUnitRows({ course, index, lesson }: {
           </View>
           <View style={{ flex: 1, gap: 2 }}>
             <Text style={{ ...type.body, color: c.text }}>{row.title}</Text>
-            {row.lines.map((l) => <Text key={l} style={{ ...type.footnote, color: c.textSecondary }}>{l}</Text>)}
+            {row.lines.map((l) => <Unread key={l}><Text style={{ ...type.footnote, color: c.textSecondary }}>{l}</Text></Unread>)}
           </View>
         </View>
         {icon === 'chevron' ? <Icon name="chevron.right" size={13} color={c.textDim} /> : null}

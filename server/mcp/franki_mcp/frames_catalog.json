@@ -262,60 +262,263 @@
    "vocative · plural"
   ]
  },
+ "nounFormLabels": {
+  "es": [
+   "plural"
+  ],
+  "fr": [
+   "plural"
+  ],
+  "de": [
+   "nominative · singular",
+   "nominative · plural",
+   "genitive · singular",
+   "genitive · plural",
+   "dative · singular",
+   "dative · plural",
+   "accusative · singular",
+   "accusative · plural"
+  ],
+  "nb": [
+   "definite · singular",
+   "indefinite · plural",
+   "definite · plural"
+  ]
+ },
  "points": {
   "es.preterite": {
    "language": "es",
    "name": "Preterite",
-   "course": null,
-   "level": 1
+   "course": 12,
+   "level": 13
   },
   "es.imperfect": {
    "language": "es",
    "name": "Imperfect",
-   "course": null,
-   "level": 4
+   "course": 32,
+   "level": 33
   },
   "es.present_perfect": {
    "language": "es",
    "name": "Present perfect",
-   "course": null,
-   "level": 3
+   "course": 25,
+   "level": 26
   },
   "es.pluperfect": {
    "language": "es",
    "name": "Pluperfect",
-   "course": null,
-   "level": 8
+   "course": 33,
+   "level": 34
   },
   "es.future": {
    "language": "es",
    "name": "Future",
-   "course": null,
-   "level": 5
+   "course": 35,
+   "level": 36
   },
   "es.conditional": {
    "language": "es",
    "name": "Conditional",
-   "course": null,
-   "level": 6
+   "course": 36,
+   "level": 37
   },
   "es.progressive": {
    "language": "es",
    "name": "Progressive",
-   "course": null,
-   "level": 2
+   "course": 14,
+   "level": 15
   },
   "es.present_subjunctive": {
    "language": "es",
    "name": "Present subjunctive",
-   "course": null,
-   "level": 7
+   "course": 34,
+   "level": 35
   },
   "es.imperfect_subjunctive": {
    "language": "es",
    "name": "Imperfect subjunctive",
    "course": null,
+   "level": 39
+  },
+  "es.ser": {
+   "language": "es",
+   "name": "Soy, eres (I am, you are)",
+   "course": 0,
+   "level": 1
+  },
+  "es.present": {
+   "language": "es",
+   "name": "Present tense",
+   "course": 1,
+   "level": 2
+  },
+  "es.usted": {
+   "language": "es",
+   "name": "Tú and usted (you)",
+   "course": 2,
+   "level": 3
+  },
+  "es.articles": {
+   "language": "es",
+   "name": "El, la, un, una (the, a)",
+   "course": 3,
+   "level": 4
+  },
+  "es.possessive": {
+   "language": "es",
+   "name": "Mi, tu, nuestro (my, your, our)",
+   "course": 4,
+   "level": 5
+  },
+  "es.tener": {
+   "language": "es",
+   "name": "Tengo, tienes (I have, you have)",
+   "course": 5,
+   "level": 6
+  },
+  "es.gustar": {
+   "language": "es",
+   "name": "Me gusta, me gustan (I like)",
+   "course": 6,
+   "level": 7
+  },
+  "es.no": {
+   "language": "es",
+   "name": "No (not)",
+   "course": 7,
+   "level": 8
+  },
+  "es.plural": {
+   "language": "es",
+   "name": "Plural nouns (tacos, papas, limones)",
+   "course": 8,
    "level": 9
+  },
+  "es.hay": {
+   "language": "es",
+   "name": "Hay (there is, there are)",
+   "course": 9,
+   "level": 10
+  },
+  "es.estar": {
+   "language": "es",
+   "name": "Está (it is, for where something is)",
+   "course": 10,
+   "level": 11
+  },
+  "es.adjectives": {
+   "language": "es",
+   "name": "Nuevo, nueva (describing words)",
+   "course": 11,
+   "level": 12
+  },
+  "es.al_del": {
+   "language": "es",
+   "name": "Al, del (to the, of the)",
+   "course": 13,
+   "level": 14
+  },
+  "es.creo_que": {
+   "language": "es",
+   "name": "Creo que (I think that)",
+   "course": 15,
+   "level": 16
+  },
+  "es.personal_a": {
+   "language": "es",
+   "name": "A before a person (a mi amigo)",
+   "course": 16,
+   "level": 17
+  },
+  "es.demonstratives": {
+   "language": "es",
+   "name": "Este, ese (this, that)",
+   "course": 17,
+   "level": 18
+  },
+  "es.lo_la": {
+   "language": "es",
+   "name": "Lo, la (it, him, her)",
+   "course": 18,
+   "level": 19
+  },
+  "es.hace": {
+   "language": "es",
+   "name": "Hace (it's hot, it's windy)",
+   "course": 19,
+   "level": 20
+  },
+  "es.tener_frio": {
+   "language": "es",
+   "name": "Tengo frío (I'm cold)",
+   "course": 20,
+   "level": 21
+  },
+  "es.reflexive": {
+   "language": "es",
+   "name": "Verbs with me and te (me levanto)",
+   "course": 21,
+   "level": 22
+  },
+  "es.imperative": {
+   "language": "es",
+   "name": "Commands",
+   "course": 22,
+   "level": 23
+  },
+  "es.se_puede": {
+   "language": "es",
+   "name": "Se puede, hay que (you can, you have to)",
+   "course": 23,
+   "level": 24
+  },
+  "es.por_para": {
+   "language": "es",
+   "name": "Por, para (for)",
+   "course": 24,
+   "level": 25
+  },
+  "es.superlative": {
+   "language": "es",
+   "name": "El más (the most)",
+   "course": 26,
+   "level": 27
+  },
+  "es.duele": {
+   "language": "es",
+   "name": "Me duele, me duelen (it hurts, they hurt)",
+   "course": 27,
+   "level": 28
+  },
+  "es.relative": {
+   "language": "es",
+   "name": "Que (that, which, who)",
+   "course": 28,
+   "level": 29
+  },
+  "es.estar_feeling": {
+   "language": "es",
+   "name": "Está cansado (he's tired)",
+   "course": 29,
+   "level": 30
+  },
+  "es.porque": {
+   "language": "es",
+   "name": "Porque (because)",
+   "course": 30,
+   "level": 31
+  },
+  "es.comparative": {
+   "language": "es",
+   "name": "Más que, menos que (more than, less than)",
+   "course": 31,
+   "level": 32
+  },
+  "es.si": {
+   "language": "es",
+   "name": "Si (if)",
+   "course": 37,
+   "level": 38
   },
   "th.particles": {
    "language": "th",
@@ -2290,6 +2493,117 @@
    "id": "okay-then",
    "theme": "grammar",
    "english": "I'll {}, okay?",
+   "slot": [
+    "action",
+    "task"
+   ],
+   "kind": "statement",
+   "verb": true
+  },
+  {
+   "id": "a-please",
+   "theme": "grammar",
+   "english": "A {}, please.",
+   "slot": [
+    "food",
+    "thing"
+   ],
+   "kind": "statement"
+  },
+  {
+   "id": "there-is-a",
+   "theme": "grammar",
+   "english": "There's a {} here.",
+   "slot": [
+    "thing",
+    "place"
+   ],
+   "kind": "statement"
+  },
+  {
+   "id": "the-is-new",
+   "theme": "grammar",
+   "english": "The {} is new.",
+   "slot": [
+    "thing",
+    "place"
+   ],
+   "kind": "statement"
+  },
+  {
+   "id": "have-a-new",
+   "theme": "grammar",
+   "english": "I have a new {}.",
+   "slot": [
+    "thing"
+   ],
+   "kind": "statement"
+  },
+  {
+   "id": "like-many",
+   "theme": "grammar",
+   "english": "I like {} a lot.",
+   "slot": [
+    "food",
+    "thing"
+   ],
+   "kind": "statement",
+   "inflect": "plural"
+  },
+  {
+   "id": "ill-take-it",
+   "theme": "grammar",
+   "english": "The {}? I'll take it.",
+   "slot": [
+    "food",
+    "thing"
+   ],
+   "kind": "statement"
+  },
+  {
+   "id": "dont-have-it",
+   "theme": "grammar",
+   "english": "The {}? I don't have it.",
+   "slot": [
+    "thing"
+   ],
+   "kind": "statement"
+  },
+  {
+   "id": "its-today",
+   "theme": "grammar",
+   "english": "It's {} today.",
+   "slot": [
+    "quality"
+   ],
+   "kind": "statement"
+  },
+  {
+   "id": "i-early",
+   "theme": "grammar",
+   "english": "I {} early.",
+   "slot": [
+    "action",
+    "task"
+   ],
+   "kind": "statement",
+   "verb": true
+  },
+  {
+   "id": "do-you-early",
+   "theme": "grammar",
+   "english": "Do you {} early?",
+   "slot": [
+    "action",
+    "task"
+   ],
+   "kind": "question",
+   "verb": true
+  },
+  {
+   "id": "hope-you",
+   "theme": "grammar",
+   "english": "I hope you {}.",
    "slot": [
     "action",
     "task"
@@ -5131,18 +5445,273 @@
    }
   },
   "es": {
-   "going-to": {
-    "text": "Voy a _",
-    "lesson": "After **voy a**, the next verb stays in its infinitive (**Voy a comer**). It is like \"I'm going to\" in English.\n\nOnly **ir** changes with who is speaking: **vas a**, **va a**, **vamos a**.",
+   "my-name-is": {
+    "text": "Me llamo _",
+    "lesson": "**Me llamo** gives your name: **Me llamo Ana**. Word for word it is \"I call myself\".\n\nTo ask, say **¿Cómo se llama?**, or **¿Cómo te llamas?** to a child or someone your own age.\n\nThe names here are examples. Say your own too.",
+    "names": [
+     {
+      "text": "Ana"
+     },
+     {
+      "text": "Carlos"
+     },
+     {
+      "text": "Lucía"
+     },
+     {
+      "text": "Miguel"
+     },
+     {
+      "text": "Sofía"
+     }
+    ]
+   },
+   "im-from": {
+    "text": "Soy de _",
+    "lesson": "**Soy de** says where you are from: **Soy de Canadá**. **Soy** is \"I am\", and **de** is \"from\".\n\nThe name of a country usually has no article. **Estados Unidos** is said without one too: **Soy de Estados Unidos**.\n\nTo ask, say **¿De dónde es?**"
+   },
+   "are-you": {
+    "text": "¿Eres de _?",
+    "english": "Are you from {}?",
+    "slot": [
+     "place"
+    ],
+    "point": "es.ser"
+   },
+   "i-am-a": {
+    "text": "Soy _",
+    "point": "es.ser",
+    "names": [
+     {
+      "text": "estudiante",
+      "english": "student",
+      "noun": "count"
+     },
+     {
+      "text": "artista",
+      "english": "artist",
+      "noun": "count"
+     },
+     {
+      "text": "dentista",
+      "english": "dentist",
+      "noun": "count"
+     },
+     {
+      "text": "periodista",
+      "english": "journalist",
+      "noun": "count"
+     }
+    ]
+   },
+   "also": {
+    "text": "Yo también _",
+    "form": "present · yo",
+    "point": "es.present",
     "withObject": {
-     "text": "Voy a _lo"
+     "text": "Yo también lo _"
     }
    },
-   "planning": {
-    "text": "Pienso _",
-    "lesson": "After **pienso**, the next verb stays in its infinitive (**Pienso viajar**). **Pensar** also means to think, so the infinitive after it is what makes it a plan.",
+   "do-you-often": {
+    "text": "¿_ mucho?",
+    "english": "Do you {} a lot?",
+    "form": "present · tú",
+    "point": "es.present",
     "withObject": {
-     "text": "Pienso _lo"
+     "text": "¿Lo _ mucho?"
+    }
+   },
+   "do-you-stranger": {
+    "text": "Disculpe, ¿usted _?",
+    "form": "present · él",
+    "point": "es.usted"
+   },
+   "do-you-friend": {
+    "text": "Hola, ¿tú _?",
+    "form": "present · tú",
+    "point": "es.usted"
+   },
+   "this-is": {
+    "text": "Es el _",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "Es el _"
+     },
+     "f": {
+      "text": "Es la _"
+     }
+    },
+    "english": "It's the {}.",
+    "point": "es.articles"
+   },
+   "is-this": {
+    "text": "¿Es un _?",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "¿Es un _?"
+     },
+     "f": {
+      "text": "¿Es una _?"
+     }
+    },
+    "english": "Is this a {}?",
+    "point": "es.articles"
+   },
+   "a-please": {
+    "text": "Un _, por favor",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "Un _, por favor"
+     },
+     "f": {
+      "text": "Una _, por favor"
+     }
+    },
+    "point": "es.articles"
+   },
+   "this-is-my": {
+    "text": "Es mi _",
+    "point": "es.possessive"
+   },
+   "this-is-your": {
+    "text": "¿Es tu _?",
+    "english": "Is this your {}?",
+    "kind": "question",
+    "point": "es.possessive"
+   },
+   "this-is-our": {
+    "text": "Es nuestro _",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "Es nuestro _"
+     },
+     "f": {
+      "text": "Es nuestra _"
+     }
+    },
+    "point": "es.possessive"
+   },
+   "i-have-a": {
+    "text": "Tengo un _",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "Tengo un _"
+     },
+     "f": {
+      "text": "Tengo una _"
+     }
+    },
+    "point": "es.tener"
+   },
+   "do-you-have": {
+    "text": "¿Tienes un _?",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "¿Tienes un _?"
+     },
+     "f": {
+      "text": "¿Tienes una _?"
+     }
+    },
+    "english": "Do you have a {}?",
+    "slot": [
+     "thing"
+    ],
+    "point": "es.tener"
+   },
+   "like": {
+    "text": "Me gusta el _",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "Me gusta el _"
+     },
+     "f": {
+      "text": "Me gusta la _"
+     }
+    },
+    "slot": [
+     "food",
+     "thing"
+    ],
+    "point": "es.gustar"
+   },
+   "like-many": {
+    "text": "Me gustan mucho los _",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "Me gustan mucho los _"
+     },
+     "f": {
+      "text": "Me gustan mucho las _"
+     }
+    },
+    "form": "plural",
+    "inflect": "plural",
+    "point": "es.gustar"
+   },
+   "dont-like": {
+    "text": "No me gusta el _",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "No me gusta el _"
+     },
+     "f": {
+      "text": "No me gusta la _"
+     }
+    },
+    "slot": [
+     "food",
+     "thing"
+    ],
+    "point": "es.no"
+   },
+   "not-want-to": {
+    "text": "No quiero _",
+    "point": "es.no",
+    "withObject": {
+     "text": "No quiero _lo"
+    }
+   },
+   "its-not-the": {
+    "text": "No es el _",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "No es el _"
+     },
+     "f": {
+      "text": "No es la _"
+     }
+    },
+    "point": "es.no"
+   },
+   "can-i-have": {
+    "text": "¿Me da el _, por favor?",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "¿Me da el _, por favor?"
+     },
+     "f": {
+      "text": "¿Me da la _, por favor?"
+     }
+    },
+    "lesson": "**¿Me da...?** politely asks for something, word for word \"do you give me?\": **¿Me da la cuenta, por favor?**\n\nTo order, use **un** or **una**: **¿Me da un café?** In a shop, people also start with **Quisiera**, \"I would like\"."
+   },
+   "want-to": {
+    "text": "Quiero _",
+    "lesson": "After **quiero**, the next verb stays in its infinitive (**Quiero comer**).\n\n**Querer** changes its stem with who is speaking: **quieres**, **quiere**, **queremos**.",
+    "withObject": {
+     "text": "Quiero _lo"
     }
    },
    "can": {
@@ -5152,11 +5721,905 @@
      "text": "Puedo _lo"
     }
    },
+   "two-of": {
+    "text": "Dos _, por favor",
+    "form": "plural",
+    "point": "es.plural"
+   },
+   "five-of": {
+    "text": "Cinco _, por favor",
+    "form": "plural",
+    "point": "es.plural"
+   },
+   "these-are": {
+    "text": "Son _",
+    "form": "plural",
+    "commonNouns": true,
+    "point": "es.plural"
+   },
+   "there-is-a": {
+    "text": "Aquí hay un _",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "Aquí hay un _"
+     },
+     "f": {
+      "text": "Aquí hay una _"
+     }
+    },
+    "point": "es.hay"
+   },
+   "there-is-no": {
+    "text": "No hay _",
+    "nouns": [
+     "mass"
+    ],
+    "point": "es.hay"
+   },
+   "how-much": {
+    "text": "¿Cuánto cuesta el _?",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "¿Cuánto cuesta el _?"
+     },
+     "f": {
+      "text": "¿Cuánto cuesta la _?"
+     }
+    },
+    "lesson": "**¿Cuánto cuesta?** asks what one thing costs: **¿Cuánto cuesta el pan?**, **¿Cuánto cuesta la leche?**\n\nFor more than one, **cuesta** becomes **cuestan**: **¿Cuánto cuestan los huevos?** At a market, people also ask **¿A cuánto está?**"
+   },
+   "need": {
+    "text": "Necesito el _",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "Necesito el _"
+     },
+     "f": {
+      "text": "Necesito la _"
+     }
+    },
+    "lesson": "**Necesito** is \"I need\", and what you need follows it: **Necesito la llave**, **Necesito el dinero**.\n\nBefore a verb, it stays in its infinitive: **Necesito descansar**."
+   },
+   "its-in": {
+    "text": "Está en el _",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "Está en el _"
+     },
+     "f": {
+      "text": "Está en la _"
+     }
+    },
+    "point": "es.estar"
+   },
+   "on-the-table": {
+    "text": "El _ está en la mesa",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "El _ está en la mesa"
+     },
+     "f": {
+      "text": "La _ está en la mesa"
+     }
+    },
+    "point": "es.estar"
+   },
+   "under-the-table": {
+    "text": "El _ está debajo de la mesa",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "El _ está debajo de la mesa"
+     },
+     "f": {
+      "text": "La _ está debajo de la mesa"
+     }
+    },
+    "point": "es.estar"
+   },
+   "have-a-new": {
+    "text": "Tengo un _ nuevo",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "Tengo un _ nuevo"
+     },
+     "f": {
+      "text": "Tengo una _ nueva"
+     }
+    },
+    "point": "es.adjectives"
+   },
+   "the-is-new": {
+    "text": "El _ es nuevo",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "El _ es nuevo"
+     },
+     "f": {
+      "text": "La _ es nueva"
+     }
+    },
+    "point": "es.adjectives"
+   },
+   "have-done": {
+    "text": "Ya _",
+    "form": "preterite · yo",
+    "point": "es.preterite",
+    "withObject": {
+     "text": "Ya lo _"
+    }
+   },
+   "didnt-yesterday": {
+    "text": "Ayer no _",
+    "form": "preterite · yo",
+    "point": "es.preterite",
+    "withObject": {
+     "text": "Ayer no lo _"
+    }
+   },
+   "last": {
+    "text": "El _ pasado",
+    "genders": {
+     "m": {
+      "text": "El _ pasado"
+     },
+     "f": {
+      "text": "La _ pasada"
+     }
+    },
+    "lesson": "**Pasado** (\"last\") comes after the word and matches it: **el lunes pasado**, **el año pasado**, **la semana pasada**.\n\nWith a day, there is no word for \"on\": **El lunes trabajé**, \"I worked on Monday\"."
+   },
+   "see-you": {
+    "text": "Nos vemos el _",
+    "only": [
+     "lunes",
+     "martes",
+     "miércoles",
+     "jueves",
+     "viernes",
+     "sábado",
+     "domingo"
+    ],
+    "lesson": "**Nos vemos** is \"see you\", word for word \"we see each other\". A day of the week takes **el**, with no word for \"on\": **Nos vemos el lunes**.\n\n**Mañana** has no **el**: **Nos vemos mañana**."
+   },
+   "go-to": {
+    "text": "Quiero ir al _",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "Quiero ir al _"
+     },
+     "f": {
+      "text": "Quiero ir a la _"
+     }
+    },
+    "point": "es.al_del"
+   },
+   "drive-to": {
+    "text": "Voy en coche al _",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "Voy en coche al _"
+     },
+     "f": {
+      "text": "Voy en coche a la _"
+     }
+    },
+    "point": "es.al_del"
+   },
+   "next-to": {
+    "text": "Está al lado del _",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "Está al lado del _"
+     },
+     "f": {
+      "text": "Está al lado de la _"
+     }
+    },
+    "point": "es.al_del"
+   },
+   "where-is": {
+    "text": "¿Dónde está el _?",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "¿Dónde está el _?"
+     },
+     "f": {
+      "text": "¿Dónde está la _?"
+     }
+    },
+    "lesson": "**¿Dónde está?** asks where something is: **¿Dónde está el baño?**, **¿Dónde está la estación?** It is always **estar** for a place, never **ser**.\n\nFor more than one, say **¿Dónde están?**: **¿Dónde están las llaves?**"
+   },
+   "get-to": {
+    "text": "¿Cómo llego al _?",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "¿Cómo llego al _?"
+     },
+     "f": {
+      "text": "¿Cómo llego a la _?"
+     }
+    },
+    "lesson": "**¿Cómo llego a...?** asks the way, word for word \"how do I arrive at?\". **A** and **el** join into **al**: **¿Cómo llego al museo?**, but **¿Cómo llego a la estación?**"
+   },
+   "i-am-doing": {
+    "text": "Estoy _",
+    "form": "progressive · gerund",
+    "point": "es.progressive",
+    "withObject": {
+     "text": "Lo estoy _"
+    }
+   },
+   "still": {
+    "text": "Todavía estoy _",
+    "form": "progressive · gerund",
+    "point": "es.progressive",
+    "withObject": {
+     "text": "Todavía lo estoy _"
+    }
+   },
    "need-to": {
     "text": "Tengo que _",
     "lesson": "After **tengo que**, the next verb stays in its infinitive (**Tengo que irme**). The **que** never changes.\n\n**Tener** changes with who is speaking: **tienes que**, **tiene que**, **tenemos que**.",
     "withObject": {
      "text": "Tengo que _lo"
+    }
+   },
+   "work-at": {
+    "text": "Trabajo en un _",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "Trabajo en un _"
+     },
+     "f": {
+      "text": "Trabajo en una _"
+     }
+    },
+    "lesson": "**Trabajo en** says where you work: **Trabajo en un banco**, **Trabajo en una escuela**.\n\nTo say what you do, use **ser** with no article: **Soy maestra**."
+   },
+   "think-its": {
+    "text": "Creo que es el _",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "Creo que es el _"
+     },
+     "f": {
+      "text": "Creo que es la _"
+     }
+    },
+    "point": "es.creo_que"
+   },
+   "think-ill": {
+    "text": "Creo que voy a _",
+    "point": "es.creo_que",
+    "withObject": {
+     "text": "Creo que voy a _lo"
+    }
+   },
+   "going-to": {
+    "text": "Voy a _",
+    "lesson": "After **voy a**, the next verb stays in its infinitive (**Voy a comer**). It is like \"I'm going to\" in English.\n\nOnly **ir** changes with who is speaking: **vas a**, **va a**, **vamos a**.",
+    "withObject": {
+     "text": "Voy a _lo"
+    }
+   },
+   "shall-we": {
+    "text": "¿Vamos a _?",
+    "lesson": "**¿Vamos a...?** suggests doing something together: **¿Vamos a comer?**, \"Shall we eat?\". The verb after it stays in its infinitive.\n\nWithout the question, **Vamos a comer** is \"Let's eat\" or \"We're going to eat\".",
+    "withObject": {
+     "text": "¿Vamos a _lo?"
+    }
+   },
+   "visit": {
+    "text": "Voy a ver a mi _",
+    "english": "I'm going to see my {}.",
+    "point": "es.personal_a"
+   },
+   "calling": {
+    "text": "Estoy llamando a mi _",
+    "english": "I'm calling my {}.",
+    "point": "es.personal_a"
+   },
+   "miss": {
+    "text": "Extraño a mi _",
+    "english": "I miss my {}.",
+    "point": "es.personal_a"
+   },
+   "go-with": {
+    "text": "Voy con mi _",
+    "english": "I'm going with my {}.",
+    "lesson": "**Con** is \"with\": **Voy con mi hermana**.\n\n\"With me\" and \"with you\" are words of their own: **conmigo**, **contigo**. **¿Vienes conmigo?**, \"Are you coming with me?\""
+   },
+   "live-with": {
+    "text": "Vivo con mi _",
+    "english": "I live with my {}.",
+    "lesson": "**Vivo con** says who you live with: **Vivo con mi novio**.\n\nTo say you live alone, a man says **Vivo solo** and a woman **Vivo sola**."
+   },
+   "take-this": {
+    "text": "Me llevo este _",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "Me llevo este _"
+     },
+     "f": {
+      "text": "Me llevo esta _"
+     }
+    },
+    "point": "es.demonstratives"
+   },
+   "how-much-that": {
+    "text": "¿Cuánto cuesta ese _?",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "¿Cuánto cuesta ese _?"
+     },
+     "f": {
+      "text": "¿Cuánto cuesta esa _?"
+     }
+    },
+    "point": "es.demonstratives"
+   },
+   "ill-take-it": {
+    "text": "¿El _? Me lo llevo",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "¿El _? Me lo llevo"
+     },
+     "f": {
+      "text": "¿La _? Me la llevo"
+     }
+    },
+    "point": "es.lo_la"
+   },
+   "dont-have-it": {
+    "text": "¿El _? No lo tengo",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "¿El _? No lo tengo"
+     },
+     "f": {
+      "text": "¿La _? No la tengo"
+     }
+    },
+    "point": "es.lo_la"
+   },
+   "favorite": {
+    "text": "El _ es mi favorito",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "El _ es mi favorito"
+     },
+     "f": {
+      "text": "La _ es mi favorita"
+     }
+    },
+    "lesson": "**Favorito** and the article agree with the word: **El café es mi favorito**, **La sopa es mi favorita**. The pattern picks **el** or **la** for the word you are practicing."
+   },
+   "too": {
+    "text": "Es demasiado _",
+    "skip": [
+     "excelente",
+     "perfecto",
+     "horrible",
+     "increíble",
+     "delicioso"
+    ],
+    "lesson": "**Demasiado** before an adjective means \"too\": **Es demasiado caro**. It stays the same whatever it describes.\n\nThe adjective changes for a feminine thing: **La chamarra es demasiado cara**. In conversation, people also just say **Es muy caro**."
+   },
+   "its-today": {
+    "text": "Hoy hace _",
+    "point": "es.hace",
+    "names": [
+     {
+      "text": "frío",
+      "english": "cold"
+     },
+     {
+      "text": "calor",
+      "english": "hot"
+     },
+     {
+      "text": "sol",
+      "english": "sunny"
+     },
+     {
+      "text": "viento",
+      "english": "windy"
+     }
+    ]
+   },
+   "feel": {
+    "text": "Tengo _",
+    "point": "es.tener_frio",
+    "names": [
+     {
+      "text": "frío",
+      "english": "cold"
+     },
+     {
+      "text": "calor",
+      "english": "hot"
+     },
+     {
+      "text": "hambre",
+      "english": "hungry"
+     },
+     {
+      "text": "sed",
+      "english": "thirsty"
+     },
+     {
+      "text": "sueño",
+      "english": "sleepy"
+     }
+    ]
+   },
+   "not-feeling": {
+    "text": "No tengo _",
+    "point": "es.tener_frio",
+    "names": [
+     {
+      "text": "frío",
+      "english": "cold"
+     },
+     {
+      "text": "calor",
+      "english": "hot"
+     },
+     {
+      "text": "hambre",
+      "english": "hungry"
+     },
+     {
+      "text": "sed",
+      "english": "thirsty"
+     },
+     {
+      "text": "sueño",
+      "english": "sleepy"
+     }
+    ]
+   },
+   "so": {
+    "text": "¡Qué _!",
+    "lesson": "**¡Qué...!** before an adjective is \"how...!\" or \"it's so...!\": **¡Qué bonito!**, **¡Qué caro!**\n\nIt goes before a noun too: **¡Qué frío!**, \"It's so cold!\", **¡Qué lástima!**, \"What a shame!\""
+   },
+   "i-early": {
+    "text": "_ temprano",
+    "form": "present · yo",
+    "only": [
+     "levantarse",
+     "despertarse",
+     "acostarse",
+     "bañarse",
+     "vestirse",
+     "dormirse",
+     "irse"
+    ],
+    "point": "es.reflexive"
+   },
+   "do-you-early": {
+    "text": "¿_ temprano?",
+    "form": "present · tú",
+    "only": [
+     "levantarse",
+     "despertarse",
+     "acostarse",
+     "bañarse",
+     "vestirse",
+     "dormirse",
+     "irse"
+    ],
+    "point": "es.reflexive"
+   },
+   "dont-have-to": {
+    "text": "No tienes que _",
+    "lesson": "**No tienes que** is \"you don't have to\", and the next verb stays in its infinitive: **No tienes que esperar**.\n\nIt doesn't forbid anything. To tell someone not to, say **No puedes** or a command: **No esperes**.",
+    "withObject": {
+     "text": "No tienes que _lo"
+    }
+   },
+   "please-do": {
+    "text": "_, por favor",
+    "slot": [
+     "action",
+     "task"
+    ],
+    "form": "imperative · tú",
+    "point": "es.imperative"
+   },
+   "dont": {
+    "text": "¡No _!",
+    "slot": [
+     "action",
+     "task"
+    ],
+    "form": "present subjunctive · tú",
+    "point": "es.imperative",
+    "withObject": {
+     "text": "¡No lo _!"
+    }
+   },
+   "one-must": {
+    "text": "Hay que _",
+    "impersonal": "se",
+    "point": "es.se_puede",
+    "withObject": {
+     "text": "Hay que _lo"
+    }
+   },
+   "can-here": {
+    "text": "Aquí se puede _",
+    "impersonal": "none",
+    "point": "es.se_puede"
+   },
+   "cant-here": {
+    "text": "Aquí no se puede _",
+    "impersonal": "none",
+    "point": "es.se_puede"
+   },
+   "craving": {
+    "text": "Se me antoja un _",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "Se me antoja un _"
+     },
+     "f": {
+      "text": "Se me antoja una _"
+     }
+    },
+    "nouns": [
+     "count"
+    ],
+    "english": "I'm craving a {}.",
+    "lesson": "**Se me antoja** is Mexico's way to say you feel like having something: **Se me antoja un taco**. Word for word, the food \"appeals to me\", so for more than one it is **Se me antojan**: **Se me antojan unos tacos**.\n\nIn Spain, people say **Me apetece**."
+   },
+   "allergic": {
+    "text": "Tengo alergia a los _",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "Tengo alergia a los _"
+     },
+     "f": {
+      "text": "Tengo alergia a las _"
+     }
+    },
+    "form": "plural",
+    "inflect": "plural",
+    "lesson": "**Tengo alergia a** is \"I'm allergic to\", word for word \"I have an allergy to\". What you are allergic to takes its article: **Tengo alergia a los huevos**, **Tengo alergia a la leche**.\n\nYou can also say **Soy alérgico a** (a man) or **Soy alérgica a** (a woman)."
+   },
+   "thanks-for-the": {
+    "text": "Gracias por el _",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "Gracias por el _"
+     },
+     "f": {
+      "text": "Gracias por la _"
+     }
+    },
+    "point": "es.por_para"
+   },
+   "thanks-for": {
+    "text": "Gracias por _",
+    "point": "es.por_para",
+    "withObject": {
+     "text": "Gracias por _lo"
+    }
+   },
+   "so-i-can": {
+    "text": "Estoy ahorrando para _",
+    "point": "es.por_para",
+    "withObject": {
+     "text": "Estoy ahorrando para _lo"
+    }
+   },
+   "how-long": {
+    "text": "¿Cuánto se tarda en llegar al _?",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "¿Cuánto se tarda en llegar al _?"
+     },
+     "f": {
+      "text": "¿Cuánto se tarda en llegar a la _?"
+     }
+    },
+    "lesson": "**¿Cuánto se tarda?** asks how long something takes, and **en llegar a** adds where to: **¿Cuánto se tarda en llegar al aeropuerto?**\n\nThe answer is **Se tarda una hora**."
+   },
+   "dont-forget": {
+    "text": "No olvides el _",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "No olvides el _"
+     },
+     "f": {
+      "text": "No olvides la _"
+     }
+    },
+    "lesson": "**No olvides** tells a friend not to forget something: **No olvides el boleto**. To someone you call **usted**, say **No olvide**.\n\nA verb after it stays in its infinitive: **No olvides llamar**."
+   },
+   "bus-goes-to": {
+    "text": "¿Este autobús va al _?",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "¿Este autobús va al _?"
+     },
+     "f": {
+      "text": "¿Este autobús va a la _?"
+     }
+    },
+    "lesson": "**¿Este autobús va a...?** checks where a bus is going: **¿Este autobús va al centro?**\n\nOf a subway line, say **¿Esta línea va al centro?**"
+   },
+   "i-have": {
+    "text": "He _",
+    "form": "perfect · participle",
+    "point": "es.present_perfect",
+    "withObject": {
+     "text": "Lo he _"
+    }
+   },
+   "ever": {
+    "text": "¿Alguna vez has _?",
+    "form": "perfect · participle",
+    "point": "es.present_perfect",
+    "withObject": {
+     "text": "¿Alguna vez lo has _?"
+    }
+   },
+   "most": {
+    "text": "Es el más _",
+    "skip": [
+     "excelente",
+     "perfecto",
+     "horrible",
+     "increíble",
+     "delicioso"
+    ],
+    "point": "es.superlative"
+   },
+   "like-most": {
+    "text": "Lo que más me gusta es el _",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "Lo que más me gusta es el _"
+     },
+     "f": {
+      "text": "Lo que más me gusta es la _"
+     }
+    },
+    "point": "es.superlative"
+   },
+   "been-to": {
+    "text": "¿Has estado en _?",
+    "nouns": [
+     "name"
+    ],
+    "lesson": "**¿Has estado en...?** asks whether someone has ever been to a place: **¿Has estado en Oaxaca?** It is **estar** for being in a place.\n\nTo answer, say **Sí, he estado dos veces** or **No, nunca**."
+   },
+   "hurts": {
+    "text": "Me duele el _",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "Me duele el _"
+     },
+     "f": {
+      "text": "Me duele la _"
+     }
+    },
+    "point": "es.duele"
+   },
+   "hurt-many": {
+    "text": "Me duelen los _",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "Me duelen los _"
+     },
+     "f": {
+      "text": "Me duelen las _"
+     }
+    },
+    "form": "plural",
+    "inflect": "plural",
+    "point": "es.duele"
+   },
+   "since": {
+    "text": "Desde el _",
+    "only": [
+     "lunes",
+     "martes",
+     "miércoles",
+     "jueves",
+     "viernes",
+     "sábado",
+     "domingo"
+    ],
+    "lesson": "**Desde** says since when. A day of the week takes **el**: **Desde el lunes**. **Ayer** has no article: **Desde ayer**.\n\nFor how long, say **desde hace**: **desde hace dos días**, \"for two days\"."
+   },
+   "should": {
+    "text": "Deberías _",
+    "lesson": "**Deberías** is a polite \"you should\", softer than **debes**. The next verb stays in its infinitive (**Deberías descansar**).",
+    "withObject": {
+     "text": "Deberías _lo"
+    }
+   },
+   "that-i-like": {
+    "text": "El _ que me gusta",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "El _ que me gusta"
+     },
+     "f": {
+      "text": "La _ que me gusta"
+     }
+    },
+    "point": "es.relative"
+   },
+   "afraid-of": {
+    "text": "Me dan miedo los _",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "Me dan miedo los _"
+     },
+     "f": {
+      "text": "Me dan miedo las _"
+     }
+    },
+    "form": "plural",
+    "inflect": "plural",
+    "slot": [
+     "thing"
+    ],
+    "lesson": "**Me dan miedo** is \"I'm afraid of\", word for word \"they give me fear\": **Me dan miedo las arañas**.\n\nFor one thing it is **Me da miedo**: **Me da miedo el mar**. You can also say **Tengo miedo**, \"I'm afraid\"."
+   },
+   "hate": {
+    "text": "Odio los _",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "Odio los _"
+     },
+     "f": {
+      "text": "Odio las _"
+     }
+    },
+    "form": "plural",
+    "inflect": "plural",
+    "slot": [
+     "food",
+     "thing"
+    ],
+    "lesson": "**Odio** is \"I hate\". A thing in general takes its article: **Odio los mosquitos**, **Odio las cebollas**.\n\nIt is a strong word. For something milder, say **No me gustan**."
+   },
+   "very": {
+    "text": "Está muy _",
+    "english": "He's very {}.",
+    "skip": [
+     "excelente",
+     "perfecto",
+     "horrible",
+     "increíble",
+     "delicioso"
+    ],
+    "point": "es.estar_feeling"
+   },
+   "why-are-you": {
+    "text": "¿Por qué está _?",
+    "english": "Why is he {}?",
+    "point": "es.estar_feeling"
+   },
+   "because-must": {
+    "text": "Me quedo porque tengo que _",
+    "point": "es.porque",
+    "withObject": {
+     "text": "Me quedo porque tengo que _lo"
+    }
+   },
+   "worried": {
+    "text": "Me preocupo por mi _",
+    "english": "I'm worried about my {}.",
+    "lesson": "**Preocuparse por** is \"to worry about\", and it takes **me** when you are the one worrying: **Me preocupo por mi hijo**.\n\nTo say how you feel right now, a man says **Estoy preocupado** and a woman **Estoy preocupada**."
+   },
+   "proud-of": {
+    "text": "Está orgulloso de su _",
+    "english": "He's proud of his {}.",
+    "lesson": "**Orgulloso de** is \"proud of\", with **estar**: **Está orgulloso de su hija**. For a woman, it is **orgullosa**.\n\n**Su** is \"his\", \"her\", \"their\" and the polite \"your\", so who it is comes from the conversation."
+   },
+   "more": {
+    "text": "Es más _ que yo",
+    "english": "He's {} than me.",
+    "skip": [
+     "excelente",
+     "perfecto",
+     "horrible",
+     "increíble",
+     "delicioso"
+    ],
+    "point": "es.comparative"
+   },
+   "like-more": {
+    "text": "Me gusta más el _ que el café",
+    "commonNouns": true,
+    "genders": {
+     "m": {
+      "text": "Me gusta más el _ que el café"
+     },
+     "f": {
+      "text": "Me gusta más la _ que el café"
+     }
+    },
+    "skip": [
+     "café"
+    ],
+    "point": "es.comparative"
+   },
+   "not-very": {
+    "text": "No es muy _",
+    "skip": [
+     "excelente",
+     "perfecto",
+     "horrible",
+     "increíble",
+     "delicioso"
+    ],
+    "lesson": "**No es muy** is a softer way to say something isn't: **No es muy alto**, \"It's not very tall\" or \"He's not very tall\".\n\n**Muy** goes before an adjective. Before a verb or on its own, it is **mucho**: **No trabaja mucho**."
+   },
+   "trust": {
+    "text": "Confío en mi _",
+    "english": "I trust my {}.",
+    "lesson": "**Confiar en** is \"to trust\", and it always takes **en**: **Confío en mi amiga**.\n\nWith you, it is **Confío en ti**."
+   },
+   "used-to": {
+    "text": "Antes _",
+    "form": "imperfect · yo",
+    "point": "es.imperfect",
+    "withObject": {
+     "text": "Antes lo _"
+    }
+   },
+   "while-i": {
+    "text": "Alguien llamó mientras _",
+    "form": "imperfect · yo",
+    "point": "es.imperfect",
+    "withObject": {
+     "text": "Alguien llamó mientras lo _"
+    }
+   },
+   "i-had": {
+    "text": "Había _",
+    "form": "perfect · participle",
+    "point": "es.pluperfect",
+    "withObject": {
+     "text": "Lo había _"
     }
    },
    "just": {
@@ -5166,83 +6629,107 @@
      "text": "Acabo de _lo"
     }
    },
-   "want-to": {
-    "text": "Quiero _",
-    "lesson": "After **quiero**, the next verb stays in its infinitive (**Quiero comer**).\n\n**Querer** changes its stem with who is speaking: **quieres**, **quiere**, **queremos**.",
+   "forgot-to": {
+    "text": "Se me olvidó _",
+    "lesson": "**Se me olvidó** is \"I forgot\", word for word \"it got forgotten on me\", which is how people usually say it: **Se me olvidó llamar**.\n\nFor something you left or can't remember, it is the same: **Se me olvidó tu nombre**.",
     "withObject": {
-     "text": "Quiero _lo"
+     "text": "Se me olvidó _lo"
     }
    },
-   "should": {
-    "text": "Deberías _",
-    "lesson": "**Deberías** is a polite \"you should\", softer than **debes**. The next verb stays in its infinitive (**Deberías descansar**).",
+   "want-you-to": {
+    "text": "Quiero que _",
+    "form": "present subjunctive · tú",
+    "point": "es.present_subjunctive",
     "withObject": {
-     "text": "Deberías _lo"
+     "text": "Quiero que lo _"
     }
    },
-   "have-done": {
-    "text": "Ya _",
-    "form": "preterite · yo",
-    "point": "es.preterite"
+   "hope-you": {
+    "text": "Espero que _",
+    "form": "present subjunctive · tú",
+    "point": "es.present_subjunctive",
+    "withObject": {
+     "text": "Espero que lo _"
+    }
    },
-   "didnt-yesterday": {
-    "text": "Ayer no _",
-    "form": "preterite · yo",
-    "point": "es.preterite"
-   },
-   "used-to": {
-    "text": "Antes _",
-    "form": "imperfect · yo",
-    "point": "es.imperfect"
+   "wish-you": {
+    "text": "Te deseo _",
+    "nouns": [
+     "mass"
+    ],
+    "lesson": "**Te deseo** wishes someone something, with no article: **Te deseo suerte**, **Te deseo mucho éxito**.\n\nTo several people, say **Les deseo**."
    },
    "will-do": {
     "text": "_",
     "form": "future · yo",
-    "point": "es.future"
+    "point": "es.future",
+    "withObject": {
+     "text": "Lo _"
+    }
    },
    "wont": {
     "text": "No _",
     "form": "future · yo",
     "point": "es.future",
-    "later": true
+    "later": true,
+    "withObject": {
+     "text": "No lo _"
+    }
    },
    "would": {
     "text": "_",
     "form": "conditional · yo",
-    "point": "es.conditional"
-   },
-   "want-you-to": {
-    "text": "Quiero que _",
-    "form": "present subjunctive · tú",
-    "point": "es.present_subjunctive"
-   },
-   "i-have": {
-    "text": "He _",
-    "form": "perfect · participle",
-    "point": "es.present_perfect"
-   },
-   "i-had": {
-    "text": "Había _",
-    "form": "perfect · participle",
-    "point": "es.pluperfect"
-   },
-   "i-am-doing": {
-    "text": "Estoy _",
-    "form": "progressive · gerund",
-    "point": "es.progressive"
-   },
-   "favorite": {
-    "text": "El _ es mi favorito",
-    "commonNouns": true,
-    "lesson": "**Favorito** and the article agree with the word: **El café es mi favorito**, **La sopa es mi favorita**. The pattern picks **el** or **la** for the word you are practicing.",
-    "genders": {
-     "m": {
-      "text": "El _ es mi favorito"
-     },
-     "f": {
-      "text": "La _ es mi favorita"
-     }
+    "point": "es.conditional",
+    "withObject": {
+     "text": "Lo _"
     }
+   },
+   "id-like-to": {
+    "text": "Me gustaría _",
+    "point": "es.conditional",
+    "withObject": {
+     "text": "Me gustaría _lo"
+    }
+   },
+   "if-time": {
+    "text": "Si tienes tiempo, podemos _",
+    "point": "es.si",
+    "withObject": {
+     "text": "Si tienes tiempo, podemos _lo"
+    }
+   },
+   "if-tell": {
+    "text": "Si _, te aviso",
+    "form": "present · yo",
+    "point": "es.si",
+    "withObject": {
+     "text": "Si lo _, te aviso"
+    }
+   },
+   "planning": {
+    "text": "Pienso _",
+    "lesson": "After **pienso**, the next verb stays in its infinitive (**Pienso viajar**). **Pensar** also means to think, so the infinitive after it is what makes it a plan.",
+    "withObject": {
+     "text": "Pienso _lo"
+    }
+   },
+   "could-you": {
+    "text": "¿Podrías _?",
+    "lesson": "**¿Podrías?** politely asks a friend to do something, and the next verb stays in its infinitive: **¿Podrías repetir?**\n\nTo someone you call **usted**, say **¿Podría?**",
+    "withObject": {
+     "text": "¿Podrías _lo?"
+    }
+   },
+   "know-how": {
+    "text": "Sé _",
+    "lesson": "**Saber** and an infinitive is \"to know how to\", with no word for \"how\": **Sé nadar**, \"I know how to swim\".\n\n**Puedo nadar** says that you are able to right now. **Sé** has an accent, and **se** without one is another word.",
+    "withObject": {
+     "text": "Sé _lo"
+    }
+   },
+   "what-means": {
+    "text": "¿Qué significa «_»?",
+    "lesson": "**¿Qué significa?** asks what a word means: **¿Qué significa «chamba»?**\n\nTo ask how to say something, use **¿Cómo se dice?**: **¿Cómo se dice «thank you» en español?**"
    }
   },
   "fr": {

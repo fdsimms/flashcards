@@ -29,6 +29,14 @@ const card = (noteId: string, at: 'new' | 'learning' | number, over: Partial<Car
 const NEVER: ReadonlySet<string> = new Set();
 const unitWords = (i: number) => POLISH_COURSE[i].words.map(([w]) => w);
 
+describe("a course word's key", () => {
+  it("is the note's own word without its article, its case or its punctuation", () => {
+    expect(['la casa', 'El Agua', "l'eau", '¿Qué?', '¡Hola!', 'una  foto'].map(courseKey)).toEqual(['casa', 'agua', 'eau', 'qué', 'hola', 'una foto']);
+    // A word that only starts like an article, and an article alone, stay whole.
+    expect(['lana', 'el', 'dziękuję'].map(courseKey)).toEqual(['lana', 'el', 'dziękuję']);
+  });
+});
+
 describe('each course', () => {
   for (const [language, units] of Object.entries(COURSES) as [Language, readonly CourseUnit[]][]) {
     it(`${language}: is 24 units, twelve A1 then twelve A2, of about twenty words, with no word in two units`, () => {
@@ -96,10 +104,12 @@ describe('each course', () => {
     expect(coursePointOrder('th').slice(0, 6)).toEqual(['th.to_be', 'th.have', 'th.with', 'th.yes_no', 'th.negation', 'th.either']);
     // Each course's catalog levels are its order, so rotation and the Grammar dial (for a deck with no grammar cards yet) start the next point the course teaches.
     // Polish's modals, with no card, sit at the level where the course first uses them, in the café.
-    const byLevel = (language: 'th' | 'pl' | 'ru') => GRAMMAR_POINTS.filter((p) => p.language === language).sort((a, b) => a.level! - b.level!).map((p) => p.id);
+    const byLevel = (language: Language) => GRAMMAR_POINTS.filter((p) => p.language === language).sort((a, b) => a.level! - b.level!).map((p) => p.id);
     expect(coursePointOrder('th')).toEqual(byLevel('th'));
     expect(coursePointOrder('pl')).toEqual(byLevel('pl').filter((id) => id !== 'pl.modals'));
     // Russian's verbal adverbs are for reading, past what the course is for, so they have no card.
+    // The last Spanish point (si tuviera) has a page and no card.
+    expect(coursePointOrder('es')).toEqual(byLevel('es').filter((id) => id !== 'es.imperfect_subjunctive'));
     expect(coursePointOrder('ru')).toEqual(byLevel('ru').filter((id) => id !== 'ru.gerund'));
     expect(coursePointOrder('th')).toHaveLength(47);
     expect(coursePosition('ja', 'ja.tai')).toBeUndefined();
@@ -236,7 +246,7 @@ describe('progress, read from the cards', () => {
     expect(unitsStarted('pl', unitWords(0)).slice(0, 2)).toEqual([true, false]);
     // A learner already in Unit 3 isn't held up by the words of Unit 1 the deck never had.
     expect(unitsStarted('pl', [...share(0, 0.8), ...unitWords(2)]).slice(0, 3)).toEqual([true, false, true]);
-    expect(unitsStarted('es', ['hola'])).toEqual([]);
+    expect(unitsStarted('fr', ['bonjour'])).toEqual([]);
   });
 
   it("knows a Listening or Replying card's unit, and the unit's title", () => {
@@ -285,7 +295,7 @@ describe('progress, read from the cards', () => {
   it('lists a course for each language with one and notes in the collection', () => {
     expect(coursesIn([word('a', 'tak')], [], NEVER).map((p) => p.language)).toEqual(['pl']);
     expect(coursesIn([omniNote({ Language: 'German' })], [], NEVER)).toEqual([]);
-    expect(Object.keys(COURSES)).toEqual(['pl', 'ru', 'th']);
+    expect(Object.keys(COURSES)).toEqual(['es', 'pl', 'ru', 'th']);
   });
 
   it("are the languages Read & Listen's grammar follows grammar cards in (COURSE_LANGUAGES in its languages.py)", () => {

@@ -7,25 +7,29 @@ import { addPhrases, type PhraseAddition } from '../../core/cramPhrases';
 import { withoutListedWords } from '../../core/cramWords';
 import { failureText, Refusal } from '../../core/failure';
 import { headword } from '../../core/forms';
+import { ghostWords, nothing } from '../../core/ghost';
 import type { LessonWordCandidate } from '../../core/lessonWords';
 import { noteHasTag, tagCounts } from '../../core/priority';
 import type { Note } from '../../core/types';
 import type { Language, QueuedNote } from '../../reader/api';
 import { LANGUAGES } from '../../reader/languages';
+import { Form, Ghost, Real } from '../Ghost';
 import { haptic } from '../haptics';
 import { CheckboxRow, ErrorNote, Field, Group, Help, NavRow, Screen, Text } from '../kit';
 import { OnPaper } from '../look';
-import { LoadingRows } from '../Skeleton';
 import { SHEET_PAD, SheetEnd, SheetTop } from '../TableSheet';
 import { readable, space, type, usePaper } from '../theme';
 import { capCramCards, cramsNow, saveCram, setCramTag, useCollection, useCrams } from '../useCrams';
 import { useKeyboardScroll } from '../useKeyboardScroll';
 import { CramAsk } from './CramAsk';
+import { CramSaid } from './CramBits';
 import { leaveScreen } from '../leaveScreen';
 import { PRACTICE_PATH } from '../tabPaths';
 
 /** How many notes the list shows at once: a search narrows it. */
 const SHOWN = 60;
+/** How long the words are, about, that are drawn while the notes are read. */
+const SAMPLE_LENGTHS = [8, 12, 6, 14, 9, 7, 11];
 
 /**
  * Add, on a cram's page: type a word, a meaning or something to say, in the language or English.
@@ -86,11 +90,11 @@ export function CramWords({ repo, id, initial, card, findWords, queue, queued, a
   const notListed = (words: LessonWordCandidate[]) => withoutListedWords(words, listedNotes);
   const exact = typed && rows.some((n) => headword(n).trim().toLowerCase() === typed.toLowerCase());
 
-  if (!cram || !collection.loaded) return <Screen title="Add" largeTitle={false}><LoadingRows /></Screen>;
-  const tag = cramTag(cram);
+  const loading = !cram || !collection.loaded;
+  const tag = cram ? cramTag(cram) : '';
   const checked = (note: Note) => asked.get(note.id) ?? inCramIds.has(note.id);
   const toggle = async (note: Note) => {
-    if (saving.current.has(note.id)) return;
+    if (saving.current.has(note.id) || !cram) return;
     const on = !checked(note);
     saving.current.add(note.id);
     haptic.select();
@@ -108,6 +112,7 @@ export function CramWords({ repo, id, initial, card, findWords, queue, queued, a
     }
   };
   const addMany = async (notes: Note[]) => {
+    if (!cram) return;
     haptic.tap();
     setProblem(undefined);
     try {
@@ -119,7 +124,7 @@ export function CramWords({ repo, id, initial, card, findWords, queue, queued, a
     }
   };
   const ask = async (words: LessonWordCandidate[]) => {
-    if (!queue || !language) return undefined;
+    if (!queue || !language || !cram) return undefined;
     const how = await queue(language, words.map((w) => ({ entry: w.text, meaning: w.english })));
     // The cram as it is now: a word asked for while another save was in flight isn't lost.
     const now = cramsNow().find((x) => x.id === cram.id);
@@ -130,14 +135,16 @@ export function CramWords({ repo, id, initial, card, findWords, queue, queued, a
   // A word picked from the lookup kept on the cram as a phrase: no note, no card.
   const keepPhrases = async (words: LessonWordCandidate[]): Promise<PhraseAddition> => {
     // The cram as it is now, so a phrase added while another save was in flight isn't lost.
-    const now = cramsNow().find((x) => x.id === cram.id);
+    const now = cramsNow().find((x) => x.id === id);
     if (!now) throw new Refusal("Couldn't add the phrases. This cram was deleted.");
     const result = addPhrases(now, words.map((w) => ({ text: w.text, english: w.english, reading: w.reading || undefined })));
     await saveCram(repo, result.cram);
     return result;
   };
 
-  const name = language ? LANGUAGES[language].name : undefined;
+  // The cram's own language is known before its words are read.
+  const speaks = language ?? cram?.language;
+  const name = speaks ? LANGUAGES[speaks].name : undefined;
   return (
     <Screen
       title={card ? 'Make a card' : 'Add'}
@@ -156,45 +163,48 @@ export function CramWords({ repo, id, initial, card, findWords, queue, queued, a
         ListHeaderComponent={(
           <SheetTop>
             <View style={{ gap: space.m, paddingHorizontal: SHEET_PAD, paddingBottom: space.xs }}>
-              <Field
-                label={`${inCram.length === 1 ? '1 word' : `${inCram.length} words`} in "${cram.name}"`}
-                value={query}
-                onChangeText={setQuery}
-                placeholder={name ? 'A word, a meaning, or something to say' : 'Search by word or meaning'}
-                autoFocus={!initial}
-                autoCapitalize="none"
-                autoCorrect={false}
-                clearButtonMode="while-editing"
-                returnKeyType="search"
-              />
-              <Help>{name ? `Type in ${name} or English. Searches your ${name} words by word and meaning, or a tag.` : 'Searches every word by word and meaning, or a tag.'}</Help>
-              {typed && !exact && language && findWords && !card ? (
-                <CramAsk key={typed} text={typed} language={language} findWords={(t) => findWords(language, t)} listed={notListed} add={keepPhrases} />
-              ) : null}
-              {typed && !exact && language && findWords && queue && card ? (
-                <CramAsk key={typed} text={typed} language={language} findWords={(t) => findWords(language, t)} listed={notListed} ask={ask} queued={queued} approve={approve ? async (note) => { const saved = await approve(note); if (saved) collection.reload(); return saved; } : undefined} />
-              ) : null}
-              {!typed && !card && language && findWords ? (
-                <Group>
-                  <NavRow first icon={{ name: 'sparkles' }} label="Suggest words for this cram" detail="Claude picks them from the cram's name." onPress={() => router.push({ pathname: '/cram-suggest', params: { id } })} />
-                </Group>
-              ) : null}
-              {tagMatch && tagged.length ? (
-                <Group>
-                  <NavRow first icon={{ name: 'tag' }} label={`Add all ${tagged.length} tagged ${tagMatch}`} onPress={() => void addMany(tagged)} />
-                </Group>
-              ) : null}
-              {unchecked.length > 1 && !(tagMatch && tagged.length) ? (
-                <Group>
-                  <NavRow first icon={{ name: 'plus' }} label={`Add all ${unchecked.length} shown`} onPress={() => void addMany(unchecked)} />
-                </Group>
-              ) : null}
-              {problem ? <ErrorNote message={problem} /> : null}
-              {rows.length ? <Text style={{ ...type.subhead, color: c.textSecondary }}>{typed ? 'In your deck' : 'Added most recently'}</Text> : null}
+              <Form loading={loading} gap={space.m}>
+                <Field
+                  label={`${inCram.length === 1 ? '1 word' : `${inCram.length} words`} in "${cram?.name ?? ghostWords(14)}"`}
+                  unread
+                  value={query}
+                  onChangeText={setQuery}
+                  placeholder={name ? 'A word, a meaning, or something to say' : 'Search by word or meaning'}
+                  autoFocus={!initial}
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  clearButtonMode="while-editing"
+                  returnKeyType="search"
+                />
+                <CramSaid known={!loading || !!name}><Help>{name ? `Type in ${name} or English. Searches your ${name} words by word and meaning, or a tag.` : 'Searches every word by word and meaning, or a tag.'}</Help></CramSaid>
+                {typed && !exact && language && findWords && !card ? (
+                  <CramAsk key={typed} text={typed} language={language} findWords={(t) => findWords(language, t)} listed={notListed} add={keepPhrases} />
+                ) : null}
+                {typed && !exact && language && findWords && queue && card ? (
+                  <CramAsk key={typed} text={typed} language={language} findWords={(t) => findWords(language, t)} listed={notListed} ask={ask} queued={queued} approve={approve ? async (note) => { const saved = await approve(note); if (saved) collection.reload(); return saved; } : undefined} />
+                ) : null}
+                {!typed && !card && (language || loading) && findWords ? (
+                  <Real><Group>
+                    <NavRow first icon={{ name: 'sparkles' }} label="Suggest words for this cram" detail="Claude picks them from the cram's name." onPress={() => router.push({ pathname: '/cram-suggest', params: { id } })} />
+                  </Group></Real>
+                ) : null}
+                {tagMatch && tagged.length ? (
+                  <Group>
+                    <NavRow first icon={{ name: 'tag' }} label={`Add all ${tagged.length} tagged ${tagMatch}`} onPress={() => void addMany(tagged)} />
+                  </Group>
+                ) : null}
+                {unchecked.length > 1 && !(tagMatch && tagged.length) ? (
+                  <Group>
+                    <NavRow first icon={{ name: 'plus' }} label={`Add all ${unchecked.length} shown`} onPress={() => void addMany(unchecked)} />
+                  </Group>
+                ) : null}
+                {problem ? <ErrorNote message={problem} /> : null}
+                {rows.length || loading ? <Text style={{ ...type.subhead, color: c.textSecondary }}>{typed ? 'In your deck' : 'Added most recently'}</Text> : null}
+              </Form>
             </View>
           </SheetTop>
         )}
-        data={rows}
+        data={loading ? [] : rows}
         keyExtractor={(n) => n.id}
         renderItem={({ item, index }) => {
           const on = checked(item);
@@ -213,7 +223,11 @@ export function CramWords({ repo, id, initial, card, findWords, queue, queued, a
             </View></OnPaper>
           );
         }}
-        ListEmptyComponent={typed ? <OnPaper><View style={{ backgroundColor: c.bg, paddingHorizontal: SHEET_PAD }}><Help>{`None of your ${name ?? ''} words match.`.replace('  ', ' ')}</Help></View></OnPaper> : undefined}
+        ListEmptyComponent={loading ? (
+          <OnPaper><Ghost quiet style={{ backgroundColor: c.bg, paddingHorizontal: SHEET_PAD - space.l }}>
+            {SAMPLE_LENGTHS.map((length, i) => <CheckboxRow key={i} first={i === 0} label={ghostWords(length, cram?.language)} detail={`${ghostWords(length + 8)}\n${ghostWords(10)}`} checked={false} onPress={nothing} />)}
+          </Ghost></OnPaper>
+        ) : typed ? <OnPaper><View style={{ backgroundColor: c.bg, paddingHorizontal: SHEET_PAD }}><Help>{`None of your ${name ?? ''} words match.`.replace('  ', ' ')}</Help></View></OnPaper> : undefined}
         ListFooterComponent={(
           <>
             {rows.length === SHOWN ? (

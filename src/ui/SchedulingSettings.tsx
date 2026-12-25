@@ -4,8 +4,10 @@ import { saveCollectionPrefsRecorded } from '../anki/optionsUndo';
 import { NO_COLLECTION } from '../anki/noteService';
 import { parseMinutes, prefsOf, type CollectionPrefs } from '../core/collectionPrefs';
 import { failureText } from '../core/failure';
+import { DEFAULT_COLLECTION_SETTINGS } from '../core/config';
 import type { AnkiLink } from '../db/ankiLink';
 import type { Repo } from '../db/repo';
+import { Form } from './Ghost';
 import { Group, Help, Loading, Screen, Section, SECTION_GAP, SwitchRow } from './kit';
 import { SheetScroll } from './SheetScroll';
 import { NumberRow, PickerRow } from './SettingRows';
@@ -25,7 +27,7 @@ export function SchedulingSettings({ repo, undo, onSaved }: { repo: Repo & AnkiL
   const { scrollProps, bottomPadding } = useKeyboardScroll();
   const [prefs, setPrefs] = useState<CollectionPrefs>();
   const [hasCollection, setHasCollection] = useState<boolean>();
-  const [text, setText] = useState({ learnAhead: '', timeLimit: '' });
+  const [text, setText] = useState({ learnAhead: '20', timeLimit: '0' });
   const [errors, setErrors] = useState<{ learnAhead?: string; timeLimit?: string }>({});
   const live = useRef(true);
   useEffect(() => () => { live.current = false; }, []);
@@ -79,16 +81,18 @@ export function SchedulingSettings({ repo, undo, onSaved }: { repo: Repo & AnkiL
     />
   );
 
+  const loading = !prefs || hasCollection === undefined;
+  const shown = prefs ?? prefsOf(DEFAULT_COLLECTION_SETTINGS);
   return (
     <Screen title="Scheduling" floating={undo.offer ? <HoldStrip offer={undo.offer} onUndo={undo.onOffer} /> : undefined}>
-      {!prefs || hasCollection === undefined ? <Loading error={loadError} onRetry={() => setAttempt((n) => n + 1)} /> : (
+      {loading && loadError ? <Loading error={loadError} onRetry={() => setAttempt((n) => n + 1)} /> : (
         <SheetScroll gap={SECTION_GAP} keyboard={bottomPadding} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive" {...scrollProps}>
-          {!hasCollection ? <Help>{NO_COLLECTION}</Help> : (
-            <>
+          {!loading && !hasCollection ? <Help>{NO_COLLECTION}</Help> : (
+            <Form loading={loading} gap={SECTION_GAP}>
               <Help>These apply to every deck, and to Anki on every device that syncs with this collection.</Help>
               <Section title="Study day" footer={<Help>Studying before this hour counts toward the day before.</Help>}>
                 <Group>
-                  <PickerRow first label="Next day starts at" options={HOURS} value={prefs.dayStartsAtHour} onChange={(h) => void save({ dayStartsAtHour: h })} />
+                  <PickerRow first label="Next day starts at" options={HOURS} value={shown.dayStartsAtHour} onChange={(h) => void save({ dayStartsAtHour: h })} />
                 </Group>
               </Section>
               <Section title="Reviews">
@@ -103,24 +107,24 @@ export function SchedulingSettings({ repo, undo, onSaved }: { repo: Repo & AnkiL
                     first
                     label="New cards ignore the review limit"
                     hint="Otherwise new cards studied today also count toward the review limit."
-                    value={prefs.newCardsIgnoreReviewLimit}
+                    value={shown.newCardsIgnoreReviewLimit}
                     onValueChange={(on) => void save({ newCardsIgnoreReviewLimit: on })}
                   />
                   <SwitchRow
                     label="Apply all parent limits"
                     hint="Limits of the decks above the one you open also apply."
-                    value={prefs.applyAllParentLimits}
+                    value={shown.applyAllParentLimits}
                     onValueChange={(on) => void save({ applyAllParentLimits: on })}
                   />
                   <SwitchRow
                     label="Load balancer"
                     hint="Spread reviews out by picking the least busy day each interval allows."
-                    value={prefs.loadBalancer}
+                    value={shown.loadBalancer}
                     onValueChange={(on) => void save({ loadBalancer: on })}
                   />
                 </Group>
               </Section>
-            </>
+            </Form>
           )}
         </SheetScroll>
       )}

@@ -6,6 +6,7 @@ import { headword } from '../core/forms';
 import { setAsideOf, SKILL_COVERED_TAG, SKILL_STOPPED_TAG, SKILL_UNCHECKED_TAG } from '../core/skillTag';
 import { takesCardOf } from '../tools/takesCards';
 import { drillOfTags, stepWaits, SKILL_NOTE_TYPE, SKILL_TAG, SKILLS_SUBDECK, skillDrafts, skillFrontKey, skillUpgrades, skillWordDrafts, type SkillDraft, type SkillGroup } from '../tools/skills';
+import { earLater, earStepOf, earStepsIn } from '../tools/earTraining/cards';
 import { knownAmong } from '../tools/knownWords';
 import { SKILL_WORD_NOTE_TYPE, type SkillWordDraft } from '../tools/skillWords';
 import { ensureDeck } from './deckService';
@@ -24,6 +25,15 @@ import { SKILL_CARDS_KEY } from './skillSettings';
 
 /** Skill cards that can't be added, with the reason to show. */
 export class SkillsRefused extends Refusal {}
+
+/** The note type skill cards are written in, or the reason there can't be any. */
+export async function skillNoteType(store: Pick<NoteStore, 'listNoteTypes'>): Promise<NoteType> {
+  const basic = (await store.listNoteTypes()).get(SKILL_NOTE_TYPE);
+  if (!basic || !basic.fields.includes('Front') || !basic.fields.includes('Back')) {
+    throw new SkillsRefused(`Skill cards need a ${SKILL_NOTE_TYPE} note type with Front and Back fields, and your collection doesn't have one. In Anki on your computer, add one (Tools, Manage Note Types, Add, then Add: Basic), sync, and try again.`);
+  }
+  return basic;
+}
 
 export interface SkillAdd {
   deck: string;
@@ -63,10 +73,7 @@ export const canWriteWords = (type: NoteType | undefined): type is NoteType => !
  */
 export async function addSkillCards(store: NoteStore & Pick<AnkiLink, 'setAnkiCardStates'>, add: SkillAdd): Promise<{ deck: string; added: number; words: number; wordsSkipped: number; skipped: number; upgraded: number }> {
   const now = add.now ?? new Date();
-  const basic = (await store.listNoteTypes()).get(SKILL_NOTE_TYPE);
-  if (!basic || !basic.fields.includes('Front') || !basic.fields.includes('Back')) {
-    throw new SkillsRefused(`Skill cards need a ${SKILL_NOTE_TYPE} note type with Front and Back fields, and your collection doesn't have one. In Anki on your computer, add one (Tools, Manage Note Types, Add, then Add: Basic), sync, and try again.`);
-  }
+  const basic = await skillNoteType(store);
   const drafts = skillDrafts(add.language, add.languageName, add.groups);
   if (!drafts.length) throw new SkillsRefused('There are no skill cards to add for this deck yet.');
   const wanted = missingWordDrafts(await store.listNotes(), add.deck, add.language, add.groups);
@@ -124,7 +131,7 @@ export async function addSkillCards(store: NoteStore & Pick<AnkiLink, 'setAnkiCa
 }
 
 /** A note type's fields, each empty, so a Basic with extra fields still gets all of them. */
-function emptyFields(fields: string[]): Record<string, string> {
+export function emptyFields(fields: string[]): Record<string, string> {
   return Object.fromEntries(fields.map((f) => [f, '']));
 }
 
@@ -150,9 +157,12 @@ const skillNotesIn = (notes: Iterable<Note>, deck: string): Note[] =>
  */
 export async function setSkillsPaused(store: NoteStore & Pick<AnkiLink, 'setAnkiCardStates'>, deck: string, paused: boolean, now: Date, dayStartsAtHour: number): Promise<number> {
   const notes = new Map(skillNotesIn(await store.listNotes(), deck).map((n) => [n.id, n]));
+  // An ear training step not started yet waits for the one before it too, on a ladder of its own.
+  const earWaits = earLater(earStepsIn(notes.values()));
   const targets = (await store.listCards()).filter((c) => {
     const n = notes.get(c.noteId);
     if (!n || c.retired || !!c.suspended === paused) return false;
+    if (!paused && c.sched.state === 0 && earWaits.has(earStepOf(n.tags)?.id ?? '')) return false;
     const drill = drillOfTags(n.tags);
     // A step stopped or covered (`setAsideOf`) stays suspended through a resume, and so does a takes card not checked
     // yet, or not started (Review releases those a couple a day).

@@ -1,6 +1,7 @@
 import type { SFSymbol } from 'expo-symbols';
 import React from 'react';
 import { useWindowDimensions, View } from 'react-native';
+import { Ghost, Real } from '../Ghost';
 import { haptic } from '../haptics';
 import { Icon, Tappable, Text } from '../kit';
 import { OnPaper } from '../look';
@@ -9,7 +10,7 @@ import { radius, space, type, useTheme } from '../theme';
 import type { NewLessonKind } from './LessonNew';
 
 /** A kind of lesson that can be made now: what goes in it, and about how long it runs when that's known. */
-export interface NewLesson { kind: NewLessonKind; icon: SFSymbol; title: string; detail: string; minutes?: number }
+export interface NewLesson { kind: NewLessonKind; icon: SFSymbol; title: string; detail: string; minutes?: number; /** What goes in it is still being read: its card is there, with that part gray. */ loading?: boolean }
 
 /** The cards under each one, and how far each sticks out. */
 const UNDER = { layers: 2, step: 5 };
@@ -31,15 +32,17 @@ export function NewLessonCards({ lessons, onOpen }: { lessons: readonly NewLesso
 function LessonCard({ lesson, wide, onPress }: { lesson: NewLesson; wide: boolean; onPress: () => void }) {
   const c = useTheme();
   const length = lesson.minutes === undefined ? null : `${lesson.minutes} min`;
+  const face = <LessonFace lesson={lesson} wide={wide} length={length} />;
   return (
     <Tappable
       onPress={() => { haptic.tap(); onPress(); }}
+      disabled={lesson.loading}
       accessibilityRole="button"
       accessibilityLabel={[lesson.title, lesson.detail, length].filter(Boolean).join('. ')}
       style={{ flex: wide ? undefined : 1, ...backed(radius.xl, 1) }}
     >
       <Backing round={radius.xl} color={c.cards?.face} border={1} borderColor={c.cards?.edge} edges={pileEdges(c.cards, UNDER.layers, 0, UNDER.step)} />
-      <OnPaper><LessonFace lesson={lesson} wide={wide} length={length} /></OnPaper>
+      <OnPaper>{lesson.loading ? <Ghost quiet style={{ flex: wide ? undefined : 1 }}>{face}</Ghost> : face}</OnPaper>
     </Tappable>
   );
 }
@@ -50,7 +53,7 @@ function LessonFace({ lesson, wide, length }: { lesson: NewLesson; wide: boolean
   const minutes = length ? <Text style={{ ...type.footnote, fontWeight: '600', color: c.textSecondary }}>{length}</Text> : null;
   const words = (
     <View style={{ flex: wide ? 1 : undefined, gap: 2 }}>
-      <Text style={{ ...type.headline, color: c.text }}>{lesson.title}</Text>
+      <Real><Text style={{ ...type.headline, color: c.text }}>{lesson.title}</Text></Real>
       <Text style={{ ...type.footnote, color: c.textSecondary }}>{lesson.detail}</Text>
     </View>
   );

@@ -1,16 +1,18 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, View } from 'react-native';
 import { failureText } from '../core/failure';
-import { ApiError, type Api, type GrammarTopic } from '../reader/api';
+import { ghostWords } from '../core/ghost';
+import { ApiError, type Api, type GrammarTopic, type Language } from '../reader/api';
 import { TOPIC_POLL_MS, topicWriting } from '../reader/topics';
-import { GrammarExamples } from './GrammarExamples';
+import { GrammarExamples, GrammarExamplesSkeleton } from './GrammarExamples';
 import { GrammarExplanation } from './reader/GrammarExplanation';
 import { useGrammarGlossing } from './useGrammarGlossing';
-import { Button, Card, ErrorNote, Group, Help, Loading, NavRow, Screen, Section, SECTION_GAP, Text } from './kit';
+import { Ghost } from './Ghost';
+import { Button, Card, ErrorNote, Group, Help, NavRow, Screen, Section, SECTION_GAP, Text } from './kit';
 import { LanguageTitle } from './LanguageLine';
 import { MakingCard } from './MakingCard';
 import { SheetScroll } from './SheetScroll';
-import { space, type, usePaper } from './theme';
+import { space, type, usePaper, useTheme } from './theme';
 import { WrittenByClaude } from './WrittenByClaude';
 
 /**
@@ -19,9 +21,11 @@ import { WrittenByClaude } from './WrittenByClaude';
  * it's being written the screen asks the server again every few seconds. Practice is Situations with the
  * topic as its focus. Nothing here grades a card, schedules anything or counts as exposure.
  */
-export function GrammarTopicPage({ api, id, onSituations, onDeleted }: {
+export function GrammarTopicPage({ api, id, known, onSituations, onDeleted }: {
   api: Api;
   id: number;
+  /** Its title and language where the page was opened from a list, shown while the rest is read. */
+  known?: Pick<GrammarTopic, 'title' | 'language'>;
   /** Opens Situations practicing this topic. */
   onSituations: (topic: GrammarTopic) => void;
   /** Leaves after the topic is deleted. */
@@ -103,12 +107,14 @@ export function GrammarTopicPage({ api, id, onSituations, onDeleted }: {
 
   const written = topic?.created_at ? new Date(topic.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '';
   const hasPage = !!topic && topic.lead.length > 0;
+  const named = topic ?? known;
+  const loading = !topic && !error;
 
   return (
     <Screen>
-      <SheetScroll gap={SECTION_GAP} top={topic ? <LanguageTitle language={topic.language}>{topic.title}</LanguageTitle> : undefined}>
+      <SheetScroll gap={SECTION_GAP} top={named ? <LanguageTitle language={named.language}>{named.title}</LanguageTitle> : loading ? <Ghost quiet><LanguageTitle language="es">{ghostWords(18)}</LanguageTitle></Ghost> : undefined}>
         {error ? <ErrorNote message={error} onRetry={load} /> : null}
-        {!topic && !error ? <Loading /> : null}
+        {loading ? <TopicSkeleton language={known?.language ?? 'es'} /> : null}
 
         {topic && !hasPage && topic.status === 'writing' ? (
           <MakingCard title={topic.title} detail="Writing the page. Each example is checked against the words you know." />
@@ -157,5 +163,22 @@ export function GrammarTopicPage({ api, id, onSituations, onDeleted }: {
         ) : null}
       </SheetScroll>
     </Screen>
+  );
+}
+
+/** A written page, the most likely thing to be opened, while it's read. */
+function TopicSkeleton({ language }: { language: Language }) {
+  const c = useTheme();
+  return (
+    <>
+      <Ghost style={{ gap: SECTION_GAP }}>
+        <WrittenByClaude on="Dec 10" />
+        <View style={{ gap: space.m }}>
+          <Text style={{ ...type.headline, color: c.text }}>{ghostWords(80)}</Text>
+          {[190, 140].map((n) => <Text key={n} style={{ ...type.body, color: c.text }}>{ghostWords(n)}</Text>)}
+        </View>
+      </Ghost>
+      <Section title="Examples"><GrammarExamplesSkeleton language={language} /></Section>
+    </>
   );
 }

@@ -1,14 +1,15 @@
 import React from 'react';
-import { ActivityIndicator, ScrollView, useWindowDimensions, View, type StyleProp, type ViewStyle } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, useWindowDimensions, View, type StyleProp, type ViewStyle } from 'react-native';
 import { deckTint } from '../../core/deckBadge';
 import type { SavedState } from '../../reader/downloads';
 import type { TextStage } from '../../reader/api';
 import { COVER_TITLE_SIZES, coverTitleSize } from '../../reader/browse';
 import { currentStep, textSteps } from '../../reader/making';
+import { Faded, Real, Unseen, useGhost } from '../Ghost';
 import { haptic } from '../haptics';
 import { Icon, Meter, Tappable, Text, TextButton } from '../kit';
 import { BookBacking, HalfRound } from '../shapes';
-import { LookContext, smooth, space, type, useTheme, type Colors } from '../theme';
+import { LookContext, smooth, space, type, usePaper, useTheme, type Colors } from '../theme';
 import { HoverPressable } from '../hover';
 import { SHEET_PAD } from '../TableSheet';
 import { SavedMark } from './SavedMark';
@@ -35,6 +36,15 @@ export function BookShape({ color, size = 'small', style, children }: { color: s
   const c = useTheme();
   const { back, front, spine, pages } = BOOK[size];
   const shape = { left: back, right: front, join: spine };
+  // A book still loading is a gray one: its cover and its spine, with nothing written on it. Its pages are as ever.
+  const loading = useGhost();
+  const gray = usePaper().ghost;
+  const cover = (
+    <>
+      <BookBacking {...shape} color={loading ? gray : color} />
+      <HalfRound side="left" round={back} color={c.coverSpine} style={{ position: 'absolute', top: 0, bottom: 0, left: 0, width: spine }} />
+    </>
+  );
   return (
     <View style={[{ paddingLeft: spine }, style]}>
       {c.cards ? (
@@ -43,9 +53,8 @@ export function BookShape({ color, size = 'small', style, children }: { color: s
           <BookBacking {...shape} out={pages} color={c.cards.under} />
         </>
       ) : null}
-      <BookBacking {...shape} color={color} />
-      <HalfRound side="left" round={back} color={c.coverSpine} style={{ position: 'absolute', top: 0, bottom: 0, left: 0, width: spine }} />
-      <LookContext.Provider value="cover">{children}</LookContext.Provider>
+      {loading ? <Faded style={StyleSheet.absoluteFill}>{cover}</Faded> : cover}
+      <LookContext.Provider value="cover"><Unseen>{children}</Unseen></LookContext.Provider>
     </View>
   );
 }
@@ -145,7 +154,7 @@ export function Cover({ color, kind, title, subtitle, meta, length, saved, progr
 /** A row of books under a heading, with an action on the heading's right (See all, Play all). They stand on a shelf, but for a row with a bar under each. */
 export function CoverRow({ title, action, bars, children }: {
   title: string;
-  action?: { label: string; accessibilityLabel?: string; onPress: () => void } | null;
+  action?: { label: string; accessibilityLabel?: string; /** For a skeleton: the label itself is loaded (`TextButton`). */ unread?: boolean; onPress: () => void } | null;
   /** Each book has its own bar under it (how far a series or a book is read), so there's no shelf. */
   bars?: boolean;
   children: React.ReactNode;
@@ -154,9 +163,9 @@ export function CoverRow({ title, action, bars, children }: {
   return (
     <View style={{ gap: space.s }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.m, paddingHorizontal: SHEET_PAD }}>
-        <Text accessibilityRole="header" style={{ ...type.sheetTitle, color: c.text, flexShrink: 1 }}>{title}</Text>
+        <Real><Text accessibilityRole="header" style={{ ...type.sheetTitle, color: c.text, flexShrink: 1 }}>{title}</Text></Real>
         {action ? (
-          <TextButton label={action.label} accessibilityLabel={action.accessibilityLabel ?? action.label} onPress={action.onPress} />
+          <TextButton unread={action.unread} label={action.label} accessibilityLabel={action.accessibilityLabel ?? action.label} onPress={action.onPress} />
         ) : null}
       </View>
       <View>

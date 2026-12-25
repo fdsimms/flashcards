@@ -11,6 +11,8 @@ import { FILTERED_ORDERS, filteredDeckProblem, newFilteredDeck, SECOND_TERM, typ
 import type { AnkiLink } from '../db/ankiLink';
 import type { Repo } from '../db/repo';
 import type { NoteStore } from '../anki/noteService';
+import { Form } from './Ghost';
+import { UnreadValue } from './SettingRows';
 import { haptic } from './haptics';
 import { Button, ErrorNote, Field, Group, Help, Loading, Screen, Section, SECTION_GAP, SwitchRow, Text, TextButton } from './kit';
 import { sheetFooter, SheetScroll } from './SheetScroll';
@@ -19,6 +21,9 @@ import { useKeyboardScroll } from './useKeyboardScroll';
 import type { UndoState } from './useUndo';
 
 type TermText = { search: string; limit: string; order: number };
+
+/** A deck's one search, before what it is has been read. */
+const SAMPLE_TERMS: TermText[] = [{ search: 'deck:Polski is:due', limit: '100', order: FILTERED_ORDERS[0].value }];
 
 /**
  * A filtered deck's settings (Anki's Create Filtered Deck, and a filtered deck's options): a name,
@@ -123,11 +128,13 @@ export function FilteredDeckEditor({ repo, undo, existing, initialSearch, onBuil
       <Field label="Limit" value={t.limit} onChangeText={(v) => editTerm(i, { limit: v })} keyboardType="number-pad" returnKeyType="done" editable={!busy} />
       <View style={{ minHeight: MIN_TAP, flexDirection: 'row', alignItems: 'center', gap: space.m }}>
         <Text style={{ ...type.body, color: c.text, flex: 1 }}>Order</Text>
+        {!base ? <UnreadValue text={FILTERED_ORDERS[0].label} /> : (
         <Host matchContents colorScheme={dark ? 'dark' : 'light'} seedColor={c.accent}>
           <Picker label="Order" modifiers={[pickerStyle('menu')]} selection={t.order} onSelectionChange={(o: number) => { haptic.select(); editTerm(i, { order: o }); }}>
             {FILTERED_ORDERS.map((o) => <SwiftText key={o.value} modifiers={[tag(o.value)]}>{o.label}</SwiftText>)}
           </Picker>
         </Host>
+        )}
       </View>
       {i === 1 ? <TextButton icon="minus.circle" label="Remove the second search" onPress={() => setTerms((all) => all.slice(0, 1))} disabled={busy} /> : null}
     </View>
@@ -136,14 +143,15 @@ export function FilteredDeckEditor({ repo, undo, existing, initialSearch, onBuil
   return (
     <Screen
       title={existing ? 'Filtered deck' : 'New filtered deck'}
-      {...sheetFooter(c, base ? <Button label={existing ? 'Save and rebuild' : 'Build'} onPress={build} busy={busy} disabled={existing !== undefined && !changed} /> : null)}
+      {...sheetFooter(c, base || !loadError ? <Button label={existing ? 'Save and rebuild' : 'Build'} onPress={build} busy={busy} disabled={!base || (existing !== undefined && !changed)} /> : null)}
     >
-      {!base ? <Loading error={loadError} /> : (
+      {!base && loadError ? <Loading error={loadError} /> : (
         <SheetScroll gap={SECTION_GAP} keyboard={bottomPadding} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive" {...scrollProps}>
+        <Form loading={!base} gap={SECTION_GAP}>
           <Field label="Name" value={name} onChangeText={(v) => { setName(v); setProblem(undefined); setFailed(undefined); }} placeholder="e.g. Polski missed this week" editable={!busy} />
           <Section title="Cards">
             <View style={{ gap: space.l }}>
-              {terms.map(termFields)}
+              {(base ? terms : SAMPLE_TERMS).map(termFields)}
               {terms.length === 1 ? (
                 <TextButton icon="plus.circle" label="Add a second search" onPress={() => setTerms((all) => [...all, { search: SECOND_TERM.search, limit: String(SECOND_TERM.limit), order: SECOND_TERM.order }])} disabled={busy} />
               ) : null}
@@ -161,6 +169,7 @@ export function FilteredDeckEditor({ repo, undo, existing, initialSearch, onBuil
           {problem ? <Text style={{ ...type.subhead, color: c.danger }}>{problem}</Text> : null}
           {failed ? <ErrorNote message={failed} /> : null}
           {existing ? <Help>Saving empties the deck and gathers its cards again with these settings.</Help> : null}
+        </Form>
         </SheetScroll>
       )}
     </Screen>

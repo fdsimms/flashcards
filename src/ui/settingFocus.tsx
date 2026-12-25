@@ -5,6 +5,7 @@ import { View, type LayoutChangeEvent, type ScrollViewInstance } from 'react-nat
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { radius, space } from './theme';
 import { useFlash } from './useFlash';
+import { useUnread } from './Ghost';
 
 /**
  * Settings' search opens the page or screen a setting is on with the setting's id
@@ -34,7 +35,9 @@ export function SettingAnchor({ id, row, children }: { id: string | readonly str
   const ref = useRef<ComponentRef<typeof View>>(null);
   const ids = typeof id === 'string' ? [id] : id;
   const { flash, tint } = useFlash(HOLD, { borderRadius: row ? 0 : radius.l });
-  const onLayout = found ? () => { if (ref.current) found(ids, ref.current, flash); } : undefined;
+  // A form still loading is drawn afresh once it's read (`Form`), and the row there is the one to scroll to and tint.
+  const unread = useUnread();
+  const onLayout = found && !unread ? () => { if (ref.current) found(ids, ref.current, flash); } : undefined;
   return (
     <View ref={ref} onLayout={onLayout}>
       {children}

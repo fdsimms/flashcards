@@ -91,6 +91,7 @@ function PlayButton({ pill, title, onPlay, onMenu }: { pill: PlayPill; title: st
       disabled={!onPlay}
       accessibilityRole="button"
       accessibilityLabel={`Play ${title}. ${pill.text}`}
+      inGhost="block"
       hitSlop={space.xs}
       style={{ flexDirection: 'row', alignItems: 'center', gap: space.s, minHeight: 40, paddingHorizontal: space.m, borderRadius: radius.pill, ...smooth, overflow: 'hidden', backgroundColor: quiet ? 'transparent' : c.fill }}
     >

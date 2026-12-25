@@ -5,10 +5,12 @@ import {
   type DrillRequest, type PracticeRecord, type PracticeWord,
 } from '../core/forms';
 import { failureText } from '../core/failure';
+import { ghostWords, nothing } from '../core/ghost';
 import type { Card as StoredCard, Note } from '../core/types';
 import type { Repo } from '../db/repo';
 import type { Api } from '../reader/api';
 import { practicingPoints } from '../reader/grammar';
+import { Form, Ghost, Unread } from './Ghost';
 import { Button, Chip, EmptyState, Help, Loading, Screen, SECTION_GAP, SectionTitle, Segments, Text } from './kit';
 import { SheetScroll, sheetFooter } from './SheetScroll';
 import { readable, space, type, usePaper } from './theme';
@@ -17,6 +19,9 @@ type Answering = 'pick' | 'type' | 'sentence';
 
 /** How many studied words the screen names before "and N more". */
 const NAMED_WORDS = 7;
+
+/** Patterns and kinds of form as many as most decks have, for the chips while the words are read. */
+const SAMPLE_CHOICES = { patterns: [3, 4, 5, 6].map((n) => ghostWords(n)), groups: [7, 9, 10, 12, 8, 11].map((n) => ghostWords(n)) };
 
 /**
  * Practicing forms across a deck: one pattern (a VerbClass, or nouns) and some kinds of form at a
@@ -69,7 +74,8 @@ export function FormsPractice({ repo, readerApi, deck, startGroups, onStart }: {
     })().catch((e) => setLoadError(failureText(e, { what: "Couldn't load this deck's words.", next: 'Try again.' })));
   }, [repo, deck, loads]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const choices = useMemo(() => practiceChoices(words ?? []), [words]);
+  const loading = !words && !loadError;
+  const choices = useMemo(() => (words ? practiceChoices(words) : SAMPLE_CHOICES), [words]);
   const chosen = useMemo(
     () => (words ?? []).filter((w) => patterns.includes(patternOf(w.note)) && w.forms.some((f) => groups.includes(f.group))),
     [words, patterns, groups],
@@ -93,11 +99,13 @@ export function FormsPractice({ repo, readerApi, deck, startGroups, onStart }: {
   return (
     <Screen
       title="Practice forms"
-      {...sheetFooter(c, words?.length ? (
+      {...sheetFooter(c, loading ? (
+        <Ghost quiet><Button unread label={`Start: up to ${limit} prompts`} onPress={nothing} /></Ghost>
+      ) : words?.length ? (
         <Button label={asked ? `Start: up to ${upTo} ${upTo === 1 ? 'prompt' : 'prompts'}` : 'Nothing to practice'} onPress={start} disabled={!asked} />
       ) : null)}
     >
-      {!words?.length ? (
+      {!loading && !words?.length ? (
         <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, padding: space.l }}>
           {!words ? <Loading error={loadError} onRetry={() => setLoads((n) => n + 1)} /> : (
             <EmptyState
@@ -109,6 +117,7 @@ export function FormsPractice({ repo, readerApi, deck, startGroups, onStart }: {
         </ScrollView>
       ) : (
         <SheetScroll gap={SECTION_GAP}>
+          <Form loading={loading} gap={SECTION_GAP}>
           <ChipGroup label="Pattern" options={choices.patterns} selected={patterns} onToggle={(v) => toggle(patterns, setPatterns, v)} />
           <ChipGroup
             label="Forms"
@@ -136,10 +145,14 @@ export function FormsPractice({ repo, readerApi, deck, startGroups, onStart }: {
             />
           </View>
           <View style={{ gap: space.s }}>
-            <Text accessibilityRole="header" style={{ ...type.sheetTitle, color: c.text }}>
-              {chosen.length === 1 ? "1 word you've studied" : `${chosen.length} words you've studied`}
-            </Text>
-            {chosen.length ? (
+            <Unread>
+              <Text accessibilityRole="header" style={{ ...type.sheetTitle, color: c.text }}>
+                {loading ? "24 words you've studied" : chosen.length === 1 ? "1 word you've studied" : `${chosen.length} words you've studied`}
+              </Text>
+            </Unread>
+            {loading ? (
+              <Unread><Text style={{ ...type.subhead, color: c.textSecondary }}>{ghostWords(68)}</Text></Unread>
+            ) : chosen.length ? (
               <Text style={{ ...type.subhead, color: c.textSecondary }}>
                 {chosen.slice(0, NAMED_WORDS).map((w) => headword(w.note)).join(', ')}
                 {chosen.length > NAMED_WORDS ? `, and ${chosen.length - NAMED_WORDS} more` : ''}
@@ -149,6 +162,7 @@ export function FormsPractice({ repo, readerApi, deck, startGroups, onStart }: {
             )}
             <Help>Uses only words you've already studied.</Help>
           </View>
+          </Form>
         </SheetScroll>
       )}
     </Screen>
@@ -162,7 +176,7 @@ function ChipGroup({ label, options, selected, onToggle, help }: { label: string
     <View style={{ gap: space.s }}>
       <SectionTitle>{label}</SectionTitle>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
-        {options.map((o) => <Chip key={o} label={o} selected={selected.includes(o)} onPress={() => onToggle(o)} />)}
+        <Unread>{options.map((o) => <Chip key={o} label={o} selected={selected.includes(o)} onPress={() => onToggle(o)} />)}</Unread>
       </View>
       {help ? <Help>{help}</Help> : null}
     </View>

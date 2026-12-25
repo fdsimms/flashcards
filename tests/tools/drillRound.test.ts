@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { EVERY_FRAME_FILLERS } from '../support/frameFillers';
 import { isDrillQuestion, mergeRounds, parseRounds, marked, questionsToAsk, roundOf, singleHadRight, withRight, withRound, withSwapped, type CardRounds } from '../../src/tools/drillRound';
 import { DRILL_STEPS, isOwnRound, drawRound, drillStep, questionKey, type DrillQuestion } from '../../src/tools/skills';
+import { EAR_STEPS } from '../../src/tools/earTraining/cards';
 import { LISTENING, REPLYING } from '../support/talks';
 import { tenseQuestions } from '../../src/tools/tenseCards';
 
@@ -27,6 +28,17 @@ describe("a card's questions for the study day", () => {
     expect(questionsToAsk(rounds['7'])).toEqual(r.filter((q) => questionKey(q) !== questionKey(r[1])));
     rounds = withRight(rounds, '7', marked(rounds['7'].right, questionKey(r[1]), false));
     expect(questionsToAsk(rounds['7'])).toEqual(r);
+  });
+
+  it('ask an ear training question again in another key, in its place in the round', () => {
+    const r = drawRound(EAR_STEPS[2], Math.random);
+    expect(r).toHaveLength(8);
+    const rounds = withRight(withRound({}, '7', DAY, EAR_STEPS[2].id, r), '7', r.slice(1).map(questionKey));
+    const [again, ...rest] = questionsToAsk(rounds['7']);
+    expect(rest).toEqual([]);
+    expect(questionKey(again)).toBe(questionKey(r[0]));
+    expect(again.kind === 'ear' && r[0].kind === 'ear' && again.tonic !== r[0].tonic).toBe(true);
+    expect(parseRounds(JSON.parse(JSON.stringify(rounds)))).toEqual(rounds);
   });
 
   it('ask nothing once the whole round was had right', () => {

@@ -1,6 +1,7 @@
 import React from 'react';
 import { useWindowDimensions, View } from 'react-native';
 import { Figure } from './Figure';
+import { Block, Unread, useUnread } from './Ghost';
 import { Section, Text } from './kit';
 import { space, type, useTheme } from './theme';
 
@@ -12,6 +13,7 @@ export function StatSection({ title, children }: { title: string; children: Reac
 /** One bar split into its parts, each as long as its `size`: words by how well they're known, answers by the button. All `c.fill` when it's empty. */
 export function PartsBar({ parts }: { parts: { size: number; color: string; faded?: boolean }[] }) {
   const c = useTheme();
+  if (useUnread()) return <Unread><Block style={{ height: 12, borderRadius: 4 }} /></Unread>;
   const some = parts.filter((p) => p.size > 0);
   return (
     <View style={{ flexDirection: 'row', height: 12, gap: 2, borderRadius: 4, overflow: 'hidden', backgroundColor: some.length ? undefined : c.fill }}>
@@ -48,9 +50,10 @@ export function StatFigures({ figures, columns: most = 3 }: { figures: { value: 
 /** A chart's key: a mark in the series' color and what it stands for (or its count), with `count` before the label in bold. */
 export function Swatch({ color, faded, line, count, label }: { color: string; faded?: boolean; line?: boolean; count?: number; label: string }) {
   const c = useTheme();
+  const unread = useUnread();
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs + 2 }}>
-      <View style={{ width: 12, height: line ? 2 : 10, borderRadius: line ? 0 : 3, backgroundColor: color, opacity: faded ? 0.4 : 1 }} />
+      <View style={{ width: 12, height: line ? 2 : 10, borderRadius: line ? 0 : 3, backgroundColor: unread ? c.ghost : color, opacity: faded ? 0.4 : 1 }} />
       <Text style={{ ...type.caption, color: c.textSecondary, fontVariant: ['tabular-nums'] }}>{count === undefined ? null : <Text style={{ fontWeight: '600', color: c.text }}>{`${count.toLocaleString()} `}</Text>}{label}</Text>
     </View>
   );

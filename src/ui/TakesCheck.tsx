@@ -2,9 +2,11 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Alert, View } from 'react-native';
 import { saveTakesCheck } from '../anki/takesCards';
 import { failureText } from '../core/failure';
+import { ghostWords, nothing } from '../core/ghost';
 import type { Note } from '../core/types';
 import { takesCardOf, takesSegments, takesWord, uncheckedTakes, type TakesSentence } from '../tools/takesCards';
 import { useApp } from './AppContext';
+import { Form, Ghost, Unread } from './Ghost';
 import { haptic } from './haptics';
 import { HoverPressable } from './hover';
 import { Button, EmptyState, Group, Help, Icon, Loading, Screen, Section, SECTION_GAP, Text } from './kit';
@@ -15,6 +17,12 @@ import { hairline, space, type, usePaper } from './theme';
 const AT_ONCE = 10;
 
 interface Waiting { note: Note; entry: string; takes: string; sentences: TakesSentence[] }
+
+/** Words with two sentences each, to stand in for the ones to check while they're read. */
+const SAMPLE_WAITING: Waiting[] = [6, 9, 7, 8].map((n) => ({
+  note: { id: String(n), deck: '', model: '', fields: {}, tags: [] }, entry: ghostWords(n), takes: ghostWords(9),
+  sentences: [26, 32].map((length) => ({ english: ghostWords(length), html: ghostWords(length - 4) })),
+}));
 
 /**
  * The sentences Claude wrote for words that take a case or a preposition (src/tools/takesCards.ts), each ticked until the
@@ -51,6 +59,8 @@ export function TakesCheck({ deck, onDone }: { deck: string; onDone: () => void 
     setOff((prev) => { const next = new Set(prev); if (!next.delete(k)) next.add(k); return next; });
   };
   const kept = (w: Waiting) => w.sentences.filter((_, i) => !off.has(key(w.note.id, i)));
+  const loading = !waiting && !loadError;
+  const shown = loading ? SAMPLE_WAITING : waiting;
   const adding = waiting?.filter((w) => kept(w).length).length ?? 0;
 
   const save = async () => {
@@ -74,17 +84,21 @@ export function TakesCheck({ deck, onDone }: { deck: string; onDone: () => void 
     <Screen
       title="Check sentences"
       largeTitle={false}
-      {...sheetFooter(c, waiting?.length ? (
+      {...sheetFooter(c, loading ? (
+        <Ghost quiet><Button unread label="Add 10 cards" onPress={nothing} /></Ghost>
+      ) : waiting?.length ? (
         <Button label={adding ? `Add ${adding} ${adding === 1 ? 'card' : 'cards'}` : 'Remove these sentences'} busy={saving} onPress={() => void save()} />
       ) : null)}
     >
       <SheetScroll gap={SECTION_GAP}>
-        {!waiting ? <Loading error={loadError} onRetry={() => setLoads((n) => n + 1)} /> : null}
+        {!waiting && loadError ? <Loading error={loadError} onRetry={() => setLoads((n) => n + 1)} /> : null}
         {waiting && !waiting.length ? <EmptyState icon="checkmark.circle" title="Nothing to check" /> : null}
-        {waiting?.length ? <Help>Untick any sentence that looks wrong or doesn't use what the word takes. A word with nothing ticked gets no card.</Help> : null}
-        {waiting?.map((w) => (
-          <Section key={w.note.id} title={w.entry} footer={w.takes ? <Help>{`Takes ${w.takes}`}</Help> : undefined}>
+        {shown?.length ? <Help>Untick any sentence that looks wrong or doesn't use what the word takes. A word with nothing ticked gets no card.</Help> : null}
+        <Form loading={loading} gap={SECTION_GAP}>
+        {shown?.map((w) => (
+          <Section key={w.note.id} title={w.entry} unread={loading} footer={w.takes ? <Unread><Help>{`Takes ${w.takes}`}</Help></Unread> : undefined}>
             <Group>
+              <Unread>
               {w.sentences.map((s, i) => {
                 const k = key(w.note.id, i);
                 const on = !off.has(k);
@@ -100,9 +114,11 @@ export function TakesCheck({ deck, onDone }: { deck: string; onDone: () => void 
                   </HoverPressable>
                 );
               })}
+              </Unread>
             </Group>
           </Section>
         ))}
+        </Form>
       </SheetScroll>
     </Screen>
   );

@@ -29,6 +29,13 @@ const toolInksDark: typeof toolInksLight = {
 };
 
 /**
+ * Ear training's colors, one for each number of the key from 1 to 7, the same as Tinpan's, where they were learned: a
+ * step's fill, light enough in both modes for `onNumber` on it, and the outline of a flat one.
+ */
+const numberBlock = { 1: '#ffa647', 2: '#ee8bff', 3: '#6aa0ff', 4: '#ffa3c4', 5: '#a285ff', 6: '#ff7059', 7: '#afb9cb' };
+const numberLineLight = { 1: '#b05c00', 2: '#a630c0', 3: '#2465d6', 4: '#c93a73', 5: '#6a45e0', 6: '#cf3a22', 7: '#4a5568' };
+
+/**
  * The design tokens. Screens take every color, gap, corner and text size from here, never a
  * literal: a hard-coded '#fff' is the one that stays white on a dark background.
  *
@@ -42,6 +49,8 @@ const light = {
   surface: '#ffffff',
   /** A quieter fill inside a surface: chips and inputs. */
   fill: '#efebe2',
+  /** What stands in for words and pictures while they load (`Ghost`): a shade past `fill`, since it goes faint as it pulses. */
+  ghost: '#e6e1d4',
   /** Something floating over a surface (the hold strip over the review card): set apart from it by its fill and edge, not only its shadow. */
   raised: '#f1ede4',
   raisedEdge: '#d6d0c2',
@@ -98,6 +107,9 @@ const light = {
   rose: '#b23a6a',
   indigo: '#4a55b0',
   toolInks: toolInksLight,
+  numberBlock,
+  numberLine: numberLineLight,
+  onNumber: '#16130f',
   /** A grammar point being practiced: its chip's text and fill, in the Grammar tool's violet. */
   violetInk: '#6b43a3',
   violetFill: 'rgba(122, 79, 181, 0.12)',
@@ -233,6 +245,7 @@ const dark: typeof light = {
   bg: '#0f1115',
   surface: '#1a1d24',
   fill: '#242833',
+  ghost: '#2d323f',
   raised: '#272b36',
   raisedEdge: '#3a3f4c',
   text: '#f1f1f1',
@@ -275,6 +288,9 @@ const dark: typeof light = {
   rose: '#9c3560',
   indigo: '#434c9c',
   toolInks: toolInksDark,
+  numberBlock,
+  numberLine: numberBlock,
+  onNumber: '#16130f',
   violetInk: '#c4a6f0',
   violetFill: 'rgba(150, 110, 210, 0.24)',
   goodInk: '#6cc08a',
@@ -368,6 +384,7 @@ const tableLight: Colors = {
   bg: '#eeb83e',
   surface: '#fff9ea',
   fill: 'rgba(27, 20, 7, 0.13)',
+  ghost: 'rgba(27, 20, 7, 0.16)',
   raised: '#fdf0cf',
   raisedEdge: '#d9bf7c',
   text: '#1b1407',
@@ -409,6 +426,7 @@ const tableDark: Colors = {
   bg: '#17120a',
   surface: '#2c2416',
   fill: '#3a2f1c',
+  ghost: '#3a2f1c',
   raised: '#3a2f1c',
   raisedEdge: '#5b4924',
   text: '#fbf1d9',
@@ -441,6 +459,7 @@ const paperLight: Colors = {
   bg: '#fff9ea',
   surface: '#fffdf7',
   fill: '#f6e8c2',
+  ghost: '#efdfb4',
   raised: '#fdf0cf',
   raisedEdge: '#d9bf7c',
   text: '#1b1407',
@@ -480,6 +499,7 @@ const paperDark: Colors = {
   bg: '#2c2416',
   surface: '#3a2f1c',
   fill: '#43371f',
+  ghost: '#4a3d23',
   raised: '#43371f',
   raisedEdge: '#5b4924',
   text: '#fbf1d9',

@@ -1,14 +1,16 @@
 import React, { useRef, useState } from 'react';
 import { Alert, LayoutAnimation, View } from 'react-native';
 import { failureText } from '../../core/failure';
+import { ghostWords, nothing } from '../../core/ghost';
 import { noClaudeKey } from '../../core/serverCopy';
 import { type NoteQueue, type QueuedNote } from '../../reader/api';
 import type { HeldWords } from '../../reader/heldNotes';
 import { droppedNotice, firstReady, hasDraft, isRetrying, isWorking, needsChoice, notWorthKeeping } from '../../reader/noteQueue';
 import type { DroppedWord } from '../../reader/noteQueueStore';
+import { Ghost } from '../Ghost';
 import { haptic } from '../haptics';
 import type { Approval } from '../useApproveQueued';
-import { Button, Card, CloseButton, Divider, EmptyState, ErrorNote, Group, HeaderAction, Help, Icon, Loading, Screen, SectionTitle, Tappable, Text } from '../kit';
+import { Button, Card, CloseButton, Divider, EmptyState, ErrorNote, Group, HeaderAction, Help, Icon, Screen, SectionTitle, Tappable, Text } from '../kit';
 import { SheetScroll, sheetFooter } from '../SheetScroll';
 import { MIN_TAP, radius, space, type, usePaper, useTheme } from '../theme';
 
@@ -353,7 +355,16 @@ export function ReadNoteQueue({ queue, error, dropped, held, adopting, getItems,
         {droppedNotice(dropped).filter((line) => !dismissed.includes(line)).map((line) => (
           <DroppedCard key={line} line={line} onDismiss={() => { LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut); setDismissed((d) => [...d, line]); }} />
         ))}
-        {!queue && !error ? <Loading /> : null}
+        {!queue && !error ? (
+          <Ghost style={{ gap: space.s }}>
+            <SectionTitle unread>Ready to review (12)</SectionTitle>
+            <Group>
+              {[6, 9, 5, 8, 7, 10].map((n, i) => (
+                <NoteRow key={i} first={i === 0} note={{ id: i, language: 'es', deck: ghostWords(9), entry: ghostWords(n), meaning: ghostWords(n * 2), state: 'ready', fields: {}, error: '' }} onOpen={nothing} onRetry={nothing} onUseDraft={nothing} onEditDraft={nothing} onRemove={nothing} />
+              ))}
+            </Group>
+          </Ghost>
+        ) : null}
         {held.map((group, g) => (
           <View key={`held-${g}`} style={{ gap: space.s }}>
             <SectionTitle>{`${group.problem ? "Couldn't send to Claude" : 'Waiting to send'} (${group.entries.length})`}</SectionTitle>

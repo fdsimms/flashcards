@@ -1,13 +1,16 @@
 import { useRouter } from 'expo-router';
 import React from 'react';
 import { ScrollView, View } from 'react-native';
+import { ghostWords, nothing } from '../core/ghost';
 import { LANGUAGES } from '../reader/languages';
 import type { PlanItem } from '../tools/plan';
-import { titleUnder, type SwapGroup, type SwapSlot } from '../tools/planSwap';
+import { swapGroups, titleUnder, type SwapGroup, type SwapSlot } from '../tools/planSwap';
 import { skipPlanItem, swapPlanItem } from '../tools/planStorage';
+import { Ghost, Real } from './Ghost';
+import { itemName } from '../tools/todayCard';
 import { haptic } from './haptics';
 import { HoverPressable } from './hover';
-import { Button, Help, Icon, Loading, Screen, SectionTitle, Text } from './kit';
+import { Button, Help, Icon, Screen, SectionTitle, Text } from './kit';
 import { PLAN_ICONS } from './planIcons';
 import { useSwapSource } from './planSwapSource';
 import { sheetClose } from './sheetClose';
@@ -43,7 +46,7 @@ export function PlanSwapSheet({ slot }: { slot: SwapSlot }) {
         ? <Button label="Skip for today" icon="forward.end" variant="secondary" onPress={() => close(() => { void skipPlanItem(source.day, current, true); })} />
         : null)}
     >
-      {source && current && !groups ? <Loading /> : (
+      {source && current && !groups ? <ChoicesSkeleton current={current} /> : (
         <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, paddingBottom: space.xl }}>
           {groups?.map((group) => <Choices key={group.name} group={group} onPick={pick} />)}
           <View style={{ paddingHorizontal: SHEET_PAD, paddingTop: space.m, gap: space.s }}>
@@ -58,10 +61,25 @@ export function PlanSwapSheet({ slot }: { slot: SwapSlot }) {
   );
 }
 
-function Choices({ group, onPick }: { group: SwapGroup; onPick: (item: PlanItem) => void }) {
+/** The choices while they're asked for: what's on the card now is known, and is always the first. */
+function ChoicesSkeleton({ current }: { current: PlanItem }) {
+  const [now] = swapGroups([], current, itemName);
+  const samples = (lengths: number[]) => lengths.map((n) => ({ item: { ...current, title: ghostWords(n), detail: ghostWords(18), minutes: 12 } }));
+  return (
+    <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, paddingBottom: space.xl }}>
+      <Ghost>
+        <Real><Choices group={now} onPick={nothing} /></Real>
+        {samples([22, 16]).map((choice, i) => <ChoiceRow key={i} heading="" choice={choice} onPress={nothing} />)}
+        <Choices unread group={{ name: ghostWords(6), choices: samples([18, 26, 14]) }} onPick={nothing} />
+      </Ghost>
+    </ScrollView>
+  );
+}
+
+function Choices({ group, unread, onPick }: { group: SwapGroup; /** Its name is only a sample. */ unread?: boolean; onPick: (item: PlanItem) => void }) {
   return (
     <View>
-      <View style={{ paddingHorizontal: SHEET_PAD, paddingTop: space.s, paddingBottom: space.xs }}><SectionTitle>{group.name}</SectionTitle></View>
+      <View style={{ paddingHorizontal: SHEET_PAD, paddingTop: space.s, paddingBottom: space.xs }}><SectionTitle unread={unread}>{group.name}</SectionTitle></View>
       {group.choices.map((choice, i) => <ChoiceRow key={i} heading={group.name} choice={choice} onPress={() => onPick(choice.item)} />)}
     </View>
   );

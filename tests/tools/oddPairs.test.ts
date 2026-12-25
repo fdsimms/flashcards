@@ -5,9 +5,7 @@ import { fillersFor, firstSense, FRAME_PATTERNS, framesIn, frameSaying, type Fra
 import { KNOWN_NOUNS, NOUN_FACTS, nounFacts } from '../../src/tools/nounFacts';
 import { LISTED_SENTENCES, nounRule, oddNoun, oddQuality, oddVerb, waitsForWords } from '../../src/tools/oddPairs';
 import { KNOWN_VERBS, VERB_FACTS, verbFacts } from '../../src/tools/verbFacts';
-import { RUSSIAN_WORD_FACTS } from '../../sim/russianWords';
-import { THAI_WORD_FACTS } from '../../sim/thaiWords';
-import { WORD_FACTS } from '../../sim/words';
+import { wordFactsFor } from '../../sim/wordList';
 
 const nounAs = (kind: FrameCategory) => (template: string, ...meanings: string[]) => meanings.filter((m) => oddNoun(template, m, { kinds: [kind], name: false }));
 const noun = nounAs('thing');
@@ -169,7 +167,7 @@ describe('people in a sentence about the learner\'s life', () => {
 
 describe('what the app knows of nouns', () => {
   /** The sentences that suit any noun of their kind. A new sentence goes here, or in NOUN_RULES (oddPairs.ts) with what it needs. */
-  const ANY = ["I'm going to see {}.", "I'm going with {}.", "I'm angry at {}.", 'I trust {}.', 'I feel sorry for {}.', "I'm annoyed by {}.", "We're talking about {}.", "I'm helping {}.", 'Thank you, {}!', "I'm a {}.", "I'm from {}.", "I'm waiting for {}.", 'What is {} doing?', 'What does "{}" mean?', 'What do you call the {} in Thai?', 'What do you call the {} in Polish?', "I'm calling {}.", "It's {}'s book."];
+  const ANY = ["I'm going to see {}.", "I'm going with {}.", "I'm angry at {}.", 'I trust {}.', 'I feel sorry for {}.', "I'm annoyed by {}.", "We're talking about {}.", "I'm helping {}.", 'Thank you, {}!', "I'm a {}.", "I'm from {}.", 'Are you from {}?', "I'm waiting for {}.", 'What is {} doing?', 'What does "{}" mean?', 'What do you call the {} in Thai?', 'What do you call the {} in Polish?', "I'm calling {}.", "It's {}'s book."];
   const NOUN_SLOTS: readonly FrameCategory[] = ['thing', 'food', 'place', 'activity', 'person', 'time'];
 
   it('is asked for by every sentence with a noun in its gap, or the sentence suits any', () => {
@@ -184,7 +182,7 @@ describe('what the app knows of nouns', () => {
 
   it('covers every thing and person of the courses', () => {
     const missing = Object.entries(COURSES).flatMap(([language, units]) => units!.flatMap((u) => u.words.flatMap(([entry, meaning]) => {
-      const known = (language === 'th' ? THAI_WORD_FACTS : language === 'ru' ? RUSSIAN_WORD_FACTS : WORD_FACTS).get(entry);
+      const known = wordFactsFor(language as Language)?.get(entry);
       return known?.kind === 'noun' && (known.category === 'thing' || known.category === 'person') && !nounFacts(firstSense(meaning)) ? [firstSense(meaning)] : [];
     })));
     // One left out of nounFacts.ts is never asked about liking or closeness. Add its line, with no facts when none fit.

@@ -146,6 +146,30 @@
   "articles-ja-negative",
   "articles-ja-polite",
   "articles-ja-linking",
+  "listening-es-hello",
+  "listening-es-family",
+  "listening-es-cafe",
+  "listening-es-shopping",
+  "listening-es-home",
+  "listening-es-time",
+  "listening-es-town",
+  "listening-es-work",
+  "listening-es-free-time",
+  "listening-es-friends",
+  "listening-es-clothes",
+  "listening-es-weather",
+  "listening-es-routine",
+  "listening-es-cooking",
+  "listening-es-transport",
+  "listening-es-vacation",
+  "listening-es-health",
+  "listening-es-nature",
+  "listening-es-feelings",
+  "listening-es-people",
+  "listening-es-story",
+  "listening-es-celebrations",
+  "listening-es-plans",
+  "listening-es-school",
   "listening-pl-hello",
   "listening-pl-family",
   "listening-pl-cafe",
@@ -218,6 +242,30 @@
   "listening-th-learning",
   "listening-th-errands",
   "listening-th-story",
+  "replying-es-hello",
+  "replying-es-family",
+  "replying-es-cafe",
+  "replying-es-shopping",
+  "replying-es-home",
+  "replying-es-time",
+  "replying-es-town",
+  "replying-es-work",
+  "replying-es-free-time",
+  "replying-es-friends",
+  "replying-es-clothes",
+  "replying-es-weather",
+  "replying-es-routine",
+  "replying-es-cooking",
+  "replying-es-transport",
+  "replying-es-vacation",
+  "replying-es-health",
+  "replying-es-nature",
+  "replying-es-feelings",
+  "replying-es-people",
+  "replying-es-story",
+  "replying-es-celebrations",
+  "replying-es-plans",
+  "replying-es-school",
   "replying-pl-hello",
   "replying-pl-family",
   "replying-pl-cafe",
@@ -535,24 +583,129 @@
   "frames-ja-a-little",
   "frames-ja-are-you",
   "frames-ja-still-feeling",
+  "frames-es-go-to",
+  "frames-es-where-is",
+  "frames-es-do-you-have",
+  "frames-es-can-i-have",
+  "frames-es-how-much",
+  "frames-es-need",
+  "frames-es-like",
   "frames-es-favorite",
+  "frames-es-get-to",
+  "frames-es-allergic",
+  "frames-es-dont-forget",
+  "frames-es-how-long",
+  "frames-es-been-to",
+  "frames-es-could-you",
+  "frames-es-visit",
+  "frames-es-worried",
+  "frames-es-miss",
+  "frames-es-work-at",
+  "frames-es-last",
   "frames-es-just",
+  "frames-es-dont",
   "frames-es-going-to",
   "frames-es-planning",
   "frames-es-can",
   "frames-es-need-to",
+  "frames-es-also",
+  "frames-es-still",
+  "frames-es-more",
+  "frames-es-most",
   "frames-es-want-to",
   "frames-es-should",
+  "frames-es-please-do",
+  "frames-es-there-is-no",
   "frames-es-will-do",
   "frames-es-wont",
   "frames-es-have-done",
   "frames-es-didnt-yesterday",
+  "frames-es-not-want-to",
+  "frames-es-shall-we",
   "frames-es-used-to",
   "frames-es-would",
   "frames-es-want-you-to",
+  "frames-es-ever",
   "frames-es-i-have",
   "frames-es-i-had",
+  "frames-es-is-this",
+  "frames-es-id-like-to",
+  "frames-es-if-tell",
+  "frames-es-because-must",
   "frames-es-i-am-doing",
+  "frames-es-a-please",
+  "frames-es-there-is-a",
+  "frames-es-the-is-new",
+  "frames-es-have-a-new",
+  "frames-es-like-many",
+  "frames-es-ill-take-it",
+  "frames-es-dont-have-it",
+  "frames-es-its-today",
+  "frames-es-i-early",
+  "frames-es-do-you-early",
+  "frames-es-hope-you",
+  "frames-es-i-am-a",
+  "frames-es-this-is",
+  "frames-es-i-have-a",
+  "frames-es-this-is-my",
+  "frames-es-this-is-your",
+  "frames-es-this-is-our",
+  "frames-es-go-with",
+  "frames-es-its-not-the",
+  "frames-es-two-of",
+  "frames-es-its-in",
+  "frames-es-on-the-table",
+  "frames-es-under-the-table",
+  "frames-es-next-to",
+  "frames-es-since",
+  "frames-es-not-very",
+  "frames-es-so",
+  "frames-es-while-i",
+  "frames-es-that-i-like",
+  "frames-es-think-ill",
+  "frames-es-take-this",
+  "frames-es-how-much-that",
+  "frames-es-too",
+  "frames-es-know-how",
+  "frames-es-think-its",
+  "frames-es-one-must",
+  "frames-es-can-here",
+  "frames-es-like-more",
+  "frames-es-like-most",
+  "frames-es-drive-to",
+  "frames-es-if-time",
+  "frames-es-so-i-can",
+  "frames-es-do-you-stranger",
+  "frames-es-do-you-friend",
+  "frames-es-five-of",
+  "frames-es-these-are",
+  "frames-es-calling",
+  "frames-es-cant-here",
+  "frames-es-hurt-many",
+  "frames-es-proud-of",
+  "frames-es-trust",
+  "frames-es-afraid-of",
+  "frames-es-hate",
+  "frames-es-dont-like",
+  "frames-es-craving",
+  "frames-es-thanks-for",
+  "frames-es-my-name-is",
+  "frames-es-im-from",
+  "frames-es-thanks-for-the",
+  "frames-es-wish-you",
+  "frames-es-feel",
+  "frames-es-very",
+  "frames-es-not-feeling",
+  "frames-es-are-you",
+  "frames-es-why-are-you",
+  "frames-es-hurts",
+  "frames-es-live-with",
+  "frames-es-see-you",
+  "frames-es-bus-goes-to",
+  "frames-es-do-you-often",
+  "frames-es-what-means",
+  "frames-es-dont-have-to",
+  "frames-es-forgot-to",
   "frames-fr-favorite",
   "frames-fr-just",
   "frames-fr-going-to",
@@ -836,14 +989,44 @@
   "grammar-ja.conditional",
   "grammar-ja.te_shimau",
   "grammar-ja.causative",
+  "grammar-es.ser",
+  "grammar-es.present",
+  "grammar-es.usted",
+  "grammar-es.articles",
+  "grammar-es.possessive",
+  "grammar-es.tener",
+  "grammar-es.gustar",
+  "grammar-es.no",
+  "grammar-es.plural",
+  "grammar-es.hay",
+  "grammar-es.estar",
+  "grammar-es.adjectives",
   "grammar-es.preterite",
+  "grammar-es.al_del",
   "grammar-es.progressive",
+  "grammar-es.creo_que",
+  "grammar-es.personal_a",
+  "grammar-es.demonstratives",
+  "grammar-es.lo_la",
+  "grammar-es.hace",
+  "grammar-es.tener_frio",
+  "grammar-es.reflexive",
+  "grammar-es.imperative",
+  "grammar-es.se_puede",
+  "grammar-es.por_para",
   "grammar-es.present_perfect",
+  "grammar-es.superlative",
+  "grammar-es.duele",
+  "grammar-es.relative",
+  "grammar-es.estar_feeling",
+  "grammar-es.porque",
+  "grammar-es.comparative",
   "grammar-es.imperfect",
+  "grammar-es.pluperfect",
+  "grammar-es.present_subjunctive",
   "grammar-es.future",
   "grammar-es.conditional",
-  "grammar-es.present_subjunctive",
-  "grammar-es.pluperfect",
+  "grammar-es.si",
   "grammar-fr.near_future",
   "grammar-fr.passe_compose",
   "grammar-fr.imperfect",
@@ -8699,6 +8882,500 @@
        "tags": [
         "skill",
         "skill::drill::tense-es-present-subjunctive",
+        "skill::lang::es"
+       ],
+       "suspended": true
+      }
+     ],
+     "words": []
+    },
+    {
+     "id": "listening",
+     "title": "Listening",
+     "notes": [
+      {
+       "front": "<div><b>Spanish · Listening: Hello</b></div><div>Meeting someone for the first time. Listen to something short on this, then say in English what it was about.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::listening-es-hello",
+        "skill::lang::es"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Spanish · Listening: Family</b></div><div>Showing a friend photos of your family. Listen to something short on this, then say in English what it was about.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::listening-es-family",
+        "skill::lang::es"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Spanish · Listening: At a café</b></div><div>Ordering coffee and a sandwich at a café. Listen to something short on this, then say in English what it was about.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::listening-es-cafe",
+        "skill::lang::es"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Spanish · Listening: Food shopping</b></div><div>Buying food for dinner at a market. Listen to something short on this, then say in English what it was about.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::listening-es-shopping",
+        "skill::lang::es"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Spanish · Listening: At home</b></div><div>Showing a guest around your apartment. Listen to something short on this, then say in English what it was about.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::listening-es-home",
+        "skill::lang::es"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Spanish · Listening: Days and time</b></div><div>Telling a friend what you did this week. Listen to something short on this, then say in English what it was about.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::listening-es-time",
+        "skill::lang::es"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Spanish · Listening: Around town</b></div><div>Asking the way in a new city. Listen to something short on this, then say in English what it was about.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::listening-es-town",
+        "skill::lang::es"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Spanish · Listening: Work</b></div><div>Talking about your job at a party. Listen to something short on this, then say in English what it was about.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::listening-es-work",
+        "skill::lang::es"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Spanish · Listening: Free time</b></div><div>Planning the weekend with a friend. Listen to something short on this, then say in English what it was about.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::listening-es-free-time",
+        "skill::lang::es"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Spanish · Listening: Friends</b></div><div>Telling a friend about your neighbors. Listen to something short on this, then say in English what it was about.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::listening-es-friends",
+        "skill::lang::es"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Spanish · Listening: Clothes</b></div><div>Buying a jacket in a clothes shop. Listen to something short on this, then say in English what it was about.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::listening-es-clothes",
+        "skill::lang::es"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Spanish · Listening: Weather</b></div><div>Talking about the weather before a trip. Listen to something short on this, then say in English what it was about.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::listening-es-weather",
+        "skill::lang::es"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Spanish · Listening: A day in my life</b></div><div>Telling a new friend about your weekday. Listen to something short on this, then say in English what it was about.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::listening-es-routine",
+        "skill::lang::es"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Spanish · Listening: Cooking</b></div><div>Cooking dinner with a friend. Listen to something short on this, then say in English what it was about.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::listening-es-cooking",
+        "skill::lang::es"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Spanish · Listening: Getting around</b></div><div>Buying a bus ticket to Puebla. Listen to something short on this, then say in English what it was about.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::listening-es-transport",
+        "skill::lang::es"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Spanish · Listening: On vacation</b></div><div>Checking in at a hotel by the sea. Listen to something short on this, then say in English what it was about.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::listening-es-vacation",
+        "skill::lang::es"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Spanish · Listening: Health</b></div><div>Telling a doctor what hurts. Listen to something short on this, then say in English what it was about.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::listening-es-health",
+        "skill::lang::es"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Spanish · Listening: Animals and nature</b></div><div>A walk in the forest with a dog. Listen to something short on this, then say in English what it was about.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::listening-es-nature",
+        "skill::lang::es"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Spanish · Listening: Feelings</b></div><div>Talking with a friend after a hard week. Listen to something short on this, then say in English what it was about.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::listening-es-feelings",
+        "skill::lang::es"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Spanish · Listening: Describing people</b></div><div>Describing a friend you want someone to meet. Listen to something short on this, then say in English what it was about.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::listening-es-people",
+        "skill::lang::es"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Spanish · Listening: Telling a story</b></div><div>Telling friends what happened on your trip. Listen to something short on this, then say in English what it was about.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::listening-es-story",
+        "skill::lang::es"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Spanish · Listening: Celebrations</b></div><div>The Day of the Dead with a Mexican family. Listen to something short on this, then say in English what it was about.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::listening-es-celebrations",
+        "skill::lang::es"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Spanish · Listening: Plans and wishes</b></div><div>Talking about what you would do with a year off. Listen to something short on this, then say in English what it was about.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::listening-es-plans",
+        "skill::lang::es"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Spanish · Listening: Learning Spanish</b></div><div>Your first Spanish class. Listen to something short on this, then say in English what it was about.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::listening-es-school",
+        "skill::lang::es"
+       ],
+       "suspended": true
+      }
+     ],
+     "words": []
+    },
+    {
+     "id": "replying",
+     "title": "Replying",
+     "notes": [
+      {
+       "front": "<div><b>Spanish · Replying: Hello</b></div><div>Imagine this scene. Meeting someone for the first time. Think of two things someone could say to you there, and answer each aloud.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::replying-es-hello",
+        "skill::lang::es"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Spanish · Replying: Family</b></div><div>Imagine this scene. Showing a friend photos of your family. Think of two things someone could say to you there, and answer each aloud.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::replying-es-family",
+        "skill::lang::es"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Spanish · Replying: At a café</b></div><div>Imagine this scene. Ordering coffee and a sandwich at a café. Think of two things someone could say to you there, and answer each aloud.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::replying-es-cafe",
+        "skill::lang::es"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Spanish · Replying: Food shopping</b></div><div>Imagine this scene. Buying food for dinner at a market. Think of two things someone could say to you there, and answer each aloud.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::replying-es-shopping",
+        "skill::lang::es"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Spanish · Replying: At home</b></div><div>Imagine this scene. Showing a guest around your apartment. Think of two things someone could say to you there, and answer each aloud.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::replying-es-home",
+        "skill::lang::es"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Spanish · Replying: Days and time</b></div><div>Imagine this scene. Telling a friend what you did this week. Think of two things someone could say to you there, and answer each aloud.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::replying-es-time",
+        "skill::lang::es"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Spanish · Replying: Around town</b></div><div>Imagine this scene. Asking the way in a new city. Think of two things someone could say to you there, and answer each aloud.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::replying-es-town",
+        "skill::lang::es"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Spanish · Replying: Work</b></div><div>Imagine this scene. Talking about your job at a party. Think of two things someone could say to you there, and answer each aloud.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::replying-es-work",
+        "skill::lang::es"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Spanish · Replying: Free time</b></div><div>Imagine this scene. Planning the weekend with a friend. Think of two things someone could say to you there, and answer each aloud.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::replying-es-free-time",
+        "skill::lang::es"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Spanish · Replying: Friends</b></div><div>Imagine this scene. Telling a friend about your neighbors. Think of two things someone could say to you there, and answer each aloud.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::replying-es-friends",
+        "skill::lang::es"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Spanish · Replying: Clothes</b></div><div>Imagine this scene. Buying a jacket in a clothes shop. Think of two things someone could say to you there, and answer each aloud.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::replying-es-clothes",
+        "skill::lang::es"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Spanish · Replying: Weather</b></div><div>Imagine this scene. Talking about the weather before a trip. Think of two things someone could say to you there, and answer each aloud.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::replying-es-weather",
+        "skill::lang::es"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Spanish · Replying: A day in my life</b></div><div>Imagine this scene. Telling a new friend about your weekday. Think of two things someone could say to you there, and answer each aloud.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::replying-es-routine",
+        "skill::lang::es"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Spanish · Replying: Cooking</b></div><div>Imagine this scene. Cooking dinner with a friend. Think of two things someone could say to you there, and answer each aloud.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::replying-es-cooking",
+        "skill::lang::es"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Spanish · Replying: Getting around</b></div><div>Imagine this scene. Buying a bus ticket to Puebla. Think of two things someone could say to you there, and answer each aloud.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::replying-es-transport",
+        "skill::lang::es"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Spanish · Replying: On vacation</b></div><div>Imagine this scene. Checking in at a hotel by the sea. Think of two things someone could say to you there, and answer each aloud.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::replying-es-vacation",
+        "skill::lang::es"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Spanish · Replying: Health</b></div><div>Imagine this scene. Telling a doctor what hurts. Think of two things someone could say to you there, and answer each aloud.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::replying-es-health",
+        "skill::lang::es"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Spanish · Replying: Animals and nature</b></div><div>Imagine this scene. A walk in the forest with a dog. Think of two things someone could say to you there, and answer each aloud.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::replying-es-nature",
+        "skill::lang::es"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Spanish · Replying: Feelings</b></div><div>Imagine this scene. Talking with a friend after a hard week. Think of two things someone could say to you there, and answer each aloud.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::replying-es-feelings",
+        "skill::lang::es"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Spanish · Replying: Describing people</b></div><div>Imagine this scene. Describing a friend you want someone to meet. Think of two things someone could say to you there, and answer each aloud.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::replying-es-people",
+        "skill::lang::es"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Spanish · Replying: Telling a story</b></div><div>Imagine this scene. Telling friends what happened on your trip. Think of two things someone could say to you there, and answer each aloud.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::replying-es-story",
+        "skill::lang::es"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Spanish · Replying: Celebrations</b></div><div>Imagine this scene. The Day of the Dead with a Mexican family. Think of two things someone could say to you there, and answer each aloud.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::replying-es-celebrations",
+        "skill::lang::es"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Spanish · Replying: Plans and wishes</b></div><div>Imagine this scene. Talking about what you would do with a year off. Think of two things someone could say to you there, and answer each aloud.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::replying-es-plans",
+        "skill::lang::es"
+       ],
+       "suspended": true
+      },
+      {
+       "front": "<div><b>Spanish · Replying: Learning Spanish</b></div><div>Imagine this scene. Your first Spanish class. Think of two things someone could say to you there, and answer each aloud.</div>",
+       "back": "<div>Rate how it went. In Franki this card is a short drill.</div>",
+       "tags": [
+        "skill",
+        "skill::drill::replying-es-school",
         "skill::lang::es"
        ],
        "suspended": true

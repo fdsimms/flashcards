@@ -4,8 +4,10 @@ import { useHeaderHeight } from 'expo-router/react-navigation';
 import { Alert, ScrollView, View, type ScrollViewInstance } from 'react-native';
 import { ApiError, type Api, type AudioLesson, type Language, type LessonReview } from '../../reader/api';
 import { anyMaking, POLL_MS, reviewMinutes, reviewSource } from '../../reader/lessons';
+import { ghostWords, nothing } from '../../core/ghost';
 import { DEFAULT_LISTEN_COUNT, LISTEN_MIN, listenMinutes, listenSummary } from '../../core/listenWords';
-import { EmptyState, ErrorNote, Group, Help, Loading, Screen, Section, SwipeAction, SwipeToReveal, Text } from '../kit';
+import { Ghost } from '../Ghost';
+import { EmptyState, ErrorNote, Group, Help, Screen, Section, SwipeAction, SwipeToReveal, Text } from '../kit';
 import { SheetBody, TableSheet } from '../TableSheet';
 import { LessonMakingRow } from './LessonMakingRow';
 import type { NewLessonKind } from './LessonNew';
@@ -101,9 +103,11 @@ export function ReadLessons({ api, language, toolbar, top, page, onOpen }: {
 
   const openNew = (kind: NewLessonKind) => router.push({ pathname: '/lesson-new', params: { kind, language, ...(kind === 'review' && review ? { review: JSON.stringify(review) } : {}) } });
   const words = yourWords.words && yourWords.words.length >= LISTEN_MIN ? yourWords.words : null;
+  const reading = lessons === null && !error;
   const newLessons: NewLesson[] = [
-    ...(review ? [{ kind: 'review' as const, icon: 'arrow.counterclockwise' as const, title: 'Review', detail: reviewSource(review), minutes: reviewMinutes(review.phrases) }] : []),
-    ...(words ? [{ kind: 'words' as const, icon: 'rectangle.stack' as const, title: 'Your words', detail: listenSummary(words), minutes: listenMinutes(words) }] : []),
+    // Most days have both, so their cards are there while it's found out what's in them.
+    ...(reading ? [{ kind: 'review' as const, icon: 'arrow.counterclockwise' as const, title: 'Review', detail: ghostWords(24), minutes: 8, loading: true }] : review ? [{ kind: 'review' as const, icon: 'arrow.counterclockwise' as const, title: 'Review', detail: reviewSource(review), minutes: reviewMinutes(review.phrases) }] : []),
+    ...(deck && !yourWords.words ? [{ kind: 'words' as const, icon: 'rectangle.stack' as const, title: 'Your words', detail: ghostWords(24), minutes: 8, loading: true }] : words ? [{ kind: 'words' as const, icon: 'rectangle.stack' as const, title: 'Your words', detail: listenSummary(words), minutes: listenMinutes(words) }] : []),
     { kind: 'topic', icon: 'bubble.left.and.bubble.right', title: 'On a topic', detail: 'A scene you choose' },
   ];
 
@@ -144,7 +148,15 @@ export function ReadLessons({ api, language, toolbar, top, page, onOpen }: {
         <View onLayout={(e) => { listTop.current = e.nativeEvent.layout.y; }}>
         <TableSheet><SheetBody>
         {error ? <ErrorNote message={error} onRetry={load} /> : null}
-        {lessons === null && !error ? <Loading /> : null}
+        {reading ? (
+          <Ghost>
+            <Section title="Your lessons">
+              <Group>
+                {[20, 28, 16, 24, 30].map((n, i) => <LessonRow key={i} first={i === 0} lesson={{ id: i, language, scene: '', title: ghostWords(n), state: 'ready', error: '', duration_ms: 540_000, created_at: '2026-01-10T12:00:00', phrases: [], dialogue: [] }} action={{ icon: 'arrow.down.circle', label: '', onPress: nothing }} onPress={nothing} />)}
+              </Group>
+            </Section>
+          </Ghost>
+        ) : null}
         {problem ? <Help>{problem === 'offline' ? "You're offline, so only lessons on this iPhone are listed." : "Couldn't reach your server, so only lessons on this iPhone are listed."}</Help> : null}
         {lessons !== null && lessons.length === 0 && !problem ? <EmptyState icon="text.bubble" title="No lessons yet" body="Choose one of the New lesson cards above to make your first." /> : null}
         {lessons !== null && lessons.length > 0 ? (

@@ -5,7 +5,9 @@ import { BEGINNER } from './learner';
 import { report } from './report';
 import { PRACTICE } from './study';
 import { wordList } from './wordList';
+import type { Language } from '../src/reader/api';
 import { LANGUAGES } from '../src/reader/languages';
+import { COURSES } from '../src/tools/courses';
 
 /** `npm run sim -- <arm> [--days 180] [--seed 1] ...`: one arm, its result written as JSON and a few lines of it printed. sim/README.md says what each means. */
 const args = process.argv.slice(2);
@@ -13,7 +15,7 @@ const out = 'node_modules/.cache/sim';
 const given = (name: string): number | undefined => { const i = args.indexOf(`--${name}`); return i < 0 ? undefined : Number(args[i + 1]); };
 const option = (name: string, fallback: number): number => given(name) ?? fallback;
 if (args[0] === 'course') {
-  for (const language of ['pl', 'th'] as const) for (const r of readyBy(language, wordList(language, []))) if (r.ready !== r.unit && (r.ready === undefined || r.ready > r.unit)) console.log(`${LANGUAGES[language].name} Unit ${r.unit + 1} ${r.what} ${r.id}: ${r.have} of 5 words by its own unit, enough by ${r.ready === undefined ? 'no unit' : `unit ${r.ready + 1}`}`);
+  for (const language of Object.keys(COURSES) as Language[]) for (const r of readyBy(language, wordList(language, []))) if (r.ready !== r.unit && (r.ready === undefined || r.ready > r.unit)) console.log(`${LANGUAGES[language].name} Unit ${r.unit + 1} ${r.what} ${r.id}: ${r.have} of 5 words by its own unit, enough by ${r.ready === undefined ? 'no unit' : `unit ${r.ready + 1}`}`);
   process.exit(0);
 }
 if (args[0] === 'report') {

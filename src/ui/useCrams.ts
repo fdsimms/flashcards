@@ -5,7 +5,7 @@ import { DAY_STARTS_AT_HOUR } from '../core/config';
 import { saveNote, type NoteStore } from '../anki/noteService';
 import { deleteNotesRecorded } from '../anki/changeUndo';
 import { setDueDates } from '../anki/rescheduleService';
-import { autoFinished, cardsToCap, cramNotes, cramTag, finished, isRunning, type Cram } from '../core/cram';
+import { autoFinished, cardsToCap, cramLanguageOf, cramNotes, cramTag, finished, isRunning, type Cram } from '../core/cram';
 import { noteHasTag } from '../core/priority';
 import type { Card, Note } from '../core/types';
 import { reviewWrites } from '../core/writeQueue';
@@ -107,6 +107,18 @@ export function useCollection(repo: Pick<NoteStore, 'listNotes' | 'listCards'>):
   }, [repo]);
   useFocusEffect(reload);
   return { ...state, reload };
+}
+
+/**
+ * A cram and its language, for a screen about what the cram itself says (its talking points, a line). `waiting` is over as
+ * soon as both are known: only a cram with no language of its own waits for the notes, since it's worked out from its words.
+ */
+export function useCramAndLanguage(repo: NoteStore, id: string): { cram: Cram | undefined; language: ReturnType<typeof cramLanguageOf>; waiting: boolean } {
+  const { crams, loaded: cramsRead } = useCrams(repo);
+  const collection = useCollection(repo);
+  const cram = crams.find((x) => x.id === id);
+  const language = cram && (cram.language || collection.loaded) ? cramLanguageOf(cram, collection.notes) : undefined;
+  return { cram, language, waiting: !cramsRead || (!!cram && !cram.language && !collection.loaded) };
 }
 
 /** Saves a cram (SQLite first), then shows it. */

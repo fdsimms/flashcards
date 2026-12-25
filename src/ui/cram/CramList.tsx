@@ -5,12 +5,13 @@ import type { NoteStore } from '../../anki/noteService';
 import { failureText } from '../../core/failure';
 import { cramLanguageOf, cramNextStep, cramNotes, cramStarting, cramStepText, dayName, finishedCounts, hasTalkLines, isAwaitingFinish, isRunning, type Cram } from '../../core/cram';
 import { useApp } from '../AppContext';
+import { ghostWords } from '../../core/ghost';
 import { haptic } from '../haptics';
 import { canListen } from './CramListen';
-import { Button, EmptyState, Group, NavRow, Screen, Section, SECTION_GAP, SwipeAction, SwipeToReveal } from '../kit';
-import { SheetScroll } from '../SheetScroll';
+import { Button, EmptyState, Group, Loading, NavRow, Screen, Section, SECTION_GAP, SwipeAction, SwipeToReveal } from '../kit';
+import { SheetScroll, SheetSkeleton } from '../SheetScroll';
 import { readable, space } from '../theme';
-import { LoadingRows } from '../Skeleton';
+import { GhostRows } from '../Skeleton';
 import { deleteCram, loadCrams, useCollection, useCramClock, useCrams } from '../useCrams';
 import { useCramIntroduced } from './useCramIntroduced';
 
@@ -68,8 +69,13 @@ export function CramList({ repo }: { repo: NoteStore }) {
         </Stack.Toolbar>
       )}
     >
-      {!loaded ? (
-        <LoadingRows error={problem ? failureText(problem, { what: "Couldn't read your crams.", next: 'Try again.' }) : null} onRetry={() => loadCrams(repo).catch(() => undefined)} />
+      {!loaded && problem ? (
+        <Loading error={failureText(problem, { what: "Couldn't read your crams.", next: 'Try again.' })} onRetry={() => loadCrams(repo).catch(() => undefined)} />
+      ) : !loaded ? (
+        <SheetSkeleton gap={SECTION_GAP}>
+          <GhostRows count={2} row={(i) => ({ icon: { name: 'calendar' }, detail: ghostWords(46 - i * 8) })} />
+          <Section title="Finished"><GhostRows count={5} row={(i) => ({ detail: ghostWords(38 + (i % 3) * 4) })} /></Section>
+        </SheetSkeleton>
       ) : !crams.length ? (
         <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, padding: space.l }}>
           <EmptyState icon="calendar" title="No crams yet" body="Get ready for a day you'll speak the language, e.g. a lesson or a trip: collect the words, questions and things to talk about, and practice them before the day. The words come up for review by then too.">

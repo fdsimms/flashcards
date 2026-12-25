@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import type { GlossLanguage, Word } from '../reader/api';
 import { glossesOf, glossKey, type GlossRequest } from '../reader/cardGlosses';
 import { useApp } from './AppContext';
+import { useGhost } from './Ghost';
 import { kept, loadKept, rememberGlosses } from './keptGlosses';
 import { useCardGlossing } from './useCardGlossing';
 import type { SentenceGloss } from './useCardGlosses';
@@ -50,8 +51,10 @@ export function useSentenceGloss(language: GlossLanguage, text: string, english:
 
 /**
  * Asks for a sentence's words while its question still shows, so they're there when the answer does
- * and its dots don't arrive after its words. Nothing is asked for an empty `text`.
+ * and its dots don't arrive after its words. Nothing is asked for an empty `text`,
+ * or for a skeleton's sample sentence.
  */
 export function useGlossAhead(language: GlossLanguage | undefined, text: string, english: string): void {
-  useSentenceGloss(language ?? 'th', language ? text : '', english);
+  const loading = !!useGhost();
+  useSentenceGloss(language ?? 'th', language && !loading ? text : '', english);
 }

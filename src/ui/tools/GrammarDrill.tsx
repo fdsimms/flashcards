@@ -12,9 +12,11 @@ import { sendGrammarAnswers } from '../reader/useGrammarRotation';
 import { LANGUAGES } from '../../reader/languages';
 import { useChoiceGap } from '../AnswerChoice';
 import { ChoiceButton, type ChoiceState } from '../FormsDrill';
+import { ghostWords, nothing } from '../../core/ghost';
+import { Block } from '../Ghost';
 import { haptic } from '../haptics';
-import { EmptyState, ErrorNote, Field, Help, Loading, Screen, Text, TextButton } from '../kit';
-import { hairline, radius, space, type, usePaper, readable } from '../theme';
+import { EmptyState, ErrorNote, Field, Help, Screen, Text, TextButton } from '../kit';
+import { hairline, radius, space, type, usePaper, useTheme, readable } from '../theme';
 import { useHeaderInset } from '../useHeaderInset';
 import { keyboardPadding } from '../useKeyboardInset';
 import { useReservedKeyboard } from '../useReservedKeyboard';
@@ -25,6 +27,7 @@ import { useRecordedVoice } from '../useRecordedVoice';
 import { Status } from './ToolScreen';
 import { useAnswerModeToolbar, type AnswerMode } from '../AnswerModeMenu';
 import type { CardMotion } from '../SwipeCard';
+import { CardSkeleton, PickSkeleton, SAMPLE_CHOICES } from './CardSkeleton';
 import { FootButton, PickFooter, PracticeCard } from './PracticeCard';
 import { RoundProgress } from '../RoundProgress';
 import { RoundResults } from './RoundResults';
@@ -101,7 +104,7 @@ export function GrammarDrill({ api, repo, points, count = DRILL_QUESTIONS, onDon
   // can only be picked dims Type without changing the saved choice.
   const live = prompts && index < prompts.length ? prompts[index] : undefined;
   const switchMode = (m: AnswerMode) => { setMode(m); repo.saveFormsAnswerMode(m); };
-  const toolbar = useAnswerModeToolbar(live ? { mode: mode === 'pick' || !live.typable ? 'pick' : 'type', typeOff: !live.typable, onChange: switchMode } : null);
+  const toolbar = useAnswerModeToolbar(!prompts && !error ? 'loading' : live ? { mode: mode === 'pick' || !live.typable ? 'pick' : 'type', typeOff: !live.typable, onChange: switchMode } : null);
   const motion = useRef<CardMotion | null>(null);
   // The keyboard's height pads the whole screen, so the field, Check and Next in the footer stay above it.
   const typing = !!live && !(mode === 'pick' || !live.typable) && answered.length <= index;
@@ -121,7 +124,34 @@ export function GrammarDrill({ api, repo, points, count = DRILL_QUESTIONS, onDon
       </Screen>
     );
   }
-  if (!prompts) return <Screen title={title} largeTitle={false}><Loading /></Screen>;
+  if (!prompts) {
+    return (
+      <View style={{ flex: 1 }}>
+      <Screen
+        title={title}
+        largeTitle={false}
+        toolbar={toolbar}
+        footer={(
+          <PickSkeleton giveUp="I don't know">
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: choiceGap }}>
+              {SAMPLE_CHOICES.map((choice, i) => <ChoiceButton key={i} label={choice} state="open" onPress={nothing} />)}
+            </View>
+          </PickSkeleton>
+        )}
+      >
+        <View ref={header.ref} onLayout={header.onLayout} style={{ flex: 1, ...header.hold, paddingTop: header.top }}>
+          <CardSkeleton total={count}>
+            <View style={{ alignItems: 'center', gap: space.s }}>
+              <PointPill label={ghostWords(16)} />
+              <Text style={{ ...type.title, fontWeight: '600', textAlign: 'center' }}>{ghostWords(38)}</Text>
+              <TextButton label="Show translation" onPress={nothing} />
+            </View>
+          </CardSkeleton>
+        </View>
+      </Screen>
+      </View>
+    );
+  }
 
   if (!prompts.length) {
     return (
@@ -243,11 +273,7 @@ export function GrammarDrill({ api, repo, points, count = DRILL_QUESTIONS, onDon
         front={(
           <View style={{ width: '100%' }}>
             <View style={{ alignItems: 'center', gap: space.s }}>
-              {prompt.label ? (
-                <View style={{ paddingHorizontal: space.m, paddingVertical: space.xs, borderRadius: radius.pill, backgroundColor: c.fill }}>
-                  <Text style={{ ...type.subhead, color: c.textSecondary }}>{prompt.label}</Text>
-                </View>
-              ) : null}
+              {prompt.label ? <PointPill label={prompt.label} /> : null}
               {current ? (
                 <TapSentence language={promptLanguage(prompt)} english={prompt.english} style={{ ...type.title, fontWeight: '600', color: c.text }} markStyle={{ color: prompt.kind === 'gap' ? c.accent : c.text, textDecorationLine: 'underline', textDecorationColor: c.accent }} center segments={[{ text: prompt.before, marked: false }, { text: prompt.middle, marked: true }, { text: prompt.after, marked: false }]}>
                   <Text accessibilityLanguage={promptSpeech(prompt)} style={{ ...type.title, fontWeight: '600', color: c.text, textAlign: 'center' }}>
@@ -308,5 +334,15 @@ export function GrammarDrill({ api, repo, points, count = DRILL_QUESTIONS, onDon
       </View>
     </Screen>
     </View>
+  );
+}
+
+/** Over the sentence: the grammar point a gap is about, with its hint. */
+function PointPill({ label }: { label: string }) {
+  const c = useTheme();
+  return (
+    <Block style={{ paddingHorizontal: space.m, paddingVertical: space.xs, borderRadius: radius.pill, backgroundColor: c.fill }}>
+      <Text style={{ ...type.subhead, color: c.textSecondary }}>{label}</Text>
+    </Block>
   );
 }

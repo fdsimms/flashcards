@@ -103,11 +103,12 @@ import type { Language } from '../reader/api';
 import { useConjugationGate } from './useConjugationGate';
 import { useSkillTalk } from './useSkillTalk';
 import { useTalksAhead, useTalkSet } from './useUnitTalks';
-import { SkillDrillCard, SkillDrillFooter, SkillLessonPage, useSkillDrill, type Drill } from './SkillDrill';
+import { SkillDrillCard, SkillDrillFooter, SkillLessonPage, useSkillDrill, type Drill, type EarDrill } from './SkillDrill';
 import { AspectPartnerTyped, AspectQuestion, useAspectCheck } from './AspectCheck';
 import { aspectCheckOn, aspectToCheck } from '../core/aspectCheck';
 import { slowAnswerLine, slowAnswerRule, slowRating, wasSlow } from '../core/slowAnswer';
 import { useSkillRelease } from './useSkillRelease';
+import { earStepOf } from '../tools/earTraining/cards';
 import { drillOfTags, isFormStep, skillCardOf, frameFillers, knownHeadwords, skillLanguageDeck, skillOffer, type ArticleStep, type ContrastStep, type GrammarStep } from '../tools/skills';
 import { isTalkStep } from '../tools/unitTalk';
 import { adjectiveMissing } from '../tools/adjectiveDrills';
@@ -610,7 +611,10 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
     return (wordNoteId: string) => !have.has(wordNoteId);
   };
   const talks = useTalkSet(note);
-  const drill = useMemo((): Drill | undefined => {
+  const drill = useMemo((): Drill | EarDrill | undefined => {
+    // An ear training card asks what its step does, whatever else is in the collection.
+    const ear = note ? earStepOf(note.tags) : undefined;
+    if (ear) return { step: ear };
     // A verb (noun) card asks its word's irregular forms in the tenses (cases) its language's tense (case) cards have reached; with none to ask (the word's Forms emptied since) it shows as a plain card.
     const verbCard = note ? verbCardOf(note.tags) : undefined;
     if (verbCard) {
@@ -801,7 +805,7 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
   // queue still has the card just answered in it.
   const upcoming = queue && !settle ? upNext(queue, current) : undefined;
   const upcomingNote = upcoming && notes.get(upcoming.noteId);
-  const ahead = upcomingNote && !drillOfTags(upcomingNote.tags) ? upcoming : undefined;
+  const ahead = upcomingNote && !drillOfTags(upcomingNote.tags) && !earStepOf(upcomingNote.tags) ? upcoming : undefined;
   const aheadPage = useMemo(
     () => templatePage(ahead, ''),
     [ahead?.id, ahead?.kind, notes, noteTypes, allParams, deckSettings, dark, c, appFont, thaiSize, textSize, holdSound, !!cardLanguage], // eslint-disable-line react-hooks/exhaustive-deps
@@ -936,7 +940,7 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
   // A box that takes focus by itself (a typed card, Type it, a tense drill) has the keyboard's room from its first frame.
   const tenseBox = !!drill && skill.question?.kind === 'tense' && !skill.lesson && !skill.shown && !skill.done;
   const boxComing = !revealed && !spokenIn && (drill ? tenseBox || talk.typing : !!page?.typeAnswer || typing);
-  const keyboard = useReservedKeyboard(boxComing ? `${showing}:${skill.results.length}` : '', drill ? LANGUAGES[drill.language].speech : typedTag);
+  const keyboard = useReservedKeyboard(boxComing ? `${showing}:${skill.results.length}` : '', drill?.language ? LANGUAGES[drill.language].speech : typedTag);
   // The card Answer by speaking started on: its saved audio becomes Record yourself's take only if that is still the card (`self.adopt`).
   const listenedFor = useRef<string | null>(null);
   // Whether this card's buttons ask for the word first (Say it or Type it, then a quieter Show answer).
@@ -2262,7 +2266,7 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
       ))}
       footerStyle={REVIEW_FOOTER_STYLE}
       footer={(
-        <ReviewFooter compact={typingUp} passing={!revealed && (typing || talk.typing || !!spoken.problem)} kind={hearing.asked ? 'hearing' : talkAsking && talk.asked?.kind === 'listening' ? 'listening' : drill ? 'drill' : page?.typeAnswer ? 'type' : 'plain'}>
+        <ReviewFooter compact={typingUp} passing={!revealed && (typing || talk.typing || !!spoken.problem)} kind={hearing.asked ? 'hearing' : talkAsking && talk.asked?.kind === 'listening' ? 'listening' : skill.ear ? 'ear' : drill ? 'drill' : page?.typeAnswer ? 'type' : 'plain'}>
           <JumpPills
             on={revealed && !!rendered && !drill && !board.on && !fieldEdit.editing && !hookFocused}
             card={showing}
@@ -2294,7 +2298,7 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
       ) : null}
       {drill && (skill.allDone || skill.unasked || (skill.question && !skill.lesson)) ? (
         <SwipeCard waiting={cardsUnder} enabled={swipeOn && revealed && !board.on && swipeShown.length > 0} language={cardLanguage} cardKey={`${current.id}:${turn}`} shown={swipeShown} words={swipeWords} motion={cardMotion} onRate={onSwipe}>
-          <CardFontScope {...fontScope}><SkillDrillCard skill={skill} hearing={hearing} talk={talk} revealed={revealed} say={drillSound.say} autoSay={drillSound.autoSay} prepare={preparePhrase} romanShown={showHints} /></CardFontScope>
+          <CardFontScope {...fontScope}><SkillDrillCard skill={skill} sound={drillSound} hearing={hearing} talk={talk} revealed={revealed} say={drillSound.say} autoSay={drillSound.autoSay} prepare={preparePhrase} romanShown={showHints} /></CardFontScope>
           {boardLayer}
         </SwipeCard>
       ) : null}
