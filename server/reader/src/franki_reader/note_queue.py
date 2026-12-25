@@ -41,7 +41,13 @@ import anthropic
 from anthropic.types.beta import BetaMessageParam, BetaOutputConfigParam
 from franki_speech.icons import icon_drawing
 from franki_speech.notes import names_other_sense
-from franki_speech.thai_romanization import THAI_SCHEME, is_toneless, letters_wrong, wrong_syllables
+from franki_speech.thai_romanization import (
+    THAI_SCHEME,
+    from_ipa_vowels,
+    is_toneless,
+    letters_wrong,
+    wrong_syllables,
+)
 
 from franki_reader import store
 from franki_reader.claude_errors import CUT_OFF, CutOff, NoAnswer, answer_text, didnt_answer
@@ -687,6 +693,8 @@ def checked(
         if not romanization or not transliteration:
             return None, "the romanization was missing or had stray characters"
         if language == "th":
+            romanization = from_ipa_vowels(romanization)
+            transliteration = from_ipa_vowels(transliteration)
             # The deck's scheme and tone marks: a draft without them is refused, not saved for the
             # owner to find later (the MCP's lint holds saved notes to the same rules).
             if letters_wrong(romanization) or letters_wrong(transliteration):
@@ -772,6 +780,9 @@ def romanization_draft(
     entry, fields = got
     fields["ContextRomanized"] = _draft_text(raw.get("romanization"), MAX_SENTENCE)
     fields["Transliteration"] = _draft_text(raw.get("transliteration"), MAX_MEANING)
+    if language == "th":
+        for name in ("ContextRomanized", "Transliteration"):
+            fields[name] = from_ipa_vowels(fields[name])
     return entry, fields
 
 

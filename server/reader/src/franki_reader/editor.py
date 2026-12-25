@@ -18,6 +18,7 @@ from typing import Any, Literal, cast, get_args
 
 import anthropic
 from anthropic.types.beta import BetaMessageParam, BetaOutputConfigParam
+from franki_speech.thai_romanization import from_ipa_vowels
 
 from franki_reader import grammar
 from franki_reader.claude_errors import NoAnswer, answer_text, didnt_answer
@@ -272,7 +273,10 @@ def read(answer: Any) -> Edits:
     glosses = []
     for g in words:
         if isinstance(g, dict) and g.get("word") and g.get("english"):
-            glosses.append({k: str(g[k]) for k in ("word", "english", "translit") if g.get(k)})
+            gloss = {k: str(g[k]) for k in ("word", "english", "translit") if g.get(k)}
+            if "translit" in gloss:  # asked for in Thai only
+                gloss["translit"] = from_ipa_vowels(gloss["translit"])
+            glosses.append(gloss)
     return Edits(tuple(changes), tuple(glosses))
 
 
