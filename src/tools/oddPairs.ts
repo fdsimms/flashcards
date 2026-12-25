@@ -103,7 +103,7 @@ const NOUN_RULES: readonly NounRule[] = [
   { in: /^Can I borrow the/, not: [...NOT_GOODS, 'large', 'unseen', 'animal', 'papers', 'errand', 'dull'], nor: words('tissue, toilet paper, soap, shampoo, toothpaste, toothbrush, pill, ice, cigarette, flower, gift, present, package, parcel, letter, menu, souvenir') },
   { in: /^(?:Bring the|Take the|Don't forget the)/, not: [...NOT_GOODS, 'large', 'unseen', 'animal'], nor: words('seat, help') },
   { in: /\{\}(?: is| that's) (?:on|under) the table/, not: [...NOT_GOODS, 'large', 'unseen', 'animal'], nor: words('seat, help, email, appointment, reservation') },
-  { in: /^(?:I need the|I want the|Do you want the|The \{\}\? I don't have it)/, not: ['sky', 'weather', 'building', 'body', 'illness', 'measure', 'trait'], nor: words('bridge, sign, language, mosquito, spider, snake, time') },
+  { in: /^(?:I need the|I want the|Do you want the|The \{\}\? I don't have it)/, not: ['sky', 'weather', 'building', 'body', 'illness', 'measure', 'trait'], nor: words('bridge, sign, language, mosquito, spider, snake, time, problem, view') },
   { in: /^I'm looking for the/, not: ['sky', 'weather', 'building', 'body', 'illness', 'measure', 'trait', 'thought'] },
   { in: /^(?:Can you help me with|What kind of)/, not: ['sky', 'weather', 'body', 'measure', 'trait'] },
   { in: /^I don't have any/, not: ['sky', 'weather', 'building', 'body', 'measure', 'trait'], nor: words('bridge, sign, forecast, flu') },
@@ -128,9 +128,9 @@ const NOUN_RULES: readonly NounRule[] = [
   // The people in the learner's life.
   { in: /^I live with/, who: 'close', nor: words('teacher, student, boss, coworker, colleague, doctor, neighbor, ex, classmate'), waitsFor: 'words for people in your life (mother, friend, husband)' },
   { in: /^(?:I miss|I'm worried about|I'm proud of|He's proud of|I'm jealous of)/, who: 'close', waitsFor: 'words for people in your life (mother, friend, teacher)' },
-  // A language with one word for "my" here (Spanish's "a mi _") asks it of the learner's own people, never "my waiter".
   // Where they live, so not the people the learner lives with.
   { in: /^I'm going to my \{\}'s place/, who: 'mine', nor: words('wife, husband, child, baby'), waitsFor: 'words for people in your life (mother, friend, sister)' },
+  // A language with one word for "my" here (Spanish's "a mi _") asks it of the learner's own people, never "my waiter".
   { in: /^(?:I'm going to see|I'm going with|I'm calling|I trust) my/, who: 'mine', waitsFor: 'words for people in your life (mother, friend, boss)' },
   // What it is and what it's called.
   { in: /^Is this your/, not: ['body', 'measure', 'trait', 'sky', 'weather', 'land', 'illness', 'building'], nor: words('man, woman, boy, girl, person, people, police, foreigner, tourist, thief, bear, snake, spider, mosquito, world, view, ground, subway, train, plane, climate, forecast, sun, cloud, time, help') },

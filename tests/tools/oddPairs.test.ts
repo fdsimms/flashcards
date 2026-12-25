@@ -35,6 +35,7 @@ describe('nouns that make nonsense of a sentence', () => {
     expect(noun('I hate {}.', 'mistake', 'rain', 'kilo', 'face')).toEqual(['kilo', 'face']);
     expect(noun("I don't have any {}.", 'time', 'problem', 'fever', 'sun', 'happiness')).toEqual(['sun', 'happiness']);
     expect(noun("I'm looking for the {}.", 'key', 'idea', 'pharmacy')).toEqual(['idea']);
+    expect(noun('I need the {}.', 'key', 'problem', 'view')).toEqual(['problem', 'view']);
     expect(noun("I'm walking to the {}.", 'sky', 'sea', 'room', 'floor (of a building)')).toEqual(['sky', 'floor (of a building)']);
     expect(noun("I'm driving to the {}.", 'sea', 'room', 'wall', 'street')).toEqual(['room', 'wall', 'street']);
     expect(nounAs('food')('I like {} more than coffee.', 'tea', 'salt', 'soup')).toEqual(['salt']);

@@ -517,14 +517,10 @@ step is its own PR, and each that changes a screen is mocked up for the owner fi
      (`src/anki/formsFill.ts`). Starting a language from zero turns it on, unless it was turned off, since a sentence or a
      lesson that asks a form waits for words that have one: over 90 simulated days, 28 lessons came with the forms filled
      in and 9 without. The switch is in Deck options, Skill cards.
-   - **178 of the catalog's 190 points have a card** (25 December 2026). Thai 47 (all of them, in
-     its course's order, `src/tools/courses/thai.ts`), Japanese 9 (ます, the past, てください, たい, ている, the volitional, conditionals, てしまう,
-     the causative), Spanish 38 (all of its course's, in its order, `src/tools/courses/spanish.ts`), French 6 (near future, passé composé,
-     imperfect, future, conditional, subjunctive), German 6 (perfect, past, verb-last clauses,
-     future, pluperfect, subjunctive II with würde), Greek 5 (the past, θα, να, perfect,
-     pluperfect), Norwegian 4 (past, perfect, future, pluperfect), Polish 29 (all of its
-     course's, in its order, `src/tools/courses/polish.ts`, from the present tense and czy to
-     perfective verbs).
+   - **Nearly every point has a card**: all of a course's, in its order (`src/tools/courses/`), and in a language with no
+     course the ones a pattern names: Japanese 9 (ます, the past, てください, たい, ている, the volitional, conditionals, てしまう,
+     the causative), German 6 (perfect, past, verb-last clauses, future, pluperfect, subjunctive II with würde), Greek 6 (the
+     past, θα, να, the imperfect, perfect, pluperfect), Norwegian 4 (past, perfect, future, pluperfect).
      A point gets a card when a pattern
      names it; nothing else is needed. German and Polish modal verbs have none: each of their
      sentences is a word of its own (can, must, would like).
