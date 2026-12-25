@@ -443,7 +443,7 @@ export function SkillLessonPage({ skill, say, onAsk, romanShown }: { skill: Skil
     <PaperPage>
     <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: space.l, paddingBottom: space.xl, width: '100%', maxWidth: READABLE_WIDTH, alignSelf: 'center' }}>
       <RomanizationProvider always={romanShown} face={drill.step.id}>
-        {drill.step.group === 'frames' ? <FrameLesson skill={skill} say={say} /> : drill.step.group === 'grammar' ? <GrammarLesson skill={skill} say={say} onAsk={onAsk} /> : <TenseLesson skill={skill} />}
+        {drill.step.group === 'frames' ? <FrameLesson skill={skill} say={say} romanShown={romanShown} /> : drill.step.group === 'grammar' ? <GrammarLesson skill={skill} say={say} romanShown={romanShown} onAsk={onAsk} /> : <TenseLesson skill={skill} />}
       </RomanizationProvider>
     </ScrollView>
     </PaperPage>
@@ -619,7 +619,7 @@ function frameSegments(view: NonNullable<ReturnType<typeof frameView>>) {
  * in the app, so it reads offline), then a few sentences made from the point's own frames and the deck's words, each
  * with its sound and its English behind a tap.
  */
-function GrammarLesson({ skill, say, onAsk }: { skill: SkillDrillState; say: (text: string, speech: string) => void; onAsk?: () => void }) {
+function GrammarLesson({ skill, say, romanShown, onAsk }: { skill: SkillDrillState; say: (text: string, speech: string) => void; /** Settings, Show romanization and translation. */ romanShown: boolean; onAsk?: () => void }) {
   const c = useTheme();
   const { drill } = skill;
   const glossing = useLessonGlossing(drill?.language);
@@ -640,7 +640,7 @@ function GrammarLesson({ skill, say, onAsk }: { skill: SkillDrillState; say: (te
         </>
       ) : null}
       <TableSection skill={skill} />
-      <LessonExamples skill={skill} say={say} />
+      <LessonExamples skill={skill} say={say} romanShown={romanShown} />
       {onAsk ? <TextButton label="Ask Claude about this" icon="sparkles" onPress={onAsk} style={{ alignSelf: 'flex-start' }} /> : null}
       {skill.lesson === 'again' ? <Button label="Back to your answers" onPress={skill.closeLesson} /> : null}
     </View>
@@ -672,24 +672,23 @@ function TenseLesson({ skill }: { skill: SkillDrillState }) {
   );
 }
 
-/** A lesson's examples: sentences made from the deck's words, each with its sound and its English behind a tap. */
-function LessonExamples({ skill, say }: { skill: SkillDrillState; say: (text: string, speech: string) => void }) {
+/** A lesson's examples: sentences made from the deck's words, each with its sound, and its romanization and English behind taps of its own. */
+function LessonExamples({ skill, say, romanShown }: { skill: SkillDrillState; say: (text: string, speech: string) => void; /** Settings, Show romanization and translation. */ romanShown: boolean }) {
   const c = useTheme();
   const [translated, setTranslated] = useState<readonly number[]>([]);
-  const romanShown = useRomanShown();
+  const [romanized, setRomanized] = useState<readonly number[]>([]);
   const { drill } = skill;
   if (!drill) return null;
   const speech = LANGUAGES[drill.language].speech;
   return (
     <>
       {skill.examples.length ? <SectionTitle>Examples</SectionTitle> : null}
-      {/* A frame's lesson has its button under the pattern. */}
-      {drill.step.group === 'grammar' && skill.examples.some((q) => frameView(drill.language, q, endingOf(drill.language))?.roman) ? <RomanizationButton /> : null}
       <View>
         {skill.examples.map((q, i) => {
           const view = frameView(drill.language, q, endingOf(drill.language));
           if (!view) return null;
           const shown = translated.includes(i);
+          const read = romanShown || romanized.includes(i);
           return (
             <View key={i}>
               {i > 0 ? <View style={{ height: hairline, backgroundColor: c.border }} /> : null}
@@ -697,10 +696,14 @@ function LessonExamples({ skill, say }: { skill: SkillDrillState; say: (text: st
                 <View><RoundPlay label={`Play ${view.text}`} onPress={() => say(view.text, speech)} /></View>
                 <View style={{ flex: 1, gap: space.s }}>
                   <FrameLine view={view} language={drill.language} size="headline" />
-                  {view.roman && romanShown ? <Text selectable style={{ ...type.footnote, color: c.textSecondary }}>{`${view.roman.before}${view.roman.slot}${view.roman.after}`}</Text> : null}
-                  {shown
-                    ? <Text selectable style={{ ...type.subhead, color: c.textSecondary }}>{view.english}</Text>
-                    : <TextButton small label="Show translation" onPress={() => setTranslated([...translated, i])} style={{ alignSelf: 'flex-start' }} />}
+                  {view.roman && read ? <Text selectable style={{ ...type.footnote, color: c.textSecondary }}>{`${view.roman.before}${view.roman.slot}${view.roman.after}`}</Text> : null}
+                  {shown ? <Text selectable style={{ ...type.subhead, color: c.textSecondary }}>{view.english}</Text> : null}
+                  {(view.roman && !read) || !shown ? (
+                    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
+                      {view.roman && !read ? <TextButton small label="Show romanization" onPress={() => setRomanized([...romanized, i])} /> : null}
+                      {shown ? null : <TextButton small label="Show translation" onPress={() => setTranslated([...translated, i])} />}
+                    </View>
+                  ) : null}
                 </View>
               </View>
             </View>
@@ -715,9 +718,10 @@ function LessonExamples({ skill, say }: { skill: SkillDrillState; say: (text: st
  * A frame's lesson on its card: the pattern with its slot left blank and what it means, what to know about it when its pattern
  * has a `lesson` written, then examples made from the deck's words. Shown while the card is new, and again from the card's menu.
  */
-function FrameLesson({ skill, say }: { skill: SkillDrillState; say: (text: string, speech: string) => void }) {
+function FrameLesson({ skill, say, romanShown }: { skill: SkillDrillState; say: (text: string, speech: string) => void; /** Settings, Show romanization and translation, for the examples. */ romanShown: boolean }) {
   const c = useTheme();
-  const romanShown = useRomanShown();
+  // The pattern's own romanization, opened by the button under it. Each example has its own.
+  const headShown = useRomanShown();
   const { drill } = skill;
   const glossing = useLessonGlossing(drill?.language);
   if (!drill || drill.step.group !== 'frames') return null;
@@ -731,13 +735,13 @@ function FrameLesson({ skill, say }: { skill: SkillDrillState; say: (text: strin
         {/* The lesson is drawn outside SwipeCard, so has no language pill: its tag names the language. */}
         <Tag text={`${skill.lesson === 'intro' && drill.lesson ? 'New ' : ''}${LANGUAGES[drill.language].name} frame`} color={c.countNew} fill={c.countNewFill} icon={GROUP_ICONS.frames} />
         <Text accessibilityRole="header" accessibilityLanguage={speech} style={{ ...type.title, color: c.text, textAlign: 'center' }}>{head.before}{blank}{head.after}</Text>
-        {head.roman && romanShown ? <Text style={{ ...type.callout, color: c.textSecondary, textAlign: 'center' }}>{head.roman.before}{blank}{head.roman.after}</Text> : null}
+        {head.roman && headShown ? <Text style={{ ...type.callout, color: c.textSecondary, textAlign: 'center' }}>{head.roman.before}{blank}{head.roman.after}</Text> : null}
         {head.roman ? <RomanizationButton /> : null}
         <Text style={{ ...type.callout, color: c.textSecondary, textAlign: 'center' }}>{head.english}</Text>
       </View>
       {head.lesson ? <GrammarExplanation language={drill.language} explanation={head.lesson} glossing={glossing} /> : null}
       <TableSection skill={skill} />
-      <LessonExamples skill={skill} say={say} />
+      <LessonExamples skill={skill} say={say} romanShown={romanShown} />
     </View>
   );
 }
