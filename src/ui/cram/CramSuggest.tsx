@@ -6,6 +6,7 @@ import { addPhrases, phraseKey, phrasesNotAddedText } from '../../core/cramPhras
 import { addSummary, cramPhrasesRequest, cramWordsRequest, SUGGEST_FOCUS_CHARS, suggestedWords, wordsToLeaveOut } from '../../core/cramWords';
 import { failureText } from '../../core/failure';
 import type { LessonWordCandidate } from '../../core/lessonWords';
+import { LANGUAGE_SETTING } from '../../core/serverCopy';
 import type { Api, Language } from '../../reader/api';
 import { LANGUAGES } from '../../reader/languages';
 import { loadParticle } from '../speakerPref';
@@ -164,7 +165,7 @@ export function CramSuggest({ repo, api, cramId, initialMode, queue, onDone }: {
       if (need.length) {
         const how = await queue(language, need.map((w) => ({ entry: w.text, meaning: w.english })));
         if (!how) {
-          setProblem(`Couldn't add the new cards. Read & Listen has no deck to write ${name ?? 'them'} cards into. Check Settings, Read & Listen.`);
+          setProblem(`Couldn't add the new cards. No ${name ? `${name} ` : ''}deck is chosen for them. Choose one in ${LANGUAGE_SETTING}.`);
           // The deck words were added, so those aren't offered again.
           setChecked(new Set());
           return;

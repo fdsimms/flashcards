@@ -1369,7 +1369,7 @@ export async function errorMessage(response: Response): Promise<string> {
   if (response.status === 401) return "That passphrase isn't right.";
   // Caddy answers 502 when the reader service isn't running beside the sync server.
   if (response.status === 502) {
-    return "Read & Listen isn't running on your sync server. Turn it on there (server/README.md, Read & Listen), then try again.";
+    return "Reading and listening isn't running on your sync server. Turn it on there (server/README.md says how), then try again.";
   }
   try {
     const body = (await response.json()) as { detail?: unknown };

@@ -16,7 +16,7 @@ import { usePullToSearch } from '../spotlight/usePullToSearch';
 /**
  * The Listen tab (the `lessons` route holds the header; docs/read-and-listen/architecture.md, "Read
  * and Listen tabs"): up to three pages under a segmented control (src/reader/listenPages.ts). Videos
- * and Podcasts are there while their switches are on (Settings, Reading and listening), and Lessons
+ * and Podcasts are there while their switches are on (Settings, Reading and listening, Texts, videos and podcasts), and Lessons
  * (the audio lessons) where the language has audio lessons. The control shows only with two pages or more. The tab opens on the page picked
  * last, read again each time it comes into view so `listenOnLessons` (storage.ts) takes effect.
  */

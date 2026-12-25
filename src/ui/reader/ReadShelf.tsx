@@ -1,5 +1,6 @@
 import { Stack, useFocusEffect } from 'expo-router';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { LISTENING_SETTING } from '../../core/serverCopy';
 import { steadyBuild, type SteadyCache } from '../../core/steady';
 import { ScrollView, View } from 'react-native';
 import { ApiError, type Api, type GlossLanguage, type PastText, type Settings, type Shelf, type ShelfText, type StoryListItem } from '../../reader/api';
@@ -254,7 +255,7 @@ export function ReadShelf({ api, knownLanguage, onPlayWord, onOpen, onGrammarLes
       <Stack.Toolbar placement="right">
         {/* Writing needs the server, so offline there's no +. */}
         {p.offline ? null : <Stack.Toolbar.Button icon="plus" accessibilityLabel={`Add a ${p.name} text`} onPress={p.onNew} />}
-        <Stack.Toolbar.Button icon="gearshape" accessibilityLabel="Read & Listen settings" onPress={p.onSettings} />
+        <Stack.Toolbar.Button icon="gearshape" accessibilityLabel="Reading and listening settings" onPress={p.onSettings} />
       </Stack.Toolbar>
     </>
   ));
@@ -301,7 +302,7 @@ export function ReadShelf({ api, knownLanguage, onPlayWord, onOpen, onGrammarLes
                 ) : (
                   <SheetBody>
                     {problem ? (
-                      <Help>{`No ${glossInfo(shelf.language).name} texts are on this iPhone yet. They download when you're back online (Settings, Read & Listen).`}</Help>
+                      <Help>{`No ${glossInfo(shelf.language).name} texts are on this iPhone yet. They download when you're back online (${LISTENING_SETTING}).`}</Help>
                     ) : (
                       <>
                         <SheetHeading>Texts</SheetHeading>

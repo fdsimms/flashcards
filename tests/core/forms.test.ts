@@ -668,7 +668,7 @@ describe('grammar points in forms practice (docs/grammar.md)', () => {
     expect(practicedGroups(words, new Set())).toEqual({ groups: [], points: [] });
     const chosen = practicedGroups(words, new Set(['es.preterite', 'es.future']));
     expect(chosen.groups).toEqual(['preterite']); // esperar lists no future forms
-    expect(practicedGroupsLine(chosen.points)).toBe("Chosen because you're practicing the preterite in Read & Listen.");
+    expect(practicedGroupsLine(chosen.points)).toBe("Chosen because you're practicing the preterite in your texts.");
   });
 
   it('names several points in one line, each once across languages', () => {
@@ -677,7 +677,7 @@ describe('grammar points in forms practice (docs/grammar.md)', () => {
     const words = practicePool([esperar(), czekac, ждать]);
     const chosen = practicedGroups(words, new Set(['es.preterite', 'pl.past', 'ru.past']));
     expect(chosen.groups).toEqual(['preterite', 'past']);
-    expect(practicedGroupsLine(chosen.points)).toBe("Chosen because you're practicing the preterite and the past tense in Read & Listen.");
+    expect(practicedGroupsLine(chosen.points)).toBe("Chosen because you're practicing the preterite and the past tense in your texts.");
     expect(practicedGroupsLine([])).toBeUndefined();
   });
 });

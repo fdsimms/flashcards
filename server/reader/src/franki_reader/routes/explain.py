@@ -171,7 +171,7 @@ def router(ctx: AppContext) -> APIRouter:
                 )
             except ExplainFailed as e:
                 keep_failed_cost("explain", text.language, e.usage)
-                # Not 502, which the app reads as Caddy's "Read & Listen isn't running".
+                # Not 502, which the app reads as Caddy's "Reading and listening isn't running".
                 raise HTTPException(503, str(e)) from e
             store.save_explanation(
                 engine.conn, text_id, line, body.version, points, engine.clock(), used.cost_usd()
@@ -218,7 +218,7 @@ def router(ctx: AppContext) -> APIRouter:
                 )
             except ExplainFailed as e:
                 keep_failed_cost("phrase", text.language, e.usage)
-                # Not 502, which the app reads as Caddy's "Read & Listen isn't running".
+                # Not 502, which the app reads as Caddy's "Reading and listening isn't running".
                 raise HTTPException(503, str(e)) from e
             store.save_phrase_explanation(
                 engine.conn,
@@ -270,7 +270,7 @@ def router(ctx: AppContext) -> APIRouter:
             )
         except ask_phrase.AskPhraseFailed as e:
             keep_failed_cost("ask_phrase", text.language, e.usage)
-            # Not 502, which the app reads as Caddy's "Read & Listen isn't running".
+            # Not 502, which the app reads as Caddy's "Reading and listening isn't running".
             raise HTTPException(503, str(e)) from e
         store.save_call_cost(
             engine.conn, "ask_phrase", text.language, engine.clock(), used.cost_usd()

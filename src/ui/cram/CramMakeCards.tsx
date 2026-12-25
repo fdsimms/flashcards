@@ -5,6 +5,7 @@ import type { NoteStore } from '../../anki/noteService';
 import { afterCardsAsked, cramLanguageOf } from '../../core/cram';
 import { failureText, Refusal } from '../../core/failure';
 import { noCandidatesText, type LessonWordCandidate } from '../../core/lessonWords';
+import { LANGUAGE_SETTING } from '../../core/serverCopy';
 import type { Language } from '../../reader/api';
 import { LANGUAGES } from '../../reader/languages';
 import { haptic } from '../haptics';
@@ -103,7 +104,7 @@ export function CramMakeCards({ repo, id, deckFor, findWords, queue }: {
     setProblem(undefined);
     try {
       const how = await queue(language, chosen.map(({ word }) => ({ entry: word.text, meaning: word.english })));
-      if (!how) throw new Refusal(`Read & Listen has no ${LANGUAGES[language].name} deck to add cards to. Add one in Settings, Read & Listen.`);
+      if (!how) throw new Refusal(`No ${LANGUAGES[language].name} deck is chosen for new cards. Choose one in ${LANGUAGE_SETTING}.`);
       // The cram as it is now: a word jotted or a question checked while this was on its way is kept.
       const now = cramsNow().find((x) => x.id === id);
       if (now) await saveCram(repo, afterCardsAsked(now, chosen.map(({ capture, word }) => ({ capture, word: { text: word.text, english: word.english } }))));

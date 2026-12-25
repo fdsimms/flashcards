@@ -38,7 +38,7 @@ class OwnAddedOut(BaseModel):
 
 def _language(code: Code) -> Code:
     if code not in LANGUAGES or code in HIDDEN_LANGUAGES:
-        raise HTTPException(422, "Read & Listen has no texts in that language.")
+        raise HTTPException(422, "Franki has no texts in that language.")
     return code
 
 

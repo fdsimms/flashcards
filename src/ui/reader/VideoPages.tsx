@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import React, { useEffect, useRef, useState } from 'react';
 import type { Api, GlossLanguage } from '../../reader/api';
 import { failureText } from '../../core/failure';
+import { LISTENING_PAGE, LISTENING_SETTING } from '../../core/serverCopy';
 import { prefs } from '../../reader/storage';
 import { videoThumbnailUrl } from '../../reader/video';
 import { fetchChannel, fetchChannelPlaylists, type Channel, type ChannelPlaylist } from '../../reader/youtubeChannel';
@@ -22,8 +23,8 @@ function Waiting({ title, error, onRetry }: { title: string; error: string | nul
     return (
       <Screen title={title} largeTitle={false}>
         <SheetScroll>
-          <Help>Watching videos with their subtitles is off. Turn it on in Settings, Reading and listening, Videos. Your iPhone then asks YouTube for a video's subtitles when you add one, and sends them to your server.</Help>
-          <Button label="Open Reading and listening" variant="secondary" onPress={() => router.push('/read-listening')} />
+          <Help>{`Watching videos with their subtitles is off. Turn it on in ${LISTENING_SETTING}. Your iPhone then asks YouTube for a video's subtitles when you add one, and sends them to your server.`}</Help>
+          <Button label={`Open ${LISTENING_PAGE}`} variant="secondary" onPress={() => router.push('/read-listening')} />
         </SheetScroll>
       </Screen>
     );
