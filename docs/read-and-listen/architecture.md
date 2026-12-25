@@ -3970,7 +3970,9 @@ suggest words to add, so the deck keeps going without the owner having to think 
   cute ones from "beautiful words" lists (widdershins, sesquipedalian), words more mentioned than used
   (21 November 2026, the owner). This is only the prompt: words already kept stay until shown or dismissed.
   The server's snapshot of the deck can be a day old, so the phone also leaves out what its own copy
-  of the deck has (`entryKeys`, an entry with or without its article) and words held for Claude.
+  of the deck has (`entryKeys`, an entry with or without its article) and words held for Claude. Only an article
+  or a marker ("å", "sich") is taken off, never any first word: "z Polski" in the deck hid "polski", and a course's words
+  are matched by the whole entry alone (`courseProgress`).
 - **The screen** groups the words by source, each with its meaning when one is known (a text's gloss,
   the vocabulary check's, or the deck's) and its count of texts or its rank. About three days of new
   cards' worth start ticked (`wordsToTick`: three days at the daily limit over the deck's cards per
