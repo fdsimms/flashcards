@@ -107,10 +107,10 @@ the table, with Practice the forms under it.
 
 Since 5 December 2026 a language can have a course: units in order, each a scene with about twenty
 words, its grammar points and its sentence frames (`src/tools/courses.ts`, Polish's in
-`src/tools/courses/polish.ts` and Thai's in `src/tools/courses/thai.ts`, each 24 units through A2,
-every unit with its `goal`, which the course card and Your level show). Both were planned goal first: a unit's points are the
+`src/tools/courses/polish.ts`, Thai's in `src/tools/courses/thai.ts` and Russian's in `src/tools/courses/russian.ts`, each 24
+units through A2, every unit with its `goal`, which the course card and Your level show). All were planned goal first: a unit's points are the
 grammar its goal needs, and its words were picked by how often the language uses them, then by the
-scene (Polish redone that way on 5 December 2026, with 17 points added for it). Each unit of both also has, by its end, the
+scene (Polish redone that way on 5 December 2026, with 17 points added for it). Each unit also has, by its end, the
 fitting words every grammar and sentence card it teaches waits for (`tests/sim/course.test.ts`). In Polish 16 words moved for
 that on 23 December 2026, everyday verbs and things to Unit 1 and linking words to Unit 2. In Thai 12 cards moved to later
 units for it on 24 December 2026, with no word added or moved: ครับ and ค่ะ, ไหม, ของ and อยาก are taught by Units 3 to 5, and the sentences about feelings in Units 18 and 19. ใน (Unit 5), and หน้า and หลัง (Unit 7), are there for the two lessons on where things are. ที่ไหน moved to Unit 6 for the lesson on question words, and ยังไง and ทำไม came in as words when that lesson was cut from seven to three. Signs and everyday replies (entrance, push, closed, "same to you",
@@ -198,6 +198,18 @@ as the owner chose to keep the modals as frames). A Polish frame that changes wi
 gender is said about a man instead ("On właśnie _"), so it has a card before Speaking about yourself
 is chosen. `tests/tools/courses.test.ts` checks every point a unit teaches
 has a pattern and every frame has one without a point.
+
+**Russian's came on 25 December 2026**, from an audit that found it had the least of any language here: no patterns of the
+app's own and 13 points. It has the goals and scenes of Polish's, which is close enough to share them, with its own words, 21
+more points (это with no "is", у меня есть, идти and ехать, мне холодно, который) and its own sentences
+(`src/tools/russian/frames.ts`). What Polish doesn't need:
+- **The English says what picks the word.** "Excuse me, do you ___?" is вы and "Hi, do you ___?" ты; "I'm walking to" is идти
+  and "I'm driving to" ехать. Asked as "Do you ___?" or "I'm going to", a learner who gave the other one would be right and
+  shown as wrong.
+- **В becomes на before the nouns that take it** (на почту, на вокзале), learned noun by noun, so they are listed
+  (`russianBefore`, `src/tools/elision.ts`), with во, со and об where Russian says them. Nouns whose place form isn't their
+  prepositional (в лесу, на полу) are left out of "It's in ___" (`PLACE_IN_U`), since the Forms field has only о лесе.
+- **Masculine animals are left out where этот or который would have to change for them** (этого кота; `HE_ANIMALS`).
 
 ## The grammar book
 
@@ -422,7 +434,7 @@ step is its own PR, and each that changes a screen is mocked up for the owner fi
      the learner's own form, and left out until they choose (`setSpeakerForms`, src/tools/frames.ts).
      Which word fits does the same with a sentence's `speaker`, each written in both versions.
    - **Introducing yourself is in Unit 1** (23 December 2026), as each course's first goal says: "My name is ___" and
-     "I'm from ___", in Polish and Thai, the languages with a course. A name isn't a word anyone studies, so its pattern
+     "I'm from ___", in Polish, Thai and Russian, the languages with a course. A name isn't a word anyone studies, so its pattern
      brings its own examples (`FramePattern.names`) and the card waits for nothing but its turn; anything asking which of
      the deck's words a frame takes skips it. "I'm from" takes a country or a city (a place tagged `en::name`), so Unit 1
      has six of them. Polish **z** and **w** become **ze** and **we** where Polish says them so (`beforeWord`,
@@ -484,7 +496,7 @@ step is its own PR, and each that changes a screen is mocked up for the owner fi
      leaves out the verbs that take sein or être (`skip`). Greek's forms carry their particle (θα
      γράψω, να γράψω), and a verb's form has no romanized line.
    - **A frame the learner or Claude adds can name a point too** (`add_frames`, 2 December 2026),
-     which is how a language with no patterns of the app's gets cards (Russian, Greek): the point
+     which is how a point with no sentence of the app's gets a card (Polish modals): the point
      must be one of the catalog's in the pattern's own language (`patternProblems`), and
      `suggest_frames` lists them. A pattern can ask for a form of the verb in any language whose
      notes have forms (`FORM_LABELS`: Japanese, Spanish, Polish, Russian). The server builds the
@@ -496,11 +508,8 @@ step is its own PR, and each that changes a screen is mocked up for the owner fi
      the new group's lines added after the ones it has, and no line already there is changed.
      Spanish's participle and gerund and Greek's perfect and pluperfect came that way.
    - **What has none, and why.** The Spanish imperfect subjunctive and the German passive, which
-     want a sentence of their own shape. A choice no slot shows (Polish and Russian aspect, and
-     their future with będę or буду, which takes only an imperfective verb, and Japanese keigo).
-     Russian's imperative and comparatives, which its Forms field has no line for. The cases,
-     which Which case's own skill cards drill. Russian, which has no patterns of the app's: its
-     cards come from frames added for it.
+     want a sentence of their own shape. A choice no slot shows (Japanese keigo).
+     German's and Greek's cases, which Which case's own skill cards drill.
 
 ## Case and aspect
 

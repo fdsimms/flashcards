@@ -30,11 +30,11 @@ const CASES: { name: string; frames: unknown }[] = [
         },
         { id: 'u-can-i-have-any', theme: 'order', english: 'Can I have any {}?', slot: ['food', 'thing'], kind: 'statement', patterns: { th: { text: 'ต้องการ_', roman: 'dtɔ̂ng gaan _' } } },
         { id: 'u-salt-and', theme: 'order', english: 'Salt & {} <please>.', slot: ['food'], kind: 'question', patterns: { pl: { text: 'Sól & _ <proszę>' }, en: { text: 'Salt & _, please.' } } },
-        // Practice for a grammar point: Russian has no point cards of the app's, so this one is the learner's alone, with a later sentence beside it.
-        { id: 'u-he-already', theme: 'grammar', english: 'He has already {}.', slot: ['action'], kind: 'statement', verb: true, inflect: 'participle', patterns: { ru: { text: 'Он уже _', roman: 'On uzhe _', form: 'past · он', point: 'ru.past' } } },
-        { id: 'u-she-didnt', theme: 'grammar', english: "She didn't {}.", slot: ['action'], kind: 'statement', verb: true, patterns: { ru: { text: 'Она не _', roman: 'Ona ne _', form: 'past · она', point: 'ru.past', later: true } } },
+        // Practice for a grammar point the app has no sentences for, so its card is the learner's alone, with a later sentence beside it.
+        { id: 'u-i-should', theme: 'grammar', english: 'I should {}.', slot: ['action'], kind: 'statement', verb: true, patterns: { pl: { text: 'Powinienem _', point: 'pl.modals' } } },
+        { id: 'u-he-should', theme: 'grammar', english: 'He should {}.', slot: ['action'], kind: 'statement', verb: true, patterns: { pl: { text: 'Powinien _', point: 'pl.modals', later: true } } },
         // A later sentence alone gives its point no card, so it stays a frame of its own; and one more plain sentence for a point the app has.
-        { id: 'u-would-you', theme: 'grammar', english: 'Would you {}?', slot: ['action'], kind: 'question', verb: true, patterns: { ru: { text: 'Ты бы _?', roman: 'Ty by _?', form: 'past · он', point: 'ru.conditional', later: true }, de: { text: 'Ich darf _', english: 'I may {}.', point: 'de.modals' } } },
+        { id: 'u-wish-i-could', theme: 'grammar', english: 'I wish I could {}.', slot: ['action'], kind: 'statement', verb: true, patterns: { es: { text: 'Ojalá pudiera _', point: 'es.imperfect_subjunctive', later: true }, ru: { text: 'Он бы не _', roman: 'On by ne _', english: "He wouldn't {}.", form: 'past · он', point: 'ru.conditional' } } },
         // A point of another language, and a form the language's notes don't have: left out.
         { id: 'u-wrong-point', theme: 'grammar', english: 'I will {}.', slot: ['action'], kind: 'statement', patterns: { ru: { text: 'Я буду _', roman: 'Ya budu _', point: 'pl.future' } } },
         { id: 'u-wrong-form', theme: 'grammar', english: 'I did {}.', slot: ['action'], kind: 'statement', patterns: { th: { text: 'ทำ_', roman: 'tham _', form: 'past · ich' } } },
@@ -101,18 +101,18 @@ describe("the skill catalog the MCP's daily job reads", () => {
     expect(fronts('en')).toContain('Salt &amp; ___');
     // A point the learner's frame names gets a card, with its plain pattern on the back and not its later one.
     const grammar = (l: string) => learner[l].find((g: { id: string }) => g.id === 'grammar')?.notes ?? [];
-    expect(grammar('ru').map((n: { front: string }) => n.front)).toEqual([expect.stringContaining('Russian · Grammar: Past tense')]);
-    expect(grammar('ru')[0].back).toContain('Он уже ___');
-    expect(grammar('ru')[0].back).not.toContain('Она не');
-    expect(grammar('ru')[0].tags).toContain('skill::drill::grammar-ru.past');
+    const modals = grammar('pl').find((n: { tags: string[] }) => n.tags.includes('skill::drill::grammar-pl.modals'));
+    expect(modals.front).toContain('Polish · Grammar: Want, must');
+    expect(modals.back).toContain('Powinienem ___');
+    expect(modals.back).not.toContain('Powinien ___');
     // Its two frames have no card of their own; the later sentence of a point with no card does, and so the theme is there.
-    expect(fronts('ru')).not.toContain('He has already');
-    expect(fronts('ru')).not.toContain("She didn't");
-    expect(fronts('ru')).toContain('Would you ___?');
+    expect(fronts('pl')).not.toContain('I should');
+    expect(fronts('pl')).not.toContain('He should');
+    expect(fronts('es')).toContain('I wish I could ___.');
     // A sentence added to a point the app has joins that point's card.
-    expect(grammar('de').find((n: { tags: string[] }) => n.tags.includes('skill::drill::grammar-de.modals')).back).toContain('Ich darf ___');
-    expect(fronts('de')).not.toContain('I may');
-    expect(JSON.stringify(learner)).not.toContain('Я буду');
+    expect(grammar('ru').find((n: { tags: string[] }) => n.tags.includes('skill::drill::grammar-ru.conditional')).back).toContain('Он бы не ___');
+    expect(fronts('ru')).not.toContain("He wouldn't");
+    expect(fronts('ru')).not.toContain('I will ___.');
     expect(JSON.stringify(learner)).not.toContain('I did');
   });
 });

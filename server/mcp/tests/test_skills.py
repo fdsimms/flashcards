@@ -62,11 +62,11 @@ def test_settings_are_read_as_the_app_reads_them():
     assert skills._settings_of("junk") == skills.Settings() == skills._settings_of(None)
 
 
-def test_every_frames_theme_can_be_switched_off_in_a_language_the_app_has_no_frames_for():
-    # Russian has no frames of the app's own, but the learner can write some in any theme, and Franki shows each theme's switch.
-    assert "ru" in skills.FRAME_LANGUAGES
-    assert not any(g["id"].startswith("frames-") for g in skills._groups("ru", NO_FRAMES))
-    assert set(skills.FRAME_GROUPS) <= skills.skill_ids("ru", NO_FRAMES)
+def test_every_frames_theme_can_be_switched_off_in_a_language_the_app_has_few_frames_for():
+    # Greek has frames of the app's own in one theme, but the learner can write some in any, and Franki shows each theme's switch.
+    assert "el" in skills.FRAME_LANGUAGES
+    assert len([g for g in skills._groups("el", NO_FRAMES) if g["id"].startswith("frames-")]) == 1
+    assert set(skills.FRAME_GROUPS) <= skills.skill_ids("el", NO_FRAMES)
     assert skills._settings_of({"off": ["frames-go"]}).off == ("frames-go",)
 
 
@@ -87,10 +87,9 @@ def test_english_has_skill_cards_only_from_the_learners_own_frames():
     # Every frames card waits for its words, the learner's in a language the app has frames in too: a resume leaves them suspended.
     assert "skill::drill::frames-th-u-can-i-have-any" in skills._frame_steps(learner)
     assert "skill::drill::frames-ru-go-to" in skills._frame_steps(learner)
-    # A point the learner's frame names has a card that waits too, and Grammar is a skill of that deck to switch off.
-    assert "skill::drill::grammar-ru.past" in skills._frame_steps(learner)
-    assert "grammar" in skills.skill_ids("ru", learner)
-    assert "grammar" not in skills.skill_ids("ru", NO_FRAMES)
+    # A point only the learner's frame names has a card that waits too, and Grammar is a skill of a deck to switch off.
+    assert "skill::drill::grammar-pl.modals" in skills._frame_steps(learner)
+    assert "skill::drill::grammar-pl.modals" not in skills._frame_steps(NO_FRAMES)
     assert "grammar" in skills.skill_ids("ja", NO_FRAMES)
 
 

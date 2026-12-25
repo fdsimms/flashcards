@@ -43,6 +43,7 @@ export function pointInLine(point: string): string {
 /** The points that teach a case or tense under another name than its own (`pl.accusative` teaches the Polish accusative). */
 export const LESSON_NAMES: Partial<Record<Language, Readonly<Record<string, string>>>> = {
   pl: { nominative: 'pl.plural' },
+  ru: { nominative: 'ru.plural' },
   ja: { polite: 'ja.masu', 'te-form': 'ja.te_kudasai', desire: 'ja.tai' },
   es: { perfect: 'es.present_perfect' },
   fr: { perfect: 'fr.passe_compose' },

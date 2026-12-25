@@ -15,7 +15,7 @@ import { isDrillNote } from '../core/skillTag';
 import type { Note } from '../core/types';
 import { SKILL_WORD_NOTE_TYPE } from '../tools/skillWords';
 import { neededByCard, skillCardStates } from '../tools/skillRelease';
-import { cleanWeeks, drillCapped, DRILL_STEPS, FRAMES_NONE, framesRowDetail, languageOfDeck, SKILL_TAG, SKILLS_SUBDECK, skillGroups, skillSections, type SkillSection } from '../tools/skills';
+import { cleanWeeks, drillCapped, DRILL_STEPS, framesRowDetail, languageOfDeck, SKILL_TAG, SKILLS_SUBDECK, skillGroups, skillSections, type SkillSection } from '../tools/skills';
 import { useApp } from './AppContext';
 import { FormsFillRow } from './FormsFillRow';
 import { SkillRowView } from './SkillRowView';
@@ -172,11 +172,9 @@ export function SkillCards({ deck, onDone, onFrames, onTakes }: { deck: string; 
     ],
   );
 
-  // Every language deck but English has the row, whether or not it has frames yet: the screen it opens is where the first one is written.
+  // Every language deck but English has the row: the screen it opens is also where the learner writes frames of their own.
   const framesRow = onFrames && found && framesDetail ? (
-    <Section footer={<Help>{framesDetail === FRAMES_NONE
-      ? `Sentences with a gap that a word from your deck fills, e.g. "I want to go to the ___". Franki has none for ${found.name} yet. Write your own on the next screen.`
-      : 'Sentence patterns with a word in the slot, in themes you can switch on and off.'}</Help>}>
+    <Section footer={<Help>Sentence patterns with a word in the slot, in themes you can switch on and off.</Help>}>
       <Group>
         <NavRow first label="Sentence frames" detail={framesDetail} onPress={onFrames} />
       </Group>

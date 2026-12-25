@@ -31,7 +31,7 @@ between them. If the app changes, a run changes.
 | `franki.ts` | One language deck and its review sessions, on the app's code |
 | `learner.ts` | Who is learning (`LearnerProfile`), and how they remember and forget |
 | `study.ts` | How they answer a card and how long it takes, and what the plan's other activities practice |
-| `words.ts`, `thaiWords.ts`, `wordList.ts` | What a filled-in note says of each Polish and Thai course word, and the words after the course |
+| `words.ts`, `russianWords.ts`, `thaiWords.ts`, `wordList.ts` | What a filled-in note says of each Polish, Russian and Thai course word, and the words after the course |
 | `exam.ts` | The test outside Franki |
 | `arms.ts`, `run.ts`, `report.ts` | The ways of studying, the day loop, and the results |
 | `course.ts` | The course check, which needs no learner |

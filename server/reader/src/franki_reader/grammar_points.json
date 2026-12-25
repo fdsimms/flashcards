@@ -1060,10 +1060,398 @@
       ]
     },
     {
+      "id": "ru.to_be",
+      "word_named": true,
+      "language": "ru",
+      "name": "Это (this is)",
+      "level": 1,
+      "note": "Saying what something or someone is",
+      "example": "Это мой брат., This is my brother.",
+      "words": [
+        "это"
+      ],
+      "explanation": "**Это** points something out: **Это книга**, \"This is a book\"; **Это Анна**, \"This is Anna\". Russian has no word for \"is\" here, and no \"a\" or \"the\".\n\n**Это** never changes in this use, whatever comes after it: **Это окно**, **Это дети** (\"These are children\").\n\nTo ask, keep the same words and let your voice rise on the one you're asking about: **Это кофе?** To say it isn't, add **не**: **Это не кофе**.\n\nSaying what a person is needs no \"am\" or \"is\" either: **Я студент**, \"I'm a student\"; **Он дома**, \"He's at home\".\n\nFor the past and the future, **быть** does appear: **Это была ошибка**, \"That was a mistake\".",
+      "related": [
+        "ru.ne",
+        "ru.demonstratives"
+      ],
+      "known": true
+    },
+    {
+      "id": "ru.present",
+      "language": "ru",
+      "name": "Present tense",
+      "level": 2,
+      "note": "What is happening or usually happens",
+      "example": "я читаю, ты говоришь, они живут",
+      "words": [
+        "сейчас"
+      ],
+      "forms": [
+        "present"
+      ],
+      "explanation": "A verb's ending says who does it: **я читаю**, \"I read\"; **ты читаешь**, \"you read\". The pronoun is usually said too.\n\nThere are two patterns. Most verbs in **-ать** go like **читать**, and most in **-ить** like **говорить**.\n\n| | читать | говорить |\n| я | чита**ю** | говор**ю** |\n| ты | чита**ешь** | говор**ишь** |\n| он / она | чита**ет** | говор**ит** |\n| мы | чита**ем** | говор**им** |\n| вы | чита**ете** | говор**ите** |\n| они | чита**ют** | говор**ят** |\n\nSome verbs change their stem: **писать** gives **я пишу**, **ты пишешь**; **жить** gives **я живу**, **ты живёшь**. Learn the **я** and **ты** forms, and the rest follow.\n\nThere is no separate \"-ing\" form: **я читаю** is both \"I read\" and \"I'm reading\". Adding **сейчас** (now) makes it the second: **Сейчас я читаю**.\n\nOnly imperfective verbs have a present. The same endings on a perfective verb make its future: **я прочитаю**, \"I'll read it\".",
+      "related": [
+        "ru.past",
+        "ru.imperfective"
+      ],
+      "known": true
+    },
+    {
+      "id": "ru.formal",
+      "word_named": true,
+      "language": "ru",
+      "name": "Ты and вы (you)",
+      "level": 3,
+      "note": "Speaking to a friend or to a stranger",
+      "example": "Извините, вы говорите по-английски?, Excuse me, do you speak English?",
+      "words": [
+        "ты",
+        "вы"
+      ],
+      "explanation": "**Ты** is for one person you know well: family, friends, children. **Вы** is for a stranger, someone older or someone at work, and for any group.\n\nThe verb changes with it. **Вы** takes its own ending, even for one person: **ты говоришь**, **вы говорите**.\n\n| | ты | вы |\n| Do you read? | Ты чита**ешь**? | Вы чита**ете**? |\n| Do you speak Russian? | Ты говор**ишь** по-русски? | Вы говор**ите** по-русски? |\n| How are you? | Как **у тебя** дела? | Как **у вас** дела? |\n| Hello | **Привет!** | **Здравствуйте!** |\n\nThe past after **вы** is always plural: **Вы были в Москве?**, \"Have you been to Moscow?\"\n\nIf you're not sure, say **вы**. A person who would rather be **ты** will say so: **Давай на ты**.",
+      "related": [
+        "ru.present",
+        "ru.imperative"
+      ],
+      "known": true
+    },
+    {
+      "id": "ru.possessive",
+      "word_named": true,
+      "language": "ru",
+      "name": "Мой, твой, наш (my, your, our)",
+      "level": 4,
+      "note": "Whose something is",
+      "example": "мой брат, моя сестра, наше окно",
+      "words": [
+        "мой",
+        "твой",
+        "наш"
+      ],
+      "explanation": "**Мой** (my), **твой** (your, to a friend), **наш** (our) and **ваш** (your, politely or to several people) match the thing owned, not the owner: **мой брат**, **моя сестра**, **моё имя**.\n\n| | masculine | feminine | neuter | plural |\n| my | **мой** | **моя** | **моё** | **мои** |\n| your (ты) | **твой** | **твоя** | **твоё** | **твои** |\n| our | **наш** | **наша** | **наше** | **наши** |\n| your (вы) | **ваш** | **ваша** | **ваше** | **ваши** |\n| whose | **чей** | **чья** | **чьё** | **чьи** |\n\nA word for a man takes the masculine even when it ends in **-а**: **мой папа**, **мой дедушка**.\n\n**Его** (his), **её** (her) and **их** (their) never change: **его сестра**, **её брат**.\n\nTo ask, say **чей**, which matches the thing too: **Чья это книга?**, \"Whose book is this?\"\n\nWhere the owner is the subject, Russian often uses **свой** instead: **Она любит свою собаку**, \"She loves her (own) dog\".",
+      "related": [
+        "ru.demonstratives",
+        "ru.have"
+      ],
+      "known": true
+    },
+    {
+      "id": "ru.have",
+      "word_named": true,
+      "language": "ru",
+      "name": "У меня есть (I have)",
+      "level": 5,
+      "note": "Having something",
+      "example": "У меня есть сестра., I have a sister.",
+      "words": [
+        "есть"
+      ],
+      "explanation": "Russian has no everyday verb for \"have\". It says \"at me there is\": **У меня есть брат**, \"I have a brother\". What you have is the subject, so it stays in its basic form.\n\nThe person goes after **у**, in the genitive.\n\n| | | |\n| I have | **у меня** есть | **у меня** есть кот |\n| you have (ты) | **у тебя** есть | **у тебя** есть кот |\n| he has | **у него** есть | **у него** есть кот |\n| she has | **у неё** есть | **у неё** есть кот |\n| we have | **у нас** есть | **у нас** есть кот |\n| you have (вы) | **у вас** есть | **у вас** есть кот |\n| they have | **у них** есть | **у них** есть кот |\n\nTo ask, say the same words with your voice rising on **есть**: **У вас есть кофе?** The answer is **есть** (\"yes, there is\") or **нет**.\n\n**Есть** is left out where having it isn't the news, such as describing it: **У неё большая квартира**, \"She has a big apartment\".\n\n**Есть** is also the verb \"to eat\". The sentence shows which one it is.",
+      "related": [
+        "ru.there_isnt",
+        "ru.possessive"
+      ],
+      "known": true
+    },
+    {
+      "id": "ru.ne",
+      "word_named": true,
+      "language": "ru",
+      "name": "Не (not)",
+      "level": 7,
+      "note": "Saying no or not",
+      "example": "Я не люблю пиво., I don't like beer.",
+      "words": [
+        "не"
+      ],
+      "explanation": "**Не** goes right before the word it makes negative: **Я не знаю**, \"I don't know\"; **Это не кофе**, \"This isn't coffee\". There is no word for \"do\" or \"does\".\n\nMove it, and something else is negative: **Я не читаю**, \"I'm not reading\"; **Не я читаю**, \"It isn't me who's reading\".\n\n**Нет** is a different word. It answers a question, \"no\", and says there isn't any: **Нет, я не хочу**, \"No, I don't want to\".\n\nWith a word like **никогда** (never), Russian keeps **не** as well: **Я никогда не курю**, \"I never smoke\".\n\nAfter a negative verb, the object can stay in the accusative, **Я не люблю рыбу**, and often does in speech. The genitive is common too, above all for something general: **Я не ем мяса**, \"I don't eat meat\".",
+      "related": [
+        "ru.there_isnt",
+        "ru.accusative"
+      ],
+      "known": true
+    },
+    {
+      "id": "ru.there_isnt",
+      "word_named": true,
+      "language": "ru",
+      "name": "Нет (there is no)",
+      "level": 9,
+      "note": "Saying something isn't there, or that you don't have it",
+      "example": "У меня нет времени., I don't have time.",
+      "words": [
+        "нет"
+      ],
+      "needs": [
+        "ru.genitive"
+      ],
+      "explanation": "**Нет** says there isn't any of something, and what's missing goes in the genitive: **Здесь нет кафе**; **Нет воды**, \"There's no water\".\n\nIt is the opposite of **есть**, so it's also how you say you don't have something: **У меня есть брат**, but **У меня нет брата**.\n\n| There is | There isn't |\n| У меня есть брат. | У меня **нет** брат**а**. |\n| У нас есть вода. | У нас **нет** вод**ы**. |\n| Здесь есть окно. | Здесь **нет** окн**а**. |\n\nA person who isn't here is said the same way: **Его нет дома**, \"He's not home\".\n\nIn the past it is **не было**, and in the future **не будет**, with the genitive still: **Не было времени**, \"There wasn't time\"; **Завтра не будет дождя**, \"It won't rain tomorrow\".",
+      "related": [
+        "ru.have",
+        "ru.genitive"
+      ],
+      "known": true
+    },
+    {
+      "id": "ru.numbers",
+      "language": "ru",
+      "name": "Numbers with nouns (два сока, пять соков)",
+      "level": 10,
+      "note": "Counting things",
+      "example": "один билет, два билета, пять билетов",
+      "needs": [
+        "ru.genitive"
+      ],
+      "explanation": "A noun changes with the number before it. After **2, 3 and 4** it is in the genitive singular: **два билета**, **три яблока**, **четыре дня**. **Два** becomes **две** before a feminine noun: **две бутылки**.\n\nFrom **5** up it is in the genitive plural: **пять билетов**, **десять рублей**, **сто рублей**. A feminine noun in **-а** and a neuter one in **-о** usually lose their ending: **пять бутылок**, **пять яблок**.\n\n| | билет | бутылка | яблоко |\n| 1 | один билет | одна бутылка | одно яблоко |\n| 2 | два билет**а** | две бутылк**и** | два яблок**а** |\n| 5 | пять билет**ов** | пять бутыл**ок** | пять **яблок** |\n\nThe last word of the number decides: **двадцать один билет**, **двадцать два билета**, **двадцать пять билетов**. The numbers 11 to 14 go with 5: **одиннадцать билетов**.\n\n**Сколько** (how much, how many), **много** (a lot of) and **мало** (few, little) take the genitive too: **сколько билетов**, **много воды**.\n\nA few words are irregular: **год, два года, пять лет**; **человек, два человека, пять человек**.",
+      "related": [
+        "ru.genitive",
+        "ru.plural"
+      ]
+    },
+    {
+      "id": "ru.plural",
+      "language": "ru",
+      "name": "Plural nouns (коты, книги, окна)",
+      "level": 12,
+      "note": "More than one",
+      "example": "столы, книги, окна, друзья",
+      "explanation": "Masculine and feminine nouns make their plural with **-ы** or **-и**: **стол, столы**; **комната, комнаты**. It is **-и** after **г, к, х, ж, ч, ш, щ** (**книга, книги**; **ключ, ключи**), and in place of **-ь**, **-й** or **-я** (**дверь, двери**).\n\nNeuter nouns change **-о** to **-а** and **-е** to **-я**: **окно, окна**; **море, моря**.\n\n| | Singular | Plural |\n| masculine | стол | стол**ы** |\n| masculine | ключ | ключ**и** |\n| feminine | комната | комнат**ы** |\n| feminine | книга | книг**и** |\n| neuter | окно | окн**а** |\n| neuter | море | мор**я** |\n\nSome masculine nouns take a stressed **-а**: **дом, дома**; **город, города**; **поезд, поезда**.\n\nSome are irregular: **друг, друзья**; **брат, братья**; **стул, стулья**; **ребёнок, дети**; **человек, люди**; **яблоко, яблоки**.\n\nWords such as **кофе**, **пальто** and **метро** never change. A few are always plural: **деньги**, **брюки**, **очки**.",
+      "related": [
+        "ru.numbers"
+      ],
+      "known": true
+    },
+    {
+      "id": "ru.motion",
+      "language": "ru",
+      "name": "Going on foot or by vehicle (идти, ехать)",
+      "level": 14,
+      "note": "Going somewhere now",
+      "example": "Я иду в магазин., I'm walking to the shop.",
+      "words": [
+        "идти",
+        "ехать"
+      ],
+      "needs": [
+        "ru.accusative"
+      ],
+      "explanation": "Russian says how you go. **Идти** is on foot: **Я иду в магазин**, \"I'm walking to the shop\". **Ехать** is by car, bus, train or bike: **Я еду в Москву**, \"I'm going to Moscow\".\n\n| | идти | ехать |\n| я | ид**у** | ед**у** |\n| ты | ид**ёшь** | ед**ешь** |\n| он / она | ид**ёт** | ед**ет** |\n| мы | ид**ём** | ед**ем** |\n| вы | ид**ёте** | ед**ете** |\n| они | ид**ут** | ед**ут** |\n\nWhere to takes **в** and the accusative: **в школу**, **в Москву**. Events, open places and a few buildings take **на**: **на концерт**, **на рынок**, **на вокзал**, **на работу**, **на почту**.\n\n\"Home\" is one word with no **в**: **Я иду домой**, \"I'm going home\".\n\nBoth are for one trip, now or soon: **Завтра я еду в Петербург**, \"Tomorrow I'm going to St. Petersburg\".",
+      "related": [
+        "ru.accusative",
+        "ru.motion_often"
+      ]
+    },
+    {
+      "id": "ru.that",
+      "word_named": true,
+      "language": "ru",
+      "name": "Что (that, after think, know, say)",
+      "level": 16,
+      "note": "What someone thinks, knows or says",
+      "example": "Я думаю, что это хорошая идея., I think it's a good idea.",
+      "words": [
+        "что"
+      ],
+      "explanation": "**Что** joins what someone thinks, knows or says: **Я думаю, что это хорошая идея**, \"I think it's a good idea\"; **Я знаю, что он дома**, \"I know he's at home\".\n\nIt always has a comma before it, and in careful speech and writing it isn't left out, as \"that\" often is in English.\n\nThe tense is the one the person had in mind: **Он сказал, что живёт в Москве**, \"He said he lived in Moscow\", word for word \"that he lives\".\n\n**Что** is also \"what\": **Что это?** Joining two parts of a sentence it is said lightly, and as \"what\" it has the stress: **Я знаю, что ты читаешь** can be \"I know that you're reading\" or \"I know what you're reading\".\n\nDon't mix it up with **чтобы**, which says what for, or what someone wants.",
+      "related": [
+        "ru.purpose",
+        "ru.because"
+      ],
+      "known": true
+    },
+    {
+      "id": "ru.demonstratives",
+      "word_named": true,
+      "language": "ru",
+      "name": "Этот, тот (this, that)",
+      "level": 18,
+      "note": "Pointing something out",
+      "example": "этот свитер, эта рубашка, то пальто",
+      "words": [
+        "этот",
+        "тот"
+      ],
+      "needs": [
+        "ru.accusative"
+      ],
+      "explanation": "**Этот** (this) and **тот** (that) match the noun: **этот свитер**, **эта рубашка**, **это платье**.\n\n| | masculine | feminine | neuter | plural |\n| this | **этот** | **эта** | **это** | **эти** |\n| that | **тот** | **та** | **то** | **те** |\n\nThey change with the case too. Only the feminine is different in the accusative of a thing: **Я возьму эту куртку**, \"I'll take this jacket\"; **Я возьму ту куртку**, \"I'll take that jacket\".\n\n**Этот** does for most things you point at, near or far. Say **тот** to tell two apart: **Не этот, а тот**, \"Not this one, that one\".\n\nBefore a noun, **это** is \"this\": **это платье**, \"this dress\". On its own it means \"this is\", and never changes: **Это платье**, \"This is a dress\". In speech, the second has a short stop after **это**.",
+      "related": [
+        "ru.to_be",
+        "ru.possessive"
+      ],
+      "known": true
+    },
+    {
+      "id": "ru.feel",
+      "word_named": true,
+      "language": "ru",
+      "name": "Мне холодно (I'm cold)",
+      "level": 20,
+      "note": "How someone feels",
+      "example": "Мне холодно., I'm cold.",
+      "words": [
+        "холодно",
+        "тепло",
+        "жарко"
+      ],
+      "needs": [
+        "ru.dative"
+      ],
+      "explanation": "How it feels to someone is said with the person in the dative and a word in **-о**: **Мне холодно**, \"I'm cold\", word for word \"to me it's cold\".\n\n| | |\n| I'm cold | **Мне** холодно |\n| you're cold (ты) | **Тебе** холодно |\n| he's cold | **Ему** холодно |\n| she's cold | **Ей** холодно |\n| we're cold | **Нам** холодно |\n| you're cold (вы) | **Вам** холодно |\n| they're cold | **Им** холодно |\n\n**Жарко** (hot) and **тепло** (warm) go the same way, and so do many others, such as **Мне скучно**, \"I'm bored\", and **Мне грустно**, \"I'm sad\".\n\nWith no person, it is about the weather or the place: **Сегодня холодно**, \"It's cold today\".\n\nDon't say **я холодный** for \"I'm cold\". That is cold to the touch, or a cold person.\n\nFor the past add **было**, and for the future **будет**: **Мне было холодно**, \"I was cold\".",
+      "related": [
+        "ru.dative",
+        "ru.impersonal"
+      ]
+    },
+    {
+      "id": "ru.impersonal",
+      "word_named": true,
+      "language": "ru",
+      "name": "Надо, можно, нельзя (you have to, you can, you can't)",
+      "level": 23,
+      "note": "What has to be done, and what is allowed",
+      "example": "Здесь нельзя курить., You can't smoke here.",
+      "words": [
+        "надо",
+        "можно",
+        "нельзя"
+      ],
+      "explanation": "**Надо** says something has to be done, **можно** that it's allowed or possible, and **нельзя** that it isn't allowed. An infinitive follows, and none of them changes: **Надо работать**; **Здесь можно играть**; **Здесь нельзя курить**, \"You can't smoke here\".\n\nWith no person they are about anyone. To say who, put the person in the dative: **Мне надо идти**, \"I have to go\"; **Тебе нельзя кофе**, \"You're not allowed coffee\".\n\n| | |\n| you have to | **надо** добавить соль |\n| you can | **можно** открыть окно |\n| you can't | **нельзя** открывать окно |\n\nAfter **нельзя** for something not allowed, the verb is imperfective: **нельзя открывать**. With a perfective one it can't be done at all: **Окно нельзя открыть**, \"The window won't open\".\n\n**Не надо** is \"there's no need\" or \"don't\": **Не надо плакать**, \"Don't cry\".\n\nOn its own with a rising voice, **Можно?** asks \"May I?\"\n\n**Нужно** means the same as **надо**. For the past add **было**: **Надо было позвонить**, \"You should have called\".",
+      "related": [
+        "ru.feel",
+        "ru.imperative"
+      ]
+    },
+    {
+      "id": "ru.motion_often",
+      "language": "ru",
+      "name": "Going regularly (ходить, ездить)",
+      "level": 24,
+      "note": "Going somewhere often, or there and back",
+      "example": "Каждый день я хожу в школу., I walk to school every day.",
+      "words": [
+        "ходить",
+        "ездить"
+      ],
+      "needs": [
+        "ru.motion"
+      ],
+      "explanation": "For a trip you make again and again, **идти** and **ехать** give way to another pair: **ходить** on foot and **ездить** by vehicle. **Я иду в школу** is now, on the way. **Каждый день я хожу в школу** is every day.\n\n| | ходить | ездить |\n| я | хож**у** | езж**у** |\n| ты | ход**ишь** | езд**ишь** |\n| он / она | ход**ит** | езд**ит** |\n| мы | ход**им** | езд**им** |\n| вы | ход**ите** | езд**ите** |\n| они | ход**ят** | езд**ят** |\n\nWords like **каждый день**, **часто** and **иногда** go with this pair.\n\nIn the past, it's a trip there and back: **Вчера я ходил в кино**, \"I went to the movies yesterday\" (and came home).\n\nIt's also for being able to, or moving about with no one place in mind: **Ребёнок уже ходит**, \"The child can already walk\".\n\n| | On foot | By vehicle |\n| now, one way | **идти** | **ехать** |\n| often, or there and back | **ходить** | **ездить** |\n| setting off, once | **пойти** | **поехать** |",
+      "related": [
+        "ru.motion",
+        "ru.imperfective"
+      ]
+    },
+    {
+      "id": "ru.superlative",
+      "word_named": true,
+      "language": "ru",
+      "name": "Самый (the most)",
+      "level": 25,
+      "note": "The most of all",
+      "example": "самый красивый город, the most beautiful city",
+      "words": [
+        "самый"
+      ],
+      "explanation": "Put **самый** before an adjective for \"the most\": **самый красивый**, \"the most beautiful\"; **самый большой**, \"the biggest\". It works with any adjective, short or long.\n\nBoth words match the noun and change together.\n\n| | |\n| masculine | **самый** красив**ый** пляж |\n| feminine | **самая** красив**ая** гостиница |\n| neuter | **самое** красив**ое** море |\n| plural | **самые** красив**ые** горы |\n\n\"The best\" is **самый лучший**, or just **лучший**: **Это лучший пляж**. \"The worst\" is **худший**.\n\nTo say what you like most, use **больше всего**: **Больше всего я люблю море**, \"I like the sea best\".\n\n\"Of all\" is **из** with the genitive: **самый высокий из нас**, \"the tallest of us\".",
+      "related": [
+        "ru.comparative"
+      ]
+    },
+    {
+      "id": "ru.hurts",
+      "word_named": true,
+      "language": "ru",
+      "name": "Болит, болят (it hurts, they hurt)",
+      "level": 26,
+      "note": "Saying what hurts",
+      "example": "У меня болит голова., My head hurts.",
+      "words": [
+        "болеть"
+      ],
+      "explanation": "What hurts is the subject, and whose it is goes after **у**: **У меня болит голова**, \"My head hurts\", word for word \"at me hurts head\". There is no word for \"my\".\n\n**Болит** is for one thing and **болят** for more than one: **У меня болит зуб**; **У меня болят глаза**, \"My eyes hurt\".\n\n| | one | more than one |\n| I | **У меня болит** нога | **У меня болят** ноги |\n| you (ты) | **У тебя болит** нога | **У тебя болят** ноги |\n| he | **У него болит** нога | **У него болят** ноги |\n| she | **У неё болит** нога | **У неё болят** ноги |\n\nA doctor asks **Что у вас болит?**, \"What hurts?\"\n\nIn the past the verb matches what hurt: **болел зуб**, **болела голова**, **болело горло**.\n\n**Болеть** is also \"to be sick\", said of the person, with other endings: **Он болеет**, \"He's sick\".",
+      "related": [
+        "ru.have"
+      ]
+    },
+    {
+      "id": "ru.relative",
+      "word_named": true,
+      "language": "ru",
+      "name": "Который (which, who, that)",
+      "level": 27,
+      "note": "Saying which one you mean",
+      "example": "собака, которую я люблю; лес, который мы видели",
+      "words": [
+        "который"
+      ],
+      "needs": [
+        "ru.accusative"
+      ],
+      "explanation": "**Который** joins a noun to what you say about it, after a comma. It takes its gender and number from that noun: **лес, который**; **река, которая**; **море, которое**; **люди, которые**.\n\nIts case comes from its own part of the sentence. In **книга, которую я читаю**, \"the book I'm reading\", it is the object of **читаю**, so it is in the accusative.\n\n| | masculine | feminine | neuter | plural |\n| nominative | **который** | **которая** | **которое** | **которые** |\n| accusative | **который** (a thing), **которого** (a person, an animal) | **которую** | **которое** | **которые** (things), **которых** (people, animals) |\n| prepositional | в **котором** | в **которой** | в **котором** | в **которых** |\n\nA preposition goes before it: **дом, в котором я живу**, \"the house I live in\".\n\nUnlike in English, it is never left out: \"the forest we saw\" is **лес, который мы видели**.\n\nIt also asks the time: **Который час?**, \"What time is it?\"",
+      "related": [
+        "ru.demonstratives",
+        "ru.that"
+      ]
+    },
+    {
+      "id": "ru.because",
+      "word_named": true,
+      "language": "ru",
+      "name": "Потому что (because)",
+      "level": 28,
+      "note": "Giving a reason",
+      "example": "Я устал, потому что много работаю., I'm tired because I work a lot.",
+      "words": [
+        "потому что"
+      ],
+      "explanation": "**Потому что** gives a reason: **Я дома, потому что идёт дождь**, \"I'm home because it's raining\". It has a comma before it, and comes after what it explains.\n\nTo ask why, say **почему**: **Почему ты грустный?** An answer can start with **потому что** on its own: **Потому что я устал**, \"Because I'm tired\".\n\nTo start with the reason, say **так как**: **Так как шёл дождь, мы остались дома**, \"Since it was raining, we stayed home\". It is a little more formal.\n\n**Поэтому** goes the other way, from the reason to the result: **Идёт дождь, поэтому я дома**, \"It's raining, so I'm home\".\n\nBefore a noun, \"because of\" is **из-за** with the genitive: **из-за дождя**, \"because of the rain\".",
+      "related": [
+        "ru.that",
+        "ru.purpose"
+      ],
+      "known": true
+    },
+    {
+      "id": "ru.if",
+      "word_named": true,
+      "language": "ru",
+      "name": "Если (if)",
+      "level": 31,
+      "note": "What happens if something does",
+      "example": "Если будет дождь, мы останемся дома., If it rains, we'll stay home.",
+      "words": [
+        "если"
+      ],
+      "explanation": "**Если** is \"if\" for something that may well happen: **Если у тебя есть время, мы можем поехать**, \"If you have time, we can go\". A comma parts the two halves.\n\nWhere English uses the present, Russian uses the future for something still to come: **Если будет дождь, мы останемся дома**, \"If it rains, we'll stay home\".\n\nFor something that isn't so, both halves take **бы** and the past: **Если бы у меня было время, я бы путешествовал**, \"If I had time, I'd travel\".\n\n**То** can start the second half, like \"then\": **Если хочешь, то приходи**, \"If you want, come over\".\n\nFor \"whether\", don't use **если**. Russian puts **ли** after the word asked about: **Я не знаю, дома ли он**, \"I don't know if he's home\".",
+      "related": [
+        "ru.conditional",
+        "ru.purpose"
+      ]
+    },
+    {
+      "id": "ru.purpose",
+      "word_named": true,
+      "language": "ru",
+      "name": "Чтобы (so that, in order to)",
+      "level": 32,
+      "note": "What something is for",
+      "example": "Я учусь, чтобы говорить по-русски., I study so I can speak Russian.",
+      "words": [
+        "чтобы"
+      ],
+      "explanation": "**Чтобы** says what something is for. When one person does both things, an infinitive follows: **Я коплю деньги, чтобы путешествовать**, \"I'm saving money to travel\".\n\nWith another person, the past tense follows, though nothing is past: **Я говорю медленно, чтобы ты понимал**, \"I'm speaking slowly so you understand\".\n\nThe same goes for what you want someone else to do: **Я хочу, чтобы ты пришёл**, \"I want you to come\".\n\n| | |\n| the same person | чтобы + infinitive |\n| another person | чтобы + past tense |\n\nAfter a verb of going, it is usually left out: **Я иду покупать хлеб**, \"I'm going to buy bread\".\n\nDon't mix it up with **что**, which reports what someone thinks or says.",
+      "related": [
+        "ru.that",
+        "ru.if"
+      ]
+    },
+    {
       "id": "ru.past",
       "language": "ru",
       "name": "Past tense",
-      "level": 1,
+      "level": 13,
       "note": "Did, was doing",
       "example": "он читал, она пошла",
       "forms": [
@@ -1079,7 +1467,7 @@
       "word_named": true,
       "language": "ru",
       "name": "Future with буду",
-      "level": 2,
+      "level": 19,
       "note": "Will be doing",
       "example": "я буду читать, он будет работать",
       "explanation": "**Буду** plus an imperfective infinitive makes the future of an action in progress or repeated: **я буду читать**, \"I'll be reading\" or \"I'll read\". The forms are **буду, будешь, будет, будем, будете, будут**.\n\n| | буду + infinitive |\n| я | **буду** читать |\n| ты | **будешь** читать |\n| он / она | **будет** читать |\n| мы | **будем** читать |\n| вы | **будете** читать |\n| они | **будут** читать |\n\nPerfective verbs have no буду future: their present forms already mean the future, **я прочитаю**, \"I'll read (it through)\". So буду never goes with a perfective verb.\n\nOn its own, буду is the future of быть, \"to be\": **я буду дома**, \"I'll be at home\".",
@@ -1092,7 +1480,7 @@
       "word_named": true,
       "language": "ru",
       "name": "Conditional (бы)",
-      "level": 5,
+      "level": 30,
       "note": "Would",
       "example": "я бы пошёл, если бы знал",
       "needs": [
@@ -1107,7 +1495,7 @@
       "id": "ru.imperative",
       "language": "ru",
       "name": "Imperative",
-      "level": 4,
+      "level": 22,
       "note": "Commands",
       "example": "читай, скажите, идите",
       "explanation": "The imperative gives commands and requests: **читай**, \"read\"; **скажите**, \"tell (me)\"; **идите**, \"go\".\n\nIt's made from the present stem: after a vowel add **-й** (**читать → читай**); after a consonant add **-и** (**говорить → говори**), or **-ь** when the stress stays on the stem (**встать → встань**).\n\n| | ты | вы |\n| читать | чит**ай** | чит**айте** |\n| говорить | говор**и** | говор**ите** |\n| встать | встан**ь** | встан**ьте** |\n\nAdd **-те** for вы, to one person politely or to several: **читайте, говорите**.\n\nImperfective imperatives are for invitations and ongoing actions (**садитесь**, \"do sit down\"); perfective ones for a single action (**закройте дверь**, \"close the door\"). With **не**, use the imperfective: **не говори**, \"don't say it\".",
@@ -1117,7 +1505,7 @@
       "id": "ru.gerund",
       "language": "ru",
       "name": "Verbal adverbs",
-      "level": 6,
+      "level": 34,
       "note": "While or after doing",
       "example": "читая, прочитав, улыбаясь",
       "explanation": "Verbal adverbs say what else the subject was doing: **читая, он улыбался**, \"reading, he smiled\"; **прочитав письмо, она ушла**, \"having read the letter, she left\".\n\nImperfective verbs give an action at the same time, with **-я** or **-а** on the present stem: **читая, говоря, улыбаясь**.\n\nPerfective verbs give an action finished first, with **-в** or **-вшись** on the past stem: **прочитав, вернувшись**.\n\n| | Imperfective | Perfective |\n| infinitive | читать | прочитать |\n| verbal adverb | чит**ая** | прочита**в** |\n| verb in -ся | улыб**аясь** | верну**вшись** |\n\nThey never change for person or gender, and their subject must be the main verb's. They're more common in writing than in speech.",
@@ -1129,9 +1517,16 @@
       "id": "ru.comparative",
       "language": "ru",
       "name": "Comparatives",
-      "level": 3,
+      "level": 29,
       "note": "Comparing two things",
       "example": "быстрее, лучше, более интересный",
+      "words": [
+        "больше",
+        "чем"
+      ],
+      "needs": [
+        "ru.accusative"
+      ],
       "explanation": "The short comparative ends in **-ее** (often **-ей** in speech): **быстрее**, \"faster\"; **интереснее**, \"more interesting\". It doesn't change for gender or number.\n\nSome are irregular: **лучше** (better), **хуже** (worse), **больше** (bigger, more), **меньше** (smaller, less), **дороже** (more expensive), **дешевле** (cheaper), **проще** (simpler).\n\n| Adjective | Comparative | Meaning |\n| быстрый | быстр**ее** | faster |\n| интересный | интересн**ее** | more interesting |\n| хороший | **лучше** | better |\n| плохой | **хуже** | worse |\n| большой | **больше** | bigger, more |\n| маленький | **меньше** | smaller, less |\n| дорогой | **дороже** | more expensive |\n| дешёвый | **дешевле** | cheaper |\n| простой | **проще** | simpler |\n\n\"Than\" is **чем**, or the thing compared goes in the genitive: **он старше, чем я** or **он старше меня**, \"he's older than me\".\n\nThe long form puts **более** before the adjective, which then agrees: **более интересная книга**, \"a more interesting book\".",
       "related": []
     },
@@ -1139,7 +1534,7 @@
       "id": "ru.accusative",
       "language": "ru",
       "name": "Accusative",
-      "level": 7,
+      "level": 6,
       "note": "The direct object, and where to after в and на",
       "example": "я читаю книгу, иду в школу",
       "forms": [
@@ -1156,7 +1551,7 @@
       "id": "ru.prepositional",
       "language": "ru",
       "name": "Prepositional",
-      "level": 8,
+      "level": 11,
       "note": "Where something is, and what it's about",
       "example": "в школе, на столе, о брате",
       "forms": [
@@ -1173,7 +1568,7 @@
       "id": "ru.genitive",
       "language": "ru",
       "name": "Genitive",
-      "level": 9,
+      "level": 8,
       "note": "Of, none of, and after numbers and many prepositions",
       "example": "книга брата, нет времени, пять рублей",
       "forms": [
@@ -1190,9 +1585,12 @@
       "id": "ru.perfective",
       "language": "ru",
       "name": "Perfective verbs",
-      "level": 10,
+      "level": 33,
       "note": "A whole action, done or to be done",
       "example": "я прочитал книгу, я позвоню завтра",
+      "needs": [
+        "ru.past"
+      ],
       "explanation": "Most Russian verbs come in pairs: an imperfective one for the action itself, and a perfective one for the action as a whole, done to the end. **Я прочитал книгу**, \"I read the book (all of it)\"; **я позвоню завтра**, \"I'll call tomorrow\".\n\nA perfective verb has no present tense: its present forms mean the future (**прочитаю**, \"I'll read\"). It's used for a single finished action, a result, or one action after another in a story.\n\nMany perfectives add a prefix (**читать, прочитать**; **писать, написать**); others change the stem (**давать, дать**; **покупать, купить**). The deck lists each verb's partner.\n\n| Imperfective | Perfective | Meaning |\n| читать | **про**читать | read |\n| писать | **на**писать | write |\n| делать | **с**делать | do, make |\n| смотреть | **по**смотреть | watch |\n| давать | **дать** | give |\n| покупать | **купить** | buy |\n| брать | **взять** | take |\n| говорить | **сказать** | say, tell |",
       "related": [
         "ru.imperfective",
@@ -1204,9 +1602,12 @@
       "id": "ru.imperfective",
       "language": "ru",
       "name": "Imperfective verbs",
-      "level": 11,
+      "level": 21,
       "note": "An action in progress, repeated, or in general",
       "example": "я читал весь вечер, я буду звонить каждый день",
+      "needs": [
+        "ru.past"
+      ],
       "explanation": "An imperfective verb is about the action itself rather than its result: going on (**я читал весь вечер**, \"I was reading all evening\"), repeated (**я буду звонить каждый день**, \"I'll call every day\"), or just whether it happened (**ты читал эту книгу?**, \"have you read this book?\").\n\nThe present tense is always imperfective, so only the past, the future, the infinitive and the imperative show a choice. That's where it's counted here.\n\n| | Imperfective | Perfective |\n| Past | я читал | я прочитал |\n| Present | я читаю | none |\n| Future | я буду читать | я прочитаю |\n\nAfter verbs of starting and stopping, only the imperfective is used: **я начал читать**, \"I started reading\". A negative command usually takes it too: **не звони**, \"don't call\".",
       "related": [
         "ru.perfective",
@@ -1218,7 +1619,7 @@
       "id": "ru.dative",
       "language": "ru",
       "name": "Dative",
-      "level": 12,
+      "level": 17,
       "note": "To or for someone, and how they feel",
       "example": "я дал брату книгу, мне холодно",
       "forms": [
@@ -1235,7 +1636,7 @@
       "id": "ru.instrumental",
       "language": "ru",
       "name": "Instrumental",
-      "level": 13,
+      "level": 15,
       "note": "With, by means of, and what someone becomes",
       "example": "пишу ручкой, с другом, он стал врачом",
       "forms": [

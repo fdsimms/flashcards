@@ -132,6 +132,34 @@ CASES: list[tuple[Code, str, str, list[str]]] = [
         ["быстрее", "лучше", "более"],
     ),
     ("ru", "Улыбаясь, она вернулась, неся сумку.", "ru.gerund", ["улыбаясь", "неся"]),
+    # The Russian course's points.
+    ("ru", "Это моя сестра, а это кофе.", "ru.to_be", ["это", "это"]),
+    ("ru", "Это не окно.", "ru.to_be", ["это"]),
+    ("ru", "Сейчас я читаю, а они слушают музыку.", "ru.present", ["читаю", "слушают"]),
+    ("ru", "Ты дома? А вы где?", "ru.formal", ["ты", "вы"]),
+    ("ru", "Чья это книга? Это моя книга, а не ваша.", "ru.possessive", ["чья", "моя", "ваша"]),
+    ("ru", "У меня есть кот. У моего брата есть собака.", "ru.have", ["есть", "есть"]),
+    ("ru", "Я не люблю пиво.", "ru.ne", ["не"]),
+    (
+        "ru",
+        "Здесь нет хорошего кафе, и нет воды.",
+        "ru.there_isnt",
+        ["нет хорошего кафе", "нет воды"],
+    ),
+    ("ru", "Два билета и пять больших яблок.", "ru.numbers", ["два билета", "пять больших яблок"]),
+    ("ru", "Мои друзья любят книги, а эти книги новые.", "ru.plural", ["друзья", "книги"]),
+    ("ru", "Я иду в школу, а завтра поеду в Москву.", "ru.motion", ["иду", "поеду"]),
+    ("ru", "Я думаю, что это хорошая идея.", "ru.that", ["что"]),
+    ("ru", "Я возьму эту куртку и тот красный свитер.", "ru.demonstratives", ["эту", "тот"]),
+    ("ru", "Мне холодно, а тебе очень жарко?", "ru.feel", ["мне холодно", "тебе очень жарко"]),
+    ("ru", "Надо идти. Здесь нельзя курить.", "ru.impersonal", ["надо", "нельзя"]),
+    ("ru", "Каждый день я хожу в парк и езжу на работу.", "ru.motion_often", ["хожу", "езжу"]),
+    ("ru", "Это самая красивая река.", "ru.superlative", ["самая"]),
+    ("ru", "У меня болит голова и болят глаза.", "ru.hurts", ["болит", "болят"]),
+    ("ru", "Собака, которую я люблю.", "ru.relative", ["которую"]),
+    ("ru", "Я дома, потому что идёт дождь.", "ru.because", ["потому что"]),
+    ("ru", "Если хочешь, приходи.", "ru.if", ["если"]),
+    ("ru", "Я коплю деньги, чтобы путешествовать.", "ru.purpose", ["чтобы"]),
     # Greek
     ("el", "Θα πάω αύριο.", "el.tha", ["θα"]),
     ("el", "Θέλω να φύγω.", "el.na", ["να"]),
@@ -233,6 +261,19 @@ def test_each_point_is_found(language: Code, text: str, point: str, matches: lis
         ("ru", "Возвращайся домой и занимайся спортом.", "ru.gerund"),
         ("ru", "Взятая книга и вызванная проблема.", "ru.gerund"),
         ("ru", "Он ждёт гостя.", "ru.gerund"),
+        # это before a neuter noun is as often "this", есть without у as often "to eat", что as often
+        # "what", and a который that opens the line asks which; нет on its own is "no", a perfective
+        # verb's present forms are its future, and чтобы after хочу says what someone wants done.
+        ("ru", "Это окно открыто.", "ru.to_be"),
+        ("ru", "Я хочу есть.", "ru.have"),
+        ("ru", "Что это? Что ты читаешь?", "ru.that"),
+        ("ru", "Который час?", "ru.relative"),
+        ("ru", "Нет, я не хочу.", "ru.there_isnt"),
+        ("ru", "Я прочитаю книгу и позвоню.", "ru.present"),
+        ("ru", "Я хочу, чтобы ты пришёл.", "ru.purpose"),
+        ("ru", "Тем более после того, как это есть.", "ru.demonstratives"),
+        ("ru", "Сегодня холодно.", "ru.feel"),
+        ("ru", "Нет книги.", "ru.plural"),
         # Greek: the present's we, you-plural and colloquial they end like a past's -ε, and a
         # command can end like one; έχει σπίτι και μένει is a present, not a perfect.
         ("el", "Γράφουμε ένα γράμμα και μένουμε στην Αθήνα.", "el.past"),
@@ -282,14 +323,25 @@ PLAIN = {
 }
 
 
+EVERYDAY = {
+    "pl.present",
+    "pl.plural",
+    "ru.present",
+    "ru.plural",
+    "ru.formal",
+    "ru.have",
+    "ru.there_isnt",
+}
+
+
 @pytest.mark.parametrize("language", list(PLAIN))
 def test_a_plain_present_tense_text_uses_no_point(language: Code) -> None:
     # Case and aspect are in every text, tense or not (test_grammar_morph.py has theirs), and so are
-    # Polish's present and plural.
+    # Polish's present and plural, and Russian's present, you, "I have" and "there is no".
     assert {
         pid: m
         for pid, m in found(PLAIN[language], language).items()
-        if pid not in CASE_AND_ASPECT | {"pl.present", "pl.plural"}
+        if pid not in CASE_AND_ASPECT | EVERYDAY
     } == {}
 
 

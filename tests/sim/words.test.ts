@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { COURSES } from '../../src/tools/courses';
+import { RUSSIAN_WORD_FACTS } from '../../sim/russianWords';
 import { THAI_WORD_FACTS } from '../../sim/thaiWords';
 import { WORD_FACTS } from '../../sim/words';
 
 describe('the simulated learner’s word table', () => {
-  it.each([['pl', WORD_FACTS], ['th', THAI_WORD_FACTS]] as const)('has every word of the %s course, and none it lacks', (language, facts) => {
+  it.each([['pl', WORD_FACTS], ['ru', RUSSIAN_WORD_FACTS], ['th', THAI_WORD_FACTS]] as const)('has every word of the %s course, and none it lacks', (language, facts) => {
     const course = new Set(COURSES[language]!.flatMap((u) => u.words.map(([word]) => word)));
     expect([...course].filter((w) => !facts.has(w))).toEqual([]);
     expect([...facts.keys()].filter((w) => !course.has(w))).toEqual([]);

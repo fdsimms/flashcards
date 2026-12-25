@@ -25,18 +25,19 @@ const THAI_ENDINGS: readonly string[] = ['ครับ', 'ค่ะ'];
 /** Lessons that explain more words than they ask, and why each may. */
 const EXPLAINS_MORE: Readonly<Record<string, string>> = {
   'th.think_that': 'The verbs ว่า comes after are words of their own, and the lesson is on ว่า.',
+  'ru.possessive': 'They are ваш, and его, её and их, which never change.',
   'el.tha': 'They are the irregular verbs with θα, and the times that go with it.',
   'pl.possessive': 'They are the other forms of mój, twój and nasz, and jego, jej and ich, which never change.',
 };
 
 const lower = (text: string) => text.toLowerCase();
 
-/** Everything a point's sentences say besides the word in the gap, in each gender and for either speaker, and the form they ask for (Japanese's たい is the gap's own ending). */
+/** Everything a point's sentences say besides the word in the gap (unless the gap's words are the pattern's own, as in "Мне холодно"), in each gender and for either speaker, and the form they ask for (Japanese's たい is the gap's own ending). */
 function said(point: GrammarPointInfo): string {
   const language = point.language as Language;
   return lower(framesOfPoint(language, point.id, true).flatMap((id) => {
     const { pattern, form } = frameSaying(language, id)!;
-    return [form, pattern.text, pattern.counted?.text, ...Object.values(pattern.genders ?? {}).map((g) => g?.text), ...Object.values(pattern.speakers ?? {}).map((s) => s?.text)];
+    return [form, pattern.text, pattern.counted?.text, ...(pattern.names ?? []).map((n) => n.text), ...Object.values(pattern.genders ?? {}).map((g) => g?.text), ...Object.values(pattern.speakers ?? {}).map((s) => s?.text)];
   }).join(' ; '));
 }
 
@@ -54,7 +55,7 @@ function namedWords(point: GrammarPointInfo): string[] {
 const explainedOnly = (point: GrammarPointInfo): string[] =>
   [...new Set([...point.explanation.matchAll(/\*\*([^*]+)\*\* \([^)]+\)/g)].map((m) => lower(m[1])))].filter((w) => !says(said(point), w, point.language));
 
-type CourseLanguage = 'pl' | 'th';
+type CourseLanguage = 'pl' | 'ru' | 'th';
 
 /**
  * Small words no unit teaches: grammar, learned from the lesson that is for them. Not a place for a word with a meaning of
@@ -62,6 +63,7 @@ type CourseLanguage = 'pl' | 'th';
  */
 const SMALL_WORDS: Readonly<Record<CourseLanguage, readonly string[]>> = {
   pl: ['czy', 'to', 'czyj', 'o', 'za', 'się', 'on', 'by', 'najbardziej'],
+  ru: ['у', 'о', 'бы', 'по', 'или'],
   th: [
     'นี่', 'คือ', 'ไหม', 'หรือเปล่า', 'ก็ได้', 'นะ', 'จะ', 'ได้', 'กำลัง', 'แล้ว', 'ตั้งแต่', 'กัน', 'เถอะ', 'เกินไป', 'จัง', 'ยัง', 'ต้อง', 'ให้', 'หน่อย', 'เคย', 'ไหว',
     'ที่สุด', 'ที่', 'กว่า', 'ถ้า', 'ว่า', 'กับ', 'เพราะ', 'มัน', 'โดน', 'ตอนที่', 'นี้', 'นั้น', 'โน้น',
@@ -73,11 +75,14 @@ const FORMS: Readonly<Record<string, string>> = {
   jest: 'być', 'są': 'być', 'będzie': 'być', 'poproszę': 'proszę', 'lubię': 'lubić', mam: 'mieć', masz: 'mieć', ma: 'mieć', mamy: 'mieć', szukam: 'szukać', 'myślę': 'myśleć',
   rozmawiamy: 'rozmawiać', 'idę': 'iść', 'jadę': 'jechać', 'tęsknię': 'tęsknić', 'interesuję się': 'interesować się', pomagam: 'pomagać', ufam: 'ufać', 'wezmę': 'wziąć',
   'zostaję': 'zostawać', 'muszę': 'musieć', domu: 'dom', 'kawę': 'kawa', 'możemy': 'móc', 'oszczędzam': 'oszczędzać',
+  меня: 'я', мне: 'я', тебя: 'ты', тебе: 'ты', вас: 'вы', нас: 'мы', люблю: 'любить', говорим: 'говорить', думаю: 'думать', иду: 'идти', еду: 'ехать', хожу: 'ходить', езжу: 'ездить', работаю: 'работать',
+  интересуюсь: 'интересоваться', помогаю: 'помогать', звоню: 'звонить', скучаю: 'скучать', возьму: 'взять', стоит: 'стоить', буду: 'быть', будет: 'быть', болит: 'болеть', болят: 'болеть',
+  остаюсь: 'оставаться', коплю: 'копить', можем: 'мочь',
 };
 
 /** The words of a sentence, each as its course teaches it: the longest word or phrase known from where the last one ended. One that isn't known comes as it is. */
 function wordsOf(sentence: string, language: CourseLanguage, taught: ReadonlySet<string>): string[] {
-  const known = [...new Set([...taught, ...SMALL_WORDS[language], ...(language === 'pl' ? Object.keys(FORMS) : [])])].sort((a, b) => b.length - a.length);
+  const known = [...new Set([...taught, ...SMALL_WORDS[language], ...(language === 'th' ? [] : Object.keys(FORMS))])].sort((a, b) => b.length - a.length);
   const ends = (rest: string, w: string) => language === 'th' || !/^\p{L}/u.test(rest.slice(w.length));
   const found: string[] = [];
   for (let rest = lower(sentence).replace(/^[^\p{L}]+/u, ''); rest;) {

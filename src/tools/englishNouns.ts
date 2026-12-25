@@ -73,10 +73,10 @@ export function nounPhrase(template: string, noun: string, kind: EnglishNoun, pe
   const counted = kind === 'count' || kind === 'group';
   if (determiner === 'any') return kind === 'name' ? undefined : number === 'one' && counted ? article(noun) : `any ${several()}`;
   if (determiner === 'the') return kind === 'name' ? noun : `the ${noun}`;
-  // "Is this a mango?" Before the next line, which leaves the article off ("Whose mango is it?", "I'll take this mango").
-  if (/\bIs this $/.test(before) && counted) return article(noun);
+  // "Is this a mango?", "This is not a mango." Before the next line, which leaves the article off ("Whose mango is it?", "I'll take this mango").
+  if (/\b(?:Is this|This is(?: not)?) $/.test(before) && counted) return article(noun);
   // Nor does "my": "This is my sister."
-  if (/\b(?:this|that|whose|my|your|our) $/i.test(before)) return kind === 'name' || kind === 'plural' ? undefined : noun;
+  if (/\b(?:this|that|whose|(?:my|your|our)(?: favorite)?) $/i.test(before)) return kind === 'name' || kind === 'plural' ? undefined : noun;
   if (/\bkinds of $/i.test(before)) return kind === 'name' ? undefined : several();
   if (/\bkind of $/i.test(before)) return kind === 'name' ? undefined : noun;
   // A time: "Last week.", "Since last week.", "Since Monday."

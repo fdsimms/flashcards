@@ -19,7 +19,8 @@ Each analyzer is loaded the first time a line in its language is checked (about 
 47 MB for Polish), so a server that never checks one doesn't pay for it. Morfeusz has no ARM Linux
 build: where it isn't installed, Polish case and aspect find nothing, rather than stop the server.
 The Polish forms the course teaches early (the present, the imperative, the vocative, the plural,
-numbers, the comparative and superlative) are read from the same analysis, near the end.
+numbers, the comparative and superlative) are read from the same analysis, near the end, and so
+are Russian's (this is, the present, the plural, numbers, there is no, this and that).
 
 `FINDERS` is each point's finder by id, joined to the catalog by grammar.py, as grammar_europe.py's.
 """
@@ -421,6 +422,142 @@ def _pl_degree(degree: str, words: frozenset[str]) -> Finder:
     return _each(test)
 
 
+# ==== Russian forms (added 25 December 2026 with the Russian course) ====
+
+
+def _ru_parses(word: str) -> list[Any]:
+    """The word's readings, or none when pymorphy only guessed at it."""
+    parses = _ru_analyzer().parse(word)
+    return list(parses) if all(p.is_known for p in parses) else []
+
+
+@cache
+def ru_present(word: str) -> bool:
+    """A present tense in every reading (читаю, живут). A perfective verb's same endings are its
+    future (прочитаю). есть, "there is", is быть's present and not a choice."""
+    parses = _ru_parses(word)
+    return bool(parses) and all(
+        p.tag.POS == "VERB" and p.tag.tense == "pres" and p.normal_form != "быть" for p in parses
+    )
+
+
+def _ru_nominative(word: str) -> bool:
+    """Any reading a noun, name or pronoun in the nominative."""
+    return any(p.tag.POS in ("NOUN", "NPRO") and p.tag.case == "nomn" for p in _ru_parses(word))
+
+
+def _ru_agrees(word: str) -> bool:
+    """Any reading an adjective or possessive: моя is also a verbal adverb of мыть, to wash."""
+    return any(p.tag.POS == "ADJF" for p in _ru_parses(word))
+
+
+def _ru_neuter(word: str) -> bool:
+    """Neuter in every singular reading: кофе, masculine too, isn't."""
+    singular = [p for p in _ru_parses(word) if p.tag.POS == "NOUN" and p.tag.number == "sing"]
+    return bool(singular) and all(p.tag.gender == "neut" for p in singular)
+
+
+def _ru_to_be(ws: list[str]) -> list[Span]:
+    """это and what it says something is, an adjective or a possessive allowed between (Это мой
+    брат). Before a neuter noun это is as often "this" (это окно), so that isn't one, unless не
+    comes between (Это не окно)."""
+    out: list[Span] = []
+    for i, w in enumerate(ws):
+        if w != "это" or i + 1 >= len(ws):
+            continue
+        negated = ws[i + 1] == "не"
+        j = i + 2 if negated else i + 1
+        if j + 1 < len(ws) and _ru_agrees(ws[j]):
+            j += 1
+        if j < len(ws) and _ru_nominative(ws[j]) and (negated or not _ru_neuter(ws[j])):
+            out.append((i, i + 1))
+    return out
+
+
+_RU_THIS = frozenset(
+    w
+    for line in (
+        "этот эта эту этого этой этому этим этих этими этом эти",
+        "тот та ту того той тому тем тех теми те",
+    )
+    for w in line.split()
+)
+
+
+def _ru_demonstratives(ws: list[str]) -> list[Span]:
+    """A form of этот or тот before its noun, an adjective allowed between. Not это, as often "this
+    is", nor one with no noun, which has other work (после того, тем более)."""
+    out: list[Span] = []
+    for i, w in enumerate(ws):
+        if w not in _RU_THIS or i + 1 >= len(ws):
+            continue
+        j = i + 2 if i + 2 < len(ws) and ru_modifier(ws[i + 1]) else i + 1
+        if any(p.tag.POS == "NOUN" for p in _ru_parses(ws[j])):
+            out.append((i, i + 1))
+    return out
+
+
+# Words that leave only a plural after them, so a noun that could be a singular genitive (книги) is
+# a plural there.
+_RU_BEFORE_PLURAL = frozenset(
+    {"эти", "те", "все", "мои", "твои", "наши", "ваши", "какие", "другие"}
+)
+
+
+def _ru_plural(ws: list[str]) -> list[Span]:
+    """A noun whose every reading is plural (столы, друзья), or one with a plural reading after a
+    word that allows only a plural."""
+    out: list[Span] = []
+    for i, w in enumerate(ws):
+        parses = _ru_parses(w)
+        if not parses or any(p.tag.POS != "NOUN" for p in parses):
+            continue
+        plural = [p.tag.number == "plur" for p in parses]
+        if all(plural) or (any(plural) and i > 0 and ws[i - 1] in _RU_BEFORE_PLURAL):
+            out.append((i, i + 1))
+    return out
+
+
+_RU_NUMERALS = frozenset(
+    w
+    for line in (
+        "два две двух три трёх трех четыре четырёх четырех пять пяти шесть шести семь семи восемь",
+        "восьми девять девяти десять десяти одиннадцать двенадцать тринадцать четырнадцать",
+        "пятнадцать шестнадцать семнадцать восемнадцать девятнадцать двадцать тридцать сорок",
+        "пятьдесят шестьдесят семьдесят восемьдесят девяносто сто двести триста тысяча",
+    )
+    for w in line.split()
+)
+
+
+def _ru_counted(ws: list[str], i: int) -> int | None:
+    """Where the noun just after `i` is, an adjective allowed between, when it can be a genitive."""
+    if i + 1 >= len(ws):
+        return None
+    j = i + 2 if i + 2 < len(ws) and ru_modifier(ws[i + 1]) else i + 1
+    genitive = any(
+        p.tag.POS == "NOUN" and _RU_CASES.get(str(p.tag.case)) == _GEN for p in _ru_parses(ws[j])
+    )
+    return j if genitive else None
+
+
+def _ru_numbers(ws: list[str]) -> list[Span]:
+    """A number and the noun it counts, which the number puts in the genitive (два билета)."""
+    return [
+        (i, j + 1)
+        for i, w in enumerate(ws)
+        if w in _RU_NUMERALS and (j := _ru_counted(ws, i)) is not None
+    ]
+
+
+def _ru_there_isnt(ws: list[str]) -> list[Span]:
+    """нет and what there is none of (нет времени). On its own, or before a sentence of its own, it
+    is "no"."""
+    return [
+        (i, j + 1) for i, w in enumerate(ws) if w == "нет" and (j := _ru_counted(ws, i)) is not None
+    ]
+
+
 FINDERS: dict[str, Finder] = {
     "ru.genitive": _case(ru_cases, ru_modifier, _RU_AFTER, _GEN),
     "ru.dative": _case(ru_cases, ru_modifier, _RU_AFTER, _DAT),
@@ -429,6 +566,12 @@ FINDERS: dict[str, Finder] = {
     "ru.prepositional": _case(ru_cases, ru_modifier, _RU_AFTER, _PREP),
     "ru.perfective": _aspect(ru_aspect, "perfective"),
     "ru.imperfective": _aspect(ru_aspect, "imperfective"),
+    "ru.present": _each(ru_present),
+    "ru.to_be": _ru_to_be,
+    "ru.demonstratives": _ru_demonstratives,
+    "ru.plural": _ru_plural,
+    "ru.numbers": _ru_numbers,
+    "ru.there_isnt": _ru_there_isnt,
     "pl.genitive": _case(pl_cases, pl_modifier, _PL_AFTER, _GEN),
     "pl.negation": _negated_genitive(pl_cases, pl_modifier, _PL_AFTER),
     "pl.dative": _case(pl_cases, pl_modifier, _PL_AFTER, _DAT),

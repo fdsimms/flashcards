@@ -701,83 +701,209 @@
    "course": null,
    "level": 6
   },
+  "ru.to_be": {
+   "language": "ru",
+   "name": "Это (this is)",
+   "course": 0,
+   "level": 1
+  },
+  "ru.present": {
+   "language": "ru",
+   "name": "Present tense",
+   "course": 1,
+   "level": 2
+  },
+  "ru.formal": {
+   "language": "ru",
+   "name": "Ты and вы (you)",
+   "course": 2,
+   "level": 3
+  },
+  "ru.possessive": {
+   "language": "ru",
+   "name": "Мой, твой, наш (my, your, our)",
+   "course": 3,
+   "level": 4
+  },
+  "ru.have": {
+   "language": "ru",
+   "name": "У меня есть (I have)",
+   "course": 4,
+   "level": 5
+  },
+  "ru.ne": {
+   "language": "ru",
+   "name": "Не (not)",
+   "course": 6,
+   "level": 7
+  },
+  "ru.there_isnt": {
+   "language": "ru",
+   "name": "Нет (there is no)",
+   "course": 8,
+   "level": 9
+  },
+  "ru.numbers": {
+   "language": "ru",
+   "name": "Numbers with nouns (два сока, пять соков)",
+   "course": 9,
+   "level": 10
+  },
+  "ru.plural": {
+   "language": "ru",
+   "name": "Plural nouns (коты, книги, окна)",
+   "course": 11,
+   "level": 12
+  },
+  "ru.motion": {
+   "language": "ru",
+   "name": "Going on foot or by vehicle (идти, ехать)",
+   "course": 13,
+   "level": 14
+  },
+  "ru.that": {
+   "language": "ru",
+   "name": "Что (that, after think, know, say)",
+   "course": 15,
+   "level": 16
+  },
+  "ru.demonstratives": {
+   "language": "ru",
+   "name": "Этот, тот (this, that)",
+   "course": 17,
+   "level": 18
+  },
+  "ru.feel": {
+   "language": "ru",
+   "name": "Мне холодно (I'm cold)",
+   "course": 19,
+   "level": 20
+  },
+  "ru.impersonal": {
+   "language": "ru",
+   "name": "Надо, можно, нельзя (you have to, you can, you can't)",
+   "course": 22,
+   "level": 23
+  },
+  "ru.motion_often": {
+   "language": "ru",
+   "name": "Going regularly (ходить, ездить)",
+   "course": 23,
+   "level": 24
+  },
+  "ru.superlative": {
+   "language": "ru",
+   "name": "Самый (the most)",
+   "course": 24,
+   "level": 25
+  },
+  "ru.hurts": {
+   "language": "ru",
+   "name": "Болит, болят (it hurts, they hurt)",
+   "course": 25,
+   "level": 26
+  },
+  "ru.relative": {
+   "language": "ru",
+   "name": "Который (which, who, that)",
+   "course": 26,
+   "level": 27
+  },
+  "ru.because": {
+   "language": "ru",
+   "name": "Потому что (because)",
+   "course": 27,
+   "level": 28
+  },
+  "ru.if": {
+   "language": "ru",
+   "name": "Если (if)",
+   "course": 30,
+   "level": 31
+  },
+  "ru.purpose": {
+   "language": "ru",
+   "name": "Чтобы (so that, in order to)",
+   "course": 31,
+   "level": 32
+  },
   "ru.past": {
    "language": "ru",
    "name": "Past tense",
-   "course": null,
-   "level": 1
+   "course": 12,
+   "level": 13
   },
   "ru.future": {
    "language": "ru",
    "name": "Future with буду",
-   "course": null,
-   "level": 2
+   "course": 18,
+   "level": 19
   },
   "ru.conditional": {
    "language": "ru",
    "name": "Conditional (бы)",
-   "course": null,
-   "level": 5
+   "course": 29,
+   "level": 30
   },
   "ru.imperative": {
    "language": "ru",
    "name": "Imperative",
-   "course": null,
-   "level": 4
+   "course": 21,
+   "level": 22
   },
   "ru.gerund": {
    "language": "ru",
    "name": "Verbal adverbs",
    "course": null,
-   "level": 6
+   "level": 34
   },
   "ru.comparative": {
    "language": "ru",
    "name": "Comparatives",
-   "course": null,
-   "level": 3
+   "course": 28,
+   "level": 29
   },
   "ru.accusative": {
    "language": "ru",
    "name": "Accusative",
-   "course": null,
-   "level": 7
+   "course": 5,
+   "level": 6
   },
   "ru.prepositional": {
    "language": "ru",
    "name": "Prepositional",
-   "course": null,
-   "level": 8
+   "course": 10,
+   "level": 11
   },
   "ru.genitive": {
    "language": "ru",
    "name": "Genitive",
-   "course": null,
-   "level": 9
+   "course": 7,
+   "level": 8
   },
   "ru.perfective": {
    "language": "ru",
    "name": "Perfective verbs",
-   "course": null,
-   "level": 10
+   "course": 32,
+   "level": 33
   },
   "ru.imperfective": {
    "language": "ru",
    "name": "Imperfective verbs",
-   "course": null,
-   "level": 11
+   "course": 20,
+   "level": 21
   },
   "ru.dative": {
    "language": "ru",
    "name": "Dative",
-   "course": null,
-   "level": 12
+   "course": 16,
+   "level": 17
   },
   "ru.instrumental": {
    "language": "ru",
    "name": "Instrumental",
-   "course": null,
-   "level": 13
+   "course": 14,
+   "level": 15
   },
   "el.tha": {
    "language": "el",
@@ -2816,6 +2942,138 @@
    ],
    "kind": "statement",
    "verb": true
+  },
+  {
+   "id": "do-you-stranger",
+   "theme": "grammar",
+   "english": "Excuse me, do you {}?",
+   "slot": [
+    "action",
+    "activity"
+   ],
+   "kind": "question",
+   "verb": true
+  },
+  {
+   "id": "do-you-friend",
+   "theme": "grammar",
+   "english": "Hi, do you {}?",
+   "slot": [
+    "action",
+    "activity"
+   ],
+   "kind": "question",
+   "verb": true
+  },
+  {
+   "id": "book-of",
+   "theme": "grammar",
+   "english": "It's {}'s book.",
+   "slot": [
+    "person"
+   ],
+   "kind": "statement"
+  },
+  {
+   "id": "five-of",
+   "theme": "grammar",
+   "english": "Five {}, please.",
+   "slot": [
+    "food",
+    "thing"
+   ],
+   "kind": "statement",
+   "inflect": "plural"
+  },
+  {
+   "id": "these-are",
+   "theme": "grammar",
+   "english": "These are {}.",
+   "slot": [
+    "thing",
+    "food",
+    "place"
+   ],
+   "kind": "statement",
+   "inflect": "plural"
+  },
+  {
+   "id": "she-has",
+   "theme": "grammar",
+   "english": "She has already {}.",
+   "slot": [
+    "action",
+    "task"
+   ],
+   "kind": "statement",
+   "verb": true,
+   "inflect": "participle"
+  },
+  {
+   "id": "work-as",
+   "theme": "grammar",
+   "english": "I work as {}.",
+   "slot": [
+    "person"
+   ],
+   "kind": "statement"
+  },
+  {
+   "id": "calling",
+   "theme": "grammar",
+   "english": "I'm calling {}.",
+   "slot": [
+    "person"
+   ],
+   "kind": "statement"
+  },
+  {
+   "id": "cant-here",
+   "theme": "grammar",
+   "english": "You can't {} here.",
+   "slot": [
+    "action",
+    "task"
+   ],
+   "kind": "statement",
+   "verb": true
+  },
+  {
+   "id": "walk-every-day",
+   "theme": "grammar",
+   "english": "I walk to the {} every day.",
+   "slot": [
+    "place"
+   ],
+   "kind": "statement"
+  },
+  {
+   "id": "drive-every-day",
+   "theme": "grammar",
+   "english": "I drive to the {} every day.",
+   "slot": [
+    "place"
+   ],
+   "kind": "statement"
+  },
+  {
+   "id": "hurts",
+   "theme": "grammar",
+   "english": "My {} hurts.",
+   "slot": [
+    "thing"
+   ],
+   "kind": "statement"
+  },
+  {
+   "id": "hurt-many",
+   "theme": "grammar",
+   "english": "My {} hurt.",
+   "slot": [
+    "thing"
+   ],
+   "kind": "statement",
+   "inflect": "plural"
   },
   {
    "id": "proud-of",
@@ -5507,6 +5765,1221 @@
       "text": "Το _ είναι το αγαπημένο μου",
       "roman": "To _ íne to agapiméno mu"
      }
+    }
+   }
+  },
+  "ru": {
+   "this-is": {
+    "text": "Это _",
+    "roman": "Eto _",
+    "english": "This is {}.",
+    "point": "ru.to_be"
+   },
+   "is-this": {
+    "text": "Это _?",
+    "roman": "Eto _?",
+    "point": "ru.to_be"
+   },
+   "i-am-doing": {
+    "text": "Сейчас я _",
+    "roman": "Seychas ya _",
+    "english": "I'm {} now.",
+    "form": "present · я",
+    "aspect": "imperfective",
+    "point": "ru.present"
+   },
+   "do-you-stranger": {
+    "text": "Извините, вы _?",
+    "roman": "Izvinite, vy _?",
+    "form": "present · вы",
+    "aspect": "imperfective",
+    "point": "ru.formal"
+   },
+   "do-you-friend": {
+    "text": "Привет, ты _?",
+    "roman": "Privet, ty _?",
+    "form": "present · ты",
+    "aspect": "imperfective",
+    "point": "ru.formal"
+   },
+   "my-name-is": {
+    "text": "Меня зовут _",
+    "roman": "Menya zovut _",
+    "lesson": "**Меня зовут** gives your name: **Меня зовут Анна**. Word for word it is \"they call me\", so the name stays as it is.\n\nTo ask, say **Как вас зовут?**, or **Как тебя зовут?** to a child or someone your own age.\n\nThe names here are examples. Say your own too.",
+    "names": [
+     {
+      "text": "Анна",
+      "roman": "Anna",
+      "english": "Anna"
+     },
+     {
+      "text": "Сергей",
+      "roman": "Sergey",
+      "english": "Sergey"
+     },
+     {
+      "text": "Елена",
+      "roman": "Elena",
+      "english": "Elena"
+     },
+     {
+      "text": "Дмитрий",
+      "roman": "Dmitriy",
+      "english": "Dmitry"
+     },
+     {
+      "text": "Катя",
+      "roman": "Katya",
+      "english": "Katya"
+     }
+    ]
+   },
+   "im-from": {
+    "text": "Я из _",
+    "roman": "Ya iz _",
+    "lesson": "**Из** (\"from\") takes the genitive: **Я из России** (**Россия** becomes **России**), **Я из Москвы** (**Москва** becomes **Москвы**).\n\nThere is no word for \"am\".",
+    "form": "genitive · singular"
+   },
+   "thanks-for-the": {
+    "text": "Спасибо за _",
+    "roman": "Spasibo za _",
+    "lesson": "**Спасибо за** takes the accusative: **Спасибо за воду** (**вода** becomes **воду**). A masculine or neuter thing stays as it is: **Спасибо за чай**.",
+    "form": "accusative · singular"
+   },
+   "whose": {
+    "text": "Чей это _?",
+    "roman": "Chey eto _?",
+    "point": "ru.possessive",
+    "genders": {
+     "m": {
+      "text": "Чей это _?",
+      "roman": "Chey eto _?"
+     },
+     "f": {
+      "text": "Чья это _?",
+      "roman": "Ch'ya eto _?"
+     },
+     "n": {
+      "text": "Чьё это _?",
+      "roman": "Ch'yo eto _?"
+     }
+    }
+   },
+   "this-is-my": {
+    "text": "Это мой _",
+    "roman": "Eto moy _",
+    "point": "ru.possessive",
+    "genders": {
+     "m": {
+      "text": "Это мой _",
+      "roman": "Eto moy _"
+     },
+     "f": {
+      "text": "Это моя _",
+      "roman": "Eto moya _"
+     },
+     "n": {
+      "text": "Это моё _",
+      "roman": "Eto moyo _"
+     }
+    }
+   },
+   "this-is-your": {
+    "text": "Это твой _",
+    "roman": "Eto tvoy _",
+    "point": "ru.possessive",
+    "genders": {
+     "m": {
+      "text": "Это твой _",
+      "roman": "Eto tvoy _"
+     },
+     "f": {
+      "text": "Это твоя _",
+      "roman": "Eto tvoya _"
+     },
+     "n": {
+      "text": "Это твоё _",
+      "roman": "Eto tvoyo _"
+     }
+    }
+   },
+   "this-is-our": {
+    "text": "Это наш _",
+    "roman": "Eto nash _",
+    "point": "ru.possessive",
+    "genders": {
+     "m": {
+      "text": "Это наш _",
+      "roman": "Eto nash _"
+     },
+     "f": {
+      "text": "Это наша _",
+      "roman": "Eto nasha _"
+     },
+     "n": {
+      "text": "Это наше _",
+      "roman": "Eto nashe _"
+     }
+    }
+   },
+   "i-have-a": {
+    "text": "У меня есть _",
+    "roman": "U menya est' _",
+    "point": "ru.have"
+   },
+   "do-you-have": {
+    "text": "У вас есть _?",
+    "roman": "U vas est' _?",
+    "form": "nominative · singular",
+    "point": "ru.have"
+   },
+   "like": {
+    "text": "Я люблю _",
+    "roman": "Ya lyublyu _",
+    "form": "accusative · singular",
+    "point": "ru.accusative"
+   },
+   "can-i-have": {
+    "text": "Можно _, пожалуйста?",
+    "roman": "Mozhno _, pozhaluysta?",
+    "form": "accusative · singular",
+    "point": "ru.accusative"
+   },
+   "dont-like": {
+    "text": "Я не люблю _",
+    "roman": "Ya ne lyublyu _",
+    "form": "accusative · singular",
+    "point": "ru.ne"
+   },
+   "not-right-now": {
+    "text": "Сейчас я не _",
+    "roman": "Seychas ya ne _",
+    "form": "present · я",
+    "aspect": "imperfective",
+    "point": "ru.ne"
+   },
+   "its-not-the": {
+    "text": "Это не _",
+    "roman": "Eto ne _",
+    "english": "This is not {}.",
+    "point": "ru.ne"
+   },
+   "want-to": {
+    "text": "Я хочу _",
+    "roman": "Ya khochu _",
+    "lesson": "After **хочу**, the next verb stays in its infinitive (**Я хочу пить**).\n\n**Хотеть** changes with who is speaking: **ты хочешь**, **он хочет**, **мы хотим**.",
+    "withObject": {
+     "text": "Я хочу это _",
+     "roman": "Ya khochu eto _"
+    }
+   },
+   "can": {
+    "text": "Я могу _",
+    "roman": "Ya mogu _",
+    "lesson": "After **могу**, the next verb stays in its infinitive (**Я могу помочь**).\n\n**Мочь** changes with who is speaking: **ты можешь**, **он может**, **они могут**.",
+    "withObject": {
+     "text": "Я могу это _",
+     "roman": "Ya mogu eto _"
+    }
+   },
+   "add-too": {
+    "text": "И ещё _, пожалуйста",
+    "roman": "I eshchyo _, pozhaluysta",
+    "lesson": "**И ещё** (\"and also\") adds something to an order. What you order is in the accusative: **И ещё воду, пожалуйста** (**вода** becomes **воду**).",
+    "form": "accusative · singular"
+   },
+   "without": {
+    "text": "Без _, пожалуйста",
+    "roman": "Bez _, pozhaluysta",
+    "form": "genitive · singular",
+    "point": "ru.genitive"
+   },
+   "book-of": {
+    "text": "Это книга _",
+    "roman": "Eto kniga _",
+    "form": "genitive · singular",
+    "point": "ru.genitive"
+   },
+   "i-have-no": {
+    "text": "У меня нет _",
+    "roman": "U menya net _",
+    "form": "genitive · singular",
+    "point": "ru.there_isnt"
+   },
+   "dont-have": {
+    "text": "У нас нет _",
+    "roman": "U nas net _",
+    "form": "genitive · singular",
+    "point": "ru.there_isnt"
+   },
+   "there-is-no": {
+    "text": "Здесь нет _",
+    "roman": "Zdes' net _",
+    "english": "There's no {} here.",
+    "form": "genitive · singular",
+    "point": "ru.there_isnt"
+   },
+   "two-of": {
+    "text": "Два _, пожалуйста",
+    "roman": "Dva _, pozhaluysta",
+    "form": "genitive · singular",
+    "point": "ru.numbers",
+    "genders": {
+     "m": {
+      "text": "Два _, пожалуйста",
+      "roman": "Dva _, pozhaluysta"
+     },
+     "f": {
+      "text": "Две _, пожалуйста",
+      "roman": "Dve _, pozhaluysta"
+     },
+     "n": {
+      "text": "Два _, пожалуйста",
+      "roman": "Dva _, pozhaluysta"
+     }
+    }
+   },
+   "five-of": {
+    "text": "Пять _, пожалуйста",
+    "roman": "Pyat' _, pozhaluysta",
+    "form": "genitive · plural",
+    "point": "ru.numbers"
+   },
+   "how-much": {
+    "text": "Сколько стоит _?",
+    "roman": "Skol'ko stoit _?",
+    "lesson": "After **сколько стоит**, the word stays in its basic form: **Сколько стоит хлеб?** For more than one thing, **стоит** becomes **стоят**: **Сколько стоят яблоки?**"
+   },
+   "need": {
+    "text": "Мне нужен _",
+    "roman": "Mne nuzhen _",
+    "lesson": "**Мне нужен** is \"I need\", word for word \"to me is needed\", so **нужен** matches what you need: **Мне нужен пакет**, **Мне нужна сумка**, **Мне нужно масло**. For more than one, it is **нужны**: **Мне нужны деньги**.",
+    "genders": {
+     "m": {
+      "text": "Мне нужен _",
+      "roman": "Mne nuzhen _"
+     },
+     "f": {
+      "text": "Мне нужна _",
+      "roman": "Mne nuzhna _"
+     },
+     "n": {
+      "text": "Мне нужно _",
+      "roman": "Mne nuzhno _"
+     }
+    }
+   },
+   "its-in": {
+    "text": "Это в _",
+    "roman": "Eto v _",
+    "form": "prepositional · singular",
+    "skip": [
+     "шкаф",
+     "лес",
+     "сад",
+     "пол",
+     "угол",
+     "мост",
+     "берег",
+     "аэропорт",
+     "порт",
+     "снег",
+     "рот",
+     "лоб",
+     "лёд",
+     "ряд",
+     "край",
+     "бой",
+     "рай",
+     "глаз",
+     "нос",
+     "пруд",
+     "луг",
+     "Крым",
+     "год",
+     "час",
+     "вид"
+    ],
+    "point": "ru.prepositional"
+   },
+   "thinking-about": {
+    "text": "Я думаю о _",
+    "roman": "Ya dumayu o _",
+    "form": "prepositional · singular",
+    "point": "ru.prepositional"
+   },
+   "talk-about": {
+    "text": "Мы говорим о _",
+    "roman": "My govorim o _",
+    "form": "prepositional · singular",
+    "point": "ru.prepositional"
+   },
+   "these-are": {
+    "text": "Это _",
+    "roman": "Eto _",
+    "form": "nominative · plural",
+    "point": "ru.plural"
+   },
+   "he-has": {
+    "text": "Он уже _",
+    "roman": "On uzhe _",
+    "form": "past · он",
+    "aspect": "perfective",
+    "point": "ru.past",
+    "withObject": {
+     "text": "Он это уже _",
+     "roman": "On eto uzhe _"
+    }
+   },
+   "she-has": {
+    "text": "Она уже _",
+    "roman": "Ona uzhe _",
+    "form": "past · она",
+    "aspect": "perfective",
+    "point": "ru.past",
+    "withObject": {
+     "text": "Она это уже _",
+     "roman": "Ona eto uzhe _"
+    }
+   },
+   "have-done": {
+    "text": "Я уже _",
+    "roman": "Ya uzhe _",
+    "form": "past · он",
+    "aspect": "perfective",
+    "point": "ru.past",
+    "speakers": {
+     "masculine": {
+      "text": "Я уже _",
+      "roman": "Ya uzhe _",
+      "form": "past · он"
+     },
+     "feminine": {
+      "text": "Я уже _",
+      "roman": "Ya uzhe _",
+      "form": "past · она"
+     }
+    }
+   },
+   "last": {
+    "text": "В прошлый _",
+    "roman": "V proshlyy _",
+    "lesson": "A day of the week takes **в** and the accusative: **в пятницу**, \"on Friday\". **Прошлый** (\"last\") matches the day: **в прошлый вторник**, **в прошлую пятницу**, **в прошлое воскресенье**.\n\n\"Last week\" and \"last year\" are said another way: **на прошлой неделе**, **в прошлом году**.",
+    "form": "accusative · singular",
+    "only": [
+     "понедельник",
+     "вторник",
+     "среда",
+     "четверг",
+     "пятница",
+     "суббота",
+     "воскресенье"
+    ],
+    "genders": {
+     "m": {
+      "text": "В прошлый _",
+      "roman": "V proshlyy _"
+     },
+     "f": {
+      "text": "В прошлую _",
+      "roman": "V proshluyu _"
+     },
+     "n": {
+      "text": "В прошлое _",
+      "roman": "V proshloe _"
+     }
+    }
+   },
+   "go-to": {
+    "text": "Я иду в _",
+    "roman": "Ya idu v _",
+    "english": "I'm walking to the {}.",
+    "commonNouns": true,
+    "form": "accusative · singular",
+    "skip": [
+     "дом",
+     "вход",
+     "выход",
+     "угол"
+    ],
+    "point": "ru.motion"
+   },
+   "drive-to": {
+    "text": "Я еду в _",
+    "roman": "Ya edu v _",
+    "form": "accusative · singular",
+    "skip": [
+     "дом"
+    ],
+    "point": "ru.motion"
+   },
+   "where-is": {
+    "text": "Где _?",
+    "roman": "Gde _?",
+    "lesson": "**Где** asks where something is. There is no word for \"is\", and the word stays in its basic form: **Где вокзал?**\n\nTo ask where someone is going, use **куда**: **Куда ты идёшь?**"
+   },
+   "get-to": {
+    "text": "Как дойти до _?",
+    "roman": "Kak doyti do _?",
+    "commonNouns": true,
+    "lesson": "**До** takes the genitive: **Как дойти до вокзала?** (**вокзал** becomes **вокзала**).\n\n**Дойти** is on foot. By car or bus, say **доехать**: **Как доехать до вокзала?**",
+    "form": "genitive · singular",
+    "skip": [
+     "этаж"
+    ]
+   },
+   "interested-in": {
+    "text": "Я интересуюсь _",
+    "roman": "Ya interesuyus' _",
+    "form": "instrumental · singular",
+    "point": "ru.instrumental"
+   },
+   "work-as": {
+    "text": "Я работаю _",
+    "roman": "Ya rabotayu _",
+    "point": "ru.instrumental",
+    "names": [
+     {
+      "text": "врачом",
+      "roman": "vrachom",
+      "english": "a doctor"
+     },
+     {
+      "text": "учителем",
+      "roman": "uchitelem",
+      "english": "a teacher"
+     },
+     {
+      "text": "инженером",
+      "roman": "inzhenerom",
+      "english": "an engineer"
+     },
+     {
+      "text": "программистом",
+      "roman": "programmistom",
+      "english": "a programmer"
+     },
+     {
+      "text": "официантом",
+      "roman": "ofitsiantom",
+      "english": "a waiter"
+     }
+    ]
+   },
+   "need-to": {
+    "text": "Мне надо _",
+    "roman": "Mne nado _",
+    "lesson": "**Мне надо** is \"I need to\" or \"I have to\", and the next verb stays in its infinitive: **Мне надо работать**.\n\nWho has to is in the dative: **тебе надо**, **ему надо**, **нам надо**.",
+    "withObject": {
+     "text": "Мне надо это _",
+     "roman": "Mne nado eto _"
+    }
+   },
+   "work-at": {
+    "text": "Я работаю в _",
+    "roman": "Ya rabotayu v _",
+    "lesson": "Where you work takes **в** and the prepositional: **Я работаю в школе** (**школа** becomes **школе**).\n\nSome places take **на**: **на заводе**, **на почте**, **на рынке**.",
+    "form": "prepositional · singular",
+    "skip": [
+     "шкаф",
+     "лес",
+     "сад",
+     "пол",
+     "угол",
+     "мост",
+     "берег",
+     "аэропорт",
+     "порт",
+     "снег",
+     "рот",
+     "лоб",
+     "лёд",
+     "ряд",
+     "край",
+     "бой",
+     "рай",
+     "глаз",
+     "нос",
+     "пруд",
+     "луг",
+     "Крым",
+     "год",
+     "час",
+     "вид"
+    ]
+   },
+   "think-its": {
+    "text": "Я думаю, что это _",
+    "roman": "Ya dumayu, chto eto _",
+    "point": "ru.that"
+   },
+   "shall-we": {
+    "text": "Может, пойдём в _?",
+    "roman": "Mozhet, poydyom v _?",
+    "lesson": "**Может, пойдём** suggests going somewhere: \"Shall we go?\", word for word \"Maybe we'll go?\" Where to takes **в** and the accusative: **Может, пойдём в школу?**\n\nEvents and open places take **на**: **на концерт**, **на рынок**.",
+    "english": "Shall we go to the {}?",
+    "slot": [
+     "place"
+    ],
+    "verb": false,
+    "commonNouns": true,
+    "skip": [
+     "дом",
+     "улица",
+     "этаж",
+     "вход",
+     "выход",
+     "угол"
+    ],
+    "form": "accusative · singular"
+   },
+   "helping": {
+    "text": "Я помогаю _",
+    "roman": "Ya pomogayu _",
+    "form": "dative · singular",
+    "point": "ru.dative"
+   },
+   "calling": {
+    "text": "Я звоню _",
+    "roman": "Ya zvonyu _",
+    "form": "dative · singular",
+    "point": "ru.dative"
+   },
+   "miss": {
+    "text": "Я скучаю по _",
+    "roman": "Ya skuchayu po _",
+    "form": "dative · singular",
+    "point": "ru.dative"
+   },
+   "visit": {
+    "text": "Я навещу _",
+    "roman": "Ya naveshchu _",
+    "lesson": "**Навестить** takes the accusative: **Я навещу маму** (**мама** becomes **маму**). For a man, the accusative is the same as the genitive: **Я навещу брата**.\n\n**Навещу** is already the future, so there is no word for \"going to\".",
+    "form": "accusative · singular"
+   },
+   "go-with": {
+    "text": "Я иду с _",
+    "roman": "Ya idu s _",
+    "lesson": "**С** (\"with\") takes the instrumental: **Я иду с братом** (**брат** becomes **братом**), **Я иду с мамой** (**мама** becomes **мамой**).\n\n**С** becomes **со** where it would be hard to say: **со студентом**.",
+    "form": "instrumental · singular"
+   },
+   "take-this": {
+    "text": "Я возьму этот _",
+    "roman": "Ya voz'mu etot _",
+    "form": "accusative · singular",
+    "skip": [
+     "кот",
+     "пёс",
+     "конь",
+     "медведь",
+     "волк",
+     "слон",
+     "лев",
+     "тигр",
+     "заяц",
+     "кролик",
+     "бык",
+     "баран",
+     "козёл",
+     "паук",
+     "комар",
+     "щенок",
+     "котёнок",
+     "попугай",
+     "голубь",
+     "петух",
+     "осёл",
+     "олень",
+     "муравей",
+     "таракан",
+     "жук",
+     "хомяк",
+     "краб",
+     "рак",
+     "робот"
+    ],
+    "point": "ru.demonstratives",
+    "genders": {
+     "m": {
+      "text": "Я возьму этот _",
+      "roman": "Ya voz'mu etot _"
+     },
+     "f": {
+      "text": "Я возьму эту _",
+      "roman": "Ya voz'mu etu _"
+     },
+     "n": {
+      "text": "Я возьму это _",
+      "roman": "Ya voz'mu eto _"
+     }
+    }
+   },
+   "how-much-that": {
+    "text": "Сколько стоит тот _?",
+    "roman": "Skol'ko stoit tot _?",
+    "point": "ru.demonstratives",
+    "genders": {
+     "m": {
+      "text": "Сколько стоит тот _?",
+      "roman": "Skol'ko stoit tot _?"
+     },
+     "f": {
+      "text": "Сколько стоит та _?",
+      "roman": "Skol'ko stoit ta _?"
+     },
+     "n": {
+      "text": "Сколько стоит то _?",
+      "roman": "Skol'ko stoit to _?"
+     }
+    }
+   },
+   "favorite": {
+    "text": "Это мой любимый _",
+    "roman": "Eto moy lyubimyy _",
+    "lesson": "**Мой** and **любимый** both match the word: **Это мой любимый свитер**, **Это моя любимая песня**, **Это моё любимое платье**.",
+    "english": "This is my favorite {}.",
+    "genders": {
+     "m": {
+      "text": "Это мой любимый _",
+      "roman": "Eto moy lyubimyy _"
+     },
+     "f": {
+      "text": "Это моя любимая _",
+      "roman": "Eto moya lyubimaya _"
+     },
+     "n": {
+      "text": "Это моё любимое _",
+      "roman": "Eto moyo lyubimoe _"
+     }
+    }
+   },
+   "too": {
+    "text": "Он слишком _",
+    "roman": "On slishkom _",
+    "lesson": "**Слишком** before an adjective means \"too\": **Он слишком дорогой**.\n\n**Он** is \"it\" for a masculine thing, like **свитер**. For a feminine one, say **она** and change the adjective: **Она слишком дорогая**.",
+    "skip": [
+     "отличный",
+     "прекрасный",
+     "замечательный",
+     "ужасный",
+     "огромный",
+     "идеальный"
+    ]
+   },
+   "he-will": {
+    "text": "Он будет _",
+    "roman": "On budet _",
+    "english": "He'll be {}.",
+    "inflect": "gerund",
+    "aspect": "imperfective",
+    "point": "ru.future"
+   },
+   "will-be-all-day": {
+    "text": "Я буду _ весь день",
+    "roman": "Ya budu _ ves' den'",
+    "aspect": "imperfective",
+    "point": "ru.future"
+   },
+   "feel": {
+    "text": "Мне _",
+    "roman": "Mne _",
+    "english": "I'm {}.",
+    "point": "ru.feel",
+    "names": [
+     {
+      "text": "холодно",
+      "roman": "kholodno",
+      "english": "cold"
+     },
+     {
+      "text": "тепло",
+      "roman": "teplo",
+      "english": "warm"
+     },
+     {
+      "text": "жарко",
+      "roman": "zharko",
+      "english": "hot"
+     }
+    ]
+   },
+   "are-you": {
+    "text": "Тебе _?",
+    "roman": "Tebe _?",
+    "point": "ru.feel",
+    "names": [
+     {
+      "text": "холодно",
+      "roman": "kholodno",
+      "english": "cold"
+     },
+     {
+      "text": "тепло",
+      "roman": "teplo",
+      "english": "warm"
+     },
+     {
+      "text": "жарко",
+      "roman": "zharko",
+      "english": "hot"
+     }
+    ]
+   },
+   "not-anymore": {
+    "text": "Он уже не _",
+    "roman": "On uzhe ne _",
+    "lesson": "**Уже не** means \"not anymore\": **Он уже не новый**. Without **не**, **уже** is \"already\".\n\n**Он** is \"it\" for a masculine thing. For a feminine one, say **она** and change the adjective: **Она уже не новая**."
+   },
+   "was-doing": {
+    "text": "Он весь день _",
+    "roman": "On ves' den' _",
+    "english": "He was {} all day.",
+    "form": "past · он",
+    "aspect": "imperfective",
+    "point": "ru.imperfective"
+   },
+   "dont": {
+    "text": "Не _!",
+    "roman": "Ne _!",
+    "form": "imperative · ты",
+    "aspect": "imperfective",
+    "point": "ru.imperative",
+    "withObject": {
+     "text": "Не _ это!",
+     "roman": "Ne _ eto!"
+    },
+    "skip": [
+     "ехать"
+    ]
+   },
+   "please-do": {
+    "text": "_, пожалуйста",
+    "roman": "_, pozhaluysta",
+    "slot": [
+     "action",
+     "task"
+    ],
+    "form": "imperative · ты",
+    "aspect": "perfective",
+    "point": "ru.imperative",
+    "withObject": {
+     "text": "_ это, пожалуйста",
+     "roman": "_ eto, pozhaluysta"
+    }
+   },
+   "one-must": {
+    "text": "Надо _",
+    "roman": "Nado _",
+    "point": "ru.impersonal",
+    "withObject": {
+     "text": "Надо это _",
+     "roman": "Nado eto _"
+    }
+   },
+   "can-here": {
+    "text": "Здесь можно _",
+    "roman": "Zdes' mozhno _",
+    "point": "ru.impersonal",
+    "withObject": {
+     "text": "Здесь можно это _",
+     "roman": "Zdes' mozhno eto _"
+    }
+   },
+   "cant-here": {
+    "text": "Здесь нельзя _",
+    "roman": "Zdes' nel'zya _",
+    "aspect": "imperfective",
+    "point": "ru.impersonal",
+    "withObject": {
+     "text": "Здесь нельзя это _",
+     "roman": "Zdes' nel'zya eto _"
+    }
+   },
+   "craving": {
+    "text": "Мне хочется _",
+    "roman": "Mne khochetsya _",
+    "lesson": "**Мне хочется** is \"I feel like\". What you feel like having is in the genitive: **Мне хочется супа** (**суп** becomes **супа**).\n\nBefore a verb, it stays in its infinitive: **Мне хочется спать**, \"I feel like sleeping\".",
+    "form": "genitive · singular"
+   },
+   "allergic": {
+    "text": "У меня аллергия на _",
+    "roman": "U menya allergiya na _",
+    "lesson": "**У меня аллергия** is \"I have an allergy\", and **на** takes the accusative: **У меня аллергия на рыбу** (**рыба** becomes **рыбу**).",
+    "form": "accusative · singular"
+   },
+   "walk-every-day": {
+    "text": "Каждый день я хожу в _",
+    "roman": "Kazhdyy den' ya khozhu v _",
+    "commonNouns": true,
+    "form": "accusative · singular",
+    "skip": [
+     "дом",
+     "вход",
+     "выход",
+     "угол"
+    ],
+    "point": "ru.motion_often"
+   },
+   "drive-every-day": {
+    "text": "Каждый день я езжу в _",
+    "roman": "Kazhdyy den' ya ezzhu v _",
+    "commonNouns": true,
+    "form": "accusative · singular",
+    "skip": [
+     "дом"
+    ],
+    "point": "ru.motion_often"
+   },
+   "how-long": {
+    "text": "Сколько ехать до _?",
+    "roman": "Skol'ko ekhat' do _?",
+    "lesson": "**Сколько ехать** asks how long the ride is, and **до** takes the genitive: **Сколько ехать до Москвы?** (**Москва** becomes **Москвы**).\n\nOn foot, say **идти**: **Сколько идти до вокзала?**",
+    "form": "genitive · singular"
+   },
+   "dont-forget": {
+    "text": "Не забудь _",
+    "roman": "Ne zabud' _",
+    "lesson": "**Забыть** takes the accusative: **Не забудь сумку** (**сумка** becomes **сумку**).\n\nTo someone you call **вы**, say **не забудьте**.",
+    "form": "accusative · singular",
+    "skip": [
+     "кот",
+     "пёс",
+     "конь",
+     "медведь",
+     "волк",
+     "слон",
+     "лев",
+     "тигр",
+     "заяц",
+     "кролик",
+     "бык",
+     "баран",
+     "козёл",
+     "паук",
+     "комар",
+     "щенок",
+     "котёнок",
+     "попугай",
+     "голубь",
+     "петух",
+     "осёл",
+     "олень",
+     "муравей",
+     "таракан",
+     "жук",
+     "хомяк",
+     "краб",
+     "рак",
+     "робот"
+    ]
+   },
+   "most": {
+    "text": "Это самый _",
+    "roman": "Eto samyy _",
+    "point": "ru.superlative",
+    "skip": [
+     "отличный",
+     "прекрасный",
+     "замечательный",
+     "ужасный",
+     "огромный",
+     "идеальный"
+    ]
+   },
+   "like-most": {
+    "text": "Больше всего я люблю _",
+    "roman": "Bol'she vsego ya lyublyu _",
+    "form": "accusative · singular",
+    "point": "ru.superlative"
+   },
+   "been-to": {
+    "text": "Вы когда-нибудь были в _?",
+    "roman": "Vy kogda-nibud' byli v _?",
+    "lesson": "**Когда-нибудь** is \"ever\" here. After **были**, the place takes **в** and the prepositional: **Вы когда-нибудь были в Москве?** (**Москва** becomes **Москве**).\n\nTo a friend, say **ты был** to a man and **ты была** to a woman.",
+    "form": "prepositional · singular",
+    "skip": [
+     "шкаф",
+     "лес",
+     "сад",
+     "пол",
+     "угол",
+     "мост",
+     "берег",
+     "аэропорт",
+     "порт",
+     "снег",
+     "рот",
+     "лоб",
+     "лёд",
+     "ряд",
+     "край",
+     "бой",
+     "рай",
+     "глаз",
+     "нос",
+     "пруд",
+     "луг",
+     "Крым",
+     "год",
+     "час",
+     "вид",
+     "памятник"
+    ]
+   },
+   "hurts": {
+    "text": "У меня болит _",
+    "roman": "U menya bolit _",
+    "point": "ru.hurts"
+   },
+   "hurt-many": {
+    "text": "У меня болят _",
+    "roman": "U menya bolyat _",
+    "form": "nominative · plural",
+    "point": "ru.hurts"
+   },
+   "since": {
+    "text": "С _",
+    "roman": "S _",
+    "lesson": "**С** with the genitive says since when: **С понедельника** (**понедельник** becomes **понедельника**), **С пятницы**.\n\n**С** becomes **со** where it would be hard to say: **Со вторника**. For \"since last week\", say **с прошлой недели**.",
+    "form": "genitive · singular"
+   },
+   "should": {
+    "text": "Тебе стоит _",
+    "roman": "Tebe stoit _",
+    "lesson": "**Тебе стоит** gives advice: \"You should\". The next verb stays in its infinitive: **Тебе стоит отдохнуть**.\n\nTo someone you call **вы**, say **вам стоит**. On its own, **стоить** is \"to cost\".",
+    "withObject": {
+     "text": "Тебе стоит это _",
+     "roman": "Tebe stoit eto _"
+    }
+   },
+   "that-i-like": {
+    "text": "_, который я люблю",
+    "roman": "_, kotoryy ya lyublyu",
+    "skip": [
+     "кот",
+     "пёс",
+     "конь",
+     "медведь",
+     "волк",
+     "слон",
+     "лев",
+     "тигр",
+     "заяц",
+     "кролик",
+     "бык",
+     "баран",
+     "козёл",
+     "паук",
+     "комар",
+     "щенок",
+     "котёнок",
+     "попугай",
+     "голубь",
+     "петух",
+     "осёл",
+     "олень",
+     "муравей",
+     "таракан",
+     "жук",
+     "хомяк",
+     "краб",
+     "рак",
+     "робот"
+    ],
+    "point": "ru.relative",
+    "genders": {
+     "m": {
+      "text": "_, который я люблю",
+      "roman": "_, kotoryy ya lyublyu"
+     },
+     "f": {
+      "text": "_, которую я люблю",
+      "roman": "_, kotoruyu ya lyublyu"
+     },
+     "n": {
+      "text": "_, которое я люблю",
+      "roman": "_, kotoroe ya lyublyu"
+     }
+    }
+   },
+   "afraid-of": {
+    "text": "Я боюсь _",
+    "roman": "Ya boyus' _",
+    "lesson": "**Бояться** takes the genitive: **Я боюсь собаки** (**собака** becomes **собаки**).\n\nIt changes with who is speaking: **ты боишься**, **он боится**.",
+    "form": "genitive · singular"
+   },
+   "hate": {
+    "text": "Я ненавижу _",
+    "roman": "Ya nenavizhu _",
+    "lesson": "**Ненавидеть** takes the accusative: **Я ненавижу рыбу** (**рыба** becomes **рыбу**). It is a strong word. For something milder, say **Я не люблю**.",
+    "form": "accusative · singular"
+   },
+   "because-must": {
+    "text": "Я остаюсь, потому что мне надо _",
+    "roman": "Ya ostayus', potomu chto mne nado _",
+    "point": "ru.because",
+    "withObject": {
+     "text": "Я остаюсь, потому что мне надо это _",
+     "roman": "Ya ostayus', potomu chto mne nado eto _"
+    }
+   },
+   "worried": {
+    "text": "Я волнуюсь за _",
+    "roman": "Ya volnuyus' za _",
+    "lesson": "**Волноваться за** takes the accusative, and is for a person: **Я волнуюсь за маму** (**мама** becomes **маму**).\n\nAbout a thing, say **из-за** with the genitive: **Я волнуюсь из-за работы**.",
+    "form": "accusative · singular"
+   },
+   "proud-of": {
+    "text": "Он гордится _",
+    "roman": "On gorditsya _",
+    "lesson": "**Гордиться** takes the instrumental, with no word for \"of\": **Он гордится сыном** (**сын** becomes **сыном**), **Он гордится дочерью** (**дочь** becomes **дочерью**).",
+    "english": "He's proud of {}.",
+    "form": "instrumental · singular"
+   },
+   "like-more": {
+    "text": "Я люблю _ больше, чем кофе",
+    "roman": "Ya lyublyu _ bol'she, chem kofe",
+    "form": "accusative · singular",
+    "skip": [
+     "кофе"
+    ],
+    "point": "ru.comparative"
+   },
+   "very": {
+    "text": "Он очень _",
+    "roman": "On ochen' _",
+    "lesson": "**Очень** before an adjective means \"very\": **Он очень усталый**. For a woman, the adjective changes: **Она очень усталая**.",
+    "english": "He's very {}.",
+    "skip": [
+     "отличный",
+     "прекрасный",
+     "замечательный",
+     "ужасный",
+     "огромный",
+     "идеальный"
+    ]
+   },
+   "he-would-do": {
+    "text": "Он бы _",
+    "roman": "On by _",
+    "form": "past · он",
+    "point": "ru.conditional",
+    "withObject": {
+     "text": "Он бы это _",
+     "roman": "On by eto _"
+    }
+   },
+   "id-like-to": {
+    "text": "Я бы хотел _",
+    "roman": "Ya by khotel _",
+    "point": "ru.conditional",
+    "speakers": {
+     "masculine": {
+      "text": "Я бы хотел _",
+      "roman": "Ya by khotel _"
+     },
+     "feminine": {
+      "text": "Я бы хотела _",
+      "roman": "Ya by khotela _"
+     }
+    }
+   },
+   "if-time": {
+    "text": "Если у тебя есть время, мы можем _",
+    "roman": "Esli u tebya est' vremya, my mozhem _",
+    "point": "ru.if",
+    "withObject": {
+     "text": "Если у тебя есть время, мы можем это _",
+     "roman": "Esli u tebya est' vremya, my mozhem eto _"
+    }
+   },
+   "so-i-can": {
+    "text": "Я коплю деньги, чтобы _",
+    "roman": "Ya koplyu den'gi, chtoby _",
+    "point": "ru.purpose",
+    "withObject": {
+     "text": "Я коплю деньги, чтобы это _",
+     "roman": "Ya koplyu den'gi, chtoby eto _"
+    },
+    "skip": [
+     "идти",
+     "ходить",
+     "выходить"
+    ]
+   },
+   "planning": {
+    "text": "Я собираюсь _",
+    "roman": "Ya sobirayus' _",
+    "lesson": "After **собираюсь**, the next verb stays in its infinitive (**Я собираюсь переехать**).\n\n**Собираться** changes with who is speaking: **ты собираешься**, **он собирается**.",
+    "withObject": {
+     "text": "Я собираюсь это _",
+     "roman": "Ya sobirayus' eto _"
+    }
+   },
+   "wish-you": {
+    "text": "Желаю тебе _",
+    "roman": "Zhelayu tebe _",
+    "lesson": "**Желать** takes the genitive for what you wish, and the dative for who you wish it to: **Желаю тебе счастья** (**счастье** becomes **счастья**).\n\nTo several people, or politely, say **желаю вам**.",
+    "form": "genitive · singular"
+   },
+   "could-you": {
+    "text": "Вы можете _?",
+    "roman": "Vy mozhete _?",
+    "lesson": "**Вы можете** and an infinitive ask someone to do something: **Вы можете повторить?** For one thing done once, the verb is perfective: **повторить**, not **повторять**.\n\nTo a friend, say **ты можешь**.",
+    "aspect": "perfective",
+    "withObject": {
+     "text": "Вы можете это _?",
+     "roman": "Vy mozhete eto _?"
+    }
+   },
+   "he-did": {
+    "text": "Он наконец _",
+    "roman": "On nakonets _",
+    "english": "He finally {}.",
+    "form": "past · он",
+    "aspect": "perfective",
+    "point": "ru.perfective",
+    "withObject": {
+     "text": "Он наконец это _",
+     "roman": "On nakonets eto _"
+    }
+   },
+   "just": {
+    "text": "Он только что _",
+    "roman": "On tol'ko chto _",
+    "lesson": "**Только что** plus a perfective past means \"just did\": **Он только что пришёл**. The past changes with who did it: **она только что пришла**.",
+    "english": "He's just {}.",
+    "form": "past · он",
+    "aspect": "perfective",
+    "withObject": {
+     "text": "Он это только что _",
+     "roman": "On eto tol'ko chto _"
+    }
+   },
+   "almost": {
+    "text": "Он почти _",
+    "roman": "On pochti _",
+    "lesson": "**Почти** plus a perfective past means \"almost\": **Он почти закончил**. The past changes with who did it: **она почти закончила**.\n\nFor something bad that nearly happened, Russian says **чуть не**: **Он чуть не упал**, \"He almost fell\".",
+    "english": "He's almost {}.",
+    "form": "past · он",
+    "aspect": "perfective",
+    "skip": [
+     "забыть",
+     "потерять",
+     "упасть",
+     "опоздать",
+     "заболеть",
+     "простудиться",
+     "пропасть",
+     "умереть",
+     "разбить",
+     "сломать",
+     "потеряться",
+     "заблудиться"
+    ],
+    "withObject": {
+     "text": "Он это почти _",
+     "roman": "On eto pochti _"
     }
    }
   }

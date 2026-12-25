@@ -96,9 +96,11 @@ describe('each course', () => {
     expect(coursePointOrder('th').slice(0, 6)).toEqual(['th.to_be', 'th.have', 'th.with', 'th.yes_no', 'th.negation', 'th.either']);
     // Each course's catalog levels are its order, so rotation and the Grammar dial (for a deck with no grammar cards yet) start the next point the course teaches.
     // Polish's modals, with no card, sit at the level where the course first uses them, in the café.
-    const byLevel = (language: 'th' | 'pl') => GRAMMAR_POINTS.filter((p) => p.language === language).sort((a, b) => a.level! - b.level!).map((p) => p.id);
+    const byLevel = (language: 'th' | 'pl' | 'ru') => GRAMMAR_POINTS.filter((p) => p.language === language).sort((a, b) => a.level! - b.level!).map((p) => p.id);
     expect(coursePointOrder('th')).toEqual(byLevel('th'));
     expect(coursePointOrder('pl')).toEqual(byLevel('pl').filter((id) => id !== 'pl.modals'));
+    // Russian's verbal adverbs are for reading, past what the course is for, so they have no card.
+    expect(coursePointOrder('ru')).toEqual(byLevel('ru').filter((id) => id !== 'ru.gerund'));
     expect(coursePointOrder('th')).toHaveLength(47);
     expect(coursePosition('ja', 'ja.tai')).toBeUndefined();
   });
@@ -248,7 +250,7 @@ describe('progress, read from the cards', () => {
   it('lists a course for each language with one and notes in the collection', () => {
     expect(coursesIn([word('a', 'tak')], [], NEVER).map((p) => p.language)).toEqual(['pl']);
     expect(coursesIn([omniNote({ Language: 'German' })], [], NEVER)).toEqual([]);
-    expect(Object.keys(COURSES)).toEqual(['pl', 'th']);
+    expect(Object.keys(COURSES)).toEqual(['pl', 'ru', 'th']);
   });
 
   it("are the languages Read & Listen's grammar follows grammar cards in (COURSE_LANGUAGES in its languages.py)", () => {

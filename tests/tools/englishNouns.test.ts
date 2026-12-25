@@ -47,6 +47,19 @@ describe('a noun in an English sentence', () => {
     expect(english(frame, w)).toBe(expected);
   });
 
+  it('says "a" after "This is" for one of a thing, and after "my favorite" never', () => {
+    const ru = (frame: string, w: FrameFiller) => frameView('ru', { frame, filler: { ...w, gender: 'f' } })!.english;
+    expect(ru('this-is', word('umbrella', 'thing', 'count'))).toBe('This is an umbrella.');
+    expect(ru('its-not-the', word('book', 'thing', 'count'))).toBe('This is not a book.');
+    expect(ru('this-is', word('water', 'food', 'mass'))).toBe('This is water.');
+    expect(ru('this-is', word('Moscow', 'place', 'name'))).toBe('This is Moscow.');
+    expect(ru('this-is-my', word('sister', 'person', 'count'))).toBe('This is my sister.');
+    expect(ru('favorite', word('song', 'thing', 'count'))).toBe('This is my favorite song.');
+    expect(ru('i-have-no', { ...word('book', 'thing', 'count'), forms: { 'genitive · singular': { text: 'книги' } } })).toBe("I don't have a book.");
+    // Only a plural in English, so "this" and "my favorite" can't stand before it.
+    expect(fillersFor([{ ...word('clothes', 'thing', 'plural'), gender: 'f' }], frameSaying('ru', 'favorite')!)).toEqual([]);
+  });
+
   it('leaves a country or a city out where only a shop, a station or a thing makes sense', () => {
     const japan = word('Japan', 'place', 'name');
     for (const frame of ['opens', 'closes', 'looking-for', 'that-i-like', 'how-long']) {

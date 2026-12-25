@@ -40,7 +40,7 @@ describe('the grammar points a language has cards for', () => {
     }
     expect(points.find((p) => p.point === 'ja.tai')).toMatchObject({ base: ['want-to'], later: ['not-want-to', 'wanted-to'] });
     // A language with no patterns of the app's has none.
-    expect(pointFrames('ru')).toEqual([]);
+    expect(pointFrames('en')).toEqual([]);
     expect(framePoint('ja', 'want-to')).toBe('ja.tai');
     expect(framePoint('ja', 'go-to')).toBeUndefined();
   });
@@ -50,7 +50,7 @@ describe('the grammar points a language has cards for', () => {
     expect(ja.map((s) => s.id)).toEqual(['grammar-ja.masu', 'grammar-ja.past', 'grammar-ja.te_kudasai', 'grammar-ja.tai', 'grammar-ja.te_iru', 'grammar-ja.volitional', 'grammar-ja.conditional', 'grammar-ja.te_shimau', 'grammar-ja.causative']);
     expect(ja.every((s) => stepWaits(s, 'ja'))).toBe(true);
     expect(skillGroups('ja').find((g) => g.id === 'grammar')).toMatchObject({ title: 'Grammar', count: 9 });
-    expect(skillGroups('ru').some((g) => g.id === 'grammar')).toBe(false);
+    expect(skillGroups('en').some((g) => g.id === 'grammar')).toBe(false);
     const drafts = skillDrafts('ja', 'Japanese', ['grammar']);
     expect(drafts.map((d) => d.tags[1])).toEqual(ja.map((s) => `skill::drill::${s.id}`));
     expect(drafts.every((d) => d.suspended)).toBe(true);
@@ -75,12 +75,13 @@ describe('every language with patterns of its own', () => {
 
   it('has its points in the order they are learned', () => {
     const points = (l: Parameters<typeof pointFrames>[0]) => pointFrames(l).map((p) => p.point);
-    // Thai and Polish have courses, so their points come in the course's order (src/tools/courses/).
+    // Thai, Polish and Russian have courses, so their points come in the course's order (src/tools/courses/).
     expect(points('th')).toEqual(coursePointOrder('th'));
     expect(points('es')).toEqual(['es.preterite', 'es.progressive', 'es.present_perfect', 'es.imperfect', 'es.future', 'es.conditional', 'es.present_subjunctive', 'es.pluperfect']);
     expect(points('de')).toEqual(['de.perfect', 'de.past', 'de.subordinate', 'de.future', 'de.pluperfect', 'de.subjunctive']);
     expect(points('fr')).toEqual(['fr.near_future', 'fr.passe_compose', 'fr.imperfect', 'fr.future', 'fr.conditional', 'fr.subjunctive']);
     expect(points('pl')).toEqual(coursePointOrder('pl'));
+    expect(points('ru')).toEqual(coursePointOrder('ru'));
     expect(points('nb')).toEqual(['nb.past', 'nb.perfect', 'nb.future', 'nb.pluperfect']);
     expect(points('el')).toEqual(['el.past', 'el.tha', 'el.na', 'el.imperfect', 'el.perfect', 'el.pluperfect']);
   });
