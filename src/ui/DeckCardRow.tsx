@@ -11,8 +11,18 @@ import { RollingNumber } from './motion';
 import { hairline, MIN_TAP, pileEdges, radius, smooth, space, type, useTheme } from './theme';
 import { SHEET_PAD } from './TableSheet';
 
-/** The least the due counts' column is wide, so they line up under one another. */
-export const DUE_COLUMN = 44;
+/** The least each count's column is wide, so due and new line up under one another. */
+export const COUNT_COLUMN = 44;
+
+/** How many are due, or new, in its own color; a zero recedes but keeps its column. */
+export function DeckCount({ value, color, small }: { value: number; color: string; small: boolean }) {
+  const c = useTheme();
+  return (
+    <View style={{ minWidth: COUNT_COLUMN, alignItems: 'flex-end' }}>
+      <RollingNumber value={value} style={{ ...(small ? type.sheetTitle : type.deckCount), color: value ? color : c.textDim, fontVariant: ['tabular-nums'] }} />
+    </View>
+  );
+}
 
 const PILE = { width: 40, height: 46 };
 const SMALL_PILE = { width: 32, height: 37 };
@@ -87,7 +97,7 @@ function DragHandle({ name, onHandle, onStep }: { name: string } & Omit<DeckRowE
 
 /**
  * How a deck's row looks (`DeckRowView` draws it, on Today, Decks and WaniKani's): its pile, its name, how many
- * are new and, largest, how many are due. What it does, says aloud and offers is `DeckRowView`'s.
+ * are due and how many are new. What it does, says aloud and offers is `DeckRowView`'s.
  */
 export function DeckCardRow({ row, first, picked, dueOnly, line, below, gateLine, disclosure, edit, press }: {
   row: ShownRow;
@@ -134,15 +144,9 @@ export function DeckCardRow({ row, first, picked, dueOnly, line, below, gateLine
       </View>
       {edit ? <DragHandle name={row.name} onHandle={edit.onHandle} onStep={edit.onStep} /> : (
         <>
-          {!dueOnly && row.fresh ? (
-            <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 3 }}>
-              <RollingNumber value={row.fresh} style={{ ...type.subhead, fontWeight: '700', color: c.countNew, fontVariant: ['tabular-nums'] }} />
-              <Text style={{ ...type.subhead, fontWeight: '700', color: c.countNew }}>new</Text>
-            </View>
-          ) : null}
-          <View style={{ minWidth: DUE_COLUMN, alignItems: 'flex-end' }}>
-            <RollingNumber value={row.due} style={{ ...(small ? type.sheetTitle : type.deckCount), color: row.due ? c.text : c.textDim, fontVariant: ['tabular-nums'] }} />
-          </View>
+          <DeckCount value={row.due} color={c.countDue} small={small} />
+          {/* A maintained language keeps the column empty, so its due count stays under the others'. */}
+          {dueOnly ? <View style={{ minWidth: COUNT_COLUMN }} /> : <DeckCount value={row.fresh} color={c.countNew} small={small} />}
           {disclosure}
         </>
       )}
