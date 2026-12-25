@@ -523,7 +523,7 @@ def test_every_languages_choices_are_listed_for_forms_practice() -> None:
     known = {p.id: "normal" for p in POINTS.values() if p.known}
     assert {"ja.masu", "ja.past", "ru.genitive", "pl.perfective", "de.dative"} <= set(known)
     body = c.get("/api/grammar/choices", headers=AUTH).json()
-    assert body == {"choices": known, "defaults": sorted(known)}
+    assert body == {"choices": known, "defaults": sorted(known), "cards": {}}
     c.put("/api/grammar/es.preterite", json={"state": "practice"}, headers=AUTH)
     c.put("/api/grammar/th.ever", json={"state": "avoid"}, headers=AUTH)
     store.set_grammar(engine.conn, "es.gone", "practice")  # a point since taken out of the catalog

@@ -10,10 +10,13 @@ import { hairline, radius, smooth, space, useTheme } from '../theme';
  */
 export function WatchPage({ sheet, children }: { sheet: boolean; children: React.ReactNode }) {
   const { cards } = useTheme();
-  const round = sheet ? { borderTopLeftRadius: radius.card, borderTopRightRadius: radius.card } : { borderRadius: radius.card, borderWidth: hairline, borderColor: cards?.edge, marginHorizontal: -hairline, marginTop: space.s };
+  // The sheet's lower corners are round too, past its foot, where the box around it cuts them off (shapes.tsx says why).
+  const place = sheet ? { marginBottom: -radius.card, paddingBottom: radius.card } : { borderWidth: hairline, borderColor: cards?.edge, marginHorizontal: -hairline, marginTop: space.s };
   return (
-    <View style={{ flex: 1, ...round, ...smooth, backgroundColor: cards?.face, overflow: 'hidden' }}>
-      <OnPaper>{children}</OnPaper>
+    <View style={{ flex: 1, overflow: sheet ? 'hidden' : 'visible' }}>
+      <View style={{ flex: 1, ...place, borderRadius: radius.card, ...smooth, backgroundColor: cards?.face, overflow: 'hidden' }}>
+        <OnPaper>{children}</OnPaper>
+      </View>
     </View>
   );
 }

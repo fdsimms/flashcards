@@ -228,6 +228,8 @@ def test_reads_how_far_each_thai_grammar_card_has_come(desktop: Desktop, deck: A
     desktop.add(skills, "to be", "", ivl=3, tags=("skill", f"{tag}th.to_be"))
     desktop.add(skills, "yes or no", "", tags=("skill", f"{tag}th.yes_no"))
     desktop.add(skills, "preterite", "", ivl=30, tags=("skill", f"{tag}es.preterite"))
+    # One the learner stopped says nothing: its point is theirs to set.
+    desktop.add(skills, "ever", "", ivl=3, tags=("skill", "skill::stopped", f"{tag}th.ever"))
     desktop.add(THAI, "ดี", "good", ivl=30, tags=("skill",))  # a skill card, but no point's
     desktop.sync()
 

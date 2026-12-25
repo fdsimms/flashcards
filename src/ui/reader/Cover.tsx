@@ -7,6 +7,7 @@ import { COVER_TITLE_SIZES, coverTitleSize } from '../../reader/browse';
 import { currentStep, textSteps } from '../../reader/making';
 import { haptic } from '../haptics';
 import { Icon, Meter, Tappable, Text, TextButton } from '../kit';
+import { BookBacking, HalfRound } from '../shapes';
 import { LookContext, smooth, space, type, useTheme, type Colors } from '../theme';
 import { HoverPressable } from '../hover';
 import { SHEET_PAD } from '../TableSheet';
@@ -29,22 +30,21 @@ const BOOK = {
 /** What a book needs around it for the pages at its right and its foot, which are drawn outside its box. */
 const PAGES_ROOM = BOOK.small.pages + 1;
 
-const corners = ({ back, front }: { back: number; front: number }) => ({
-  borderTopLeftRadius: back, borderBottomLeftRadius: back, borderTopRightRadius: front, borderBottomRightRadius: front, ...smooth,
-});
-
 /** A book lying on the table or standing on the sheet: its cover, a darker spine, and its pages. What's on it takes a cover's colors (white words). */
 export function BookShape({ color, size = 'small', style, children }: { color: string; size?: keyof typeof BOOK; style?: StyleProp<ViewStyle>; children?: React.ReactNode }) {
   const c = useTheme();
-  const { back, spine, pages } = BOOK[size];
+  const { back, front, spine, pages } = BOOK[size];
+  const shape = { left: back, right: front, join: spine };
   return (
-    <View
-      style={[{
-        ...corners(BOOK[size]), backgroundColor: color, paddingLeft: spine,
-        ...(c.cards ? { boxShadow: [{ offsetX: pages, offsetY: pages, blurRadius: 0, color: c.cards.under }, { offsetX: pages + 1, offsetY: pages + 1, blurRadius: 0, color: c.cards.edge }] } : null),
-      }, style]}
-    >
-      <View pointerEvents="none" style={{ position: 'absolute', top: 0, bottom: 0, left: 0, width: spine, borderTopLeftRadius: back, borderBottomLeftRadius: back, ...smooth, backgroundColor: c.coverSpine }} />
+    <View style={[{ paddingLeft: spine }, style]}>
+      {c.cards ? (
+        <>
+          <BookBacking {...shape} out={pages + 1} color={c.cards.edge} />
+          <BookBacking {...shape} out={pages} color={c.cards.under} />
+        </>
+      ) : null}
+      <BookBacking {...shape} color={color} />
+      <HalfRound side="left" round={back} color={c.coverSpine} style={{ position: 'absolute', top: 0, bottom: 0, left: 0, width: spine }} />
       <LookContext.Provider value="cover">{children}</LookContext.Provider>
     </View>
   );
@@ -178,7 +178,8 @@ const SHELF = 7;
 
 /** The dashed outline of a book that isn't there yet: one being written, or the way to add one. */
 function outline(c: Colors) {
-  return { ...corners(BOOK.small), minHeight: HEIGHT.short, padding: space.m, borderWidth: 1.5, borderStyle: 'dashed', borderColor: c.controlEdge } as const;
+  const { back, front } = BOOK.small;
+  return { borderTopLeftRadius: back, borderBottomLeftRadius: back, borderTopRightRadius: front, borderBottomRightRadius: front, ...smooth, minHeight: HEIGHT.short, padding: space.m, borderWidth: 1.5, borderStyle: 'dashed', borderColor: c.controlEdge } as const;
 }
 
 /** A text being written, or a pasted one being translated: shown where it'll land, and not tappable until it does. */

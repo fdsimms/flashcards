@@ -4103,6 +4103,8 @@ export interface components {
             name: string;
             /** Point */
             point: string | null;
+            /** Has Card */
+            has_card: boolean;
             /** Count */
             count: number;
             /** Was */

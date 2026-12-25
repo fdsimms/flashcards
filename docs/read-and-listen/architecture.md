@@ -418,7 +418,7 @@ a paragraph or more on anything, kept over time.
   (`mistakesFound`, `mistakePatterns` in src/tools/cases.ts, only on a first check), and Which case joins Today's plan's drills
   (`EXTRA_TOOLS`), so a language whose writing keeps getting cases wrong is offered it there. A
   practiced point with a recent mistake isn't rotated out (Grammar, Rotation). Any other point offers
-  Use it in texts, a tap that sets it to Practice. One whose card hasn't started is the next lesson
+  Use it in texts, a tap that sets it to Practice, unless it has a grammar card, which decides that. One whose card hasn't started is the next lesson
   (docs/grammar.md, step 8). Nothing touches a card's schedule.
 - **Kept on the server**, as Read & Listen's other data, so entries survive a lost phone: each entry's
   latest text and check (`journal_entries`). An entry checked while the server can't be reached is
@@ -1828,9 +1828,10 @@ Added on 26 October 2026 at the owner's request: grammar to practice or avoid, f
   has come (`store.save_card_grammar`). A settled card (a review a week or more out, the app's
   `isSettled`) makes its point Know it, a card being learned makes it Practice (the earliest in the
   course first, within the limit of 2 beside any practiced by hand; the rest stay not set), and a
-  card not started yet says nothing (`store.from_cards`). A choice made on the Grammar screen still
-  wins, but only until that point's card moves on (is started, settles, or lapses back to
-  learning); then the card decides again, so the owner never has to undo one. Once the deck has
+  card not started yet says nothing (`store.from_cards`). A choice made for a point lapses once its
+  card has been started, and from then on only the card decides (25 December 2026, the owner; it
+  held until the card next moved on, so one tap of "I know it" in the reader left a point three
+  reviews old reading Know it). Once the deck has
   any of the language's grammar cards, rotation and the dial's suggestion leave it to them
   (`store.follows_cards`), and the Grammar screen says so (`follows_cards` in `GET /api/grammar`).
   Nothing here grades or writes a card: it only reads them. A know-through-unit dial was mocked
@@ -1841,11 +1842,20 @@ Added on 26 October 2026 at the owner's request: grammar to practice or avoid, f
   `KNOWN_RETRIEVABILITY` (0.8) or more (Anki's own `prop:r`, `collection._forgotten`), so a point
   whose card has faded or gone long overdue is practiced again; a card FSRS never scored settles by
   its interval as before. `GET /api/grammar` and a point's page say `has_card`, and for such a point
-  the Grammar screen and its page only show what the card says ("Know it" with "Set by your grammar
-  card"), with nothing to pick and nothing shown for a card not started (8 December 2026, the owner: the
-  status "should just be inferred from the grammar point FSRS status"; the Follow my card / Don't know it
-  choice was dropped; `GrammarCardState.tsx`). A "Don't know it" set before the point had a card stays
-  until the card moves on. The Practicing card's Know it, Seen least's Practice
+  the Grammar screen only shows its tag ("Know it" or "Practicing", with "Set by your grammar card" where
+  the card did it, `setByCard`), with nothing to pick and nothing shown for a card not started (8 December
+  2026, the owner: the status "should just be inferred from the grammar point FSRS status"; the Follow my
+  card / Don't know it choice was dropped; `GrammarCardState.tsx`). A "Don't know it" set before the point
+  had a card stays until the card is started.
+  **Nothing offers to set a point with a card** (25 December 2026, the owner, from a mock). The server
+  refuses it (409 from `PUT /api/grammar/{id}`, for an app from before this), and a text's grammar, a
+  line's (Explain), `GET /api/grammar` and the journal's mistakes say how far the card has come (`card`,
+  or `has_card`), so the reader's note, Explain's chips and the journal leave their buttons out. A point's
+  page says only where it is in the course ("Unit 5: At home", then "You're learning it now."): how texts use
+  it is the Grammar screen's to say. A tag beside a point whose card is being learned says Practicing or
+  Learning, never Know it (`grammarTagWord`), though everyday grammar is let into texts from the start; the
+  grammar book's contents leaves it out. A card the learner stopped (`skill::stopped`) counts as none, so
+  its point can be set by hand. The Practicing card's Know it, Seen least's Practice
   and the page's "Set it to Know it?" are for points without a card only. The "I know through N_"
   level still sets points by hand.
 - **Lesson** (25 November 2026, the owner, picked from a mock: one page over three steps). What
@@ -1900,7 +1910,9 @@ Added on 26 October 2026 at the owner's request: grammar to practice or avoid, f
   words are underlined solid; a word using an avoided point that slipped in is underlined dashed;
   a known point worked in, or a point not set that turned up, gets a thin gray line (the owner
   chose it over a dotted one, which already means a word). Tapping any of them explains the
-  grammar, and a point not set offers "I know it" and "I don't know it" to mark it there. Which
+  grammar, and a point not set offers "I know it" and "I don't know it" to mark it there, unless it
+  has a grammar card: then it says "Grammar you're learning" (or "Grammar you haven't learned yet",
+  its card not started) and offers nothing (`grammarNoteLine`). Which
   points are not set is read from the choices as they are when the text is opened, so one marked
   since isn't still explained as unmarked.
 - Each text records the grammar it was asked for (`texts.grammar`), so the log shows what each

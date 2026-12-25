@@ -22,7 +22,7 @@ import { BookRow } from './BookRow';
 import { BookSentence } from './BookSentence';
 import type { OnPlay } from './CaseParts';
 
-/** The course unit that teaches a point, under its page's name. Held open while the course is worked out, so the page doesn't move when it's in. */
+/** The course unit that teaches a point and what its card is doing, under its page's name. Held open while the course is worked out, so the page doesn't move when it's in. */
 export function UnitLine({ language, point, course, read }: { language: Language; point: string; course?: CourseProgress; read: boolean }) {
   const c = useTheme();
   const lines = read ? unitLines(language, point, course) : [' '];

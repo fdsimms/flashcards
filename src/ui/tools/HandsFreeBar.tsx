@@ -6,6 +6,7 @@ import { barMs } from '../../reader/turnTaking';
 import { haptic } from '../haptics';
 import { Button, Help, Icon, Tappable, Text } from '../kit';
 import { FOOTER_BUTTON_HEIGHT } from '../ReviewFooter';
+import { Backing, ledge } from '../shapes';
 import { buttonShape, radius, smooth, space, type, useTheme } from '../theme';
 import { useSpokenAnswer } from '../useSpokenAnswer';
 import type { useHandsFree } from './useHandsFree';
@@ -103,8 +104,9 @@ export function HandsFreeBar({ run, name, lang, look, typing, opening, status, i
               accessibilityLabel="Hold to say a word in English"
               accessibilityHint="The word goes in your line in brackets"
               scaleTo={0.98}
-              style={{ flex: 1, minHeight: FOOTER_BUTTON_HEIGHT, ...buttonShape(c, c.cards?.edge), backgroundColor: c.cards ? c.surface : c.fill, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space.m }}
+              style={{ flex: 1, minHeight: FOOTER_BUTTON_HEIGHT, ...buttonShape(c), alignItems: 'center', justifyContent: 'center', paddingHorizontal: space.m }}
             >
+              <Backing round={buttonShape(c).borderRadius} color={c.cards ? c.surface : c.fill} edges={ledge(c.cards?.edge)} />
               <Text style={{ ...type.callout, fontWeight: '600', color: c.text }}>Hold: say it in English</Text>
             </Tappable>
           ) : null}
@@ -116,8 +118,9 @@ export function HandsFreeBar({ run, name, lang, look, typing, opening, status, i
             accessibilityLabel={paused ? 'Resume' : 'Send'}
             accessibilityHint={paused ? undefined : 'Sends your line now'}
             scaleTo={0.98}
-            style={{ flex: run.englishAvailable ? 0 : 1, minWidth: 110, minHeight: FOOTER_BUTTON_HEIGHT, ...buttonShape(c, c.cards?.buttonEdge), backgroundColor: c.button, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space.m, flexDirection: 'row', gap: space.s }}
+            style={{ flex: run.englishAvailable ? 0 : 1, minWidth: 110, minHeight: FOOTER_BUTTON_HEIGHT, ...buttonShape(c), alignItems: 'center', justifyContent: 'center', paddingHorizontal: space.m, flexDirection: 'row', gap: space.s }}
           >
+            <Backing round={buttonShape(c).borderRadius} color={c.button} edges={ledge(c.cards?.buttonEdge)} />
             <Icon name={paused ? 'play.fill' : 'arrow.up'} size={14} color={c.onButton} weight="bold" />
             <Text style={{ ...type.callout, fontWeight: '600', color: c.onButton }}>{paused ? 'Resume' : 'Send'}</Text>
           </Tappable>
