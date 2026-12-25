@@ -3,7 +3,7 @@ import { saveNote, setCardStates, type NoteStore } from '../anki/noteService';
 import { skillsPausedIn } from '../anki/skillSettings';
 import { DRILL_MAX_INTERVAL_DAYS, SKILL_COVERED_TAG } from '../core/skillTag';
 import { setDueDates } from '../anki/rescheduleService';
-import type { Card, DeckSettings, Note } from '../core/types';
+import type { Card, DeckParams, DeckSettings, Note } from '../core/types';
 import { inSlices } from '../core/slices';
 import { reviewWrites } from '../core/writeQueue';
 import { startPass } from './busyMonitor';
@@ -28,7 +28,7 @@ import { skillReleaseSteps } from '../tools/skillRelease';
  * a step set aside leaves it, and a card brought into the week can come up in it.
  */
 export function useSkillRelease(
-  repo: NoteStore & Pick<AnkiLink, 'setAnkiCardStates' | 'ankiSkillSettings'>, cards: Card[] | null, notes: Map<string, Note>, deckSettings: Map<string, DeckSettings>, dayStartsAtHour: number,
+  repo: NoteStore & Pick<AnkiLink, 'setAnkiCardStates' | 'ankiSkillSettings'>, cards: Card[] | null, notes: Map<string, Note>, deckSettings: Map<string, DeckSettings>, params: Map<string, DeckParams>, dayStartsAtHour: number,
   onSaved: (cards: Card[], notes: Note[]) => void,
 ) {
   const saved = useRef(onSaved);
@@ -43,7 +43,7 @@ export function useSkillRelease(
       let settings;
       try { settings = await repo.ankiSkillSettings(); } catch { return; }
       const plan = await inSlices(
-        skillReleaseSteps({ cards, notes, paused: (deck) => skillsPausedIn(deck, settings), drills: drillRules(deckSettings), now: new Date(), dayStartsAtHour }),
+        skillReleaseSteps({ cards, notes, paused: (deck) => skillsPausedIn(deck, settings), drills: drillRules(deckSettings, params), now: new Date(), dayStartsAtHour }),
         { wanted: session.open, onSlice: () => startPass('skill release') },
       );
       if (!plan) return;

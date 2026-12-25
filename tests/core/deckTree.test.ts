@@ -652,10 +652,10 @@ describe("treeQueue, a course's words beside the skills'", () => {
   const tagged = newCards(3).map((c, i) => ({ ...c, position: 200 + i }));
   const ids = (cards: Card[]) => new Set(cards.map((c) => c.noteId));
   /** How many of the day's new cards are each kind: tagged, skill words, course words. */
-  const mix = (newPerDay: number, over: Partial<Boosts> = {}, now: Date = NOW) => {
+  const mix = (newPerDay: number, over: Partial<Boosts> = {}, now: Date = NOW, more: Partial<TreeQueueInput> = {}) => {
     const { fresh } = treeQueue('Polski', {
       ...input({ 'Polski::Skills': numbers, 'Polski::Tier 1': [...course, ...tagged] }, { Polski: { newPerDay, reviewsPerDay: 200 } }),
-      boostFor: () => ({ skill: { noteIds: ids(numbers), percent: 25 }, course: ids(course), ...over }), now,
+      boostFor: () => ({ skill: { noteIds: ids(numbers), percent: 25, capped: ids(numbers) }, course: ids(course), ...over }), now, ...more,
     });
     return [tagged, numbers, course].map((group) => fresh.filter((c) => ids(group).has(c.noteId)).length);
   };
@@ -672,9 +672,21 @@ describe("treeQueue, a course's words beside the skills'", () => {
   it('leaves the course a card on a day tagged cards take most of', () => {
     expect(mix(4, { tagged: { noteIds: ids(tagged), percent: 75 } })).toEqual([3, 0, 1]);
   });
-  it("gives the skills' words the whole day when the course has none waiting, as before", () => {
-    expect(mix(1, { course: undefined })).toEqual([0, 1, 0]);
-    expect(mix(10, { course: undefined })).toEqual([0, 10, 0]);
+  it("keeps them to it with no course too, though their subdeck is gathered first, until no other word is left", () => {
+    expect(mix(10, { course: undefined })).toEqual([0, 3, 7]);
+    expect(mix(20, { course: undefined })).toEqual([3, 5, 12]);
+    expect(mix(24, { course: undefined })).toEqual([3, 9, 12]);
+  });
+  it("counts the share of the day's new words, not of its second cards", () => {
+    // Twelve words met before, each with its reverse card released: half of the day's new cards.
+    const words = Array.from({ length: 12 }, (_, i) => ({ ...omniNote({ GenerateReverse: 'y' }), id: `again${i}` }));
+    const again = words.flatMap((w) => makeCards(w, NOW)).map((c) => (c.kind === 'forward' ? { ...c, sched: { ...c.sched, state: 2, scheduledDays: 10, due: new Date(2026, 11, 30, 12).toISOString() } } : c));
+    const releasedFirst = releasedReverseCards(again, words, new Set());
+    const cardsByDeck = new Map([['Polski::Skills', numbers], ['Polski::Tier 1', [...course, ...again]]]);
+    const over = Array.from({ length: 40 }, (_, d) => mix(4, { course: undefined }, new Date(2026, 10, 12 + d, 12), { cardsByDeck, releasedFirst }))
+      .reduce((sum, day) => sum.map((n, i) => n + day[i]), [0, 0, 0]);
+    // 80 of the 160 are second cards, and the other 80 are 20 number words and 60 others.
+    expect(over).toEqual([0, 20, 60]);
   });
   it('takes tagged cards first, at their own share', () => {
     expect(mix(10, { tagged: { noteIds: ids(tagged), percent: 20 } })).toEqual([2, 3, 5]);

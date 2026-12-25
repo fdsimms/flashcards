@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { boostFor, releasedReverseCards, SKILL_WORDS_PERCENT, noteHasAnyTag, noteHasTag, parsePriorityNumber, planPriorityStamps, priorityMatchCount, prioritySettings, suggestTags, tagCounts, SHARE_PHASE, shareOfDay } from '../../src/core/priority';
+import { boostFor, releasedReverseCards, SKILL_WORDS_PERCENT, noteHasAnyTag, noteHasTag, parsePriorityNumber, newWordsPart, planPriorityStamps, priorityMatchCount, prioritySettings, suggestTags, tagCounts, SHARE_PHASE, shareOfDay } from '../../src/core/priority';
 import type { Card, DeckSettings, Note } from '../../src/core/types';
 import { makeCards } from '../../src/core/cards';
 import { omniNote } from '../support/fixtures';
@@ -128,18 +128,37 @@ describe('parsePriorityNumber', () => {
   });
 });
 
+describe('newWordsPart', () => {
+  const part = (over: Partial<Parameters<typeof newWordsPart>[0]> = {}) => newWordsPart({ total: 10, drills: 0, seconds: 0, course: 0, ...over });
+  it('is the whole day with nothing but words waiting', () => {
+    expect(part()).toBe(1);
+    expect(part({ total: 0, seconds: 5 })).toBe(1);
+    expect(part({ total: Number.POSITIVE_INFINITY, seconds: 5 })).toBe(1);
+  });
+  it('leaves out the drills and second cards the day has, up to their shares', () => {
+    expect(part({ drills: 1 })).toBe(0.9);
+    expect(part({ drills: 9, seconds: 40 })).toBeCloseTo(0.2);
+    expect(part({ seconds: 2 })).toBe(0.8);
+    expect(part({ total: 1, seconds: 40 })).toBe(0.5);
+  });
+  it("counts second cards only in the room a course's words leave", () => {
+    expect(part({ seconds: 40, course: 30 })).toBe(1);
+    expect(part({ seconds: 40, course: 7 })).toBe(0.7);
+  });
+});
+
 describe('the words a skill needs', () => {
   const notes = [note('w1', 'Thai::Skills', ['skill::words']), note('w2', 'Thai::Skills', ['skill::words']), note('c1', 'Thai::Skills', ['skill']), note('x', 'Thai', []), note('p', 'Polski::Skills', ['skill::words'])];
   const first = (root: string, over: Partial<Parameters<typeof boostFor>[0]> = {}) => boostFor({ notes, settings: new Map(), now: NOW, slotWords: new Set(), courseWords: new Set(), ...over })(root);
 
-  it('come first with no setting on, a quarter of the new cards and never the skill cards themselves', () => {
+  it('come first with no setting on, a quarter of the new words and never the skill cards themselves', () => {
     const boost = first('Thai')!;
-    expect(boost).toEqual({ skill: { noteIds: new Set(['w1', 'w2']), percent: SKILL_WORDS_PERCENT } });
+    expect(boost).toEqual({ skill: { noteIds: new Set(['w1', 'w2']), percent: SKILL_WORDS_PERCENT, capped: new Set(['w1', 'w2']) } });
     expect(SKILL_WORDS_PERCENT).toBe(25);
   });
 
-  it('take in the words a waiting frame or grammar card could use, with the same share', () => {
-    expect(first('Thai', { slotWords: new Set(['x']) })!.skill).toEqual({ noteIds: new Set(['w1', 'w2', 'x']), percent: SKILL_WORDS_PERCENT });
+  it('take in the words a waiting frame or grammar card could use, with the same share but no cap', () => {
+    expect(first('Thai', { slotWords: new Set(['x']) })!.skill).toEqual({ noteIds: new Set(['w1', 'w2', 'x']), percent: SKILL_WORDS_PERCENT, capped: new Set(['w1', 'w2']) });
     expect([...first('Thai', { notes: [notes[3]], slotWords: new Set(['x']) })!.skill!.noteIds]).toEqual(['x']);
   });
 
@@ -153,7 +172,7 @@ describe('the words a skill needs', () => {
     const boost = first('Thai', { notes: tagged, settings: new Map([['Thai', on({ priorityPercent: 60 })]]), courseWords: new Set(['x']) })!;
     expect(boost).toEqual({
       tagged: { noteIds: new Set(['t']), percent: 60 },
-      skill: { noteIds: new Set(['w1', 'w2']), percent: SKILL_WORDS_PERCENT },
+      skill: { noteIds: new Set(['w1', 'w2']), percent: SKILL_WORDS_PERCENT, capped: new Set(['w1', 'w2']) },
       course: new Set(['x']),
     });
   });

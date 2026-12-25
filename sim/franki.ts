@@ -45,6 +45,8 @@ export interface FrankiSetup {
   languageName: string;
   /** The deck's daily goal in minutes, or none: Start from zero's 15 new cards a day. */
   goalMinutes?: number;
+  /** Keep the words in this subdeck, as a language brought from Anki in tiers does; its Skills subdeck then sorts ahead of them. */
+  wordsIn?: string;
   /** The deck's New drill cards a day, or the app's own when not given. */
   drillsPerDay?: number;
   /** Follow the language's course (its words first, in its order). Off, words come most common first. */
@@ -56,7 +58,7 @@ export interface FrankiSetup {
 }
 
 /** What a card is to the learner, for counting how the day's cards were made up. */
-export type CardSort = 'word' | 'reverse' | 'listening' | 'skill word' | 'case card' | 'drill';
+export type CardSort = 'word' | 'reverse' | 'listening' | 'skill word' | 'skill word again' | 'case card' | 'drill';
 
 export class Franki {
   readonly deck: string;
@@ -96,7 +98,7 @@ export class Franki {
 
   addWord(w: SimWord, now: Date): void {
     this.added.add(w.entry);
-    this.save({ deck: this.deck, model: 'Omnilanguage', tags: w.tags, fields: { ...w.fields, Language: this.setup.languageName.toLowerCase() } }, w.entry, now);
+    this.save({ deck: this.setup.wordsIn ? `${this.deck}::${this.setup.wordsIn}` : this.deck, model: 'Omnilanguage', tags: w.tags, fields: { ...w.fields, Language: this.setup.languageName.toLowerCase() } }, w.entry, now);
   }
 
   /** The finished session's "Add skill cards": every group, and the words they need that the deck lacks (`addSkillCards`). */
@@ -125,7 +127,7 @@ export class Franki {
     const note = this.notes.get(card.noteId)!;
     if (drillOfTags(note.tags)) return 'drill';
     if (isSkillNote(note)) return 'case card';
-    if (note.tags.includes('skill::words')) return 'skill word';
+    if (note.tags.includes('skill::words')) return card.kind === 'forward' ? 'skill word' : 'skill word again';
     return card.kind === 'reverse' ? 'reverse' : card.kind === 'audio' ? 'listening' : 'word';
   }
 
@@ -141,7 +143,7 @@ export class Franki {
   }
 
   private releaseSkills(now: Date): void {
-    const plan = planSkillRelease({ cards: this.cardList, notes: this.notes, paused: () => false, drills: drillRules(this.settings), now, dayStartsAtHour: H });
+    const plan = planSkillRelease({ cards: this.cardList, notes: this.notes, paused: () => false, drills: drillRules(this.settings, this.params), now, dayStartsAtHour: H });
     if (!plan) return;
     const set = (c: Card, over: Partial<Card>) => this.cards.set(c.id, { ...this.cards.get(c.id)!, ...over });
     const tag = (c: Card, on: boolean) => {
@@ -195,7 +197,7 @@ export class Franki {
     const cards = this.cardList;
     const course = this.setup.course ? courseWordsIn(notes, cards) : new Set<string>();
     return queueInput({
-      notes, cards, params: this.params, studied: this.studied, startedToday: this.startedToday, gateFor: () => undefined, ownLimitsFor: (d) => this.settings.get(d), drills: drillRules(this.settings), collection: COLLECTION, now,
+      notes, cards, params: this.params, studied: this.studied, startedToday: this.startedToday, gateFor: () => undefined, ownLimitsFor: (d) => this.settings.get(d), drills: drillRules(this.settings, this.params), collection: COLLECTION, now,
       maintained: () => false, held: heldNow(cards, holds), cramNew: undefined,
       boostFor: boostFor({ notes, settings: this.settings, now, slotWords: slotWordsWanted(notes, cards), courseWords: course }),
     });
