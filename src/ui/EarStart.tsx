@@ -31,7 +31,7 @@ export function EarStart({ mode, onDone }: { mode: EarMode; onDone: () => void }
       <SheetScroll>
         {!notes ? <Loading error={loadError} onRetry={() => { setLoadError(null); setAttempt((n) => n + 1); }} /> : (
           <>
-            <Help>{"Pick the step you're on in Tinpan."}</Help>
+            <Help>Pick the first step you can't already do well. The steps here aren't numbered like Tinpan's.</Help>
             <Group accessibilityRole="radiogroup">
               {steps.map((s, i) => (
                 <CheckRow key={s.id} first={i === 0} number={i + 1} label={s.title} hint={s.detail} selected={at === i} onPress={() => { setEarStart(mode, i); onDone(); }} />

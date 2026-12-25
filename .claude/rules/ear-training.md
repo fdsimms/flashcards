@@ -23,8 +23,10 @@ songs" stays in Tinpan, and Production ear (`src/tools/ear`) is a separate pract
 - **The ladder is `earReleasable` and `earCoverable`**, merged into the session's plan by `skillRelease.ts`. A step waits
   for the nearest one before it that has a card, so a ladder can start anywhere. A step that a settled later one asks
   all of is set aside, which leaves at most three chord cards and four note cards coming back each week.
-- **Questions are drawn from a shuffle, not by leaving out the last few answers.** Tinpan does the latter, and there the
-  order repeats once every answer has come up.
+- **Questions are drawn from a shuffle, not by leaving out the last few answers.** With all but one left out, the
+  order repeats once every answer has come up, as Tinpan's did before its own fix.
+- **The steps are the ones Tinpan had when they were ported** (7 for chords, 8 for notes). Tinpan has since split them
+  into more, so a step's number there isn't its number here.
 - **Sounds are made on the phone** (synth.ts, in slices so the screen keeps moving) and written to the caches folder.
   The next question's is made while this one is answered (`ready`), so a new kind of sound is made ahead too.
 - **A step's name on the stairs is a number, so its color is never the only sign**: a flat one is outlined, a wrong one
