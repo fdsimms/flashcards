@@ -112,11 +112,16 @@ describe('the suggested words', () => {
     expect(tickedEntries(sections, new Set(['quedarse', 'receta']))).toEqual([{ entry: 'receta', meaning: '' }, { entry: 'quedarse', meaning: '' }]);
   });
   it("puts a course's words first, ticks them first, and doesn't list one again further down", () => {
-    const sections = suggestionSections(s, entryKeys(['kot']), new Set(), new Set(), [{ word: 'receta', meaning: 'recipe' }, { word: 'kot', meaning: 'cat' }, { word: 'mesa', meaning: 'table' }], new Map());
+    const sections = suggestionSections(s, new Set(), new Set(), new Set(), [{ word: 'receta', meaning: 'recipe' }, { word: 'mesa', meaning: 'table' }], new Map());
     expect(sections.map((x) => [x.key, x.words.map((w) => w.word)])).toEqual([['course', ['receta', 'mesa']], ['texts', ['aprovechar', 'madrugada']], ['common', ['quedarse', 'desarrollar']]]);
     expect(sections[0].title).toBe('Next in your course');
     expect(suggestionDetail(sections[0].words[1])).toBe('table');
     expect([...firstTicked(sections, 3)]).toEqual(['receta', 'mesa', 'aprovechar']);
+  });
+  it("offers a course's word the deck has only at the end of a phrase, but not one held for Claude", () => {
+    const course = [{ word: 'polski', meaning: 'Polish' }, { word: 'kot', meaning: 'cat' }, { word: 'Polska', meaning: 'Poland' }];
+    const sections = suggestionSections({ ...s, texts: [], common: [{ word: 'polski', meaning: '', rank: 52, texts: 0 }] }, entryKeys(['z Polski']), new Set(['kot']), new Set(), course, new Map());
+    expect(sections.map((x) => [x.key, x.words.map((w) => w.word)])).toEqual([['course', ['polski', 'Polska']]]);
   });
   it("gives a course's words the rank the server said, and none when it said nothing", () => {
     const course = [{ word: 'receta', meaning: 'recipe' }, { word: 'mesa', meaning: 'table' }, { word: 'raro', meaning: 'odd' }];
