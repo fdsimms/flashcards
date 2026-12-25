@@ -10,7 +10,7 @@ export type NewWordsMemory = { base: DifficultyLevel | null; steer: Steer<NewWor
 
 /**
  * The New words row of the end view's "For the next ones" card, beside Length and Grammar: Fewer or
- * More steps the language's text difficulty (Settings, Read & Listen) one level, which is how many
+ * More steps the language's text difficulty (Settings, Reading and listening) one level, which is how many
  * words in a text are outside the deck. Steps from the level as it was when the end view opened,
  * as Length does, and shows nothing when the server can't be reached.
  * The reader's `memory` carries the level and the choice across the drills, which replace the end

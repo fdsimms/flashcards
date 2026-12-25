@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Image, useColorScheme, View } from 'react-native';
 import { recognizeText, photoLanguages } from '../../../modules/text-recognition';
 import { failureText, Refusal } from '../../core/failure';
+import { LISTENING_SETTING } from '../../core/serverCopy';
 import type { SharedItem } from '../../core/shareInbox';
 import { type Api, type GlossLanguage, MAX_OWN_TITLE_CHARS, type Word } from '../../reader/api';
 import { readFont, scaledFontSize } from '../../reader/fonts';
@@ -29,7 +30,7 @@ type Stage = { at: 'none' } | { at: 'reading' } | { at: 'claude' } | { at: 'off'
 /**
  * Read a photo (src/reader/photoText.ts): a photo taken or chosen here, or one shared to Franki, read on
  * this iPhone by Apple's Vision (modules/text-recognition) where it can read the language, else by Claude
- * once Settings, Reading and listening, Photos allows it and the owner says yes to this one. The text is
+ * once Settings, Reading and listening, Texts, videos and podcasts, Photos allows it and the owner says yes to this one. The text is
  * then shown with each word tappable, as in the reader, with Add to deck keeping the line it's in, and can
  * be edited where the photo was misread. Add to Your texts opens it as a pasted text, to be translated and
  * recorded. Only the text is kept: a shared photo is deleted with its share, and nothing is sent anywhere
@@ -201,7 +202,7 @@ export function ReadPhoto({ api, language: readerLanguage, shared, onPlayWord, m
           </Card>
         ) : null}
         {stage.at === 'off' ? (
-          <Help>{`Your phone can't read ${name} in a photo. To have Claude read it instead, turn on Read photos with Claude in Settings, Reading and listening, Photos.`}</Help>
+          <Help>{`Your phone can't read ${name} in a photo. To have Claude read it instead, turn on Read photos with Claude in ${LISTENING_SETTING}.`}</Help>
         ) : null}
         {stage.at === 'read' ? (
           <>

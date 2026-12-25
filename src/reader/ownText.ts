@@ -37,7 +37,7 @@ export function knownTag(coverage: number): { text: string; band: KnownBand } {
 /** What the coverage means for reading it, when it's below what's written for the learner. */
 export function coverageNote(p: Pick<OwnTextPreview, 'coverage'>): string | null {
   if (p.coverage >= WRITTEN_FLOOR) return null;
-  return `Texts Read & Listen writes for you are at least ${Math.round(WRITTEN_FLOOR * 100)}%. Expect to look up a word in most lines.`;
+  return `Texts written for you are at least ${Math.round(WRITTEN_FLOOR * 100)}%. Expect to look up a word in most lines.`;
 }
 
 /** "31 words you haven't studied", or that every word is known. */

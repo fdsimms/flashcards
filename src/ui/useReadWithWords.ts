@@ -37,7 +37,7 @@ export function useReadWithWords() {
       let name = own?.name;
       if (!name) {
         const [idea] = await api.suggestions();
-        if (!idea) throw new ApiError('There are no topic ideas left. Tap + in Read & Listen to write a text on a topic of your own instead.', 0);
+        if (!idea) throw new ApiError('There are no topic ideas left. Tap + on the Read tab to write a text on a topic of your own instead.', 0);
         name = idea.name;
       }
       const topic = await api.addTopic(name);

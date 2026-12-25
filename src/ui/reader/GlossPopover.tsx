@@ -24,6 +24,7 @@ import { WordActionGroup, WordActionRow, WordPlayButton } from './ReadWordAction
 import { useAccentDictionary } from '../accentDictionaryFile';
 import { accentsOf, readingWithAccents } from '../../core/accentDictionary';
 import { isNorwegian, toneChip, tonesOf } from '../../core/norwegianTones';
+import { LANGUAGE_SETTING } from '../../core/serverCopy';
 import { wordToneShape } from '../../core/wordTone';
 import { useNorwegianTones } from '../norwegianTonesFile';
 import { useDeckLookup } from '../useDeckHasWord';
@@ -221,7 +222,7 @@ export function GlossPopover({ tapped, sentence, docked, characters, onXray, lan
                 {character ? <Text style={{ ...type.footnote, color: c.textSecondary }}>Character. {firstSeen(character)}</Text> : inDeck(word) || (wordStatus(word) === COMMON_WORD_STATUS && wordFrequency(word)) ? null : (
                   <Text style={{ ...type.footnote, color: c.textSecondary }}>{wordStatus(word)}</Text>
                 )}
-                {noDeckFor && !inDeck(word) && !character && tapped.word.status !== 'name' ? <Text style={{ ...type.footnote, color: c.textSecondary }}>{`No deck is set for ${noDeckFor}. Choose one in Read & Listen settings to add words.`}</Text> : null}
+                {noDeckFor && !inDeck(word) && !character && tapped.word.status !== 'name' ? <Text style={{ ...type.footnote, color: c.textSecondary }}>{`No deck is set for ${noDeckFor}. To add words, choose one in ${LANGUAGE_SETTING}.`}</Text> : null}
               </>
             )}
           </View>

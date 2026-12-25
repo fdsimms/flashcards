@@ -221,15 +221,22 @@ describe('progress, read from the cards', () => {
   it("offers the words the deck lacks from the first unit not done on, in course order, and none from a unit that's done", () => {
     const notes = [word('a', 'tak')];
     const p = courseProgress('pl', DECK, notes, [card('a', 'new')], NEVER)!;
-    const offered = courseSuggestions(p, 1000);
-    expect(offered[0]).toEqual({ word: 'cześć', meaning: 'hi; bye', unit: 'Hello' });
+    const offered = courseSuggestions(p, { limit: 1000 });
+    expect(offered[0]).toEqual({ word: 'cześć', meaning: 'hi; bye', unit: 'pl-hello', unitTitle: 'Unit 1: Hello' });
     expect(offered.some((w) => w.word === 'tak')).toBe(false);
     expect(offered.length).toBe(POLISH_COURSE.flatMap((u) => u.words).length - 1);
     expect(courseSuggestions(p).length).toBe(60);
     expect(courseSuggestions(undefined)).toEqual([]);
     // A unit the course has moved on from can still lack a word.
-    expect(courseSuggestions({ ...p, current: 1 }, 1)[0].unit).toBe('Hello');
-    expect(courseSuggestions({ ...p, units: p.units.map((u, i) => (i ? u : { ...u, done: true })) }, 1)[0].unit).toBe('Family');
+    expect(courseSuggestions({ ...p, current: 1 }, { limit: 1 })[0].unit).toBe('pl-hello');
+    expect(courseSuggestions({ ...p, units: p.units.map((u, i) => (i ? u : { ...u, done: true })) }, { limit: 1 })[0].unitTitle).toBe('Unit 2: Family');
+  });
+
+  it("puts the words of the unit it was opened from first, so an earlier unit's never push them past the limit", () => {
+    const p = courseProgress('pl', DECK, [], [], NEVER)!;
+    const family = POLISH_COURSE.find((u) => u.id === 'pl-family')!.words.length;
+    const offered = courseSuggestions(p, { opened: 'pl-family', limit: family + 1 });
+    expect(offered.map((w) => w.unit)).toEqual([...Array(family).fill('pl-family'), 'pl-hello']);
   });
 
   it("measures how much of a unit has been answered, against the share it needs, with its grammar card as one word", () => {

@@ -11,6 +11,7 @@ import { failureText } from '../../core/failure';
 import { headword } from '../../core/forms';
 import { deleteNotesWarning } from '../../core/noteEditing';
 import { deleteNotesTitle } from '../../core/selection';
+import { USES_SERVER } from '../../core/serverCopy';
 import type { Card, Note } from '../../core/types';
 import type { Api, QueuedNote } from '../../reader/api';
 import { LANGUAGES } from '../../reader/languages';
@@ -93,7 +94,7 @@ export function CramWordList(props: {
   const pending = pendingRequests(cram, notes);
   const listed = cram.finishedAt ? finishedNotes(cram, collection.notes) : notes;
   const shown = showAll ? listed : listed.slice(0, WORDS_SHOWN);
-  const readerOff = 'Uses Read & Listen. Turn it on in Settings, Read & Listen.';
+  const readerOff = USES_SERVER;
   const go = (pathname: string, params: Record<string, string> = {}) => { haptic.tap(); router.push({ pathname: pathname as never, params: { id: cram.id, ...params } }); };
   const keep = (next: Cram, what: string) => saveCram(repo, next).catch((e) => setProblem(failureText(e, { what, next: 'Try again.' })));
 

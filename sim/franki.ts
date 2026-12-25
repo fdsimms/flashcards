@@ -218,7 +218,7 @@ export class Franki {
   suggested(count: number, list: ReadonlyMap<string, SimWord>): SimWord[] {
     const progress = this.progress;
     const none = this.setup.course && !this.notes.size ? COURSES[this.setup.language]!.flatMap((u) => u.words.map(([word]) => word)) : undefined;
-    const course = none ?? courseSuggestions(progress, 1000).map((s) => s.word);
+    const course = none ?? courseSuggestions(progress, { limit: 1000 }).map((s) => s.word);
     const out: SimWord[] = [];
     for (const entry of new Set([...course, ...list.keys()])) {
       if (out.length >= count) break;

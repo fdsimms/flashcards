@@ -21,7 +21,7 @@ export interface SettingsPageInfo {
 export const SETTINGS_PAGES: readonly SettingsPageInfo[] = [
   { id: 'today', title: 'Today' },
   { id: 'decks', title: 'Decks and cards' },
-  { id: 'read', title: 'Read & Listen' },
+  { id: 'read', title: 'Reading and listening' },
   { id: 'lessons', title: 'Audio lessons' },
   { id: 'practice', title: 'Practice' },
 ];
@@ -109,8 +109,8 @@ export const SETTINGS_ENTRIES: readonly SettingsEntry[] = [
   { id: 'checkMedia', page: 'decks', label: 'Check media', keywords: ['media', 'images', 'sounds', 'audio files', 'unused files', 'missing files', 'pictures'], route: '/check-media' },
   { id: 'emptyCards', page: 'decks', label: 'Empty cards', keywords: ['empty cards', 'blank cards', 'delete cards', 'clean up'], route: '/empty-cards' },
 
-  { id: 'readerOn', page: 'read', label: 'Server', keywords: ['read & listen', 'passphrase', 'sign in', 'turn on', 'turn off', 'texts', 'stories', 'server', 'share counts', 'crams', 'dundundun'], route: '/read-settings' },
-  { id: 'readListening', page: 'read', label: 'Reading and listening', keywords: ['read & listen', 'voices', 'highlight', 'slow', 'meanings', 'word forms', 'explain', 'lock screen', 'dynamic island', 'offline', 'download'], route: '/read-listening' },
+  { id: 'readerOn', page: 'read', label: 'Server', keywords: ['reading', 'listening', 'passphrase', 'sign in', 'turn on', 'turn off', 'texts', 'stories', 'server', 'share counts', 'crams', 'dundundun'], route: '/read-settings' },
+  { id: 'readListening', page: 'read', label: 'Texts, videos and podcasts', keywords: ['reading', 'listening', 'voices', 'highlight', 'slow', 'meanings', 'word forms', 'explain', 'lock screen', 'dynamic island', 'offline', 'download'], route: '/read-listening' },
   { id: 'podcasts', page: 'read', label: 'Podcasts', keywords: ['podcast', 'transcript', 'episode', 'apple podcasts', 'listen'], route: '/read-listening' },
   { id: 'autoPrepareLimit', page: 'read', label: 'Preparing automatically', keywords: ['prepare', 'automatic', 'new episodes', 'new videos', 'limit', 'month', 'monthly', 'cost', 'spent', 'translate'], route: '/episode-downloads' },
   { id: 'episodeDownloads', page: 'read', label: 'Podcast downloads', keywords: ['download', 'offline', 'storage', 'space', 'wi-fi', 'wifi', 'cellular', 'remove after playing', 'new episodes', 'episode'], route: '/episode-downloads' },

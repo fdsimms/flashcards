@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Alert, View } from 'react-native';
 import { failureText } from '../../core/failure';
 import type { Api, Language, WordSuggestions } from '../../reader/api';
+import type { CourseSuggestion } from '../../tools/courses';
 import {
   firstTicked, suggestionDetail, suggestionSections, tickedEntries, wordsToTick,
 } from '../../reader/newWords';
@@ -19,7 +20,7 @@ import { space, type, usePaper } from '../theme';
  * the note queue, as Quick add's do, where Claude fills each one in; nothing reaches the deck until a
  * note is saved in the note editor. The x is Not interested: the server won't suggest the word again.
  */
-export function SuggestedWords({ deck, name, language, perDay, tick, api, loadDeck, held, onAdd, onDone }: {
+export function SuggestedWords({ deck, name, language, perDay, tick, unit, api, loadDeck, held, onAdd, onDone }: {
   deck: string;
   /** The deck's own name, as the screen says it. */
   name: string;
@@ -28,16 +29,18 @@ export function SuggestedWords({ deck, name, language, perDay, tick, api, loadDe
   perDay: number;
   /** How many start ticked, in place of what `perDay` gives: a language started from zero ticks its first words (src/core/fromZero.ts). */
   tick?: number;
+  /** The course unit whose page this was opened from: only its words start ticked. */
+  unit?: string;
   api: Api;
   /** The deck's entries as the phone has them now, its cards per note, and its course's words it lacks (`courseSuggestions`). */
-  loadDeck: () => Promise<{ entries: Set<string>; perNote: number; course: { word: string; meaning: string }[] }>;
+  loadDeck: () => Promise<{ entries: Set<string>; perNote: number; course: CourseSuggestion[] }>;
   /** Words held on the phone for Claude for this deck (`heldKeys`). */
   held: ReadonlySet<string>;
   onAdd: (language: Language, deck: string, entries: { entry: string; meaning: string }[]) => Promise<'queued' | 'held' | undefined>;
   onDone: () => void;
 }) {
   const c = usePaper();
-  const [found, setFound] = useState<{ words: WordSuggestions; entries: Set<string>; perNote: number; course: { word: string; meaning: string }[]; courseRanks: ReadonlyMap<string, number | null> } | null>(null);
+  const [found, setFound] = useState<{ words: WordSuggestions; entries: Set<string>; perNote: number; course: CourseSuggestion[]; courseRanks: ReadonlyMap<string, number | null> } | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [dismissed, setDismissed] = useState<Set<string>>(new Set());
   const [ticked, setTicked] = useState<Set<string> | null>(null);
@@ -64,8 +67,8 @@ export function SuggestedWords({ deck, name, language, perDay, tick, api, loadDe
   );
   // Ticked once, when the list first arrives; after that only the owner's taps change it.
   useEffect(() => {
-    if (found && ticked === null) setTicked(firstTicked(sections, tick ?? wordsToTick(perDay, found.perNote)));
-  }, [found, sections, ticked, perDay, tick]);
+    if (found && ticked === null) setTicked(firstTicked(sections, tick ?? wordsToTick(perDay, found.perNote), unit));
+  }, [found, sections, ticked, perDay, tick, unit]);
   const picked = ticked ?? new Set<string>();
   const count = sections.reduce((n, s) => n + s.words.filter((w) => picked.has(w.word)).length, 0);
 
@@ -129,7 +132,7 @@ export function SuggestedWords({ deck, name, language, perDay, tick, api, loadDe
         <SheetScroll gap={SECTION_GAP}>
           <Help>{`Words for ${name} that aren't in the deck yet. Claude fills in each word you add, then you check it and save it, as with Quick add.`}</Help>
           {sections.length ? sections.map((s) => (
-            <Section key={s.key} title={s.title}>
+            <Section key={s.unit ?? s.key} title={s.title}>
               <Group accessibilityRole="list">
                 {s.words.map((w, i) => {
                   const on = picked.has(w.word);

@@ -9,7 +9,7 @@ import { downloads, useDownloads } from './readerDownloads';
 import { type, useTheme } from '../theme';
 
 /**
- * Settings, Read & Listen, Download for offline (src/reader/downloads.ts): when the shelf's texts
+ * Settings, Reading and listening, Download for offline (src/reader/downloads.ts): when the shelf's texts
  * download by themselves, what's on the phone, and a way to clear it.
  */
 export function ReadOfflineSettings() {

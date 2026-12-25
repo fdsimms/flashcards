@@ -36,7 +36,7 @@ and never the server's files, so searches, note adds, scheduling and sync behave
   codes and client secrets are stored only as hashes (a secret checked by `HashedSecretAuthenticator`,
   which replaces the SDK's), so a copy of `signins.sqlite` signs nobody in.
 - **Tests run against a real `anki.syncserver`** with Anki itself as the other device
-  (`tests/conftest.py`), and Azure faked (`FakeAzure`): `cd server/mcp && python -m pytest`, after
+  (`tests/conftest.py`), and Azure faked (`FakeAzure`): `cd server/mcp && python -m pytest -n auto`, after
   `pip install --require-hashes -r requirements.txt`, `pip install -r requirements-dev.txt` and
   `pip install --no-deps ../speech`. CI runs them in their own job.
 - **Read & Listen's figures come from its server's API, never its database**
