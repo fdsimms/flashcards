@@ -35,9 +35,10 @@ describe('drillRank', () => {
   });
 
   it('starts with the grammar, in its own order, in a language with no course', () => {
-    const spanish = GRAMMAR_STEPS.filter((s) => s.language === 'es').map((s) => drillRank('es', s));
-    expect(spanish).toEqual(spanish.map((_, i) => i));
-    expect(rank('es', 'time-hours')).toBe(LAST);
+    const german = GRAMMAR_STEPS.filter((s) => s.language === 'de').map((s) => drillRank('de', s));
+    expect(german.length).toBeGreaterThan(1);
+    expect(german).toEqual(german.map((_, i) => i));
+    expect(rank('de', 'time-hours')).toBe(LAST);
   });
 
   it('puts a choice a lesson explains right after that lesson', () => {
@@ -57,7 +58,8 @@ describe('drillRank', () => {
     expect(inUnit('pl', 'hearing-pl-y-i')).toBe(unitOf('pl'));
     // No unit practices Russian's vowels, so ы or и comes with the first to practice any sound.
     expect(inUnit('ru', 'hearing-ru-y-i')).toBe(unitOf('ru', 'stress'));
-    expect(rank('es', 'hearing-es-stress')).toBe(LAST);
+    expect(inUnit('es', 'hearing-es-stress')).toBe(unitOf('es', 'stress'));
+    expect(DRILL_STEPS.filter((s) => s.group === 'hearing' && stepIn(s, 'de')).map((s) => drillRank('de', s))).toEqual([LAST, LAST, LAST, LAST]);
   });
 
   it('gives every card a place', () => {

@@ -9,6 +9,18 @@ describe('the words before the slot, spelled for the word after them', () => {
     expect(beforeWord('es', 'Voy a la ', 'escuela')).toBe('Voy a la ');
   });
 
+  it('spells the other short French words for a vowel too', () => {
+    const before: [string, string, string][] = [['Je vais au ', 'hôtel', "Je vais à l'"], ['À côté du ', 'aéroport', "À côté de l'"], ["C'est ma ", 'amie', "C'est mon "], ['Je prends ce ', 'imperméable', 'Je prends cet '], ['Je ', 'habite', "J'"]];
+    for (const [text, word, said] of before) expect(beforeWord('fr', text, word), text).toBe(said);
+    for (const word of ['haricot', 'homard', 'banane']) expect(beforeWord('fr', 'Je voudrais le ', word), word).toBe('Je voudrais le ');
+  });
+
+  it('says el and un before a feminine Spanish noun that starts with a stressed a', () => {
+    const before: [string, string, string][] = [['¿Me da la ', 'agua', '¿Me da el '], ['Una ', 'agua', 'Un '], ['Tengo una ', 'arma', 'Tengo un '], ['Voy a la ', 'aula', 'Voy al '], ['Al lado de la ', 'aula', 'Al lado del ']];
+    for (const [text, word, said] of before) expect(beforeWord('es', text, word), text).toBe(said);
+    for (const word of ['amiga', 'arena', 'mesa']) expect(beforeWord('es', 'Es la ', word), word).toBe('Es la ');
+  });
+
   it('says ze before s, z, sz or rz with another consonant, and before ws and wz', () => {
     for (const word of ['sprzedawcą', 'Szwecji', 'szkoły', 'znajomym', 'śniadania', 'źródła', 'żłobka', 'wsi', 'Wschodu', 'Stanów']) expect(beforeWord('pl', 'Idę z ', word), word).toBe('Idę ze ');
     for (const word of ['siostrą', 'synem', 'szefem', 'rzeki', 'zeszytem', 'żoną', 'Polski', 'Warszawy', 'Wrocławia', 'czekoladą', 'dzieckiem', 's']) expect(beforeWord('pl', 'Idę z ', word), word).toBe('Idę z ');

@@ -500,8 +500,8 @@ describe('the frames for languages written in Latin letters', () => {
   it('writes only frames that exist, in languages that have them, and none that need a conjugated verb', () => {
     for (const language of ['es', 'fr', 'de', 'pl', 'nb'] as const) {
       expect(framesIn(language).length, language).toBeGreaterThanOrEqual(4);
-      // Polish's dont asks the verb's imperative from its Forms field (Nie mów!), so it needs no conjugating here.
-      for (const id of ['dont', 'right-now', 'still', 'before', 'myself']) if (!(language === 'pl' && id === 'dont')) expect(frameSaying(language, id), `${language} ${id}`).toBeUndefined();
+      // One that asks for the form from the verb's Forms field (Nie mów!, ¡No fumes!) needs no conjugating here.
+      for (const id of ['dont', 'right-now', 'still', 'before', 'myself']) if (!frameSaying(language, id)?.form) expect(frameSaying(language, id), `${language} ${id}`).toBeUndefined();
     }
   });
 });
@@ -540,6 +540,36 @@ describe('words a pattern leaves out', () => {
     expect(fillersFor(words.map((w) => ({ ...w, categories: [...fr.slot] })), fr).map((f) => f.id)).toEqual(['1']);
   });
 
+});
+
+describe('a sentence said of nobody in particular', () => {
+  const verb = (text: string, meaning: string): FrameFiller => ({ id: text, text, meaning, categories: ['action', 'activity', 'task'] });
+
+  it('keeps the se of a Spanish verb, where one about the learner says me', () => {
+    expect(frameView('es', { frame: 'one-must', filler: verb('levantarse', 'to get up') })?.text).toBe('Hay que levantarse');
+    expect(frameView('es', { frame: 'want-to', filler: verb('levantarse', 'to get up') })?.text).toBe('Quiero levantarme');
+  });
+
+  it("takes no verb with se where it has a se already", () => {
+    const words = [verb('dormir', 'to sleep'), verb('dormirse', 'to fall asleep')];
+    expect(fillersFor(words, frameSaying('es', 'can-here')!).map((f) => f.text)).toEqual(['dormir']);
+  });
+});
+
+describe('a sentence about more than one', () => {
+  const thing = (text: string, meaning: string, gender: 'm' | 'f', noun: FrameFiller['noun'] = 'count', plural?: string): FrameFiller => ({ id: text, text, meaning, gender, noun, categories: ['food', 'thing'], ...(plural ? { forms: { plural: { text: plural } } } : {}) });
+
+  it("says a Spanish noun's plural with the article for its gender, and leaves out one that has none", () => {
+    const words = [thing('manzana', 'apple', 'f', 'count', 'manzanas'), thing('limón', 'lime', 'm', 'count', 'limones'), thing('leche', 'milk', 'f', 'mass')];
+    expect(fillersFor(words, frameSaying('es', 'like-many')!).map((f) => f.text)).toEqual(['manzana', 'limón']);
+    expect(frameView('es', { frame: 'like-many', filler: words[0] })).toMatchObject({ text: 'Me gustan mucho las manzanas', english: 'I like apples a lot.' });
+    expect(frameView('es', { frame: 'these-are', filler: words[1] })).toMatchObject({ text: 'Son limones', english: 'These are limes.' });
+  });
+
+  it("takes only the nouns its English counts the same way", () => {
+    const words = [thing('manzana', 'apple', 'f', 'count', 'manzanas'), thing('leche', 'milk', 'f', 'mass')];
+    expect(fillersFor(words, frameSaying('es', 'there-is-no')!).map((f) => f.text)).toEqual(['leche']);
+  });
 });
 
 describe('a frame whose words agree with its word', () => {
