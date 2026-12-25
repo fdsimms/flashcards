@@ -12,6 +12,7 @@ import { FOOTER_BUTTON_HEIGHT } from '../ReviewFooter';
 import { SwipeCard, type CardMotion } from '../SwipeCard';
 import { radius, readable, smooth, space, type, useTheme } from '../theme';
 import { FootButton } from '../tools/PracticeCard';
+import { useSoundWait, type PlaySound } from '../useSoundingButton';
 import { useHeaderInset } from '../useHeaderInset';
 import { keyboardPadding, useKeyboardInset } from '../useKeyboardInset';
 
@@ -35,7 +36,7 @@ export function TestQuestionScreen({ title, q, questionKey, at, total, language,
   note?: string;
   onAnswer: (given: string, right: boolean) => void;
   onNext: () => void;
-  onPlay?: (text: string) => void;
+  onPlay?: (text: string) => ReturnType<PlaySound>;
   onOpenPoint?: (id: string) => void;
 }) {
   const c = useTheme();
@@ -99,6 +100,16 @@ export function TestQuestionScreen({ title, q, questionKey, at, total, language,
   );
 }
 
+/** Says the sentence to type again, with a spinner while its recording is fetched. */
+function PlayAgain({ onPlay }: { onPlay: PlaySound }) {
+  const sound = useSoundWait();
+  const play = () => {
+    const started = onPlay();
+    if (started) sound.wait(started);
+  };
+  return <Button label="Play it again" variant="secondary" icon="speaker.wave.2" busy={sound.loading} onPress={play} />;
+}
+
 /** What's on the card: the question at the top, then its choices or answer box at the foot with what came of it over them. */
 function Question({ q, language, typed, given, onType, onAnswer, onPlay, onOpenPoint }: {
   q: TestQuestion;
@@ -108,7 +119,7 @@ function Question({ q, language, typed, given, onType, onAnswer, onPlay, onOpenP
   given: string | undefined;
   onType: (text: string) => void;
   onAnswer: (value: string) => void;
-  onPlay?: (text: string) => void;
+  onPlay?: (text: string) => ReturnType<PlaySound>;
   onOpenPoint?: (id: string) => void;
 }) {
   const c = useTheme();
@@ -143,7 +154,7 @@ function Question({ q, language, typed, given, onType, onAnswer, onPlay, onOpenP
         ) : null}
         {q.lines?.map((line, i) => <Text key={i} style={{ ...(i === 0 ? type.heroLong : type.body), color: i === 0 ? c.text : c.textSecondary }}>{line}</Text>)}
         {q.aspect ? <View style={{ alignSelf: 'flex-start' }}><AspectChip aspect={q.aspect} /></View> : null}
-        {q.speak && onPlay ? <Button label="Play it again" variant="secondary" icon="speaker.wave.2" onPress={() => onPlay(q.speak!)} /> : null}
+        {q.speak && onPlay ? <PlayAgain onPlay={() => onPlay(q.speak!)} /> : null}
         {translation}
       </View>
 

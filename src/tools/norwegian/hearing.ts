@@ -13,6 +13,8 @@ import type { HearingLanguage, HearingSet } from '../hearing';
  * often wrong.
  */
 export const TONE_PAIRS: readonly HearingSet[] = [
+  { sound: 'tone', words: [{ word: 'lenger', roman: 'lenger', meaning: 'longer', tone: '1' }, { word: 'lenge', roman: 'lenge', meaning: 'for a long time', tone: '2' }] },
+  { sound: 'tone', words: [{ word: 'kiosken', roman: 'kiosken', meaning: 'the kiosk', tone: '1' }, { word: 'kiosker', roman: 'kiosker', meaning: 'kiosks', tone: '2' }] },
   { sound: 'tone', words: [{ word: 'bønder', roman: 'bønder', meaning: 'farmers', tone: '1' }, { word: 'bønner', roman: 'bønner', meaning: 'beans', tone: '2' }] },
   { sound: 'tone', words: [{ word: 'dagen', roman: 'dagen', meaning: 'the day', tone: '1' }, { word: 'dager', roman: 'dager', meaning: 'days', tone: '2' }] },
   { sound: 'tone', words: [{ word: 'hesten', roman: 'hesten', meaning: 'the horse', tone: '1' }, { word: 'hester', roman: 'hester', meaning: 'horses', tone: '2' }] },
@@ -54,8 +56,29 @@ export const NORWEGIAN_HEARING: HearingLanguage = {
   ],
 };
 
-/** The two tone pairs the word tone help sheet plays (src/ui/NorwegianTonesSheet.tsx): the first two of `TONE_PAIRS`. */
+/**
+ * The two tone pairs the word tone help sheet plays (src/ui/NorwegianTonesSheet.tsx): the first two of `TONE_PAIRS`,
+ * which are the two with a native speaker's recording of both words on Wikimedia Commons, one speaker a pair.
+ */
 export const TONE_HELP_PAIRS: readonly HearingSet[] = TONE_PAIRS.slice(0, 2);
+
+/**
+ * The recording each of the sheet's words is played from, by its file on Wikimedia Commons (src/ui/nativeClips.ts gets
+ * it through the server): named here rather than taking the first found, so a pair stays in one speaker's voice and the
+ * credits below stay true when someone adds another.
+ */
+export const TONE_HELP_RECORDINGS: Readonly<Record<string, string>> = {
+  lenger: 'File:No-lenger.ogg',
+  lenge: 'File:No-lenge.ogg',
+  kiosken: 'File:Nb-kiosken.ogg',
+  kiosker: 'File:Nb-kiosker.ogg',
+};
+
+/** Who recorded them, shown on the sheet. The second pair's license asks for the name, the license and that they were changed. */
+export const TONE_HELP_CREDITS: readonly string[] = [
+  'lenger and lenge are recorded by Husglede. Public domain, from Wikimedia Commons.',
+  'kiosken and kiosker are recorded by Supevan. CC BY-SA 4.0, from Wikimedia Commons, trimmed and evened in volume.',
+];
 
 /**
  * The Tones questions, all played from the deck's native speaker recordings: each of `TONE_PAIRS` whose words

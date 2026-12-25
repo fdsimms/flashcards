@@ -1,8 +1,9 @@
 // The grammar row on the topics screen, each point's line on the Grammar screen, in words, and the
 // points practiced in Read & Listen that Forms practice asks first (docs/grammar.md).
 import { studyDayStart } from '../core/day';
+import { noteWithExample } from '../core/grammar';
 import { wordIndex } from '../core/highlight';
-import type { Api, GrammarChoice, GrammarPoint, GrammarSeen, GrammarState, PastText } from './api';
+import type { Api, GrammarCardStage, GrammarChoice, GrammarPoint, GrammarSeen, GrammarState, PastText, TextGrammar } from './api';
 
 /** The three choices, as the Grammar screen and Explain offer them. */
 export const GRAMMAR_CHOICES: { value: GrammarChoice; label: string }[] = [
@@ -46,6 +47,31 @@ export function grammarStateWord(state: GrammarState): string {
   return { practice: 'Practicing', normal: 'Know it', avoid: "Don't know it", unset: 'Not set' }[state];
 }
 
+/**
+ * What a point's tag says beside its name, or null for none. One whose grammar card is being learned is Practicing or
+ * Learning, never Know it: everyday grammar is let into texts from the start (the catalog's `known`), which read as
+ * "Know it" on a card three reviews old. One whose card isn't started says nothing unless texts treat it some way.
+ */
+export function grammarTagWord(state: GrammarState, card: GrammarCardStage | null | undefined): string | null {
+  if (card === 'learning' && state !== 'practice') return 'Learning';
+  return card && state === 'unset' ? null : grammarStateWord(state);
+}
+
+/** Whether what texts do with a point (`state`) is its card's doing, and not the catalog's or a choice from before the card was started. */
+export function setByCard(state: GrammarState, card: GrammarCardStage | null | undefined): boolean {
+  return (card === 'settled' && state === 'normal') || (card === 'learning' && state === 'practice');
+}
+
+/** Why a word in a text is marked as grammar, in its popup. Null for a known point worked in: it needs nothing from the reader. */
+export function grammarNoteLine(g: TextGrammar): string | null {
+  const note = noteWithExample(g);
+  const about = `${g.name}. ${note}.`;
+  if (g.role === 'practice') return `Grammar you're practicing: ${about}`;
+  if (g.role === 'avoid') return `${g.name}, which you don't know yet, slipped in here. ${note}.`;
+  if (g.role !== 'unset') return null;
+  return `${g.card === 'new' ? "Grammar you haven't learned yet" : g.card ? "Grammar you're learning" : "Grammar you haven't marked yet"}: ${about}`;
+}
+
 const plural = (n: number) => (n === 1 ? 'point' : 'points');
 const times = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
@@ -85,10 +111,9 @@ export function seenLine(
       ? 'Kept out of texts'
       : `Kept out of texts. Slipped into ${times(seen.texts, 'text', 'texts')} you read, last ${when}`;
   }
-  const line = seen.texts === 0 || !when
+  return seen.texts === 0 || !when
     ? "Not in any text you've read yet"
     : `In ${times(seen.texts, 'text', 'texts')} you read${brief ? '' : ` (${times(seen.uses, 'time', 'times')})`}, last ${when}`;
-  return state === 'unset' ? `Not set. ${line}` : line;
 }
 
 /** How long Forms practice waits for the choices before going on without them. */

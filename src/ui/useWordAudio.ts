@@ -1,6 +1,8 @@
 import { createAudioPlayer, type AudioPlayer } from 'expo-audio';
 import * as Speech from 'expo-speech';
 import { useCallback, useEffect, useRef } from 'react';
+import { sounding } from '../core/sounding';
+import { hasSoundTurn, takeSoundTurn } from '../core/soundTurn';
 import type { Note } from '../core/types';
 import type { Repo } from '../db/repo';
 import { mediaFileUri } from '../media/mediaFiles';
@@ -27,8 +29,6 @@ export function useWordAudio(repo: Repo, opts?: { notesAtFirstWord?: boolean }) 
   const player = useRef<AudioPlayer | null>(null);
   const untrack = useRef<(() => void) | null>(null);
   const wake = useOutputWake();
-  // Only the latest tap plays: one still waiting on the headphones to wake gives way to a newer one.
-  const latest = useRef(0);
 
   useEffect(() => {
     notes.current = null;
@@ -42,6 +42,8 @@ export function useWordAudio(repo: Repo, opts?: { notesAtFirstWord?: boolean }) 
   // `say`: what to speak in place of the word when there's no recording, e.g. a Japanese word's kana,
   // since a phone voice reads kanji one at a time (絶対 as ぜつ たい).
   return useCallback(async (word: string, language: GlossLanguage, say?: string) => {
+    // A line still waiting for its recording (useRecordedVoice, Review's example sentence) mustn't start over this word.
+    const turn = takeSoundTurn();
     let index = indexes.current.get(language);
     if (!index) {
       // Without the notes the word is still read by the phone's voice.
@@ -50,16 +52,19 @@ export function useWordAudio(repo: Repo, opts?: { notesAtFirstWord?: boolean }) 
       indexes.current.set(language, index);
     }
     const what = wordPlayback(index, word);
+    // Only the latest sound asked for plays: one still waiting on the notes, or on the headphones to wake, gives way to it.
+    if (!hasSoundTurn(turn)) return;
     // Stopping speech that isn't running can cut off the recording that starts right after, and the
     // voice's own end isn't visible here, so ask it rather than keep a flag that nothing clears.
     if (await Speech.isSpeakingAsync().catch(() => false)) Speech.stop();
+    // The sentence the word is in may be playing on another player.
+    sounding.stop();
     player.current?.pause();
     const uri = what.file ? mediaFileUri(what.file) : undefined;
     if (uri) {
       // Bluetooth headphones that have been quiet lose the start of the next sound, all of a word.
-      const mine = ++latest.current;
       await wake();
-      if (mine !== latest.current) return;
+      if (!hasSoundTurn(turn)) return;
       if (!player.current) {
         player.current = createAudioPlayer(null, { keepAudioSessionActive: true });
         untrack.current = trackPlayer(player.current);
@@ -68,7 +73,6 @@ export function useWordAudio(repo: Repo, opts?: { notesAtFirstWord?: boolean }) 
       player.current.play();
       return;
     }
-    latest.current++;
     const info = glossInfo(language);
     phone.sayWord(say ?? what.text, info.voice ?? info.speech);
   }, [phone, wake, lazy, repo]);

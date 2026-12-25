@@ -8,6 +8,7 @@
 export const SHEET_ROUTES: readonly string[] = [
   'note-editor',
   'watch-list',
+  'plan-swap',
   'quick-add',
   'look-up',
   'journal-entry',

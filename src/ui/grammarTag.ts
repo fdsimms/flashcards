@@ -1,5 +1,5 @@
-import type { GrammarState } from '../reader/api';
-import { grammarStateWord } from '../reader/grammar';
+import type { GrammarCardStage, GrammarState } from '../reader/api';
+import { grammarStateWord, grammarTagWord } from '../reader/grammar';
 import type { Colors } from './theme';
 
 /**
@@ -14,4 +14,10 @@ export function grammarTag(c: Colors, state: GrammarState): { text: string; colo
     unset: [c.textSecondary, c.fill],
   }[state];
   return { text: grammarStateWord(state), color, fill };
+}
+
+/** The tag of a point that may have a grammar card (`grammarTagWord`): Practicing or Learning while its card is being learned. Undefined for none. */
+export function pointTag(c: Colors, state: GrammarState, card: GrammarCardStage | null | undefined): { text: string; color: string; fill: string } | undefined {
+  const text = grammarTagWord(state, card);
+  return text ? { ...grammarTag(c, card === 'learning' ? 'practice' : state), text } : undefined;
 }

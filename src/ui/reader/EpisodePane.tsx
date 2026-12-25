@@ -38,7 +38,7 @@ export function EpisodePane({ episode, at, bind, onTime, onPlaying, controls }: 
   bind: (media: Media) => void;
   onTime: (ms: number) => void;
   onPlaying: (playing: boolean) => void;
-  /** The row of icon buttons, shown between the seek line and the play button (WatchControls). */
+  /** Watch's row of buttons, shown between the seek line and the play button (WatchControls). */
   controls: React.ReactNode;
 }) {
   const c = useTheme();

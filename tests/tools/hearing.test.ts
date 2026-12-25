@@ -7,7 +7,7 @@ import {
 } from '../../src/tools/hearing';
 import { readFileSync } from 'node:fs';
 import { parseNorwegianTones, tonesOf } from '../../src/core/norwegianTones';
-import { TONE_PAIRS, toneSets } from '../../src/tools/norwegian/hearing';
+import { TONE_HELP_CREDITS, TONE_HELP_PAIRS, TONE_HELP_RECORDINGS, TONE_PAIRS, toneSets } from '../../src/tools/norwegian/hearing';
 import { toneOfRoman } from '../../src/tools/thai/script';
 import { omniNote } from '../support/fixtures';
 import { TOOLS } from '../../src/tools/tools';
@@ -107,6 +107,15 @@ describe('the word sets', () => {
     for (const set of TONE_PAIRS) {
       expect(new Set(set.words.map((w) => w.tone)).size).toBe(set.words.length);
       for (const w of set.words) expect(tonesOf(dictionary, w.word).map(String)).toEqual([w.tone]);
+    }
+  });
+
+  it('names a recording and its speaker for every word the tone help sheet plays, and no other', () => {
+    const words = TONE_HELP_PAIRS.flatMap((set) => set.words.map((w) => w.word));
+    expect(Object.keys(TONE_HELP_RECORDINGS).sort()).toEqual([...words].sort());
+    for (const word of words) {
+      expect(TONE_HELP_RECORDINGS[word]).toMatch(new RegExp(`^File:N[ob]-${word}\\.ogg$`));
+      expect(TONE_HELP_CREDITS.filter((credit) => credit.split(/\s+/).includes(word))).toHaveLength(1);
     }
   });
 

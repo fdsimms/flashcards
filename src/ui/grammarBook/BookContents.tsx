@@ -2,7 +2,7 @@ import { useRouter } from 'expo-router';
 import React, { useState } from 'react';
 import { LayoutAnimation, View } from 'react-native';
 import type { DrillState } from '../../core/grammarDrills';
-import type { Language } from '../../reader/api';
+import type { GrammarCardStage, Language } from '../../reader/api';
 import { LANGUAGES } from '../../reader/languages';
 import { bookChapters, bookPage, grammarBook, pageRoute, type BookChapter } from '../../tools/grammarBook/book';
 import { PLACE_LINES, whereYouAre } from '../../tools/grammarBook/whereYouAre';
@@ -20,13 +20,14 @@ import { useBook } from './useBook';
 
 const VIEWS = [{ value: 'topics', label: 'Topics' }, { value: 'goals', label: 'What you want to say' }] as const;
 type View_ = (typeof VIEWS)[number]['value'];
+type Cards = Readonly<Record<string, GrammarCardStage>>;
 
 /**
  * A language's grammar book (docs/grammar.md, "The grammar book"): its pages in chapters, or by what you want to say,
  * with where the learner is first. All of it is in the app. `choices` are the ones made for its points in Read & Listen,
- * shown on their rows while they're known; `children` goes under the last chapter (Your topics).
+ * shown on their rows while they're known, with how far each point's grammar card has come (`cards`); `children` goes under the last chapter (Your topics).
  */
-export function BookContents({ language, choices, children }: { language: Language; choices?: Readonly<Record<string, DrillState>>; children?: React.ReactNode }) {
+export function BookContents({ language, choices, cards, children }: { language: Language; choices?: Readonly<Record<string, DrillState>>; cards?: Cards; children?: React.ReactNode }) {
   const [view, setView] = useState<View_>('topics');
   const { course } = useBook(language);
   return (
@@ -35,7 +36,7 @@ export function BookContents({ language, choices, children }: { language: Langua
       {view === 'topics' ? (
         <>
           <WhereYouAre places={whereYouAre(course)} />
-          <Chapters chapters={bookChapters(language)} firstOpen={grammarBook(language)?.firstOpen} choices={choices} />
+          <Chapters chapters={bookChapters(language)} firstOpen={grammarBook(language)?.firstOpen} choices={choices} cards={cards} />
           {children}
         </>
       ) : <Goals language={language} />}
@@ -80,7 +81,7 @@ function CoverName({ speech, children }: { speech: string; children: string }) {
   return <Text accessibilityLanguage={speech} style={{ ...type.headline, color: c.text, padding: space.s + 2 }}>{children}</Text>;
 }
 
-/** The points with a card in Review and the next one to come, from the language's course. No badge: how well a point is known is its page's tag to say. Nothing without a course. */
+/** The points with a card in Review and the next one to come, from the language's course. No badge: the line says it. Nothing without a course. */
 function WhereYouAre({ places }: { places: ReturnType<typeof whereYouAre> }) {
   const router = useRouter();
   const rows = places.flatMap((place) => { const page = bookPage(place.point); return page ? [{ ...place, page }] : []; });
@@ -97,7 +98,7 @@ function WhereYouAre({ places }: { places: ReturnType<typeof whereYouAre> }) {
 }
 
 /** The chapters, one open at a time: first the one the book says is looked up most. */
-function Chapters({ chapters, firstOpen, choices }: { chapters: readonly BookChapter[]; firstOpen?: string; choices?: Readonly<Record<string, DrillState>> }) {
+function Chapters({ chapters, firstOpen, choices, cards }: { chapters: readonly BookChapter[]; firstOpen?: string; choices?: Readonly<Record<string, DrillState>>; cards?: Cards }) {
   const c = useTheme();
   const router = useRouter();
   const reduce = useReduceMotion();
@@ -133,7 +134,9 @@ function Chapters({ chapters, firstOpen, choices }: { chapters: readonly BookCha
                 <View style={{ backgroundColor: c.fill, borderRadius: radius.m, ...smooth, overflow: 'hidden', marginBottom: space.s }}>
                   {chapter.pages.map((page, j) => {
                     const state = choices?.[page.id];
-                    const tag = state && state !== 'unset' ? grammarTag(c, state) : undefined;
+                    // Everyday grammar is let into texts from the start, which isn't knowing it while its card is still being learned.
+                    const learning = state === 'normal' && cards?.[page.id] === 'learning';
+                    const tag = state && state !== 'unset' && !learning ? grammarTag(c, state) : undefined;
                     return (
                       <BookRow key={page.id} first={j === 0} inset={space.l} accessibilityLabel={[page.name, page.note, tag?.text].filter(Boolean).join('. ')} onPress={() => router.push(pageRoute(page.id))} right={tag ? <Tag {...tag} /> : null}>
                         <Text style={{ ...type.body, color: c.text }}>{page.name}</Text>

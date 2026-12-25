@@ -1,4 +1,3 @@
-import * as Speech from 'expo-speech';
 import { AUTOPLAY_WAIT_MS, sounding, whenQuiet } from '../../core/sounding';
 import { Stack, useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -26,7 +25,7 @@ import { keyboardPadding } from '../useKeyboardInset';
 import { PlayPill } from '../PlayButton';
 import type { PlaySound } from '../useSoundingButton';
 import { FootButton, MarkButtons } from './PracticeCard';
-import { stopSpeechIfRunning, usePhoneSpeech } from '../usePhoneSpeech';
+import { useRecordedVoice } from '../useRecordedVoice';
 import { AnswerButtons, RomanizationButton, SettingRomanization, useRomanShown } from '../Romanization';
 
 /**
@@ -74,32 +73,34 @@ export function useToolPref<K extends Exclude<keyof ToolPrefs, 'language'>>(key:
  * Missed it, `missed` keeps it up with the rule behind it (rules.ts) until Next.
  */
 export function useAnswer(repo: Repo, language: Language, say?: (p: Phrase) => ReturnType<PlaySound>) {
-  const speech = usePhoneSpeech(repo);
-  // A tool that says its words another way (the script drill's Azure voice) passes `say`; it is read through a ref so a new function each render doesn't rebuild `speak`.
+  const voice = useRecordedVoice(repo);
+  // A tool that says its words another way (the script drill's several voices) passes `say`; it is read through a ref so a new function each render doesn't rebuild `speak`.
   const sayRef = useRef(say);
   sayRef.current = say;
   const [shown, setShown] = useState(false);
   const [missed, setMissed] = useState(false);
   // Counts what was asked for, so a sound still waiting its turn gives way to a newer one, Next or leaving.
   const asked = useRef(0);
-  useEffect(() => () => { asked.current++; Speech.stop(); }, []);
+  useEffect(() => () => { asked.current++; voice.stop(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   return useMemo(() => {
     const speak = (p: Phrase): ReturnType<PlaySound> => {
       asked.current++;
       if (sayRef.current) return sayRef.current(p);
-      void stopSpeechIfRunning().then(() => speech.sayWord(p.text, LANGUAGES[language].speech));
+      return voice.say(p.text, LANGUAGES[language].speech, { word: true });
     };
     return {
       shown,
       missed,
       speak,
+      /** Records what will be said before it is (`useAnswerReady`). */
+      prepare: (p: Phrase) => voice.prepare(p.text, LANGUAGES[language].speech),
       /** `speak` once what is playing has finished: for a sound a pick brings, which nobody asked to hear over the last one. */
       speakWhenQuiet: (p: Phrase) => {
         const mine = ++asked.current;
         void whenQuiet(sounding, AUTOPLAY_WAIT_MS).then(() => { if (mine === asked.current) speak(p); });
       },
       /** Hides it again: the question changed. */
-      hide: () => { asked.current++; Speech.stop(); setShown(false); setMissed(false); },
+      hide: () => { asked.current++; voice.stop(); setShown(false); setMissed(false); },
       /** Show answer: shows it and reads `first` aloud. */
       show: (first: Phrase | undefined) => {
         setShown(true);
@@ -108,8 +109,25 @@ export function useAnswer(repo: Repo, language: Language, say?: (p: Phrase) => R
       /** Missed it, with a rule to show: the answer stays up, the rule under it. */
       miss: () => setMissed(true),
     };
-  }, [shown, missed, speech, language]);
+  }, [shown, missed, voice, language]);
 }
+
+/**
+ * Records a question's answer while it's being thought about, so it's heard as soon as it shows. After
+ * `READY_DELAY_MS` on the question, so one skipped past, or a clock being turned, isn't recorded.
+ */
+export function useAnswerReady(answer: Pick<ReturnType<typeof useAnswer>, 'prepare'>, phrase: Phrase | undefined) {
+  const { prepare } = answer;
+  const text = phrase?.text;
+  const latest = useRef(prepare);
+  latest.current = prepare;
+  useEffect(() => {
+    if (!text) return;
+    const t = setTimeout(() => latest.current({ text }), READY_DELAY_MS);
+    return () => clearTimeout(t);
+  }, [text]);
+}
+const READY_DELAY_MS = 500;
 
 /** The footer's two buttons when a tool needs other than Another one and Show answer (a quiz's Check, Try again, Next). No `secondary` leaves the primary button the whole width. */
 export interface ToolActions {

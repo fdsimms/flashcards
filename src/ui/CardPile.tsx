@@ -1,7 +1,8 @@
 import React from 'react';
 import { View } from 'react-native';
 import { OnPaper } from './look';
-import { LEDGE, pileEdges, radius, smooth, space, useTheme } from './theme';
+import { backed, Backing, pileEdges } from './shapes';
+import { LEDGE, radius, smooth, space, useTheme } from './theme';
 import { useTiltedCards } from './tiltedCards';
 
 /** The least the top card's height is, so a card with one word on it is still a card and the next one takes the same room. */
@@ -46,7 +47,8 @@ export function CardStack({ wide = false, children }: { wide?: boolean; children
   const c = useTheme();
   return (
     <View style={{ width: '100%', maxWidth: wide ? undefined : PILE_WIDTH, alignSelf: 'center', paddingBottom: STACK.layers * STACK.step }}>
-      <View style={{ borderRadius: radius.card, ...smooth, borderWidth: 1, borderColor: c.cards?.edge, backgroundColor: c.cards?.face, paddingTop: space.l, paddingHorizontal: space.l + space.xs, paddingBottom: space.l + LEDGE, ...(c.cards ? pileEdges(c.cards, STACK.layers, 0, STACK.step) : null) }}>
+      <View style={{ ...backed(radius.card, 1), paddingTop: space.l, paddingHorizontal: space.l + space.xs, paddingBottom: space.l + LEDGE }}>
+        <Backing round={radius.card} color={c.cards?.face} border={1} borderColor={c.cards?.edge} edges={pileEdges(c.cards, STACK.layers, 0, STACK.step)} />
         <OnPaper>{children}</OnPaper>
       </View>
     </View>

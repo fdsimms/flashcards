@@ -1,4 +1,5 @@
 import { outcomeOf, type PlanItem } from './plan';
+import { slotOf } from './planSwap';
 
 /**
  * The card on top of the pile on Today (src/ui/TodayTopCard.tsx): the plan's next item, or one picked from
@@ -21,36 +22,38 @@ export interface WaitingDeck {
   wanikani?: boolean;
 }
 
-/** An item picked from the row, and whether it was done then: once that changes, the pick has been acted on and the next item comes up. */
-export interface PickedItem { key: string; done: boolean }
+/** An item picked from the row, and whether it was done or skipped then: once it's newly either, the pick has been acted on and the next item comes up. */
+export interface PickedItem { key: string; done: boolean; skipped: boolean }
 
-/** One plan never has two items of a kind in a language. */
-export const itemKey = (item: PlanItem): string => `${item.kind}|${item.language ?? ''}`;
+/** One plan never has two items of a kind in a language, nor two in a slot (planSwap.ts): by the slot, one swapped for another keeps its place on the card and in the row. */
+export const itemKey = (item: PlanItem): string => `${slotOf(item.kind) ?? item.kind}|${item.language ?? ''}`;
 
-/** The first item left to do. A weekly test still waiting for the day's reviews can't be started, so it's passed over. */
+/** The first item left to do, past any skipped. A weekly test still waiting for the day's reviews can't be started, so it's passed over. */
 export const nextToDo = (items: readonly PlanItem[], testLocked: boolean): PlanItem | undefined =>
-  items.find((i) => !i.done && !(i.kind === 'test' && testLocked));
+  items.find((i) => !i.done && !i.skipped && !(i.kind === 'test' && testLocked));
 
 /** What a tap on an item in the row picks. On the one already on the card (`shown`) it's nothing, which brings back what's next. */
 export const pickOf = (item: PlanItem, shown: string | undefined): PickedItem | undefined =>
-  (itemKey(item) === shown ? undefined : { key: itemKey(item), done: !!item.done });
+  (itemKey(item) === shown ? undefined : { key: itemKey(item), done: !!item.done, skipped: !!item.skipped });
 
 /** `decks` are Today's rows, in the order they're listed. */
 export function todayCard(plan: { on: boolean; items: readonly PlanItem[]; testLocked: boolean }, picked: PickedItem | undefined, decks: readonly WaitingDeck[]): TodayCard {
   if (!plan.on) return { kind: 'counts' };
-  const chosen = picked && plan.items.find((i) => itemKey(i) === picked.key && !!i.done === picked.done);
+  const chosen = picked && plan.items.find((i) => itemKey(i) === picked.key && !!i.done === picked.done && (!i.skipped || picked.skipped));
   const item = chosen ?? nextToDo(plan.items, plan.testLocked);
   if (item) return { kind: 'item', item };
-  const over = !plan.items.length || outcomeOf(plan.items) === 'all';
+  // What was skipped isn't waiting either, so with that and the rest done the card moves on.
+  const over = plan.items.every((i) => i.done || i.skipped);
   const deck = over ? decks.find((d) => d.due + d.fresh > 0) : undefined;
   return deck ? { kind: 'deck', deck } : { kind: 'counts' };
 }
 
-/** The line over the row of items: that the plan is finished, with its minutes on a line of their own, that it has nothing in it today, or how many of its minutes are done. */
+/** The line over the row of items: that the plan is finished, with its minutes on a line of their own, that it has nothing in it today or all of it was skipped, or how many of its minutes are done. */
 export function planLine(plan: { items: readonly PlanItem[]; doneMinutes: number; planned: number; languageName: string }): { text: string; detail?: string; done: boolean } {
   const { languageName: language, planned } = plan;
   if (!plan.items.length) return { text: language ? `Nothing to do in ${language} today` : 'Nothing to do today', done: false };
   if (outcomeOf(plan.items) === 'all') return { text: language ? `${language} plan done` : 'Plan done', detail: `${planned} min`, done: true };
+  if (plan.items.every((i) => i.skipped)) return { text: 'Skipped for today', done: false };
   return { text: `${plan.doneMinutes} of ${planned} min`, done: false };
 }
 

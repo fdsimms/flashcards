@@ -10,7 +10,7 @@ import { allWords, clipName, hearingVoices, HEARING, needsRecording, spokenText,
 import { startIdleSession } from '../listeningAudio';
 import { useOutputWake } from '../useOutputWake';
 import { stopSpeechIfRunning, usePhoneSpeech } from '../usePhoneSpeech';
-import { trackPlayer } from '../useSoundingButton';
+import { playedThrough, trackPlayer } from '../useSoundingButton';
 
 /** Where Hearing sounds keeps its recordings and each language's voice list: the documents folder, so they stay for offline use. */
 const folder = () => new Directory(Paths.document, 'hearing');
@@ -62,15 +62,6 @@ async function clipFor(api: Api | null, language: Language, word: HearingWord, v
   file.write(bytes);
   return file;
 }
-
-/** Resolves when what's playing reaches its end. Never when it's paused first: what was to come after it isn't wanted then. */
-const saidThrough = (player: AudioPlayer) => new Promise<void>((resolve) => {
-  const sub = player.addListener('playbackStatusUpdate', (status) => {
-    if (!status.didJustFinish) return;
-    sub.remove();
-    resolve();
-  });
-});
 
 /**
  * Plays Hearing sounds' words. With Read & Listen on, each word is recorded once in each of the
@@ -197,7 +188,7 @@ export function useHearingAudio(repo: Repo, api: Api | null, language: Language,
       heard = await started;
       const sounding = player.current;
       if (mine !== latest.current || heard.kind !== 'voice' || !sounding) return heard;
-      if (word !== words[words.length - 1]) await saidThrough(sounding);
+      if (word !== words[words.length - 1]) await playedThrough(sounding);
       if (mine !== latest.current) return heard;
     }
     return heard;

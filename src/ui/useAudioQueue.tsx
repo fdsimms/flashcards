@@ -479,7 +479,6 @@ function useAudioQueueHost(): AudioQueueHost {
       callOff();
       if (carryingNow(now)) host.stop();
     } else if (!carryingNow(now)) void start(now);
-    else if (host.mini?.loading) host.pause();
     else host.toggle();
   }, [callOff, carryingNow, host, start, unhide]);
 

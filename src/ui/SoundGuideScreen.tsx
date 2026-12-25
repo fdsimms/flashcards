@@ -13,6 +13,7 @@ import { SheetScroll } from './SheetScroll';
 import { hairline, space, type, useTheme } from './theme';
 import { TOOL_SCREENS } from './tools';
 import { PlayDot } from './PlayCircle';
+import { useGuideVoice } from './useGuideVoice';
 
 /** The tools that teach a language's letters one by one, offered after its guide where they come in it. */
 const LETTER_TOOLS = ['script', 'hearing', 'writing'] as const;
@@ -21,15 +22,16 @@ export type SoundGuideTab = 'spelling' | 'ipa';
 
 /**
  * How a language sounds (src/tools/soundGuides.ts): the letters and sounds that aren't read the way English
- * reads them, each with a word the phone's voice reads on a tap, what holds for every word, and the Practice
+ * reads them, each with a word said on a tap (useGuideVoice.ts), what holds for every word, and the Practice
  * tools that drill its letters. On the path of a language started from zero (`SoundGuideScreen`) and as the
  * Practice tab's How it sounds (SoundsTool.tsx). Opening it counts the path's first step done. Its IPA tab is
  * every symbol the language's IPA uses, each with a word (src/tools/ipaGuide.ts), opened by a card's IPA sheet.
  */
-export function SoundGuide({ language, onSay, initialTab = 'spelling' }: { language: Language; onSay: (word: string) => void; initialTab?: SoundGuideTab }) {
+export function SoundGuide({ language, initialTab = 'spelling' }: { language: Language; initialTab?: SoundGuideTab }) {
   const c = useTheme();
   const router = useRouter();
   const info = LANGUAGES[language];
+  const onSay = useGuideVoice(language, { ahead: true });
   const guide = SOUND_GUIDES[language];
   const hasIpa = !!IPA_GUIDES[language];
   const [tab, setTab] = useState<SoundGuideTab>(initialTab);
@@ -107,10 +109,10 @@ export function SoundGuide({ language, onSay, initialTab = 'spelling' }: { langu
 }
 
 /** The guide as its own screen, from a language's path on Today. */
-export function SoundGuideScreen({ language, onSay, initialTab }: { language: Language; onSay: (word: string) => void; initialTab?: SoundGuideTab }) {
+export function SoundGuideScreen({ language, initialTab }: { language: Language; initialTab?: SoundGuideTab }) {
   return (
     <Screen title={`How ${LANGUAGES[language].name} sounds`} largeTitle={false}>
-      <SheetScroll><SoundGuide language={language} onSay={onSay} initialTab={initialTab} /></SheetScroll>
+      <SheetScroll><SoundGuide language={language} initialTab={initialTab} /></SheetScroll>
     </Screen>
   );
 }

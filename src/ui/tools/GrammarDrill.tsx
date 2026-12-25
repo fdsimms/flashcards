@@ -1,4 +1,3 @@
-import * as Speech from 'expo-speech';
 import React, { useEffect, useRef, useState } from 'react';
 import { Alert, ScrollView, View, type TextInputInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -22,7 +21,7 @@ import { useReservedKeyboard } from '../useReservedKeyboard';
 import { TranslationRow } from '../TranslationRow';
 import { TapSentence } from '../TapSentence';
 import { useGlossAhead } from '../useSentenceGloss';
-import { stopSpeechIfRunning, usePhoneSpeech } from '../usePhoneSpeech';
+import { useRecordedVoice } from '../useRecordedVoice';
 import { Status } from './ToolScreen';
 import { useAnswerModeToolbar, type AnswerMode } from '../AnswerModeMenu';
 import type { CardMotion } from '../SwipeCard';
@@ -51,6 +50,7 @@ interface Answered {
 /** The language a prompt's sentence is read in. */
 const promptLanguage = (p: DrillPrompt) => grammarPoint(p.pointId)?.language ?? 'es';
 const promptSpeech = (p: DrillPrompt) => LANGUAGES[promptLanguage(p)].speech;
+const wholeSentence = (p: DrillPrompt) => p.before + p.middle + p.after;
 
 export function GrammarDrill({ api, repo, points, count = DRILL_QUESTIONS, onDone }: { api: Api; repo: Repo; points: string[]; /** Questions in the round. */ count?: number; onDone: () => void }) {
   const insets = useSafeAreaInsets();
@@ -75,10 +75,10 @@ export function GrammarDrill({ api, repo, points, count = DRILL_QUESTIONS, onDon
   // The question last answered: busy clears before the answer is drawn, so a tap in between mustn't
   // log this question again (FormsDrill guards the same way).
   const answeredIndex = useRef(-1);
-  const speech = usePhoneSpeech(repo);
+  const voice = useRecordedVoice(repo);
   // The question whose translation was tapped open; any other question starts with it hidden.
   const [translated, setTranslated] = useState(-1);
-  useEffect(() => () => { Speech.stop(); }, []);
+  useEffect(() => () => { voice.stop(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const load = async () => {
     setError(null);
@@ -108,7 +108,9 @@ export function GrammarDrill({ api, repo, points, count = DRILL_QUESTIONS, onDon
   const keyboard = useReservedKeyboard(typing ? String(index) : '', live ? promptSpeech(live) : undefined, false);
 
   const asking = prompts?.[index];
-  useGlossAhead(asking ? promptLanguage(asking) : undefined, asking ? `${asking.before}${asking.middle}${asking.after}` : '', asking?.english ?? '');
+  useGlossAhead(asking ? promptLanguage(asking) : undefined, asking ? wholeSentence(asking) : '', asking?.english ?? '');
+  // The whole sentence is heard after every answer, so it's recorded while it's asked.
+  useEffect(() => { if (asking) voice.prepare(wholeSentence(asking), promptSpeech(asking)); }, [asking]); // eslint-disable-line react-hooks/exhaustive-deps
   const title = points.length === 1 ? grammarPoint(points[0])?.name ?? 'Grammar' : 'Grammar';
   if (error) {
     return (
@@ -152,9 +154,7 @@ export function GrammarDrill({ api, repo, points, count = DRILL_QUESTIONS, onDon
   const picking = mode === 'pick' || !prompt.typable;
 
   // The whole sentence with its answer in, so it isn't read before the question is answered.
-  const say = (p: DrillPrompt) => {
-    void stopSpeechIfRunning().then(() => speech.sayWord(p.before + p.middle + p.after, promptSpeech(p)));
-  };
+  const say = (p: DrillPrompt) => voice.say(wholeSentence(p), promptSpeech(p), { word: true });
   const answer = async (given: string, picked: boolean) => {
     if (current || busy.current || answeredIndex.current === index) return;
     busy.current = true;

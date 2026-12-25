@@ -148,7 +148,7 @@ export function ReadGrammar({ api, dayStartsAtHour, onOpenPoint }: { api: Api; d
                   </Tappable>
                   {seen ? <Text style={{ ...type.footnote, color: c.textSecondary }}>{seen}</Text> : null}
                   {p.has_card ? (
-                    <GrammarCardState state={p.state} />
+                    <GrammarCardState state={p.state} card={p.card} />
                   ) : (
                     /* A point not set yet has no segment selected. */
                     <Segments<GrammarChoice | 'unset'>

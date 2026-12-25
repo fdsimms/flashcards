@@ -506,16 +506,17 @@ function useReaderPlayer(): ReaderPlayerHost {
     const p = player.current!;
     // Held at a lesson's pause, Play is Continue: on past the rest of the silence.
     if (waits.held) waits.goOn();
-    else if (p.playing) { resuming.current++; paused.current = true; p.pause(); } else if (fetching.current !== null) {
-      // The line is on its way, or was when it was paused: only then is it asked for again.
-      if (paused.current) void playLine(fetching.current, true);
-    } else {
+    // Its audio still on the way is playing as far as the buttons say (`showStatus`), so this pauses it too.
+    else if (p.playing || (!paused.current && (fetching.current !== null || p.isBuffering))) pause();
+    // The line that was being fetched when it was paused is asked for again.
+    else if (fetching.current !== null) void playLine(fetching.current, true);
+    else {
       paused.current = false;
       // Play after a pause waits for the headphones too; a pause meanwhile drops it.
       const mine = ++resuming.current;
       void wake().then(() => { if (resuming.current === mine) p.play(); });
     }
-  }, [waits, wake, playLine]);
+  }, [waits, wake, playLine, pause]);
 
   const skip = useCallback((step: -1 | 1) => {
     if (carryingEpisode.current) {

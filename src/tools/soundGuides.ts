@@ -1,7 +1,7 @@
 // How a language sounds, for someone starting it from zero (src/core/fromZero.ts): the letters and sounds
 // that aren't read the way English reads them, each with a word to hear, and a line or two on what applies
 // to every word (stress, tone, length). Hand-written and checked once, not asked of Claude, so it's the same
-// every time and costs nothing to show; the words are played by the phone's voice. Pure data, tested
+// every time and costs nothing to show; the words are recorded once in the language's Azure voice (guideWords.ts). Pure data, tested
 // (tests/tools/soundGuides.test.ts). A language with its own script also points at Reading the script,
 // Hearing sounds and Writing by hand, which teach the letters one by one.
 import type { Language } from '../reader/api';

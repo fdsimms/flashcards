@@ -5,7 +5,7 @@ import { LANGUAGES } from '../../reader/languages';
 import { isSlow, NORMAL_RATE, SLOW_RATE } from '../../reader/playbackRate';
 import { speedFor } from '../../reader/prefs';
 import { prefs } from '../../reader/storage';
-import { drillClip } from '../drillClips';
+import { drillClipSoon } from '../drillClips';
 import { startIdleSession } from '../listeningAudio';
 import { stopSpeechIfRunning, usePhoneSpeech } from '../usePhoneSpeech';
 import { useOutputWake } from '../useOutputWake';
@@ -13,12 +13,9 @@ import type { CompareOriginal } from '../useSelfRecording';
 import { useTrackedPlayer } from '../useSoundingButton';
 import type { ToolScreenProps } from './index';
 
-/** The longest a tap waits for a line to be recorded before the phone's voice says it (the recording is kept for next time). */
-const CLIP_WAIT_MS = 2500;
-
 /**
  * The corrected lines of How it went, said aloud: in the Azure voice chosen for the language in Settings,
- * Voices, recorded the first time a line is played (`drillClip`), else in the phone's voice. One sound at a
+ * Voices, recorded the first time a line is played (`drillClipSoon`), else in the phone's voice. One sound at a
  * time across the lines: a line about to play or record claims the turn, which stops whichever had it.
  */
 export function useCorrectedVoice({ repo, readerApi, language }: Pick<ToolScreenProps, 'repo' | 'readerApi'> & { language: Language }) {
@@ -41,10 +38,7 @@ export function useCorrectedVoice({ repo, readerApi, language }: Pick<ToolScreen
     void stopSpeechIfRunning();
   }, [player, phone]);
   const slowNow = useCallback(() => isSlow(speedFor(prefs(), language)), [language]);
-  const clipOf = useCallback((text: string) => Promise.race([
-    drillClip(repo, readerApi, text, speech),
-    new Promise<undefined>((resolve) => { setTimeout(() => resolve(undefined), CLIP_WAIT_MS); }),
-  ]), [repo, readerApi, speech]);
+  const clipOf = useCallback((text: string) => drillClipSoon(repo, readerApi, text, speech), [repo, readerApi, speech]);
 
   return useMemo(() => ({
     recordingLine,

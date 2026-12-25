@@ -20,11 +20,10 @@ import { ROMANIZED, searchTranscript } from '../../reader/transcriptSearch';
 import { saidAs } from '../../reader/wordAudio';
 import { besideNumber, wrapGroups } from '../../reader/wordLayout';
 import { haptic } from '../haptics';
-import { Button, ErrorNote, Field, Help, Loading, Screen } from '../kit';
+import { Button, ErrorNote, Field, Help, Loading, Screen, Text } from '../kit';
 import { OnPaper } from '../look';
 import { sheetFooter } from '../SheetScroll';
-import { SHEET_PAD } from '../TableSheet';
-import { footerGap, LookContext, readable, space, usePaper, useTheme } from '../theme';
+import { footerGap, LookContext, readable, space, type, usePaper, useTheme } from '../theme';
 import { useConnectionProblem } from '../connection';
 import { GlossPopover, type Tapped } from './GlossPopover';
 import { TranslatingAgain } from './TranslatingAgain';
@@ -439,7 +438,7 @@ export function ReadWatch({ api, textId, at, list, autoplay = false, onSwitch, o
       <View ref={header.ref} onLayout={header.onLayout} style={{ flex: 1, ...header.hold, paddingTop: theater.on ? 0 : header.top }}>
       {video ? (begin.ready ? <VideoPane id={video.id} rate={rate} autoplay={autoplay} start={begin.start} fill={theater.on} bind={bind} onTime={onTime} onPlaying={setPlaying} onEnded={playlist.onEnded} onError={setPlayerError} /> : <VideoPaneBlank fill={theater.on} />) : null}
       <View style={{ flex: 1, display: theater.on ? 'none' : 'flex' }}>
-        {video ? <View style={{ ...readable, paddingHorizontal: SHEET_PAD, paddingVertical: space.m }}>{controls}</View> : null}
+        {video ? <View style={{ ...readable, padding: space.m }}>{controls}</View> : null}
         <WatchPage sheet={!!video}>
         <View style={{ ...readable, flex: 1, paddingTop: overLines ? space.l : 0 }}>
         {playerError && video ? (
@@ -461,8 +460,8 @@ export function ReadWatch({ api, textId, at, list, autoplay = false, onSwitch, o
           <WatchHidden title={text.title} episode={episode} />
         ) : (
           <ScrollView ref={scroller} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" scrollEnabled={!phraseDrag.dragging} contentContainerStyle={{ paddingHorizontal: space.m, paddingTop: overLines ? 0 : space.l, paddingBottom: space.xl + (video && !shadow.on ? WATCH_PLAY_CLEARANCE : 0), gap: space.xs }}>
-            {video?.generated ? <View style={{ paddingHorizontal: space.s }}><Help>{`These are YouTube's automatic ${info.name} subtitles, so a word may be misheard.`}</Help></View> : null}
             {matches ? null : <HeardWordsCard words={heard.words} video={!!video} times={times} onJump={jump} />}
+            {video?.generated ? <Text style={{ ...type.footnote, color: paper.textSecondary, paddingHorizontal: space.s, paddingBottom: space.xs }}>Automatic subtitles, so a word may be misheard.</Text> : null}
             {shown.map((i) => { const l = text.lines[i]; return (
               <WatchLine
                 key={i}

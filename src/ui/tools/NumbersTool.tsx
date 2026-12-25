@@ -15,7 +15,7 @@ import { space, type, usePaper } from '../theme';
 import type { ToolScreenProps } from './index';
 import { useListenCheck, useSpeakEach } from './Listen';
 import { ListenBack, ListenFooter, ListenPrompt, PracticeCard, SayFooter, useSwipeSetting } from './PracticeCard';
-import { AnswerContent, ToolScreen, useAnswer, useToolLanguage, useToolPref } from './ToolScreen';
+import { AnswerContent, ToolScreen, useAnswer, useAnswerReady, useToolLanguage, useToolPref } from './ToolScreen';
 import { drawFromBag } from '../../tools/drillSeenStorage';
 import { useMarks } from './useMarks';
 import { useRetries } from './useRetries';
@@ -92,6 +92,7 @@ export function NumbersTool({ tool, repo, params }: ToolScreenProps) {
     setQuestion(retries.next(`${language}|${k}`, key, draw));
   };
 
+  useAnswerReady(answer, saying?.everyday);
   useSpeakEach(mode === 'listen', key, language, saying?.everyday, answer.speak);
 
   const check = () => {

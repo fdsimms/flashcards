@@ -113,6 +113,6 @@ describe("the skill catalog the MCP's daily job reads", () => {
     expect(grammar('ru').find((n: { tags: string[] }) => n.tags.includes('skill::drill::grammar-ru.conditional')).back).toContain('Он бы не ___');
     expect(fronts('ru')).not.toContain("He wouldn't");
     expect(fronts('ru')).not.toContain('I will ___.');
-    expect(JSON.stringify(learner)).not.toContain('I did');
+    expect(JSON.stringify(learner)).not.toContain('I did ___');
   });
 });

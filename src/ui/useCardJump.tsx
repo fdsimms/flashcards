@@ -1,9 +1,10 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useSyncExternalStore, type RefObject } from 'react';
 import { ScrollView, View, type LayoutChangeEvent, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollViewInstance, type ViewInstance } from 'react-native';
+import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { cardScrolls, clampScroll, heldAfter, litPart, WORD_PART, type CardPart, type HeldPart } from '../core/cardParts';
 import { Chip } from './kit';
 import { Reveal, useReduceMotion } from './motion';
-import { MIN_TAP, radius, space } from './theme';
+import { MIN_TAP, radius, space, useTheme } from './theme';
 import type { useAnswerScroll } from './useAnswerScroll';
 import { useFlash } from './useFlash';
 import type { useKeyboardScroll } from './useKeyboardScroll';
@@ -12,6 +13,8 @@ import type { useKeyboardScroll } from './useKeyboardScroll';
 const ABOVE = space.l;
 /** How long a part stays tinted once it's scrolled to (ms). */
 const HOLD = 350;
+/** How wide the fade at the end of the pills is. */
+const FADE = space.l;
 
 type Shown = { lit: string | undefined; scrolls: boolean };
 
@@ -121,13 +124,28 @@ export function JumpTarget({ jump, part, children }: { jump?: CardJump; part: st
   );
 }
 
+type PillsProps = {
+  jump: CardJump;
+  parts: readonly CardPart[];
+  onGo: (key: string, animated: boolean) => void;
+  /** At the row's end, past the pills: the button that turns the card back. */
+  end: React.ReactNode;
+};
+
 /**
- * The pills in Review's footer, over the Last answer line: one for each part of the answer, the one on screen lit. The footer keeps their
- * room (`ReviewFooter`'s `twoRows`), so they come and go without moving the card. None on a card that fits without scrolling.
+ * The pills in Review's footer: one for each part of the answer, the one on screen lit. They take the place of the Last answer line
+ * (`children`), at its height, so the footer has one row there and nothing moves the card. The line stays while `on` is false (the
+ * question, a field being edited) and on a card that fits without scrolling. `card` names the card, so another starts its own row.
  */
-export function JumpPills({ jump, parts, onGo }: { jump: CardJump; parts: readonly CardPart[]; onGo: (key: string, animated: boolean) => void }) {
-  const { lit, scrolls } = useSyncExternalStore(jump.subscribe, jump.current);
+export function JumpPills({ on, card, children, ...props }: PillsProps & { on: boolean; card: string | undefined; children: React.ReactNode }) {
+  const { scrolls } = useSyncExternalStore(props.jump.subscribe, props.jump.current);
+  return on && scrolls && props.parts.length > 1 ? <PillRow key={card} {...props} /> : <>{children}</>;
+}
+
+function PillRow({ jump, parts, onGo, end }: PillsProps) {
+  const { lit } = useSyncExternalStore(jump.subscribe, jump.current);
   const reduce = useReduceMotion();
+  const c = useTheme();
   const row = useRef<ScrollViewInstance>(null);
   const room = useRef({ view: 0, content: 0 });
   const pills = useRef(new Map<string, { x: number; width: number }>());
@@ -136,25 +154,36 @@ export function JumpPills({ jump, parts, onGo }: { jump: CardJump; parts: readon
     const pill = lit === undefined ? undefined : pills.current.get(lit);
     if (pill) row.current?.scrollTo({ x: clampScroll(pill.x - (room.current.view - pill.width) / 2, room.current.view, room.current.content), animated: !reduce });
   }, [lit, reduce]);
-  if (parts.length < 2 || !scrolls) return null;
   return (
-    <Reveal rise={0} style={{ marginHorizontal: -space.l }}>
-      <ScrollView
-        ref={row}
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        accessibilityLabel="Parts of this card"
-        onLayout={(e) => { room.current.view = e.nativeEvent.layout.width; }}
-        onContentSizeChange={(width) => { room.current.content = width; }}
-        style={{ flexGrow: 0 }}
-        contentContainerStyle={{ gap: space.s, paddingHorizontal: space.l, minHeight: MIN_TAP, alignItems: 'center' }}
-      >
-        {parts.map((p) => (
-          <View key={p.key} onLayout={(e) => { pills.current.set(p.key, { x: e.nativeEvent.layout.x, width: e.nativeEvent.layout.width }); }}>
-            <Chip label={p.label} selected={p.key === (lit ?? WORD_PART)} accessibilityLabel={`Go to ${p.label}`} onPress={() => onGo(p.key, !reduce)} />
-          </View>
-        ))}
-      </ScrollView>
+    <Reveal rise={0} style={{ flexDirection: 'row', alignItems: 'center', marginLeft: -space.l }}>
+      <View style={{ flex: 1 }}>
+        <ScrollView
+          ref={row}
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          accessibilityLabel="Parts of this card"
+          onLayout={(e) => { room.current.view = e.nativeEvent.layout.width; }}
+          onContentSizeChange={(width) => { room.current.content = width; }}
+          contentContainerStyle={{ gap: space.s, paddingLeft: space.l, paddingRight: FADE, minHeight: MIN_TAP, alignItems: 'center' }}
+        >
+          {parts.map((p) => (
+            <View key={p.key} onLayout={(e) => { pills.current.set(p.key, { x: e.nativeEvent.layout.x, width: e.nativeEvent.layout.width }); }}>
+              <Chip label={p.label} selected={p.key === (lit ?? WORD_PART)} accessibilityLabel={`Go to ${p.label}`} onPress={() => onGo(p.key, !reduce)} />
+            </View>
+          ))}
+        </ScrollView>
+        {/* A pill that runs on under the button at the end fades out, so the row reads as one that scrolls. */}
+        <Svg pointerEvents="none" width={FADE} height="100%" style={{ position: 'absolute', top: 0, bottom: 0, right: 0 }}>
+          <Defs>
+            <LinearGradient id="pillFade" x1="0" y1="0" x2="1" y2="0">
+              <Stop offset="0" stopColor={c.bg} stopOpacity={0} />
+              <Stop offset="1" stopColor={c.bg} stopOpacity={1} />
+            </LinearGradient>
+          </Defs>
+          <Rect width="100%" height="100%" fill="url(#pillFade)" />
+        </Svg>
+      </View>
+      {end}
     </Reveal>
   );
 }

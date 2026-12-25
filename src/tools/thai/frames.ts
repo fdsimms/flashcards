@@ -57,7 +57,8 @@ export const THAI_FRAMES: Readonly<Record<string, FramePattern>> = {
   'dont': { text: 'อย่า_', lesson: '**อย่า** before a verb means "don\'t": **อย่าไป**.', roman: 'yàa _' },
   'going-to': { text: 'จะ_', roman: 'jà _', point: 'th.future' },
   'planning': { text: 'ว่าจะ_', lesson: '**ว่าจะ** before a verb means "plan to": **ว่าจะไป**.', roman: 'wâa jà _' },
-  'can': { text: '_ได้', lesson: '**ได้** after a verb means "can": **ไปได้**.', roman: '_ dâai' },
+  // "I can remember" is จำได้, not จำได้ได้.
+  'can': { text: '_ได้', lesson: '**ได้** after a verb means "can": **ไปได้**.', roman: '_ dâai', skip: ['จำได้'] },
   'need-to': { text: 'ต้อง_', roman: 'dtâwng _', point: 'th.must' },
   'might': { text: 'อาจจะ_', lesson: '**อาจจะ** before a verb means "might": **อาจจะไป**.', roman: 'àat jà _' },
   'risk': { text: 'เสี่ยงที่จะ_', lesson: '**เสี่ยงที่จะ** before a verb means "risk doing" or "be likely to, and it would be bad": **เสี่ยงที่จะสาย**.', roman: 'sìang thîi jà _' },
@@ -196,6 +197,46 @@ export const THAI_FRAMES: Readonly<Record<string, FramePattern>> = {
   // โดน is for something unwelcome done to you: โดนขโมย, "I got robbed".
   'got': { text: 'โดน_', roman: 'doon _', point: 'th.passive' },
   'while-i': { text: 'ตอนที่_ มีคนโทรมา', roman: 'dtaawn thîi _ mii khon thoo maa', point: 'th.when' },
+  // Everyday sentences the course's units promise and had no practice for. Hand-written from standard usage. ไป_ to a driver and
+  // แล้วค่อย were checked against learner sources on 25 December 2026; the rest wait for a Thai speaker's check.
+  'live-with': { text: 'อยู่กับ_', lesson: '**อยู่** means "live" or "be at", and **กับ** means "with": **อยู่กับแม่**.', roman: 'yùu gàp _' },
+  'see-you': { text: 'เจอกัน_', lesson: '**เจอกัน** means "see you", from **เจอ** ("meet") and **กัน** ("each other"). The day comes after it, with no word for "on": **เจอกันวันจันทร์**.', roman: 'jəə-gan _' },
+  // The usual way to tell a taxi driver where to: ไปสยามครับ.
+  'take-me-to': { text: 'ไป_', lesson: 'To a taxi driver, **ไป** ("go") and the place is enough: **ไปสนามบิน**. A polite ending does the work of "please".', roman: 'bpai _' },
+  'bus-goes-to': { text: 'คันนี้ไป_ไหม', lesson: '**คัน** is the counter for vehicles, so **คันนี้** means "this one" when you point at a bus: **คันนี้ไปสถานีไหม**.', roman: 'khan níi bpai _ mǎi' },
+  'do-you-often': { text: '_บ่อยไหม', lesson: '**บ่อย** means "often" and comes after what you do: **ว่ายน้ำบ่อยไหม**.', roman: '_ bàawi mǎi' },
+  'cant-eat': { text: 'กิน_ไม่ได้', lesson: '**ไม่ได้** at the end means "can\'t". The food goes between it and **กิน** ("eat"): **กินกุ้งไม่ได้**.', roman: 'gin _ mâi dâai' },
+  // What aches (ปวด, a dull pain from inside), so not what is only ever sore on the outside, like the mouth or the nose (เจ็บ).
+  'hurts': { text: 'ปวด_', lesson: '**ปวด** means "ache". The part of the body comes right after it, with no word for "my": **ปวดหัว**.\n\n**เจ็บ** is for a sharp pain or a wound: **เจ็บคอ** is a sore throat.', roman: 'bpùat _', only: ['หัว', 'ท้อง', 'ฟัน', 'หลัง', 'ขา', 'แขน', 'คอ', 'ตา', 'หู', 'มือ', 'เท้า', 'เข่า', 'ไหล่', 'นิ้ว', 'นิ้วมือ', 'นิ้วเท้า', 'ข้อมือ', 'ข้อเท้า', 'สะโพก', 'เอว', 'กล้ามเนื้อ'] },
+  'what-means': { text: 'คำว่า_แปลว่าอะไร', lesson: '**คำว่า** means "the word" and comes before the word you ask about. **แปลว่าอะไร** means "what does it mean": **คำว่ารักแปลว่าอะไร**.', roman: 'kham wâa _ bplaae-wâa à-rai' },
+  // Asking what's allowed, needed or possible, and how.
+  'can-i-here': { text: '_ที่นี่ได้ไหม', lesson: '**ที่นี่** means "here" and **ได้ไหม** asks whether you may: **จอดที่นี่ได้ไหม**.', roman: '_ thîi-nîi dâai mǎi' },
+  'cannot': { text: '_ไม่ได้', lesson: '**ไม่ได้** after a verb means "can\'t": **ไปไม่ได้**. Before a verb it means "didn\'t": **ไม่ได้ไป**.', roman: '_ mâi dâai' },
+  'dont-have-to': { text: 'ไม่ต้อง_', lesson: '**ต้อง** means "have to", so **ไม่ต้อง** means "don\'t have to": **ไม่ต้องรอ**.', roman: 'mâi dtâwng _' },
+  'do-i-have-to': { text: 'ต้อง_ไหม', lesson: '**ต้อง** means "have to". **ไหม** at the end makes it a question: **ต้องรอไหม**.', roman: 'dtâwng _ mǎi' },
+  'how-do-i': { text: '_ยังไง', lesson: '**ยังไง** means "how" and stays at the end: **เปิดยังไง**.', roman: '_ yang-ngai' },
+  'probably': { text: 'น่าจะ_', lesson: '**น่าจะ** before a describing word means "probably": **น่าจะแพง**.', roman: 'nâa jà _' },
+  'not-at-all': { text: 'ไม่_เลย', lesson: '**เลย** after a negative means "at all": **ไม่แพงเลย**. On its own it means "so".', roman: 'mâi _ ləəi' },
+  'one-thats': { text: 'มี_กว่านี้ไหม', lesson: '**กว่านี้** means "more than this", for asking in a shop: **มีถูกกว่านี้ไหม**, "do you have a cheaper one?".', roman: 'mii _ gwàa níi mǎi' },
+  'out-of': { text: '_หมดแล้ว', lesson: '**หมด** means "used up". What has run out comes first: **น้ำหมดแล้ว**.', roman: '_ mòt láaeo' },
+  // A request, not a question, so a woman ends it with ค่ะ.
+  'borrow': { text: 'ขอยืม_หน่อย', lesson: '**ยืม** means "borrow". **ขอ** and **หน่อย** make it a polite request: **ขอยืมปากกาหน่อย**.', roman: 'khǎaw yuuem _ nàwi', kind: 'statement' },
+  'recommend': { text: 'มี_แนะนำไหม', lesson: '**แนะนำ** means "recommend". Thai asks "do you have one to recommend?": **มีร้านแนะนำไหม**.', roman: 'mii _ náe-nam mǎi' },
+  'waiting-for': { text: 'รอ_อยู่', lesson: '**รอ** means "wait for". **อยู่** at the end shows it is going on now: **รอเพื่อนอยู่**.', roman: 'raaw _ yùu' },
+  'what-doing': { text: '_ทำอะไรอยู่', lesson: '**ทำอะไร** means "do what" and **อยู่** shows it is going on now: **แม่ทำอะไรอยู่**.', roman: '_ tham à-rai yùu' },
+  // Small words that are hard to learn alone, each in the sentence it's most often heard in.
+  'forgot-to': { text: 'ลืม_', lesson: '**ลืม** before a verb means "forget to": **ลืมกินข้าว**.', roman: 'luuem _' },
+  // "Go ahead and remember it" is จำได้เลย, not จำได้ได้เลย.
+  'go-ahead': { text: '_ได้เลย', lesson: '**ได้เลย** after a verb tells someone to go ahead: **นั่งได้เลย**.', roman: '_ dâai ləəi', skip: ['จำได้'] },
+  'first-then-go': { text: '_ก่อนแล้วค่อยไป', lesson: '**ก่อน** means "first". **แล้วค่อย** means "and only then": **กินก่อนแล้วค่อยไป**.', roman: '_ gàawn láaeo khâwi bpai' },
+  'again': { text: '_อีกครั้งได้ไหม', lesson: '**อีกครั้ง** means "one more time": **พูดอีกครั้งได้ไหม**.', roman: '_ ìik khráng dâai mǎi' },
+  'every-day': { text: '_ทุกวัน', lesson: '**ทุก** means "every" and **วัน** means "day". It comes after the verb: **ทำงานทุกวัน**.', roman: '_ thúk-wan' },
+  'before-bed': { text: '_ก่อนนอน', lesson: '**ก่อน** before a verb means "before", and **นอน** is "go to bed": **อ่านก่อนนอน**.', roman: '_ gàawn naawn' },
+  'ready-to': { text: 'พร้อมจะ_หรือยัง', lesson: '**พร้อม** means "ready". **หรือยัง** asks "yet?": **พร้อมจะไปหรือยัง**.', roman: 'phráawm jà _ rǔue-yang' },
+  'refuses-to': { text: 'เขาไม่ยอม_', lesson: '**ยอม** means "be willing to", so **ไม่ยอม** means "refuse to": **เขาไม่ยอมนอน**.', roman: 'khǎo mâi yaawm _' },
+  'didnt-mean-to': { text: 'ไม่ได้ตั้งใจจะ_', lesson: '**ตั้งใจ** means "mean to". **ไม่ได้** before it means "didn\'t": **ไม่ได้ตั้งใจจะลืม**.', roman: 'mâi dâai dtâng-jai jà _' },
+  'tired-because': { text: 'เหนื่อยเพราะ_', lesson: '**เพราะ** means "because". The reason comes after it: **เหนื่อยเพราะทำงาน**.', roman: 'nùeai phráw _' },
+  'cant-go-because': { text: 'ไปไม่ได้เพราะต้อง_', lesson: '**เพราะต้อง** means "because I have to": **ไปไม่ได้เพราะต้องทำงาน**.', roman: 'bpai mâi dâai phráw dtâwng _' },
 };
 
 /** The endings of the Thai polite-ending setting (Settings, Audio lessons): a man's ครับ on everything, a woman's คะ on a question and ค่ะ on a statement. */

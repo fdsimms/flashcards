@@ -36,6 +36,7 @@ const NOUNS = {
   dull: 'lid, plug, trash can, garbage bag, garbage, trash, sign, receipt, drinking straw, straw, id card, credit card, basket, box, towel, socket, cable, charger',
   station: 'atm, building, workplace, platform, port, accommodation, place to stay',
   unseen: 'wifi, internet, signal, model, network, app, website',
+  drink: 'water, coffee, tea, beer, wine, whiskey, vodka, liquor, alcohol, cocktail, milk, juice, soda, lemonade, smoothie, cocoa, drink, beverage',
 } as const;
 type Kind = keyof typeof NOUNS;
 
@@ -52,7 +53,7 @@ interface NounRule {
   not?: readonly Kind[];
   /** Single words that make no sense there either. */
   nor?: ReadonlySet<string>;
-  /** For a sentence few things fit: the things that do. Food and people aren't held to it. */
+  /** For a sentence few things fit, or few times: the ones that do. Food, places and people aren't held to it. */
   only?: ReadonlySet<string>;
   /** The fact a noun needs (`NOUN_FACTS`), or either of two. It says all there is to say of a thing, a place, food or an activity, so no list is needed beside it. */
   needs?: readonly NounFact[];
@@ -69,6 +70,14 @@ interface NounRule {
 /** Food and activities are things people like, nearly all of them. */
 const ENJOYED: readonly FrameCategory[] = ['food', 'activity'];
 
+/** A list with some left out. */
+const without = (list: string, out: string): string => list.split(', ').filter((v) => !words(out).has(v)).join(', ');
+/** Countries and bigger, by the names a note has for them. */
+const COUNTRY = 'thai, thailand, laos, cambodia, vietnam, myanmar, malaysia, singapore, indonesia, philippines, japan, china, taiwan, korea, south korea, india, nepal, australia, new zealand, america, usa, united states, canada, mexico, brazil, england, uk, united kingdom, britain, ireland, france, germany, italy, spain, portugal, netherlands, belgium, switzerland, austria, poland, czech republic, ukraine, russia, sweden, norway, denmark, finland, greece, turkey, israel, egypt, europe, asia, africa';
+/** Times too short to be the last one, and the parts of a day. */
+const SHORT_TIMES = 'second, minute, hour, day';
+const PART_OF_DAY = 'morning, early morning, late morning, noon, afternoon, evening, night, nighttime, daytime, dawn';
+
 const NOUN_RULES: readonly NounRule[] = [
   // Buying, ordering and asking for things.
   { in: /^(?:What kinds of|I'll take this|Do you have any|We don't have any)/, not: [...NOT_GOODS, 'papers'], nor: words('bill, check, letter, message, package, parcel') },
@@ -76,8 +85,16 @@ const NOUN_RULES: readonly NounRule[] = [
   { in: /^(?:No \{\}, please|I'd like \{\} too|(?:Two|Five) \{\}, please)/, not: [...NOT_GOODS, 'papers', 'animal'], nor: words('bill, check, letter, package, parcel') },
   { in: /^How much is/, not: [...NOT_GOODS, 'station', 'papers'], nor: words('letter, message, bill, check, package, parcel') },
   { in: /^(?:Can I have|\{\} is fine)/, not: [...NOT_GOODS, 'station', 'animal'], nor: words('passport, id card') },
+  // What a home or a shop has a supply of, so not a phone, which is only ever sold out.
+  {
+    in: /^We're out of/,
+    only: words('paper, tissue, napkin, soap, shampoo, toothpaste, detergent, sunscreen, medicine, pill, battery, gas, gasoline, money, cash, change, time, ticket, bag, plastic bag, garbage bag, envelope, stamp, straw, drinking straw, chopsticks, ice, candle, cigarette, ink, mask, bandage'),
+    nor: words('breakfast, lunch, dinner, meal'),
+    waitsFor: 'words for something you run out of (milk, paper, soap)',
+  },
   // Handing over, carrying and putting down.
   { in: /^Could you pass me/, not: [...NOT_GOODS, 'large', 'unseen', 'animal'] },
+  { in: /^Can I borrow the/, not: [...NOT_GOODS, 'large', 'unseen', 'animal', 'papers', 'errand', 'dull'], nor: words('tissue, toilet paper, soap, shampoo, toothpaste, toothbrush, pill, ice, cigarette, flower, gift, present, package, parcel, letter, menu, souvenir') },
   { in: /^(?:Bring the|Take the|The \{\} is (?:on|under) the table|Don't forget the)/, not: [...NOT_GOODS, 'large', 'unseen', 'animal'] },
   { in: /^(?:I need the|I want the|Do you want the)/, not: ['sky', 'weather', 'building', 'body', 'illness', 'measure', 'trait'], nor: words('bridge, sign') },
   { in: /^I'm looking for the/, not: ['sky', 'weather', 'building', 'body', 'illness', 'measure', 'trait', 'thought'] },
@@ -99,9 +116,10 @@ const NOUN_RULES: readonly NounRule[] = [
   // About one particular thing, so a glass can be the favorite or the one I like, which nobody says of glasses.
   { in: /^(?:\{\} is my favorite|This is my favorite|The \{\} I like)/, not: ['building', 'body', 'illness', 'measure', 'trait', 'trouble', 'errand', 'dull', 'station', 'papers'], nor: words('entrance, exit, pill, sentence, question, answer, word, letter (of the alphabet)') },
   // The people in the learner's life.
+  { in: /^I live with/, who: 'close', nor: words('teacher, boss, coworker, colleague, doctor, neighbor, ex, classmate'), waitsFor: 'words for people in your life (mother, friend, husband)' },
   { in: /^(?:I miss|I'm worried about|I'm proud of|He's proud of|I'm jealous of)/, who: 'close', waitsFor: 'words for people in your life (mother, friend, teacher)' },
   // What it is and what it's called.
-  { in: /^(?:Is this|This is|These are|It's not the|I think it's the)/, not: ['measure', 'trait'] },
+  { in: /^(?:Is this|This is|These are|It's not the|I think it's the)/, not: ['body', 'measure', 'trait'] },
   { in: /^I'm thinking about the/, not: ['building', 'body', 'measure'] },
   { in: /^Where is the/, not: ['weather', 'body', 'illness', 'measure', 'trait', 'thought'] },
   {
@@ -131,8 +149,13 @@ const NOUN_RULES: readonly NounRule[] = [
   { in: /^I'm walking to the/, not: ['sky'], nor: words('floor, street, side street, road, city, country, province, area, place') },
   { in: /^How long does it take/, not: ['sky', 'room', 'building'] },
   { in: /^I(?:'m driving| drive) to the/, not: ['sky', 'room', 'building'], nor: words('street, side street, road, sidewalk, path, bus stop, stop, platform, area, place') },
+  // As far as a taxi or a bus goes, so a town by name and not a country.
+  { in: /^(?:Take me to|Does this bus go to)/, not: ['sky', 'room', 'building'], nor: words(`street, side street, road, sidewalk, path, bus stop, stop, platform, area, place, place to stay, hometown, country, province, ${COUNTRY}`) },
   { in: /^Have you ever been to/, not: ['sky', 'room', 'building', 'station'], nor: words('bus stop, stop, pier, side street, street, road, province') },
   { in: /^(?:Shall we go for|I'm craving)/, not: ['seasoning'] },
+  { in: /^I can't eat/, not: ['drink'], nor: words('breakfast, lunch, dinner, meal, food') },
+  // Somewhere to go for fun, to eat or to stay, so not where you work or change trains.
+  { in: /^Can you recommend a/, not: ['sky', 'room', 'building', 'station'], nor: words('airport, train station, bus station, station, bus stop, stop, pier, street, side street, road, sidewalk, path, way, corner, square, intersection, border, area, center, floor, ground, city, town, hometown, country, province, sea, ocean, river, forest, field, desert, office, company, factory, home, embassy, police station, prison') },
   // Sentences that only a few things fit.
   {
     in: /^I wish you/,
@@ -141,8 +164,13 @@ const NOUN_RULES: readonly NounRule[] = [
   },
   { in: /^I'm interested in/, only: words(`${NOUNS.animal}, ${NOUNS.sky}, book, music, song, movie, photo, picture, art, computer, language, word, story, history, car, train, plane, bike, map, plant, tree, flower, garden, weather, money, recipe, idea, plan, dream, project, sport, game, culture, religion, tradition, law, news, clothes, the future, future, health, politics, science, technology, question, problem, job, work, apartment, reservation, ticket, offer`) },
   { in: /^I'm allergic to/, only: words(`${NOUNS.animal}, flower, grass, tree, plant, leaf, pollen, dust, medicine, antibiotic, penicillin, soap, perfume, gold, silver, wool, metal, plastic, latex, sun, smoke, cold, cigarette`), nor: words('snack, beverage, drink, soup, candy, breakfast, lunch, dinner, meal, food') },
-  // Counted back from now, these are "a minute ago" and "yesterday", not "last minute" and "last day".
-  { in: /^Since /, nor: words('second, minute, hour, day') },
+  // Counted back from now, these are "a minute ago" and "yesterday", not "last minute" and "last day", and a part of the day has a
+  // word of its own ("last night"). Nothing has gone on since a day that hasn't come.
+  { in: /^Since /, nor: words(`${SHORT_TIMES}, ${PART_OF_DAY}, today, tonight, tomorrow, now, season`) },
+  { in: /^Last /, nor: words(`${SHORT_TIMES}, ${PART_OF_DAY}`) },
+  // A sentence of the learner's own (Thai's ตอน_), which the app has no frame for: "In the morning.", never "In the month." or "In the noon."
+  { in: /^In the \{\}\.$/, only: words(`${without(PART_OF_DAY, 'noon, dawn')}, summer, winter, spring, fall, autumn, season`), waitsFor: 'words for a part of the day or a season (morning, evening, summer)' },
+  { in: /^See you/, only: words('monday, tuesday, wednesday, thursday, friday, saturday, sunday, today, tonight, tomorrow'), waitsFor: 'words for a day (Monday, tomorrow, tonight)' },
   { in: /^I'm afraid of/, only: words(`${NOUNS.animal}, storm, thunder, lightning, wind, water, fire, the dark, dark, night, sea, height, plane, airplane, future, the future, death, disease, illness, pain, blood, mistake, problem, war, accident, exam, test, question, needle, knife, gun, elevator, ghost, love, change`), nor: words('rabbit, sheep, goat, change (money back)'), who: 'feared' },
 ];
 
@@ -169,6 +197,10 @@ export interface VerbSentence {
   /** Verbs it takes though their facts say no, and verbs it doesn't though they say yes: the pairs a fact can't tell apart. */
   also?: string;
   not?: string;
+  /** For a sentence only so many verbs fit, whatever their facts: the ones that do, with `needs` empty. */
+  only?: string;
+  /** What it waits for with `only`, said for a person after "3 more ". */
+  waitsFor?: string;
 }
 
 /** What fits "I'm not up to it", which asks for effort, among verbs that take a while. */
@@ -183,6 +215,12 @@ const HABIT = { needs: 'busy|fun', also: 'live, stay, believe, know, like, love,
 const NEARLY = { needs: 'ends', not: 'study, learn, practice, exercise, look, look at, watch, use, try, work out, ask, say, taste, celebrate, hear, visit, stop, park' };
 const PLEASANT = { needs: 'fun', also: 'sleep, rest, meet, see, go, come, stay, help, speak, talk, hear, hold, use, try, go home, touch, buy, win' };
 const TOGETHER = { needs: 'together' };
+/** What is done on purpose, and that nobody says of themselves or asks about in passing. */
+const SELDOM_SAID = 'live, remain, flee, escape, run away, steal, refuse, imagine, exhale, compete';
+/** Going, which can't come first in "then go". */
+const LEAVING = 'go, go away, go back, go down, go for a walk, go home, go in, go out, go shopping, go sightseeing, go to bed, go to school, go to sleep, go to work, go up, come, come back, come home, come in, come out, come over, leave, leave home, depart, set off, get going, get home, get in, get off, get on, get out, get down, enter, exit, drive away, move, turn left, turn right';
+/** What people do most days. */
+const EVERYDAY = "eat, drink, cook, read, write, study, practice, exercise, work, work out, train, walk, take a walk, go for a walk, run, jog, swim, dance, sing, play, play games, play music, play soccer, play sports, draw, paint, watch, watch tv, watch a movie, listen, listen to music, shower, take a shower, take a bath, bathe, brush your teeth, brush one's teeth, wash, wash clothes, do laundry, wash the dishes, clean, clean up, do homework, pray, meditate, relax, rest, sleep, nap, take a nap, talk, chat, call, text, think, laugh, smile, cry, dream, smoke, drive, cycle, ride a bicycle, ride a bike, ride a motorbike, take medicine, take a photo, take a picture, take photos, make coffee, make tea, go, come, go to work, eat breakfast, eat lunch, eat dinner, have breakfast, have lunch, have dinner, buy, use, do, make, see, wear, speak, order";
 /** What someone may do for pleasure or know how to, so it is worth asking whether they do. */
 const HABITUAL = {
   needs: 'fun|skill',
@@ -194,7 +232,7 @@ const HAS_TO_GET_DONE = { needs: 'chosen busy chore', also: 'babysit, bake, do, 
 /** And what keeps someone at home without being work. */
 const KEEPS_YOU_IN = { ...HAS_TO_GET_DONE, also: `${HAS_TO_GET_DONE.also}, sleep, rest, wait` };
 /** What a place is for, or lets you do. */
-const ALLOWED_HERE = { needs: 'chosen busy', also: 'live, stay, get on, get off, enter, sit down, lie down', not: `${AT_A_PLACE.not.replace('park, stop, call, ', '')}, speak, listen, do, stir, cut, cut out, cut up, slice, mix, pour, fill, fold, wipe, rinse` };
+const ALLOWED_HERE = { needs: 'chosen busy', also: 'live, stay, get on, get off, enter, sit down, lie down', not: `${without(AT_A_PLACE.not, 'park, stop, call')}, speak, listen, do, stir, cut, cut out, cut up, slice, mix, pour, fill, fold, wipe, rinse` };
 
 /**
  * Every sentence with a verb in its gap, by its English, with what it needs of the verb. `tests/tools/oddPairs.test.ts` fails
@@ -221,7 +259,7 @@ const VERB_SENTENCES: Readonly<Record<string, VerbSentence>> = {
   // Meaning to, wanting to, having to, being able to.
   "I'm going to {}.": { needs: 'chosen|mishap', also: 'win, succeed, know, arrive' },
   "I'm planning to {}.": { needs: 'chosen', not: NOT_PLANNED },
-  'When are you going to {}?': { needs: 'chosen', also: 'wake up', not: NOT_PLANNED.replace('find, ', '') },
+  'When are you going to {}?': { needs: 'chosen', also: 'wake up', not: without(NOT_PLANNED, 'find') },
   // `object` is the verbs that can't do without one, and `also` the ones that can and still have a "what" to ask about.
   'What are you going to {}?': {
     needs: 'chosen object',
@@ -254,6 +292,47 @@ const VERB_SENTENCES: Readonly<Record<string, VerbSentence>> = {
   "I'm coming even though I have to {}.": HAS_TO_GET_DONE,
   'I think that I have to {}.': { needs: 'chosen', not: NOT_PLANNED },
   'If you {}, you\'ll understand.': { needs: 'chosen busy', also: 'go, come, ask, see, meet, find out', not: 'sleep, take a shower, take a bath, shower, shave, bathe, get dressed, get undressed, get a haircut, lie down, hurry, park, take a nap' },
+  "I can't {}.": { needs: 'chosen', not: SELDOM_SAID },
+  "You don't have to {}.": { needs: 'chosen', also: 'worry, be afraid, know, understand', not: SELDOM_SAID },
+  'Do I have to {}?': { needs: 'chosen', not: `${without(NOT_PLANNED, 'hurry, be careful')}, ${SELDOM_SAID}, disagree, complain, hide, yell, whistle` },
+  'Can I {} here?': ALLOWED_HERE,
+  'How do I {} it?': { needs: 'skill', also: 'eat, drink, find, wear, play, clean' },
+  'I forgot to {}.': { needs: 'chosen ends', not: `${SELDOM_SAID}, give up, quit, get divorced, get engaged, get married, break up, retire, agree, come in, come home, drive away, depart, graduate, look, look at, decide, choose, move, stand up, sit down, lie down, get going, go away, start over, celebrate, watch a movie, confess, hide, see, catch, accomplish, achieve, adopt, examine, inspect` },
+  'Go ahead and {}.': { needs: 'chosen', not: `${SELDOM_SAID}, ${without(NOT_PLANNED, 'look, look at, touch, continue')}, stop, get up, wake up, sleep in, hide, get divorced, break up, give up, quit, disagree, complain, avoid, help each other, wait, hold on, try hard, work hard` },
+  "I'll {} first, then go.": {
+    needs: 'chosen ends|busy',
+    not: `${SELDOM_SAID}, ${NOT_PLANNED}, ${LEAVING}, travel, walk, run, drive, fly, wander, ride, get married, get divorced, get engaged, graduate, retire, quit, break up, enroll, give up, stop, push, pull, put down, park, turn, turn around, start, start over, visit, hide, yell`,
+  },
+  'Could you {} again?': {
+    needs: '',
+    only: 'say, speak, explain, repeat, read, write, spell, pronounce, show, play, sing, draw, check, count, look, look at, look for, listen, watch, try, ask, call, text, answer, send, translate, type, print, open, close, turn on, press, do, make, cook, add, fill, measure, clean, wash, start, come, help, take a photo, take a picture, tell a story',
+    waitsFor: 'words for something you ask someone to repeat (say, read, explain)',
+  },
+  'Are you ready to {}?': { needs: 'chosen', not: `${SELDOM_SAID}, ${NOT_PLANNED}, disagree, complain, hide, break up, hold on, wait, stay, stay home, sleep in, get ready, avoid, ignore, think about` },
+  'He refuses to {}.': { needs: 'chosen', also: 'believe, understand', not: `${SELDOM_SAID}, find` },
+  "I didn't mean to {}.": {
+    needs: 'mishap|unwelcome',
+    also: 'say, lie, delete, close, open, buy, send, throw away, turn off, press, touch, shout, cut',
+    not: 'die, be hospitalized, faint, be sick, get sick, fall ill, catch a cold, get tired, feel dizzy, feel down, suffer, be bored, be disappointed, vomit, throw up, sweat, run out, ask, call, check, search, watch, inspect, complain about, attack, beat, confine, abandon, chase, regret',
+  },
+  "I'm tired because I {}.": {
+    needs: '',
+    only: 'work, work hard, walk, run, jog, swim, exercise, work out, train, study, practice, clean, clean up, tidy up, sweep, do laundry, wash clothes, do homework, cook, drive, travel, move, dance, climb, hike, cycle, ride a bicycle, ride a bike, play, play soccer, play sports, teach, stand, stand in line, stay up late, shop, go shopping, pack, unpack, dig, garden, cry, argue, carry, lift, look after, take care of, babysit, do',
+    waitsFor: 'words for something tiring (work, run, clean)',
+  },
+  "I can't go because I have to {}.": KEEPS_YOU_IN,
+  // How often, and when.
+  'Do you {} often?': {
+    needs: '',
+    only: `${without(EVERYDAY, 'eat, drink, shower, take a shower, take a bath, bathe, sleep')}, travel, eat out, party, go out, go out for leisure, go shopping, go swimming, shop, visit, hang out, hike, camp, fish, ski, skate, surf, climb, garden, bake, fly, take a taxi, stay up late, sleep in, get a haircut, make merit, give alms, complain, argue, fight, lie, worry, forget, get lost, be late, get sick, lose`,
+    waitsFor: 'words for something people do often or seldom (swim, travel, eat)',
+  },
+  'I {} every day.': { needs: '', only: `${without(EVERYDAY, 'sleep')}, shave, sweep, tidy up, go to school`, waitsFor: 'words for something you do every day (eat, work, walk)' },
+  'I {} before bed.': {
+    needs: '',
+    only: "read, write, study, practice, review, do homework, listen, listen to music, watch, watch tv, watch a movie, play, play games, sing, draw, shower, take a shower, take a bath, bathe, brush your teeth, brush one's teeth, wash, clean, clean up, tidy up, wash the dishes, eat, drink, take medicine, make tea, smoke, exercise, walk, take a walk, go for a walk, pray, meditate, relax, think, talk, chat, call, text, scroll on the phone, tell a story, do",
+    waitsFor: 'words for something you do in the evening (read, shower, watch)',
+  },
   // How long it takes, and whether it is done.
   "I'm {}.": { needs: 'busy' },
   "I'm {} now.": { needs: 'busy' },
@@ -314,14 +393,22 @@ const VERB_SENTENCES: Readonly<Record<string, VerbSentence>> = {
 };
 
 /** A sentence that asks for more of something, and what can be asked for: "Slower, please.", never "More dangerous, please." */
-const MORE_OF = /^\{\}, please/;
+const MORE_OF = /^(?:\{\}, please|Do you have one that's \{\}\?)/;
 const ADJUSTABLE = words('fast, quick, slow, loud, quiet, soft, gentle, light, strong, big, small, long, short, tall, high, low, wide, narrow, thick, thin, near, close, far, early, late, hot, warm, cool, cold, bright, dark, clear, clean, tidy, neat, careful, sweet, sour, salty, spicy, crispy, tender, fresh, cheap, easy, simple, pretty, good, new, tight, loose, straight');
+
+/** What can be asked for of how something is done, and not of a thing in a shop. */
+const NOT_OF_A_THING = words('careful, straight, early, late, near, close, far');
+/** Said of people, and not of a thing or a place. */
+const OF_A_PERSON = words('handsome, young, kind, shy, smart, clever, intelligent, hard-working, lazy, polite, stingy, brave, stubborn, talkative, patient, generous, honest, chubby, rich, tired, hungry, thirsty, sleepy, bored, happy, sad, angry, lonely, sick, drunk, single, married');
 
 /** Describing words that can't stand alone after "is": "many people", never "It's many." */
 const NOT_ALONE = words('many, several, few, single, only, older, younger, every, each, all, other, another, main, whole, own, certain, various');
 
 /** A sentence that says how much of something it is, and the words that have no more or less: "It's too public." */
-const HOW_MUCH = /^(?:It's too|It's so|It's not very|It's very|It's a little)/;
+/** Sentences read as being about a thing, where the language itself doesn't say "it" (Thai's น่าจะ_). */
+const OF_A_THING = /^It's (?:probably \{\}|not \{\} at all)/;
+const AT_ALL = /^It's not \{\} at all/;
+const HOW_MUCH = /^(?:It's too|It's so|It's not very|It's very|It's a little|It's not \{\} at all)/;
 const UNGRADED = words('right, wrong, correct, public, private, free, dead, alive, married, broken, open, closed, finished, late at night, same, different, necessary, real, fake, empty, full, true, false');
 const COLOR = /(?:^|\s)(?:red|blue|green|yellow|orange|purple|pink|brown|black|white|gray|gold|silver|beige)$/;
 
@@ -343,13 +430,13 @@ export function oddNoun(template: string, meaning: string, as: { kinds: readonly
     if (!facts) return !as.name && !as.kinds.some((k) => rule.unlisted?.includes(k));
     return !rule.needs.some((need) => facts.has(need));
   }
-  if (rule.only && as.kinds.every((k) => k === 'thing') && !found.some((n) => rule.only!.has(n))) return true;
+  if (rule.only && as.kinds.every((k) => k === 'thing' || k === 'time') && !found.some((n) => rule.only!.has(n))) return true;
   return found.some((n) => rule.nor?.has(n)) || !!rule.not?.some((k) => found.some((n) => KINDS.get(k)!.has(n)));
 }
 
 /** A sentence's needs ready to check: each of `needs`' words split at its `|`. */
-interface VerbRule { needs: readonly (readonly string[])[]; also: ReadonlySet<string>; not: ReadonlySet<string> }
-const ruleOf = ({ needs, also = '', not = '' }: VerbSentence): VerbRule => ({ needs: needs.split(' ').filter(Boolean).map((n) => n.split('|')), also: words(also), not: words(not) });
+interface VerbRule { needs: readonly (readonly string[])[]; also: ReadonlySet<string>; not: ReadonlySet<string>; only?: ReadonlySet<string>; waitsFor?: string }
+const ruleOf = ({ needs, also = '', not = '', only, waitsFor }: VerbSentence): VerbRule => ({ needs: needs.split(' ').filter(Boolean).map((n) => n.split('|')), also: words(also), not: words(not), ...(only ? { only: words(only) } : {}), waitsFor });
 const ANY_VERB = ruleOf({ needs: '' });
 const VERB_RULES: ReadonlyMap<string, VerbRule> = new Map(Object.entries(VERB_SENTENCES).map(([template, sentence]) => [template, ruleOf(sentence)]));
 
@@ -386,6 +473,7 @@ export function oddVerb(template: string, meaning: string, said: { it: boolean; 
   }
   const rule = verbRule(template);
   const verb = known?.verb ?? plainMeaning(meaning);
+  if (rule.only) return !rule.only.has(verb);
   if (rule.also.has(verb)) return false;
   if (rule.not.has(verb)) return true;
   return !rule.needs.every((either) => either.some((need) => (need === 'it' ? said.it : !!facts?.has(need as VerbFact))));
@@ -394,8 +482,9 @@ export function oddVerb(template: string, meaning: string, said: { it: boolean; 
 /** Whether a describing word makes nonsense of the sentence. `compared`: the sentence says "cleaner" or "cleanest". */
 export function oddQuality(template: string, meaning: string, compared: boolean): boolean {
   const word = plainMeaning(meaning);
-  if (MORE_OF.test(template)) return !ADJUSTABLE.has(word);
-  return NOT_ALONE.has(word) || ((compared || HOW_MUCH.test(template)) && UNGRADED.has(word)) || (compared && COLOR.test(word));
+  if (MORE_OF.test(template)) return !ADJUSTABLE.has(word) || (template.startsWith('Do you have') && (NOT_OF_A_THING.has(word) || OF_A_PERSON.has(word)));
+  if (OF_A_THING.test(template) && OF_A_PERSON.has(word)) return true;
+  return NOT_ALONE.has(word) || ((compared || HOW_MUCH.test(template)) && UNGRADED.has(word)) || ((compared || AT_ALL.test(template)) && COLOR.test(word));
 }
 
 /** What a card waits for when its sentence needs a fact, said for a person after "3 more ". What is done on purpose is most verbs, so it says nothing more than the kind of word does. */
@@ -418,6 +507,6 @@ const WAITS_FOR: Partial<Record<string, string>> = {
 export const waitsForWords = (template: string, verb: boolean): string | undefined =>
   DONE_TO_SPEAKER.test(template) ? 'words for something done to you (push, ask, call)'
     : OWN_OBJECT.test(template) || ASKS_WHAT.test(template) ? 'words for something you do to a thing (open, read, buy)'
-      : verb ? verbRule(template).needs.flatMap(([first]) => WAITS_FOR[first] ?? [])[0]
+      : verb ? verbRule(template).waitsFor ?? verbRule(template).needs.flatMap(([first]) => WAITS_FOR[first] ?? [])[0]
         : MORE_OF.test(template) ? 'words for how you want something (slow, spicy, cheap)'
           : nounRule(template)?.waitsFor;

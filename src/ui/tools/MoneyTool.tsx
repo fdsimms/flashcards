@@ -17,7 +17,7 @@ import { Cash } from './Cash';
 import type { ToolScreenProps } from './index';
 import { useListenCheck, useSpeakEach } from './Listen';
 import { ListenBack, ListenFooter, ListenPrompt, PracticeCard, SayFooter, useSwipeSetting } from './PracticeCard';
-import { AnswerContent, ToolScreen, useAnswer, useToolLanguage, useToolPref } from './ToolScreen';
+import { AnswerContent, ToolScreen, useAnswer, useAnswerReady, useToolLanguage, useToolPref } from './ToolScreen';
 import { drawFromBag } from '../../tools/drillSeenStorage';
 import { useMarks } from './useMarks';
 import { useRetries } from './useRetries';
@@ -84,6 +84,7 @@ export function MoneyTool({ tool, repo, params }: ToolScreenProps) {
   const listen = useListenCheck(key, mark, markedCorrect);
   const [typed, setTyped] = useState({ key, text: '' });
   const typedText = typed.key === key ? typed.text : '';
+  useAnswerReady(answer, saying?.everyday);
   useSpeakEach(listening, key, language, saying?.everyday, answer.speak);
   const check = () => {
     if (amount === undefined || listen.verdict || !typedText.trim()) return;

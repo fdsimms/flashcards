@@ -1,7 +1,8 @@
 import React from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { Icon, Tappable } from './kit';
-import { LEDGE, MIN_TAP, radius, useTheme } from './theme';
+import { Backing, ledge } from './shapes';
+import { MIN_TAP, radius, useTheme } from './theme';
 
 /** The two sizes: `bar` beside something else (a journal entry's text, a listening question once it's answered), `large` anywhere it's the screen's one big control (the reader, a lesson, Now Playing, a line or a Practice question to listen to). */
 const SIZES = { bar: { box: 52, icon: 22 }, large: { box: 68, icon: 30 } } as const;
@@ -31,10 +32,10 @@ export function PlayCircle({ playing, loading = false, onPress, accessibilityLab
       accessibilityState={{ busy: loading }}
       scaleTo={0.92}
       style={{
-        width: s.box, height: s.box, borderRadius: radius.pill, backgroundColor: c.cards ? c.button : c.accent, alignItems: 'center', justifyContent: 'center',
-        ...(c.cards ? { boxShadow: [{ offsetX: 0, offsetY: LEDGE, blurRadius: 0, color: c.cards.buttonEdge }] } : null),
+        width: s.box, height: s.box, borderRadius: s.box / 2, alignItems: 'center', justifyContent: 'center',
       }}
     >
+      <Backing round={s.box / 2} color={c.cards ? c.button : c.accent} edges={ledge(c.cards?.buttonEdge)} />
       {loading
         ? <ActivityIndicator size={size === 'large' ? 'large' : 'small'} color={c.cards ? c.onButton : c.onAccent} />
         : <Icon name={playing ? 'pause.fill' : 'play.fill'} size={s.icon} color={c.cards ? c.onButton : c.onAccent} weight="semibold" />}

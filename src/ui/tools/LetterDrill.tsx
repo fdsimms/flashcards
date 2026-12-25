@@ -13,7 +13,7 @@ import { hairline, radius, space, type, usePaper } from '../theme';
 import type { ToolScreenProps } from './index';
 import { OptionChoices } from './OptionChoices';
 import { PickFooter, PracticeCard } from './PracticeCard';
-import { Status, ToolScreen, useAnswer } from './ToolScreen';
+import { Status, ToolScreen, useAnswer, useAnswerReady } from './ToolScreen';
 import { drawFromBag } from '../../tools/drillSeenStorage';
 import { useMarks } from './useMarks';
 import { useRetries } from './useRetries';
@@ -60,6 +60,7 @@ export function LetterDrill({ tool, repo, language, onLanguage, mode, practice }
   const right: string | undefined = consonant ? consonant.cls : vowel ? (vowel.long ? 'long' : 'short') : undefined;
   /** What a voice can say: a consonant's name, or a word with the vowel (a vowel alone isn't a word). */
   const spoken: Phrase | undefined = consonant ? { text: consonant.say } : vowel ? { text: vowel.example.text } : undefined;
+  useAnswerReady(answer, spoken);
 
   const [picked, setPicked] = useState<{ key: string; choice: string } | null>(null);
   const pick = picked?.key === key ? picked : null;

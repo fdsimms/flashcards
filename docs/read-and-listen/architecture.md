@@ -418,7 +418,7 @@ a paragraph or more on anything, kept over time.
   (`mistakesFound`, `mistakePatterns` in src/tools/cases.ts, only on a first check), and Which case joins Today's plan's drills
   (`EXTRA_TOOLS`), so a language whose writing keeps getting cases wrong is offered it there. A
   practiced point with a recent mistake isn't rotated out (Grammar, Rotation). Any other point offers
-  Use it in texts, a tap that sets it to Practice. One whose card hasn't started is the next lesson
+  Use it in texts, a tap that sets it to Practice, unless it has a grammar card, which decides that. One whose card hasn't started is the next lesson
   (docs/grammar.md, step 8). Nothing touches a card's schedule.
 - **Kept on the server**, as Read & Listen's other data, so entries survive a lost phone: each entry's
   latest text and check (`journal_entries`). An entry checked while the server can't be reached is
@@ -482,7 +482,7 @@ No server change: it connects what was there.
   first instead, ahead of the frequency list, and the path's lessons take its units' scenes.
 - **How it sounds** is hand-written per language (`src/tools/soundGuides.ts`, checked by
   `tests/tools/soundGuides.test.ts`): the letters and sounds that aren't read the way English reads
-  them, each with a word the phone's voice reads. A language with Reading the script, Hearing sounds or
+  them, each with a word said in the language's Azure voice (Audio, "What a screen says aloud"). A language with Reading the script, Hearing sounds or
   Writing by hand links to them. Written once rather than asked of Claude, so it's the same each time
   and costs nothing. It's also the Practice tab's How it sounds, for any language with a guide (the
   owner's choice, 27 November 2026).
@@ -601,7 +601,7 @@ is said over its items (`planLine`). The card used to say it over the counts of 
   what's left, so a backlog of new words can't fill every day. Keeping a slot for speaking or writing every day too was
   offered and not picked: it cost over a third of the week's new words. Taking in is a shelf text nearest 95% known, a video or
   podcast on Listen, or a Your words lesson; producing is the drill missed most in the
-  language (`drillFor`, `src/tools/extras.ts`: first when something in it was missed lately; never one
+  language (the first of `drillsFor`, `src/tools/extras.ts`: first when something in it was missed lately; never one
   a deck has as skill cards, Counting things only once a counter is known, nothing that needs sound in
   Quiet mode), a Situations scene, Just talk or a One-minute talk (taking turns), or a journal entry. Each takes its turn day by day (`dayNumberOf`),
   among those on offer and turned on. **A language with a course unit under way takes them from the unit**
@@ -647,8 +647,26 @@ is said over its items (`planLine`). The card used to say it over the counts of 
   language of, or always one chosen. Without Read & Listen's deck settings there's no plan.
 - **Kept for the day once made** (`SavedPlan`), so done items stay listed, and made again for a new
   study day, language, length or cram.
+- **The thing to take in and the thing to produce can be swapped or skipped** (25 December 2026, the owner, from a mock with
+  three choices; `src/tools/planSwap.ts`, `PlanSwapSheet.tsx`). Swap beside Start opens a sheet of what else could fill that place,
+  the card's own kind first, and a tap puts it on the card without opening it. To take in: every video and episode on Listen
+  (one stopped partway says so, with the minutes left), the next video not watched of each playlist followed (YouTube is asked,
+  at most every half hour; `followedPlaylists.ts`), the pinned series' next episode, the shelf's texts and the learner's own, the easy
+  text to listen to, Your words, and the course unit's text and lesson. To produce: every drill, ranked as the plan ranks them, the week's
+  focus, a missed part of a unit check, the weekly test, Situations, Just talk, a One-minute talk not yet done that day, and a journal entry. The list
+  leaves out nothing for the plan's What it can pick switches, since this is the learner's own pick, except the easy text to listen to, because asking for one can
+  have it written. Skip for today is under the list: the item stays among the small cards as an outline, its minutes come off the
+  day's, and Put back on its card brings it back. A day with everything else done is done; one with everything skipped isn't.
+  Reviews, new words and a cram's step have neither, since they're due; a maintained language's easy text can only be skipped.
+  - **One swapped in counts only what's done after it was picked** (`PlanItem.chosen`), or a text read that morning would tick it off at once.
+  - **A swap or a skip outlasts the plan being made again that day** (`carryOver`), except what's produced when a week's focus or a weekly test is new.
+  - Today holds the plan for the sheet in memory (`planSwapSource.ts`), since working it out again reads the whole collection.
+  - Not picked: swiping the card away for the next choice, and the choices inline under the card.
+- **Read opens the text it names**, not the Read tab (25 December 2026): the item says which one, so opening the shelf left it to be found.
+- **A video's or an episode's minutes are how long it plays** (`textMinutes`, `src/reader/shelf.ts`; the shelf's `seconds`, from its last subtitle), not its lines at
+  a text's 20 seconds each, which made a 14-minute video 117. A server from before `seconds` has its subtitles counted at 4 seconds.
 - **Ticked off from what Franki records, wherever it's done:** reviews when the deck has
-  none left; new words once the number the plan asked for are started (`newWordsDone`), whatever else is left today; a text or a video or episode by the reads `extras.ts` records (Watch's Finished counts too); a
+  none left; new words once the number the plan asked for are started (`newWordsDone`), whatever else is left today; a text or a video or episode by the reads `extras.ts` records (Watch's Finished counts too, and so does a video with no lines made that's watched to its end); a
   drill by its five answers; a lesson or an easy text heard, a scene finished and an entry checked or held by the plan's
   own record (`recordPlanItem`, called from the lesson player, Situations and the journal). The week's
   dots are each study day's outcome, kept for a fortnight on the phone (Keychain).
@@ -1130,8 +1148,10 @@ for all of it: **Answer by speaking** (Settings, Speaking), off until turned on.
   talk in Situations. What's heard fills the box and is compared like typing, the recognizer's guess
   closest to the answer taken (`bestHeard`).
 - **Answer before you see it** (22 December 2026, the owner, from a mock; `src/ui/ReviewAsk.tsx`). On an Omnilanguage card
-  that shows the English, Say it is the main button with Type it beside it, and Show answer is a smaller one under
-  them: recalling a word teaches more than reading it again, and the old footer made reading it the easy choice. When
+  that shows the English, Say it is the main button, with Show answer a quieter one beside it and Type it a keyboard
+  icon: recalling a word teaches more than reading it again, and the old footer made reading it the easy choice. (Show
+  answer was under them until 25 December 2026, when the owner, from a mock, gave that row's height to the card: the
+  answer had nothing to put there.) When
   what was said is in (a pause, or Stop), the answer shows by itself with "You said" (`onSaid`, `saidText`); silence or an error leaves the
   card on its front and says why. The learner still taps the rating: Good is outlined for the word said or typed right,
   Again as before. Where nothing can be said (Quiet mode, Answer by speaking off, a language iOS can't hear) Type it is the main button. On
@@ -1209,7 +1229,11 @@ for all of it: **Answer by speaking** (Settings, Speaking), off until turned on.
   the tones right). A Norwegian card draws the take over the recording only when it's a native speaker's
   (its AudioCredit is filled). Otherwise the take is drawn alone and checked against the dictionary, and a
   word of one syllable or a phrase shows no chart. Hearing sounds' tone questions, the pairs included,
-  play only native recordings from the deck (the group was Your words before). In Read & Listen a
+  play only native recordings from the deck (the group was Your words before). The help sheet behind a card's tone
+  chip plays two pairs from native speakers' recordings on Wikimedia Commons, got through the server the first time and
+  kept (`useToneClips`; 25 December 2026, the owner): the deck had no native recordings then, and lenger/lenge and
+  kiosken/kiosker are the pairs Commons has both words of. Commons doesn't say where their speakers are from, and their
+  tones weren't checked against the sheet's Oslo shapes. In Read & Listen a
   Norwegian line gets a pitch line only from a real speaker (a podcast's), not a voice made for the text.
 - **Norwegian tone dictionary** (28 November 2026, the owner, from a mock with each recommendation picked;
   `src/core/norwegianTones.ts`, `src/ui/norwegianTonesFile.ts`): Språkbanken's NB Uttale (v1.0, National
@@ -1826,9 +1850,10 @@ Added on 26 October 2026 at the owner's request: grammar to practice or avoid, f
   has come (`store.save_card_grammar`). A settled card (a review a week or more out, the app's
   `isSettled`) makes its point Know it, a card being learned makes it Practice (the earliest in the
   course first, within the limit of 2 beside any practiced by hand; the rest stay not set), and a
-  card not started yet says nothing (`store.from_cards`). A choice made on the Grammar screen still
-  wins, but only until that point's card moves on (is started, settles, or lapses back to
-  learning); then the card decides again, so the owner never has to undo one. Once the deck has
+  card not started yet says nothing (`store.from_cards`). A choice made for a point lapses once its
+  card has been started, and from then on only the card decides (25 December 2026, the owner; it
+  held until the card next moved on, so one tap of "I know it" in the reader left a point three
+  reviews old reading Know it). Once the deck has
   any of the language's grammar cards, rotation and the dial's suggestion leave it to them
   (`store.follows_cards`), and the Grammar screen says so (`follows_cards` in `GET /api/grammar`).
   Nothing here grades or writes a card: it only reads them. A know-through-unit dial was mocked
@@ -1839,11 +1864,20 @@ Added on 26 October 2026 at the owner's request: grammar to practice or avoid, f
   `KNOWN_RETRIEVABILITY` (0.8) or more (Anki's own `prop:r`, `collection._forgotten`), so a point
   whose card has faded or gone long overdue is practiced again; a card FSRS never scored settles by
   its interval as before. `GET /api/grammar` and a point's page say `has_card`, and for such a point
-  the Grammar screen and its page only show what the card says ("Know it" with "Set by your grammar
-  card"), with nothing to pick and nothing shown for a card not started (8 December 2026, the owner: the
-  status "should just be inferred from the grammar point FSRS status"; the Follow my card / Don't know it
-  choice was dropped; `GrammarCardState.tsx`). A "Don't know it" set before the point had a card stays
-  until the card moves on. The Practicing card's Know it, Seen least's Practice
+  the Grammar screen only shows its tag ("Know it" or "Practicing", with "Set by your grammar card" where
+  the card did it, `setByCard`), with nothing to pick and nothing shown for a card not started (8 December
+  2026, the owner: the status "should just be inferred from the grammar point FSRS status"; the Follow my
+  card / Don't know it choice was dropped; `GrammarCardState.tsx`). A "Don't know it" set before the point
+  had a card stays until the card is started.
+  **Nothing offers to set a point with a card** (25 December 2026, the owner, from a mock). The server
+  refuses it (409 from `PUT /api/grammar/{id}`, for an app from before this), and a text's grammar, a
+  line's (Explain), `GET /api/grammar` and the journal's mistakes say how far the card has come (`card`,
+  or `has_card`), so the reader's note, Explain's chips and the journal leave their buttons out. A point's
+  page says only where it is in the course ("Unit 5: At home", then "You're learning it now."): how texts use
+  it is the Grammar screen's to say. A tag beside a point whose card is being learned says Practicing or
+  Learning, never Know it (`grammarTagWord`), though everyday grammar is let into texts from the start; the
+  grammar book's contents leaves it out. A card the learner stopped (`skill::stopped`) counts as none, so
+  its point can be set by hand. The Practicing card's Know it, Seen least's Practice
   and the page's "Set it to Know it?" are for points without a card only. The "I know through N_"
   level still sets points by hand.
 - **Lesson** (25 November 2026, the owner, picked from a mock: one page over three steps). What
@@ -1898,7 +1932,9 @@ Added on 26 October 2026 at the owner's request: grammar to practice or avoid, f
   words are underlined solid; a word using an avoided point that slipped in is underlined dashed;
   a known point worked in, or a point not set that turned up, gets a thin gray line (the owner
   chose it over a dotted one, which already means a word). Tapping any of them explains the
-  grammar, and a point not set offers "I know it" and "I don't know it" to mark it there. Which
+  grammar, and a point not set offers "I know it" and "I don't know it" to mark it there, unless it
+  has a grammar card: then it says "Grammar you're learning" (or "Grammar you haven't learned yet",
+  its card not started) and offers nothing (`grammarNoteLine`). Which
   points are not set is read from the choices as they are when the text is opened, so one marked
   since isn't still explained as unmarked.
 - Each text records the grammar it was asked for (`texts.grammar`), so the log shows what each
@@ -2562,12 +2598,14 @@ the YouTube app. A YouTube video's subtitles, read under the video as it plays (
   the speed menu slows or speeds it, Hide text listens first, English shows each line's translation (off until tapped). A word's tap opens the reader's gloss popover with
   Add to deck. Finished logs it as read. A video its owner won't let play embedded says so, with Open
   in YouTube. The embed's own ads and tracking come with it, which the owner accepted in the mock.
-- **Watch's controls are one row of icon buttons** (`WatchControls`): Loop line, Shadow, the speed (`SpeedMenu`: it shows the speed
+- **Watch's controls are one row of buttons** (`WatchControls`): Loop line, Shadow, the speed (`SpeedMenu`: it shows the speed
   playing, filled when that isn't 1×, and opens iOS's menu of 0.5×, 0.75×, 1×, 1.25× and 1.5×, the owner's
   choice from a mock on 22 December 2026; a video's speed is kept, `prefs.watchRate`, an
   episode's is Up Next's `podcastRate`, and theater mode has the same button), Search,
   Hide text and English, each in the main button's color while on, and Theater first for a video. The owner chose
-  them from a mock on 5 December 2026. A video's row sits under the picture. A podcast's sits in its
+  them from a mock on 5 December 2026, and on 25 December 2026, from another, a name under each symbol
+  (Loop, Hide and the rest), which seven symbols alone didn't make clear; theater mode keeps the
+  symbols alone, since it has less room. A video's row sits under the picture. A podcast's sits in its
   player (`EpisodePane`), which is at the bottom with the lines above it, since the lines are what is
   read and the player is what the thumb reaches; it has its own play button, so the floating one is
   video only.
@@ -2845,7 +2883,9 @@ episode.
   (`heardWords`, over `lineWordIndex`). Names are skipped.
 - **In Watch** (videos and episodes alike), those words have a gold underline (`WordView`'s `heard`,
   in theater too), and a card above the lines says "5 of your new words are in this episode" with a
-  chip for each, its first time beside it; a tap plays from there (`HeardWordsCard`). A tapped one's
+  tile for each, its first time under it; a tap plays from there (`HeardWordsCard`). The tiles are one
+  row that scrolls sideways (25 December 2026, the owner choosing from a mock): wrapped, twelve of them
+  left room for one line of the text. A tapped one's
   popup adds "New in your deck. You started it 3 days ago." and the other times it comes up, each a tap
   away (`HeardWordNote`). The card is hidden with the text and while searching.
 - **After Finished**, when any came up, a sheet lists them with their pronunciation, meaning and where
@@ -3511,6 +3551,21 @@ in the current language, with when one was last read to the end. What's been add
 
 ## Audio
 
+- **What a screen says aloud** (25 December 2026, the owner, from How it sounds: "Should we just use azure
+  recordings in more places, like here?"). A word or line no card has a recording of is said in the Azure voice
+  chosen for its language in Settings, Voices, recorded the first time and kept on the phone
+  (`useRecordedVoice`, over `drillClips.ts`): Practice's answers, the grammar and forms drills, crams, the weekly
+  test, a journal entry's corrections and a card's example sentence. The phone's voice says it instead where the
+  language has no Azure voice, Read & Listen is off, or the recording takes over 2.5 seconds, so a play button always plays.
+  - **How it sounds' words are recorded when the guide opens**, all of the language's (`guideWords`, about 40), and
+    kept where iOS doesn't clear them, so the guide works offline. The IPA sheet records only the sounds tapped.
+  - **An answer is recorded while its question shows** (`useAnswerReady`, after half a second), so Show answer
+    doesn't wait. A clock or calendar being explored isn't.
+  - **A journal entry is said a sentence at a time**: the server takes 500 characters a recording, an entry has up to 2,000.
+  - **The latest sound asked for is the one that plays** (`soundTurn.ts`): a line waiting for its recording gives way
+    to a word tapped meanwhile.
+  - **Left on the phone's voice:** a word tapped in a text with no recording (most are tapped once, and waiting would
+    hold up reading), and Situations' live replies, which have their own switch.
 - **Speakers are read in a voice of their gender.** The model says in `genders` whether A and B are
   a man or a woman (`male` or `female`; `none` in a story), and varies it from text to text: a man
   and a woman, two men or two women. The text is stored with it (`texts.genders`), and
@@ -3968,7 +4023,9 @@ suggest words to add, so the deck keeps going without the owner having to think 
   cute ones from "beautiful words" lists (widdershins, sesquipedalian), words more mentioned than used
   (21 November 2026, the owner). This is only the prompt: words already kept stay until shown or dismissed.
   The server's snapshot of the deck can be a day old, so the phone also leaves out what its own copy
-  of the deck has (`entryKeys`, an entry with or without its article) and words held for Claude.
+  of the deck has (`entryKeys`, an entry with or without its article) and words held for Claude. Only an article
+  or a marker ("å", "sich") is taken off, never any first word: "z Polski" in the deck hid "polski", and a course's words
+  are matched by the whole entry alone (`courseProgress`).
 - **The screen** groups the words by source, each with its meaning when one is known (a text's gloss,
   the vocabulary check's, or the deck's) and its count of texts or its rank. About three days of new
   cards' worth start ticked (`wordsToTick`: three days at the daily limit over the deck's cards per

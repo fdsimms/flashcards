@@ -20,7 +20,7 @@ import { compareTypedAnswer } from '../../core/typedCompare';
 import type { Card, Note, NoteType } from '../../core/types';
 import { languageName } from '../../core/voices';
 import { LANGUAGES } from '../../reader/languages';
-import { usePhoneSpeech } from '../usePhoneSpeech';
+import { useRecordedVoice } from '../useRecordedVoice';
 import { AspectPartnerTyped } from '../AspectCheck';
 import { AspectChip } from '../AspectChip';
 import { Side, useCardEdge } from '../CardSide';
@@ -87,7 +87,7 @@ export function CramRound({ repo, id, onDone }: { repo: NoteStore; id: string; o
   const playWord = useWordAudio(repo);
   // The back's example sentence, its words tapped for their meanings as in Review, while Read & Listen is signed in.
   const glossing = useCardGlossing(repo);
-  const phone = usePhoneSpeech(repo);
+  const voice = useRecordedVoice(repo);
   const answered = useRef(0);
   // Counts answers, so the screen resets for the next showing even when it is the same word again
   // (Missed it on the last word left puts that word straight back).
@@ -122,6 +122,8 @@ export function CramRound({ repo, id, onDone }: { repo: NoteStore; id: string; o
     () => (line ? wordsOfLine(line.text, wordIndex).map((n) => standingOf(n, noteCards.get(n.id) ?? [])).filter((w) => w.standing !== 'known') : []),
     [line, wordIndex, noteCards],
   );
+  // The line is heard as it's shown, so it's recorded while it's being recalled.
+  useEffect(() => { if (line) voice.prepare(line.text, lineSpeech); }, [line?.text, lineSpeech]); // eslint-disable-line react-hooks/exhaustive-deps
   const [questionEnglish, setQuestionEnglish] = useState(false);
   const omni = !!note && isOmnilanguage(note);
   // Meaning asked, word answered: the note's reverse card, whether or not it has one.
@@ -179,12 +181,12 @@ export function CramRound({ repo, id, onDone }: { repo: NoteStore; id: string; o
     spoken.cancel();
     setRevealed(true);
     if (note && language) playWord(headword(note), language).catch(() => undefined);
-    if (line && lineSpeech) phone.sayLine(line.text, lineSpeech, false);
+    if (line && lineSpeech) void voice.say(line.text, lineSpeech);
   };
   const playQuestion = () => {
     if (!line?.question || !lineSpeech) return;
     haptic.tap();
-    phone.sayLine(line.question.text, lineSpeech, false);
+    void voice.say(line.question.text, lineSpeech);
   };
   const mark = (got: boolean) => {
     if (!round) return;
@@ -255,7 +257,7 @@ export function CramRound({ repo, id, onDone }: { repo: NoteStore; id: string; o
                       text={l.text}
                       under={l.english}
                       speech={lineSpeech}
-                      onPlay={lineSpeech ? () => phone.sayLine(l.text, lineSpeech, false) : undefined}
+                      onPlay={lineSpeech ? () => voice.say(l.text, lineSpeech) : undefined}
                     />
                   ))}
                 </View>
