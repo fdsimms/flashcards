@@ -168,7 +168,7 @@ export function Today(props: {
             // The paper is there from the skeleton on, and only what's written on it fades in (ready).
             <TableSheet>
               <Reveal style={{ gap: space.l }}>
-                {backup?.overdue || props.loadProblem || props.sync?.failed || vacation || quiet ? (
+                {backup?.overdue || props.loadProblem || props.sync?.failed || vacation || quiet || vocabReady || noteQueue || shared ? (
                   <SheetCards>
                     {backup?.overdue ? (
                       <WarningBanner title={backup.text} detail="Your decks and cards are only on this iPhone." action="Tap to back up now" hint="Opens Backup" onPress={props.onBackup} />
@@ -182,6 +182,10 @@ export function Today(props: {
                     ) : null}
                     {vacation ? <VacationCard notice={vacation} due={totals.due} /> : null}
                     <QuietCard />
+                    {/* What is waiting for the learner goes above the decks, where a long list of them can't push it off the screen. */}
+                    {vocabReady ? <VocabReadyCard banner={vocabReady} /> : null}
+                    {noteQueue ? <NoteQueueCard banner={noteQueue} /> : null}
+                    {shared ? <SharedCard banner={shared} /> : null}
                   </SheetCards>
                 ) : null}
                 {shownGroups || (props.studied && !firstEmpty) ? (
@@ -212,9 +216,6 @@ export function Today(props: {
                 <SheetCards>
                   {props.tests}
                   {props.crams}
-                  {vocabReady ? <VocabReadyCard banner={vocabReady} /> : null}
-                  {noteQueue ? <NoteQueueCard banner={noteQueue} /> : null}
-                  {shared ? <SharedCard banner={shared} /> : null}
                   {props.fromZero}
                   {props.courses}
                   <NewWordsCards />
