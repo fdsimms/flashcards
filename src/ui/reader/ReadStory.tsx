@@ -159,7 +159,7 @@ export function ReadStory({ api, storyId, language, onOpen, onReadAgain, onPlayW
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}
         top={story ? (
           <BookShape color={color} size="large">
-            <SeriesFace story={story} onOpen={onOpen} onWord={(word, x, y) => setTapped({ word, x, y })} />
+            <SeriesFace story={story} onOpen={onOpen} tapped={tapped?.word ?? null} onWord={(word, x, y) => setTapped({ word, x, y })} />
           </BookShape>
         ) : undefined}
       >
@@ -213,7 +213,7 @@ export function ReadStory({ api, storyId, language, onOpen, onReadAgain, onPlayW
 }
 
 /** What's on the series' book: its name and what it's about, the episode it's on, and that episode's practice words and play button. */
-function SeriesFace({ story, onOpen, onWord }: { story: StoryListItem; onOpen: (textId: number) => void; onWord: (word: Word, x: number, y: number) => void }) {
+function SeriesFace({ story, onOpen, tapped, onWord }: { story: StoryListItem; onOpen: (textId: number) => void; tapped: Word | null; onWord: (word: Word, x: number, y: number) => void }) {
   const c = useTheme();
   const next = story.next;
   return (
@@ -223,7 +223,7 @@ function SeriesFace({ story, onOpen, onWord }: { story: StoryListItem; onOpen: (
       {story.about ? <Text style={{ ...type.subhead, color: c.textSecondary, lineHeight: 21 }}>{story.about}</Text> : null}
       <Text style={{ ...type.subhead, fontWeight: '600', color: c.text }}>{storyAt(story)}</Text>
       {story.running && story.writing && !next ? <MakingSteps steps={textSteps(story.stage)} /> : null}
-      {next && next.stretch.length > 0 ? <PracticeWordRow words={next.stretch} practice={next.practice} onTap={onWord} /> : null}
+      {next && next.stretch.length > 0 ? <PracticeWordRow words={next.stretch} practice={next.practice} tapped={tapped} onTap={onWord} /> : null}
       {next ? <Button label={`Play episode ${next.episode}`} onPress={() => onOpen(next.id)} style={{ marginTop: space.s }} /> : null}
     </View>
   );
