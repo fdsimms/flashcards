@@ -3,7 +3,7 @@ import { queueInput, treeQueue } from '../../src/core/deckTree';
 import { drillDeck, drillsPerDay, hasDrills, heldDrillCards } from '../../src/core/drillLimit';
 import { DEFAULT_COLLECTION_SETTINGS } from '../../src/core/config';
 import { newSchedState } from '../../src/core/scheduler';
-import type { Card, Note } from '../../src/core/types';
+import type { Card, DeckParams, DeckSettings, Note } from '../../src/core/types';
 
 const NOW = new Date(2026, 10, 11, 12);
 const DRILL = ['skill', 'skill::drill::time-hours'];
@@ -48,9 +48,34 @@ describe('heldDrillCards', () => {
 });
 
 describe('the limit a deck has', () => {
-  it('is 1, or what the deck or one above it sets', () => {
-    expect(drillsPerDay('Polski', new Map())).toBe(1);
-    expect(drillsPerDay('Languages::Polski', new Map([['Languages', { drillsPerDay: 3 }]]))).toBe(3);
+  const params = (newPerDay: number) => new Map<string, DeckParams>([['Polski', { weights: [], desiredRetention: 0.9, maxInterval: 36500, newPerDay }]]);
+  const perDay = (own: DeckSettings, newPerDay = 20) => drillsPerDay('Polski', new Map([['Polski', own]]), params(newPerDay));
+
+  it('is what the deck or one above it sets', () => {
+    expect(perDay({ drillsPerDay: 0 })).toBe(0);
+    expect(perDay({ drillsPerDay: 1, dailyGoal: 60, goalUnit: 'minutes' })).toBe(1);
+    expect(drillsPerDay('Languages::Polski', new Map([['Languages', { drillsPerDay: 3 }]]), new Map())).toBe(3);
+  });
+
+  it('is otherwise 2 from 15 new cards a day, and 1 under that', () => {
+    expect(perDay({}, 15)).toBe(2);
+    expect(perDay({}, 14)).toBe(1);
+  });
+
+  it('goes by the goal where there is one, whatever new cards it came to', () => {
+    expect(perDay({ dailyGoal: 3, goalUnit: 'minutes' })).toBe(1);
+    expect(perDay({ dailyGoal: 20, goalUnit: 'minutes' }, 5)).toBe(2);
+    expect(perDay({ dailyGoal: 60 })).toBe(1);
+    expect(perDay({ dailyGoal: 150 })).toBe(2);
+    expect(drillsPerDay('Languages::Polski', new Map([['Languages', { dailyGoal: 10, goalUnit: 'minutes' as const }]]), new Map())).toBe(1);
+  });
+
+  it("goes by the deck's part of the time budget", () => {
+    const tuned = (goal: number) => ({ budget: 'b', day: '2026-11-11', goal, value: 5, newToday: 5, loads: [], over: false });
+    const all = (goal: number) => new Map<string, DeckSettings>([['Polski', { budgetWeight: 2, goalTuned: tuned(goal) }], ['Thai', { budgetWeight: 4, goalTuned: tuned(goal) }]]);
+    expect(drillsPerDay('Polski', all(30), params(20))).toBe(1);
+    expect(drillsPerDay('Thai', all(30), params(20))).toBe(2);
+    expect(drillsPerDay('Polski', all(60), params(20))).toBe(2);
   });
 
   it('is kept on the deck the Skills subdeck is in', () => {

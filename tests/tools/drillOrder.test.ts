@@ -55,7 +55,7 @@ describe('drillRank', () => {
 });
 
 it('drillRules reads the limit from Deck options and the place from the note', () => {
-  const rules = drillRules(new Map([['Thai', { drillsPerDay: 3 }]]));
+  const rules = drillRules(new Map([['Thai', { drillsPerDay: 3 }], ['Polish', { dailyGoal: 3, goalUnit: 'minutes' }]]), new Map());
   expect(rules.perDay('Thai')).toBe(3);
   expect(rules.perDay('Polish')).toBe(1);
   expect(noteRank({ tags: ['skill', 'skill::drill::grammar-th.to_be', 'skill::lang::th'] })).toBe(0);

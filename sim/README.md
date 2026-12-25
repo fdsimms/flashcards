@@ -12,7 +12,7 @@ npm run sim -- course                        # whether each course unit's words 
 ```
 
 Options: `--days` (180), `--seed` (1), `--minutes` a day (60), `--tune-every` (3, see "What isn't like the app"),
-`--drills` (1: New drill cards a day),
+`--drills` (New drill cards a day; the app's own number for the deck when not given),
 `--memory` (lower forgets more), `--twins` and `--practice` (scale the two assumptions a result could rest on).
 An arm at 15 new cards a day takes under a minute for six months. One with a daily goal takes about ten. `npm test` runs
 only a few days.

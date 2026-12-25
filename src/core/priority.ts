@@ -19,8 +19,9 @@ export const MAX_PRIORITY_DAYS = 365;
 /**
  * The words a skill's drills need (src/tools/skillWords.ts) are tagged with this and come first without
  * any setting: a skill can't be answered on words never studied, so some of them are guaranteed a place
- * among the new cards. Their share is `SKILL_WORDS_PERCENT` of the day's new cards (`shareOfDay`), and like any
- * boost it never adds cards beyond the daily limit.
+ * among the new cards. Their share is `SKILL_WORDS_PERCENT` of the day's new words (`newWordsPart`), and like any
+ * boost it never adds cards beyond the daily limit. It is the most they get, too, while any other word waits
+ * (`Boosts.skill.capped`): their subdeck sorts ahead of a language's tiers, so with no limit they filled the rest of the day.
  */
 export const SKILL_WORDS_TAG = 'skill::words';
 /**
@@ -122,6 +123,19 @@ export function shareOfDay(percent: number, total: number, day: number, phase: n
   return upTo(day + 1) - upTo(day);
 }
 
+/**
+ * The part of a day's `total` new cards that start a new word, on average: what's left once the drill cards and the second
+ * cards of words already started (`releasedReverseCards`) have had their shares, or as many as there are. A share of words is
+ * its percent of this, as a percent of the day's cards: taken of each day's own count of words it went wrong at one new card a
+ * day, where the days that have a word are always the same ones. A course's words (`course`) come ahead of second cards.
+ */
+export function newWordsPart(a: { total: number; drills: number; seconds: number; course: number }): number {
+  if (!Number.isFinite(a.total) || a.total <= 0) return 1;
+  const drills = Math.min((a.total * DRILLS_FIRST_PERCENT) / 100, a.drills);
+  const seconds = Math.min((a.total * RELEASED_FIRST_PERCENT) / 100, a.seconds, Math.max(0, a.total - drills - a.course));
+  return (a.total - drills - seconds) / a.total;
+}
+
 /** `shareOfDay`'s phase for each group, spread evenly. */
 export const SHARE_PHASE = { drills: 0, tagged: 25, skill: 50, released: 75 } as const;
 
@@ -139,8 +153,11 @@ export interface Boost {
 export interface Boosts {
   /** Tagged cards first's notes. */
   tagged?: Boost;
-  /** The words the skill drills are said with, and in a language with no course the ones a waiting grammar or sentence card could use. */
-  skill?: Boost;
+  /**
+   * The words the skill drills are said with, and in a language with no course the ones a waiting grammar or sentence card
+   * could use. The percent is of the day's new words. `capped` are the first kind: past their share they come after every other new word.
+   */
+  skill?: Boost & { capped: ReadonlySet<string> };
   /** The course's words, and the ones its language's waiting grammar and sentence cards could use: all the room the others leave, and at least one card of a day that has two or more. */
   course?: Set<string>;
 }
@@ -175,8 +192,9 @@ export function boostFor(a: { notes: Iterable<Note>; settings: Map<string, DeckS
     const courseWords = notes.filter((n) => isInDeck(n.deck, root) && a.courseWords.has(n.id));
     const onCourse = new Set(courseWords.map((n) => speechLangFor(n)));
     const slotWords = notes.filter((n) => isInDeck(n.deck, root) && a.slotWords.has(n.id));
-    const skillWords = [...notes.filter((n) => isInDeck(n.deck, root) && n.tags.includes(SKILL_WORDS_TAG)), ...slotWords.filter((n) => !onCourse.has(speechLangFor(n)))];
-    if (skillWords.length) result.skill = { noteIds: new Set(skillWords.map((n) => n.id)), percent: SKILL_WORDS_PERCENT };
+    const capped = new Set(notes.filter((n) => isInDeck(n.deck, root) && n.tags.includes(SKILL_WORDS_TAG)).map((n) => n.id));
+    const noteIds = new Set([...capped, ...slotWords.filter((n) => !onCourse.has(speechLangFor(n))).map((n) => n.id)]);
+    if (noteIds.size) result.skill = { noteIds, percent: SKILL_WORDS_PERCENT, capped };
     // A course's words come before every other new card but those and a waiting drill card (`newDrillCards`): the course
     // picks which come and the limits still decide how many.
     if (courseWords.length) result.course = new Set([...courseWords, ...slotWords.filter((n) => onCourse.has(speechLangFor(n)))].map((n) => n.id));

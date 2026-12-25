@@ -1,28 +1,29 @@
 import React, { useEffect, useState } from 'react';
-import { DEFAULT_DRILLS_PER_DAY, drillsPerDay } from '../core/drillLimit';
+import { drillsPerDay } from '../core/drillLimit';
 import { NEW_WHILE_MAINTAINING } from '../core/maintaining';
 import { LIMIT_MAX, wholeNumber } from '../core/presetOptions';
-import type { DeckSettings } from '../core/types';
+import type { DeckParams, DeckSettings } from '../core/types';
 import { Group } from './kit';
 import { NumberRow } from './SettingRows';
 
-/** Deck options' New drill cards a day (`drillsPerDay`), typed and saved when the field is left. */
-export function DeckDrillLimit({ deck, all, onChange, maintaining }: {
+/** Deck options' New drill cards a day (`drillsPerDay`), typed and saved when the field is left. Emptied, it goes back to Franki's own number for the deck. */
+export function DeckDrillLimit({ deck, all, params, onChange, maintaining }: {
   deck: string;
   /** Every deck's settings, this deck's as it is now. */
   all: Map<string, DeckSettings>;
+  params: Map<string, DeckParams>;
   onChange: (patch: DeckSettings) => void;
   maintaining: boolean;
 }) {
-  const value = drillsPerDay(deck, all);
+  const value = drillsPerDay(deck, all, params);
   const [text, setText] = useState(String(value));
   const [error, setError] = useState<string>();
   useEffect(() => { setText(String(value)); setError(undefined); }, [value]);
   const save = () => {
-    const n = text.trim() ? wholeNumber(text, 0, LIMIT_MAX) : DEFAULT_DRILLS_PER_DAY;
+    const n = text.trim() ? wholeNumber(text, 0, LIMIT_MAX) : undefined;
     if (typeof n === 'string') return setError(n);
     if (n !== value) onChange({ drillsPerDay: n });
-    else setText(String(value));
+    setText(String(n ?? value));
   };
   return (
     <Group>

@@ -4,7 +4,7 @@ import { ankiToday, compareDeckNames, DEFAULT_ORDER, gatherNew, inFilteredOrder,
 import { aspectPartners, groupPartners } from './aspectPairs';
 import type { CramNewCards } from './cram';
 import { heldDrillCards, type DrillRules } from './drillLimit';
-import { DRILLS_FIRST_PERCENT, newDrillCards, RELEASED_FIRST_PERCENT, releasedReverseCards, SHARE_PHASE, shareOfDay, SKILL_WORDS_TAG, type Boosts } from './priority';
+import { DRILLS_FIRST_PERCENT, newDrillCards, newWordsPart, RELEASED_FIRST_PERCENT, releasedReverseCards, SHARE_PHASE, shareOfDay, SKILL_WORDS_TAG, type Boosts } from './priority';
 import { deckTotals, type DeckTotals } from './deckTotals';
 import { isInProgress } from './progress';
 import { isSkillsDeck, skillCardIds } from './skillTag';
@@ -410,6 +410,13 @@ export function treeQueue(root: string, input: TreeQueueInput): Queue {
   };
   const shareLeft = (percent: number, phase: number, mine: (c: Card) => boolean): number =>
     Math.max(0, shareOfDay(percent, newToday, dayNumber, phase) - takeStarted(mine));
+  // The second card of a word already started. A skill's words' own are shared out with every other word's, not with new words.
+  const isSecond = (c: Card) => !!input.releasedFirst?.has(c.id);
+  const boost = previewDeck ? undefined : input.boostFor?.(root);
+  const inDay = (mine: (c: Card) => boolean) => newCards.filter((c) => !cramIds.has(c.id) && mine(c)).length + [...startedLeft].filter(mine).length;
+  const wordsPart = boost?.skill ? newWordsPart({
+    total: newToday, drills: inDay((c) => !!input.drillsFirst?.has(c.id)), seconds: inDay(isSecond), course: inDay((c) => !!boost.course?.has(c.noteId)),
+  }) : 1;
   // Then the drill cards released and not started, up to their share: ahead of the boost, since a course's words may take all of it.
   const drills = previewDeck || rootFiltered ? [] : newCards.filter((c) => input.drillsFirst?.has(c.id) && !cramIds.has(c.id));
   const drillShare = shareLeft(DRILLS_FIRST_PERCENT, SHARE_PHASE.drills, (c) => !!input.drillsFirst?.has(c.id));
@@ -417,34 +424,34 @@ export function treeQueue(root: string, input: TreeQueueInput): Queue {
   const drillIds = new Set(drillNew.map((c) => c.id));
   // Tagged cards, the skills' words and the course's, in that order, each group up to its own share. The skills' words
   // leave the course one card of a day that has two or more: a day tagged cards take most of would otherwise have none.
-  const boost = previewDeck ? undefined : input.boostFor?.(root);
   const boostedNew: Card[] = [];
   const boostedIds = new Set<string>();
   const inGroup = (ids: ReadonlySet<string> | undefined) =>
     ids?.size ? newCards.filter((c) => ids.has(c.noteId) && !cramIds.has(c.id) && !drillIds.has(c.id) && !boostedIds.has(c.id)) : [];
-  const takeGroup = (ids: ReadonlySet<string>, limit?: number) => {
-    for (const c of gatherFresh(inGroup(ids), limit)) { boostedNew.push(c); boostedIds.add(c.id); }
+  const takeGroup = (cards: Card[], limit?: number) => {
+    for (const c of gatherFresh(cards, limit)) { boostedNew.push(c); boostedIds.add(c.id); }
   };
-  if (boost?.tagged) takeGroup(boost.tagged.noteIds, shareLeft(boost.tagged.percent, SHARE_PHASE.tagged, (c) => boost.tagged!.noteIds.has(c.noteId)));
-  const skillShare = boost?.skill ? shareLeft(boost.skill.percent, SHARE_PHASE.skill, (c) => boost.skill!.noteIds.has(c.noteId)) : 0;
+  if (boost?.tagged) takeGroup(inGroup(boost.tagged.noteIds), shareLeft(boost.tagged.percent, SHARE_PHASE.tagged, (c) => boost.tagged!.noteIds.has(c.noteId)));
+  const skillShare = boost?.skill ? shareLeft(boost.skill.percent * wordsPart, SHARE_PHASE.skill, (c) => boost.skill!.noteIds.has(c.noteId) && !isSecond(c)) : 0;
   const courseStarted = boost?.course ? takeStarted((c) => boost.course!.has(c.noteId)) : 0;
   if (boost?.skill) {
     const forCourse = newToday > 1 && !courseStarted && inGroup(boost.course).length ? 1 : 0;
-    takeGroup(boost.skill.noteIds, Math.max(0, Math.min(nodes.get(root)!.new - forCourse, skillShare)));
+    takeGroup(inGroup(boost.skill.noteIds).filter((c) => !isSecond(c)), Math.max(0, Math.min(nodes.get(root)!.new - forCourse, skillShare)));
   }
-  if (boost?.course) takeGroup(boost.course);
+  if (boost?.course) takeGroup(inGroup(boost.course));
   // Then the reverse and listening cards of words already started (`releasedReverseCards`), up to their share of the
   // room, so they don't wait behind every new word in the next tier or deck while the daily limit is small.
-  const released = previewDeck || rootFiltered ? [] : newCards.filter((c) => input.releasedFirst?.has(c.id) && !boostedIds.has(c.id) && !cramIds.has(c.id) && !drillIds.has(c.id));
-  const releasedShare = shareLeft(RELEASED_FIRST_PERCENT, SHARE_PHASE.released, (c) => !!input.releasedFirst?.has(c.id));
+  const released = previewDeck || rootFiltered ? [] : newCards.filter((c) => isSecond(c) && !boostedIds.has(c.id) && !cramIds.has(c.id) && !drillIds.has(c.id));
+  const releasedShare = shareLeft(RELEASED_FIRST_PERCENT, SHARE_PHASE.released, isSecond);
   const releasedNew = released.length ? gatherFresh(released, releasedShare) : [];
   const firstNew = [...cramNew, ...drillNew, ...boostedNew, ...releasedNew];
   const firstIds = new Set(firstNew.map((c) => c.id));
   // The released cards past their share come after every other new card, or in gather order (a word's cards sit side by
-  // side) a backlog of them took the rest of the day too, and no new word came for weeks.
+  // side) a backlog of them took the rest of the day too, and no new word came for weeks. So do the skills' own words past
+  // theirs, just ahead of them: gathered by deck, their subdeck comes before a language's tiers.
   const restNew = previewDeck ? [] : newCards.filter((c) => !firstIds.has(c.id));
-  const pastShare = (c: Card) => !rootFiltered && !!input.releasedFirst?.has(c.id);
-  const gatheredNew = [...firstNew, ...gatherFresh(restNew.filter((c) => !pastShare(c))), ...gatherFresh(restNew.filter(pastShare))];
+  const waitsFor = (c: Card) => (rootFiltered ? 0 : isSecond(c) ? 2 : boost?.skill?.capped.has(c.noteId) ? 1 : 0);
+  const gatheredNew = [...firstNew, ...[0, 1, 2].flatMap((turn) => gatherFresh(restNew.filter((c) => waitsFor(c) === turn)))];
   // Aspect pairs start together: a new card's partner (the same kind, also new, not left out by a hold or a bury) joins it.
   // The partner takes a free place if the limits leave one, else the place of the lowest-priority card that isn't half
   // of a pair, and only when every card gathered is half of a pair does it go one over the daily limit (the owner's

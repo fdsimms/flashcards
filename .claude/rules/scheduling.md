@@ -17,8 +17,8 @@ paths:
 
 # Scheduling: FSRS, the queue, limits, undo
 
-Moved out of `CLAUDE.md`, verbatim, so it loads only with the code it governs (see "Rules that
-load by path" there). A comment that cites "CLAUDE.md" for one of these sections means this file.
+Loads only with the code it governs (`CLAUDE.md`, "Rules that load by path"). A comment that cites
+"CLAUDE.md" for one of these sections means this file.
 
 ## Scheduling
 
@@ -132,7 +132,7 @@ its word as written asks one sentence** (`drillQuestions`) and is answered like 
 starts drills a day, one just corrected in a conversation first, each once the points it `needs` have settled (`neededPoints`; docs/grammar.md step 8), frames in course order, one asking a case or tense after its lesson (`releasable`), with words 4 days out (`fitsSentences`). A frame a point asks has no card of its own (`coverable` sets an old one aside,
 `uncoverable` gives it back when the point stops asking it). A point's card asks only the point itself: a pattern with a word of its own is a frame.
 **A frame's card opens with its lesson while it is new** (`frameLessonHead`, `frameLessonExamples`, `src/tools/frameLesson.ts`; `Drill.lesson`), as a grammar card does: its pattern, `lesson` text and examples from the deck's words, ended by Got it, which starts the card. It reopens from Review's menu or See the lesson, and never rates.
-**A deck starts `drillsPerDay` new drill cards a day** (Deck options, 1 by default; `heldDrillCards`), by `noteRank` (`src/tools/drillOrder.ts`): the course's order, not when each was added.
+**A deck starts `drillsPerDay` new drill cards a day** (Deck options; else 1, or 2 in a deck past `BIG_DECK`; `heldDrillCards`), by `noteRank` (`src/tools/drillOrder.ts`): the course's order, not when each was added.
 
 **Tense and verb cards are typed, and their answers are forms practice** (`src/tools/tenseCards.ts`, `verbCards.ts`). A
 tense card (one per tense, a ladder by `after`) asks `TENSE_QUESTIONS` forms of the learner's settled verbs, missed forms
@@ -298,11 +298,11 @@ A word not in the deck, suspended, retired or with no forward card never blocks,
 
 **Once released, a word's new reverse and listening cards are gathered first** (`releasedReverseCards`, `RELEASED_FIRST_PERCENT`
 in `src/core/priority.ts`; `TreeQueueInput.releasedFirst`): after Tagged cards first and ahead of every other new card, up to
-half of the day's new cards, whatever the gather order or the tier a word sits in. Otherwise a started word's second card waits
+half of the day's new cards, whatever the gather order or the tier a word sits in. Otherwise it waits
 behind every new word in the earlier tiers. Those past the cap come after every other new card.
 Reviews are untouched. **Before them, up to `DRILLS_FIRST_PERCENT` (30%) of them are
-grammar and sentence cards never answered** (`newDrillCards`, `TreeQueueInput.drillsFirst`), which otherwise waited weeks. Tagged cards, the skills' words (25%) and the course's words are each a group with its own share
-(`Boosts`): merged, the numbers took the course's room. **A share is exact over the days** (`shareOfDay`) and
+grammar and sentence cards never answered** (`newDrillCards`, `TreeQueueInput.drillsFirst`), which otherwise waited weeks. Tagged cards, the skills' words and the course's words are each a group with its own share
+(`Boosts`): merged, the numbers took the course's room. The skills' words get 25% of the new *words* (`newWordsPart`), no more while another word waits. **A share is exact over the days** (`shareOfDay`) and
 counts what was started today (`startedToday`, required): rounded up from the room left, small goals and short sittings got only drills. Suggested words is offered by words left to start too
 (`DeckRow.unstarted`), since a backlog of second cards hides that the words ran out.
 
@@ -380,6 +380,6 @@ they aren't written into the Anki collection.
 
 ## WaniKani offline
 
-Moved out of `CLAUDE.md`'s Data flow, verbatim. WaniKani keeps an offline copy of what's up (`offline.ts`: reviews, lessons,
-subjects, synonyms, and recordings as files), made each time WaniKani is reached, so a session can be studied with no
+WaniKani keeps an offline copy of what's up (`offline.ts`: reviews, lessons,
+subjects, synonyms, and recordings as files), made each time WaniKani is reached, to study with no
 connection: its answers go to the outbox and are sent later, and the copy leaves out items answered since it was made.

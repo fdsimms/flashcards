@@ -4,14 +4,14 @@ import { readyBy } from './course';
 import { BEGINNER } from './learner';
 import { report } from './report';
 import { PRACTICE } from './study';
-import { DEFAULT_DRILLS_PER_DAY } from '../src/core/drillLimit';
 import { wordList } from './wordList';
 import { LANGUAGES } from '../src/reader/languages';
 
 /** `npm run sim -- <arm> [--days 180] [--seed 1] ...`: one arm, its result written as JSON and a few lines of it printed. sim/README.md says what each means. */
 const args = process.argv.slice(2);
 const out = 'node_modules/.cache/sim';
-const option = (name: string, fallback: number): number => { const i = args.indexOf(`--${name}`); return i < 0 ? fallback : Number(args[i + 1]); };
+const given = (name: string): number | undefined => { const i = args.indexOf(`--${name}`); return i < 0 ? undefined : Number(args[i + 1]); };
+const option = (name: string, fallback: number): number => given(name) ?? fallback;
 if (args[0] === 'course') {
   for (const language of ['pl', 'th'] as const) for (const r of readyBy(language, wordList(language, []))) if (r.ready !== r.unit && (r.ready === undefined || r.ready > r.unit)) console.log(`${LANGUAGES[language].name} Unit ${r.unit + 1} ${r.what} ${r.id}: ${r.have} of 5 words by its own unit, enough by ${r.ready === undefined ? 'no unit' : `unit ${r.ready + 1}`}`);
   process.exit(0);
@@ -31,14 +31,14 @@ const twins = option('twins', 1);
 const memory = option('memory', BEGINNER.memory);
 const seed = option('seed', 1);
 const began = Date.now();
-const drills = option('drills', DEFAULT_DRILLS_PER_DAY);
+const drills = given('drills');
 const result = run({ ...arm, drillsPerDay: drills }, wordList(arm.language, common), {
   days: option('days', 180), seed, minutes: option('minutes', 60), tuneEvery: option('tune-every', 3),
   practice: { passing: PRACTICE.passing * strength, recalled: PRACTICE.recalled * strength },
   profile: { ...BEGINNER, memory, interference: BEGINNER.interference * twins },
 });
 if (!existsSync(out)) mkdirSync(out, { recursive: true });
-const name = [arm.id, `s${seed}`, ...(strength === 1 ? [] : [`p${strength}`]), ...(twins === 1 ? [] : [`t${twins}`]), ...(memory === BEGINNER.memory ? [] : [`m${memory}`]), ...(drills === DEFAULT_DRILLS_PER_DAY ? [] : [`d${drills}`])].join('-');
+const name = [arm.id, `s${seed}`, ...(strength === 1 ? [] : [`p${strength}`]), ...(twins === 1 ? [] : [`t${twins}`]), ...(memory === BEGINNER.memory ? [] : [`m${memory}`]), ...(drills === undefined ? [] : [`d${drills}`])].join('-');
 writeFileSync(`${out}/${name}.json`, JSON.stringify(result));
 const last = result.checks[result.checks.length - 1];
 console.log(`${name}: ${result.days.length} days in ${Math.round((Date.now() - began) / 1000)} s, ${last.started} words started, ${Math.round(last.known.see)} known, ${last.points} grammar points and ${last.frames} sentence cards started`);

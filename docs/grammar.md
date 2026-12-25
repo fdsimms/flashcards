@@ -370,10 +370,13 @@ step is its own PR, and each that changes a screen is mocked up for the owner fi
    - **Points start in the catalog's order** (`level`), each once the ones before it have been answered
      at least once, or can't start for want of words the deck hasn't got (`releasable`; waiting for a settled review chained points a week apart).
      As many can be waiting to be answered as the deck starts new drill cards a day (Deck options, New drill
-     cards a day; 1 unless changed; 23 December 2026), so raising it for one language starts its grammar faster.
+     cards a day), so raising it for one language starts its grammar faster. Unless changed it is 1 (23 December 2026,
+     the owner: a few a day in every language ran to twice the day's goals), or 2 in a deck with a goal of 20 minutes or
+     more, or 15 new cards a day where it has no goal (25 December 2026, the owner; `BIG_DECK`).
      That limit is for every kind of drill card, and its places go in the course's order (`drillRank`,
      `src/tools/drillOrder.ts`): a unit's points, then its sentences, then the drills of the tools it lists. In a language with
      no course the points come first. In two simulated months of Thai, 1 a day started 30 of the 46 points, and 2 or 3 a day started 44, for about a minute more a day.
+     In three of Polish at 15 new cards a day, 2 a day let the learner say 58% of the exam's new sentences instead of 51%.
    - **A mistake chooses the next lesson** (23 December 2026, the owner: "How can we get grammar to a strong rating?").
      A point corrected in Situations, One-minute talk, Sentences or the journal whose card hasn't started comes next, ahead of
      its turn and with the day's first place (`correctedPlace`, `src/tools/correctedPoints.ts`), since the learner already
@@ -398,7 +401,7 @@ step is its own PR, and each that changes a screen is mocked up for the owner fi
      frames can make from the deck, the number a round asks, from at least three words (`pointMissing`); a frames card waits
      for five words.
      While either waits, the deck's new words that fit its slots come first in Review, with the
-     course's words, or with the skill words' quarter of new cards in a language with no course's words
+     course's words, or with the skill words' quarter of new words in a language with no course's words
      waiting (`slotWordsWanted`, `boostFor`), and stop once it has enough.
    - **No weekly cap** (`drillCapped`, `answerParams`): a point's sentences are a pattern each,
      so a Good says the pattern is known and FSRS spaces it like a word.
