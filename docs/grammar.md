@@ -107,7 +107,7 @@ the table, with Practice the forms under it.
 
 Since 5 December 2026 a language can have a course: units in order, each a scene with about twenty
 words, its grammar points and its sentence frames (`src/tools/courses.ts`, Polish's in
-`src/tools/courses/polish.ts`, and one file each for Thai, Russian and Spanish, each 24
+`src/tools/courses/polish.ts`, and one file each for Thai, Russian, Spanish and French, each 24
 units through A2, every unit with its `goal`, which the course card and Your level show). All were planned goal first: a unit's points are the
 grammar its goal needs, and its words were picked by how often the language uses them, then by the
 scene (Polish redone that way on 5 December 2026, with 17 points added for it). Each unit also has, by its end, the
@@ -231,6 +231,21 @@ points beside the nine tenses it had. What the others don't need:
   course's agua.
 - **Its finders are in `grammar_spanish.py`**, by the word's ending and the words around it. A form two tenses share (hablamos)
   counts as neither.
+
+**French's came on 25 December 2026**, the French of France said every day (on for "we", petit déjeuner, week-end), beside the
+tenses it had. What the others don't need:
+
+- **The passé composé with être is a point of its own** (`fr.passe_etre`, after `fr.passe_compose`, which is now avoir's alone),
+  since it is about fifteen verbs to know and the participle matches who did it. It is asked of a man and of a woman ("Il est
+  déjà ___", "Elle est déjà ___e"), and those verbs are left out of avoir's sentences (`ETRE_VERBS`, `src/tools/french/frames.ts`).
+- **Some of a thing is du or de la, none of it is de, and en stands for both**: Je voudrais aussi du café, Je n'ai pas de café,
+  Du café ? Tu en veux ? They are asked of words that aren't counted (`FramePattern.nouns`).
+- **Patterns are written with the plain words**, and `beforeWord` puts them as they are before a vowel or joined: de l', à l',
+  cet, mon amie, j', n', at the start of a sentence too (De l'ail ?). Que isn't one of them, so a pattern says "qu'il" itself.
+- **Aller and penser are in no sentence** (`NEVER_ALONE`, `src/tools/frames.ts`): "I want to go" is Je veux y aller, and "I have
+  to think" is réfléchir, where the pattern would give Je veux aller.
+- **Its finders are in `grammar_french.py`**, with the tenses still in `grammar_europe.py`. They read a curly apostrophe as a
+  straight one, and a word that is a noun and a verb (la montre, le goûter) by the words around it.
 
 Since 24 December 2026 a language can have a grammar book to browse (`src/tools/grammarBook/`; Polish, Thai, then Russian, each
 chosen from a mock): the same points and lessons, put in chapters (`polish.ts`, `thai.ts`, `russian.ts`) and by what you want to say (`goals`), with pages of the

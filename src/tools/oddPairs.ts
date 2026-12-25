@@ -78,12 +78,18 @@ const COUNTRY = 'thai, thailand, laos, cambodia, vietnam, myanmar, malaysia, sin
 const SHORT_TIMES = 'second, minute, hour, day';
 const PART_OF_DAY = 'morning, early morning, late morning, noon, afternoon, evening, night, nighttime, daytime, dawn';
 
+/** What nobody says they have, and who they know through work, whom they do. */
+const NOT_OWNED = words('bridge, sign, traffic light, road, street, side street, way, train, bus, streetcar, tram, subway, taxi, plane, airplane, ship, ferry, view, statue, sentence, word, letter (of the alphabet), bear, spider, snake, mosquito');
+const MET_AT_WORK = words('customer, client, guest, guide, driver, doctor');
+
 const NOUN_RULES: readonly NounRule[] = [
   // Buying, ordering and asking for things.
-  { in: /^(?:What kinds of|I'll take this|The \{\}\? I'll take it|Do you have any|We don't have any)/, not: [...NOT_GOODS, 'papers'], nor: words('bill, check, letter, message, package, parcel') },
+  { in: /^(?:What kinds of|I'll take this|The \{\}\? I'll take it|Do you have any|We don't have any)/, not: [...NOT_GOODS, 'papers'], nor: words('bill, check, letter, message, package, parcel, mosquito, spider, email, snake, help') },
+  // French du and de la, some of what isn't counted.
+  { in: /^(?:I'd like some \{\} too|\{\}\? (?:Do you want some|We don't have any))/, not: NOT_GOODS, nor: words('breakfast, lunch, dinner, meal') },
   // Said to a waiter, so not of a dog, which can be asked about ("Do you have any dogs?") and bought.
   { in: /^(?:No \{\}, please|I'd like \{\} too|(?:A|Two|Five) \{\}, please)/, not: [...NOT_GOODS, 'papers', 'animal'], nor: words('bill, check, letter, message, email, package, parcel') },
-  { in: /^How much is/, not: [...NOT_GOODS, 'station', 'papers'], nor: words('letter, message, bill, check, package, parcel') },
+  { in: /^How much is/, not: [...NOT_GOODS, 'station', 'papers'], nor: words('letter, message, bill, check, package, parcel, mosquito, spider, snake, help') },
   { in: /^(?:Can I have|\{\} is fine)/, not: [...NOT_GOODS, 'station', 'animal'], nor: words('passport, id card, message, email') },
   // What a home or a shop has a supply of, so not a phone, which is only ever sold out.
   {
@@ -95,18 +101,20 @@ const NOUN_RULES: readonly NounRule[] = [
   // Handing over, carrying and putting down.
   { in: /^Could you pass me/, not: [...NOT_GOODS, 'large', 'unseen', 'animal'] },
   { in: /^Can I borrow the/, not: [...NOT_GOODS, 'large', 'unseen', 'animal', 'papers', 'errand', 'dull'], nor: words('tissue, toilet paper, soap, shampoo, toothpaste, toothbrush, pill, ice, cigarette, flower, gift, present, package, parcel, letter, menu, souvenir') },
-  { in: /^(?:Bring the|Take the|The \{\} is (?:on|under) the table|Don't forget the)/, not: [...NOT_GOODS, 'large', 'unseen', 'animal'] },
-  { in: /^(?:I need the|I want the|Do you want the|The \{\}\? I don't have it)/, not: ['sky', 'weather', 'building', 'body', 'illness', 'measure', 'trait'], nor: words('bridge, sign') },
+  { in: /^(?:Bring the|Take the|Don't forget the)/, not: [...NOT_GOODS, 'large', 'unseen', 'animal'], nor: words('seat, help') },
+  { in: /\{\}(?: is| that's) (?:on|under) the table/, not: [...NOT_GOODS, 'large', 'unseen', 'animal'], nor: words('seat, help, email, appointment, reservation') },
+  { in: /^(?:I need the|I want the|Do you want the|The \{\}\? I don't have it)/, not: ['sky', 'weather', 'building', 'body', 'illness', 'measure', 'trait'], nor: words('bridge, sign, language, mosquito, spider, snake, time') },
   { in: /^I'm looking for the/, not: ['sky', 'weather', 'building', 'body', 'illness', 'measure', 'trait', 'thought'] },
   { in: /^(?:Can you help me with|What kind of)/, not: ['sky', 'weather', 'body', 'measure', 'trait'] },
-  { in: /^I don't have any/, not: ['sky', 'weather', 'building', 'body', 'measure', 'trait'], nor: words('bridge, sign') },
-  { in: /^(?:I have a|Do you have a) /, not: ['sky', 'weather', 'building', 'body', 'measure', 'trait'], nor: words('bridge, sign, traffic light, road, street, side street, way, train, bus, streetcar, tram, subway, taxi, plane, airplane, ship, ferry, view, statue, sentence, word, letter (of the alphabet)'), who: 'close', whoToo: words('customer, client, guest, guide, driver, doctor') },
-  { in: /^There's no/, not: ['body', 'illness', 'measure', 'trait', 'building'], nor: words('weather, climate, season') },
+  { in: /^I don't have any/, not: ['sky', 'weather', 'building', 'body', 'measure', 'trait'], nor: words('bridge, sign, forecast, flu') },
+  { in: /^I have a new /, not: ['sky', 'weather', 'building', 'body', 'illness', 'measure', 'trait'], nor: NOT_OWNED, who: 'close', whoToo: MET_AT_WORK },
+  { in: /^(?:I have a|Do you have a) /, not: ['sky', 'weather', 'building', 'body', 'measure', 'trait'], nor: NOT_OWNED, who: 'close', whoToo: MET_AT_WORK },
+  { in: /^There's no/, not: ['body', 'illness', 'measure', 'trait', 'building'], nor: words('weather, climate, season, forecast, ground') },
   { in: /^There's a \{\} here/, not: ['sky', 'weather', 'body', 'illness', 'measure', 'trait', 'thought'] },
   { in: /^The \{\} is new/, not: ['sky', 'weather', 'land', 'body', 'illness', 'measure', 'trait', 'thought', 'animal'], nor: words('breakfast, lunch, dinner, meal, food') },
   { in: /^Whose/, not: NOT_GOODS },
   { in: /^This is (?:my|your|our) \{\}/, not: NOT_GOODS, nor: words('animal'), who: 'mine' },
-  { in: /^Thank you for the/, not: ['transit', 'sky', 'weather', 'building', 'body', 'illness', 'measure', 'trait', 'trouble', 'dull'] },
+  { in: /^Thank you for the/, not: ['transit', 'sky', 'weather', 'building', 'body', 'illness', 'measure', 'trait', 'trouble', 'dull'], nor: words('mosquito, spider, language, snake') },
   // Liking and disliking.
   { in: /^I like \{\} more than coffee/, not: ['seasoning'], nor: words('coffee, potato, fruit, vegetable') },
   { in: /^I like \{\}/, needs: ['liked'], unlisted: ENJOYED },
@@ -116,14 +124,16 @@ const NOUN_RULES: readonly NounRule[] = [
   { in: /^I'm sick of/, needs: ['tiresome'], unlisted: ENJOYED },
   { in: /^I'm used to/, needs: ['usual'], waitsFor: 'words for something you get used to (weather, bed, city)' },
   // About one particular thing, so a glass can be the favorite or the one I like, which nobody says of glasses.
-  { in: /^(?:\{\} is my favorite|This is my favorite|The \{\} I like)/, not: ['building', 'body', 'illness', 'measure', 'trait', 'trouble', 'errand', 'dull', 'station', 'papers'], nor: words('entrance, exit, pill, sentence, question, answer, word, letter (of the alphabet)') },
+  { in: /^(?:\{\} is my favorite|This is my favorite|The \{\} I like)/, not: ['building', 'body', 'illness', 'measure', 'trait', 'trouble', 'errand', 'dull', 'station', 'papers'], nor: words('entrance, exit, pill, sentence, question, answer, word, letter (of the alphabet), seat, email, money, mosquito') },
   // The people in the learner's life.
   { in: /^I live with/, who: 'close', nor: words('teacher, student, boss, coworker, colleague, doctor, neighbor, ex, classmate'), waitsFor: 'words for people in your life (mother, friend, husband)' },
   { in: /^(?:I miss|I'm worried about|I'm proud of|He's proud of|I'm jealous of)/, who: 'close', waitsFor: 'words for people in your life (mother, friend, teacher)' },
   // A language with one word for "my" here (Spanish's "a mi _") asks it of the learner's own people, never "my waiter".
+  // Where they live, so not the people the learner lives with.
+  { in: /^I'm going to my \{\}'s place/, who: 'mine', nor: words('wife, husband, child, baby'), waitsFor: 'words for people in your life (mother, friend, sister)' },
   { in: /^(?:I'm going to see|I'm going with|I'm calling|I trust) my/, who: 'mine', waitsFor: 'words for people in your life (mother, friend, boss)' },
   // What it is and what it's called.
-  { in: /^Is this your/, not: ['body', 'measure', 'trait', 'sky', 'weather', 'land', 'illness', 'building'], nor: words('man, woman, boy, girl, person, people, police, foreigner, tourist, thief, bear, snake, spider, mosquito, world, view, ground, subway, train, plane, climate, forecast, sun, cloud') },
+  { in: /^Is this your/, not: ['body', 'measure', 'trait', 'sky', 'weather', 'land', 'illness', 'building'], nor: words('man, woman, boy, girl, person, people, police, foreigner, tourist, thief, bear, snake, spider, mosquito, world, view, ground, subway, train, plane, climate, forecast, sun, cloud, time, help') },
   { in: /^(?:Is this|This is|These are|It's (?:not )?the|I think it's the)/, not: ['body', 'measure', 'trait'] },
   { in: /^I'm thinking about the/, not: ['building', 'body', 'measure'] },
   { in: /^Where is the/, not: ['weather', 'body', 'illness', 'measure', 'trait', 'thought'] },
@@ -150,7 +160,7 @@ const NOUN_RULES: readonly NounRule[] = [
   { in: /^I work at a/, not: ['sky', 'land', 'room', 'station'], nor: words('pier, pyramid') },
   { in: /^What time does the/, not: ['sky', 'land', 'room'], nor: words('atm, building, workplace, place to stay, accommodation') },
   { in: /^(?:I want to go to|Shall we go to|How do I get to)/, not: ['sky'] },
-  { in: /^I walk to the \{\} every day/, not: ['sky', 'room', 'building'], nor: words('floor, street, side street, road, city, country, province, area, place') },
+  { in: /^(?:I walk|We go) to the \{\} every day/, not: ['sky', 'room', 'building'], nor: words('floor, street, side street, road, city, country, province, area, place') },
   { in: /^I'm walking to the/, not: ['sky'], nor: words('floor, street, side street, road, city, country, province, area, place') },
   { in: /^How long does it take/, not: ['sky', 'room', 'building'] },
   { in: /^I(?:'m driving| drive) to the/, not: ['sky', 'room', 'building'], nor: words('street, side street, road, sidewalk, path, bus stop, stop, platform, area, place') },
@@ -414,8 +424,8 @@ const NOT_OF_A_THING = words('careful, straight, early, late, near, close, far')
 /** Said of people, and not of a thing or a place. */
 const OF_A_PERSON = words('handsome, young, kind, shy, smart, clever, intelligent, hard-working, lazy, polite, stingy, brave, stubborn, talkative, patient, generous, honest, chubby, rich, tired, hungry, thirsty, sleepy, bored, happy, sad, angry, lonely, sick, drunk, single, married');
 
-/** Comparing a man with the speaker ("He's taller than me."), and what else than `OF_A_PERSON` people are compared by. */
-const THAN_ME = /^He's \{\} than me/;
+/** Comparing a man with the speaker ("He's taller than me.") or with how he was ("He's not shy anymore."), and what else than `OF_A_PERSON` people are compared by. */
+const THAN_ME = /^He's (?:\{\} than me|not \{\} anymore)/;
 const COMPARES_PEOPLE = words('tall, short, big, small, strong, weak, fast, slow, thin, fat, slim, heavy, beautiful, pretty, cute, ugly, nice, friendly, funny, fun, boring, interesting, serious, strict, famous, poor, quiet, loud, calm, careful, clean, tidy, neat, good, bad, wild, healthy');
 
 /** Describing words that can't stand alone after "is": "many people", never "It's many." */

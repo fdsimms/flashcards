@@ -2479,18 +2479,138 @@
       "title": "Grammar",
       "notes": [
        {
-        "front": "<div><b>French · Grammar: Near future</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
-        "back": "<div><b>Je vais ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "front": "<div><b>French · Grammar: Je suis, vous êtes (I am, you are)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Je suis ___</b></div><div><b>Vous êtes de ___ ?</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
         "tags": [
          "skill",
-         "skill::drill::grammar-fr.near_future",
+         "skill::drill::grammar-fr.etre",
+         "skill::lang::fr"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>French · Grammar: Present tense</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Moi aussi, je ___</b></div><div><b>Tu ___ beaucoup ?</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-fr.present",
+         "skill::lang::fr"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>French · Grammar: Tu and vous (you)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Excusez-moi, vous ___ ?</b></div><div><b>Salut, tu ___ ?</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-fr.tu_vous",
+         "skill::lang::fr"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>French · Grammar: Le, la, un, une (the, a)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>C'est un ___ ?</b></div><div><b>Un ___, s'il vous plaît</b></div><div><b>C'est le ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-fr.articles",
+         "skill::lang::fr"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>French · Grammar: Mon, ton, notre (my, your, our)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>C'est mon ___</b></div><div><b>C'est ton ___ ?</b></div><div><b>C'est notre ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-fr.possessive",
+         "skill::lang::fr"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>French · Grammar: J'ai, tu as (I have, you have)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Tu as un ___ ?</b></div><div><b>J'ai un ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-fr.avoir",
+         "skill::lang::fr"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>French · Grammar: J'aime (I like)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>J'aime le ___</b></div><div><b>J'aime beaucoup les ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-fr.aimer",
+         "skill::lang::fr"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>French · Grammar: Ne ... pas (not)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Je ne veux pas ___</b></div><div><b>Ce n'est pas le ___</b></div><div><b>Je n'aime pas le ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-fr.ne_pas",
+         "skill::lang::fr"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>French · Grammar: Plural nouns (pommes, gâteaux)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Deux ___, s'il vous plaît</b></div><div><b>Cinq ___, s'il vous plaît</b></div><div><b>Ce sont des ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-fr.plural",
+         "skill::lang::fr"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>French · Grammar: Du, de la, pas de (some, any)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Je voudrais aussi du ___</b></div><div><b>Je n'ai pas de ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-fr.partitive",
+         "skill::lang::fr"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>French · Grammar: Il y a (there is, there are)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Il n'y a pas de ___</b></div><div><b>Il y a un ___ ici</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-fr.il_y_a",
+         "skill::lang::fr"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>French · Grammar: Dans, sur, sous (in, on, under)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>C'est dans le ___</b></div><div><b>Le ___ est sur la table</b></div><div><b>Le ___ est sous la table</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-fr.dans_sur",
+         "skill::lang::fr"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>French · Grammar: Nouveau, nouvelle (describing words)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Le ___ est nouveau</b></div><div><b>J'ai un nouveau ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-fr.adjectives",
          "skill::lang::fr"
         ],
         "suspended": true
        },
        {
         "front": "<div><b>French · Grammar: Passé composé</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
-        "back": "<div><b>Il a ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "back": "<div><b>J'ai déjà ___</b></div><div><b>Je n'ai pas ___ hier</b></div><div><b>Il a ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
         "tags": [
          "skill",
          "skill::drill::grammar-fr.passe_compose",
@@ -2499,8 +2619,238 @@
         "suspended": true
        },
        {
+        "front": "<div><b>French · Grammar: Au, à la, du (to the, of the)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Je veux aller au ___</b></div><div><b>C'est à côté du ___</b></div><div><b>Je vais au ___ en voiture</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-fr.aller_a",
+         "skill::lang::fr"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>French · Grammar: Est-ce que (asking a question)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Où est-ce que tu ___ ?</b></div><div><b>Est-ce que vous ___, monsieur ?</b></div><div><b>Est-ce que vous ___, madame ?</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-fr.est_ce_que",
+         "skill::lang::fr"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>French · Grammar: Near future</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Je vais ___</b></div><div><b>Quand est-ce que tu vas ___ ?</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-fr.near_future",
+         "skill::lang::fr"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>French · Grammar: On (we)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>On ___ ?</b></div><div><b>On va au ___ tous les jours</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-fr.on",
+         "skill::lang::fr"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>French · Grammar: Je pense que (I think that)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Je pense que je vais ___</b></div><div><b>Je pense que c'est le ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-fr.je_pense_que",
+         "skill::lang::fr"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>French · Grammar: Chez (at someone's place)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Je vais chez mon ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-fr.chez",
+         "skill::lang::fr"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>French · Grammar: Ce, cette (this, that)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Je prends ce ___</b></div><div><b>Combien coûte ce ___ ?</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-fr.demonstratives",
+         "skill::lang::fr"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>French · Grammar: Le, la (it, him, her)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Le ___ ? Je le prends</b></div><div><b>Le ___ ? Je ne l'ai pas</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-fr.le_la",
+         "skill::lang::fr"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>French · Grammar: Il fait (it's hot, it's nice out)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Il fait ___ aujourd'hui</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-fr.il_fait",
+         "skill::lang::fr"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>French · Grammar: J'ai froid (I'm cold)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>J'ai ___</b></div><div><b>Je n'ai pas ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-fr.avoir_froid",
+         "skill::lang::fr"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>French · Grammar: Verbs with me and te (je me lève)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Je ___ tôt</b></div><div><b>Tu ___ tôt ?</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-fr.reflexive",
+         "skill::lang::fr"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>French · Grammar: Commands</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Ne ___ pas !</b></div><div><b>___, s'il te plaît</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-fr.imperative",
+         "skill::lang::fr"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>French · Grammar: Il faut, on peut (you have to, you can)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Il faut ___</b></div><div><b>On peut ___ ici</b></div><div><b>On ne peut pas ___ ici</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-fr.il_faut",
+         "skill::lang::fr"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>French · Grammar: En (some, any of it)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Du ___ ? On n'en a pas</b></div><div><b>Du ___ ? Tu en veux ?</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-fr.en",
+         "skill::lang::fr"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>French · Grammar: Pour (for, in order to)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>J'économise pour ___</b></div><div><b>Merci pour le ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-fr.pour",
+         "skill::lang::fr"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>French · Grammar: Passé composé with être (il est parti)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Il est déjà ___</b></div><div><b>Elle est déjà ___e</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-fr.passe_etre",
+         "skill::lang::fr"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>French · Grammar: Le plus (the most)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>C'est le plus ___</b></div><div><b>Ce que j'aime le plus, c'est le ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-fr.superlative",
+         "skill::lang::fr"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>French · Grammar: J'ai mal à (it hurts)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>J'ai mal aux ___</b></div><div><b>J'ai mal au ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-fr.avoir_mal",
+         "skill::lang::fr"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>French · Grammar: Depuis (since, for)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Depuis ___</b></div><div><b>Je ___ depuis deux jours</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-fr.depuis",
+         "skill::lang::fr"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>French · Grammar: Que, qui (that, who)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Je cherche le ___ qui est sur la table</b></div><div><b>Le ___ que j'aime</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-fr.relative",
+         "skill::lang::fr"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>French · Grammar: Parce que (because)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Parce que c'est ___</b></div><div><b>Je reste parce que je dois ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-fr.parce_que",
+         "skill::lang::fr"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>French · Grammar: Ne ... plus (not anymore)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Il n'est plus ___</b></div><div><b>Je ne peux plus ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-fr.ne_plus",
+         "skill::lang::fr"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>French · Grammar: Plus que, moins que (more than, less than)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Il est plus ___ que moi</b></div><div><b>J'aime plus le ___ que le café</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-fr.comparative",
+         "skill::lang::fr"
+        ],
+        "suspended": true
+       },
+       {
         "front": "<div><b>French · Grammar: Imperfect</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
-        "back": "<div><b>Il ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "back": "<div><b>Avant, je ___</b></div><div><b>Il ___</b></div><div><b>Quelqu'un a appelé pendant que je ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
         "tags": [
          "skill",
          "skill::drill::grammar-fr.imperfect",
@@ -2509,8 +2859,18 @@
         "suspended": true
        },
        {
+        "front": "<div><b>French · Grammar: Subjunctive</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Je veux que tu ___</b></div><div><b>Je veux qu'il ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-fr.subjunctive",
+         "skill::lang::fr"
+        ],
+        "suspended": true
+       },
+       {
         "front": "<div><b>French · Grammar: Simple future</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
-        "back": "<div><b>Il ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "back": "<div><b>Je ___</b></div><div><b>Il ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
         "tags": [
          "skill",
          "skill::drill::grammar-fr.future",
@@ -2520,7 +2880,7 @@
        },
        {
         "front": "<div><b>French · Grammar: Conditional</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
-        "back": "<div><b>Il ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "back": "<div><b>Je ___</b></div><div><b>Il ___</b></div><div><b>J'aimerais ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
         "tags": [
          "skill",
          "skill::drill::grammar-fr.conditional",
@@ -2529,11 +2889,152 @@
         "suspended": true
        },
        {
-        "front": "<div><b>French · Grammar: Subjunctive</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
-        "back": "<div><b>Je veux qu'il ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "front": "<div><b>French · Grammar: Si (if)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Si je ___, je te préviens</b></div><div><b>Si tu as le temps, on peut ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
         "tags": [
          "skill",
-         "skill::drill::grammar-fr.subjunctive",
+         "skill::drill::grammar-fr.si",
+         "skill::lang::fr"
+        ],
+        "suspended": true
+       }
+      ],
+      "words": []
+     },
+     {
+      "id": "frames-order",
+      "title": "Sentence frames: Ordering and shopping",
+      "notes": [
+       {
+        "front": "<div><b>French · Sentence frames: Can I have ___?</b></div><div>Say it aloud with three different food and drink words from your deck.</div>",
+        "back": "<div><b>Je peux avoir le ___, s'il vous plaît ?</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-fr-can-i-have",
+         "skill::lang::fr"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>French · Sentence frames: How much is ___?</b></div><div>Say it aloud with three different thing words from your deck.</div>",
+        "back": "<div><b>Combien coûte le ___ ?</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-fr-how-much",
+         "skill::lang::fr"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>French · Sentence frames: I need ___.</b></div><div>Say it aloud with three different thing words from your deck.</div>",
+        "back": "<div><b>J'ai besoin du ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-fr-need",
+         "skill::lang::fr"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>French · Sentence frames: I'm allergic to ___.</b></div><div>Say it aloud with three different food and drink words from your deck.</div>",
+        "back": "<div><b>Je suis allergique aux ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-fr-allergic",
+         "skill::lang::fr"
+        ],
+        "suspended": true
+       }
+      ],
+      "words": []
+     },
+     {
+      "id": "frames-go",
+      "title": "Sentence frames: Getting around",
+      "notes": [
+       {
+        "front": "<div><b>French · Sentence frames: Where is ___?</b></div><div>Say it aloud with three different place words from your deck.</div>",
+        "back": "<div><b>Où est le ___ ?</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-fr-where-is",
+         "skill::lang::fr"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>French · Sentence frames: How do I get to ___?</b></div><div>Say it aloud with three different place words from your deck.</div>",
+        "back": "<div><b>Comment aller au ___ ?</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-fr-get-to",
+         "skill::lang::fr"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>French · Sentence frames: How long does it take to get to ___?</b></div><div>Say it aloud with three different place words from your deck.</div>",
+        "back": "<div><b>Il faut combien de temps pour aller au ___ ?</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-fr-how-long",
+         "skill::lang::fr"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>French · Sentence frames: Have you ever been to ___?</b></div><div>Say it aloud with your own name, then with a friend's.</div>",
+        "back": "<div><b>Tu es déjà allé ___ ?</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-fr-been-to",
+         "skill::lang::fr"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>French · Sentence frames: Does this bus go to ___?</b></div><div>Say it aloud with three different place words from your deck.</div>",
+        "back": "<div><b>Ce bus va au ___ ?</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-fr-bus-goes-to",
+         "skill::lang::fr"
+        ],
+        "suspended": true
+       }
+      ],
+      "words": []
+     },
+     {
+      "id": "frames-help",
+      "title": "Sentence frames: Asking for help",
+      "notes": [
+       {
+        "front": "<div><b>French · Sentence frames: Don't forget ___.</b></div><div>Say it aloud with three different thing words from your deck.</div>",
+        "back": "<div><b>N'oublie pas le ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-fr-dont-forget",
+         "skill::lang::fr"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>French · Sentence frames: Could you ___?</b></div><div>Say it aloud with three different action words from your deck.</div>",
+        "back": "<div><b>Tu pourrais ___ ?</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-fr-could-you",
+         "skill::lang::fr"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>French · Sentence frames: What does \"___\" mean?</b></div><div>Say it aloud with three different thing words from your deck.</div>",
+        "back": "<div><b>Que veut dire « ___ » ?</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-fr-what-means",
          "skill::lang::fr"
         ],
         "suspended": true
@@ -2551,6 +3052,163 @@
         "tags": [
          "skill",
          "skill::drill::frames-fr-favorite",
+         "skill::lang::fr"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>French · Sentence frames: I'm worried about my ___.</b></div><div>Say it aloud with three different person words from your deck.</div>",
+        "back": "<div><b>Je m'inquiète pour mon ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-fr-worried",
+         "skill::lang::fr"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>French · Sentence frames: I miss my ___.</b></div><div>Say it aloud with three different person words from your deck.</div>",
+        "back": "<div><b>Mon ___ me manque</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-fr-miss",
+         "skill::lang::fr"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>French · Sentence frames: I work at a ___.</b></div><div>Say it aloud with three different place words from your deck.</div>",
+        "back": "<div><b>Je travaille dans un ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-fr-work-at",
+         "skill::lang::fr"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>French · Sentence frames: He's proud of his ___.</b></div><div>Say it aloud with three different person words from your deck.</div>",
+        "back": "<div><b>Il est fier de son ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-fr-proud-of",
+         "skill::lang::fr"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>French · Sentence frames: I trust my ___.</b></div><div>Say it aloud with three different person words from your deck.</div>",
+        "back": "<div><b>Je fais confiance à mon ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-fr-trust",
+         "skill::lang::fr"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>French · Sentence frames: I'm afraid of ___.</b></div><div>Say it aloud with three different thing words from your deck.</div>",
+        "back": "<div><b>J'ai peur des ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-fr-afraid-of",
+         "skill::lang::fr"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>French · Sentence frames: I hate ___.</b></div><div>Say it aloud with three different food and drink words from your deck.</div>",
+        "back": "<div><b>Je déteste les ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-fr-hate",
+         "skill::lang::fr"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>French · Sentence frames: I'm craving a ___.</b></div><div>Say it aloud with three different food and drink words from your deck.</div>",
+        "back": "<div><b>J'ai envie d'un ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-fr-craving",
+         "skill::lang::fr"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>French · Sentence frames: My name is ___.</b></div><div>Say it aloud with your own name, then with a friend's.</div>",
+        "back": "<div><b>Je m'appelle ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-fr-my-name-is",
+         "skill::lang::fr"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>French · Sentence frames: I'm from ___.</b></div><div>Say it aloud with your own name, then with a friend's.</div>",
+        "back": "<div><b>Je viens ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-fr-im-from",
+         "skill::lang::fr"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>French · Sentence frames: I wish you lots of ___.</b></div><div>Say it aloud with three different thing words from your deck.</div>",
+        "back": "<div><b>Je te souhaite beaucoup de ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-fr-wish-you",
+         "skill::lang::fr"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>French · Sentence frames: He's very ___.</b></div><div>Say it aloud with three different feeling words from your deck.</div>",
+        "back": "<div><b>Il est très ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-fr-very",
+         "skill::lang::fr"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>French · Sentence frames: I live with my ___.</b></div><div>Say it aloud with three different person words from your deck.</div>",
+        "back": "<div><b>J'habite avec mon ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-fr-live-with",
+         "skill::lang::fr"
+        ],
+        "suspended": true
+       }
+      ],
+      "words": []
+     },
+     {
+      "id": "frames-time",
+      "title": "Sentence frames: Time",
+      "notes": [
+       {
+        "front": "<div><b>French · Sentence frames: Last ___.</b></div><div>Say it aloud with three different time words from your deck.</div>",
+        "back": "<div><b>Le ___ dernier</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-fr-last",
+         "skill::lang::fr"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>French · Sentence frames: See you ___.</b></div><div>Say it aloud with three different time words from your deck.</div>",
+        "back": "<div><b>À ___ !</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-fr-see-you",
          "skill::lang::fr"
         ],
         "suspended": true
@@ -2623,6 +3281,16 @@
         "suspended": true
        },
        {
+        "front": "<div><b>French · Sentence frames: I'm ___ right now.</b></div><div>Say it aloud with three different action words from your deck.</div>",
+        "back": "<div><b>Je suis en train de ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-fr-right-now",
+         "skill::lang::fr"
+        ],
+        "suspended": true
+       },
+       {
         "front": "<div><b>French · Sentence frames: I want to ___.</b></div><div>Say it aloud with three different action words from your deck.</div>",
         "back": "<div><b>Je voudrais ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
         "tags": [
@@ -2638,6 +3306,76 @@
         "tags": [
          "skill",
          "skill::drill::frames-fr-should",
+         "skill::lang::fr"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>French · Sentence frames: I'm going with my ___.</b></div><div>Say it aloud with three different person words from your deck.</div>",
+        "back": "<div><b>J'y vais avec mon ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-fr-go-with",
+         "skill::lang::fr"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>French · Sentence frames: It's not very ___.</b></div><div>Say it aloud with three different quality words from your deck.</div>",
+        "back": "<div><b>Ce n'est pas très ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-fr-not-very",
+         "skill::lang::fr"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>French · Sentence frames: It's so ___!</b></div><div>Say it aloud with three different quality words from your deck.</div>",
+        "back": "<div><b>C'est tellement ___ !</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-fr-so",
+         "skill::lang::fr"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>French · Sentence frames: It's too ___.</b></div><div>Say it aloud with three different quality words from your deck.</div>",
+        "back": "<div><b>C'est trop ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-fr-too",
+         "skill::lang::fr"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>French · Sentence frames: I know how to ___.</b></div><div>Say it aloud with three different action words from your deck.</div>",
+        "back": "<div><b>Je sais ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-fr-know-how",
+         "skill::lang::fr"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>French · Sentence frames: You don't have to ___.</b></div><div>Say it aloud with three different action words from your deck.</div>",
+        "back": "<div><b>Tu n'as pas besoin de ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-fr-dont-have-to",
+         "skill::lang::fr"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>French · Sentence frames: I forgot to ___.</b></div><div>Say it aloud with three different action words from your deck.</div>",
+        "back": "<div><b>J'ai oublié de ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-fr-forgot-to",
          "skill::lang::fr"
         ],
         "suspended": true
@@ -7752,18 +8490,138 @@
       "title": "Grammar",
       "notes": [
        {
-        "front": "<div><b>French · Grammar: Near future</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
-        "back": "<div><b>Je vais ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "front": "<div><b>French · Grammar: Je suis, vous êtes (I am, you are)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Je suis ___</b></div><div><b>Vous êtes de ___ ?</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
         "tags": [
          "skill",
-         "skill::drill::grammar-fr.near_future",
+         "skill::drill::grammar-fr.etre",
+         "skill::lang::fr"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>French · Grammar: Present tense</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Moi aussi, je ___</b></div><div><b>Tu ___ beaucoup ?</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-fr.present",
+         "skill::lang::fr"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>French · Grammar: Tu and vous (you)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Excusez-moi, vous ___ ?</b></div><div><b>Salut, tu ___ ?</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-fr.tu_vous",
+         "skill::lang::fr"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>French · Grammar: Le, la, un, une (the, a)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>C'est un ___ ?</b></div><div><b>Un ___, s'il vous plaît</b></div><div><b>C'est le ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-fr.articles",
+         "skill::lang::fr"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>French · Grammar: Mon, ton, notre (my, your, our)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>C'est mon ___</b></div><div><b>C'est ton ___ ?</b></div><div><b>C'est notre ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-fr.possessive",
+         "skill::lang::fr"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>French · Grammar: J'ai, tu as (I have, you have)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Tu as un ___ ?</b></div><div><b>J'ai un ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-fr.avoir",
+         "skill::lang::fr"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>French · Grammar: J'aime (I like)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>J'aime le ___</b></div><div><b>J'aime beaucoup les ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-fr.aimer",
+         "skill::lang::fr"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>French · Grammar: Ne ... pas (not)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Je ne veux pas ___</b></div><div><b>Ce n'est pas le ___</b></div><div><b>Je n'aime pas le ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-fr.ne_pas",
+         "skill::lang::fr"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>French · Grammar: Plural nouns (pommes, gâteaux)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Deux ___, s'il vous plaît</b></div><div><b>Cinq ___, s'il vous plaît</b></div><div><b>Ce sont des ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-fr.plural",
+         "skill::lang::fr"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>French · Grammar: Du, de la, pas de (some, any)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Je voudrais aussi du ___</b></div><div><b>Je n'ai pas de ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-fr.partitive",
+         "skill::lang::fr"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>French · Grammar: Il y a (there is, there are)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Il n'y a pas de ___</b></div><div><b>Il y a un ___ ici</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-fr.il_y_a",
+         "skill::lang::fr"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>French · Grammar: Dans, sur, sous (in, on, under)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>C'est dans le ___</b></div><div><b>Le ___ est sur la table</b></div><div><b>Le ___ est sous la table</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-fr.dans_sur",
+         "skill::lang::fr"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>French · Grammar: Nouveau, nouvelle (describing words)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Le ___ est nouveau</b></div><div><b>J'ai un nouveau ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-fr.adjectives",
          "skill::lang::fr"
         ],
         "suspended": true
        },
        {
         "front": "<div><b>French · Grammar: Passé composé</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
-        "back": "<div><b>Il a ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "back": "<div><b>J'ai déjà ___</b></div><div><b>Je n'ai pas ___ hier</b></div><div><b>Il a ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
         "tags": [
          "skill",
          "skill::drill::grammar-fr.passe_compose",
@@ -7772,8 +8630,238 @@
         "suspended": true
        },
        {
+        "front": "<div><b>French · Grammar: Au, à la, du (to the, of the)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Je veux aller au ___</b></div><div><b>C'est à côté du ___</b></div><div><b>Je vais au ___ en voiture</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-fr.aller_a",
+         "skill::lang::fr"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>French · Grammar: Est-ce que (asking a question)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Où est-ce que tu ___ ?</b></div><div><b>Est-ce que vous ___, monsieur ?</b></div><div><b>Est-ce que vous ___, madame ?</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-fr.est_ce_que",
+         "skill::lang::fr"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>French · Grammar: Near future</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Je vais ___</b></div><div><b>Quand est-ce que tu vas ___ ?</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-fr.near_future",
+         "skill::lang::fr"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>French · Grammar: On (we)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>On ___ ?</b></div><div><b>On va au ___ tous les jours</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-fr.on",
+         "skill::lang::fr"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>French · Grammar: Je pense que (I think that)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Je pense que je vais ___</b></div><div><b>Je pense que c'est le ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-fr.je_pense_que",
+         "skill::lang::fr"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>French · Grammar: Chez (at someone's place)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Je vais chez mon ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-fr.chez",
+         "skill::lang::fr"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>French · Grammar: Ce, cette (this, that)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Je prends ce ___</b></div><div><b>Combien coûte ce ___ ?</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-fr.demonstratives",
+         "skill::lang::fr"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>French · Grammar: Le, la (it, him, her)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Le ___ ? Je le prends</b></div><div><b>Le ___ ? Je ne l'ai pas</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-fr.le_la",
+         "skill::lang::fr"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>French · Grammar: Il fait (it's hot, it's nice out)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Il fait ___ aujourd'hui</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-fr.il_fait",
+         "skill::lang::fr"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>French · Grammar: J'ai froid (I'm cold)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>J'ai ___</b></div><div><b>Je n'ai pas ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-fr.avoir_froid",
+         "skill::lang::fr"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>French · Grammar: Verbs with me and te (je me lève)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Je ___ tôt</b></div><div><b>Tu ___ tôt ?</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-fr.reflexive",
+         "skill::lang::fr"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>French · Grammar: Commands</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Ne ___ pas !</b></div><div><b>___, s'il te plaît</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-fr.imperative",
+         "skill::lang::fr"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>French · Grammar: Il faut, on peut (you have to, you can)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Il faut ___</b></div><div><b>On peut ___ ici</b></div><div><b>On ne peut pas ___ ici</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-fr.il_faut",
+         "skill::lang::fr"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>French · Grammar: En (some, any of it)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Du ___ ? On n'en a pas</b></div><div><b>Du ___ ? Tu en veux ?</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-fr.en",
+         "skill::lang::fr"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>French · Grammar: Pour (for, in order to)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>J'économise pour ___</b></div><div><b>Merci pour le ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-fr.pour",
+         "skill::lang::fr"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>French · Grammar: Passé composé with être (il est parti)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Il est déjà ___</b></div><div><b>Elle est déjà ___e</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-fr.passe_etre",
+         "skill::lang::fr"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>French · Grammar: Le plus (the most)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>C'est le plus ___</b></div><div><b>Ce que j'aime le plus, c'est le ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-fr.superlative",
+         "skill::lang::fr"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>French · Grammar: J'ai mal à (it hurts)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>J'ai mal aux ___</b></div><div><b>J'ai mal au ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-fr.avoir_mal",
+         "skill::lang::fr"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>French · Grammar: Depuis (since, for)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Depuis ___</b></div><div><b>Je ___ depuis deux jours</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-fr.depuis",
+         "skill::lang::fr"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>French · Grammar: Que, qui (that, who)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Je cherche le ___ qui est sur la table</b></div><div><b>Le ___ que j'aime</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-fr.relative",
+         "skill::lang::fr"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>French · Grammar: Parce que (because)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Parce que c'est ___</b></div><div><b>Je reste parce que je dois ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-fr.parce_que",
+         "skill::lang::fr"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>French · Grammar: Ne ... plus (not anymore)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Il n'est plus ___</b></div><div><b>Je ne peux plus ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-fr.ne_plus",
+         "skill::lang::fr"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>French · Grammar: Plus que, moins que (more than, less than)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Il est plus ___ que moi</b></div><div><b>J'aime plus le ___ que le café</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-fr.comparative",
+         "skill::lang::fr"
+        ],
+        "suspended": true
+       },
+       {
         "front": "<div><b>French · Grammar: Imperfect</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
-        "back": "<div><b>Il ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "back": "<div><b>Avant, je ___</b></div><div><b>Il ___</b></div><div><b>Quelqu'un a appelé pendant que je ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
         "tags": [
          "skill",
          "skill::drill::grammar-fr.imperfect",
@@ -7782,8 +8870,18 @@
         "suspended": true
        },
        {
+        "front": "<div><b>French · Grammar: Subjunctive</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Je veux que tu ___</b></div><div><b>Je veux qu'il ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-fr.subjunctive",
+         "skill::lang::fr"
+        ],
+        "suspended": true
+       },
+       {
         "front": "<div><b>French · Grammar: Simple future</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
-        "back": "<div><b>Il ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "back": "<div><b>Je ___</b></div><div><b>Il ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
         "tags": [
          "skill",
          "skill::drill::grammar-fr.future",
@@ -7793,7 +8891,7 @@
        },
        {
         "front": "<div><b>French · Grammar: Conditional</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
-        "back": "<div><b>Il ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "back": "<div><b>Je ___</b></div><div><b>Il ___</b></div><div><b>J'aimerais ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
         "tags": [
          "skill",
          "skill::drill::grammar-fr.conditional",
@@ -7802,11 +8900,152 @@
         "suspended": true
        },
        {
-        "front": "<div><b>French · Grammar: Subjunctive</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
-        "back": "<div><b>Je veux qu'il ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "front": "<div><b>French · Grammar: Si (if)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Si je ___, je te préviens</b></div><div><b>Si tu as le temps, on peut ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
         "tags": [
          "skill",
-         "skill::drill::grammar-fr.subjunctive",
+         "skill::drill::grammar-fr.si",
+         "skill::lang::fr"
+        ],
+        "suspended": true
+       }
+      ],
+      "words": []
+     },
+     {
+      "id": "frames-order",
+      "title": "Sentence frames: Ordering and shopping",
+      "notes": [
+       {
+        "front": "<div><b>French · Sentence frames: Can I have ___?</b></div><div>Say it aloud with three different food and drink words from your deck.</div>",
+        "back": "<div><b>Je peux avoir le ___, s'il vous plaît ?</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-fr-can-i-have",
+         "skill::lang::fr"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>French · Sentence frames: How much is ___?</b></div><div>Say it aloud with three different thing words from your deck.</div>",
+        "back": "<div><b>Combien coûte le ___ ?</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-fr-how-much",
+         "skill::lang::fr"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>French · Sentence frames: I need ___.</b></div><div>Say it aloud with three different thing words from your deck.</div>",
+        "back": "<div><b>J'ai besoin du ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-fr-need",
+         "skill::lang::fr"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>French · Sentence frames: I'm allergic to ___.</b></div><div>Say it aloud with three different food and drink words from your deck.</div>",
+        "back": "<div><b>Je suis allergique aux ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-fr-allergic",
+         "skill::lang::fr"
+        ],
+        "suspended": true
+       }
+      ],
+      "words": []
+     },
+     {
+      "id": "frames-go",
+      "title": "Sentence frames: Getting around",
+      "notes": [
+       {
+        "front": "<div><b>French · Sentence frames: Where is ___?</b></div><div>Say it aloud with three different place words from your deck.</div>",
+        "back": "<div><b>Où est le ___ ?</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-fr-where-is",
+         "skill::lang::fr"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>French · Sentence frames: How do I get to ___?</b></div><div>Say it aloud with three different place words from your deck.</div>",
+        "back": "<div><b>Comment aller au ___ ?</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-fr-get-to",
+         "skill::lang::fr"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>French · Sentence frames: How long does it take to get to ___?</b></div><div>Say it aloud with three different place words from your deck.</div>",
+        "back": "<div><b>Il faut combien de temps pour aller au ___ ?</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-fr-how-long",
+         "skill::lang::fr"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>French · Sentence frames: Have you ever been to ___?</b></div><div>Say it aloud with your own name, then with a friend's.</div>",
+        "back": "<div><b>Tu es déjà allé ___ ?</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-fr-been-to",
+         "skill::lang::fr"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>French · Sentence frames: Does this bus go to ___?</b></div><div>Say it aloud with three different place words from your deck.</div>",
+        "back": "<div><b>Ce bus va au ___ ?</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-fr-bus-goes-to",
+         "skill::lang::fr"
+        ],
+        "suspended": true
+       }
+      ],
+      "words": []
+     },
+     {
+      "id": "frames-help",
+      "title": "Sentence frames: Asking for help",
+      "notes": [
+       {
+        "front": "<div><b>French · Sentence frames: Don't forget ___.</b></div><div>Say it aloud with three different thing words from your deck.</div>",
+        "back": "<div><b>N'oublie pas le ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-fr-dont-forget",
+         "skill::lang::fr"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>French · Sentence frames: Could you ___?</b></div><div>Say it aloud with three different action words from your deck.</div>",
+        "back": "<div><b>Tu pourrais ___ ?</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-fr-could-you",
+         "skill::lang::fr"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>French · Sentence frames: What does \"___\" mean?</b></div><div>Say it aloud with three different thing words from your deck.</div>",
+        "back": "<div><b>Que veut dire « ___ » ?</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-fr-what-means",
          "skill::lang::fr"
         ],
         "suspended": true
@@ -7824,6 +9063,163 @@
         "tags": [
          "skill",
          "skill::drill::frames-fr-favorite",
+         "skill::lang::fr"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>French · Sentence frames: I'm worried about my ___.</b></div><div>Say it aloud with three different person words from your deck.</div>",
+        "back": "<div><b>Je m'inquiète pour mon ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-fr-worried",
+         "skill::lang::fr"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>French · Sentence frames: I miss my ___.</b></div><div>Say it aloud with three different person words from your deck.</div>",
+        "back": "<div><b>Mon ___ me manque</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-fr-miss",
+         "skill::lang::fr"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>French · Sentence frames: I work at a ___.</b></div><div>Say it aloud with three different place words from your deck.</div>",
+        "back": "<div><b>Je travaille dans un ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-fr-work-at",
+         "skill::lang::fr"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>French · Sentence frames: He's proud of his ___.</b></div><div>Say it aloud with three different person words from your deck.</div>",
+        "back": "<div><b>Il est fier de son ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-fr-proud-of",
+         "skill::lang::fr"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>French · Sentence frames: I trust my ___.</b></div><div>Say it aloud with three different person words from your deck.</div>",
+        "back": "<div><b>Je fais confiance à mon ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-fr-trust",
+         "skill::lang::fr"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>French · Sentence frames: I'm afraid of ___.</b></div><div>Say it aloud with three different thing words from your deck.</div>",
+        "back": "<div><b>J'ai peur des ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-fr-afraid-of",
+         "skill::lang::fr"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>French · Sentence frames: I hate ___.</b></div><div>Say it aloud with three different food and drink words from your deck.</div>",
+        "back": "<div><b>Je déteste les ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-fr-hate",
+         "skill::lang::fr"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>French · Sentence frames: I'm craving a ___.</b></div><div>Say it aloud with three different food and drink words from your deck.</div>",
+        "back": "<div><b>J'ai envie d'un ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-fr-craving",
+         "skill::lang::fr"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>French · Sentence frames: My name is ___.</b></div><div>Say it aloud with your own name, then with a friend's.</div>",
+        "back": "<div><b>Je m'appelle ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-fr-my-name-is",
+         "skill::lang::fr"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>French · Sentence frames: I'm from ___.</b></div><div>Say it aloud with your own name, then with a friend's.</div>",
+        "back": "<div><b>Je viens ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-fr-im-from",
+         "skill::lang::fr"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>French · Sentence frames: I wish you lots of ___.</b></div><div>Say it aloud with three different thing words from your deck.</div>",
+        "back": "<div><b>Je te souhaite beaucoup de ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-fr-wish-you",
+         "skill::lang::fr"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>French · Sentence frames: He's very ___.</b></div><div>Say it aloud with three different feeling words from your deck.</div>",
+        "back": "<div><b>Il est très ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-fr-very",
+         "skill::lang::fr"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>French · Sentence frames: I live with my ___.</b></div><div>Say it aloud with three different person words from your deck.</div>",
+        "back": "<div><b>J'habite avec mon ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-fr-live-with",
+         "skill::lang::fr"
+        ],
+        "suspended": true
+       }
+      ],
+      "words": []
+     },
+     {
+      "id": "frames-time",
+      "title": "Sentence frames: Time",
+      "notes": [
+       {
+        "front": "<div><b>French · Sentence frames: Last ___.</b></div><div>Say it aloud with three different time words from your deck.</div>",
+        "back": "<div><b>Le ___ dernier</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-fr-last",
+         "skill::lang::fr"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>French · Sentence frames: See you ___.</b></div><div>Say it aloud with three different time words from your deck.</div>",
+        "back": "<div><b>À ___ !</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-fr-see-you",
          "skill::lang::fr"
         ],
         "suspended": true
@@ -7896,6 +9292,16 @@
         "suspended": true
        },
        {
+        "front": "<div><b>French · Sentence frames: I'm ___ right now.</b></div><div>Say it aloud with three different action words from your deck.</div>",
+        "back": "<div><b>Je suis en train de ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-fr-right-now",
+         "skill::lang::fr"
+        ],
+        "suspended": true
+       },
+       {
         "front": "<div><b>French · Sentence frames: I want to ___.</b></div><div>Say it aloud with three different action words from your deck.</div>",
         "back": "<div><b>Je voudrais ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
         "tags": [
@@ -7911,6 +9317,76 @@
         "tags": [
          "skill",
          "skill::drill::frames-fr-should",
+         "skill::lang::fr"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>French · Sentence frames: I'm going with my ___.</b></div><div>Say it aloud with three different person words from your deck.</div>",
+        "back": "<div><b>J'y vais avec mon ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-fr-go-with",
+         "skill::lang::fr"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>French · Sentence frames: It's not very ___.</b></div><div>Say it aloud with three different quality words from your deck.</div>",
+        "back": "<div><b>Ce n'est pas très ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-fr-not-very",
+         "skill::lang::fr"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>French · Sentence frames: It's so ___!</b></div><div>Say it aloud with three different quality words from your deck.</div>",
+        "back": "<div><b>C'est tellement ___ !</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-fr-so",
+         "skill::lang::fr"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>French · Sentence frames: It's too ___.</b></div><div>Say it aloud with three different quality words from your deck.</div>",
+        "back": "<div><b>C'est trop ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-fr-too",
+         "skill::lang::fr"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>French · Sentence frames: I know how to ___.</b></div><div>Say it aloud with three different action words from your deck.</div>",
+        "back": "<div><b>Je sais ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-fr-know-how",
+         "skill::lang::fr"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>French · Sentence frames: You don't have to ___.</b></div><div>Say it aloud with three different action words from your deck.</div>",
+        "back": "<div><b>Tu n'as pas besoin de ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-fr-dont-have-to",
+         "skill::lang::fr"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>French · Sentence frames: I forgot to ___.</b></div><div>Say it aloud with three different action words from your deck.</div>",
+        "back": "<div><b>J'ai oublié de ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-fr-forgot-to",
          "skill::lang::fr"
         ],
         "suspended": true

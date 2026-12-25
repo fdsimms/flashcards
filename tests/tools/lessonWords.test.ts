@@ -16,8 +16,8 @@ import { SAID_AS } from '../support/saidAs';
 /** Most words one lesson teaches, and most it may explain without asking. Close words learned together get mixed up. */
 const MOST_WORDS = 3;
 
-/** Lessons whose names give an example ("Calling someone (mamo, Aniu)"), which any other word shows as well, or the ending of the word in the gap (ます). */
-const NAMED_BY_EXAMPLE: readonly string[] = ['th.classifiers', 'pl.vocative', 'es.plural', 'es.reflexive', 'ja.masu', 'ja.te_iru', 'ja.tai'];
+/** Lessons whose names give an example ("Calling someone (mamo, Aniu)", "il est parti"), which any other word shows as well, or the ending of the word in the gap (ます). */
+const NAMED_BY_EXAMPLE: readonly string[] = ['th.classifiers', 'pl.vocative', 'es.plural', 'es.reflexive', 'fr.reflexive', 'fr.passe_etre', 'ja.masu', 'ja.te_iru', 'ja.tai'];
 
 /** What every Thai sentence ends with, added to each as it's asked, so no pattern has it. */
 const THAI_ENDINGS: readonly string[] = ['ครับ', 'ค่ะ'];
@@ -55,7 +55,7 @@ function namedWords(point: GrammarPointInfo): string[] {
 const explainedOnly = (point: GrammarPointInfo): string[] =>
   [...new Set([...point.explanation.matchAll(/\*\*([^*]+)\*\* \([^)]+\)/g)].map((m) => lower(m[1])))].filter((w) => !says(said(point), w, point.language));
 
-type CourseLanguage = 'es' | 'pl' | 'ru' | 'th';
+type CourseLanguage = 'es' | 'fr' | 'pl' | 'ru' | 'th';
 
 /**
  * Small words no unit teaches: grammar, learned from the lesson that is for them. Not a place for a word with a meaning of
@@ -63,6 +63,8 @@ type CourseLanguage = 'es' | 'pl' | 'ru' | 'th';
  */
 const SMALL_WORDS: Readonly<Record<CourseLanguage, readonly string[]>> = {
   es: ['el', 'la', 'un', 'una', 'los', 'las', 'me', 'te', 'se', 'lo', 'al', 'del', 'aquel', 'he', 'has', 'había'],
+  // Before a vowel they are l', n', c' and qu'. "Elle est déjà _e" leaves an e of its own.
+  fr: ['le', 'l', 'la', 'les', 'un', 'des', 'du', 'au', 'aux', 'ne', 'n', 'pas', 'y', 'en', 'ce', 'c', 'qu', 'e'],
   pl: ['czy', 'to', 'czyj', 'o', 'za', 'się', 'on', 'by', 'najbardziej'],
   ru: ['у', 'о', 'бы', 'по', 'или'],
   th: [
@@ -84,14 +86,22 @@ const FORMS: Readonly<Record<string, string>> = {
   остаюсь: 'оставаться', коплю: 'копить', можем: 'мочь',
 };
 
+/** French's, kept apart since several are spelled like another course's words (a, es, ma). */
+const FRENCH_FORMS: Readonly<Record<string, string>> = {
+  j: 'je', moi: 'je', te: 'tu', suis: 'être', 'êtes': 'être', est: 'être', sont: 'être', ai: 'avoir', as: 'avoir', a: 'avoir', 'ai mal': 'avoir mal',
+  aime: 'aimer', aimerais: 'aimer', veux: 'vouloir', voudrais: 'vouloir', vais: 'aller', vas: 'aller', va: 'aller', 'à côté du': 'à côté de', pense: 'penser', prends: 'prendre', 'coûte': 'coûter',
+  peut: 'pouvoir', peux: 'pouvoir', 'économise': 'économiser', cherche: 'chercher', jours: 'jour', reste: 'rester', dois: 'devoir', "s'il te plaît": "s'il vous plaît", 'appelé': 'appeler', 'préviens': 'prévenir',
+};
+const formsOf = (language: CourseLanguage) => (language === 'fr' ? FRENCH_FORMS : FORMS);
+
 /** The words of a sentence, each as its course teaches it: the longest word or phrase known from where the last one ended. One that isn't known comes as it is. */
 function wordsOf(sentence: string, language: CourseLanguage, taught: ReadonlySet<string>): string[] {
-  const known = [...new Set([...taught, ...SMALL_WORDS[language], ...(language === 'th' ? [] : Object.keys(FORMS))])].sort((a, b) => b.length - a.length);
+  const known = [...new Set([...taught, ...SMALL_WORDS[language], ...(language === 'th' ? [] : Object.keys(formsOf(language)))])].sort((a, b) => b.length - a.length);
   const ends = (rest: string, w: string) => language === 'th' || !/^\p{L}/u.test(rest.slice(w.length));
   const found: string[] = [];
   for (let rest = lower(sentence).replace(/^[^\p{L}]+/u, ''); rest;) {
     const word = known.find((w) => rest.startsWith(w) && ends(rest, w)) ?? /^[\p{L}\p{M}]+/u.exec(rest)![0];
-    found.push(FORMS[word] ?? word);
+    found.push(formsOf(language)[word] ?? word);
     rest = rest.slice(word.length).replace(/^[^\p{L}]+/u, '');
   }
   return found;
