@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  DEFAULT_PLAN_PREFS, EMPTY_PLAN_STATE, FOCUS_REF, TALK_REF, checkRef, dayNumberOf, easyTextInput, easyTextItem, newWordsDone, parseCheckRef, parseUnitRef, unitRef, outcomeOf, parsePlanPrefs, parsePlanState, pickLanguage, planDay, recordDay, recordPlanDone, weekDots, withDone,
+  DEFAULT_PLAN_PREFS, EMPTY_PLAN_STATE, FOCUS_REF, TALK_REF, checkRef, dayNumberOf, easyTextInput, easyTextItem, newWordsDone, parseCheckRef, parseUnitRef, unitRef, outcomeOf, parsePlanPrefs, parsePlanState, pickLanguage, planDay, plannedMinutes, recordDay, recordPlanDone, weekDots, withDone,
   type PlanOffer, type PlanPrefs,
 } from '../../src/tools/plan';
 import { CHECK_PARTS } from '../../src/tools/unitCheck';
@@ -8,7 +8,7 @@ import { CHECK_PARTS } from '../../src/tools/unitCheck';
 const prefs = (over: Partial<PlanPrefs> = {}): PlanPrefs => ({ ...DEFAULT_PLAN_PREFS, ...over });
 const OFFER: PlanOffer = {
   due: 64, fresh: 10, secondsPerReview: 8, secondsPerNew: 20,
-  read: { title: 'Na targu', minutes: 6, coverage: 0.94 },
+  read: { id: 5, title: 'Na targu', minutes: 6, coverage: 0.94 },
   watch: { id: 7, title: 'W kawiarni', minutes: 12, what: 'podcast' },
   listen: { words: 30, minutes: 9 },
   drill: { tool: 'cases', title: 'Which case', missed: true },
@@ -21,6 +21,12 @@ describe("Today's plan", () => {
     expect(items.map((i) => [i.kind, i.minutes])).toEqual([['reviews', 9], ['new', 4], ['read', 6], ['drill', 3]]);
     expect(items[0].detail).toBe('64 cards');
     expect(items[3]).toMatchObject({ title: 'Practice: Which case', detail: 'You missed some lately', ref: 'cases' });
+  });
+
+  it('says which text, video or episode each item opens', () => {
+    const takeIn = (day: number) => planDay(prefs(), { ...OFFER, due: 0, fresh: 0 }, day)[0];
+    expect(takeIn(0)).toEqual({ kind: 'read', title: 'Read: Na targu', detail: "A text you'd understand 94% of", minutes: 6, ref: '5' });
+    expect(takeIn(1)).toEqual({ kind: 'watch', title: 'Listen: W kawiarni', detail: 'A podcast on Listen', minutes: 12, ref: '7' });
   });
 
   it('is reviews alone when they fill the time, and new words wait', () => {
@@ -151,6 +157,21 @@ describe("Today's plan", () => {
     expect(outcomeOf(items)).toBeNull();
   });
 
+  it("leaves what's skipped out of the day's minutes and its outcome, until it's done after all", () => {
+    const [reviews, fresh, read, drill] = planDay(prefs(), OFFER, 0);
+    const items = [reviews, fresh, { ...read, skipped: true }, drill];
+    expect(plannedMinutes(items)).toBe(16);
+    const most = withDone(items, (k) => k !== 'read').items;
+    expect(most[2]).toMatchObject({ skipped: true, done: false });
+    expect(outcomeOf(most)).toBe('all');
+    expect(outcomeOf(withDone(items, (k) => k === 'new').items)).toBe('part');
+    // Skipping everything isn't a day done.
+    expect(outcomeOf(items.map((i) => ({ ...i, skipped: true })))).toBeNull();
+    const all = withDone(items, () => true);
+    expect(all.items[2]).not.toHaveProperty('skipped');
+    expect([all.doneMinutes, plannedMinutes(all.items)]).toEqual([22, 22]);
+  });
+
   it('keeps a fortnight of days, and what was done, readably', () => {
     let state = EMPTY_PLAN_STATE;
     for (let d = 1; d <= 20; d++) state = recordDay(state, `2026-11-${String(d).padStart(2, '0')}`, d % 2 ? 'all' : 'part');
@@ -162,6 +183,12 @@ describe("Today's plan", () => {
     const back = parsePlanState(JSON.stringify({ ...state, saved }));
     expect(back.done).toEqual({ 'speak|pl': 99 });
     expect(back.saved?.items).toEqual([{ kind: 'reviews', title: 'Reviews', detail: '3 cards', minutes: 1 }]);
+    // What was swapped in or skipped, and a video with no text yet, are kept with the day's plan. A video that can't be read is left out.
+    const video = { id: 'vid', title: 'Is it poisonous?', channel: 'Thai Street', list: 'PL1' };
+    const swapped = [{ kind: 'watch', title: 'Watch: Is it poisonous?', detail: 'Video 2 of 9 in Beginner', minutes: 12, video, chosen: 77 }, { kind: 'drill', title: 'Practice: Counting', detail: '', minutes: 3, ref: 'counting', skipped: true }];
+    const kept = (items: unknown[]) => parsePlanState(JSON.stringify({ saved: { ...saved, items } })).saved?.items;
+    expect(kept(swapped)).toEqual(swapped);
+    expect(kept([{ ...swapped[0], video: { id: 7 } }])?.[0]).not.toHaveProperty('video');
     expect(parsePlanState('nope')).toEqual(EMPTY_PLAN_STATE);
     expect(parsePlanPrefs(JSON.stringify({ minutes: 45, language: 'pl', kinds: { speak: false } }))).toEqual({ ...DEFAULT_PLAN_PREFS, minutes: 45, language: 'pl', kinds: { ...DEFAULT_PLAN_PREFS.kinds, speak: false } });
     expect(parsePlanPrefs(JSON.stringify({ minutes: 7 })).minutes).toBe(30);
@@ -199,7 +226,7 @@ describe("the day's room", () => {
       ['reviews', '100 cards'], ['new', '45 of 87 left today'], ['read', "A text you'd understand 94% of"],
     ]);
     // A short text saves only what it takes, and an episode longer than the room saved runs over as it always has.
-    expect(minutes({ ...backlog, read: { title: 'Krótko', minutes: 2, coverage: 0.9 } })).toEqual([['reviews', 10], ['new', 18], ['read', 2]]);
+    expect(minutes({ ...backlog, read: { id: 6, title: 'Krótko', minutes: 2, coverage: 0.9 } })).toEqual([['reviews', 10], ['new', 18], ['read', 2]]);
     expect(minutes(backlog, 1)).toEqual([['reviews', 10], ['new', 15], ['watch', 12]]);
     // Nothing to take in: new words get all of it, as they do when what's left is too little to share.
     expect(minutes({ due: 100, secondsPerReview: 6, secondsPerNew: 20, fresh: 87 })).toEqual([['reviews', 10], ['new', 20]]);
@@ -260,6 +287,9 @@ describe('the easy text of a language being maintained', () => {
     const state = parsePlanState(JSON.stringify({ ...EMPTY_PLAN_STATE, easy: text }));
     expect(state.easy).toEqual(text);
     for (const bad of [{ ...text, language: 'xx' }, { ...text, id: '41' }, 'pl']) expect(parsePlanState(JSON.stringify({ easy: bad }))).not.toHaveProperty('easy');
+    const skipped = { ...text, skipped: true };
+    expect(parsePlanState(JSON.stringify({ easy: skipped })).easy).toEqual(skipped);
+    expect(easyTextItem(skipped, 'Polish').skipped).toBe(true);
     expect(easyTextItem(text, 'Polish')).toEqual({ kind: 'ear', title: 'Listen: Na dworcu', detail: 'An easy text in Polish, by ear first', minutes: 4, ref: '41', language: 'pl' });
   });
 

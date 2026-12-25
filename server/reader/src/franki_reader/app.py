@@ -57,7 +57,8 @@ marked words, ideas) is in the current language, the `language` setting.
     GET   /api/shelf                  the current language's shelf: the texts waiting (each
                                       with why it's there), the pinned story and its next episode,
                                       what's being written, and each language's
-                                      count of texts waiting; tops up in the background
+                                      count of texts waiting; a video's or an episode's text says
+                                      how long it is (`seconds`); tops up in the background
     POST  /api/shelf/write            {name, form} writes a text on a topic typed in; it joins the
                                       shelf when it's ready (202)
     POST  /api/own-texts/preview      {language, text, title?} what adding a pasted text would give:

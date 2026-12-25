@@ -116,14 +116,15 @@ export interface DrillInput {
 }
 
 /**
- * The drill to offer in `language` today: the one missed most lately, ties broken the same way all
- * study day (so the plan doesn't change its mind on a reload). Null when the language has none.
+ * The drills on offer in `language` today, the one missed most lately first, ties broken the same way
+ * all study day (so the plan doesn't change its mind on a reload). The plan's is the first; the rest are
+ * what it can be swapped for (planSwap.ts). Empty when the language has none.
  */
-export function drillFor({ language, marks, noCounters, quiet, now, dayStartsAtHour }: DrillInput): { tool: ExtraTool; missed: boolean } | null {
+export function drillsFor({ language, marks, noCounters, quiet, now, dayStartsAtHour }: DrillInput): { tool: ExtraTool; missed: boolean }[] {
   const start = studyDayStart(now, dayStartsAtHour).getTime();
-  const ranked = EXTRA_TOOLS
+  return EXTRA_TOOLS
     .filter((t) => toolLanguages(t).includes(language) && !(t === 'counting' && noCounters) && !(quiet && needsSound(t)))
     .map((tool) => ({ tool, misses: liveMisses(marks[markList(tool, language)], now.getTime()) }))
-    .sort((a, b) => b.misses - a.misses || hash(`${start}|${language}|${a.tool}`) - hash(`${start}|${language}|${b.tool}`));
-  return ranked[0] ? { tool: ranked[0].tool, missed: ranked[0].misses > 0 } : null;
+    .sort((a, b) => b.misses - a.misses || hash(`${start}|${language}|${a.tool}`) - hash(`${start}|${language}|${b.tool}`))
+    .map(({ tool, misses }) => ({ tool, missed: misses > 0 }));
 }

@@ -1,10 +1,12 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Linking, ScrollView, View } from 'react-native';
 import type { Api, GlossLanguage } from '../../reader/api';
+import { spokenLanguage } from '../../reader/languages';
 import type { MediaRate } from '../../reader/playbackRate';
 import { prefs, savePrefs } from '../../reader/storage';
 import { videoLength, youtubeLink } from '../../reader/video';
 import { isReadable, videoStatus, type QueueItem } from '../../reader/watchPlaylist';
+import { recordExtraRead } from '../../tools/extrasStorage';
 import { haptic } from '../haptics';
 import { HoverPressable } from '../hover';
 import { Button, ErrorNote, Screen, SectionTitle, Text } from '../kit';
@@ -94,7 +96,13 @@ export function WatchVideo({ api, videoId, language, list, autoplay, startAt, on
     if (ready !== null) readyNow.current(ready, at.current, playing.current);
   }, [ready]);
 
-  const playlist = useWatchPlaylist({ api, videoId, language, list, onSwitch, finished: () => setVideoWatched(videoId, true), refresh: asked });
+  const finished = () => {
+    setVideoWatched(videoId, true);
+    // Today's plan's Watch and Read items, as a video with its lines finished counts for them (ReadWatch.tsx).
+    const spoken = spokenLanguage(language);
+    if (spoken) recordExtraRead(spoken);
+  };
+  const playlist = useWatchPlaylist({ api, videoId, language, list, onSwitch, finished, refresh: asked });
   const queue = playlist.queue?.queue ?? [];
   const index = playlist.bar?.position.index ?? -1;
   const upNext = index >= 0 ? queue.slice(index + 1, index + 1 + UP_NEXT) : [];

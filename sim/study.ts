@@ -3,7 +3,7 @@ import type { RatingValue } from '../src/core/scheduler';
 import type { Card, Note } from '../src/core/types';
 import { listenMinutes, pickListenWords } from '../src/core/listenWords';
 import { unitMet, wordsUnit } from '../src/tools/courses';
-import { drillFor } from '../src/tools/extras';
+import { drillsFor } from '../src/tools/extras';
 import { frameSaying, fillersFor } from '../src/tools/frames';
 import { framesOfPoint, newLessons } from '../src/tools/grammarCards';
 import { dayNumberOf, DEFAULT_PLAN_PREFS, planDay, type PlanItem, UNIT_READ_WORDS } from '../src/tools/plan';
@@ -118,10 +118,10 @@ export class Student {
     const current = progress && planUnit(progress, progress.units.filter((x) => this.lessonsHeard.has(x.unit.id)).map((x) => ({ scene: x.unit.scene, heard: true })));
     const dayStartsAtHour = 4;
     const listen = pickListenWords({ notes, cards: app.cardList, started: new Set(), deck: app.deck, now: start, dayStartsAtHour, count: 20 });
-    const drill = drillFor({ language: app.setup.language, marks: {}, noCounters: false, quiet: false, now: start, dayStartsAtHour });
+    const drill = drillsFor({ language: app.setup.language, marks: {}, noCounters: false, quiet: false, now: start, dayStartsAtHour })[0];
     const items = planDay({ ...DEFAULT_PLAN_PREFS, minutes }, {
       due: row.due, fresh: row.fresh, lessons: newLessons(notes, app.cardList, app.deck), secondsPerReview: pace.review, secondsPerNew: pace.new,
-      ...(this.started.length >= TEXTS_AT ? { read: { title: 'A text', minutes: 5, coverage: 0.95 } } : {}),
+      ...(this.started.length >= TEXTS_AT ? { read: { id: 1, title: 'A text', minutes: 5, coverage: 0.95 } } : {}),
       ...(listen.length >= 3 ? { listen: { words: listen.length, minutes: listenMinutes(listen) } } : {}),
       ...(drill ? { drill: { ...drill, title: drill.tool } } : {}),
       speak: true, write: true,

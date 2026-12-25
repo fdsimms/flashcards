@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { GrammarList, Shelf, ShelfText } from '../../src/reader/api';
-import { cardDetail, episodeLabel, grammarStepNote, hasPracticeRoom, isWatched, makingByTab, minutesFor, ownByTab, nextInOrder, playMinutes, playOrder, readAlongKeys, reasonLabel, upNextOrder, stepGrammarUses, stepLength, surprisePick, upNextSummary, watchedCover } from '../../src/reader/shelf';
+import { cardDetail, episodeLabel, grammarStepNote, hasPracticeRoom, isWatched, makingByTab, minutesFor, ownByTab, nextInOrder, playMinutes, playOrder, readAlongKeys, reasonLabel, upNextOrder, stepGrammarUses, stepLength, surprisePick, textMinutes, upNextSummary, watchedCover } from '../../src/reader/shelf';
 
 const text = (over: Partial<ShelfText> = {}): ShelfText => ({
   id: 1, title: 'At the stall', topic: 'Food stall', topic_id: 1, form: 'dialogue', lines: 8,
@@ -13,6 +13,15 @@ describe('the shelf', () => {
     expect(minutesFor(12)).toBe(4);
     expect(minutesFor(1)).toBe(1);
     expect(cardDetail(text({ form: 'story', lines: 12 }))).toEqual({ form: 'Story', length: '4 min' });
+  });
+
+  it("takes a video's or an episode's length from how long it plays, not its lines", () => {
+    const video = { id: 'vid', channel: 'Thai Street', generated: true };
+    expect(textMinutes(text({ lines: 350, video: { ...video, seconds: 1210 } }))).toBe(20);
+    expect(textMinutes(text({ lines: 90, podcast: { show: 'RIAM THAI', artwork: '', seconds: 540 } }))).toBe(9);
+    // From a server that doesn't say: a few seconds a subtitle, not a written line's twenty.
+    expect(textMinutes(text({ lines: 300, video }))).toBe(20);
+    expect(textMinutes(text({ lines: 12 }))).toBe(minutesFor(12));
   });
 
   it('says why each text is there', () => {

@@ -1,6 +1,7 @@
 import * as SecureStore from 'expo-secure-store';
 import type { Language } from '../reader/api';
-import { DEFAULT_PLAN_PREFS, EMPTY_PLAN_STATE, parsePlanPrefs, parsePlanState, recordPlanDone, type PlanPrefs, type PlanState, type RecordedKind } from './plan';
+import { DEFAULT_PLAN_PREFS, EMPTY_PLAN_STATE, parsePlanPrefs, parsePlanState, recordPlanDone, type PlanItem, type PlanPrefs, type PlanState, type RecordedKind } from './plan';
+import { skipItem, swapItem } from './planSwap';
 
 /**
  * Today's plan's settings and its days (plan.ts), kept on this phone in the Keychain like Daily
@@ -58,3 +59,9 @@ export function updatePlanState(change: (s: PlanState) => PlanState): Promise<vo
 export function recordPlanItem(kind: RecordedKind, language: Language): void {
   updatePlanState((s) => recordPlanDone(s, kind, language, Date.now()));
 }
+
+/** Puts `to` in the day's plan in place of `item` (planSwap.ts). */
+export const swapPlanItem = (day: string, item: PlanItem, to: PlanItem): Promise<void> => updatePlanState((s) => swapItem(s, day, item, to, Date.now()));
+
+/** Skips `item` for the day, or puts it back. */
+export const skipPlanItem = (day: string, item: PlanItem, on: boolean): Promise<void> => updatePlanState((s) => skipItem(s, day, item, on));

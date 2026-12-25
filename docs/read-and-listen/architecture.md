@@ -601,7 +601,7 @@ is said over its items (`planLine`). The card used to say it over the counts of 
   what's left, so a backlog of new words can't fill every day. Keeping a slot for speaking or writing every day too was
   offered and not picked: it cost over a third of the week's new words. Taking in is a shelf text nearest 95% known, a video or
   podcast on Listen, or a Your words lesson; producing is the drill missed most in the
-  language (`drillFor`, `src/tools/extras.ts`: first when something in it was missed lately; never one
+  language (the first of `drillsFor`, `src/tools/extras.ts`: first when something in it was missed lately; never one
   a deck has as skill cards, Counting things only once a counter is known, nothing that needs sound in
   Quiet mode), a Situations scene, Just talk or a One-minute talk (taking turns), or a journal entry. Each takes its turn day by day (`dayNumberOf`),
   among those on offer and turned on. **A language with a course unit under way takes them from the unit**
@@ -647,8 +647,26 @@ is said over its items (`planLine`). The card used to say it over the counts of 
   language of, or always one chosen. Without Read & Listen's deck settings there's no plan.
 - **Kept for the day once made** (`SavedPlan`), so done items stay listed, and made again for a new
   study day, language, length or cram.
+- **The thing to take in and the thing to produce can be swapped or skipped** (25 December 2026, the owner, from a mock with
+  three choices; `src/tools/planSwap.ts`, `PlanSwapSheet.tsx`). Swap beside Start opens a sheet of what else could fill that place,
+  the card's own kind first, and a tap puts it on the card without opening it. To take in: every video and episode on Listen
+  (one stopped partway says so, with the minutes left), the next video not watched of each playlist followed (YouTube is asked,
+  at most every half hour; `followedPlaylists.ts`), the pinned series' next episode, the shelf's texts and the learner's own, the easy
+  text to listen to, Your words, and the course unit's text and lesson. To produce: every drill, ranked as the plan ranks them, the week's
+  focus, a missed part of a unit check, the weekly test, Situations, Just talk, a One-minute talk not yet done that day, and a journal entry. The list
+  leaves out nothing for the plan's What it can pick switches, since this is the learner's own pick, except the easy text to listen to, because asking for one can
+  have it written. Skip for today is under the list: the item stays among the small cards as an outline, its minutes come off the
+  day's, and Put back on its card brings it back. A day with everything else done is done; one with everything skipped isn't.
+  Reviews, new words and a cram's step have neither, since they're due; a maintained language's easy text can only be skipped.
+  - **One swapped in counts only what's done after it was picked** (`PlanItem.chosen`), or a text read that morning would tick it off at once.
+  - **A swap or a skip outlasts the plan being made again that day** (`carryOver`), except what's produced when a week's focus or a weekly test is new.
+  - Today holds the plan for the sheet in memory (`planSwapSource.ts`), since working it out again reads the whole collection.
+  - Not picked: swiping the card away for the next choice, and the choices inline under the card.
+- **Read opens the text it names**, not the Read tab (25 December 2026): the item says which one, so opening the shelf left it to be found.
+- **A video's or an episode's minutes are how long it plays** (`textMinutes`, `src/reader/shelf.ts`; the shelf's `seconds`, from its last subtitle), not its lines at
+  a text's 20 seconds each, which made a 14-minute video 117. A server from before `seconds` has its subtitles counted at 4 seconds.
 - **Ticked off from what Franki records, wherever it's done:** reviews when the deck has
-  none left; new words once the number the plan asked for are started (`newWordsDone`), whatever else is left today; a text or a video or episode by the reads `extras.ts` records (Watch's Finished counts too); a
+  none left; new words once the number the plan asked for are started (`newWordsDone`), whatever else is left today; a text or a video or episode by the reads `extras.ts` records (Watch's Finished counts too, and so does a video with no lines made that's watched to its end); a
   drill by its five answers; a lesson or an easy text heard, a scene finished and an entry checked or held by the plan's
   own record (`recordPlanItem`, called from the lesson player, Situations and the journal). The week's
   dots are each study day's outcome, kept for a fortnight on the phone (Keychain).
