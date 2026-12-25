@@ -100,7 +100,7 @@ export function ReadLessons({ api, language, toolbar, top, page, onOpen }: {
   const words = yourWords.words && yourWords.words.length >= LISTEN_MIN ? yourWords.words : null;
   const newLessons: NewLesson[] = [
     ...(review ? [{ kind: 'review' as const, icon: 'arrow.counterclockwise' as const, title: 'Review', detail: reviewSource(review), minutes: reviewMinutes(review.phrases) }] : []),
-    ...(words ? [{ kind: 'words' as const, icon: 'rectangle.stack' as const, title: 'Your words', detail: listenSummary(words, true), minutes: listenMinutes(words) }] : []),
+    ...(words ? [{ kind: 'words' as const, icon: 'rectangle.stack' as const, title: 'Your words', detail: listenSummary(words), minutes: listenMinutes(words) }] : []),
     { kind: 'topic', icon: 'bubble.left.and.bubble.right', title: 'On a topic', detail: 'A scene you choose' },
   ];
 

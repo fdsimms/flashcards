@@ -66,7 +66,7 @@ export function LessonTopics({ api, language, words, onPick }: {
               <Chip key={t} label={t} accessibilityLabel={`Use ${t}`} onPress={() => pick(t)} />
             ))}
           </View>
-          <TextButton label="More ideas" busy={asking} busyLabel="Thinking of ideas" onPress={() => void ask()} style={{ alignSelf: 'flex-end' }} />
+          <TextButton label="More ideas" busy={asking} busyLabel="Thinking of ideas" onPress={() => void ask()} style={{ alignSelf: 'flex-start' }} />
         </>
       ) : (
         <TextButton icon="sparkles" label="Suggest topics" busy={asking} busyLabel="Thinking of ideas" onPress={() => void ask()} style={{ alignSelf: 'flex-start' }} />

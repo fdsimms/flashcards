@@ -6,8 +6,9 @@ import { candidateWord, lessonWordHint, noCandidatesText, type LessonWordCandida
 import type { Language } from '../../reader/api';
 import { LANGUAGES } from '../../reader/languages';
 import { haptic } from '../haptics';
-import { Button, Card, ErrorNote, Field, Help, RemovableChip, Screen, Tappable, Text } from '../kit';
+import { Button, ErrorNote, Field, Help, RemovableChip, Screen, SectionTitle, Tappable, Text } from '../kit';
 import { CandidateChips } from '../cram/CramBits';
+import { SHEET_PAD } from '../TableSheet';
 import { radius, smooth, readable, space, type, useTheme } from '../theme';
 import { useLessonWords } from './useLessonWords';
 import { useKeyboardScroll } from '../useKeyboardScroll';
@@ -87,8 +88,8 @@ export function LessonWordAdd({ language, findWords }: { language: Language; fin
       <Stack.Toolbar placement="right">
         <Stack.Toolbar.Button accessibilityLabel="Done adding words" onPress={() => leaveScreen(router, LESSONS_PATH)}>Done</Stack.Toolbar.Button>
       </Stack.Toolbar>
-      <ScrollView contentInsetAdjustmentBehavior="automatic" keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingBottom: space.xl + bottomPadding, gap: space.m }}>
-        <Card>
+      <ScrollView contentInsetAdjustmentBehavior="automatic" keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" contentContainerStyle={{ ...readable, paddingHorizontal: SHEET_PAD, paddingBottom: space.xl + bottomPadding, gap: space.m }}>
+        <View style={{ gap: space.m }}>
           <Field label="Word" value={text} onChangeText={edit} autoCapitalize="none" autoCorrect={false} returnKeyType="search" onSubmitEditing={() => { if (text.trim() && !finding) void find(); }} />
           <Help>{lessonWordHint(language, name)}</Help>
           {candidates?.length ? (
@@ -118,11 +119,11 @@ export function LessonWordAdd({ language, findWords }: { language: Language; fin
           {problem ? <Text style={{ ...type.subhead, color: c.danger }}>{problem}</Text> : null}
           {failed ? <ErrorNote message={failed} /> : null}
           {picked ? <Button label={`Add ${picked.text}`} onPress={addPicked} /> : <Button label="Find word" onPress={() => void find()} busy={finding} disabled={!text.trim()} />}
-        </Card>
+        </View>
         <Help>Added to this lesson only. It isn't saved to a deck.</Help>
         {typed.length ? (
           <View style={{ gap: space.s }}>
-            <Text style={{ ...type.subhead, color: c.textSecondary }}>Added by hand</Text>
+            <SectionTitle>Added by hand</SectionTitle>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
               {typed.map((w) => (
                 <RemovableChip key={w.text} label={w.text} detail={w.english} onRemove={() => remove(w.text)} />

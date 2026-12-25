@@ -2,7 +2,7 @@ import { Host, Picker, Text as SwiftText } from '@expo/ui/swift-ui';
 import { pickerStyle, tag } from '@expo/ui/swift-ui/modifiers';
 import { usePreventRemove } from 'expo-router';
 import React, { useEffect, useRef, useState } from 'react';
-import { Alert, ScrollView, useColorScheme, View } from 'react-native';
+import { Alert, useColorScheme, View } from 'react-native';
 import { loadFilteredDeck } from '../anki/filteredDeckService';
 import { saveFilteredDeckRecorded } from '../anki/optionsUndo';
 import { refreshFromKeptCollection } from '../anki/transfer';
@@ -12,8 +12,9 @@ import type { AnkiLink } from '../db/ankiLink';
 import type { Repo } from '../db/repo';
 import type { NoteStore } from '../anki/noteService';
 import { haptic } from './haptics';
-import { Button, Card, ErrorNote, Field, Help, Loading, Screen, Section, SECTION_GAP, SwitchRow, Text, TextButton } from './kit';
-import { MIN_TAP, readable, space, type, useTheme } from './theme';
+import { Button, ErrorNote, Field, Group, Help, Loading, Screen, Section, SECTION_GAP, SwitchRow, Text, TextButton } from './kit';
+import { sheetFooter, SheetScroll } from './SheetScroll';
+import { MIN_TAP, space, type, usePaper } from './theme';
 import { useKeyboardScroll } from './useKeyboardScroll';
 import type { UndoState } from './useUndo';
 
@@ -33,7 +34,7 @@ export function FilteredDeckEditor({ repo, undo, existing, initialSearch, onBuil
   initialSearch?: string;
   onBuilt: (deck: string) => void;
 }) {
-  const c = useTheme();
+  const c = usePaper();
   const dark = useColorScheme() === 'dark';
   const { scrollProps, bottomPadding } = useKeyboardScroll();
   const [base, setBase] = useState<FilteredDeckConfig>();
@@ -100,8 +101,8 @@ export function FilteredDeckEditor({ repo, undo, existing, initialSearch, onBuil
     }
   };
 
-  const termCard = (t: TermText, i: number) => (
-    <Card key={i}>
+  const termFields = (t: TermText, i: number) => (
+    <View key={i} style={{ gap: space.m }}>
       <View style={{ gap: space.xs }}>
         <Field
           label={terms.length === 2 ? (i === 0 ? 'First search' : 'Second search') : 'Search'}
@@ -129,28 +130,26 @@ export function FilteredDeckEditor({ repo, undo, existing, initialSearch, onBuil
         </Host>
       </View>
       {i === 1 ? <TextButton icon="minus.circle" label="Remove the second search" onPress={() => setTerms((all) => all.slice(0, 1))} disabled={busy} /> : null}
-    </Card>
+    </View>
   );
 
   return (
     <Screen
       title={existing ? 'Filtered deck' : 'New filtered deck'}
-      footer={base ? <Button label={existing ? 'Save and rebuild' : 'Build'} onPress={build} busy={busy} disabled={existing !== undefined && !changed} /> : undefined}
+      {...sheetFooter(c, base ? <Button label={existing ? 'Save and rebuild' : 'Build'} onPress={build} busy={busy} disabled={existing !== undefined && !changed} /> : null)}
     >
       {!base ? <Loading error={loadError} /> : (
-        <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingBottom: space.xl + bottomPadding, gap: SECTION_GAP }} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive" {...scrollProps}>
-          <Card>
-            <Field label="Name" value={name} onChangeText={(v) => { setName(v); setProblem(undefined); setFailed(undefined); }} placeholder="e.g. Polski missed this week" editable={!busy} />
-          </Card>
+        <SheetScroll gap={SECTION_GAP} keyboard={bottomPadding} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive" {...scrollProps}>
+          <Field label="Name" value={name} onChangeText={(v) => { setName(v); setProblem(undefined); setFailed(undefined); }} placeholder="e.g. Polski missed this week" editable={!busy} />
           <Section title="Cards">
-            <View style={{ gap: space.m }}>
-              {terms.map(termCard)}
+            <View style={{ gap: space.l }}>
+              {terms.map(termFields)}
               {terms.length === 1 ? (
                 <TextButton icon="plus.circle" label="Add a second search" onPress={() => setTerms((all) => [...all, { search: SECOND_TERM.search, limit: String(SECOND_TERM.limit), order: SECOND_TERM.order }])} disabled={busy} />
               ) : null}
             </View>
           </Section>
-          <Card>
+          <Group>
             <SwitchRow
               first
               label="Reschedule cards based on my answers"
@@ -158,11 +157,11 @@ export function FilteredDeckEditor({ repo, undo, existing, initialSearch, onBuil
               value={reschedule}
               onValueChange={(on) => { setReschedule(on); setProblem(undefined); setFailed(undefined); }}
             />
-          </Card>
+          </Group>
           {problem ? <Text style={{ ...type.subhead, color: c.danger }}>{problem}</Text> : null}
           {failed ? <ErrorNote message={failed} /> : null}
           {existing ? <Help>Saving empties the deck and gathers its cards again with these settings.</Help> : null}
-        </ScrollView>
+        </SheetScroll>
       )}
     </Screen>
   );

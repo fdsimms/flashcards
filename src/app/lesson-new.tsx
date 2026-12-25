@@ -2,6 +2,7 @@ import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useMemo } from 'react';
 import type { Language, LessonReview } from '../reader/api';
 import { useApp } from '../ui/AppContext';
+import { OnTable } from '../ui/look';
 import { LessonNew, type NewLessonKind } from '../ui/reader/LessonNew';
 import { useNarrator } from '../ui/useNarrator';
 import { useParticle } from '../ui/useParticle';
@@ -19,7 +20,7 @@ export default function LessonNewRoute() {
   if (!reader.api || !language || (kind !== 'review' && kind !== 'words' && kind !== 'topic')) return <Redirect href="/lessons" />;
   const lang = language as Language;
   return (
-    <LessonNew
+    <OnTable><LessonNew
       api={reader.api}
       kind={kind as NewLessonKind}
       language={lang}
@@ -28,6 +29,6 @@ export default function LessonNewRoute() {
       narrator={narrator}
       particle={particle}
       onMade={() => router.back()}
-    />
+    /></OnTable>
   );
 }

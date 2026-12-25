@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Alert, ScrollView, View } from 'react-native';
+import { Alert, View } from 'react-native';
 import { saveTakesCheck } from '../anki/takesCards';
 import { failureText } from '../core/failure';
 import type { Note } from '../core/types';
@@ -8,7 +8,8 @@ import { useApp } from './AppContext';
 import { haptic } from './haptics';
 import { HoverPressable } from './hover';
 import { Button, EmptyState, Group, Help, Icon, Screen, Section, SECTION_GAP, Text } from './kit';
-import { hairline, readable, space, type, useTheme } from './theme';
+import { sheetFooter, SheetScroll } from './SheetScroll';
+import { hairline, space, type, usePaper } from './theme';
 
 /** Words shown at a time, so a check is a few minutes and not every sentence Claude has written. */
 const AT_ONCE = 10;
@@ -20,7 +21,7 @@ interface Waiting { note: Note; entry: string; takes: string; sentences: TakesSe
  * learner unticks it. Add saves the ticked ones (`saveTakesCheck`); nothing reaches review before that.
  */
 export function TakesCheck({ deck, onDone }: { deck: string; onDone: () => void }) {
-  const c = useTheme();
+  const c = usePaper();
   const { repo, refresh } = useApp();
   const [waiting, setWaiting] = useState<Waiting[]>();
   const [off, setOff] = useState<ReadonlySet<string>>(new Set());
@@ -74,11 +75,11 @@ export function TakesCheck({ deck, onDone }: { deck: string; onDone: () => void 
     <Screen
       title="Check sentences"
       largeTitle={false}
-      footer={waiting?.length ? (
+      {...sheetFooter(c, waiting?.length ? (
         <Button label={adding ? `Add ${adding} ${adding === 1 ? 'card' : 'cards'}` : 'Remove these sentences'} disabled={saving} onPress={() => void save()} />
-      ) : undefined}
+      ) : null)}
     >
-      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, padding: space.l, gap: SECTION_GAP }}>
+      <SheetScroll gap={SECTION_GAP}>
         {waiting && !waiting.length ? <EmptyState icon="checkmark.circle" title="Nothing to check" /> : null}
         {waiting?.length ? <Help>Untick any sentence that looks wrong or doesn't use what the word takes. A word with nothing ticked gets no card.</Help> : null}
         {waiting?.map((w) => (
@@ -102,7 +103,7 @@ export function TakesCheck({ deck, onDone }: { deck: string; onDone: () => void 
             </Group>
           </Section>
         ))}
-      </ScrollView>
+      </SheetScroll>
     </Screen>
   );
 }

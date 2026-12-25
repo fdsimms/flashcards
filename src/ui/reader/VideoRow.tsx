@@ -33,6 +33,16 @@ export function VideoThumb({ id, length, children }: { id: string; length: strin
   );
 }
 
+/** The check on a watched video's picture, at the corner its length isn't in. */
+export function WatchedMark() {
+  const c = useTheme();
+  return (
+    <View style={{ position: 'absolute', left: space.xs + 2, bottom: space.xs + 2, width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: c.videoScrim }}>
+      <Icon name="checkmark" size={12} color={c.videoInk} weight="bold" />
+    </View>
+  );
+}
+
 /**
  * One video of a playlist or channel, laid out as YouTube's own list is (docs/read-and-listen/architecture.md,
  * "Playlists"): its thumbnail with the length on it, two lines of title, then the channel (or the date a
@@ -74,11 +84,7 @@ function VideoRow({ video, byline, length, selecting, selected, onPress, onLongP
               <ActivityIndicator color={c.videoInk} />
             </View>
           ) : null}
-          {video.watched && !video.preparing ? (
-            <View style={{ position: 'absolute', left: space.xs + 2, bottom: space.xs + 2, width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: c.videoScrim }}>
-              <Icon name="checkmark" size={12} color={c.videoInk} weight="bold" />
-            </View>
-          ) : null}
+          {video.watched && !video.preparing ? <WatchedMark /> : null}
         </VideoThumb>
         <View style={{ flex: 1, gap: 2, paddingTop: 1 }}>
           <Text numberOfLines={2} style={{ ...type.subhead, fontWeight: '500', color: video.watched ? c.textSecondary : c.text }}>{video.title}</Text>

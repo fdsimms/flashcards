@@ -40,6 +40,12 @@ load by path" there). A comment that cites "CLAUDE.md" for one of these sections
 - **A sheet opens from a screen, never from over something else.** iOS won't present a sheet while an RN `Modal` is up (a word popup), so close the modal first, then push (`GlossPopover`'s How it's said). A full screen pushed from inside a `formSheet` isn't reliably shown over the screen beneath it, so a sheet that leads to a screen closes itself first (`router.back()`, then `push`), and leaves that link out when it opened over another sheet, which the route tells from `SHEET_ROUTES` (the `ipa` route).
 - **A sentence in the language being learned, shown once it's answered or as an example or a correction, is drawn with `TapSentence`** (`src/ui/TapSentence.tsx`), so a word in it that isn't in the deck can be added. A sentence still asking for its answer stays plain, or its words give the answer away.
 - **A sound a screen starts waits for `useOutputWake` first** (`src/ui/useOutputWake.ts`): Bluetooth headphones that have been quiet lose the first half second of it, all of a word. A sound that follows straight on from another doesn't wait. `tests/noUnwokenPlay.test.ts` fails the build on a file that plays without it.
+- **Every screen is on the card table.** Its route wraps it in `OnTable`, or in `OnPaper` when it comes up as
+  a sheet (`src/ui/look.tsx`). A page that scrolls uses `SheetScroll` (`src/ui/SheetScroll.tsx`), with the one
+  thing to do next on a `CardStack` as its `top`, and `sheetFooter` for its buttons; a sheet pads its content by
+  `SHEET_PAD`. Rows and fields lie straight on the paper: a `Card` there is only for something set apart (a
+  preview, a sample). A component that calls `sheetFooter`, or draws its own words inside `SheetScroll`,
+  takes its colors from `usePaper()`, since `useTheme()` in it still gives the table's.
 - **Every color, gap, corner and text size comes from `src/ui/theme.ts`** (`useTheme()`, `space`,
   `radius`, `type`). `tests/noRawColors.test.ts` fails the build on a hex color in a screen; add a
   token with a light and a dark value instead. Text grows with the system text size, so a box

@@ -1,9 +1,7 @@
 import React, { useState } from 'react';
-import { ScrollView } from 'react-native';
 import { ApiError, type Api, type Language, type LessonReview } from '../../reader/api';
 import type { Particle } from '../../reader/lessons';
 import { Screen } from '../kit';
-import { readable, space } from '../theme';
 import { LessonReviewPage } from './LessonReviewPage';
 import { LessonTopicPage } from './LessonTopicPage';
 import { YourWordsPage } from './YourWordsPage';
@@ -47,15 +45,10 @@ export function LessonNew({ api, kind, language, review, deck, narrator, particl
     }
   };
 
-  return (
-    <Screen title={TITLES[kind]} largeTitle={false}>
-      <ScrollView contentInsetAdjustmentBehavior="automatic" keyboardShouldPersistTaps="handled" contentContainerStyle={{ ...readable, padding: space.l, gap: space.m }}>
-        {kind === 'review' && review ? <LessonReviewPage review={review} onMake={makeReview} busy={busy} error={error} /> : null}
-        {kind === 'words' && deck ? (
-          <YourWordsPage api={api} language={language} deck={deck} narrator={narrator || undefined} particle={thai} onMade={async () => onMade()} />
-        ) : null}
-        {kind === 'topic' ? <LessonTopicPage api={api} language={language} narrator={narrator} particle={particle} onMade={onMade} /> : null}
-      </ScrollView>
-    </Screen>
-  );
+  const title = TITLES[kind];
+  if (kind === 'review') return review ? <LessonReviewPage title={title} review={review} onMake={makeReview} busy={busy} error={error} /> : <Screen title={title}>{null}</Screen>;
+  if (kind === 'words') {
+    return deck ? <YourWordsPage title={title} api={api} language={language} deck={deck} narrator={narrator || undefined} particle={thai} onMade={async () => onMade()} /> : <Screen title={title}>{null}</Screen>;
+  }
+  return <LessonTopicPage title={title} api={api} language={language} narrator={narrator} particle={particle} onMade={onMade} />;
 }

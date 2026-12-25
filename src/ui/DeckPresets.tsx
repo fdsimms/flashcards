@@ -1,6 +1,6 @@
 import { Stack } from 'expo-router';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, ScrollView } from 'react-native';
+import { Alert } from 'react-native';
 import { choosePresetRecorded, newPresetRecorded, renamePresetRecorded, useForSubdecksRecorded } from '../anki/optionsUndo';
 import type { RecordedChange } from '../anki/changeUndo';
 import { DEFAULT_PRESET_ID } from '../anki/presetEdits';
@@ -14,7 +14,7 @@ import type { AnkiLink } from '../db/ankiLink';
 import type { Repo } from '../db/repo';
 import { CheckRow, Group, Help, Loading, Screen, Section, SECTION_GAP } from './kit';
 import { deckShortName } from './deckShortName';
-import { readable, space } from './theme';
+import { SheetScroll } from './SheetScroll';
 import type { UndoState } from './useUndo';
 
 /**
@@ -165,7 +165,7 @@ export function DeckPresets({ repo, undo, deck }: { repo: Repo & AnkiLink; undo:
       ) : undefined}
     >
       {!view ? <Loading error={loadError} onRetry={() => setAttempt((n) => n + 1)} /> : (
-        <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingBottom: space.l, gap: SECTION_GAP }}>
+        <SheetScroll gap={SECTION_GAP}>
           <Section footer={<Help>{`${deckShortName(deck)} uses the checked one. Tap another to move it there.`}</Help>}>
             <Group accessibilityRole="radiogroup">
               {view.presets.map((p, i) => (
@@ -173,7 +173,7 @@ export function DeckPresets({ repo, undo, deck }: { repo: Repo & AnkiLink; undo:
               ))}
             </Group>
           </Section>
-        </ScrollView>
+        </SheetScroll>
       )}
     </Screen>
   );

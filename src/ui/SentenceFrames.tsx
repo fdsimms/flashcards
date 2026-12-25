@@ -1,6 +1,6 @@
 import { useFocusEffect } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, ScrollView, View } from 'react-native';
+import { Alert, View } from 'react-native';
 import { SkillsRefused } from '../anki/skillCards';
 import { DEFAULT_SKILL_SETTINGS, type SkillSettings } from '../anki/skillSettings';
 import { studyDayStart } from '../core/day';
@@ -11,9 +11,10 @@ import { paramsForDeck } from '../core/scheduler';
 import { categoryTag, framesIn, MIN_FILLERS } from '../tools/frames';
 import { fillersIn, verbsIn, frameSections, knownIn, languageOfDeck, missingByCard, SKILL_TAG, type FrameThemeSection } from '../tools/skills';
 import { useApp } from './AppContext';
-import { Card, EmptyState, Group, Help, NavRow, Screen, Section, SECTION_GAP, SwitchRow, Tag } from './kit';
+import { EmptyState, Group, Help, NavRow, Screen, Section, SECTION_GAP, SwitchRow, Tag } from './kit';
+import { SheetScroll } from './SheetScroll';
 import { SkillRowView } from './SkillRowView';
-import { readable, space, useTheme } from './theme';
+import { space, usePaper } from './theme';
 
 /**
  * Sentence frames (src/tools/frames.ts), from a deck's Skill cards: every frame the deck's language has, grouped in
@@ -24,7 +25,7 @@ import { readable, space, useTheme } from './theme';
  * frame is where the learner writes their own.
  */
 export function SentenceFrames({ deck, onWords, onNew, onEdit }: { deck: string; onWords: () => void; /** Opens the editor for a new frame of the owner's own. */ onNew: () => void; /** Opens the editor for one of the owner's frames. */ onEdit: (id: string) => void }) {
-  const c = useTheme();
+  const c = usePaper();
   const { repo, undo } = useApp();
   const found = useMemo(() => languageOfDeck(deck), [deck]);
   const [settings, setSettings] = useState<SkillSettings>(DEFAULT_SKILL_SETTINGS);
@@ -86,9 +87,9 @@ export function SentenceFrames({ deck, onWords, onNew, onEdit }: { deck: string;
   const running = sections.reduce((n, s) => n + s.running, 0);
   return (
     <Screen title="Sentence frames" largeTitle={false}>
-      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, padding: space.l, gap: SECTION_GAP }}>
+      <SheetScroll gap={SECTION_GAP}>
         {!found ? (
-          <Card><Help>{"This deck's name doesn't say which language it's in. Sentence frames need a deck named after its language, e.g. Thai or Polski."}</Help></Card>
+          <Help>{"This deck's name doesn't say which language it's in. Sentence frames need a deck named after its language, e.g. Thai or Polski."}</Help>
         ) : (
           <>
             {hasFrames ? (
@@ -128,16 +129,16 @@ export function SentenceFrames({ deck, onWords, onNew, onEdit }: { deck: string;
                     <SwitchRow label="Practice these frames" hint={on ? undefined : 'Switched off: no new cards are added for this theme. Ones already added stay.'} value={on} onValueChange={(v) => void setTheme(sec.group, v)} />
                   </Group>
                   {shown ? (
-                    <Card style={{ gap: 0, paddingVertical: space.xs }}>
+                    <View>
                       {sec.rows.map((row, i) => <SkillRowView key={row.title} row={row} first={i === 0} />)}
-                    </Card>
+                    </View>
                   ) : null}
                 </Section>
               );
             })}
           </>
         )}
-      </ScrollView>
+      </SheetScroll>
     </Screen>
   );
 }

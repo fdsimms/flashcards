@@ -103,11 +103,11 @@ function wordOf(note: Note, why: ListenWord['why']): ListenWord | null {
   };
 }
 
-/** What will go in: "18 due today and 12 started in the last two weeks". `short`, for a small card, says "started lately". */
-export function listenSummary(words: readonly ListenWord[], short = false): string {
+/** What will go in, on New lesson's card: "18 due today and 12 started lately". */
+export function listenSummary(words: readonly ListenWord[]): string {
   const due = words.filter((w) => w.why === 'due').length;
   const recent = words.length - due;
-  const parts = [due ? `${due} due today` : '', recent ? `${recent} started ${short ? 'lately' : 'in the last two weeks'}` : ''].filter(Boolean);
+  const parts = [due ? `${due} due today` : '', recent ? `${recent} started lately` : ''].filter(Boolean);
   return parts.join(' and ');
 }
 

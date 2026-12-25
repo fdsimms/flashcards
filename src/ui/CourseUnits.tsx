@@ -6,7 +6,7 @@ import { unitRow } from '../tools/courseCard';
 import type { CourseProgress } from '../tools/courses';
 import type { UnitCheckRecord } from '../tools/unitCheck';
 import { FillCircle } from './CourseCard';
-import { Card, Icon, Section, Tappable, Text } from './kit';
+import { Icon, Section, Tappable, Text } from './kit';
 import { hairline, space, type, useTheme } from './theme';
 
 /**
@@ -19,7 +19,7 @@ export function CourseUnits({ course, records, lessons }: { course: CourseProgre
   const router = useRouter();
   return (
     <Section title="All units">
-      <Card style={{ gap: 0, padding: 0, overflow: 'hidden' }}>
+      <View>
         {course.units.map((u, i) => {
           const row = unitRow(course, i, records, lessons);
           return (
@@ -30,7 +30,7 @@ export function CourseUnits({ course, records, lessons }: { course: CourseProgre
               accessibilityLabel={[row.title, ...row.lines].join('. ')}
               scaleTo={1}
             >
-              <View style={{ flexDirection: 'row', gap: space.m, alignItems: 'center', paddingHorizontal: space.l, paddingVertical: space.m, borderTopWidth: i ? hairline : 0, borderTopColor: c.border }}>
+              <View style={{ flexDirection: 'row', gap: space.m, alignItems: 'center', paddingVertical: space.m, borderTopWidth: i ? hairline : 0, borderTopColor: c.border }}>
                 <View style={{ flex: 1, flexDirection: 'row', gap: space.m, alignItems: 'flex-start' }}>
                   <View style={{ height: type.body.lineHeight, justifyContent: 'center' }}>
                     <FillCircle fill={row.fill} />
@@ -45,7 +45,7 @@ export function CourseUnits({ course, records, lessons }: { course: CourseProgre
             </Tappable>
           );
         })}
-      </Card>
+      </View>
     </Section>
   );
 }

@@ -1,14 +1,15 @@
 import { useFocusEffect } from 'expo-router';
 import React, { useCallback, useRef } from 'react';
-import { ScrollView, View } from 'react-native';
+import { View } from 'react-native';
 import { groupSummary, PRESET_GROUPS, type PresetGroup } from '../core/presetMore';
 import { presetShareLine } from '../core/presetNames';
 import { deckShortName } from './deckShortName';
 import { ownValuesNote } from '../core/presetOptions';
 import type { AnkiLink } from '../db/ankiLink';
 import type { Repo } from '../db/repo';
-import { Card, Group, Help, Loading, NavRow, Screen, Section, SECTION_GAP, Text } from './kit';
-import { readable, space, type, useTheme } from './theme';
+import { Group, Help, Loading, NavRow, Screen, Section, SECTION_GAP, Text } from './kit';
+import { SheetScroll } from './SheetScroll';
+import { space, type, usePaper } from './theme';
 import { usePresetView } from './usePresetView';
 import type { UndoState } from './useUndo';
 
@@ -27,7 +28,7 @@ export function DeckPreset({ repo, undo, deck, onOpen, onPresets }: {
   onOpen: (group: PresetGroup) => void;
   onPresets: () => void;
 }) {
-  const c = useTheme();
+  const c = usePaper();
   const { preset, loadError, retry, reload } = usePresetView(repo, deck, undo.version);
   // Back from Presets or a group's page, it's read again: the deck may use another preset now.
   const shown = useRef(false);
@@ -39,7 +40,7 @@ export function DeckPreset({ repo, undo, deck, onOpen, onPresets }: {
   return (
     <Screen title="Anki options">
       {!preset ? <Loading error={loadError} onRetry={retry} /> : (
-        <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingBottom: space.l, gap: SECTION_GAP }}>
+        <SheetScroll gap={SECTION_GAP}>
           <Section title={deckShortName(deck)} footer={<Help>{presetShareLine(preset.decks.length)}</Help>}>
             <Group>
               <NavRow first label="Preset" detail={preset.presetName} onPress={onPresets} />
@@ -53,7 +54,7 @@ export function DeckPreset({ repo, undo, deck, onOpen, onPresets }: {
             </Group>
           </Section>
           <Section title={preset.decks.length === 1 ? 'Applies to 1 deck' : `Applies to ${preset.decks.length} decks`}>
-            <Card>
+            <View style={{ gap: space.m }}>
               {preset.decks.map((d) => {
                 const note = ownValuesNote(d.own);
                 return (
@@ -63,9 +64,9 @@ export function DeckPreset({ repo, undo, deck, onOpen, onPresets }: {
                   </View>
                 );
               })}
-            </Card>
+            </View>
           </Section>
-        </ScrollView>
+        </SheetScroll>
       )}
     </Screen>
   );

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Alert, ScrollView } from 'react-native';
+import { Alert, View } from 'react-native';
 import { countRescheduled } from '../anki/presetService';
 import { savePresetRecorded } from '../anki/optionsUndo';
 import { refreshFromKeptCollection } from '../anki/transfer';
@@ -9,12 +9,13 @@ import { parsePresetForm, presetForm, rescheduleQuestion, RETENTION_MAX, RETENTI
 import type { AnkiLink } from '../db/ankiLink';
 import type { Repo } from '../db/repo';
 import { HoldStrip } from './HoldUndo';
-import { Button, Card, Group, Help, Loading, Screen, Section, SECTION_GAP } from './kit';
+import { Button, Group, Help, Loading, Screen, Section, SECTION_GAP } from './kit';
 import { FsrsSection } from './FsrsSection';
 import { OptionField } from './OptionField';
 import { useMaintainedDecks } from './maintainingPref';
 import { NumberRow } from './SettingRows';
-import { readable, space } from './theme';
+import { sheetFooter, SheetScroll } from './SheetScroll';
+import { space, usePaper } from './theme';
 import { useKeyboardScroll } from './useKeyboardScroll';
 import { appliesTo, useConfirmDiscard, usePresetView } from './usePresetView';
 import type { UndoState } from './useUndo';
@@ -34,6 +35,7 @@ const KEYS: Record<'limits' | 'steps' | 'scheduling', (keyof PresetForm)[]> = {
  * Scheduling also has the preset's FSRS weights, with Evaluate and Optimize (FsrsSection.tsx).
  */
 export function PresetOptionsPage({ repo, undo, deck, group, title }: { repo: Repo & AnkiLink; undo: UndoState; deck: string; group: keyof typeof KEYS; title: string }) {
+  const paper = usePaper();
   const { scrollProps, bottomPadding } = useKeyboardScroll();
   const { preset, loadError, retry, reload } = usePresetView(repo, deck, undo.version);
   const [form, setForm] = useState<PresetForm>();
@@ -100,9 +102,9 @@ export function PresetOptionsPage({ repo, undo, deck, group, title }: { repo: Re
   );
 
   return (
-    <Screen title={title} floating={undo.offer ? <HoldStrip offer={undo.offer} onUndo={undo.onOffer} /> : undefined} footer={preset && form ? <Button label="Save" onPress={save} disabled={!changed} busy={busy} /> : undefined}>
+    <Screen title={title} floating={undo.offer ? <HoldStrip offer={undo.offer} onUndo={undo.onOffer} /> : undefined} {...sheetFooter(paper, preset && form ? <Button label="Save" onPress={save} disabled={!changed} busy={busy} /> : null)}>
       {!preset || !form ? <Loading error={loadError} onRetry={retry} /> : (
-        <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingBottom: space.l + bottomPadding, gap: SECTION_GAP }} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive" {...scrollProps}>
+        <SheetScroll gap={SECTION_GAP} keyboard={bottomPadding} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive" {...scrollProps}>
           <Section title={`Preset "${preset.presetName}"`} footer={<Help>{appliesTo(preset.decks)}{group === 'limits' ? ' A deck with limits of its own keeps them.' : ''}</Help>}>
           {group === 'limits' ? (
             <Group>
@@ -110,10 +112,10 @@ export function PresetOptionsPage({ repo, undo, deck, group, title }: { repo: Re
               {row('reviewsPerDay', 'Maximum reviews per day')}
             </Group>
           ) : group === 'steps' ? (
-            <Card>
+            <View style={{ gap: space.m }}>
               {field('learnSteps', 'Learning steps', { keyboard: 'default', placeholder: 'e.g. 1m 10m' })}
               {field('relearnSteps', 'Relearning steps', { keyboard: 'default', placeholder: 'e.g. 10m', hint: 'Use s, m, h or d after each number. Leave empty for no steps.' })}
-            </Card>
+            </View>
           ) : (
             <Group>
               {row('maxInterval', 'Maximum interval (days)', { first: true })}
@@ -125,7 +127,7 @@ export function PresetOptionsPage({ repo, undo, deck, group, title }: { repo: Re
           )}
           </Section>
           {group === 'scheduling' ? <FsrsSection repo={repo} deck={deck} presetId={preset.presetId} presetName={preset.presetName} weights={preset.weights} reviews={preset.reviews} decks={preset.decks.length} /> : null}
-        </ScrollView>
+        </SheetScroll>
       )}
     </Screen>
   );

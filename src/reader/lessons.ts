@@ -106,11 +106,6 @@ export function reviewMinutes(phrases: number): number {
   return Math.max(1, Math.round((phrases * 2 * 8) / 60));
 }
 
-/** The line on the review card: how many phrases, from how many lessons, and why they're there. */
-export function reviewDetail(review: LessonReview): string {
-  return `${reviewSource(review)}: the ones you asked to hear again or answered slowly.`;
-}
-
 /** How many phrases from how many lessons, the Listen tab's Review row: "9 phrases from 3 earlier lessons". */
 export function reviewSource(review: LessonReview): string {
   const n = review.phrases;

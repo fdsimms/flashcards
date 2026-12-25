@@ -1,6 +1,7 @@
 import { useRouter } from 'expo-router';
 import React, { useEffect } from 'react';
 import { useApp } from '../ui/AppContext';
+import { OnPaper } from '../ui/look';
 import { LessonWordPicker } from '../ui/reader/LessonWordPicker';
 import { leaveScreen } from '../ui/leaveScreen';
 import { DECKS_PATH } from '../ui/tabPaths';
@@ -14,5 +15,5 @@ export default function LessonWordsRoute() {
   // Read & Listen was turned off while this was open: back out.
   useEffect(() => { if (!reader.api || !language) leaveScreen(router, DECKS_PATH); }, [reader.api, language, router]);
   if (!reader.api || !language) return null;
-  return <LessonWordPicker repo={repo} language={language} />;
+  return <OnPaper><LessonWordPicker repo={repo} language={language} /></OnPaper>;
 }

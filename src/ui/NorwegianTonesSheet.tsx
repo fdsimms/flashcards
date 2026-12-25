@@ -4,9 +4,10 @@ import { ScrollView, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { LANGUAGES } from '../reader/languages';
 import { TONE_HELP_PAIRS } from '../tools/norwegian/hearing';
-import { Card, Help, Screen, Tappable, Text } from './kit';
+import { Card, Help, Screen, SectionTitle, Tappable, Text } from './kit';
 import { PlayDot } from './PlayCircle';
 import { sheetClose } from './sheetClose';
+import { SHEET_PAD } from './TableSheet';
 import { readable, space, type, useTheme } from './theme';
 
 /**
@@ -37,7 +38,7 @@ export function NorwegianTonesSheet({ onSay }: { onSay: (word: string) => void }
   const examples = { 1: first?.find((w) => w.tone === '1'), 2: first?.find((w) => w.tone === '2') };
   return (
     <Screen title="Word tones" largeTitle={false} toolbar={sheetClose(() => router.back())}>
-      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, padding: space.l, gap: space.m }}>
+      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, paddingHorizontal: SHEET_PAD, paddingVertical: space.l, gap: space.m }}>
         <Help>Norwegian words of two or more syllables have one of two pitch patterns on the stressed syllable. Two words can differ only in their tone.</Help>
         {([1, 2] as const).map((tone) => (
           <Card key={tone} style={{ flexDirection: 'row', alignItems: 'center', gap: space.m }}>
@@ -49,8 +50,8 @@ export function NorwegianTonesSheet({ onSay }: { onSay: (word: string) => void }
             <Shape tone={tone} />
           </Card>
         ))}
-        <Text accessibilityRole="header" style={{ ...type.overline, color: c.accent, paddingTop: space.s }}>Hear the difference</Text>
-        <Card style={{ paddingVertical: space.xs, gap: 0 }}>
+        <SectionTitle>Hear the difference</SectionTitle>
+        <View>
           {TONE_HELP_PAIRS.flatMap((set) => set.words).map((w, i) => (
             <Tappable
               key={w.word}
@@ -67,7 +68,7 @@ export function NorwegianTonesSheet({ onSay }: { onSay: (word: string) => void }
               <Text style={{ ...type.subhead, color: c.textSecondary }}>{`Tone ${w.tone}`}</Text>
             </Tappable>
           ))}
-        </Card>
+        </View>
         <Help>One-syllable words always use tone 1. "Tone 1 or 2" means the word can be said either way, and the meaning changes with the tone. A small ¹ or ² after a word shows which tone it uses.</Help>
       </ScrollView>
     </Screen>

@@ -3,11 +3,11 @@ import React from 'react';
 import { View } from 'react-native';
 import { LESSON_MAX_WORDS } from '../../core/cram';
 import type { LessonWord } from '../../core/lessonWords';
-import { RemovableChip, Text, TextButton } from '../kit';
+import { RemovableChip, SectionTitle, Text, TextButton } from '../kit';
 import { space, type, useTheme } from '../theme';
 
 /**
- * The Lesson on a topic card's "Words to teach" part: the words chosen so far, each with a button to take
+ * Lesson on a topic's "Words to teach" part: the words chosen so far, each with a button to take
  * it out, and the two ways to add more (from the decks, or typed in). Nothing here is required:
  * with none chosen, Claude picks the lesson's words from the scene.
  */
@@ -16,7 +16,10 @@ export function LessonWords({ words, onRemove, onClear }: { words: LessonWord[];
   const router = useRouter();
   return (
     <View style={{ gap: space.s }}>
-      <Text style={{ ...type.subhead, color: c.textSecondary }}>Words to teach (optional)</Text>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', columnGap: space.m }}>
+        <View style={{ flexShrink: 1 }}><SectionTitle>Words to teach (optional)</SectionTitle></View>
+        {words.length ? <TextButton label="Clear" accessibilityLabel="Remove all words" onPress={onClear} /> : null}
+      </View>
       {words.length ? (
         <>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
@@ -24,13 +27,10 @@ export function LessonWords({ words, onRemove, onClear }: { words: LessonWord[];
               <RemovableChip key={w.text} label={w.text} detail={w.english} onRemove={() => onRemove(w.text)} />
             ))}
           </View>
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-            <Text style={{ ...type.footnote, color: c.textSecondary }}>{`${words.length} of ${LESSON_MAX_WORDS} words`}</Text>
-            <TextButton label="Remove all" accessibilityLabel="Remove all words" onPress={onClear} />
-          </View>
+          <Text style={{ ...type.footnote, color: c.textSecondary }}>{`${words.length} of ${LESSON_MAX_WORDS} words`}</Text>
         </>
       ) : null}
-      <View style={{ flexDirection: 'row', gap: space.l }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
         <TextButton icon="plus" label="From my decks" onPress={() => router.push('/lesson-words')} />
         <TextButton icon="plus" label="Type a word" onPress={() => router.push('/lesson-word-add')} />
       </View>

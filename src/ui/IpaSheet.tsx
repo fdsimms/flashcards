@@ -1,13 +1,14 @@
 import { useRouter } from 'expo-router';
 import React from 'react';
 import { useOpenOnce } from './useOpenOnce';
-import { ScrollView } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import type { Language } from '../reader/api';
 import { LANGUAGES } from '../reader/languages';
 import { ipaBreakdown } from '../tools/ipaGuide';
 import { IpaSoundRow } from './IpaSoundRow';
-import { Card, Group, Help, NavRow, Screen, Text } from './kit';
+import { Group, Help, NavRow, Screen, Text } from './kit';
 import { sheetClose } from './sheetClose';
+import { SHEET_PAD } from './TableSheet';
 import { readable, space, type, useTheme } from './theme';
 
 /**
@@ -30,14 +31,14 @@ export function IpaSheet({ ipa, language, allSounds, onSay }: {
   const info = LANGUAGES[language];
   return (
     <Screen title="How it's said" largeTitle={false} toolbar={sheetClose(() => router.back())}>
-      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, padding: space.l, gap: space.m }}>
+      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, paddingHorizontal: SHEET_PAD, paddingVertical: space.l, gap: space.m }}>
         <Text style={{ ...type.title, lineHeight: 34, paddingVertical: space.xs, fontWeight: '500', color: c.text, textAlign: 'center' }} accessibilityLabel={`Pronunciation ${ipa}`}>{ipa}</Text>
         {parts.length ? (
           <>
             <Help>Tap a sound to hear a word with it.</Help>
-            <Card style={{ paddingVertical: space.xs, gap: 0 }}>
+            <View>
               {parts.map((p, i) => <IpaSoundRow key={p.written} written={p.written} sound={p.sound} language={language} first={i === 0} onSay={onSay} />)}
-            </Card>
+            </View>
           </>
         ) : (
           <Help>There are no IPA symbols here to explain.</Help>

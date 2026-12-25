@@ -1,13 +1,13 @@
 import React from 'react';
 import { Image, useWindowDimensions, View } from 'react-native';
-import { keyOf, type QueueItem } from '../../reader/audioQueue';
+import type { QueueItem } from '../../reader/audioQueue';
 import { glossInfo } from '../../reader/languages';
 import { Icon } from '../kit';
 import { OnPaper } from '../look';
 import { useTiltedCards } from '../tiltedCards';
 import { hairline, pileEdges, radius, smooth, useTheme } from '../theme';
-import { showColor } from './ArtworkGrid';
 import { BookShape, CoverFace, useCoverColor } from './Cover';
+import { coverKeyOf } from './QueueCover';
 
 /** How wide it is, and the most of the window's height that may be, so Play is in view on a small phone. */
 const WIDTH = 220;
@@ -24,8 +24,7 @@ export function NowPlayingCover({ item }: { item: QueueItem }) {
   const tilted = useTiltedCards();
   const { height: windowHeight } = useWindowDimensions();
   const story = item.kind === 'text' ? item.series : undefined;
-  // A series' own color on the shelf, a text's otherwise.
-  const color = useCoverColor(story?.storyId ? `story:${story.storyId}` : item.kind === 'text' ? item.textId : item.kind === 'episode' ? showColor(item.feed) : keyOf(item));
+  const color = useCoverColor(coverKeyOf(item));
   const width = Math.round(Math.min(WIDTH, windowHeight * OF_WINDOW));
   if (item.kind === 'text') {
     return (

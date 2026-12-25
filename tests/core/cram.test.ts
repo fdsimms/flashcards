@@ -7,7 +7,7 @@ import {
 } from '../../src/core/cram';
 import { makeCards } from '../../src/core/cards';
 import { cramLines, leftoverOf, lineSaid, linesSaid, practiceItems, withLineSaid } from '../../src/core/cram';
-import { capTarget, CRAM_NEW_MAX_PER_DAY, cramNewCards, cramReadiness, cramStarting, readinessText, reviewByDay, SOLID_FRESH_DAYS } from '../../src/core/cram';
+import { capTarget, CRAM_NEW_MAX_PER_DAY, cramNewCards, cramReadiness, cramStarting, reviewByDay, SOLID_FRESH_DAYS } from '../../src/core/cram';
 import type { Card, Note } from '../../src/core/types';
 import { omniNote } from '../support/fixtures';
 
@@ -729,8 +729,6 @@ describe('the start step and readiness', () => {
     expect(cramReadiness(c, ids, new Set(['d']), { now: on(18), dayStartsAtHour: H })).toEqual({ unit: 'word', total: 4, solid: 3, toPractice: 0, unseen: 1 });
     // With nothing practiced yet, the words started are all still to practice.
     expect(cramReadiness(cram(), ids, new Set(['c', 'd']), { now: on(18), dayStartsAtHour: H })).toEqual({ unit: 'word', total: 4, solid: 0, toPractice: 2, unseen: 2 });
-    expect(readinessText({ unit: 'word', total: 14, solid: 9, toPractice: 1, unseen: 4 })).toBe('9 ready · 1 to practice · 4 new to start');
-    expect(readinessText({ unit: 'word', total: 3, solid: 3, toPractice: 0, unseen: 0 })).toBe('3 ready');
   });
   it('finds what is unseen, what is offered today and the deck to open', () => {
     const ns = ['a', 'b', 'c'].map((id, i) => ({ ...note(id, ['cram::thai-lesson-2026-11-20']), deck: i < 2 ? 'Thai::Words' : 'Thai::Other' }));
@@ -778,7 +776,6 @@ describe('practicing by line', () => {
     expect(practiceLabel(c, ['a'], CLOCK)).toBe('Practice 1 line');
     expect(practiceSummary(c, ['a'], CLOCK)).toBe('6 of 7 lines ready.');
     expect(cramReadiness(c, ['a'], new Set(['a']), CLOCK)).toEqual({ unit: 'line', total: 7, solid: 6, toPractice: 1, unseen: 0 });
-    expect(readinessText(cramReadiness(c, ['a'], new Set(), CLOCK))).toBe('6 ready · 1 to practice');
     // A word missed in practice doesn't hold the cram back once it goes by lines.
     const clean = lesson({ rounds: [round(WED, all), round(WED, all)] });
     expect(practiceWords(clean, ['a'], CLOCK)).toEqual(all);

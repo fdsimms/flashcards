@@ -1,13 +1,14 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { View } from 'react-native';
 import { SENTENCE_WORD_DAYS } from '../core/progress';
 import { ENGLISH_NOUN_TAG_PREFIX, ENGLISH_NOUNS } from '../tools/englishNouns';
 import { CATEGORY_LABELS, CATEGORY_TAG_PREFIX, categoryTag, FRAME_CATEGORIES, framesIn, MIN_FILLERS, NO_CATEGORY } from '../tools/frames';
 import { frameWordCounts, languageOfDeck, type FrameWordCounts } from '../tools/skills';
 import { useApp } from './AppContext';
-import { Card, Group, Help, NavRow, Screen, Section, SECTION_GAP, Text } from './kit';
+import { Group, Help, NavRow, Screen, Section, SECTION_GAP, Text } from './kit';
+import { SheetScroll } from './SheetScroll';
 import { WorkingLine } from './WorkingMark';
-import { hairline, readable, space, type, useTheme } from './theme';
+import { hairline, space, type, usePaper, useTheme } from './theme';
 
 /** How many untagged words a list shows. */
 const SHOWN = 60;
@@ -15,12 +16,12 @@ const SHOWN = 60;
 function WordList({ words }: { words: FrameWordCounts['untagged'] }) {
   const c = useTheme();
   return (
-    <Card style={{ gap: 0, paddingVertical: space.xs }}>
+    <View>
       {words.slice(0, SHOWN).map((w, i) => (
         <Text key={w.id} selectable style={{ ...type.body, color: c.text, paddingVertical: space.s, borderTopWidth: i ? hairline : 0, borderTopColor: c.border }}>{w.text}</Text>
       ))}
       {words.length > SHOWN ? <Text style={{ ...type.footnote, color: c.textSecondary, paddingVertical: space.s }}>{`and ${words.length - SHOWN} more`}</Text> : null}
-    </Card>
+    </View>
   );
 }
 
@@ -33,7 +34,7 @@ const capitalized = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
  * (`frameWordCounts`).
  */
 export function FrameWords({ deck }: { deck: string }) {
-  const c = useTheme();
+  const c = usePaper();
   const { repo, undo } = useApp();
   const found = useMemo(() => languageOfDeck(deck), [deck]);
   const [counts, setCounts] = useState<FrameWordCounts | undefined>();
@@ -50,15 +51,15 @@ export function FrameWords({ deck }: { deck: string }) {
   const frames = useMemo(() => (found ? framesIn(found.language) : []), [found]);
   return (
     <Screen title="Words for frames" largeTitle={false}>
-      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, padding: space.l, gap: SECTION_GAP }}>
+      <SheetScroll gap={SECTION_GAP}>
         {!found ? (
-          <Card><Help>{"This deck's name doesn't say which language it's in."}</Help></Card>
+          <Help>{"This deck's name doesn't say which language it's in."}</Help>
         ) : !counts ? (
           <WorkingLine text="Counting words" />
         ) : (
           <>
             <Section title="Words by kind" footer={<Help>{`A frame starts once you know ${MIN_FILLERS} words of a kind it takes. A word is known once its next review is ${SENTENCE_WORD_DAYS} or more days away. Tag a word with the kind, such as ${categoryTag('place')}, in its note's tags.`}</Help>}>
-              <Card style={{ gap: 0, paddingVertical: space.xs }}>
+              <View>
                 {FRAME_CATEGORIES.map((cat, i) => {
                   const n = counts.byCategory[cat];
                   const takes = frames.filter((f) => !f.pattern.names && f.slot.includes(cat)).length;
@@ -75,7 +76,7 @@ export function FrameWords({ deck }: { deck: string }) {
                     </View>
                   );
                 })}
-              </Card>
+              </View>
             </Section>
             <Section footer={<Help>{`Words marked ${CATEGORY_TAG_PREFIX}${NO_CATEGORY} are left out on purpose. A noun or verb with no cat:: tag has not been looked at yet. New words from Read & Listen get a suggested kind when you add them.`}</Help>}>
               <Group>
@@ -102,7 +103,7 @@ export function FrameWords({ deck }: { deck: string }) {
             </Section>
           </>
         )}
-      </ScrollView>
+      </SheetScroll>
     </Screen>
   );
 }

@@ -1,5 +1,6 @@
 import { useRouter } from 'expo-router';
 import React, { useEffect } from 'react';
+import { OnPaper } from '../ui/look';
 import { loadParticle } from '../ui/speakerPref';
 import { useApp } from '../ui/AppContext';
 import { LessonWordAdd } from '../ui/reader/LessonWordAdd';
@@ -15,5 +16,5 @@ export default function LessonWordAddRoute() {
   useEffect(() => { if (!reader.api || !language) leaveScreen(router, DECKS_PATH); }, [reader.api, language, router]);
   if (!reader.api || !language) return null;
   const api = reader.api;
-  return <LessonWordAdd language={language} findWords={async (text) => api.lessonWords(language, text, await loadParticle())} />;
+  return <OnPaper><LessonWordAdd language={language} findWords={async (text) => api.lessonWords(language, text, await loadParticle())} /></OnPaper>;
 }

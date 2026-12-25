@@ -1,14 +1,15 @@
 import { Stack, useRouter } from 'expo-router';
 import React, { useState } from 'react';
-import { ScrollView } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { createDeck, DeckRefused } from '../anki/deckService';
 import { refreshFromKeptCollection } from '../anki/transfer';
 import { NOTE_LANGUAGES, noteLanguageOfDeck } from '../core/cards';
 import { failureText } from '../core/failure';
 import { useApp } from './AppContext';
 import { haptic } from './haptics';
-import { Button, Card, ErrorNote, Field, Help, Screen, Select, SwitchRow, Text } from './kit';
+import { Button, ErrorNote, Field, Help, Screen, SECTION_GAP, Select, SwitchRow, Text } from './kit';
 import { backToDecks } from './leaveScreen';
+import { SHEET_PAD } from './TableSheet';
 import { readable, space, type, useTheme } from './theme';
 
 const NO_LANGUAGE = 'No language';
@@ -70,12 +71,12 @@ export function NewDeck() {
         </>
       )}
     >
-      <ScrollView contentInsetAdjustmentBehavior="automatic" keyboardShouldPersistTaps="handled" contentContainerStyle={{ ...readable, padding: space.l, gap: space.l }}>
-        <Card>
+      <ScrollView contentInsetAdjustmentBehavior="automatic" keyboardShouldPersistTaps="handled" contentContainerStyle={{ ...readable, paddingHorizontal: SHEET_PAD, paddingVertical: space.l, gap: SECTION_GAP }}>
+        <View style={{ gap: space.m }}>
           <Field label="Name" value={name} onChangeText={(v) => { setName(v); setProblem(undefined); setFailed(undefined); }} placeholder="e.g. Spanish" autoFocus returnKeyType="done" error={!!problem} />
           <Help>To put it inside another deck, use "::", e.g. Spanish::Verbs.</Help>
-        </Card>
-        <Card>
+        </View>
+        <View style={{ gap: space.m }}>
           <Select
             label="Language"
             options={[...NOTE_LANGUAGES.map((l) => l.name), NO_LANGUAGE]}
@@ -90,7 +91,7 @@ export function NewDeck() {
               ? `Each word is read aloud in ${language} and shows in Practice.${bothWays ? ` Each word also makes a second card: the meaning, to answer in ${language}.` : ''}`
               : 'Choose No language for a deck of facts, such as capitals or trivia: nothing is read aloud.'}
           </Help>
-        </Card>
+        </View>
       </ScrollView>
     </Screen>
   );

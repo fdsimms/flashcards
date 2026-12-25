@@ -10,6 +10,7 @@ import { findProblem } from '../core/findReplace';
 import { notePreview } from '../core/noteEditing';
 import { haptic } from './haptics';
 import { Button, Card, Field, Group, Help, NavRow, Screen, SECTION_GAP, SwitchRow, Text } from './kit';
+import { SHEET_PAD } from './TableSheet';
 import { readable, space, type, useTheme } from './theme';
 import { useKeyboardScroll } from './useKeyboardScroll';
 import type { UndoState } from './useUndo';
@@ -100,15 +101,15 @@ export function FindReplace({ repo, undo, noteIds, label }: { repo: NoteStore; u
         ? (n ? <Button label={`Replace in ${n.toLocaleString('en-US')} ${n === 1 ? 'note' : 'notes'}`} onPress={() => void runReplace()} busy={busy} /> : <Button label="Back" variant="secondary" onPress={() => setPreview(undefined)} />)
         : <Button label="Preview" onPress={() => void runPreview()} busy={busy} disabled={!find} />}
     >
-      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, padding: space.l, paddingBottom: space.l + bottomPadding, gap: SECTION_GAP }} keyboardShouldPersistTaps="handled" {...scrollProps}>
+      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, paddingHorizontal: SHEET_PAD, paddingTop: space.l, paddingBottom: space.l + bottomPadding, gap: SECTION_GAP }} keyboardShouldPersistTaps="handled" {...scrollProps}>
         {!preview ? (
           <>
             <Help>{`In ${label}.`}</Help>
-            <Card>
+            <View style={{ gap: space.m }}>
               <Field label="Find" value={find} onChangeText={edit(setFind)} autoCapitalize="none" autoCorrect={false} error={!!problem} />
               {problem ? <Text style={{ ...type.subhead, color: c.danger }}>{problem}</Text> : null}
               <Field label="Replace with" value={replace} onChangeText={edit(setReplace)} autoCapitalize="none" autoCorrect={false} />
-            </Card>
+            </View>
             <Group>
               <NavRow first label="In" detail={where} onPress={chooseWhere} />
               <SwitchRow label="Match case" value={matchCase} onValueChange={edit(setMatchCase)} />

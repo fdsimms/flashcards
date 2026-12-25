@@ -541,12 +541,6 @@ export function cramReadiness(cram: Cram, noteIds: string[], unseen: ReadonlySet
   return { unit: 'word', total: noteIds.length, solid: solid.length, toPractice: toGo.length - fresh, unseen: fresh };
 }
 
-/** The readiness line's words: "9 ready · 1 to practice · 4 new to start", or by line "6 ready · 4 to practice", leaving out a count of none. */
-export function readinessText(r: CramReadiness): string {
-  if (r.unit === 'line') return [`${r.solid} ready`, ...(r.toPractice ? [`${r.toPractice} to practice`] : [])].join(' · ');
-  return [`${r.solid} ready`, ...(r.toPractice ? [`${r.toPractice} to practice`] : []), ...(r.unseen ? [`${r.unseen} new to start`] : [])].join(' · ');
-}
-
 /** The Read & Listen language most of the words are in, or undefined when none is. */
 export function cramLanguage(notes: Note[]): Language | undefined {
   const counts = new Map<Language, number>();

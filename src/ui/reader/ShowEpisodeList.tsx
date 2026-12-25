@@ -1,5 +1,4 @@
 import React, { useState } from 'react';
-import { View } from 'react-native';
 import { firstRows } from '../../core/renderWindow';
 import type { PodcastEpisodes } from '../../reader/api';
 import { placeOf, type EpisodePlace } from '../../reader/episodePlaces';
@@ -8,9 +7,9 @@ import { emptyLine, FILTERS, SORTS, viewEpisodes, type EpisodeView } from '../..
 import { itemState, skippedNote } from '../../reader/library';
 import { knownTag } from '../../reader/ownText';
 import { canPick, episodeDetail } from '../../reader/podcasts';
-import { Group, Help, SwipeAction, SwipeToReveal, Text, TextButton } from '../kit';
+import { Group, Help, Section, SwipeAction, SwipeToReveal, TextButton } from '../kit';
 import { PaintRow } from '../PaintSelection';
-import { space, type, useTheme } from '../theme';
+import { useTheme } from '../theme';
 import type { RowSelection } from '../useRowSelection';
 import { useStableCallback } from '../useStableCallback';
 import { EpisodeRow } from './EpisodeRow';
@@ -24,10 +23,9 @@ export type Episode = PodcastEpisodes['episodes'][number];
 /** Wide enough for the Select panel's icon and name. */
 const SWIPE_WIDTH = 92;
 
-/** A "% known" tag's colors: green at a level Read & Listen writes for you, amber under what it writes at all, plain between. */
+/** The color of an episode's "% known": green at a level Read & Listen writes for you, amber under what it writes at all, plain between. */
 function knownLook(tag: ReturnType<typeof knownTag>, c: ReturnType<typeof useTheme>) {
-  const [color, fill] = tag.band === 'easy' ? [c.goodInk, c.goodFill] : tag.band === 'hard' ? [c.warningInk, c.warningFill] : [c.text, c.fill];
-  return { text: tag.text, color, fill };
+  return { text: tag.text, color: tag.band === 'easy' ? c.goodInk : tag.band === 'hard' ? c.warningInk : c.text };
 }
 
 type ShowRowProps = {
@@ -79,7 +77,7 @@ const ShowRow = React.memo(function ShowRow({ episode: e, first, place, share, d
           first={first}
           title={e.title}
           date={episodeDetail({ published: e.published }, new Date())}
-          status={state === 'preparing' ? 'Being prepared' : state === 'ready' ? 'On Listen' : canPick(e) ? null : 'No transcript'}
+          status={state === 'preparing' ? { text: 'Being prepared' } : state === 'ready' ? { text: 'Read along', good: true } : canPick(e) ? null : { text: 'No transcript' }}
           pill={playPill({ marked: !!e.marked, place, seconds: e.seconds, audio: !!e.audio })}
           known={share == null ? null : knownLook(knownTag(share), c)}
           download={downloadSpoken === undefined ? null : { text: downloadText ?? null, spoken: downloadSpoken }}
@@ -129,7 +127,6 @@ export function ShowEpisodeList({ listed, known, fresh, batch, select, limit, on
   archived: ReadonlySet<string>;
   isDownloaded: (guid: string) => boolean;
 }) {
-  const c = useTheme();
   // The row slid open to Select; only one at a time.
   const [openGuid, setOpenGuid] = useState<string | null>(null);
   const openChange = useStableCallback((guid: string, open: boolean) => setOpenGuid(open ? guid : null));
@@ -185,16 +182,8 @@ export function ShowEpisodeList({ listed, known, fresh, batch, select, limit, on
       {left ? <Help>{left}</Help> : null}
       {newOnes.length ? (
         <>
-          <View style={{ gap: space.xs }}>
-            <Text style={{ ...type.overline, color: c.textTertiary }}>New since you last looked</Text>
-            {rows(newOnes)}
-          </View>
-          {earlier.length ? (
-            <View style={{ gap: space.xs }}>
-              <Text style={{ ...type.overline, color: c.textTertiary }}>Earlier</Text>
-              {rows(earlier)}
-            </View>
-          ) : null}
+          <Section title="New since you last looked">{rows(newOnes)}</Section>
+          {earlier.length ? <Section title="Earlier">{rows(earlier)}</Section> : null}
         </>
       ) : shown.length ? rows(earlier) : <Help>{emptyLine(view.filter)}</Help>}
     </>

@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { refreshFromKeptCollection } from '../anki/transfer';
 import type { CustomStudyResult } from '../anki/customStudyService';
@@ -13,10 +13,11 @@ import { tagCounts, type TagSuggestion } from '../core/priority';
 import type { AnkiLink } from '../db/ankiLink';
 import type { Repo } from '../db/repo';
 import { haptic } from './haptics';
-import { Button, CheckRow, Card, ErrorNote, Field, Group, Help, Screen, Select } from './kit';
+import { Button, CheckRow, ErrorNote, Field, Group, Help, Screen, Select } from './kit';
+import { sheetFooter, SheetScroll } from './SheetScroll';
 import { TagTokenField } from './TagTokenField';
 import type { UndoState } from './useUndo';
-import { space, readable } from './theme';
+import { space, usePaper } from './theme';
 import { useKeyboardScroll } from './useKeyboardScroll';
 import { keyboardPadding } from './useKeyboardInset';
 
@@ -36,6 +37,7 @@ export function CustomStudy({ repo, undo, deck, onStarted }: {
   // The keyboard's height pads the whole screen, not just the list, so the footer's button stays above it.
   const { scrollProps, bottomPadding: keyboard } = useKeyboardScroll();
   const insets = useSafeAreaInsets();
+  const paper = usePaper();
   const [kind, setKind] = useState<CustomStudyKind>('moreNew');
   const option = CUSTOM_STUDY_OPTIONS.find((o) => o.kind === kind)!;
   const [amount, setAmount] = useState(String(option.field.start));
@@ -96,9 +98,9 @@ export function CustomStudy({ repo, undo, deck, onStarted }: {
       title="Custom study"
       largeTitle={false}
       lockGesture={busy}
-      footer={<Button label={kind === 'moreNew' || kind === 'moreReviews' ? 'Increase limit' : 'Start studying'} onPress={start} busy={busy} />}
+      {...sheetFooter(paper, <Button label={kind === 'moreNew' || kind === 'moreReviews' ? 'Increase limit' : 'Start studying'} onPress={start} busy={busy} />)}
     >
-      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingBottom: space.l, gap: space.m }} keyboardShouldPersistTaps="handled" {...scrollProps}>
+      <SheetScroll gap={space.m} keyboardShouldPersistTaps="handled" {...scrollProps}>
         <Help>{kind === 'moreNew' || kind === 'moreReviews' ? `For ${name}. The new limit applies today only.` : `For ${name}. Cards you pick are studied in a deck called Custom Study Session.`}</Help>
         <Group accessibilityRole="radiogroup">
           {offered.map((o, i) => (
@@ -106,7 +108,7 @@ export function CustomStudy({ repo, undo, deck, onStarted }: {
           ))}
         </Group>
         {hasAnki ? null : <Help>Reviewing forgotten cards, reviewing ahead, previewing and studying by state or tag need an Anki collection (Settings, Anki).</Help>}
-        <Card style={{ gap: space.m }}>
+        <View style={{ gap: space.m }}>
           <Field
             label={option.field.label}
             value={amount}
@@ -126,9 +128,9 @@ export function CustomStudy({ repo, undo, deck, onStarted }: {
               <TagTokenField label="Leave out these tags (optional)" tags={parseTags(exclude)} onChange={(t) => setExclude(t.join(' '))} counts={counts} placeholder="Add a tag" />
             </>
           ) : null}
-        </Card>
+        </View>
         {error ? <View><ErrorNote message={error} /></View> : null}
-      </ScrollView>
+      </SheetScroll>
     </Screen>
     </View>
   );

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Alert, ScrollView } from 'react-native';
+import { Alert } from 'react-native';
 import { saveDeckOwnRecorded } from '../anki/optionsUndo';
 import { countOwnRescheduled } from '../anki/presetService';
 import { refreshFromKeptCollection } from '../anki/transfer';
@@ -15,7 +15,8 @@ import { HoldStrip } from './HoldUndo';
 import { Button, Group, Help, Loading, Screen, Section, SECTION_GAP } from './kit';
 import { useMaintainedDecks } from './maintainingPref';
 import { NumberRow } from './SettingRows';
-import { readable, space } from './theme';
+import { sheetFooter, SheetScroll } from './SheetScroll';
+import { usePaper } from './theme';
 import { useKeyboardScroll } from './useKeyboardScroll';
 import { useConfirmDiscard, usePresetView } from './usePresetView';
 import type { UndoState } from './useUndo';
@@ -30,6 +31,7 @@ import type { UndoState } from './useUndo';
  * and isn't offered.
  */
 export function DeckOwnPage({ repo, undo, deck, title }: { repo: Repo & AnkiLink; undo: UndoState; deck: string; title: string }) {
+  const paper = usePaper();
   const { scrollProps, bottomPadding } = useKeyboardScroll();
   const { preset, loadError, retry, reload } = usePresetView(repo, deck, undo.version);
   const [form, setForm] = useState<OwnForm>();
@@ -98,9 +100,9 @@ export function DeckOwnPage({ repo, undo, deck, title }: { repo: Repo & AnkiLink
   );
 
   return (
-    <Screen title={title} floating={undo.offer ? <HoldStrip offer={undo.offer} onUndo={undo.onOffer} /> : undefined} footer={preset && form ? <Button label="Save" onPress={save} disabled={!changed} busy={busy} /> : undefined}>
+    <Screen title={title} floating={undo.offer ? <HoldStrip offer={undo.offer} onUndo={undo.onOffer} /> : undefined} {...sheetFooter(paper, preset && form ? <Button label="Save" onPress={save} disabled={!changed} busy={busy} /> : null)}>
       {!preset || !form ? <Loading error={loadError} onRetry={retry} /> : (
-        <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingBottom: space.l + bottomPadding, gap: SECTION_GAP }} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive" {...scrollProps}>
+        <SheetScroll gap={SECTION_GAP} keyboard={bottomPadding} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive" {...scrollProps}>
           <Help>{`These are ${deck}'s own and win over the preset's. The other decks on "${preset.presetName}" keep theirs.`}</Help>
           <Section title={deck} footer={<Help>Leave a field empty to use the preset's.</Help>}>
             <Group>
@@ -121,7 +123,7 @@ export function DeckOwnPage({ repo, undo, deck, title }: { repo: Repo & AnkiLink
               {field('reviewToday', 'Reviews today', { placeholder: 'None' })}
             </Group>
           </Section>
-        </ScrollView>
+        </SheetScroll>
       )}
     </Screen>
   );

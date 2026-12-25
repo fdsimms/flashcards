@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Alert, ScrollView } from 'react-native';
+import { Alert } from 'react-native';
 import { savePresetMoreRecorded } from '../anki/optionsUndo';
 import { refreshFromKeptCollection } from '../anki/transfer';
 import { failureText } from '../core/failure';
@@ -14,7 +14,8 @@ import type { Repo } from '../db/repo';
 import { HoldStrip } from './HoldUndo';
 import { Button, Group, Help, Loading, Screen, Section, SECTION_GAP, SwitchRow } from './kit';
 import { NumberRow, PickerRow } from './SettingRows';
-import { readable, space } from './theme';
+import { sheetFooter, SheetScroll } from './SheetScroll';
+import { usePaper } from './theme';
 import { useKeyboardScroll } from './useKeyboardScroll';
 import { appliesTo, useConfirmDiscard, usePresetView } from './usePresetView';
 import type { UndoState } from './useUndo';
@@ -28,6 +29,7 @@ export type MoreGroup = Exclude<PresetGroup, 'limits' | 'thisDeck' | 'steps' | '
  * Choices open the native menu, as Taps and swipes' do; typed values are checked on Save.
  */
 export function PresetMorePage({ repo, undo, deck, group, title, named }: { repo: Repo & AnkiLink; undo: UndoState; deck: string; group: MoreGroup; title: string; /** How Undo names the group (PRESET_GROUPS). */ named: string }) {
+  const paper = usePaper();
   const { scrollProps, bottomPadding } = useKeyboardScroll();
   const { preset, loadError, retry, reload } = usePresetView(repo, deck, undo.version);
   const [draft, setDraft] = useState<PresetMore>();
@@ -153,12 +155,12 @@ export function PresetMorePage({ repo, undo, deck, group, title, named }: { repo
   };
 
   return (
-    <Screen title={title} floating={undo.offer ? <HoldStrip offer={undo.offer} onUndo={undo.onOffer} /> : undefined} footer={preset && draft && texts ? <Button label="Save" onPress={save} disabled={!changed} busy={busy} /> : undefined}>
+    <Screen title={title} floating={undo.offer ? <HoldStrip offer={undo.offer} onUndo={undo.onOffer} /> : undefined} {...sheetFooter(paper, preset && draft && texts ? <Button label="Save" onPress={save} disabled={!changed} busy={busy} /> : null)}>
       {!preset || !draft || !texts ? <Loading error={loadError} onRetry={retry} /> : (
-        <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, paddingHorizontal: space.l, paddingBottom: space.l + bottomPadding, gap: SECTION_GAP }} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive" {...scrollProps}>
+        <SheetScroll gap={SECTION_GAP} keyboard={bottomPadding} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive" {...scrollProps}>
           <Help>{`Preset "${preset.presetName}". ${appliesTo(preset.decks)}`}</Help>
           {page()}
-        </ScrollView>
+        </SheetScroll>
       )}
     </Screen>
   );

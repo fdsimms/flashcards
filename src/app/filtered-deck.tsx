@@ -2,6 +2,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import React from 'react';
 import { useApp } from '../ui/AppContext';
 import { FilteredDeckEditor } from '../ui/FilteredDeckEditor';
+import { OnTable } from '../ui/look';
 
 /**
  * A new filtered deck (from the deck list, or Browse's search as `search`), or a filtered deck's
@@ -13,16 +14,18 @@ export default function FilteredDeckRoute() {
   const { repo, refresh, undo } = useApp();
   const { deck, search } = useLocalSearchParams<{ deck?: string; search?: string }>();
   return (
-    <FilteredDeckEditor
-      undo={undo}
-      repo={repo}
-      existing={deck || undefined}
-      initialSearch={search || undefined}
-      onBuilt={(name) => {
-        refresh();
-        if (deck) router.back();
-        else router.replace({ pathname: '/review', params: { deck: name } });
-      }}
-    />
+    <OnTable>
+      <FilteredDeckEditor
+        undo={undo}
+        repo={repo}
+        existing={deck || undefined}
+        initialSearch={search || undefined}
+        onBuilt={(name) => {
+          refresh();
+          if (deck) router.back();
+          else router.replace({ pathname: '/review', params: { deck: name } });
+        }}
+      />
+    </OnTable>
   );
 }

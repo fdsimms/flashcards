@@ -1,6 +1,6 @@
 import { useFocusEffect } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, ScrollView } from 'react-native';
+import { Alert, View } from 'react-native';
 import { cardHistory } from '../anki/cardHistory';
 import { markSkillsLookedAt } from './inboxStore';
 import { addSkillCards, canWriteWords, deleteSkillCards, missingDrafts, missingWordDrafts, SkillsRefused, setSkillsPaused, setStepStopped } from '../anki/skillCards';
@@ -18,12 +18,13 @@ import { neededByCard, skillCardStates } from '../tools/skillRelease';
 import { cleanWeeks, drillCapped, DRILL_STEPS, framesRowDetail, languageOfDeck, SKILL_TAG, SKILLS_SUBDECK, skillGroups, skillSections, type SkillSection } from '../tools/skills';
 import { useApp } from './AppContext';
 import { FormsFillRow } from './FormsFillRow';
+import { sheetFooter, SheetScroll } from './SheetScroll';
 import { SkillRowView } from './SkillRowView';
 import { HoldStrip } from './HoldUndo';
 import { useMaintainedDecks } from './maintainingPref';
 import { haptic } from './haptics';
 import { Button, Card, EmptyState, Group, Help, NavRow, Screen, Section, SECTION_GAP, SwitchRow, Text } from './kit';
-import { readable, space, type, useTheme } from './theme';
+import { space, type, usePaper } from './theme';
 import { takesWordsWithoutCard, uncheckedTakes } from '../tools/takesCards';
 import { categoryTag, MIN_FILLERS, onFramesChanged } from '../tools/frames';
 
@@ -37,7 +38,7 @@ import { categoryTag, MIN_FILLERS, onFramesChanged } from '../tools/frames';
  * until Add now or the server's job; a switch is the approval for the server's.
  */
 export function SkillCards({ deck, onDone, onFrames, onTakes }: { deck: string; onDone: () => void; /** Opens the Sentence frames screen for the deck. */ onFrames?: () => void; /** Opens the check of takes sentences (TakesCheck.tsx). */ onTakes: () => void }) {
-  const c = useTheme();
+  const c = usePaper();
   const { repo, refresh, undo } = useApp();
   const found = useMemo(() => languageOfDeck(deck), [deck]);
   // The frames in use change when one is saved on the Sentence frames screen above this one: the groups follow.
@@ -229,18 +230,18 @@ export function SkillCards({ deck, onDone, onFrames, onTakes }: { deck: string; 
       floating={undo.offer ? <HoldStrip offer={undo.offer} onUndo={undo.onOffer} /> : undefined}
       title="Skill cards"
       largeTitle={false}
-      footer={found && groups.length && settings.on && (missing || missingWords || progress) ? (
+      {...sheetFooter(c, found && groups.length && settings.on && (missing || missingWords || progress) ? (
         <Button
           label={progress ? `Adding ${progress.done} of ${progress.total}` : addLabel(missing, missingWords)}
           busy={false}
           disabled={!(missing || missingWords) || !!progress}
           onPress={() => void add()}
         />
-      ) : undefined}
+      ) : null)}
     >
-      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, padding: space.l, gap: SECTION_GAP }}>
+      <SheetScroll gap={SECTION_GAP}>
         {!found ? (
-          <Card><Help>{"This deck's name doesn't say which language it's in. Skill cards need a deck named after its language, e.g. Thai or Polski."}</Help></Card>
+          <Help>{"This deck's name doesn't say which language it's in. Skill cards need a deck named after its language, e.g. Thai or Polski."}</Help>
         ) : !groups.length ? (
           <>
             <EmptyState icon="square.stack.3d.up" title={`No skill cards for ${found.name} yet`} />
@@ -252,9 +253,9 @@ export function SkillCards({ deck, onDone, onFrames, onTakes }: { deck: string; 
           <>
             {sections.map((sec, si) => (
               <Section key={sec.title} title={sec.title} footer={si === sections.length - 1 ? <Help>{"The bar shows how well you know each skill. A drill card comes back at least once a week. When a step asks everything the steps before it did, those are set aside once it's going well."}</Help> : undefined}>
-                <Card style={{ gap: 0, paddingVertical: space.xs }}>
+                <View>
                   {sec.rows.map((row, i) => <SkillRowView key={row.title} row={row} first={i === 0} onAction={(noteId, stop) => void setStopped(noteId, stop)} />)}
-                </Card>
+                </View>
               </Section>
             ))}
             {framesRow}
@@ -340,7 +341,7 @@ export function SkillCards({ deck, onDone, onFrames, onTakes }: { deck: string; 
             {skillCount ? <Button label="Delete skill cards…" variant="destructive" onPress={confirmDelete} /> : null}
           </>
         )}
-      </ScrollView>
+      </SheetScroll>
     </Screen>
   );
 }

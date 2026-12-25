@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Alert, ScrollView } from 'react-native';
+import { Alert } from 'react-native';
 import { showActionSheet } from './actionSheet';
 import { runBulkActionRecorded } from '../anki/browseActionService';
 import { fieldNames } from '../anki/duplicates';
@@ -12,7 +12,8 @@ import type { NoteEditorResult, NoteEditorTarget } from './AppContext';
 import { haptic } from './haptics';
 import { HoldStrip } from './HoldUndo';
 import { Button, Group, Help, Loading, NavRow, Screen, Section, SECTION_GAP } from './kit';
-import { readable, space } from './theme';
+import { sheetFooter, SheetScroll } from './SheetScroll';
+import { usePaper } from './theme';
 import type { UndoState } from './useUndo';
 
 /**
@@ -24,6 +25,7 @@ export function FindDuplicates({ repo, undo, noteIds, label, onEditNote }: {
   repo: NoteStore; undo: UndoState; noteIds: string[]; label: string;
   onEditNote: (target: NoteEditorTarget, onClose: (result?: NoteEditorResult) => void) => void;
 }) {
+  const paper = usePaper();
   const [fields, setFields] = useState<string[]>();
   const [field, setField] = useState<string>();
   const [groups, setGroups] = useState<{ value: string; notes: Note[] }[]>();
@@ -78,9 +80,9 @@ export function FindDuplicates({ repo, undo, noteIds, label, onEditNote }: {
 
   const count = groups?.length ?? 0;
   return (
-    <Screen title="Find duplicates" floating={undo.offer ? <HoldStrip offer={undo.offer} onUndo={undo.onOffer} /> : undefined} footer={count ? <Button label="Tag duplicates" variant="secondary" onPress={() => void tagThem()} busy={busy} /> : undefined}>
+    <Screen title="Find duplicates" floating={undo.offer ? <HoldStrip offer={undo.offer} onUndo={undo.onOffer} /> : undefined} {...sheetFooter(paper, count ? <Button label="Tag duplicates" variant="secondary" onPress={() => void tagThem()} busy={busy} /> : null)}>
       {!fields || !groups ? <Loading error={error} onRetry={() => { setError(null); void find(); }} /> : (
-        <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ ...readable, padding: space.l, gap: SECTION_GAP }}>
+        <SheetScroll gap={SECTION_GAP}>
           <Help>{`Among ${label}. Notes count as duplicates when the field's text is the same, formatting aside; an empty field never does.`}</Help>
           <Group><NavRow first label="Field" detail={field} onPress={chooseField} /></Group>
           <Section title={count ? `${count} ${count === 1 ? 'value' : 'values'} on more than one note` : undefined}>
@@ -96,7 +98,7 @@ export function FindDuplicates({ repo, undo, noteIds, label, onEditNote }: {
               </Group>
             ) : <Help>{`No two of these notes have the same ${field}.`}</Help>}
           </Section>
-        </ScrollView>
+        </SheetScroll>
       )}
     </Screen>
   );
