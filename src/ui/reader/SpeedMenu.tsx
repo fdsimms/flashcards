@@ -42,7 +42,7 @@ export function SpeedMenu({ rate, onRate, style, children }: {
   );
 }
 
-/** The round speed button of Watch's controls and theater mode, filled when the speed isn't 1×. */
+/** The round speed button of theater mode and of a video with no lines yet (WatchVideo), filled when the speed isn't 1×. */
 export function SpeedCircle({ rate, onRate, size, fill, ink }: {
   rate: MediaRate;
   onRate: (rate: MediaRate) => void;

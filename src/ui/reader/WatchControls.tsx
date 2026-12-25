@@ -1,18 +1,17 @@
 import React from 'react';
-import { useWindowDimensions, View } from 'react-native';
+import { View } from 'react-native';
+import { rateLabel } from '../../reader/prefs';
 import type { MediaRate } from '../../reader/playbackRate';
 import type { SFSymbol } from 'expo-symbols';
-import { READABLE_WIDTH } from '../../core/wide';
 import { haptic } from '../haptics';
-import { SHEET_PAD } from '../TableSheet';
-import { MIN_TAP, space, useTheme } from '../theme';
-import { RoundButton } from './RoundButton';
-import { SpeedCircle } from './SpeedMenu';
+import { Icon, Tappable, Text } from '../kit';
+import { MIN_TAP, radius, smooth, space, type, useTheme } from '../theme';
+import { SpeedMenu } from './SpeedMenu';
 
 /**
- * Watch's controls as one row of icon buttons, the same ones the video's theater mode has: Loop line,
- * Shadow, the speed, Search, Hide text and English. A video also gets Theater at the start. The
- * podcast puts the row in its player, above the play button; a video puts it under the picture.
+ * Watch's controls as one row of buttons, each with its name under its symbol, the same ones the video's theater mode
+ * has as symbols alone: Loop line, Shadow, the speed, Search, Hide text and English. A video also gets Theater at the
+ * start. The podcast puts the row in its player, above the play button; a video puts it under the picture.
  */
 export function WatchControls({ rate, onRate, looping, loopDisabled, onLoop, shadowOn, shadowDisabled, onShadow, searching, onSearch, hidden, onHidden, english, onEnglish, onTheater, theaterDisabled }: {
   rate: MediaRate;
@@ -33,25 +32,52 @@ export function WatchControls({ rate, onRate, looping, loopDisabled, onLoop, sha
   onTheater?: () => void;
   theaterDisabled?: boolean;
 }) {
-  const c = useTheme();
-  // Smaller on the narrowest phones, where the row wouldn't fit across the screen.
-  const { width } = useWindowDimensions();
-  const count = onTheater ? 7 : 6;
-  const size = Math.min(MIN_TAP, Math.floor((Math.min(width, READABLE_WIDTH) - 2 * SHEET_PAD - (count - 1) * space.xs) / count));
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.xs }}>
-      {onTheater ? <Control size={size} icon="arrow.up.left.and.arrow.down.right" label="Theater" disabled={theaterDisabled} onPress={onTheater} /> : null}
-      <Control size={size} icon="repeat.1" label="Loop line" on={looping} disabled={loopDisabled} onPress={onLoop} />
-      <Control size={size} icon="person.wave.2.fill" label="Shadow" on={shadowOn} disabled={shadowDisabled} onPress={onShadow} />
-      <SpeedCircle rate={rate} onRate={onRate} size={size} fill={c.fill} ink={c.text} />
-      <Control size={size} icon="magnifyingglass" label="Search" on={searching} onPress={onSearch} />
-      <Control size={size} icon="eye.slash" label="Hide text" on={hidden} onPress={onHidden} />
-      <Control size={size} icon="captions.bubble.fill" label="English" on={english} onPress={onEnglish} />
+    <View style={{ flexDirection: 'row', gap: 3 }}>
+      {onTheater ? <Control icon="arrow.up.left.and.arrow.down.right" name="Theater" disabled={theaterDisabled} onPress={onTheater} /> : null}
+      <Control icon="repeat.1" name="Loop" label="Loop line" on={looping} disabled={loopDisabled} onPress={onLoop} />
+      <Control icon="person.wave.2.fill" name="Shadow" on={shadowOn} disabled={shadowDisabled} onPress={onShadow} />
+      <SpeedMenu rate={rate} onRate={onRate} style={{ flex: 1 }}>
+        <Face name="Speed" value={rateLabel(rate)} on={rate !== 1} />
+      </SpeedMenu>
+      <Control icon="magnifyingglass" name="Search" on={searching} onPress={onSearch} />
+      <Control icon="eye.slash" name="Hide" label="Hide text" on={hidden} onPress={onHidden} />
+      <Control icon="captions.bubble.fill" name="English" on={english} onPress={onEnglish} />
     </View>
   );
 }
 
 /** One of the row: a tick rather than a tap, since each turns something on or off. */
-function Control({ icon, label, size, on = false, disabled, onPress }: { icon: SFSymbol; label: string; size: number; on?: boolean; disabled?: boolean; onPress: () => void }) {
-  return <RoundButton icon={icon} iconSize={20} size={size} label={label} on={on} disabled={disabled} onPress={() => { haptic.select(); onPress(); }} />;
+function Control({ icon, name, label = name, on = false, disabled = false, onPress }: { icon: SFSymbol; name: string; /** What VoiceOver says, where the name on it is cut to fit. */ label?: string; on?: boolean; disabled?: boolean; onPress: () => void }) {
+  return (
+    <Tappable
+      onPress={() => { haptic.select(); onPress(); }}
+      disabled={disabled}
+      restOpacity={disabled ? 0.4 : 1}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ disabled, selected: on }}
+      scaleTo={0.94}
+      style={{ flex: 1 }}
+    >
+      <Face icon={icon} name={name} on={on} />
+    </Tappable>
+  );
+}
+
+/** A name grows a little with the system text size, then shrinks to stay on its line: seven of them share a phone's width. */
+const FIT = { numberOfLines: 1, adjustsFontSizeToFit: true, minimumFontScale: 0.65, maxFontSizeMultiplier: 1.2 } as const;
+
+/** What a button of the row looks like: its symbol, or the speed itself (`value`), over its name, and filled while `on`. */
+function Face({ icon, value, name, on }: { icon?: SFSymbol; value?: string; name: string; on: boolean }) {
+  const c = useTheme();
+  const ink = on ? c.onAccent : c.text;
+  return (
+    <View style={{ minHeight: MIN_TAP + space.s, paddingVertical: space.xs, paddingHorizontal: 2, alignItems: 'center', justifyContent: 'center', gap: 2, borderRadius: radius.m, ...smooth, backgroundColor: on ? c.accent : c.fill }}>
+      <View style={{ minHeight: 22, justifyContent: 'center' }}>
+        {icon ? <Icon name={icon} size={19} color={ink} weight="semibold" /> : <Text {...FIT} style={{ ...type.callout, fontWeight: '700', color: ink }}>{value}</Text>}
+      </View>
+      <Text {...FIT} style={{ ...type.caption, fontWeight: '600', color: ink }}>{name}</Text>
+    </View>
+  );
 }
