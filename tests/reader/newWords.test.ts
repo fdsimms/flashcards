@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Card, Note } from '../../src/core/types';
-import type { WordSuggestions } from '../../src/reader/api';
+import type { Language, WordSuggestions } from '../../src/reader/api';
 import {
   cardsPerNote, decksWaiting, dismissOn, entryKeys, firstTicked, heldKeys, inDeck, lowDecks, parseDismissals,
   runwayText, suggestionDetail, suggestionSections, tickedEntries, wordsToTick,
@@ -9,6 +9,9 @@ import {
 const ES = '👅 Languages::🌮 Español';
 const TH = '👅 Languages::🐘 ภาษาไทย';
 const options = [{ deck: ES, language: 'es' as const }, { deck: TH, language: 'th' as const }];
+
+/** A course word as `courseSuggestions` gives it, from unit 1 ("One") or 2 ("Two"). */
+const inUnit = (n: 1 | 2, word: string, meaning: string) => ({ word, meaning, unit: `unit-${n}`, unitTitle: `Unit ${n}: ${n === 1 ? 'One' : 'Two'}` });
 
 const low = (rows: Parameters<typeof lowDecks>[0]['rows'], over: Partial<Parameters<typeof lowDecks>[0]> = {}) =>
   lowDecks({ options, rows, waiting: new Set(), dismissed: () => false, onVacation: false, ...over });
@@ -90,11 +93,18 @@ describe('the suggested words', () => {
     written_error: '',
   };
   it('leaves out what the deck has now, by entry with or without its article, and what is held or dismissed', () => {
-    const entries = entryKeys(['la receta', 'Hablar', '']);
+    const entries = entryKeys(['la receta', 'Hablar', ''], 'es');
     expect(inDeck('Receta', entries)).toBe(true);
     expect(inDeck('hablar', entries)).toBe(true);
     const sections = suggestionSections(s, entries, heldKeys([{ deck: ES, entries: [{ entry: 'Madrugada' }] }, { deck: TH, entries: [{ entry: 'quedarse' }] }], ES), new Set(['desarrollar']), [], new Map());
     expect(sections.map((x) => [x.key, x.words.map((w) => w.word)])).toEqual([['texts', ['aprovechar']], ['common', ['quedarse']]]);
+  });
+  it("takes an article or a marker off an entry, never another first word", () => {
+    const has = (language: Language, entry: string, word: string) => inDeck(word, entryKeys([entry], language));
+    expect([has('de', 'der Tisch', 'Tisch'), has('es', 'el/la estudiante', 'estudiante'), has('fr', "l'eau", 'eau')]).toEqual([true, true, true]);
+    expect([has('en', 'to abate', 'abate'), has('nb', 'å spise', 'spise'), has('de', 'sich freuen', 'freuen'), has('fr', "s'appeler", 'appeler')]).toEqual([true, true, true, true]);
+    expect([has('pl', 'dzień dobry', 'dobry'), has('pl', 'z Polski', 'polski'), has('es', 'buenos días', 'días')]).toEqual([false, false, false]);
+    expect(has('pl', 'dzień dobry', 'Dzień dobry')).toBe(true);
   });
   it('drops a section with nothing left', () => {
     expect(suggestionSections({ ...s, texts: [] }, new Set(), new Set(), new Set(), [], new Map()).map((x) => x.title)).toEqual(['Common words not in the deck']);
@@ -112,14 +122,31 @@ describe('the suggested words', () => {
     expect(tickedEntries(sections, new Set(['quedarse', 'receta']))).toEqual([{ entry: 'receta', meaning: '' }, { entry: 'quedarse', meaning: '' }]);
   });
   it("puts a course's words first, ticks them first, and doesn't list one again further down", () => {
-    const sections = suggestionSections(s, entryKeys(['kot']), new Set(), new Set(), [{ word: 'receta', meaning: 'recipe' }, { word: 'kot', meaning: 'cat' }, { word: 'mesa', meaning: 'table' }], new Map());
+    const sections = suggestionSections(s, new Set(), new Set(), new Set(), [inUnit(1, 'receta', 'recipe'), inUnit(1, 'mesa', 'table')], new Map());
     expect(sections.map((x) => [x.key, x.words.map((w) => w.word)])).toEqual([['course', ['receta', 'mesa']], ['texts', ['aprovechar', 'madrugada']], ['common', ['quedarse', 'desarrollar']]]);
-    expect(sections[0].title).toBe('Next in your course');
+    expect(sections[0].title).toBe('Unit 1: One');
     expect(suggestionDetail(sections[0].words[1])).toBe('table');
     expect([...firstTicked(sections, 3)]).toEqual(['receta', 'mesa', 'aprovechar']);
   });
+  it("gives each unit of the course its own heading, and ticks only the unit's words it was opened from", () => {
+    const course = [inUnit(1, 'Polska', 'Poland'), inUnit(1, 'Kanada', 'Canada'), inUnit(2, 'starszy', 'older'), inUnit(2, 'kto', 'who')];
+    const sections = suggestionSections(s, new Set(), new Set(['polska']), new Set(), course, new Map());
+    expect(sections.slice(0, 3).map((x) => [x.key, x.unit, x.title, x.words.map((w) => w.word)])).toEqual([
+      ['course', 'unit-1', 'Unit 1: One', ['Kanada']], ['course', 'unit-2', 'Unit 2: Two', ['starszy', 'kto']], ['texts', undefined, 'From texts you read', ['aprovechar', 'receta', 'madrugada']],
+    ]);
+    // The unit's page counted two to add; one is held for Claude, and the next unit's isn't ticked in its place.
+    expect([...firstTicked(sections, 2, 'unit-1')]).toEqual(['Kanada']);
+    expect([...firstTicked(sections, 2)]).toEqual(['Kanada', 'starszy']);
+    // Every word of the unit held: nothing starts ticked.
+    expect(firstTicked(suggestionSections(s, new Set(), new Set(['polska', 'kanada']), new Set(), course, new Map()), 2, 'unit-1').size).toBe(0);
+  });
+  it("offers a course's word the deck has only at the end of a phrase, but not one held for Claude", () => {
+    const course = [inUnit(1, 'polski', 'Polish'), inUnit(1, 'kot', 'cat'), inUnit(1, 'Polska', 'Poland')];
+    const sections = suggestionSections({ ...s, texts: [], common: [{ word: 'polski', meaning: '', rank: 52, texts: 0 }] }, entryKeys(['z Polski'], 'pl'), new Set(['kot']), new Set(), course, new Map());
+    expect(sections.map((x) => [x.key, x.words.map((w) => w.word)])).toEqual([['course', ['polski', 'Polska']]]);
+  });
   it("gives a course's words the rank the server said, and none when it said nothing", () => {
-    const course = [{ word: 'receta', meaning: 'recipe' }, { word: 'mesa', meaning: 'table' }, { word: 'raro', meaning: 'odd' }];
+    const course = [inUnit(1, 'receta', 'recipe'), inUnit(1, 'mesa', 'table'), inUnit(1, 'raro', 'odd')];
     const [section] = suggestionSections(s, new Set(), new Set(), new Set(), course, new Map([['receta', 670], ['raro', null]]));
     expect(section.words.map((w) => w.rank)).toEqual([670, undefined, null]);
     expect(suggestionDetail(section.words[0])).toBe('recipe\n#670 most common');

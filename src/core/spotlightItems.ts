@@ -242,7 +242,7 @@ export const SCREENS: readonly ScreenEntry[] = [
   { path: '/read-past', title: 'Texts read before', icon: 'clock.arrow.circlepath', needs: 'reader', keywords: ['past texts', 'history'] },
   { path: '/read-words', title: 'Marked words', icon: 'bookmark.fill', needs: 'reader', keywords: ['saved words'] },
   { path: '/read-grammar', title: 'Grammar', icon: 'text.book.closed.fill', needs: 'reader' },
-  { path: '/read-settings', title: 'Read & Listen settings', icon: 'book.fill', keywords: ['passphrase'] },
+  { path: '/read-settings', title: 'Reading and listening settings', icon: 'book.fill', keywords: ['passphrase'] },
   { path: '/wanikani', title: 'WaniKani', icon: 'character.ja', needs: 'wanikani', keywords: ['japanese', 'kanji', 'reviews', 'lessons'] },
   { path: '/wanikani-stats', title: 'WaniKani statistics', icon: 'chart.bar.fill', needs: 'wanikani', keywords: ['levels'] },
 ];

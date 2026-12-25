@@ -3,6 +3,7 @@ import { View, type StyleProp, type TextStyle, type ViewStyle } from 'react-nati
 import Reanimated, { Easing, useAnimatedStyle, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
 import { answerLook, Icon, Tappable, Text, type AnswerState } from './kit';
 import { useReduceMotion } from './motion';
+import { Backing, ledge } from './shapes';
 import { buttonShape, LookContext, space, type, useLook, useTheme, type Look } from './theme';
 
 /**
@@ -99,9 +100,8 @@ export function AnswerChoice({ state, onPress, layout = 'row', label, labelStyle
   const marked = state === 'right' || state === 'wrong';
   const fill = state === 'right' ? c.good : c.again;
   const box = !onTable ? { ...answerLook(c, state), ...(solid && marked ? { backgroundColor: fill, borderColor: fill } : null) }
-    : state === 'right' ? { ...buttonShape(c, c.cards?.goodEdge), backgroundColor: c.good }
-      : state === 'wrong' ? { ...buttonShape(c, c.cards?.againEdge), backgroundColor: c.again }
-        : { ...buttonShape(c, c.cards?.edge), backgroundColor: c.surface };
+    : buttonShape(c);
+  const edge = state === 'right' ? c.cards?.goodEdge : state === 'wrong' ? c.cards?.againEdge : c.cards?.edge;
   // What's in it is on paper until it's marked. One provider whatever the state, so marking a choice doesn't mount its contents again.
   const inside: Look = marked && (onTable || solid) ? 'marked' : onTable ? 'paper' : look;
   return (
@@ -122,6 +122,7 @@ export function AnswerChoice({ state, onPress, layout = 'row', label, labelStyle
           ...box,
         }}
       >
+        {onTable ? <Backing round={buttonShape(c).borderRadius} color={marked ? fill : c.surface} edges={ledge(edge)} /> : null}
         <LookContext.Provider value={inside}>
           {lead}
           {grid ? <><Label grid lang={lang} style={labelStyle}>{label}</Label>{children}</> : <View style={{ flex: 1 }}><Label lang={lang} style={labelStyle}>{label}</Label>{children}</View>}

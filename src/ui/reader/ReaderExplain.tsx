@@ -3,9 +3,9 @@ import { View } from 'react-native';
 import { failureText } from '../../core/failure';
 import { noteWithExample } from '../../core/grammar';
 import { ApiError, type Api, type ExplainPoint, type GrammarChoice, type GrammarState, type LineGrammar } from '../../reader/api';
-import { GRAMMAR_CHOICES, grammarStateWord } from '../../reader/grammar';
+import { GRAMMAR_CHOICES, grammarTagWord } from '../../reader/grammar';
 import { prefs } from '../../reader/storage';
-import { grammarTag } from '../grammarTag';
+import { pointTag } from '../grammarTag';
 import { HeaderAction, Tappable, ErrorNote, Segments, Tag, Text } from '../kit';
 import { MakingBody } from '../MakingCard';
 import { haptic } from '../haptics';
@@ -92,7 +92,8 @@ export function LineExplanation({ api, textId, line, grammarChosen, onGrammarCho
 
 /**
  * "Grammar in this line": a chip for each point the server's finders found in it, with its choice.
- * Tapping one shows the point's note and the choice to change it there, as on the Grammar screen.
+ * Tapping one shows the point's note and the choice to change it there, as on the Grammar screen. A point
+ * with a grammar card has no choice to change: its card decides.
  */
 function GrammarInLine({ api, grammar, chosen, onChosen, onOpen }: {
   api: Api;
@@ -138,7 +139,7 @@ function GrammarInLine({ api, grammar, chosen, onChosen, onOpen }: {
             onPress={() => { haptic.tap(); setError(null); setOpen(open === g.id ? null : g.id); }}
             accessibilityRole="button"
             accessibilityState={{ expanded: open === g.id }}
-            accessibilityLabel={`${g.name}, ${grammarStateWord(stateOf(g))}`}
+            accessibilityLabel={[g.name, grammarTagWord(stateOf(g), g.card)].filter(Boolean).join(', ')}
             hitSlop={{ top: space.s, bottom: space.s }}
             style={{
               flexDirection: 'row', alignItems: 'center', gap: space.xs, backgroundColor: c.accentFill, borderRadius: radius.pill,
@@ -146,7 +147,7 @@ function GrammarInLine({ api, grammar, chosen, onChosen, onOpen }: {
             }}
           >
             <Text style={{ ...type.footnote, fontWeight: '600', color: c.text }}>{g.name}</Text>
-            <Tag {...grammarTag(c, stateOf(g))} />
+            <PointTag state={stateOf(g)} card={g.card} />
           </Tappable>
         ))}
       </View>
@@ -156,13 +157,17 @@ function GrammarInLine({ api, grammar, chosen, onChosen, onOpen }: {
             <Text style={{ fontWeight: '600', color: c.text }}>{`${shown.name}.`}</Text>
             {` ${noteWithExample(shown)}.`}
           </Text>
-          {/* A point not set yet has no segment selected. */}
-          <Segments<GrammarChoice | 'unset'>
-            options={GRAMMAR_CHOICES.map((s) => ({ ...s, accessibilityLabel: `${shown.name}: ${s.label}` }))}
-            value={stateOf(shown)}
-            onChange={(state) => { if (state !== 'unset') choose(shown, state); }}
-          />
-          <Text style={{ ...type.footnote, color: c.textSecondary }}>Applies to texts written from now on.</Text>
+          {shown.card ? null : (
+            <>
+              {/* A point not set yet has no segment selected. */}
+              <Segments<GrammarChoice | 'unset'>
+                options={GRAMMAR_CHOICES.map((s) => ({ ...s, accessibilityLabel: `${shown.name}: ${s.label}` }))}
+                value={stateOf(shown)}
+                onChange={(state) => { if (state !== 'unset') choose(shown, state); }}
+              />
+              <Text style={{ ...type.footnote, color: c.textSecondary }}>Applies to texts written from now on.</Text>
+            </>
+          )}
           <View style={{ alignSelf: 'flex-start' }}>
             <HeaderAction label={`More about ${shown.name}`} onPress={() => onOpen(shown.id)} />
           </View>
@@ -171,4 +176,9 @@ function GrammarInLine({ api, grammar, chosen, onChosen, onOpen }: {
       {error ? <ErrorNote message={error} /> : null}
     </View>
   );
+}
+
+function PointTag({ state, card }: { state: GrammarState; card: LineGrammar['card'] }) {
+  const tag = pointTag(useTheme(), state, card);
+  return tag ? <Tag {...tag} /> : null;
 }

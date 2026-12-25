@@ -242,7 +242,7 @@ def router(ctx: AppContext) -> APIRouter:
             words, used = await look_up_words(body.language, meaning)
         except word_lookup.LookupFailed as e:
             keep_failed_cost("word_lookup", body.language, e.usage)
-            # Not 502, which the app reads as Caddy's "Read & Listen isn't running".
+            # Not 502, which the app reads as Caddy's "Reading and listening isn't running".
             raise HTTPException(503, str(e)) from e
         store.save_call_cost(
             engine.conn, "word_lookup", body.language, engine.clock(), used.cost_usd()

@@ -8,6 +8,7 @@ import {
 import { lineWordsReport, lineWordsToTag } from '../../core/cramLines';
 import { cramTextAbout } from '../../core/cramThemes';
 import { failureText } from '../../core/failure';
+import { NEEDS_LANGUAGE, USES_SERVER } from '../../core/serverCopy';
 import type { Api, Language } from '../../reader/api';
 import { LANGUAGES } from '../../reader/languages';
 import type { AppRepo } from '../AppContext';
@@ -109,7 +110,7 @@ export function CramPage(props: {
   const starting = cramStarting(cram, collection.notes, collection.cards, introduced, clock);
   const step = cramNextStep(cram, ids, now, H, { canListen: canListen(api, cram, notes, language, clock), canRehearse: !!api && !!language, newToStart: starting.offered });
   const when = cram.finishedAt ? 'Finished' : over ? 'Over' : days === 0 ? 'Today' : days === 1 ? 'Tomorrow' : `In ${days} days`;
-  const readerOff = 'Uses Read & Listen. Turn it on in Settings, Read & Listen.';
+  const readerOff = USES_SERVER;
   const go = (pathname: string, params: Record<string, string> = {}) => { haptic.tap(); router.push({ pathname: pathname as never, params: { id: cram.id, ...params } }); };
   const keep = (next: Cram, what: string) => saveCram(repo, next).catch((e) => setProblem(failureText(e, { what, next: 'Try again.' })));
   const captureMenu = (text: string) => {
@@ -245,7 +246,7 @@ export function CramPage(props: {
                 <NavRow
                   icon={{ name: 'book' }}
                   label="Read a text"
-                  detail={!api ? readerOff : !language ? 'Needs words in a language Read & Listen supports.' : !words.length ? "Needs words you've studied at least once." : 'A short text using some of these words.'}
+                  detail={!api ? readerOff : !language ? NEEDS_LANGUAGE : !words.length ? "Needs words you've studied at least once." : 'A short text using some of these words.'}
                   disabled={!api || !language || !words.length}
                   onPress={() => { if (language) { haptic.tap(); props.onRead(language, words, { name: cramTextTopic(cram), about: cramTextAbout(cram) }); } }}
                 />
@@ -254,7 +255,7 @@ export function CramPage(props: {
                 <NavRow
                   icon={{ name: 'bubble.left.and.bubble.right' }}
                   label="Rehearse"
-                  detail={!api ? readerOff : !language ? 'Needs words in a language Read & Listen supports.' : talks.length ? 'Claude asks about your talking points, and you try your answers.' : rehearsalWords.length ? `Talk it through with Claude, using ${rehearsalWords.length === 1 ? '1 word' : `${rehearsalWords.length} words`}.` : 'Talk it through with Claude.'}
+                  detail={!api ? readerOff : !language ? NEEDS_LANGUAGE : talks.length ? 'Claude asks about your talking points, and you try your answers.' : rehearsalWords.length ? `Talk it through with Claude, using ${rehearsalWords.length === 1 ? '1 word' : `${rehearsalWords.length} words`}.` : 'Talk it through with Claude.'}
                   disabled={!api || !language}
                   onPress={() => { if (language) openRehearsal(router, repo, cram, notes, language, { now, dayStartsAtHour: H }); }}
                 />

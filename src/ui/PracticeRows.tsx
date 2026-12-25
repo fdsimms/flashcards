@@ -6,7 +6,8 @@ import { HoverPressable } from './hover';
 import { Divider, Icon, SymbolCard, Tappable, Text } from './kit';
 import { OnPaper } from './look';
 import { SHEET_PAD } from './TableSheet';
-import { pileEdges, radius, smooth, space, type, useTheme, type ToolColor } from './theme';
+import { backed, Backing, pileEdges } from './shapes';
+import { radius, space, type, useTheme, type ToolColor } from './theme';
 
 /** The cards under Cram's, and how far each sticks out. */
 const UNDER = { layers: 2, step: 4 };
@@ -21,8 +22,9 @@ export function CramCard({ onPress }: { onPress: () => void }) {
         accessibilityRole="button"
         accessibilityLabel={`Cram. ${CRAM_DETAIL}`}
         scaleTo={0.98}
-        style={{ borderRadius: radius.card, ...smooth, borderWidth: 1, borderColor: c.cards?.edge, backgroundColor: c.surface, ...(c.cards ? pileEdges(c.cards, UNDER.layers, 0, UNDER.step) : null) }}
+        style={backed(radius.card, 1)}
       >
+        <Backing round={radius.card} color={c.surface} border={1} borderColor={c.cards?.edge} edges={pileEdges(c.cards, UNDER.layers, 0, UNDER.step)} />
         <OnPaper><CramFace /></OnPaper>
       </Tappable>
     </View>

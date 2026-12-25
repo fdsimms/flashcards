@@ -1,6 +1,7 @@
 import React from 'react';
 import { Icon, Tappable, Text } from './kit';
 import { FOOTER_BUTTON_HEIGHT } from './ReviewFooter';
+import { backed, Backing, ledge } from './shapes';
 import { buttonShape, space, type, useTheme } from './theme';
 
 /**
@@ -27,6 +28,7 @@ export function AnswerButton({ kind, label, interval, suggested = false, quieter
   accessibilityHint?: string;
 }) {
   const c = useTheme();
+  const round = buttonShape(c).borderRadius;
   return (
     <Tappable
       onPress={onPress}
@@ -38,11 +40,11 @@ export function AnswerButton({ kind, label, interval, suggested = false, quieter
       dimTo={0.85}
       restOpacity={quieter ? 0.55 : 1}
       style={{
-        flex: wide ? 2 : 1, minHeight: FOOTER_BUTTON_HEIGHT, ...buttonShape(c, kind === 'again' ? c.cards?.againEdge : c.cards?.goodEdge),
-        alignItems: 'center', justifyContent: 'center', gap: space.xs, backgroundColor: kind === 'again' ? c.again : c.good,
-        borderWidth: OUTLINE, borderColor: suggested ? c.text : 'transparent',
+        flex: wide ? 2 : 1, minHeight: FOOTER_BUTTON_HEIGHT, ...backed(round, OUTLINE),
+        alignItems: 'center', justifyContent: 'center', gap: space.xs,
       }}
     >
+      <Backing round={round} color={kind === 'again' ? c.again : c.good} border={OUTLINE} borderColor={suggested ? c.text : 'transparent'} edges={ledge(kind === 'again' ? c.cards?.againEdge : c.cards?.goodEdge)} />
       {interval ? <Text style={{ ...type.footnote, color: c.onRating, fontVariant: ['tabular-nums'] }}>{interval}</Text> : null}
       <Text style={{ ...type.headline, color: c.onRating }}>{label}</Text>
     </Tappable>
@@ -52,6 +54,7 @@ export function AnswerButton({ kind, label, interval, suggested = false, quieter
 /** Opens Hard and Easy, and Again with a reason. */
 export function MoreAnswersButton({ suggested, quieter, onPress }: { suggested: boolean; quieter: boolean; onPress: () => void }) {
   const c = useTheme();
+  const round = buttonShape(c).borderRadius;
   return (
     <Tappable
       onPress={onPress}
@@ -61,11 +64,11 @@ export function MoreAnswersButton({ suggested, quieter, onPress }: { suggested: 
       dimTo={0.85}
       restOpacity={quieter ? 0.55 : 1}
       style={{
-        width: FOOTER_BUTTON_HEIGHT, minHeight: FOOTER_BUTTON_HEIGHT, ...buttonShape(c, c.cards?.edge),
-        alignItems: 'center', justifyContent: 'center', backgroundColor: c.surface,
-        borderWidth: OUTLINE, borderColor: suggested ? c.text : 'transparent',
+        width: FOOTER_BUTTON_HEIGHT, minHeight: FOOTER_BUTTON_HEIGHT, ...backed(round, OUTLINE),
+        alignItems: 'center', justifyContent: 'center',
       }}
     >
+      <Backing round={round} color={c.surface} border={OUTLINE} borderColor={suggested ? c.text : 'transparent'} edges={ledge(c.cards?.edge)} />
       <Icon name="ellipsis" size={22} color={c.text} weight="bold" />
     </Tappable>
   );

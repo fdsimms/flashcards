@@ -1,6 +1,7 @@
 import React from 'react';
 import { Alert, View } from 'react-native';
 import { failureText } from '../../core/failure';
+import { LANGUAGE_SETTING } from '../../core/serverCopy';
 import { LANGUAGES } from '../../reader/languages';
 import { TEST_MINUTES, TEST_QUESTIONS, questionsFor, type TestCadence, type TestLength, type TestPrefs, type TestQuestions } from '../../tools/weeklyTest';
 import { saveTestPrefs, useWeeklyTests } from '../../tools/weeklyTestStorage';
@@ -76,7 +77,7 @@ export function WeeklyTestSettings() {
               })}
             </View>
           ) : (
-            <Help>No deck is in a language yet. A deck named for its language, or chosen in Settings, Read & Listen, gets a test here.</Help>
+            <Help>{`None of your decks is set to a language yet. To get a test here, name a deck for its language (e.g. Thai), or choose it in ${LANGUAGE_SETTING}.`}</Help>
           )}
         </Section>
         <Section title="Length" footer={<Help>The week you finish a level of a course, the test is Full and covers the whole level.</Help>}>

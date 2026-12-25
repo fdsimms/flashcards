@@ -4,8 +4,8 @@ import { ActivityIndicator, Animated, Easing, LayoutAnimation, View } from 'reac
 import { hasThai, thaiRoomOver } from '../core/script';
 import { LANGUAGES } from '../reader/languages';
 import { rehearsalParams } from '../reader/situations';
-import { checkCourseRow, courseRows, courseSummary, courseTitle, lessonRow, unitLesson, unitPlace, unitTitle, wordsStudied, wordsToAdd, type CourseRow, type RowFill } from '../tools/courseCard';
-import { unitShare, type CourseProgress } from '../tools/courses';
+import { checkCourseRow, courseRows, courseSummary, courseTitle, lessonRow, unitLesson, unitPlace, wordsStudied, wordsToAdd, type CourseRow, type RowFill } from '../tools/courseCard';
+import { unitShare, unitTitle, type CourseProgress } from '../tools/courses';
 import { pageOpens, pageRoute } from '../tools/grammarBook/book';
 import { checkRow, levelsPassed, type UnitCheckRecord } from '../tools/unitCheck';
 import { useUnitChecks } from '../tools/unitCheckStorage';
@@ -154,7 +154,7 @@ export function CourseUnitRows({ course, index, records, unitLessons: { lessons,
     }
     if (row.kind === 'words') {
       if (ahead && !unit.started) return { icon: 'none' };
-      if (toAdd && reader.api) return { icon: 'chevron', onPress: () => router.push({ pathname: '/read-new-words', params: { deck: course.deck, language: course.language, perDay: '1', first: String(Math.min(toAdd, 10)) } }) };
+      if (toAdd && reader.api) return { icon: 'chevron', onPress: () => router.push({ pathname: '/read-new-words', params: { deck: course.deck, language: course.language, perDay: '1', first: String(Math.min(toAdd, 10)), unit: unit.unit.id } }) };
       return { icon: 'play', onPress: study };
     }
     if (row.missing) return { icon: 'chevron', onPress: () => router.push({ pathname: '/skill-cards', params: { deck: course.deck } }) };

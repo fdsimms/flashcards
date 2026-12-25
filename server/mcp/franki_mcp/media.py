@@ -451,7 +451,7 @@ def register(server: MCPServer, client: ReaderClient) -> None:
     @server.tool(annotations=READ)
     async def auto_prepare_status() -> dict[str, Any]:
         """Which followed shows, channels and playlists prepare their new episodes and videos without
-        a tap (Settings, Read & Listen: Preparing automatically), and the month's spending against
+        a tap (Settings, Reading and listening: Preparing automatically), and the month's spending against
         its limit: `limit_usd`, `spent_usd`, `left_usd` and `sources`, each with `kind` ("podcast",
         "channel" or "playlist"), `title` and `language`. Read-only: it is turned on and off in
         Franki, since each new episode or video it prepares costs money."""

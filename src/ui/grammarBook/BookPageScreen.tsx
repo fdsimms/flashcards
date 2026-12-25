@@ -12,9 +12,9 @@ import { readable, space, type, usePaper } from '../theme';
 import { useGrammarGlossing } from '../useGrammarGlossing';
 import { AskAboutPage } from './AskAboutPage';
 import { AdjectiveOnYours, AllCases, AllGovernors } from './CaseParts';
-import { CompareWith } from './CompareWith';
 import { GoingPlaces } from './GoingParts';
 import { ContrastWords, OtherLanguages } from './PageParts';
+import { RelatedPages } from './RelatedPages';
 import { AllOfDai } from './SmallWordParts';
 import { StressPairs } from './StressParts';
 import { useBook } from './useBook';
@@ -63,7 +63,7 @@ function OwnPageScreen({ page, own, api }: { page: BookPage; own: NonNullable<Bo
         {own.shows === 'stress' ? <StressPairs language={language} api={api} /> : null}
         {own.more ? <View style={{ gap: space.l }}>{text(own.more)}</View> : null}
         <OtherLanguages page={page.id} languages={learner.languages} readerOn={!!api} />
-        <CompareWith pages={relatedPages(page.id)} />
+        <RelatedPages pages={relatedPages(page.id)} />
         <View style={{ gap: space.m }}>
           {practice ? <Button label={practice.label} onPress={() => router.push({ pathname: '/tool', params: { id: practice.tool, ...practice.params } })} /> : null}
           {api ? <AskAboutPage api={api} page={{ language, name: page.name, explanation: pageText(own) }} /> : null}

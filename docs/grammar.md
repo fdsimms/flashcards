@@ -133,7 +133,9 @@ never made up on the fly, and it decides only what comes next:
   could use come with them (`slotWordsWanted`). A word that can't come up (`CourseWord.waiting`) holds
   nothing back, and the next unit's start once every word of this one is
   started, not settled, so words keep coming while the grammar catches up (soft gating).
-- **A unit's words the deck lacks are offered first in Suggested words**, under "Next in your course".
+- **A unit's words the deck lacks are offered first in Suggested words**, under a heading for each unit ("Unit 2:
+  Family"): one heading over them all made a later unit's words look like the one under way's (25 December 2026). Opened from a
+  unit's page, that unit comes first and only its words start ticked.
 - **Grammar cards are released in course order** (`pointFrames` sorts by `coursePosition`, then the
   catalog's level; the MCP writes their notes in that order from `frames_catalog.json`'s `course`), **and so are
   sentence frames** (`releasable`, by `courseFramePosition`), two unstarted at a time, so a later unit's don't take the
@@ -149,7 +151,7 @@ never made up on the fly, and it decides only what comes next:
   docs/read-and-listen/architecture.md, "A course language follows its grammar cards"): a point
   whose card has settled (FSRS stability of a week or more and recall still at 80% or better) is Know
   it in texts, one being learned or faded is practiced, so the course never asks for a point to be
-  set by hand and the screen offers no Practice or Know it for a point with a card.
+  set by hand and nothing offers to set a point with a card.
 - Today shows one Courses card that opens and closes (`CourseCard.tsx`'s `CourseCards`; open until closed, kept in `coursesOpenStorage.ts`), with a row per course (`CourseSummary`: the unit, its bar, words studied and what to add, then a line each for the first unit with an audio lesson to hear and the first with a check to take, `courseSummary`). A row opens the course's own screen (`CourseScreen.tsx`): the unit under way in full, then **All units** (`CourseUnits.tsx`, the owner's pick from a mock of two layouts), where each says where it stands (`unitRow`) and opens its own page, since a unit's lesson, scene and check open just as the course moves on from it. Its gear opens the options of the deck the course reads (`course.deck`), since a course has no settings of its own. Today's plan names the unit with how
   many of the day's new cards are its words ("6 of 10 from Unit 3").
 - **Each unit lists the Practice tools that fit it** (`CourseUnit.tools`): the card's Practice row
@@ -226,7 +228,9 @@ from a language deck's overview, the pull-down search and a word's form. A langu
   one fails the build until it's put in a chapter.
 - **All of it is in the app**, so it works offline and with Read & Listen off. `pageOpens` says whether a point's page can be
   opened and `pageRoute` where; a link to a page uses both, never a check of its own. Read & Listen adds what needs its
-  server to a point's page: the choice, lines from your texts, the lesson, the drills and Ask Claude about this.
+  server to a point's page: the choice (for a point with no grammar card), lines from your texts, the lesson, the drills and Ask Claude about this.
+- **Related pages** (`RelatedPages.tsx`) lists a page's `related` ones as rows, each with its name and what it covers
+  (25 December 2026, the owner, from a mock: as chips under "Compare with", with a tag for how texts use each, nobody could tell what they were).
 - **Endings are shown on the learner's own words** (`yourWords.ts`), read from the Forms field of their notes and never made
   up: the studied ones first, one of each kind of noun before a second of any. With none, the page says so and gives the rule alone.
 - **Look up takes a form, an ending or a word that decides a case** (`lookUp.ts`): "okien", "-ach", "bez". A form that can be
@@ -256,8 +260,8 @@ from a language deck's overview, the pull-down search and a word's form. A langu
   of the four verbs for going with their prefixes (`going.ts`, held to the catalog's tables), and words told apart by their
   stress alone (`stressPairs.ts`), which only Read & Listen's voices can say. Look up takes a form typed with е for the ё
   it stands for, and says so.
-- **Where you are is read, never kept** (`whereYouAre.ts`): the unit and its card from the language's course, the last line
-  corrected on a point from the corrections already on the phone, and the same idea in the learner's other languages
+- **Where you are is read, never kept** (`whereYouAre.ts`): the unit and its card from the language's course, a line each
+  ("Unit 5: At home", "You're learning it now."; a page has no tag beside them for how texts use the point), the last line corrected on a point from the corrections already on the phone, and the same idea in the learner's other languages
   (`elsewhere.ts`). Reading a page changes nothing.
 - **The pages were written by Claude**: Polish's and Russian's forms were checked against Wiktionary, Thai's letters, tones, numbers, times and
   dates against the app's own tools (`thaiPages.test.ts`), and the explanations are for the owner to read. A new book is a `GrammarBook` in `book.ts`'s `GRAMMAR_BOOKS`, and nothing on a screen names Polish.
@@ -280,7 +284,7 @@ step is its own PR, and each that changes a screen is mocked up for the owner fi
 3. **Explain** (built 12 November 2026; the owner chose from a mock). Under a line's explanation,
    "Grammar in this line" has a chip for each point the finders find in it (`points_in`), with its
    choice ("Preterite · Practicing"). Tapping one shows the point's note and the three choices, as on
-   the Grammar screen. The points come with each explain answer (`grammar`), found when it's asked
+   the Grammar screen (a point with a grammar card has no choices, and its chip says Practicing or Learning while the card is being learned). The points come with each explain answer (`grammar`), found when it's asked
    and read with the choices as they stand, so explanations kept from before show them too, and
    Claude is asked nothing new. Only points a finder can spot get a chip: a form shared with another
    tense (compramos) gets none. Tagging each of Claude's notes with its point, checked by the
@@ -357,7 +361,7 @@ step is its own PR, and each that changes a screen is mocked up for the owner fi
      keeps the old page and shows the reason. Caps (`topics.py`) stop a runaway cost: topics per
      language, and Claude writes per study day.
    - **A topic can start from an image** (a photo of a grammar book's page, or a screenshot; off until
-     Settings, Read & Listen, "Start a topic from an image" is on). New topic's "From an image" takes a
+     Settings, Reading and listening, "Start a topic from an image" is on). New topic's "From an image" takes a
      photo, a library picture or a pasted image, shrinks it on the phone (`src/reader/topicImage.ts`) and
      sends it to `POST /api/grammar-topics/read-image` (`topic_image.py`), where Claude names the one grammar
      point on it. That only fills the title, which the owner can edit; the page is then written and checked

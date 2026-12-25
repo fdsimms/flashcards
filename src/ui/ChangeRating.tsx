@@ -11,7 +11,8 @@ import { radius, smooth, type, useTheme } from './theme';
 /**
  * The last answer, as one line above the answer buttons: what it was and for which word ("kot · Good · 24d") and three
  * icon buttons, Undo, Undo with a check (change it to Good) and Undo with an X (change it to
- * Again), and, while the answer is showing, a button that turns the card back to its front (`onFlipBack`). Partway through a drill card's questions the line is about the last question
+ * Again), and, while the answer is showing, a button that turns the card back to its front (`onFlipBack`). An answer longer than the card has its
+ * pills here instead (`JumpPills`, useCardJump.tsx), with that button at their end, and the line comes back with the next question. Partway through a drill card's questions the line is about the last question
  * instead (`LastAnswer.sentence`: "Last sentence: ... Missed it"), its Undo going back to that question and the other buttons changing its mark, and it is about the previous card again on the first question. It stays until the next answer replaces it. A tap on one of the buttons is confirmed in the
  * line's place for a moment ("Changed to Good") with its own haptic, since the line otherwise looks
  * the same afterward. While a button is held it is tinted in its own color (green for Good, red for
@@ -104,6 +105,12 @@ function LineButton({ onPress, label, badge, ink, fill, glyph }: { onPress: () =
   );
 }
 
+/** Turns the card back to its front. On the Last answer line, and at the end of the pills that take its place on a long answer. */
+export function FlipBackButton({ onPress }: { onPress: () => void }) {
+  const c = useTheme();
+  return <LineButton onPress={onPress} label="Show the front of the card again" ink={c.text} fill={c.fill} glyph="rectangle.2.swap" />;
+}
+
 /**
  * Put at the top of Review's footer. A change to the rating the answer already has isn't offered:
  * no check after Good, no X after Again, so each label below is always true.
@@ -143,7 +150,8 @@ export function LastAnswerLine({ last, notice, onUndo, onChange, onFlipBack }: {
           ) : null}
         </View>
       ) : null}
-      {onFlipBack ? <LineButton onPress={onFlipBack} label="Show the front of the card again" ink={c.text} fill={c.fill} glyph="rectangle.2.swap" /> : null}
+      {/* Faded in, since the line is up for a frame or two before a long answer is measured and its pills take over, with this button in another place. */}
+      {onFlipBack ? <Reveal rise={0}><FlipBackButton onPress={onFlipBack} /></Reveal> : null}
       {last ? (
         <>
           <LineButton onPress={onUndo} label={sentence ? 'Go back to the last sentence' : 'Undo the last answer'} ink={c.text} fill={c.fill} />

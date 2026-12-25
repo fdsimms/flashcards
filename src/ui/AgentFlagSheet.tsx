@@ -169,7 +169,7 @@ export function AgentFlagSheet({ word, reason: initialReason, note: initialNote,
                 <Button label="Fix with Claude now" onPress={() => void askForFix()} busy={busy} />
                 <Button label={onRemove ? 'Update flag for later' : 'Flag for later'} variant="secondary" onPress={() => void save()} disabled={busy} />
                 <Text style={{ ...type.footnote, color: c.textSecondary }}>
-                  Fixing now sends this note's text to Claude through Read & Listen's server and uses its Claude key. You approve any change before it's saved.
+                  Fixing now sends this note's text to Claude through your server and uses its Claude key. You approve any change before it's saved.
                 </Text>
               </>
             ) : (
@@ -222,7 +222,7 @@ export function AgentFlagSheet({ word, reason: initialReason, note: initialNote,
                 <Button label="Apply fix" onPress={() => void apply()} busy={busy && !replying} disabled={replying} />
                 <Button label="Not now" variant="secondary" onPress={onClose} disabled={busy} />
                 <Text style={{ ...type.footnote, color: c.textSecondary }}>
-                  Applying also clears the flag. Replying sends your words and this suggestion to Claude through Read & Listen's server.
+                  Applying also clears the flag. Replying sends your words and this suggestion to Claude through your server.
                 </Text>
               </>
             ) : (

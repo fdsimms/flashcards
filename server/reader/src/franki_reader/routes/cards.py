@@ -216,7 +216,7 @@ def router(ctx: AppContext) -> APIRouter:
             )
         except MnemonicsFailed as e:
             keep_failed_cost("mnemonics", body.language, e.usage)
-            # Not 502, which the app reads as Caddy's "Read & Listen isn't running".
+            # Not 502, which the app reads as Caddy's "Reading and listening isn't running".
             raise HTTPException(503, str(e)) from e
         store.save_call_cost(
             engine.conn, "mnemonics", body.language, engine.clock(), used.cost_usd()
@@ -239,7 +239,7 @@ def router(ctx: AppContext) -> APIRouter:
             ) from e
         except meanings.MeaningsFailed as e:
             # What a paid failure cost is already kept by `fill_words`. Not 502, which the app
-            # reads as Caddy's "Read & Listen isn't running".
+            # reads as Caddy's "Reading and listening isn't running".
             raise HTTPException(503, str(e)) from e
         return {"meaning": meaning}
 
@@ -266,7 +266,7 @@ def router(ctx: AppContext) -> APIRouter:
             )
         except ask_card.AskCardFailed as e:
             keep_failed_cost("ask_card", language, e.usage)
-            # Not 502, which the app reads as Caddy's "Read & Listen isn't running".
+            # Not 502, which the app reads as Caddy's "Reading and listening isn't running".
             raise HTTPException(503, str(e)) from e
         store.save_call_cost(engine.conn, "ask_card", language, engine.clock(), used.cost_usd())
         return {"answer": answer}
@@ -294,7 +294,7 @@ def router(ctx: AppContext) -> APIRouter:
             )
         except fix_card.FixCardFailed as e:
             keep_failed_cost("fix_card", language, e.usage)
-            # Not 502, which the app reads as Caddy's "Read & Listen isn't running".
+            # Not 502, which the app reads as Caddy's "Reading and listening isn't running".
             raise HTTPException(503, str(e)) from e
         store.save_call_cost(engine.conn, "fix_card", language, engine.clock(), used.cost_usd())
         return {"changes": fix.changes, "explanation": fix.explanation}
@@ -320,7 +320,7 @@ def router(ctx: AppContext) -> APIRouter:
             senses, used = await sort_senses(words)
         except wanikani_senses.SensesFailed as e:
             keep_failed_cost("wanikani_senses", "ja", e.usage)
-            # Not 502, which the app reads as Caddy's "Read & Listen isn't running".
+            # Not 502, which the app reads as Caddy's "Reading and listening isn't running".
             raise HTTPException(503, str(e)) from e
         store.save_call_cost(engine.conn, "wanikani_senses", "ja", engine.clock(), used.cost_usd())
         return SensesOut(
@@ -347,7 +347,7 @@ def router(ctx: AppContext) -> APIRouter:
             )
         except aspect.AspectFailed as e:
             keep_failed_cost("aspect", language, e.usage)
-            # Not 502, which the app reads as Caddy's "Read & Listen isn't running".
+            # Not 502, which the app reads as Caddy's "Reading and listening isn't running".
             raise HTTPException(503, str(e)) from e
         store.save_call_cost(engine.conn, "aspect", language, engine.clock(), used.cost_usd())
         return pair.as_json()

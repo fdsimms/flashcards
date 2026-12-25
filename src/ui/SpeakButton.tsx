@@ -3,6 +3,7 @@ import { View } from 'react-native';
 import { haptic } from './haptics';
 import { Icon, Tappable, Text } from './kit';
 import { FOOTER_BUTTON_HEIGHT } from './ReviewFooter';
+import { Backing, ledge } from './shapes';
 import { buttonShape, MIN_TAP, radius, space, type, useTheme } from './theme';
 import type { useSpokenAnswer } from './useSpokenAnswer';
 
@@ -119,10 +120,10 @@ export function HoldToTalk({ spoken, disabled, onRelease }: { spoken: Spoken; di
       scaleTo={0.98}
       style={{
         flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.s, minHeight: FOOTER_BUTTON_HEIGHT,
-        ...buttonShape(c, spoken.listening ? c.cards?.againEdge : c.cards?.buttonEdge),
-        paddingHorizontal: space.l, backgroundColor: spoken.listening ? c.again : c.button,
+        ...buttonShape(c), paddingHorizontal: space.l,
       }}
     >
+      <Backing round={buttonShape(c).borderRadius} color={spoken.listening ? c.again : c.button} edges={ledge(spoken.listening ? c.cards?.againEdge : c.cards?.buttonEdge)} />
       <Icon name="mic.fill" size={20} color={spoken.listening ? c.onRating : c.onButton} />
       <Text style={{ ...type.headline, color: spoken.listening ? c.onRating : c.onButton }}>{spoken.listening ? 'Let go to send' : 'Hold to talk'}</Text>
     </Tappable>

@@ -17,7 +17,7 @@ import { AutoPrepareLimit } from './AutoPrepareLimit';
  * how much room they take of Most space to use, when new ones download (Only on Wi-Fi), whether a
  * played one is deleted a day later, the month's limit on preparing new ones automatically
  * (AutoPrepareLimit), and the episodes kept, each to play or remove. Reached from the
- * Podcasts page and from Settings, Reading and listening, Podcasts.
+ * Podcasts page and from Settings, Reading and listening, Texts, videos and podcasts, Podcasts.
  */
 export function EpisodeDownloads({ setting }: { setting?: string }) {
   const c = usePaper();

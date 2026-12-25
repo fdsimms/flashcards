@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, View } from 'react-native';
 import { failureText } from '../core/failure';
 import { GRAMMAR_POINTS } from '../core/grammar';
+import { TURN_ON_SERVER } from '../core/serverCopy';
 import { CATEGORY_LABELS, FRAME_CATEGORIES, FRAME_THEMES, FRAMES, patternForms, type FrameCategory, type FrameThemeId, type SentenceKind } from '../tools/frames';
 import type { EnglishForm } from '../tools/englishVerbs';
 import { languageOfDeck } from '../tools/skills';
@@ -179,7 +180,7 @@ export function FrameEditor({ deck, id, onDone }: { deck: string; id?: string; o
                 ) : null}
               </View>
             </Section>
-            <Section footer={<Help>{reader.api ? 'Claude says whether a native speaker would put it this way, in everyday polite speech.' : 'Check with Claude uses Read & Listen. Turn it on in Settings, Read & Listen.'}</Help>}>
+            <Section footer={<Help>{reader.api ? 'Claude says whether a native speaker would put it this way, in everyday polite speech.' : `Check with Claude uses your server. ${TURN_ON_SERVER}`}</Help>}>
               <Button label="Check with Claude" variant="secondary" busy={checking} busyLabel="Checking" disabled={!reader.api || !checkRequest} onPress={() => void checkPattern()} />
               {checkError ? <ErrorNote message={checkError} onRetry={() => void checkPattern()} /> : null}
               {shown ? (

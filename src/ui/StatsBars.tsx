@@ -3,6 +3,7 @@ import { Pressable, View } from 'react-native';
 import { Text } from './kit';
 import { haptic } from './haptics';
 import { Grow } from './motion';
+import { HalfRound } from './shapes';
 import { hairline, space, type, useTheme } from './theme';
 
 /** Under a chart: the bar tapped, or else the highest one. */
@@ -59,8 +60,8 @@ export function Bars<T extends { value: number; expected?: number; before?: numb
                   opacity: picked === null || picked === i ? 1 : 0.35,
                 }}
               >
-                {d.expected ? <View style={{ flex: d.expected, backgroundColor: c.chart, opacity: 0.4, borderTopLeftRadius: 5, borderTopRightRadius: 5 }} /> : null}
-                {d.value > 0 ? <View style={{ flex: d.value, backgroundColor: c.chart, ...(d.expected ? null : { borderTopLeftRadius: 5, borderTopRightRadius: 5 }) }} /> : null}
+                {d.expected ? <HalfRound side="top" round={5} color={c.chart} opacity={0.4} style={{ flex: d.expected }} /> : null}
+                {d.value > 0 ? <HalfRound side="top" round={d.expected ? 0 : 5} color={c.chart} style={{ flex: d.value }} /> : null}
               </Grow>
             ) : null}
             {d.before !== undefined && d.before > 0 ? (

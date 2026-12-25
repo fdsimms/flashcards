@@ -2,7 +2,7 @@ import { useRouter } from 'expo-router';
 import React from 'react';
 import { useWindowDimensions, View } from 'react-native';
 import type { PlanItem } from '../tools/plan';
-import { itemKey, itemName, itemRows } from '../tools/todayCard';
+import { itemKey, itemName, itemRows, planLine } from '../tools/todayCard';
 import { haptic } from './haptics';
 import { Icon, Tappable, Text } from './kit';
 import { PLAN_ICONS } from './planIcons';
@@ -13,9 +13,10 @@ import type { useTodayPlan } from './useTodayPlan';
 const CHIP_GAP = space.xs + 1;
 
 /**
- * Today's plan (src/tools/plan.ts) under the card on top: the minutes done of those planned, the week's
- * days, the gear for its settings, and the day's items as small cards. An item is checked off as it's done,
- * wherever it's done. A tap puts it on the big card, which says what it is and opens it.
+ * Today's plan (src/tools/plan.ts) under the card on top: the minutes done of those planned, or that it's
+ * finished (`planLine`), the week's days, the gear for its settings, and the day's items as small cards. An item is checked off as it's done,
+ * wherever it's done. A tap puts it on the big card, which says what it is and opens it; another takes it
+ * off again, for what's next.
  */
 export function TodayPlanStrip({ plan, shown, onPick }: {
   plan: ReturnType<typeof useTodayPlan>;
@@ -27,11 +28,18 @@ export function TodayPlanStrip({ plan, shown, onPick }: {
   const router = useRouter();
   const { fontScale } = useWindowDimensions();
   const rows = itemRows(plan.items, fontScale);
+  const line = planLine(plan);
   const days = (outcome: 'all' | 'part') => plan.week.filter((d) => d.outcome === outcome).length;
   return (
     <View style={{ paddingHorizontal: space.l }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: MIN_TAP, paddingLeft: space.xs }}>
-        <Text style={{ ...type.subhead, fontWeight: '700', color: c.text, flex: 1, fontVariant: ['tabular-nums'] }}>{`${plan.doneMinutes} of ${plan.planned} min`}</Text>
+        <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.s, paddingRight: space.s }}>
+          {line.done ? <Icon name="checkmark.circle.fill" size={22} color={c.countDue} effect="bounce" /> : null}
+          <View style={{ flex: 1 }}>
+            <Text style={{ ...type.subhead, fontWeight: '700', color: c.text, fontVariant: ['tabular-nums'] }}>{line.text}</Text>
+            {line.detail ? <Text style={{ ...type.footnote, color: c.textSecondary, fontVariant: ['tabular-nums'] }}>{line.detail}</Text> : null}
+          </View>
+        </View>
         <View accessible accessibilityLabel={`This week: ${days('all')} days done, ${days('part')} partly`} style={{ flexDirection: 'row', gap: 3 }}>
           {plan.week.map((d) => (
             <View key={d.day} style={{ minWidth: 17, minHeight: 21, borderRadius: space.xs, ...smooth, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: d.outcome ? c.text : 'transparent', backgroundColor: d.outcome === 'all' ? c.text : 'transparent' }}>
@@ -68,7 +76,7 @@ function ItemChip({ item, shown, onPress }: { item: PlanItem; shown: boolean; on
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={`${item.title}. ${item.detail}. About ${item.minutes} minutes${item.done ? '. Done' : ''}`}
-      accessibilityHint="Puts it on the card above, where you can start it"
+      accessibilityHint={shown ? "Shows what's next on the card above" : 'Puts it on the card above, where you can start it'}
       accessibilityState={{ selected: shown }}
       style={{
         flex: 1, minHeight: 76, paddingVertical: space.s, alignItems: 'center', justifyContent: 'center', gap: 2,

@@ -87,6 +87,8 @@ class JournalKindOut(BaseModel):
     name: str
     # The grammar point it is, when it is one.
     point: str | None
+    # Whether that point has a grammar card, which decides how texts use it (store.from_cards).
+    has_card: bool
     count: int
     was: str
     now: str
@@ -164,6 +166,7 @@ def router(ctx: AppContext) -> APIRouter:
         day = study_day(now, engine.rollover(), engine.zone)
         # The same words all day, as the idea is.
         rng = random.Random(f"{day}|{language}")
+        cards = store.card_grammar(engine.conn)
         words = pick_stretch(entries, journal.IDEA_WORDS, rng, days=engine.snapshot_days(language))
         return JournalHomeOut(
             entries=[_summary(e) for e in journal_store.entries(engine.conn, language)],
@@ -175,6 +178,7 @@ def router(ctx: AppContext) -> APIRouter:
                         t.kind, t.group[5:] if t.group.startswith("case:") else None
                     ),
                     point=t.kind if t.kind not in journal.GENERAL else None,
+                    has_card=t.kind in cards,
                     count=t.count,
                     was=t.was,
                     now=t.now,
@@ -233,7 +237,7 @@ def router(ctx: AppContext) -> APIRouter:
             checked, used = await check_entry(request)
         except production.ProductionFailed as e:
             keep_failed_cost("journal", language, e.usage)
-            # Not 502, which the app reads as Caddy's "Read & Listen isn't running".
+            # Not 502, which the app reads as Caddy's "Reading and listening isn't running".
             raise HTTPException(503, str(e)) from e
         now = engine.clock()
         store.save_call_cost(engine.conn, "journal", language, now, used.cost_usd())

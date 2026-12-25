@@ -18,8 +18,8 @@ const CASE_LANGUAGE_LIST = Object.keys(CASE_LANGUAGES) as Language[];
  * What you keep getting wrong (src/reader/journal.ts): each kind of mistake Claude's first checks found in the
  * journal, Situations, Sentences and One-minute talk, the most frequent first, with its latest example, where it was made and its
  * practice. A case ending offers Which case, where it already counts as a miss; a grammar point offers its drill
- * if it has one, its page and Use it in texts, which sets it to Practice for Read & Listen and Sentences. Nothing
- * here grades a card.
+ * if it has one, its page and Use it in texts, which sets it to Practice for Read & Listen and Sentences. That last
+ * one is only for a point with no grammar card, since a card decides how texts use its point. Nothing here grades a card.
  */
 export function JournalMistakes({ api, language }: { api: Api; language: Language }) {
   const c = usePaper();
@@ -85,7 +85,7 @@ export function JournalMistakes({ api, language }: { api: Api; language: Languag
                   <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
                     {drill ? <TextButton label="Practice this in Grammar" onPress={() => router.push({ pathname: '/tool', params: { id: 'grammar', points: JSON.stringify([drill]) } })} /> : null}
                     <TextButton label="Read about it" onPress={() => router.push({ pathname: '/read-grammar-point', params: { id: k.point! } })} />
-                    <TextButton label={state === 'done' ? 'Used in texts' : 'Use it in texts'} busy={state === 'busy'} disabled={state === 'done'} onPress={() => void useInTexts(k.point!)} />
+                    {k.has_card ? null : <TextButton label={state === 'done' ? 'Used in texts' : 'Use it in texts'} busy={state === 'busy'} disabled={state === 'done'} onPress={() => void useInTexts(k.point!)} />}
                   </View>
                   {state && state !== 'busy' && state !== 'done' ? <ErrorNote message={state} /> : null}
                 </>

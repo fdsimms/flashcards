@@ -76,7 +76,7 @@ class SituationIn(BaseModel):
     roles: SituationRoles | None = None
     lines: list[SituationLine] = Field(default_factory=list, max_length=situations.MAX_LINES)
     # Whether to record their next line with Azure. The app turns it off when it reads their lines
-    # with the phone's own voices (Settings, Read & Listen), so nothing is recorded or billed.
+    # with the phone's own voices (Settings, Reading and listening), so nothing is recorded or billed.
     speak: bool = True
     # How casual or formal the other person's lines are; the Settings default when left out.
     # Named `register_level` because a pydantic model has a `register` of its own (ABCMeta's).

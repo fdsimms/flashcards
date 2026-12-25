@@ -1,6 +1,7 @@
 import React, { useRef, useState } from 'react';
 import { Alert, LayoutAnimation, View } from 'react-native';
 import { failureText } from '../../core/failure';
+import { noClaudeKey } from '../../core/serverCopy';
 import { type NoteQueue, type QueuedNote } from '../../reader/api';
 import type { HeldWords } from '../../reader/heldNotes';
 import { droppedNotice, firstReady, hasDraft, isRetrying, isWorking, needsChoice, notWorthKeeping } from '../../reader/noteQueue';
@@ -345,7 +346,7 @@ export function ReadNoteQueue({ queue, error, dropped, held, adopting, getItems,
     >
       <SheetScroll>
         {queue && !queue.available ? (
-          <ErrorNote message="Your Read & Listen server has no Claude key, so it can't fill in notes. Add the key to the server's settings, then try again." onRetry={onRefresh} />
+          <ErrorNote message={noClaudeKey('fill in notes', 'try again')} onRetry={onRefresh} />
         ) : null}
         {error ? <ErrorNote message={error} onRetry={onRefresh} /> : null}
         {problem ? <ErrorNote message={problem} /> : null}
