@@ -16,6 +16,9 @@ const OUTLINE = 3;
 
 /** The strip along the bottom of an inversion, in the color of the note that's at the bottom of the chord. */
 const FOOT = 8;
+/** The check mark beside the number on a tile too low for it to go under, and how low that is. */
+const BESIDE = 10;
+const LOW = 40;
 
 /** The number's color, for a label like "6m" or "b3". */
 const colorOf = (shades: Colors['numberBlock'], label: string): string => shades[numberOf(label) as keyof Colors['numberBlock']];
@@ -28,7 +31,7 @@ export type EarMark = 'right' | 'wrong';
  * outlined in ink and struck out. An inversion has a strip in its bass note's color, and a 7th or a sus chord its kind under its number.
  * Its box is laid out round its label, so the text size setting leaves both alone.
  */
-export function NumberBox({ label, width, bright, faint, wrong, check, top, corner = radius.s + 2 }: {
+export function NumberBox({ label, width, bright, faint, wrong, check, top, low, corner = radius.s + 2 }: {
   label: string;
   /** How wide the box is, to pick a size of text that fits; none for one with room to spare. */
   width?: number;
@@ -39,6 +42,8 @@ export function NumberBox({ label, width, bright, faint, wrong, check, top, corn
   check?: boolean;
   /** The label at the top, as on a bar, rather than in the middle. */
   top?: boolean;
+  /** Too low for the check mark to go under the label: it's beside the number. */
+  low?: boolean;
   corner?: number;
 }) {
   const c = useTheme();
@@ -48,6 +53,8 @@ export function NumberBox({ label, width, bright, faint, wrong, check, top, corn
   const line = wrong ? c.text : flat && bright ? colorOf(c.numberLine, label) : undefined;
   const bass = bassOf(label);
   const { number, kind } = tileLines(label);
+  const beside = check && low;
+  const mark = check ? <Icon name="checkmark" size={top ? 18 : beside ? BESIDE : 12} color={ink} weight="bold" /> : null;
   const words = (text: string, fontSize: number, lineHeight: number) => (
     <Text allowFontScaling={false} numberOfLines={1} style={{ fontSize, lineHeight, fontWeight: faint ? '400' : '700', color: ink, textDecorationLine: wrong ? 'line-through' : 'none' }}>{text}</Text>
   );
@@ -57,8 +64,12 @@ export function NumberBox({ label, width, bright, faint, wrong, check, top, corn
         {bass ? <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: FOOT, backgroundColor: colorOf(c.numberBlock, bass) }} /> : null}
       </View>
       {line ? <View style={{ ...FILL, borderRadius: corner, ...smooth, borderWidth: OUTLINE, borderColor: line }} /> : null}
-      {kind ? <View style={{ alignItems: 'center' }}>{words(number, 16, 17)}{words(kind, 11, 13)}</View> : words(number, fitted(number, width), bass ? 22 : 26)}
-      {check ? <Icon name="checkmark" size={top ? 18 : 12} color={ink} weight="bold" /> : null}
+      <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+        {kind ? words(number, 16, 17) : words(number, fitted(number, width === undefined || !beside ? width : width - BESIDE), bass ? 22 : 26)}
+        {beside ? mark : null}
+      </View>
+      {kind ? words(kind, 11, 13) : null}
+      {beside ? null : mark}
     </View>
   );
 }
@@ -117,7 +128,7 @@ const soundOf = (s: Stair): string => `stair ${s.label} ${s.semitones}`;
 function Step({ stair: s, answered, mark, plain, onPress }: { stair: Stair; answered: boolean; mark?: EarMark; /** Nothing is marked, so every step stays bright. */ plain: boolean; onPress: () => void }) {
   const lit = useSyncExternalStore(sounding.subscribe, () => sounding.playing(soundOf(s)));
   const box = { position: 'absolute', left: s.x, top: s.y, width: s.width, height: s.height } as const;
-  const shape = { label: s.label, width: s.width, top: !s.floating };
+  const shape = { label: s.label, width: s.width, top: !s.floating, low: s.height < LOW };
   if (!s.asked) {
     return <View accessible={false} importantForAccessibility="no-hide-descendants" pointerEvents="none" style={box}><NumberBox {...shape} bright={false} faint /></View>;
   }
