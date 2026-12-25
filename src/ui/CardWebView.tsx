@@ -11,7 +11,7 @@ import { installCardFont } from '../media/cardFonts';
 import { installMathJax } from '../media/mathjax';
 import { ErrorNote } from './kit';
 import { idleMode } from './listeningAudio';
-import { space } from './theme';
+import { space, useTheme } from './theme';
 import { useHeldFrame } from './useHeldFrame';
 import { useOutputWake } from './useOutputWake';
 
@@ -45,41 +45,60 @@ function tapAcross(data: string): number | undefined {
   }
 }
 
-/** A word tapped (or held) on the page: the word, the text around it, and where, in the screen's points. */
-export type PageWord = { word: string; context: string; x: number; y: number };
+/** What the page says of a word tapped (or held) on it: the word, the text around it, where it was touched, and where it sits (`from` to `to`) in its piece of the page's text. */
+type FoundWord = { word: string; context: string; x: number; y: number; text: string; from: number; to: number };
+
+/** A word tapped (or held) on the page, its x and y in the screen's points. `mark` fills it on the page, or the letters given in place of its own; null clears it. */
+export type PageWord = FoundWord & { mark: (span: { from: number; to: number } | null) => void };
+
+/** Fills those letters of the text the last word was found in, or clears the fill. */
+const markScript = (span: { from: number; to: number } | null) => `window.frankiMark && window.frankiMark(${span ? `${span.from}, ${span.to}` : ''}); true;`;
 
 // Look it up on a template card (PageLookUp.tsx): a word held for half a second posts
-// {"lookUp": word, "context": its block's text, "x", "y"}; with `onClick`, a plain tap on a word does
+// {"lookUp": word, "context": its block's text, "x", "y", and where it sits: "text", "from", "to"}; with `onClick`, a plain tap on a word does
 // too (the answer side, where a tap turns nothing over). The word is cut from the text under the touch
 // with Intl.Segmenter, which also splits Thai and Japanese, else letters. A hold suppresses the click
 // that follows, so it doesn't turn the card over as well, and the page's own long-press menu is off.
-const wordScript = (onClick: boolean) => `
+// `frankiMark` fills the word whose meaning is open in `fill`, as a CSS highlight, which changes nothing in the
+// card's own HTML; iOS before 17.2 doesn't have those, and shows no fill.
+const wordScript = (onClick: boolean, fill: string) => `
 (function () {
   var HOLD_MS = 450;
   var style = document.createElement('style');
-  style.textContent = '* { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }';
+  style.textContent = '* { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; } ::highlight(franki-looked-up) { background-color: ${fill}; }';
   document.documentElement.appendChild(style);
+  var marked = null;
+  window.frankiMark = function (from, to) {
+    if (!window.Highlight || !CSS.highlights) return;
+    CSS.highlights.delete('franki-looked-up');
+    if (from === undefined || !marked || !marked.isConnected) return;
+    var range = document.createRange();
+    range.setStart(marked, Math.min(from, marked.length));
+    range.setEnd(marked, Math.min(to, marked.length));
+    CSS.highlights.set('franki-looked-up', new Highlight(range));
+  };
   function wordAt(x, y) {
     var r = document.caretRangeFromPoint && document.caretRangeFromPoint(x, y);
     if (!r || !r.startContainer || r.startContainer.nodeType !== 3) return null;
-    var node = r.startContainer, text = node.data, i = r.startOffset, word = null;
+    var node = r.startContainer, text = node.data, i = r.startOffset, word = null, from = 0;
     try {
       var parts = new Intl.Segmenter(document.documentElement.lang || undefined, { granularity: 'word' }).segment(text);
       for (var s of parts) {
-        if (i >= s.index && i <= s.index + s.segment.length) { if (s.isWordLike) { word = s.segment; break; } }
+        if (i >= s.index && i <= s.index + s.segment.length) { if (s.isWordLike) { word = s.segment; from = s.index; break; } }
       }
     } catch (e) {
-      var re = /[\p{L}\p{M}'’-]+/gu, m;
-      while ((m = re.exec(text))) { if (i >= m.index && i <= m.index + m[0].length) { word = m[0]; break; } }
+      var re = /[\\p{L}\\p{M}'’-]+/gu, m;
+      while ((m = re.exec(text))) { if (i >= m.index && i <= m.index + m[0].length) { word = m[0]; from = m.index; break; } }
     }
     if (!word) return null;
     var block = node.parentElement && node.parentElement.closest('p, li, td, th, div, body');
-    return { word: word, context: ((block && block.innerText) || text) };
+    marked = node;
+    return { word: word, context: ((block && block.innerText) || text), text: text, from: from, to: from + word.length };
   }
   function post(x, y) {
     var found = wordAt(x, y);
     if (!found) return false;
-    window.ReactNativeWebView.postMessage(JSON.stringify({ lookUp: found.word, context: found.context, x: x, y: y }));
+    window.ReactNativeWebView.postMessage(JSON.stringify({ lookUp: found.word, context: found.context, x: x, y: y, text: found.text, from: found.from, to: found.to }));
     return true;
   }
   var timer = null, start = null, held = false;
@@ -105,12 +124,12 @@ true;
 `;
 
 /** The page's look-up message, or null for any other. */
-function pageWord(data: string): Omit<PageWord, 'x' | 'y'> & { x: number; y: number } | null {
+function pageWord(data: string): FoundWord | null {
   if (!data.startsWith('{"lookUp"')) return null;
   try {
-    const m = JSON.parse(data) as { lookUp?: unknown; context?: unknown; x?: unknown; y?: unknown };
-    if (typeof m.lookUp !== 'string' || typeof m.context !== 'string' || typeof m.x !== 'number' || typeof m.y !== 'number') return null;
-    return { word: m.lookUp, context: m.context, x: m.x, y: m.y };
+    const m = JSON.parse(data) as { lookUp?: unknown; context?: unknown; x?: unknown; y?: unknown; text?: unknown; from?: unknown; to?: unknown };
+    if (typeof m.lookUp !== 'string' || typeof m.context !== 'string' || typeof m.x !== 'number' || typeof m.y !== 'number' || typeof m.text !== 'string' || typeof m.from !== 'number' || typeof m.to !== 'number') return null;
+    return { word: m.lookUp, context: m.context, x: m.x, y: m.y, text: m.text, from: m.from, to: m.to };
   } catch {
     return null;
   }
@@ -147,6 +166,7 @@ export function CardWebView({ html, hidden = false, onShown, onMessage, onTap, o
    */
   onLookUp?: (word: PageWord) => void;
 }) {
+  const c = useTheme();
   const [uri, setUri] = useState<string>();
   const [error, setError] = useState<string>();
   const seq = useRef(0);
@@ -240,7 +260,7 @@ export function CardWebView({ html, hidden = false, onShown, onMessage, onTap, o
           allowFileAccess
           allowFileAccessFromFileURLs
           mediaPlaybackRequiresUserAction={false}
-          injectedJavaScript={onTap || onLookUp ? `${onTap ? TAP_SCRIPT : ''}${onLookUp ? wordScript(!onTap) : ''}` : undefined}
+          injectedJavaScript={onTap || onLookUp ? `${onTap ? TAP_SCRIPT : ''}${onLookUp ? wordScript(!onTap, c.accentFill) : ''}` : undefined}
           onMessage={(e) => {
             const data = e.nativeEvent.data;
             const sound = soundTapped(data);
@@ -248,7 +268,9 @@ export function CardWebView({ html, hidden = false, onShown, onMessage, onTap, o
             if (sound !== undefined) playTapped(sound);
             else if (looked && onLookUp) {
               // The page's points are the view's; the popover is placed in the screen's.
-              box.current?.measureInWindow((left, top) => onLookUp({ ...looked, x: looked.x + left, y: looked.y + top }));
+              box.current?.measureInWindow((left, top) => onLookUp({
+                ...looked, x: looked.x + left, y: looked.y + top, mark: (span) => view.current?.injectJavaScript(markScript(span)),
+              }));
             } else if (onTap && tapAcross(data) !== undefined) onTap(tapAcross(data)!);
             else onMessage?.(data);
           }}
