@@ -150,6 +150,17 @@ def _de_participle(word: str) -> bool:
     return word.endswith("iert") or word.startswith(_DE_PREFIXES)
 
 
+# Participles spelled as their infinitive: a participle after haben (ich habe es vergessen), and an
+# infinitive after werden (ich werde es vergessen).
+_DE_PARTICIPLE_AS_INFINITIVE = _words(
+    "vergessen bekommen verlassen behalten erhalten enthalten entlassen betreten erfahren"
+)
+
+
+def _de_participle_after_haben(word: str) -> bool:
+    return _de_participle(word) or word in _DE_PARTICIPLE_AS_INFINITIVE
+
+
 def _de_infinitive(word: str) -> bool:
     return word.endswith("en") and len(word) > 3 and _lemma(word, "de") == word
 
@@ -302,19 +313,20 @@ def _de_case(markers: frozenset[str], *, en: bool = False, es: bool = False) -> 
 
 _GERMAN: dict[str, Finder] = {
     "de.perfect": _either(
-        _aux_then(_DE_HABEN, _de_participle, 8, mark="target", stop=_DE_NEW_CLAUSE),
+        _aux_then(_DE_HABEN, _de_participle_after_haben, 8, mark="target", stop=_DE_NEW_CLAUSE),
         _aux_then(_DE_SEIN, _de_sein_participle, 8, mark="target", stop=_DE_NEW_CLAUSE),
     ),
     "de.past": _each(_de_past),
     "de.pluperfect": _either(
-        _aux_then(_DE_HATTE, _de_participle, 8, mark="target", stop=_DE_NEW_CLAUSE),
+        _aux_then(_DE_HATTE, _de_participle_after_haben, 8, mark="target", stop=_DE_NEW_CLAUSE),
         _aux_then(_DE_WAR, _de_sein_participle, 8, mark="target", stop=_DE_NEW_CLAUSE),
     ),
     "de.future": _aux_then(_DE_WERDEN, _de_infinitive, 8, mark="aux", stop=_DE_NEW_CLAUSE),
     "de.subjunctive": _marker(_DE_SUBJUNCTIVE),
     "de.passive": _aux_then(_DE_PASSIVE, _de_participle, 8, mark="target", stop=_DE_NEW_CLAUSE),
     "de.modals": _each(lambda ws, i: _lemma(ws[i], "de") in _DE_MODALS),
-    "de.subordinate": _marker(_DE_CONJUNCTIONS),
+    # Dass has points of its own (grammar_german.py).
+    "de.subordinate": _marker(_DE_CONJUNCTIONS - {"dass"}),
     "de.accusative": _de_case(_DE_ACCUSATIVE, en=True),
     "de.dative": _de_case(_DE_DATIVE),
     "de.genitive": _de_case(_DE_GENITIVE, es=True),

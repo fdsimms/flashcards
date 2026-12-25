@@ -134,13 +134,13 @@ describe('progress, read from the cards', () => {
   it('finds the deck over the Tier subdecks, and matches words by headword whatever their case', () => {
     const notes = [word('a', 'Cześć'), word('b', 'tak', `${DECK}::Tier 2`), skill('s', 'grammar-pl.czy')];
     expect(courseDeck(notes, 'pl')).toBe(DECK);
-    expect(courseDeck(notes, 'de')).toBeUndefined();
+    expect(courseDeck(notes, 'nb')).toBeUndefined();
     const p = courseProgress('pl', DECK, notes, [card('a', 'new'), card('b', 30)], NEVER)!;
     expect(p.units[0].inDeck).toBe(2);
     expect(p.units[0].words.find((w) => w.word === 'cześć')?.noteIds).toEqual(['a']);
     expect(p.units[0].settled).toBe(1);
     expect(p.units[0].points).toEqual([{ point: 'pl.present', state: 'none' }, { point: 'pl.czy', state: 'none' }, { point: 'pl.formal', state: 'none' }]);
-    expect(courseProgress('de', DECK, notes, [], NEVER)).toBeUndefined();
+    expect(courseProgress('nb', DECK, notes, [], NEVER)).toBeUndefined();
   });
 
   it('reads a point or frame card as waiting, new, learning or settled, and none when there is no card', () => {
@@ -266,8 +266,8 @@ describe('progress, read from the cards', () => {
 
   it('lists a course for each language with one and notes in the collection', () => {
     expect(coursesIn([word('a', 'tak')], [], NEVER).map((p) => p.language)).toEqual(['pl']);
-    expect(coursesIn([omniNote({ Language: 'German' })], [], NEVER)).toEqual([]);
-    expect(Object.keys(COURSES)).toEqual(['es', 'pl', 'ru', 'th']);
+    expect(coursesIn([omniNote({ Language: 'Norwegian' })], [], NEVER)).toEqual([]);
+    expect(Object.keys(COURSES)).toEqual(['de', 'es', 'pl', 'ru', 'th']);
   });
 
   it("are the languages Read & Listen's grammar follows grammar cards in (COURSE_LANGUAGES in its languages.py)", () => {

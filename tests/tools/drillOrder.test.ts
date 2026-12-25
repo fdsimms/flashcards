@@ -35,10 +35,10 @@ describe('drillRank', () => {
   });
 
   it('starts with the grammar, in its own order, in a language with no course', () => {
-    const german = GRAMMAR_STEPS.filter((s) => s.language === 'de').map((s) => drillRank('de', s));
-    expect(german.length).toBeGreaterThan(1);
-    expect(german).toEqual(german.map((_, i) => i));
-    expect(rank('de', 'time-hours')).toBe(LAST);
+    const norwegian = GRAMMAR_STEPS.filter((s) => s.language === 'nb').map((s) => drillRank('nb', s));
+    expect(norwegian.length).toBeGreaterThan(1);
+    expect(norwegian).toEqual(norwegian.map((_, i) => i));
+    expect(rank('nb', 'time-hours')).toBe(LAST);
   });
 
   it('puts a choice a lesson explains right after that lesson', () => {
@@ -59,7 +59,10 @@ describe('drillRank', () => {
     // No unit practices Russian's vowels, so ы or и comes with the first to practice any sound.
     expect(inUnit('ru', 'hearing-ru-y-i')).toBe(unitOf('ru', 'stress'));
     expect(inUnit('es', 'hearing-es-stress')).toBe(unitOf('es', 'stress'));
-    expect(DRILL_STEPS.filter((s) => s.group === 'hearing' && stepIn(s, 'de')).map((s) => drillRank('de', s))).toEqual([LAST, LAST, LAST, LAST]);
+    expect(inUnit('de', 'hearing-de-long-short')).toBe(unitOf('de', 'vowels'));
+    const norwegian = DRILL_STEPS.filter((s) => s.group === 'hearing' && stepIn(s, 'nb')).map((s) => drillRank('nb', s));
+    expect(norwegian.length).toBeGreaterThan(0);
+    expect(norwegian).toEqual(norwegian.map(() => LAST));
   });
 
   it('gives every card a place', () => {

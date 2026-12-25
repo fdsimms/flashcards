@@ -8,6 +8,7 @@ import { addsLast, afterPreposition, nounPhrase, type EnglishNoun, type NounNumb
 import { objectElsewhere, oddNoun, oddQuality, oddVerb, OWN_OBJECT } from './oddPairs';
 import { FRENCH_FRAMES } from './french/frames';
 import { GERMAN_FRAMES } from './german/frames';
+import { germanOrder } from './german/wordOrder';
 import { NORWEGIAN_FRAMES } from './norwegian/frames';
 import { POLISH_FRAMES } from './polish/frames';
 import { SPANISH_FRAMES } from './spanish/frames';
@@ -211,6 +212,8 @@ const BUILTIN_FRAMES: readonly Frame[] = [
   { id: 'there-is-a', theme: 'grammar', english: "There's a {} here.", slot: ['thing', 'place'], kind: 'statement' },
   { id: 'the-is-new', theme: 'grammar', english: 'The {} is new.', slot: ['thing', 'place'], kind: 'statement' },
   { id: 'have-a-new', theme: 'grammar', english: 'I have a new {}.', slot: ['thing'], kind: 'statement' },
+  // Doing something, apart from liking a thing (`like`): German says one with gern and the other with mögen.
+  { id: 'like-to', theme: 'grammar', english: 'I like to {}.', slot: ['activity', 'action'], kind: 'statement', verb: true },
   { id: 'like-many', theme: 'grammar', english: 'I like {} a lot.', slot: ['food', 'thing'], kind: 'statement', inflect: 'plural' },
   { id: 'ill-take-it', theme: 'grammar', english: "The {}? I'll take it.", slot: ['food', 'thing'], kind: 'statement' },
   { id: 'dont-have-it', theme: 'grammar', english: "The {}? I don't have it.", slot: ['thing'], kind: 'statement' },
@@ -1040,7 +1043,11 @@ export function frameView(language: Language, q: FrameQuestion, particle: Partic
   // The sentence has the article where it needs one, so an Entry written with its own ("el agua", "la casa") goes in without it.
   const bare = (agreed || q.filler.noun) && !form ? leadingArticle(q.filler.text) : null;
   const word = form ?? (bare ? { text: bare.rest.trim(), roman: q.filler.roman?.replace(/^\S+\s+/, '') } : saying.verb && !saying.pattern.impersonal ? { ...q.filler, text: reflexiveFor(language, q.filler.text, saying.english) } : q.filler);
-  const before = beforeWord(language, patternBefore, word.text);
+  const thai = (text: string) => (said === saying.pattern ? thaiSlot(text, saying.pattern, q.filler, false) : text);
+  const plain = { before: beforeWord(language, patternBefore, word.text), slot: thai(word.text), after: full };
+  const { before, slot: placed, after: rest } = language === 'de' && saying.verb
+    ? germanOrder(plain, { infinitive: q.filler.text, finite: !!form && !HELPER_FORMS.includes(saying.form!), ich: q.filler.forms?.['present · ich']?.text })
+    : plain;
   // A sentence that opens with the slot's word starts with a capital, where the script has them ("Comeré.", "Θα φάω."). The romanized line is how it sounds, and stays as it is.
   const lead = (text: string) => (before ? text : text.charAt(0).toLocaleUpperCase() + text.slice(1));
   // A form with no romanization of its own (a Greek or a Russian verb's: the note romanizes only the headword) has no
@@ -1050,11 +1057,11 @@ export function frameView(language: Language, q: FrameQuestion, particle: Partic
     // A word with no transliteration shows as written, so the line is not left with a hole in it.
     return { before: rb, slot: thaiSlot(word.roman ?? word.text, saying.pattern, q.filler, true), after: `${ra}${ending ? ` ${ending.roman}` : ''}` };
   })();
-  const slot = lead(said === saying.pattern ? thaiSlot(word.text, saying.pattern, q.filler, false) : word.text);
+  const slot = lead(placed);
   return {
     english: englishFor(q.filler, saying),
-    before, slot, after: full, roman,
-    text: `${before}${slot}${full}`,
+    before, slot, after: rest, roman,
+    text: `${before}${slot}${rest}`,
     infinitive: saying.verb && form && form.text !== q.filler.text ? q.filler.text : undefined,
     aspect: saying.verb && ASPECT_LANGUAGES.includes(language) ? q.filler.aspect : undefined,
   };

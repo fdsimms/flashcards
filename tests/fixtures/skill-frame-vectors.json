@@ -2652,8 +2652,148 @@
       "title": "Grammar",
       "notes": [
        {
+        "front": "<div><b>German · Grammar: Ich bin, du bist (I am, you are)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Ich bin auch ___</b></div><div><b>Bist du aus ___?</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-de.sein",
+         "skill::lang::de"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>German · Grammar: Present tense</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Ich ___ auch</b></div><div><b>Ich ___</b></div><div><b>___ du oft?</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-de.present",
+         "skill::lang::de"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>German · Grammar: Du and Sie (you)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Entschuldigung, ___ Sie hier?</b></div><div><b>Hallo, ___ du hier?</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-de.du_sie",
+         "skill::lang::de"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>German · Grammar: Der, die, das, ein (the, a)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Ist das ein ___?</b></div><div><b>Das ist der ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-de.articles",
+         "skill::lang::de"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>German · Grammar: Mein, dein, unser (my, your, our)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Das ist mein ___</b></div><div><b>Ist das dein ___?</b></div><div><b>Das ist unser ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-de.possessive",
+         "skill::lang::de"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>German · Grammar: Ich habe, du hast (I have, you have)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Hast du einen ___?</b></div><div><b>Ich habe einen ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-de.haben",
+         "skill::lang::de"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>German · Grammar: Accusative</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Einen ___, bitte</b></div><div><b>Möchtest du den ___?</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-de.accusative",
+         "skill::lang::de"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>German · Grammar: Ich mag (I like)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Ich mag ___</b></div><div><b>Ich mag ___ sehr</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-de.moegen",
+         "skill::lang::de"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>German · Grammar: Nicht (not)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Ich möchte nicht ___</b></div><div><b>Das ist nicht der ___</b></div><div><b>Ich mag den ___ nicht</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-de.nicht",
+         "skill::lang::de"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>German · Grammar: Plural nouns (Äpfel, Eier, Tomaten)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Zwei ___, bitte</b></div><div><b>Fünf ___, bitte</b></div><div><b>Das sind ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-de.plural",
+         "skill::lang::de"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>German · Grammar: Kein (no, not any)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Wir haben keinen ___</b></div><div><b>Ich habe keinen ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-de.kein",
+         "skill::lang::de"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>German · Grammar: Es gibt (there is, there are)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Es gibt keinen ___</b></div><div><b>Es gibt hier einen ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-de.es_gibt",
+         "skill::lang::de"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>German · Grammar: Im, in der, auf dem (in, on)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Es ist im ___</b></div><div><b>Der ___ ist auf dem Tisch</b></div><div><b>Der ___ ist unter dem Tisch</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-de.place",
+         "skill::lang::de"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>German · Grammar: Neu, neue, neues (describing words)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Der ___ ist neu</b></div><div><b>Ich habe einen neuen ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-de.adjectives",
+         "skill::lang::de"
+        ],
+        "suspended": true
+       },
+       {
         "front": "<div><b>German · Grammar: Perfect</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
-        "back": "<div><b>Ich habe ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "back": "<div><b>Ich habe schon ___</b></div><div><b>Ich habe gestern nicht ___</b></div><div><b>Ich habe ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
         "tags": [
          "skill",
          "skill::drill::grammar-de.perfect",
@@ -2662,18 +2802,188 @@
         "suspended": true
        },
        {
-        "front": "<div><b>German · Grammar: Simple past</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
-        "back": "<div><b>Ich ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "front": "<div><b>German · Grammar: Zum, zur (to the)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Ich möchte zum ___</b></div><div><b>Ich fahre zum ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
         "tags": [
          "skill",
-         "skill::drill::grammar-de.past",
+         "skill::drill::grammar-de.zum_zur",
          "skill::lang::de"
         ],
         "suspended": true
        },
        {
-        "front": "<div><b>German · Grammar: Verb last after weil, dass, obwohl</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
-        "back": "<div><b>Ich bleibe, weil ich ___ muss</b></div><div><b>Ich glaube, dass ich ___ muss</b></div><div><b>Ich komme, obwohl ich ___ muss</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "front": "<div><b>German · Grammar: Gerade (right now)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Ich ___ gerade</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-de.gerade",
+         "skill::lang::de"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>German · Grammar: Gern (to like doing something)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Ich ___ gern</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-de.gern",
+         "skill::lang::de"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>German · Grammar: Ich glaube, dass (I think that)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Ich glaube, dass ich ___ muss</b></div><div><b>Ich glaube, dass das der ___ ist</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-de.dass",
+         "skill::lang::de"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>German · Grammar: Dative</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Ich helfe meinem ___</b></div><div><b>Ich gehe mit meinem ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-de.dative",
+         "skill::lang::de"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>German · Grammar: Dieser, diese, dieses (this)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Ich nehme diesen ___</b></div><div><b>Wie viel kostet dieser ___?</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-de.dieser",
+         "skill::lang::de"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>German · Grammar: Ihn, sie, es (it)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Der ___? Ich nehme ihn</b></div><div><b>Der ___? Ich habe ihn nicht</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-de.ihn_sie_es",
+         "skill::lang::de"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>German · Grammar: Es ist (it is, for the weather)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Heute ist es ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-de.es_ist",
+         "skill::lang::de"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>German · Grammar: Mir ist kalt (I'm cold)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Mir ist ___</b></div><div><b>Mir ist nicht ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-de.mir_ist",
+         "skill::lang::de"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>German · Grammar: Verbs that split (ich stehe auf)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Ich ___ früh</b></div><div><b>___ du früh?</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-de.separable",
+         "skill::lang::de"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>German · Grammar: Verbs with mich and dich (ich wasche mich)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Zuerst ___ ich</b></div><div><b>Ich ___ jeden Tag</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-de.reflexive",
+         "skill::lang::de"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>German · Grammar: Commands</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>___ nicht!</b></div><div><b>___ bitte</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-de.imperative",
+         "skill::lang::de"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>German · Grammar: Man kann, man darf nicht (you can, you can't)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Man muss ___</b></div><div><b>Hier kann man ___</b></div><div><b>Hier darf man nicht ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-de.man_kann",
+         "skill::lang::de"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>German · Grammar: Für, ohne (for, without)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Ohne ___, bitte</b></div><div><b>Danke für den ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-de.fuer",
+         "skill::lang::de"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>German · Grammar: Um zu (in order to)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Ich spare, um zu ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-de.um_zu",
+         "skill::lang::de"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>German · Grammar: Der größte, am besten (the biggest, best of all)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Das ist die ___ Insel</b></div><div><b>Am besten gefällt mir der ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-de.superlative",
+         "skill::lang::de"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>German · Grammar: Tut weh, tun weh (it hurts, they hurt)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Meine ___ tun weh</b></div><div><b>Mein ___ tut weh</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-de.tut_weh",
+         "skill::lang::de"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>German · Grammar: Der, die, das (that, which, who)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Der ___, den ich mag</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-de.relative",
+         "skill::lang::de"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>German · Grammar: Verb last after weil and obwohl</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Ich bleibe, weil ich ___ muss</b></div><div><b>Ich komme, obwohl ich ___ muss</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
         "tags": [
          "skill",
          "skill::drill::grammar-de.subordinate",
@@ -2682,11 +2992,21 @@
         "suspended": true
        },
        {
-        "front": "<div><b>German · Grammar: Future</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
-        "back": "<div><b>Ich werde ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "front": "<div><b>German · Grammar: Größer als (bigger than)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Er ist ___ als ich</b></div><div><b>Ich mag ___ lieber als Kaffee</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
         "tags": [
          "skill",
-         "skill::drill::grammar-de.future",
+         "skill::drill::grammar-de.comparative",
+         "skill::lang::de"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>German · Grammar: Simple past</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Früher ___ ich</b></div><div><b>Ich ___</b></div><div><b>Jemand rief an, während ich ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-de.past",
          "skill::lang::de"
         ],
         "suspended": true
@@ -2702,11 +3022,192 @@
         "suspended": true
        },
        {
+        "front": "<div><b>German · Grammar: Zu (to do something)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Ich habe Angst, zu ___</b></div><div><b>Ich habe vergessen, zu ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-de.zu_infinitive",
+         "skill::lang::de"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>German · Grammar: Ich hoffe, dass du (I hope you)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Ich möchte, dass du ___</b></div><div><b>Ich hoffe, dass du ___</b></div><div><b>Danke, dass du ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-de.hoffe_dass",
+         "skill::lang::de"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>German · Grammar: Future</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Ich werde ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-de.future",
+         "skill::lang::de"
+        ],
+        "suspended": true
+       },
+       {
         "front": "<div><b>German · Grammar: Subjunctive II</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
-        "back": "<div><b>Ich würde ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "back": "<div><b>Ich würde ___</b></div><div><b>Ich würde gern ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
         "tags": [
          "skill",
          "skill::drill::grammar-de.subjunctive",
+         "skill::lang::de"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>German · Grammar: Wenn (if, when)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Wenn ich ___, sage ich Bescheid</b></div><div><b>Wenn du Zeit hast, können wir ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-de.wenn",
+         "skill::lang::de"
+        ],
+        "suspended": true
+       }
+      ],
+      "words": []
+     },
+     {
+      "id": "frames-order",
+      "title": "Sentence frames: Ordering and shopping",
+      "notes": [
+       {
+        "front": "<div><b>German · Sentence frames: Can I have ___?</b></div><div>Say it aloud with three different food and drink words from your deck.</div>",
+        "back": "<div><b>Kann ich den ___ haben?</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-de-can-i-have",
+         "skill::lang::de"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>German · Sentence frames: How much is ___?</b></div><div>Say it aloud with three different thing words from your deck.</div>",
+        "back": "<div><b>Wie viel kostet der ___?</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-de-how-much",
+         "skill::lang::de"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>German · Sentence frames: I need ___.</b></div><div>Say it aloud with three different thing words from your deck.</div>",
+        "back": "<div><b>Ich brauche den ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-de-need",
+         "skill::lang::de"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>German · Sentence frames: I'm allergic to ___.</b></div><div>Say it aloud with three different food and drink words from your deck.</div>",
+        "back": "<div><b>Ich bin allergisch gegen ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-de-allergic",
+         "skill::lang::de"
+        ],
+        "suspended": true
+       }
+      ],
+      "words": []
+     },
+     {
+      "id": "frames-go",
+      "title": "Sentence frames: Getting around",
+      "notes": [
+       {
+        "front": "<div><b>German · Sentence frames: Where is ___?</b></div><div>Say it aloud with three different place words from your deck.</div>",
+        "back": "<div><b>Wo ist der ___?</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-de-where-is",
+         "skill::lang::de"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>German · Sentence frames: How do I get to ___?</b></div><div>Say it aloud with three different place words from your deck.</div>",
+        "back": "<div><b>Wie komme ich zum ___?</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-de-get-to",
+         "skill::lang::de"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>German · Sentence frames: How long does it take to get to ___?</b></div><div>Say it aloud with three different place words from your deck.</div>",
+        "back": "<div><b>Wie lange dauert es bis zum ___?</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-de-how-long",
+         "skill::lang::de"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>German · Sentence frames: Have you ever been to ___?</b></div><div>Say it aloud with three different place words from your deck.</div>",
+        "back": "<div><b>Warst du schon mal in ___?</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-de-been-to",
+         "skill::lang::de"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>German · Sentence frames: Does this bus go to ___?</b></div><div>Say it aloud with three different place words from your deck.</div>",
+        "back": "<div><b>Fährt dieser Bus zum ___?</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-de-bus-goes-to",
+         "skill::lang::de"
+        ],
+        "suspended": true
+       }
+      ],
+      "words": []
+     },
+     {
+      "id": "frames-help",
+      "title": "Sentence frames: Asking for help",
+      "notes": [
+       {
+        "front": "<div><b>German · Sentence frames: Don't forget ___.</b></div><div>Say it aloud with three different thing words from your deck.</div>",
+        "back": "<div><b>Vergiss den ___ nicht</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-de-dont-forget",
+         "skill::lang::de"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>German · Sentence frames: Could you ___?</b></div><div>Say it aloud with three different action words from your deck.</div>",
+        "back": "<div><b>Könntest du ___?</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-de-could-you",
+         "skill::lang::de"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>German · Sentence frames: What does \"___\" mean?</b></div><div>Say it aloud with three different thing words from your deck.</div>",
+        "back": "<div><b>Was bedeutet „___“?</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-de-what-means",
          "skill::lang::de"
         ],
         "suspended": true
@@ -2727,6 +3228,173 @@
          "skill::lang::de"
         ],
         "suspended": true
+       },
+       {
+        "front": "<div><b>German · Sentence frames: I'm visiting my ___.</b></div><div>Say it aloud with three different person words from your deck.</div>",
+        "back": "<div><b>Ich besuche meinen ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-de-visit",
+         "skill::lang::de"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>German · Sentence frames: I'm worried about my ___.</b></div><div>Say it aloud with three different person words from your deck.</div>",
+        "back": "<div><b>Ich mache mir Sorgen um meinen ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-de-worried",
+         "skill::lang::de"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>German · Sentence frames: I miss my ___.</b></div><div>Say it aloud with three different person words from your deck.</div>",
+        "back": "<div><b>Ich vermisse meinen ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-de-miss",
+         "skill::lang::de"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>German · Sentence frames: I work at a ___.</b></div><div>Say it aloud with three different place words from your deck.</div>",
+        "back": "<div><b>Ich arbeite in einem ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-de-work-at",
+         "skill::lang::de"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>German · Sentence frames: I'm proud of my ___.</b></div><div>Say it aloud with three different person words from your deck.</div>",
+        "back": "<div><b>Ich bin stolz auf meinen ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-de-proud-of",
+         "skill::lang::de"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>German · Sentence frames: I trust my ___.</b></div><div>Say it aloud with three different person words from your deck.</div>",
+        "back": "<div><b>Ich vertraue meinem ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-de-trust",
+         "skill::lang::de"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>German · Sentence frames: I'm afraid of ___.</b></div><div>Say it aloud with three different thing words from your deck.</div>",
+        "back": "<div><b>Ich habe Angst vor ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-de-afraid-of",
+         "skill::lang::de"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>German · Sentence frames: I hate ___.</b></div><div>Say it aloud with three different food and drink words from your deck.</div>",
+        "back": "<div><b>Ich hasse ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-de-hate",
+         "skill::lang::de"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>German · Sentence frames: I'm craving a ___.</b></div><div>Say it aloud with three different food and drink words from your deck.</div>",
+        "back": "<div><b>Ich habe Lust auf einen ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-de-craving",
+         "skill::lang::de"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>German · Sentence frames: My name is ___.</b></div><div>Say it aloud with your own name, then with a friend's.</div>",
+        "back": "<div><b>Ich heiße ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-de-my-name-is",
+         "skill::lang::de"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>German · Sentence frames: I'm from ___.</b></div><div>Say it aloud with three different place words from your deck.</div>",
+        "back": "<div><b>Ich komme aus ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-de-im-from",
+         "skill::lang::de"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>German · Sentence frames: I wish you ___.</b></div><div>Say it aloud with three different thing words from your deck.</div>",
+        "back": "<div><b>Ich wünsche dir ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-de-wish-you",
+         "skill::lang::de"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>German · Sentence frames: I'm very ___.</b></div><div>Say it aloud with three different feeling words from your deck.</div>",
+        "back": "<div><b>Ich bin sehr ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-de-very",
+         "skill::lang::de"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>German · Sentence frames: I live with my ___.</b></div><div>Say it aloud with three different person words from your deck.</div>",
+        "back": "<div><b>Ich wohne mit meinem ___ zusammen</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-de-live-with",
+         "skill::lang::de"
+        ],
+        "suspended": true
+       }
+      ],
+      "words": []
+     },
+     {
+      "id": "frames-time",
+      "title": "Sentence frames: Time",
+      "notes": [
+       {
+        "front": "<div><b>German · Sentence frames: Last ___.</b></div><div>Say it aloud with three different time words from your deck.</div>",
+        "back": "<div><b>Letzten ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-de-last",
+         "skill::lang::de"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>German · Sentence frames: See you ___.</b></div><div>Say it aloud with three different time words from your deck.</div>",
+        "back": "<div><b>Bis ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-de-see-you",
+         "skill::lang::de"
+        ],
+        "suspended": true
        }
       ],
       "words": []
@@ -2735,6 +3403,26 @@
       "id": "frames-grammar",
       "title": "Sentence frames: Grammar words",
       "notes": [
+       {
+        "front": "<div><b>German · Sentence frames: I've just ___.</b></div><div>Say it aloud with three different action words from your deck.</div>",
+        "back": "<div><b>Ich habe gerade ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-de-just",
+         "skill::lang::de"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>German · Sentence frames: I'm planning to ___.</b></div><div>Say it aloud with three different action words from your deck.</div>",
+        "back": "<div><b>Ich habe vor, zu ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-de-planning",
+         "skill::lang::de"
+        ],
+        "suspended": true
+       },
        {
         "front": "<div><b>German · Sentence frames: I can ___.</b></div><div>Say it aloud with three different action words from your deck.</div>",
         "back": "<div><b>Ich kann ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
@@ -2781,6 +3469,76 @@
         "tags": [
          "skill",
          "skill::drill::frames-de-should",
+         "skill::lang::de"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>German · Sentence frames: Shall we ___?</b></div><div>Say it aloud with three different action words from your deck.</div>",
+        "back": "<div><b>Wollen wir ___?</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-de-shall-we",
+         "skill::lang::de"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>German · Sentence frames: Since ___.</b></div><div>Say it aloud with three different time words from your deck.</div>",
+        "back": "<div><b>Seit ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-de-since",
+         "skill::lang::de"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>German · Sentence frames: It's not very ___.</b></div><div>Say it aloud with three different quality words from your deck.</div>",
+        "back": "<div><b>Das ist nicht sehr ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-de-not-very",
+         "skill::lang::de"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>German · Sentence frames: It's so ___!</b></div><div>Say it aloud with three different quality words from your deck.</div>",
+        "back": "<div><b>Es ist so ___!</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-de-so",
+         "skill::lang::de"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>German · Sentence frames: It's too ___.</b></div><div>Say it aloud with three different quality words from your deck.</div>",
+        "back": "<div><b>Das ist zu ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-de-too",
+         "skill::lang::de"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>German · Sentence frames: I know how to ___.</b></div><div>Say it aloud with three different action words from your deck.</div>",
+        "back": "<div><b>Ich weiß, wie man ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-de-know-how",
+         "skill::lang::de"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>German · Sentence frames: You don't have to ___.</b></div><div>Say it aloud with three different action words from your deck.</div>",
+        "back": "<div><b>Du musst nicht ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-de-dont-have-to",
          "skill::lang::de"
         ],
         "suspended": true
@@ -7925,8 +8683,148 @@
       "title": "Grammar",
       "notes": [
        {
+        "front": "<div><b>German · Grammar: Ich bin, du bist (I am, you are)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Ich bin auch ___</b></div><div><b>Bist du aus ___?</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-de.sein",
+         "skill::lang::de"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>German · Grammar: Present tense</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Ich ___ auch</b></div><div><b>Ich ___</b></div><div><b>___ du oft?</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-de.present",
+         "skill::lang::de"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>German · Grammar: Du and Sie (you)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Entschuldigung, ___ Sie hier?</b></div><div><b>Hallo, ___ du hier?</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-de.du_sie",
+         "skill::lang::de"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>German · Grammar: Der, die, das, ein (the, a)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Ist das ein ___?</b></div><div><b>Das ist der ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-de.articles",
+         "skill::lang::de"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>German · Grammar: Mein, dein, unser (my, your, our)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Das ist mein ___</b></div><div><b>Ist das dein ___?</b></div><div><b>Das ist unser ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-de.possessive",
+         "skill::lang::de"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>German · Grammar: Ich habe, du hast (I have, you have)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Hast du einen ___?</b></div><div><b>Ich habe einen ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-de.haben",
+         "skill::lang::de"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>German · Grammar: Accusative</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Einen ___, bitte</b></div><div><b>Möchtest du den ___?</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-de.accusative",
+         "skill::lang::de"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>German · Grammar: Ich mag (I like)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Ich mag ___</b></div><div><b>Ich mag ___ sehr</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-de.moegen",
+         "skill::lang::de"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>German · Grammar: Nicht (not)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Ich möchte nicht ___</b></div><div><b>Das ist nicht der ___</b></div><div><b>Ich mag den ___ nicht</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-de.nicht",
+         "skill::lang::de"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>German · Grammar: Plural nouns (Äpfel, Eier, Tomaten)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Zwei ___, bitte</b></div><div><b>Fünf ___, bitte</b></div><div><b>Das sind ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-de.plural",
+         "skill::lang::de"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>German · Grammar: Kein (no, not any)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Wir haben keinen ___</b></div><div><b>Ich habe keinen ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-de.kein",
+         "skill::lang::de"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>German · Grammar: Es gibt (there is, there are)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Es gibt keinen ___</b></div><div><b>Es gibt hier einen ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-de.es_gibt",
+         "skill::lang::de"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>German · Grammar: Im, in der, auf dem (in, on)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Es ist im ___</b></div><div><b>Der ___ ist auf dem Tisch</b></div><div><b>Der ___ ist unter dem Tisch</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-de.place",
+         "skill::lang::de"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>German · Grammar: Neu, neue, neues (describing words)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Der ___ ist neu</b></div><div><b>Ich habe einen neuen ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-de.adjectives",
+         "skill::lang::de"
+        ],
+        "suspended": true
+       },
+       {
         "front": "<div><b>German · Grammar: Perfect</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
-        "back": "<div><b>Ich habe ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "back": "<div><b>Ich habe schon ___</b></div><div><b>Ich habe gestern nicht ___</b></div><div><b>Ich habe ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
         "tags": [
          "skill",
          "skill::drill::grammar-de.perfect",
@@ -7935,18 +8833,188 @@
         "suspended": true
        },
        {
-        "front": "<div><b>German · Grammar: Simple past</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
-        "back": "<div><b>Ich ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "front": "<div><b>German · Grammar: Zum, zur (to the)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Ich möchte zum ___</b></div><div><b>Ich fahre zum ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
         "tags": [
          "skill",
-         "skill::drill::grammar-de.past",
+         "skill::drill::grammar-de.zum_zur",
          "skill::lang::de"
         ],
         "suspended": true
        },
        {
-        "front": "<div><b>German · Grammar: Verb last after weil, dass, obwohl</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
-        "back": "<div><b>Ich bleibe, weil ich ___ muss</b></div><div><b>Ich glaube, dass ich ___ muss</b></div><div><b>Ich komme, obwohl ich ___ muss</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "front": "<div><b>German · Grammar: Gerade (right now)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Ich ___ gerade</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-de.gerade",
+         "skill::lang::de"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>German · Grammar: Gern (to like doing something)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Ich ___ gern</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-de.gern",
+         "skill::lang::de"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>German · Grammar: Ich glaube, dass (I think that)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Ich glaube, dass ich ___ muss</b></div><div><b>Ich glaube, dass das der ___ ist</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-de.dass",
+         "skill::lang::de"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>German · Grammar: Dative</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Ich helfe meinem ___</b></div><div><b>Ich gehe mit meinem ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-de.dative",
+         "skill::lang::de"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>German · Grammar: Dieser, diese, dieses (this)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Ich nehme diesen ___</b></div><div><b>Wie viel kostet dieser ___?</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-de.dieser",
+         "skill::lang::de"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>German · Grammar: Ihn, sie, es (it)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Der ___? Ich nehme ihn</b></div><div><b>Der ___? Ich habe ihn nicht</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-de.ihn_sie_es",
+         "skill::lang::de"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>German · Grammar: Es ist (it is, for the weather)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Heute ist es ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-de.es_ist",
+         "skill::lang::de"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>German · Grammar: Mir ist kalt (I'm cold)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Mir ist ___</b></div><div><b>Mir ist nicht ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-de.mir_ist",
+         "skill::lang::de"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>German · Grammar: Verbs that split (ich stehe auf)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Ich ___ früh</b></div><div><b>___ du früh?</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-de.separable",
+         "skill::lang::de"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>German · Grammar: Verbs with mich and dich (ich wasche mich)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Zuerst ___ ich</b></div><div><b>Ich ___ jeden Tag</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-de.reflexive",
+         "skill::lang::de"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>German · Grammar: Commands</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>___ nicht!</b></div><div><b>___ bitte</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-de.imperative",
+         "skill::lang::de"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>German · Grammar: Man kann, man darf nicht (you can, you can't)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Man muss ___</b></div><div><b>Hier kann man ___</b></div><div><b>Hier darf man nicht ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-de.man_kann",
+         "skill::lang::de"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>German · Grammar: Für, ohne (for, without)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Ohne ___, bitte</b></div><div><b>Danke für den ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-de.fuer",
+         "skill::lang::de"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>German · Grammar: Um zu (in order to)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Ich spare, um zu ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-de.um_zu",
+         "skill::lang::de"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>German · Grammar: Der größte, am besten (the biggest, best of all)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Das ist die ___ Insel</b></div><div><b>Am besten gefällt mir der ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-de.superlative",
+         "skill::lang::de"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>German · Grammar: Tut weh, tun weh (it hurts, they hurt)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Meine ___ tun weh</b></div><div><b>Mein ___ tut weh</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-de.tut_weh",
+         "skill::lang::de"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>German · Grammar: Der, die, das (that, which, who)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Der ___, den ich mag</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-de.relative",
+         "skill::lang::de"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>German · Grammar: Verb last after weil and obwohl</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Ich bleibe, weil ich ___ muss</b></div><div><b>Ich komme, obwohl ich ___ muss</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
         "tags": [
          "skill",
          "skill::drill::grammar-de.subordinate",
@@ -7955,11 +9023,21 @@
         "suspended": true
        },
        {
-        "front": "<div><b>German · Grammar: Future</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
-        "back": "<div><b>Ich werde ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "front": "<div><b>German · Grammar: Größer als (bigger than)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Er ist ___ als ich</b></div><div><b>Ich mag ___ lieber als Kaffee</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
         "tags": [
          "skill",
-         "skill::drill::grammar-de.future",
+         "skill::drill::grammar-de.comparative",
+         "skill::lang::de"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>German · Grammar: Simple past</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Früher ___ ich</b></div><div><b>Ich ___</b></div><div><b>Jemand rief an, während ich ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-de.past",
          "skill::lang::de"
         ],
         "suspended": true
@@ -7975,11 +9053,192 @@
         "suspended": true
        },
        {
+        "front": "<div><b>German · Grammar: Zu (to do something)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Ich habe Angst, zu ___</b></div><div><b>Ich habe vergessen, zu ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-de.zu_infinitive",
+         "skill::lang::de"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>German · Grammar: Ich hoffe, dass du (I hope you)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Ich möchte, dass du ___</b></div><div><b>Ich hoffe, dass du ___</b></div><div><b>Danke, dass du ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-de.hoffe_dass",
+         "skill::lang::de"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>German · Grammar: Future</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Ich werde ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-de.future",
+         "skill::lang::de"
+        ],
+        "suspended": true
+       },
+       {
         "front": "<div><b>German · Grammar: Subjunctive II</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
-        "back": "<div><b>Ich würde ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "back": "<div><b>Ich würde ___</b></div><div><b>Ich würde gern ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
         "tags": [
          "skill",
          "skill::drill::grammar-de.subjunctive",
+         "skill::lang::de"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>German · Grammar: Wenn (if, when)</b></div><div>Say three short sentences aloud with it, each with a different word from your deck.</div>",
+        "back": "<div><b>Wenn ich ___, sage ich Bescheid</b></div><div><b>Wenn du Zeit hast, können wir ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::grammar-de.wenn",
+         "skill::lang::de"
+        ],
+        "suspended": true
+       }
+      ],
+      "words": []
+     },
+     {
+      "id": "frames-order",
+      "title": "Sentence frames: Ordering and shopping",
+      "notes": [
+       {
+        "front": "<div><b>German · Sentence frames: Can I have ___?</b></div><div>Say it aloud with three different food and drink words from your deck.</div>",
+        "back": "<div><b>Kann ich den ___ haben?</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-de-can-i-have",
+         "skill::lang::de"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>German · Sentence frames: How much is ___?</b></div><div>Say it aloud with three different thing words from your deck.</div>",
+        "back": "<div><b>Wie viel kostet der ___?</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-de-how-much",
+         "skill::lang::de"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>German · Sentence frames: I need ___.</b></div><div>Say it aloud with three different thing words from your deck.</div>",
+        "back": "<div><b>Ich brauche den ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-de-need",
+         "skill::lang::de"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>German · Sentence frames: I'm allergic to ___.</b></div><div>Say it aloud with three different food and drink words from your deck.</div>",
+        "back": "<div><b>Ich bin allergisch gegen ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-de-allergic",
+         "skill::lang::de"
+        ],
+        "suspended": true
+       }
+      ],
+      "words": []
+     },
+     {
+      "id": "frames-go",
+      "title": "Sentence frames: Getting around",
+      "notes": [
+       {
+        "front": "<div><b>German · Sentence frames: Where is ___?</b></div><div>Say it aloud with three different place words from your deck.</div>",
+        "back": "<div><b>Wo ist der ___?</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-de-where-is",
+         "skill::lang::de"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>German · Sentence frames: How do I get to ___?</b></div><div>Say it aloud with three different place words from your deck.</div>",
+        "back": "<div><b>Wie komme ich zum ___?</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-de-get-to",
+         "skill::lang::de"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>German · Sentence frames: How long does it take to get to ___?</b></div><div>Say it aloud with three different place words from your deck.</div>",
+        "back": "<div><b>Wie lange dauert es bis zum ___?</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-de-how-long",
+         "skill::lang::de"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>German · Sentence frames: Have you ever been to ___?</b></div><div>Say it aloud with three different place words from your deck.</div>",
+        "back": "<div><b>Warst du schon mal in ___?</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-de-been-to",
+         "skill::lang::de"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>German · Sentence frames: Does this bus go to ___?</b></div><div>Say it aloud with three different place words from your deck.</div>",
+        "back": "<div><b>Fährt dieser Bus zum ___?</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-de-bus-goes-to",
+         "skill::lang::de"
+        ],
+        "suspended": true
+       }
+      ],
+      "words": []
+     },
+     {
+      "id": "frames-help",
+      "title": "Sentence frames: Asking for help",
+      "notes": [
+       {
+        "front": "<div><b>German · Sentence frames: Don't forget ___.</b></div><div>Say it aloud with three different thing words from your deck.</div>",
+        "back": "<div><b>Vergiss den ___ nicht</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-de-dont-forget",
+         "skill::lang::de"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>German · Sentence frames: Could you ___?</b></div><div>Say it aloud with three different action words from your deck.</div>",
+        "back": "<div><b>Könntest du ___?</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-de-could-you",
+         "skill::lang::de"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>German · Sentence frames: What does \"___\" mean?</b></div><div>Say it aloud with three different thing words from your deck.</div>",
+        "back": "<div><b>Was bedeutet „___“?</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-de-what-means",
          "skill::lang::de"
         ],
         "suspended": true
@@ -8000,6 +9259,173 @@
          "skill::lang::de"
         ],
         "suspended": true
+       },
+       {
+        "front": "<div><b>German · Sentence frames: I'm visiting my ___.</b></div><div>Say it aloud with three different person words from your deck.</div>",
+        "back": "<div><b>Ich besuche meinen ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-de-visit",
+         "skill::lang::de"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>German · Sentence frames: I'm worried about my ___.</b></div><div>Say it aloud with three different person words from your deck.</div>",
+        "back": "<div><b>Ich mache mir Sorgen um meinen ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-de-worried",
+         "skill::lang::de"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>German · Sentence frames: I miss my ___.</b></div><div>Say it aloud with three different person words from your deck.</div>",
+        "back": "<div><b>Ich vermisse meinen ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-de-miss",
+         "skill::lang::de"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>German · Sentence frames: I work at a ___.</b></div><div>Say it aloud with three different place words from your deck.</div>",
+        "back": "<div><b>Ich arbeite in einem ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-de-work-at",
+         "skill::lang::de"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>German · Sentence frames: I'm proud of my ___.</b></div><div>Say it aloud with three different person words from your deck.</div>",
+        "back": "<div><b>Ich bin stolz auf meinen ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-de-proud-of",
+         "skill::lang::de"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>German · Sentence frames: I trust my ___.</b></div><div>Say it aloud with three different person words from your deck.</div>",
+        "back": "<div><b>Ich vertraue meinem ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-de-trust",
+         "skill::lang::de"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>German · Sentence frames: I'm afraid of ___.</b></div><div>Say it aloud with three different thing words from your deck.</div>",
+        "back": "<div><b>Ich habe Angst vor ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-de-afraid-of",
+         "skill::lang::de"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>German · Sentence frames: I hate ___.</b></div><div>Say it aloud with three different food and drink words from your deck.</div>",
+        "back": "<div><b>Ich hasse ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-de-hate",
+         "skill::lang::de"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>German · Sentence frames: I'm craving a ___.</b></div><div>Say it aloud with three different food and drink words from your deck.</div>",
+        "back": "<div><b>Ich habe Lust auf einen ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-de-craving",
+         "skill::lang::de"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>German · Sentence frames: My name is ___.</b></div><div>Say it aloud with your own name, then with a friend's.</div>",
+        "back": "<div><b>Ich heiße ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-de-my-name-is",
+         "skill::lang::de"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>German · Sentence frames: I'm from ___.</b></div><div>Say it aloud with three different place words from your deck.</div>",
+        "back": "<div><b>Ich komme aus ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-de-im-from",
+         "skill::lang::de"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>German · Sentence frames: I wish you ___.</b></div><div>Say it aloud with three different thing words from your deck.</div>",
+        "back": "<div><b>Ich wünsche dir ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-de-wish-you",
+         "skill::lang::de"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>German · Sentence frames: I'm very ___.</b></div><div>Say it aloud with three different feeling words from your deck.</div>",
+        "back": "<div><b>Ich bin sehr ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-de-very",
+         "skill::lang::de"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>German · Sentence frames: I live with my ___.</b></div><div>Say it aloud with three different person words from your deck.</div>",
+        "back": "<div><b>Ich wohne mit meinem ___ zusammen</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-de-live-with",
+         "skill::lang::de"
+        ],
+        "suspended": true
+       }
+      ],
+      "words": []
+     },
+     {
+      "id": "frames-time",
+      "title": "Sentence frames: Time",
+      "notes": [
+       {
+        "front": "<div><b>German · Sentence frames: Last ___.</b></div><div>Say it aloud with three different time words from your deck.</div>",
+        "back": "<div><b>Letzten ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-de-last",
+         "skill::lang::de"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>German · Sentence frames: See you ___.</b></div><div>Say it aloud with three different time words from your deck.</div>",
+        "back": "<div><b>Bis ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-de-see-you",
+         "skill::lang::de"
+        ],
+        "suspended": true
        }
       ],
       "words": []
@@ -8008,6 +9434,26 @@
       "id": "frames-grammar",
       "title": "Sentence frames: Grammar words",
       "notes": [
+       {
+        "front": "<div><b>German · Sentence frames: I've just ___.</b></div><div>Say it aloud with three different action words from your deck.</div>",
+        "back": "<div><b>Ich habe gerade ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-de-just",
+         "skill::lang::de"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>German · Sentence frames: I'm planning to ___.</b></div><div>Say it aloud with three different action words from your deck.</div>",
+        "back": "<div><b>Ich habe vor, zu ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-de-planning",
+         "skill::lang::de"
+        ],
+        "suspended": true
+       },
        {
         "front": "<div><b>German · Sentence frames: I can ___.</b></div><div>Say it aloud with three different action words from your deck.</div>",
         "back": "<div><b>Ich kann ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
@@ -8054,6 +9500,76 @@
         "tags": [
          "skill",
          "skill::drill::frames-de-should",
+         "skill::lang::de"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>German · Sentence frames: Shall we ___?</b></div><div>Say it aloud with three different action words from your deck.</div>",
+        "back": "<div><b>Wollen wir ___?</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-de-shall-we",
+         "skill::lang::de"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>German · Sentence frames: Since ___.</b></div><div>Say it aloud with three different time words from your deck.</div>",
+        "back": "<div><b>Seit ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-de-since",
+         "skill::lang::de"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>German · Sentence frames: It's not very ___.</b></div><div>Say it aloud with three different quality words from your deck.</div>",
+        "back": "<div><b>Das ist nicht sehr ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-de-not-very",
+         "skill::lang::de"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>German · Sentence frames: It's so ___!</b></div><div>Say it aloud with three different quality words from your deck.</div>",
+        "back": "<div><b>Es ist so ___!</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-de-so",
+         "skill::lang::de"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>German · Sentence frames: It's too ___.</b></div><div>Say it aloud with three different quality words from your deck.</div>",
+        "back": "<div><b>Das ist zu ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-de-too",
+         "skill::lang::de"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>German · Sentence frames: I know how to ___.</b></div><div>Say it aloud with three different action words from your deck.</div>",
+        "back": "<div><b>Ich weiß, wie man ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-de-know-how",
+         "skill::lang::de"
+        ],
+        "suspended": true
+       },
+       {
+        "front": "<div><b>German · Sentence frames: You don't have to ___.</b></div><div>Say it aloud with three different action words from your deck.</div>",
+        "back": "<div><b>Du musst nicht ___</b></div><div>Rate how it went. In Franki this card is a short drill.</div>",
+        "tags": [
+         "skill",
+         "skill::drill::frames-de-dont-have-to",
          "skill::lang::de"
         ],
         "suspended": true

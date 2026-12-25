@@ -75,10 +75,11 @@ describe('every language with patterns of its own', () => {
 
   it('has its points in the order they are learned', () => {
     const points = (l: Parameters<typeof pointFrames>[0]) => pointFrames(l).map((p) => p.point);
-    // Thai, Spanish, Polish and Russian have courses, so their points come in the course's order (src/tools/courses/).
+    // Thai, Spanish, German, Polish and Russian have courses, so their points come in the course's order (src/tools/courses/).
     expect(points('th')).toEqual(coursePointOrder('th'));
     expect(points('es')).toEqual(coursePointOrder('es'));
-    expect(points('de')).toEqual(['de.perfect', 'de.past', 'de.subordinate', 'de.future', 'de.pluperfect', 'de.subjunctive']);
+    // Three of German's tell its forms apart in a text (modals, the passive, the genitive) and have no card.
+    expect(points('de')).toEqual(coursePointOrder('de'));
     expect(points('fr')).toEqual(['fr.near_future', 'fr.passe_compose', 'fr.imperfect', 'fr.future', 'fr.conditional', 'fr.subjunctive']);
     expect(points('pl')).toEqual(coursePointOrder('pl'));
     expect(points('ru')).toEqual(coursePointOrder('ru'));
@@ -113,7 +114,7 @@ describe('every language with patterns of its own', () => {
     }
     expect(framesOfPoint('th', 'th.future', true)).toEqual(['going-to']);
     expect(framesOfPoint('ja', 'ja.te_iru', true)).toEqual(['right-now', 'was-doing', 'not-right-now']);
-    expect(framesOfPoint('de', 'de.subjunctive', true)).toEqual(['would']);
+    expect(framesOfPoint('de', 'de.subjunctive', true)).toEqual(['would', 'id-like-to']);
     // The same frames `pointFrames` lists for every point with a card, and none for a point of another language or no catalog point.
     for (const language of Object.keys(FRAME_PATTERNS) as Language[]) {
       for (const p of pointFrames(language)) {

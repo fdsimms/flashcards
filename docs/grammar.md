@@ -232,6 +232,22 @@ points beside the nine tenses it had. What the others don't need:
 - **Its finders are in `grammar_spanish.py`**, by the word's ending and the words around it. A form two tenses share (hablamos)
   counts as neither.
 
+**German's came on 25 December 2026**, the everyday German of Germany. What the others don't need:
+
+- **The word order is put right after the slot is filled** (`germanOrder`, `src/tools/german/wordOrder.ts`), since where a verb's
+  parts go depends on the sentence around them: Ich stehe früh auf, Ich will früh aufstehen, um früh aufzustehen, weil ich früh
+  aufstehe. The same goes for sich and for a verb of more than one word (Musik hören). A pattern is written as if every verb
+  were one word.
+- **A noun is asked in its case from its Forms field** (`form: 'accusative · singular'`), and its article and any describing word
+  from its gender (`src/tools/german/frames.ts`, `accusative` and `dative`): Ich nehme den Kuchen, Ich helfe meinem Bruder. A noun
+  whose note has no forms isn't asked in those sentences.
+- **Sich is mir or dir, not mich or dich, when the verb has an object of its own** (`src/tools/reflexive.ts`): Ich putze mir die
+  Zähne.
+- **Liking something and liking to do something are two frames**: Ich mag Kaffee and Ich schwimme gern (`like-to`). English says
+  both with "I like".
+- **Its finders are in `grammar_german.py`**, by the words around each word, as most German endings have several jobs. Its cases
+  and tenses stay in `grammar_europe.py`.
+
 Since 24 December 2026 a language can have a grammar book to browse (`src/tools/grammarBook/`; Polish, Thai, then Russian, each
 chosen from a mock): the same points and lessons, put in chapters (`polish.ts`, `thai.ts`, `russian.ts`) and by what you want to say (`goals`), with pages of the
 book's own where the catalog has none. It takes the place of the list in Practice, Grammar (`BookContents.tsx`), and opens
@@ -540,7 +556,7 @@ step is its own PR, and each that changes a screen is mocked up for the owner fi
      Spanish's participle and gerund and Greek's perfect and pluperfect came that way.
    - **What has none, and why.** The Spanish imperfect subjunctive and the German passive, which
      want a sentence of their own shape. A choice no slot shows (Japanese keigo).
-     German's and Greek's cases, which Which case's own skill cards drill.
+     The German genitive and Greek's cases, which Which case's own skill cards drill.
 
 ## Case and aspect
 
