@@ -86,5 +86,3 @@ export function useRecordedVoice(repo: Repo) {
     stop: () => { drop(); player.current?.pause(); phone.stop(); },
   }), [say, repo, api, phone, drop]);
 }
-
-export type RecordedVoice = ReturnType<typeof useRecordedVoice>;
