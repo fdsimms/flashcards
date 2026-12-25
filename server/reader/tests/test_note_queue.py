@@ -500,11 +500,11 @@ def test_a_thai_draft_without_tones_or_outside_the_scheme_is_refused() -> None:
         None,
         "the romanization had no tone marks",
     )
-    # Letters the scheme doesn't have (IPA vowels, an unaspirated p, t or k).
-    ipa = {**ok, "romanization": "khǎo dtà-goon rîak phûean khâam thà-nɔ̌ɔn"}
+    # Letters the scheme doesn't have (IPA's ŋ, an unaspirated p, t or k).
+    ipa = {**ok, "romanization": "khǎo dtà-goon rîak phûean khâam thà-nǒoŋ"}
     assert checked(filled("ภูเขา", **ipa), asked, "th") == (
         None,
-        "the romanization wasn't in the deck's scheme (\"nɔ̌ɔn\")",
+        "the romanization wasn't in the deck's scheme (\"nǒoŋ\")",
     )
     plain = {**ok, "transliteration": "pak-ka"}
     assert checked(filled("ภูเขา", **plain), asked, "th") == (
@@ -518,6 +518,14 @@ def test_a_thai_draft_without_tones_or_outside_the_scheme_is_refused() -> None:
         "the romanization wasn't in the deck's scheme (\"kíi\")",
     )
     assert "khúk-gíi" in request_message("th", [("คุกกี้", "")])
+
+
+def test_a_thai_drafts_ipa_vowels_are_written_the_schemes_way() -> None:
+    raw = filled("ครอบครัว", romanization="gɔ̂ khrɔ̂ɔp-khrua", transliteration="khrɔ̂ɔp-khrua")
+    got, reason = checked(raw, {"ครอบครัว": ""}, "th")
+    assert got is not None, reason
+    assert got[1]["ContextRomanized"] == "gâw khrâawp-khrua"
+    assert got[1]["Transliteration"] == "khrâawp-khrua"
 
 
 def test_the_thai_request_gives_the_scheme_with_its_tones() -> None:

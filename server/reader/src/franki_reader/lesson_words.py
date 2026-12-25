@@ -17,6 +17,7 @@ from typing import Any, cast
 
 import anthropic
 from anthropic.types.beta import BetaMessageParam, BetaOutputConfigParam
+from franki_speech.thai_romanization import from_ipa_vowels
 
 from franki_reader.claude_errors import CUT_OFF, CutOff, NoAnswer, answer_text, didnt_answer
 from franki_reader.generator import MODEL, REGISTERS, Usage, usage_of
@@ -171,6 +172,8 @@ def clean(answer: dict[str, Any], language: Code, limit: int = MAX_CANDIDATES) -
         if not is_written(text, language) or text in seen:
             continue
         seen.add(text)
+        if language == "th":
+            reading = from_ipa_vowels(reading)
         commonness, register = (str(item.get(k) or "") for k in ("commonness", "register"))
         out.append(
             Candidate(

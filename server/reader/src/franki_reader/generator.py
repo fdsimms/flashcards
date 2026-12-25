@@ -31,6 +31,7 @@ from anthropic.types.beta import (
     BetaOutputConfigParam,
     BetaTextBlockParam,
 )
+from franki_speech.thai_romanization import from_ipa_vowels
 
 from franki_reader import grammar, xray
 from franki_reader.cast import (
@@ -1468,7 +1469,7 @@ def assess(
         # kept that way is never found by the word it's for.
         glosses = {_plain(g["word"], lexicon): g["english"] for g in draft["glosses"]}
         translits = {
-            _plain(g["word"], lexicon): g["translit"].strip()
+            _plain(g["word"], lexicon): from_ipa_vowels(g["translit"].strip())
             for g in draft["glosses"]
             if isinstance(g.get("translit"), str) and g["translit"].strip()
         }

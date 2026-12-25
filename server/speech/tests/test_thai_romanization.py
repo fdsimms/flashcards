@@ -1,6 +1,9 @@
+import unicodedata
+
 from franki_speech.thai_romanization import (
     THAI_SCHEME,
     agrees,
+    from_ipa_vowels,
     is_toneless,
     letters_wrong,
     tone_mismatch,
@@ -14,6 +17,21 @@ def test_letters_outside_the_scheme_are_wrong() -> None:
         assert not letters_wrong(fine), fine
     for wrong in ("pak-ka", "ta-kohn", "thà-nɔ̌ɔn", "Khǎo", "kʉ̂n", "bâan."):
         assert letters_wrong(wrong), wrong
+
+
+def test_ipa_vowels_are_written_the_schemes_way() -> None:
+    for ipa, ours in (
+        ("gɔ̂", "gâw"),
+        ("khrɔ̂ɔp-khrua", "khrâawp-khrua"),
+        ("phɔ̂ː", "phâaw"),
+        ("mɛ̂ɛ", "mâae"),
+        ("khɯɯn", "khuuen"),
+        ("mɯ́a", "múea"),
+        ("dɤɤn", "dəən"),
+        ("bâan láaeo", "bâan láaeo"),
+    ):
+        assert from_ipa_vowels(ipa) == unicodedata.normalize("NFC", ours), ipa
+        assert not letters_wrong(from_ipa_vowels(ipa)), ipa
 
 
 def test_a_sentence_with_four_syllables_and_no_mark_is_toneless() -> None:

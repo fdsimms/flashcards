@@ -554,7 +554,7 @@ def test_the_models_transliterations_are_kept_for_the_words_it_gave_them_for() -
         {"word": "ฉัน", "english": "I", "translit": ""},
     ]
     result = run(ScriptedModel(d), TextRequest("food"))
-    assert result.translits == {"ทอน": "thɔɔn"}
+    assert result.translits == {"ทอน": "thaawn"}  # IPA's ɔɔ, as the cards write it
 
 
 def test_a_story_lists_the_names_other_stories_use() -> None:

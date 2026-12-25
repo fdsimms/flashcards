@@ -37,6 +37,31 @@ _MARK_TONE = {"̀": "low", "̂": "falling", "́": "high", "̌": "rising"}
 # The tone letters Wiktionary's Thai IPA writes after a syllable, and the tone each is.
 _IPA_TONE = {"˧": "mid", "˨˩": "low", "˥˩": "falling", "˦˥": "high", "˩˩˦": "rising"}
 _IPA_SYLLABLE = re.compile(r"^(.*?)([˥˦˧˨˩]+)$")
+# An IPA vowel, with its tone mark and, when long, the mark's other half: ɔ̂ɔ, ɔ̂ː, ɔ̂. ʉ is ɯ's other spelling.
+_IPA_VOWEL = re.compile(r"([ɔɛɯʉɤ])([\u0300-\u036f]*)(?:(\1|ː)([\u0300-\u036f]*))?")
+# The scheme's short and long spelling of each.
+_IPA_VOWELS = {
+    "ɔ": ("aw", "aaw"),
+    "ɛ": ("ae", "aae"),
+    "ɯ": ("ue", "uue"),
+    "ʉ": ("ue", "uue"),
+    "ɤ": ("ə", "əə"),
+}
+
+
+def from_ipa_vowels(text: str) -> str:
+    """`text` with any IPA vowel written the scheme's way (gɔ̂ as gâw, khrɔ̂ɔp as khrâawp), the tone mark
+    on the first letter. Claude slips into IPA for these, and each has one spelling in the scheme, so
+    what it writes is converted before it is checked."""
+
+    def spelled(match: re.Match[str]) -> str:
+        vowel, marks, long, more = match.groups()
+        written = _IPA_VOWELS[vowel][1 if long else 0]
+        return written[0] + marks + (more or "") + written[1:]
+
+    # ɯa is the diphthong uea, not ue followed by a.
+    text = re.sub(r"[ɯʉ]([\u0300-\u036f]*)[ɯʉː]?a", r"u\1ea", unicodedata.normalize("NFD", text))
+    return unicodedata.normalize("NFC", _IPA_VOWEL.sub(spelled, text))
 
 
 def letters_wrong(text: str) -> bool:
