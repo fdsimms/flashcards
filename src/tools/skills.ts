@@ -1,4 +1,5 @@
-import { genderOf } from '../core/gender';
+import { genderOf, leadingArticle } from '../core/gender';
+import { regularPlural } from '../core/plural';
 import { aspectOfTags } from '../core/aspectTags';
 import type { Language } from '../reader/api';
 import type { Particle } from '../reader/lessons';
@@ -36,7 +37,7 @@ import { waitsForWords } from './oddPairs';
 import { countEnding, knownCountNouns, nounGloss, type CountQuestion } from './counting';
 import { COUNTING, CURRENCY_OF, DATE_SAYERS, MONEY_SAYERS, NUMBER_SAYERS, TIME_SAYERS } from './tools';
 import { englishNounOf } from './englishNouns';
-import { CATEGORY_LABELS, ENGLISH_SLOT, GAP, englishOverride, isTransitive, oddFrames, lacksEnglishNoun, FRAME_CATEGORIES, FRAME_PATTERNS, FRAME_THEMES, FRAMES_STEP_PREFIX, KEEP_FILLERS, MIN_FILLERS, onFramesChanged, speakerForms, givenPattern, FRAMES, withDerivedForms, DERIVED_FORMS, categoriesOf, drawFrameQuestion, fillersFor, frameQuestionKey, frameSaying, frameView, framesIn, type FrameCategory, type FrameFiller, type FrameQuestion, type FrameThemeId } from './frames';
+import { CATEGORY_LABELS, ENGLISH_SLOT, GAP, englishOverride, isTransitive, oddFrames, lacksEnglishNoun, FRAME_CATEGORIES, FRAME_PATTERNS, FRAME_THEMES, FRAMES_STEP_PREFIX, KEEP_FILLERS, MIN_FILLERS, onFramesChanged, speakerForms, givenPattern, FRAMES, PLURAL_FORM, withDerivedForms, DERIVED_FORMS, categoriesOf, drawFrameQuestion, fillersFor, frameQuestionKey, frameSaying, frameView, framesIn, type FrameCategory, type FrameFiller, type FrameQuestion, type FrameThemeId } from './frames';
 import { SLOT_MARK } from './userFrames';
 import { TAKES_CARD_TAG, takesKey, takesSegments, type TakesQuestion } from './takesCards';
 import { GRAMMAR_QUESTIONS, drawPointQuestion, framePoint, pointFrames, pointMissing, sentenceCount } from './grammarCards';
@@ -1612,6 +1613,17 @@ export function fillerOf(n: Note, language: Language | undefined): FrameFiller |
   return read.get(language);
 }
 
+/**
+ * `forms` with a Spanish or a French noun's plural, for a pattern that asks for it (`PLURAL_FORM`): the note's Plural field
+ * where it has one, else the rule (`regularPlural`). A Plural of "-" says there is none, and a plural-only noun is its own.
+ */
+function withPlural(forms: FrameFiller['forms'], n: Note, language: Language | undefined, text: string, wanted: boolean): FrameFiller['forms'] {
+  if (!wanted || !language) return forms;
+  const written = htmlToText(n.fields.Plural ?? '').trim();
+  const plural = written ? leadingArticle(written)?.rest.trim() ?? written : regularPlural(language, leadingArticle(text)?.rest.trim() ?? text);
+  return !plural || plural === '-' ? forms : { ...forms, [PLURAL_FORM]: { text: plural } };
+}
+
 function readFiller(n: Note, language: Language | undefined): FrameFiller | undefined {
   if (n.tags.includes(SKILL_TAG)) return undefined;
   const categories = categoriesOf(n.tags);
@@ -1625,7 +1637,7 @@ function readFiller(n: Note, language: Language | undefined): FrameFiller | unde
   // The forms of the word this language's patterns ask for (a Japanese verb's te-form), taken from the note's Forms field.
   // A form the field doesn't list is made from one it does (`DERIVED_FORMS`), which is then read too.
   const wanted = new Set(language ? Object.values(FRAME_PATTERNS[language] ?? {}).flatMap((p) => (p.form ? [p.form, ...(DERIVED_FORMS[p.form] ? [DERIVED_FORMS[p.form].from] : [])] : [])) : []);
-  const forms = withDerivedForms(formsOf(htmlToText(n.fields.Forms ?? ''), wanted), wanted);
+  const forms = withDerivedForms(withPlural(formsOf(htmlToText(n.fields.Forms ?? ''), wanted), n, language, text, wanted.has(PLURAL_FORM) && !!noun), wanted);
   const gender = genderOf(htmlToText(n.fields.Gender ?? ''));
   const aspect = aspectOfTags(n.tags);
   const transitive = isTransitive(n.tags);

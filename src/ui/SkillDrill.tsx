@@ -635,7 +635,7 @@ function GrammarLesson({ skill, say, romanShown, onAsk }: { skill: SkillDrillSta
       <Text accessibilityRole="header" style={{ ...type.largeTitle, color: c.text }}>{drill.step.title}</Text>
       {point ? (
         <>
-          <SectionTitle>About it</SectionTitle>
+          <SectionTitle>How it works</SectionTitle>
           <GrammarExplanation language={drill.language} explanation={point.explanation} page={point.written ? undefined : point.id} glossing={glossing} />
         </>
       ) : null}

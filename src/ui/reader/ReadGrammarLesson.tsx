@@ -109,7 +109,7 @@ export function ReadGrammarLesson({ api, id, glossing, onSay, onPractice }: {
       <SheetScroll gap={SECTION_GAP} top={<View style={{ gap: space.s }}><LanguageLine language={point.language} /><Help>{point.note}</Help></View>}>
         {point.written ? <WrittenByClaude /> : null}
 
-        <Section title="About it">
+        <Section title="How it works">
           <GrammarExplanation language={point.language} explanation={point.explanation} page={point.written ? undefined : id} glossing={{ api, ...glossing }} />
         </Section>
 

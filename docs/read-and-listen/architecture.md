@@ -1843,8 +1843,8 @@ Added on 26 October 2026 at the owner's request: grammar to practice or avoid, f
   moves on and the card says the list is used up. The owner's own choices are otherwise untouched,
   and nothing here schedules or grades a card.
 - **A course language follows its grammar cards** (5 December 2026, the owner: "I don't want to
-  have to explicitly set grammar points anymore"). For a language with a course in the app (Thai,
-  Polish and Russian, `languages.COURSE_LANGUAGES`, which a test in `tests/tools/courses.test.ts` keeps the
+  have to explicitly set grammar points anymore"). For a language with a course in the app
+  (`languages.COURSE_LANGUAGES`, which a test in `tests/tools/courses.test.ts` keeps the
   same as the app's `COURSES`), each read of the deck also reads its grammar cards, the skill cards
   tagged `skill::drill::grammar-<point>` (`collection.read_grammar_cards`), and keeps how far each
   has come (`store.save_card_grammar`). A settled card (a review a week or more out, the app's

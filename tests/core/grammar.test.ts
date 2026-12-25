@@ -89,7 +89,7 @@ describe('grammarPointForForms', () => {
   });
 
   it('finds nothing for a group no point covers, or a language with no points', () => {
-    expect(grammarPointForForms('es', 'present')).toBeUndefined();
+    expect(grammarPointForForms('es', 'pluperfect')).toBeUndefined();
     expect(grammarPointForForms('pl', 'preterite')).toBeUndefined();
     expect(grammarPointForForms('it', 'past')).toBeUndefined();
   });

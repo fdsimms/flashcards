@@ -5,7 +5,7 @@
       "id": "es.preterite",
       "language": "es",
       "name": "Preterite",
-      "level": 1,
+      "level": 13,
       "note": "Finished past events",
       "example": "hablé, comió, fueron",
       "forms": [
@@ -21,7 +21,7 @@
       "id": "es.imperfect",
       "language": "es",
       "name": "Imperfect",
-      "level": 4,
+      "level": 33,
       "note": "Ongoing or habitual past",
       "example": "hablaba, comía, era",
       "forms": [
@@ -37,7 +37,7 @@
       "id": "es.present_perfect",
       "language": "es",
       "name": "Present perfect",
-      "level": 3,
+      "level": 26,
       "note": "Has done",
       "example": "he hablado, ha comido",
       "forms": [
@@ -53,7 +53,7 @@
       "id": "es.pluperfect",
       "language": "es",
       "name": "Pluperfect",
-      "level": 8,
+      "level": 34,
       "note": "Had done",
       "example": "había hablado, habían comido",
       "needs": [
@@ -69,7 +69,7 @@
       "id": "es.future",
       "language": "es",
       "name": "Future",
-      "level": 5,
+      "level": 36,
       "note": "Will do",
       "example": "hablaré, tendrá, iremos",
       "forms": [
@@ -84,27 +84,28 @@
       "id": "es.conditional",
       "language": "es",
       "name": "Conditional",
-      "level": 6,
+      "level": 37,
       "note": "Would do",
       "example": "hablaría, tendría, iríamos",
-      "forms": [
-        "conditional"
-      ],
       "needs": [
         "es.future",
         "es.imperfect"
       ],
+      "forms": [
+        "conditional"
+      ],
       "explanation": "The conditional says what would happen: **me gustaría ir**, \"I'd like to go\"; **yo no lo haría**, \"I wouldn't do it\".\n\nIt adds **-ía, -ías, -ía, -íamos, -íais, -ían** to the whole infinitive (hablaría, comería). Verbs with a short future stem use it here too: **tendría, haría, diría, podría, saldría**.\n\n| | Ending | hablar | comer | tener |\n| yo | **-ía** | hablar**ía** | comer**ía** | tendr**ía** |\n| tú | **-ías** | hablar**ías** | comer**ías** | tendr**ías** |\n| él / ella | **-ía** | hablar**ía** | comer**ía** | tendr**ía** |\n| nosotros | **-íamos** | hablar**íamos** | comer**íamos** | tendr**íamos** |\n| vosotros | **-íais** | hablar**íais** | comer**íais** | tendr**íais** |\n| ellos | **-ían** | hablar**ían** | comer**ían** | tendr**ían** |\n\nWith si (if), the si part takes the imperfect subjunctive: **si tuviera tiempo, iría**, \"if I had time, I'd go\". It's also the polite way to ask: **¿podría ayudarme?**, \"could you help me?\"\n\nThe endings are the imperfect's for -er verbs, but the conditional keeps the whole infinitive: **comería** is \"would eat\", **comía** \"was eating\".",
       "related": [
         "es.future",
-        "es.imperfect_subjunctive"
+        "es.imperfect_subjunctive",
+        "es.si"
       ]
     },
     {
       "id": "es.progressive",
       "language": "es",
       "name": "Progressive",
-      "level": 2,
+      "level": 15,
       "note": "Be doing",
       "example": "estoy hablando, estaba comiendo",
       "forms": [
@@ -112,6 +113,7 @@
       ],
       "explanation": "**Estar** plus a gerund says something is in progress: **estoy hablando**, \"I'm speaking\"; **estaba comiendo**, \"I was eating\".\n\n| | Present | Imperfect |\n| yo | **estoy** habl**ando** | **estaba** habl**ando** |\n| tú | **estás** habl**ando** | **estabas** habl**ando** |\n| él / ella | **está** habl**ando** | **estaba** habl**ando** |\n| nosotros | **estamos** habl**ando** | **estábamos** habl**ando** |\n| vosotros | **estáis** habl**ando** | **estabais** habl**ando** |\n| ellos | **están** habl**ando** | **estaban** habl**ando** |\n\nThe gerund ends in **-ando** for -ar verbs and **-iendo** for -er and -ir verbs (hablando, comiendo, viviendo). After a vowel -iendo becomes **-yendo** (leyendo, oyendo), and some -ir verbs change their stem (**durmiendo, pidiendo, diciendo**).\n\nSpanish uses it less than English: the simple present often does the job (**¿qué haces?** can mean \"what are you doing?\"). It isn't used for plans: **mañana salgo**, not estoy saliendo, for \"I'm leaving tomorrow\".\n\nObject pronouns go before estar or join the end of the gerund: **lo estoy leyendo** or **estoy leyéndolo**.",
       "related": [
+        "es.present",
         "es.imperfect"
       ]
     },
@@ -119,7 +121,7 @@
       "id": "es.present_subjunctive",
       "language": "es",
       "name": "Present subjunctive",
-      "level": 7,
+      "level": 35,
       "note": "Wishes, doubts and what you want someone to do",
       "example": "quiero que vengas, ojalá llueva",
       "forms": [
@@ -127,14 +129,16 @@
       ],
       "explanation": "The subjunctive follows que after a wish, a feeling, a doubt or a request: **quiero que vengas**, \"I want you to come\"; **me alegra que estés aquí**, \"I'm glad you're here\". It also follows **ojalá** (I hope), **para que** (so that), and **cuando** about the future (**cuando llegues, llámame**, \"when you get here, call me\").\n\nIt's made from the yo form of the present without its -o, with the vowel swapped: -ar verbs take **-e, -es, -e, -emos, -éis, -en** (hable); -er and -ir verbs take **-a, -as, -a, -amos, -áis, -an** (coma, viva). So **tengo** gives **tenga**, and **hago** gives **haga**.\n\n| | hablar | comer | tener |\n| yo | habl**e** | com**a** | teng**a** |\n| tú | habl**es** | com**as** | teng**as** |\n| él / ella | habl**e** | com**a** | teng**a** |\n| nosotros | habl**emos** | com**amos** | teng**amos** |\n| vosotros | habl**éis** | com**áis** | teng**áis** |\n| ellos | habl**en** | com**an** | teng**an** |\n\nIrregular: **sea** (ser), **vaya** (ir), **esté** (estar), **dé** (dar), **sepa** (saber), **haya** (haber).\n\nAfter saying or believing, the indicative is used, and the subjunctive only in the negative: **creo que viene**, but **no creo que venga**.",
       "related": [
-        "es.imperfect_subjunctive"
+        "es.imperfect_subjunctive",
+        "es.imperative",
+        "es.creo_que"
       ]
     },
     {
       "id": "es.imperfect_subjunctive",
       "language": "es",
       "name": "Imperfect subjunctive",
-      "level": 9,
+      "level": 39,
       "note": "Past wishes and unreal conditions",
       "example": "si tuviera tiempo, quería que vinieras",
       "needs": [
@@ -143,7 +147,551 @@
       "explanation": "The imperfect subjunctive is the subjunctive in the past and in unreal conditions: **quería que vinieras**, \"I wanted you to come\"; **si tuviera tiempo, iría**, \"if I had time, I'd go\".\n\nTake the ellos form of the preterite, drop **-ron**, and add **-ra, -ras, -ra, -ramos, -rais, -ran**: **hablaron** gives **hablara**, **tuvieron** gives **tuviera**, **fueron** gives **fuera**. The nosotros form has an accent: **habláramos**.\n\n| | hablar | comer | tener |\n| yo | habl**ara** | com**iera** | tuv**iera** |\n| tú | habl**aras** | com**ieras** | tuv**ieras** |\n| él / ella | habl**ara** | com**iera** | tuv**iera** |\n| nosotros | habl**áramos** | com**iéramos** | tuv**iéramos** |\n| vosotros | habl**arais** | com**ierais** | tuv**ierais** |\n| ellos | habl**aran** | com**ieran** | tuv**ieran** |\n\nThere's a second set of endings in **-se** (**hablase, tuviese**), more common in Spain and in writing. Both mean the same.\n\n**Quisiera** is a polite \"I would like\": **quisiera un café**.",
       "related": [
         "es.present_subjunctive",
-        "es.conditional"
+        "es.conditional",
+        "es.si"
+      ]
+    },
+    {
+      "id": "es.ser",
+      "word_named": true,
+      "language": "es",
+      "name": "Soy, eres (I am, you are)",
+      "level": 1,
+      "note": "Saying who someone is and where they're from",
+      "example": "Soy de México. ¿Eres estudiante?",
+      "words": [
+        "ser"
+      ],
+      "explanation": "**Ser** is \"to be\" for who someone is, what they do and where they're from: **Soy de México**, \"I'm from Mexico\"; **Soy estudiante**, \"I'm a student\".\n\nA job takes no word for \"a\": **Soy dentista**, not soy un dentista.\n\n|  | ser |\n| yo | **soy** |\n| tú | **eres** |\n| él / ella, usted | **es** |\n| nosotros | **somos** |\n| ellos, ustedes | **son** |\n\nThe verb already says who, so **yo** and **tú** are usually left out. A question has the same words as the statement, with your voice rising: **¿Eres de Canadá?**\n\nSpanish has a second \"to be\", **estar**, for where something is and how someone feels. That is a later lesson.",
+      "related": [
+        "es.estar",
+        "es.present"
+      ],
+      "known": true
+    },
+    {
+      "id": "es.present",
+      "language": "es",
+      "name": "Present tense",
+      "level": 2,
+      "note": "What is happening or usually happens",
+      "example": "hablo, comes, vive",
+      "forms": [
+        "present"
+      ],
+      "explanation": "The present says what happens or usually happens: **Hablo inglés**, \"I speak English\"; **Estudio mucho**, \"I study a lot\". It often covers what is happening now too.\n\nThe ending says who, so a word for \"I\" or \"you\" is only added to stress it.\n\n|  | hablar | leer | escribir |\n| yo | habl**o** | le**o** | escrib**o** |\n| tú | habl**as** | le**es** | escrib**es** |\n| él / ella, usted | habl**a** | le**e** | escrib**e** |\n| nosotros | habl**amos** | le**emos** | escrib**imos** |\n| ellos, ustedes | habl**an** | le**en** | escrib**en** |\n\nIn many common verbs the vowel changes, except with **nosotros**: **querer** gives **quiero**, **poder** gives **puedo**. A few have their own form for \"I\": **tengo**, **hago**, **salgo**.\n\nTo ask a question, only your voice changes: **¿Hablas inglés?**, \"Do you speak English?\" There is no word for \"do\".\n\nSpain also has **vosotros** for several friends (**habláis**). In Mexico, several people are always **ustedes**.",
+      "related": [
+        "es.ser",
+        "es.progressive"
+      ],
+      "known": true
+    },
+    {
+      "id": "es.usted",
+      "word_named": true,
+      "language": "es",
+      "name": "Tú and usted (you)",
+      "level": 3,
+      "note": "Speaking to a friend or politely to a stranger",
+      "example": "Disculpe, ¿usted habla inglés? Hola, ¿tú hablas inglés?",
+      "words": [
+        "tú",
+        "usted"
+      ],
+      "explanation": "**Tú** is for friends, family, children and people your own age. **Usted** is for strangers, older people and anyone you want to be polite to: **Disculpe, ¿usted habla inglés?**\n\n**Usted** takes the same verb form as \"he\" and \"she\".\n\n|  | To a friend | Politely |\n| Do you speak...? | ¿**hablas**? | ¿**habla**? |\n| How are you? | ¿Cómo **estás**? | ¿Cómo **está**? |\n| Where are you from? | ¿De dónde **eres**? | ¿De dónde **es**? |\n| your | **tu** | **su** |\n\nBoth are often left out, as the verb shows which one you mean. When in doubt, start with **usted**: someone who prefers **tú** will tell you **Háblame de tú**.\n\nTo several people, say **ustedes**, friends included.",
+      "related": [
+        "es.present",
+        "es.imperative"
+      ],
+      "known": true
+    },
+    {
+      "id": "es.articles",
+      "word_named": true,
+      "language": "es",
+      "name": "El, la, un, una (the, a)",
+      "level": 4,
+      "note": "The words for \"the\" and \"a\"",
+      "example": "el perro, la casa, un libro, una foto",
+      "explanation": "Every noun is masculine or feminine, and \"the\" and \"a\" show which. **El** and **un** go with a masculine word, **la** and **una** with a feminine one.\n\n|  | Masculine | Feminine |\n| the | **el** libro | **la** casa |\n| a | **un** libro | **una** casa |\n| the (more than one) | **los** libros | **las** casas |\n| some | **unos** libros | **unas** casas |\n\nMost words in **-o** are masculine and most in **-a** feminine. Some aren't: **la mano**, **la foto**, **el día**, **el problema**. Words in **-ción** and **-dad** are feminine: **la estación**, **la ciudad**.\n\n**Agua** is feminine but takes **el**, because it starts with a stressed a: **el agua fría**.\n\nLearn each noun with its article. The app shows it on the card.",
+      "related": [
+        "es.plural",
+        "es.adjectives"
+      ],
+      "known": true
+    },
+    {
+      "id": "es.possessive",
+      "word_named": true,
+      "language": "es",
+      "name": "Mi, tu, nuestro (my, your, our)",
+      "level": 5,
+      "note": "Whose something is",
+      "example": "mi hermano, tu casa, nuestra familia",
+      "words": [
+        "mi",
+        "tu",
+        "nuestro"
+      ],
+      "explanation": "**Mi** and **tu** go before the word and are the same for a man and a woman: **mi hermano**, **mi hermana**. They add **-s** for more than one: **mis hermanos**.\n\n**Nuestro** also changes for a feminine word: **nuestro perro**, **nuestra casa**.\n\n|  | One | More than one |\n| my | **mi** | **mis** |\n| your (to a friend) | **tu** | **tus** |\n| his, her, their, your (politely) | **su** | **sus** |\n| our | **nuestro / nuestra** | **nuestros / nuestras** |\n\n**Tu** with no accent is \"your\". **Tú** with one is \"you\".\n\nSpanish has no 's: \"Ana's house\" is **la casa de Ana**.",
+      "related": [
+        "es.articles",
+        "es.usted"
+      ],
+      "known": true
+    },
+    {
+      "id": "es.tener",
+      "word_named": true,
+      "language": "es",
+      "name": "Tengo, tienes (I have, you have)",
+      "level": 6,
+      "note": "Having something",
+      "example": "Tengo un hermano. ¿Tienes un perro?",
+      "words": [
+        "tener"
+      ],
+      "explanation": "**Tener** is \"to have\": **Tengo una hermana**, \"I have a sister\"; **¿Tienes un perro?**, \"Do you have a dog?\"\n\n|  | tener |\n| yo | **tengo** |\n| tú | **tienes** |\n| él / ella, usted | **tiene** |\n| nosotros | **tenemos** |\n| ellos, ustedes | **tienen** |\n\nYour age is something you have too: **Tengo treinta años**, \"I'm thirty\".\n\nAfter **no**, \"a\" is usually left out: **No tengo coche**, \"I don't have a car\".",
+      "related": [
+        "es.tener_frio",
+        "es.articles"
+      ],
+      "known": true
+    },
+    {
+      "id": "es.gustar",
+      "word_named": true,
+      "language": "es",
+      "name": "Me gusta, me gustan (I like)",
+      "level": 7,
+      "note": "Saying what you like",
+      "example": "Me gusta el café. Me gustan los tacos.",
+      "words": [
+        "gustar"
+      ],
+      "explanation": "**Gustar** is \"to please\", so Spanish says that something pleases you: **Me gusta el café**, word for word \"the coffee pleases me\". The thing you like is the subject.\n\nSo one thing takes **gusta**, and more than one takes **gustan**: **Me gustan los tacos**. The thing keeps its article.\n\n|  | One thing | More than one |\n| I like | **me gusta** | **me gustan** |\n| you like | **te gusta** | **te gustan** |\n| he or she likes | **le gusta** | **le gustan** |\n| we like | **nos gusta** | **nos gustan** |\n| they like | **les gusta** | **les gustan** |\n\nWith a verb, it is always **gusta**, and the verb stays in its infinitive: **Me gusta comer**.\n\nTo ask, say **¿Te gusta el café?** To agree, say **A mí también**, \"Me too\".",
+      "related": [
+        "es.no",
+        "es.duele"
+      ],
+      "known": true
+    },
+    {
+      "id": "es.no",
+      "word_named": true,
+      "language": "es",
+      "name": "No (not)",
+      "level": 8,
+      "note": "Saying no or not",
+      "example": "No quiero pagar. No me gusta el té.",
+      "words": [
+        "no"
+      ],
+      "explanation": "**No** goes right before the verb: **No quiero comer**, \"I don't want to eat\". There is no word for \"do\".\n\nA small word such as **me** or **lo** stays between **no** and the verb: **No me gusta el té**, \"I don't like tea\".\n\nThe same word answers a question, so it can come twice: **No, no quiero**, \"No, I don't want to\".\n\nWith \"nothing\" or \"nobody\" after the verb, Spanish keeps the **no**: **No quiero nada**, \"I don't want anything\".",
+      "related": [
+        "es.hay",
+        "es.gustar"
+      ],
+      "known": true
+    },
+    {
+      "id": "es.plural",
+      "language": "es",
+      "name": "Plural nouns (tacos, papas, limones)",
+      "level": 9,
+      "note": "More than one",
+      "example": "dos tacos, las papas, cinco limones",
+      "explanation": "A word that ends in a vowel adds **-s**: **taco**, **tacos**. One that ends in a consonant adds **-es**: **limón**, **limones**.\n\nThe article changes too: **el** becomes **los**, and **la** becomes **las**.\n\n| One | More than one | What changes |\n| el taco | **los** taco**s** | -s after a vowel |\n| la papa | **las** papa**s** | -s after a vowel |\n| el hotel | **los** hotel**es** | -es after a consonant |\n| el limón | **los** limon**es** | the accent goes |\n| la nuez | **las** nue**ces** | z becomes c |\n| el lunes | **los** lunes | no change |\n\nThe number **uno** is **un** or **una** before a word. The other small numbers don't change: **dos tacos**, **dos papas**.",
+      "related": [
+        "es.articles",
+        "es.adjectives"
+      ],
+      "known": true
+    },
+    {
+      "id": "es.hay",
+      "word_named": true,
+      "language": "es",
+      "name": "Hay (there is, there are)",
+      "level": 10,
+      "note": "Saying something is there",
+      "example": "Aquí hay un mercado. No hay pan.",
+      "words": [
+        "hay"
+      ],
+      "explanation": "**Hay** is both \"there is\" and \"there are\", and it never changes: **Hay un mercado**, **Hay dos tiendas**.\n\nAfter **no hay**, there is no word for \"a\" or \"any\": **No hay leche**, \"There's no milk\".\n\nTo ask, say the same with your voice rising: **¿Hay pan?**, \"Is there any bread?\"\n\n**Hay** brings up something new. For where a thing you both know is, use **está**: **Hay un banco aquí**, \"There's a bank here\", but **El banco está aquí**, \"The bank is here\".",
+      "related": [
+        "es.estar",
+        "es.no"
+      ],
+      "known": true
+    },
+    {
+      "id": "es.estar",
+      "word_named": true,
+      "language": "es",
+      "name": "Está (it is, for where something is)",
+      "level": 11,
+      "note": "Saying where something is",
+      "example": "La llave está en la mesa. Está en la cocina.",
+      "words": [
+        "estar",
+        "en",
+        "debajo"
+      ],
+      "explanation": "Spanish has two verbs for \"to be\". Where something is takes **estar**, never **ser**: **La llave está en la mesa**, \"The key is on the table\".\n\n**En** is \"in\", \"on\" and \"at\": **en la cocina**, \"in the kitchen\"; **en la mesa**, \"on the table\". \"Under\" is **debajo de**: **debajo de la cama**.\n\n|  | estar |\n| yo | **estoy** |\n| tú | **estás** |\n| él / ella, usted | **está** |\n| nosotros | **estamos** |\n| ellos, ustedes | **están** |\n\nIt is for people too: **Estoy en casa**, \"I'm at home\".\n\nAn event is the exception. Where it takes place is **ser**: **La fiesta es en mi casa**.",
+      "related": [
+        "es.ser",
+        "es.hay",
+        "es.estar_feeling"
+      ],
+      "known": true
+    },
+    {
+      "id": "es.adjectives",
+      "word_named": true,
+      "language": "es",
+      "name": "Nuevo, nueva (describing words)",
+      "level": 12,
+      "note": "Making a describing word match its noun",
+      "example": "un sofá nuevo, una mesa nueva",
+      "words": [
+        "nuevo"
+      ],
+      "explanation": "A describing word usually goes after the noun, and it changes to match it: **un sofá nuevo**, **una mesa nueva**.\n\n|  | Masculine | Feminine |\n| One | nuev**o** | nuev**a** |\n| More than one | nuev**os** | nuev**as** |\n\nOne that ends in **-e** or a consonant is usually the same for both, and only adds **-s** or **-es**: **un cuarto grande**, **una cocina grande**, **dos cuartos grandes**.\n\nIt matches after \"is\" as well: **La silla es nueva**.\n\nA few often go before the noun and get shorter there: **un buen amigo**, **un gran día**.",
+      "related": [
+        "es.articles",
+        "es.plural"
+      ],
+      "known": true
+    },
+    {
+      "id": "es.al_del",
+      "word_named": true,
+      "language": "es",
+      "name": "Al, del (to the, of the)",
+      "level": 14,
+      "note": "Joining a and de with el",
+      "example": "Voy al museo. Está al lado del banco.",
+      "words": [
+        "a",
+        "de",
+        "al lado"
+      ],
+      "explanation": "**A** is \"to\" and **de** is \"of\" or \"from\". Before **el**, each joins with it into one word: **a** and **el** make **al**, and **de** and **el** make **del**.\n\n|  | Masculine | Feminine |\n| to the | **al** museo | **a la** plaza |\n| of the, from the | **del** museo | **de la** plaza |\n\nThey only join in those two. **A la**, **a los** and **de las** stay apart.\n\nSo \"next to\" is **al lado del** or **al lado de la**: **Está al lado del banco**, **Está al lado de la iglesia**.\n\nWith **ir**, a place always takes **a**: **Quiero ir a la playa**, **Voy a México**.",
+      "related": [
+        "es.articles",
+        "es.personal_a"
+      ],
+      "known": true
+    },
+    {
+      "id": "es.creo_que",
+      "word_named": true,
+      "language": "es",
+      "name": "Creo que (I think that)",
+      "level": 16,
+      "note": "Saying what you think",
+      "example": "Creo que es una buena idea. Creo que voy a nadar.",
+      "words": [
+        "creer",
+        "que"
+      ],
+      "explanation": "**Creo que** is \"I think\", from **creer**, and what you think follows it: **Creo que es el cine**, \"I think it's the movie theater\".\n\nEnglish can leave out \"that\". Spanish never leaves out **que**.\n\nThe same **que** comes after other verbs of knowing and saying: **Sé que es difícil**, \"I know it's hard\"; **Dice que está ocupado**, \"He says he's busy\".\n\nAfter **no creo que**, \"I don't think\", the verb is in the subjunctive, a later lesson. Until then, say **Creo que no**, \"I don't think so\".",
+      "related": [
+        "es.relative",
+        "es.present_subjunctive"
+      ],
+      "known": true
+    },
+    {
+      "id": "es.personal_a",
+      "word_named": true,
+      "language": "es",
+      "name": "A before a person (a mi amigo)",
+      "level": 17,
+      "note": "The word a before someone you see, call or miss",
+      "example": "Llamo a mi amiga. Extraño a mi hermano.",
+      "words": [
+        "a",
+        "ver",
+        "llamar"
+      ],
+      "explanation": "When the one you see (**ver**), call (**llamar**), help or miss is a person, Spanish puts **a** before them: **Veo a mi amigo**, \"I see my friend\". English has no word for it.\n\nA thing doesn't take it: **Veo la película**, \"I'm watching the movie\".\n\n| A person | A thing |\n| Busco **a** mi hijo | Busco mi llave |\n| Extraño **a** mi mamá | Extraño mi casa |\n| Llamo **al** doctor | Llamo un taxi |\n\nWith **el**, it joins into **al**: **Llamo al vecino**.\n\n**Tener** doesn't take it: **Tengo dos hermanos**. A pet usually does, since it is family: **Quiero a mi perro**, \"I love my dog\".",
+      "related": [
+        "es.al_del",
+        "es.lo_la"
+      ],
+      "known": true
+    },
+    {
+      "id": "es.demonstratives",
+      "word_named": true,
+      "language": "es",
+      "name": "Este, ese (this, that)",
+      "level": 18,
+      "note": "Pointing something out",
+      "example": "este vestido, esta camisa, ese abrigo",
+      "words": [
+        "este",
+        "ese"
+      ],
+      "explanation": "**Este** is \"this\", for what is near you. **Ese** is \"that\", for what is a little away. Both match the word: **este vestido**, **esta camisa**.\n\n|  | Masculine | Feminine | More than one |\n| this | **este** | **esta** | **estos, estas** |\n| that | **ese** | **esa** | **esos, esas** |\n| that, over there | **aquel** | **aquella** | **aquellos, aquellas** |\n\nOn their own, they mean \"this one\" and \"that one\": **Me llevo este**, \"I'll take this one\".\n\nWhen you don't know the word yet, say **esto** or **eso**: **¿Qué es esto?**, \"What is this?\"",
+      "related": [
+        "es.articles",
+        "es.lo_la"
+      ],
+      "known": true
+    },
+    {
+      "id": "es.lo_la",
+      "word_named": true,
+      "language": "es",
+      "name": "Lo, la (it, him, her)",
+      "level": 19,
+      "note": "Saying it instead of the thing",
+      "example": "¿El vestido? Me lo llevo. ¿La falda? No la tengo.",
+      "explanation": "**Lo** stands for a masculine thing and **la** for a feminine one: **¿El abrigo? No lo tengo**, \"The coat? I don't have it\". They are also \"him\" and \"her\".\n\nThey go before the verb, where English puts \"it\" after.\n\n|  | One | More than one |\n| Masculine | **lo** | **los** |\n| Feminine | **la** | **las** |\n\nAfter a helper such as **quiero** or **voy a**, they can join the end of the infinitive: **Quiero comprarlo** or **Lo quiero comprar**. Both mean \"I want to buy it\".\n\nWith **me** or **te** as well, that comes first: **Me lo llevo**, \"I'll take it\".",
+      "related": [
+        "es.articles",
+        "es.demonstratives",
+        "es.personal_a"
+      ]
+    },
+    {
+      "id": "es.hace",
+      "word_named": true,
+      "language": "es",
+      "name": "Hace (it's hot, it's windy)",
+      "level": 20,
+      "note": "Talking about the weather",
+      "example": "Hoy hace calor. Hace mucho viento.",
+      "words": [
+        "hace"
+      ],
+      "explanation": "Weather mostly takes **hace**, from **hacer**: **Hace frío**, \"It's cold\"; **Hace sol**, \"It's sunny\".\n\nThe word after it is a noun, so \"very\" is **mucho**: **Hace mucho calor**, \"It's very hot\".\n\nRain and snow have verbs of their own: **Llueve**, \"It's raining\"; **Nieva**, \"It's snowing\". Clouds are **está nublado**, \"It's cloudy\".\n\nTo ask about it, say **¿Qué tiempo hace?** or, more often in Mexico, **¿Cómo está el clima?**",
+      "related": [
+        "es.tener_frio",
+        "es.hay"
+      ]
+    },
+    {
+      "id": "es.tener_frio",
+      "word_named": true,
+      "language": "es",
+      "name": "Tengo frío (I'm cold)",
+      "level": 21,
+      "note": "Saying you're cold, hot, hungry or thirsty",
+      "example": "Tengo frío. No tengo hambre.",
+      "words": [
+        "frío",
+        "calor",
+        "hambre"
+      ],
+      "needs": [
+        "es.tener"
+      ],
+      "explanation": "Being cold, hot, hungry, thirsty or sleepy is something you have in Spanish: **Tengo frío**, \"I'm cold\"; **Tengo calor**, \"I'm hot\"; **Tengo hambre**, \"I'm hungry\".\n\nThey are nouns, so \"very\" is **mucho** or **mucha**: **Tengo mucho sueño**, **Tengo mucha hambre**.\n\n|  | What it says |\n| **Tengo frío** | I'm cold |\n| **Hace frío** | It's cold (the weather) |\n| **Está frío** | It's cold (the coffee) |\n\nA few more work the same way: **Tengo miedo**, \"I'm afraid\"; **Tengo prisa**, \"I'm in a hurry\"; **Tienes razón**, \"You're right\".",
+      "related": [
+        "es.tener",
+        "es.hace",
+        "es.estar_feeling"
+      ]
+    },
+    {
+      "id": "es.reflexive",
+      "language": "es",
+      "name": "Verbs with me and te (me levanto)",
+      "level": 22,
+      "note": "Things you do to yourself, such as getting up or washing",
+      "example": "me levanto temprano, te acuestas, se viste",
+      "explanation": "Some verbs come with a small word that says who it happens to: **Me levanto**, \"I get up\", word for word \"I get myself up\". In the dictionary they end in **-se**: **levantarse**.\n\nMuch of a morning and an evening is said this way.\n\n|  | levantarse | acostarse |\n| yo | **me** levanto | **me** acuesto |\n| tú | **te** levantas | **te** acuestas |\n| él / ella, usted | **se** levanta | **se** acuesta |\n| nosotros | **nos** levantamos | **nos** acostamos |\n| ellos, ustedes | **se** levantan | **se** acuestan |\n\nAfter a helper, it joins the end of the infinitive and still matches the person: **Tengo que levantarme**, **Tienes que levantarte**.\n\nWithout it, the verb is done to someone else: **Me baño**, \"I take a shower\", but **Baño al perro**, \"I bathe the dog\". In some it changes the meaning: **dormir** is to sleep, **dormirse** to fall asleep.",
+      "related": [
+        "es.present",
+        "es.lo_la"
+      ]
+    },
+    {
+      "id": "es.imperative",
+      "language": "es",
+      "name": "Commands",
+      "level": 23,
+      "note": "Telling a friend to do something, or not to",
+      "example": "espera, come, no fumes",
+      "forms": [
+        "imperative"
+      ],
+      "explanation": "To tell a friend to do something, use the present without its **-s**: **hablas** gives **habla**, \"speak\"; **comes** gives **come**, \"eat\".\n\nA few are short and have to be learned: **ven** (come), **pon** (put), **sal** (leave), **haz** (do), **di** (say), **ve** (go), **ten** (have), **sé** (be).\n\nTo say not to, the vowel changes: **-ar** verbs take **-es**, and **-er** and **-ir** verbs take **-as**.\n\n|  | Do it | Don't |\n| cortar | cort**a** | no cort**es** |\n| comer | com**e** | no com**as** |\n| abrir | abr**e** | no abr**as** |\n| hacer | **haz** | no **hagas** |\n| poner | **pon** | no **pongas** |\n\nTo someone you call **usted**, both take that changed vowel: **corte**, **no corte**; **abra**, **no abra**.\n\n**Lo** and **me** join the end of a command, but go before the verb after **no**: **Córtalo**, **No lo cortes**.",
+      "related": [
+        "es.usted",
+        "es.present_subjunctive"
+      ]
+    },
+    {
+      "id": "es.se_puede",
+      "word_named": true,
+      "language": "es",
+      "name": "Se puede, hay que (you can, you have to)",
+      "level": 24,
+      "note": "What is allowed and what has to be done",
+      "example": "Aquí no se puede fumar. Hay que lavar los platos.",
+      "words": [
+        "hay",
+        "poder"
+      ],
+      "explanation": "**Se puede**, from **poder**, says that something is allowed, for anyone: **Aquí se puede fumar**, \"You can smoke here\". **No se puede** is \"you can't\".\n\n**Hay que** says that something has to be done, without saying who: **Hay que esperar**, \"You have to wait\". It never changes.\n\nAfter both, the verb stays in its infinitive.\n\nTo ask for permission, say **¿Se puede?** It is also what you say at a door: \"May I come in?\"\n\nFor one person's duty, use **tener que**: **Tengo que cocinar**, \"I have to cook\".",
+      "related": [
+        "es.hay",
+        "es.imperative"
+      ]
+    },
+    {
+      "id": "es.por_para",
+      "word_named": true,
+      "language": "es",
+      "name": "Por, para (for)",
+      "level": 25,
+      "note": "The reason for something, or what it is for",
+      "example": "Gracias por la ayuda. Estoy ahorrando para viajar.",
+      "words": [
+        "por",
+        "para"
+      ],
+      "explanation": "Both can be \"for\". **Por** looks back at a reason: **Gracias por la ayuda**, \"Thanks for the help\". **Para** looks ahead to a goal: **Estoy ahorrando para viajar**, \"I'm saving to travel\".\n\n| Por | Para |\n| the reason: **por la lluvia** | the goal: **para aprender** |\n| what you trade: **cien pesos por el libro** | who gets it: **para ti** |\n| the way through: **por el parque** | where to: **el tren para Puebla** |\n| how long: **por dos horas** | by when: **para el lunes** |\n\nA verb after either stays in its infinitive: **Gracias por esperar**, **para comprar un coche**.\n\nTo ask, **¿Por qué?** is \"why?\" and **¿Para qué?** \"what for?\"",
+      "related": [
+        "es.porque",
+        "es.present_subjunctive"
+      ]
+    },
+    {
+      "id": "es.superlative",
+      "word_named": true,
+      "language": "es",
+      "name": "El más (the most)",
+      "level": 27,
+      "note": "The most of all",
+      "example": "Es el más famoso. Lo que más me gusta es la playa.",
+      "words": [
+        "más"
+      ],
+      "explanation": "**El más** or **la más** before a describing word is \"the most\": **Es el más famoso**, \"It's the most famous one\".\n\nWith a noun, that goes in between: **la playa más hermosa**, \"the most beautiful beach\". \"In\" after it is **de**: **la ciudad más grande de México**.\n\n|  | Better, worse | The best, the worst |\n| bueno | **mejor** | **el mejor, la mejor** |\n| malo | **peor** | **el peor, la peor** |\n\n**Lo que más me gusta** is \"what I like most\": **Lo que más me gusta es la vista**.\n\nFor \"very, very\", the ending **-ísimo** goes on the word: **hermosísimo**, **grandísima**.",
+      "related": [
+        "es.comparative",
+        "es.relative"
+      ]
+    },
+    {
+      "id": "es.duele",
+      "word_named": true,
+      "language": "es",
+      "name": "Me duele, me duelen (it hurts, they hurt)",
+      "level": 28,
+      "note": "Saying what hurts",
+      "example": "Me duele la cabeza. Me duelen los ojos.",
+      "words": [
+        "doler"
+      ],
+      "needs": [
+        "es.gustar"
+      ],
+      "explanation": "**Doler** works like **gustar**: what hurts is the subject. **Me duele la cabeza** is \"My head hurts\", word for word \"the head hurts me\".\n\nOne part takes **duele** and more than one **duelen**: **Me duelen los pies**, \"My feet hurt\".\n\nThe part of the body takes **el** or **la**, not \"my\": **Me duele el brazo**. The **me** already says whose it is.\n\nTo ask, say **¿Qué te duele?**, or **¿Qué le duele?** to someone you call **usted**. A doctor will ask **¿Desde cuándo?**, \"Since when?\"",
+      "related": [
+        "es.gustar"
+      ]
+    },
+    {
+      "id": "es.relative",
+      "word_named": true,
+      "language": "es",
+      "name": "Que (that, which, who)",
+      "level": 29,
+      "note": "Saying which one you mean",
+      "example": "la flor que me gusta, el hombre que vive aquí",
+      "words": [
+        "que"
+      ],
+      "explanation": "**Que** links something to what you say about it, and it is the same for people and things: **el perro que me gusta**, \"the dog that I like\"; **la mujer que vive aquí**, \"the woman who lives here\".\n\nEnglish can leave it out. Spanish can't: \"the book I bought\" is **el libro que compré**.\n\nWith \"in\", \"with\" and the like, that word comes first and the article joins in: **la casa en la que vivo**, \"the house I live in\". For a place, **donde** is easier: **la casa donde vivo**.\n\n**Lo que** is \"what\", for something with no name yet: **lo que quiero**, \"what I want\".",
+      "related": [
+        "es.creo_que",
+        "es.superlative"
+      ],
+      "known": true
+    },
+    {
+      "id": "es.estar_feeling",
+      "word_named": true,
+      "language": "es",
+      "name": "Está cansado (he's tired)",
+      "level": 30,
+      "note": "How someone feels or is right now",
+      "example": "Está muy cansado. ¿Por qué estás triste?",
+      "words": [
+        "estar",
+        "muy",
+        "por qué"
+      ],
+      "needs": [
+        "es.estar"
+      ],
+      "explanation": "How someone feels, or the state something is in, takes **estar**: **Está cansado**, \"He's tired\"; **La puerta está abierta**, \"The door is open\".\n\nWhat someone or something is like in general takes **ser**. The same word can go with both.\n\n| With ser | With estar |\n| **Es** aburrido, \"He's boring\" | **Está** aburrido, \"He's bored\" |\n| **Es** nervioso, \"He's a nervous person\" | **Está** nervioso, \"He's nervous now\" |\n| **Es** guapo, \"He's handsome\" | **Está** guapo, \"He looks handsome today\" |\n\nThe word matches the person: a man says **Estoy cansado** and a woman **Estoy cansada**.\n\nTo say \"very\", put **muy** before it: **Está muy cansado**. To ask why, start with **por qué**: **¿Por qué está triste?**\n\nBeing hungry, cold or sleepy is said with **tener**: **Tengo sueño**.",
+      "related": [
+        "es.ser",
+        "es.estar",
+        "es.tener_frio"
+      ]
+    },
+    {
+      "id": "es.porque",
+      "word_named": true,
+      "language": "es",
+      "name": "Porque (because)",
+      "level": 31,
+      "note": "Giving a reason",
+      "example": "Me quedo porque tengo que estudiar.",
+      "words": [
+        "porque"
+      ],
+      "explanation": "**Porque** gives a reason: **Me quedo porque tengo que estudiar**, \"I'm staying because I have to study\".\n\nThe question is two words with an accent, **¿Por qué?**, and the answer one word with none: **¿Por qué lloras? Porque estoy triste.**\n\nTo start with the reason, say **como**: **Como estoy enfermo, me quedo en casa**, \"Since I'm sick, I'm staying home\".\n\nBefore a noun, \"because of\" is **por**: **por la lluvia**. For the result, say **por eso**, \"that's why\": **Estoy enfermo, por eso me quedo**.",
+      "related": [
+        "es.por_para",
+        "es.estar_feeling"
+      ],
+      "known": true
+    },
+    {
+      "id": "es.comparative",
+      "word_named": true,
+      "language": "es",
+      "name": "Más que, menos que (more than, less than)",
+      "level": 32,
+      "note": "Comparing two things",
+      "example": "Es más alto que yo. Me gusta más el té que el café.",
+      "words": [
+        "más",
+        "que"
+      ],
+      "explanation": "**Más ... que** goes around the describing word: **Es más alto que yo**, \"He's taller than me\". **Menos ... que** is \"less than\": **Es menos serio que tú**.\n\nFour have their own word.\n\n|  | More |\n| bueno | **mejor**, \"better\" |\n| malo | **peor**, \"worse\" |\n| viejo | **mayor**, \"older\" |\n| joven | **menor**, \"younger\" |\n\nAfter **que**, a person is **yo** or **tú**, not \"me\": **más que tú**.\n\nWith a verb, **más** follows it: **Me gusta más el té que el café**, \"I like tea more than coffee\".\n\nTwo that are the same take **tan ... como**: **Es tan alto como yo**, \"He's as tall as me\". Before a number, \"than\" is **de**: **más de cien**.",
+      "related": [
+        "es.superlative",
+        "es.adjectives"
+      ]
+    },
+    {
+      "id": "es.si",
+      "word_named": true,
+      "language": "es",
+      "name": "Si (if)",
+      "level": 38,
+      "note": "What happens if something does",
+      "example": "Si tienes tiempo, podemos comer. Si llueve, me quedo.",
+      "words": [
+        "si"
+      ],
+      "explanation": "**Si** is \"if\", with no accent. **Sí** with one is \"yes\".\n\nFor something that may well happen, the verb after **si** is in the present, as in English: **Si llueve, me quedo**, \"If it rains, I'm staying\".\n\nThe other half can be the present, the future or a command: **Si tienes tiempo, podemos comer**; **Si llegas tarde, comeremos sin ti**; **Si quieres, ven**.\n\nThe future never comes right after **si**: **si tienes**, not si tendrás.\n\nFor what isn't so, the verb after it is in the imperfect subjunctive and the other half in the conditional: **Si tuviera tiempo, viajaría**, \"If I had time, I'd travel\".",
+      "related": [
+        "es.conditional",
+        "es.imperfect_subjunctive",
+        "es.future"
       ]
     },
     {

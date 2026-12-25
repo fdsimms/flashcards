@@ -1,84 +1,14 @@
 import type { FramePattern } from '../frames';
 
 /*
- * Frames for the languages written in Latin letters whose verb comes bare after a helper (a modal or a short phrase
- * with de, a, que): the slot takes the verb as its headword, which is its infinitive, so no conjugating is needed.
- * Only the grammar words that work that way are here. A frame that needs the verb conjugated for the speaker
- * ("Don't ___", "I'm ___ right now") or declined for a gender or a case (Polish "You should ___") is not written.
- * A grammar point's own sentences (`point`, grammarCards.ts) are here too (never a modal's: each of those is a frame of its own), and those may ask for a form of the verb
- * (`form`), read from the note's Forms field as Forms practice reads it ("preterite · yo"): the point's card in Review
- * asks them, and they get no frames card.
- * Everyday speech in the first person. Hand-written from standard textbook patterns and not checked against a live
- * source: a native speaker's look is worth more than the tests here.
+ * Polish's frames (src/tools/frames.ts). After a helper (a modal or a short phrase) the slot takes the verb as its headword,
+ * which is its infinitive, so nothing is conjugated. A grammar point's own sentences (`point`, grammarCards.ts) may ask for a
+ * form of the word (`form`), read from the note's Forms field as Forms practice reads it.
+ * Everyday speech in the first person. Hand-written, and not checked against a live source: a native speaker's look is worth
+ * more than the tests here.
  */
-/** French verbs whose passé composé takes être (il est allé), so "Il a ___" doesn't fit them. */
-const ETRE_VERBS = ['aller', 'venir', 'arriver', 'partir', 'entrer', 'sortir', 'monter', 'descendre', 'naître', 'mourir', 'rester', 'tomber', 'retourner', 'rentrer', 'revenir', 'devenir', 'passer'];
 
-/** German verbs whose perfect takes sein (ich bin gegangen), so "Ich habe ___" doesn't fit them. */
-const SEIN_VERBS = ['gehen', 'kommen', 'fahren', 'fliegen', 'laufen', 'rennen', 'reisen', 'bleiben', 'sein', 'werden', 'fallen', 'sterben', 'wachsen', 'passieren', 'geschehen', 'landen', 'aufstehen', 'einschlafen', 'aufwachen', 'ankommen', 'umziehen', 'verschwinden', 'steigen', 'springen', 'schwimmen', 'folgen', 'begegnen', 'gelingen', 'verblassen'];
-
-export const SPANISH_FRAMES: Readonly<Record<string, FramePattern>> = {
-  'going-to': { text: 'Voy a _', lesson: 'After **voy a**, the next verb stays in its infinitive (**Voy a comer**). It is like "I\'m going to" in English.\n\nOnly **ir** changes with who is speaking: **vas a**, **va a**, **vamos a**.', withObject: { text: 'Voy a _lo' } },
-  'planning': { text: 'Pienso _', lesson: 'After **pienso**, the next verb stays in its infinitive (**Pienso viajar**). **Pensar** also means to think, so the infinitive after it is what makes it a plan.', withObject: { text: 'Pienso _lo' } },
-  'can': { text: 'Puedo _', lesson: 'After **puedo**, the next verb stays in its infinitive (**Puedo ayudar**).\n\n**Poder** changes its stem with who is speaking: **puedes**, **puede**, **podemos**.', withObject: { text: 'Puedo _lo' } },
-  'need-to': { text: 'Tengo que _', lesson: 'After **tengo que**, the next verb stays in its infinitive (**Tengo que irme**). The **que** never changes.\n\n**Tener** changes with who is speaking: **tienes que**, **tiene que**, **tenemos que**.', withObject: { text: 'Tengo que _lo' } },
-  'just': { text: 'Acabo de _', lesson: 'After **acabo de**, the next verb stays in its infinitive (**Acabo de llegar**).\n\nOnly **acabar** changes with who is speaking: **acabas de**, **acaba de**.', withObject: { text: 'Acabo de _lo' } },
-  'want-to': { text: 'Quiero _', lesson: 'After **quiero**, the next verb stays in its infinitive (**Quiero comer**).\n\n**Querer** changes its stem with who is speaking: **quieres**, **quiere**, **queremos**.', withObject: { text: 'Quiero _lo' } },
-  'should': { text: 'Deberías _', lesson: '**Deberías** is a polite "you should", softer than **debes**. The next verb stays in its infinitive (**Deberías descansar**).', withObject: { text: 'Deberías _lo' } },
-  // Ya comí is "I already ate" and "I've already eaten" alike.
-  'have-done': { text: 'Ya _', form: 'preterite · yo', point: 'es.preterite' },
-  'didnt-yesterday': { text: 'Ayer no _', form: 'preterite · yo', point: 'es.preterite' },
-  'used-to': { text: 'Antes _', form: 'imperfect · yo', point: 'es.imperfect' },
-  'will-do': { text: '_', form: 'future · yo', point: 'es.future' },
-  'wont': { text: 'No _', form: 'future · yo', point: 'es.future', later: true },
-  'would': { text: '_', form: 'conditional · yo', point: 'es.conditional' },
-  'want-you-to': { text: 'Quiero que _', form: 'present subjunctive · tú', point: 'es.present_subjunctive' },
-  'i-have': { text: 'He _', form: 'perfect · participle', point: 'es.present_perfect' },
-  'i-had': { text: 'Había _', form: 'perfect · participle', point: 'es.pluperfect' },
-  'i-am-doing': { text: 'Estoy _', form: 'progressive · gerund', point: 'es.progressive' },
-  'favorite': { text: 'El _ es mi favorito', commonNouns: true, lesson: '**Favorito** and the article agree with the word: **El café es mi favorito**, **La sopa es mi favorita**. The pattern picks **el** or **la** for the word you are practicing.', genders: { m: { text: 'El _ es mi favorito' }, f: { text: 'La _ es mi favorita' } } },
-};
-
-export const FRENCH_FRAMES: Readonly<Record<string, FramePattern>> = {
-  'going-to': { text: 'Je vais _', point: 'fr.near_future', withObject: { text: 'Je vais le _' } },
-  'planning': { text: 'Je compte _', lesson: 'After **je compte**, the next verb stays in its infinitive (**Je compte partir**). It is like "I\'m planning to" in English.\n\nOnly **compter** changes with who is speaking: **tu comptes**, **nous comptons**.', withObject: { text: 'Je compte le _' } },
-  'can': { text: 'Je peux _', lesson: 'After **je peux**, the next verb stays in its infinitive (**Je peux aider**).\n\n**Pouvoir** changes with who is speaking: **tu peux**, **nous pouvons**.', withObject: { text: 'Je peux le _' } },
-  'need-to': { text: 'Je dois _', lesson: 'After **je dois**, the next verb stays in its infinitive (**Je dois partir**).\n\n**Devoir** changes with who is speaking: **tu dois**, **nous devons**.', withObject: { text: 'Je dois le _' } },
-  'might': { text: 'Je pourrais _', lesson: '**Je pourrais** means "I could" or "I might". The next verb stays in its infinitive (**Je pourrais partir**).\n\n**Pouvoir** changes with who is speaking: **tu pourrais**, **nous pourrions**.', withObject: { text: 'Je pourrais le _' } },
-  'risk': { text: 'Je risque de _', lesson: 'After **je risque de**, the next verb stays in its infinitive. It says something could happen, usually something unwanted (**Je risque d\'être en retard**).\n\n**De** becomes **d\'** before a vowel.', withObject: { text: 'Je risque de le _' } },
-  'just': { text: 'Je viens de _', lesson: 'After **je viens de**, the next verb stays in its infinitive (**Je viens d\'arriver**). It says something happened a moment ago.\n\nOnly **venir** changes with who is speaking: **tu viens de**, **nous venons de**.', withObject: { text: 'Je viens de le _' } },
-  'want-to': { text: 'Je voudrais _', lesson: '**Je voudrais** means "I would like", more polite than **je veux** ("I want"). The next verb stays in its infinitive (**Je voudrais manger**).', withObject: { text: 'Je voudrais le _' } },
-  'should': { text: 'Tu devrais _', lesson: '**Tu devrais** means "you should", softer than **tu dois** ("you must"). The next verb stays in its infinitive (**Tu devrais dormir**).', withObject: { text: 'Tu devrais le _' } },
-  // Said of "il", so no form starts with a vowel after je (j'aimais).
-  'he-did': { text: 'Il a _', form: 'perfect · participle', skip: ETRE_VERBS, point: 'fr.passe_compose', withObject: { text: "Il l'a _" } },
-  'he-used-to': { text: 'Il _', form: 'imperfect · il', point: 'fr.imperfect', withObject: { text: 'Il le _' } },
-  'he-will': { text: 'Il _', form: 'future · il', point: 'fr.future', withObject: { text: 'Il le _' } },
-  'he-would-do': { text: 'Il _', form: 'conditional · il', point: 'fr.conditional', withObject: { text: 'Il le _' } },
-  'want-him-to': { text: "Je veux qu'il _", form: 'subjunctive · il', point: 'fr.subjunctive', withObject: { text: "Je veux qu'il le _" } },
-  'favorite': { text: 'Le _ est mon préféré', commonNouns: true, lesson: '**Mon** and **préféré** agree with the word: **Le café est mon préféré**, **La soupe est ma préférée**. The pattern picks **le** or **la** for the word you are practicing.', genders: { m: { text: 'Le _ est mon préféré' }, f: { text: 'La _ est ma préférée' } } },
-};
-
-// The verb ends the clause, as in Ich kann morgen kommen.
-export const GERMAN_FRAMES: Readonly<Record<string, FramePattern>> = {
-  'going-to': { text: 'Ich werde _', point: 'de.future', withObject: { text: 'Ich werde es _' } },
-  'can': { text: 'Ich kann _', lesson: 'In a German sentence the second verb goes last, in its infinitive (**Ich kann dir helfen**). In this pattern that verb is the last word.\n\n**Können** changes with who is speaking: **du kannst**, **wir können**.', withObject: { text: 'Ich kann es _' } },
-  'need-to': { text: 'Ich muss _', lesson: 'The second verb goes last, in its infinitive (**Ich muss gehen**).\n\n**Müssen** changes with who is speaking: **du musst**, **wir müssen**.', withObject: { text: 'Ich muss es _' } },
-  'might': { text: 'Ich könnte _', lesson: '**Ich könnte** means "I could" or "I might". The second verb goes last, in its infinitive (**Ich könnte kommen**).', withObject: { text: 'Ich könnte es _' } },
-  'want-to': { text: 'Ich möchte _', lesson: '**Ich möchte** means "I would like", more polite than **ich will** ("I want"). The second verb goes last, in its infinitive (**Ich möchte essen**).', withObject: { text: 'Ich möchte es _' } },
-  'should': { text: 'Du solltest _', lesson: '**Du solltest** means "you should". The second verb goes last, in its infinitive (**Du solltest schlafen**). To someone you address as **Sie**, say **Sie sollten**.', withObject: { text: 'Du solltest es _' } },
-  'would': { text: 'Ich würde _', point: 'de.subjunctive', withObject: { text: 'Ich würde es _' } },
-  'i-did': { text: 'Ich _', form: 'past · ich', point: 'de.past' },
-  'i-have': { text: 'Ich habe _', form: 'perfect · participle', skip: SEIN_VERBS, point: 'de.perfect', withObject: { text: 'Ich habe es _' } },
-  'i-had': { text: 'Ich hatte _', form: 'perfect · participle', skip: SEIN_VERBS, point: 'de.pluperfect', withObject: { text: 'Ich hatte es _' } },
-  // The first clause is fixed; what is practiced is the verb going to the end after weil, the modal last of all.
-  'because-must': { text: 'Ich bleibe, weil ich _ muss', point: 'de.subordinate', withObject: { text: 'Ich bleibe, weil ich es _ muss' } },
-  'think-must': { text: 'Ich glaube, dass ich _ muss', point: 'de.subordinate', withObject: { text: 'Ich glaube, dass ich es _ muss' } },
-  'even-though': { text: 'Ich komme, obwohl ich _ muss', point: 'de.subordinate', withObject: { text: 'Ich komme, obwohl ich es _ muss' } },
-  // Favorit is masculine whatever the word, so only the article changes.
-  'favorite': { text: 'Der _ ist mein Favorit', commonNouns: true, lesson: '**Der**, **Die** and **Das** match the word\'s gender: **Der Kaffee ist mein Favorit**, **Die Suppe ist mein Favorit**, **Das Brot ist mein Favorit**. **Mein Favorit** stays the same.', genders: { m: { text: 'Der _ ist mein Favorit' }, f: { text: 'Die _ ist mein Favorit' }, n: { text: 'Das _ ist mein Favorit' } } },
-};
-
-// "You should" is left out: Polish says it with a form that changes for the listener's gender.
+// "You should" is left out of the plain frames: Polish says it with a form that changes for the listener's gender.
 export const POLISH_FRAMES: Readonly<Record<string, FramePattern>> = {
   'planning': { text: 'Zamierzam _', lesson: 'After **zamierzam**, the next verb stays in its infinitive (**Zamierzam zadzwonić**).\n\n**Zamierzać** changes with who is speaking: **zamierzasz**, **zamierza**.', withObject: { text: 'Zamierzam to _' } },
   'can': { text: 'Mogę _', lesson: 'After **mogę**, the next verb stays in its infinitive (**Mogę pomóc**).\n\n**Móc** changes with who is speaking: **możesz**, **może**.', withObject: { text: 'Mogę to _' } },
@@ -187,18 +117,4 @@ export const POLISH_FRAMES: Readonly<Record<string, FramePattern>> = {
   'call-in-thai': { text: 'Jak się mówi po polsku _?', lesson: '**Jak się mówi po polsku** asks how to say something in Polish. **Po polsku** means "in Polish".', english: 'What do you call the {} in Polish?' },
   'just': { text: 'On właśnie _', lesson: '**Właśnie** plus the past tense means "just did": **On właśnie wyszedł**. The past tense changes with gender: **ona właśnie wyszła**.', english: "He's just {}.", form: 'past · on', aspect: 'perfective' },
   'almost': { text: 'On prawie _', lesson: '**Prawie** plus the past tense means "almost did": **On prawie upadł**. The past tense changes with gender: **ona prawie upadła**.', english: "He's almost {}.", form: 'past · on', aspect: 'perfective' },
-};
-
-// After a modal the infinitive has no å, as in Jeg kan komme.
-export const NORWEGIAN_FRAMES: Readonly<Record<string, FramePattern>> = {
-  'going-to': { text: 'Jeg skal _', point: 'nb.future', withObject: { text: 'Jeg skal _ det' } },
-  'can': { text: 'Jeg kan _', lesson: 'After **kan**, the next verb stays in its infinitive with no **å** (**Jeg kan hjelpe**).\n\nNorwegian verbs do not change with who is speaking: **kan** is the same for everyone.', withObject: { text: 'Jeg kan _ det' } },
-  'need-to': { text: 'Jeg må _', lesson: 'After **må**, the next verb stays in its infinitive with no **å** (**Jeg må gå**). **Må** is the same for everyone.', withObject: { text: 'Jeg må _ det' } },
-  'want-to': { text: 'Jeg vil _', lesson: 'After **vil**, the next verb stays in its infinitive with no **å** (**Jeg vil spise**). **Vil** is the same for everyone.', withObject: { text: 'Jeg vil _ det' } },
-  'should': { text: 'Du bør _', lesson: 'After **bør**, the next verb stays in its infinitive with no **å** (**Du bør hvile**). **Bør** is the same for everyone.', withObject: { text: 'Du bør _ det' } },
-  'i-did': { text: 'Jeg _', form: 'past · jeg', point: 'nb.past', withObject: { text: 'Jeg _ det' } },
-  'i-have': { text: 'Jeg har _', form: 'perfect · participle', point: 'nb.perfect', withObject: { text: 'Jeg har _ det' } },
-  'i-had': { text: 'Jeg hadde _', form: 'perfect · participle', point: 'nb.pluperfect', withObject: { text: 'Jeg hadde _ det' } },
-  // Favoritten min whatever the word's gender, so no agreeing.
-  'favorite': { text: '_ er favoritten min', lesson: 'In Norwegian, **min** comes after the noun: **favoritten min** is "my favorite".' },
 };
