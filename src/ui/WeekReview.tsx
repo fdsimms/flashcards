@@ -104,7 +104,9 @@ export function WeekReview({ repo, api, decks }: {
     );
     return () => { live = false; };
   }, [api, data, language, serverKey]); // eslint-disable-line react-hooks/exhaustive-deps
-  const summary = server?.key === serverKey ? server.summary : null;
+  // This week's answer: another week's or language's problem isn't this one's.
+  const answer = server?.key === serverKey ? server : null;
+  const summary = answer?.summary ?? null;
 
   const week = useMemo(() => {
     if (!data || !language) return null;
@@ -147,7 +149,7 @@ export function WeekReview({ repo, api, decks }: {
       { label: 'Speaking', ms: summary.speaking_seconds * 1000 },
     ] : []),
   ] : [];
-  const timesNote = summary ? null : api ? (server?.problem ?? 'Getting the rest from your server.') : `Reading, listening and speaking time show once your server is on (${SERVER_SETTING}).`;
+  const timesNote = api ? answer?.problem ?? null : `Reading, listening and speaking time show once your server is on (${SERVER_SETTING}).`;
 
   return (
     <Screen
@@ -184,7 +186,7 @@ export function WeekReview({ repo, api, decks }: {
         ) : (
           <>
             <WeekAnswers week={week} />
-            <WeekTime times={times} note={timesNote} />
+            <WeekTime times={times} note={timesNote} waiting={!!api && !answer} />
             <WeekMisses themes={themes} server={!!api} />
             {latest ? <WeekFocus choices={choices} chosen={focus?.key ?? null} onChoose={choose} /> : null}
           </>

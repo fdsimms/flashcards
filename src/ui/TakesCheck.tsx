@@ -7,7 +7,7 @@ import { takesCardOf, takesSegments, takesWord, uncheckedTakes, type TakesSenten
 import { useApp } from './AppContext';
 import { haptic } from './haptics';
 import { HoverPressable } from './hover';
-import { Button, EmptyState, Group, Help, Icon, Screen, Section, SECTION_GAP, Text } from './kit';
+import { Button, EmptyState, Group, Help, Icon, Loading, Screen, Section, SECTION_GAP, Text } from './kit';
 import { sheetFooter, SheetScroll } from './SheetScroll';
 import { hairline, space, type, usePaper } from './theme';
 
@@ -24,12 +24,15 @@ export function TakesCheck({ deck, onDone }: { deck: string; onDone: () => void 
   const c = usePaper();
   const { repo, refresh } = useApp();
   const [waiting, setWaiting] = useState<Waiting[]>();
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [loads, setLoads] = useState(0);
   const [off, setOff] = useState<ReadonlySet<string>>(new Set());
   const [saving, setSaving] = useState(false);
   const busy = useRef(false);
 
   useEffect(() => {
     let live = true;
+    setLoadError(null);
     repo.listNotes().then((notes) => {
       if (!live) return;
       const byId = new Map(notes.map((n) => [n.id, n]));
@@ -38,13 +41,9 @@ export function TakesCheck({ deck, onDone }: { deck: string; onDone: () => void 
         const word = takesWord(byId.get(wordId));
         return { note, sentences, entry: word?.entry ?? '', takes: word?.takes ?? '' };
       }));
-    }).catch((e) => {
-      if (!live) return;
-      setWaiting([]);
-      Alert.alert("Couldn't load the sentences", failureText(e, { next: 'Go back and try again.' }));
-    });
+    }).catch((e) => { if (live) setLoadError(failureText(e, { what: "Couldn't load the sentences.", next: 'Try again.' })); });
     return () => { live = false; };
-  }, [repo, deck]);
+  }, [repo, deck, loads]);
 
   const key = (noteId: string, i: number) => `${noteId}:${i}`;
   const toggle = (k: string) => {
@@ -76,10 +75,11 @@ export function TakesCheck({ deck, onDone }: { deck: string; onDone: () => void 
       title="Check sentences"
       largeTitle={false}
       {...sheetFooter(c, waiting?.length ? (
-        <Button label={adding ? `Add ${adding} ${adding === 1 ? 'card' : 'cards'}` : 'Remove these sentences'} disabled={saving} onPress={() => void save()} />
+        <Button label={adding ? `Add ${adding} ${adding === 1 ? 'card' : 'cards'}` : 'Remove these sentences'} busy={saving} onPress={() => void save()} />
       ) : null)}
     >
       <SheetScroll gap={SECTION_GAP}>
+        {!waiting ? <Loading error={loadError} onRetry={() => setLoads((n) => n + 1)} /> : null}
         {waiting && !waiting.length ? <EmptyState icon="checkmark.circle" title="Nothing to check" /> : null}
         {waiting?.length ? <Help>Untick any sentence that looks wrong or doesn't use what the word takes. A word with nothing ticked gets no card.</Help> : null}
         {waiting?.map((w) => (

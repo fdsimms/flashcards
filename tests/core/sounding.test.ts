@@ -1,5 +1,5 @@
-import { describe, expect, it, vi } from 'vitest';
-import { createSounding, whenQuiet, pageSideSpeech } from '../../src/core/sounding';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { createSounding, FETCH_SHOWN_AFTER_MS, whenQuiet, pageSideSpeech } from '../../src/core/sounding';
 
 describe('sounding', () => {
   it('shows pause on the pressed button while its sound plays', () => {
@@ -99,6 +99,96 @@ describe('sounding', () => {
     const s = createSounding();
     s.begin(() => {});
     expect(await whenQuiet(s, 20)).toBe(false);
+  });
+});
+
+describe('sounding, while audio is fetched', () => {
+  afterEach(() => { vi.useRealTimers(); });
+  const pending = () => {
+    let settle = { resolve: () => {}, reject: (_: Error) => {} };
+    const until = new Promise<void>((resolve, reject) => { settle = { resolve, reject }; });
+    return { until, ...settle };
+  };
+
+  it('shows a spinner on the pressed button once the fetch has taken a moment, until the sound starts', () => {
+    vi.useFakeTimers();
+    const s = createSounding();
+    const a = {}; const b = {};
+    s.press(a);
+    s.awaits(a, pending().until);
+    expect(s.fetching(a)).toBe(true);
+    expect(s.loading(a)).toBe(false);
+    vi.advanceTimersByTime(FETCH_SHOWN_AFTER_MS);
+    expect(s.loading(a)).toBe(true);
+    expect(s.loading(b)).toBe(false);
+    s.begin(() => {});
+    expect(s.loading(a)).toBe(false);
+    expect(s.playing(a)).toBe(true);
+  });
+
+  it('never shows one for a sound that starts at once', () => {
+    vi.useFakeTimers();
+    const s = createSounding();
+    const a = {};
+    const l = vi.fn();
+    s.press(a);
+    s.awaits(a, pending().until);
+    s.begin(() => {});
+    s.subscribe(l);
+    vi.advanceTimersByTime(FETCH_SHOWN_AFTER_MS * 2);
+    expect(s.loading(a)).toBe(false);
+    expect(l).not.toHaveBeenCalled();
+  });
+
+  it('ends when the fetch does, whether or not it worked', async () => {
+    for (const how of ['resolve', 'reject'] as const) {
+      const s = createSounding();
+      const a = {};
+      const p = pending();
+      s.press(a);
+      s.awaits(a, p.until);
+      if (how === 'resolve') p.resolve(); else p.reject(new Error('offline'));
+      await Promise.resolve();
+      await Promise.resolve();
+      expect(s.fetching(a)).toBe(false);
+    }
+  });
+
+  it('gives way to another button, whose fetch an earlier one ending leaves alone', async () => {
+    const s = createSounding();
+    const a = {}; const b = {};
+    const first = pending();
+    s.press(a);
+    s.awaits(a, first.until);
+    s.press(b);
+    expect(s.fetching(a)).toBe(false);
+    s.awaits(b, pending().until);
+    first.resolve();
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(s.fetching(b)).toBe(true);
+  });
+
+  it('ends when everything is told to stop', () => {
+    const s = createSounding();
+    const a = {};
+    s.press(a);
+    s.awaits(a, pending().until);
+    const l = vi.fn();
+    s.subscribe(l);
+    s.stop();
+    expect(s.fetching(a)).toBe(false);
+    expect(l).toHaveBeenCalledOnce();
+  });
+
+  it('ignores a fetch for a button that is no longer the one pressed', () => {
+    const s = createSounding();
+    const a = {}; const b = {};
+    s.press(a);
+    s.press(b);
+    s.awaits(a, pending().until);
+    expect(s.fetching(a)).toBe(false);
+    expect(s.fetching(b)).toBe(false);
   });
 });
 

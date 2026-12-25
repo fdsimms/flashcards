@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import React from 'react';
+import React, { useRef, useState } from 'react';
 import { Alert, Linking } from 'react-native';
 import { failureText } from '../../core/failure';
 import type { Api, GlossLanguage, PodcastEpisode, PodcastFollow, ShelfText, VideoFollow } from '../../reader/api';
@@ -73,10 +73,13 @@ export function ShowTile({ api, show, count, newest, flag, onMoved, onUnfollow }
   const queue = useAudioQueue();
   const openPlayer = useOpenPlayer();
   const fresh = newEpisodesLabel(count);
+  const [moving, setMoving] = useState(false);
   const move = (to: GlossLanguage) => {
+    if (moving) return;
+    setMoving(true);
     api.movePodcast(show.feed, to).then((moved) => { haptic.tap(); onMoved(moved); }, (e) => {
       Alert.alert(`Couldn't move ${show.title}`, failureText(e, { next: 'Check your connection, then try again.' }));
-    });
+    }).finally(() => setMoving(false));
   };
   const play = (e: PodcastEpisode) => {
     const item = { kind: 'episode' as const, feed: show.feed, guid: e.guid, title: e.title, show: show.title, artwork: show.artwork, audio: e.audio, language: show.language, seconds: e.seconds };
@@ -100,6 +103,7 @@ export function ShowTile({ api, show, count, newest, flag, onMoved, onUnfollow }
           title={show.title}
           fresh={!!fresh}
           flag={flag}
+          busy={moving}
           accessibilityLabel={[show.title, fresh ?? show.author, flag?.name].filter(Boolean).join('. ')}
           onPress={open}
         />
@@ -124,8 +128,15 @@ export function FollowTile({ api, follow, count, newest, flag, onUnfollow }: {
   const router = useRouter();
   const fresh = newVideosLabel(count);
   // A video prepared already opens with its lines, as it does from the channel's own list.
+  const [opening, setOpening] = useState(false);
+  const busy = useRef(false);
   const play = async (id: string) => {
+    if (busy.current) return;
+    busy.current = true;
+    setOpening(true);
     const found = await api.videoShelf(follow.language, [id]).then((got) => got.videos.find((v) => v.video_id === id), () => undefined);
+    busy.current = false;
+    setOpening(false);
     const target = watchTarget({ id, textId: found?.text_id ?? null, preparing: !!found?.preparing });
     router.push({ pathname: '/watch', params: { ...target, language: follow.language, play: '1' } });
   };
@@ -147,6 +158,7 @@ export function FollowTile({ api, follow, count, newest, flag, onUnfollow }: {
           title={follow.title}
           fresh={!!fresh}
           flag={flag}
+          busy={opening}
           accessibilityLabel={[follow.title, followKindLabel(follow.kind), fresh ?? follow.author, flag?.name].filter(Boolean).join('. ')}
           onPress={open}
         />

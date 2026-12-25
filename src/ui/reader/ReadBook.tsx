@@ -115,7 +115,7 @@ export function ReadBook({ api, bookId, onOpenText, onRemoved }: {
       )}
     >
       <SheetScroll top={book ? <BookShape color={color} size="large"><BookFace book={book} /></BookShape> : undefined}>
-        {error ? <ErrorNote message={error} onRetry={book ? undefined : () => void load()} /> : null}
+        {error ? <ErrorNote message={error} onRetry={book ? undefined : () => load()} /> : null}
         {!book ? (error ? null : <Loading />) : (
           <>
             {asking && chapter ? (

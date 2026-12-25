@@ -66,10 +66,11 @@ export function DeckRecordings({ repo, deck, recorder }: { repo: Repo & VoiceSou
           <>
             <Help>{`${notes(plan.ready.length)} here ${plan.ready.length === 1 ? 'has' : 'have'} no recording. Each is read from its Entry in its language's voice and reaches Anki at the next sync.`}</Help>
             <Button
-              label={done !== undefined ? `Recording ${Math.min(done + 1, plan.ready.length)} of ${plan.ready.length}…` : `Record audio for ${notes(plan.ready.length)}`}
+              label={`Record audio for ${notes(plan.ready.length)}`}
+              busyLabel={`Recording ${Math.min((done ?? 0) + 1, plan.ready.length)} of ${plan.ready.length}`}
               variant="secondary"
               onPress={record}
-              disabled={done !== undefined}
+              busy={done !== undefined}
             />
           </>
         )

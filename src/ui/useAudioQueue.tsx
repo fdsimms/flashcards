@@ -23,6 +23,7 @@ import { connection } from './connection';
 import { downloads } from './reader/readerDownloads';
 import { useHeardTime } from './useHeardTime';
 import { useReaderPlayerHost, type Carried, type Position } from './useReaderPlayer';
+import { useLasting } from './useLasting';
 import { useKeepPlaying } from './reader/useKeepPlaying';
 import { recordPlanItem } from '../tools/planStorage';
 import { episodePlacesNow, finishEpisode, keepEpisodePlace, loadEpisodePlaces, unfinishEpisode } from './reader/useEpisodePlaces';
@@ -71,6 +72,8 @@ export interface AudioQueueHost {
   /** Whether the one playing is on the player now (else it waits, paused, for Play). */
   live: boolean;
   playing: boolean;
+  /** Asked to play, and its audio hasn't arrived: Play shows a spinner, and a tap on it calls the start off. */
+  loading: boolean;
   /** "Line 6 of 18" while a text plays; null otherwise. */
   line: { n: number; of: number } | null;
   /** The line playing, in the language and in English, while a text plays; null otherwise. */
@@ -130,9 +133,10 @@ function useAudioQueueHost(): AudioQueueHost {
   // Counts starts: a text is fetched before it plays, and a newer start wins. `callOff` is for what ends
   // the wait with no start of its own (closing the player, skipping while paused, a reader opening).
   const starting = useRef(0);
-  const callOff = useCallback(() => { starting.current++; }, []);
-  // The start still waiting to sound, so skipping past it plays the next one.
+  const callOff = useCallback(() => { starting.current++; setStart(false); }, []);
+  // The start still waiting to sound, so skipping past it plays the next one; `inStart` is the same for the screens.
   const loading = useRef<number | null>(null);
+  const [inStart, setStart] = useState(false);
   const keepWhilePlaying = useKeepPlaying();
   // A podcast episode's speed, the same for every episode (prefs.podcastRate).
   const [podcastRate, setPodcastRateState] = useState<MediaRate>(prefs().podcastRate);
@@ -207,7 +211,7 @@ function useAudioQueueHost(): AudioQueueHost {
     playingText.current = text;
     // Kept on the phone as it plays, as the reader keeps a text it plays (useKeepPlaying).
     if (item.from !== null) keepWhilePlaying(text.id, text.language, item.from === 'past');
-    host.playText(server, {
+    await host.playText(server, {
       textId: text.id, title: text.title, language: text.language, lines: text.lines,
       current: firstLine(text.lines, from ?? item.resume ?? first) ?? first,
       repeat: 1, played: 1, loop: false, rate: speedFor(prefs(), text.language), from: item.from,
@@ -218,10 +222,12 @@ function useAudioQueueHost(): AudioQueueHost {
   const start = useCallback(async (item: QueueItem, from?: number) => {
     const mine = ++starting.current;
     loading.current = mine;
+    setStart(true);
     try {
       await load(mine, item, from);
     } finally {
       if (loading.current === mine) loading.current = null;
+      if (starting.current === mine) setStart(false);
     }
   }, [load]);
 
@@ -353,7 +359,7 @@ function useAudioQueueHost(): AudioQueueHost {
   // left in Up Next, it adds nothing to the This week card (activeTime.ts).
   useEffect(() => {
     const b = began.current;
-    if (b) b.watch = setRunning(b.watch, host.mini?.playing ?? false, Date.now());
+    if (b) b.watch = setRunning(b.watch, host.mini !== null && host.mini.playing && !host.mini.loading, Date.now());
   }, [host.mini]);
   // An episode's time is listening, wherever it was started: every one plays here.
   const episode = host.mini?.kind === 'episode' && queue.now?.kind === 'episode' ? queue.now : null;
@@ -468,9 +474,14 @@ function useAudioQueueHost(): AudioQueueHost {
     const now = queueRef.current.now;
     if (!now) return;
     unhide(now);
-    if (carryingNow(now)) host.toggle();
-    else void start(now);
-  }, [carryingNow, host, start, unhide]);
+    // Not heard yet: a tap calls the start off, and the next one starts it again from the same place.
+    if (loading.current !== null && loading.current === starting.current) {
+      callOff();
+      if (carryingNow(now)) host.stop();
+    } else if (!carryingNow(now)) void start(now);
+    else if (host.mini?.loading) host.pause();
+    else host.toggle();
+  }, [callOff, carryingNow, host, start, unhide]);
 
   // Closing the mini player stops the sound and hides the pill. Up Next is untouched, and the pill
   // stays hidden for this item until it's played again (from its page, say). Other items still show.
@@ -536,6 +547,7 @@ function useAudioQueueHost(): AudioQueueHost {
   const setSleep = useCallback((timer: SleepTimer | null) => setSleepState(timer), []);
 
   const live = carryingNow(queue.now) && host.mini !== null;
+  const waiting = useLasting(inStart || (live && (host.mini?.loading ?? false)));
   const [rate, setRateState] = useState(prefs().rate);
   const setRate = useCallback((r: number) => {
     savePrefs({ rate: r });
@@ -557,6 +569,7 @@ function useAudioQueueHost(): AudioQueueHost {
     queue,
     live,
     playing: live && (host.mini?.playing ?? false),
+    loading: waiting,
     line: live && host.mini?.kind === 'text' ? host.mini.line : null,
     shown: live && host.mini?.kind === 'text' ? host.mini.shown : null,
     speed,
@@ -564,7 +577,7 @@ function useAudioQueueHost(): AudioQueueHost {
     hidden, dismiss,
     playNow, playAt, setNow, playNext, playLater, remove, move, clear, toggle, next, previous, setPlayed, setRepeat, setKeepPlaying, sleep, setSleep, setRate,
     podcastRate, setPodcastRate,
-  }), [queue, live, host.mini, speed?.rate, speed?.slowOffered, problem, hidden, dismiss, playNow, playAt, setNow, playNext, playLater, remove, move, clear, toggle, next, previous, setPlayed, setRepeat, setKeepPlaying, sleep, setSleep, setRate, podcastRate, setPodcastRate]); // eslint-disable-line react-hooks/exhaustive-deps -- `speed` is read through its parts
+  }), [queue, live, waiting, host.mini, speed?.rate, speed?.slowOffered, problem, hidden, dismiss, playNow, playAt, setNow, playNext, playLater, remove, move, clear, toggle, next, previous, setPlayed, setRepeat, setKeepPlaying, sleep, setSleep, setRate, podcastRate, setPodcastRate]); // eslint-disable-line react-hooks/exhaustive-deps -- `speed` is read through its parts
 }
 
 const Queue = createContext<AudioQueueHost | null>(null);

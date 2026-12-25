@@ -11,12 +11,12 @@ import type { Api, NativeRecordingFound } from '../reader/api';
 import { useApp } from './AppContext';
 import { Button, ErrorNote, Group, Help, Loading, Screen, SwitchRow, Text } from './kit';
 import { WorkingLine } from './WorkingMark';
-import { haptic } from './haptics';
 import { sheetFooter, SheetScroll } from './SheetScroll';
 import { space, type, usePaper } from './theme';
 import { startIdleSession } from './listeningAudio';
 import { useOutputWake } from './useOutputWake';
-import { PlayDot } from './PlayCircle';
+import { SoundDot } from './PlayButton';
+import { trackPlayer } from './useSoundingButton';
 
 /** Words asked about at once (the server's `MAX_WORDS`). */
 const BATCH = 50;
@@ -41,7 +41,10 @@ export function DeckNative({ deck, api, recorder }: { deck: string; api: Api; re
   const [done, setDone] = useState<number | null>(null);
   const left = useRef(false);
   const player = useRef<AudioPlayer | null>(null);
-  useEffect(() => () => { left.current = true; player.current?.remove(); player.current = null; }, []);
+  const untrack = useRef<(() => void) | null>(null);
+  // Only the row tapped last plays: one still being fetched gives way to it.
+  const latest = useRef(0);
+  useEffect(() => () => { left.current = true; latest.current++; untrack.current?.(); untrack.current = null; player.current?.remove(); player.current = null; }, []);
 
   const look = useCallback(async () => {
     setError(null);
@@ -82,18 +85,24 @@ export function DeckNative({ deck, api, recorder }: { deck: string; api: Api; re
   useEffect(() => { void look(); }, [look]);
 
   const play = async (row: Row) => {
+    const mine = ++latest.current;
     const name = nativeName(row.found.title);
     try {
       if (!recorder.media.exists(name)) await recorder.media.write(name, await api.nativeAudio(row.found.title));
       const uri = mediaFileUri(name);
-      if (!uri) return;
+      if (!uri || mine !== latest.current) return;
       await wake();
+      if (mine !== latest.current) return;
       await startIdleSession();
-      player.current ??= createAudioPlayer();
+      if (mine !== latest.current) return;
+      if (!player.current) {
+        player.current = createAudioPlayer();
+        untrack.current = trackPlayer(player.current);
+      }
       player.current.replace({ uri });
       player.current.play();
     } catch (e) {
-      setError(failureText(e, { what: "Couldn't play the recording.", next: 'Try again.' }));
+      if (mine === latest.current) setError(failureText(e, { what: "Couldn't play the recording.", next: 'Try again.' }));
     }
   };
 
@@ -121,14 +130,15 @@ export function DeckNative({ deck, api, recorder }: { deck: string; api: Api; re
   return (
     <Screen title="Native recordings" largeTitle={false} {...sheetFooter(c, state && state.rows.length && done === null ? (
       <Button
-        label={saving !== null ? `Keeping ${saving} of ${chosen}` : `Use these ${chosen}`}
+        label={`Use these ${chosen}`}
         busy={saving !== null}
+        busyLabel={`Keeping ${saving ?? 0} of ${chosen}`}
         disabled={!chosen || state.looked < state.total}
         onPress={() => void use()}
       />
     ) : null)}>
       <SheetScroll gap={space.m}>
-        {error ? <ErrorNote message={error} onRetry={() => void look()} /> : null}
+        {error ? <ErrorNote message={error} onRetry={() => look()} /> : null}
         {!state ? <Loading /> : done !== null ? (
           <Help>{done === 1 ? 'Kept 1 native recording.' : `Kept ${done} native recordings.`} They go to Anki with the next sync.</Help>
         ) : (
@@ -142,7 +152,7 @@ export function DeckNative({ deck, api, recorder }: { deck: string; api: Api; re
               <Group>
                 {state.rows.map((row, i) => (
                   <View key={row.noteId} style={{ flexDirection: 'row', alignItems: 'center', paddingLeft: space.l }}>
-                    <PlayDot label={`Play ${row.word}`} onPress={() => { haptic.tap(); void play(row); }} />
+                    <SoundDot label={`Play ${row.word}`} onPlay={() => play(row)} />
                     <View style={{ flex: 1 }}>
                       <SwitchRow
                         first={i === 0}

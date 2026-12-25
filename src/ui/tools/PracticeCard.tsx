@@ -13,7 +13,7 @@ import { PlayCircle } from '../PlayCircle';
 import { FOOTER_BUTTON_HEIGHT } from '../ReviewFooter';
 import { SwipeCard, type CardMotion } from '../SwipeCard';
 import { hairline, space, type, usePaper, useTheme } from '../theme';
-import { useSoundingButton } from '../useSoundingButton';
+import { useSoundingButton, type PlaySound } from '../useSoundingButton';
 import { AnswerContent, Status, type Answer } from './ToolScreen';
 import type { ListenCheck } from './Listen';
 import { MarkCorrect } from '../MarkCorrect';
@@ -47,7 +47,7 @@ export function PracticeCard({ questionKey, typing = false, cardKey, swipe, moti
   /** A tap anywhere on the card shows the answer; none once it's showing. */
   onTap?: () => void;
   /** The corner's play button, present once there is an answer to hear. */
-  onPlay?: () => void;
+  onPlay?: PlaySound;
   /** The language's voice, for the gear beside the play button. */
   speech?: string;
   /** `CardSurface`'s colored outline (a cram's verb with an aspect). */
@@ -158,12 +158,14 @@ export function SayFooter({ shown, missed, onShow, onNext, onMark }: { shown: bo
  * field under them. Once it's `answered` the button is a small one beside the wave, to leave the card's room to
  * what was right.
  */
-export function ListenPrompt({ label, question, hint, onPlay, wave, answered, children }: {
+export function ListenPrompt({ label, question, hint, onPlay, loading, wave, answered, children }: {
   /** What the button plays, for VoiceOver ("Play the word again"). */
   label: string;
   question?: string;
   hint?: string;
-  onPlay: () => void;
+  onPlay: PlaySound;
+  /** The question's sound, which plays by itself, hasn't arrived (`useSoundWait`). A tap's wait shows without this. */
+  loading?: boolean;
   /** A sound wave by the button, for a word heard rather than a time or an amount. */
   wave?: boolean;
   answered?: boolean;
@@ -175,7 +177,7 @@ export function ListenPrompt({ label, question, hint, onPlay, wave, answered, ch
     <View style={{ gap: space.l }}>
       <View style={{ alignItems: 'center', justifyContent: 'center', ...(answered ? { flexDirection: 'row', gap: space.l } : { gap: space.xl }) }}>
         {wave ? <SoundWave /> : null}
-        <PlayCircle size={answered ? 'bar' : 'large'} playing={button.playing} onPress={() => button.tap(onPlay)} accessibilityLabel={button.playing ? 'Pause' : label} />
+        <PlayCircle size={answered ? 'bar' : 'large'} playing={button.playing} loading={loading || button.loading} onPress={() => button.tap(onPlay)} accessibilityLabel={button.playing ? 'Pause' : label} />
       </View>
       {answered || !(question || hint) ? null : (
         <View style={{ alignItems: 'center', gap: space.xs }}>

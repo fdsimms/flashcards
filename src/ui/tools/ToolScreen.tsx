@@ -24,6 +24,7 @@ import { useHeaderInset } from '../useHeaderInset';
 import { useKeyboardScroll } from '../useKeyboardScroll';
 import { keyboardPadding } from '../useKeyboardInset';
 import { PlayPill } from '../PlayButton';
+import type { PlaySound } from '../useSoundingButton';
 import { FootButton, MarkButtons } from './PracticeCard';
 import { stopSpeechIfRunning, usePhoneSpeech } from '../usePhoneSpeech';
 import { AnswerButtons, RomanizationButton, SettingRomanization, useRomanShown } from '../Romanization';
@@ -72,7 +73,7 @@ export function useToolPref<K extends Exclude<keyof ToolPrefs, 'language'>>(key:
  * Whether the answer is showing, and reading it aloud: showing it reads it once. Once it's marked
  * Missed it, `missed` keeps it up with the rule behind it (rules.ts) until Next.
  */
-export function useAnswer(repo: Repo, language: Language, say?: (p: Phrase) => void) {
+export function useAnswer(repo: Repo, language: Language, say?: (p: Phrase) => ReturnType<PlaySound>) {
   const speech = usePhoneSpeech(repo);
   // A tool that says its words another way (the script drill's Azure voice) passes `say`; it is read through a ref so a new function each render doesn't rebuild `speak`.
   const sayRef = useRef(say);
@@ -83,9 +84,9 @@ export function useAnswer(repo: Repo, language: Language, say?: (p: Phrase) => v
   const asked = useRef(0);
   useEffect(() => () => { asked.current++; Speech.stop(); }, []);
   return useMemo(() => {
-    const speak = (p: Phrase) => {
+    const speak = (p: Phrase): ReturnType<PlaySound> => {
       asked.current++;
-      if (sayRef.current) { sayRef.current(p); return; }
+      if (sayRef.current) return sayRef.current(p);
       void stopSpeechIfRunning().then(() => speech.sayWord(p.text, LANGUAGES[language].speech));
     };
     return {
@@ -241,7 +242,7 @@ export interface Answer {
  * `centered` is for a card's back (PracticeCard.tsx), where the corner's play button plays the
  * main answer, so the row has none of its own.
  */
-export function AnswerContent({ answer, rule, onPlay, centered, play }: { answer: Answer; rule?: string; onPlay: (p: Phrase) => void; centered?: boolean; /** A centered answer's own play button, drawn beside the romanization button. */ play?: React.ReactNode }) {
+export function AnswerContent({ answer, rule, onPlay, centered, play }: { answer: Answer; rule?: string; onPlay: (p: Phrase) => ReturnType<PlaySound>; centered?: boolean; /** A centered answer's own play button, drawn beside the romanization button. */ play?: React.ReactNode }) {
   const c = useTheme();
   const ja = useJapaneseFont();
   const speech = useToolSpeech();
@@ -293,7 +294,7 @@ function useToolSpeech(): string | undefined {
 }
 
 /** The play button beside a phrase, with a link to the language's voice. `label` says what it plays, for VoiceOver ("Play the answer"). */
-export function PlayButton({ label, onPress }: { label: string; onPress: () => void }) {
+export function PlayButton({ label, onPress }: { label: string; onPress: PlaySound }) {
   const language = React.useContext(ToolLanguage);
   return <PlayPill label={label} onPlay={onPress} speech={language ? LANGUAGES[language].speech : undefined} />;
 }

@@ -8,7 +8,7 @@ import { haptic } from '../haptics';
 import { Button, Segments, Tappable, Text, TextButton } from '../kit';
 import { WorkingLine } from '../WorkingMark';
 import { hairline, MIN_TAP, space, type, useTheme } from '../theme';
-import { useSoundingButton } from '../useSoundingButton';
+import { useSoundingButton, type PlaySound } from '../useSoundingButton';
 import { RoundScore } from '../RoundScore';
 import { PlayDot } from '../PlayCircle';
 import { SituationLineResult, type LineLook, type TextLook } from './SituationLineResult';
@@ -20,18 +20,20 @@ import { myBubble, theirBubble } from './bubble';
  * out and glossed on a tap, a play button, and its English behind a tap. In "Heard only", the words
  * wait behind Show the text too.
  */
-export function TheirLine({ turn, name, look, lang, heardOnly, onPlay, lookup }: {
+export function TheirLine({ turn, name, look, lang, heardOnly, onPlay, loading, lookup }: {
   turn: SituationTurn;
   name: string;
   look: TextLook;
   lang: string;
   heardOnly: boolean;
-  onPlay?: () => void;
+  onPlay?: PlaySound;
+  /** It plays by itself and its audio hasn't arrived (`useSoundWait`). */
+  loading?: boolean;
   /** Asks the server for the meaning of a word Claude gave no gloss for (the line's English says which sense). */
   lookup?: (word: string, english: string) => Promise<string | null>;
 }) {
   const c = useTheme();
-  const { playing, tap } = useSoundingButton();
+  const button = useSoundingButton();
   const [english, setEnglish] = useState(false);
   const [shown, setShown] = useState(!heardOnly);
   const [tapped, setTapped] = useState<number | null>(null);
@@ -75,7 +77,7 @@ export function TheirLine({ turn, name, look, lang, heardOnly, onPlay, lookup }:
           <TextButton label="Show the text" onPress={() => setShown(true)} style={{ flexShrink: 1 }} />
         )}
         {onPlay ? (
-          <PlayDot label={`Play ${name}'s line`} playing={playing} onPress={() => tap(onPlay)} />
+          <PlayDot label={`Play ${name}'s line`} playing={button.playing} loading={loading || button.loading} onPress={() => button.tap(onPlay)} />
         ) : null}
       </View>
       {word ? (
@@ -131,7 +133,7 @@ export function SituationResult({ chat, feedback, lesson, added, inDeck, onAdd, 
   /** Null when there's no deck to add to (an older server). */
   onAdd: ((word: { word: string; english: string }) => void) | null;
   /** Plays one of their lines. */
-  onPlay: (turn: SituationTurn) => void;
+  onPlay: (turn: SituationTurn) => ReturnType<PlaySound>;
   /** Goes back to just before the owner's line at this index, to say it again. */
   onTryAgain: (index: number) => void;
 }) {

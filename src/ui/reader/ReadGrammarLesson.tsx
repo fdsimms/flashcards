@@ -12,7 +12,7 @@ import { MakingCard } from '../MakingCard';
 import { WrittenByClaude } from '../WrittenByClaude';
 import { space, usePaper, readable } from '../theme';
 import { useOutputWake } from '../useOutputWake';
-import { useTrackedPlayer } from '../useSoundingButton';
+import { soundStarted, useTrackedPlayer } from '../useSoundingButton';
 import { GrammarExplanation, type ExplanationGlossing } from './GrammarExplanation';
 
 /** How often a lesson being written is asked about again. */
@@ -40,7 +40,6 @@ export function ReadGrammarLesson({ api, id, glossing, onSay, onPractice }: {
   const point = grammarPoint(id);
   const [lesson, setLesson] = useState<GrammarLesson | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [rewriting, setRewriting] = useState(false);
   const player = useAudioPlayer(null);
   useTrackedPlayer(player);
   const wake = useOutputWake();
@@ -64,14 +63,12 @@ export function ReadGrammarLesson({ api, id, glossing, onSay, onPractice }: {
   }, [lesson, load]);
 
   const rewrite = async () => {
-    setRewriting(true);
     setError(null);
     try {
-      setLesson(await api.rewriteGrammarLesson(id));
+      const next = await api.rewriteGrammarLesson(id);
+      if (alive.current) setLesson(next);
     } catch (e) {
-      setError(failureText(e, { what: "Couldn't write this lesson.", next: 'Try again.' }));
-    } finally {
-      setRewriting(false);
+      if (alive.current) setError(failureText(e, { what: "Couldn't write this lesson.", next: 'Try again.' }));
     }
   };
 
@@ -85,6 +82,7 @@ export function ReadGrammarLesson({ api, id, glossing, onSay, onPractice }: {
     await wake();
     player.replace(api.situationAudio(ex.audio));
     player.play();
+    await soundStarted(player);
   };
 
   // A rewrite keeps the old examples on screen until the new ones land: a new count when they do, so an opened translation closes.
@@ -121,12 +119,12 @@ export function ReadGrammarLesson({ api, id, glossing, onSay, onPractice }: {
           {lesson?.status === 'writing' && !lesson.examples.length ? (
             <MakingCard title="Writing examples" detail="From words you know. This takes a few seconds." />
           ) : null}
-          {lesson?.note ? <ErrorNote message={lesson.note} onRetry={rewriting ? undefined : () => { void rewrite(); }} /> : null}
+          {lesson?.note ? <ErrorNote message={lesson.note} onRetry={rewrite} /> : null}
           {ready ? (
             <GrammarExamples
               language={point.language}
               generation={shown.current.generation}
-              examples={lesson.examples.map((ex) => ({ line: ex.line, english: ex.english, words: ex.words, onPlay: () => { void play(ex); } }))}
+              examples={lesson.examples.map((ex) => ({ line: ex.line, english: ex.english, words: ex.words, onPlay: () => play(ex) }))}
             />
           ) : null}
         </Section>

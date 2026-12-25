@@ -58,6 +58,8 @@ export function ReadPhoto({ api, language: readerLanguage, shared, onPlayWord, m
   const [editing, setEditing] = useState(false);
   const [lines, setLines] = useState<Word[][] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // The lookup of its words failed: said where they'd be, with the text it read still there to keep or fix.
+  const [wordsError, setWordsError] = useState<string | null>(null);
   const [tapped, setTapped] = useState<Tapped | null>(null);
   const { scrollProps, bottomPadding } = useKeyboardScroll();
   const readingFont = useReadingFont(language);
@@ -66,6 +68,7 @@ export function ReadPhoto({ api, language: readerLanguage, shared, onPlayWord, m
   const latest = useRef(0);
 
   const gloss = useCallback(async (from: string, lang: GlossLanguage, mine: number) => {
+    setWordsError(null);
     const asked = photoLines(from);
     if (!asked.length) {
       setLines([]);
@@ -77,7 +80,7 @@ export function ReadPhoto({ api, language: readerLanguage, shared, onPlayWord, m
       if (!got.ready) throw new Refusal(`Your ${glossInfo(lang).name} deck is still being read on your server. Try again in a moment.`);
       setLines(got.sentences);
     } catch (e) {
-      if (mine === latest.current) setError(failureText(e, { what: "Couldn't look up the photo's words.", next: 'Try again.' }));
+      if (mine === latest.current) setWordsError(failureText(e, { what: "Couldn't look up the photo's words.", next: 'Try again.' }));
     }
   }, [api]);
 
@@ -155,11 +158,14 @@ export function ReadPhoto({ api, language: readerLanguage, shared, onPlayWord, m
     if (photo) void read(photo, next);
   };
 
-  const doneEditing = () => {
-    setEditing(false);
+  const lookUp = () => {
     const mine = ++latest.current;
     setLines(null);
     void gloss(text, language, mine);
+  };
+  const doneEditing = () => {
+    setEditing(false);
+    lookUp();
   };
 
   const info = glossInfo(language);
@@ -235,7 +241,7 @@ export function ReadPhoto({ api, language: readerLanguage, shared, onPlayWord, m
                   </View>
                 ))}
               </Card>
-            ) : <Loading />}
+            ) : wordsError ? <ErrorNote message={wordsError} onRetry={lookUp} /> : <Loading />}
             <Help>Fix anything it misread with Fix the text. Franki keeps the text but not the photo. Add to Your texts translates and records it, just like pasted text.</Help>
           </>
         ) : null}

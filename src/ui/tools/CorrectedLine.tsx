@@ -36,7 +36,7 @@ export function CorrectedLine({ line, own, ownLabel, language, take, voice, chil
 }) {
   const c = useTheme();
   const key = `line-${line.index}`;
-  const { playing, tap } = useSoundingButton();
+  const { playing, loading, tap } = useSoundingButton();
   const stopLine = useRef<() => void>(() => undefined);
   const stopMine = useCallback(() => stopLine.current(), []);
   const rec = useSelfRecording(key, idleMode(), {
@@ -67,7 +67,7 @@ export function CorrectedLine({ line, own, ownLabel, language, take, voice, chil
         tap={{ language, english: line.corrected_english ?? '', said: line.index }}
         expectedAction={(
           <View {...waiting} style={{ opacity: waits ? 0.45 : 1 }}>
-            <PlayDot label="Play the corrected line" playing={playing} onPress={() => tap(() => { stopMine(); voice.claim(stopMine); void voice.play(line.corrected); })} />
+            <PlayDot label="Play the corrected line" playing={playing} loading={loading} onPress={() => tap(() => { stopMine(); voice.claim(stopMine); return voice.play(line.corrected); })} />
           </View>
         )}
       />

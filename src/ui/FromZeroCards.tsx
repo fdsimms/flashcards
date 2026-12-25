@@ -16,6 +16,7 @@ import { LESSONS_PATH } from './tabPaths';
 import { radius, space, type, useTheme } from './theme';
 import { useCollection } from './useCrams';
 import { useOpenOnce } from './useOpenOnce';
+import { MARK, WorkingMark } from './WorkingMark';
 import { markDeckTap } from './useAnswerTiming';
 
 /** What `useCollection` returns: every note and card. */
@@ -96,23 +97,24 @@ function FromZeroCard({ path, collection }: { path: FromZero; collection: Collec
       </View>
       {steps.map((step, i) => {
         const onPress = tap(step);
+        const busy = step.id === 'lesson' && making;
         const body = (
           <View style={{ flexDirection: 'row', gap: space.m, alignItems: 'flex-start', paddingVertical: space.s, borderTopWidth: i ? 1 : 0, borderTopColor: c.border }}>
             <StepMark state={step.state} n={i + 1} />
             <View style={{ flex: 1, gap: 2 }}>
               <Text style={{ ...type.body, color: step.state === 'later' ? c.textSecondary : c.text }}>
-                {step.id === 'lesson' && making ? 'Making the lesson' : step.title}
+                {busy ? 'Making the lesson' : step.title}
               </Text>
               <Text style={{ ...type.footnote, color: c.textSecondary }}>{step.detail}</Text>
               {step.progress !== undefined ? (
                 <Meter value={step.progress} color={step.state === 'later' ? c.textDim : c.accent} style={{ marginTop: space.xs }} />
               ) : null}
             </View>
-            {onPress ? <Icon name="chevron.right" size={13} color={c.textDim} /> : null}
+            {onPress ? <View style={{ width: MARK, alignItems: 'flex-end' }}>{busy ? <WorkingMark /> : <Icon name="chevron.right" size={13} color={c.textDim} />}</View> : null}
           </View>
         );
         return onPress ? (
-          <Tappable key={step.id} onPress={onPress} accessibilityRole="button" accessibilityLabel={`${step.title}. ${step.detail}`}>{body}</Tappable>
+          <Tappable key={step.id} onPress={onPress} disabled={busy} accessibilityRole="button" accessibilityState={{ disabled: busy, busy }} accessibilityLabel={`${busy ? 'Making the lesson' : step.title}. ${step.detail}`}>{body}</Tappable>
         ) : <View key={step.id} accessible accessibilityLabel={`${step.title}. ${step.detail}`}>{body}</View>;
       })}
     </Card>

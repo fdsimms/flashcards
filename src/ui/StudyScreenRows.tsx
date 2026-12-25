@@ -3,6 +3,7 @@ import React, { useCallback, useState } from 'react';
 import { Alert } from 'react-native';
 import { saveCollectionPrefsRecorded } from '../anki/optionsUndo';
 import { prefsOf, type CollectionPrefs } from '../core/collectionPrefs';
+import { DEFAULT_COLLECTION_SETTINGS } from '../core/config';
 import { failureText } from '../core/failure';
 import { useApp } from './AppContext';
 import { Group, NavRow, SwitchRow } from './kit';
@@ -18,7 +19,7 @@ export function StudyScreenRows({ onOpen }: { onOpen: (route: string) => void })
   const [prefs, setPrefs] = useState<CollectionPrefs>();
   // Read each time the page shows: Flag names are changed on a screen over this one.
   useFocusEffect(useCallback(() => {
-    repo.collectionSettings().then((cs) => setPrefs(prefsOf(cs))).catch(() => undefined);
+    repo.collectionSettings().then((cs) => setPrefs(prefsOf(cs))).catch(() => setPrefs((p) => p ?? prefsOf(DEFAULT_COLLECTION_SETTINGS)));
   }, [repo, undo.version]));
 
   // Saved first, then shown, so the screen never shows a setting that isn't stored.
@@ -39,7 +40,7 @@ export function StudyScreenRows({ onOpen }: { onOpen: (route: string) => void })
           first
           label="Show intervals on answer buttons"
           hint="When the card comes back for each, e.g. 10m or 4d."
-          value={prefs?.showIntervals ?? true}
+          value={prefs?.showIntervals}
           onValueChange={(on) => void save({ showIntervals: on })}
         />
       </SettingAnchor>
@@ -47,7 +48,7 @@ export function StudyScreenRows({ onOpen }: { onOpen: (route: string) => void })
         <SwitchRow
           label="Show remaining card count"
           hint="The due, again and new counts above the card."
-          value={prefs?.showRemaining ?? true}
+          value={prefs?.showRemaining}
           onValueChange={(on) => void save({ showRemaining: on })}
         />
       </SettingAnchor>

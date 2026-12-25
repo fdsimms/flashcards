@@ -53,6 +53,7 @@ export function JournalEntryScreen({ api, onSay, language, entryId, prompt: give
   const [stage, setStage] = useState<Stage>({ kind: entryId ? 'loading' : 'write' });
   const [draft, setDraft] = useState<Draft>({ language, text: '', prompt: givenPrompt ?? '', key: newEntryKey() });
   const [busy, setBusy] = useState(false);
+  const [removing, setRemoving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [added, setAdded] = useState<Record<string, 'adding' | 'added' | 'failed'>>({});
   const save = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -146,9 +147,10 @@ export function JournalEntryScreen({ api, onSay, language, entryId, prompt: give
         text: 'Delete',
         style: 'destructive',
         onPress: () => {
+          setRemoving(true);
           api.deleteJournalEntry(entry.id).then(
             () => router.back(),
-            (e) => setError(failureText(e, { what: "Couldn't delete the entry.", next: 'Try again.' })),
+            (e) => { setRemoving(false); setError(failureText(e, { what: "Couldn't delete the entry.", next: 'Try again.' })); },
           );
         },
       },
@@ -233,7 +235,7 @@ export function JournalEntryScreen({ api, onSay, language, entryId, prompt: give
           );
         })}
         {error ? <ErrorNote message={error} /> : null}
-        {entryId ? <Button label="Delete entry" variant="destructive" onPress={() => remove(entry)} /> : null}
+        {entryId ? <Button label="Delete entry" variant="destructive" busy={removing} onPress={() => remove(entry)} /> : null}
       </View>
     );
   }

@@ -23,7 +23,7 @@ import { SkillRowView } from './SkillRowView';
 import { HoldStrip } from './HoldUndo';
 import { useMaintainedDecks } from './maintainingPref';
 import { haptic } from './haptics';
-import { Button, Card, EmptyState, Group, Help, NavRow, Screen, Section, SECTION_GAP, SwitchRow, Text } from './kit';
+import { Button, Card, EmptyState, ErrorNote, Group, Help, Loading, NavRow, Screen, Section, SECTION_GAP, SwitchRow, Text } from './kit';
 import { space, type, usePaper } from './theme';
 import { takesWordsWithoutCard, uncheckedTakes } from '../tools/takesCards';
 import { categoryTag, MIN_FILLERS, onFramesChanged } from '../tools/frames';
@@ -54,6 +54,12 @@ export function SkillCards({ deck, onDone, onFrames, onTakes }: { deck: string; 
   const busy = useRef(false);
   const [sections, setSections] = useState<SkillSection[]>([]);
   const [loads, setLoads] = useState(0);
+  // Whether the deck has been read: until then there are no notes to say what's missing from.
+  const [ready, setReady] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  // The note whose step is being stopped or started again, and whether the skill cards are being deleted.
+  const [changing, setChanging] = useState<string>();
+  const [deleting, setDeleting] = useState(false);
   // Whether the collection has the note type the words are written in; without it the cards are added and the words aren't.
   const [canWords, setCanWords] = useState(true);
   // The deck's skill cards, read again after an Add.
@@ -82,8 +88,8 @@ export function SkillCards({ deck, onDone, onFrames, onTakes }: { deck: string; 
           missing: waits.get(cd.id)?.missing, needs: needs.get(cd.id),
         };
       }));
-      if (live) { setSections(skillSections(info)); setNotes(notes); setCanWords(canWriteWords(noteTypes.get(SKILL_WORD_NOTE_TYPE))); setSettings(saved.get(deck) ?? DEFAULT_SKILL_SETTINGS); }
-    })().catch(() => { if (live) setSections([]); });
+      if (live) { setSections(skillSections(info)); setNotes(notes); setCanWords(canWriteWords(noteTypes.get(SKILL_WORD_NOTE_TYPE))); setSettings(saved.get(deck) ?? DEFAULT_SKILL_SETTINGS); setReady(true); setLoadError(null); }
+    })().catch((e) => { if (live) setLoadError(failureText(e, { what: "Couldn't read your decks.", next: 'Try again.' })); });
     return () => { live = false; };
   }, [repo, deck, loads, undo.version]);
   useFocusEffect(useCallback(() => setLoads((n) => n + 1), []));
@@ -133,6 +139,7 @@ export function SkillCards({ deck, onDone, onFrames, onTakes }: { deck: string; 
   const setStopped = async (noteId: string, stop: boolean) => {
     if (busy.current) return;
     busy.current = true;
+    setChanging(noteId);
     try {
       const { dayStartsAtHour } = await repo.collectionSettings();
       await setStepStopped(repo, noteId, stop, !settings.on, new Date(), dayStartsAtHour);
@@ -143,6 +150,7 @@ export function SkillCards({ deck, onDone, onFrames, onTakes }: { deck: string; 
       Alert.alert(stop ? "Couldn't stop practicing this step" : "Couldn't start this step again", failureText(e, { next: 'Try again.' }));
     } finally {
       busy.current = false;
+      setChanging(undefined);
     }
   };
 
@@ -156,6 +164,7 @@ export function SkillCards({ deck, onDone, onFrames, onTakes }: { deck: string; 
         onPress: () => void (async () => {
           if (busy.current) return;
           busy.current = true;
+          setDeleting(true);
           try {
             // One change on Undo, which puts the cards back and automatic adding as it was.
             const { change } = await deleteSkillCards(repo, deck, () => save({ ...settings, auto: false }));
@@ -167,6 +176,7 @@ export function SkillCards({ deck, onDone, onFrames, onTakes }: { deck: string; 
             Alert.alert("Couldn't delete skill cards", failureText(e, { next: 'Try again.' }));
           } finally {
             busy.current = false;
+            setDeleting(false);
           }
         })(),
       },
@@ -230,11 +240,12 @@ export function SkillCards({ deck, onDone, onFrames, onTakes }: { deck: string; 
       floating={undo.offer ? <HoldStrip offer={undo.offer} onUndo={undo.onOffer} /> : undefined}
       title="Skill cards"
       largeTitle={false}
-      {...sheetFooter(c, found && groups.length && settings.on && (missing || missingWords || progress) ? (
+      {...sheetFooter(c, found && groups.length && ready && settings.on && (missing || missingWords || progress) ? (
         <Button
-          label={progress ? `Adding ${progress.done} of ${progress.total}` : addLabel(missing, missingWords)}
-          busy={false}
-          disabled={!(missing || missingWords) || !!progress}
+          label={addLabel(missing, missingWords)}
+          busy={!!progress}
+          busyLabel={progress ? `Adding ${progress.done} of ${progress.total}` : undefined}
+          disabled={!(missing || missingWords)}
           onPress={() => void add()}
         />
       ) : null)}
@@ -249,12 +260,13 @@ export function SkillCards({ deck, onDone, onFrames, onTakes }: { deck: string; 
             {takesRow}
             <FormsFillRow language={found.language} />
           </>
-        ) : (
+        ) : !ready ? <Loading error={loadError} onRetry={() => { setLoadError(null); setLoads((n) => n + 1); }} /> : (
           <>
+            {loadError ? <ErrorNote message={loadError} onRetry={() => { setLoadError(null); setLoads((n) => n + 1); }} /> : null}
             {sections.map((sec, si) => (
               <Section key={sec.title} title={sec.title} footer={si === sections.length - 1 ? <Help>{"The bar shows how well you know each skill. A drill card comes back at least once a week. When a step asks everything the steps before it did, those are set aside once it's going well."}</Help> : undefined}>
                 <View>
-                  {sec.rows.map((row, i) => <SkillRowView key={row.title} row={row} first={i === 0} onAction={(noteId, stop) => void setStopped(noteId, stop)} />)}
+                  {sec.rows.map((row, i) => <SkillRowView key={row.title} row={row} first={i === 0} changing={changing} onAction={(noteId, stop) => void setStopped(noteId, stop)} />)}
                 </View>
               </Section>
             ))}
@@ -338,7 +350,7 @@ export function SkillCards({ deck, onDone, onFrames, onTakes }: { deck: string; 
                 </Card>
               ) : null}
             </Section>
-            {skillCount ? <Button label="Delete skill cards…" variant="destructive" onPress={confirmDelete} /> : null}
+            {skillCount ? <Button label="Delete skill cards…" variant="destructive" busy={deleting} onPress={confirmDelete} /> : null}
           </>
         )}
       </SheetScroll>

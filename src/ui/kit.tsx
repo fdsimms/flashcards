@@ -489,7 +489,7 @@ export function NavRow({ label, value, detail, badge, facts, loading, making, wo
       onLongPress={onLongPress}
       disabled={disabled}
       accessibilityRole="button"
-      accessibilityState={{ disabled: !!disabled }}
+      accessibilityState={{ disabled: !!disabled, busy: !!working }}
       accessibilityLabel={[label, ...(value ? [value] : []), ...tags.map((t) => t.accessibilityLabel ?? t.text), ...(facts ? facts.map((f) => `${f.label}: ${f.value}`) : making ? [makingSpoken(making)] : detail ? [detail] : [])].join('. ')}
       style={({ pressed }) => ({
         minHeight: MIN_TAP + space.m, flexDirection: 'row', alignItems: 'center', gap: space.m,
@@ -589,14 +589,14 @@ export function Tag({ text, color, fill, accessibilityLabel, icon, iconColor, le
 }
 
 /** A row in a `Group` choosing one of several: a checkmark on the chosen one, as in an iOS picker. */
-export function CheckRow({ label, hint, selected, onPress, first }: { label: string; hint?: string; selected: boolean; onPress: () => void; first?: boolean }) {
+export function CheckRow({ label, hint, selected, onPress, first, working }: { label: string; hint?: string; selected: boolean; onPress: () => void; first?: boolean; /** What choosing it started is under way (a voice's sample being recorded): a turning mark for the checkmark. */ working?: boolean }) {
   const c = useTheme();
   return (
     <Hoverable effect="highlight">
     <Pressable
       onPress={() => { if (!selected) haptic.select(); onPress(); }}
       accessibilityRole="radio"
-      accessibilityState={{ selected }}
+      accessibilityState={{ selected, busy: !!working }}
       accessibilityLabel={hint ? `${label}. ${hint}` : label}
       style={({ pressed }) => ({
         minHeight: MIN_TAP + space.m, flexDirection: 'row', alignItems: 'center', gap: space.m,
@@ -608,23 +608,24 @@ export function CheckRow({ label, hint, selected, onPress, first }: { label: str
         <Text style={{ ...type.body, color: c.text }}>{label}</Text>
         {hint ? <Text style={{ ...type.footnote, color: c.textSecondary }}>{hint}</Text> : null}
       </View>
-      {selected ? <Icon name="checkmark" size={17} color={c.accent} weight="semibold" /> : null}
+      {/* The mark is given the checkmark's room, so the words beside it don't wrap differently. */}
+      {working ? <View style={{ width: 17, height: 17, alignItems: 'center', justifyContent: 'center' }}><WorkingMark /></View> : selected ? <Icon name="checkmark" size={17} color={c.accent} weight="semibold" /> : null}
     </Pressable>
     </Hoverable>
   );
 }
 
 /** A row in a `Group` with an on/off switch. The whole row is labelled for VoiceOver, which flips it. */
-export function SwitchRow({ label, hint, value, onValueChange, first, style }: { label: string; hint?: string; value: boolean; onValueChange: (on: boolean) => void; first?: boolean; /** For a switch inside a `Card` rather than a `Group`: `{ paddingVertical: 0, paddingHorizontal: 0, minHeight: 0 }` keeps the card's own padding. */ style?: StyleProp<ViewStyle> }) {
+export function SwitchRow({ label, hint, value, onValueChange, first, style }: { label: string; hint?: string; /** Left out while the setting is still being read: the switch's room is kept, and it shows neither on nor off. */ value: boolean | undefined; onValueChange: (on: boolean) => void; first?: boolean; /** For a switch inside a `Card` rather than a `Group`: `{ paddingVertical: 0, paddingHorizontal: 0, minHeight: 0 }` keeps the card's own padding. */ style?: StyleProp<ViewStyle> }) {
   const c = useTheme();
   return (
     <View
       accessible
       accessibilityRole="switch"
       accessibilityLabel={hint ? `${label}. ${hint}` : label}
-      accessibilityState={{ checked: value }}
-      accessibilityActions={[{ name: 'activate' }]}
-      onAccessibilityAction={() => { haptic.select(); onValueChange(!value); }}
+      accessibilityState={{ checked: value, disabled: value === undefined, busy: value === undefined }}
+      accessibilityActions={value === undefined ? undefined : [{ name: 'activate' }]}
+      onAccessibilityAction={() => { if (value === undefined) return; haptic.select(); onValueChange(!value); }}
       style={[{ minHeight: MIN_TAP + space.m, flexDirection: 'row', alignItems: 'center', gap: space.m, paddingVertical: space.m, paddingHorizontal: space.l }, style]}
     >
       {first ? null : <Divider inset={space.l} />}
@@ -632,7 +633,8 @@ export function SwitchRow({ label, hint, value, onValueChange, first, style }: {
         <Text style={{ ...type.body, color: c.text }}>{label}</Text>
         {hint ? <Text style={{ ...type.footnote, color: c.textSecondary }}>{hint}</Text> : null}
       </View>
-      <Switch value={value} onValueChange={(on) => { haptic.select(); onValueChange(on); }} trackColor={{ true: c.cards ? c.good : c.accent, false: c.controlEdge }} ios_backgroundColor={c.controlEdge} />
+      {/* A key of its own once it's known, so it appears as it is set rather than sliding there from off. */}
+      <Switch key={value === undefined ? 'unread' : 'read'} value={!!value} disabled={value === undefined} style={value === undefined ? { opacity: 0 } : undefined} onValueChange={(on) => { haptic.select(); onValueChange(on); }} trackColor={{ true: c.cards ? c.good : c.accent, false: c.controlEdge }} ios_backgroundColor={c.controlEdge} />
     </View>
   );
 }
@@ -771,7 +773,9 @@ export function HeaderAction({ label, onPress, accessibilityLabel, busy }: { lab
         backgroundColor: c.accentFill, borderWidth: hairline, borderColor: c.accent,
       }}
     >
-      {busy ? <ActivityIndicator color={c.accentInk} /> : <Text style={{ ...type.headline, color: c.accentInk }}>{label}</Text>}
+      {/* The label keeps its room under the spinner, so the button stays as wide. */}
+      <Text style={{ ...type.headline, color: c.accentInk, opacity: busy ? 0 : 1 }}>{label}</Text>
+      {busy ? <ActivityIndicator color={c.accentInk} style={StyleSheet.absoluteFill} /> : null}
     </Tappable>
   );
 }
@@ -1488,7 +1492,7 @@ export function PageTitle({ children }: { children: string }) {
  * What a screen shows until its data is in: a spinner, or, when loading failed, why, with Try
  * again. Fills the screen and centers itself, so a screen never sits blank while it waits.
  */
-export function Loading({ error, onRetry }: { error?: string | null; onRetry?: () => void }) {
+export function Loading({ error, onRetry }: { error?: string | null; onRetry?: () => void | Promise<unknown> }) {
   const c = useTheme();
   return (
     <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', padding: space.xl, minHeight: 160 }}>
@@ -1497,13 +1501,26 @@ export function Loading({ error, onRetry }: { error?: string | null; onRetry?: (
   );
 }
 
+/** An `ErrorNote`'s Try again. A retry that fails the same way leaves the same words on screen, so the wait is what shows it was tried. */
+function RetryButton({ onRetry, style }: { onRetry: () => void | Promise<unknown>; style: StyleProp<ViewStyle> }) {
+  const [busy, setBusy] = useState(false);
+  const retry = () => {
+    const trying = onRetry();
+    if (!trying) return;
+    setBusy(true);
+    const done = () => setBusy(false);
+    trying.then(done, done);
+  };
+  return <Button label="Try again" variant="secondary" busy={busy} onPress={retry} style={style} />;
+}
+
 /**
  * Something that failed, with Try again when there's something to retry. A message that opens with
  * "Couldn't <what>." shows that sentence as the title and the rest under it (`splitFailure`). The
  * card is for an error inside a screen; `centered` is for a screen with nothing else to show
  * (`Loading` uses it).
  */
-export function ErrorNote({ message, onRetry, centered }: { message: string; onRetry?: () => void; centered?: boolean }) {
+export function ErrorNote({ message, onRetry, centered }: { message: string; /** Given back as a promise, Try again shows a spinner until it settles. */ onRetry?: () => void | Promise<unknown>; centered?: boolean }) {
   const c = useTheme();
   const { title, reason } = splitFailure(message);
   const words = (
@@ -1517,7 +1534,7 @@ export function ErrorNote({ message, onRetry, centered }: { message: string; onR
       <View accessibilityRole="alert" style={{ alignItems: 'center', gap: space.xs, maxWidth: 320 }}>
         <Icon name="exclamationmark.triangle" size={40} color={c.danger} weight="regular" />
         <View style={{ gap: space.xs, alignItems: 'center', paddingTop: space.xs }}>{words}</View>
-        {onRetry ? <Button label="Try again" variant="secondary" onPress={onRetry} style={{ marginTop: space.m, alignSelf: 'stretch' }} /> : null}
+        {onRetry ? <RetryButton onRetry={onRetry} style={{ marginTop: space.m, alignSelf: 'stretch' }} /> : null}
       </View>
     );
   }
@@ -1532,7 +1549,7 @@ export function ErrorNote({ message, onRetry, centered }: { message: string; onR
       <View style={{ paddingTop: 2 }}><Icon name="exclamationmark.triangle" size={20} color={c.danger} /></View>
       <View style={{ flex: 1, gap: space.xs }}>
         {words}
-        {onRetry ? <Button label="Try again" variant="secondary" onPress={onRetry} style={{ marginTop: space.s }} /> : null}
+        {onRetry ? <RetryButton onRetry={onRetry} style={{ marginTop: space.s }} /> : null}
       </View>
     </View>
   );

@@ -42,7 +42,7 @@ export function CheckDatabase({ repo, sync }: { repo: NoteStore & AnkiLink; sync
     >
       <SheetScroll gap={SECTION_GAP}>
         <Help>Finds and fixes problems in the collection, as Anki's Check Database does. Franki syncs first. If a fix needs a full sync, the next sync asks which collection to keep.</Help>
-        {error ? <ErrorNote message={error} onRetry={() => void run()} /> : null}
+        {error ? <ErrorNote message={error} onRetry={() => run()} /> : null}
         {report && !lines.length ? <EmptyState icon="checkmark.circle" title="No problems found" /> : null}
         {report && lines.length ? (
           <View style={{ gap: space.m }}>

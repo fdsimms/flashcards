@@ -182,7 +182,7 @@ export function SentencesTool({ tool, repo, readerApi, params }: ToolScreenProps
   if (!readerApi) {
     content = <View style={{ padding: space.l }}><NeedsReadAndListen name={tool.title} body="Claude writes sentences from the words you're studying." /></View>;
   } else if (error) {
-    content = <View style={{ padding: space.l }}><ErrorNote message={error} onRetry={() => void load()} /></View>;
+    content = <View style={{ padding: space.l }}><ErrorNote message={error} onRetry={() => load()} /></View>;
   } else if (loading || !loaded) {
     content = <View style={{ flex: 1, padding: space.l }}><Loading /></View>;
   } else if (!prompt) {

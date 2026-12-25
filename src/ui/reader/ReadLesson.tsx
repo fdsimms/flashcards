@@ -8,6 +8,7 @@ import { scriptOf } from '../../reader/lessonScript';
 import { CardSentence } from '../CardSentence';
 import { haptic } from '../haptics';
 import { useOutputWake } from '../useOutputWake';
+import { useLasting } from '../useLasting';
 import { Button, Divider, ErrorNote, Group, NavRow, PageTitle, Screen, SECTION_GAP, Text } from '../kit';
 import { SheetScroll } from '../SheetScroll';
 import { SHEET_PAD } from '../TableSheet';
@@ -130,6 +131,11 @@ export function ReadLesson({ api, lesson, onDeleted, onAddToDeck, onPlayWord, on
     }
   };
 
+  // Asked to play, and not heard yet: the lesson is streamed from the server.
+  const [awaitingSound, setAwaitingSound] = useState(false);
+  useEffect(() => { if (awaitingSound && mine && (live.playing || live.error)) setAwaitingSound(false); }, [awaitingSound, mine, live.playing, live.error]);
+  const loading = useLasting(awaitingSound);
+
   const status = mine ? live : { playing: false, currentTime: 0, duration: 0 };
   // Played to its end here: noted as heard, as the mini-player and Up Next note it (`logPlayed`), so a
   // later lesson can ask for its phrases. Once per opening, so Loop's passes don't send it again.
@@ -149,14 +155,16 @@ export function ReadLesson({ api, lesson, onDeleted, onAddToDeck, onPlayWord, on
       waits.goOn();
       return;
     }
-    // A tap while a start is still waking the output counts as Pause: the start is called off.
-    if ((mine && status.playing) || starting.current.pending) {
+    // A tap while a start is still waking the output, or its audio hasn't arrived, counts as Pause: the start is called off.
+    if ((mine && status.playing) || starting.current.pending || awaitingSound) {
       starting.current = { seq: starting.current.seq + 1, pending: false };
+      setAwaitingSound(false);
       player.pause();
       return;
     }
     const seq = starting.current.seq + 1;
     starting.current = { seq, pending: true };
+    setAwaitingSound(true);
     try {
       await takeOver();
       if (atEnd(status.currentTime, status.duration)) await player.seekTo(0);
@@ -165,6 +173,9 @@ export function ReadLesson({ api, lesson, onDeleted, onAddToDeck, onPlayWord, on
       // Paused again or left while waking: the host has already put the lesson down, so nothing starts.
       if (starting.current.seq !== seq) return;
       player.play();
+    } catch (e) {
+      if (starting.current.seq === seq) setAwaitingSound(false);
+      throw e;
     } finally {
       if (starting.current.seq === seq) starting.current = { seq, pending: false };
     }
@@ -178,8 +189,14 @@ export function ReadLesson({ api, lesson, onDeleted, onAddToDeck, onPlayWord, on
 
   const startOver = async () => {
     haptic.tap();
-    await takeOver();
-    host.lessonLoop.startOver();
+    setAwaitingSound(true);
+    try {
+      await takeOver();
+      host.lessonLoop.startOver();
+    } catch (e) {
+      setAwaitingSound(false);
+      throw e;
+    }
   };
   const toggleLoop = () => {
     haptic.select();
@@ -229,6 +246,7 @@ export function ReadLesson({ api, lesson, onDeleted, onAddToDeck, onPlayWord, on
               player={player}
               mine={mine}
               playing={status.playing}
+              loading={loading}
               seconds={status.currentTime}
               duration={duration}
               held={held}

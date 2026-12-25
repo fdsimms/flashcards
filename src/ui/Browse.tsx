@@ -37,6 +37,7 @@ import { HoldStrip } from './HoldUndo';
 import { undoMenu } from './UndoMenu';
 import { keepBrowseScope, scopeLabel } from './browseScope';
 import type { UndoState } from './useUndo';
+import { useLasting } from './useLasting';
 import { SIDE_PANEL_WIDTH, sidePanelFits } from '../core/wide';
 
 /** What the empty list says the search box takes, besides words. */
@@ -103,7 +104,7 @@ export function Browse({ repo, undo, onEditNote, onCardInfo, initialDeck, initia
   const parsedQuery = useMemo(() => parseSearch(query), [query]);
   const wantsAnswers = parsedQuery.ok && readsAnswers(parsedQuery.node);
   useEffect(() => {
-    if (!wantsAnswers || answers) return;
+    if (!notes || !wantsAnswers || answers) return;
     let live = true;
     (async () => {
       const [reviews, revlog, all] = await Promise.all([repo.listReviews(new Date(0)), repo.ankiReviewLog(new Date(0)), repo.listCards()]);
@@ -112,14 +113,16 @@ export function Browse({ repo, undo, onEditNote, onCardInfo, initialDeck, initia
       if (live) setAnswers(byCard);
     })().catch((e) => { if (live) setError(failureText(e, { what: "Couldn't load your answers for rated:.", next: 'Try again.' })); });
     return () => { live = false; };
-  }, [wantsAnswers, answers, repo]);
+  }, [notes, wantsAnswers, answers, repo]);
   const chipRows = useMemo(() => deckChipRows(notes ?? [], scope), [notes, scope]);
+  // A search on answers (`rated:`) has found nothing yet while they're being read, which isn't finding nothing.
+  const readingAnswers = wantsAnswers && !answers;
   const found = useMemo(() => {
-    if (!notes || !cards || (wantsAnswers && !answers)) return [];
+    if (!notes || !cards || readingAnswers) return [];
     const matched = searchNotes(notes, query, scope, { ...cards, answersOf: answers ? (card) => answers.get(card.id) ?? [] : undefined });
     if (!filter) return matched;
     return matched.filter((n) => matchesNoteFilter(filter, n, cards.byNote.get(n.id) ?? [], cards.now, cards.dayStartsAtHour));
-  }, [notes, cards, query, scope, filter, wantsAnswers, answers]);
+  }, [notes, cards, query, scope, filter, readingAnswers, answers]);
   const searchProblem = useMemo(() => (parsedQuery.ok ? browseProblem(parsedQuery.node) ?? null : parsedQuery.error), [parsedQuery]);
   // The editor is a sheet over this screen; a saved or deleted note means the list is out of date.
   // The row slid open on its Delete action; one at a time.
@@ -142,7 +145,10 @@ export function Browse({ repo, undo, onEditNote, onCardInfo, initialDeck, initia
   ]);
   const foundIds = useMemo(() => found.map((n) => n.id), [found]);
   const sel = useSelection(foundIds);
+  const [deleting, setDeleting] = useState(false);
+  const deletingShown = useLasting(deleting);
   const deleteSelected = () => {
+    if (deleting) return;
     const picked = [...sel.selected];
     const cardCount = picked.reduce((n, id) => n + (cards?.byNote.get(id)?.length ?? 0), 0);
     Alert.alert(deleteNotesTitle(picked.length), deleteNotesWarning(cardCount), [
@@ -152,12 +158,19 @@ export function Browse({ repo, undo, onEditNote, onCardInfo, initialDeck, initia
         onPress: async () => {
           // Notes deleted can't have the last action undone on them.
           actions.selectionChanged();
-          const { result: { deleted, failed, error }, change } = await deleteNotesRecorded(repo, picked);
-          undo.record(change, { strip: true });
-          const gone = new Set(deleted);
-          setNotes((all) => (all ? all.filter((n) => !gone.has(n.id)) : all));
-          if (failed.length) Alert.alert(`Couldn't delete ${failed.length === 1 ? '1 note' : `${failed.length} notes`}`, failureText(error, { next: 'They are still selected. Try again.' }));
-          else sel.stop();
+          setDeleting(true);
+          try {
+            const { result: { deleted, failed, error }, change } = await deleteNotesRecorded(repo, picked);
+            undo.record(change, { strip: true });
+            const gone = new Set(deleted);
+            setNotes((all) => (all ? all.filter((n) => !gone.has(n.id)) : all));
+            if (failed.length) Alert.alert(`Couldn't delete ${failed.length === 1 ? '1 note' : `${failed.length} notes`}`, failureText(error, { next: 'They are still selected. Try again.' }));
+            else sel.stop();
+          } catch (e) {
+            Alert.alert(`Couldn't delete ${picked.length === 1 ? '1 note' : `${picked.length} notes`}`, failureText(e, { next: 'They are still selected. Try again.' }));
+          } finally {
+            setDeleting(false);
+          }
         },
       },
     ]);
@@ -191,7 +204,7 @@ export function Browse({ repo, undo, onEditNote, onCardInfo, initialDeck, initia
               onSelectAll={pick(() => sel.selectAll(foundIds))}
               onClear={pick(sel.clear)}
               status={actions.status}
-              actions={[...actions.barActions, { label: 'Delete notes', icon: 'trash', hint: 'Asks first', destructive: true, onPress: deleteSelected }]}
+              actions={[...actions.barActions, { label: 'Delete notes', icon: 'trash', hint: 'Asks first', destructive: true, busy: deletingShown, onPress: deleteSelected }]}
             />
           )}
         </>
@@ -251,7 +264,7 @@ export function Browse({ repo, undo, onEditNote, onCardInfo, initialDeck, initia
                     ))}
                   </ScrollView>
                 )}
-                {notes ? (
+                {notes && !readingAnswers ? (
                   <Text style={{ ...type.footnote, fontWeight: '600', color: paper.textSecondary, paddingHorizontal: SHEET_PAD }}>
                     {found.length.toLocaleString()} {found.length === 1 ? 'note' : 'notes'}
                   </Text>
@@ -263,7 +276,7 @@ export function Browse({ repo, undo, onEditNote, onCardInfo, initialDeck, initia
         ListEmptyComponent={(
           <OnPaper>
             <View style={{ backgroundColor: paper.bg, paddingHorizontal: SHEET_PAD, paddingTop: notes ? space.xl : space.m }}>
-              {!notes ? (error ? <Loading error={error} onRetry={load} /> : <SkeletonList rows={5} />)
+              {!notes || readingAnswers ? (error ? <Loading error={error} onRetry={load} /> : <SkeletonList rows={5} />)
                 : searchProblem ? <ErrorNote message={`Couldn't read the search. ${searchProblem}`} />
                 : query.trim() || filter ? (
                   <Text style={{ ...type.subhead, color: paper.textSecondary, textAlign: 'center' }}>

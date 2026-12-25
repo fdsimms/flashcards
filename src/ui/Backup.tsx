@@ -202,7 +202,7 @@ export function Backup({ store, syncOn, onBackedUp }: {
             first
             label="Remind me to back up"
             hint={`An evening notification once the last backup is ${BACKUP_REMINDER_DAYS} days old.`}
-            value={!!reminderOn}
+            value={reminderOn}
             onValueChange={turnReminder}
           />
         </Group>

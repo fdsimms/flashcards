@@ -10,6 +10,7 @@ import { HoverPressable } from './hover';
 import { RollingNumber } from './motion';
 import { hairline, MIN_TAP, pileEdges, radius, smooth, space, type, useTheme } from './theme';
 import { SHEET_PAD } from './TableSheet';
+import { WorkingMark } from './WorkingMark';
 
 /** The least each count's column is wide, so due and new line up under one another. */
 export const COUNT_COLUMN = 44;
@@ -32,14 +33,14 @@ const OUT = { right: 2, below: 3 };
 const EDGES = 4;
 
 /** A deck as a pile of cards with its emoji (or its first letter) on top, thicker the more is waiting in it. */
-export function DeckPile({ emoji, name, waiting, small }: { emoji: string | null; name: string; waiting: number; small: boolean }) {
+export function DeckPile({ emoji, name, waiting, small, working }: { emoji: string | null; name: string; waiting: number; small: boolean; /** Something is being done to it: a turning mark in place of its own. */ working?: boolean }) {
   const c = useTheme();
   const size = small ? SMALL_PILE : PILE;
   return (
     <View style={{ paddingRight: EDGES * OUT.right, paddingBottom: EDGES * OUT.below }}>
       <View style={{ ...size, borderRadius: radius.s, ...smooth, borderWidth: 1, borderColor: c.cards?.edge, backgroundColor: c.surface, alignItems: 'center', justifyContent: 'center', ...(c.cards ? pileEdges(c.cards, pileLayers(waiting), OUT.right, OUT.below) : null) }}>
         {/* Not scaled with the text size: it's the deck's mark, and a fixed card has to hold it. */}
-        <Text allowFontScaling={false} style={{ fontSize: small ? 17 : 22, ...(emoji ? null : { fontWeight: '700', color: c.textSecondary }) }}>{emoji ?? [...name][0]?.toUpperCase() ?? ''}</Text>
+        {working ? <WorkingMark /> : <Text allowFontScaling={false} style={{ fontSize: small ? 17 : 22, ...(emoji ? null : { fontWeight: '700', color: c.textSecondary }) }}>{emoji ?? [...name][0]?.toUpperCase() ?? ''}</Text>}
       </View>
     </View>
   );
@@ -99,12 +100,14 @@ function DragHandle({ name, onHandle, onStep }: { name: string } & Omit<DeckRowE
  * How a deck's row looks (`DeckRowView` draws it, on Today, Decks and WaniKani's): its pile, its name, how many
  * are due and how many are new. What it does, says aloud and offers is `DeckRowView`'s.
  */
-export function DeckCardRow({ row, first, picked, dueOnly, line, below, gateLine, disclosure, edit, press }: {
+export function DeckCardRow({ row, first, picked, dueOnly, working, line, below, gateLine, disclosure, edit, press }: {
   row: ShownRow;
   first: boolean;
   /** The deck showing beside the list on a wide screen. */
   picked: boolean;
   dueOnly: boolean;
+  /** An action on the deck is under way (workingDeck.ts). */
+  working: boolean;
   /** The line under the name (WaniKani's level), and the progress gate's: a warning in its color. */
   line?: { text: string; warning?: boolean };
   gateLine?: { text: string; warning?: boolean };
@@ -132,7 +135,7 @@ export function DeckCardRow({ row, first, picked, dueOnly, line, below, gateLine
     >
       {first ? null : <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: x, right: SHEET_PAD, height: hairline, backgroundColor: c.border }} />}
       {edit ? <DeleteDot name={row.name} onDelete={edit.onDelete} /> : null}
-      <DeckPile emoji={emoji} name={rest} waiting={edit ? 0 : row.due + row.fresh} small={small} />
+      <DeckPile emoji={emoji} name={rest} waiting={edit ? 0 : row.due + row.fresh} small={small} working={working} />
       <View style={{ flex: 1, gap: 2 }}>
         <Text numberOfLines={2} style={{ ...(small ? type.headline : type.deckName), color: c.text }}>{rest}</Text>
         {edit ? null : (

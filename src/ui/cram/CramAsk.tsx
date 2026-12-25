@@ -8,6 +8,7 @@ import { LANGUAGES } from '../../reader/languages';
 import { haptic } from '../haptics';
 import { Button, Card, ErrorNote, Icon, Tappable, Text } from '../kit';
 import { radius, smooth, space, type, useTheme } from '../theme';
+import { WorkingMark } from '../WorkingMark';
 import { CandidateChips } from './CramBits';
 
 /** What the card says once the words are sent: where they are, one sentence for one word or for several. */
@@ -143,8 +144,9 @@ export function CramAsk({ text, language, findWords, listed, ask, add, queued, a
       {allListed ? (
         <Text style={{ ...type.subhead, color: c.textSecondary }}>{`The ${name} for "${typed}" is already in your deck. Pick it below.`}</Text>
       ) : !list ? (
-        <Tappable onPress={() => void find()} disabled={busy} accessibilityRole="button" accessibilityLabel={add ? `Add ${typed}` : `Make a card for ${typed}`} scaleTo={0.98} style={{ flexDirection: 'row', alignItems: 'center', gap: space.m }}>
-          <Icon name="plus.circle.fill" size={26} color={c.accent} />
+        <Tappable onPress={() => void find()} disabled={busy} accessibilityRole="button" accessibilityState={{ disabled: busy, busy }} accessibilityLabel={busy ? `Finding the ${name}` : add ? `Add ${typed}` : `Make a card for ${typed}`} scaleTo={0.98} style={{ flexDirection: 'row', alignItems: 'center', gap: space.m }}>
+          {/* The mark takes the plus's place, so the words beside it stay where they are. */}
+          <View style={{ width: 26, height: 26, alignItems: 'center', justifyContent: 'center' }}>{busy ? <WorkingMark /> : <Icon name="plus.circle.fill" size={26} color={c.accent} />}</View>
           <View style={{ flex: 1, gap: space.xs }}>
             <Text style={{ ...type.headline, color: c.text }}>{add ? `Add "${typed}"` : `Make a card for "${typed}"`}</Text>
             <Text style={{ ...type.footnote, color: c.textSecondary }}>{busy ? `Finding the ${name}` : add ? `Claude finds the ${name}.` : `Claude finds the ${name} and writes a card. Approve it and it joins the cram.`}</Text>
@@ -182,7 +184,7 @@ export function CramAsk({ text, language, findWords, listed, ask, add, queued, a
           <Text style={{ ...type.footnote, color: c.textSecondary }}>How common a word is and how it is said are Claude's judgment, not a dictionary's.</Text>
         </>
       )}
-      {wrong ? <ErrorNote message={wrong} onRetry={list ? undefined : () => void find()} /> : null}
+      {wrong ? <ErrorNote message={wrong} onRetry={list ? undefined : find} /> : null}
     </Card>
   );
 }

@@ -301,14 +301,18 @@ export function ReadWatch({ api, textId, at, list, autoplay = false, onSwitch, o
     }
   };
 
+  const [askingAgain, setAskingAgain] = useState(false);
   const translateAgain = async () => {
-    if (!text) return;
+    if (!text || askingAgain) return;
+    setAskingAgain(true);
     try {
       await api.translateAgain(text.id);
       // Reading it again picks up `retranslating`, which starts the progress bar and its polling.
       setText(await api.text(text.id));
     } catch (e) {
       Alert.alert("Couldn't translate again", failureText(e, { next: 'Try again.' }));
+    } finally {
+      setAskingAgain(false);
     }
   };
 
@@ -349,7 +353,7 @@ export function ReadWatch({ api, textId, at, list, autoplay = false, onSwitch, o
     return (
       <Screen title="Watch" largeTitle={false}>
         {/* Not in a ScrollView: its automatic header inset pushes the content down, so the spinner sat below the middle. */}
-        <Loading error={error} onRetry={() => void load()} />
+        <Loading error={error} onRetry={() => load()} />
       </Screen>
     );
   }
@@ -409,8 +413,10 @@ export function ReadWatch({ api, textId, at, list, autoplay = false, onSwitch, o
       <Button label="Finished" variant="secondary" onPress={() => void finish()} busy={finishing} />
     </View>
   );
+  // Its progress bar comes up as it's asked for, before the server has a line to count.
+  const again = text.retranslating ?? (askingAgain ? { done: 0, total: text.lines.length } : null);
   // What's on the page over the lines, which then start under it instead of under the page's rounded top.
-  const overLines = !!playerError || !!error || (searching && !hidden) || !!text.retranslating || (shadow.on && shadow.line >= 0);
+  const overLines = !!playerError || !!error || (searching && !hidden) || !!again || (shadow.on && shadow.line >= 0);
 
   return (
     <Screen
@@ -449,7 +455,7 @@ export function ReadWatch({ api, textId, at, list, autoplay = false, onSwitch, o
             {matches ? <Help>{matches.length === 0 ? 'No line has that.' : matches.length === 1 ? '1 line' : `${matches.length} lines`}</Help> : null}
           </View>
         ) : null}
-        {text.retranslating ? <TranslatingAgain {...text.retranslating} /> : null}
+        {again ? <TranslatingAgain {...again} /> : null}
         <ShadowPanel shadow={shadow} count={text.lines.length} video={!!video} />
         {hidden ? (
           <WatchHidden title={text.title} episode={episode} />

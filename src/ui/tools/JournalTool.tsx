@@ -75,7 +75,7 @@ export function JournalTool({ tool, repo, readerApi, params }: ToolScreenProps) 
   if (!readerApi) {
     content = <NeedsReadAndListen name={tool.title} body={tool.summary} />;
   } else if (error && !shown) {
-    content = <ErrorNote message={error} onRetry={() => void load()} />;
+    content = <ErrorNote message={error} onRetry={() => load()} />;
   } else if (!shown) {
     content = <Loading />;
   } else {

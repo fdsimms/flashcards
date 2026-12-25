@@ -11,7 +11,7 @@ import { paramsForDeck } from '../core/scheduler';
 import { categoryTag, framesIn, MIN_FILLERS } from '../tools/frames';
 import { fillersIn, verbsIn, frameSections, knownIn, languageOfDeck, missingByCard, SKILL_TAG, type FrameThemeSection } from '../tools/skills';
 import { useApp } from './AppContext';
-import { EmptyState, Group, Help, NavRow, Screen, Section, SECTION_GAP, SwitchRow, Tag } from './kit';
+import { EmptyState, ErrorNote, Group, Help, Loading, NavRow, Screen, Section, SECTION_GAP, SwitchRow, Tag } from './kit';
 import { SheetScroll } from './SheetScroll';
 import { SkillRowView } from './SkillRowView';
 import { space, usePaper } from './theme';
@@ -29,7 +29,10 @@ export function SentenceFrames({ deck, onWords, onNew, onEdit }: { deck: string;
   const { repo, undo } = useApp();
   const found = useMemo(() => languageOfDeck(deck), [deck]);
   const [settings, setSettings] = useState<SkillSettings>(DEFAULT_SKILL_SETTINGS);
-  const [sections, setSections] = useState<FrameThemeSection[]>([]);
+  // Null until the deck has been read: no frames counted yet isn't none added.
+  const [sections, setSections] = useState<FrameThemeSection[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [loads, setLoads] = useState(0);
   const [open, setOpen] = useState<Record<string, boolean>>({});
   const busy = useRef(false);
   // Read again when the screen comes back (a frame was saved in the editor).
@@ -56,10 +59,10 @@ export function SentenceFrames({ deck, onWords, onNew, onEdit }: { deck: string;
           missing: missing.get(cd.id),
         };
       });
-      if (live) { setSections(frameSections(found.language, info)); setSettings(saved.get(deck) ?? DEFAULT_SKILL_SETTINGS); }
-    })().catch(() => { if (live) setSections([]); });
+      if (live) { setSections(frameSections(found.language, info)); setSettings(saved.get(deck) ?? DEFAULT_SKILL_SETTINGS); setError(null); }
+    })().catch((e) => { if (live) setError(failureText(e, { what: "Couldn't read your decks.", next: 'Try again.' })); });
     return () => { live = false; };
-  }, [repo, deck, found, undo.version, shown]);
+  }, [repo, deck, found, undo.version, shown, loads]);
 
   // Saves the deck's settings in the collection first, then shows them; a failed save puts the old ones back.
   const setTheme = async (group: string, on: boolean) => {
@@ -82,9 +85,10 @@ export function SentenceFrames({ deck, onWords, onNew, onEdit }: { deck: string;
   const mine = useMemo(() => (found ? framesIn(found.language).filter((f) => f.frame.user) : []), [found, shown, sections]);
   // Known without reading the deck, so the screen doesn't show "no frames" while its cards load.
   const hasFrames = useMemo(() => (found ? framesIn(found.language).length > 0 : false), [found, shown, sections]);
-  const total = sections.reduce((n, s) => n + s.rows.length, 0);
-  const added = sections.reduce((n, s) => n + s.added, 0);
-  const running = sections.reduce((n, s) => n + s.running, 0);
+  const themes = sections ?? [];
+  const total = themes.reduce((n, s) => n + s.rows.length, 0);
+  const added = themes.reduce((n, s) => n + s.added, 0);
+  const running = themes.reduce((n, s) => n + s.running, 0);
   return (
     <Screen title="Sentence frames" largeTitle={false}>
       <SheetScroll gap={SECTION_GAP}>
@@ -92,7 +96,7 @@ export function SentenceFrames({ deck, onWords, onNew, onEdit }: { deck: string;
           <Help>{"This deck's name doesn't say which language it's in. Sentence frames need a deck named after its language, e.g. Thai or Polski."}</Help>
         ) : (
           <>
-            {hasFrames ? (
+            {hasFrames ? sections && (
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
                 <Tag text={`${total} frames`} color={c.accentInk} fill={c.accentFill} />
                 <Tag text={`${added} added`} color={c.textSecondary} fill={c.fill} />
@@ -119,11 +123,12 @@ export function SentenceFrames({ deck, onWords, onNew, onEdit }: { deck: string;
                 </Group>
               </Section>
             ) : null}
-            {sections.map((sec, si) => {
+            {hasFrames && error ? <ErrorNote message={error} onRetry={() => { setError(null); setLoads((n) => n + 1); }} /> : hasFrames && !sections ? <Loading /> : null}
+            {themes.map((sec, si) => {
               const on = !settings.off.includes(sec.group);
               const shown = !!open[sec.id];
               return (
-                <Section key={sec.id} title={sec.title} footer={si === sections.length - 1 ? <Help>Frames come in two at a time: a new one starts once you have reviewed one that started. Add frames from Skill cards.</Help> : undefined}>
+                <Section key={sec.id} title={sec.title} footer={si === themes.length - 1 ? <Help>Frames come in two at a time: a new one starts once you have reviewed one that started. Add frames from Skill cards.</Help> : undefined}>
                   <Group>
                     <NavRow first label={shown ? 'Hide frames' : 'Show frames'} detail={`${sec.added} of ${sec.rows.length} added\n${sec.running} running`} onPress={() => setOpen((o) => ({ ...o, [sec.id]: !o[sec.id] }))} />
                     <SwitchRow label="Practice these frames" hint={on ? undefined : 'Switched off: no new cards are added for this theme. Ones already added stay.'} value={on} onValueChange={(v) => void setTheme(sec.group, v)} />

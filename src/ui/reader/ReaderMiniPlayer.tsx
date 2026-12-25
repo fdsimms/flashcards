@@ -1,6 +1,6 @@
 import { NativeTabs } from 'expo-router/native-tabs';
 import React, { useState } from 'react';
-import { Image, View } from 'react-native';
+import { ActivityIndicator, Image, View } from 'react-native';
 import { itemDetail, titleOf } from '../../reader/audioQueue';
 import { clock } from '../../reader/lessons';
 import { haptic } from '../haptics';
@@ -48,15 +48,16 @@ export function ReaderMiniPlayer() {
     : 'Audio lesson';
     const subtitle = where;
 
-  const button = (icon: 'pause.fill' | 'play.fill' | 'forward.fill' | 'xmark', label: string, onPress: () => void) => (
+  const button = (icon: 'pause.fill' | 'play.fill' | 'forward.fill' | 'xmark', label: string, onPress: () => void, loading = false) => (
     <Tappable
       onPress={() => { haptic.tap(); onPress(); }}
       accessibilityRole="button"
       accessibilityLabel={label}
+      accessibilityState={{ busy: loading }}
       scaleTo={0.9}
       style={{ width: MIN_TAP, height: MIN_TAP, alignItems: 'center', justifyContent: 'center' }}
     >
-      <Icon name={icon} size={18} color={c.text} weight="semibold" />
+      {loading ? <ActivityIndicator size="small" color={c.text} /> : <Icon name={icon} size={18} color={c.text} weight="semibold" />}
     </Tappable>
   );
   return (
@@ -77,7 +78,7 @@ export function ReaderMiniPlayer() {
           ? <Text numberOfLines={1} style={{ ...type.caption, fontWeight: '600', color: c.accentInk }}>Your turn</Text>
           : <Text numberOfLines={1} style={{ ...type.caption, color: queue.problem ? c.danger : c.textSecondary }}>{subtitle}</Text>}
       </Tappable>
-      {button(queue.playing && !yourTurn ? 'pause.fill' : 'play.fill', yourTurn ? 'Continue' : queue.playing ? 'Pause' : 'Play', queue.toggle)}
+      {button(queue.playing && !yourTurn ? 'pause.fill' : 'play.fill', yourTurn ? 'Continue' : queue.playing || queue.loading ? 'Pause' : 'Play', queue.toggle, queue.loading && !yourTurn)}
       {queue.queue.next.length > 0 || queue.queue.repeat === 'all' ? button('forward.fill', 'Next item', queue.next) : null}
       {compact ? null : button('xmark', 'Close player', queue.dismiss)}
       {queue.live && seconds !== null ? <LessonScrubber player={host.player} fallbackDuration={seconds} onScrub={setScrubAt} onSeek={host.waits.moved} /> : null}
