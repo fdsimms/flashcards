@@ -1,8 +1,8 @@
 import { EAR_STEP_PREFIX, SKILL_DRILL_TAG, SKILL_TAG, setAsideOf, type SetAside } from '../../core/skillTag';
 import { isSettled } from '../../core/progress';
 import type { Card, Note } from '../../core/types';
-import { drillBack, dueText, esc, STOP_SUGGESTED_AFTER, type DrillStep, type SkillCardInfo, type SkillRow, type SkillSection } from '../skills';
-import { stepsOf, type EarMode } from './questions';
+import { drillBack, dueText, esc, STOP_SUGGESTED_AFTER, type DrillStep, type SkillCardInfo, type SkillRow } from '../skills';
+import { EAR_GROUPS, listedTitle, stepsOf, type EarGroup, type EarMode } from './questions';
 
 /**
  * Ear training as skill cards: one for each step (questions.ts), in a deck of its own rather than a language's Skills
@@ -36,17 +36,46 @@ function selfCheck(mode: EarMode, step: number): string {
   return `Have someone play ${key}, then ${asked}: ${s.choices.join(', ')}. Say which you heard.`;
 }
 
-/** Every step, chords then notes, each ladder in order. */
-export const EAR_STEPS: readonly EarDrillStep[] = EAR_MODES.flatMap((mode) => stepsOf(mode).map((s, step): EarDrillStep => ({
-  id: `${EAR_STEP_PREFIX}${mode}-${s.id}`, group: 'ear', title: s.title, selfCheck: selfCheck(mode, step), mode, step,
-  ...(step > 0 ? { after: `${EAR_STEP_PREFIX}${mode}-${stepsOf(mode)[step - 1].id}` } : {}),
-})));
+/** The place of the step that the one at `place` builds on: the one before it in its group, or for a group's first, the last of the group that builds on (`EAR_GROUPS`). */
+function placeBefore(mode: EarMode, place: number): number | undefined {
+  const steps = stepsOf(mode);
+  const { group } = steps[place];
+  if (steps[place - 1]?.group === group) return place - 1;
+  const { after } = EAR_GROUPS[group];
+  return after && steps.findLastIndex((s) => s.group === after);
+}
+
+const idOf = (mode: EarMode, place: number) => `${EAR_STEP_PREFIX}${mode}-${stepsOf(mode)[place].id}`;
+
+/** Every step, chords then notes, in the order they're listed. */
+export const EAR_STEPS: readonly EarDrillStep[] = EAR_MODES.flatMap((mode) => stepsOf(mode).map((s, step): EarDrillStep => {
+  const before = placeBefore(mode, step);
+  return { id: idOf(mode, step), group: 'ear', title: s.title, selfCheck: selfCheck(mode, step), mode, step, ...(before === undefined ? {} : { after: idOf(mode, before) }) };
+}));
+
+const STEP_BY_ID = new Map(EAR_STEPS.map((s) => [s.id, s]));
+
+/** The nearest step that `step` builds on that `has` a card: with the ones before the start left out, it's the one it waits for. */
+function stepBefore(step: EarDrillStep, has: (s: EarDrillStep) => boolean): EarDrillStep | undefined {
+  let before = step;
+  while (before.after) {
+    before = STEP_BY_ID.get(before.after)!;
+    if (has(before)) return before;
+  }
+  return undefined;
+}
+
+/** How many steps a mode's first group has, which every other one builds on: a ladder starts at one of them, or past them all. */
+export const keySteps = (mode: EarMode): number => stepsOf(mode).filter((s) => s.group === 'key').length;
+
+/** What a mode's last choice of where to start says: past its first group, with all of the key's own chords or notes known. */
+export const KNOWS_KEY: Record<EarMode, string> = { chords: 'I know all six chords in the key', notes: 'I know all seven notes in the key' };
 
 /** The step a note's tags make it; undefined for any other note, or a step this version doesn't have. */
 export function earStepOf(tags: readonly string[]): EarDrillStep | undefined {
   if (!tags.includes(SKILL_TAG)) return undefined;
   for (const t of tags) {
-    const found = t.startsWith(SKILL_DRILL_TAG) ? EAR_STEPS.find((s) => t === `${SKILL_DRILL_TAG}${s.id}`) : undefined;
+    const found = t.startsWith(SKILL_DRILL_TAG) ? STEP_BY_ID.get(t.slice(SKILL_DRILL_TAG.length)) : undefined;
     if (found) return found;
   }
   return undefined;
@@ -54,7 +83,7 @@ export function earStepOf(tags: readonly string[]): EarDrillStep | undefined {
 
 // ==== Adding them ====
 
-/** The step each ladder starts at, by its place; a ladder left out isn't added. */
+/** The step each mode starts at, by its place, `keySteps` at most; a mode left out isn't added. */
 export type EarStarts = Partial<Record<EarMode, number>>;
 
 /** A step's card as a note: its two sides, for Anki on a computer too, and its tags. */
@@ -64,22 +93,22 @@ export const earDraft = (step: EarDrillStep): { fields: { Front: string; Back: s
 });
 
 /** The steps with a card already, whatever deck it's in. */
-export const earStepsIn = (notes: Iterable<Pick<Note, 'tags'>>): Set<string> => new Set([...notes].flatMap((n) => earStepOf(n.tags)?.id ?? []));
+export const earStepsIn = (notes: Iterable<{ tags: readonly string[] }>): Set<string> => new Set([...notes].flatMap((n) => earStepOf(n.tags)?.id ?? []));
 
 /** Whether a deck holds ear training's cards, so its options lead to them. */
 export const hasEarCards = (deck: string, notes: readonly Pick<Note, 'tags' | 'deck'>[]): boolean => notes.some((n) => n.deck === deck && !!earStepOf(n.tags));
 
-/** The steps `starts` asks for that have no card yet, in ladder order. */
+/** The steps `starts` asks for that have no card yet, in the order they're listed. */
 export function earToAdd(starts: EarStarts, notes: Iterable<Pick<Note, 'tags'>>): EarDrillStep[] {
   const have = earStepsIn(notes);
   return EAR_STEPS.filter((s) => { const from = starts[s.mode]; return from !== undefined && s.step >= from && !have.has(s.id); });
 }
 
-/** Where each ladder with a card already starts: its earliest step that has one. */
-export function earStarted(notes: Iterable<Pick<Note, 'tags'>>): EarStarts {
+/** Where each mode with a card already starts: its earliest step that has one. */
+export function earStarted(notes: Iterable<{ tags: readonly string[] }>): EarStarts {
   const have = earStepsIn(notes);
   const starts: EarStarts = {};
-  for (const s of EAR_STEPS) if (have.has(s.id)) starts[s.mode] ??= s.step;
+  for (const s of EAR_STEPS) if (have.has(s.id)) starts[s.mode] ??= Math.min(s.step, keySteps(s.mode));
   return starts;
 }
 
@@ -102,9 +131,9 @@ export function earStarts({ on, at }: EarChoice, started: EarStarts): EarStarts 
   return starts;
 }
 
-/** Of `steps` (ids), the ones after another of their ladder: they wait for it, so they're added suspended. */
+/** Of `steps` (ids), the ones that build on another of them: they wait for it, so they're added suspended. */
 export const earLater = (steps: ReadonlySet<string>): Set<string> =>
-  new Set(EAR_STEPS.filter((s) => steps.has(s.id) && EAR_STEPS.some((e) => e.mode === s.mode && e.step < s.step && steps.has(e.id))).map((s) => s.id));
+  new Set(EAR_STEPS.filter((s) => steps.has(s.id) && stepBefore(s, (e) => steps.has(e.id))).map((s) => s.id));
 
 // ==== The ladder ====
 
@@ -130,12 +159,8 @@ export function earCardStates(cards: readonly Card[], notes: ReadonlyMap<string,
   });
 }
 
-/** The nearest step before `step` on its ladder that `has` a card: with the ones before the start left out, it's the one it waits for. */
-const stepBefore = (step: EarDrillStep, has: (s: EarDrillStep) => boolean): EarDrillStep | undefined =>
-  EAR_STEPS.filter((s) => s.mode === step.mode && s.step < step.step && has(s)).pop();
-
 /**
- * The suspended cards to release: one never answered, once the step before it has settled or been set aside. One
+ * The suspended cards to release: one never answered, once the step it builds on has settled or been set aside. One
  * suspended after it was answered is the learner's doing and stays. One with nothing before it isn't waiting for anything.
  */
 export function earReleasable(cards: readonly EarCardState[]): string[] {
@@ -163,33 +188,67 @@ export function earCoverable(cards: readonly EarCardState[]): string[] {
 
 // ==== What the Ear training screen lists ====
 
-/** What a ladder's screen says of one step. */
-function earRow(step: EarDrillStep, cards: readonly SkillCardInfo[]): SkillRow {
+const NOT_STARTED = 'Not started yet';
+const STARTED_AFTER = 'You started after this step';
+
+/** A step's name in another's row: without what the heading says when they're under the same one. */
+function nameBeside(step: EarDrillStep, other: EarDrillStep): string {
+  const [s, o] = [stepsOf(step.mode)[step.step], stepsOf(other.mode)[other.step]];
+  return s.group === o.group ? listedTitle(s) : s.title;
+}
+
+/** One step's row, under its group's heading, which its title leaves out. */
+function earRow(step: EarDrillStep, cards: readonly SkillCardInfo[]): SkillRow & { known: boolean } {
   const cardOf = (s: EarDrillStep) => cards.find((c) => earStepOf(c.tags) === s);
   const card = cardOf(step);
-  const { title } = step;
+  const title = listedTitle(stepsOf(step.mode)[step.step]);
   if (!card) {
-    const started = EAR_STEPS.some((s) => s.mode === step.mode && s.step > step.step && cardOf(s));
-    return started ? { title, detail: 'You started after this step', locked: false, covered: true } : { title, detail: 'Not added yet', locked: false };
+    const from = earStarted(cards)[step.mode];
+    return from !== undefined && step.step < from ? { title, detail: STARTED_AFTER, locked: false, covered: true, known: true } : { title, detail: 'Not added yet', locked: false, known: false };
   }
   const aside = setAsideOf(card.tags);
-  if (aside === 'stopped') return { title, detail: 'Stopped', locked: false, ...(card.noteId ? { action: { kind: 'start' as const, noteId: card.noteId } } : {}) };
+  if (aside === 'stopped') return { title, detail: 'Stopped', locked: false, known: false, ...(card.noteId ? { action: { kind: 'start' as const, noteId: card.noteId } } : {}) };
   if (aside) {
     const by = EAR_STEPS.filter((s) => covers(s, step));
     const now = by.find((s) => cardOf(s)?.settled) ?? by[0];
-    return { title, detail: now ? `Covered by “${now.title}”` : 'Covered by a later step', locked: false, covered: true };
+    return { title, detail: now ? `Covered by “${nameBeside(now, step)}”` : 'Covered by a later step', locked: false, covered: true, known: true };
   }
   if (card.suspended) {
     const before = stepBefore(step, (s) => !!cardOf(s));
-    return { title, detail: before && !card.started ? `Starts once you know “${before.title}” well` : 'Suspended', locked: true };
+    return { title, detail: before && !card.started ? `Starts once you know “${nameBeside(before, step)}” well` : 'Suspended', locked: true, known: false };
   }
-  if (!card.started) return { title, detail: 'Not started yet', locked: false };
-  if ((card.weeks ?? 0) >= STOP_SUGGESTED_AFTER && card.noteId) return { title, detail: `Right ${card.weeks} weeks in a row`, locked: false, clean: true, action: { kind: 'stop', noteId: card.noteId } };
-  return { title, detail: dueText(card.dueInDays), meter: card.percent, locked: false };
+  if (!card.started) return { title, detail: NOT_STARTED, locked: false, known: false };
+  const known = card.settled;
+  if ((card.weeks ?? 0) >= STOP_SUGGESTED_AFTER && card.noteId) return { title, detail: `Right ${card.weeks} weeks in a row`, locked: false, clean: true, known, action: { kind: 'stop', noteId: card.noteId } };
+  return { title, detail: dueText(card.dueInDays), meter: card.percent, locked: false, known };
 }
 
-/** The ladders that have been added, each step in order. */
-export const earSections = (cards: readonly SkillCardInfo[]): SkillSection[] => EAR_MODES.flatMap((mode): SkillSection[] => {
-  const steps = EAR_STEPS.filter((s) => s.mode === mode);
-  return cards.some((c) => earStepOf(c.tags)?.mode === mode) ? [{ title: EAR_MODE_TITLES[mode], rows: steps.map((s) => earRow(s, cards)) }] : [];
-});
+/** A group of a mode's steps, in one row: how many are known well, and the step it's on. */
+export interface EarGroupRow {
+  group: EarGroup;
+  title: string;
+  /** The step it's on and when that's next due, a line each; or what the group waits for. */
+  detail: string;
+  /** Steps due a week or more out, or that nothing needs to ask any more. */
+  known: number;
+  /** Every step waits for another group. */
+  locked: boolean;
+  rows: SkillRow[];
+}
+
+export interface EarSection { mode: EarMode; title: string; groups: EarGroupRow[] }
+
+function groupRow(mode: EarMode, group: EarGroup, cards: readonly SkillCardInfo[]): EarGroupRow {
+  const rows = EAR_STEPS.filter((s) => s.mode === mode && stepsOf(mode)[s.step].group === group).map((s) => earRow(s, cards));
+  // The furthest one that comes up. None does before the group starts, or once every step is covered.
+  const on = rows.findLast((r) => r.meter !== undefined || r.clean || r.detail === NOT_STARTED);
+  const known = rows.filter((r) => r.known).length;
+  const next = rows.find((r) => !r.known) ?? rows[rows.length - 1];
+  return { group, title: EAR_GROUPS[group].title, detail: on ? `${on.title}\n${on.detail}` : rows.every((r) => r.detail === STARTED_AFTER) ? 'You started after these steps' : next.detail, known, locked: !on && next.locked, rows };
+}
+
+/** The modes that have been added, each group of steps in order. */
+export const earSections = (cards: readonly SkillCardInfo[]): EarSection[] =>
+  EAR_MODES.filter((mode) => cards.some((c) => earStepOf(c.tags)?.mode === mode)).map((mode) => ({
+    mode, title: EAR_MODE_TITLES[mode], groups: [...new Set(stepsOf(mode).map((s) => s.group))].map((group) => groupRow(mode, group, cards)),
+  }));
