@@ -256,8 +256,8 @@ from a language deck's overview, the pull-down search and a word's form. A langu
   of the four verbs for going with their prefixes (`going.ts`, held to the catalog's tables), and words told apart by their
   stress alone (`stressPairs.ts`), which only Read & Listen's voices can say. Look up takes a form typed with е for the ё
   it stands for, and says so.
-- **Where you are is read, never kept** (`whereYouAre.ts`): the unit and its card from the language's course, the last line
-  corrected on a point from the corrections already on the phone, and the same idea in the learner's other languages
+- **Where you are is read, never kept** (`whereYouAre.ts`): the unit from the language's course (how well a point is known is its
+  tag's to say, from the card's FSRS memory), the last line corrected on a point from the corrections already on the phone, and the same idea in the learner's other languages
   (`elsewhere.ts`). Reading a page changes nothing.
 - **The pages were written by Claude**: Polish's and Russian's forms were checked against Wiktionary, Thai's letters, tones, numbers, times and
   dates against the app's own tools (`thaiPages.test.ts`), and the explanations are for the owner to read. A new book is a `GrammarBook` in `book.ts`'s `GRAMMAR_BOOKS`, and nothing on a screen names Polish.
