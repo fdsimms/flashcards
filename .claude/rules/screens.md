@@ -58,6 +58,12 @@ load by path" there). A comment that cites "CLAUDE.md" for one of these sections
 - **A border that marks a state keeps one width in every state**, clear when off, so picking or answering doesn't shift the box's text. A quiz's answer choice spreads `answerLook` (`kit.tsx`), which does this. `tests/noShiftingBorder.test.ts` fails the build on a `borderWidth` chosen by a condition outside its list.
 - **A card's or a button's edge is a `Backing`, and a box rounded on one side only a `HalfRound`** (`src/ui/shapes.tsx`), never a `boxShadow` or a corner radius of its own: React Native draws both through a mask, which iOS renders off screen on every frame, so a list with a few in each row doesn't scroll smoothly. A box with a `Backing` spreads `backed` and has no color of its own. `tests/noMaskedShapes.test.ts` fails the build on either.
 - **A reading drawn as a bar is `Meter`, and a failure is `ErrorNote`** (both `kit.tsx`), never a hand-built bar or a bare red line; a red line is for what to fix in what was typed. `tests/noHandBuiltMeter.test.ts` and `tests/noBareFailureLine.test.ts` fail the build on either.
+- **While a screen loads it shows its own rows and cards, given sample words, inside `Ghost`** (`src/ui/Ghost.tsx`; the words
+  are `ghostWords`, `src/core/ghost.ts`), never gray bars drawn beside the row they stand for or a spinner in the middle of the
+  page: the same components are the right height at any text size, so nothing moves when the content arrives, and a row that
+  changes changes its skeleton with it. What's already known is `Real`, a button that can't work yet `Waiting`, and a page of
+  settings a `Form`, where only the values are gray. `Loading` (`kit.tsx`) is for a failure, with Try again, and for work with
+  no shape to draw (checking media, transcribing).
 - **Romanization in a skill drill or a Practice tool waits for a tap** (`src/ui/Romanization.tsx`): wrap the line in `RomanOnly` (or read `useRomanShown`) and give the screen a `RomanizationButton`, so Settings, Show romanization and translation decides. It stays in view only where it is the answer being checked (the Script drill) or the choice itself (Hearing sounds).
 - **Mock up a proposed UI change before building it, so the owner can see it.** There are no
   screen tests and no renderer, so a description in prose isn't something they can react to. For a
