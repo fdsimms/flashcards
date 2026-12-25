@@ -1,13 +1,16 @@
 import React, { useState } from 'react';
 import { View } from 'react-native';
-import { footerGap, MIN_TAP, useTheme } from './theme';
+import { footerGap, space, useTheme } from './theme';
 
 /** The height of a rating button, and of Show answer, Check and Type it, so flipping a card doesn't change the footer's height. */
 export const FOOTER_BUTTON_HEIGHT = 60;
 // A rating button's interval, gap and label are 44 tall plus its 3px borders, so it takes no vertical padding of its own: padding put it at 66 and the footer grew once the first answer was shown.
 
-/** The Last answer line's height, and of what takes its place (AskLine). */
+/** The Last answer line's height, and of what takes its place (AskLine, and the pills for the parts of a long answer). */
 export const LINE_HEIGHT = 44;
+
+/** `Screen`'s `footerStyle` for this footer: the cards lying under the top one already set it apart from the buttons. */
+export const REVIEW_FOOTER_STYLE = { paddingTop: space.xs } as const;
 
 /**
  * The review screen's footer, kept one height. Show answer, the rating buttons, a typed-answer box and
@@ -17,11 +20,12 @@ export const LINE_HEIGHT = 44;
  * for that kind of card for the rest of the session. `kind` names the kind of card (a typed answer, a skill
  * drill, an ordinary card): each keeps its own tallest, so one typed card doesn't leave a gap under every
  * ordinary card after it. Content sits at the bottom, so the buttons stay where they are.
- * `twoRows` reserves a second, small row of buttons from the first card on, so nothing that comes and goes there moves the word: what's under the
- * microphone on a card that asks for the word first (ReviewAsk.tsx), and the pills for the parts of a long answer (useCardJump.tsx).
+ * What the footer holds is one small row over one row of buttons, on both sides of every card, and that's all it reserves: a second small row
+ * was empty on most cards. So something new here takes a place in one of the two rows, as the pills do (useCardJump.tsx), not a row of its own.
  * `compact` (a field is being typed in with the keyboard up) drops the reserved height and doesn't count towards the tallest, so the card keeps the room.
+ * `passing` (the box Type it opened, or why nothing was heard) can make the footer taller while it's there, without counting towards the tallest.
  */
-export function ReviewFooter({ children, compact = false, twoRows = false, kind = 'plain' }: { children: React.ReactNode; compact?: boolean; twoRows?: boolean; kind?: string }) {
+export function ReviewFooter({ children, compact = false, passing = false, kind = 'plain' }: { children: React.ReactNode; compact?: boolean; passing?: boolean; kind?: string }) {
   const [tallestByKind, setTallestByKind] = useState<Record<string, number>>({});
   const tallest = tallestByKind[kind] ?? 0;
   const gap = footerGap(useTheme());
@@ -31,9 +35,9 @@ export function ReviewFooter({ children, compact = false, twoRows = false, kind 
     <View
       onLayout={(e) => {
         const h = Math.ceil(e.nativeEvent.layout.height);
-        if (!compact) setTallestByKind((all) => ((all[kind] ?? 0) >= h ? all : { ...all, [kind]: h }));
+        if (!compact && !passing) setTallestByKind((all) => ((all[kind] ?? 0) >= h ? all : { ...all, [kind]: h }));
       }}
-      style={{ minHeight: compact ? 0 : Math.max(base + (twoRows ? gap + MIN_TAP : 0), tallest), justifyContent: 'flex-end', gap }}
+      style={{ minHeight: compact ? 0 : Math.max(base, tallest), justifyContent: 'flex-end', gap }}
     >
       {children}
     </View>

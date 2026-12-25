@@ -1130,8 +1130,10 @@ for all of it: **Answer by speaking** (Settings, Speaking), off until turned on.
   talk in Situations. What's heard fills the box and is compared like typing, the recognizer's guess
   closest to the answer taken (`bestHeard`).
 - **Answer before you see it** (22 December 2026, the owner, from a mock; `src/ui/ReviewAsk.tsx`). On an Omnilanguage card
-  that shows the English, Say it is the main button with Type it beside it, and Show answer is a smaller one under
-  them: recalling a word teaches more than reading it again, and the old footer made reading it the easy choice. When
+  that shows the English, Say it is the main button, with Show answer a quieter one beside it and Type it a keyboard
+  icon: recalling a word teaches more than reading it again, and the old footer made reading it the easy choice. (Show
+  answer was under them until 25 December 2026, when the owner, from a mock, gave that row's height to the card: the
+  answer had nothing to put there.) When
   what was said is in (a pause, or Stop), the answer shows by itself with "You said" (`onSaid`, `saidText`); silence or an error leaves the
   card on its front and says why. The learner still taps the rating: Good is outlined for the word said or typed right,
   Again as before. Where nothing can be said (Quiet mode, Answer by speaking off, a language iOS can't hear) Type it is the main button. On
