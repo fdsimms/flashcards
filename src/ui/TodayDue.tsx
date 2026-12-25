@@ -2,9 +2,9 @@ import React, { useEffect, useRef } from 'react';
 import { Animated, Easing, View } from 'react-native';
 import { todayProgress } from '../core/todaySummary';
 import { Text } from './kit';
-import { RollingNumber, useReduceMotion } from './motion';
+import { useReduceMotion } from './motion';
 import { radius, space, type, useTheme } from './theme';
-import { DUE_COLUMN } from './DeckCardRow';
+import { DeckCount } from './DeckCardRow';
 import { DISCLOSURE } from './deckLayout';
 import { SHEET_PAD } from './TableSheet';
 import type { StudiedToday } from './useTodaySummary';
@@ -24,11 +24,11 @@ export function TodayDue({ due, fresh, studied, totals, toggleSlot }: { due: num
     >
       <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: space.s, paddingRight: toggleSlot ? DISCLOSURE + space.xs : 0 }}>
         <Text style={{ ...type.sheetTitle, color: c.text, flex: 1 }}>{waiting ? 'Due today' : 'Studied today'}</Text>
-        {totals && fresh ? <Text style={{ ...type.subhead, fontWeight: '700', color: c.countNew, fontVariant: ['tabular-nums'] }}>{`${fresh.toLocaleString()} new`}</Text> : null}
         {totals ? (
-          <View style={{ minWidth: DUE_COLUMN, alignItems: 'flex-end' }}>
-            <RollingNumber value={due} style={{ ...type.sheetTitle, color: due ? c.text : c.textDim, fontVariant: ['tabular-nums'] }} />
-          </View>
+          <>
+            <DeckCount value={due} color={c.countDue} small />
+            <DeckCount value={fresh} color={c.countNew} small />
+          </>
         ) : null}
       </View>
       {studied ? (
