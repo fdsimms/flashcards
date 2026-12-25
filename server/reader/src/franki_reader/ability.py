@@ -36,7 +36,7 @@ def reading_speeds(
     """The last `count` texts read to the end with their words showing, oldest first. Time
     spent hearing one with its words hidden isn't time reading it. Left out: a
     text only listened to, a video's or an episode's transcript (read while it plays, or part of it),
-    a unit check's text, and one left open or skipped through."""
+    a text from when course units had a check, and one left open or skipped through."""
     out: list[ReadingSpeed] = []
     for logged_at, words, seconds in conn.execute(
         """SELECT r.logged_at, x.token_count, r.seconds - r.listened_seconds

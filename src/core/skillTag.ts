@@ -41,12 +41,15 @@ export const isDrillNote = (note: Pick<Note, 'tags'>): boolean => isSkillNote(no
 
 /** What a Hearing sounds step id starts with (`hearing-pl-sz-si`, src/tools/hearingCards.ts). */
 export const HEARING_STEP_PREFIX = 'hearing-';
+/** What a Listening card's step id starts with, and a Replying card's, before their unit's id (`listening-th-family`, src/tools/unitTalk.ts). */
+export const LISTENING_STEP_PREFIX = 'listening-';
+export const REPLYING_STEP_PREFIX = 'replying-';
 /** The step that plays a number to be typed (src/tools/skills.ts, `NUMBER_STEPS`). */
 export const NUMBERS_EAR_STEP = 'numbers-ear';
 
 /** A drill card whose questions are only heard: nothing on it can be answered without sound (Quiet mode). */
 export const isHeardDrill = (note: Pick<Note, 'tags'>): boolean => isSkillNote(note)
-  && note.tags.some((t) => t === `${SKILL_DRILL_TAG}${NUMBERS_EAR_STEP}` || t.startsWith(`${SKILL_DRILL_TAG}${HEARING_STEP_PREFIX}`));
+  && note.tags.some((t) => t === `${SKILL_DRILL_TAG}${NUMBERS_EAR_STEP}` || [HEARING_STEP_PREFIX, LISTENING_STEP_PREFIX].some((p) => t.startsWith(`${SKILL_DRILL_TAG}${p}`)));
 
 /** What a grammar point's step id starts with (`grammar-ja.tai`, src/tools/grammarCards.ts). */
 export const GRAMMAR_STEP_PREFIX = 'grammar-';

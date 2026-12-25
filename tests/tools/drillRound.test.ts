@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { EVERY_FRAME_FILLERS } from '../support/frameFillers';
 import { isDrillQuestion, mergeRounds, parseRounds, marked, questionsToAsk, roundOf, singleHadRight, withRight, withRound, withSwapped, type CardRounds } from '../../src/tools/drillRound';
 import { DRILL_STEPS, isOwnRound, drawRound, drillStep, questionKey, type DrillQuestion } from '../../src/tools/skills';
+import { LISTENING, REPLYING } from '../support/talks';
 import { tenseQuestions } from '../../src/tools/tenseCards';
 
 const step = drillStep('time-hours')!;
@@ -112,6 +113,13 @@ describe('reading the file back', () => {
     const verb = { noteId: 'n', entry: 'tener', meaning: 'to have', forms: [{ key: 'preterite · yo', group: 'preterite', label: 'yo', answers: ['tuve'], irregular: true }] };
     for (const q of tenseQuestions('es', 'preterite', [verb], [], 4)) expect(isDrillQuestion(JSON.parse(JSON.stringify({ kind: 'tense', ...q })))).toBe(true);
     expect(isDrillQuestion({ kind: 'tense', noteId: 'n', entry: 'tener', key: 'preterite · yo', answers: [] })).toBe(false);
+  });
+
+  it('keeps a Listening or Replying question whole, and drops one that is not', () => {
+    expect(isDrillQuestion(JSON.parse(JSON.stringify(LISTENING)))).toBe(true);
+    expect(isDrillQuestion(JSON.parse(JSON.stringify(REPLYING)))).toBe(true);
+    expect(isDrillQuestion({ ...LISTENING, talk: { ...LISTENING.talk, choices: [] } })).toBe(false);
+    expect(isDrillQuestion({ kind: 'replying', unit: 'th-family' })).toBe(false);
   });
 
   it('drops a frame question that this version no longer has, or that is not whole', () => {

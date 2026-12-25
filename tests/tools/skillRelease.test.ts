@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Card, Note } from '../../src/core/types';
 import { newSchedState } from '../../src/core/scheduler';
+import { COURSES } from '../../src/tools/courses';
 import { neededByCard, planSkillRelease, skillCardStates } from '../../src/tools/skillRelease';
 
 /** What a review session does to the skill cards when it opens, worked out from the cards and notes (`useSkillRelease` writes it). */
@@ -26,6 +27,38 @@ const plan = (notes: Note[], cards: Card[], paused = false, perDay = 1) =>
 const ids = (cards: readonly Card[]) => cards.map((c) => c.id);
 
 describe('planSkillRelease', () => {
+  describe('Listening and Replying cards', () => {
+    const unitWords = (i: number) => COURSES.pl![i].words.map(([w]): Note => ({ id: w, deck: DECK, model: 'Omnilanguage', tags: [], fields: { Entry: w, Meaning: w, Language: 'polish' } }));
+    const [first, second] = COURSES.pl!.map((u) => u.id);
+    const talks = [drill('l1', `listening-${first}`), drill('r1', `replying-${first}`), drill('l2', `listening-${second}`)];
+    const words = [...unitWords(0), ...unitWords(1)];
+    const release = (started: Note[], over: Record<string, Partial<Card>> = {}, haveTalks?: (stepId: string) => boolean) => {
+      const have = new Set(started.map((n) => n.id));
+      const cards = [...talks.map((n) => card(n.id, { suspended: true, ...over[n.id] })), ...words.map((n) => card(n.id, have.has(n.id) ? reviewed(1) : {}))];
+      const notes = new Map([...talks, ...words].map((n) => [n.id, n]));
+      return planSkillRelease({ cards, notes, paused: () => false, drills: { perDay: () => 1 }, haveTalks, now: NOW, dayStartsAtHour: 4 });
+    };
+
+    it('start once their unit\'s words have been started, one of each kind at a time', () => {
+      expect(release([])).toBeUndefined();
+      expect(ids(release(unitWords(0))!.release)).toEqual(['c-l1', 'c-r1']);
+      expect(ids(release(words)!.release)).toEqual(['c-l1', 'c-r1']);
+      const underway = { suspended: false, ...reviewed(3) };
+      expect(ids(release(words, { l1: underway, r1: underway })!.release)).toEqual(['c-l2']);
+      // The one before is in Review and hasn't been answered yet.
+      expect(release(words, { l1: { suspended: false }, r1: underway })).toBeUndefined();
+    });
+
+    it('wait until this phone has something for them to ask', () => {
+      expect(ids(release(unitWords(0), {}, (id) => id.startsWith('replying'))!.release)).toEqual(['c-r1']);
+    });
+
+    it('go back to waiting if never started, and stay once they have been', () => {
+      expect(ids(release([], { l1: { suspended: false } })!.hold)).toEqual(['c-l1']);
+      expect(release([], { l1: { suspended: false, ...reviewed(3) } })).toBeUndefined();
+    });
+  });
+
   it('releases a sentence frame once five words it takes are a week out, and not at four', () => {
     const frame = drill('f', 'frames-pl-how-much');
     const words = (settled: number) => FOODS.map((n, i) => card(n.id, i < settled ? reviewed(8) : reviewed(3)));

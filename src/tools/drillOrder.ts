@@ -2,16 +2,17 @@ import { drillsPerDay, type DrillRules } from '../core/drillLimit';
 import type { DeckParams, DeckSettings, Note } from '../core/types';
 import type { Language } from '../reader/api';
 import { correctedPoints } from './correctedPoints';
-import { COURSES, courseFramePosition, coursePosition, courseUnitOf } from './courses';
+import { COURSES, courseFramePosition, coursePosition, courseUnitOf, TALK_KINDS } from './courses';
 import { cardGroup } from './hearingCards';
 import { lessonStepId } from './lessonFirst';
 import { drillOfTags, drillStep, GRAMMAR_STEPS, isFormStep, lessonBefore, type DrillGroup, type DrillStep, type FramesStep, type GrammarStep, type HearingStep } from './skills';
 import type { ToolId } from './tools';
+import { isTalkStep } from './unitTalk';
 
 /**
  * Which new drill cards get a day's places (`drillsPerDay`), since far more are usually waiting than can start: the ones
  * the language's course teaches first. A unit's grammar comes first, then its sentences, then the drills of the Practice
- * tools it lists (the time in the unit about the time). Without this the places went by when each card was added, which
+ * tools it lists (the time in the unit about the time), then its Listening and Replying cards, which use all of it. Without this the places went by when each card was added, which
  * put forty sentence frames, or a ladder of numbers, ahead of the next unit's grammar. A grammar point the learner was just
  * corrected on comes before all of it (correctedPoints.ts).
  */
@@ -42,6 +43,7 @@ export function drillRank(language: Language, step: DrillStep): number {
     const unit = courseUnitOf(language, step.id);
     return unit === undefined ? LAST : unit * UNIT + PART + courseFramePosition(language, (step as FramesStep).frame)!;
   }
+  if (isTalkStep(step)) return courseUnitOf(language, step.id)! * UNIT + 3 * PART + TALK_KINDS.indexOf(step.group);
   // A Which word fits set whose choice a lesson explains comes right after that lesson.
   const explained = step.group === 'contrast' ? drillStep(lessonBefore(step, language) ?? '') : undefined;
   if (explained) return drillRank(language, explained) + 0.5;

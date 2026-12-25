@@ -113,11 +113,12 @@ describe('what was missed most', () => {
       situations: [{ kind: 'word_order', name: 'Word order', point: null, count: 3 }],
       sentences: [{ kind: 'case:genitive', name: 'Genitive ending', point: null, count: 1 }],
       talk: [{ kind: 'word_order', name: 'Word order', point: null, count: 2 }],
+      replies: [{ kind: 'word_order', name: 'Word order', point: null, count: 1 }],
     });
     expect(themes.map((t) => [t.key, t.label, t.count, t.sources])).toEqual([
       ['grammar:pl.aspect', 'Verb aspect', 12, ['grammar', 'journal']],
       ['endings', 'Endings', 10, ['cards', 'forms', 'journal', 'sentences']],
-      ['journal:word_order', 'Word order', 6, ['journal', 'situations', 'talk']],
+      ['journal:word_order', 'Word order', 7, ['journal', 'situations', 'talk', 'replies']],
       ['gender', 'Gender', 2, ['cards']],
       ['meaning', 'Meanings', 1, ['cards']],
     ]);
@@ -125,6 +126,7 @@ describe('what was missed most', () => {
     expect(sourcesText(['grammar'])).toBe('grammar drills');
     expect(sourcesText(['journal', 'situations', 'sentences'])).toBe('your journal, Situations and Sentences');
     expect(sourcesText(['situations', 'talk'])).toBe('Situations and One-minute talk');
+    expect(sourcesText(['replies'])).toBe('Replying cards');
   });
 });
 

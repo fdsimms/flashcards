@@ -48,8 +48,10 @@ describe('what is set aside', () => {
   it('holds a skill card whose questions are only heard, and no other skill card', () => {
     const note = (step: string) => ({ tags: ['skill', `skill::drill::${step}`, 'skill::lang::pl'] });
     const heard = (step: string) => quietHolds({ kind: 'forward' }, note(step), true);
-    expect(DRILL_STEPS.filter((s) => heard(s.id)).map((s) => s.id)).toEqual(DRILL_STEPS.filter((s) => s.group === 'hearing' || 'ear' in s).map((s) => s.id));
+    expect(DRILL_STEPS.filter((s) => heard(s.id)).map((s) => s.id)).toEqual(DRILL_STEPS.filter((s) => s.group === 'hearing' || s.group === 'listening' || 'ear' in s).map((s) => s.id));
     expect(heard('numbers-ear')).toBe(true);
+    // Someone's line is read as well as heard, and the reply is typed.
+    expect([heard('listening-pl-family'), heard('replying-pl-family')]).toEqual([true, false]);
     expect(quietHolds({ kind: 'forward' }, note('numbers-ear'), false)).toBe(false);
     // The tag alone doesn't make a word's note a skill card.
     expect(quietHolds({ kind: 'forward' }, { tags: ['skill::drill::numbers-ear'] }, true)).toBe(false);

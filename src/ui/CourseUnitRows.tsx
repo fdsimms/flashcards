@@ -2,8 +2,8 @@ import { useRouter } from 'expo-router';
 import React, { useState } from 'react';
 import { LayoutAnimation, View } from 'react-native';
 import { hasThai, thaiRoomOver } from '../core/script';
-import { grammarRow, grammarRows, wordsRow, wordsToAdd, type CourseRow, type RowFill } from '../tools/courseCard';
-import type { CourseProgress } from '../tools/courses';
+import { grammarRow, grammarRows, talkRows, wordsRow, wordsToAdd, type CourseRow, type RowFill } from '../tools/courseCard';
+import { wordsStarted, type CourseProgress } from '../tools/courses';
 import { pageOpens, pageRoute } from '../tools/grammarBook/book';
 import { useApp } from './AppContext';
 import { CoursePractice } from './CoursePractice';
@@ -15,8 +15,8 @@ import { useOpenOnce } from './useOpenOnce';
 import type { useUnitLessons } from './useUnitLessons';
 
 /**
- * A unit's parts, on the sheet under its card: its words, its grammar and sentence frames folded into one row, and
- * the Practice tools that fit it (CoursePractice.tsx). The progress is read from the
+ * A unit's parts, on the sheet under its card: its words, its grammar and sentence frames folded into one row, its
+ * Listening and Replying cards, and the Practice tools that fit it (CoursePractice.tsx). The progress is read from the
  * collection every time, never kept.
  */
 export function CourseUnitRows({ course, index, lesson }: {
@@ -42,7 +42,7 @@ export function CourseUnitRows({ course, index, lesson }: {
   /**
    * What a row does. The trailing icon says where it goes: a chevron to the right opens a page, one up or down folds the
    * row's own list, a play button starts a Review session. A grammar row opens its page and has its own play button for
-   * Review; a words or sentence row starts Review itself. A row whose card is waiting for its turn does nothing yet.
+   * Review; any other card's row starts Review itself, as the words row does. A row whose card is waiting for its turn does nothing yet.
    */
   const act = (row: CourseRow): RowAction => {
     if (row.locked) return { icon: 'none' };
@@ -55,7 +55,7 @@ export function CourseUnitRows({ course, index, lesson }: {
         return { icon: 'fold', onPress: toggle, play: row.done || row.missing ? undefined : study };
       default: {
         if (row.missing) return { icon: 'chevron', onPress: () => router.push({ pathname: '/skill-cards', params: { deck: course.deck } }) };
-        if (row.kind === 'frame') return row.done ? { icon: 'none' } : { icon: 'play', onPress: study };
+        if (row.kind !== 'point') return row.done ? { icon: 'none' } : { icon: 'play', onPress: study };
         const page = pageOpens(row.id, !!reader.api) ? () => router.push(pageRoute(row.id)) : undefined;
         return { icon: page ? 'chevron' : 'none', onPress: page, play: row.done ? undefined : study };
       }
@@ -111,6 +111,7 @@ export function CourseUnitRows({ course, index, lesson }: {
       {view(wordsRow(unit, toAdd), true)}
       {grammar ? view(grammar) : null}
       {!grammar || open ? grammarRows(unit).map((row) => view(row, false, !!grammar)) : null}
+      {talkRows(unit, wordsStarted(course.units)[index], !!reader.api).map((row) => view(row))}
       <CoursePractice language={course.language} unit={unit} reader={!!reader.api} lesson={lesson} />
     </View>
   );

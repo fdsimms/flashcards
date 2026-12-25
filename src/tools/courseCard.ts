@@ -4,12 +4,13 @@ import { unitMet, unitTitle, type CourseCardState, type CourseProgress, type Cou
 import { ENGLISH_SLOT, FRAMES } from './frames';
 import { HEARING } from './hearing';
 import { SCRIPT_MODE_LABELS } from './script';
+import { GROUP_TITLES } from './skills';
 import { toolById } from './tools';
 
 /** One row of a course unit's page (src/ui/CourseUnitRows.tsx), as it reads. */
 export interface CourseRow {
   id: string;
-  kind: 'words' | 'grammar' | 'point' | 'frame';
+  kind: 'words' | 'grammar' | 'point' | 'frame' | 'talk';
   title: string;
   /** What's under the title, one fact a line. */
   lines: string[];
@@ -29,7 +30,7 @@ export type RowFill = 'empty' | 'partial' | 'full';
 /** A card's state as the circle shows it: a card being learned is partway, a settled one is full. */
 const CARD_FILL: Record<CourseCardState, RowFill> = { none: 'empty', stopped: 'empty', waiting: 'empty', new: 'empty', learning: 'partial', settled: 'full' };
 
-/** What a grammar point's or a frame's card is doing, as the row says it. */
+/** What a card is doing, as its row says it. */
 const CARD_DETAIL: Record<CourseCardState, string> = {
   none: 'Not in your deck. Add it in Skill cards.',
   stopped: 'Stopped. Start it again in Skill cards.',
@@ -56,14 +57,26 @@ export const wordsRow = (u: UnitProgress, toAdd: number): CourseRow => ({
   missing: u.inDeck < u.words.length,
 });
 
+/** What a row says of its card. */
+const cardOf = (state: CourseCardState) => ({ lines: [CARD_DETAIL[state]], done: state === 'settled', fill: CARD_FILL[state], locked: state === 'waiting', missing: state === 'none' || state === 'stopped' });
+
 /** A row for each of a unit's grammar points, then each of its sentence frames. */
 export function grammarRows(u: UnitProgress): CourseRow[] {
-  const card = (state: CourseCardState) => ({ lines: [CARD_DETAIL[state]], done: state === 'settled', fill: CARD_FILL[state], locked: state === 'waiting', missing: state === 'none' || state === 'stopped' });
   return [
-    ...u.points.map((p): CourseRow => ({ id: p.point, kind: 'point', title: `Grammar: ${grammarPoint(p.point)?.name ?? p.point}`, ...card(p.state) })),
-    ...u.frames.map((f): CourseRow => ({ id: f.frame, kind: 'frame', title: `Sentence: ${FRAMES.find((x) => x.id === f.frame)?.english.replace(ENGLISH_SLOT, '___') ?? f.frame}`, ...card(f.state) })),
+    ...u.points.map((p): CourseRow => ({ id: p.point, kind: 'point', title: `Grammar: ${grammarPoint(p.point)?.name ?? p.point}`, ...cardOf(p.state) })),
+    ...u.frames.map((f): CourseRow => ({ id: f.frame, kind: 'frame', title: `Sentence: ${FRAMES.find((x) => x.id === f.frame)?.english.replace(ENGLISH_SLOT, '___') ?? f.frame}`, ...cardOf(f.state) })),
   ];
 }
+
+/**
+ * The rows of a unit's Listening and Replying cards. One that waits says what for: the unit's words (`started`,
+ * `wordsStarted`), then its turn. With the server off (`reader` false) one that isn't in the deck has no row, since Skill
+ * cards doesn't offer it then.
+ */
+export const talkRows = (u: UnitProgress, started: boolean, reader: boolean): CourseRow[] => u.talks.filter((t) => reader || t.state !== 'none').map((t): CourseRow => ({
+  id: t.kind, kind: 'talk', title: GROUP_TITLES[t.kind], ...cardOf(t.state),
+  ...(t.state === 'waiting' && !started ? { lines: ["Starts in Review once you've started this unit's words"] } : {}),
+}));
 
 /** The one row a unit's grammar points and frames fold into, which opens to `grammarRows`. Undefined with fewer than two: one needs no folding. */
 export function grammarRow(u: UnitProgress): CourseRow | undefined {

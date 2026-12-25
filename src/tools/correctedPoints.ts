@@ -4,7 +4,7 @@ import { LANGUAGE_ORDER } from '../reader/languages';
 import { lessonStepId } from './lessonFirst';
 
 /**
- * The grammar points the learner was last corrected on (Situations, One-minute talk, Sentences, the journal), as Read &
+ * The grammar points the learner was last corrected on (Situations, One-minute talk, Sentences, Replying cards, the journal), as Read &
  * Listen's server last listed them (`GET /api/corrections/points`, corrections.py). One whose card hasn't started is the
  * language's next lesson: it is released ahead of its turn (`releasable`, skills.ts) and gets the day's first place for a
  * new drill card (`noteRank`, drillOrder.ts). It only chooses which lesson comes next. Nothing here rates a card.

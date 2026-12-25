@@ -15,6 +15,7 @@ import { isDrillNote } from '../core/skillTag';
 import type { Note } from '../core/types';
 import { SKILL_WORD_NOTE_TYPE } from '../tools/skillWords';
 import { neededByCard, skillCardStates } from '../tools/skillRelease';
+import { TALK_KINDS } from '../tools/courses';
 import { cleanWeeks, drillCapped, DRILL_STEPS, framesRowDetail, languageOfDeck, SKILL_TAG, SKILLS_SUBDECK, skillGroups, skillSections, type SkillSection } from '../tools/skills';
 import { useApp } from './AppContext';
 import { FormsFillRow } from './FormsFillRow';
@@ -39,12 +40,13 @@ import { categoryTag, MIN_FILLERS, onFramesChanged } from '../tools/frames';
  */
 export function SkillCards({ deck, onDone, onFrames, onTakes }: { deck: string; onDone: () => void; /** Opens the Sentence frames screen for the deck. */ onFrames?: () => void; /** Opens the check of takes sentences (TakesCheck.tsx). */ onTakes: () => void }) {
   const c = usePaper();
-  const { repo, refresh, undo } = useApp();
+  const { repo, refresh, undo, reader: { api } } = useApp();
   const found = useMemo(() => languageOfDeck(deck), [deck]);
   // The frames in use change when one is saved on the Sentence frames screen above this one: the groups follow.
   const [framesVersion, setFramesVersion] = useState(0);
   useEffect(() => onFramesChanged(() => setFramesVersion((v) => v + 1)), []);
-  const groups = useMemo(() => (found ? skillGroups(found.language) : []), [found, framesVersion]);
+  // Listening and Replying cards need the server to write what they ask, so they aren't offered while it's off.
+  const groups = useMemo(() => (found ? skillGroups(found.language) : []).filter((g) => api || !(TALK_KINDS as readonly string[]).includes(g.id)), [found, framesVersion, api]);
   const framesDetail = useMemo(() => (found ? framesRowDetail(found.language) : undefined), [found, framesVersion]);
   const [settings, setSettings] = useState<SkillSettings>(DEFAULT_SKILL_SETTINGS);
   // Its language is being maintained, so none are added by themselves (src/core/maintaining.ts).

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { Card, Note } from '../../src/core/types';
 import { SKILL_DRILL_TAG, SKILL_TAG } from '../../src/core/skillTag';
 import {
-  COURSES, courseUnitOf, courseDeck, courseKey, coursePointOrder, coursePosition, courseProgress, coursesIn, courseSuggestions, courseWordsIn, courseWordsWanted, frameStepId, pointsSettled, unitMet, unitShare, wordsUnit,
+  COURSES, courseUnitOf, courseDeck, courseKey, coursePointOrder, coursePosition, courseProgress, coursesIn, courseSuggestions, courseWordsIn, courseWordsWanted, frameStepId, pointsSettled, unitMet, unitShare, unitsStarted, unitTitleOf, wordsUnit,
   type CourseUnit,
 } from '../../src/tools/courses';
 import type { Language } from '../../src/reader/api';
@@ -216,6 +216,34 @@ describe('progress, read from the cards', () => {
     const number = notes.map((n) => (n.id === 'b' ? { ...n, tags: [...n.tags, 'skill::words'] } : n));
     expect(wordsUnit(courseProgress('pl', DECK, number, [card('a', 'learning'), card('b', 'new'), card('c', 'new')], NEVER)!)?.unit.id).toBe('pl-family');
     expect([...courseWordsIn(notes, [card('a', 'learning'), card('b', 'new')])]).toEqual(['b']);
+  });
+
+  it('counts its Listening and Replying cards toward being done once they are in the deck, and never toward moving on', () => {
+    const [hello] = POLISH_COURSE;
+    const words = unitWords(0).map((w) => word(w, w));
+    const talks = [skill('l', `listening-${hello.id}`), skill('r', `replying-${hello.id}`)];
+    const read = (l: Card, r: Card) => courseProgress('pl', DECK, [...words, ...talks], [...words.map((n) => card(n.id, 10)), l, r], NEVER)!.units[0];
+    expect(read(card('l', 10), card('r', 10))).toMatchObject({ done: true, talks: [{ kind: 'listening', state: 'settled' }, { kind: 'replying', state: 'settled' }] });
+    const waiting = read(card('l', 10), card('r', 'new', { suspended: true }));
+    expect([waiting.done, waiting.talks[1].state, unitMet(waiting)]).toEqual([false, 'waiting', true]);
+    expect(courseProgress('pl', DECK, words, words.map((n) => card(n.id, 10)), NEVER)!.units[0]).toMatchObject({ done: true, talks: [{ state: 'none' }, { state: 'none' }] });
+  });
+
+  it('says which units have had their words started, a unit behind the learner by the lower share', () => {
+    const share = (i: number, of: number) => unitWords(i).slice(0, Math.ceil(unitWords(i).length * of));
+    expect(unitsStarted('pl', []).some(Boolean)).toBe(false);
+    expect(unitsStarted('pl', share(0, 0.5)).slice(0, 2)).toEqual([false, false]);
+    expect(unitsStarted('pl', unitWords(0)).slice(0, 2)).toEqual([true, false]);
+    // A learner already in Unit 3 isn't held up by the words of Unit 1 the deck never had.
+    expect(unitsStarted('pl', [...share(0, 0.8), ...unitWords(2)]).slice(0, 3)).toEqual([true, false, true]);
+    expect(unitsStarted('es', ['hola'])).toEqual([]);
+  });
+
+  it("knows a Listening or Replying card's unit, and the unit's title", () => {
+    expect(courseUnitOf('pl', `replying-${POLISH_COURSE[1].id}`)).toBe(1);
+    expect(courseUnitOf('th', `replying-${POLISH_COURSE[1].id}`)).toBeUndefined();
+    expect(unitTitleOf('pl', POLISH_COURSE[1].id)).toBe('Unit 2: Family');
+    expect(unitTitleOf('pl', 'pl-gone')).toBeUndefined();
   });
 
   it("offers the words the deck lacks from the first unit not done on, in course order, and none from a unit that's done", () => {

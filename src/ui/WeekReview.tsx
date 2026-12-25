@@ -127,6 +127,7 @@ export function WeekReview({ repo, api, decks }: {
       situations: summary?.situations ?? [],
       sentences: summary?.sentences ?? [],
       talk: summary?.talk ?? [],
+      replies: summary?.replies ?? [],
     });
   }, [data, language, week, end?.getTime(), summary]); // eslint-disable-line react-hooks/exhaustive-deps
 

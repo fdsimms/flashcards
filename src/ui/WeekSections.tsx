@@ -72,7 +72,7 @@ export function WeekMisses({ themes, server }: { themes: readonly MissTheme[]; /
           ))}
         </View>
       ) : <Text style={{ ...type.subhead, color: c.textSecondary }}>Nothing marked as missed this week.</Text>}
-      <Help>{server ? 'From the reasons you gave on Again, forms practice, grammar drills, your journal, Situations, Sentences and One-minute talk.' : 'From the reasons you gave on Again and from forms practice.'}</Help>
+      <Help>{server ? 'From the reasons you gave on Again, forms practice, grammar drills, your journal, Situations, Sentences, One-minute talk and Replying cards.' : 'From the reasons you gave on Again and from forms practice.'}</Help>
     </Section>
   );
 }

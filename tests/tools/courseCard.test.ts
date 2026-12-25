@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { AudioLesson } from '../../src/reader/api';
 import {
-  courseSummary, courseTitle, courseToolButtons, grammarRow, grammarRows, lessonLine, lessonPhrases, planUnit, sceneUnit, unitLesson, unitPlace, unitRow, wordsRow, wordsStudied, wordsToAdd,
+  courseSummary, courseTitle, talkRows, courseToolButtons, grammarRow, grammarRows, lessonLine, lessonPhrases, planUnit, sceneUnit, unitLesson, unitPlace, unitRow, wordsRow, wordsStudied, wordsToAdd,
 } from '../../src/tools/courseCard';
 import { COURSES, courseProgress, type CourseCardState, type CourseProgress, type UnitProgress } from '../../src/tools/courses';
 
@@ -22,6 +22,16 @@ describe("Today's course card", () => {
     expect(wordsRow(p.units[0], 1).lines.at(-1)).toBe('1 word to add');
     expect(wordsRow(p.units[0], 0).lines).toHaveLength(2);
     expect(wordsToAdd(p.units[0])).toBe(all);
+  });
+
+  it('lists the Listening and Replying cards, and what one still waiting waits for', () => {
+    const u = p.units[0];
+    const rows = (state: CourseCardState, started = false, reader = true) => talkRows({ ...u, talks: [{ kind: 'listening', state }, { kind: 'replying', state: 'settled' }] }, started, reader);
+    expect(rows('waiting').map((r) => [r.title, r.lines[0], r.done])).toEqual([['Listening', "Starts in Review once you've started this unit's words", false], ['Replying', 'Settled', true]]);
+    expect(rows('waiting', true)[0].lines).toEqual(['Starts in Review once its turn comes']);
+    // With the server off Skill cards offers neither, so one that isn't in the deck isn't said to be missing.
+    expect(rows('none')[0]).toMatchObject({ lines: ['Not in your deck. Add it in Skill cards.'], missing: true });
+    expect(rows('none', false, false).map((r) => r.title)).toEqual(['Replying']);
   });
 
   it('folds the grammar and the frames into one row, unless there is only one', () => {

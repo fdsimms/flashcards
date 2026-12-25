@@ -39,10 +39,13 @@
   "talk": [
    { "kind": "word_order", "name": "Word order", "point": null, "count": 2 }
   ],
+  "replies": [
+   { "kind": "word_order", "name": "Word order", "point": null, "count": 1 }
+  ],
   "expected": [
    { "key": "grammar:pl.aspect", "label": "Verb aspect", "count": 12, "sources": ["grammar", "journal"] },
    { "key": "endings", "label": "Endings", "count": 10, "sources": ["cards", "forms", "journal", "sentences"] },
-   { "key": "journal:word_order", "label": "Word order", "count": 6, "sources": ["journal", "situations", "talk"] },
+   { "key": "journal:word_order", "label": "Word order", "count": 7, "sources": ["journal", "situations", "talk", "replies"] },
    { "key": "gender", "label": "Gender", "count": 2, "sources": ["cards"] },
    { "key": "meaning", "label": "Meanings", "count": 1, "sources": ["cards"] }
   ]

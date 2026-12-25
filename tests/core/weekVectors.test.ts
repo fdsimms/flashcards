@@ -23,6 +23,6 @@ describe('the week vectors the MCP shares', () => {
 
   it('puts the misses under the names the MCP does', () => {
     const v = VECTORS.misses;
-    expect(missThemes({ cards: new Map(Object.entries(v.cards)), forms: v.forms, grammar: v.grammar, journal: v.journal, situations: v.situations, sentences: v.sentences, talk: v.talk })).toEqual(v.expected);
+    expect(missThemes({ cards: new Map(Object.entries(v.cards)), forms: v.forms, grammar: v.grammar, journal: v.journal, situations: v.situations, sentences: v.sentences, talk: v.talk, replies: v.replies })).toEqual(v.expected);
   });
 });
