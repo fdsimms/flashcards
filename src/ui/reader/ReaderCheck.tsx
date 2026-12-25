@@ -15,13 +15,13 @@ import { CardStack } from '../CardPile';
 import { Button, Card, Chip, Help, Icon, ProgressBar, Segments, Text } from '../kit';
 import { OnPaper } from '../look';
 import { Reveal } from '../motion';
-import { PlayPill } from '../PlayButton';
-import { useSoundingButton, useTrackedPlayer } from '../useSoundingButton';
+import { PlayPill, SoundDot } from '../PlayButton';
+import { soundStarted, useSoundingButton, useSoundWait, useTrackedPlayer, type PlaySound } from '../useSoundingButton';
 import { useOutputWake } from '../useOutputWake';
 import type { ReadTextStyle } from './ReadWord';
 import { radius, smooth, space, type, useLook, useTheme, readable } from '../theme';
 import { TranslationRow } from '../TranslationRow';
-import { PlayCircle, PlayDot } from '../PlayCircle';
+import { PlayCircle } from '../PlayCircle';
 import { RoundScore } from '../RoundScore';
 import { PickFooter } from '../tools/PracticeCard';
 
@@ -58,10 +58,11 @@ export function ReaderCheck({ api, text, questions, picks, textStyle, onPick, on
   const rate = slowOffered ? chosenRate : NORMAL_RATE;
   const play = useLinePlayer(api, text, rate);
   const listenButton = useSoundingButton();
+  const byItself = useSoundWait();
 
   // A listening question plays its line as it comes up.
   useEffect(() => {
-    if (q?.kind === 'listen') play(q.line);
+    if (q?.kind === 'listen') byItself.wait(play(q.line));
   }, [q?.key]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!q) return null;
@@ -69,7 +70,7 @@ export function ReaderCheck({ api, text, questions, picks, textStyle, onPick, on
   const changeRate = (next: number) => {
     savePrefs({ ...prefs(), rate: next });
     setRate(next);
-    play(q.line, next);
+    byItself.wait(play(q.line, next));
   };
   const toggleEnglish = () => {
     setEnglish(!english);
@@ -94,7 +95,7 @@ export function ReaderCheck({ api, text, questions, picks, textStyle, onPick, on
         <QuestionCard>
           {q.kind === 'text' ? <TextQuestion q={q} textStyle={textStyle} english={english} answered={answered} onEnglish={toggleEnglish} />
             : q.kind === 'word' ? <WordQuestion q={q} line={line} language={text.language} textStyle={textStyle} onPlayWord={onPlayWord} />
-              : <ListenQuestion rate={rate} slowOffered={slowOffered} onRate={changeRate} playing={listenButton.playing} onPlay={() => listenButton.tap(() => play(q.line))} />}
+              : <ListenQuestion rate={rate} slowOffered={slowOffered} onRate={changeRate} playing={listenButton.playing} loading={byItself.loading || listenButton.loading} onPlay={() => listenButton.tap(() => play(q.line))} />}
         </QuestionCard>
         <PickFooter
           answered={answered}
@@ -145,12 +146,12 @@ function TextQuestion({ q, textStyle, english, answered, onEnglish }: { q: Asked
 }
 
 /** A line to hear, as often as it takes. */
-function ListenQuestion({ rate, slowOffered, onRate, playing, onPlay }: { rate: number; slowOffered: boolean; onRate: (rate: number) => void; playing: boolean; onPlay: () => void }) {
+function ListenQuestion({ rate, slowOffered, onRate, playing, loading, onPlay }: { rate: number; slowOffered: boolean; onRate: (rate: number) => void; playing: boolean; loading: boolean; onPlay: () => void }) {
   const c = useTheme();
   return (
     <View style={{ alignItems: 'center', gap: space.m }}>
       <Text style={{ ...type.headline, color: c.text, textAlign: 'center' }}>Which line did you hear?</Text>
-      <PlayCircle playing={playing} onPress={onPlay} accessibilityLabel={playing ? 'Pause' : 'Play the line again'} />
+      <PlayCircle playing={playing} loading={loading} onPress={onPlay} accessibilityLabel={playing ? 'Pause' : 'Play the line again'} />
       {slowOffered ? (
         <Segments
           style={{ alignSelf: 'stretch', marginTop: space.xs }}
@@ -196,7 +197,7 @@ function SentenceChoice({ text, english, textStyle }: { text: string; english: s
   );
 }
 
-/** Plays one of the text's lines at `rate` (the reader's speed unless one is given), on a player of its own. */
+/** Plays one of the text's lines at `rate` (the reader's speed unless one is given), on a player of its own. Settles once it's heard, for the play button's spinner. */
 export function useLinePlayer(api: Api, text: ReaderText, rate: number) {
   const player = useAudioPlayer(null, { keepAudioSessionActive: true });
   useTrackedPlayer(player);
@@ -210,6 +211,7 @@ export function useLinePlayer(api: Api, text: ReaderText, rate: number) {
     if (mine !== latest.current) return;
     player.replace(api.audioSource(text.id, line, at));
     player.play();
+    await soundStarted(player);
   };
 }
 
@@ -227,7 +229,7 @@ function LineWords({ line, word, textStyle, centered }: { line: TextLine; word: 
 }
 
 /** The line that answers a question, shown once it's answered: its words, its English and its audio. */
-function Evidence(props: { line: TextLine; index: number; word: string | null; textStyle: ReadTextStyle; onPlay: (() => void) | null }) {
+function Evidence(props: { line: TextLine; index: number; word: string | null; textStyle: ReadTextStyle; onPlay: PlaySound | null }) {
   return useLook() === 'table' ? <OnPaper><EvidenceBox {...props} /></OnPaper> : <EvidenceBox {...props} />;
 }
 
@@ -242,7 +244,7 @@ function EvidenceBox({ line, index, word, textStyle, onPlay }: React.ComponentPr
           <TranslationRow><Text style={{ ...type.footnote, color: c.textSecondary }}>{line.english}</Text></TranslationRow>
         </View>
         {onPlay ? (
-          <PlayDot speaker label={`Play line ${index + 1}`} onPress={() => { haptic.tap(); onPlay(); }} />
+          <SoundDot speaker label={`Play line ${index + 1}`} onPlay={onPlay} />
         ) : null}
       </View>
     </View>

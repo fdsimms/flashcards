@@ -13,7 +13,7 @@ const BYTES_PER_MS = 6;
 
 /**
  * A ready lesson's button in Your lessons, as iOS shows a download: an outlined arrow to
- * download it (asking first on cellular, unless Settings says any connection), a dotted one while it
+ * download it (asking first on cellular, unless Settings says any connection), a spinner while it
  * saves, and a filled one once it's on this iPhone, which asks before removing it.
  */
 export function useLessonDownloads(api: Api) {
@@ -46,7 +46,7 @@ export function useLessonDownloads(api: Api) {
   };
 
   return (lesson: AudioLesson): LessonRowAction => {
-    if (saving.has(lesson.id)) return { icon: 'arrow.down.circle.dotted', label: `Downloading "${lesson.title}"`, onPress: () => undefined };
+    if (saving.has(lesson.id)) return { icon: 'arrow.down.circle', label: `Downloading "${lesson.title}"`, busy: true, onPress: () => undefined };
     if (kept.lessons.some((l) => l.lesson.id === lesson.id && l.complete)) {
       return { icon: 'arrow.down.circle.fill', label: `"${lesson.title}" is on this iPhone. Remove it`, kept: true, onPress: () => remove(lesson) };
     }

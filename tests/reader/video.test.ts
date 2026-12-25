@@ -44,6 +44,9 @@ describe('videos', () => {
     expect(videoLength(3725)).toBe('1:02:05');
     expect(playerErrorText(150)).toContain('Open it in YouTube');
     expect(playerErrorText(2)).toContain("couldn't play");
+    // Offline, the player's script never loads, and its page is the one to say so.
+    const code = Number(/onerror="post\(\{type:'error',code:(-?\d+)\}\)"/.exec(playerHtml(ID))![1]);
+    expect(playerErrorText(code)).toContain('Check your connection');
   });
 
   it('builds the player for an id only, and reads its messages leniently', () => {

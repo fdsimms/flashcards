@@ -4,6 +4,7 @@ import { durationText } from '../core/stats';
 import { sourcesText, type cardWeek, type MissTheme } from '../core/week';
 import { CheckRow, Group, Help, Meter, Section, Text } from './kit';
 import { hairline, space, type, useTheme } from './theme';
+import { WorkingLine } from './WorkingMark';
 
 /** How many of the week's misses are listed. */
 const MISSES_SHOWN = 5;
@@ -24,7 +25,7 @@ export function WeekAnswers({ week }: { week: ReturnType<typeof cardWeek> }) {
 }
 
 /** Time on cards, reading, listening and speaking, each bar against the longest. */
-export function WeekTime({ times, note }: { times: { label: string; ms: number }[]; /** Why some are missing. */ note: string | null }) {
+export function WeekTime({ times, note, waiting }: { times: { label: string; ms: number }[]; /** Why some are missing. */ note: string | null; /** The server's times are on their way. */ waiting: boolean }) {
   const c = useTheme();
   const { fontScale } = useWindowDimensions();
   const stacked = fontScale >= STACK_FROM;
@@ -46,7 +47,7 @@ export function WeekTime({ times, note }: { times: { label: string; ms: number }
           );
         })}
       </View>
-      {note ? <Help>{note}</Help> : null}
+      {waiting ? <WorkingLine text="Getting the rest from your server" /> : note ? <Help>{note}</Help> : null}
     </Section>
   );
 }

@@ -13,6 +13,7 @@ import type { DeckMove } from '../core/deckOrder';
 import { isInDeck } from '../core/deckTree';
 import { useApp } from './AppContext';
 import type { DeckAction } from './DeckList';
+import { markDeckWorking } from './workingDeck';
 import { shareDeckNotes, shareDeckPackage } from './exportDeck';
 import { haptic } from './haptics';
 import { failureText, NOT_IN_ANKI } from '../core/failure';
@@ -28,9 +29,10 @@ export function useDeckActions(onOptions: (deck: string) => void) {
   // One change at a time: a second tap while one is being written does nothing.
   const busy = useRef(false);
 
-  const run = useCallback(async (failed: string, work: () => Promise<unknown>, askAgain?: (problem: string) => void) => {
+  const run = useCallback(async (deck: string, failed: string, work: () => Promise<unknown>, askAgain?: (problem: string) => void) => {
     if (busy.current) return;
     busy.current = true;
+    const done = markDeckWorking(deck);
     try {
       await work();
       haptic.success();
@@ -39,9 +41,27 @@ export function useDeckActions(onOptions: (deck: string) => void) {
       else Alert.alert(failed, failureText(e, { next: 'Try again.' }));
     } finally {
       busy.current = false;
+      // Marked until the list shows the change.
       await refresh();
+      done();
     }
   }, [refresh]);
+
+  /** What an action reads before it can ask, or an export: the deck's row is marked meanwhile. Undefined when another action is under way, or it failed (`failed` says so). */
+  const read = useCallback(async <T,>(deck: string, failed: string, work: () => Promise<T>): Promise<T | undefined> => {
+    if (busy.current) return undefined;
+    busy.current = true;
+    const done = markDeckWorking(deck);
+    try {
+      return await work();
+    } catch (e) {
+      Alert.alert(failed, failureText(e, { next: 'Try again.' }));
+      return undefined;
+    } finally {
+      busy.current = false;
+      done();
+    }
+  }, []);
 
   // After a change in Anki's collection, Franki reads its decks from it again.
   const fromAnki = useCallback(() => refreshFromKeptCollection(repo), [repo]);
@@ -54,47 +74,38 @@ export function useDeckActions(onOptions: (deck: string) => void) {
       { text: 'Cancel', style: 'cancel' },
       {
         text: 'Rename', isPreferred: true,
-        onPress: (value?: string) => run("Couldn't rename the deck", () => renameDeck(repo, deck, value ?? '', fromAnki), (p) => rename(deck, p, value ?? '')),
+        onPress: (value?: string) => run(deck, "Couldn't rename the deck", () => renameDeck(repo, deck, value ?? '', fromAnki), (p) => rename(deck, p, value ?? '')),
       },
     ], 'plain-text', typed);
   }, [repo, run, fromAnki]);
 
   const remove = useCallback(async (deck: string) => {
-    let preview;
-    try {
-      preview = await deckDeletionPreview(repo, deck);
-    } catch (e) {
-      Alert.alert("Couldn't delete the deck", failureText(e, { next: 'Try again.' }));
-      return;
-    }
+    const preview = await read(deck, "Couldn't delete the deck", () => deckDeletionPreview(repo, deck));
+    if (!preview) return;
     const subdecks = decks.filter((r) => r.deck !== deck && isInDeck(r.deck, deck)).length;
     Alert.alert(`Delete "${deck}"?`, deckDeletionWarning(preview, subdecks), [
       { text: 'Cancel', style: 'cancel' },
       {
         text: 'Delete', style: 'destructive',
-        onPress: () => run("Couldn't delete the deck", async () => {
+        onPress: () => run(deck, "Couldn't delete the deck", async () => {
           const { change } = await deleteDeckRecorded(repo, deck, preview.cards, fromAnki);
           undo.record(change, { strip: true });
         }),
       },
     ]);
-  }, [repo, decks, run, fromAnki, undo.record]);
+  }, [repo, decks, read, run, fromAnki, undo.record]);
 
   /** Suspends or unsuspends every card of a deck and its subdecks, after saying how many and which subdecks. */
   const setSuspended = useCallback(async (deck: string, suspend: boolean) => {
     const verb = suspend ? 'Suspend' : 'Unsuspend';
-    let plan;
-    let dayStartsAtHour;
-    try {
+    const found = await read(deck, `Couldn't ${verb.toLowerCase()} the cards`, async () => {
       // After the answers Review has shown but not yet written (src/core/writeQueue.ts).
       await reviewWrites.idle();
       const [notes, cards, settings] = await Promise.all([repo.listNotes(), repo.listCards(), repo.collectionSettings()]);
-      plan = deckSuspension(notes, cards, deck, suspend);
-      dayStartsAtHour = settings.dayStartsAtHour;
-    } catch (e) {
-      Alert.alert(`Couldn't ${verb.toLowerCase()} the cards`, failureText(e, { next: 'Try again.' }));
-      return;
-    }
+      return { plan: deckSuspension(notes, cards, deck, suspend), dayStartsAtHour: settings.dayStartsAtHour };
+    });
+    if (!found) return;
+    const { plan, dayStartsAtHour } = found;
     if (!plan.cards.length) {
       Alert.alert(suspend ? 'Nothing to suspend' : 'Nothing to unsuspend', `Every card in "${deck}" and its subdecks is already ${suspend ? 'suspended' : 'unsuspended'}.`);
       return;
@@ -104,7 +115,7 @@ export function useDeckActions(onOptions: (deck: string) => void) {
       { text: 'Cancel', style: 'cancel' },
       {
         text: verb, style: suspend ? 'destructive' : 'default',
-        onPress: () => run(`Couldn't ${verb.toLowerCase()} the cards`, async () => {
+        onPress: () => run(deck, `Couldn't ${verb.toLowerCase()} the cards`, async () => {
           const count = `${targets.length.toLocaleString('en-US')} ${targets.length === 1 ? 'card' : 'cards'}`;
           const { result: { ankiError }, change } = await setCardStatesRecorded(repo, targets, (s) => ({ ...s, suspended: suspend }), {
             now: new Date(), dayStartsAtHour, label: `${verb} all`, summary: `${suspend ? 'Suspended' : 'Unsuspended'} ${count} in "${deck}".`,
@@ -114,11 +125,11 @@ export function useDeckActions(onOptions: (deck: string) => void) {
         }),
       },
     ]);
-  }, [repo, run, undo.record]);
+  }, [repo, read, run, undo.record]);
 
   /** A deck dragged to a new place. Dropped into a collapsed deck, that deck opens to show it there. */
   const move = useCallback((m: DeckMove) => {
-    run("Couldn't move the deck", async () => {
+    run(m.from, "Couldn't move the deck", async () => {
       await moveDeck(repo, m, fromAnki);
       if (m.parent !== null && collapse.collapsed.has(m.parent)) collapse.toggle(m.parent);
     });
@@ -127,12 +138,12 @@ export function useDeckActions(onOptions: (deck: string) => void) {
   const isFiltered = useCallback((deck: string) => !!decks.find((r) => r.deck === deck)?.filtered, [decks]);
 
   /** A filtered deck gathered again, or its cards sent home; said when Rebuild found nothing. */
-  const rebuild = useCallback((deck: string) => run("Couldn't rebuild the filtered deck", async () => {
+  const rebuild = useCallback((deck: string) => run(deck, "Couldn't rebuild the filtered deck", async () => {
     const { result: count, change } = await rebuildFilteredDeckRecorded(repo, deck, fromAnki);
     undo.record(change, { strip: true });
     if (count === 0) Alert.alert('No cards match', `"${deck}" is empty: no cards match its searches now. Change them in its options, or rebuild it later.`);
   }), [repo, run, fromAnki, undo.record]);
-  const empty = useCallback((deck: string) => run("Couldn't empty the filtered deck", async () => {
+  const empty = useCallback((deck: string) => run(deck, "Couldn't empty the filtered deck", async () => {
     const { change } = await emptyFilteredDeckRecorded(repo, deck, fromAnki);
     undo.record(change, { strip: true });
   }), [repo, run, fromAnki, undo.record]);
@@ -142,8 +153,8 @@ export function useDeckActions(onOptions: (deck: string) => void) {
    * or as text; any other deck only as text (exportDeck.ts), so the sheet offers only what works.
    */
   const exportDeck = useCallback(async (deck: string) => {
-    const failed = (e: unknown) => Alert.alert("Couldn't export the deck", failureText(e, { next: 'Try again.' }));
-    const text = () => { shareDeckNotes(repo, deck).catch(failed); };
+    const share = (work: () => Promise<unknown>) => void read(deck, "Couldn't export the deck", work);
+    const text = () => share(() => shareDeckNotes(repo, deck));
     if (!(await canPackageDeck(repo, deck).catch(() => false))) { text(); return; }
     showActionSheet({
       title: `Export "${deck}"`,
@@ -151,10 +162,10 @@ export function useDeckActions(onOptions: (deck: string) => void) {
       options: ['Anki deck package', 'Package without study history', 'Notes as text', 'Cancel'],
       cancelButtonIndex: 3,
     }, (i) => {
-      if (i === 0 || i === 1) shareDeckPackage(repo, deck, i === 0).catch(failed);
+      if (i === 0 || i === 1) share(() => shareDeckPackage(repo, deck, i === 0));
       if (i === 2) text();
     });
-  }, [repo]);
+  }, [repo, read]);
 
   /** One thing done to a deck, from its long-press menu. */
   const act = useCallback((deck: string, action: DeckAction) => {

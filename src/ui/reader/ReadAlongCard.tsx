@@ -10,6 +10,7 @@ import { failureText } from '../../core/failure';
 import { haptic } from '../haptics';
 import { Button, Card, ErrorNote, Help, Meter, Text } from '../kit';
 import { space, type, useTheme } from '../theme';
+import { WorkingLine } from '../WorkingMark';
 import { youtubeFetch } from './youtubeFetch';
 
 /**
@@ -73,7 +74,7 @@ export function ReadAlongCard({ api, language, videoId, preparing, onAdded }: {
     <Card style={{ gap: space.s }}>
       <Text style={{ ...type.overline, color: c.textSecondary }}>Read along</Text>
       {waiting ? (
-        <Help>Ready in about a minute. Keep watching: the lines show up here once they're done.</Help>
+        <WorkingLine text="Ready in about a minute. Keep watching: the lines show up here once they're done." />
       ) : found ? (
         <>
           <Text style={{ ...type.subhead, color: c.text }} accessibilityLabel={`${percentKnown(found)} of the words in it are words you know`}>

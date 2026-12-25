@@ -10,6 +10,8 @@ import { CardSentence } from '../CardSentence';
 import type { SentenceGloss } from '../useCardGlosses';
 import { Tappable, Text } from '../kit';
 import { space, type, useTheme } from '../theme';
+import { useSoundWait, type PlaySound } from '../useSoundingButton';
+import { MARK, WorkingMark } from '../WorkingMark';
 
 /**
  * A talking point's line in the cram's language with its English: tapped, it's read aloud (`onSay`).
@@ -29,7 +31,7 @@ export function TalkLine({ text, english, language, size, unknown = [], onSay, m
   language: Language | undefined;
   size: TextSize;
   unknown?: { word: string; english: string }[];
-  onSay?: (text: string) => void;
+  onSay?: (text: string) => ReturnType<PlaySound>;
   /** Drawn quieter (an answer under its question, a question already asked). */
   muted?: boolean;
   scale?: number;
@@ -54,14 +56,20 @@ export function TalkLine({ text, english, language, size, unknown = [], onSay, m
   const gloss = { ...type.footnote, fontSize: glossSize, lineHeight: Math.round(glossSize * (type.footnote.lineHeight / type.footnote.fontSize)), color: c.textSecondary };
   // The dots sit just under the glyphs: the line's leading below them is split evenly, so skip half of what the glyph box doesn't use.
   const lift = Math.max(0, Math.round((line.lineHeight - line.fontSize * 1.2) / 2));
+  // Its recording is being made: a turning mark until it's heard.
+  const sound = useSoundWait();
   const toggle = (word: string) => { haptic.select(); setOpen(open === word ? undefined : word); };
   const meaning = open ? unknown.find((u) => u.word.toLowerCase() === open.toLowerCase()) : undefined;
   return (
     <Tappable
-      onPress={() => { if (info && onSay) onSay(text); }}
+      onPress={() => {
+        const started = info && onSay ? onSay(text) : undefined;
+        if (started) sound.wait(started);
+      }}
       disabled={!info || !onSay}
       accessibilityRole="button"
       accessibilityLabel={`Hear ${text}`}
+      accessibilityState={{ busy: sound.loading }}
       scaleTo={0.99}
       style={{ gap: space.xs, paddingVertical: space.xs }}
     >
@@ -97,6 +105,8 @@ export function TalkLine({ text, english, language, size, unknown = [], onSay, m
           <Text style={{ ...gloss, color: c.countNew }}>{meaning?.english ? `${open}: ${meaning.english}` : `${open} isn't in your deck yet.`}</Text>
         </View>
       ) : null}
+      {/* In the card's own margin, so the line keeps its width. */}
+      {sound.loading ? <View pointerEvents="none" style={{ position: 'absolute', right: -(MARK - 2), top: space.xs, height: line.lineHeight, justifyContent: 'center', transform: [{ scale: 0.7 }] }}><WorkingMark /></View> : null}
     </Tappable>
   );
 }

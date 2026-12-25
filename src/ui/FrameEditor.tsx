@@ -56,6 +56,8 @@ export function FrameEditor({ deck, id, onDone }: { deck: string; id?: string; o
   const [later, setLater] = useState(false);
   const [tried, setTried] = useState(false);
   const [saving, setSaving] = useState(false);
+  // Saving to take the frame out, which Remove shows rather than Save.
+  const [removing, setRemoving] = useState(false);
   // Claude's check of the pattern, asked on a tap. It belongs to the words it was asked about, so an edit hides it.
   const [checked, setChecked] = useState<{ key: string; result: WritingCheck } | undefined>();
   const [checking, setChecking] = useState(false);
@@ -147,6 +149,7 @@ export function FrameEditor({ deck, id, onDone }: { deck: string; id?: string; o
       onPress: () => void (async () => {
         if (!all || saving) return;
         setSaving(true);
+        setRemoving(true);
         try {
           const next: UserFrames = { ...all, frames: all.frames.filter((f) => f.id !== id) };
           await repo.setAnkiUserFrames(next);
@@ -158,6 +161,7 @@ export function FrameEditor({ deck, id, onDone }: { deck: string; id?: string; o
           Alert.alert("Couldn't remove the frame", failureText(e, { next: 'Try again.' }));
         } finally {
           setSaving(false);
+          setRemoving(false);
         }
       })(),
     },
@@ -165,7 +169,7 @@ export function FrameEditor({ deck, id, onDone }: { deck: string; id?: string; o
 
   const languageName = found ? LANGUAGES[found.language].name : '';
   return (
-    <Screen title={id ? 'Edit frame' : 'New frame'} largeTitle={false} {...sheetFooter(c, found ? <Button label="Save" busy={saving} disabled={!all} onPress={() => void save()} /> : null)}>
+    <Screen title={id ? 'Edit frame' : 'New frame'} largeTitle={false} {...sheetFooter(c, found ? <Button label="Save" busy={saving && !removing} disabled={!all || removing} onPress={() => void save()} /> : null)}>
       <SheetScroll gap={SECTION_GAP} keyboardShouldPersistTaps="handled">
         {!found ? (
           <Help>{"This deck's name doesn't say which language it's in. Frames need a deck named after its language, e.g. Thai or Polski."}</Help>
@@ -182,7 +186,7 @@ export function FrameEditor({ deck, id, onDone }: { deck: string; id?: string; o
             </Section>
             <Section footer={<Help>{reader.api ? 'Claude says whether a native speaker would put it this way, in everyday polite speech.' : `Check with Claude uses your server. ${TURN_ON_SERVER}`}</Help>}>
               <Button label="Check with Claude" variant="secondary" busy={checking} busyLabel="Checking" disabled={!reader.api || !checkRequest} onPress={() => void checkPattern()} />
-              {checkError ? <ErrorNote message={checkError} onRetry={() => void checkPattern()} /> : null}
+              {checkError ? <ErrorNote message={checkError} onRetry={() => checkPattern()} /> : null}
               {shown ? (
                 <Card style={{ gap: space.s }}>
                   <Text style={{ ...type.headline, color: shown.verdict === 'right' ? c.goodInk : shown.verdict === 'almost' ? c.warningInk : c.danger }}>
@@ -230,7 +234,7 @@ export function FrameEditor({ deck, id, onDone }: { deck: string; id?: string; o
               </Section>
             ) : null}
             {tried && problems.length ? <ErrorNote message={`This frame can't be saved yet. ${problems.join(' ')}`} /> : null}
-            {id ? <Button label="Remove frame…" variant="destructive" onPress={remove} /> : null}
+            {id ? <Button label="Remove frame…" variant="destructive" busy={removing} disabled={saving} onPress={remove} /> : null}
           </>
         )}
       </SheetScroll>

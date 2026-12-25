@@ -18,14 +18,15 @@ export function ReadGrammarNote({ grammar, api, chosen, onChosen }: {
   onChosen: (id: string, state: GrammarChoice) => void;
 }) {
   const c = useTheme();
-  const [busy, setBusy] = useState(false);
+  // The choice being saved.
+  const [busy, setBusy] = useState<GrammarChoice | null>(null);
   const [error, setError] = useState<string | null>(null);
   const line = grammarNoteLine(grammar);
   const asks = grammar.role === 'unset' && !grammar.card;
 
   const mark = async (state: GrammarChoice) => {
     if (busy) return;
-    setBusy(true);
+    setBusy(state);
     setError(null);
     try {
       await api.setGrammar(grammar.id, state);
@@ -33,7 +34,7 @@ export function ReadGrammarNote({ grammar, api, chosen, onChosen }: {
     } catch (e) {
       setError(e instanceof ApiError ? e.message : "Couldn't change that. Try again.");
     } finally {
-      setBusy(false);
+      setBusy(null);
     }
   };
 
@@ -48,8 +49,8 @@ export function ReadGrammarNote({ grammar, api, chosen, onChosen }: {
         </Text>
       ) : asks ? (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.m }}>
-          <HeaderAction label="I know it" accessibilityLabel={`I know the ${grammar.name}`} onPress={() => mark('normal')} />
-          <HeaderAction label="I don't know it" accessibilityLabel={`I don't know the ${grammar.name}`} onPress={() => mark('avoid')} />
+          <HeaderAction label="I know it" accessibilityLabel={`I know the ${grammar.name}`} busy={busy === 'normal'} onPress={() => mark('normal')} />
+          <HeaderAction label="I don't know it" accessibilityLabel={`I don't know the ${grammar.name}`} busy={busy === 'avoid'} onPress={() => mark('avoid')} />
         </View>
       ) : null}
       {error ? <ErrorNote message={error} /> : null}

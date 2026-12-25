@@ -3,14 +3,14 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Alert, View } from 'react-native';
 import { failureText } from '../../core/failure';
 import type { Api, GlossLanguage, PodcastFollow, Shelf, ShelfText, VideoFollow } from '../../reader/api';
-import { glossInfo, TEXT_LANGUAGE_ORDER } from '../../reader/languages';
-import { chipLanguages, inChip, shelfLanguagesToRead, shownChip, watchedLanguages, type ListenChip } from '../../reader/listenLanguages';
+import { glossInfo } from '../../reader/languages';
+import { chipLanguages, chipWaits, inChip, shelfLanguagesToRead, shownChip, watchedLanguages, type ListenChip } from '../../reader/listenLanguages';
 import { saveFollowsCopy } from '../../reader/podcastStorage';
 import { makingByTab, ownByTab, readAlongKeys } from '../../reader/shelf';
 import { prefs } from '../../reader/storage';
 import { haptic } from '../haptics';
 import { useConnectionProblem } from '../connection';
-import { Group, Help, NavRow } from '../kit';
+import { Group, Help, Loading, NavRow } from '../kit';
 import { SheetBody, TableSheet } from '../TableSheet';
 import { space } from '../theme';
 import { FindField, MakingTile, SectionHeader, TileGrid, type LanguageMark } from './ArtworkGrid';
@@ -45,6 +45,8 @@ const MAKING_POLL_MS = 3000;
 export function useListenMedia(api: Api, language: GlossLanguage) {
   const problem = useConnectionProblem();
   const [shelf, setShelf] = useState<Shelf | null>(null);
+  // The language whose shelf was asked for and answered last, or couldn't be read: an empty page before that means nothing.
+  const [settled, setSettled] = useState<GlossLanguage | null>(null);
   const [visits, setVisits] = useState(0);
   // Read here, each time the tab shows, so turning one on in Settings takes effect on return.
   const [on, setOn] = useState({ videos: prefs().videos, podcasts: prefs().podcasts });
@@ -52,7 +54,7 @@ export function useListenMedia(api: Api, language: GlossLanguage) {
     let live = true;
     setOn({ videos: prefs().videos, podcasts: prefs().podcasts });
     setVisits((v) => v + 1);
-    api.shelf(language).then((s) => { if (live) setShelf(s); }, () => { if (live) setShelf(null); });
+    api.shelf(language).then((s) => { if (live) { setShelf(s); setSettled(language); } }, () => { if (live) { setShelf(null); setSettled(language); } });
     return () => { live = false; };
   }, [api, language]));
   // The last flag's shelf is still held until the new one is read, and none of it is listed.
@@ -66,23 +68,23 @@ export function useListenMedia(api: Api, language: GlossLanguage) {
     const id = setTimeout(() => { api.shelf(language).then((s) => { if (live) setShelf(s); }, () => undefined); }, MAKING_POLL_MS);
     return () => { live = false; clearTimeout(id); };
   }, [api, language, shelf, busy]);
-  const { followed: allFollowed, setFollowed, counts, newest: newestEpisodes } = useFollowedShows(api, on.podcasts, visits);
+  const { followed: allFollowed, setFollowed, counts, newest: newestEpisodes, loaded: showsLoaded } = useFollowedShows(api, on.podcasts, visits);
   const videoFollowing = useFollowedVideos(api, on.videos, visits);
   const { follows: allVideoFollows, counts: videoCounts, newest: newestVideos } = videoFollowing;
   const followedLanguages = [...(on.podcasts ? allFollowed : []), ...(on.videos ? allVideoFollows : [])].map((f) => f.language);
-  // The other languages' shelves, read each time the tab shows, for what was added in a language nothing is followed in. One that can't be read leaves its rows out.
-  const [others, setOthers] = useState<Partial<Record<GlossLanguage, Shelf>>>({});
-  const toRead = shelfLanguagesToRead(language, followedLanguages, shelf?.languages ?? []).join(',');
+  // The other languages' shelves, read each time the tab shows, for what was added in a language nothing is followed in. One that can't be read (null) leaves its rows out.
+  const [others, setOthers] = useState<Partial<Record<GlossLanguage, Shelf | null>>>({});
+  const otherLanguages = shelfLanguagesToRead(language, followedLanguages, shelf?.languages ?? []);
+  const toRead = otherLanguages.join(',');
   useEffect(() => {
-    setOthers({});
     if (!toRead) return;
     let live = true;
     for (const l of toRead.split(',') as GlossLanguage[]) {
-      api.shelf(l).then((s) => { if (live) setOthers((o) => ({ ...o, [l]: s })); }, () => undefined);
+      api.shelf(l).then((s) => { if (live) setOthers((o) => ({ ...o, [l]: s })); }, () => { if (live) setOthers((o) => ({ ...o, [l]: null })); });
     }
     return () => { live = false; };
   }, [api, toRead, visits]);
-  const shelves = [...(own ? [{ language, shelf: own }] : []), ...TEXT_LANGUAGE_ORDER.flatMap((l) => (others[l] && l !== language ? [{ language: l, shelf: others[l]! }] : []))];
+  const shelves = [...(own ? [{ language, shelf: own }] : []), ...otherLanguages.flatMap((l) => (others[l] ? [{ language: l, shelf: others[l]! }] : []))];
   const languages = chipLanguages(language, [...followedLanguages, ...watchedLanguages(shelves, on)]);
   // The chip picked, for the flag it was picked under: a new flag starts on its own language, and so
   // does going back to an earlier one.
@@ -123,7 +125,13 @@ export function useListenMedia(api: Api, language: GlossLanguage) {
   const makingShown = shown.some((x) => x.language === language);
   const makingVideos = makingShown ? making.videos : [];
   const makingEpisodes = makingShown ? making.episodes : [];
-  return { api, on, followed, moveShow, unfollow, counts, newestEpisodes, videoFollows, unfollowVideos, videoCounts, newestVideos, removeText, videos, episodes, makingVideos, makingEpisodes, canAdd, problem, languages, chip, pickChip };
+  // A page with nothing on it yet, while what would be on it is still being read.
+  const read = new Set([...(settled === language ? [language] : []), ...otherLanguages.filter((l) => others[l] !== undefined)]);
+  const waits = {
+    videos: chipWaits(chip, language, { follows: !on.videos || videoFollowing.loaded, toRead: otherLanguages, read }),
+    podcasts: chipWaits(chip, language, { follows: !on.podcasts || showsLoaded, toRead: otherLanguages, read }),
+  };
+  return { api, on, waits, followed, moveShow, unfollow, counts, newestEpisodes, videoFollows, unfollowVideos, videoCounts, newestVideos, removeText, videos, episodes, makingVideos, makingEpisodes, canAdd, problem, languages, chip, pickChip };
 }
 export type ListenMediaState = ReturnType<typeof useListenMedia>;
 
@@ -149,7 +157,9 @@ export function ListenWatch({ media, only, note }: { media: ListenMediaState; on
   const added = videos ? media.videos : media.episodes;
   const making = videos ? media.makingVideos : media.makingEpisodes;
   const shows = videos ? media.videoFollows.length > 0 : followed.length > 0;
-  const row = added.length > 0 || making.length > 0 || canAdd;
+  // Until everything it lists has been read, a page with nothing on it isn't one to offer the first video on.
+  const waiting = media.waits[only] && !added.length && !making.length;
+  const row = !waiting && (added.length > 0 || making.length > 0 || canAdd);
   const chips = media.languages.length > 1;
   const what = videos ? 'videos' : 'podcasts';
   return (
@@ -212,8 +222,9 @@ export function ListenWatch({ media, only, note }: { media: ListenMediaState; on
               ) : null}
             </View>
           ) : null}
+          {waiting ? <SheetBody><Loading /></SheetBody> : null}
           {/* Nothing to show and no way to add (offline, or the server out of reach): say why, rather than an empty page. */}
-          {!shows && !row && problem ? (
+          {!shows && !row && !waiting ? (
             <SheetBody>
               <Help>{problem === 'offline' ? `You're offline, so ${what} can't be added right now.` : `Couldn't reach your server, so ${what} can't be added right now.`}</Help>
             </SheetBody>

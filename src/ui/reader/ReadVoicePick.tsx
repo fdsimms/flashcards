@@ -56,7 +56,7 @@ export function ReadVoicePick({ api, language, slot, selected, onSettings }: {
           {!options && !azure.error ? <Loading /> : null}
           {options ? (
             <Group accessibilityRole="radiogroup">
-              <AzureVoiceRows voices={options} selected={chosen ?? selected} onChoose={(v) => { if (v) choose(v.voice); }} />
+              <AzureVoiceRows voices={options} selected={chosen ?? selected} busy={sample.busy} onChoose={(v) => { if (v) choose(v.voice); }} />
             </Group>
           ) : null}
           {options && searching && options.length === 0 ? <Help>{`No voices match "${query.trim()}".`}</Help> : null}

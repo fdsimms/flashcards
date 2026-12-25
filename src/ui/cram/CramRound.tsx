@@ -257,7 +257,7 @@ export function CramRound({ repo, id, onDone }: { repo: NoteStore; id: string; o
                       text={l.text}
                       under={l.english}
                       speech={lineSpeech}
-                      onPlay={lineSpeech ? () => void voice.say(l.text, lineSpeech) : undefined}
+                      onPlay={lineSpeech ? () => voice.say(l.text, lineSpeech) : undefined}
                     />
                   ))}
                 </View>

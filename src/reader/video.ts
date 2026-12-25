@@ -56,8 +56,12 @@ export function videoLength(seconds: number): string {
   return h ? `${h}:${String(m).padStart(2, '0')}:${ss}` : `${m}:${ss}`;
 }
 
+/** The page's own error code, beside YouTube's: its player's script didn't load, so no other message will come. */
+const NOT_LOADED = -1;
+
 /** What a YouTube player error means, for the screen to say. */
 export function playerErrorText(code: number): string {
+  if (code === NOT_LOADED) return "Couldn't load YouTube's player. Check your connection, then open the video again.";
   if (code === 101 || code === 150) return "The video's owner doesn't let it play outside YouTube. Open it in YouTube to watch it, and read along here.";
   if (code === 100) return 'YouTube says this video has been removed or made private.';
   if (code === 153) return "YouTube's player wouldn't load here. Open the video in YouTube to watch it, and read along here.";
@@ -81,9 +85,10 @@ export function playerHtml(id: string, autoplay = false, start?: number): string
   if (!/^[A-Za-z0-9_-]{11}$/.test(id)) throw new Error(`Not a YouTube video id: ${id}`);
   return `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <style>html,body{margin:0;height:100%;background:#000}#p{position:absolute;top:0;left:0;width:100%;height:100%}</style></head>
-<body><div id="p"></div><script src="https://www.youtube.com/iframe_api"></script><script>
+<body><div id="p"></div><script>
 var player=null,last=-1;
 function post(m){window.ReactNativeWebView.postMessage(JSON.stringify(m));}
+</script><script src="https://www.youtube.com/iframe_api" onerror="post({type:'error',code:${NOT_LOADED}})"></script><script>
 function onYouTubeIframeAPIReady(){
   player=new YT.Player('p',{width:'100%',height:'100%',videoId:${JSON.stringify(id)},host:'${PLAYER_ORIGIN}',
     playerVars:{playsinline:1,autoplay:${autoplay ? 1 : 0},${start && start > 0 ? `start:${Math.floor(start)},` : ''}fs:0,rel:0,modestbranding:1,cc_load_policy:0,iv_load_policy:3,origin:'${PLAYER_ORIGIN}'},

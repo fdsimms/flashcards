@@ -110,7 +110,7 @@ export function ReadCastKind({ api, language, kind, current, onSettings, onAudit
           {!options && !azure.error ? <Loading /> : null}
           {options ? (
             <Group accessibilityRole="radiogroup">
-              <AzureVoiceRows voices={options} selected={voice} onChoose={(v) => { if (v) choose(v.voice); }} />
+              <AzureVoiceRows voices={options} selected={voice} busy={audio.busy} onChoose={(v) => { if (v) choose(v.voice); }} />
             </Group>
           ) : null}
           {options && searching && options.length === 0 ? <Help>{`No voices match "${query.trim()}".`}</Help> : null}

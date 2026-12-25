@@ -32,7 +32,9 @@ export function GrammarTopicPage({ api, id, onSituations, onDeleted }: {
   const [topic, setTopic] = useState<GrammarTopic | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [generation, setGeneration] = useState(0);
-  const [busy, setBusy] = useState(false);
+  // What was asked for, whose button spins, until the server has taken it.
+  const [doing, setDoing] = useState<'page' | 'examples' | 'delete' | null>(null);
+  const busy = doing !== null;
   const acting = useRef(false);
 
   const fail = (e: unknown, what: string) => setError(e instanceof ApiError ? e.message : failureText(e, { what, next: 'Try again.' }));
@@ -59,10 +61,10 @@ export function GrammarTopicPage({ api, id, onSituations, onDeleted }: {
     return () => clearTimeout(timer);
   }, [writing, topic, load]);
 
-  const start = async (call: () => Promise<GrammarTopic>, what: string) => {
+  const start = async (which: 'page' | 'examples', call: () => Promise<GrammarTopic>, what: string) => {
     if (acting.current) return;
     acting.current = true;
-    setBusy(true);
+    setDoing(which);
     setError(null);
     try {
       setTopic(await call());
@@ -70,19 +72,32 @@ export function GrammarTopicPage({ api, id, onSituations, onDeleted }: {
       fail(e, what);
     } finally {
       acting.current = false;
-      setBusy(false);
+      setDoing(null);
     }
   };
 
   const rewrite = () => Alert.alert('Write this page again?', 'The page and its examples are replaced.', [
     { text: 'Cancel', style: 'cancel' },
-    { text: 'Write again', onPress: () => start(() => api.rewriteTopic(id), "Couldn't start rewriting the page.") },
+    { text: 'Write again', onPress: () => start('page', () => api.rewriteTopic(id), "Couldn't start rewriting the page.") },
   ]);
   const remove = () => Alert.alert('Delete this topic?', topic ? `"${topic.title}" and its page are deleted.` : '', [
     { text: 'Cancel', style: 'cancel' },
     {
       text: 'Delete', style: 'destructive',
-      onPress: async () => { try { await api.deleteTopic(id); onDeleted(); } catch (e) { fail(e, "Couldn't delete the topic."); } },
+      onPress: async () => {
+        if (acting.current) return;
+        acting.current = true;
+        setDoing('delete');
+        try {
+          await api.deleteTopic(id);
+          onDeleted();
+        } catch (e) {
+          fail(e, "Couldn't delete the topic.");
+        } finally {
+          acting.current = false;
+          setDoing(null);
+        }
+      },
     },
   ]);
 
@@ -103,8 +118,8 @@ export function GrammarTopicPage({ api, id, onSituations, onDeleted }: {
           <Card>
             <Text style={{ ...type.headline, color: c.text }}>Couldn't write the page</Text>
             <Help>{topic.note ?? 'Try again, or name the topic another way.'}</Help>
-            <Button label="Write the page" onPress={() => start(() => api.rewriteTopic(id), "Couldn't start writing the page.")} busy={busy} />
-            <Button label="Delete topic" variant="destructive" onPress={remove} />
+            <Button label="Write the page" onPress={() => start('page', () => api.rewriteTopic(id), "Couldn't start writing the page.")} busy={doing === 'page'} disabled={busy} />
+            <Button label="Delete topic" variant="destructive" onPress={remove} busy={doing === 'delete'} disabled={busy} />
           </Card>
         ) : null}
 
@@ -124,7 +139,7 @@ export function GrammarTopicPage({ api, id, onSituations, onDeleted }: {
                 language={topic.language}
                 examples={topic.examples.map((e) => ({ ...e, source: { label: 'Written for this topic' } }))}
                 generation={generation}
-                action={{ label: 'More examples', onPress: () => start(() => api.moreTopicExamples(id), "Couldn't get more examples."), busy: busy || writing }}
+                action={{ label: 'More examples', onPress: () => start('examples', () => api.moreTopicExamples(id), "Couldn't get more examples."), busy: busy || writing }}
               />
             </Section>
 
@@ -135,8 +150,8 @@ export function GrammarTopicPage({ api, id, onSituations, onDeleted }: {
             </Section>
 
             <View style={{ gap: space.s }}>
-              <Button label="Write the page again" variant="secondary" onPress={rewrite} disabled={busy || writing} />
-              <Button label="Delete topic" variant="destructive" onPress={remove} />
+              <Button label="Write the page again" variant="secondary" onPress={rewrite} busy={doing === 'page'} disabled={busy || writing} />
+              <Button label="Delete topic" variant="destructive" onPress={remove} busy={doing === 'delete'} disabled={busy} />
             </View>
           </>
         ) : null}

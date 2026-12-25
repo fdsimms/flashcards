@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type { Card, Note } from '../core/types';
 import type { GlossLanguage } from '../reader/api';
 import { cardLanguage } from '../reader/cardGlosses';
@@ -21,6 +21,8 @@ export function usePageLookUp(glossing: CardGlossing | undefined, card: Card | n
   const [tapped, setTapped] = useState<(Tapped & { language: GlossLanguage; context: string; mark: PageWord['mark'] }) | null>(null);
   // The latest tap only: one answered after another was made is dropped.
   const seq = useRef(0);
+  // Nor one for a card that has since gone.
+  useEffect(() => () => { seq.current++; }, [card?.id]);
   const looked = useRef(new Map<string, string>());
 
   const onLookUp = useMemo(() => {
@@ -28,6 +30,8 @@ export function usePageLookUp(glossing: CardGlossing | undefined, card: Card | n
     return (found: PageWord) => {
       const mine = ++seq.current;
       const context = contextAround(found.context, found.word);
+      // Filled at once, so the tap shows while the meaning is on its way.
+      found.mark({ from: found.from, to: found.to });
       glossText(glossing.api, language, context)
         .catch(() => null)
         .then((words) => {

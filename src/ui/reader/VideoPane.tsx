@@ -1,5 +1,5 @@
-import React, { useCallback, useEffect, useRef } from 'react';
-import { StyleSheet, View } from 'react-native';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { WebView, type WebViewMessageEvent } from 'react-native-webview';
 import { setAudioModeAsync } from 'expo-audio';
 import { ENDED, KEEP_PLAYING_JS, parsePlayerMessage, PLAYER_ORIGIN, playerErrorText, playerHtml, PLAYING } from '../../reader/video';
@@ -63,9 +63,12 @@ export function VideoPane({ id, rate, autoplay = false, start, fill = false, bin
     return () => { setAudioModeAsync(idleMode()).catch(() => undefined); };
   }, []);
 
+  // Until YouTube's player says it's ready, or that it can't play, there's only its black box.
+  const [waiting, setWaiting] = useState(true);
   const onMessage = (e: WebViewMessageEvent) => {
     const m = parsePlayerMessage(e.nativeEvent.data);
     if (!m) return;
+    if (m.type === 'ready' || m.type === 'error') setWaiting(false);
     if (m.type === 'time') onTime(m.ms, m.durationMs);
     else if (m.type === 'state') {
       onPlaying(m.state === PLAYING);
@@ -90,6 +93,11 @@ export function VideoPane({ id, rate, autoplay = false, start, fill = false, bin
         onMessage={onMessage}
         style={{ backgroundColor: 'transparent' }}
       />
+      {waiting ? (
+        <View pointerEvents="none" style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center' }]}>
+          <ActivityIndicator color={c.videoInk} accessibilityLabel="Loading" />
+        </View>
+      ) : null}
     </View>
   );
 }

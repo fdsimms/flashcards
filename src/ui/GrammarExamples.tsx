@@ -9,6 +9,7 @@ import { PlayPill } from './PlayButton';
 import { TranslationRow } from './TranslationRow';
 import { TapSentence } from './TapSentence';
 import { atThaiSize } from '../core/script';
+import type { PlaySound } from './useSoundingButton';
 import { useThaiTextSize } from './useThaiTextSize';
 
 /** One example as a tile shows it: the line, its translation, and where it's from. */
@@ -20,7 +21,7 @@ export interface ExampleTile {
   /** A text it came from, opened by a tap; or a plain label for a sentence that came from no text; or nothing to say. */
   source?: { title: string; onOpen: () => void } | { label: string };
   /** Plays the line aloud, shown as a play button beside it (a grammar lesson's examples). */
-  onPlay?: () => void;
+  onPlay?: PlaySound;
 }
 
 /**

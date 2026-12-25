@@ -9,6 +9,7 @@ import { DISCLOSURE } from './deckLayout';
 import { haptic } from './haptics';
 import { Icon, SwipeAction, SwipeToReveal, Tappable, Text } from './kit';
 import { useReduceMotion } from './motion';
+import { useDeckWorking } from './workingDeck';
 import { radius, space, type, useTheme } from './theme';
 import type { HoverPressable } from './hover';
 import type { DeckAction, ShownRow } from './DeckList';
@@ -43,7 +44,7 @@ export function DeckChip({ row }: { row: ShownRow }) {
   );
 }
 
-export function DeckRowView({ row, first, picked = false, dueOnly = false, toggleSlot = false, detail, menuHint, below, belowLabel, edit, onOpen, onPress, onMenu, onToggle, onStep }: {
+export function DeckRowView({ row, first, picked = false, dueOnly = false, toggleSlot = false, detail, busy, menuHint, below, belowLabel, edit, onOpen, onPress, onMenu, onToggle, onStep }: {
   row: ShownRow;
   first: boolean;
   /** The deck showing beside the list on a wide screen (DeckPanel.tsx): its row is tinted. */
@@ -54,6 +55,8 @@ export function DeckRowView({ row, first, picked = false, dueOnly = false, toggl
   toggleSlot?: boolean;
   /** The line under the name (WaniKani's level), and its color. */
   detail?: { text: string; warning?: boolean };
+  /** It's being read for the first time (WaniKani's), shown as a deck being worked on is. */
+  busy?: boolean;
   /** What a long press offers, for VoiceOver, when `onMenu` is given. */
   menuHint?: string;
   /** Under the lines of text (WaniKani's stage bar), and what it says aloud. */
@@ -70,6 +73,7 @@ export function DeckRowView({ row, first, picked = false, dueOnly = false, toggl
   /** Move up or down among its siblings: VoiceOver's way to do what dragging does. */
   onStep?: (by: -1 | 1) => void;
 }) {
+  const working = useDeckWorking(row.deck) || !!busy;
   const atCap = row.gate && row.gate.inProgress >= row.gate.cap;
   // The line stays short; at the cap it turns warning-colored, and VoiceOver also hears that new cards wait.
   const gateLine = row.gate ? `${row.gate.inProgress} of ${row.gate.cap} in progress` : null;
@@ -80,6 +84,7 @@ export function DeckRowView({ row, first, picked = false, dueOnly = false, toggl
     disabled: !!edit,
     accessibilityRole: edit ? undefined : 'button',
     accessible: !edit,
+    accessibilityState: { disabled: !!edit, busy: working },
     // The label replaces the text inside, so it says the lines under the name too.
     accessibilityLabel: [`${row.name}: ${row.due} due${dueOnly ? '' : `, ${row.fresh} new`}`, detail?.text, belowLabel, gateLine && atCap ? `${gateLine}, new cards wait` : gateLine].filter(Boolean).join('. '),
     accessibilityActions: onStep ? [{ name: 'moveUp', label: 'Move up' }, { name: 'moveDown', label: 'Move down' }] : undefined,
@@ -108,6 +113,7 @@ export function DeckRowView({ row, first, picked = false, dueOnly = false, toggl
       first={first}
       picked={picked}
       dueOnly={dueOnly}
+      working={working}
       line={detail}
       gateLine={gateLine ? { text: gateLine, warning: atCap } : undefined}
       below={below}

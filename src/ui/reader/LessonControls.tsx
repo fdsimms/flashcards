@@ -15,11 +15,13 @@ import { ScrubRest } from './ScrubTrack';
  * A lesson's controls, on the table under its title: a line to drag through it, then Play in the middle of start over,
  * back and forward 15 seconds, and Loop. Waiting at a pause (`held`), Continue takes the place of the middle three.
  */
-export function LessonControls({ player, mine, playing, seconds, duration, held, looping, turnHint, onToggle, onSkip, onSeek, onStartOver, onLoop }: {
+export function LessonControls({ player, mine, playing, loading, seconds, duration, held, looping, turnHint, onToggle, onSkip, onSeek, onStartOver, onLoop }: {
   player: AudioPlayer;
   /** The shared player holds this lesson. Until then it may hold something else, so there's no line to drag. */
   mine: boolean;
   playing: boolean;
+  /** Asked to play, and its audio hasn't arrived. */
+  loading: boolean;
   seconds: number;
   duration: number;
   /** Stopped for the learner's answer. */
@@ -59,7 +61,7 @@ export function LessonControls({ player, mine, playing, seconds, duration, held,
         {/* Held at a pause, Continue takes the room these two would need. */}
         {held ? null : <RoundButton label="Start over" onPress={onStartOver}><StartOverIcon color={c.text} /></RoundButton>}
         <RoundButton icon="gobackward.15" iconSize={24} label={`Back ${SKIP_SECONDS} seconds`} onPress={() => onSkip(-SKIP_SECONDS)} />
-        {held ? <Continue onPress={onToggle} /> : <PlayCircle playing={playing} onPress={onToggle} accessibilityLabel={playing ? 'Pause' : 'Play'} />}
+        {held ? <Continue onPress={onToggle} /> : <PlayCircle playing={playing} loading={loading} onPress={onToggle} accessibilityLabel={playing || loading ? 'Pause' : 'Play'} />}
         <RoundButton icon="goforward.15" iconSize={24} label={`Forward ${SKIP_SECONDS} seconds`} onPress={() => onSkip(SKIP_SECONDS)} />
         {held ? null : (
           <RoundButton label="Loop lesson" on={looping} value={{ text: looping ? 'On' : 'Off' }} onPress={onLoop}>

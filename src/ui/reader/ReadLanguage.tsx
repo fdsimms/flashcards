@@ -92,15 +92,26 @@ export function ReadLanguage({ api, deckNames, setting, onSettings, onVoices, on
     }
   };
 
-  // Text difficulty, from the next text written. The answer is the target new texts are written at.
+  // Text difficulty, from the next text written. The answer is the target new texts are written at, and the choice shows
+  // meanwhile, going back if that fails. An answer to an earlier choice that arrives after a later one's is dropped.
+  const [picking, setPicking] = useState<DifficultyLevel | null>(null);
+  const difficultySeq = useRef(0);
+  const difficultyRead = useRef(0);
   const chooseDifficulty = async (level: DifficultyLevel) => {
-    if (!progress || levelOf(progress.next.floor) === level) return;
+    if (!progress || (picking ?? levelOf(progress.next.floor)) === level) return;
+    const mine = ++difficultySeq.current;
+    setPicking(level);
     setFailed(null);
     try {
       const next = await api.setDifficulty(level);
+      if (mine < difficultyRead.current) return;
+      difficultyRead.current = mine;
       setProgress((p) => (p ? { ...p, next } : p));
     } catch (e) {
+      if (mine !== difficultySeq.current) return;
       setFailed({ at: 'difficulty', message: e instanceof ApiError ? e.message : "Couldn't change the text difficulty. Try again." });
+    } finally {
+      if (mine === difficultySeq.current) setPicking(null);
     }
   };
 
@@ -218,7 +229,7 @@ export function ReadLanguage({ api, deckNames, setting, onSettings, onVoices, on
                 >
                   <Segments<DifficultyLevel>
                     options={LEVEL_OPTIONS}
-                    value={levelOf(progress.next.floor)}
+                    value={picking ?? levelOf(progress.next.floor)}
                     onChange={chooseDifficulty}
                   />
                 </Section>

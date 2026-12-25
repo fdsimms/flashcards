@@ -1,6 +1,6 @@
 import type { SFSymbol } from 'expo-symbols';
 import React from 'react';
-import { View } from 'react-native';
+import { ActivityIndicator, View } from 'react-native';
 import type { AudioLesson } from '../../reader/api';
 import { lessonDate, lessonDetail, lessonLength } from '../../reader/lessons';
 import { haptic } from '../haptics';
@@ -9,7 +9,7 @@ import { Divider, Icon, SymbolCard, Tappable, Text } from '../kit';
 import { MIN_TAP, space, type, useTheme } from '../theme';
 
 /** What the button at the end of a lesson's row does: download it, or delete one that failed. */
-export interface LessonRowAction { icon: SFSymbol; label: string; /** It's on this iPhone: the mark is green. */ kept?: boolean; onPress: () => void }
+export interface LessonRowAction { icon: SFSymbol; label: string; /** It's on this iPhone: the mark is green. */ kept?: boolean; /** Under way: a spinner in place of the mark, not tappable. */ busy?: boolean; onPress: () => void }
 
 /**
  * A lesson in Your lessons (a `Group`): a tap plays it, or says why it failed. The button is beside what plays the
@@ -48,10 +48,12 @@ export function LessonRow({ lesson, first, action, onPress, onLongPress }: {
         onPress={() => { haptic.tap(); action.onPress(); }}
         accessibilityRole="button"
         accessibilityLabel={action.label}
+        disabled={action.busy}
+        accessibilityState={{ disabled: !!action.busy, busy: !!action.busy }}
         scaleTo={0.92}
         style={{ width: MIN_TAP, height: MIN_TAP, alignItems: 'center', justifyContent: 'center' }}
       >
-        <Icon name={action.icon} size={20} color={action.kept ? c.goodInk : c.text} />
+        {action.busy ? <ActivityIndicator size="small" color={c.textSecondary} /> : <Icon name={action.icon} size={20} color={action.kept ? c.goodInk : c.text} />}
       </Tappable>
       {first ? null : <Divider inset={space.l} />}
     </View>

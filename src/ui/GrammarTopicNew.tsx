@@ -103,8 +103,8 @@ export function GrammarTopicNew({ api, language, onWriting }: {
         {fromImage ? (
           <View style={{ gap: space.s }}>
             <TopicImagePicker
-              label={reading ? 'Reading the image' : imageRead ? 'Use a different image' : 'From an image'}
-              disabled={reading}
+              label={imageRead ? 'Use a different image' : 'From an image'}
+              busy={reading}
               onPicked={readImage}
               onFailed={(e) => setError(failureText(e, { what: "Couldn't get the image.", next: 'Try again, or type the topic.' }))}
             />

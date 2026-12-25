@@ -71,6 +71,7 @@ export function ReadNarratorPick({ api, current, serverDefault }: {
               <AzureVoiceRows
                 voices={options}
                 selected={chosen || undefined}
+                busy={sample.busy}
                 onChoose={choose}
                 none={searching ? undefined : { label: 'Default', hint: serverDefault ? azureVoiceName(serverDefault) : "The server's own voice" }}
               />

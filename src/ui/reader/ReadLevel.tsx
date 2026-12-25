@@ -75,7 +75,7 @@ export function ReadLevel({ api, language }: { api: Api; language: GlossLanguage
     <Screen title="Your level">
       <SheetScroll gap={SECTION_GAP}>
         <LevelAbility api={api} language={language} collection={collection} course={course} />
-        {error ? <ErrorNote message={error} onRetry={() => void load()} /> : null}
+        {error ? <ErrorNote message={error} onRetry={() => load()} /> : null}
         {!level && !error ? <Loading /> : null}
         {level === 'none' ? <Help>{`There's nothing to count yet. Your level shows once your ${name} deck has been read, after its next sync.`}</Help> : null}
         <CourseLevel course={course} />

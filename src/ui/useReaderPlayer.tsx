@@ -44,6 +44,8 @@ export type MiniPlayer =
     textId: number;
     title: string;
     playing: boolean;
+    /** Asked to play, and its audio hasn't arrived. */
+    loading: boolean;
     /** "Line n of m", among the lines that have audio. */
     line: { n: number; of: number };
     /** The line playing, for Now Playing; null when the lines came without their words. */
@@ -57,12 +59,14 @@ export type MiniPlayer =
     lesson: AudioLesson;
     title: string;
     playing: boolean;
+    loading: boolean;
   }
   | {
     kind: 'episode';
     episode: QueuedEpisode;
     title: string;
     playing: boolean;
+    loading: boolean;
   };
 
 /** What the player carries on with: a text line by line, or a lesson. */
@@ -128,7 +132,7 @@ export interface ReaderPlayerHost {
   /** A lesson is now on the player (or none, null): its pauses are waited at and its turns followed. */
   watchLesson: (lesson: AudioLesson | null, api?: Api | null) => void;
   /** Up Next: plays a text from `handoff.current`, on here (no screen). */
-  playText: (api: Api, handoff: Handoff) => void;
+  playText: (api: Api, handoff: Handoff) => Promise<void>;
   /** Up Next: plays a lesson from `at` seconds, on here (no screen). */
   playLesson: (api: Api, lesson: AudioLesson, at: number) => Promise<void>;
   /** Up Next: plays a podcast episode from `at` seconds at `rate`, on here (no screen). */
@@ -172,6 +176,10 @@ function useReaderPlayer(): ReaderPlayerHost {
   const listener = useRef<{ remove: () => void } | null>(null);
   // Counts line starts: a slow line is fetched before it plays, and a newer start wins.
   const starting = useRef(0);
+  // The line being fetched to play next, or null once it's on the player. Paused meanwhile, it isn't started, and Play fetches it again.
+  const fetching = useRef<number | null>(null);
+  // Paused here, so a player that still says it's buffering isn't taken as playing.
+  const paused = useRef(false);
   const [mini, setMini] = useState<MiniPlayer | null>(null);
   const queue = useRef<QueueHooks | null>(null);
   const waits = useLessonWaits(player.current);
@@ -187,24 +195,30 @@ function useReaderPlayer(): ReaderPlayerHost {
     lessonLoop.watch(lesson);
   }, [waits.watch, turns.watch, lessonLoop.watch]); // eslint-disable-line react-hooks/exhaustive-deps -- all three are stable
 
-  const show = useCallback((playing: boolean) => {
+  const show = useCallback((playing: boolean, loading = false) => {
     const c = carrying.current;
     const lesson = carryingLesson.current;
     const episode = carryingEpisode.current;
     if (episode) {
-      setMini((prev) => (prev?.kind === 'episode' && prev.episode === episode && prev.playing === playing ? prev : { kind: 'episode', episode, title: episode.title, playing }));
+      setMini((prev) => (prev?.kind === 'episode' && prev.episode === episode && prev.playing === playing && prev.loading === loading ? prev : { kind: 'episode', episode, title: episode.title, playing, loading }));
       return;
     }
     if (!c && !lesson) { setMini(null); return; }
     if (!c) {
-      setMini((prev) => (prev?.kind === 'lesson' && prev.lesson.id === lesson!.id && prev.playing === playing ? prev : { kind: 'lesson', lesson: lesson!, title: lesson!.title, playing }));
+      setMini((prev) => (prev?.kind === 'lesson' && prev.lesson.id === lesson!.id && prev.playing === playing && prev.loading === loading ? prev : { kind: 'lesson', lesson: lesson!, title: lesson!.title, playing, loading }));
       return;
     }
     const { textId, title } = c.handoff;
     const line = linePosition(c.handoff);
     const current = c.handoff.current;
-    setMini((prev) => (prev?.kind === 'text' && prev.textId === textId && prev.playing === playing && prev.line.n === line.n && prev.current === current ? prev : { kind: 'text', textId, title, playing, line, current, shown: lineShown(c.handoff) }));
+    setMini((prev) => (prev?.kind === 'text' && prev.textId === textId && prev.playing === playing && prev.loading === loading && prev.line.n === line.n && prev.current === current ? prev : { kind: 'text', textId, title, playing, loading, line, current, shown: lineShown(c.handoff) }));
   }, []);
+
+  /** `show`, from what the player says it's doing. */
+  const showStatus = useCallback((status: { playing: boolean; isBuffering: boolean }) => {
+    const loading = !paused.current && (fetching.current !== null || (!status.playing && status.isBuffering));
+    show(status.playing || loading, loading);
+  }, [show]);
 
   const position = useCallback((): Position | null => {
     const c = carrying.current;
@@ -226,6 +240,7 @@ function useReaderPlayer(): ReaderPlayerHost {
     carryingLesson.current = null;
     carryingEpisode.current = null;
     starting.current++;
+    fetching.current = null;
     if (pause) player.current!.pause();
     player.current!.clearLockScreenControls();
     endListening();
@@ -244,6 +259,9 @@ function useReaderPlayer(): ReaderPlayerHost {
     if (!c) return;
     const mine = ++starting.current;
     c.breakTo = undefined;
+    fetching.current = line;
+    paused.current = false;
+    show(true, true);
     const { api, handoff } = c;
     const audio = (await preloader.current!.take(handoff.textId, line, handoff.rate)) ?? (await lineAudio(api, handoff.textId, line, handoff.rate));
     if (starting.current !== mine || carrying.current !== c) return;
@@ -251,13 +269,14 @@ function useReaderPlayer(): ReaderPlayerHost {
       await wake();
       if (starting.current !== mine || carrying.current !== c) return;
     }
+    fetching.current = null;
     c.handoff = { ...handoff, current: line, played: 1 };
     player.current!.replace(audio.source);
     player.current!.setPlaybackRate(audio.stretch, 'high');
     player.current!.play();
     player.current!.setActiveForLockScreen(true, { title: handoff.title, artist: 'Franki', albumTitle: 'Texts' });
     setTrackCommands(true);
-    show(true);
+    show(true, true);
     setListeningDetail(lineDetail(linePosition(c.handoff)));
     // The line after this one's last repeat, fetched while this plays (a line repeated forever has none).
     const after = Number.isFinite(c.handoff.repeat) ? afterLine({ ...c.handoff, played: c.handoff.repeat }) : null;
@@ -309,8 +328,8 @@ function useReaderPlayer(): ReaderPlayerHost {
       else finished();
       return;
     }
-    show(status.playing || status.isBuffering);
-  }, [playLine, finished, show]);
+    showStatus(status);
+  }, [playLine, finished, showStatus]);
 
   // The lesson is one recording, so there is no next line: it carries on until it ends or is stopped,
   // or with Loop on, starts again as it ends (useLessonLoop does that).
@@ -320,16 +339,16 @@ function useReaderPlayer(): ReaderPlayerHost {
     if (status.error) { end(false); queue.current?.failed('lesson'); return; }
     // With Loop on, useLessonLoop starts it again, unless the sleep timer ends here; otherwise Up Next goes on to the next item.
     if (status.didJustFinish && (!lessonLoopNow.current.isOn(lesson.id) || queue.current?.sleepsAtEnd())) { finished(); return; }
-    show(status.playing || status.isBuffering);
-  }, [end, finished, show]);
+    showStatus(status);
+  }, [end, finished, showStatus]);
 
   // An episode is one recording too, with no Loop: it plays to its end, then Up Next goes on.
   const onEpisodeStatus = useCallback((status: { didJustFinish: boolean; playing: boolean; isBuffering: boolean; error?: unknown }) => {
     if (!carryingEpisode.current) return;
     if (status.error) { end(false); queue.current?.failed('episode'); return; }
     if (status.didJustFinish) { finished(); return; }
-    show(status.playing || status.isBuffering);
-  }, [end, finished, show]);
+    showStatus(status);
+  }, [end, finished, showStatus]);
 
   const claim = useCallback(() => {
     queue.current?.claimed();
@@ -341,6 +360,7 @@ function useReaderPlayer(): ReaderPlayerHost {
     listener.current?.remove();
     carrying.current = null;
     carryingLesson.current = lesson;
+    paused.current = false;
     listener.current = player.current!.addListener('playbackStatusUpdate', onLessonStatus);
     // Recording stays allowed while a microphone setting needs it: iOS won't start a recording in the background otherwise.
     setAudioModeAsync(lessonAudioMode(wantsRecording.current())).catch(() => undefined);
@@ -364,6 +384,7 @@ function useReaderPlayer(): ReaderPlayerHost {
     listener.current?.remove();
     carryingLesson.current = null;
     carrying.current = { api, handoff, breakTo };
+    paused.current = false;
     listener.current = player.current!.addListener('playbackStatusUpdate', onStatus);
     // The reader's own switch to background playing is undone as it closes; carrying on needs it kept.
     setAudioModeAsync(BACKGROUND_MODE).catch(() => undefined);
@@ -385,7 +406,7 @@ function useReaderPlayer(): ReaderPlayerHost {
     listener.current = player.current!.addListener('playbackStatusUpdate', onStatus);
     setAudioModeAsync(BACKGROUND_MODE).catch(() => undefined);
     beginListening({ title: handoff.title, detail: lineDetail(linePosition(handoff)), looping: handoff.loop }, () => buttons.current);
-    void playLine(handoff.current, true);
+    return playLine(handoff.current, true);
   }, [onStatus, playLine, watchLesson]);
 
   const playLesson = useCallback(async (api: Api, lesson: AudioLesson, at: number) => {
@@ -395,6 +416,8 @@ function useReaderPlayer(): ReaderPlayerHost {
     carryingEpisode.current = null;
     preloader.current!.clear();
     starting.current++;
+    fetching.current = null;
+    paused.current = false;
     carryingLesson.current = lesson;
     endListening();
     watchLesson(lesson, api);
@@ -413,7 +436,7 @@ function useReaderPlayer(): ReaderPlayerHost {
     await wake();
     if (carryingLesson.current !== lesson) return;
     p.play();
-    show(true);
+    show(true, true);
   }, [onLessonStatus, show, watchLesson, waits, wake]);
 
   // Played from the show's own site, which Watch drives too (EpisodePane), with its show and artwork on the lock screen.
@@ -425,6 +448,8 @@ function useReaderPlayer(): ReaderPlayerHost {
     watchLesson(null);
     preloader.current!.clear();
     starting.current++;
+    fetching.current = null;
+    paused.current = false;
     carryingEpisode.current = episode;
     endListening();
     p.replace({ uri: source ?? episode.audio });
@@ -439,7 +464,7 @@ function useReaderPlayer(): ReaderPlayerHost {
     await wake();
     if (carryingEpisode.current !== episode) return;
     p.play();
-    show(true);
+    show(true, true);
   }, [onEpisodeStatus, show, watchLesson, wake]);
 
   const setEpisodeRate = useCallback((rate: number) => {
@@ -454,7 +479,13 @@ function useReaderPlayer(): ReaderPlayerHost {
     void playLine(c.handoff.current);
   }, [playLine]);
 
-  const pause = useCallback(() => { resuming.current++; player.current!.pause(); }, []);
+  const pause = useCallback(() => {
+    resuming.current++;
+    if (fetching.current !== null) starting.current++;
+    paused.current = true;
+    player.current!.pause();
+    show(false);
+  }, [show]);
 
   const putDown = useCallback((at: Position) => {
     queue.current?.stopped(at);
@@ -475,12 +506,17 @@ function useReaderPlayer(): ReaderPlayerHost {
     const p = player.current!;
     // Held at a lesson's pause, Play is Continue: on past the rest of the silence.
     if (waits.held) waits.goOn();
-    else if (p.playing) { resuming.current++; p.pause(); } else {
+    // Its audio still on the way is playing as far as the buttons say (`showStatus`), so this pauses it too.
+    else if (p.playing || (!paused.current && (fetching.current !== null || p.isBuffering))) pause();
+    // The line that was being fetched when it was paused is asked for again.
+    else if (fetching.current !== null) void playLine(fetching.current, true);
+    else {
+      paused.current = false;
       // Play after a pause waits for the headphones too; a pause meanwhile drops it.
       const mine = ++resuming.current;
       void wake().then(() => { if (resuming.current === mine) p.play(); });
     }
-  }, [waits, wake]);
+  }, [waits, wake, playLine, pause]);
 
   const skip = useCallback((step: -1 | 1) => {
     if (carryingEpisode.current) {

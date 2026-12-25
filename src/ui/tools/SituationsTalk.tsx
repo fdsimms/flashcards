@@ -20,7 +20,7 @@ import { prefs } from '../../reader/storage';
 import { haptic } from '../haptics';
 import { ErrorNote, Help, Icon, Screen, Tappable, Text, TextInput } from '../kit';
 import { hairline, MIN_TAP, radius, smooth, space, type, usePaper, useTheme } from '../theme';
-import { useTrackedPlayer } from '../useSoundingButton';
+import { soundStarted, useSoundWait, useTrackedPlayer } from '../useSoundingButton';
 import { startIdleSession } from '../listeningAudio';
 import { useOutputWake } from '../useOutputWake';
 import { useHeaderInset } from '../useHeaderInset';
@@ -134,7 +134,8 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
   useSpeakingTime(api, chat.language, !feedback);
   // Their line, aloud: Azure's recording when one was made (the setting is on), else the phone's voice
   // (also when Azure failed, so the button always plays). A slow line asks the server for a slow
-  // recording, and falls back to stretching the normal one if there isn't one.
+  // recording, and falls back to stretching the normal one if there isn't one. Settles once it's heard,
+  // for the play button's spinner.
   const say = async (line: SituationTurn) => {
     const mine = ++saying.current;
     player.pause();
@@ -160,7 +161,10 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
     player.replace(api.situationAudio(key));
     player.setPlaybackRate(stretch, 'high');
     player.play();
+    await soundStarted(player);
   };
+  // The other person's newest line plays by itself as it arrives, and its audio can take a moment to follow.
+  const byItself = useSoundWait();
   // On How it went, a corrected line about to play stops theirs (useCorrectedVoice's `claim`).
   const stopSaying = useCallback(() => { saying.current++; player.pause(); phone.stop(); }, [player, phone]);
   const { scrollProps, bottomPadding: keyboard } = useKeyboardScroll();
@@ -191,7 +195,7 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
       const got = await keepTrying(() => api.situationTurn(said, prefs().situationsAzure), trying(mine));
       if (asking.current !== mine) return;
       onChat(withTheirs(from, got));
-      void say(got);
+      byItself.wait(say(got));
       hands.replied();
       toEnd();
     } catch (e) {
@@ -235,7 +239,7 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
   const goOn = (from: Chat) => {
     const last = from.lines[from.lines.length - 1];
     if (last?.speaker === 'them') {
-      void say(last.turn);
+      byItself.wait(say(last.turn));
       hands.replied();
       toEnd();
     } else if (needsSetup(from)) void setScene(from);
@@ -419,7 +423,7 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
       waiting={chat.retry.from === chat.lines.length}
       look={look}
       lang={info.speech}
-      onPlay={(text) => { stopSaying(); void correctedVoice.play(text); }}
+      onPlay={(text) => { stopSaying(); return correctedVoice.play(text); }}
     />
   ) : null;
   if (feedback) {
@@ -454,7 +458,7 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
                     added={added}
                     inDeck={(word) => wordInDeck(deck ?? undefined, word)}
                     onAdd={deck ? (w) => void add(w) : null}
-                    onPlay={(line) => { correctedVoice.claim(stopSaying); void say(line); }}
+                    onPlay={(line) => { correctedVoice.claim(stopSaying); return say(line); }}
                     onTryAgain={onTryAgain}
                   />
                   {chat.friend ? <JustTalkRemember language={chat.language} texts={remembered} onForget={(t) => void forgetOne(t)} /> : null}
@@ -515,7 +519,7 @@ export function Talk({ api, repo, chat, onChat, heardOnly, handsFree, feedback, 
                 <Fragment key={i}>
                   {chat.retry?.from === i ? retryNote : null}
                   {l.speaker === 'them'
-                    ? <TheirLine turn={l.turn} name={name} look={look} lang={info.speech} heardOnly={heardOnly} onPlay={() => void say(l.turn)} lookup={(word, english) => api.wordMeaning(chat.language, word, english)} />
+                    ? <TheirLine turn={l.turn} name={name} look={look} lang={info.speech} heardOnly={heardOnly} loading={byItself.loading && i === chat.lines.length - 1} onPlay={() => say(l.turn)} lookup={(word, english) => api.wordMeaning(chat.language, word, english)} />
                     : <MyLine text={l.text} look={look} lang={info.speech} onPress={() => offerGoBack(i)} />}
                 </Fragment>
               ))}

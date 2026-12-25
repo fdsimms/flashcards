@@ -50,6 +50,7 @@ export function EpisodePane({ episode, at, bind, onTime, onPlaying, controls }: 
   const now = queue.queue.now;
   const mine = now !== null && keyOf(now) === key;
   const playing = mine && queue.playing;
+  const loading = mine && queue.loading;
   const place = placeOf(places, episode.feed, episode.guid);
 
   // Asked of the player itself, not of the last render: a line's tap seeks and plays at once.
@@ -128,7 +129,8 @@ export function EpisodePane({ episode, at, bind, onTime, onPlaying, controls }: 
   };
   const toggle = () => {
     haptic.tap();
-    if (playing) pause(); else play();
+    // Up Next's own Play calls off a start that hasn't sounded yet.
+    if (loading) queue.toggle(); else if (playing) pause(); else play();
   };
   const step = (run: () => void) => () => { haptic.tap(); run(); };
 
@@ -164,7 +166,7 @@ export function EpisodePane({ episode, at, bind, onTime, onPlaying, controls }: 
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingBottom: LEDGE }}>
         {button('backward.end.fill', 'Previous item', step(queue.previous), !mine)}
         {button('gobackward.15', `Back ${BACK_SECONDS} seconds`, () => skip(-BACK_SECONDS))}
-        <PlayCircle size="bar" playing={playing} onPress={toggle} accessibilityLabel={playing ? 'Pause' : 'Play'} />
+        <PlayCircle size="bar" playing={playing} loading={loading} onPress={toggle} accessibilityLabel={playing || loading ? 'Pause' : 'Play'} />
         {button('goforward.30', `Forward ${FORWARD_SECONDS} seconds`, () => skip(FORWARD_SECONDS))}
         {button('forward.end.fill', 'Next item', step(queue.next), !mine || (queue.queue.next.length === 0 && queue.queue.repeat !== 'all'))}
       </View>
