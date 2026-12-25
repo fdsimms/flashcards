@@ -1211,7 +1211,9 @@ for all of it: **Answer by speaking** (Settings, Speaking), off until turned on.
   the tones right). A Norwegian card draws the take over the recording only when it's a native speaker's
   (its AudioCredit is filled). Otherwise the take is drawn alone and checked against the dictionary, and a
   word of one syllable or a phrase shows no chart. Hearing sounds' tone questions, the pairs included,
-  play only native recordings from the deck (the group was Your words before). In Read & Listen a
+  play only native recordings from the deck (the group was Your words before). The help sheet behind a card's
+  tone chip plays two pairs said by native speakers, shipped in the app (`norwegianToneClips.ts`; 25 December 2026):
+  the deck had no native recordings then, and these are the pairs Wikimedia Commons has both words of. In Read & Listen a
   Norwegian line gets a pitch line only from a real speaker (a podcast's), not a voice made for the text.
 - **Norwegian tone dictionary** (28 November 2026, the owner, from a mock with each recommendation picked;
   `src/core/norwegianTones.ts`, `src/ui/norwegianTonesFile.ts`): Språkbanken's NB Uttale (v1.0, National

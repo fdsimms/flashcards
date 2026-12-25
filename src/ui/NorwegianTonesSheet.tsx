@@ -1,19 +1,25 @@
+import { useAudioPlayer } from 'expo-audio';
 import { useRouter } from 'expo-router';
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { ScrollView, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { LANGUAGES } from '../reader/languages';
 import { TONE_HELP_PAIRS } from '../tools/norwegian/hearing';
 import { Card, Help, Screen, SectionTitle, Tappable, Text } from './kit';
+import { startIdleSession } from './listeningAudio';
+import { NORWEGIAN_TONE_CLIPS, NORWEGIAN_TONE_CREDITS } from './norwegianToneClips';
 import { PlayDot } from './PlayCircle';
 import { sheetClose } from './sheetClose';
 import { SHEET_PAD } from './TableSheet';
 import { readable, space, type, useTheme } from './theme';
+import { useOutputWake } from './useOutputWake';
+import { useTrackedPlayer } from './useSoundingButton';
 
 /**
  * What Norwegian's two word tones are (the `norwegian-tones` sheet, opened from a card's tone chip, NorwegianToneChip.tsx):
- * each tone's pitch line and an example, then pairs that differ only in tone, each word played by the phone's voice
- * (the pairs are Hearing sounds' own, src/tools/norwegian/hearing.ts, so they're already checked against the tone dictionary).
+ * each tone's pitch line and an example, then pairs that differ only in tone, each word played from a native speaker's
+ * recording shipped in the app (norwegianToneClips.ts), since Azure's voices often get the tones wrong.
+ * The pairs are Hearing sounds' own (src/tools/norwegian/hearing.ts), so they're already checked against the tone dictionary.
  */
 const SHAPES = {
   1: { path: 'M4 22 C20 22 28 22 40 14 S60 4 72 4', says: 'Starts low on the stressed syllable, then rises.' },
@@ -31,9 +37,27 @@ function Shape({ tone }: { tone: 1 | 2 }) {
   );
 }
 
-export function NorwegianTonesSheet({ onSay }: { onSay: (word: string) => void }) {
+export function NorwegianTonesSheet() {
   const c = useTheme();
   const router = useRouter();
+  const player = useAudioPlayer(null, { keepAudioSessionActive: true });
+  useTrackedPlayer(player);
+  const wake = useOutputWake();
+  // Only the latest word tapped plays, and none once the sheet is closed.
+  const latest = useRef(0);
+  useEffect(() => () => { latest.current++; }, []);
+  const play = async (word: string) => {
+    const clip = NORWEGIAN_TONE_CLIPS[word];
+    if (!clip) return;
+    const mine = ++latest.current;
+    // Bluetooth headphones that have been quiet lose the start of the next sound, all of a word.
+    await wake();
+    if (mine !== latest.current) return;
+    await startIdleSession();
+    if (mine !== latest.current) return;
+    player.replace(clip);
+    player.play();
+  };
   const first = TONE_HELP_PAIRS[0]?.words;
   const examples = { 1: first?.find((w) => w.tone === '1'), 2: first?.find((w) => w.tone === '2') };
   return (
@@ -55,7 +79,7 @@ export function NorwegianTonesSheet({ onSay }: { onSay: (word: string) => void }
           {TONE_HELP_PAIRS.flatMap((set) => set.words).map((w, i) => (
             <Tappable
               key={w.word}
-              onPress={() => onSay(w.word)}
+              onPress={() => void play(w.word)}
               accessibilityRole="button"
               accessibilityLabel={`${w.word}, ${w.meaning}, tone ${w.tone}. Play`}
               style={{ flexDirection: 'row', alignItems: 'center', gap: space.m, paddingVertical: space.m, borderTopWidth: i === 0 ? 0 : 1, borderTopColor: c.border }}
@@ -70,6 +94,7 @@ export function NorwegianTonesSheet({ onSay }: { onSay: (word: string) => void }
           ))}
         </View>
         <Help>One-syllable words always use tone 1. "Tone 1 or 2" means the word can be said either way, and the meaning changes with the tone. A small ¹ or ² after a word shows which tone it uses.</Help>
+        {NORWEGIAN_TONE_CREDITS.map((credit) => <Help key={credit}>{credit}</Help>)}
       </ScrollView>
     </Screen>
   );
