@@ -10,6 +10,7 @@ from franki_reader.difficulty import Difficulty
 from franki_reader.engine import Engine
 from franki_reader.exposure import Exposure, examples, exposure, review_points, unset_points
 from franki_reader.generator import TextRequest, generate
+from franki_reader.grammar import points_for
 from franki_reader.store import Reading
 
 NOW = datetime(2026, 11, 12, 9, 0)
@@ -90,6 +91,9 @@ def test_unset_points_are_the_ones_never_marked() -> None:
 
 def test_the_request_works_in_known_points_and_caps_unmarked_ones() -> None:
     conn = connect()
+    for p in points_for("es"):  # what nearly every line has counts as known until it's set
+        if p.known:
+            store.set_grammar(conn, p.id, "avoid")
     store.set_grammar(conn, "es.preterite", "normal")
     store.set_grammar(conn, "es.imperfect", "normal")
     store.set_grammar(conn, "es.future", "normal")

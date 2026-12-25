@@ -4,8 +4,11 @@ import type { Language } from '../reader/api';
  * A pattern's words before the slot, spelled for the word that follows them: some short words change before some sounds,
  * and a pattern is written with the plain one. Every place that puts a word after a pattern's own goes through here.
  *
- * - French le, la and de drop their vowel before a vowel or a mute h (l'ananas, l'heure; "Je viens d'arriver"). An
- *   aspirated h (le héros) is rare in a deck's food and places, and isn't told apart.
+ * - French le, la, de, je and ne drop their vowel before a vowel or a mute h (l'ananas, l'heure; "Je viens d'arriver"),
+ *   and there du is de l', au is à l', ce is cet, and ma, ta and sa are mon, ton and son (mon amie). A noun with an
+ *   aspirated h keeps them (le haricot, la hanche), and those are listed.
+ * - Spanish la and una are el and un before a feminine noun that starts with a stressed a (el agua, un hambre), so a la is al
+ *   and de la is del. Which those are is listed: nothing in the spelling tells agua from amiga.
  * - Polish z and w take an e before consonants that are hard to say after them: ze before s, z, sz, rz and the like with
  *   another consonant, and before ws and wz (ze sprzedawcą, ze Szwecji, ze wsi); we before w or f with another
  *   consonant (we Francji, we Wrocławiu). The few said so by habit alone (we Lwowie) aren't.
@@ -15,12 +18,34 @@ import type { Language } from '../reader/api';
  *   the like (со студентом, со вторника). О is об before а, э, и, о and у (об урагане).
  */
 export function beforeWord(language: Language, before: string, word: string): string {
-  if (language === 'fr' && /(?:^|\s)[ld][ea] $/i.test(before) && /^[aeiouyhàâæéèêëîïôœùûü]/i.test(word)) return before.replace(/([lLdD])[ea] $/, "$1'");
+  if (language === 'fr') return VOWEL_SOUND.test(word) && !ASPIRATED_H.test(word) ? frenchBefore(before) : before;
+  if (language === 'es') return STRESSED_A.test(word) ? spanishBefore(before) : before;
   if (language === 'pl' && /(?:^|\s)z $/i.test(before) && takesZe(word)) return before.replace(/(z) $/i, '$1e ');
   if (language === 'ru') return russianBefore(before, word);
   if (language === 'pl' && /(?:^|\s)w $/i.test(before) && /^[wf][^aeiouyąęó]/i.test(word)) return before.replace(/(w) $/i, '$1e ');
   return before;
 }
+
+const VOWEL_SOUND = /^[aeiouhàâæéèêëîïôœùûü]|^y(?![aeou])/i;
+/** The everyday French nouns whose h keeps le and la whole. */
+const ASPIRATED_H = /^(?:hache|haie|hall|halte|hamac|hamburger|hamster|hanche|handicap|hangar|haricot|harpe|hasard|haut|hauteur|haïr|hérisson|héros|hibou|hockey|homard|honte|hors|housse|hublot|huit|hurler|hutte)/i;
+
+/** A French sentence's words as they are before a vowel. */
+function frenchBefore(before: string): string {
+  const changes: [RegExp, string][] = [
+    [/(^|\s)du $/i, "$1de l'"], [/(^|\s)au $/i, "$1à l'"], [/(^|\s)ce $/i, '$1cet '], [/(^|\s)(?:nouveau) $/i, '$1nouvel '],
+    [/(^|\s)(m|t|s)a $/i, '$1$2on '], [/(^|\s)([ldjnmts])[ea] $/i, "$1$2'"],
+  ];
+  const change = changes.find(([ending]) => ending.test(before));
+  return change ? before.replace(change[0], change[1]) : before;
+}
+
+/** The everyday feminine Spanish nouns that start with a stressed a, said with el and un. */
+const STRESSED_A = /^(?:agua|águila|ala|alba|alma|ancla|ansia|arma|arpa|aula|área|asma|habla|hacha|hada|hambre)$/i;
+
+/** A Spanish sentence's words as they are before one of those. */
+const spanishBefore = (before: string): string =>
+  before.replace(/(^|\s)a la $/i, '$1al ').replace(/(^|\s)de la $/i, '$1del ').replace(/(^|\s)La $/, '$1El ').replace(/(^|\s)la $/, '$1el ').replace(/(^|\s)Una $/, '$1Un ').replace(/(^|\s)una $/, '$1un ');
 
 /** Whether z is said ze before a Polish word: sz and rz are one sound, so szef and rzeka don't, and szkoła does. */
 function takesZe(word: string): boolean {

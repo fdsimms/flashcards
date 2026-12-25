@@ -54,6 +54,11 @@ def test_a_pattern_of_the_apps_asks_only_for_a_form_a_note_has():
     for language, labels in frames.CASE_FORM_LABELS.items():
         assert list(labels) == [f"{t.group} · {r.label}" for t in forms.TABLES[names[language]].noun_tables for r in t.rows], language
     assert set(frames.CASE_FORM_LABELS) == {"pl", "ru", "el"}
+    # The rest of a noun's forms are lines of its Forms field too, but for the Spanish and French plural, which the app makes.
+    for language, labels in frames.NOUN_FORM_LABELS.items():
+        if labels != ("plural",):
+            assert set(labels) <= {f"{t.group} · {r.label}" for t in forms.TABLES[names[language]].noun_tables for r in t.rows}, language
+    assert {lang for lang, labels in frames.NOUN_FORM_LABELS.items() if labels == ("plural",)} == {"es", "fr"}
     checked = 0
     for language, patterns in frames.CATALOG["patterns"].items():
         if language == "ja":
@@ -62,7 +67,7 @@ def test_a_pattern_of_the_apps_asks_only_for_a_form_a_note_has():
             if "form" not in p:
                 continue
             tables = forms.TABLES[names[language]]
-            lines = {f"{t.group} · {r.label}" for t in (*tables.tables, *tables.noun_tables) for r in t.rows}
+            lines = {f"{t.group} · {r.label}" for t in (*tables.tables, *tables.noun_tables) for r in t.rows} | set(frames.NOUN_FORM_LABELS.get(language, ()))
             assert p["form"] in lines, f"{language} {fid}: {p['form']}"
             checked += 1
     assert checked
@@ -149,20 +154,20 @@ async def test_saves_nothing_when_any_frame_is_wrong_and_says_what_to_fix(client
 
 
 async def test_replaces_or_adds_a_pattern_for_one_of_the_apps_frames_and_removes_it_again(client):
-    out = await call(client, "add_frames", patterns={"go-to": {"th": {"text": "ขอไป___", "roman": "khǎaw bpai ___"}, "es": {"text": "Quiero ir a ___"}}})
-    assert out["patterns_saved"] == ["go-to"] and out["saved"] == []
+    out = await call(client, "add_frames", patterns={"looking-for": {"th": {"text": "ตามหา___", "roman": "dtaam hǎa ___"}, "es": {"text": "Estoy buscando ___"}}})
+    assert out["patterns_saved"] == ["looking-for"] and out["saved"] == []
     th = await call(client, "list_frames", language="th")
-    assert next(f for f in th["frames"] if f["id"] == "go-to")["pattern"] == {"text": "ขอไป_", "roman": "khǎaw bpai _", "replaced": True}
+    assert next(f for f in th["frames"] if f["id"] == "looking-for")["pattern"] == {"text": "ตามหา_", "roman": "dtaam hǎa _", "replaced": True}
     es = await call(client, "list_frames", language="es")
-    assert next(f for f in es["frames"] if f["id"] == "go-to")["pattern"] == {"text": "Quiero ir a _"}
+    assert next(f for f in es["frames"] if f["id"] == "looking-for")["pattern"] == {"text": "Estoy buscando _"}
     assert "not one of the app's frames" in await call_error(client, "add_frames", patterns={"nope": {"th": {"text": "_", "roman": "_"}}})
     # Removing one language's pattern leaves the other; removing the rest brings the app's own back.
-    await call(client, "remove_frames", ids=["go-to"], language="es")
-    assert next(f for f in (await call(client, "list_frames", language="es"))["frames"] if f["id"] == "go-to")["pattern"] is None
-    await call(client, "remove_frames", ids=["go-to"])
+    await call(client, "remove_frames", ids=["looking-for"], language="es")
+    assert next(f for f in (await call(client, "list_frames", language="es"))["frames"] if f["id"] == "looking-for")["pattern"] is None
+    await call(client, "remove_frames", ids=["looking-for"])
     # Back to the app's own pattern, which carries a lesson of its own.
-    back = next(f for f in (await call(client, "list_frames", language="th"))["frames"] if f["id"] == "go-to")["pattern"]
-    assert (back["text"], back["roman"]) == ("อยากไป_", "yàak bpai _") and back["lesson"]
+    back = next(f for f in (await call(client, "list_frames", language="th"))["frames"] if f["id"] == "looking-for")["pattern"]
+    assert (back["text"], back["roman"]) == ("หา_อยู่", "hǎa _ yùu") and back["lesson"]
 
 
 async def test_removes_a_frame_by_id_or_just_one_language_of_it(client):

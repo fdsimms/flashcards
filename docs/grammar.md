@@ -107,7 +107,7 @@ the table, with Practice the forms under it.
 
 Since 5 December 2026 a language can have a course: units in order, each a scene with about twenty
 words, its grammar points and its sentence frames (`src/tools/courses.ts`, Polish's in
-`src/tools/courses/polish.ts`, Thai's in `src/tools/courses/thai.ts` and Russian's in `src/tools/courses/russian.ts`, each 24
+`src/tools/courses/polish.ts`, and one file each for Thai, Russian and Spanish, each 24
 units through A2, every unit with its `goal`, which the course card and Your level show). All were planned goal first: a unit's points are the
 grammar its goal needs, and its words were picked by how often the language uses them, then by the
 scene (Polish redone that way on 5 December 2026, with 17 points added for it). Each unit also has, by its end, the
@@ -214,6 +214,23 @@ more points (это with no "is", у меня есть, идти and ехать,
 - **Masculine animals are left out where этот or который would have to change for them** (этого кота; `HE_ANIMALS`).
 
 ## The grammar book
+
+**Spanish's came on 25 December 2026**, the Spanish of Mexico (coche, computadora, boleto, ustedes and no vosotros), with 30
+points beside the nine tenses it had. What the others don't need:
+
+- **A noun's plural is worked out, not read** (`regularPlural`, `src/core/plural.ts`; `form: 'plural'`): a Spanish or a French
+  note has no line for it, and the rule covers nearly every noun (limón, limones). A note's Plural field wins, and "-" there
+  says it has none.
+- **A sentence about more than one is a frame of its own** where the verb or the article changes with it: Me gusta el café and
+  Me gustan mucho los tacos, Me duele la cabeza and Me duelen los ojos.
+- **A verb with se follows who the sentence is about** (`reflexiveFor`, `src/tools/reflexive.ts`): Quiero levantarme, ¿Vamos a
+  levantarnos? One said of nobody in particular keeps the se (`FramePattern.impersonal`): Hay que levantarse.
+- **la and una are el and un before a stressed a** (`beforeWord`): el agua, un hambre. Those nouns are listed, since the spelling
+  doesn't say.
+- **Its words are matched without ¿ and ¡ and without an article** (`courseKey`), so a note with the Entry "el agua" is the
+  course's agua.
+- **Its finders are in `grammar_spanish.py`**, by the word's ending and the words around it. A form two tenses share (hablamos)
+  counts as neither.
 
 Since 24 December 2026 a language can have a grammar book to browse (`src/tools/grammarBook/`; Polish, Thai, then Russian, each
 chosen from a mock): the same points and lessons, put in chapters (`polish.ts`, `thai.ts`, `russian.ts`) and by what you want to say (`goals`), with pages of the
@@ -449,7 +466,7 @@ step is its own PR, and each that changes a screen is mocked up for the owner fi
      the learner's own form, and left out until they choose (`setSpeakerForms`, src/tools/frames.ts).
      Which word fits does the same with a sentence's `speaker`, each written in both versions.
    - **Introducing yourself is in Unit 1** (23 December 2026), as each course's first goal says: "My name is ___" and
-     "I'm from ___", in Polish, Thai and Russian, the languages with a course. A name isn't a word anyone studies, so its pattern
+     "I'm from ___", in every language with a course. A name isn't a word anyone studies, so its pattern
      brings its own examples (`FramePattern.names`) and the card waits for nothing but its turn; anything asking which of
      the deck's words a frame takes skips it. "I'm from" takes a country or a city (a place tagged `en::name`), so Unit 1
      has six of them. Polish **z** and **w** become **ze** and **we** where Polish says them so (`beforeWord`,
@@ -485,10 +502,9 @@ step is its own PR, and each that changes a screen is mocked up for the owner fi
      (`src/anki/formsFill.ts`). Starting a language from zero turns it on, unless it was turned off, since a sentence or a
      lesson that asks a form waits for words that have one: over 90 simulated days, 28 lessons came with the forms filled
      in and 9 without. The switch is in Deck options, Skill cards.
-   - **96 of the catalog's 120 points have a card** (5 December 2026; Thai has 47 since 24 December). Thai 46 (all of them, in
+   - **178 of the catalog's 190 points have a card** (25 December 2026). Thai 47 (all of them, in
      its course's order, `src/tools/courses/thai.ts`), Japanese 9 (ます, the past, てください, たい, ている, the volitional, conditionals, てしまう,
-     the causative), Spanish 8 (preterite, progressive, present perfect, imperfect, future,
-     conditional, present subjunctive, pluperfect), French 6 (near future, passé composé,
+     the causative), Spanish 38 (all of its course's, in its order, `src/tools/courses/spanish.ts`), French 6 (near future, passé composé,
      imperfect, future, conditional, subjunctive), German 6 (perfect, past, verb-last clauses,
      future, pluperfect, subjunctive II with würde), Greek 5 (the past, θα, να, perfect,
      pluperfect), Norwegian 4 (past, perfect, future, pluperfect), Polish 29 (all of its
@@ -499,7 +515,7 @@ step is its own PR, and each that changes a screen is mocked up for the owner fi
      sentences is a word of its own (can, must, would like).
    - **A pattern can ask a noun's case form** (4 December 2026): `form` is a verb's line
      (`FORM_LABELS`) or a Polish, Russian or Greek noun's (`CASE_FORM_LABELS`, `genitive · singular`),
-     so Polish "Nie mam _" asks nie mam kawy, for `pl.negation`. A word without the line doesn't fit,
+     or another language's noun's (`NOUN_FORM_LABELS`), so Polish "Nie mam _" asks nie mam kawy, for `pl.negation`. A word without the line doesn't fit,
      so "I don't like _" asks only nouns, never an activity's verb.
    - **A point that needs two clauses keeps one slot**: the other clause is fixed ("If I ___,
      I'll tell you.", ___たら、教えます; "I'm staying because I have to ___.", Ich bleibe, weil
