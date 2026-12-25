@@ -196,6 +196,7 @@ import { READABLE_WIDTH } from '../core/wide';
 import { steadyBuild, type SteadyCache } from '../core/steady';
 import { SessionSummary } from './ReviewSessionSummary';
 import { useDrillSound } from './useDrillSound';
+import { useSkillHearing } from './SkillHearing';
 import { useReviewSound } from './useReviewSound';
 import { drillClip } from './drillClips';
 import { withHeardSentence } from '../reader/heardSentence';
@@ -500,7 +501,7 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
     }
     const holdsFrom = performance.now();
     const lookalikes = forms.heldFor(cards, now);
-    const quietIds = quietHeldIds(cards, quiet.active);
+    const quietIds = quietHeldIds(cards, notes, quiet.active);
     const holdsTook = performance.now() - holdsFrom;
     // Held back for the queue: the lookalike hold, which the done screen counts apart, and Quiet mode's listening cards.
     const held = quietIds.size ? new Set([...lookalikes, ...quietIds]) : lookalikes;
@@ -865,6 +866,7 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
   const { player, recordingUri, self, speak, sayPhrase, preparePhrase, speechLang, speakSentence, readAloud, stopCarried, playPageSide } = useReviewSound({ repo, rendered, current, quiet });
   // A drill card's sounds, held and silenced as the card's own are.
   const drillSound = useDrillSound({ showing, hold: holdSound, enabled: presetAutoplay, say: sayPhrase });
+  const hearing = useSkillHearing({ skill, showing, repo, sound: drillSound });
   const pageAudio = page && (revealed ? page.backAudio : page.frontAudio);
   useEffect(() => {
     if (pageAudio) playPageSide({ ...pageAudio, revealed }, autoplay);
@@ -1106,7 +1108,7 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
       const step: AnswerStep = {
         changed: [updated, ...buried],
         leaves: (cd) => buriedIds.has(cd.id) || heldAfter(cd),
-        returns: (cd) => comesBackToday(cd, { root: deck, noteDeck: deckOf.get(cd.noteId) ?? '', now: when, dayStartsAtHour: H }) && !quietHolds(cd, quiet.active),
+        returns: (cd) => comesBackToday(cd, { root: deck, noteDeck: deckOf.get(cd.noteId) ?? '', now: when, dayStartsAtHour: H }) && !quietHolds(cd, notes.get(cd.noteId), quiet.active),
       };
       const changed = new Map(step.changed.map((c) => [c.id, c]));
       setCards((prev) => {
@@ -1115,7 +1117,7 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
         answerSteps.current.set(next, { from: prev, step });
         return next;
       });
-      const next = !redo && queue && cards && !settle ? upNext(queue, cur, (cd) => buriedIds.has(cd.id) || heldAfter(cd) || quietHolds(cd, quiet.active)) : undefined;
+      const next = !redo && queue && cards && !settle ? upNext(queue, cur, (cd) => buriedIds.has(cd.id) || heldAfter(cd) || quietHolds(cd, notes.get(cd.noteId), quiet.active)) : undefined;
       // A marked card whose return is due comes up before the queue's next card (the queue is rebuilt as usual).
       const comesBack = !redo && !preview ? cram.answered(cur.id, rating, !next, usableAfter(new Map([updated, ...buried].map((cd) => [cd.id, cd])), pool)) : undefined;
       setSettling(next && !comesBack && queue && cards ? { at: history.length + 1, next, queue, cards, now, counts: countsAfterAnswer(queue, cur, updated, buried, when, collection.learnAheadMinutes) } : null);
@@ -1850,7 +1852,7 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
   const spokenLanguage = rendered?.speechLang ? languageName(rendered.speechLang.split('-')[0]) : 'the word';
   // A frame's lesson opened from the answer ends with Back to the card, in the rating buttons' place.
   const footer = revealed && drill?.step.group === 'frames' && skill.lesson ? (
-    <SkillDrillFooter skill={skill} onFinished={reveal} autoSay={drillSound.autoSay} keyboardUp={keyboard > 0} />
+    <SkillDrillFooter skill={skill} hearing={hearing} onFinished={reveal} onBury={() => autoActs.current.bury()} autoSay={drillSound.autoSay} keyboardUp={keyboard > 0} />
   ) : revealed && returned ? (
     <Reveal rise={6} style={{ flexDirection: 'row', gap: space.s }}>
       {([{ r: 1, kind: 'again', label: 'Missed it' }, { r: 3, kind: 'good', label: 'Got it' }] as const).map((b) => (
@@ -1880,7 +1882,7 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
       ))}
     </Reveal>
   ) : drill && skill.question ? (
-    <SkillDrillFooter skill={skill} onFinished={reveal} autoSay={drillSound.autoSay} keyboardUp={keyboard > 0} />
+    <SkillDrillFooter skill={skill} hearing={hearing} onFinished={reveal} onBury={() => autoActs.current.bury()} autoSay={drillSound.autoSay} keyboardUp={keyboard > 0} />
   ) : (
     <>
       {page?.typeAnswer || (typing && typeItWord) ? (
@@ -2249,7 +2251,7 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
       ))}
       footerStyle={REVIEW_FOOTER_STYLE}
       footer={(
-        <ReviewFooter compact={typingUp} passing={!revealed && (typing || !!spoken.problem)} kind={drill ? 'drill' : page?.typeAnswer ? 'type' : 'plain'}>
+        <ReviewFooter compact={typingUp} passing={!revealed && (typing || !!spoken.problem)} kind={hearing.asked ? 'hearing' : drill ? 'drill' : page?.typeAnswer ? 'type' : 'plain'}>
           <JumpPills
             on={revealed && !!rendered && !drill && !board.on && !fieldEdit.editing && !hookFocused}
             card={showing}
@@ -2281,7 +2283,7 @@ export function Review({ repo, deck, onAnswered, practice, onPracticeForms, Step
       ) : null}
       {drill && (skill.allDone || (skill.question && !skill.lesson)) ? (
         <SwipeCard waiting={cardsUnder} enabled={swipeOn && revealed && !board.on && swipeShown.length > 0} language={cardLanguage} cardKey={`${current.id}:${turn}`} shown={swipeShown} words={swipeWords} motion={cardMotion} onRate={onSwipe}>
-          <CardFontScope {...fontScope}><SkillDrillCard skill={skill} revealed={revealed} say={drillSound.say} autoSay={drillSound.autoSay} prepare={preparePhrase} romanShown={showHints} /></CardFontScope>
+          <CardFontScope {...fontScope}><SkillDrillCard skill={skill} hearing={hearing} revealed={revealed} say={drillSound.say} autoSay={drillSound.autoSay} prepare={preparePhrase} romanShown={showHints} /></CardFontScope>
           {boardLayer}
         </SwipeCard>
       ) : null}

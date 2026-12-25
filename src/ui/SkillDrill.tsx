@@ -53,6 +53,7 @@ import { verbCardQuestions } from '../tools/verbCards';
 import { takesQuestion, takesSegments, type TakesSentence } from '../tools/takesCards';
 import { checkDigits } from '../tools/number';
 import { HeardFace, HeardFooter, OrderFooter, OrderNames } from './SkillSequenceParts';
+import { MissedSounds, SoundFace, SoundFooter, type SkillHearing } from './SkillHearing';
 
 /** A drill whose answers are typed forms of words: a tense or case card, a verb or noun card, or articles and adjectives. */
 const isTyped = (step: DrillStep): boolean => isFormStep(step) || step.group === 'verbs' || step.group === 'nouns' || step.group === 'articles' || (step.group === 'numbers' && 'ear' in step);
@@ -95,7 +96,7 @@ let particle: Particle = 'khrap';
 const endingOf = (_language: Language): Particle => particle;
 
 /** The chip's symbol for each kind of drill. */
-const GROUP_ICONS: Record<DrillStep['group'], 'clock' | 'number' | 'calendar' | 'banknote' | 'square.stack.3d.up' | 'text.badge.checkmark' | 'bubble.left.and.bubble.right' | 'text.book.closed' | 'character.cursor.ibeam' | 'textformat.abc' | 'tablecells' | 'textformat'> = { order: 'calendar', articles: 'textformat', verbs: 'textformat.abc', nouns: 'textformat.abc', tenses: 'character.cursor.ibeam', declension: 'tablecells', grammar: 'text.book.closed', time: 'clock', numbers: 'number', dates: 'calendar', money: 'banknote', counting: 'square.stack.3d.up', contrast: 'text.badge.checkmark', frames: 'bubble.left.and.bubble.right', takes: 'textformat' };
+const GROUP_ICONS: Record<DrillStep['group'], 'clock' | 'number' | 'calendar' | 'banknote' | 'square.stack.3d.up' | 'text.badge.checkmark' | 'bubble.left.and.bubble.right' | 'text.book.closed' | 'character.cursor.ibeam' | 'textformat.abc' | 'tablecells' | 'textformat' | 'ear'> = { order: 'calendar', articles: 'textformat', verbs: 'textformat.abc', nouns: 'textformat.abc', tenses: 'character.cursor.ibeam', declension: 'tablecells', grammar: 'text.book.closed', time: 'clock', numbers: 'number', dates: 'calendar', money: 'banknote', counting: 'square.stack.3d.up', contrast: 'text.badge.checkmark', frames: 'bubble.left.and.bubble.right', takes: 'textformat', hearing: 'ear' };
 
 /**
  * What each card had right before each of its latest answers' showings, newest last, so an undo puts
@@ -124,7 +125,7 @@ interface DrillState {
   spoken: boolean[];
   /** What the phone heard, when the answer was said aloud, and whether it's the answer. */
   heard?: { text: string; right: boolean };
-  /** Which word fits: the word tapped (its index in the set), which is the answer to the question. */
+  /** Which word fits, and Hearing sounds: the word tapped (its index in the set, -1 for I don't know), which is the answer to the question. */
   picked?: number;
   /** A tense card: what was typed for this question and how it was judged, "almost" counted as right once the learner says so. */
   typed?: { given: string; verdict: Verdict; counted?: boolean; record?: PracticeRecord };
@@ -198,8 +199,9 @@ export function useSkillDrill(showing: string | undefined, drill: Drill | undefi
     return chosen.filter((q) => !odd.has(frameQuestionKey(q)));
   }, [chosen, drill?.fillers]);
   const live: DrillState | null = state && state.key === showing ? state : first && !nothingLeft && showing ? { key: showing, question: first.questions[0], total: first.questions.length, upcoming: first.questions.slice(1), missed: [], shown: false, results: [], verdicts: [], askedAt: first.at, times: [], spoken: [], named: 0, slipped: [], trail: [] } : null;
-  // One question and no marks: the card is answered like any other, so showing the answer is the end of the drill.
-  const single = !!live && live.total === 1;
+  // One question and no marks: the card is answered like any other, so showing the answer is the end of the drill. A word to hear is
+  // picked, so it's right or wrong however few are left, and its choices stay up until Next to be compared.
+  const single = !!live && live.total === 1 && live.question.kind !== 'sound';
   const done = !!live && (live.results.length >= live.total || (single && live.shown));
   const reveal = (heard?: string) => {
     if (!live || live.shown || !drill) return;
@@ -250,7 +252,7 @@ export function useSkillDrill(showing: string | undefined, drill: Drill | undefi
     openLesson: () => { if (showing) setLesson({ key: showing, mode: 'again' }); },
     closeLesson: () => { if (showing) setLesson({ key: showing, mode: 'off' }); },
     /** Each question marked so far with how it went, oldest first. */
-    asked: live ? live.trail.map((t, i) => ({ question: t.question, right: live.results[i], typed: t.typed })) : [],
+    asked: live ? live.trail.map((t, i) => ({ question: t.question, right: live.results[i], typed: t.typed, picked: t.picked })) : [],
     question: live?.question,
     /** A drill of one question: no Missed it or Got it, no score, and no rating outlined. */
     single,
@@ -294,11 +296,11 @@ export function useSkillDrill(showing: string | undefined, drill: Drill | undefi
     /** Which of the verb's other forms a wrong typed answer was ("imperfect · yo"). */
     typedForm: live?.typed && live.typed.verdict === 'wrong' && live.question.kind === 'tense' ? formLabel(drill?.language, tenseGiven(live.typed.given, live.question)) : undefined,
     show: () => { if (lesson === 'off') reveal(); },
-    /** Which word fits: the word picked, by its index in the set. */
+    /** Which word fits, and Hearing sounds: the word picked, by its index in the set (-1 for I don't know). */
     picked: live?.picked,
     /** The questions missed in this showing, oldest first. */
     missed: live?.missed ?? [],
-    /** Which word fits: a word tapped. It's the answer, so the question is shown with it; Next marks it. */
+    /** Which word fits, and Hearing sounds: a word tapped. It's the answer, so the question is shown with it; Next marks it. */
     pick: (index: number) => {
       if (!live || live.shown || !drill) return;
       setState({ ...live, shown: true, picked: index, times: [...live.times, Date.now() - live.askedAt], spoken: [...live.spoken, false] });
@@ -319,6 +321,18 @@ export function useSkillDrill(showing: string | undefined, drill: Drill | undefi
       setState({ named: 0, slipped: [], key: live.key, question: last ? live.question : live.upcoming[0], total: live.total, upcoming: last ? [] : live.upcoming.slice(1), missed, shown: false, results, verdicts, askedAt: Date.now(), times: live.times, spoken: live.spoken, trail: [...live.trail, live] });
       return last;
     },
+    /**
+     * The question can't be asked (its word can't be played), so the round goes on without it: not marked, and not in the
+     * score. True when that ends the round. Not for the only question of a round with nothing answered: there'd be nothing to rate.
+     */
+    skip: (): boolean => {
+      if (!live || done || (!live.upcoming.length && !live.results.length)) return false;
+      const last = !live.upcoming.length;
+      setState({ ...live, question: last ? live.question : live.upcoming[0], upcoming: live.upcoming.slice(1), total: live.total - 1, askedAt: Date.now() });
+      return last;
+    },
+    /** Whether `skip` has somewhere to go. */
+    canSkip: !!live && !done && (live.upcoming.length > 0 || live.results.length > 0),
     /** The question marked last and how, while this showing has one: Review's Last answer line is about it instead of the previous card. */
     lastMark: live && drill && live.trail.length > 0 ? { text: questionText(live.trail[live.trail.length - 1].question, drill.language), right: live.results[live.results.length - 1] } : undefined,
     /** The question marked last is marked `right` instead, in place: the one on screen stays, and the rating that fits is worked out again. */
@@ -359,7 +373,7 @@ export function useSkillDrill(showing: string | undefined, drill: Drill | undefi
       if (!cardId || !drill || !first) return;
       rightBefore.set(cardId, [...(rightBefore.get(cardId) ?? []), first.before]);
       ratedSingle.delete(cardId);
-      if (!live || live.total !== 1) return;
+      if (!live || !single) return;
       const key = questionKey(live.question);
       const typedRight = !!live.typed && (live.typed.verdict === 'right' || !!live.typed.counted);
       ratedSingle.set(cardId, key);
@@ -421,7 +435,7 @@ function DrillChip({ drill, label }: { drill: Drill; label?: string }) {
 }
 
 /** The card's face: the step's chip, then the question and its answer, or once done, how it went. */
-export function SkillDrillCard({ skill, revealed, say, autoSay, prepare, romanShown }: { skill: SkillDrillState; revealed: boolean; /** A play button's tap. */ say: (text: string, speech: string) => void; /** A sound nobody asked for, silent when the preset's "Play audio on its own" is off. */ autoSay: (text: string, speech: string) => void; /** Readies what `say` will be asked for. */ prepare: (text: string, speech: string) => void; /** Settings, Show romanization and translation. */ romanShown: boolean }) {
+export function SkillDrillCard({ skill, hearing, revealed, say, autoSay, prepare, romanShown }: { skill: SkillDrillState; /** A Hearing sounds card's words, played (SkillHearing.tsx). */ hearing: SkillHearing; revealed: boolean; /** A play button's tap. */ say: (text: string, speech: string) => void; /** A sound nobody asked for, silent when the preset's "Play audio on its own" is off. */ autoSay: (text: string, speech: string) => void; /** Readies what `say` will be asked for. */ prepare: (text: string, speech: string) => void; /** Settings, Show romanization and translation. */ romanShown: boolean }) {
   const c = useTheme();
   const { drill, question } = skill;
   const scroll = useRef<ScrollViewInstance>(null);
@@ -453,7 +467,7 @@ export function SkillDrillCard({ skill, revealed, say, autoSay, prepare, romanSh
   return (
     // The top padding clears the language pill CardSurface draws at the card's top edge in a mixed deck; the chip sits in the flow below it, never pinned to the same spot.
     // Tapping the card shows the answer, as on any card. Not an accessibility element itself: Show answer is the control VoiceOver uses.
-    <Pressable accessible={false} disabled={skill.shown || skill.done || question.kind === 'order' || question.kind === 'contrast' || question.kind === 'tense' || question.kind === 'heard'} onPress={() => { haptic.select(); skill.show(); if (answer0 && speech) autoSay(answer0.everyday.text, speech); }} style={{ flex: 1 }}>
+    <Pressable accessible={false} disabled={skill.shown || skill.done || question.kind === 'order' || question.kind === 'contrast' || question.kind === 'tense' || question.kind === 'heard' || question.kind === 'sound'} onPress={() => { haptic.select(); skill.show(); if (answer0 && speech) autoSay(answer0.everyday.text, speech); }} style={{ flex: 1 }}>
     <ScrollView ref={scroll} {...answerScroll.scrollProps} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: question.kind === 'order' ? space.l : space.xl, paddingTop: space.xxl + space.l, gap: question.kind === 'order' ? space.m : space.xl, flexGrow: 1, justifyContent: 'center', width: '100%', maxWidth: READABLE_WIDTH, alignSelf: 'center' }}>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'center', gap: space.s }}>
         <DrillChip drill={drill} label={cue?.label} />
@@ -471,6 +485,7 @@ export function SkillDrillCard({ skill, revealed, say, autoSay, prepare, romanSh
           </Text>
           {drill.step.group === 'grammar' ? <AskedSentences skill={skill} /> : null}
           {drill.step.group === 'grammar' || drill.step.group === 'frames' ? <TextButton label="See the lesson" onPress={skill.openLesson} /> : null}
+          <MissedSounds skill={skill} hearing={hearing} />
           {skill.missed.map((q) => <MissedSentence key={questionKey(q)} question={q} />)}
           {skill.asked.filter((a) => a.typed?.verdict === 'wrong').map((a) => <MissedForm key={questionKey(a.question)} language={drill.language} question={a.question} given={a.typed!.given} />)}
         </Reveal>
@@ -482,7 +497,8 @@ export function SkillDrillCard({ skill, revealed, say, autoSay, prepare, romanSh
           {question.kind === 'contrast' ? <ContrastFace key={questionKey(question)} skill={skill} autoSay={autoSay} /> : null}
           {question.kind === 'contrast' ? null : question.kind === 'time' ? <ClockFace time={question.time} size={answer ? 120 : 180} /> : null}
           {question.kind === 'heard' ? <HeardFace skill={skill} say={say} /> : null}
-          {question.kind === 'contrast' || question.kind === 'heard' || question.kind === 'takes' || cue ? null : <Text selectable accessibilityLanguage={LANGUAGES[drill.language].speech} maxFontSizeMultiplier={1.5} style={{ ...type.largeTitle, fontSize: question.kind === 'time' ? (question.use ? 28 : 34) : question.kind === 'date' || question.kind === 'frame' || question.kind === 'tense' || question.kind === 'order' ? 30 : 44, color: c.text, fontVariant: ['tabular-nums'], textAlign: 'center' }}>{questionText(question, drill.language)}</Text>}
+          {question.kind === 'sound' ? <SoundFace skill={skill} hearing={hearing} mark={answerScroll.mark} /> : null}
+          {question.kind === 'contrast' || question.kind === 'heard' || question.kind === 'sound' || question.kind === 'takes' || cue ? null : <Text selectable accessibilityLanguage={LANGUAGES[drill.language].speech} maxFontSizeMultiplier={1.5} style={{ ...type.largeTitle, fontSize: question.kind === 'time' ? (question.use ? 28 : 34) : question.kind === 'date' || question.kind === 'frame' || question.kind === 'tense' || question.kind === 'order' ? 30 : 44, color: c.text, fontVariant: ['tabular-nums'], textAlign: 'center' }}>{questionText(question, drill.language)}</Text>}
           {cue && tense ? <TenseCueFace cue={cue} language={drill.language} entry={tense.entry} meaning={tense.meaning} sentence={!!tense.sentence} /> : null}
           {!cue && questionNote(question, drill.language) ? <Text style={{ ...type.reading, color: c.textBody, textAlign: 'center' }}>{questionNote(question, drill.language)}</Text> : null}
           {question.kind === 'tense' ? <TenseFace skill={skill} mark={answerScroll.mark} /> : null}
@@ -879,7 +895,7 @@ function MissedSentence({ question }: { question: DrillQuestion }) {
 }
 
 /** The footer while the drill runs: Show answer, then Missed it and Got it, filled like Review's Again and Good. */
-export function SkillDrillFooter({ skill, onFinished, autoSay, keyboardUp }: { skill: SkillDrillState; onFinished: () => void; /** Every sound from the footer comes with showing something, so follows "Play audio on its own". */ autoSay: (text: string, speech: string) => void; /** The keyboard is up (Review's own reading of it), so a typed footer shrinks in the same layout pass as the card. */ keyboardUp: boolean }) {
+export function SkillDrillFooter({ skill, hearing, onFinished, onBury, autoSay, keyboardUp }: { skill: SkillDrillState; hearing: SkillHearing; onFinished: () => void; /** Buries the card until tomorrow, for a round whose words can't be played. */ onBury: () => void; /** Every sound from the footer comes with showing something, so follows "Play audio on its own". */ autoSay: (text: string, speech: string) => void; /** The keyboard is up (Review's own reading of it), so a typed footer shrinks in the same layout pass as the card. */ keyboardUp: boolean }) {
   const { drill, question } = skill;
   const speech = drill ? LANGUAGES[drill.language].speech : undefined;
   const answer = drill && question ? drillAnswer(question, drill.language, endingOf(drill.language)) : undefined;
@@ -916,6 +932,7 @@ export function SkillDrillFooter({ skill, onFinished, autoSay, keyboardUp }: { s
   }
   if (question.kind === 'tense') return <TenseFooter skill={skill} onFinished={onFinished} keyboardUp={keyboardUp} />;
   if (question.kind === 'heard') return <HeardFooter skill={skill} onFinished={onFinished} say={autoSay} />;
+  if (question.kind === 'sound') return <SoundFooter skill={skill} hearing={hearing} onFinished={onFinished} onBury={onBury} />;
   if (question.kind === 'order') return <OrderFooter skill={skill} say={autoSay} />;
   if (!skill.shown) {
     return (

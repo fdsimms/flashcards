@@ -19,6 +19,7 @@ import { toneOfRoman, TONE_NAMES, TONES, type Tone } from './thai/script';
  * teaches it: one voice teaches that voice. The words needn't be studied, since telling the sounds
  * apart comes before knowing the words. Thai's tone sets also ask for the tone itself (`kind:
  * 'tone'`). Pure; the screen is src/ui/tools/HearingTool.tsx. Like every tool, it never grades a card.
+ * Each sound is a skill card in Review too, rated by the learner's tap (hearingCards.ts).
  */
 
 export interface HearingWord {

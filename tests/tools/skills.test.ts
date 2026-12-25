@@ -158,8 +158,8 @@ describe('frame steps', () => {
 describe('skill cards in the collection', () => {
   it('offers the groups a language has', () => {
     // Thai's classifiers are asked on every noun's own card now (nounAnswer.ts); Japanese keeps its counters.
-    expect(skillGroups('th').map((g) => g.id)).toEqual(['time', 'numbers', 'dates', 'money', 'order', 'consonants', 'vowels', 'contrast', 'grammar', ...FRAME_THEMES.map((t) => `frames-${t.id}`)]);
-    expect(skillGroups('pl').map((g) => g.id)).toEqual(['time', 'numbers', 'dates', 'money', 'counting', 'order', 'cases', 'contrast', 'tenses', 'declension', 'articles', 'grammar', ...FRAME_THEMES.map((t) => `frames-${t.id}`)]);
+    expect(skillGroups('th').map((g) => g.id)).toEqual(['time', 'numbers', 'dates', 'money', 'order', 'hearing', 'consonants', 'vowels', 'contrast', 'grammar', ...FRAME_THEMES.map((t) => `frames-${t.id}`)]);
+    expect(skillGroups('pl').map((g) => g.id)).toEqual(['time', 'numbers', 'dates', 'money', 'counting', 'order', 'hearing', 'cases', 'contrast', 'tenses', 'declension', 'articles', 'grammar', ...FRAME_THEMES.map((t) => `frames-${t.id}`)]);
     expect(skillGroups('pl').find((g) => g.id === 'tenses')?.count).toBe(3);
     expect(skillGroups('pl').find((g) => g.id === 'declension')?.count).toBe(7);
     expect(skillGroups('de').some((g) => g.id === 'declension')).toBe(false);
@@ -168,6 +168,8 @@ describe('skill cards in the collection', () => {
     expect(['pl', 'ru', 'el', 'nb', 'ja'].map((l) => skillGroups(l as Language).find((g) => g.id === 'articles')?.count)).toEqual([2, 2, 2, 2, 3]);
     expect(skillGroups('en')).toEqual([]);
     expect(skillGroups('th').find((g) => g.id === 'consonants')?.count).toBe(44);
+    // One card per sound, Thai's five tones on one of them.
+    expect(['th', 'pl', 'ru', 'ja', 'nb', 'es', 'de', 'fr', 'el'].map((l) => skillGroups(l as Language).find((g) => g.id === 'hearing')?.count)).toEqual([7, 4, 3, 3, 4, 3, 4, 4, 2]);
   });
 
   it('sets aside the cards of a group its language no longer offers', () => {
@@ -197,6 +199,20 @@ describe('skill cards in the collection', () => {
     expect(drafts.map((d) => d.suspended)).toEqual([true, true, true, true, true]);
     expect(drafts[0].tags).toEqual([SKILL_TAG, 'skill::drill::time-hours', 'skill::lang::th']);
     expect(drafts[0].fields.Front).toContain("Thai · Telling the time: O'clock and half past");
+  });
+
+  it('writes a card per sound to tell apart, all at once, with its pairs on the back for Anki on a computer', () => {
+    const drafts = skillDrafts('pl', 'Polish', ['hearing']);
+    expect(drafts.map((d) => d.tags[1])).toEqual(['sz-si', 'cz-ci', 's-sz', 'y-i'].map((s) => `skill::drill::hearing-pl-${s}`));
+    expect(drafts.every((d) => !d.suspended)).toBe(true);
+    expect(skillFrontKey(drafts[0].fields.Front)).toBe('Polish · Hearing sounds: sz or ś');
+    expect(drafts[0].fields.Back).toContain('sz is darker');
+    expect(drafts[0].fields.Back).toMatch(/<div>wiesz \(.+\), wieś \(.+\)<\/div>/);
+    // Thai's tones share a card, whose back says what each sounds like.
+    const [tones] = skillDrafts('th', 'Thai', ['hearing']);
+    expect(skillFrontKey(tones.fields.Front)).toBe('Thai · Hearing sounds: Tones');
+    for (const tone of ['Mid', 'Low', 'Falling', 'High', 'Rising']) expect(tones.fields.Back).toContain(`<div>${tone} `);
+    expect(skillDrafts('en', 'English', ['hearing'])).toEqual([]);
   });
 
   it('writes a card per consonant, none suspended, and none for a language without them', () => {

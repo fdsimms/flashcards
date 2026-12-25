@@ -1,25 +1,23 @@
 import { Stack, useRouter } from 'expo-router';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { View } from 'react-native';
-import { hasThai, japaneseFont, thaiTextStyle } from '../../core/script';
 import { readerLanguageOf } from '../../core/leechHint';
 import { drawHearing, HEARING, hearingPatterns, targetsFor, questionKey, ROUND_LENGTH, roundResults, soundById, soundOf, toneOf, validFocus, weakestSound, TONE_SET, type HearingAnswer, type HearingFocus, type HearingLanguage, type HearingQuestion, type HearingSet, type HearingWord, type SoundResult } from '../../tools/hearing';
 import { toneSets } from '../../tools/norwegian/hearing';
 import { TONE_NAMES, type Tone } from '../../tools/thai/script';
 import { loadNorwegianTones } from '../norwegianTonesFile';
-import { useLanguageFont } from '../AppFont';
 import { haptic } from '../haptics';
 import { AnswerChoice, ChoiceLine } from '../AnswerChoice';
-import { type AnswerState, Button, EmptyState, Loading, Text } from '../kit';
+import { type AnswerState, Button, EmptyState, Loading } from '../kit';
 import type { CardMotion } from '../SwipeCard';
-import { footerGap, space, type, usePaper, useTheme } from '../theme';
-import { useSoundWait, type PlaySound } from '../useSoundingButton';
+import { footerGap, space, useTheme } from '../theme';
+import { useSoundWait } from '../useSoundingButton';
 import type { ToolScreenProps } from './index';
 import { FootButton, ListenPrompt, PickFooter, PracticeCard } from './PracticeCard';
 import { RoundResults } from './RoundResults';
 import { ToneContour, ToneContours } from './ToneContour';
-import { PlayButton, Status, ToolLanguage, ToolScreen, useToolLanguage, useToolPref } from './ToolScreen';
-import { LANGUAGES } from '../../reader/languages';
+import { ListenFor, NOT_PLAYED, voiceLine, WordChoice, WordLines } from './HearingParts';
+import { Status, ToolScreen, useToolLanguage, useToolPref } from './ToolScreen';
 import { useHearingAudio, type HeardIn } from './useHearingAudio';
 import { useMarks } from './useMarks';
 import { useRetries } from './useRetries';
@@ -27,16 +25,6 @@ import { RoundProgress } from '../RoundProgress';
 
 /** An answer: the word picked (its index in the set), the tone picked (Thai's name, Norwegian's 1 or 2), or null for I don't know. */
 type Picked = { choice: number | string | null };
-
-/** What the line under the play button says about the voice. */
-function voiceLine(heard: HeardIn | null): string | undefined {
-  if (!heard) return undefined;
-  if (heard.kind === 'voice') return heard.of > 1 ? `Voice ${heard.index + 1} of ${heard.of}. Play it again for another voice.` : undefined;
-  if (heard.kind === 'none') return "Couldn't play this word. It needs its recording, and your server is off or couldn't be reached. Skip it to go on.";
-  if (heard.why === 'off') return "Only the phone's voice. Turn on your server to hear each word in 3 or 4 voices.";
-  if (heard.why === 'unreachable') return "Only the phone's voice: your server couldn't be reached. Words recorded before still play in their voices.";
-  return "Only the phone's voice: your server has no voices for this language.";
-}
 
 /**
  * Hearing sounds (src/tools/hearing.ts), as Review's card (PracticeCard.tsx): a word is played and
@@ -50,7 +38,6 @@ function voiceLine(heard: HeardIn | null): string | undefined {
 export function HearingTool({ tool, repo, readerApi, params }: ToolScreenProps) {
   const router = useRouter();
   const c = useTheme();
-  const paper = usePaper();
   // Opened on a language and group (Review's session end on Thai tones, a course unit's tools): those, until another is chosen here.
   const [language, setLanguage] = useToolLanguage(tool, params.language);
   const opened = useMemo(() => tool.languages.find((l) => l === params.language), [tool.languages, params.language]);
@@ -164,7 +151,7 @@ export function HearingTool({ tool, repo, readerApi, params }: ToolScreenProps) 
   const answered = !!picked;
   const right = !!picked && (question?.kind === 'tone' ? picked.choice === rightTone : picked.choice === question?.target);
   const sound = set && target ? soundById(def, soundOf(set, target)) : undefined;
-  const line = heard?.kind === 'none' && target?.file ? "Couldn't play this word's recording. Skip it to go on." : voiceLine(heard);
+  const line = heard?.kind === 'none' && target?.file ? "Couldn't play this word's recording. Skip it to go on." : heard?.kind === 'none' ? `${NOT_PLAYED} Skip it to go on.` : voiceLine(heard);
 
   const menu = [
     <Stack.Toolbar.Menu key="sounds" inline title="Sounds">
@@ -204,13 +191,7 @@ export function HearingTool({ tool, repo, readerApi, params }: ToolScreenProps) 
             <View style={{ flex: 1 }}><WordLines word={target} /></View>
           </View>
         ) : null}
-        {!right && sound ? (
-          <View style={{ gap: space.xs }}>
-            <Text style={{ ...type.sheetTitle, color: paper.text }}>{sound.label}</Text>
-            <Text style={{ ...type.body, color: paper.textBody }}>{sound.tip}</Text>
-            {!isTone ? <Text style={{ ...type.subhead, color: paper.textSecondary }}>Play each word below to compare them.</Text> : null}
-          </View>
-        ) : null}
+        {!right && sound ? <ListenFor label={sound.label} tip={sound.tip} compare={!isTone} /> : null}
       </View>
     ) : undefined;
     body = (
@@ -242,7 +223,7 @@ export function HearingTool({ tool, repo, readerApi, params }: ToolScreenProps) 
           : isTone && rightTone
           ? <ToneContours tone={rightTone as Tone} picked={picked ? { tone: picked.choice as Tone | null } : null} onChoose={(t) => choose(t)} />
           : set.words.map((w, i) => (
-            <Choice
+            <WordChoice
               key={`${w.word}|${i}`}
               word={w}
               state={!picked ? 'open' : i === question.target ? 'right' : i === picked.choice ? 'wrong' : 'other'}
@@ -289,40 +270,6 @@ export function HearingTool({ tool, repo, readerApi, params }: ToolScreenProps) 
     >
       {body}
     </ToolScreen>
-  );
-}
-
-/** A word's romanization and meaning, under it. */
-function WordLines({ word }: { word: HearingWord }) {
-  const c = useTheme();
-  const language = React.useContext(ToolLanguage);
-  const font = useLanguageFont(language);
-  const wordStyle = { ...(hasThai(word.word) ? { ...thaiTextStyle('large'), fontSize: 26 } : { ...type.title, fontWeight: '400' as const }), ...japaneseFont(word.word, 'ja', font) };
-  return (
-    <View style={{ gap: 2 }}>
-      <Text accessibilityLanguage={language ? LANGUAGES[language].speech : undefined} style={{ ...wordStyle, color: c.text }}>{word.word}</Text>
-      <Text style={{ ...type.subhead, color: c.textSecondary }}>{word.roman}</Text>
-      <Text style={{ ...type.subhead, color: c.textSecondary }}>{word.meaning}</Text>
-    </View>
-  );
-}
-
-/** One word to choose: its romanization and meaning are shown before answering too, since telling the sounds apart is the question, not reading. */
-function Choice({ word, state, onPress, onPlay }: {
-  word: HearingWord;
-  state: AnswerState;
-  onPress: () => void;
-  onPlay?: PlaySound;
-}) {
-  return (
-    <AnswerChoice
-      state={state}
-      onPress={onPress}
-      accessibilityLabel={`${word.word}, ${word.roman}, ${word.meaning}`}
-      trail={onPlay ? <PlayButton label={`Play ${word.word}`} onPress={onPlay} /> : undefined}
-    >
-      <WordLines word={word} />
-    </AnswerChoice>
   );
 }
 

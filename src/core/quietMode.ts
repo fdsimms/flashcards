@@ -1,10 +1,11 @@
 import { nextStudyDayStart } from './day';
-import type { Card } from './types';
+import { isHeardDrill } from './skillTag';
+import type { Card, Note } from './types';
 
 /**
  * Quiet mode (Franki's own, never written to Anki): for studying where sound isn't possible, on a train
- * or in a waiting room with no headphones. While it's on, listening cards are left out of the queue and
- * Review plays nothing and offers no microphone.
+ * or in a waiting room with no headphones. While it's on, listening cards and the skill cards that are only
+ * heard are left out of the queue, and Review plays nothing and offers no microphone.
  *
  * It only changes what's offered, never a schedule, and nothing is rated: a set-aside card stays due and
  * is offered again when the mode ends. It's the phone's own, like Vacation mode, so Anki on a computer
@@ -83,16 +84,16 @@ export function needsSound(toolId: string): boolean {
   return SOUND_ONLY_TOOLS.includes(toolId);
 }
 
-/** Whether `card` is set aside while Quiet mode is `active`. */
-export function quietHolds(card: Pick<Card, 'kind'>, active: boolean): boolean {
-  return active && isListeningCard(card);
+/** Whether `card` is set aside while Quiet mode is `active`: a listening card, or a skill card whose questions are only heard (its `note` says so). */
+export function quietHolds(card: Pick<Card, 'kind'>, note: Pick<Note, 'tags'> | undefined, active: boolean): boolean {
+  return active && (isListeningCard(card) || (!!note && isHeardDrill(note)));
 }
 
-/** The ids `queueInput`'s `held` takes for Quiet mode: every listening card while it's on. */
-export function quietHeldIds(cards: readonly Card[] | undefined, active: boolean): Set<string> {
+/** The ids `queueInput`'s `held` takes for Quiet mode: every card it sets aside while it's on (`quietHolds`). */
+export function quietHeldIds(cards: readonly Card[] | undefined, notes: ReadonlyMap<string, Pick<Note, 'tags'>>, active: boolean): Set<string> {
   const ids = new Set<string>();
   if (!active || !cards) return ids;
-  for (const c of cards) if (isListeningCard(c)) ids.add(c.id);
+  for (const c of cards) if (quietHolds(c, notes.get(c.noteId), active)) ids.add(c.id);
   return ids;
 }
 

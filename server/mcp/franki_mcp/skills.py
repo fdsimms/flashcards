@@ -1,6 +1,6 @@
 """
 Franki's skill cards (src/tools/skills.ts): drills for time, numbers, dates and money, a card each for
-Thai's consonants and vowels, classifiers and cases. Franki adds them to a language deck's `::Skills`
+Thai's consonants and vowels, classifiers and cases, and a listening card per sound to tell apart. Franki adds them to a language deck's `::Skills`
 subdeck when the learner taps Add now, together with the words the drills are said in that the deck
 lacks (the months and weekdays for dates; src/tools/skillWords.ts). This module adds the same cards and
 words by itself for a deck whose automatic switch is on, and lets Claude read and change a deck's settings.
@@ -531,7 +531,7 @@ def register(server: MCPServer, cm: CollectionManager) -> None:
         (a ladder of steps, each a card that Franki's Review turns into a short drill), the months and the weekdays said in
         order (`order`, one card each), a card each for
         Thai's consonant classes and vowel length, classifiers or counters, which case follows a
-        preposition, and a card per grammar point where the language has them (`grammar`: a lesson the first time, then four short
+        preposition, a card per sound to tell apart (`hearing`: eight words played, each picked from two or three near-identical ones; Quiet mode holds them), and a card per grammar point where the language has them (`grammar`: a lesson the first time, then four short
         sentences to say with the deck's own words, spaced by FSRS like a word). Says for each deck its three settings (`on`: the master switch, off means every skill
         card is suspended; `auto`: the server adds missing cards by itself every hour; each skill's `on`),
         whether its language is `maintaining` (set in Franki: the server adds none until it is being learned again),

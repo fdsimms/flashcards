@@ -193,6 +193,7 @@ export function useReviewSound({ repo, rendered, current, quiet }: {
     speakSeq.current++;
     phoneSpeech.cancelPending();
     player.current?.pause();
+    sounding.stop(); // a Hearing sounds card's word, which has a player of its own (SkillHearing.tsx)
     void stopSpeechIfRunning();
   }, [quiet.active]); // eslint-disable-line react-hooks/exhaustive-deps
 

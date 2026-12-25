@@ -47,6 +47,19 @@ describe('drillRank', () => {
     expect(rank('el', 'contrast-el-see')).toBe(LAST);
   });
 
+  it('puts each sound with the unit that practices its kind of sound', () => {
+    const unitOf = (language: Language, group?: string) => COURSES[language]!.findIndex((u) => u.tools.some((t) => t.tool === 'hearing' && t.group === group));
+    const inUnit = (language: Language, id: string) => Math.floor(rank(language, id) / 1_000_000);
+    expect(inUnit('th', 'hearing-th-tones')).toBe(unitOf('th', 'tones'));
+    expect(inUnit('th', 'hearing-th-vowel-length')).toBe(unitOf('th', 'vowels'));
+    expect(inUnit('th', 'hearing-th-g-kh')).toBe(unitOf('th', 'consonants'));
+    expect(unitOf('th', 'tones')).toBeLessThan(unitOf('th', 'consonants'));
+    expect(inUnit('pl', 'hearing-pl-y-i')).toBe(unitOf('pl'));
+    // No unit practices Russian's vowels, so ы or и comes with the first to practice any sound.
+    expect(inUnit('ru', 'hearing-ru-y-i')).toBe(unitOf('ru', 'stress'));
+    expect(rank('es', 'hearing-es-stress')).toBe(LAST);
+  });
+
   it('gives every card a place', () => {
     for (const language of ['th', 'pl', 'es', 'ja', 'ru'] as const) {
       for (const step of DRILL_STEPS.filter((s) => stepIn(s, language))) expect(Number.isFinite(drillRank(language, step)), `${language} ${step.id}`).toBe(true);
