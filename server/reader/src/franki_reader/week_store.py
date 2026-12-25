@@ -1,7 +1,7 @@
 """A study week, for the app's weekly review (src/core/week.ts; docs/read-and-listen/architecture.md,
 "Weekly review"): time spent reading, listening and speaking in a language over [start, end), and
 what went wrong most: the reasons given on Again and Forms practice misses (sent by the phone,
-`add_misses`), grammar drills, the journal, and what Situations, Sentences and One-minute talk corrected. Speaking time and the phone's misses are kept for it
+`add_misses`), grammar drills, the journal, and what Situations, Sentences, One-minute talk and Replying cards corrected. Speaking time and the phone's misses are kept for it
 alone; the rest is read from what's already kept."""
 
 import sqlite3
@@ -186,7 +186,7 @@ def journal_misses(
 def correction_misses(
     conn: sqlite3.Connection, language: Code, start: datetime, end: datetime
 ) -> dict[str, list[JournalMisses]]:
-    """What Situations, Sentences and One-minute talk corrected in [start, end) (corrections.py), by
+    """What Situations, Sentences, One-minute talk and Replying cards corrected in [start, end) (corrections.py), by
     where it was made, each counted as the journal's are."""
     window = (language, start.isoformat(), end.isoformat())
     return {

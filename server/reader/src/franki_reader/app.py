@@ -172,6 +172,14 @@ marked words, ideas) is in the current language, the `language` setting.
                                       "failed" or "off". Written once per language and week, on
                                       the first request's points; the test and its scoring are in
                                       the app
+    POST  /api/unit-cards             {language, kind, unit} what a course unit's Listening or Replying
+                                      card asks (unit_cards.py): {state, conversations, openers},
+                                      written once per unit and kept; the states are the weekly
+                                      test's
+    POST  /api/unit-cards/reply       {language, unit, who, place, gender, text, english, said, spoken,
+                                      speaker?, particle?} an answer to a Replying card's line,
+                                      corrected, and what the person says back; the correction is
+                                      kept with Situations' (corrections.py)
     GET   /api/vocab-check?language=pl   the vocabulary check's questions (vocab_check.py): {state:
                                       "ready", items: [{word, rank, meaning, wrong}]} without the
                                       deck's words, or "preparing" (Claude is writing them, ask
@@ -551,6 +559,7 @@ from franki_reader import (
     store,
     talk,
     topic_image,
+    unit_cards,
     vocab_check,
     wanikani_senses,
     weekly_test,
@@ -683,6 +692,9 @@ def create_app(
     write_rare_words: rare_words.WriteRareWords | None = None,
     look_up_words: word_lookup.LookUpWords | None = None,
     write_weekly_test: weekly_test.WriteTest | None = None,
+    write_unit_cards: unit_cards.WriteSet | None = None,
+    check_unit_cards: unit_cards.CheckSet | None = None,
+    check_unit_reply: unit_cards.CheckReply | None = None,
     auto_prepare_every: float | None = None,
 ) -> FastAPI:
     # No /docs, /redoc or /openapi.json: FastAPI serves those without the passphrase. The schema the
@@ -821,6 +833,9 @@ def create_app(
         write_rare_words=write_rare_words,
         look_up_words=look_up_words,
         write_weekly_test=write_weekly_test,
+        write_unit_cards=write_unit_cards,
+        check_unit_cards=check_unit_cards,
+        check_unit_reply=check_unit_reply,
         auto=auto,
         authed=[Depends(require_passphrase)],
         status_auth=[Depends(require_status_key)],
@@ -892,6 +907,9 @@ def production_app() -> FastAPI:
     write_rare_words: rare_words.WriteRareWords | None = None
     look_up_words: word_lookup.LookUpWords | None = None
     write_weekly_test: weekly_test.WriteTest | None = None
+    write_unit_cards: unit_cards.WriteSet | None = None
+    check_unit_cards: unit_cards.CheckSet | None = None
+    check_unit_reply: unit_cards.CheckReply | None = None
     if key := settings.secrets.get("ANTHROPIC_API_KEY"):
         client = anthropic.AsyncAnthropic(api_key=key)
         mnemonics = claude_mnemonics(client)
@@ -917,6 +935,9 @@ def production_app() -> FastAPI:
         write_notes = note_queue.claude_notes(client)
         look_up_words = word_lookup.claude_word_lookup(client)
         write_weekly_test = weekly_test.claude_test(client)
+        write_unit_cards = unit_cards.claude_sets(client)
+        check_unit_cards = unit_cards.claude_set_check(client)
+        check_unit_reply = unit_cards.claude_replies(client)
         write_meanings = meanings.claude_meanings(client)
         write_questions = comprehension.claude_questions(client)
         check_questions = comprehension.claude_check(client)
@@ -1076,5 +1097,9 @@ def production_app() -> FastAPI:
         # A weekly test's passage and mistakes, written once a week per language when the app's
         # test asks for them (weekly_test.py).
         write_weekly_test=write_weekly_test,
+        # What a course unit's Listening and Replying cards ask, and a reply corrected (unit_cards.py).
+        write_unit_cards=write_unit_cards,
+        check_unit_cards=check_unit_cards,
+        check_unit_reply=check_unit_reply,
         auto_prepare_every=AUTO_PREPARE_EVERY,
     )

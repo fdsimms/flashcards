@@ -77,10 +77,11 @@ class WeekOut(BaseModel):
     misses: list[MissCountOut]
     grammar: list[GrammarMissesOut]
     journal: list[JournalMissesOut]
-    # What Situations, Sentences and One-minute talk corrected, each counted as the journal's.
+    # What Situations, Sentences, One-minute talk and Replying cards corrected, each counted as the journal's.
     situations: list[JournalMissesOut]
     sentences: list[JournalMissesOut]
     talk: list[JournalMissesOut]
+    replies: list[JournalMissesOut]
 
 
 def _misses_out(misses: list[week_store.JournalMisses]) -> list[JournalMissesOut]:
@@ -125,7 +126,7 @@ def router(ctx: AppContext) -> APIRouter:
         """A study week in a language, from `start` (the phone's start of its study week, an ISO time
         with its offset) for seven days: time spent reading, listening and speaking, the phone's
         misses (reasons given on Again, Forms practice), the grammar points missed most, and what
-        the journal, Situations, Sentences and One-minute talk corrected."""
+        the journal, Situations, Sentences, One-minute talk and Replying cards corrected."""
         try:
             at = datetime.fromisoformat(start)
         except ValueError as e:
@@ -150,6 +151,7 @@ def router(ctx: AppContext) -> APIRouter:
             situations=_misses_out(corrected["situations"]),
             sentences=_misses_out(corrected["sentences"]),
             talk=_misses_out(corrected["talk"]),
+            replies=_misses_out(corrected["replies"]),
         )
 
     return routes

@@ -248,7 +248,7 @@ def _unknown(text: str, lexicon: Checker, words: set[str], names: list[str]) -> 
     )
 
 
-def _plain(value: object) -> str | None:
+def plain(value: object) -> str | None:
     if not isinstance(value, str):
         return None
     value = " ".join(value.split())
@@ -274,7 +274,7 @@ def check(
         return None
     if not isinstance(answer, int) or isinstance(answer, bool) or not 0 <= answer < CHOICES:
         return None
-    question, english = _plain(raw.get("question")), _plain(raw.get("english"))
+    question, english = plain(raw.get("question")), plain(raw.get("english"))
     choices_raw = raw.get("choices")
     if question is None or english is None or not isinstance(choices_raw, list):
         return None
@@ -284,7 +284,7 @@ def check(
     for c in choices_raw:
         if not isinstance(c, dict):
             return None
-        text, meaning = _plain(c.get("text")), _plain(c.get("english"))
+        text, meaning = plain(c.get("text")), plain(c.get("english"))
         if text is None or meaning is None:
             return None
         choices.append(Answer(written(text, language), meaning))
@@ -426,31 +426,35 @@ def read_answers(raw: Any, questions: tuple[Question, ...]) -> list[int | None]:
     return out
 
 
-def claude_check(client: anthropic.AsyncAnthropic) -> CheckQuestions:
+async def ask_checker(
+    client: anthropic.AsyncAnthropic, language: Code, content: str
+) -> tuple[Any, Usage]:
+    """One call to the checking model, its answers as parsed JSON and what it cost. A unit's Listening
+    cards are checked with it too (unit_cards.py). Raises `QuestionsFailed`."""
     output_config: BetaOutputConfigParam = {
         "effort": "low",
         "format": {"type": "json_schema", "schema": CHECK_SCHEMA},
     }
+    try:
+        response = await client.beta.messages.create(
+            model=CHEAP_MODEL,
+            max_tokens=MAX_TOKENS,
+            system=_CHECK_SYSTEM.format(language=LANGUAGES[language].name),
+            messages=[{"role": "user", "content": content}],
+            output_config=output_config,
+        )
+    except anthropic.APIError as e:
+        raise QuestionsFailed(didnt_answer(e, doing="check the questions")) from e
+    used = usage_of(response)
+    try:
+        return json.loads(answer_text(response)), used
+    except NoAnswer as e:
+        raise QuestionsFailed(f"No answers ({e.reason})", used) from e
+    except json.JSONDecodeError as e:
+        raise QuestionsFailed("The answers weren't valid JSON", used) from e
 
-    async def ask(language: Code, content: str) -> tuple[Any, Usage]:
-        try:
-            response = await client.beta.messages.create(
-                model=CHEAP_MODEL,
-                max_tokens=MAX_TOKENS,
-                system=_CHECK_SYSTEM.format(language=LANGUAGES[language].name),
-                messages=[{"role": "user", "content": content}],
-                output_config=output_config,
-            )
-        except anthropic.APIError as e:
-            raise QuestionsFailed(didnt_answer(e, doing="check the questions")) from e
-        used = usage_of(response)
-        try:
-            return json.loads(answer_text(response)), used
-        except NoAnswer as e:
-            raise QuestionsFailed(f"No answers ({e.reason})", used) from e
-        except json.JSONDecodeError as e:
-            raise QuestionsFailed("The answers weren't valid JSON", used) from e
 
+def claude_check(client: anthropic.AsyncAnthropic) -> CheckQuestions:
     async def answer(
         language: Code, lines: tuple[Line, ...], questions: tuple[Question, ...]
     ) -> tuple[list[Checked], Usage]:
@@ -458,8 +462,8 @@ def claude_check(client: anthropic.AsyncAnthropic) -> CheckQuestions:
         text = "\n".join(f"{parse_line(ln.text, spaced)[0]} | {ln.english}" for ln in lines)
         asked = check_message(questions)
         (read, read_cost), (unread, unread_cost) = await asyncio.gather(
-            ask(language, _CHECK_READ.format(lines=text, questions=asked)),
-            ask(language, _CHECK_UNREAD.format(questions=asked)),
+            ask_checker(client, language, _CHECK_READ.format(lines=text, questions=asked)),
+            ask_checker(client, language, _CHECK_UNREAD.format(questions=asked)),
         )
         checked = [
             Checked(r, u)

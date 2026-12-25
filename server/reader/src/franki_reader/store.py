@@ -207,6 +207,18 @@ CREATE TABLE IF NOT EXISTS weekly_tests (
     tried_at TEXT,
     PRIMARY KEY (language, week)
 );
+-- A course unit's Listening conversations, or the lines its Replying card asks (unit_cards.py): written
+-- once and kept, NULL until a try kept enough. `tries` and `tried_at` are as in `weekly_tests`. Costs
+-- are in `call_costs` ("unit_cards"), a reply's correction too.
+CREATE TABLE IF NOT EXISTS unit_card_sets (
+    language TEXT NOT NULL,
+    unit TEXT NOT NULL,
+    kind TEXT NOT NULL,
+    items TEXT,
+    tries INTEGER NOT NULL DEFAULT 0,
+    tried_at TEXT,
+    PRIMARY KEY (language, unit, kind)
+);
 -- Sentences to say (sentences.py): each batch Claude wrote for a language, for its cost, and the
 -- sentences from it that passed the checks, one word each, served least recently served first. A
 -- call that failed after Claude answered is a batch with nothing asked or kept, for its cost.
@@ -2761,6 +2773,7 @@ CallFeature = Literal[
     "editing",
     "weekly_test",
     "talk",
+    "unit_cards",
 ]
 
 
@@ -3822,6 +3835,60 @@ def save_weekly_test(
                 language,
                 week,
                 json.dumps(questions, ensure_ascii=False) if questions is not None else None,
+                now.isoformat(),
+            ),
+        )
+
+
+# ==== A unit's Listening and Replying cards ====
+
+
+@dataclass(frozen=True)
+class UnitCardSet:
+    items: list[dict[str, Any]] | None
+    tries: int
+    tried_at: datetime | None
+
+
+def unit_card_set(
+    conn: sqlite3.Connection, language: str, unit: str, kind: str
+) -> UnitCardSet | None:
+    """What a unit's card asks (unit_cards.py), or None before any try."""
+    row = conn.execute(
+        "SELECT items, tries, tried_at FROM unit_card_sets"
+        " WHERE language = ? AND unit = ? AND kind = ?",
+        (language, unit, kind),
+    ).fetchone()
+    if row is None:
+        return None
+    return UnitCardSet(
+        json.loads(row[0]) if row[0] is not None else None,
+        int(row[1]),
+        datetime.fromisoformat(row[2]) if row[2] else None,
+    )
+
+
+def save_unit_card_set(
+    conn: sqlite3.Connection,
+    language: str,
+    unit: str,
+    kind: str,
+    items: list[dict[str, Any]] | None,
+    now: datetime,
+) -> None:
+    """One try at a unit's set: what it kept (None for too few), counted as a try."""
+    with conn:
+        conn.execute(
+            "INSERT INTO unit_card_sets (language, unit, kind, items, tries, tried_at)"
+            " VALUES (?, ?, ?, ?, 1, ?)"
+            " ON CONFLICT (language, unit, kind) DO UPDATE SET"
+            " items = COALESCE(excluded.items, unit_card_sets.items),"
+            " tries = unit_card_sets.tries + 1, tried_at = excluded.tried_at",
+            (
+                language,
+                unit,
+                kind,
+                json.dumps(items, ensure_ascii=False) if items is not None else None,
                 now.isoformat(),
             ),
         )

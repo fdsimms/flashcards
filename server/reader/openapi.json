@@ -7504,7 +7504,7 @@
     "/api/week": {
       "get": {
         "summary": "Get Week",
-        "description": "A study week in a language, from `start` (the phone's start of its study week, an ISO time\nwith its offset) for seven days: time spent reading, listening and speaking, the phone's\nmisses (reasons given on Again, Forms practice), the grammar points missed most, and what\nthe journal, Situations, Sentences and One-minute talk corrected.",
+        "description": "A study week in a language, from `start` (the phone's start of its study week, an ISO time\nwith its offset) for seven days: time spent reading, listening and speaking, the phone's\nmisses (reasons given on Again, Forms practice), the grammar points missed most, and what\nthe journal, Situations, Sentences, One-minute talk and Replying cards corrected.",
         "operationId": "get_week_api_week_get",
         "parameters": [
           {
@@ -10373,6 +10373,120 @@
         }
       }
     },
+    "/api/unit-cards": {
+      "post": {
+        "summary": "Get Unit Cards",
+        "description": "What a unit's Listening or Replying card asks, written in the background the first time it's\nasked for. Reads nothing of the deck but its words, and grades nothing.",
+        "operationId": "get_unit_cards_api_unit_cards_post",
+        "parameters": [
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UnitCardsIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnitCardsOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/unit-cards/reply": {
+      "post": {
+        "summary": "Check Reply",
+        "description": "The learner's answer to a Replying card's line, corrected, and what the person says back. A\ncorrection is kept with the others (corrections.py). Never grades a card.",
+        "operationId": "check_reply_api_unit_cards_reply_post",
+        "parameters": [
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReplyIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReplyOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/word-suggestions": {
       "get": {
         "summary": "Get Word Suggestions",
@@ -11468,6 +11582,63 @@
         ],
         "title": "ConjugationsIn"
       },
+      "ConversationOut": {
+        "properties": {
+          "context": {
+            "type": "string",
+            "title": "Context"
+          },
+          "people": {
+            "items": {
+              "$ref": "#/components/schemas/PersonOut"
+            },
+            "type": "array",
+            "title": "People"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/SaidOut"
+            },
+            "type": "array",
+            "title": "Lines"
+          },
+          "question": {
+            "type": "string",
+            "title": "Question"
+          },
+          "choices": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Choices"
+          },
+          "answer": {
+            "type": "integer",
+            "title": "Answer"
+          },
+          "line": {
+            "type": "integer",
+            "title": "Line"
+          },
+          "why": {
+            "type": "string",
+            "title": "Why"
+          }
+        },
+        "type": "object",
+        "required": [
+          "context",
+          "people",
+          "lines",
+          "question",
+          "choices",
+          "answer",
+          "line",
+          "why"
+        ],
+        "title": "ConversationOut"
+      },
       "CorrectionOut": {
         "properties": {
           "id": {
@@ -11479,7 +11650,8 @@
             "enum": [
               "situations",
               "sentences",
-              "talk"
+              "talk",
+              "replies"
             ],
             "title": "Source"
           },
@@ -13110,7 +13282,8 @@
               "journal",
               "situations",
               "sentences",
-              "talk"
+              "talk",
+              "replies"
             ],
             "title": "Source"
           },
@@ -14352,6 +14525,68 @@
         ],
         "title": "NoteQueueIn"
       },
+      "OpenerOut": {
+        "properties": {
+          "who": {
+            "type": "string",
+            "title": "Who"
+          },
+          "gender": {
+            "type": "string",
+            "enum": [
+              "male",
+              "female"
+            ],
+            "title": "Gender"
+          },
+          "voice": {
+            "type": "string",
+            "title": "Voice"
+          },
+          "place": {
+            "type": "string",
+            "title": "Place"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "english": {
+            "type": "string",
+            "title": "English"
+          },
+          "example": {
+            "type": "string",
+            "title": "Example"
+          },
+          "example_english": {
+            "type": "string",
+            "title": "Example English"
+          },
+          "reply": {
+            "type": "string",
+            "title": "Reply"
+          },
+          "reply_english": {
+            "type": "string",
+            "title": "Reply English"
+          }
+        },
+        "type": "object",
+        "required": [
+          "who",
+          "gender",
+          "voice",
+          "place",
+          "text",
+          "english",
+          "example",
+          "example_english",
+          "reply",
+          "reply_english"
+        ],
+        "title": "OpenerOut"
+      },
       "OwnAddedOut": {
         "properties": {
           "ids": {
@@ -14537,6 +14772,33 @@
           "point"
         ],
         "title": "PassageSentenceOut"
+      },
+      "PersonOut": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "gender": {
+            "type": "string",
+            "enum": [
+              "male",
+              "female"
+            ],
+            "title": "Gender"
+          },
+          "voice": {
+            "type": "string",
+            "title": "Voice"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "gender",
+          "voice"
+        ],
+        "title": "PersonOut"
       },
       "PhotoTextIn": {
         "properties": {
@@ -15488,6 +15750,161 @@
         ],
         "title": "ReadingsIn"
       },
+      "ReplyIn": {
+        "properties": {
+          "language": {
+            "type": "string",
+            "enum": [
+              "th",
+              "es",
+              "de",
+              "fr",
+              "ru",
+              "el",
+              "pl",
+              "nb",
+              "ja",
+              "en",
+              "tok"
+            ],
+            "title": "Language"
+          },
+          "unit": {
+            "$ref": "#/components/schemas/UnitIn"
+          },
+          "who": {
+            "type": "string",
+            "maxLength": 60,
+            "minLength": 1,
+            "title": "Who"
+          },
+          "place": {
+            "type": "string",
+            "maxLength": 100,
+            "title": "Place"
+          },
+          "gender": {
+            "type": "string",
+            "enum": [
+              "male",
+              "female"
+            ],
+            "title": "Gender"
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Text"
+          },
+          "english": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "English"
+          },
+          "said": {
+            "type": "string",
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Said"
+          },
+          "spoken": {
+            "type": "boolean",
+            "title": "Spoken",
+            "default": false
+          },
+          "speaker": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "masculine",
+                  "feminine"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Speaker"
+          },
+          "particle": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "khrap",
+                  "kha"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Particle"
+          }
+        },
+        "type": "object",
+        "required": [
+          "language",
+          "unit",
+          "who",
+          "place",
+          "gender",
+          "text",
+          "english",
+          "said"
+        ],
+        "title": "ReplyIn"
+      },
+      "ReplyOut": {
+        "properties": {
+          "said": {
+            "type": "string",
+            "title": "Said"
+          },
+          "right": {
+            "type": "boolean",
+            "title": "Right"
+          },
+          "corrected": {
+            "type": "string",
+            "title": "Corrected"
+          },
+          "corrected_english": {
+            "type": "string",
+            "title": "Corrected English"
+          },
+          "note": {
+            "type": "string",
+            "title": "Note"
+          },
+          "missed": {
+            "type": "boolean",
+            "title": "Missed"
+          },
+          "reply": {
+            "type": "string",
+            "title": "Reply"
+          },
+          "reply_english": {
+            "type": "string",
+            "title": "Reply English"
+          }
+        },
+        "type": "object",
+        "required": [
+          "said",
+          "right",
+          "corrected",
+          "corrected_english",
+          "note",
+          "missed",
+          "reply",
+          "reply_english"
+        ],
+        "title": "ReplyOut"
+      },
       "ReviewIn": {
         "properties": {
           "language": {
@@ -15555,6 +15972,29 @@
           "language"
         ],
         "title": "ReviewIn"
+      },
+      "SaidOut": {
+        "properties": {
+          "speaker": {
+            "type": "integer",
+            "title": "Speaker"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "english": {
+            "type": "string",
+            "title": "English"
+          }
+        },
+        "type": "object",
+        "required": [
+          "speaker",
+          "text",
+          "english"
+        ],
+        "title": "SaidOut"
       },
       "SceneOut": {
         "properties": {
@@ -17697,6 +18137,150 @@
         ],
         "title": "TurnIn"
       },
+      "UnitCardsIn": {
+        "properties": {
+          "language": {
+            "type": "string",
+            "enum": [
+              "th",
+              "es",
+              "de",
+              "fr",
+              "ru",
+              "el",
+              "pl",
+              "nb",
+              "ja",
+              "en",
+              "tok"
+            ],
+            "title": "Language"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "listening",
+              "replying"
+            ],
+            "title": "Kind"
+          },
+          "unit": {
+            "$ref": "#/components/schemas/UnitIn"
+          }
+        },
+        "type": "object",
+        "required": [
+          "language",
+          "kind",
+          "unit"
+        ],
+        "title": "UnitCardsIn"
+      },
+      "UnitCardsOut": {
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "ready",
+              "writing",
+              "failed",
+              "off"
+            ],
+            "title": "State"
+          },
+          "conversations": {
+            "items": {
+              "$ref": "#/components/schemas/ConversationOut"
+            },
+            "type": "array",
+            "title": "Conversations"
+          },
+          "openers": {
+            "items": {
+              "$ref": "#/components/schemas/OpenerOut"
+            },
+            "type": "array",
+            "title": "Openers"
+          }
+        },
+        "type": "object",
+        "required": [
+          "state"
+        ],
+        "title": "UnitCardsOut"
+      },
+      "UnitIn": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 60,
+            "minLength": 1,
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Title"
+          },
+          "goal": {
+            "type": "string",
+            "maxLength": 300,
+            "title": "Goal"
+          },
+          "scene": {
+            "type": "string",
+            "maxLength": 300,
+            "title": "Scene"
+          },
+          "points": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Points"
+          },
+          "words": {
+            "items": {
+              "$ref": "#/components/schemas/UnitWordIn"
+            },
+            "type": "array",
+            "maxItems": 80,
+            "title": "Words"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "goal",
+          "scene"
+        ],
+        "title": "UnitIn",
+        "description": "The unit as the course has it (src/tools/courses.ts)."
+      },
+      "UnitWordIn": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Text"
+          },
+          "english": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "English"
+          }
+        },
+        "type": "object",
+        "required": [
+          "text",
+          "english"
+        ],
+        "title": "UnitWordIn"
+      },
       "ValidationError": {
         "properties": {
           "loc": {
@@ -18137,6 +18721,13 @@
             },
             "type": "array",
             "title": "Talk"
+          },
+          "replies": {
+            "items": {
+              "$ref": "#/components/schemas/JournalMissesOut"
+            },
+            "type": "array",
+            "title": "Replies"
           }
         },
         "type": "object",
@@ -18149,7 +18740,8 @@
           "journal",
           "situations",
           "sentences",
-          "talk"
+          "talk",
+          "replies"
         ],
         "title": "WeekOut"
       },
