@@ -152,7 +152,7 @@ Franki's (Client, below).
   the right answer uses a word of its line and each wrong one a word of the text, beyond the
   question's own words; a "why" is asked only where a line gives the reason in so many words; and
   Haiku answers the questions that passed twice (`claude_check`), with the text and without it,
-  their choices shuffled. Only those it answers as marked with the text and can't answer without it
+  their choices shuffled, after the editor has corrected them ("An editor reads every text"). Only those it answers as marked with the text and can't answer without it
   are kept (`confirmed`); five are asked for so a dropped one leaves enough. A failed check keeps the
   questions the code passed. Three are kept (since 5 December 2026, for a course
   unit's check, which asks three; this check still asks two). Their cost is `questions` in `/api/costs`. The listening
@@ -2276,6 +2276,12 @@ Added on 26 October 2026 at the owner's request: grammar to practice or avoid, f
   - **It eases what the quotas force** (#1330) without changing them: the writer still has to use a practiced
     grammar point twice, and the editor may leave one of them.
   - **A pass that fails** (no answer, a refusal, unreadable) is logged and the text is shown as written.
+  - **It reads the check's questions too** (`question_editor.py`, 25 December 2026, the owner, after an audit
+    of the texts found stiff and wrongly put ones that nothing had read). Once the code has passed them and before
+    Haiku answers them, one call to the same model returns the questions it corrected, or says one can't be put
+    right. A correction is checked in code as a new question is, with one more word the learner lacks allowed
+    (`EDITED_UNKNOWN`), and one that doesn't pass is dropped, since the question was wrong before the edit too. A
+    pass that fails leaves them as written. Its cost is part of `questions`.
   - **Its cost is kept apart**, as `editing` in `/api/costs`' `other_calls`, not in the text's own, so what
     it adds can be seen. In tests it was about 13 to 28 cents a text, most of it thinking, more for a stiffer text.
 - **Names.** The model wraps a person's, pet's or place's name in tildes (`~Kasia~|mieszka`). A
@@ -3528,6 +3534,11 @@ in the current language, with when one was last read to the end. What's been add
     Аня. „Idę” – mówi Ania.), only after a quotation ending on a mark or a comma, so a name in
     quotation marks («Метро» закрыто) gets none. A question or exclamation mark, or an ellipsis, stays
     inside. A period left on its own after the mark is read with the quotation (`_join_unspoken`).
+  - **French has its spaces** (`french_spaces`, 25 December 2026, the owner, after the audit): a non-breaking one
+    inside « » and before a colon, a narrow one before ! ? and ;, put in by code in the lines, choices, recap line,
+    titles and the check's questions. `_join` keeps them where it closes up ordinary spaces, the app never breaks a
+    line at one (`wrapGroups`) and draws the narrow one narrower, and the voice isn't sent them (`_MARK_SPACES`), so
+    a line sounds as it did. Texts written before this keep the marks as they were.
   - **In Thai a verb of saying takes ว่า before the quotation** (ถามแม่ว่า “...”; `with_that`). None
     of the 43 in the six latest Thai episodes had it, which reads as notes for a script. The prompt
     asks for it, and for ถาม before a question where the model wrote พูด. Right after a

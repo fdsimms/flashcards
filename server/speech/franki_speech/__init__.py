@@ -70,6 +70,9 @@ _THAI_CONJUNCTION = re.compile(
 # timings are found by each word's text (the reader's timing.py), so removing the marks leaves the
 # highlight where it was.
 _QUOTE_MARKS = re.compile('[«»‹›“”„‟「」『』"]')
+# The non-breaking spaces French writes inside « » and before ! ? ; and : are for the page. The marks are
+# sent as they'd be without them, which is how every French line was recorded before texts had them.
+_MARK_SPACES = re.compile("(?<=«)[\u00a0\u202f]+|[\u00a0\u202f]+(?=[!?;:»])")
 
 # Thai words Azure's voices misread, each with a respelling it reads correctly, spoken in the word's
 # place with SSML's <sub alias>. Add a word here when a recording gets it wrong. The respellings are
@@ -429,7 +432,7 @@ def _voice_element(part: Part, rate: float, language: str | None) -> str:
         for word, alias in THAI_PRONUNCIATIONS.items():
             body = body.replace(word, f"<sub alias='{alias}'>{word}</sub>")
     else:
-        body = _QUOTE_MARKS.sub("", body)
+        body = _QUOTE_MARKS.sub("", _MARK_SPACES.sub("", body))
     pitch = f" pitch='{part.pitch:+d}%'" if part.pitch else ""
     body = f"<prosody rate='{pct:+d}%'{pitch}>{body}</prosody>"
     if spoken_in != locale:

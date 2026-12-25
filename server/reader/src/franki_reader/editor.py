@@ -355,34 +355,49 @@ def _changed(
     return draft
 
 
-def claude_edit(client: anthropic.AsyncAnthropic) -> EditText:
+async def ask_editor(
+    client: anthropic.AsyncAnthropic, system: str, message: str, schema: dict[str, Any], doing: str
+) -> tuple[Any, Usage]:
+    """One call to the editor, its answer as parsed JSON and what it cost. `doing` is what the call
+    was for ("edit the text"), for the message when it couldn't be asked. Raises `EditFailed`."""
     output_config: BetaOutputConfigParam = {
         "effort": EDIT_EFFORT,
-        "format": {"type": "json_schema", "schema": SCHEMA},
+        "format": {"type": "json_schema", "schema": schema},
     }
+    messages = [{"role": "user", "content": message}]
+    try:
+        response = await client.beta.messages.create(
+            model=EDIT_MODEL,
+            max_tokens=MAX_TOKENS,
+            system=system,
+            messages=cast(list[BetaMessageParam], messages),
+            output_config=output_config,
+            betas=["server-side-fallback-2026-07-01"],
+            fallbacks="default",
+            timeout=REQUEST_TIMEOUT_SECONDS,
+        )
+    except anthropic.APIError as e:
+        raise EditFailed(didnt_answer(e, doing=doing)) from e
+    used = usage_of(response)
+    try:
+        return json.loads(answer_text(response)), used
+    except NoAnswer as e:
+        raise EditFailed(f"No edits ({e.reason})", used) from e
+    except json.JSONDecodeError as e:
+        raise EditFailed("The edits weren't valid JSON", used) from e
 
+
+def claude_edit(client: anthropic.AsyncAnthropic) -> EditText:
     async def edit(result: Generated, request: TextRequest) -> tuple[Edits, Usage]:
-        messages = [{"role": "user", "content": request_message(result, request)}]
+        answer, used = await ask_editor(
+            client,
+            system_prompt(request.language),
+            request_message(result, request),
+            SCHEMA,
+            doing="edit the text",
+        )
         try:
-            response = await client.beta.messages.create(
-                model=EDIT_MODEL,
-                max_tokens=MAX_TOKENS,
-                system=system_prompt(request.language),
-                messages=cast(list[BetaMessageParam], messages),
-                output_config=output_config,
-                betas=["server-side-fallback-2026-07-01"],
-                fallbacks="default",
-                timeout=REQUEST_TIMEOUT_SECONDS,
-            )
-        except anthropic.APIError as e:
-            raise EditFailed(didnt_answer(e, doing="edit the text")) from e
-        used = usage_of(response)
-        try:
-            return read(json.loads(answer_text(response))), used
-        except NoAnswer as e:
-            raise EditFailed(f"No edits ({e.reason})", used) from e
-        except json.JSONDecodeError as e:
-            raise EditFailed("The edits weren't valid JSON", used) from e
+            return read(answer), used
         except EditFailed as e:
             raise EditFailed(str(e), used) from e
 

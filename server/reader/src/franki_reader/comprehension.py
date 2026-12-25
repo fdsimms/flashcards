@@ -16,7 +16,8 @@ thing the story never had (a father in a story with only a mother), which gave t
 Anything else is dropped, never repaired. A failed call leaves the text with no questions of this
 kind; it's still served.
 
-Then a cheaper model answers the questions that passed, once with the text and once without it
+An editor reads the ones that passed as a native speaker would, and corrects or drops what is wrong
+(question_editor.py). Then a cheaper model answers them, once with the text and once without it
 (`claude_check`), and `confirmed` keeps only those it answers as marked with the text and can't answer
 without it. The code can't tell a reason from two sentences side by side: "Why does James want to
 stay?" was once marked "to pay for the ticket", the line's next sentence. A failed check keeps the
@@ -47,6 +48,7 @@ from franki_reader.coverage import (
 )
 from franki_reader.generator import CHEAP_MODEL, MODEL, Line, Usage, usage_of
 from franki_reader.languages import LANGUAGES, Code
+from franki_reader.typography import written
 
 log = logging.getLogger(__name__)
 
@@ -256,9 +258,16 @@ def _plain(value: object) -> str | None:
     return value
 
 
-def check(raw: object, lines: tuple[Line, ...], lexicon: Checker) -> Question | None:
-    """A question Claude wrote, kept only if the code agrees with it (see the module's docstring).
-    Claude numbers lines from 1; the question keeps the index from 0."""
+def check(
+    raw: object,
+    lines: tuple[Line, ...],
+    lexicon: Checker,
+    language: Code,
+    unknown: int = MAX_UNKNOWN,
+) -> Question | None:
+    """A question Claude wrote, kept only if the code agrees with it (see the module's docstring),
+    with its punctuation as `language` writes it. Claude numbers lines from 1; the question keeps the
+    index from 0. `unknown` is the most words it may have that are neither known nor in the text."""
     if not isinstance(raw, dict):
         return None
     line, answer = raw.get("line"), raw.get("answer")
@@ -279,15 +288,16 @@ def check(raw: object, lines: tuple[Line, ...], lexicon: Checker) -> Question | 
         text, meaning = _plain(c.get("text")), _plain(c.get("english"))
         if text is None or meaning is None:
             return None
-        choices.append(Answer(text, meaning))
+        choices.append(Answer(written(text, language), meaning))
     for side in ([c.text for c in choices], [c.english for c in choices]):
         if len({s.casefold() for s in side}) != CHOICES:
             return None
+    question = written(question, language)
     words, names = _text_words(lines, lexicon)
-    unknown = sum(
-        _unknown(s, lexicon, words, names) for s in [question, *(c.text for c in choices)]
-    )
-    if unknown > MAX_UNKNOWN:
+    if (
+        sum(_unknown(s, lexicon, words, names) for s in [question, *(c.text for c in choices)])
+        > unknown
+    ):
         return None
     marked = text_names((ln.text for ln in lines), lexicon.spaced)
     in_line = _line_words(lines[line - 1], lexicon, marked)
@@ -299,20 +309,22 @@ def check(raw: object, lines: tuple[Line, ...], lexicon: Checker) -> Question | 
 
 
 def passed(
-    raw: Iterable[object], lines: tuple[Line, ...], lexicon: Checker
+    raw: Iterable[object], lines: tuple[Line, ...], lexicon: Checker, language: Code
 ) -> tuple[Question, ...]:
     """The questions that pass `check`, each answered by a different line, in the order written."""
     kept: list[Question] = []
     for item in raw:
-        q = check(item, lines, lexicon)
+        q = check(item, lines, lexicon, language)
         if q is not None and all(k.line != q.line for k in kept):
             kept.append(q)
     return tuple(kept)
 
 
-def keep(raw: Iterable[object], lines: tuple[Line, ...], lexicon: Checker) -> tuple[Question, ...]:
+def keep(
+    raw: Iterable[object], lines: tuple[Line, ...], lexicon: Checker, language: Code
+) -> tuple[Question, ...]:
     """The questions that pass `check`, at most `QUESTIONS`, each answered by a different line."""
-    return passed(raw, lines, lexicon)[:QUESTIONS]
+    return passed(raw, lines, lexicon, language)[:QUESTIONS]
 
 
 @dataclass(frozen=True)
