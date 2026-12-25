@@ -219,7 +219,7 @@ function speakTurn(offer: PlanOffer, turn: number): PlanItem {
   if (at === 1) return { kind: 'speak', title: 'Speak: Just talk', detail: 'A conversation about anything, then what to fix', minutes: MINUTES.speak };
   return offer.unit?.open
     ? { kind: 'speak', title: 'Speak: Situations', detail: offer.unit.scene, minutes: MINUTES.speak, ref: unitRef(offer.unit.id) }
-    : { kind: 'speak', title: 'Speak: a Situations scene', detail: 'A short conversation, then what to fix', minutes: MINUTES.speak };
+    : { kind: 'speak', title: 'Speak: Situations', detail: 'A short conversation, then what to fix', minutes: MINUTES.speak };
 }
 
 /**

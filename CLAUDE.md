@@ -149,8 +149,11 @@ effort:low.
 
 ## User-facing copy
 
-**Plain, literal terms.** Say what a setting or button does, the way the rest of the app talks. No
-jokey metaphors or cutesy voice. Read each line aloud and rewrite it if nobody would say it that way.
+**Plain, literal terms.** Say what a setting or button does. No jokey metaphors or cutesy voice.
+Read each line aloud and rewrite it if nobody would say it.
+
+**Don't use a feature's name as an ordinary word.** Not "A Your words lesson" but "An audio lesson on
+your words". Alone as a title, or saying where to go ("in Situations"), it's fine.
 
 **Say what the person sees, not what the app does behind it.** Not "One figure is kept a day, so it
 fills in from here" but "Not enough data for a chart yet. Check back tomorrow." Avoid "is
@@ -163,19 +166,17 @@ or the shared constant where there is one (`NOTE_GONE` and `NOT_IN_ANKI` in `src
 
 **An error says what happened, then what to do.** "Couldn't import deck.apkg. It was exported with
 "Support older Anki versions" turned on. Export it again..." rather than "failed: <exception>". Buttons name the action.
-Screens build it with `failureText` (`src/core/failure.ts`): an error written for a person extends
-`Refusal` and is shown as it is; any other error's text goes last, in parentheses.
-`tests/noRawErrors.test.ts` fails the build on a screen showing an error's text another way.
+Screens build it with `failureText` (`src/core/failure.ts`, enforced by `tests/noRawErrors.test.ts`): an
+error written for a person extends `Refusal` and is shown as it is; any other error's text goes last, in parentheses.
 
-**"e.g." and not "for example"** in anything a user sees, placeholders included (the owner's choice, 19 November 2026). **American English** in anything a user sees. **No em dashes** in UI text, alerts, commit messages,
-PR descriptions or issue bodies: use a period, colon, comma or parentheses. Code comments are
-exempt from both.
+**"e.g.", not "for example"** (the owner's choice), and **American English** in anything a user sees, placeholders included. **No em dashes** in UI text, alerts, commit messages,
+PR descriptions or issue bodies: use a period, colon, comma or parentheses. Code comments are exempt.
 
 **One fact per line; no dots between facts.** "Deck · 7 of 7 due" wraps mid-phrase on a phone. Give each fact its own line, render an optional part only when it exists instead of `.join(" · ")`, or cut a fact.
 
 **Never offer an input a code path can drop without saying so.** A file the importer can't read is
-refused with the reason; warnings past the display limit are counted ("and 12 more warnings"), not
-cut off silently. A field that's shown gets honored, refused inline with the reason, or not shown.
+refused with the reason; warnings past the display limit are counted ("and 12 more warnings").
+A field that's shown is honored, refused inline with the reason, or not shown.
 
 ## Finding your way around
 

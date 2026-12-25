@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { COURSES, type CourseCardState, type CourseProgress } from '../../../src/tools/courses';
-import { unitLine, whereYouAre } from '../../../src/tools/grammarBook/whereYouAre';
+import { unitLines, whereYouAre } from '../../../src/tools/grammarBook/whereYouAre';
 
 /** The Polish course with these points' cards in these states, every other one waiting. */
 function course(states: Record<string, CourseCardState>): CourseProgress {
@@ -18,12 +18,11 @@ it('lists what is being learned, the latest first, then the next lesson', () => 
   expect(whereYouAre(course(Object.fromEntries(order.map((p) => [p, 'settled' as const]))))).toEqual([]);
 });
 
-it('says which unit teaches a point, and where its card is', () => {
+it('names the unit that teaches a point, and says when its card is stopped', () => {
   const at = COURSES.pl!.findIndex((u) => u.points.includes('pl.genitive'));
-  const where = `Unit ${at + 1}, ${COURSES.pl![at].title}`;
-  expect(unitLine('pl', 'pl.genitive', course({}))).toBe(`You'll learn it in ${where}.`);
-  expect(unitLine('pl', 'pl.genitive', course({ 'pl.genitive': 'learning' }))).toBe(`You're learning it now, in ${where}.`);
-  expect(unitLine('pl', 'pl.genitive', course({ 'pl.genitive': 'settled' }))).toBe(`You learned it in ${where}.`);
-  expect(unitLine('pl', 'pl.book.gender', course({}))).toBeUndefined();
-  expect(unitLine('pl', 'pl.genitive', undefined)).toBeUndefined();
+  const unit = `Unit ${at + 1}: ${COURSES.pl![at].title}`;
+  for (const state of ['none', 'waiting', 'new', 'learning', 'settled'] as const) expect(unitLines('pl', 'pl.genitive', course({ 'pl.genitive': state }))).toEqual([unit]);
+  expect(unitLines('pl', 'pl.genitive', course({ 'pl.genitive': 'stopped' }))).toEqual([unit, 'You stopped its card.']);
+  expect(unitLines('pl', 'pl.book.gender', course({}))).toEqual([]);
+  expect(unitLines('pl', 'pl.genitive', undefined)).toEqual([]);
 });

@@ -30,12 +30,12 @@ import { VacationCard, useVacationBanner } from './vacationNotice';
 import { useVocabReady, VocabReadyCard } from './VocabReadyBanner';
 import { TodayColumns } from './TodayColumns';
 import { TWO_COLUMNS_WIDTH } from '../core/wide';
-import { todayCard } from '../tools/todayCard';
+import { todayCard, type PickedItem } from '../tools/todayCard';
 import type { useTodayPlan } from './useTodayPlan';
 
 /**
  * The Today tab, the first screen: only what's for today. On the table, the one thing to do next (the
- * plan's next item, or what's waiting) with today's plan under it (TodayTable); on the sheet, the decks
+ * plan's next item, then the next deck) with today's plan under it (TodayTable); on the sheet, the decks
  * with something due or new (`todayDeckRows`), each family under its top-level deck as on Decks, then
  * what else there is today: crams, notes to look over, the course. What changes or puts in doubt the
  * counts comes over the decks: a failed sync, an overdue backup, vacation, Quiet mode. A deck with
@@ -118,8 +118,11 @@ export function Today(props: {
   const ready = props.ready !== false;
   const extraShown = !!props.extra && props.extra.due + props.extra.fresh > 0;
   const shownGroups = groups.length + (extraShown ? 1 : 0);
-  // The totals across every deck, unless the card on top has them (it does when it has no item of the plan) or one deck's row is all of them.
-  const showTotals = shownGroups > 1 && todayCard(props.plan).kind === 'item';
+  // The item picked from the plan's row, and the card on top, which has the decks in the order they're listed below: WaniKani first.
+  const [picked, setPicked] = useState<PickedItem>();
+  const card = todayCard(props.plan, picked, [...(props.extra ? [{ deck: 'WaniKani', name: 'WaniKani', due: props.extra.due, fresh: props.extra.fresh, wanikani: true }] : []), ...groups.flat()]);
+  // The totals across every deck, unless the card on top has them or one deck's row is all of them.
+  const showTotals = shownGroups > 1 && card.kind !== 'counts';
   // Kept while what it shows is the same (src/core/steady.ts): Today stays mounted under every pushed
   // screen and re-renders on each change to the shared state, and a new toolbar rebuilds its native header.
   const toolbar = steadyBuild(toolbarCache.current, {
@@ -160,7 +163,7 @@ export function Today(props: {
             <Reveal style={{ padding: space.l }}>{props.loaded === false ? <Loading /> : <NoDecksCard onImport={props.onImport} />}</Reveal>
           ) : firstEmpty ? (
             <Reveal style={{ padding: space.l }}><EmptyDeckCard deck={firstEmpty} /></Reveal>
-          ) : <TodayTable plan={props.plan} due={totals.due} fresh={totals.fresh} />}
+          ) : <TodayTable plan={props.plan} card={card} onPick={setPicked} due={totals.due} fresh={totals.fresh} />}
           sheet={(
             // The paper is there from the skeleton on, and only what's written on it fades in (ready).
             <TableSheet>

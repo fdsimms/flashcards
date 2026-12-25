@@ -8,9 +8,9 @@ import { radius, space, type, useTheme } from '../theme';
 /**
  * A practice word as a pill: bold gold on a gold tint, the same in the reader and on the Read tab;
  * on a series' book, white on a darker patch of its cover. With `onPress` it opens the word's meaning (given where it was tapped, to place the
- * popover); without, a server that sent no practice words, it's only shown.
+ * popover), and is ringed while that's open (`selected`), as a tapped word is in a text; without, a server that sent no practice words, it's only shown.
  */
-export function PracticeWordPill({ word, onPress }: { word: string; onPress?: (x: number, y: number) => void }) {
+export function PracticeWordPill({ word, selected, onPress }: { word: string; selected: boolean; onPress?: (x: number, y: number) => void }) {
   const c = useTheme();
   const pill = <TintPill text={word} bg={c.accentFill} fg={c.accentInk} />;
   if (!onPress) return pill;
@@ -23,6 +23,7 @@ export function PracticeWordPill({ word, onPress }: { word: string; onPress?: (x
       hitSlop={{ top: space.m, bottom: space.m }}
     >
       {pill}
+      {selected ? <View pointerEvents="none" style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, borderRadius: radius.pill, borderWidth: 1.5, borderColor: c.accent }} /> : null}
     </Tappable>
   );
 }
@@ -32,9 +33,11 @@ export function PracticeWordPill({ word, onPress }: { word: string; onPress?: (x
  * Read tab or on a series' book says what it is. Each pill opens its meaning when the server sent the word's
  * details (`practice`); a server older than that sends none, and the pills are only shown.
  */
-export function PracticeWordRow({ words, practice, onTap }: {
+export function PracticeWordRow({ words, practice, tapped, onTap }: {
   words: string[];
   practice?: Word[];
+  /** The word whose meaning is open. */
+  tapped: Word | null;
   onTap: (word: Word, x: number, y: number) => void;
 }) {
   const c = useTheme();
@@ -44,7 +47,7 @@ export function PracticeWordRow({ words, practice, onTap }: {
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
         {words.map((w) => {
           const word = practice?.find((p) => p.text === w);
-          return <PracticeWordPill key={w} word={w} onPress={word ? (x, y) => onTap(word, x, y) : undefined} />;
+          return <PracticeWordPill key={w} word={w} selected={!!word && word === tapped} onPress={word ? (x, y) => onTap(word, x, y) : undefined} />;
         })}
       </View>
     </View>

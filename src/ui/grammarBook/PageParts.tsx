@@ -9,7 +9,7 @@ import { correctedPoints } from '../../tools/correctedPoints';
 import { pageOpens, pageRoute } from '../../tools/grammarBook/book';
 import { contrastWords } from '../../tools/grammarBook/contrastPage';
 import { elsewhere } from '../../tools/grammarBook/elsewhere';
-import { unitLine } from '../../tools/grammarBook/whereYouAre';
+import { unitLines } from '../../tools/grammarBook/whereYouAre';
 import { verbTables } from '../../tools/grammarBook/yourWords';
 import { shownStress } from '../../tools/russian/stress';
 import { ConjugationTable } from '../ConjugationTable';
@@ -22,11 +22,16 @@ import { BookRow } from './BookRow';
 import { BookSentence } from './BookSentence';
 import type { OnPlay } from './CaseParts';
 
-/** Where a point is in its language's course, under its page's name. Held open while the course is worked out, so the page doesn't move when it's in. */
+/** The course unit that teaches a point, under its page's name. Held open while the course is worked out, so the page doesn't move when it's in. */
 export function UnitLine({ language, point, course, read }: { language: Language; point: string; course?: CourseProgress; read: boolean }) {
   const c = useTheme();
-  const line = unitLine(language, point, course);
-  return line || !read ? <Text style={{ ...type.subhead, color: c.textSecondary }}>{line ?? ' '}</Text> : null;
+  const lines = read ? unitLines(language, point, course) : [' '];
+  if (!lines.length) return null;
+  return (
+    <View style={{ gap: space.xs }}>
+      {lines.map((line) => <Text key={line} style={{ ...type.subhead, color: c.textSecondary }}>{line}</Text>)}
+    </View>
+  );
 }
 
 /** A tense's table on one of the learner's verbs, and another with a tap. Nothing for a tense with no table of persons, or before a verb has one. */

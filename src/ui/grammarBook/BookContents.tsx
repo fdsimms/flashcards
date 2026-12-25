@@ -80,9 +80,8 @@ function CoverName({ speech, children }: { speech: string; children: string }) {
   return <Text accessibilityLanguage={speech} style={{ ...type.headline, color: c.text, padding: space.s + 2 }}>{children}</Text>;
 }
 
-/** The points being learned and the next one to come, from the language's course. Nothing without a course. */
+/** The points with a card in Review and the next one to come, from the language's course. No badge: how well a point is known is its page's tag to say. Nothing without a course. */
 function WhereYouAre({ places }: { places: ReturnType<typeof whereYouAre> }) {
-  const c = useTheme();
   const router = useRouter();
   const rows = places.flatMap((place) => { const page = bookPage(place.point); return page ? [{ ...place, page }] : []; });
   if (!rows.length) return null;
@@ -90,7 +89,7 @@ function WhereYouAre({ places }: { places: ReturnType<typeof whereYouAre> }) {
     <Section title="Where you are">
       <Group>
         {rows.map(({ page, state }, i) => (
-          <NavRow key={page.id} first={i === 0} label={page.name} detail={PLACE_LINES[state]} badge={state === 'learning' ? { text: 'Learning', color: c.violetInk, fill: c.violetFill } : undefined} onPress={() => router.push(pageRoute(page.id))} />
+          <NavRow key={page.id} first={i === 0} label={page.name} detail={PLACE_LINES[state]} onPress={() => router.push(pageRoute(page.id))} />
         ))}
       </Group>
     </Section>

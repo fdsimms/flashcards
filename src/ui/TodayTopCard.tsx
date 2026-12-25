@@ -1,14 +1,16 @@
 import React, { useState } from 'react';
 import { View } from 'react-native';
+import { leadingEmoji } from '../core/deckBadge';
 import { LANGUAGES } from '../reader/languages';
 import type { PlanItem } from '../tools/plan';
-import type { TodayCard } from '../tools/todayCard';
+import type { TodayCard, WaitingDeck } from '../tools/todayCard';
 import { CardPile } from './CardPile';
 import { Figure } from './Figure';
 import { Button, Icon, Text } from './kit';
-import { Reveal } from './motion';
+import { Reveal, RollingNumber } from './motion';
 import { PLAN_ICONS } from './planIcons';
 import { space, type, useTheme } from './theme';
+import { useOpenOnce } from './useOpenOnce';
 import type { useTodayPlan } from './useTodayPlan';
 
 type Plan = ReturnType<typeof useTodayPlan>;
@@ -16,20 +18,23 @@ type Plan = ReturnType<typeof useTodayPlan>;
 /** The longest title given the largest size: past it, one or two words no longer fit a line of a phone's card. */
 const SHORT_TITLE = 12;
 
-/** The card at the top of Today (`todayCard`): an item of the plan with its button, or what's waiting across every deck. */
-export function TodayTopCard({ card, plan, due, fresh, onOpen }: {
+/** The card at the top of Today (`todayCard`): an item of the plan with its button, the next deck with its own, or what's waiting across every deck. */
+export function TodayTopCard({ card, plan, due, fresh, onOpen, onStudy }: {
   card: TodayCard;
   plan: Plan;
   due: number;
   fresh: number;
   /** Opens the card's item; resolves once it has opened, or couldn't. */
   onOpen: (item: PlanItem) => Promise<void>;
+  onStudy: (deck: WaitingDeck) => void;
 }) {
   return (
     <CardPile>
       {/* Keyed by what it shows, so another item fades in instead of its words changing in place. */}
-      <Reveal key={card.kind === 'item' ? card.item.title : 'counts'} rise={0} style={{ flex: 1 }}>
-        {card.kind === 'item' ? <ItemCard item={card.item} plan={plan} onOpen={onOpen} /> : <CountsCard why={card.plan} plan={plan} due={due} fresh={fresh} />}
+      <Reveal key={card.kind === 'item' ? card.item.title : card.kind === 'deck' ? card.deck.deck : 'counts'} rise={0} style={{ flex: 1 }}>
+        {card.kind === 'item' ? <ItemCard item={card.item} plan={plan} onOpen={onOpen} />
+          : card.kind === 'deck' ? <NextDeckCard deck={card.deck} onStudy={onStudy} />
+          : <CountsCard due={due} fresh={fresh} />}
       </Reveal>
     </CardPile>
   );
@@ -60,12 +65,41 @@ function ItemCard({ item, plan, onOpen }: { item: PlanItem; plan: Plan; onOpen: 
   );
 }
 
-/** What's waiting across every deck, or that nothing is, with why no item of the plan is here instead. */
-function CountsCard({ why, plan, due, fresh }: { why: 'done' | 'empty' | undefined; plan: Plan; due: number; fresh: number }) {
+/** The deck to study next, once the plan is finished: its row's own name and counts, and Study, which does what a tap on the row does. */
+function NextDeckCard({ deck, onStudy }: { deck: WaitingDeck; onStudy: (deck: WaitingDeck) => void }) {
+  const c = useTheme();
+  const study = useOpenOnce(onStudy);
+  const { emoji, rest } = leadingEmoji(deck.name);
+  // Back from studying or after a sync the figures tick to the new value, as on the deck's row.
+  const count = (value: number, word: string, color: string) => (value ? (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs }}>
+      <RollingNumber value={value} style={{ ...type.headline, fontWeight: '700', color, fontVariant: ['tabular-nums'] }} />
+      <Text style={{ ...type.headline, fontWeight: '700', color }}>{word}</Text>
+    </View>
+  ) : null);
+  return (
+    <>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s }}>
+        {/* The deck's mark, not scaled with the text size, as on its row. */}
+        {emoji ? <Text allowFontScaling={false} accessible={false} style={{ fontSize: 24 }}>{emoji}</Text> : <Icon name={PLAN_ICONS.reviews} size={28} color={c.text} />}
+        <Text style={{ ...type.subhead, fontWeight: '700', color: c.textSecondary, flex: 1 }}>Next deck</Text>
+      </View>
+      <View style={{ flex: 1, justifyContent: 'flex-end', paddingTop: space.l, paddingBottom: space.m, gap: space.xs }}>
+        <Text accessibilityRole="header" numberOfLines={3} style={{ ...(rest.length > SHORT_TITLE ? type.heroLong : type.hero), color: c.text }}>{rest}</Text>
+        <View accessible accessibilityLabel={`${deck.due} due, ${deck.fresh} new`} style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: space.l }}>
+          {count(deck.due, 'due', c.countDue)}
+          {count(deck.fresh, 'new', c.countNew)}
+        </View>
+      </View>
+      <Button label="Study" accessibilityLabel={`Study "${deck.name}"`} onPress={() => study(deck)} />
+    </>
+  );
+}
+
+/** What's waiting across every deck, or that nothing is. */
+function CountsCard({ due, fresh }: { due: number; fresh: number }) {
   const c = useTheme();
   const caughtUp = due + fresh === 0;
-  const line = why === 'done' ? (plan.languageName ? `Today's ${plan.languageName} plan is done` : "Today's plan is done")
-    : why === 'empty' ? `Nothing to do in ${plan.languageName} today` : 'All decks';
   // The figures tick to a new value (back from studying, after a sync) rather than jumping.
   const figure = (value: number, label: string, color: string) => (
     <Figure large value={value} label={label} color={value ? color : c.textDim} style={{ flex: 1 }} />
@@ -73,10 +107,10 @@ function CountsCard({ why, plan, due, fresh }: { why: 'done' | 'empty' | undefin
   return (
     <>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s }}>
-        {caughtUp || why === 'done'
+        {caughtUp
           ? <Icon name="checkmark.circle.fill" size={28} color={c.countDue} effect="bounce" />
           : <Icon name={PLAN_ICONS.reviews} size={28} color={c.text} />}
-        <Text style={{ ...type.subhead, fontWeight: '700', color: c.textSecondary, flex: 1 }}>{line}</Text>
+        <Text style={{ ...type.subhead, fontWeight: '700', color: c.textSecondary, flex: 1 }}>All decks</Text>
       </View>
       <View
         accessible

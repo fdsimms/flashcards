@@ -3,7 +3,7 @@ import { Keyboard, ScrollView, View } from 'react-native';
 import { TURN_ON_SERVER } from '../core/serverCopy';
 import { scriptLanguage } from '../core/shareInbox';
 import { ApiError, type GlossLanguage, type ReadingLine, type Word } from '../reader/api';
-import { glossInfo } from '../reader/languages';
+import { glossInfo, isGlossOnly } from '../reader/languages';
 import { useDeckHasWord } from './useDeckHasWord';
 import { canAdd, formOf, lookedUpWords, lookUpStatus, wordIn } from '../reader/lookUp';
 import { saidAs } from '../reader/wordAudio';
@@ -14,6 +14,7 @@ import { SHEET_PAD } from './TableSheet';
 import { radius, readable, space, type, useTheme } from './theme';
 import type { CardGlossing } from './useCardGlosses';
 import { IpaPill } from './IpaPill';
+import { grammarBook } from '../tools/grammarBook/book';
 import { ipaGuideFor } from '../tools/ipaGuide';
 import { useKeyboardScroll } from './useKeyboardScroll';
 
@@ -23,6 +24,12 @@ let lastLanguage: GlossLanguage | undefined;
 const nameOf = (l: GlossLanguage) => {
   const info = glossInfo(l);
   return `${info.flag} ${info.name}`;
+};
+
+/** A word to try in `l`, from its grammar book's look up page. A language with no book shows none, never another language's word. */
+const exampleIn = (l: GlossLanguage) => {
+  const example = isGlossOnly(l) ? undefined : grammarBook(l)?.lookUp.examples[0];
+  return example && `e.g. ${example}`;
 };
 
 /**
@@ -89,9 +96,10 @@ export function LookUp({ glossing, initial, toolbar, readerLanguage }: {
           <>
             <Field
               label="A word or a few"
-              placeholder="e.g. pieszych"
+              placeholder={exampleIn(language)}
               value={text}
               onChangeText={setText}
+              autoFocus={!initial}
               autoCapitalize="none"
               autoCorrect={false}
               returnKeyType="search"

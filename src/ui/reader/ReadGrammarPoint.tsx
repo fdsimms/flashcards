@@ -21,7 +21,8 @@ import type { LearnersBook } from '../grammarBook/useBook';
 import { GrammarExamples } from '../GrammarExamples';
 import { GrammarNote } from './GrammarNote';
 import { GrammarExplanation, type ExplanationGlossing } from './GrammarExplanation';
-import { Button, ErrorNote, Group, HeaderAction, Help, NavRow, PageTitle, Screen, Section, SECTION_GAP, Segments, Text } from '../kit';
+import { Button, ErrorNote, Group, HeaderAction, Help, NavRow, Screen, Section, SECTION_GAP, Segments, Text } from '../kit';
+import { LanguageTitle } from '../LanguageLine';
 import { SheetScroll } from '../SheetScroll';
 import { GrammarCardState } from './GrammarCardState';
 import { MakingCard } from '../MakingCard';
@@ -176,7 +177,7 @@ export function ReadGrammarPoint({ api, learner, glossing, practice: phone, id, 
         gap={SECTION_GAP}
         top={(
           <View style={{ gap: space.m }}>
-            <PageTitle>{point.name}</PageTitle>
+            <LanguageTitle language={point.language}>{point.name}</LanguageTitle>
             {learner ? <UnitLine language={point.language} point={id} course={learner.course} read={learner.courseRead} /> : null}
             {page ? (
               <View style={{ gap: space.s }}>

@@ -48,7 +48,7 @@ describe("Today's plan", () => {
     expect([0, 1, 2].map(produce)).toEqual(['drill', 'speak', 'write']);
     // Speaking alternates between a scene and Just talk each time it comes round.
     const speak = (day: number) => planDay(prefs(), { ...OFFER, due: 0, fresh: 0, drill: { tool: 'counting', title: 'Counting', missed: false } }, day).at(-1)?.title;
-    expect([1, 4, 7].map(speak)).toEqual(['Speak: a Situations scene', 'Speak: Just talk', 'Speak: a Situations scene']);
+    expect([1, 4, 7].map(speak)).toEqual(['Speak: Situations', 'Speak: Just talk', 'Speak: Situations']);
     // Nothing on offer for a kind: it isn't planned.
     expect(planDay(prefs(), { due: 0, fresh: 0, secondsPerReview: 8, secondsPerNew: 20 }, 0)).toEqual([]);
     expect(planDay(prefs(), { due: 0, fresh: 0, secondsPerReview: 8, secondsPerNew: 20, watch: OFFER.watch }, 0)[0].title).toBe('Listen: W kawiarni');
@@ -58,7 +58,7 @@ describe("Today's plan", () => {
     const talk = { title: 'Your weekend', detail: 'One-minute talk, day 1 of 3', waiting: false };
     const drill = { tool: 'counting', title: 'Counting', missed: false };
     const last = (day: number, more: Partial<PlanOffer>, p = prefs()) => planDay(p, { ...OFFER, due: 0, fresh: 0, drill, talk, ...more }, day).at(-1);
-    expect([1, 4, 7, 10].map((day) => last(day, {})?.title)).toEqual(['Speak: a Situations scene', 'Speak: Just talk', 'Speak: Your weekend', 'Speak: a Situations scene']);
+    expect([1, 4, 7, 10].map((day) => last(day, {})?.title)).toEqual(['Speak: Situations', 'Speak: Just talk', 'Speak: Your weekend', 'Speak: Situations']);
     expect(last(7, {})).toEqual({ kind: 'speak', title: 'Speak: Your weekend', detail: 'One-minute talk, day 1 of 3', minutes: 5, ref: TALK_REF });
     // Its second and third day come up whatever the day's turn is, before a missed drill and the week's focus.
     const second = { talk: { ...talk, waiting: true }, drill: { ...drill, missed: true }, focus: { label: 'Endings' } };
@@ -114,7 +114,7 @@ describe("Today's plan", () => {
     expect(takeIn(2, { ...course, unit: { ...unit, lesson: false } })?.title).toBe('Listen: Your words');
     // Until its words and grammar are in Review, its lesson and scene wait: Your words and a plain Situations scene instead.
     expect(takeIn(2, { ...course, unit: { ...unit, open: false } })?.title).toBe('Listen: Your words');
-    expect(planDay(prefs(), { ...course, unit: { ...unit, open: false } }, 1).at(-1)).toMatchObject({ title: 'Speak: a Situations scene' });
+    expect(planDay(prefs(), { ...course, unit: { ...unit, open: false } }, 1).at(-1)).toMatchObject({ title: 'Speak: Situations' });
     // A unit's text and lesson are on offer with nothing on the shelf.
     expect(takeIn(1, { due: 0, fresh: 0, secondsPerReview: 8, secondsPerNew: 20, unit })?.kind).toBe('listen');
     // Speaking: the unit's scene when a scene's turn comes, Just talk otherwise.

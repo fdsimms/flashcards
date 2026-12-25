@@ -585,7 +585,10 @@ card and the grammar strip were folded into it, below. (Grammar left the plan on
 point is a card in Review now, docs/grammar.md, step 8.) **Since 23 December 2026 it is a card table** (the
 owner, from a mock with three choices): the next item lies on a pile of cards with its Start button
 (`TodayTopCard.tsx`, picked by `todayCard`, `src/tools/todayCard.ts`), and the day's items are small cards
-under it (`TodayPlanStrip.tsx`), a tap on one putting it on the pile rather than opening it.
+under it (`TodayPlanStrip.tsx`), a tap on one putting it on the pile rather than opening it, and another
+tap taking it off again. **Once the plan is finished, the pile moves on to the next deck** (25 December 2026, the owner, from
+a mock with three choices): the first on Today's list with cards waiting, with its counts and Study, and that the plan is done
+is said over its items (`planLine`). The card used to say it over the counts of every deck, which read as if they were the plan's.
 
 - **Reviews first, then a cram's step, new words, one thing to take in, and one to produce.**
   When reviews would fill the time, new words and the rest wait, but a cram's step is kept, since it's
